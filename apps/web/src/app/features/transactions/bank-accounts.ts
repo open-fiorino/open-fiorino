@@ -26,9 +26,7 @@ import { type BankAccount, today } from './model';
               <tr>
                 <th scope="row" class="lead">
                   {{ a.name }}
-                  <span class="sub">{{
-                    a.number ? a.bank + ' …' + a.number.slice(-4) : a.cash ? 'gotówka' : a.bank
-                  }}</span>
+                  <span class="sub">{{ detail(a) }}</span>
                 </th>
                 <td class="right" data-label="Saldo">
                   <strong>{{ a.balance | money: '' : a.currency }}</strong>
@@ -90,6 +88,11 @@ export class BankAccounts {
   protected readonly balance = signal<number | null>(null);
   protected readonly date = signal(today());
   protected readonly error = signal('');
+
+  protected detail(a: BankAccount): string {
+    const text = a.cash ? 'gotówka' : a.number ? `${a.bank} …${a.number.slice(-4)}` : a.bank;
+    return text === a.name ? '' : text;
+  }
 
   protected source(a: BankAccount): string {
     if (a.balance === null) return 'brak, ustaw je';

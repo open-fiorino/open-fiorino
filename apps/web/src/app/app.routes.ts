@@ -29,6 +29,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/import/import.page').then((m) => m.ImportPage),
       },
       {
+        path: 'kredyty',
+        title: 'Kredyty',
+        loadComponent: () => import('./features/loans/loans.page').then((m) => m.LoansPage),
+      },
+      {
+        path: 'kredyty/nowy',
+        title: 'Dodaj kredyt',
+        loadComponent: () => import('./features/loans/new-loan.page').then((m) => m.NewLoanPage),
+      },
+      {
+        path: 'kredyty/:id',
+        title: 'Kredyt',
+        loadComponent: () => import('./features/loans/loan.page').then((m) => m.LoanPage),
+      },
+      {
         path: 'ustawienia',
         title: 'Ustawienia',
         loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),

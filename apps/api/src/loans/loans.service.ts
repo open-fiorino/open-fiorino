@@ -11,26 +11,29 @@ import {
   totals,
 } from './engine.js';
 
-const isoDay = z.iso.date('Podaj datę jako RRRR-MM-DD');
-const money = z.number().positive('Kwota musi być większa od zera').max(1e9, 'To za duża kwota');
+const isoDay = z.iso.date('Podaj datę');
+const money = z
+  .number({ error: 'Podaj kwotę' })
+  .positive('Kwota musi być większa od zera')
+  .max(1e9, 'To za duża kwota');
 const rate = z
-  .number()
+  .number({ error: 'Podaj oprocentowanie' })
   .min(0, 'Oprocentowanie nie może być ujemne')
   .max(100, 'Podaj oprocentowanie w procentach');
-const effect = z.enum(['shorter', 'lower']);
+const effect = z.enum(['shorter', 'lower'], { error: 'Wybierz skutek nadpłaty' });
 
 export const NewLoan = z.object({
-  name: z.string().trim().min(1, 'Podaj nazwę').max(60),
+  name: z.string({ error: 'Podaj nazwę' }).trim().min(1, 'Podaj nazwę').max(60),
   bank: z.string().trim().max(60).default(''),
   amount: money,
   firstDue: isoDay.refine((d) => d >= '1990-01-01' && d <= '2100-12-31', 'Podaj datę pierwszej raty'),
   months: z
-    .number()
+    .number({ error: 'Podaj liczbę rat' })
     .int('Liczba rat musi być całkowita')
     .min(1, 'Podaj liczbę rat')
     .max(600, 'Najwyżej 600 rat'),
   rate,
-  kind: z.enum(['equal', 'decreasing']),
+  kind: z.enum(['equal', 'decreasing'], { error: 'Wybierz rodzaj rat' }),
 });
 export type NewLoan = z.infer<typeof NewLoan>;
 
@@ -125,7 +128,7 @@ export class LoansService {
       status: status(loan, rows, day),
       totals: totals(rows),
       withoutOverpayments: events.some((e) => e.type === 'overpayment')
-        ? { totals: totals(base), balance: base.map((r) => r.balance) }
+        ? { totals: totals(base), dates: base.map((r) => r.date), balance: base.map((r) => r.balance) }
         : null,
     };
   }

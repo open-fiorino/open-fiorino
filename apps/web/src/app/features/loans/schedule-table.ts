@@ -1,0 +1,110 @@
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { Button, DayPipe, Icon, MoneyPipe, Table } from '../../ui';
+import { byYear, type Installment } from './model';
+
+/** Schedule year by year; a year opens into its months. */
+@Component({
+  selector: 'app-schedule-table',
+  imports: [Button, DayPipe, Icon, MoneyPipe, Table],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ui-table class="compact">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Rok</th>
+            <th scope="col" class="right">Raty</th>
+            <th scope="col" class="right">Kapitał</th>
+            <th scope="col" class="right">Odsetki</th>
+            <th scope="col" class="right">Nadpłaty</th>
+            <th scope="col" class="right">Saldo na koniec</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (y of years(); track y.year) {
+            <tr [class.past]="y.months[y.months.length - 1].date <= today()">
+              <th scope="row" class="lead">
+                <button
+                  uiButton="link"
+                  type="button"
+                  [attr.aria-expanded]="open().has(y.year)"
+                  (click)="toggle(y.year)"
+                >
+                  <ui-icon name="chevron" [class.turned]="!open().has(y.year)" />{{ y.year }}
+                </button>
+                <span class="sub phone-only"
+                  >raty {{ y.payment | money }}: odsetki {{ y.interest | money }}</span
+                >
+              </th>
+              <td class="right" data-label="Raty">{{ y.payment | money }}</td>
+              <td class="right" data-label="Kapitał">{{ y.principal | money }}</td>
+              <td class="right" data-label="Odsetki">{{ y.interest | money }}</td>
+              <td class="right" data-label="Nadpłaty">{{ y.overpayment ? (y.overpayment | money) : '–' }}</td>
+              <td class="right key">{{ y.balance | money }}</td>
+            </tr>
+            @if (open().has(y.year)) {
+              @for (m of y.months; track m.n) {
+                <tr class="month" [class.past]="m.date <= today()">
+                  <th scope="row" class="lead">
+                    {{ m.date | day }}<span class="sub">rata {{ m.n }}, {{ m.rate }}%</span>
+                    <span class="sub phone-only"
+                      >{{ m.payment | money }}: kapitał {{ m.principal | money }}, odsetki
+                      {{ m.interest | money }}</span
+                    >
+                  </th>
+                  <td class="right" data-label="Rata">{{ m.payment | money }}</td>
+                  <td class="right" data-label="Kapitał">{{ m.principal | money }}</td>
+                  <td class="right" data-label="Odsetki">{{ m.interest | money }}</td>
+                  <td class="right" data-label="Nadpłata">
+                    {{ m.overpayment ? (m.overpayment | money) : '–' }}
+                  </td>
+                  <td class="right key">{{ m.balance | money }}</td>
+                </tr>
+              }
+            }
+          }
+        </tbody>
+      </table>
+    </ui-table>
+  `,
+  styles: `
+    .turned {
+      transform: rotate(-90deg);
+    }
+    tr.month > * {
+      background: var(--bg);
+      font-size: 0.875rem;
+    }
+    tr.month th {
+      font-weight: 400;
+      padding-left: 34px;
+    }
+    tr.past .key {
+      color: var(--text-2);
+    }
+    @media (max-width: 760px) {
+      tr.month th {
+        padding-left: 12px;
+      }
+      tr.month > * {
+        background: none;
+      }
+      tr.month {
+        padding-left: 12px;
+        background: var(--bg);
+      }
+    }
+  `,
+})
+export class ScheduleTable {
+  readonly rows = input.required<Installment[]>();
+  readonly today = input.required<string>();
+  protected readonly years = computed(() => byYear(this.rows()));
+  protected readonly open = signal(new Set<string>());
+
+  protected toggle(year: string) {
+    const next = new Set(this.open());
+    if (!next.delete(year)) next.add(year);
+    this.open.set(next);
+  }
+}

@@ -37,6 +37,7 @@ const SIDE = 12;
 @Component({
   selector: 'ui-time-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.neutral]': 'neutral()' },
   template: `
     <div
       class="plot"
@@ -148,6 +149,14 @@ const SIDE = 12;
     .fill.down {
       fill: var(--err);
       fill-opacity: 0.14;
+    }
+    :host(.neutral) .fill {
+      fill: var(--text);
+      fill-opacity: 0.06;
+    }
+    :host(.neutral) .line.up,
+    :host(.neutral) .line.down {
+      stroke: var(--text);
     }
     .line,
     .reference {
@@ -265,6 +274,8 @@ export class TimeChart {
   readonly axis = input<(x: number) => string>(short);
   /** Extra line in the readout, computed for the pointed day. */
   readonly extra = input<((i: number) => { label: string; value: string; tone?: number }[]) | null>(null);
+  /** No green and red: for amounts that are neither a gain nor a loss, like a loan balance. */
+  readonly neutral = input(false);
 
   protected readonly top = TOP;
   protected readonly bottom = BOTTOM;
@@ -380,7 +391,7 @@ export class TimeChart {
       y: s.a,
       date: shortDay(this.dates()[i]),
       rows: [
-        { label: this.name(), value: this.format()(v), tone: ref ? 0 : v },
+        { label: this.name(), value: this.format()(v), tone: ref || this.neutral() ? 0 : v },
         ...(ref ? [{ label: this.referenceName(), value: this.format()(ref[i]), tone: 0 }] : []),
         ...(this.extra()?.(i) ?? []).map((r) => ({ tone: 0, ...r })),
       ],

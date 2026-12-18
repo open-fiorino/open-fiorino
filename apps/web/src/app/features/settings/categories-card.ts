@@ -46,7 +46,7 @@ import { RulesList } from '../transactions/rules-list';
       gap: 8px;
     }
     form {
-      align-items: flex-end;
+      align-items: flex-start;
     }
     form ui-field {
       flex: 1 1 220px;

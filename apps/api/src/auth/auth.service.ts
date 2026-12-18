@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Db } from '../db/db.service.js';
 
 const kdf = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
@@ -34,7 +34,17 @@ export class AuthService {
 
   constructor(private readonly db: Db) {}
 
+  /** SIGNUP: `first` (default) stops after the first account, `open` lets anyone in, `closed` nobody. */
+  async signup(): Promise<{ open: boolean; first: boolean }> {
+    const mode = process.env['SIGNUP'] ?? 'first';
+    const first = !(await this.db.one('SELECT 1 FROM users LIMIT 1'));
+    return { open: mode === 'open' || (mode === 'first' && first), first };
+  }
+
   async register(email: string, password: string, name: string): Promise<User> {
+    if (!(await this.signup()).open) {
+      throw new ForbiddenException('Zakładanie nowych kont jest wyłączone na tym serwerze.');
+    }
     const [user] = await this.db.query<User>(
       `INSERT INTO users AS u (email, name, password_hash) VALUES ($1, $2, $3)
        ON CONFLICT DO NOTHING RETURNING ${FIELDS}`,

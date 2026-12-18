@@ -1,4 +1,5 @@
-name: bilans
+# Database for development only: `npm run db`. To run the whole app use compose.yml.
+name: bilans-dev
 services:
   db:
     image: postgres:18-alpine

@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { errorText } from '../../core/api';
+import { errorText, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Button, Card, Field, Notice, Segmented, UiInput } from '../../ui';
 
@@ -14,7 +22,9 @@ import { Button, Card, Field, Notice, Segmented, UiInput } from '../../ui';
       <div class="brand"><img src="favicon.svg" width="40" height="40" alt="" /><span>Bilans</span></div>
       <ui-card>
         <h1>{{ register() ? 'Załóż konto' : 'Zaloguj się' }}</h1>
-        <ui-segmented label="Co chcesz zrobić" [options]="kinds" [(value)]="kind" />
+        @if (signup.value()?.open) {
+          <ui-segmented label="Co chcesz zrobić" [options]="kinds" [(value)]="kind" />
+        }
         <form (ngSubmit)="submit()">
           @if (register()) {
             <ui-field label="Imię"
@@ -79,7 +89,11 @@ export class AuthPage {
     { value: 'login' as const, label: 'Mam konto' },
     { value: 'register' as const, label: 'Nowe konto' },
   ];
-  protected readonly kind = signal<'login' | 'register'>('login');
+  protected readonly signup = get<{ open: boolean; first: boolean }>(() => ({ url: 'auth/signup' }));
+  /** The very first visit starts with creating the account. */
+  protected readonly kind = linkedSignal<'login' | 'register'>(() =>
+    this.signup.hasValue() && this.signup.value().first ? 'register' : 'login',
+  );
   protected readonly register = computed(() => this.kind() === 'register');
   protected readonly name = signal('');
   protected readonly email = signal('');

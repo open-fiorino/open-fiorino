@@ -19,20 +19,32 @@ const Token = z.object({ name: z.string().trim().min(1, 'Nazwij token').max(60) 
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  /** Tells the login view whether to offer a new account. */
+  @Public()
+  @Get('signup')
+  signup() {
+    return this.auth.signup();
+  }
+
   @Public()
   @Post('register')
   async register(
+    @Req() req: Request,
     @ValidBody(Register) b: z.infer<typeof Register>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.start(await this.auth.register(b.email, b.password, b.name), res);
+    return this.start(await this.auth.register(b.email, b.password, b.name), req, res);
   }
 
   @Public()
   @Post('login')
   @HttpCode(200)
-  async login(@ValidBody(Login) b: z.infer<typeof Login>, @Res({ passthrough: true }) res: Response) {
-    return this.start(await this.auth.login(b.email, b.password), res);
+  async login(
+    @Req() req: Request,
+    @ValidBody(Login) b: z.infer<typeof Login>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.start(await this.auth.login(b.email, b.password), req, res);
   }
 
   @Public()
@@ -65,11 +77,11 @@ export class AuthController {
     return this.auth.deleteToken(user.id, id);
   }
 
-  private async start(user: User, res: Response): Promise<User> {
+  private async start(user: User, req: Request, res: Response): Promise<User> {
     res.cookie(COOKIE, await this.auth.openSession(user.id), {
       httpOnly: true,
       sameSite: 'strict',
-      secure: process.env['COOKIE_SECURE'] === '1',
+      secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
       path: '/',
       maxAge: SESSION_DAYS * 86_400_000,
     });

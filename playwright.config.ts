@@ -17,6 +17,6 @@ export default defineConfig({
   webServer: {
     command: 'node e2e/server.mjs',
     url: `http://127.0.0.1:${port}/api/health`,
-    env: { PORT: String(port), DATABASE_URL: db, FAKE_PRICES: '1' },
+    env: { PORT: String(port), DATABASE_URL: db, FAKE_PRICES: '1', SIGNUP: 'open' },
   },
 });

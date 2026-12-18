@@ -6,7 +6,7 @@
     "apps/*"
   ],
   "scripts": {
-    "db": "docker compose up -d --wait",
+    "db": "docker compose -f compose.dev.yml up -d --wait",
     "build": "npm run build -w web && npm run build -w api",
     "start": "npm run start -w api",
     "local": "npm run db && npm run build && npm start",
@@ -14,8 +14,9 @@
     "test": "npm run test -w api && npm run test -w web",
     "lint": "npm run lint -w api && prettier --check .",
     "format": "prettier --write .",
-    "e2e": "npm run db && playwright test",
-    "check": "npm run lint && npm test && npm run build && npm run e2e"
+    "e2e": "playwright test",
+    "check": "npm run check:fast && npm run db && npm run e2e",
+    "check:fast": "npm run lint && npm test && npm run build"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
@@ -23,5 +24,9 @@
     "concurrently": "^9.2.0",
     "pg": "^8.23.1",
     "prettier": "^3.8.1"
+  },
+  "description": "Self-hosted household finances: see day by day when your investments were up and when they were down",
+  "engines": {
+    "node": ">=24"
   }
 }

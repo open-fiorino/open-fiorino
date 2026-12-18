@@ -21,11 +21,22 @@ app.useBodyParser('json', { limit: '1mb' });
 app.use((_req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  );
   res.setHeader('Referrer-Policy', 'same-origin');
   next();
 });
 if (existsSync(WEB)) {
-  app.useStaticAssets(WEB, { index: false });
+  // File names of the bundle carry a hash of their content.
+  app.useStaticAssets(WEB, {
+    index: false,
+    setHeaders: (res, path) => {
+      if (/-[A-Za-z0-9_]{8}\.\w+$/.test(path))
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    },
+  });
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
     res.sendFile('index.html', { root: WEB });

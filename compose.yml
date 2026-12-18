@@ -1,0 +1,38 @@
+# Whole app: `docker compose up -d`, then open http://localhost:4400
+name: bilans
+services:
+  app:
+    build: .
+    image: bilans:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://bilans:${POSTGRES_PASSWORD:-bilans}@db:5432/bilans
+      SIGNUP: ${SIGNUP:-first}
+    ports:
+      - '${BILANS_BIND:-127.0.0.1}:${BILANS_PORT:-4400}:4400'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 384m
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    # Small settings: this database serves one household, often on a NAS.
+    command: postgres -c shared_buffers=32MB -c max_connections=20 -c work_mem=4MB
+    environment:
+      POSTGRES_USER: bilans
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bilans}
+      POSTGRES_DB: bilans
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'bilans', '-h', '127.0.0.1']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 256m
+volumes:
+  db:

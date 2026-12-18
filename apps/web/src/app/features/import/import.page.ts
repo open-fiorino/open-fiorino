@@ -1,38 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { Api, errorText, getPage } from '../../core/api';
-import {
-  Button,
-  Card,
-  DayPipe,
-  Details,
-  Field,
-  FileDrop,
-  Icon,
-  Notice,
-  PageHeader,
-  Pagination,
-  plural,
-  Table,
-  UiInput,
-} from '../../ui';
-import { WRAPPERS } from '../investments/model';
+import { Button, Card, DayPipe, Notice, PageHeader, Pagination, Table } from '../../ui';
 import { BankImport } from './bank-import';
+import { XtbImport } from './xtb-import';
 
-interface Result {
-  accountName: string;
-  rowsNew: number;
-  rowsDup: number;
-  dateFrom: string;
-  dateTo: string;
-  warnings: string[];
-}
-interface Outcome {
-  file: string;
-  result?: Result;
-  error?: string;
-}
 interface Upload {
   id: number;
   filename: string;
@@ -45,23 +16,7 @@ interface Upload {
 
 @Component({
   selector: 'app-import-page',
-  imports: [
-    BankImport,
-    Button,
-    Card,
-    DayPipe,
-    Details,
-    Field,
-    FileDrop,
-    FormsModule,
-    Icon,
-    Notice,
-    PageHeader,
-    Pagination,
-    RouterLink,
-    Table,
-    UiInput,
-  ],
+  imports: [BankImport, Button, Card, DayPipe, Notice, PageHeader, Pagination, Table, XtbImport],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -69,66 +24,15 @@ interface Upload {
         heading="Import"
         lead="Ten sam plik można wgrać wiele razy, operacje się nie zdublują."
       />
-      <ui-card heading="Historia konta z XTB">
-        <ui-file-drop
-          heading="Upuść tu plik albo wybierz go z dysku"
-          hint="Eksport z xStation: .xlsx, .csv albo zestawienie .mhtml. Możesz wybrać kilka plików naraz."
-          accept=".xlsx,.csv,.mhtml,.mht,.html,.htm"
-          [multiple]="true"
-          [busy]="busy()"
-          (files)="send($event)"
-        />
-        <ui-field
-          class="narrow"
-          label="Rodzaj rachunku"
-          hint="Wybierz ręcznie, jeśli plik nie mówi, że to IKE lub IKZE"
-        >
-          <select uiInput [(ngModel)]="wrapper">
-            <option value="">Rozpoznaj z pliku</option>
-            @for (w of wrappers; track w.value) {
-              <option [value]="w.value">{{ w.label }}</option>
-            }
-          </select>
-        </ui-field>
-        @for (o of outcomes(); track $index) {
-          @if (o.result; as r) {
-            <ui-notice kind="success">
-              <strong>{{ o.file }}</strong><br />
-              {{ summary(r) }} Zakres: {{ r.dateFrom | day }} – {{ r.dateTo | day }}, rachunek
-              {{ r.accountName }}.
-            </ui-notice>
-            @for (w of r.warnings; track w) {
-              <ui-notice kind="warning">{{ w }}</ui-notice>
-            }
-          } @else {
-            <ui-notice kind="error"
-              ><strong>{{ o.file }}</strong
-              ><br />{{ o.error }}</ui-notice
-            >
-          }
-        }
-        @if (done()) {
-          <div>
-            <a uiButton routerLink="/inwestycje"><ui-icon name="chart" />Zobacz wykres</a>
-          </div>
-        }
-        <ui-details label="Skąd wziąć plik">
-          <p>
-            W xStation na komputerze otwórz <strong>Historia</strong>, wybierz zakres od początku konta i
-            kliknij <strong>Eksport</strong> do Excela. Potrzebny jest arkusz operacji gotówkowych („Cash
-            Operations”). Dla IKE i IKZE wyeksportuj osobne pliki.
-          </p>
-          <p>
-            Nie masz starych plików? Transakcje można dopisać ręcznie w Inwestycjach albo przez agenta
-            połączonego w Ustawieniach.
-          </p>
-        </ui-details>
-      </ui-card>
+      <app-xtb-import (imported)="uploads.reload()" />
 
       <app-bank-import (imported)="uploads.reload()" />
 
       @if (uploads.hasValue() && uploads.value().total) {
         <ui-card heading="Wgrane pliki">
+          @if (error()) {
+            <ui-notice kind="error">{{ error() }}</ui-notice>
+          }
           <ui-table>
             <table>
               <thead>
@@ -170,19 +74,10 @@ interface Upload {
       }
     </div>
   `,
-  styles: `
-    .narrow {
-      max-width: 380px;
-    }
-  `,
 })
 export class ImportPage {
   private readonly api = inject(Api);
-  protected readonly wrappers = WRAPPERS;
-  protected readonly wrapper = signal('');
-  protected readonly busy = signal(false);
-  protected readonly outcomes = signal<Outcome[]>([]);
-  protected readonly done = signal(false);
+  protected readonly error = signal('');
   protected readonly confirming = signal<number | null>(null);
   protected readonly page = signal(1);
   protected readonly uploads = getPage<Upload>(() => ({
@@ -190,35 +85,13 @@ export class ImportPage {
     query: { page: this.page(), pageSize: 20 },
   }));
 
-  protected async send(files: File[]) {
-    this.busy.set(true);
-    this.outcomes.set([]);
-    for (const file of files) {
-      let outcome: Outcome;
-      try {
-        const fields: Record<string, string> = this.wrapper() ? { wrapper: this.wrapper() } : {};
-        outcome = { file: file.name, result: await this.api.upload<Result>('imports/xtb', file, fields) };
-        this.done.set(true);
-      } catch (e) {
-        outcome = { file: file.name, error: errorText(e) };
-      }
-      this.outcomes.update((o) => [...o, outcome]);
-    }
-    this.busy.set(false);
-    this.uploads.reload();
-  }
-
-  protected summary(r: Result): string {
-    const added = `Dodane: ${plural(r.rowsNew, 'operacja', 'operacje', 'operacji')}.`;
-    return r.rowsDup ? `${added} Pominięte, bo już były: ${r.rowsDup}.` : added;
-  }
-
   protected async undo(id: number) {
     this.confirming.set(null);
+    this.error.set('');
     try {
       await this.api.delete(`imports/${id}`);
     } catch (e) {
-      this.outcomes.set([{ file: 'Cofanie wgrania', error: errorText(e) }]);
+      this.error.set(errorText(e));
     }
     this.uploads.reload();
   }

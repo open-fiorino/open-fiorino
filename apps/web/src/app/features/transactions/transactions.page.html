@@ -159,21 +159,7 @@
         <p class="meta">
           Transakcja z tym słowem w opisie trafia do kategorii. Wybór ręczny ma pierwszeństwo.
         </p>
-        <ul>
-          @for (r of rules.value(); track r.id) {
-            <li>
-              <span>„{{ r.pattern }}” → {{ r.category }}</span>
-              <button
-                uiButton="icon"
-                type="button"
-                [attr.aria-label]="'Usuń regułę ' + r.pattern"
-                (click)="removeRule(r.id)"
-              >
-                <ui-icon name="trash" />
-              </button>
-            </li>
-          }
-        </ul>
+        <app-rules-list [rules]="rules.value()!" (remove)="removeRule($event)" />
       </ui-details>
     </ui-card>
   }

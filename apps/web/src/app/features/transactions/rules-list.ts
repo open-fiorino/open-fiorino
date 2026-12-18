@@ -1,0 +1,45 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { Button, Icon } from '../../ui';
+import type { Rule } from './model';
+
+/** "word → category" rules, each with a remove button. */
+@Component({
+  selector: 'app-rules-list',
+  imports: [Button, Icon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ul>
+      @for (r of rules(); track r.id) {
+        <li>
+          <span>„{{ r.pattern }}” → {{ r.category }}</span>
+          <button
+            uiButton="icon"
+            type="button"
+            [attr.aria-label]="'Usuń regułę ' + r.pattern"
+            (click)="remove.emit(r.id)"
+          >
+            <ui-icon name="trash" />
+          </button>
+        </li>
+      }
+    </ul>
+  `,
+  styles: `
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 0;
+    }
+  `,
+})
+export class RulesList {
+  readonly rules = input.required<Rule[]>();
+  readonly remove = output<number>();
+}

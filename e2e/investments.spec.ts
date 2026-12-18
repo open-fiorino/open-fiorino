@@ -8,7 +8,7 @@ const HISTORY: Parameters<typeof xtbFile>[0] = [
   ['Stock sell', 'AAA.PL', '2022-06-01T10:00:00', 650, 'CLOSE BUY 5 @ 130.00'],
 ];
 
-test('sign up, upload a file and see profit and loss day by day @phone', async ({ page }) => {
+test('from sign-up to the chart of an XTB file in three screens @phone', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/logowanie/);
   await page.getByRole('button', { name: 'Nowe konto' }).click();
@@ -17,12 +17,14 @@ test('sign up, upload a file and see profit and loss day by day @phone', async (
   await page.getByLabel('Hasło').fill('correct-horse');
   await page.getByRole('button', { name: 'Załóż konto' }).click();
 
-  await page.getByRole('main').getByRole('link', { name: 'Wgraj plik XTB' }).first().click();
-  await page.locator('input[type=file]').first().setInputFiles(xtbFile(HISTORY));
-  await expect(page.getByText('Dodane: 4 operacje.')).toBeVisible();
+  await expect(page).toHaveURL(/\/start$/);
+  await page.getByLabel('Nazwa domu').fill('Dom Oli');
+  await page.getByRole('radio', { name: /Inwestycje z XTB/ }).click();
   await noSidewaysScroll(page);
-  await page.getByRole('link', { name: 'Zobacz wykres' }).click();
+  await page.getByRole('button', { name: 'Dalej' }).click();
 
+  await page.locator('input[type=file]').first().setInputFiles(xtbFile(HISTORY));
+  await expect(page).toHaveURL(/\/inwestycje$/);
   const chart = page.getByRole('slider', { name: 'Zysk i strata dzień po dniu' });
   await expect(chart).toBeVisible();
   await expect(page.getByText(/Na minusie przez/).first()).toBeVisible();

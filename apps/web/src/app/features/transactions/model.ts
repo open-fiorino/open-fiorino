@@ -16,6 +16,12 @@ export interface Category {
   name: string;
 }
 
+export interface Rule {
+  id: number;
+  pattern: string;
+  category: string;
+}
+
 export interface Transaction {
   id: number;
   date: string;

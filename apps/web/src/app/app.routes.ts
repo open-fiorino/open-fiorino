@@ -8,6 +8,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/auth.page').then((m) => m.AuthPage),
   },
   {
+    path: 'start',
+    title: 'Pierwsze kroki',
+    canActivate: [signedIn],
+    loadComponent: () => import('./features/start/start.page').then((m) => m.StartPage),
+  },
+  {
     path: '',
     canActivate: [signedIn],
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),

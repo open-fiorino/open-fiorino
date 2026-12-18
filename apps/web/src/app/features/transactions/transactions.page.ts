@@ -31,14 +31,9 @@ import {
 } from '../../ui';
 import { AddTransactionDialog } from './add-transaction-dialog';
 import { BankAccounts } from './bank-accounts';
-import { type BankAccount, type Category, KINDS, type Totals, type Transaction } from './model';
+import { type BankAccount, type Category, KINDS, type Rule, type Totals, type Transaction } from './model';
+import { RulesList } from './rules-list';
 import { TransactionDialog } from './transaction-dialog';
-
-interface Rule {
-  id: number;
-  pattern: string;
-  category: string;
-}
 
 const EMPTY = { from: '', to: '', account: '', category: '', min: '', max: '', kind: '' };
 type FilterKey = keyof typeof EMPTY;
@@ -63,6 +58,7 @@ type FilterKey = keyof typeof EMPTY;
     Pagination,
     Pill,
     RouterLink,
+    RulesList,
     Stat,
     Table,
     TransactionDialog,
@@ -83,18 +79,6 @@ type FilterKey = keyof typeof EMPTY;
     td .row {
       flex-wrap: nowrap;
       justify-content: flex-end;
-    }
-    .rules li {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 4px 0;
-    }
-    .rules ul {
-      margin: 0;
-      padding: 0;
-      list-style: none;
     }
   `,
 })

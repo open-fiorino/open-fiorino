@@ -18,11 +18,35 @@ const READS = [
   'bank/accounts',
   'bank/categories',
   'bank/rules',
+  'account/export',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
   for (const url of READS) expect((await request.get(`/api/${url}`)).status(), url).toBe(401);
   expect((await request.post('/api/mcp', { data: {} })).status()).toBe(401);
+  expect((await request.patch('/api/auth/me', { data: { name: 'x' } })).status()).toBe(401);
+  expect((await request.post('/api/auth/password', { data: { current: 'x', password: 'y' } })).status()).toBe(
+    401,
+  );
+  expect((await request.post('/api/auth/delete', { data: { password: 'x' } })).status()).toBe(401);
+});
+
+test('the data download of one user holds nothing of another', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  await upload(
+    a.request,
+    xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]),
+  );
+  const mine = await (await a.request.get('/api/account/export')).json();
+  const theirs = await (await b.request.get('/api/account/export')).json();
+  expect(mine.tables.broker_ops).toHaveLength(1);
+  expect(theirs.tables.broker_ops).toEqual([]);
+  expect(theirs.tables.imports).toEqual([]);
+  expect(theirs.tables.broker_accounts).toEqual([]);
+  await a.close();
+  await b.close();
 });
 
 test('one user cannot see or change what belongs to another', async ({ browser }) => {

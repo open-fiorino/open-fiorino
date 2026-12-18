@@ -111,7 +111,8 @@ export class AuthPage {
         ...(this.register() && { name: this.name().trim() }),
       });
       const next = this.dalej();
-      await this.router.navigateByUrl(next?.startsWith('/') && !next.startsWith('//') ? next : '/');
+      const back = next?.startsWith('/') && !next.startsWith('//') ? next : '/';
+      await this.router.navigateByUrl(this.register() ? '/start' : back);
     } catch (e) {
       this.error.set(errorText(e));
     } finally {

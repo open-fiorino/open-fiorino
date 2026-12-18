@@ -3,6 +3,7 @@ import { AccountModule } from './account/account.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BankModule } from './bank/bank.module.js';
 import { DbModule } from './db/db.module.js';
+import { EnvelopesModule } from './envelopes/envelopes.module.js';
 import { HealthController } from './health.controller.js';
 import { ImportsModule } from './imports/imports.module.js';
 import { InvestmentsModule } from './investments/investments.module.js';
@@ -19,6 +20,7 @@ import { McpModule } from './mcp/mcp.module.js';
     LoansModule,
     BankModule,
     AccountModule,
+    EnvelopesModule,
   ],
   controllers: [HealthController],
 })

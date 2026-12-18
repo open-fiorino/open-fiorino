@@ -36,6 +36,9 @@ export const TRANSACTIONS: ListSpec = {
     account: filter.id('t.account_id'),
     category: filter.id('t.category_id'),
     uncategorized: filter.flag('t.category_id IS NULL'),
+    noEnvelope: filter.flag(
+      'NOT EXISTS (SELECT 1 FROM envelope_categories ec WHERE ec.category_id = t.category_id)',
+    ),
     kind: filter.oneOf(KIND, ['expense', 'income', 'transfer']),
     from: filter.dateFrom('t.date'),
     to: filter.dateTo('t.date'),

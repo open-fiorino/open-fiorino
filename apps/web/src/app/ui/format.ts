@@ -40,11 +40,14 @@ const date = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('pl-PL',
 const DAY = date({ day: 'numeric', month: 'long', year: 'numeric' });
 const SHORT_DAY = date({ day: 'numeric', month: 'short', year: 'numeric' });
 const MONTH = date({ month: 'short', year: 'numeric' });
+const LONG_MONTH = date({ month: 'long', year: 'numeric' });
 const utc = (iso: string) =>
   new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso.endsWith('Z') ? iso : `${iso}Z`);
 export const day = (iso: string) => DAY.format(utc(iso));
 export const shortDay = (iso: string) => SHORT_DAY.format(utc(iso));
 export const month = (iso: string) => MONTH.format(utc(iso));
+/** `listopad 2026` from `2026-11` or a full date. */
+export const longMonth = (iso: string) => LONG_MONTH.format(utc(iso.length === 7 ? `${iso}-01` : iso));
 
 /** Polish plural: plural(5, 'zakup', 'zakupy', 'zakupów') -> `5 zakupów`. */
 export function plural(n: number, one: string, few: string, many: string): string {

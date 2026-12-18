@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { byYear, lasting, profitAt, profitShareAt, rangeStart, type Series } from './model';
 
 const series: Series = {
+  real: false,
   dates: ['2024-06-28', '2024-12-31', '2025-01-02', '2025-06-30'],
   value: [100, 90, 150, 60],
   cost: [100, 100, 100, 50],

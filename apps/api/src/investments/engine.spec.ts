@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type EngineInstrument, type EngineOp, periods, valuate, xirr } from './engine.js';
+import { type EngineInstrument, type EngineOp, periods, priceLevel, valuate, xirr } from './engine.js';
 
 let id = 0;
 const op = (
@@ -148,6 +148,73 @@ describe('valuate', () => {
       '2024-01-08',
     );
     expect(r.points.at(-1)!.income).toBeCloseTo(8.1);
+  });
+});
+
+describe('after inflation', () => {
+  const history = () => [
+    op('buy', '2024-01-02', 10, 100, -1000),
+    op('buy', '2024-02-01', 10, 110, -1100),
+    op('sell', '2024-03-01', 5, 120, 600),
+    op('dividend', '2024-03-05', null, null, 20),
+  ];
+  const prices = instrument([
+    ['2024-01-02', 100],
+    ['2024-02-01', 110],
+    ['2024-03-01', 120],
+    ['2024-04-01', 115],
+  ]);
+
+  it('gives the same result as without it when prices do not change', () => {
+    const flat = priceLevel([
+      { month: '2024-01', value: 104.2 },
+      { month: '2024-02', value: 104.2 },
+    ]);
+    const nominal = valuate(history(), prices, pln, '2024-04-03');
+    const real = valuate(history(), prices, pln, '2024-04-03', flat);
+    expect(real.points.length).toBe(nominal.points.length);
+    real.points.forEach((p, i) => {
+      for (const k of ['value', 'cost', 'realized', 'income', 'bought'] as const) {
+        expect(p[k]).toBeCloseTo(nominal.points[i][k], 9);
+      }
+    });
+    expect(real.holdings).toEqual(nominal.holdings);
+    const results = (x: typeof real) => x.trades.map((t) => t.result);
+    expect(results(real)).toEqual(results(nominal));
+  });
+
+  it('moves every purchase, sale and dividend to the prices of the day', () => {
+    const level = priceLevel([
+      { month: '2024-01', value: 100 },
+      { month: '2024-02', value: 110 },
+      { month: '2024-03', value: 121 },
+    ]);
+    const r = valuate(history(), prices, pln, '2024-04-01', level);
+    const end = r.points.at(-1)!;
+    // April is not known yet, so March counts.
+    expect(end.cost).toBeCloseTo(500 * 1.21 + 1100 * 1.1, 6);
+    expect(end.realized).toBeCloseTo(600 - 500 * 1.21, 6);
+    expect(end.income).toBeCloseTo(20, 6);
+    expect(end.bought).toBeCloseTo(1000 * 1.21 + 1100 * 1.1, 6);
+    expect(end.value).toBe(15 * 115);
+    expect(r.holdings[0]).toMatchObject({ cost: 1600, realized: 100 });
+    const jan = r.points.find((p) => p.date === '2024-01-31')!;
+    expect(jan.cost).toBeCloseTo(1000, 6);
+  });
+});
+
+describe('priceLevel', () => {
+  const level = priceLevel([
+    { month: '2024-03', value: 3 },
+    { month: '2024-01', value: 1 },
+  ]);
+  it('takes the month of the day, the last known one after the end and the first before the start', () => {
+    expect(['2023-12-31', '2024-01-15', '2024-02-10', '2024-03-31', '2025-06-01'].map(level)).toEqual([
+      1, 1, 1, 3, 3,
+    ]);
+  });
+  it('is flat without data', () => {
+    expect(priceLevel([])('2024-01-01')).toBe(1);
   });
 });
 

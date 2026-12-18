@@ -67,8 +67,8 @@
               [value]="range()"
               (valueChange)="range.set($event); zoom.set(null)"
             />
-            @if (view() === 'profit') {
-              <div class="row">
+            <div class="row">
+              @if (view() === 'profit') {
                 <label class="check"
                   ><input
                     type="checkbox"
@@ -76,10 +76,27 @@
                     (change)="withClosed.set(!withClosed())"
                   />Ze sprzedażą i dywidendami</label
                 >
+              }
+              <label class="check" [class.off]="!p.inflation"
+                ><input
+                  type="checkbox"
+                  [checked]="realOn()"
+                  [disabled]="!p.inflation"
+                  [attr.aria-describedby]="p.inflation ? null : 'no-inflation'"
+                  (change)="real.set(!real())"
+                />Po inflacji</label
+              >
+              @if (view() === 'profit') {
                 <ui-segmented label="Jednostka" [options]="units" [(value)]="unit" />
-              </div>
-            }
+              }
+            </div>
           </div>
+          @if (!p.inflation) {
+            <p class="meta" id="no-inflation">
+              Wynik po inflacji jest na razie niedostępny: brak wskaźnika cen z Eurostatu. Sprawdzamy go co
+              kilka godzin.
+            </p>
+          }
           @if (zoom()) {
             <div class="row">
               <span class="meta">Przybliżony jeden okres z listy.</span>
@@ -93,7 +110,9 @@
             <div [class.stale]="series.isLoading() && !p.syncing">
               @if (view() === 'profit') {
                 <ui-time-chart
-                  label="Zysk i strata dzień po dniu"
+                  [label]="
+                    s()?.real ? 'Zysk i strata po inflacji, dzień po dniu' : 'Zysk i strata dzień po dniu'
+                  "
                   name="wynik"
                   [dates]="dates()"
                   [values]="profit()"
@@ -105,9 +124,13 @@
                 />
               } @else {
                 <ui-time-chart
-                  label="Wartość akcji na tle tego, co kosztowały"
+                  [label]="
+                    s()?.real
+                      ? 'Wartość akcji na tle tego, co kosztowały po inflacji'
+                      : 'Wartość akcji na tle tego, co kosztowały'
+                  "
                   name="wartość"
-                  referenceName="koszt zakupu"
+                  [referenceName]="s()?.real ? 'koszt po inflacji' : 'koszt zakupu'"
                   [dates]="dates()"
                   [values]="values()"
                   [reference]="costs()"
@@ -121,7 +144,7 @@
             <div class="legend">
               @if (view() === 'value') {
                 <span><i class="line"></i>Wartość akcji</span>
-                <span><i class="line dash"></i>Ile kosztowały</span>
+                <span><i class="line dash"></i>Ile kosztowały{{ s()?.real ? ' po inflacji' : '' }}</span>
               }
               <span><i style="background: var(--ok)"></i>Na plusie</span>
               <span><i style="background: var(--err)"></i>Na minusie</span>
@@ -134,9 +157,11 @@
 
           @if (now(); as n) {
             <div class="stats">
-              <ui-stat label="Wartość dziś" [note]="'kosztowały ' + plain(n.cost)">{{
-                n.value | money
-              }}</ui-stat>
+              <ui-stat
+                label="Wartość dziś"
+                [note]="'kosztowały ' + plain(n.cost) + (s()?.real ? ' po inflacji' : '')"
+                >{{ n.value | money }}</ui-stat
+              >
               <ui-stat label="Wynik posiadanych akcji" [tone]="n.open < 0 ? 'down' : 'up'">{{
                 n.open | money: 'sign'
               }}</ui-stat>
@@ -146,7 +171,7 @@
                 >{{ n.realized | money: 'sign' }}</ui-stat
               >
               <ui-stat label="Dywidendy po podatku i opłatach">{{ n.income | money: 'sign' }}</ui-stat>
-              @if (instrument() === null && p.totals.yearly !== null) {
+              @if (instrument() === null && p.totals.yearly !== null && !s()?.real) {
                 <ui-stat label="Średnio rocznie" note="z uwzględnieniem dat zakupów">{{
                   p.totals.yearly | pct: 'sign'
                 }}</ui-stat>
@@ -170,6 +195,16 @@
             <p>
               <strong>Procent</strong> to wynik podzielony przez sumę wszystkich zakupów do tego dnia, a dla
               samych posiadanych akcji przez ich koszt.
+            </p>
+            <p>
+              <strong>Po inflacji</strong> każdy zakup, sprzedaż i dywidendę przeliczamy z cen miesiąca, w
+              którym się odbyły, na ceny danego dnia. Wynik pokazuje więc, ile portfel zarobił ponad wzrost
+              cen. Źródło: miesięczny wskaźnik cen konsumpcyjnych HICP dla Polski z Eurostatu.
+              @if (p.inflation; as i) {
+                Ostatni znany miesiąc: {{ longMonth(i.lastMonth) }}; późniejsze dni liczymy według niego.
+              } @else {
+                Tego wskaźnika jeszcze nie mamy, dlatego przełącznik „Po inflacji” jest wyłączony.
+              }
             </p>
             @if (p.totals.interest || p.totals.cfd) {
               <p>

@@ -9,6 +9,7 @@ import { TradeInput, TradesService } from './trades.service.js';
 
 const id = z.coerce.number().int().positive().optional();
 const Scope = z.object({ account: id, instrument: id });
+const SeriesScope = Scope.extend({ real: z.enum(['0', '1']).optional() });
 const Search = z.object({ q: z.string().trim().min(2).max(60) });
 const wrapper = z.enum(['regular', 'ike', 'ikze']);
 const currency = z.enum(['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RON', 'CHF']);
@@ -45,8 +46,8 @@ export class InvestmentsController {
   }
 
   @Get('series')
-  series(@CurrentUser() user: User, @ValidQuery(Scope) q: z.infer<typeof Scope>) {
-    return this.investments.series(user.id, q.account, q.instrument);
+  series(@CurrentUser() user: User, @ValidQuery(SeriesScope) q: z.infer<typeof SeriesScope>) {
+    return this.investments.series(user.id, q.account, q.instrument, q.real === '1');
   }
 
   @Get('operations')

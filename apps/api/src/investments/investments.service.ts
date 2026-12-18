@@ -9,6 +9,8 @@ import {
   type Fx,
   periods,
   type Point,
+  type PriceLevel,
+  priceLevel,
   valuate,
   xirr,
 } from './engine.js';
@@ -83,7 +85,11 @@ export class InvestmentsService {
   }
 
   async portfolio(userId: number, accountId?: number) {
-    const [accounts, data] = await Promise.all([this.accounts(userId), this.load(userId, { accountId })]);
+    const [accounts, data, months] = await Promise.all([
+      this.accounts(userId),
+      this.load(userId, { accountId }),
+      this.priceIndex(),
+    ]);
     const { result, instruments, ops } = data;
     const end = result.points.at(-1);
 
@@ -146,12 +152,16 @@ export class InvestmentsService {
         since: result.points[0].date,
       },
       incomplete: result.oversold.map((id) => instruments.get(id)!.symbol),
+      inflation: months.length ? { lastMonth: months.at(-1)!.month } : null,
       syncing: this.sync.busy || [...instruments.values()].some((i) => i.priceStatus === 'pending'),
     };
   }
 
-  async series(userId: number, accountId?: number, instrumentId?: number) {
-    const { result, instruments } = await this.load(userId, { accountId, instrumentId });
+  /** `real`: money moved to the prices of each day; ignored while there is no price index. */
+  async series(userId: number, accountId?: number, instrumentId?: number, real = false) {
+    const months = real ? await this.priceIndex() : [];
+    const level = months.length ? priceLevel(months) : undefined;
+    const { result, instruments } = await this.load(userId, { accountId, instrumentId }, level);
     const p = result.points;
     const story = (mode: 'total' | 'open') =>
       periods(
@@ -159,6 +169,7 @@ export class InvestmentsService {
         result.trades,
       ).map((s) => ({ ...s, peak: round(s.peak), end: round(s.end), buysAmount: round(s.buysAmount) }));
     return {
+      real: level !== undefined,
       dates: p.map((x) => x.date),
       value: p.map((x) => round(x.value)),
       cost: p.map((x) => round(x.cost)),
@@ -219,9 +230,16 @@ export class InvestmentsService {
     return r === null ? null : round(r, 4);
   }
 
+  private priceIndex() {
+    return this.db.query<{ month: string; value: number }>(
+      'SELECT month, value FROM price_index ORDER BY month',
+    );
+  }
+
   private async load(
     userId: number,
     f: { accountId?: number; instrumentId?: number },
+    level?: PriceLevel,
   ): Promise<{ result: EngineResult; instruments: Map<number, InstrumentRow>; ops: EngineOp[]; fx: Fx }> {
     const ops = await this.db.query<EngineOp>(
       `SELECT o.id, o.account_id AS "accountId", o.instrument_id AS "instrumentId", o.type, o.time::date AS date,
@@ -263,7 +281,7 @@ export class InvestmentsService {
       instruments.get(p.id)!.prices = p.dates.map((date, i) => ({ date, close: p.closes[i] }));
     }
     const fx = await this.fx([...ops.map((o) => o.currency), ...rows.map((r) => r.currency ?? 'PLN')]);
-    return { result: valuate(ops, instruments, fx, today()), instruments, ops, fx };
+    return { result: valuate(ops, instruments, fx, today(), level), instruments, ops, fx };
   }
 
   private async fx(currencies: string[]): Promise<Fx> {

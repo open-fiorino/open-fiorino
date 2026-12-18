@@ -1,4 +1,4 @@
-import { type Found, FxSource, type History, PriceSource } from './sources.js';
+import { type Found, FxSource, type History, InflationSource, PriceSource } from './sources.js';
 
 /** Offline, repeatable sources for end-to-end tests: FAKE_PRICES=1. */
 const days = (from: string, to: string) => {
@@ -34,5 +34,18 @@ export class FakePrices extends PriceSource {
 export class FakeFx extends FxSource {
   async rates(_currency: string, from: string, to: string) {
     return days(from, to).map((date) => ({ date, rate: 4 }));
+  }
+}
+
+/** Prices up 0.5% a month from 2015 to the month before this one. */
+export class FakeInflation extends InflationSource {
+  async months() {
+    const out: { month: string; value: number }[] = [];
+    const end = today().slice(0, 7);
+    for (let d = new Date(Date.UTC(2015, 0, 1)); ; d.setUTCMonth(d.getUTCMonth() + 1)) {
+      const month = d.toISOString().slice(0, 7);
+      if (month >= end) return out;
+      out.push({ month, value: 100 * 1.005 ** out.length });
+    }
   }
 }

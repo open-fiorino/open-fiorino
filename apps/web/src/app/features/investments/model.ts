@@ -58,6 +58,8 @@ export interface Portfolio {
   };
   incomplete: string[];
   syncing: boolean;
+  /** Price index for the result after inflation; null while there is none. */
+  inflation: { lastMonth: string } | null;
 }
 
 export interface Trade {
@@ -84,6 +86,8 @@ export interface Period {
 export type Mode = 'total' | 'open';
 
 export interface Series {
+  /** Cost, sales and dividends are in the money of each day. */
+  real: boolean;
   dates: string[];
   value: number[];
   cost: number[];

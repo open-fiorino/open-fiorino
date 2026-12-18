@@ -10,6 +10,7 @@ import {
   Empty,
   Field,
   Icon,
+  longMonth,
   money,
   MoneyPipe,
   Notice,
@@ -138,6 +139,10 @@ import { PriceSourceDialog } from './price-source-dialog';
       font-size: 0.875rem;
       cursor: pointer;
     }
+    label.check.off {
+      color: var(--text-2);
+      cursor: default;
+    }
     .check input {
       width: 18px;
       height: 18px;
@@ -175,6 +180,9 @@ export class InvestmentsPage {
   });
   protected readonly withClosed = signal(true);
   protected readonly mode = computed<Mode>(() => (this.withClosed() ? 'total' : 'open'));
+  protected readonly real = signal(false);
+  protected readonly realOn = computed(() => this.real() && !!this.p()?.inflation);
+  protected readonly longMonth = longMonth;
 
   protected readonly adding = signal(false);
   protected readonly fixing = signal(false);
@@ -186,7 +194,7 @@ export class InvestmentsPage {
   }));
   protected readonly series = get<Series>(() => ({
     url: 'investments/series',
-    query: { account: this.account(), instrument: this.instrument() },
+    query: { account: this.account(), instrument: this.instrument(), real: this.realOn() ? 1 : null },
   }));
 
   /** Last answers stay on screen while new ones load. */
@@ -257,7 +265,7 @@ export class InvestmentsPage {
       }
       return [
         { label: 'wartość', value: money(s.value[k], { digits: 0 }) },
-        { label: 'koszt zakupu', value: money(s.cost[k], { digits: 0 }) },
+        { label: s.real ? 'koszt po inflacji' : 'koszt zakupu', value: money(s.cost[k], { digits: 0 }) },
       ];
     };
   });
@@ -286,7 +294,8 @@ export class InvestmentsPage {
     if (!n) return '';
     const who = this.picked()?.name;
     const amount = money(Math.abs(n.total), { digits: 0 });
-    const text = Math.abs(n.total) < 0.5 ? 'na zero' : `${amount} na ${n.total > 0 ? 'plusie' : 'minusie'}`;
+    const sign = Math.abs(n.total) < 0.5 ? 'na zero' : `${amount} na ${n.total > 0 ? 'plusie' : 'minusie'}`;
+    const text = this.s()?.real ? `${sign} po inflacji` : sign;
     return who ? `${who}: ${text}` : text.charAt(0).toUpperCase() + text.slice(1);
   });
   protected readonly lead = computed(() => {

@@ -26,6 +26,34 @@ export interface EngineInstrument {
 
 export type Fx = (currency: string, date: string) => number;
 
+/** Consumer price level of the month a day falls in. */
+export type PriceLevel = (date: string) => number;
+
+/**
+ * Monthly price index as a function of a day. A month after the last known one takes the last known
+ * value, a month before the first known one the first.
+ */
+export function priceLevel(months: { month: string; value: number }[]): PriceLevel {
+  const sorted = [...months].sort((a, b) => a.month.localeCompare(b.month));
+  const byMonth = new Map(sorted.map((m) => [m.month, m.value]));
+  const first = sorted[0];
+  const last = sorted.at(-1);
+  if (!first || !last) return () => 1;
+  return (date) => {
+    const month = date.slice(0, 7);
+    const known = byMonth.get(month);
+    if (known !== undefined) return known;
+    if (month > last.month) return last.value;
+    if (month < first.month) return first.value;
+    let value = first.value;
+    for (const m of sorted) {
+      if (m.month > month) break;
+      value = m.value;
+    }
+    return value;
+  };
+}
+
 export interface Point {
   date: string;
   /** Market value of what is held. */
@@ -77,9 +105,11 @@ export interface EngineResult {
 interface Position {
   accountId: number;
   instrumentId: number;
-  lots: { quantity: number; cost: number }[];
+  /** `base`: the cost divided by the price level of its day, i.e. in money of a fixed level. */
+  lots: { quantity: number; cost: number; base: number }[];
   quantity: number;
   cost: number;
+  base: number;
   realized: number;
   income: number;
 }
@@ -112,11 +142,16 @@ export function splitFactor(op: EngineOp, ins: EngineInstrument): number {
   return Math.abs(Math.log(ratio / factor)) <= Math.abs(Math.log(ratio)) ? factor : 1;
 }
 
+/**
+ * With `level`, the money in points (cost, realized, income, bought) is moved from the day it was
+ * spent or received to the price level of each point's day. Holdings and trades stay nominal.
+ */
 export function valuate(
   ops: EngineOp[],
   instruments: Map<number, EngineInstrument>,
   fx: Fx,
   to: string,
+  level: PriceLevel = () => 1,
 ): EngineResult {
   const sorted = [...ops].sort(
     (a, b) =>
@@ -136,22 +171,32 @@ export function valuate(
   const oversold = new Set<number>();
   if (!relevant.length || relevant[0].date > to) return { points, holdings: [], trades, oversold: [] };
 
-  let realized = 0;
-  let income = 0;
-  let bought = 0;
+  let realizedBase = 0;
+  let incomeBase = 0;
+  let boughtBase = 0;
 
   const apply = (o: EngineOp) => {
     const instrumentId = o.instrumentId!;
     const key = `${o.accountId}|${instrumentId}`;
     let p = positions.get(key);
     if (!p) {
-      p = { accountId: o.accountId, instrumentId, lots: [], quantity: 0, cost: 0, realized: 0, income: 0 };
+      p = {
+        accountId: o.accountId,
+        instrumentId,
+        lots: [],
+        quantity: 0,
+        cost: 0,
+        base: 0,
+        realized: 0,
+        income: 0,
+      };
       positions.set(key, p);
     }
     const amount = o.amount * fx(o.currency, o.date);
+    const at = level(o.date);
     if (INCOME.has(o.type)) {
       p.income += amount;
-      income += amount;
+      incomeBase += amount / at;
       return;
     }
     const ins = instruments.get(instrumentId);
@@ -169,19 +214,24 @@ export function valuate(
       result: null,
     };
     if (o.type === 'buy') {
-      p.lots.push({ quantity, cost: -amount });
+      p.lots.push({ quantity, cost: -amount, base: -amount / at });
       p.quantity += quantity;
       p.cost -= amount;
-      bought -= amount;
+      p.base -= amount / at;
+      boughtBase -= amount / at;
     } else {
       let left = quantity;
       let cost = 0;
+      let base = 0;
       while (left > EPS && p.lots.length) {
         const lot = p.lots[0];
         const take = Math.min(left, lot.quantity);
         const part = lot.cost * (take / lot.quantity);
+        const partBase = lot.base * (take / lot.quantity);
         cost += part;
+        base += partBase;
         lot.cost -= part;
+        lot.base -= partBase;
         lot.quantity -= take;
         left -= take;
         if (lot.quantity <= EPS) p.lots.shift();
@@ -192,8 +242,9 @@ export function valuate(
       trade.result = proceeds - cost;
       p.quantity = p.lots.reduce((s, l) => s + l.quantity, 0);
       p.cost = p.lots.reduce((s, l) => s + l.cost, 0);
+      p.base = p.lots.reduce((s, l) => s + l.base, 0);
       p.realized += trade.result;
-      realized += trade.result;
+      realizedBase += proceeds / at - base;
     }
     trades.push(trade);
   };
@@ -222,13 +273,21 @@ export function valuate(
     }
     if (isWeekend(day) && !touched && day !== to) continue;
     let value = 0;
-    let cost = 0;
+    let base = 0;
     for (const p of positions.values()) {
       if (p.quantity <= EPS) continue;
       value += p.quantity * priceOf(p.instrumentId, day).price;
-      cost += p.cost;
+      base += p.base;
     }
-    points.push({ date: day, value, cost, realized, income, bought });
+    const now = level(day);
+    points.push({
+      date: day,
+      value,
+      cost: base * now,
+      realized: realizedBase * now,
+      income: incomeBase * now,
+      bought: boughtBase * now,
+    });
   }
 
   const holdings = [...positions.values()].map((p): Holding => {

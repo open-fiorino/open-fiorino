@@ -26,6 +26,11 @@ export abstract class FxSource {
   abstract rates(currency: string, from: string, to: string): Promise<{ date: string; rate: number }[]>;
 }
 
+/** Monthly consumer price index for Poland: `YYYY-MM` and the index; any base year. */
+export abstract class InflationSource {
+  abstract months(): Promise<{ month: string; value: number }[]>;
+}
+
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -109,5 +114,22 @@ export class NbpRates extends FxSource {
       for (const r of body.rates) out.push({ date: r.effectiveDate, rate: r.mid });
     }
     return out;
+  }
+}
+
+/** Eurostat HICP for Poland, all items, index 2025=100. Free, no key. */
+export class EurostatHicp extends InflationSource {
+  async months() {
+    const { status, body } = await getJson(
+      'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=PL&coicop18=TOTAL&unit=I25&format=JSON',
+    );
+    const time: Record<string, number> | undefined = body?.dimension?.time?.category?.index;
+    const values: Record<string, number> | undefined = body?.value;
+    const single = Array.isArray(body?.size) && body.size.slice(0, -1).every((n: number) => n === 1);
+    if (!time || !values || !single) throw new Error(`Eurostat: HTTP ${status}`);
+    return Object.entries(time)
+      .map(([month, i]) => ({ month, value: values[String(i)] }))
+      .filter((m) => /^\d{4}-\d{2}$/.test(m.month) && typeof m.value === 'number' && m.value > 0)
+      .sort((a, b) => a.month.localeCompare(b.month));
   }
 }

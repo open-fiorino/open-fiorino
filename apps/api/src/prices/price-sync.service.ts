@@ -1,6 +1,6 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { Db } from '../db/db.service.js';
-import { FxSource, PriceSource } from './sources.js';
+import { FxSource, InflationSource, PriceSource } from './sources.js';
 import { toYahoo } from './symbols.js';
 
 /** Pence, cents and agorot: quoted in hundredths of the currency. */
@@ -19,11 +19,13 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   private running: Promise<void> | null = null;
   private again = false;
   private timer?: NodeJS.Timeout;
+  private inflationAt = 0;
 
   constructor(
     private readonly db: Db,
     private readonly prices: PriceSource,
     private readonly fx: FxSource,
+    private readonly inflation: InflationSource,
   ) {}
 
   onApplicationBootstrap() {
@@ -70,6 +72,27 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
     );
     for (const i of due) await this.syncInstrument(i);
     await this.syncFx();
+    await this.syncInflation();
+  }
+
+  /** Once a day; a failed attempt keeps what is stored and tries again on the next pass. */
+  private async syncInflation() {
+    if (Date.now() - this.inflationAt < 24 * HOURS) return;
+    try {
+      const months = await this.inflation.months();
+      if (!months.length) throw new Error('no months');
+      await this.db.tx(async (q) => {
+        await q.query('DELETE FROM price_index');
+        await q.query('INSERT INTO price_index SELECT * FROM unnest($1::text[], $2::float8[])', [
+          months.map((m) => m.month),
+          months.map((m) => m.value),
+        ]);
+      });
+      this.inflationAt = Date.now();
+      this.log.log(`inflation: ${months.length} months up to ${months.at(-1)!.month}`);
+    } catch (e) {
+      this.log.warn(`inflation: ${(e as Error).message}`);
+    }
   }
 
   private async syncInstrument(i: { id: number; symbol: string; yahoo: string | null; from: string }) {

@@ -7,6 +7,7 @@ const READS = [
   'imports',
   'investments/portfolio',
   'investments/series',
+  'investments/series?real=1',
   'investments/operations',
   'investments/search?q=ab',
 ];
@@ -34,6 +35,9 @@ test('one user cannot see or change what belongs to another', async ({ browser }
   ).toBe(0);
   expect(
     (await (await b.request.get(`/api/investments/series?account=${mine.accountId}`)).json()).dates,
+  ).toEqual([]);
+  expect(
+    (await (await b.request.get(`/api/investments/series?account=${mine.accountId}&real=1`)).json()).dates,
   ).toEqual([]);
   expect((await b.request.delete(`/api/imports/${mine.id}`)).status()).toBe(404);
   expect((await b.request.delete(`/api/investments/operations/${op.id}`)).status()).toBe(404);

@@ -17,3 +17,5 @@ export { Table } from './table';
 export { type ChartMarker, TimeChart } from './chart/time-chart';
 export { FilterBar } from './filter-bar';
 export { Check } from './check';
+export { Envelope } from './envelope';
+export { addMonths, MonthPicker } from './month-picker';

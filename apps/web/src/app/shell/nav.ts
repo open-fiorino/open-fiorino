@@ -11,7 +11,10 @@ export interface NavItem {
 export const NAV: { heading?: string; items: NavItem[] }[] = [
   {
     heading: 'Budżet',
-    items: [{ path: '/transakcje', label: 'Transakcje', icon: 'receipt', phone: true }],
+    items: [
+      { path: '/transakcje', label: 'Transakcje', icon: 'receipt', phone: true },
+      { path: '/koperty', label: 'Koperty', icon: 'envelope' },
+    ],
   },
   {
     heading: 'Inwestowanie',

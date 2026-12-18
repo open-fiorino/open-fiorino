@@ -1,0 +1,153 @@
+<div class="stack">
+  <ui-page-header
+    heading="Koperty"
+    lead="Każda złotówka ma swoje miejsce. Wydatki trafiają do kopert po kategorii."
+  >
+    <ui-month-picker [value]="month()" (valueChange)="setMonth($event)" />
+    <button uiButton type="button" (click)="add()"><ui-icon name="plus" />Nowa koperta</button>
+  </ui-page-header>
+
+  @if (message()) {
+    <ui-notice kind="success">{{ message() }}</ui-notice>
+  }
+  @if (error()) {
+    <ui-notice kind="error">{{ error() }}</ui-notice>
+  }
+  @if (view.error(); as e) {
+    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  }
+
+  @if (data(); as d) {
+    @if (empty()) {
+      @if (proposal.value(); as p) {
+        @if (p.items.length) {
+          <app-envelope-proposal [proposal]="p" [month]="month()" (saved)="refresh($event)" />
+        } @else {
+          <ui-card>
+            <ui-empty
+              icon="envelope"
+              heading="Nie ma jeszcze kopert"
+              text="Gdy wgrasz wyciąg, zaproponujemy koperty ze średnich wydatków. Możesz też dodać kopertę od razu."
+            >
+              <a uiButton="secondary" routerLink="/import">Wgraj wyciąg</a>
+              <button uiButton type="button" (click)="add()">Dodaj kopertę</button>
+            </ui-empty>
+          </ui-card>
+        }
+      }
+    } @else {
+      @if (!d.hasPlan) {
+        <ui-notice kind="info">
+          <p>Na {{ monthLabel() }} nie ma jeszcze planu.</p>
+          @if (d.previousHasPlan) {
+            <button uiButton [small]="true" type="button" class="copy" [busy]="copying()" (click)="copy()">
+              <ui-icon name="copy" />Skopiuj plan z miesiąca {{ previousLabel() }}
+            </button>
+          } @else {
+            <p>Otwórz kopertę i wpisz plan.</p>
+          }
+        </ui-notice>
+      }
+
+      <ui-card heading="Koperty na wydatki">
+        <div class="stats">
+          <ui-stat label="Plan">{{ d.totals.plan | money }}</ui-stat>
+          <ui-stat label="Wydane w kopertach">{{ d.totals.spent | money }}</ui-stat>
+          <ui-stat label="Zostało" [tone]="d.totals.left < 0 ? 'down' : 'none'">{{
+            d.totals.left | money
+          }}</ui-stat>
+        </div>
+
+        <div class="lines">
+          @if (d.totals.over) {
+            <p class="line">
+              <span class="dot err" aria-hidden="true">!</span>
+              <span
+                ><strong class="down">{{ overLabel(d.totals.over) }} ponad plan:</strong> {{ overNames() }}.
+                Otwórz kopertę i dołóż z innej.</span
+              >
+            </p>
+          } @else if (d.hasPlan) {
+            <p class="line">
+              <span class="dot ok" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
+              <strong>Wszystko w planie</strong>
+            </p>
+          }
+          <p class="line">
+            <span class="dot" aria-hidden="true">+</span>
+            <span class="grow"
+              ><strong>{{ d.unassigned.amount | money }} bez koperty</strong>
+              <span class="meta"> · {{ txLabel(d.unassigned.count) }}</span></span
+            >
+            @if (d.unassigned.count) {
+              <a
+                uiButton="secondary"
+                [small]="true"
+                routerLink="/transakcje"
+                [queryParams]="{ from: d.from, to: d.to, kind: 'expense', envelope: 'none' }"
+                >Zobacz transakcje</a
+              >
+            }
+          </p>
+        </div>
+
+        @for (g of groups(); track g.value) {
+          <section class="group" [attr.aria-label]="g.label">
+            <header>
+              <h3>{{ g.label }}</h3>
+              <span class="meta num">wydane {{ g.spent | money }} z {{ g.plan | money }}</span>
+            </header>
+            <div class="grid">
+              @for (e of g.items; track e.id) {
+                <button
+                  type="button"
+                  class="tile"
+                  [class.over]="e.over"
+                  [attr.aria-label]="aria(e)"
+                  (click)="open(e)"
+                >
+                  <ui-envelope [level]="level(e)" [over]="e.over" />
+                  <span class="name">{{ e.name }}</span>
+                  <span class="value" [class.down]="e.over">{{ e.left | money }}</span>
+                  <span class="meta num"
+                    >{{ e.over ? 'za dużo, plan' : 'zostało z' }} {{ e.plan | money }}</span
+                  >
+                </button>
+              }
+            </div>
+          </section>
+        }
+
+        <ui-details label="Jak liczymy">
+          <p>
+            Wydatki miesiąca: <strong class="num">{{ d.totals.expenses | money }}</strong>, czyli w kopertach
+            {{ d.totals.spent | money }} i bez koperty {{ d.totals.unassigned | money }}. Tyle samo pokazują
+            Transakcje za ten miesiąc.
+          </p>
+          <p>
+            Wydatek to ujemna transakcja, która nie jest przelewem między własnymi kontami. Liczy się do
+            koperty, do której należy jego kategoria. Kategoria należy najwyżej do jednej koperty.
+          </p>
+          <p>„Dołóż z …” przenosi plan między kopertami tylko w tym miesiącu. Suma planu się nie zmienia.</p>
+        </ui-details>
+      </ui-card>
+    }
+  }
+</div>
+
+<app-envelope-dialog
+  [(open)]="details"
+  [envelope]="selected()"
+  [envelopes]="data()?.envelopes ?? []"
+  [month]="month()"
+  (saved)="refresh($event)"
+  (edit)="edit()"
+/>
+<app-envelope-form
+  [(open)]="editing"
+  [envelope]="editTarget()"
+  [envelopes]="data()?.envelopes ?? []"
+  [categories]="categories.value() ?? []"
+  [month]="month()"
+  (saved)="refresh($event)"
+/>

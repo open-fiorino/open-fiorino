@@ -36,6 +36,11 @@ export const routes: Routes = [
           import('./features/transactions/transactions.page').then((m) => m.TransactionsPage),
       },
       {
+        path: 'koperty',
+        title: 'Koperty',
+        loadComponent: () => import('./features/envelopes/envelopes.page').then((m) => m.EnvelopesPage),
+      },
+      {
         path: 'import',
         title: 'Import',
         loadComponent: () => import('./features/import/import.page').then((m) => m.ImportPage),

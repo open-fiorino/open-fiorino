@@ -49,6 +49,7 @@
         <select uiInput [ngModel]="filters().category" (ngModelChange)="set('category', $event)">
           <option value="">Wszystkie</option>
           <option value="none">Bez kategorii</option>
+          <option value="envelope-none">Bez koperty</option>
           @for (c of categories.value() ?? []; track c.id) {
             <option [value]="c.id">{{ c.name }}</option>
           }

@@ -19,6 +19,8 @@ const READS = [
   'bank/categories',
   'bank/rules',
   'account/export',
+  'envelopes?month=2026-12',
+  'envelopes/proposal?month=2026-12',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -166,6 +168,55 @@ test('one user cannot see or change bank data of another', async ({ browser }) =
   await b.close();
 });
 
+test('one user cannot see or change the envelopes of another', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  await uploadBank(a.request, mbankFile([['2026-12-01', 'BIEDRONKA 1', '', -10]]));
+  const food = (await (await a.request.get('/api/bank/categories')).json()).find(
+    (c: { name: string }) => c.name === 'Jedzenie i zakupy',
+  );
+  const add = (page: typeof a, name: string, categoryIds: number[] = []) =>
+    page.request.post('/api/envelopes', {
+      data: { month: '2026-12', name, group: 'daily', plan: 100, categoryIds },
+    });
+  const mine = await (await add(a, 'Jedzenie', [food.id])).json();
+  const other = await (await add(a, 'Inne')).json();
+  const theirs = await (await add(b, 'Cudze')).json();
+
+  const seen = await (await b.request.get('/api/envelopes?month=2026-12')).json();
+  expect(seen.envelopes.map((e: { name: string }) => e.name)).toEqual(['Cudze']);
+  expect(seen.totals.expenses).toBe(0);
+  expect((await (await b.request.get('/api/envelopes/proposal?month=2027-01')).json()).items).toEqual([]);
+  expect((await b.request.patch(`/api/envelopes/${mine.id}`, { data: { name: 'x' } })).status()).toBe(404);
+  expect((await b.request.delete(`/api/envelopes/${mine.id}`)).status()).toBe(404);
+  expect((await add(b, 'Kradzione', [food.id])).status()).toBe(404);
+  expect(
+    (
+      await b.request.post('/api/envelopes/move', {
+        data: { month: '2026-12', from: mine.id, to: theirs.id, amount: 10 },
+      })
+    ).status(),
+  ).toBe(404);
+  expect(
+    (
+      await b.request.post('/api/envelopes/start', {
+        data: { month: '2026-12', items: [{ categoryId: food.id, name: 'X', group: 'daily', plan: 1 }] },
+      })
+    ).status(),
+  ).toBe(404);
+  expect((await b.request.post('/api/envelopes/copy', { data: { month: '2027-01' } })).ok()).toBe(true);
+  expect((await (await a.request.get('/api/envelopes?month=2027-01')).json()).hasPlan).toBe(false);
+  const after = await (await a.request.get('/api/envelopes?month=2026-12')).json();
+  expect(after.envelopes.map((e: { id: number; plan: number }) => [e.id, e.plan])).toEqual([
+    [other.id, 100],
+    [mine.id, 100],
+  ]);
+  expect(after.totals.spent).toBe(10);
+  await a.close();
+  await b.close();
+});
+
 test('requests forged by another site are refused', async ({ page }) => {
   await signUp(page);
   const r = await page.request.post('/api/auth/tokens', {
@@ -196,7 +247,10 @@ test('list parameters are checked', async ({ page }) => {
   ]) {
     expect((await page.request.get(`/api/investments/operations?${q}`)).status(), q).toBe(400);
   }
-  for (const q of ['kind=nonsense', 'min=abc', 'uncategorized=1', 'sort=description']) {
+  for (const q of ['kind=nonsense', 'min=abc', 'uncategorized=1', 'sort=description', 'noEnvelope=1']) {
     expect((await page.request.get(`/api/bank/transactions?${q}`)).status(), q).toBe(400);
+  }
+  for (const q of ['', 'month=2026-13', 'month=2026-1', "month=2026-12'--"]) {
+    expect((await page.request.get(`/api/envelopes?${q}`)).status(), q).toBe(400);
   }
 });

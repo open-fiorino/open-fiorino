@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   linkedSignal,
   signal,
 } from '@angular/core';
@@ -36,6 +37,7 @@ import { RulesList } from './rules-list';
 import { TransactionDialog } from './transaction-dialog';
 
 const EMPTY = { from: '', to: '', account: '', category: '', min: '', max: '', kind: '' };
+const NO_FILTER = new Set(['', 'none', 'envelope-none']);
 type FilterKey = keyof typeof EMPTY;
 
 @Component({
@@ -84,13 +86,26 @@ type FilterKey = keyof typeof EMPTY;
 })
 export class TransactionsPage {
   private readonly api = inject(Api);
+  /** Filters from a link, e.g. spending without an envelope: `?from=…&to=…&kind=expense&envelope=none`. */
+  readonly from = input<string>();
+  readonly to = input<string>();
+  readonly kind = input<string>();
+  readonly envelope = input<string>();
   protected readonly errorText = errorText;
   protected readonly kinds = KINDS;
   protected readonly size = 50;
   protected readonly text = signal('');
   protected readonly query = signal('');
-  protected readonly filters = signal(EMPTY);
-  protected readonly advanced = signal(false);
+  protected readonly filters = linkedSignal(() => ({
+    ...EMPTY,
+    from: this.from() ?? '',
+    to: this.to() ?? '',
+    kind: this.kind() ?? '',
+    category: this.envelope() === 'none' ? 'envelope-none' : '',
+  }));
+  protected readonly advanced = linkedSignal(
+    () => !!(this.from() || this.to() || this.kind() || this.envelope()),
+  );
   protected readonly active = computed(() => Object.values(this.filters()).filter(Boolean).length);
   protected readonly page = linkedSignal<unknown, number>({
     source: () => [this.query(), this.filters()],
@@ -111,8 +126,9 @@ export class TransactionsPage {
       kind: f.kind,
       min: f.min,
       max: f.max,
-      category: f.category === 'none' ? '' : f.category,
+      category: NO_FILTER.has(f.category) ? '' : f.category,
       uncategorized: f.category === 'none' ? true : '',
+      noEnvelope: f.category === 'envelope-none' ? true : '',
     };
   });
   protected readonly accounts = get<BankAccount[]>(() => ({ url: 'bank/accounts' }));

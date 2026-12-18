@@ -75,6 +75,48 @@ export class AuthService {
     return user;
   }
 
+  /** Same lockout as login, so a stolen session cannot guess the password. */
+  async verifyPassword(userId: number, password: string): Promise<void> {
+    const key = `user:${userId}`;
+    const f = this.failures.get(key);
+    if (f && f.count >= 5 && f.until > Date.now()) {
+      throw new UnauthorizedException('Za dużo nieudanych prób. Spróbuj ponownie za minutę.');
+    }
+    const row = await this.db.one<{ password_hash: string }>(
+      'SELECT password_hash FROM users WHERE id = $1',
+      [userId],
+    );
+    if (!row || !(await checkPassword(password, row.password_hash))) {
+      this.failures.set(key, { count: (f?.count ?? 0) + 1, until: Date.now() + 60_000 });
+      throw new ForbiddenException('Nieprawidłowe hasło.');
+    }
+    this.failures.delete(key);
+  }
+
+  updateProfile(userId: number, patch: { name?: string; household?: string }): Promise<User | undefined> {
+    return this.db.one<User>(
+      `UPDATE users u SET name = coalesce($2, u.name), household = coalesce($3, u.household)
+       WHERE u.id = $1 RETURNING ${FIELDS}`,
+      [userId, patch.name ?? null, patch.household ?? null],
+    );
+  }
+
+  /** Ends every other session; the one in `keepToken` stays signed in. */
+  async changePassword(userId: number, current: string, next: string, keepToken: string): Promise<void> {
+    await this.verifyPassword(userId, current);
+    const hash = await hashPassword(next);
+    await this.db.tx(async (q) => {
+      await q.query('UPDATE users SET password_hash = $2 WHERE id = $1', [userId, hash]);
+      await q.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [userId, sha(keepToken)]);
+    });
+  }
+
+  /** Every table that belongs to the user cascades from `users`. */
+  async deleteAccount(userId: number, password: string): Promise<void> {
+    await this.verifyPassword(userId, password);
+    await this.db.query('DELETE FROM users WHERE id = $1', [userId]);
+  }
+
   async openSession(userId: number): Promise<string> {
     const token = randomBytes(32).toString('base64url');
     await this.db.query('DELETE FROM sessions WHERE expires_at < now()');

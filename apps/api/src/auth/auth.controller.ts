@@ -1,4 +1,15 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Req, Res } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { ValidBody } from '../common/zod.js';
@@ -13,6 +24,17 @@ const Register = Login.extend({
   password: z.string().min(8, 'Hasło musi mieć co najmniej 8 znaków').max(200),
   name: z.string().trim().min(1, 'Podaj imię').max(60),
 });
+const Profile = z
+  .object({
+    name: z.string().trim().min(1, 'Podaj imię').max(60),
+    household: z.string().trim().min(1, 'Podaj nazwę domu').max(60),
+  })
+  .partial();
+const NewPassword = z.object({
+  current: z.string().min(1, 'Podaj obecne hasło').max(200),
+  password: z.string().min(8, 'Nowe hasło musi mieć co najmniej 8 znaków').max(200),
+});
+const Confirm = z.object({ password: z.string().min(1, 'Podaj hasło').max(200) });
 const Token = z.object({ name: z.string().trim().min(1, 'Nazwij token').max(60) });
 
 @Controller('auth')
@@ -59,6 +81,32 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: User) {
     return user;
+  }
+
+  @Patch('me')
+  updateMe(@CurrentUser() user: User, @ValidBody(Profile) b: z.infer<typeof Profile>) {
+    return this.auth.updateProfile(user.id, b);
+  }
+
+  @Post('password')
+  @HttpCode(204)
+  changePassword(
+    @CurrentUser() user: User,
+    @Req() req: Request,
+    @ValidBody(NewPassword) b: z.infer<typeof NewPassword>,
+  ) {
+    return this.auth.changePassword(user.id, b.current, b.password, sessionToken(req) ?? '');
+  }
+
+  @Post('delete')
+  @HttpCode(204)
+  async deleteAccount(
+    @CurrentUser() user: User,
+    @ValidBody(Confirm) b: z.infer<typeof Confirm>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.auth.deleteAccount(user.id, b.password);
+    res.clearCookie(COOKIE, { path: '/' });
   }
 
   @Get('tokens')

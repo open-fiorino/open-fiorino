@@ -150,3 +150,57 @@ test('cash spending by hand and a balance typed in for a day', async ({ page }) 
     '900,00',
   );
 });
+
+const PKO = `"Data operacji","Data waluty","Typ transakcji","Kwota","Waluta","Saldo po transakcji","Opis transakcji","",""
+"2026-12-01","2026-12-01","Płatność kartą","-45.90","PLN","+4104.10","Lokalizacja: Adres: Sklep Przykład Miasto: Warszawa Kraj: POLSKA","",""
+"2026-12-10","2026-12-10","Przelew na rachunek","+5000.00","PLN","+9104.10","Nazwa nadawcy: Firma Przykład","Tytuł: Wynagrodzenie","",""
+`;
+
+test('a file without an account number goes to the same account the second time', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/import');
+  const file = { name: 'pko.csv', mimeType: 'text/csv', buffer: Buffer.from(PKO) };
+  const drop = page.locator('app-bank-import input[type=file]');
+  await drop.setInputFiles(file);
+  const account = page.getByLabel('Konto', { exact: true });
+  await expect(account.locator('option:checked')).toHaveText('Nowe konto…');
+  await page.getByRole('button', { name: 'Zapisz 2 nowych' }).click();
+  await expect(page.getByText('Dodane: 2 transakcje.')).toBeVisible();
+
+  await drop.setInputFiles(file);
+  await expect(account.locator('option:checked')).toHaveText('PKO BP');
+  await expect(page.getByRole('button', { name: 'Wszystko już jest' })).toBeDisabled();
+  await account.selectOption({ label: 'Nowe konto…' });
+  await expect(page.getByRole('button', { name: 'Zapisz 2 nowych' })).toBeEnabled();
+  await account.selectOption({ label: 'PKO BP' });
+  await expect(page.getByRole('button', { name: 'Wszystko już jest' })).toBeDisabled();
+
+  const again = await (await page.request.post('/api/bank/import', { multipart: { file } })).json();
+  expect(again).toMatchObject({ rowsNew: 0, rowsDup: 2 });
+  expect((await (await page.request.get('/api/bank/accounts')).json()).length).toBe(1);
+});
+
+test('an own transfer stops counting as one when its partner is gone', async ({ page }) => {
+  await signUp(page);
+  await uploadBank(page.request, mbankFile([['2026-12-02', 'Wypłata z bankomatu', '', -200]]));
+  const totals = async () => (await page.request.get('/api/bank/transactions/totals')).json();
+
+  const cash = await (
+    await page.request.post('/api/bank/transactions', {
+      data: { date: '2026-12-02', amount: 200, description: 'Gotówka z bankomatu' },
+    })
+  ).json();
+  expect(await totals()).toMatchObject({ expenses: 0, transfers: 2 });
+  expect((await page.request.delete(`/api/bank/transactions/${cash.id}`)).ok()).toBe(true);
+  expect(await totals()).toMatchObject({ expenses: 200, transfers: 0 });
+
+  const second = await (
+    await uploadBank(
+      page.request,
+      mbankFile([['2026-12-03', 'Przelew z konta', '', 200]], OTHER_ACCOUNT, 'b.csv'),
+    )
+  ).json();
+  expect(await totals()).toMatchObject({ expenses: 0, transfers: 2 });
+  expect((await page.request.delete(`/api/imports/${second.id}`)).ok()).toBe(true);
+  expect(await totals()).toMatchObject({ expenses: 200, transfers: 0 });
+});

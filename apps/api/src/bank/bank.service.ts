@@ -6,7 +6,6 @@ import {
   categorize,
   DEFAULT_CATEGORIES,
   DEFAULT_RULES,
-  findTransfers,
   normalizeText,
   type Rule,
   suggestPattern,
@@ -19,6 +18,7 @@ import {
   type Statement,
   StatementFormatError,
 } from './parsers/index.js';
+import { detectTransfers } from './transfers.js';
 
 const KIND = `CASE WHEN t.transfer THEN 'transfer' WHEN t.amount < 0 THEN 'expense' ELSE 'income' END`;
 
@@ -165,17 +165,12 @@ export class BankService {
   }
 
   /** What a file would bring, without saving it. `needsMapping` when the layout is unknown. */
-  async preview(userId: number, file: Upload, mapping?: ColumnMapping) {
+  async preview(userId: number, file: Upload, mapping?: ColumnMapping, accountId?: number) {
     const statement = this.read(file, mapping);
     if (!statement) return { needsMapping: true as const, grid: previewGrid(file.data) };
     await this.setup(this.db, userId);
-    const account = statement.account
-      ? await this.db.one<{ id: number }>('SELECT id FROM bank_accounts WHERE user_id = $1 AND number = $2', [
-          userId,
-          statement.account,
-        ])
-      : undefined;
     const rows = withOccurrence(statement.rows);
+    const account = await this.matchAccount(this.db, userId, statement, rows, accountId);
     const existing = account
       ? await this.db.query<{ fingerprint: string; occurrence: number }>(
           `SELECT fingerprint, occurrence FROM bank_tx WHERE account_id = $1 AND fingerprint = ANY($2::text[])`,
@@ -213,7 +208,7 @@ export class BankService {
       count: rows.length,
       duplicates,
       closingBalance: statement.closingBalance,
-      warnings: statement.warnings,
+      warnings: [...statement.warnings, ...this.numberMismatch(account, statement)],
       rows: marked.slice(-PREVIEW_ROWS).reverse(),
     };
   }
@@ -224,7 +219,7 @@ export class BankService {
     const rows = withOccurrence(statement.rows);
     return this.db.tx(async (q) => {
       await this.setup(q, userId);
-      const account = await this.resolveAccount(q, userId, statement, target);
+      const account = await this.resolveAccount(q, userId, statement, rows, target);
       const dateFrom = rows[0].date;
       const dateTo = rows.at(-1)!.date;
       const [imp] = await q.query<{ id: number }>(
@@ -241,7 +236,7 @@ export class BankService {
          ON CONFLICT DO NOTHING RETURNING id`,
         [userId, account.id, imp.id, JSON.stringify(rows)],
       );
-      const warnings = [...statement.warnings];
+      const warnings = [...statement.warnings, ...this.numberMismatch(account, statement)];
       const closing = statement.closingBalance;
       if (closing && (!account.balanceDate || closing.date >= account.balanceDate)) {
         await q.query(
@@ -260,7 +255,7 @@ export class BankService {
         userId,
         added.map((a) => a.id),
       );
-      const transfers = await this.detectTransfers(q, userId);
+      const transfers = await detectTransfers(q, userId);
       return {
         id: imp.id,
         accountId: account.id,
@@ -309,17 +304,20 @@ export class BankService {
         ],
       );
       if (!item.categoryId) await this.recategorize(q, userId, [row.id]);
-      await this.detectTransfers(q, userId);
+      await detectTransfers(q, userId);
       return { id: row.id, accountId };
     });
   }
 
   async remove(userId: number, id: number): Promise<void> {
-    const [row] = await this.db.query(
-      `DELETE FROM bank_tx WHERE id = $1 AND user_id = $2 AND source = 'manual' RETURNING id`,
-      [id, userId],
-    );
-    if (!row) throw new NotFoundException('Nie ma takiej transakcji dodanej ręcznie.');
+    await this.db.tx(async (q) => {
+      const [row] = await q.query(
+        `DELETE FROM bank_tx WHERE id = $1 AND user_id = $2 AND source = 'manual' RETURNING id`,
+        [id, userId],
+      );
+      if (!row) throw new NotFoundException('Nie ma takiej transakcji dodanej ręcznie.');
+      await detectTransfers(q, userId, true);
+    });
   }
 
   /** Category by hand, optionally as a rule for similar ones; or marking an own transfer. */
@@ -378,21 +376,25 @@ export class BankService {
     }
   }
 
-  private async resolveAccount(q: Queryable, userId: number, s: Statement, target: Target): Promise<Account> {
+  /**
+   * The account a file belongs to: the one picked, else the one with the file's number,
+   * else (no number in the file) the one that already holds most of its rows.
+   */
+  private async matchAccount(
+    q: Queryable,
+    userId: number,
+    s: Statement,
+    rows: { fingerprint: string }[],
+    accountId?: number,
+    guess = true,
+  ): Promise<Account | undefined> {
     const cols = `id, name, number, balance_date AS "balanceDate"`;
-    if (target.accountId) {
+    if (accountId) {
       const [a] = await q.query<Account>(`SELECT ${cols} FROM bank_accounts WHERE id = $1 AND user_id = $2`, [
-        target.accountId,
+        accountId,
         userId,
       ]);
       if (!a) throw new NotFoundException('Nie ma takiego konta.');
-      if (!a.number && s.account) {
-        await q.query(
-          `UPDATE bank_accounts SET number = $2, bank = $3 WHERE id = $1
-           AND NOT EXISTS (SELECT 1 FROM bank_accounts WHERE user_id = $4 AND number = $2)`,
-          [a.id, s.account, s.bankName, userId],
-        );
-      }
       return a;
     }
     if (s.account) {
@@ -400,14 +402,49 @@ export class BankService {
         `SELECT ${cols} FROM bank_accounts WHERE user_id = $1 AND number = $2`,
         [userId, s.account],
       );
-      if (a) return a;
+      return a;
     }
-    const name = target.accountName || `${s.bankName}${s.account ? ` …${s.account.slice(-4)}` : ''}`;
+    if (!guess) return undefined;
     const [a] = await q.query<Account>(
+      `SELECT ${cols} FROM bank_accounts a WHERE a.id = (
+         SELECT t.account_id FROM bank_tx t WHERE t.user_id = $1 AND t.source = 'file'
+           AND t.fingerprint = ANY($2::text[])
+         GROUP BY t.account_id ORDER BY count(*) DESC, t.account_id LIMIT 1)`,
+      [userId, rows.map((r) => r.fingerprint)],
+    );
+    return a;
+  }
+
+  private numberMismatch(account: Account | undefined, s: Statement): string[] {
+    if (!account?.number || !s.account || account.number === s.account) return [];
+    return [
+      `Plik jest z konta …${s.account.slice(-4)}, a wybrane konto ma numer …${account.number.slice(-4)}. Sprawdź, czy to dobre konto.`,
+    ];
+  }
+
+  private async resolveAccount(
+    q: Queryable,
+    userId: number,
+    s: Statement,
+    rows: { fingerprint: string }[],
+    target: Target,
+  ): Promise<Account> {
+    const cols = `id, name, number, balance_date AS "balanceDate"`;
+    const a = await this.matchAccount(q, userId, s, rows, target.accountId, !target.accountName);
+    if (a && target.accountId && !a.number && s.account) {
+      await q.query(
+        `UPDATE bank_accounts SET number = $2, bank = $3 WHERE id = $1
+         AND NOT EXISTS (SELECT 1 FROM bank_accounts WHERE user_id = $4 AND number = $2)`,
+        [a.id, s.account, s.bankName, userId],
+      );
+    }
+    if (a) return a;
+    const name = target.accountName || `${s.bankName}${s.account ? ` …${s.account.slice(-4)}` : ''}`;
+    const [created] = await q.query<Account>(
       `INSERT INTO bank_accounts (user_id, name, bank, number, currency) VALUES ($1, $2, $3, $4, $5) RETURNING ${cols}`,
       [userId, name.slice(0, 60), s.bankName, s.account ?? '', s.currency],
     );
-    return a;
+    return created;
   }
 
   private async cashAccount(q: Queryable, userId: number): Promise<number> {
@@ -481,31 +518,5 @@ export class BankService {
       );
     }
     return changes.length;
-  }
-
-  /** Marks own transfers among rows nobody decided about yet. Returns how many were marked. */
-  private async detectTransfers(q: Queryable, userId: number): Promise<number> {
-    const accounts = await q.query<{ id: number; number: string }>(
-      'SELECT id, number FROM bank_accounts WHERE user_id = $1',
-      [userId],
-    );
-    const rows = await q.query<{
-      id: number;
-      accountId: number;
-      date: string;
-      amount: number;
-      counterAccount: string;
-    }>(
-      `SELECT id, account_id AS "accountId", date, amount, counter_account AS "counterAccount" FROM bank_tx
-       WHERE user_id = $1 AND NOT transfer AND transfer_by IS NULL`,
-      [userId],
-    );
-    const found = findTransfers(rows, new Map(accounts.map((a) => [a.id, a.number])));
-    if (found.size) {
-      await q.query(`UPDATE bank_tx SET transfer = true, transfer_by = 'auto' WHERE id = ANY($1::bigint[])`, [
-        [...found],
-      ]);
-    }
-    return found.size;
   }
 }

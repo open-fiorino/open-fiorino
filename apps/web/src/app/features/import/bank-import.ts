@@ -105,7 +105,9 @@ export class BankImport {
   protected readonly preview = signal<Preview | null>(null);
   protected readonly ready = computed(() => {
     const p = this.preview();
-    return p && !p.needsMapping ? p : null;
+    if (!p || p.needsMapping) return null;
+    if (this.accountId() !== null) return p;
+    return { ...p, duplicates: 0, rows: p.rows.map((r) => ({ ...r, duplicate: false })) };
   });
   protected readonly grid = computed(() => {
     const p = this.preview();
@@ -149,6 +151,11 @@ export class BankImport {
     await this.load();
   }
 
+  protected async chooseAccount(id: number | null) {
+    this.accountId.set(id);
+    if (id !== null) await this.load(id);
+  }
+
   protected setMap<K extends keyof Mapping>(key: K, value: Mapping[K] | null) {
     this.mapping.update((m) => ({ ...m, [key]: value ?? undefined }));
   }
@@ -190,15 +197,15 @@ export class BankImport {
   protected count = (n: number) => plural(n, 'operacja', 'operacje', 'operacji');
   protected last4 = (p: Ready) => (p.account ? ` …${p.account.slice(-4)}` : '');
 
-  private async load() {
+  private async load(accountId?: number) {
     const file = this.file();
     if (!file) return;
     this.busy.set(true);
     this.error.set('');
     try {
-      const fields: Record<string, string> = this.usedMapping
-        ? { mapping: JSON.stringify(this.usedMapping) }
-        : {};
+      const fields: Record<string, string> = {};
+      if (this.usedMapping) fields['mapping'] = JSON.stringify(this.usedMapping);
+      if (accountId) fields['accountId'] = String(accountId);
       const p = await this.api.upload<Preview>('bank/preview', file, fields);
       this.preview.set(p);
       if (!p.needsMapping) {

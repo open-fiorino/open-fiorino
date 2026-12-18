@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { detectTransfers } from '../bank/transfers.js';
 import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
@@ -69,13 +70,14 @@ export class ImportsService {
   /** Takes back one upload together with every operation it brought. */
   async undo(userId: number, id: number): Promise<void> {
     await this.db.tx(async (q) => {
-      const [row] = await q.query('SELECT 1 FROM imports WHERE id = $1 AND user_id = $2 FOR UPDATE', [
-        id,
-        userId,
-      ]);
+      const [row] = await q.query<{ kind: string }>(
+        'SELECT kind FROM imports WHERE id = $1 AND user_id = $2 FOR UPDATE',
+        [id, userId],
+      );
       if (!row) throw new NotFoundException('Nie ma takiego wgrania.');
       await q.query('DELETE FROM broker_ops WHERE import_id = $1', [id]);
       await q.query('DELETE FROM imports WHERE id = $1', [id]);
+      if (row.kind === 'bank') await detectTransfers(q, userId, true);
     });
   }
 

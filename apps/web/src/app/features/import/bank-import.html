@@ -150,7 +150,7 @@
     }
     <div class="form-grid">
       <ui-field label="Konto">
-        <select uiInput [ngModel]="accountId()" (ngModelChange)="accountId.set($event)">
+        <select uiInput [ngModel]="accountId()" (ngModelChange)="chooseAccount($event)">
           <option [ngValue]="null">Nowe konto…</option>
           @for (a of accounts.value() ?? []; track a.id) {
             <option [ngValue]="a.id">{{ a.name }}</option>

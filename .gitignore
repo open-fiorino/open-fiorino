@@ -1,1 +1,7 @@
 node_modules/
+dist/
+.angular/
+.env
+test-results/
+playwright-report/
+*.tsbuildinfo

@@ -1,0 +1,51 @@
+import { Injectable, type OnApplicationShutdown } from '@nestjs/common';
+import pg from 'pg';
+
+const { types } = pg;
+types.setTypeParser(types.builtins.NUMERIC, Number);
+types.setTypeParser(types.builtins.INT8, Number);
+types.setTypeParser(types.builtins.DATE, (v) => v);
+types.setTypeParser(types.builtins.TIMESTAMP, (v) => v.replace(' ', 'T'));
+
+export const databaseUrl = () =>
+  process.env['DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans';
+
+export interface Queryable {
+  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
+}
+
+const wrap = (c: pg.Pool | pg.PoolClient): Queryable => ({
+  query: async <T>(sql: string, params?: unknown[]) => (await c.query(sql, params)).rows as T[],
+});
+
+@Injectable()
+export class Db implements Queryable, OnApplicationShutdown {
+  private readonly pool = new pg.Pool({ connectionString: databaseUrl() });
+
+  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]> {
+    return wrap(this.pool).query<T>(sql, params);
+  }
+
+  async one<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T | undefined> {
+    return (await this.query<T>(sql, params))[0];
+  }
+
+  async tx<T>(fn: (q: Queryable) => Promise<T>): Promise<T> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const out = await fn(wrap(client));
+      await client.query('COMMIT');
+      return out;
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+
+  onApplicationShutdown() {
+    return this.pool.end();
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "bilans",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "db": "docker compose up -d --wait",
+    "build": "npm run build -w web && npm run build -w api",
+    "start": "npm run start -w api",
+    "local": "npm run db && npm run build && npm start",
+    "dev": "npm run db && concurrently -k -n api,web \"npm:dev -w api\" \"npm:start -w web\"",
+    "test": "npm run test -w api && npm run test -w web",
+    "lint": "npm run lint -w api && prettier --check .",
+    "format": "prettier --write .",
+    "e2e": "npm run db && playwright test",
+    "check": "npm run lint && npm test && npm run build && npm run e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "concurrently": "^9.2.0",
+    "prettier": "^3.8.1"
+  }
+}

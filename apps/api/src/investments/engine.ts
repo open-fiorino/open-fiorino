@@ -1,0 +1,330 @@
+/**
+ * Portfolio valuation day by day. Pure: no database, no clock.
+ * All money is in PLN. Quantities are in today's units, i.e. adjusted for every split,
+ * the way Yahoo adjusts its closing prices.
+ */
+export interface EngineOp {
+  id: number;
+  accountId: number;
+  instrumentId: number | null;
+  type: string;
+  date: string;
+  time: string;
+  quantity: number | null;
+  price: number | null;
+  /** Account currency, signed. */
+  amount: number;
+  currency: string;
+}
+
+export interface EngineInstrument {
+  id: number;
+  currency: string | null;
+  prices: { date: string; close: number }[];
+  splits: { date: string; ratio: number }[];
+}
+
+export type Fx = (currency: string, date: string) => number;
+
+export interface Point {
+  date: string;
+  /** Market value of what is held. */
+  value: number;
+  /** What the held shares cost (FIFO). */
+  cost: number;
+  /** Result of finished sales so far. */
+  realized: number;
+  /** Dividends minus tax at source and trading fees so far. */
+  income: number;
+  /** Money spent on purchases so far. */
+  bought: number;
+}
+
+export interface Holding {
+  accountId: number;
+  instrumentId: number;
+  quantity: number;
+  cost: number;
+  value: number;
+  realized: number;
+  income: number;
+  /** Last known price in PLN per share and its day; `traded` means no market price was available. */
+  price: number;
+  priceDate: string;
+  priceSource: 'market' | 'traded';
+}
+
+export interface Trade {
+  id: number;
+  date: string;
+  type: 'buy' | 'sell';
+  accountId: number;
+  instrumentId: number;
+  quantity: number;
+  amount: number;
+  /** Result of a sale. */
+  result: number | null;
+}
+
+export interface EngineResult {
+  points: Point[];
+  holdings: Holding[];
+  trades: Trade[];
+  /** Instruments sold in a larger number than ever bought: the history is incomplete. */
+  oversold: number[];
+}
+
+interface Position {
+  accountId: number;
+  instrumentId: number;
+  lots: { quantity: number; cost: number }[];
+  quantity: number;
+  cost: number;
+  realized: number;
+  income: number;
+}
+
+const EPS = 1e-7;
+const INCOME = new Set(['dividend', 'tax', 'fee']);
+
+const nextDay = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+const isWeekend = (d: string) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay());
+
+/** Cursor over a date-ordered list: last item not later than the asked day. Days must not go back. */
+function cursor<T extends { date: string }>(list: T[]) {
+  let i = -1;
+  return (day: string): T | undefined => {
+    while (i + 1 < list.length && list[i + 1].date <= day) i++;
+    return list[i];
+  };
+}
+
+/**
+ * How many of today's shares one share from the trade was. A statement made after a split may already
+ * hold adjusted numbers, so the market price of that day decides.
+ */
+export function splitFactor(op: EngineOp, ins: EngineInstrument): number {
+  const factor = ins.splits.filter((s) => s.date > op.date).reduce((f, s) => f * s.ratio, 1);
+  if (factor === 1 || !op.price) return factor;
+  const market = cursor(ins.prices)(op.date);
+  if (!market?.close) return factor;
+  const ratio = op.price / market.close;
+  return Math.abs(Math.log(ratio / factor)) <= Math.abs(Math.log(ratio)) ? factor : 1;
+}
+
+export function valuate(
+  ops: EngineOp[],
+  instruments: Map<number, EngineInstrument>,
+  fx: Fx,
+  to: string,
+): EngineResult {
+  const sorted = [...ops].sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.time.localeCompare(b.time) ||
+      Number(a.type === 'sell') - Number(b.type === 'sell') ||
+      a.id - b.id,
+  );
+  const relevant = sorted.filter(
+    (o) => o.instrumentId !== null && (o.type === 'buy' || o.type === 'sell' || INCOME.has(o.type)),
+  );
+  const positions = new Map<string, Position>();
+  const quotes = new Map<number, (day: string) => { date: string; close: number } | undefined>();
+  const traded = new Map<number, { date: string; price: number }>();
+  const trades: Trade[] = [];
+  const points: Point[] = [];
+  const oversold = new Set<number>();
+  if (!relevant.length || relevant[0].date > to) return { points, holdings: [], trades, oversold: [] };
+
+  let realized = 0;
+  let income = 0;
+  let bought = 0;
+
+  const apply = (o: EngineOp) => {
+    const instrumentId = o.instrumentId!;
+    const key = `${o.accountId}|${instrumentId}`;
+    let p = positions.get(key);
+    if (!p) {
+      p = { accountId: o.accountId, instrumentId, lots: [], quantity: 0, cost: 0, realized: 0, income: 0 };
+      positions.set(key, p);
+    }
+    const amount = o.amount * fx(o.currency, o.date);
+    if (INCOME.has(o.type)) {
+      p.income += amount;
+      income += amount;
+      return;
+    }
+    const ins = instruments.get(instrumentId);
+    const quantity = (o.quantity ?? 0) * (ins ? splitFactor(o, ins) : 1);
+    if (quantity <= 0) return;
+    traded.set(instrumentId, { date: o.date, price: Math.abs(amount) / quantity });
+    const trade: Trade = {
+      id: o.id,
+      date: o.date,
+      type: o.type as 'buy' | 'sell',
+      accountId: o.accountId,
+      instrumentId,
+      quantity,
+      amount: Math.abs(amount),
+      result: null,
+    };
+    if (o.type === 'buy') {
+      p.lots.push({ quantity, cost: -amount });
+      p.quantity += quantity;
+      p.cost -= amount;
+      bought -= amount;
+    } else {
+      let left = quantity;
+      let cost = 0;
+      while (left > EPS && p.lots.length) {
+        const lot = p.lots[0];
+        const take = Math.min(left, lot.quantity);
+        const part = lot.cost * (take / lot.quantity);
+        cost += part;
+        lot.cost -= part;
+        lot.quantity -= take;
+        left -= take;
+        if (lot.quantity <= EPS) p.lots.shift();
+      }
+      if (left > quantity * 1e-4) oversold.add(instrumentId);
+      // Shares of unknown origin bring neither profit nor loss.
+      const proceeds = amount * ((quantity - left) / quantity);
+      trade.result = proceeds - cost;
+      p.quantity = p.lots.reduce((s, l) => s + l.quantity, 0);
+      p.cost = p.lots.reduce((s, l) => s + l.cost, 0);
+      p.realized += trade.result;
+      realized += trade.result;
+    }
+    trades.push(trade);
+  };
+
+  const priceOf = (id: number, day: string) => {
+    const ins = instruments.get(id);
+    let quote = quotes.get(id);
+    if (!quote) {
+      quote = cursor(ins?.prices ?? []);
+      quotes.set(id, quote);
+    }
+    const q = quote(day);
+    if (q && ins?.currency) {
+      return { price: q.close * fx(ins.currency, day), date: q.date, source: 'market' as const };
+    }
+    const t = traded.get(id);
+    return { price: t?.price ?? 0, date: t?.date ?? day, source: 'traded' as const };
+  };
+
+  let i = 0;
+  for (let day = relevant[0].date; day <= to; day = nextDay(day)) {
+    let touched = false;
+    while (i < relevant.length && relevant[i].date <= day) {
+      apply(relevant[i++]);
+      touched = true;
+    }
+    if (isWeekend(day) && !touched && day !== to) continue;
+    let value = 0;
+    let cost = 0;
+    for (const p of positions.values()) {
+      if (p.quantity <= EPS) continue;
+      value += p.quantity * priceOf(p.instrumentId, day).price;
+      cost += p.cost;
+    }
+    points.push({ date: day, value, cost, realized, income, bought });
+  }
+
+  const holdings = [...positions.values()].map((p): Holding => {
+    const q = priceOf(p.instrumentId, to);
+    const held = p.quantity > EPS;
+    return {
+      accountId: p.accountId,
+      instrumentId: p.instrumentId,
+      quantity: held ? p.quantity : 0,
+      cost: held ? p.cost : 0,
+      value: held ? p.quantity * q.price : 0,
+      realized: p.realized,
+      income: p.income,
+      price: q.price,
+      priceDate: q.date,
+      priceSource: q.source,
+    };
+  });
+  return { points, holdings, trades, oversold: [...oversold] };
+}
+
+export interface Period {
+  from: string;
+  to: string;
+  sign: 1 | -1;
+  /** Best result for a period above zero, worst for one below. */
+  peak: number;
+  peakDate: string;
+  end: number;
+  buys: number;
+  buysAmount: number;
+  sells: number;
+}
+
+/** Stretches above and below zero. Ones shorter than `minDays` trading days join their neighbours. */
+export function periods(series: { date: string; pnl: number }[], trades: Trade[], minDays = 5): Period[] {
+  const runs: { a: number; b: number; sign: 1 | -1 }[] = [];
+  series.forEach((p, i) => {
+    const last = runs.at(-1);
+    const sign = Math.abs(p.pnl) < 0.005 ? (last?.sign ?? 0) : p.pnl > 0 ? 1 : -1;
+    if (!sign) return;
+    if (last?.sign === sign) last.b = i;
+    else runs.push({ a: last ? i : 0, b: i, sign });
+  });
+  for (;;) {
+    if (runs.length < 2) break;
+    let k = 0;
+    runs.forEach((r, i) => {
+      if (r.b - r.a < runs[k].b - runs[k].a) k = i;
+    });
+    if (runs[k].b - runs[k].a + 1 >= minDays) break;
+    // The newest stretch is what the reader sees today, so it stays however short it is.
+    if (k === runs.length - 1) {
+      const rest = runs.slice(0, -1);
+      k = rest.reduce((m, r, i) => (r.b - r.a < rest[m].b - rest[m].a ? i : m), 0);
+      if (rest[k].b - rest[k].a + 1 >= minDays || rest.length < 2) break;
+    }
+    const prev = runs[k - 1];
+    const next = runs[k + 1];
+    if (prev && next) runs.splice(k - 1, 3, { a: prev.a, b: next.b, sign: prev.sign });
+    else if (next) runs.splice(k, 2, { a: runs[k].a, b: next.b, sign: next.sign });
+    else break;
+  }
+  return runs.map(({ a, b, sign }) => {
+    let peak = a;
+    for (let i = a; i <= b; i++) if (series[i].pnl * sign > series[peak].pnl * sign) peak = i;
+    const inside = trades.filter((t) => t.date >= series[a].date && t.date <= series[b].date);
+    const buys = inside.filter((t) => t.type === 'buy');
+    return {
+      from: series[a].date,
+      to: series[b].date,
+      sign,
+      peak: series[peak].pnl,
+      peakDate: series[peak].date,
+      end: series[b].pnl,
+      buys: buys.length,
+      buysAmount: buys.reduce((s, t) => s + t.amount, 0),
+      sells: inside.length - buys.length,
+    };
+  });
+}
+
+/** Yearly rate at which the flows (money out negative) sum to zero; null when there is no such rate. */
+export function xirr(flows: { date: string; amount: number }[]): number | null {
+  if (!flows.some((f) => f.amount > 0) || !flows.some((f) => f.amount < 0)) return null;
+  const t0 = Math.min(...flows.map((f) => Date.parse(f.date)));
+  const at = flows.map((f) => ({ years: (Date.parse(f.date) - t0) / (365 * 86_400_000), amount: f.amount }));
+  if (Math.max(...at.map((f) => f.years)) < 0.25) return null;
+  const npv = (rate: number) => at.reduce((s, f) => s + f.amount / (1 + rate) ** f.years, 0);
+  let lo = -0.99;
+  let hi = 10;
+  if (npv(lo) * npv(hi) > 0) return null;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    if (npv(lo) * npv(mid) <= 0) hi = mid;
+    else lo = mid;
+  }
+  return (lo + hi) / 2;
+}

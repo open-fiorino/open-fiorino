@@ -1,0 +1,293 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
+import { Db } from '../db/db.service.js';
+import { majorOf, PriceSync, unitOf } from '../prices/price-sync.service.js';
+import {
+  type EngineInstrument,
+  type EngineOp,
+  type EngineResult,
+  type Fx,
+  periods,
+  type Point,
+  valuate,
+  xirr,
+} from './engine.js';
+
+export interface Account {
+  id: number;
+  name: string;
+  number: string;
+  currency: string;
+  wrapper: 'regular' | 'ike' | 'ikze';
+}
+
+interface InstrumentRow extends EngineInstrument {
+  symbol: string;
+  name: string;
+  yahooSymbol: string | null;
+  priceStatus: 'pending' | 'ok' | 'missing' | 'error';
+}
+
+export const OP_TYPES = [
+  'buy',
+  'sell',
+  'dividend',
+  'tax',
+  'fee',
+  'interest',
+  'deposit',
+  'withdrawal',
+  'cfd',
+  'other',
+] as const;
+
+export const OPERATIONS: ListSpec = {
+  select: `o.id, o.time, o.type, o.raw_type AS "rawType", o.source, o.quantity, o.price, o.amount, o.comment,
+           o.account_id AS "accountId", a.name AS account, a.currency, o.instrument_id AS "instrumentId", i.symbol, i.name`,
+  from: `broker_ops o JOIN broker_accounts a ON a.id = o.account_id LEFT JOIN instruments i ON i.id = o.instrument_id`,
+  owner: 'o.user_id',
+  key: 'o.id',
+  sort: { time: 'o.time', amount: 'o.amount', symbol: 'i.symbol' },
+  defaultSort: '-time',
+  search: ['i.symbol', 'i.name', 'o.comment'],
+  filters: {
+    account: filter.id('o.account_id'),
+    instrument: filter.id('o.instrument_id'),
+    type: filter.oneOf('o.type', OP_TYPES),
+    source: filter.oneOf('o.source', ['xtb', 'manual', 'mcp']),
+    from: filter.dateFrom('o.time'),
+    to: filter.dateTo('o.time'),
+  },
+};
+
+const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
+const today = () => new Date().toISOString().slice(0, 10);
+const STALE_DAYS = 10;
+
+export const pnlOf = (p: Point, mode: 'total' | 'open') =>
+  mode === 'open' ? p.value - p.cost : p.value - p.cost + p.realized + p.income;
+
+@Injectable()
+export class InvestmentsService {
+  constructor(
+    private readonly db: Db,
+    private readonly lists: Lists,
+    private readonly sync: PriceSync,
+  ) {}
+
+  accounts(userId: number) {
+    return this.db.query<Account>(
+      'SELECT id, name, number, currency, wrapper FROM broker_accounts WHERE user_id = $1 ORDER BY id',
+      [userId],
+    );
+  }
+
+  async portfolio(userId: number, accountId?: number) {
+    const [accounts, data] = await Promise.all([this.accounts(userId), this.load(userId, { accountId })]);
+    const { result, instruments, ops } = data;
+    const end = result.points.at(-1);
+
+    const byInstrument = new Map<number, (typeof result.holdings)[number]>();
+    for (const h of result.holdings) {
+      const s = byInstrument.get(h.instrumentId);
+      if (!s) byInstrument.set(h.instrumentId, { ...h });
+      else for (const k of ['quantity', 'cost', 'value', 'realized', 'income'] as const) s[k] += h[k];
+    }
+    const holdings = [...byInstrument.values()]
+      .map((h) => {
+        const i = instruments.get(h.instrumentId)!;
+        const profit = h.value - h.cost;
+        return {
+          instrumentId: h.instrumentId,
+          symbol: i.symbol,
+          name: i.name,
+          currency: i.currency,
+          yahooSymbol: i.yahooSymbol,
+          priceStatus: i.priceStatus,
+          quantity: round(h.quantity, 6),
+          avgCost: h.quantity ? round(h.cost / h.quantity) : null,
+          price: round(h.price),
+          priceDate: h.priceDate,
+          priceSource: h.priceSource,
+          stale: h.quantity > 0 && Date.parse(today()) - Date.parse(h.priceDate) > STALE_DAYS * 86_400_000,
+          cost: round(h.cost),
+          value: round(h.value),
+          share: end?.value ? round(h.value / end.value, 4) : 0,
+          profit: round(profit),
+          profitPct: h.cost > 0 ? round(profit / h.cost, 4) : null,
+          realized: round(h.realized),
+          income: round(h.income),
+          total: round(profit + h.realized + h.income),
+        };
+      })
+      .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pl'));
+
+    const byAccount = new Map<number, number>();
+    for (const h of result.holdings) byAccount.set(h.accountId, (byAccount.get(h.accountId) ?? 0) + h.value);
+    const other = (type: string) =>
+      round(
+        ops.filter((o) => o.type === type).reduce((s, o) => s + o.amount * data.fx(o.currency, o.date), 0),
+      );
+
+    return {
+      accounts: accounts.map((a) => ({ ...a, value: round(byAccount.get(a.id) ?? 0) })),
+      holdings,
+      totals: end && {
+        value: round(end.value),
+        cost: round(end.cost),
+        open: round(end.value - end.cost),
+        realized: round(end.realized),
+        income: round(end.income),
+        total: round(pnlOf(end, 'total')),
+        bought: round(end.bought),
+        yearly: this.yearly(data),
+        interest: other('interest'),
+        cfd: other('cfd'),
+        since: result.points[0].date,
+      },
+      incomplete: result.oversold.map((id) => instruments.get(id)!.symbol),
+      syncing: this.sync.busy || [...instruments.values()].some((i) => i.priceStatus === 'pending'),
+    };
+  }
+
+  async series(userId: number, accountId?: number, instrumentId?: number) {
+    const { result, instruments } = await this.load(userId, { accountId, instrumentId });
+    const p = result.points;
+    const story = (mode: 'total' | 'open') =>
+      periods(
+        p.map((x) => ({ date: x.date, pnl: pnlOf(x, mode) })),
+        result.trades,
+      ).map((s) => ({ ...s, peak: round(s.peak), end: round(s.end), buysAmount: round(s.buysAmount) }));
+    return {
+      dates: p.map((x) => x.date),
+      value: p.map((x) => round(x.value)),
+      cost: p.map((x) => round(x.cost)),
+      realized: p.map((x) => round(x.realized)),
+      income: p.map((x) => round(x.income)),
+      bought: p.map((x) => round(x.bought)),
+      trades: result.trades.map((t) => ({
+        date: t.date,
+        type: t.type,
+        symbol: instruments.get(t.instrumentId)!.symbol,
+        quantity: round(t.quantity, 6),
+        amount: round(t.amount),
+        result: t.result === null ? null : round(t.result),
+      })),
+      periods: { total: story('total'), open: story('open') },
+    };
+  }
+
+  operations(userId: number, query: ListQuery) {
+    return this.lists.page(OPERATIONS, userId, query);
+  }
+
+  async updateAccount(
+    userId: number,
+    id: number,
+    patch: Partial<Pick<Account, 'name' | 'currency' | 'wrapper'>>,
+  ) {
+    const row = await this.db.one<Account>(
+      `UPDATE broker_accounts SET name = coalesce($3, name), currency = coalesce($4, currency),
+              wrapper = coalesce($5, wrapper)
+       WHERE id = $1 AND user_id = $2 RETURNING id, name, number, currency, wrapper`,
+      [id, userId, patch.name ?? null, patch.currency ?? null, patch.wrapper ?? null],
+    );
+    if (!row) throw new NotFoundException('Nie ma takiego rachunku.');
+    void this.sync.run();
+    return row;
+  }
+
+  /** Points an instrument at another symbol of the price source; null goes back to the automatic one. */
+  async setPriceSymbol(userId: number, id: number, yahooSymbol: string | null) {
+    const rows = await this.db.query(
+      `UPDATE instruments i SET yahoo_symbol = $3, price_status = 'pending', synced_at = NULL
+       WHERE id = $1 AND EXISTS (SELECT 1 FROM broker_ops o WHERE o.instrument_id = i.id AND o.user_id = $2)
+       RETURNING id`,
+      [id, userId, yahooSymbol],
+    );
+    if (!rows.length) throw new NotFoundException('Nie masz takiego waloru.');
+    void this.sync.run();
+  }
+
+  private yearly({ result, ops, fx }: Awaited<ReturnType<InvestmentsService['load']>>): number | null {
+    const end = result.points.at(-1);
+    if (!end) return null;
+    const flows = ops
+      .filter((o) => o.instrumentId !== null && ['buy', 'sell', 'dividend', 'tax', 'fee'].includes(o.type))
+      .map((o) => ({ date: o.date, amount: o.amount * fx(o.currency, o.date) }));
+    const r = xirr([...flows, { date: end.date, amount: end.value }]);
+    return r === null ? null : round(r, 4);
+  }
+
+  private async load(
+    userId: number,
+    f: { accountId?: number; instrumentId?: number },
+  ): Promise<{ result: EngineResult; instruments: Map<number, InstrumentRow>; ops: EngineOp[]; fx: Fx }> {
+    const ops = await this.db.query<EngineOp>(
+      `SELECT o.id, o.account_id AS "accountId", o.instrument_id AS "instrumentId", o.type, o.time::date AS date,
+              o.time, o.quantity, o.price, o.amount, a.currency
+       FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
+       WHERE o.user_id = $1 AND ($2::bigint IS NULL OR o.account_id = $2) AND ($3::bigint IS NULL OR o.instrument_id = $3)
+       ORDER BY o.time, o.id`,
+      [userId, f.accountId ?? null, f.instrumentId ?? null],
+    );
+    const traded = new Set(ops.filter((o) => o.quantity).map((o) => o.instrumentId!));
+    // Dividends of shares never bought here (e.g. a cut export) still need their instrument.
+    const ids = [...new Set(ops.map((o) => o.instrumentId).filter((x): x is number => x !== null))];
+    const [rows, prices, splits] = await Promise.all([
+      this.db.query<InstrumentRow>(
+        `SELECT id, symbol, name, currency, yahoo_symbol AS "yahooSymbol", price_status AS "priceStatus"
+         FROM instruments WHERE id = ANY($1)`,
+        [ids],
+      ),
+      this.db.query<{ id: number; dates: string[]; closes: number[] }>(
+        `SELECT instrument_id AS id, array_agg(date::text ORDER BY date) AS dates, array_agg(close ORDER BY date) AS closes
+         FROM prices WHERE instrument_id = ANY($1) GROUP BY 1`,
+        [[...traded]],
+      ),
+      this.db.query<{ id: number; date: string; ratio: number }>(
+        'SELECT instrument_id AS id, date, ratio FROM splits WHERE instrument_id = ANY($1) ORDER BY date',
+        [ids],
+      ),
+    ]);
+    const instruments = new Map<number, InstrumentRow>();
+    for (const r of rows) {
+      instruments.set(r.id, {
+        ...r,
+        priceStatus: traded.has(r.id) ? r.priceStatus : 'ok',
+        prices: [],
+        splits: splits.filter((s) => s.id === r.id),
+      });
+    }
+    for (const p of prices) {
+      instruments.get(p.id)!.prices = p.dates.map((date, i) => ({ date, close: p.closes[i] }));
+    }
+    const fx = await this.fx([...ops.map((o) => o.currency), ...rows.map((r) => r.currency ?? 'PLN')]);
+    return { result: valuate(ops, instruments, fx, today()), instruments, ops, fx };
+  }
+
+  private async fx(currencies: string[]): Promise<Fx> {
+    const need = [...new Set(currencies.map(majorOf))].filter((c) => c !== 'PLN');
+    const rows = await this.db.query<{ currency: string; dates: string[]; rates: number[] }>(
+      `SELECT currency, array_agg(date::text ORDER BY date) AS dates, array_agg(rate ORDER BY date) AS rates
+       FROM fx_rates WHERE currency = ANY($1) GROUP BY 1`,
+      [need],
+    );
+    const tables = new Map(rows.map((r) => [r.currency, r]));
+    return (currency, date) => {
+      const major = majorOf(currency);
+      if (major === 'PLN') return 1;
+      const t = tables.get(major);
+      // Rates still on their way: 1 keeps the page alive, `syncing` tells the reader to wait.
+      if (!t) return unitOf(currency);
+      let lo = 0;
+      let hi = t.dates.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (t.dates[mid] <= date) lo = mid;
+        else hi = mid - 1;
+      }
+      return t.rates[lo] * unitOf(currency);
+    };
+  }
+}

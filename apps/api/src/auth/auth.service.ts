@@ -1,0 +1,119 @@
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Db } from '../db/db.service.js';
+
+const kdf = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+
+export const SESSION_DAYS = 30;
+
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+  household: string;
+}
+
+const FIELDS = 'u.id, u.email, u.name, u.household';
+
+export async function hashPassword(pw: string): Promise<string> {
+  const salt = randomBytes(16);
+  return `${salt.toString('hex')}:${(await kdf(pw, salt, 64)).toString('hex')}`;
+}
+
+export async function checkPassword(pw: string, stored: string): Promise<boolean> {
+  const [salt, hash] = stored.split(':').map((x) => Buffer.from(x, 'hex'));
+  return timingSafeEqual(await kdf(pw, salt, 64), hash);
+}
+
+@Injectable()
+export class AuthService {
+  private readonly dummy = hashPassword('unknown-user');
+  private readonly failures = new Map<string, { count: number; until: number }>();
+
+  constructor(private readonly db: Db) {}
+
+  async register(email: string, password: string, name: string): Promise<User> {
+    const [user] = await this.db.query<User>(
+      `INSERT INTO users AS u (email, name, password_hash) VALUES ($1, $2, $3)
+       ON CONFLICT DO NOTHING RETURNING ${FIELDS}`,
+      [email, name, await hashPassword(password)],
+    );
+    if (!user) throw new ConflictException('Konto z tym adresem już istnieje. Zaloguj się.');
+    return user;
+  }
+
+  async login(email: string, password: string): Promise<User> {
+    const key = email.toLowerCase();
+    const f = this.failures.get(key);
+    if (f && f.count >= 5 && f.until > Date.now()) {
+      throw new UnauthorizedException('Za dużo nieudanych prób. Spróbuj ponownie za minutę.');
+    }
+    const row = await this.db.one<User & { password_hash: string }>(
+      `SELECT ${FIELDS}, u.password_hash FROM users u WHERE lower(u.email) = $1`,
+      [key],
+    );
+    const ok = await checkPassword(password, row?.password_hash ?? (await this.dummy));
+    if (!row || !ok) {
+      if (this.failures.size > 1000) this.failures.clear();
+      this.failures.set(key, { count: (f?.count ?? 0) + 1, until: Date.now() + 60_000 });
+      throw new UnauthorizedException('Nieprawidłowy e-mail lub hasło.');
+    }
+    this.failures.delete(key);
+    const { password_hash: _, ...user } = row;
+    return user;
+  }
+
+  async openSession(userId: number): Promise<string> {
+    const token = randomBytes(32).toString('base64url');
+    await this.db.query('DELETE FROM sessions WHERE expires_at < now()');
+    await this.db.query(
+      `INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + make_interval(days => $3))`,
+      [sha(token), userId, SESSION_DAYS],
+    );
+    return token;
+  }
+
+  async closeSession(token: string): Promise<void> {
+    await this.db.query('DELETE FROM sessions WHERE token_hash = $1', [sha(token)]);
+  }
+
+  userBySession(token: string): Promise<User | undefined> {
+    return this.db.one<User>(
+      `SELECT ${FIELDS} FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = $1 AND s.expires_at > now()`,
+      [sha(token)],
+    );
+  }
+
+  userByApiToken(token: string): Promise<User | undefined> {
+    return this.db.one<User>(
+      `WITH t AS (UPDATE api_tokens SET last_used_at = now() WHERE token_hash = $1 RETURNING user_id)
+       SELECT ${FIELDS} FROM t JOIN users u ON u.id = t.user_id`,
+      [sha(token)],
+    );
+  }
+
+  listTokens(userId: number) {
+    return this.db.query(
+      `SELECT id, name, created_at AS "createdAt", last_used_at AS "lastUsedAt"
+       FROM api_tokens WHERE user_id = $1 ORDER BY id`,
+      [userId],
+    );
+  }
+
+  /** The plain token is returned once; only its hash is stored. */
+  async createToken(userId: number, name: string): Promise<{ id: number; name: string; token: string }> {
+    const token = `bilans_${randomBytes(32).toString('base64url')}`;
+    const row = await this.db.one<{ id: number }>(
+      'INSERT INTO api_tokens (user_id, name, token_hash) VALUES ($1, $2, $3) RETURNING id',
+      [userId, name, sha(token)],
+    );
+    return { id: row!.id, name, token };
+  }
+
+  async deleteToken(userId: number, id: number): Promise<void> {
+    await this.db.query('DELETE FROM api_tokens WHERE id = $1 AND user_id = $2', [id, userId]);
+  }
+}

@@ -1,0 +1,71 @@
+import {
+  type CanActivate,
+  createParamDecorator,
+  type ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  SetMetadata,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { Request } from 'express';
+import { AuthService, type User } from './auth.service.js';
+
+export const COOKIE = 'bilans_session';
+
+export type AuthedRequest = Request & { user: User };
+
+/** Route without any login. */
+export const Public = () => SetMetadata('auth', 'public');
+/** Route opened by an API token (Authorization: Bearer) instead of the session cookie. */
+export const TokenAuth = () => SetMetadata('auth', 'token');
+
+export const CurrentUser = createParamDecorator(
+  (_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AuthedRequest>().user,
+);
+
+export function sessionToken(req: Request): string | undefined {
+  return req.headers.cookie
+    ?.split(';')
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(`${COOKIE}=`))
+    ?.slice(COOKIE.length + 1);
+}
+
+/** Browsers send Origin on writes; one from another site means a forged request. */
+function sameOrigin(req: Request): boolean {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    return new URL(origin).hostname === (req.headers.host ?? '').replace(/:\d+$/, '');
+  } catch {
+    return false;
+  }
+}
+
+@Injectable()
+export class AuthGuard implements CanActivate {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly reflector: Reflector,
+  ) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const req = ctx.switchToHttp().getRequest<AuthedRequest>();
+    const mode = this.reflector.getAllAndOverride<string>('auth', [ctx.getHandler(), ctx.getClass()]);
+    if (!sameOrigin(req)) throw new ForbiddenException('Żądanie z innej strony zostało odrzucone.');
+    if (mode === 'public') return true;
+
+    let user: User | undefined;
+    if (mode === 'token') {
+      const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
+      user = token ? await this.auth.userByApiToken(token) : undefined;
+    } else {
+      const token = sessionToken(req);
+      user = token ? await this.auth.userBySession(token) : undefined;
+    }
+    if (!user) throw new UnauthorizedException('Zaloguj się, aby kontynuować.');
+    req.user = user;
+    return true;
+  }
+}

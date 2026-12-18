@@ -1,0 +1,163 @@
+import { XMLParser } from 'fast-xml-parser';
+import { strFromU8, unzipSync } from 'fflate';
+import { parse as parseHtml } from 'node-html-parser';
+
+export type Cell = string | number | null;
+export type Sheets = Record<string, Cell[][]>;
+
+const MAX_UNZIPPED = 100 * 1024 * 1024;
+const arr = <T>(x: T | T[] | undefined): T[] => (x === undefined ? [] : Array.isArray(x) ? x : [x]);
+
+const xml = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '@',
+  parseTagValue: false,
+  trimValues: false,
+  removeNSPrefix: true,
+});
+
+interface TextNode {
+  t?: string | { '#text'?: string };
+  r?: TextNode | TextNode[];
+}
+const textOf = (n: TextNode | undefined): string => {
+  if (!n) return '';
+  const own = typeof n.t === 'object' ? (n.t['#text'] ?? '') : (n.t ?? '');
+  return own + arr(n.r).map(textOf).join('');
+};
+
+const colIndex = (ref: string): number => {
+  let n = 0;
+  for (const ch of ref) {
+    if (ch < 'A' || ch > 'Z') break;
+    n = n * 26 + ch.charCodeAt(0) - 64;
+  }
+  return n - 1;
+};
+
+export function readXlsx(buf: Uint8Array): Sheets {
+  let total = 0;
+  const files = unzipSync(buf, {
+    filter: (f) => {
+      if (!/^xl\/(workbook|sharedStrings|worksheets\/[^/]+|_rels\/workbook)\.xml(\.rels)?$/i.test(f.name)) {
+        return false;
+      }
+      total += f.originalSize;
+      if (total > MAX_UNZIPPED) throw new Error('Plik jest za duży po rozpakowaniu.');
+      return true;
+    },
+  });
+  const doc = (name: string) => (files[name] ? xml.parse(strFromU8(files[name])) : undefined);
+  const strings = arr<TextNode>(doc('xl/sharedStrings.xml')?.sst?.si).map(textOf);
+  const rels = new Map(
+    arr<Record<string, string>>(doc('xl/_rels/workbook.xml.rels')?.Relationships?.Relationship).map((r) => [
+      r['@Id'],
+      r['@Target'].replace(/^\/?(xl\/)?/, 'xl/'),
+    ]),
+  );
+  const out: Sheets = {};
+  for (const s of arr<Record<string, string>>(doc('xl/workbook.xml')?.workbook?.sheets?.sheet)) {
+    const sheet = doc(rels.get(s['@id']) ?? '');
+    const rows: Cell[][] = [];
+    for (const r of arr<{ c?: unknown }>(sheet?.worksheet?.sheetData?.row)) {
+      const row: Cell[] = [];
+      for (const c of arr<any>(r.c as any)) {
+        const i = c['@r'] ? colIndex(c['@r']) : row.length;
+        const v = typeof c.v === 'object' ? c.v?.['#text'] : c.v;
+        const t = c['@t'];
+        const value: Cell =
+          t === 's'
+            ? (strings[Number(v)] ?? '')
+            : t === 'inlineStr'
+              ? textOf(c.is)
+              : v === undefined || v === ''
+                ? null
+                : t === 'str' || t === 'd'
+                  ? String(v)
+                  : Number(v);
+        while (row.length < i) row.push(null);
+        row[i] = value;
+      }
+      rows.push(row);
+    }
+    out[s['@name']] = rows;
+  }
+  return out;
+}
+
+export function readCsv(text: string): Cell[][] {
+  const src = text.replace(/^﻿/, '');
+  const first = src.slice(0, src.search(/\r?\n|$/));
+  const sep = [';', '\t', ','].reduce((a, b) => (first.split(b).length > first.split(a).length ? b : a));
+  const rows: Cell[][] = [];
+  let row: Cell[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch !== '"') cell += ch;
+      else if (src[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else quoted = false;
+    } else if (ch === '"' && cell === '') quoted = true;
+    else if (ch === sep) {
+      row.push(cell);
+      cell = '';
+    } else if (ch === '\n') {
+      row.push(cell.replace(/\r$/, ''));
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else cell += ch;
+  }
+  if (cell || row.length) rows.push([...row, cell]);
+  return rows;
+}
+
+/** XTB statements saved as MHTML or HTML: every table row that holds no nested table. */
+export function readHtml(buf: Uint8Array): Cell[][] {
+  const raw = Buffer.from(buf).toString('latin1');
+  let html = Buffer.from(buf).toString('utf8');
+  const boundary = /boundary="?([^"\r\n;]+)"?/i.exec(raw)?.[1];
+  for (const part of boundary ? raw.split(`--${boundary}`) : []) {
+    const cut = part.search(/\r?\n\r?\n/);
+    if (cut < 0) continue;
+    const head = part.slice(0, cut).toLowerCase();
+    if (!head.includes('text/html')) continue;
+    const body = part.slice(cut).trim();
+    html = head.includes('base64')
+      ? Buffer.from(body, 'base64').toString('utf8')
+      : head.includes('quoted-printable')
+        ? Buffer.from(
+            body
+              .replace(/=\r?\n/g, '')
+              .replace(/=([0-9A-F]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))),
+            'latin1',
+          ).toString('utf8')
+        : Buffer.from(body, 'latin1').toString('utf8');
+    break;
+  }
+  return parseHtml(html)
+    .querySelectorAll('tr')
+    .filter((tr) => !tr.querySelector('table'))
+    .map((tr) =>
+      tr.querySelectorAll('td,th').map((td) =>
+        td.text
+          .replace(/&nbsp;| /g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim(),
+      ),
+    );
+}
+
+export function readSheets(buf: Uint8Array): Sheets {
+  if (buf[0] === 0x50 && buf[1] === 0x4b) return readXlsx(buf);
+  if (buf[0] === 0xd0 && buf[1] === 0xcf) {
+    throw new Error('To stary format .xls. Zapisz plik jako .xlsx i wgraj ponownie.');
+  }
+  const head = Buffer.from(buf.subarray(0, 4000)).toString('latin1');
+  if (/mime-version|<html|<table|<!doctype html/i.test(head)) return { html: readHtml(buf) };
+  return { csv: readCsv(Buffer.from(buf).toString('utf8')) };
+}

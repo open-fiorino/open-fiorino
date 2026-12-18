@@ -15,3 +15,5 @@ export { type Option, Segmented } from './segmented';
 export { Stat } from './stat';
 export { Table } from './table';
 export { type ChartMarker, TimeChart } from './chart/time-chart';
+export { FilterBar } from './filter-bar';
+export { Check } from './check';

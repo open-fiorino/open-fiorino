@@ -101,6 +101,31 @@ export class Lists {
   constructor(private readonly db: Db) {}
 
   async page<T>(spec: ListSpec, userId: number, query: ListQuery): Promise<Page<T>> {
+    const { params, bind, condition } = this.where(spec, userId, query);
+    const desc = query.sort.startsWith('-');
+    const dir = desc ? 'DESC' : 'ASC';
+    const column = spec.sort[query.sort.replace(/^-/, '')];
+    const [count] = await this.db.query<{ n: number }>(
+      `SELECT count(*) AS n FROM ${spec.from} WHERE ${condition}`,
+      params.slice(),
+    );
+    const items = await this.db.query<T>(
+      `SELECT ${spec.select} FROM ${spec.from} WHERE ${condition}
+       ORDER BY ${column} ${dir} NULLS LAST, ${spec.key} ${dir}
+       LIMIT ${bind(query.pageSize)} OFFSET ${bind((query.page - 1) * query.pageSize)}`,
+      params,
+    );
+    return { items, total: count.n, page: query.page, pageSize: query.pageSize };
+  }
+
+  /** One row of aggregates (`select`) over everything the same query would list. */
+  async totals<T>(spec: ListSpec, userId: number, query: ListQuery, select: string): Promise<T> {
+    const { params, condition } = this.where(spec, userId, query);
+    const [row] = await this.db.query<T>(`SELECT ${select} FROM ${spec.from} WHERE ${condition}`, params);
+    return row;
+  }
+
+  private where(spec: ListSpec, userId: number, query: ListQuery) {
     const params: unknown[] = [userId];
     const bind = (v: unknown) => `$${params.push(v)}`;
     const where = [`${spec.owner} = $1`];
@@ -113,20 +138,6 @@ export class Lists {
         where.push(`(${spec.search.map((c) => `${c} ILIKE ${p}`).join(' OR ')})`);
       }
     }
-    const desc = query.sort.startsWith('-');
-    const dir = desc ? 'DESC' : 'ASC';
-    const column = spec.sort[query.sort.replace(/^-/, '')];
-    const condition = where.join(' AND ');
-    const [count] = await this.db.query<{ n: number }>(
-      `SELECT count(*) AS n FROM ${spec.from} WHERE ${condition}`,
-      params.slice(),
-    );
-    const items = await this.db.query<T>(
-      `SELECT ${spec.select} FROM ${spec.from} WHERE ${condition}
-       ORDER BY ${column} ${dir} NULLS LAST, ${spec.key} ${dir}
-       LIMIT ${bind(query.pageSize)} OFFSET ${bind((query.page - 1) * query.pageSize)}`,
-      params,
-    );
-    return { items, total: count.n, page: query.page, pageSize: query.pageSize };
+    return { params, bind, condition: where.join(' AND ') };
   }
 }

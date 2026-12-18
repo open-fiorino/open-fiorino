@@ -15,6 +15,7 @@ import {
   DayPipe,
   Empty,
   Field,
+  FilterBar,
   Icon,
   MoneyPipe,
   Notice,
@@ -64,6 +65,7 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
     DayPipe,
     Empty,
     Field,
+    FilterBar,
     FormsModule,
     Icon,
     MoneyPipe,
@@ -80,56 +82,44 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
     <div class="stack">
       <ui-page-header heading="Operacje" lead="Wszystko, co działo się na rachunkach maklerskich." />
       <ui-card>
-        <div class="filters">
-          <ui-field label="Szukaj operacji"><input uiInput type="search" [(ngModel)]="text" /></ui-field>
-          <button
-            uiButton="secondary"
-            type="button"
-            [attr.aria-expanded]="advanced()"
-            (click)="advanced.set(!advanced())"
-          >
-            <ui-icon name="filter" /><span
-              >Zaawansowane filtry{{ active() ? ' (' + active() + ')' : '' }}</span
-            >
-          </button>
-        </div>
-        @if (advanced()) {
-          <div class="form-grid">
-            <ui-field label="Rodzaj">
-              <select uiInput [ngModel]="filters().type" (ngModelChange)="set('type', $event)">
-                <option value="">Wszystkie</option>
-                @for (t of types; track t[0]) {
-                  <option [value]="t[0]">{{ t[1] }}</option>
-                }
-              </select>
-            </ui-field>
-            <ui-field label="Rachunek">
-              <select uiInput [ngModel]="filters().account" (ngModelChange)="set('account', $event)">
-                <option value="">Wszystkie</option>
-                @for (a of portfolio.value()?.accounts ?? []; track a.id) {
-                  <option [value]="a.id">{{ a.name }}</option>
-                }
-              </select>
-            </ui-field>
-            <ui-field label="Skąd">
-              <select uiInput [ngModel]="filters().source" (ngModelChange)="set('source', $event)">
-                <option value="">Wszędzie</option>
-                <option value="xtb">Plik XTB</option>
-                <option value="manual">Dodane ręcznie</option>
-                <option value="mcp">Dodane przez agenta</option>
-              </select>
-            </ui-field>
-            <ui-field label="Od"
-              ><input uiInput type="date" [ngModel]="filters().from" (ngModelChange)="set('from', $event)"
-            /></ui-field>
-            <ui-field label="Do"
-              ><input uiInput type="date" [ngModel]="filters().to" (ngModelChange)="set('to', $event)"
-            /></ui-field>
-            @if (active()) {
-              <button uiButton="link" type="button" (click)="clear()">Wyczyść filtry</button>
-            }
-          </div>
-        }
+        <ui-filter-bar
+          label="Szukaj operacji"
+          [(text)]="text"
+          [(open)]="advanced"
+          [active]="active()"
+          (cleared)="clear()"
+        >
+          <ui-field label="Rodzaj">
+            <select uiInput [ngModel]="filters().type" (ngModelChange)="set('type', $event)">
+              <option value="">Wszystkie</option>
+              @for (t of types; track t[0]) {
+                <option [value]="t[0]">{{ t[1] }}</option>
+              }
+            </select>
+          </ui-field>
+          <ui-field label="Rachunek">
+            <select uiInput [ngModel]="filters().account" (ngModelChange)="set('account', $event)">
+              <option value="">Wszystkie</option>
+              @for (a of portfolio.value()?.accounts ?? []; track a.id) {
+                <option [value]="a.id">{{ a.name }}</option>
+              }
+            </select>
+          </ui-field>
+          <ui-field label="Skąd">
+            <select uiInput [ngModel]="filters().source" (ngModelChange)="set('source', $event)">
+              <option value="">Wszędzie</option>
+              <option value="xtb">Plik XTB</option>
+              <option value="manual">Dodane ręcznie</option>
+              <option value="mcp">Dodane przez agenta</option>
+            </select>
+          </ui-field>
+          <ui-field label="Od"
+            ><input uiInput type="date" [ngModel]="filters().from" (ngModelChange)="set('from', $event)"
+          /></ui-field>
+          <ui-field label="Do"
+            ><input uiInput type="date" [ngModel]="filters().to" (ngModelChange)="set('to', $event)"
+          /></ui-field>
+        </ui-filter-bar>
         @if (error() || operations.error(); as e) {
           <ui-notice kind="error">{{ error() || errorText(e) }}</ui-notice>
         }
@@ -208,27 +198,9 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
     </div>
   `,
   styles: `
-    .filters {
-      display: flex;
-      gap: 8px;
-    }
-    .filters ui-field {
-      flex: 1;
-    }
-    .filters button {
-      min-height: 48px;
-    }
     td .row {
       flex-wrap: nowrap;
       justify-content: flex-end;
-    }
-    @media (max-width: 760px) {
-      .filters span {
-        position: absolute;
-        width: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-      }
     }
   `,
 })

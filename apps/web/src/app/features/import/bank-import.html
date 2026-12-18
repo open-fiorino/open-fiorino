@@ -1,0 +1,201 @@
+<ui-card heading="Wyciąg z banku">
+  @if (!preview()) {
+    <ui-file-drop
+      heading="Upuść tu wyciąg albo wybierz go z dysku"
+      hint="CSV z mBanku, PKO BP, ING, Santandera, Pekao, Millennium albo plik MT940. Inny CSV też, wskażesz kolumny."
+      accept=".csv,.txt,.sta,.mt940,.940"
+      [busy]="busy()"
+      (files)="pick($event)"
+    />
+  }
+
+  @if (grid(); as g) {
+    <ui-notice kind="info">
+      Nie rozpoznaję układu pliku {{ file()?.name }}. Wskaż, w której kolumnie jest data, kwota i opis.
+    </ui-notice>
+    <ui-table class="grid">
+      <table>
+        <caption class="visually-hidden">
+          Początek pliku
+        </caption>
+        <tbody>
+          @for (row of g.slice(0, 6); track $index) {
+            <tr>
+              @for (c of row; track $index) {
+                <td>{{ c }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </ui-table>
+    <div class="form-grid">
+      <ui-field label="Wiersze nagłówka" hint="Ile wierszy na górze pominąć">
+        <input
+          uiInput
+          type="number"
+          min="0"
+          max="50"
+          [ngModel]="mapping().headerRows"
+          (ngModelChange)="setMap('headerRows', $event)"
+        />
+      </ui-field>
+      <ui-field label="Kolumna z datą">
+        <select uiInput [ngModel]="mapping().date" (ngModelChange)="setMap('date', $event)">
+          @for (c of columns(); track c.index) {
+            <option [ngValue]="c.index">{{ c.label }}</option>
+          }
+        </select>
+      </ui-field>
+      <ui-field label="Kolumna z kwotą">
+        <select uiInput [ngModel]="mapping().amount" (ngModelChange)="setMap('amount', $event)">
+          @for (c of columns(); track c.index) {
+            <option [ngValue]="c.index">{{ c.label }}</option>
+          }
+        </select>
+      </ui-field>
+      <ui-field label="Kolumna z opisem">
+        <select uiInput [ngModel]="mapping().description" (ngModelChange)="setMap('description', $event)">
+          @for (c of columns(); track c.index) {
+            <option [ngValue]="c.index">{{ c.label }}</option>
+          }
+        </select>
+      </ui-field>
+      <ui-field label="Nadawca lub odbiorca">
+        <select
+          uiInput
+          [ngModel]="mapping().counterparty ?? null"
+          (ngModelChange)="setMap('counterparty', $event)"
+        >
+          <option [ngValue]="null">Brak</option>
+          @for (c of columns(); track c.index) {
+            <option [ngValue]="c.index">{{ c.label }}</option>
+          }
+        </select>
+      </ui-field>
+      <ui-field label="Saldo po transakcji">
+        <select uiInput [ngModel]="mapping().balance ?? null" (ngModelChange)="setMap('balance', $event)">
+          <option [ngValue]="null">Brak</option>
+          @for (c of columns(); track c.index) {
+            <option [ngValue]="c.index">{{ c.label }}</option>
+          }
+        </select>
+      </ui-field>
+      <ui-field label="Format daty">
+        <select uiInput [ngModel]="mapping().dateFormat" (ngModelChange)="setMap('dateFormat', $event)">
+          <option value="YMD">RRRR-MM-DD</option>
+          <option value="DMY">DD.MM.RRRR</option>
+        </select>
+      </ui-field>
+      <ui-field label="Separator dziesiętny">
+        <select uiInput [ngModel]="mapping().decimal" (ngModelChange)="setMap('decimal', $event)">
+          <option value=",">Przecinek: −2650,00</option>
+          <option value=".">Kropka: −2650.00</option>
+        </select>
+      </ui-field>
+    </div>
+    <div class="row">
+      <button uiButton type="button" [busy]="busy()" (click)="applyMapping()">Pokaż podgląd</button>
+      <button uiButton="link" type="button" (click)="cancel()">Anuluj</button>
+    </div>
+  }
+
+  @if (ready(); as p) {
+    <ui-notice kind="success">
+      <strong>{{ file()?.name }}</strong><br />
+      {{ p.bankName }}{{ last4(p) }}, {{ p.dateFrom | day }} – {{ p.dateTo | day }}: {{ count(p.count) }},
+      nowych {{ p.count - p.duplicates }}{{ p.duplicates ? ', już były ' + p.duplicates : '' }}.
+      @if (p.closingBalance; as b) {
+        Saldo na {{ b.date | day }}: {{ b.amount | money: '' : p.currency }}.
+      }
+    </ui-notice>
+    @for (w of p.warnings; track w) {
+      <ui-notice kind="warning">{{ w }}</ui-notice>
+    }
+    <ui-table class="compact">
+      <table>
+        <caption class="visually-hidden">
+          Podgląd najnowszych operacji
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Opis</th>
+            <th scope="col">Data</th>
+            <th scope="col">Kategoria</th>
+            <th scope="col" class="right">Kwota</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of shown(); track $index) {
+            <tr>
+              <th scope="row" class="lead">
+                {{ r.description || r.counterparty }}
+                @if (r.duplicate) {
+                  <ui-pill>już jest</ui-pill>
+                }
+                <span class="sub phone-only"
+                  >{{ r.date | day }}{{ r.category ? ' · ' + r.category : '' }}</span
+                >
+              </th>
+              <td data-label="Data" class="nowrap">{{ r.date | day }}</td>
+              <td data-label="Kategoria">{{ r.category ?? 'bez kategorii' }}</td>
+              <td class="right key nowrap">{{ r.amount | money: 'sign' : p.currency }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </ui-table>
+    @if (p.count > shown().length) {
+      <p class="meta">Pokazane najnowsze {{ shown().length }} z {{ p.count }}.</p>
+    }
+    <div class="form-grid">
+      <ui-field label="Konto">
+        <select uiInput [ngModel]="accountId()" (ngModelChange)="accountId.set($event)">
+          <option [ngValue]="null">Nowe konto…</option>
+          @for (a of accounts.value() ?? []; track a.id) {
+            <option [ngValue]="a.id">{{ a.name }}</option>
+          }
+        </select>
+      </ui-field>
+      @if (accountId() === null) {
+        <ui-field label="Nazwa nowego konta"
+          ><input uiInput [ngModel]="accountName()" (ngModelChange)="accountName.set($event)"
+        /></ui-field>
+      }
+    </div>
+    <div class="row">
+      <button uiButton type="button" [busy]="busy()" [disabled]="p.count === p.duplicates" (click)="save()">
+        {{
+          p.count === p.duplicates ? 'Wszystko już jest' : 'Zapisz ' + (p.count - p.duplicates) + ' nowych'
+        }}
+      </button>
+      <button uiButton="link" type="button" (click)="cancel()">Anuluj</button>
+    </div>
+  }
+
+  @if (error()) {
+    <ui-notice kind="error">{{ error() }}</ui-notice>
+  }
+
+  @if (result(); as r) {
+    <ui-notice kind="success">{{ summary(r) }}</ui-notice>
+    @for (w of r.warnings; track w) {
+      <ui-notice kind="warning">{{ w }}</ui-notice>
+    }
+    <div>
+      <a uiButton routerLink="/transakcje"><ui-icon name="receipt" />Zobacz transakcje</a>
+    </div>
+  }
+
+  <ui-details label="Skąd wziąć wyciąg">
+    <p>
+      W bankowości internetowej otwórz historię rachunku, wybierz okres i pobierz plik CSV. Część banków daje
+      też format MT940 (pliki .sta lub .txt). Pliki z nakładających się dni możesz wgrywać spokojnie:
+      operacje, które już są, pominiemy.
+    </p>
+    <p>
+      Kategorie nadają proste reguły po słowach z opisu. Zmienisz je w Transakcjach, także jako regułę „zawsze
+      tak” dla podobnych.
+    </p>
+  </ui-details>
+</ui-card>

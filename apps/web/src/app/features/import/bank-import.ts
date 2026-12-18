@@ -1,0 +1,213 @@
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Api, errorText, get } from '../../core/api';
+import {
+  Button,
+  Card,
+  DayPipe,
+  Details,
+  Field,
+  FileDrop,
+  Icon,
+  MoneyPipe,
+  Notice,
+  Pill,
+  plural,
+  Table,
+  UiInput,
+} from '../../ui';
+import type { BankAccount } from '../transactions/model';
+
+interface Mapping {
+  headerRows: number;
+  date: number;
+  amount: number;
+  description: number;
+  counterparty?: number;
+  balance?: number;
+  dateFormat: 'YMD' | 'DMY';
+  decimal: ',' | '.';
+}
+interface PreviewRow {
+  date: string;
+  amount: number;
+  description: string;
+  counterparty: string;
+  duplicate: boolean;
+  category: string | null;
+}
+type Preview =
+  | { needsMapping: true; grid: string[][] }
+  | {
+      needsMapping: false;
+      bankName: string;
+      account: string | null;
+      currency: string;
+      accountId: number | null;
+      dateFrom: string;
+      dateTo: string;
+      count: number;
+      duplicates: number;
+      closingBalance: { amount: number; date: string } | null;
+      warnings: string[];
+      rows: PreviewRow[];
+    };
+type Ready = Extract<Preview, { needsMapping: false }>;
+interface Result {
+  accountName: string;
+  rowsNew: number;
+  rowsDup: number;
+  transfers: number;
+  warnings: string[];
+}
+
+const SHOWN = 8;
+
+/** Bank statement: recognize, preview, pick the account, save. */
+@Component({
+  selector: 'app-bank-import',
+  imports: [
+    Button,
+    Card,
+    DayPipe,
+    Details,
+    Field,
+    FileDrop,
+    FormsModule,
+    Icon,
+    MoneyPipe,
+    Notice,
+    Pill,
+    RouterLink,
+    Table,
+    UiInput,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './bank-import.html',
+  styles: `
+    .narrow {
+      max-width: 380px;
+    }
+    .grid td {
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  `,
+})
+export class BankImport {
+  private readonly api = inject(Api);
+  readonly imported = output();
+
+  protected readonly file = signal<File | null>(null);
+  protected readonly preview = signal<Preview | null>(null);
+  protected readonly ready = computed(() => {
+    const p = this.preview();
+    return p && !p.needsMapping ? p : null;
+  });
+  protected readonly grid = computed(() => {
+    const p = this.preview();
+    return p?.needsMapping ? p.grid : null;
+  });
+  protected readonly columns = computed(() => {
+    const g = this.grid() ?? [];
+    const width = Math.max(0, ...g.map((r) => r.length));
+    const head = g[this.mapping().headerRows - 1] ?? g[0] ?? [];
+    return Array.from({ length: width }, (_, i) => ({
+      index: i,
+      label: `Kolumna ${i + 1}${head[i] ? `: ${head[i].slice(0, 30)}` : ''}`,
+    }));
+  });
+  protected readonly mapping = signal<Mapping>({
+    headerRows: 1,
+    date: 0,
+    amount: 1,
+    description: 2,
+    dateFormat: 'YMD',
+    decimal: ',',
+  });
+  protected readonly accounts = get<BankAccount[]>(() => ({ url: 'bank/accounts' }));
+  protected readonly accountId = signal<number | null>(null);
+  protected readonly accountName = signal('');
+  protected readonly busy = signal(false);
+  protected readonly error = signal('');
+  protected readonly result = signal<Result | null>(null);
+  protected readonly shown = computed(() => this.ready()?.rows.slice(0, SHOWN) ?? []);
+  private usedMapping: Mapping | undefined;
+
+  protected async pick(files: File[]) {
+    this.file.set(files[0] ?? null);
+    this.result.set(null);
+    this.usedMapping = undefined;
+    await this.load();
+  }
+
+  protected async applyMapping() {
+    this.usedMapping = this.mapping();
+    await this.load();
+  }
+
+  protected setMap<K extends keyof Mapping>(key: K, value: Mapping[K] | null) {
+    this.mapping.update((m) => ({ ...m, [key]: value ?? undefined }));
+  }
+
+  protected async save() {
+    const file = this.file();
+    if (!file) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const fields: Record<string, string> = {};
+      if (this.accountId()) fields['accountId'] = String(this.accountId());
+      else if (this.accountName().trim()) fields['accountName'] = this.accountName().trim();
+      if (this.usedMapping) fields['mapping'] = JSON.stringify(this.usedMapping);
+      this.result.set(await this.api.upload<Result>('bank/import', file, fields));
+      this.preview.set(null);
+      this.file.set(null);
+      this.accounts.reload();
+      this.imported.emit();
+    } catch (e) {
+      this.error.set(errorText(e));
+    }
+    this.busy.set(false);
+  }
+
+  protected cancel() {
+    this.preview.set(null);
+    this.file.set(null);
+    this.error.set('');
+  }
+
+  protected summary(r: Result): string {
+    const added = `Dodane: ${plural(r.rowsNew, 'transakcja', 'transakcje', 'transakcji')}.`;
+    const dup = r.rowsDup ? ` Pominięte, bo już były: ${r.rowsDup}.` : '';
+    const own = r.transfers ? ` Rozpoznane przelewy własne: ${r.transfers}.` : '';
+    return `${added}${dup}${own} Konto: ${r.accountName}.`;
+  }
+
+  protected count = (n: number) => plural(n, 'operacja', 'operacje', 'operacji');
+  protected last4 = (p: Ready) => (p.account ? ` …${p.account.slice(-4)}` : '');
+
+  private async load() {
+    const file = this.file();
+    if (!file) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const fields: Record<string, string> = this.usedMapping
+        ? { mapping: JSON.stringify(this.usedMapping) }
+        : {};
+      const p = await this.api.upload<Preview>('bank/preview', file, fields);
+      this.preview.set(p);
+      if (!p.needsMapping) {
+        this.accountId.set(p.accountId);
+        this.accountName.set(`${p.bankName}${this.last4(p)}`);
+      }
+    } catch (e) {
+      this.error.set(errorText(e));
+    }
+    this.busy.set(false);
+  }
+}

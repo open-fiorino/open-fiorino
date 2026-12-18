@@ -18,6 +18,7 @@ import {
   UiInput,
 } from '../../ui';
 import { WRAPPERS } from '../investments/model';
+import { BankImport } from './bank-import';
 
 interface Result {
   accountName: string;
@@ -45,6 +46,7 @@ interface Upload {
 @Component({
   selector: 'app-import-page',
   imports: [
+    BankImport,
     Button,
     Card,
     DayPipe,
@@ -122,6 +124,8 @@ interface Upload {
           </p>
         </ui-details>
       </ui-card>
+
+      <app-bank-import (imported)="uploads.reload()" />
 
       @if (uploads.hasValue() && uploads.value().total) {
         <ui-card heading="Wgrane pliki">

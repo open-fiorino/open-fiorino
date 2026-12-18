@@ -24,6 +24,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/operations/operations.page').then((m) => m.OperationsPage),
       },
       {
+        path: 'transakcje',
+        title: 'Transakcje',
+        loadComponent: () =>
+          import('./features/transactions/transactions.page').then((m) => m.TransactionsPage),
+      },
+      {
         path: 'import',
         title: 'Import',
         loadComponent: () => import('./features/import/import.page').then((m) => m.ImportPage),

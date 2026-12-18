@@ -10,6 +10,9 @@ const READS = [
   'investments/series?real=1',
   'investments/operations',
   'investments/search?q=ab',
+  'loans',
+  'loans/1',
+  'loans/1/simulate?amount=100',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -53,6 +56,38 @@ test('one user cannot see or change what belongs to another', async ({ browser }
     data: { accountId: mine.accountId, items: [{ type: 'deposit', date: '2024-01-02', amount: 1 }] },
   });
   expect(add.status()).toBe(404);
+  await a.close();
+  await b.close();
+});
+
+test('one user cannot see or change the loans of another', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const loan = await (
+    await a.request.post('/api/loans', {
+      data: { name: 'Dom', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' },
+    })
+  ).json();
+  const event = await (
+    await a.request.post(`/api/loans/${loan.id}/events`, {
+      data: { type: 'rate', date: '2024-06-01', rate: 6 },
+    })
+  ).json();
+
+  expect(await (await b.request.get('/api/loans')).json()).toEqual([]);
+  expect((await b.request.get(`/api/loans/${loan.id}`)).status()).toBe(404);
+  expect((await b.request.get(`/api/loans/${loan.id}/simulate?amount=100`)).status()).toBe(404);
+  expect(
+    (
+      await b.request.post(`/api/loans/${loan.id}/events`, {
+        data: { type: 'rate', date: '2024-06-01', rate: 1 },
+      })
+    ).status(),
+  ).toBe(404);
+  expect((await b.request.delete(`/api/loans/${loan.id}/events/${event.id}`)).status()).toBe(404);
+  expect((await b.request.delete(`/api/loans/${loan.id}`)).status()).toBe(404);
+  expect((await (await a.request.get(`/api/loans/${loan.id}`)).json()).events).toHaveLength(1);
   await a.close();
   await b.close();
 });

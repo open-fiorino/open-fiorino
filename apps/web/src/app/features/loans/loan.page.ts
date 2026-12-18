@@ -16,6 +16,8 @@ import {
   PageHeader,
   percent,
   plural,
+  QuantityPipe,
+  quantity,
   Stat,
   Table,
   TimeChart,
@@ -38,6 +40,7 @@ import { ScheduleTable } from './schedule-table';
     Notice,
     OverpaymentCalculator,
     PageHeader,
+    QuantityPipe,
     RouterLink,
     ScheduleTable,
     Stat,
@@ -93,7 +96,7 @@ import { ScheduleTable } from './schedule-table';
                 <ui-stat label="Kapitał"
                   ><span class="dot principal"></span>{{ c.principal | money }}</ui-stat
                 >
-                <ui-stat label="Rata" [note]="'oprocentowanie ' + c.rate + '%'">{{
+                <ui-stat label="Rata" [note]="'oprocentowanie ' + (c.rate | qty) + '%'">{{
                   c.payment | money
                 }}</ui-stat>
               </div>
@@ -149,7 +152,7 @@ import { ScheduleTable } from './schedule-table';
                       <th scope="row" class="lead">{{ e.date | day }}</th>
                       <td data-label="Co">{{ what(e) }}</td>
                       <td class="right" data-label="Kwota lub stopa">
-                        {{ e.type === 'overpayment' ? (e.amount | money) : e.rate + '%' }}
+                        {{ e.type === 'overpayment' ? (e.amount | money) : (e.rate | qty) + '%' }}
                       </td>
                       <td class="right actions">
                         <button
@@ -361,7 +364,8 @@ export class LoanPage {
     (this.d()?.events ?? []).map((e) => ({
       date: e.date,
       kind: e.type === 'overpayment' ? 'buy' : 'sell',
-      text: e.type === 'overpayment' ? `Nadpłata ${money(e.amount!)}` : `Oprocentowanie ${e.rate}%`,
+      text:
+        e.type === 'overpayment' ? `Nadpłata ${money(e.amount!)}` : `Oprocentowanie ${quantity(e.rate!)}%`,
     })),
   );
 

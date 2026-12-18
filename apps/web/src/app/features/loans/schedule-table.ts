@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { Button, DayPipe, Icon, MoneyPipe, Table } from '../../ui';
+import { Button, DayPipe, Icon, MoneyPipe, QuantityPipe, Table } from '../../ui';
 import { byYear, type Installment } from './model';
 
 /** Schedule year by year; a year opens into its months. */
 @Component({
   selector: 'app-schedule-table',
-  imports: [Button, DayPipe, Icon, MoneyPipe, Table],
+  imports: [Button, DayPipe, Icon, MoneyPipe, QuantityPipe, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table class="compact">
@@ -46,7 +46,7 @@ import { byYear, type Installment } from './model';
               @for (m of y.months; track m.n) {
                 <tr class="month" [class.past]="m.date <= today()">
                   <th scope="row" class="lead">
-                    {{ m.date | day }}<span class="sub">rata {{ m.n }}, {{ m.rate }}%</span>
+                    {{ m.date | day }}<span class="sub">rata {{ m.n }}, {{ m.rate | qty }}%</span>
                     <span class="sub phone-only"
                       >{{ m.payment | money }}: kapitał {{ m.principal | money }}, odsetki
                       {{ m.interest | money }}</span

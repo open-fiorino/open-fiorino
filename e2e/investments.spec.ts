@@ -114,3 +114,15 @@ test('trades typed in earlier give way to the same ones from a file', async ({ p
   expect(r.replacedManual).toBe(1);
   expect((await (await page.request.get('/api/investments/operations')).json()).total).toBe(4);
 });
+
+test('shares without quotes are marked and valued at the last trade', async ({ page }) => {
+  await signUp(page);
+  await upload(
+    page.request,
+    xtbFile([['Stock purchase', 'BRAK.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 2 @ 50']]),
+  );
+  await page.goto('/inwestycje');
+  await expect(page.getByText('bez notowań')).toBeVisible();
+  const p = await (await page.request.get('/api/investments/portfolio')).json();
+  expect(p.holdings[0]).toMatchObject({ value: 100, priceSource: 'traded' });
+});

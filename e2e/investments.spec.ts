@@ -18,7 +18,7 @@ test('sign up, upload a file and see profit and loss day by day @phone', async (
   await page.getByRole('button', { name: 'Załóż konto' }).click();
 
   await page.getByRole('main').getByRole('link', { name: 'Wgraj plik XTB' }).first().click();
-  await page.locator('input[type=file]').setInputFiles(xtbFile(HISTORY));
+  await page.locator('input[type=file]').first().setInputFiles(xtbFile(HISTORY));
   await expect(page.getByText('Dodane: 4 operacje.')).toBeVisible();
   await noSidewaysScroll(page);
   await page.getByRole('link', { name: 'Zobacz wykres' }).click();
@@ -74,6 +74,7 @@ test('a wrong file explains itself', async ({ page }) => {
   await page.goto('/import');
   await page
     .locator('input[type=file]')
+    .first()
     .setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('a;b\n1;2') });
   await expect(page.getByRole('alert')).toContainText('Cash Operations');
 });

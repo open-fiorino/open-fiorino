@@ -128,7 +128,7 @@ describe('parseStatement: banks', () => {
     expect(s.rows[4].description).toBe('Sklep Przykład Kraków');
     expect(s.closingBalance).toEqual({ amount: 2412.55, date: '2026-12-20' });
     expect(s.warnings).toEqual([
-      'Pominięto 1 wiersz, którego nie da się odczytać. Sprawdź je w pliku i dopisz ręcznie.',
+      'Pominięto 1 wiersz, którego nie da się odczytać. Sprawdź go w pliku i dopisz ręcznie.',
     ]);
   });
 

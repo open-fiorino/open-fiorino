@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signUp, upload, xtbFile } from './helpers';
+import { mbankFile, signUp, upload, uploadBank, xtbFile } from './helpers';
 
 const READS = [
   'auth/me',
@@ -13,6 +13,11 @@ const READS = [
   'loans',
   'loans/1',
   'loans/1/simulate?amount=100',
+  'bank/transactions',
+  'bank/transactions/totals',
+  'bank/accounts',
+  'bank/categories',
+  'bank/rules',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -92,6 +97,51 @@ test('one user cannot see or change the loans of another', async ({ browser }) =
   await b.close();
 });
 
+test('one user cannot see or change bank data of another', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const mine = await (
+    await uploadBank(a.request, mbankFile([['2026-12-01', 'Sklep Przykład', '', -10]]))
+  ).json();
+  const tx = (await (await a.request.get('/api/bank/transactions')).json()).items[0];
+  const category = (await (await a.request.get('/api/bank/categories')).json())[0];
+  await a.request.patch(`/api/bank/transactions/${tx.id}`, {
+    data: { categoryId: category.id, rule: 'sklep' },
+  });
+  const rule = (await (await a.request.get('/api/bank/rules')).json()).find(
+    (r: { pattern: string }) => r.pattern === 'sklep',
+  );
+
+  expect((await (await b.request.get('/api/bank/transactions')).json()).total).toBe(0);
+  expect((await (await b.request.get(`/api/bank/transactions?account=${mine.accountId}`)).json()).total).toBe(
+    0,
+  );
+  expect((await (await b.request.get('/api/bank/accounts')).json()).length).toBe(0);
+  expect((await (await b.request.get('/api/bank/transactions/totals')).json()).count).toBe(0);
+  expect(
+    (await b.request.patch(`/api/bank/transactions/${tx.id}`, { data: { transfer: true } })).status(),
+  ).toBe(404);
+  expect((await b.request.delete(`/api/bank/transactions/${tx.id}`)).status()).toBe(404);
+  expect((await b.request.delete(`/api/bank/rules/${rule.id}`)).status()).toBe(404);
+  expect((await b.request.delete(`/api/imports/${mine.id}`)).status()).toBe(404);
+  expect(
+    (await b.request.patch(`/api/bank/accounts/${mine.accountId}`, { data: { name: 'x' } })).status(),
+  ).toBe(404);
+  const add = (accountId: number | undefined, categoryId?: number) =>
+    b.request.post('/api/bank/transactions', {
+      data: { accountId, categoryId, date: '2026-12-01', amount: -1, description: 'x' },
+    });
+  expect((await add(mine.accountId)).status()).toBe(404);
+  expect((await add(undefined, category.id)).status()).toBe(404);
+  const into = await b.request.post('/api/bank/import', {
+    multipart: { file: mbankFile([['2026-12-02', 'X', '', -1]]), accountId: String(mine.accountId) },
+  });
+  expect(into.status()).toBe(404);
+  await a.close();
+  await b.close();
+});
+
 test('requests forged by another site are refused', async ({ page }) => {
   await signUp(page);
   const r = await page.request.post('/api/auth/tokens', {
@@ -121,5 +171,8 @@ test('list parameters are checked', async ({ page }) => {
     "from=2024-01-01'--",
   ]) {
     expect((await page.request.get(`/api/investments/operations?${q}`)).status(), q).toBe(400);
+  }
+  for (const q of ['kind=nonsense', 'min=abc', 'uncategorized=1', 'sort=description']) {
+    expect((await page.request.get(`/api/bank/transactions?${q}`)).status(), q).toBe(400);
   }
 });

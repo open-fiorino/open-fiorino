@@ -66,3 +66,25 @@ export const upload = (request: APIRequestContext, file: ReturnType<typeof xtbFi
 export async function noSidewaysScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 }
+
+/** An invented mBank statement: [date, title, counterparty, amount] per row, newest first like the bank. */
+export function mbankFile(
+  rows: [date: string, title: string, counterparty: string, amount: number][],
+  account = '11 1140 2004 0000 3002 0000 0001',
+  name = 'mbank.csv',
+) {
+  const money = (x: number) => x.toFixed(2).replace('.', ',');
+  const lines = [
+    'mBank S.A. Bankowość Detaliczna;',
+    '#Numer rachunku;',
+    `${account};`,
+    '#Waluta;',
+    'PLN;',
+    '#Data operacji;#Data księgowania;#Opis operacji;#Tytuł;#Nadawca/Odbiorca;#Numer konta;#Kwota;#Saldo po operacji;',
+    ...rows.map(([d, title, who, amount]) => `${d};${d};OPERACJA;${title};${who};;${money(amount)};;`),
+  ];
+  return { name, mimeType: 'text/csv', buffer: Buffer.from(lines.join('\n') + '\n') };
+}
+
+export const uploadBank = (request: APIRequestContext, file: ReturnType<typeof mbankFile>) =>
+  request.post('/api/bank/import', { multipart: { file } });

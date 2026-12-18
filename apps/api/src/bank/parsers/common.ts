@@ -96,12 +96,12 @@ export function parseDate(raw: string, format?: 'YMD' | 'DMY'): string | null {
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== out ? null : out;
 }
 
-const plural = (n: number) =>
+const skipped = (n: number) =>
   n === 1
-    ? 'wiersz, którego'
-    : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
-      ? 'wiersze, których'
-      : 'wierszy, których';
+    ? 'Pominięto 1 wiersz, którego nie da się odczytać. Sprawdź go w pliku i dopisz ręcznie.'
+    : `Pominięto ${n} ${
+        n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'wiersze' : 'wierszy'
+      }, których nie da się odczytać. Sprawdź je w pliku i dopisz ręcznie.`;
 
 export function finish(
   head: Pick<Statement, 'bank' | 'bankName' | 'format' | 'account' | 'currency'>,
@@ -124,8 +124,6 @@ export function finish(
     rows,
     closingBalance:
       closing ?? (withBalance ? { amount: withBalance.balance as number, date: withBalance.date } : null),
-    warnings: bad
-      ? [`Pominięto ${bad} ${plural(bad)} nie da się odczytać. Sprawdź je w pliku i dopisz ręcznie.`]
-      : [],
+    warnings: bad ? [skipped(bad)] : [],
   };
 }

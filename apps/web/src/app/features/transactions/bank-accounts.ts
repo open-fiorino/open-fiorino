@@ -35,8 +35,14 @@ import { type BankAccount, today } from './model';
                 </td>
                 <td data-label="Skąd saldo">{{ source(a) }}</td>
                 <td class="right">
-                  <button uiButton="link" [small]="true" type="button" (click)="edit(a)">
-                    Ustaw saldo<span class="visually-hidden">: {{ a.name }}</span>
+                  <button
+                    uiButton="link"
+                    [small]="true"
+                    type="button"
+                    [attr.aria-label]="'Ustaw saldo: ' + a.name"
+                    (click)="edit(a)"
+                  >
+                    Ustaw saldo
                   </button>
                 </td>
               </tr>

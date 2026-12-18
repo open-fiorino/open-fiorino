@@ -16,12 +16,7 @@ import { Icon } from './icon';
   imports: [Button, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog
-      #d
-      (close)="open.set(false)"
-      (click)="$event.target === d && d.close()"
-      [attr.aria-label]="heading()"
-    >
+    <dialog #d (close)="open.set(false)" (click)="outside($event)" [attr.aria-label]="heading()">
       @if (open()) {
         <div class="panel">
           <header>
@@ -84,5 +79,10 @@ export class Dialog {
       if (this.open() && !el.open) el.showModal();
       else if (!this.open() && el.open) el.close();
     });
+  }
+
+  protected outside(e: MouseEvent) {
+    const el = this.dialog().nativeElement;
+    if (e.target === el) el.close();
   }
 }

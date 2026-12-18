@@ -1,0 +1,22 @@
+import { defineConfig } from '@playwright/test';
+
+const port = Number(process.env['E2E_PORT'] ?? 4410);
+const db = process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e';
+
+/** Runs the built app on its own database with invented prices, so results never change. */
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  workers: 4,
+  reporter: 'list',
+  use: { baseURL: `http://127.0.0.1:${port}`, locale: 'pl-PL', trace: 'retain-on-failure' },
+  projects: [
+    { name: 'desktop', use: { viewport: { width: 1280, height: 900 } } },
+    { name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true }, grep: /@phone/ },
+  ],
+  webServer: {
+    command: 'node e2e/server.mjs',
+    url: `http://127.0.0.1:${port}/api/health`,
+    env: { PORT: String(port), DATABASE_URL: db, FAKE_PRICES: '1' },
+  },
+});

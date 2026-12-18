@@ -1,0 +1,167 @@
+import type { ChartMarker, Option } from '../../ui';
+import { money, plural, quantity } from '../../ui';
+
+export type Wrapper = 'regular' | 'ike' | 'ikze';
+export const WRAPPERS: Option<Wrapper>[] = [
+  { value: 'regular', label: 'Zwykły rachunek' },
+  { value: 'ike', label: 'IKE' },
+  { value: 'ikze', label: 'IKZE' },
+];
+
+export interface Account {
+  id: number;
+  name: string;
+  number: string;
+  currency: string;
+  wrapper: Wrapper;
+  value: number;
+}
+
+export interface Holding {
+  instrumentId: number;
+  symbol: string;
+  name: string;
+  currency: string | null;
+  yahooSymbol: string | null;
+  priceStatus: 'pending' | 'ok' | 'missing' | 'error';
+  quantity: number;
+  avgCost: number | null;
+  price: number;
+  priceDate: string;
+  priceSource: 'market' | 'traded';
+  stale: boolean;
+  cost: number;
+  value: number;
+  share: number;
+  profit: number;
+  profitPct: number | null;
+  realized: number;
+  income: number;
+  total: number;
+}
+
+export interface Portfolio {
+  accounts: Account[];
+  holdings: Holding[];
+  totals?: {
+    value: number;
+    cost: number;
+    open: number;
+    realized: number;
+    income: number;
+    total: number;
+    bought: number;
+    yearly: number | null;
+    interest: number;
+    cfd: number;
+    since: string;
+  };
+  incomplete: string[];
+  syncing: boolean;
+}
+
+export interface Trade {
+  date: string;
+  type: 'buy' | 'sell';
+  symbol: string;
+  quantity: number;
+  amount: number;
+  result: number | null;
+}
+
+export interface Period {
+  from: string;
+  to: string;
+  sign: 1 | -1;
+  peak: number;
+  peakDate: string;
+  end: number;
+  buys: number;
+  buysAmount: number;
+  sells: number;
+}
+
+export type Mode = 'total' | 'open';
+
+export interface Series {
+  dates: string[];
+  value: number[];
+  cost: number[];
+  realized: number[];
+  income: number[];
+  bought: number[];
+  trades: Trade[];
+  periods: Record<Mode, Period[]>;
+}
+
+export const profitAt = (s: Series, i: number, mode: Mode) =>
+  s.value[i] - s.cost[i] + (mode === 'total' ? s.realized[i] + s.income[i] : 0);
+
+/** Profit against the money it was made with: all purchases so far, or the cost of what is still held. */
+export function profitShareAt(s: Series, i: number, mode: Mode): number {
+  const base = mode === 'total' ? s.bought[i] : s.cost[i];
+  return base > 0 ? profitAt(s, i, mode) / base : 0;
+}
+
+export type Range = '1m' | '6m' | 'ytd' | '1y' | '5y' | 'all';
+export const RANGES: Option<Range>[] = [
+  { value: '1m', label: 'Miesiąc' },
+  { value: '6m', label: 'Pół roku' },
+  { value: 'ytd', label: 'Ten rok' },
+  { value: '1y', label: 'Rok' },
+  { value: '5y', label: '5 lat' },
+  { value: 'all', label: 'Od początku' },
+];
+
+/** First index of the series that belongs to the range. */
+export function rangeStart(dates: string[], range: Range): number {
+  const last = dates[dates.length - 1];
+  if (!last || range === 'all') return 0;
+  const d = new Date(`${last}T00:00:00Z`);
+  if (range === 'ytd') d.setUTCMonth(0, 0);
+  else if (range === '1m') d.setUTCMonth(d.getUTCMonth() - 1);
+  else if (range === '6m') d.setUTCMonth(d.getUTCMonth() - 6);
+  else d.setUTCFullYear(d.getUTCFullYear() - (range === '1y' ? 1 : 5));
+  const from = d.toISOString().slice(0, 10);
+  const i = dates.findIndex((x) => x >= from);
+  return i < 0 ? 0 : i;
+}
+
+export function markerOf(t: Trade, withSymbol: boolean): ChartMarker {
+  const what = `${quantity(t.quantity)} szt.${withSymbol ? ` ${t.symbol}` : ''} za ${money(t.amount, { digits: 0 })}`;
+  const result = t.result === null ? '' : `, wynik ${money(t.result, { digits: 0, sign: true })}`;
+  return { date: t.date, kind: t.type, text: `${t.type === 'buy' ? 'Zakup' : 'Sprzedaż'}: ${what}${result}` };
+}
+
+export interface YearRow {
+  year: string;
+  value: number;
+  cost: number;
+  profit: number;
+  change: number;
+}
+
+export function byYear(s: Series, mode: Mode): YearRow[] {
+  const rows: YearRow[] = [];
+  s.dates.forEach((d, i) => {
+    const next = s.dates[i + 1];
+    if (next?.slice(0, 4) === d.slice(0, 4)) return;
+    const profit = profitAt(s, i, mode);
+    const before = rows[rows.length - 1]?.profit ?? 0;
+    rows.push({ year: d.slice(0, 4), value: s.value[i], cost: s.cost[i], profit, change: profit - before });
+  });
+  return rows.reverse();
+}
+
+export function lasting(from: string, to: string): string {
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+  if (days < 60) return plural(days, 'dzień', 'dni', 'dni');
+  const months = Math.round(days / 30.44);
+  if (months < 24) return plural(months, 'miesiąc', 'miesiące', 'miesięcy');
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return (
+    plural(years, 'rok', 'lata', 'lat') +
+    (rest ? ` i ${plural(rest, 'miesiąc', 'miesiące', 'miesięcy')}` : '')
+  );
+}

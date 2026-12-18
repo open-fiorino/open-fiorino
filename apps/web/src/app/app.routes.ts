@@ -1,3 +1,39 @@
-import { Routes } from '@angular/router';
+import type { Routes } from '@angular/router';
+import { signedIn } from './core/auth';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  {
+    path: 'logowanie',
+    title: 'Logowanie',
+    loadComponent: () => import('./features/auth/auth.page').then((m) => m.AuthPage),
+  },
+  {
+    path: '',
+    canActivate: [signedIn],
+    loadComponent: () => import('./shell/shell').then((m) => m.Shell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'inwestycje' },
+      {
+        path: 'inwestycje',
+        title: 'Inwestycje',
+        loadComponent: () => import('./features/investments/investments.page').then((m) => m.InvestmentsPage),
+      },
+      {
+        path: 'operacje',
+        title: 'Operacje na rachunkach',
+        loadComponent: () => import('./features/operations/operations.page').then((m) => m.OperationsPage),
+      },
+      {
+        path: 'import',
+        title: 'Import',
+        loadComponent: () => import('./features/import/import.page').then((m) => m.ImportPage),
+      },
+      {
+        path: 'ustawienia',
+        title: 'Ustawienia',
+        loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

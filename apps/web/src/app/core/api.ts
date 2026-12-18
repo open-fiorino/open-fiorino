@@ -1,0 +1,73 @@
+import {
+  HttpClient,
+  HttpErrorResponse,
+  HttpParams,
+  httpResource,
+  type HttpResourceRef,
+} from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type Query = Record<string, string | number | boolean | null | undefined>;
+
+const clean = (q: Query) =>
+  Object.fromEntries(
+    Object.entries(q).filter(([, v]) => v !== null && v !== undefined && v !== ''),
+  ) as Record<string, string | number | boolean>;
+
+/** Reads that follow signals: `get(() => ({ url: 'investments/series', query: { account: id() } }))`. */
+export function get<T>(
+  request: () => { url: string; query?: Query } | undefined,
+): HttpResourceRef<T | undefined> {
+  return httpResource<T>(() => {
+    const r = request();
+    return r && { url: `/api/${r.url}`, params: clean(r.query ?? {}) };
+  });
+}
+
+/** Lists share one shape on the server: page, pageSize, sort, q and named filters. */
+export const getPage = <T>(request: () => { url: string; query?: Query } | undefined) =>
+  get<Page<T>>(request);
+
+export function errorText(e: unknown): string {
+  if (e instanceof HttpErrorResponse) {
+    if (e.status === 0) return 'Brak połączenia z serwerem. Sprawdź, czy aplikacja działa.';
+    const m = e.error?.message;
+    if (typeof m === 'string' && e.status < 500) return m;
+  }
+  return 'Coś poszło nie tak. Spróbuj ponownie.';
+}
+
+/** Writes. Every method rejects with an error that `errorText` turns into a sentence. */
+@Injectable({ providedIn: 'root' })
+export class Api {
+  private readonly http = inject(HttpClient);
+
+  get<T>(url: string, query: Query = {}): Promise<T> {
+    return firstValueFrom(
+      this.http.get<T>(`/api/${url}`, { params: new HttpParams({ fromObject: clean(query) }) }),
+    );
+  }
+  post<T>(url: string, body: unknown = {}): Promise<T> {
+    return firstValueFrom(this.http.post<T>(`/api/${url}`, body));
+  }
+  patch<T>(url: string, body: unknown): Promise<T> {
+    return firstValueFrom(this.http.patch<T>(`/api/${url}`, body));
+  }
+  delete<T = void>(url: string): Promise<T> {
+    return firstValueFrom(this.http.delete<T>(`/api/${url}`));
+  }
+  upload<T>(url: string, file: File, fields: Record<string, string> = {}): Promise<T> {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(fields)) form.set(k, v);
+    form.set('file', file);
+    return this.post<T>(url, form);
+  }
+}

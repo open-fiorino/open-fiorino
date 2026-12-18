@@ -1,0 +1,244 @@
+<div class="stack">
+  <ui-page-header heading="Inwestycje" [lead]="'Stan na ' + today">
+    <button uiButton="secondary" type="button" (click)="adding.set(true)">
+      <ui-icon name="plus" />Dodaj transakcję
+    </button>
+    <a uiButton routerLink="/import"><ui-icon name="import" />Wgraj plik XTB</a>
+  </ui-page-header>
+
+  @if (portfolio.error() || series.error(); as e) {
+    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  }
+
+  @if (p(); as p) {
+    @if (!p.totals) {
+      <ui-card>
+        <ui-empty
+          icon="chart"
+          heading="Zobacz, kiedy portfel zarabiał, a kiedy tracił"
+          text="Wgraj historię konta z xStation. Pobierzemy dawne ceny akcji i pokażemy wynik dzień po dniu, razem z każdym zakupem."
+        >
+          <a uiButton routerLink="/import">Wgraj plik XTB</a>
+          <button uiButton="secondary" type="button" (click)="adding.set(true)">
+            Dodaj transakcję ręcznie
+          </button>
+        </ui-empty>
+      </ui-card>
+    } @else {
+      @if (p.syncing) {
+        <ui-notice>Pobieram historyczne ceny i kursy walut. Wykres uzupełni się sam za chwilę.</ui-notice>
+      }
+      @if (p.incomplete.length) {
+        <ui-notice kind="warning">
+          Historia jest niepełna: sprzedaży <strong>{{ p.incomplete.join(', ') }}</strong> jest więcej niż
+          zakupów. Wgraj eksport od początku konta albo dopisz brakujące zakupy, bo bez nich wynik tych
+          walorów jest zaniżony.
+        </ui-notice>
+      }
+
+      <div class="scope">
+        @if (accounts().length > 2) {
+          <ui-segmented
+            label="Rachunek"
+            [options]="accounts()"
+            [value]="account()"
+            (valueChange)="setAccount($event)"
+          />
+        }
+        <ui-field label="Pokaż">
+          <select uiInput [ngModel]="instrument()" (ngModelChange)="setInstrument($event)">
+            <option [ngValue]="null">Cały portfel</option>
+            @for (h of p.holdings; track h.instrumentId) {
+              <option [ngValue]="h.instrumentId">
+                {{ h.name }}{{ h.quantity === 0 ? ' (sprzedane)' : '' }}
+              </option>
+            }
+          </select>
+        </ui-field>
+      </div>
+
+      <div #chart class="stack">
+        <ui-card [heading]="title()" [lead]="lead()">
+          <ui-segmented uiCardActions label="Rodzaj wykresu" [options]="views" [(value)]="view" />
+          <div class="row between">
+            <ui-segmented
+              label="Okres"
+              [options]="ranges"
+              [value]="range()"
+              (valueChange)="range.set($event); zoom.set(null)"
+            />
+            @if (view() === 'profit') {
+              <div class="row">
+                <label class="check"
+                  ><input
+                    type="checkbox"
+                    [checked]="withClosed()"
+                    (change)="withClosed.set(!withClosed())"
+                  />Ze sprzedażą i dywidendami</label
+                >
+                <ui-segmented label="Jednostka" [options]="units" [(value)]="unit" />
+              </div>
+            }
+          </div>
+          @if (zoom()) {
+            <div class="row">
+              <span class="meta">Przybliżony jeden okres z listy.</span>
+              <button uiButton="link" [small]="true" type="button" (click)="zoom.set(null)">
+                Pokaż całość
+              </button>
+            </div>
+          }
+
+          @if (dates().length) {
+            <div [class.stale]="series.isLoading() && !p.syncing">
+              @if (view() === 'profit') {
+                <ui-time-chart
+                  label="Zysk i strata dzień po dniu"
+                  name="wynik"
+                  [dates]="dates()"
+                  [values]="profit()"
+                  [markers]="markers()"
+                  [format]="format()"
+                  [axis]="axis() ?? shortAxis"
+                  [extra]="extra()"
+                  [height]="340"
+                />
+              } @else {
+                <ui-time-chart
+                  label="Wartość akcji na tle tego, co kosztowały"
+                  name="wartość"
+                  referenceName="koszt zakupu"
+                  [dates]="dates()"
+                  [values]="values()"
+                  [reference]="costs()"
+                  [markers]="markers()"
+                  [format]="plain"
+                  [extra]="extra()"
+                  [height]="340"
+                />
+              }
+            </div>
+            <div class="legend">
+              @if (view() === 'value') {
+                <span><i class="line"></i>Wartość akcji</span>
+                <span><i class="line dash"></i>Ile kosztowały</span>
+              }
+              <span><i style="background: var(--ok)"></i>Na plusie</span>
+              <span><i style="background: var(--err)"></i>Na minusie</span>
+              <span><i class="buy"></i>Zakup</span>
+              <span><i class="sell"></i>Sprzedaż</span>
+            </div>
+          } @else {
+            <div class="loading" aria-busy="true"></div>
+          }
+
+          @if (now(); as n) {
+            <div class="stats">
+              <ui-stat label="Wartość dziś" [note]="'kosztowały ' + plain(n.cost)">{{
+                n.value | money
+              }}</ui-stat>
+              <ui-stat label="Wynik posiadanych akcji" [tone]="n.open < 0 ? 'down' : 'up'">{{
+                n.open | money: 'sign'
+              }}</ui-stat>
+              <ui-stat
+                label="Wynik sprzedanych"
+                [tone]="n.realized < 0 ? 'down' : n.realized > 0 ? 'up' : 'none'"
+                >{{ n.realized | money: 'sign' }}</ui-stat
+              >
+              <ui-stat label="Dywidendy po podatku i opłatach">{{ n.income | money: 'sign' }}</ui-stat>
+              @if (instrument() === null && p.totals.yearly !== null) {
+                <ui-stat label="Średnio rocznie" note="z uwzględnieniem dat zakupów">{{
+                  p.totals.yearly | pct: 'sign'
+                }}</ui-stat>
+              }
+            </div>
+          }
+          <ui-details label="Jak liczymy">
+            <p>
+              <strong>Wynik</strong> danego dnia to wartość posiadanych akcji minus to, ile kosztowały.
+              Domyślnie dodajemy też zysk lub stratę z zakończonych sprzedaży oraz dywidendy po podatku i
+              opłatach, żeby sprzedaż z zyskiem nie wyglądała jak spadek.
+            </p>
+            <p>
+              <strong>Ceny</strong> to dzienne kursy zamknięcia z Yahoo Finance, przeliczone na złote po
+              średnim kursie NBP z tego dnia. Splity są uwzględnione.
+            </p>
+            <p>
+              <strong>Sprzedaż</strong> rozliczamy od najstarszych akcji (metoda FIFO), tak jak w PIT-38.
+              Podatku od zysków nie odejmujemy.
+            </p>
+            <p>
+              <strong>Procent</strong> to wynik podzielony przez sumę wszystkich zakupów do tego dnia, a dla
+              samych posiadanych akcji przez ich koszt.
+            </p>
+            @if (p.totals.interest || p.totals.cfd) {
+              <p>
+                Poza wykresem: odsetki od wolnych środków {{ p.totals.interest | money: 'sign' }}, wynik CFD
+                {{ p.totals.cfd | money: 'sign' }}.
+              </p>
+            }
+          </ui-details>
+        </ui-card>
+      </div>
+
+      @if (periods().length) {
+        <ui-card
+          heading="Okresy na plusie i na minusie"
+          lead="Wahania krótsze niż 5 dni giełdowych dołączamy do sąsiedniego okresu."
+        >
+          <app-periods-list [periods]="periods()" (show)="showPeriod($event, chart)" />
+        </ui-card>
+      }
+
+      <ui-card heading="Co jest w portfelu" lead="Wybierz walor, żeby zobaczyć jego wykres.">
+        <a uiCardActions uiButton="link" routerLink="/operacje">Historia operacji</a>
+        <app-holdings-table
+          [holdings]="p.holdings"
+          [selected]="instrument()"
+          (pick)="show($event, chart)"
+          (fix)="fix($event)"
+        />
+      </ui-card>
+
+      @if (years().length > 1) {
+        <ui-card heading="Rok po roku">
+          <ui-table class="compact">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Rok</th>
+                  <th scope="col" class="right">Zysk lub strata w roku</th>
+                  <th scope="col" class="right">Wynik od początku</th>
+                  <th scope="col" class="right">Wartość na koniec</th>
+                  <th scope="col" class="right">Koszt posiadanych akcji</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (y of years(); track y.year) {
+                  <tr>
+                    <th scope="row" class="lead">
+                      {{ y.year }}<span class="sub phone-only">wartość na koniec {{ y.value | money }}</span>
+                    </th>
+                    <td class="right key">
+                      <strong [class.up]="y.change > 0" [class.down]="y.change < 0">{{
+                        y.change | money: 'sign'
+                      }}</strong>
+                    </td>
+                    <td class="right" data-label="Wynik od początku">{{ y.profit | money: 'sign' }}</td>
+                    <td class="right" data-label="Wartość na koniec">{{ y.value | money }}</td>
+                    <td class="right" data-label="Koszt posiadanych akcji">{{ y.cost | money }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </ui-table>
+        </ui-card>
+      }
+    }
+  } @else if (!portfolio.error()) {
+    <ui-card><div class="loading" aria-busy="true"></div></ui-card>
+  }
+</div>
+
+<app-add-trade-dialog [accounts]="p()?.accounts ?? []" [(open)]="adding" (saved)="reload()" />
+<app-price-source-dialog [holding]="fixed()" [(open)]="fixing" (saved)="reload()" />

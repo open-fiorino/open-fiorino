@@ -1,0 +1,135 @@
+import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
+
+/**
+ * Look of data tables. On phones each row becomes a card; give cells `data-label` to name them there
+ * and `class="lead"` to the cell that serves as the card's title.
+ *
+ * Long lists use `<ui-table class="compact">`: a phone then shows only the `lead` cell and the `key` cell
+ * side by side. What the hidden cells said goes into `<span class="sub phone-only">` inside `lead`.
+ */
+@Component({
+  selector: 'ui-table',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.None,
+  template: '<ng-content />',
+  styles: `
+    ui-table {
+      display: block;
+      overflow-x: auto;
+    }
+    ui-table table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+    }
+    ui-table th,
+    ui-table td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+    }
+    ui-table tbody tr:last-child > * {
+      border-bottom: 0;
+    }
+    ui-table thead th {
+      padding-block: 8px;
+      color: var(--text-2);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    ui-table .right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    ui-table tbody th {
+      font-weight: 600;
+    }
+    ui-table tr.selected > * {
+      background: var(--bg);
+    }
+    ui-table .sub {
+      display: block;
+      color: var(--text-2);
+      font-size: 0.8125rem;
+      font-weight: 400;
+    }
+    ui-table .phone-only {
+      display: none;
+    }
+    @media (max-width: 760px) {
+      ui-table .phone-only {
+        display: block;
+      }
+      ui-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      ui-table table,
+      ui-table tbody,
+      ui-table tr,
+      ui-table th,
+      ui-table td {
+        display: block;
+      }
+      ui-table tr {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      ui-table tbody tr:last-child {
+        border-bottom: 0;
+      }
+      ui-table tbody th,
+      ui-table tbody td {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 4px 0;
+        border: 0;
+        text-align: right;
+      }
+      ui-table tbody .lead {
+        display: block;
+        text-align: left;
+      }
+      ui-table [data-label]::before {
+        content: attr(data-label);
+        flex: none;
+        color: var(--text-2);
+        font-weight: 400;
+        text-align: left;
+      }
+      ui-table .hide-phone {
+        display: none;
+      }
+      ui-table.compact tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0 12px;
+        padding: 10px 0;
+      }
+      ui-table.compact tbody td:not(.key, .actions) {
+        display: none;
+      }
+      ui-table.compact .key::before {
+        content: none;
+      }
+      ui-table.compact .key {
+        display: block;
+      }
+      ui-table.compact .actions {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+      }
+      ui-table.compact .actions:empty {
+        display: none;
+      }
+    }
+  `,
+})
+export class Table {}

@@ -1,0 +1,347 @@
+import { ChangeDetectionStrategy, Component, computed, effect, linkedSignal, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { errorText, get } from '../../core/api';
+import {
+  Button,
+  Card,
+  day,
+  Details,
+  Empty,
+  Field,
+  Icon,
+  money,
+  MoneyPipe,
+  Notice,
+  PageHeader,
+  percent,
+  PercentPipe,
+  Segmented,
+  short,
+  Stat,
+  Table,
+  TimeChart,
+  UiInput,
+} from '../../ui';
+import { AddTradeDialog } from './add-trade-dialog';
+import { HoldingsTable } from './holdings-table';
+import {
+  byYear,
+  type Holding,
+  markerOf,
+  type Mode,
+  type Period,
+  type Portfolio,
+  profitAt,
+  profitShareAt,
+  type Range,
+  RANGES,
+  rangeStart,
+  type Series,
+} from './model';
+import { PeriodsList } from './periods-list';
+import { PriceSourceDialog } from './price-source-dialog';
+
+@Component({
+  selector: 'app-investments-page',
+  imports: [
+    AddTradeDialog,
+    Button,
+    Card,
+    Details,
+    Empty,
+    Field,
+    FormsModule,
+    HoldingsTable,
+    Icon,
+    MoneyPipe,
+    Notice,
+    PageHeader,
+    PercentPipe,
+    PeriodsList,
+    PriceSourceDialog,
+    RouterLink,
+    Segmented,
+    Stat,
+    Table,
+    TimeChart,
+    UiInput,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './investments.page.html',
+  styles: `
+    .scope {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
+      align-items: center;
+      gap: 12px 18px;
+    }
+    .scope ui-field:only-child {
+      max-width: 320px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      color: var(--text-2);
+      font-size: 0.875rem;
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend i {
+      width: 14px;
+      height: 10px;
+      border-radius: 3px;
+    }
+    .legend .line {
+      width: 18px;
+      height: 0;
+      border-top: 2px solid var(--text);
+      border-radius: 0;
+    }
+    .legend .dash {
+      border-top: 2px dashed var(--text-2);
+    }
+    .legend .buy,
+    .legend .sell {
+      width: 11px;
+      height: 11px;
+      border: 2px solid var(--action);
+      border-radius: 99px;
+      background: var(--action);
+    }
+    .legend .sell {
+      background: var(--card);
+    }
+    .loading {
+      min-height: 320px;
+    }
+    .stale {
+      opacity: 0.5;
+      transition: opacity 0.2s 0.2s;
+    }
+    label.check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .check input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--action);
+    }
+    @media (max-width: 760px) {
+      .scope {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  `,
+})
+export class InvestmentsPage {
+  protected readonly ranges = RANGES;
+  protected readonly views = [
+    { value: 'profit' as const, label: 'Zysk i strata' },
+    { value: 'value' as const, label: 'Wartość i koszt' },
+  ];
+  protected readonly units = [
+    { value: 'pln' as const, label: 'zł' },
+    { value: 'pct' as const, label: '%' },
+  ];
+  protected readonly errorText = errorText;
+
+  protected readonly account = signal<number | null>(null);
+  protected readonly instrument = signal<number | null>(null);
+  protected readonly view = signal<'profit' | 'value'>('profit');
+  protected readonly unit = signal<'pln' | 'pct'>('pln');
+  protected readonly range = signal<Range>('all');
+  /** A stretch picked from the list of periods; wins over `range` until the range changes. */
+  protected readonly zoom = linkedSignal<Range | number | null, Period | null>({
+    source: () => this.range(),
+    computation: () => null,
+  });
+  protected readonly withClosed = signal(true);
+  protected readonly mode = computed<Mode>(() => (this.withClosed() ? 'total' : 'open'));
+
+  protected readonly adding = signal(false);
+  protected readonly fixing = signal(false);
+  protected readonly fixed = signal<Holding | null>(null);
+
+  protected readonly portfolio = get<Portfolio>(() => ({
+    url: 'investments/portfolio',
+    query: { account: this.account() },
+  }));
+  protected readonly series = get<Series>(() => ({
+    url: 'investments/series',
+    query: { account: this.account(), instrument: this.instrument() },
+  }));
+
+  /** Last answers stay on screen while new ones load. */
+  protected readonly p = linkedSignal<Portfolio | undefined, Portfolio | undefined>({
+    source: () => (this.portfolio.hasValue() ? this.portfolio.value() : undefined),
+    computation: (now, before) => now ?? before?.value,
+  });
+  protected readonly s = linkedSignal<Series | undefined, Series | undefined>({
+    source: () => (this.series.hasValue() ? this.series.value() : undefined),
+    computation: (now, before) => now ?? before?.value,
+  });
+
+  protected readonly accounts = computed(() => {
+    const list = this.p()?.accounts ?? [];
+    return [
+      { value: null as number | null, label: 'Wszystkie rachunki' },
+      ...list.map((a) => ({ value: a.id as number | null, label: a.name })),
+    ];
+  });
+  protected readonly picked = computed(() =>
+    this.p()?.holdings.find((h) => h.instrumentId === this.instrument()),
+  );
+
+  private readonly window = computed(() => {
+    const dates = this.s()?.dates ?? [];
+    const z = this.zoom();
+    if (!z) return [rangeStart(dates, this.range()), dates.length];
+    const a = dates.findIndex((d) => d >= z.from);
+    const b = dates.findIndex((d) => d > z.to);
+    // A little of what was before and after, so the crossing of zero is visible.
+    const pad = Math.max(3, Math.round(((b < 0 ? dates.length : b) - a) * 0.05));
+    return [Math.max(0, a - pad), b < 0 ? dates.length : Math.min(dates.length, b + pad)];
+  });
+  private readonly cut = <T>(list: T[]) => list.slice(this.window()[0], this.window()[1]);
+
+  protected readonly dates = computed(() => this.cut(this.s()?.dates ?? []));
+  protected readonly profit = computed(() => {
+    const s = this.s();
+    if (!s) return [];
+    const at = this.unit() === 'pct' ? profitShareAt : profitAt;
+    return this.cut(s.dates.map((_, i) => at(s, i, this.mode())));
+  });
+  protected readonly values = computed(() => this.cut(this.s()?.value ?? []));
+  protected readonly costs = computed(() => this.cut(this.s()?.cost ?? []));
+  protected readonly markers = computed(() =>
+    (this.s()?.trades ?? []).map((t) => markerOf(t, this.instrument() === null)),
+  );
+
+  protected readonly shortAxis = short;
+  protected readonly plain = (x: number) => money(x, { digits: 0 });
+  protected readonly format = computed(() =>
+    this.unit() === 'pct'
+      ? (x: number) => percent(x, { sign: true })
+      : (x: number) => money(x, { digits: 0, sign: true }),
+  );
+  protected readonly axis = computed(() =>
+    this.unit() === 'pct' ? (x: number) => percent(x, { digits: 0 }) : undefined,
+  );
+  protected readonly extra = computed(() => {
+    const s = this.s();
+    const from = this.window()[0];
+    if (!s) return null;
+    return (i: number) => {
+      const k = i + from;
+      if (this.view() === 'value') {
+        const p = profitAt(s, k, 'open');
+        return [{ label: p < 0 ? 'strata' : 'zysk', value: money(p, { digits: 0, sign: true }), tone: p }];
+      }
+      return [
+        { label: 'wartość', value: money(s.value[k], { digits: 0 }) },
+        { label: 'koszt zakupu', value: money(s.cost[k], { digits: 0 }) },
+      ];
+    };
+  });
+
+  protected readonly now = computed(() => {
+    const s = this.s();
+    if (!s?.dates.length) return null;
+    const i = s.dates.length - 1;
+    const total = profitAt(s, i, this.mode());
+    const [from, to] = this.window();
+    const start = from > 0 ? profitAt(s, from, this.mode()) : 0;
+    return {
+      total,
+      share: profitShareAt(s, i, this.mode()),
+      value: s.value[i],
+      cost: s.cost[i],
+      open: s.value[i] - s.cost[i],
+      realized: s.realized[i],
+      income: s.income[i],
+      since: s.dates[0],
+      inRange: from > 0 && !this.zoom() ? profitAt(s, to - 1, this.mode()) - start : null,
+    };
+  });
+  protected readonly title = computed(() => {
+    const n = this.now();
+    if (!n) return '';
+    const who = this.picked()?.name;
+    const amount = money(Math.abs(n.total), { digits: 0 });
+    const text = Math.abs(n.total) < 0.5 ? 'na zero' : `${amount} na ${n.total > 0 ? 'plusie' : 'minusie'}`;
+    return who ? `${who}: ${text}` : text.charAt(0).toUpperCase() + text.slice(1);
+  });
+  protected readonly lead = computed(() => {
+    const n = this.now();
+    if (!n) return '';
+    const base = `${percent(n.share, { sign: true })} od ${day(n.since)}`;
+    return n.inRange === null
+      ? base
+      : `${base}; w wybranym okresie ${money(n.inRange, { digits: 0, sign: true })}`;
+  });
+  protected readonly periods = computed(() => this.s()?.periods[this.mode()] ?? []);
+  protected readonly years = computed(() => {
+    const s = this.s();
+    return s ? byYear(s, this.mode()) : [];
+  });
+  protected readonly today = day(new Date().toISOString());
+
+  constructor() {
+    // Prices of new instruments arrive in the background.
+    effect((done) => {
+      if (!this.portfolio.hasValue() || !this.portfolio.value().syncing) return;
+      const timer = setTimeout(() => this.reload(), 2500);
+      done(() => clearTimeout(timer));
+    });
+  }
+
+  protected reload() {
+    this.portfolio.reload();
+    this.series.reload();
+  }
+
+  protected setAccount(id: number | null) {
+    this.account.set(id);
+    this.instrument.set(null);
+    this.zoom.set(null);
+  }
+
+  protected setInstrument(id: number | null) {
+    this.instrument.set(id);
+    this.zoom.set(null);
+  }
+
+  protected show(h: Holding, top: HTMLElement) {
+    this.setInstrument(h.instrumentId);
+    top.scrollIntoView({ block: 'start' });
+  }
+
+  protected showPeriod(p: Period, top: HTMLElement) {
+    this.view.set('profit');
+    this.zoom.set(p);
+    top.scrollIntoView({ block: 'start' });
+  }
+
+  protected fix(h: Holding) {
+    this.fixed.set(h);
+    this.fixing.set(true);
+  }
+}

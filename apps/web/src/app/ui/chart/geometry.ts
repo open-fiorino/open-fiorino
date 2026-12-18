@@ -1,0 +1,106 @@
+export interface Sample {
+  x: number;
+  a: number;
+  b: number;
+}
+
+/** Areas between line `a` and line `b`, split into where `a` is above and where it is below. */
+export function between(points: Sample[]): {
+  above: string;
+  below: string;
+  aboveLine: string;
+  belowLine: string;
+} {
+  const out = { above: '', below: '', aboveLine: '', belowLine: '' };
+  let run: Sample[] = [];
+  let sign = 0;
+  const f = (n: number) => n.toFixed(1);
+  const flush = () => {
+    if (run.length > 1 && sign) {
+      const top = run.map((p) => `${f(p.x)} ${f(p.a)}`);
+      const bottom = run.map((p) => `${f(p.x)} ${f(p.b)}`).reverse();
+      const key = sign > 0 ? 'above' : 'below';
+      out[key] += `M${top.join('L')}L${bottom.join('L')}Z`;
+      out[`${key}Line`] += `M${top.join('L')}`;
+    }
+  };
+  points.forEach((p, i) => {
+    // Screen coordinates grow downwards.
+    const s = Math.sign(p.b - p.a);
+    const prev = points[i - 1];
+    if (prev && s && sign && s !== sign) {
+      const d0 = prev.b - prev.a;
+      const t = d0 / (d0 - (p.b - p.a));
+      const x = prev.x + (p.x - prev.x) * t;
+      const y = prev.a + (p.a - prev.a) * t;
+      const cross = { x, a: y, b: y };
+      run.push(cross);
+      flush();
+      run = [cross];
+      sign = s;
+    }
+    if (!sign) sign = s;
+    run.push(p);
+  });
+  flush();
+  return out;
+}
+
+export function ticks(min: number, max: number, count = 5): number[] {
+  const span = max - min || Math.abs(max) || 1;
+  const raw = span / count;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
+  const out: number[] = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + step * 1e-6; v += step)
+    out.push(Math.abs(v) < step * 1e-6 ? 0 : v);
+  return out;
+}
+
+export interface TimeTick {
+  t: number;
+  label: string;
+}
+
+const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+
+/** Round dates: years, months or days, whichever gives at most `count` labels. */
+export function timeTicks(from: number, to: number, count: number): TimeTick[] {
+  const a = new Date(from);
+  const b = new Date(to);
+  const months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth();
+  const out: TimeTick[] = [];
+  if (months < 3) {
+    const days = (to - from) / 86_400_000;
+    const step = Math.max(1, Math.ceil(days / count));
+    for (let t = from; t <= to; t += step * 86_400_000) {
+      const d = new Date(t);
+      out.push({ t, label: `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` });
+    }
+    return out;
+  }
+  const step = [1, 2, 3, 6, 12, 24, 36, 60, 120].find((s) => months / s <= count) ?? 240;
+  const first = step >= 12 ? 0 : a.getUTCMonth();
+  for (let y = a.getUTCFullYear(), m = first; ; m += step) {
+    const d = new Date(Date.UTC(y, step >= 12 ? m : m - (m % Math.min(step, 12)), 1));
+    if (d.getTime() > to) break;
+    if (d.getTime() >= from) {
+      const label =
+        d.getUTCMonth() === 0 || step >= 12 ? String(d.getUTCFullYear()) : MONTHS[d.getUTCMonth()];
+      out.push({ t: d.getTime(), label });
+    }
+  }
+  return out;
+}
+
+/** Index of the item nearest to `t` in an ascending list. */
+export function nearest(list: number[], t: number): number {
+  let lo = 0;
+  let hi = list.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid] < t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo > 0 && t - list[lo - 1] < list[lo] - t ? lo - 1 : lo;
+}

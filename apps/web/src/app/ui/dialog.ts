@@ -1,0 +1,88 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  type ElementRef,
+  input,
+  model,
+  viewChild,
+} from '@angular/core';
+import { Button } from './button';
+import { Icon } from './icon';
+
+/** Modal window; on phones a sheet from the bottom. Content exists only while it is open. */
+@Component({
+  selector: 'ui-dialog',
+  imports: [Button, Icon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <dialog
+      #d
+      (close)="open.set(false)"
+      (click)="$event.target === d && d.close()"
+      [attr.aria-label]="heading()"
+    >
+      @if (open()) {
+        <div class="panel">
+          <header>
+            <h2>{{ heading() }}</h2>
+            <button uiButton="icon" type="button" aria-label="Zamknij" (click)="d.close()">
+              <ui-icon name="close" />
+            </button>
+          </header>
+          <ng-content />
+        </div>
+      }
+    </dialog>
+  `,
+  styles: `
+    dialog {
+      width: min(560px, calc(100vw - 32px));
+      max-height: calc(100dvh - 48px);
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius);
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 20px 60px rgb(19 22 28 / 0.25);
+    }
+    dialog::backdrop {
+      background: rgb(19 22 28 / 0.45);
+    }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 22px 24px 24px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    @media (max-width: 760px) {
+      dialog {
+        width: 100%;
+        max-width: 100%;
+        margin: auto 0 0;
+        border-radius: var(--radius) var(--radius) 0 0;
+      }
+      .panel {
+        padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+      }
+    }
+  `,
+})
+export class Dialog {
+  readonly heading = input.required<string>();
+  readonly open = model(false);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('d');
+
+  constructor() {
+    effect(() => {
+      const el = this.dialog().nativeElement;
+      if (this.open() && !el.open) el.showModal();
+      else if (!this.open() && el.open) el.close();
+    });
+  }
+}

@@ -213,6 +213,9 @@ test('one user cannot see or change the envelopes of another', async ({ browser 
     [mine.id, 100],
   ]);
   expect(after.totals.spent).toBe(10);
+  const exported = (await (await b.request.get('/api/account/export')).json()).tables;
+  expect(exported.envelopes.map((e: { name: string }) => e.name)).toEqual(['Cudze']);
+  expect(exported.envelope_categories).toEqual([]);
   await a.close();
   await b.close();
 });

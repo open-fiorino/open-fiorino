@@ -27,7 +27,8 @@ function expectRepaid(terms: LoanTerms, rows: Installment[]) {
   expect(grosze(rows, (r) => r.principal + r.overpayment)).toBe(Math.round(terms.amount * 100));
   expect(rows.at(-1)!.balance).toBe(0);
   expect(rows.slice(0, -1).every((r) => r.balance > 0)).toBe(true);
-  for (const r of rows) expect(Math.round(r.payment * 100)).toBe(Math.round((r.principal + r.interest) * 100));
+  for (const r of rows)
+    expect(Math.round(r.payment * 100)).toBe(Math.round((r.principal + r.interest) * 100));
 }
 
 describe('addMonths', () => {
@@ -126,7 +127,9 @@ describe('schedule', () => {
 
   it('an overpayment larger than the balance ends the loan', () => {
     const terms = loan({ amount: 10_000, months: 12, rate: 5 });
-    const rows = schedule(terms, [{ type: 'overpayment', date: '2024-03-01', amount: 50_000, effect: 'shorter' }]);
+    const rows = schedule(terms, [
+      { type: 'overpayment', date: '2024-03-01', amount: 50_000, effect: 'shorter' },
+    ]);
     expect(rows).toHaveLength(2);
     expect(rows[1].balance).toBe(0);
     expectRepaid(terms, rows);
@@ -134,7 +137,9 @@ describe('schedule', () => {
 
   it('decreasing installments get shorter after an overpayment', () => {
     const terms = loan({ kind: 'decreasing', amount: 12_000, months: 12, rate: 0 });
-    const rows = schedule(terms, [{ type: 'overpayment', date: '2024-01-20', amount: 3000, effect: 'shorter' }]);
+    const rows = schedule(terms, [
+      { type: 'overpayment', date: '2024-01-20', amount: 3000, effect: 'shorter' },
+    ]);
     expect(rows).toHaveLength(9);
     expectRepaid(terms, rows);
   });
@@ -145,7 +150,13 @@ describe('status', () => {
     const terms = loan({ amount: 12_000, months: 12, rate: 0 });
     const rows = schedule(terms);
     const s = status(terms, rows, '2024-03-20');
-    expect(s).toMatchObject({ balance: 9000, paidCount: 3, leftCount: 9, paidPrincipal: 3000, paidInterest: 0 });
+    expect(s).toMatchObject({
+      balance: 9000,
+      paidCount: 3,
+      leftCount: 9,
+      paidPrincipal: 3000,
+      paidInterest: 0,
+    });
     expect(s.current?.date).toBe('2024-03-15');
     expect(s.next?.date).toBe('2024-04-15');
     expect(s.last?.date).toBe('2024-12-15');
@@ -172,7 +183,12 @@ describe('simulate', () => {
 
   it('monthly overpayments save more than one', () => {
     const once = simulate(terms, [], { amount: 500, monthly: false, effect: 'shorter', from: '2025-01-20' });
-    const monthly = simulate(terms, [], { amount: 500, monthly: true, effect: 'shorter', from: '2025-01-20' });
+    const monthly = simulate(terms, [], {
+      amount: 500,
+      monthly: true,
+      effect: 'shorter',
+      from: '2025-01-20',
+    });
     expect(monthly.savedInterest).toBeGreaterThan(once.savedInterest);
     expect(monthly.fewerMonths).toBeGreaterThan(once.fewerMonths);
   });

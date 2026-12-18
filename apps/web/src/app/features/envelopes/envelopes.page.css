@@ -89,7 +89,7 @@
   border-color: var(--err);
 }
 .tile ui-envelope {
-  width: 96px;
+  width: 112px;
   margin-bottom: 8px;
 }
 .name {

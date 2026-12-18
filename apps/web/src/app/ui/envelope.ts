@@ -93,5 +93,5 @@ export class Envelope {
   /** Share of the plan still left, 0 to 1. */
   readonly level = input(0);
   readonly over = input(false);
-  protected readonly top = computed(() => `${62 - Math.min(Math.max(this.level(), 0), 1) * 54}%`);
+  protected readonly top = computed(() => `${40 - Math.min(Math.max(this.level(), 0), 1) * 32}%`);
 }

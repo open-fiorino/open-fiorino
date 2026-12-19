@@ -484,7 +484,9 @@
       @for (r of due(); track r.key) {
         <li class="reminder">
           <span class="grow">
-            <span class="what"><ui-icon name="bell" [size]="18" />{{ r.text }}</span>
+            <span class="what"
+              ><ui-icon name="bell" [size]="18" /><span class="txt">{{ r.text }}</span></span
+            >
           </span>
           <span class="acts">
             @if (r.link) {

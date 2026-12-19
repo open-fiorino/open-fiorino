@@ -47,6 +47,21 @@ test('with sign-up closed a visitor goes straight to signing in', async ({ page 
   await expect(page.getByRole('heading', { name: 'Zaloguj się' })).toBeVisible();
 });
 
+test('with sign-up closed the sign-in page never offers a new account', async ({ page }) => {
+  for (const signup of [
+    { open: false, first: true, url: '/logowanie' },
+    { open: false, first: false, url: '/logowanie?konto=nowe' },
+  ]) {
+    await page.route('**/api/auth/signup', (r) =>
+      r.fulfill({ json: { open: signup.open, first: signup.first } }),
+    );
+    await page.goto(signup.url);
+    await expect(page.getByRole('heading', { name: 'Zaloguj się' })).toBeVisible();
+    await expect(page.getByLabel('Imię')).toHaveCount(0);
+    await page.unroute('**/api/auth/signup');
+  }
+});
+
 test('a signed-in user skips the welcome page and never loads its code', async ({ page }) => {
   const dist = 'apps/web/dist/web/browser';
   const chunk = readdirSync(dist).find(

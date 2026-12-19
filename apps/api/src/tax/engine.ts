@@ -467,7 +467,8 @@ export function pit38(
   const diff = round2(revenue - cost);
   const income = Math.max(0, diff);
   const losses = deductLosses(year, all, manualLosses, rules);
-  let room = income;
+  // Nothing is deducted from a result that cannot be counted.
+  let room = missing.length ? 0 : income;
   for (const l of losses) {
     l.used = round2(Math.min(l.limit, room));
     room = round2(room - l.used);

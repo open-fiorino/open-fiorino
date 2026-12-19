@@ -37,8 +37,7 @@ import { arrange, CARDS, type CardDef, move, type Placed, toLayout } from './mod
                 type="button"
                 [attr.aria-label]="'Przesuń wyżej: ' + p.card.label"
                 [attr.aria-disabled]="i === 0"
-                #up
-                (click)="shift(p.card, -1, up)"
+                (click)="shift(p.card, -1, $event)"
               >
                 <ui-icon name="up" />
               </button>
@@ -47,8 +46,7 @@ import { arrange, CARDS, type CardDef, move, type Placed, toLayout } from './mod
                 type="button"
                 [attr.aria-label]="'Przesuń niżej: ' + p.card.label"
                 [attr.aria-disabled]="last"
-                #down
-                (click)="shift(p.card, 1, down)"
+                (click)="shift(p.card, 1, $event)"
               >
                 <ui-icon name="chevron" />
               </button>
@@ -116,7 +114,8 @@ export class DashboardArrange {
   }
 
   /** Keeps focus on the pressed button, which moves with its card. */
-  protected async shift(card: CardDef, by: -1 | 1, button: HTMLButtonElement) {
+  protected async shift(card: CardDef, by: -1 | 1, click: Event) {
+    const button = click.currentTarget as HTMLElement;
     const before = this.placed().findIndex((p) => p.card.id === card.id);
     const target = before + by;
     if (target < 0 || target >= this.placed().length) return;

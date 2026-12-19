@@ -1,4 +1,4 @@
-import { today } from '../../ui';
+import { today } from '../../core/today';
 
 export type Group = 'fixed' | 'daily' | 'seasonal';
 

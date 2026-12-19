@@ -37,9 +37,9 @@ import {
   shortMonth,
   Skeleton,
   Table,
-  today,
   UiInput,
 } from '../../ui';
+import { today } from '../../core/today';
 import { type CategoryKind, type Kind, PRESETS, ratioName, type SplitMonth } from './model';
 
 const KINDS: Option<Kind>[] = [

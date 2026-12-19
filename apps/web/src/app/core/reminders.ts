@@ -1,7 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Api } from './api';
 import type { FeatureId } from './features';
-import { today } from '../ui/format';
+import { today } from './today';
 
 export type ReminderKind = 'own' | 'ike' | 'pit' | 'payment' | 'statement' | 'envelope' | 'loan' | 'rate';
 

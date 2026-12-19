@@ -33,9 +33,9 @@ import {
   shortDay,
   Stat,
   Table,
-  today,
   UiInput,
 } from '../../ui';
+import { today } from '../../core/today';
 import { AddTransactionDialog } from './add-transaction-dialog';
 import { AssignPanel } from './assign-panel';
 import { BankAccounts } from './bank-accounts';

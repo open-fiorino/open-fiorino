@@ -29,8 +29,8 @@ import {
   Stat,
   Table,
   TimeChart,
-  today,
 } from '../../ui';
+import { today } from '../../core/today';
 import {
   categoryRows,
   dayMonth,

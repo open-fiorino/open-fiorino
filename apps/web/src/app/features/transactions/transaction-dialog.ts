@@ -27,9 +27,9 @@ import {
   MoneyPipe,
   Notice,
   plural,
-  today,
   UiInput,
 } from '../../ui';
+import { today } from '../../core/today';
 import { TxInstallment } from '../loans/tx-installment';
 import type { Category, Personal, Transaction } from './model';
 

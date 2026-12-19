@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Reminders } from '../../core/reminders';
 import { attempt, type Note, Submit } from '../../core/submit';
-import { Actions, Button, Card, DayPipe, Field, Form, Icon, Notice, today, UiInput } from '../../ui';
+import { Actions, Button, Card, DayPipe, Field, Form, Icon, Notice, UiInput } from '../../ui';
+import { today } from '../../core/today';
 
 /** The person's own reminders; those made from data are options of the pillars. */
 @Component({

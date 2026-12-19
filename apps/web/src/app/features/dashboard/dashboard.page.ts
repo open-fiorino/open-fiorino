@@ -40,9 +40,9 @@ import {
   Skeleton,
   Stat,
   TimeChart,
-  today,
   weekday,
 } from '../../ui';
+import { today } from '../../core/today';
 import { BufferCover } from '../envelopes/buffer-cover';
 import type { Covered } from '../envelopes/model';
 import { DashboardArrange } from './arrange';

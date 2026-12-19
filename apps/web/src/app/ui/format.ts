@@ -57,8 +57,6 @@ const WEEKDAY = date({ weekday: 'long', day: 'numeric', month: 'long' });
 export const dayOfMonth = (iso: string) => DAY_OF_MONTH.format(utc(iso));
 /** `wtorek, 27 grudnia` */
 export const weekday = (iso: string) => WEEKDAY.format(utc(iso));
-/** `2026-12-22` in the reader's own time zone, `offset` days later. */
-export const today = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString('sv-SE');
 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Lower case without Polish marks, so "kredyty" finds "Kredyty" and "oszczedzanie" finds "Oszczędzanie". */

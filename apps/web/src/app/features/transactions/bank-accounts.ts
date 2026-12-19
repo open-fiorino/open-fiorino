@@ -13,9 +13,9 @@ import {
   Pill,
   shortDay,
   Table,
-  today,
   UiInput,
 } from '../../ui';
+import { today } from '../../core/today';
 import { type BankAccount } from './model';
 
 /** Bank accounts with their balance today; a balance can be typed in for a given day. */

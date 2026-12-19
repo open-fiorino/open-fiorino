@@ -22,9 +22,9 @@ import {
   Segmented,
   Skeleton,
   Stat,
-  today,
   UiInput,
 } from '../../ui';
+import { today } from '../../core/today';
 import {
   ADD_ONS,
   type AddOn,

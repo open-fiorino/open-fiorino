@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Api, errorText } from '../../core/api';
 import { Avatar, Card, Details, MoneyPipe, Notice, Table, UiInput } from '../../ui';
-import { type AccountLevels, KIND_NAMES, type Level, LEVEL_NAMES, type Visibility } from './model';
+import { type AccountLevels, KIND_NAMES, LEVEL_NAMES, type Visibility } from './model';
 
 /** The table "who sees which account": one column per person; a select where the member may change it. */
 @Component({
@@ -126,7 +126,7 @@ export class VisibilityCard {
     return p?.you ? 'Ty widzisz' : `${p?.name ?? ''} widzi`;
   }
 
-  protected async set(a: AccountLevels, userId: number, level: Level) {
+  protected async set(a: AccountLevels, userId: number, level: string) {
     this.error.set(null);
     try {
       await this.api.put('household/visibility', { kind: a.kind, id: a.id, userId, level });

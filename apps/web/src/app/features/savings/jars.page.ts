@@ -18,8 +18,8 @@ import {
   plural,
   Skeleton,
   Stat,
-  today,
 } from '../../ui';
+import { today } from '../../core/today';
 import { JarDeposit } from './jar-deposit';
 import { JarForm } from './jar-form';
 import { type Jar, type JarList, type Overview } from './model';

@@ -18,9 +18,9 @@ import {
   Notice,
   Pill,
   shortDay,
-  today,
   UiInput,
 } from '../../ui';
+import { today } from '../../core/today';
 import { type Category, type Personal, type Transaction } from '../transactions/model';
 import { debounce } from '../../core/debounce';
 

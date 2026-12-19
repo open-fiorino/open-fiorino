@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
 
 const OTHER_ACCOUNT = '22 1140 2004 0000 3002 0000 0002';
@@ -203,4 +203,103 @@ test('an own transfer stops counting as one when its partner is gone', async ({ 
   expect(await totals()).toMatchObject({ expenses: 0, transfers: 2 });
   expect((await page.request.delete(`/api/imports/${second.id}`)).ok()).toBe(true);
   expect(await totals()).toMatchObject({ expenses: 200, transfers: 0 });
+});
+
+const MONTHS = [
+  mbankFile([['2026-10-31', 'Wynagrodzenie', 'Firma Przykład', 100, 1000]], undefined, 'pazdziernik.csv'),
+  mbankFile([['2026-11-30', 'Wynagrodzenie', 'Firma Przykład', 200, 1200]], undefined, 'listopad.csv'),
+  mbankFile([['2026-12-31', 'Wynagrodzenie', 'Firma Przykład', 300, 1500]], undefined, 'grudzien.csv'),
+];
+
+async function uploadMonths(page: Page): Promise<number[]> {
+  const ids: number[] = [];
+  for (const file of MONTHS) ids.push((await (await uploadBank(page.request, file)).json()).id);
+  return ids;
+}
+
+const accountBalance = async (page: Page) => {
+  const [a] = await (await page.request.get('/api/bank/accounts')).json();
+  return { balance: a.balance, balanceDate: a.balanceDate, balanceSource: a.balanceSource };
+};
+
+test('undoing the last of three statements brings back the balance of the one before @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await uploadMonths(page);
+  await page.goto('/transakcje');
+  const row = page.locator('app-bank-accounts').getByRole('row', { name: /mBank …0001/ });
+  await expect(row).toContainText(/1\s?500,00/);
+
+  await page.goto('/import');
+  const upload = page.getByRole('row', { name: /grudzien\.csv/ });
+  await upload.getByRole('button', { name: 'Cofnij' }).click();
+  await upload.getByRole('button', { name: 'Usuń 1 operacji' }).click();
+  await expect(page.getByRole('row', { name: /grudzien\.csv/ })).toHaveCount(0);
+
+  await page.goto('/transakcje');
+  await expect(row).toContainText(/1\s?200,00/);
+  expect(await accountBalance(page)).toEqual({
+    balance: 1200,
+    balanceDate: '2026-11-30',
+    balanceSource: 'file',
+  });
+});
+
+test('undoing a middle statement keeps the balance, undoing all removes it', async ({ page }) => {
+  await signUp(page);
+  const [oct, nov, dec] = await uploadMonths(page);
+  const undo = async (id: number) =>
+    expect((await page.request.delete(`/api/imports/${id}`)).ok()).toBe(true);
+
+  await undo(nov);
+  expect(await accountBalance(page)).toEqual({
+    balance: 1500,
+    balanceDate: '2026-12-31',
+    balanceSource: 'file',
+  });
+  await undo(dec);
+  expect(await accountBalance(page)).toEqual({
+    balance: 1000,
+    balanceDate: '2026-10-31',
+    balanceSource: 'file',
+  });
+  await undo(oct);
+  expect(await accountBalance(page)).toEqual({ balance: null, balanceDate: null, balanceSource: null });
+});
+
+test('undoing a statement brings back a balance typed in by hand', async ({ page }) => {
+  await signUp(page);
+  const [oct] = await uploadMonths(page);
+  const [account] = await (await page.request.get('/api/bank/accounts')).json();
+  const typed = { balance: 1300, balanceDate: '2026-12-15' };
+  const withDecember = { balance: 1600, balanceDate: typed.balanceDate, balanceSource: 'manual' };
+  expect((await page.request.patch(`/api/bank/accounts/${account.id}`, { data: typed })).ok()).toBe(true);
+  const late = mbankFile(
+    [['2027-01-31', 'Wynagrodzenie', 'Firma Przykład', 400, 1900]],
+    undefined,
+    'styczen.csv',
+  );
+  const jan = (await (await uploadBank(page.request, late)).json()).id;
+  expect((await accountBalance(page)).balance).toBe(1900);
+
+  expect((await page.request.delete(`/api/imports/${jan}`)).ok()).toBe(true);
+  expect(await accountBalance(page)).toEqual(withDecember);
+  expect((await page.request.delete(`/api/imports/${oct}`)).ok()).toBe(true);
+  expect(await accountBalance(page)).toEqual(withDecember);
+});
+
+test('default categories and rules come even after an own category was added first', async ({ page }) => {
+  await signUp(page);
+  const own = await page.request.post('/api/bank/categories', { data: { name: 'Konie' } });
+  expect(own.ok()).toBe(true);
+  const names = (await (await page.request.get('/api/bank/categories')).json()).map(
+    (c: { name: string }) => c.name,
+  );
+  expect(names).toEqual(expect.arrayContaining(['Konie', 'Jedzenie i zakupy', 'Rozrywka']));
+  expect((await (await page.request.get('/api/bank/rules')).json()).length).toBeGreaterThan(0);
+
+  await uploadBank(page.request, mbankFile([['2026-12-05', 'ZABKA Z1234 WARSZAWA', '', -12.5]]));
+  const tx = await (await page.request.get('/api/bank/transactions')).json();
+  expect(tx.items[0].category).toBe('Jedzenie i zakupy');
 });

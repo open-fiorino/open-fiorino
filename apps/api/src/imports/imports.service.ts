@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { restoreBalance } from '../bank/balance.js';
 import { detectTransfers } from '../bank/transfers.js';
 import { Access, type Member } from '../common/access.js';
 import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
@@ -91,6 +92,7 @@ export class ImportsService {
       else if (row?.broker) scope.needRow('broker', row.broker, 'write', missing);
       else if (!row || !scope.mine(row.userId)) throw new NotFoundException(missing);
       await q.query('DELETE FROM broker_ops WHERE import_id = $1', [id]);
+      if (row.bank) await restoreBalance(q, row.bank, id);
       await q.query('DELETE FROM imports WHERE id = $1', [id]);
       if (row.kind === 'bank') await detectTransfers(q, m.householdId, true);
     });

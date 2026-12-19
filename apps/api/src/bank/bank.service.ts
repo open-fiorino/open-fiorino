@@ -158,20 +158,24 @@ export class BankService {
       `UPDATE bank_accounts SET name = coalesce($2, name),
          balance = CASE WHEN $3 THEN $4::numeric ELSE balance END,
          balance_date = CASE WHEN $3 THEN $5::date ELSE balance_date END,
-         balance_source = CASE WHEN $3 THEN 'manual' ELSE balance_source END
+         balance_source = CASE WHEN $3 THEN 'manual' ELSE balance_source END,
+         manual_balance = CASE WHEN $3 THEN $4::numeric ELSE manual_balance END,
+         manual_date = CASE WHEN $3 THEN $5::date ELSE manual_date END,
+         manual_at = CASE WHEN $3 THEN now() ELSE manual_at END
        WHERE id = $1`,
       [accountId, patch.name ?? null, setBalance, patch.balance ?? null, patch.balanceDate ?? null],
     );
   }
 
   async categories(m: Member) {
-    await this.setup(this.db, m.householdId);
+    await this.db.tx((q) => this.setup(q, m.householdId));
     return this.db.query('SELECT id, name FROM categories WHERE household_id = $1 ORDER BY name', [
       m.householdId,
     ]);
   }
 
   async createCategory(m: Member, name: string) {
+    await this.db.tx((q) => this.setup(q, m.householdId));
     const row = await this.db.one(
       `INSERT INTO categories (household_id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id, name`,
       [m.householdId, name],
@@ -204,7 +208,7 @@ export class BankService {
     const statement = this.read(file, mapping);
     if (!statement) return { needsMapping: true as const, grid: previewGrid(file.data) };
     const scope = await this.access.scope(m);
-    await this.setup(this.db, m.householdId);
+    await this.db.tx((q) => this.setup(q, m.householdId));
     const rows = withOccurrence(statement.rows);
     const account = await this.matchAccount(this.db, scope, statement, rows, accountId);
     const existing = account
@@ -260,9 +264,19 @@ export class BankService {
       const dateFrom = rows[0].date;
       const dateTo = rows.at(-1)!.date;
       const [imp] = await q.query<{ id: number }>(
-        `INSERT INTO imports (household_id, user_id, bank_account_id, kind, filename, date_from, date_to)
-         VALUES ($1, $2, $3, 'bank', $4, $5, $6) RETURNING id`,
-        [m.householdId, m.id, account.id, file.name.slice(0, 200), dateFrom, dateTo],
+        `INSERT INTO imports (household_id, user_id, bank_account_id, kind, filename, date_from, date_to,
+                              closing_balance, closing_date)
+         VALUES ($1, $2, $3, 'bank', $4, $5, $6, $7, $8) RETURNING id`,
+        [
+          m.householdId,
+          m.id,
+          account.id,
+          file.name.slice(0, 200),
+          dateFrom,
+          dateTo,
+          statement.closingBalance?.amount ?? null,
+          statement.closingBalance?.date ?? null,
+        ],
       );
       const added = await q.query<{ id: number }>(
         `INSERT INTO bank_tx (account_id, import_id, source, fingerprint, occurrence, date, amount,
@@ -509,17 +523,22 @@ export class BankService {
     if (!c) throw new NotFoundException('Nie ma takiej kategorii.');
   }
 
-  /** The first time the household works with bank data: default categories and rules. */
+  /** Once per household, the first time it works with bank data: default categories and rules. */
   private async setup(q: Queryable, householdId: number) {
-    const created = await q.query<{ id: number; name: string }>(
-      `INSERT INTO categories (household_id, name)
-       SELECT $1, n FROM unnest($2::text[]) AS n
-       WHERE NOT EXISTS (SELECT 1 FROM categories WHERE household_id = $1)
-       ON CONFLICT DO NOTHING RETURNING id, name`,
+    const [first] = await q.query(
+      'UPDATE households SET bank_ready = true WHERE id = $1 AND NOT bank_ready RETURNING id',
+      [householdId],
+    );
+    if (!first) return;
+    await q.query(
+      `INSERT INTO categories (household_id, name) SELECT $1, n FROM unnest($2::text[]) AS n ON CONFLICT DO NOTHING`,
       [householdId, DEFAULT_CATEGORIES],
     );
-    if (!created.length) return;
-    const ids = new Map(created.map((c) => [c.name, c.id]));
+    const categories = await q.query<{ id: number; name: string }>(
+      'SELECT id, name FROM categories WHERE household_id = $1 AND name = ANY($2::text[])',
+      [householdId, DEFAULT_CATEGORIES],
+    );
+    const ids = new Map(categories.map((c) => [c.name, c.id]));
     await q.query(
       `INSERT INTO category_rules (household_id, pattern, category_id)
        SELECT $1, p, c FROM unnest($2::text[], $3::bigint[]) AS x(p, c) ON CONFLICT DO NOTHING`,

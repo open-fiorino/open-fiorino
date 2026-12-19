@@ -159,6 +159,10 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/envelopes/start': at('household'),
   'POST /api/envelopes/move': at('household'),
   'POST /api/envelopes/copy': at('household'),
+  'POST /api/envelopes/cover': at('household'),
+  'POST /api/envelopes/uncover': at('household'),
+  'POST /api/envelopes/distribute': at('household'),
+  'POST /api/envelopes/next': at('household'),
   'PATCH /api/envelopes/:id': at('household', { ids: { id: 'envelopes' }, body: { name: 'Koperta' } }),
   'DELETE /api/envelopes/:id': at('household', { ids: { id: 'envelopes' } }),
 

@@ -120,9 +120,26 @@ export class LoansService {
     });
   }
 
-  /** Schedules of the loans seen in full, built like on the loan's page. */
-  async schedules(scope: Scope) {
-    const ids = scope.ids('loan', 'full');
+  /** Installments from `from` to `to` of the loans seen at least by their balance, like the next one on the list. */
+  async installments(scope: Scope, from: string, to: string) {
+    return (await this.schedules(scope, 'balance')).flatMap((loan) =>
+      loan.rows
+        .filter((r) => r.date >= from && r.date <= to)
+        .map((r) => ({
+          loanId: loan.id,
+          name: loan.name,
+          bank: loan.bank,
+          date: r.date,
+          payment: r.payment,
+          principal: r.principal,
+          interest: r.interest,
+        })),
+    );
+  }
+
+  /** Schedules of the loans seen in full (or at least by `need`), built like on the loan's page. */
+  async schedules(scope: Scope, need: Exclude<Need, 'write'> = 'full') {
+    const ids = scope.ids('loan', need);
     const [loans, events] = await Promise.all([
       this.db.query<LoanRow>(
         `SELECT ${LOAN} FROM loans WHERE id = ANY($1::bigint[]) ORDER BY created_at, id`,

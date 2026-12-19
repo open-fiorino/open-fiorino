@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AccountModule } from './account/account.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BankModule } from './bank/bank.module.js';
+import { BillsModule } from './bills/bills.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { DbModule } from './db/db.module.js';
 import { EnvelopesModule } from './envelopes/envelopes.module.js';
@@ -31,6 +32,7 @@ import { ChatModule } from './chat/chat.module.js';
     FeedbackModule,
     ReportsModule,
     ChatModule,
+    BillsModule,
   ],
   controllers: [HealthController],
 })

@@ -1,0 +1,329 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { z } from 'zod';
+import { normalizeText, suggestPattern } from '../bank/engine.js';
+import { Access, type Member, mayWrite } from '../common/access.js';
+import { Db } from '../db/db.service.js';
+import { addMonths } from '../envelopes/engine.js';
+import { EnvelopesService } from '../envelopes/envelopes.service.js';
+import { LoansService } from '../loans/loans.service.js';
+import {
+  addDays,
+  assign,
+  type Bill,
+  billState,
+  claims,
+  CYCLES,
+  detect,
+  type EnvelopeLeft,
+  monthly,
+  paysLoan,
+  type Planned,
+  shortfalls,
+  type Tx,
+  yearly,
+} from './engine.js';
+
+const isoDay = z.iso
+  .date('Podaj datę')
+  .refine((d) => d >= '1990-01-01' && d <= '2100-12-31', 'Podaj datę jako RRRR-MM-DD');
+
+export const BillsQuery = z.object({ day: isoDay.optional() });
+
+export const NewBill = z.object({
+  name: z.string({ error: 'Podaj nazwę' }).trim().min(1, 'Podaj nazwę').max(60, 'Najwyżej 60 znaków'),
+  kind: z.enum(['payment', 'income'], { error: 'Wybierz rodzaj' }).default('payment'),
+  amount: z
+    .number({ error: 'Podaj kwotę' })
+    .positive('Podaj kwotę większą od zera')
+    .max(1e9, 'To za duża kwota'),
+  cycle: z.enum(CYCLES, { error: 'Wybierz, jak często' }),
+  anchor: isoDay,
+  accountId: z.number().int().positive().nullable().default(null),
+  categoryId: z.number().int().positive().nullable().default(null),
+  pattern: z.string().trim().max(60, 'Najwyżej 60 znaków').default(''),
+  status: z.enum(['active', 'rejected']).default('active'),
+});
+export type NewBill = z.infer<typeof NewBill>;
+
+/** Enough history for three yearly charges. */
+const HISTORY_DAYS = 3 * 366 + 31;
+const today = () => new Date().toISOString().slice(0, 10);
+
+interface BillRow extends Bill {
+  status: 'active' | 'rejected';
+  name: string;
+  categoryId: number | null;
+}
+
+export type EventKind = 'payment' | 'income' | 'price' | 'loan';
+
+export interface CalendarEvent {
+  date: string;
+  kind: EventKind;
+  name: string;
+  amount: number;
+  account: string | null;
+  billId: number | null;
+  loanId: number | null;
+  estimated: boolean;
+  previous: number | null;
+  principal: number | null;
+  interest: number | null;
+}
+
+@Injectable()
+export class BillsService {
+  constructor(
+    private readonly db: Db,
+    private readonly access: Access,
+    private readonly loans: LoansService,
+    private readonly envelopes: EnvelopesService,
+  ) {}
+
+  /**
+   * Regular payments and incomes, proposals from transactions and the next 30 days from tomorrow.
+   * Bills of an account need it in full; bills without an account are the household's.
+   */
+  async overview(m: Member, day = today()) {
+    const scope = await this.access.scope(m);
+    const ids = scope.ids('bank');
+    const from = addDays(day, 1);
+    const to = addDays(day, 30);
+    const [rows, txRows, accounts, installments, months] = await Promise.all([
+      this.db.query<BillRow>(
+        `SELECT id, account_id AS "accountId", category_id AS "categoryId", status, kind, name, pattern,
+                amount, cycle, anchor
+         FROM bills WHERE household_id = $1 AND (account_id IS NULL OR account_id = ANY($2::bigint[]))
+         ORDER BY name, id`,
+        [scope.householdId, ids],
+      ),
+      this.db.query<{
+        id: number;
+        accountId: number;
+        date: string;
+        amount: number;
+        description: string;
+        counterparty: string;
+        categoryId: number | null;
+      }>(
+        `SELECT t.id, t.account_id AS "accountId", t.date, t.amount, t.description, t.counterparty,
+                t.category_id AS "categoryId"
+         FROM bank_tx t WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.date BETWEEN $2 AND $3`,
+        [ids, addDays(day, -HISTORY_DAYS), to],
+      ),
+      this.db.query<{ id: number; name: string; end: string | null }>(
+        `SELECT a.id, a.name, (SELECT max(t.date) FROM bank_tx t WHERE t.account_id = a.id) AS end
+         FROM bank_accounts a WHERE a.id = ANY($1::bigint[])`,
+        [ids],
+      ),
+      this.loans.installments(scope, addDays(day, -HISTORY_DAYS), to),
+      Promise.all(
+        [day.slice(0, 7), addMonths(day.slice(0, 7), 1)].map((x) => this.envelopes.month(scope, x)),
+      ),
+    ]);
+    const txs: Tx[] = txRows.map((t) => ({
+      id: t.id,
+      accountId: t.accountId,
+      date: t.date,
+      amount: t.amount,
+      text: normalizeText(`${t.description} ${t.counterparty}`),
+      key: suggestPattern(t.description, t.counterparty),
+      label: t.counterparty || t.description,
+      categoryId: t.categoryId,
+    }));
+    const account = new Map(accounts.map((a) => [a.id, a]));
+    const categories = new Map(
+      (
+        await this.db.query<{ id: number; name: string }>(
+          'SELECT id, name FROM categories WHERE household_id = $1',
+          [scope.householdId],
+        )
+      ).map((c) => [c.id, c.name]),
+    );
+
+    const active = rows.filter((b) => b.status === 'active');
+    const charges = assign(active, txs);
+    const bills = active.map((b) => {
+      const s = billState(
+        b,
+        charges.get(b.id)!,
+        day,
+        to,
+        b.accountId ? (account.get(b.accountId)?.end ?? null) : null,
+      );
+      return {
+        id: b.id,
+        name: b.name,
+        kind: b.kind,
+        cycle: b.cycle,
+        pattern: b.pattern,
+        amount: s.amount,
+        estimated: s.estimated,
+        previous: s.previous,
+        next: s.next,
+        due: s.due,
+        lastCharge: s.lastCharge,
+        missed: s.missed,
+        monthly: monthly(s.amount, b.cycle),
+        yearly: yearly(s.amount, b.cycle),
+        accountId: b.accountId,
+        account: b.accountId ? (account.get(b.accountId)?.name ?? null) : null,
+        categoryId: b.categoryId,
+        category: b.categoryId ? (categories.get(b.categoryId) ?? null) : null,
+      };
+    });
+
+    const events: CalendarEvent[] = [];
+    for (const b of bills) {
+      for (const date of b.due) {
+        events.push({
+          date,
+          kind: b.kind === 'income' ? 'income' : b.previous !== null && date === b.next ? 'price' : 'payment',
+          name: b.name,
+          amount: b.amount,
+          account: b.account,
+          billId: b.id,
+          loanId: null,
+          estimated: b.estimated,
+          previous: date === b.next ? b.previous : null,
+          principal: null,
+          interest: null,
+        });
+      }
+    }
+    for (const i of installments) {
+      if (i.date < from || txs.some((t) => paysLoan(t, i))) continue;
+      events.push({
+        date: i.date,
+        kind: 'loan',
+        name: i.name,
+        amount: i.payment,
+        account: i.bank || null,
+        billId: null,
+        loanId: i.loanId,
+        estimated: false,
+        previous: null,
+        principal: i.principal,
+        interest: i.interest,
+      });
+    }
+    events.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+
+    const proposals = detect(txs, installments)
+      .filter(
+        (s) =>
+          !rows.some((b) =>
+            claims(
+              b,
+              txs.find((t) => t.id === s.charges.at(-1)!.id)!,
+            ),
+          ),
+      )
+      .map((s) => ({
+        name: s.name,
+        kind: s.kind,
+        amount: s.amount,
+        estimated: s.estimated,
+        previous: s.previous,
+        cycle: s.cycle,
+        anchor: s.last,
+        next: s.next,
+        pattern: s.pattern,
+        accountId: s.accountId,
+        account: account.get(s.accountId)?.name ?? null,
+        categoryId: s.categoryId,
+        category: s.categoryId ? (categories.get(s.categoryId) ?? null) : null,
+        charges: s.charges.slice(-3).map((c) => ({ date: c.date, amount: c.amount })),
+      }));
+
+    const envelopeOf = new Map<string, number>();
+    const left: EnvelopeLeft[] = [];
+    for (const month of months) {
+      if (!month.hasPlan) continue;
+      for (const e of month.envelopes) {
+        left.push({ id: e.id, name: e.name, month: month.month, left: e.left });
+        for (const c of e.categories) envelopeOf.set(`${month.month}|${c.id}`, e.id);
+      }
+    }
+    const planned: Planned[] = [];
+    for (const b of bills) {
+      if (b.kind !== 'payment' || b.categoryId === null) continue;
+      for (const date of b.due) {
+        const envelopeId = envelopeOf.get(`${date.slice(0, 7)}|${b.categoryId}`);
+        if (envelopeId) planned.push({ date, envelopeId, amount: b.amount });
+      }
+    }
+
+    const payments = bills.filter((b) => b.kind === 'payment');
+    const outgoing = events.filter((e) => e.kind !== 'income');
+    const sum = (list: number[]) => list.reduce((s, x) => s + Math.round(x * 100), 0) / 100;
+    return {
+      day,
+      from,
+      to,
+      bills,
+      proposals,
+      events,
+      warnings: {
+        prices: payments
+          .filter((b) => b.previous !== null)
+          .map((b) => ({ billId: b.id, name: b.name, previous: b.previous, amount: b.amount, next: b.next })),
+        envelopes: shortfalls(planned, left),
+      },
+      totals: {
+        payments: payments.length,
+        monthly: sum(payments.map((b) => b.monthly)),
+        yearly: sum(payments.map((b) => b.yearly)),
+        upcoming: { count: outgoing.length, amount: sum(outgoing.map((e) => e.amount)) },
+        incoming: sum(events.filter((e) => e.kind === 'income').map((e) => e.amount)),
+      },
+      canChange: mayWrite(m),
+    };
+  }
+
+  /** A bill added by hand, an accepted proposal or a rejected one, which is then not proposed again. */
+  async create(m: Member, b: NewBill) {
+    const scope = await this.access.scope(m);
+    if (b.accountId !== null) scope.need('bank', b.accountId, 'full');
+    if (b.categoryId !== null) {
+      const [c] = await this.db.query('SELECT 1 FROM categories WHERE id = $1 AND household_id = $2', [
+        b.categoryId,
+        m.householdId,
+      ]);
+      if (!c) throw new NotFoundException('Nie ma takiej kategorii.');
+    }
+    const pattern = normalizeText(b.pattern || b.name);
+    if (!pattern) {
+      throw new BadRequestException({
+        message: 'Podaj słowa z opisu na wyciągu, po których rozpoznamy płatność.',
+        fields: { pattern: 'Podaj słowa z opisu' },
+      });
+    }
+    return this.db.one<{ id: number }>(
+      `INSERT INTO bills (household_id, account_id, category_id, status, kind, name, pattern, amount, cycle, anchor)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+      [
+        m.householdId,
+        b.accountId,
+        b.categoryId,
+        b.status,
+        b.kind,
+        b.name,
+        pattern,
+        b.amount,
+        b.cycle,
+        b.anchor,
+      ],
+    );
+  }
+
+  async remove(m: Member, id: number): Promise<void> {
+    const scope = await this.access.scope(m);
+    const gone = await this.db.query(
+      `DELETE FROM bills WHERE id = $1 AND household_id = $2
+         AND (account_id IS NULL OR account_id = ANY($3::bigint[])) RETURNING id`,
+      [id, m.householdId, scope.ids('bank')],
+    );
+    if (!gone.length) throw new NotFoundException('Nie ma takiej płatności.');
+  }
+}

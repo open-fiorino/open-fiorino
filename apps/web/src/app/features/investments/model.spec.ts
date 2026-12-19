@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { byYear, lasting, profitAt, profitShareAt, rangeStart, type Series } from './model';
+import {
+  byYear,
+  lasting,
+  markerOf,
+  profitAt,
+  profitShareAt,
+  rangeStart,
+  wrapperLabel,
+  type Series,
+} from './model';
 
 const series: Series = {
   real: false,
@@ -38,5 +47,66 @@ describe('investment model', () => {
   it('names durations', () => {
     expect(lasting('2024-01-01', '2024-01-05')).toBe('5 dni');
     expect(lasting('2020-01-01', '2024-04-01')).toBe('4 lata i 3 miesiące');
+  });
+  it('gives no share of profit without money put in', () => {
+    const empty = { ...series, bought: [0, 0, 0, 0], cost: [0, 0, 0, 0] };
+    expect(profitShareAt(empty, 3, 'total')).toBe(0);
+    expect(profitShareAt(empty, 3, 'open')).toBe(0);
+  });
+
+  it('starts every range at the first date on or after its edge', () => {
+    const dates = [
+      '2020-06-30',
+      '2021-06-30',
+      '2025-06-30',
+      '2025-12-31',
+      '2026-01-02',
+      '2026-05-31',
+      '2026-06-30',
+    ];
+    expect(rangeStart([], '1y')).toBe(0);
+    expect(rangeStart(dates, '1m')).toBe(5);
+    expect(rangeStart(dates, '6m')).toBe(3);
+    expect(rangeStart(dates, 'ytd')).toBe(3);
+    expect(rangeStart(dates, '1y')).toBe(2);
+    expect(rangeStart(dates, '5y')).toBe(1);
+    expect(rangeStart(['2026-06-30'], '1m')).toBe(0);
+  });
+
+  it('keeps a month back from the end of a month inside the month before', () => {
+    expect(rangeStart(['2026-02-28', '2026-03-01', '2026-03-31'], '1m')).toBe(0);
+    expect(rangeStart(['2026-02-27', '2026-02-28', '2026-08-31'], '6m')).toBe(1);
+    expect(rangeStart(['2027-02-28', '2027-03-01', '2028-02-29'], '1y')).toBe(0);
+  });
+
+  it('describes a trade on the chart', () => {
+    const buy = {
+      date: '2026-03-02',
+      type: 'buy' as const,
+      symbol: 'ABC',
+      quantity: 1.5,
+      amount: 1234.4,
+      result: null,
+    };
+    expect(markerOf(buy, true)).toEqual({
+      date: '2026-03-02',
+      kind: 'buy',
+      text: 'Zakup: 1,5\u00a0szt. ABC za 1\u00a0234\u00a0zł',
+    });
+    const sell = { ...buy, type: 'sell' as const, result: -20.6 };
+    expect(markerOf(sell, false, 'USD').text).toBe(
+      'Sprzedaż: 1,5\u00a0szt. za 1\u00a0234\u00a0USD, wynik −21\u00a0USD',
+    );
+  });
+
+  it('names wrappers and falls back to the raw value', () => {
+    expect(wrapperLabel('ikze')).toBe('IKZE');
+    expect(wrapperLabel('other' as never)).toBe('other');
+  });
+
+  it('names durations of months and whole years', () => {
+    expect(lasting('2026-01-01', '2026-01-01')).toBe('1\u00a0dzień');
+    expect(lasting('2026-01-01', '2026-06-30')).toBe('6\u00a0miesięcy');
+    expect(lasting('2024-01-01', '2025-12-31')).toBe('2\u00a0lata');
   });
 });

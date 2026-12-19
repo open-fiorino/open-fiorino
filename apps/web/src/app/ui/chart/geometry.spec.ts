@@ -34,6 +34,39 @@ describe('chart geometry', () => {
     ]);
   });
 
+  it('labels days on ranges under three months, also across the year turn', () => {
+    const t = (s: string) => Date.parse(s);
+    expect(timeTicks(t('2026-12-20'), t('2027-01-10'), 5).map((x) => x.label)).toEqual([
+      '20 gru',
+      '25 gru',
+      '30 gru',
+      '4 sty',
+      '9 sty',
+    ]);
+    const dst = timeTicks(t('2026-03-28'), t('2026-03-30'), 5);
+    expect(dst.map((x) => x.label)).toEqual(['28 mar', '29 mar', '30 mar']);
+    expect(dst[1].t - dst[0].t).toBe(86_400_000);
+    expect(timeTicks(t('2028-02-28'), t('2028-03-01'), 5).map((x) => x.label)).toEqual([
+      '28 lut',
+      '29 lut',
+      '1 mar',
+    ]);
+  });
+
+  it('labels every twenty years on very long ranges', () => {
+    const t = (s: string) => Date.parse(s);
+    expect(timeTicks(t('2000-01-01'), t('2026-12-31'), 1).map((x) => x.label)).toEqual(['2000', '2020']);
+  });
+
+  it('draws nothing between lines that never part', () => {
+    expect(
+      between([
+        { x: 0, a: 5, b: 5 },
+        { x: 10, a: 7, b: 7 },
+      ]),
+    ).toEqual({ above: '', below: '', aboveLine: '', belowLine: '' });
+  });
+
   it('finds the nearest index', () => {
     expect([-5, 4, 6, 99].map((x) => nearest([0, 10, 20], x))).toEqual([0, 0, 1, 2]);
   });
@@ -46,6 +79,9 @@ describe('chart geometry', () => {
     });
     expect(barDomain([-0.12, 0.38])).toEqual({ min: -0.2, max: 0.4, ticks: [-0.2, 0, 0.2, 0.4] });
     expect(barDomain([])).toEqual({ min: 0, max: 1, ticks: [0] });
+    expect(barDomain([7], 1)).toEqual({ min: 0, max: 7, ticks: [0, 7] });
+    expect(barDomain([0.1 + 0.2]).ticks).toEqual([0, 0.1, 0.2, 0.3]);
+    expect(barDomain([0.1 + 0.2]).max).toBeCloseTo(0.3, 12);
   });
 });
 

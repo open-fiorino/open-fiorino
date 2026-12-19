@@ -28,6 +28,7 @@ describe('seesLine', () => {
   it('handles no accounts and nothing seen', () => {
     expect(seesLine([], 2)).toBe('Jeszcze nie ma kont');
     expect(seesLine([account({ 2: 'hidden' })], 2)).toBe('Żadnego konta');
+    expect(seesLine([account({ 2: 'full' }), account({ 3: 'full' })], 2)).toBe('1\u00a0konto w całości');
   });
 });
 

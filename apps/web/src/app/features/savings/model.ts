@@ -240,9 +240,8 @@ export const QUESTIONS: Question[] = [
 export function recommend(answers: number[]): MethodId {
   const score = new Map<MethodId, number>();
   answers.forEach((a, q) => {
-    for (const [id, p] of Object.entries(QUESTIONS[q]?.answers[a]?.points ?? {})) {
-      score.set(id as MethodId, (score.get(id as MethodId) ?? 0) + (p ?? 0));
-    }
+    const points = Object.entries(QUESTIONS[q]?.answers[a]?.points ?? {}) as [MethodId, number][];
+    for (const [id, p] of points) score.set(id, (score.get(id) ?? 0) + p);
   });
   let best: MethodId = 'envelopes';
   for (const m of METHODS) if ((score.get(m.id) ?? 0) > (score.get(best) ?? 0)) best = m.id;

@@ -7,6 +7,8 @@ describe('recommend', () => {
     expect(recommend([1, 0, 0])).toBe('503020');
     expect(recommend([0, 2, 0])).toBe('envelopes');
     expect(recommend([2, 1, 2])).toBe('week52');
+    expect(recommend([])).toBe('envelopes');
+    expect(recommend([9, 9, 9, 9, 9, 9, 9, 9])).toBe('envelopes');
   });
 });
 

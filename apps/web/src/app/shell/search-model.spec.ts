@@ -67,6 +67,21 @@ describe('groups', () => {
     expect(g.map((x) => x.id)).toEqual(['instruments', 'loans']);
   });
 
+  it('labels a transaction by its description, then the counterparty, then a placeholder', () => {
+    const t = FOUND.transactions[0];
+    const found = {
+      ...FOUND,
+      transactions: [
+        t,
+        { ...t, id: 8, description: '', counterparty: 'Ola' },
+        { ...t, id: 9, description: '' },
+      ],
+    };
+    const hits = groups('kino', ITEMS, found, ALL)[0].hits;
+    expect(hits.map((h) => h.label)).toEqual(['Kino Luna', 'Ola', 'Bez opisu']);
+    expect(hits[0].meta).toBe('3 grudnia 2026 · −42,50\u00a0zł · Konto');
+  });
+
   it('shows only screens below two characters', () => {
     expect(groups('k', ITEMS, FOUND, ALL).map((x) => x.id)).toEqual(['screens']);
     expect(groups('', ITEMS, FOUND, ALL).map((x) => x.id)).toEqual(['screens']);

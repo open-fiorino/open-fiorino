@@ -29,9 +29,11 @@ describe('chat model', () => {
   it('describes the period and the count of a source', () => {
     const s = { label: 'Transakcje z banku', link: '/transakcje' };
     expect(period(s)).toBe('stan na dziś');
+    expect(sourceText(s)).toBe('stan na dziś');
     expect(sourceText({ ...s, count: 2 })).toBe('cały okres · 2\u00a0transakcje');
     expect(period({ ...s, from: '2026-12-01', to: '2026-12-01' })).toBe('1 grudnia 2026');
     expect(period({ ...s, from: '2026-12-01' })).toBe('od 1 grudnia 2026');
+    expect(period({ ...s, from: '2026-12-01', to: '2027-01-03' })).toBe('1 grudnia 2026 – 3 stycznia 2027');
     expect(sourceText({ ...s, from: '2026-12-01', to: '2026-12-31', count: 5 })).toBe(
       '1 grudnia 2026 – 31 grudnia 2026 · 5\u00a0transakcji',
     );
@@ -81,5 +83,24 @@ describe('chat model', () => {
     expect(rows).toHaveLength(12);
     expect(rows[0].diff).toBeNull();
     expect(total).toEqual({ month: 'Razem', values: [12], diff: null, change: null });
+  });
+
+  it('totals one month against a year before without data and keeps grosze exact', () => {
+    const one: Chart = {
+      title: 'x',
+      months,
+      series: [
+        { name: '2026', values: [0.1, ...Array<null>(11).fill(null)] },
+        { name: '2025', values: Array<null>(12).fill(null) },
+      ],
+    };
+    const { rows, total } = chartTable(one);
+    expect(rows).toEqual([{ month: 'styczeń', values: [0.1, null], diff: null }]);
+    expect(total).toEqual({ month: 'Razem, styczeń', values: [0.1, 0], diff: 0.1, change: null });
+    const sums = chartTable({
+      ...one,
+      series: [{ name: '2026', values: [0.1, 0.2, ...Array<null>(10).fill(null)] }],
+    });
+    expect(sums.total.values).toEqual([0.3]);
   });
 });

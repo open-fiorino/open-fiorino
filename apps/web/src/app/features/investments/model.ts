@@ -278,11 +278,13 @@ export function rangeStart(dates: string[], range: Range): number {
   const last = dates[dates.length - 1];
   if (!last || range === 'all') return 0;
   const d = new Date(`${last}T00:00:00Z`);
-  if (range === 'ytd') d.setUTCMonth(0, 0);
-  else if (range === '7d') d.setUTCDate(d.getUTCDate() - 7);
-  else if (range === '1m') d.setUTCMonth(d.getUTCMonth() - 1);
-  else if (range === '6m') d.setUTCMonth(d.getUTCMonth() - 6);
-  else d.setUTCFullYear(d.getUTCFullYear() - (range === '1y' ? 1 : 5));
+  if (range === '7d') d.setUTCDate(d.getUTCDate() - 7);
+  else {
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth() - { ytd: 0, '1m': 1, '6m': 6, '1y': 12, '5y': 60 }[range];
+    const day = range === 'ytd' ? 0 : Math.min(d.getUTCDate(), new Date(Date.UTC(y, m + 1, 0)).getUTCDate());
+    d.setTime(Date.UTC(y, range === 'ytd' ? 0 : m, day));
+  }
   const from = d.toISOString().slice(0, 10);
   const i = dates.findIndex((x) => x >= from);
   return i < 0 ? 0 : i;

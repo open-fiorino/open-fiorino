@@ -28,7 +28,8 @@ export function short(x: number): string {
   const a = Math.abs(x);
   if (a >= 1e6) return signed(x, `${number(0, 2).format(a / 1e6)}${NBSP}mln`, false);
   if (a >= 1e4) return signed(x, `${number(0, 1).format(a / 1e3)}${NBSP}tys.`, false);
-  return signed(x, number(0, 0).format(a), false);
+  const r = Number(x.toFixed(0));
+  return signed(r, number(0, 0).format(Math.abs(r)), false);
 }
 export function percent(x: number, { sign = false, digits = 1 } = {}): string {
   const r = Number((x * 100).toFixed(digits));

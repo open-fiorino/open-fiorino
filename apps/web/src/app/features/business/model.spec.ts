@@ -24,6 +24,7 @@ describe('business model', () => {
     expect(taxLabel({ tax: 'linear', lumpRate: null })).toBe('podatek liniowy 19%');
     expect(taxLabel({ tax: 'lump', lumpRate: 8.5 })).toBe('ryczałt 8,5%');
     expect(taxLabel({ tax: 'lump', lumpRate: 12 })).toBe('ryczałt 12%');
+    expect(taxLabel({ tax: 'lump', lumpRate: null })).toBe('ryczałt');
     expect(rate(5.5)).toBe('5,5%');
   });
 
@@ -42,6 +43,8 @@ describe('business model', () => {
     expect(paymentNote({ kind: 'zus', period: '2026-12' })).toBe('Składki za grudzień 2026');
     expect(paymentNote({ kind: 'vat', period: '2026-Q4' })).toBe('Podatek za IV kwartał 2026');
     expect(paymentNote({ kind: 'lease', period: null })).toBe('Rata leasingu');
+    expect(paymentNote({ kind: 'zus', period: null })).toBe('Składki');
+    expect(paymentNote({ kind: 'pit', period: null })).toBe('Podatek');
     expect(periodLabel('2027-02')).toBe('luty 2027');
   });
 
@@ -66,6 +69,7 @@ describe('business model', () => {
 
   it('counts lease installments in Polish', () => {
     expect(leasePaid({ paid: 19, months: 36 })).toBe('19 z 36 rat spłaconych');
+    expect(leasePaid({ paid: 0, months: 1 })).toBe('0 z 1 raty spłaconych');
     expect(leaseLeft(17)).toBe('zostało 17 rat');
     expect(leaseLeft(22)).toBe('zostały 22 raty');
     expect(leaseLeft(12)).toBe('zostało 12 rat');

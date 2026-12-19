@@ -30,16 +30,29 @@ import {
   plural,
   Stat,
 } from '../../ui';
+import { BufferCover } from './buffer-cover';
 import { EnvelopeDialog } from './envelope-dialog';
 import { EnvelopeForm } from './envelope-form';
 import { EnvelopeProposal } from './envelope-proposal';
-import { byGroup, type EnvelopeView, level, type MonthView, type Proposal, thisMonth } from './model';
+import { IncomeSplit } from './income-split';
+import {
+  bufferEnvelope,
+  byGroup,
+  type Covered,
+  type EnvelopeView,
+  level,
+  type MonthView,
+  type Proposal,
+  thisMonth,
+} from './model';
+import { NextMonth } from './next-month';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 @Component({
   selector: 'app-envelopes-page',
   imports: [
+    BufferCover,
     Button,
     Card,
     Details,
@@ -49,8 +62,10 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
     EnvelopeForm,
     EnvelopeProposal,
     Icon,
+    IncomeSplit,
     MoneyPipe,
     MonthPicker,
+    NextMonth,
     Notice,
     PageHeader,
     RouterLink,
@@ -93,6 +108,19 @@ export class EnvelopesPage {
   );
   protected readonly monthLabel = computed(() => longMonth(this.month()));
   protected readonly previousLabel = computed(() => longMonth(addMonths(this.month(), -1)));
+  protected readonly nextLabel = computed(() => longMonth(addMonths(this.month(), 1)));
+  protected readonly bufferView = computed(() => {
+    const b = this.data()?.buffer;
+    return b ? bufferEnvelope(b) : null;
+  });
+  /** Envelopes and the Buffer, as sources and targets of "Dołóż z …". */
+  protected readonly withBuffer = computed(() => {
+    const b = this.bufferView();
+    return [...(this.data()?.envelopes ?? []), ...(b ? [b] : [])];
+  });
+  protected readonly covered = signal<Covered | null>(null);
+  protected readonly splitting = signal(false);
+  protected readonly planning = signal(false);
 
   protected readonly message = signal('');
   protected readonly error = signal('');
@@ -122,6 +150,7 @@ export class EnvelopesPage {
 
   protected setMonth(m: string) {
     this.month.set(m);
+    this.covered.set(null);
     this.message.set('');
     this.error.set('');
   }

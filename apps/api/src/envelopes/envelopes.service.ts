@@ -224,9 +224,10 @@ export class EnvelopesService {
 
   /** The budget method of the household; the Buffer works only with envelopes. */
   private async budget(q: Queryable, householdId: number): Promise<string> {
-    const [row] = await q.query<{ budget: string }>('SELECT budget FROM saving_methods WHERE household_id = $1', [
-      householdId,
-    ]);
+    const [row] = await q.query<{ budget: string }>(
+      'SELECT budget FROM saving_methods WHERE household_id = $1',
+      [householdId],
+    );
     return row?.budget ?? 'envelopes';
   }
 
@@ -361,7 +362,8 @@ export class EnvelopesService {
       } else {
         wanted = overspend(rows.filter((r) => !r.buffer));
       }
-      if (!wanted.some((w) => w.amount > 0)) throw new BadRequestException('Żadna koperta nie jest ponad plan.');
+      if (!wanted.some((w) => w.amount > 0))
+        throw new BadRequestException('Żadna koperta nie jest ponad plan.');
       const moves = cover(wanted, buffer.left);
       if (!moves.length) throw new BadRequestException('Bufor jest pusty.');
       let from = buffer;
@@ -458,7 +460,9 @@ export class EnvelopesService {
    * in one order, so two writers wait for each other instead of reading the same plan.
    */
   private async plans(q: Queryable, scope: Scope, m: string) {
-    await q.query('SELECT id FROM envelopes WHERE household_id = $1 ORDER BY id FOR UPDATE', [scope.householdId]);
+    await q.query('SELECT id FROM envelopes WHERE household_id = $1 ORDER BY id FOR UPDATE', [
+      scope.householdId,
+    ]);
     const { from, to } = monthRange(m);
     const rows = await q.query<{ id: number; name: string; buffer: boolean; plan: number; carried: number }>(
       `SELECT e.id, e.name, e.buffer, coalesce(p.amount, prev.amount, 0) AS plan,
@@ -580,7 +584,8 @@ export class EnvelopesService {
       `SELECT 1 FROM envelopes e JOIN envelope_categories ec ON ec.envelope_id = e.id WHERE e.id = $1 AND e.buffer`,
       [id],
     );
-    if (row) throw new BadRequestException('Bufor nie ma kategorii. Odznacz kategorie albo wybierz inną kopertę.');
+    if (row)
+      throw new BadRequestException('Bufor nie ma kategorii. Odznacz kategorie albo wybierz inną kopertę.');
   }
 
   private async own(q: Queryable, householdId: number, id: number) {

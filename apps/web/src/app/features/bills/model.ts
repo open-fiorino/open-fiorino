@@ -80,8 +80,10 @@ export interface Overview {
   events: CalendarEvent[];
   warnings: {
     prices: { billId: number; name: string; previous: number; amount: number; next: string }[];
-    envelopes: { envelopeId: number; name: string; date: string; short: number }[];
+    envelopes: Shortfall[];
   };
+  /** What the Buffer has per month (`2026-12`); null without a Buffer. */
+  buffer: Record<string, number> | null;
   totals: {
     payments: number;
     monthly: number;
@@ -90,6 +92,13 @@ export interface Overview {
     incoming: number;
   };
   canChange: boolean;
+}
+
+export interface Shortfall {
+  envelopeId: number;
+  name: string;
+  date: string;
+  short: number;
 }
 
 export interface CalendarDay {

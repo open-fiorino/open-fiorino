@@ -139,7 +139,10 @@ export function unplanned(income: number, plans: PlanRow[]): number {
 }
 
 /** Income without an envelope split between envelopes: the plans grow, and no more than is free. */
-export function distribute(free: number, items: Shift[]): { total: number; left: number } | { error: string } {
+export function distribute(
+  free: number,
+  items: Shift[],
+): { total: number; left: number } | { error: string } {
   const amounts = items.map((i) => cents(i.amount));
   if (amounts.some((a) => a < 0)) return { error: 'Kwota nie może być ujemna.' };
   const total = amounts.reduce((s, a) => s + a, 0);

@@ -121,3 +121,7 @@ th .name {
     margin: 4px 0 0;
   }
 }
+.dot.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}

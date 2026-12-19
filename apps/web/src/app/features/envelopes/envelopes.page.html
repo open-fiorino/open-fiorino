@@ -74,6 +74,26 @@
                   Otwórz kopertę i dołóż z innej.
                 }
               </span>
+              @if (canWrite() && d.buffer; as b) {
+                <app-buffer-cover
+                  [month]="month()"
+                  [left]="b.left"
+                  [need]="b.deficit"
+                  [(done)]="covered"
+                  (changed)="view.reload()"
+                />
+              }
+            </p>
+          } @else if (covered() && d.buffer; as b) {
+            <p class="line">
+              <span class="dot ok" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
+              <app-buffer-cover
+                [month]="month()"
+                [left]="b.left"
+                [need]="b.deficit"
+                [(done)]="covered"
+                (changed)="view.reload()"
+              />
             </p>
           } @else if (d.hasPlan) {
             <p class="line">
@@ -109,6 +129,22 @@
               >
             }
           </p>
+          @if (d.inflow; as f) {
+            @if (f.free > 0) {
+              <p class="line">
+                <span class="dot" aria-hidden="true">+</span>
+                <span class="grow"
+                  ><strong>{{ f.free | money }} wpływów bez koperty</strong>
+                  <span class="meta"> · z {{ f.income | money }} wpływów w tym miesiącu</span></span
+                >
+                @if (canWrite()) {
+                  <button uiButton="secondary" [small]="true" type="button" (click)="splitting.set(true)">
+                    Rozdziel
+                  </button>
+                }
+              </p>
+            }
+          }
           @for (x of d.personal; track x.userId) {
             <p class="line">
               <span class="dot" aria-hidden="true">+</span>
@@ -142,6 +178,30 @@
           </section>
         }
 
+        @if (d.buffer; as b) {
+          <section class="group" aria-label="Bufor">
+            <header>
+              <h3>Bufor</h3>
+              <span class="meta">na niespodzianki i przekroczenia, poza „Zostało”</span>
+            </header>
+            <div class="grid">
+              <button type="button" class="tile" (click)="open(bufferView()!)">
+                <ui-envelope [level]="b.left > 0 ? 1 : 0" [over]="false" />
+                <span class="name">{{ b.name }}</span>
+                <span class="value">{{ b.left | money }}</span>
+                <span class="meta">w Buforze, liczymy osobno</span>
+              </button>
+            </div>
+            @if (canWrite() && d.hasPlan) {
+              <div>
+                <button uiButton="secondary" type="button" (click)="planning.set(true)">
+                  <ui-icon name="copy" />Plan na {{ nextLabel() }}
+                </button>
+              </div>
+            }
+          </section>
+        }
+
         <ui-details label="Jak liczymy">
           <p>
             Wydatki miesiąca: <strong class="num">{{ d.totals.expenses | money }}</strong>, czyli w kopertach
@@ -162,6 +222,19 @@
           </p>
           <p>Wydatki z kont w innej walucie liczymy w złotych po kursie NBP z dnia transakcji.</p>
           <p>„Dołóż z …” przenosi plan między kopertami tylko w tym miesiącu. Suma planu się nie zmienia.</p>
+          @if (d.buffer; as b) {
+            <p>
+              Bufor (<span class="num">{{ b.left | money }}</span
+              >) jest poza planem wydatków i poza „Zostało”. „Dołóż z Bufora” przenosi z niego plan do kopert
+              ponad plan, najwyżej tyle, ile w nim jest. Bufor przechodzi na kolejny miesiąc sam.
+            </p>
+          }
+          @if (d.inflow; as f) {
+            <p>
+              Wpływy bez koperty to wpływy miesiąca ({{ f.income | money }}) minus plan, który z nich wzięły
+              koperty i Bufor. Pieniądze przeniesione z poprzedniego miesiąca do nich nie należą.
+            </p>
+          }
         </ui-details>
       </ui-card>
     }
@@ -171,7 +244,7 @@
 <app-envelope-dialog
   [(open)]="details"
   [envelope]="selected()"
-  [envelopes]="data()?.envelopes ?? []"
+  [envelopes]="withBuffer()"
   [month]="month()"
   (saved)="refresh($event)"
   (edit)="edit()"
@@ -181,8 +254,27 @@
     [(open)]="editing"
     [envelope]="editTarget()"
     [envelopes]="data()?.envelopes ?? []"
+    [buffer]="data()?.buffer ?? null"
     [categories]="categories.value() ?? []"
     [month]="month()"
+    (saved)="refresh($event)"
+  />
+}
+@if (canWrite() && data()?.buffer; as b) {
+  <app-income-split
+    [(open)]="splitting"
+    [month]="month()"
+    [free]="data()?.inflow?.free ?? 0"
+    [income]="data()?.inflow?.income ?? 0"
+    [envelopes]="data()?.envelopes ?? []"
+    [buffer]="b"
+    (saved)="refresh($event)"
+  />
+  <app-next-month
+    [(open)]="planning"
+    [month]="month()"
+    [envelopes]="data()?.envelopes ?? []"
+    [buffer]="b"
     (saved)="refresh($event)"
   />
 }

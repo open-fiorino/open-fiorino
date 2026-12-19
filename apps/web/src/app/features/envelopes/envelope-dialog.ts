@@ -26,7 +26,8 @@ import { type EnvelopeView, GROUPS, suggestedMove } from './model';
     @if (envelope(); as e) {
       <ui-dialog [heading]="e.name" [(open)]="open">
         <p class="meta">
-          {{ groupLabel() }} · {{ categoryText() }}{{ e.person ? ' · dla: ' + e.person : '' }}
+          {{ e.buffer ? 'Bufor' : groupLabel() }} · {{ categoryText()
+          }}{{ e.person ? ' · dla: ' + e.person : '' }}
         </p>
         <p [class.down]="e.over">
           <strong>{{ status() }}</strong>
@@ -129,11 +130,13 @@ export class EnvelopeDialog {
   );
   protected readonly categoryText = computed(() => {
     const c = this.envelope()?.categories ?? [];
+    if (this.envelope()?.buffer) return 'na niespodzianki i przekroczenia, poza planem wydatków';
     return c.length ? c.map((x) => x.name).join(', ') : 'bez kategorii, więc nic się tu nie liczy';
   });
   protected readonly status = computed(() => {
     const e = this.envelope();
     if (!e) return '';
+    if (e.buffer) return `W Buforze ${money(e.left)}.`;
     if (e.over) return `Za dużo o ${money(-e.left)}.${this.canWrite() ? ' Dołóż z innej koperty.' : ''}`;
     if (!e.plan) return 'Brak planu na ten miesiąc.';
     return `Zostało ${money(e.left)} z ${money(e.plan)}.`;

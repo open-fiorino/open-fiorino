@@ -1,5 +1,6 @@
 import type { DashboardLayout, FeatureId } from '../../core/features';
 import { longMonth, plural } from '../../ui';
+import type { BufferView } from '../envelopes/model';
 import type { Budget, JarTotals, PayFirst, SplitTotals, Week52 } from '../savings/model';
 
 export interface Dashboard {
@@ -23,6 +24,8 @@ export interface Dashboard {
     spentShare: number | null;
     timeShare: number;
     state: 'ok' | 'fast' | 'over';
+    /** Only with a Buffer; outside `left`. */
+    buffer: BufferView | null;
   };
   methods: {
     budget: Budget;

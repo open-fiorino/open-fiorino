@@ -19,6 +19,8 @@ export interface EnvelopeView {
   /** The person the envelope is for; null for the whole household. */
   userId: number | null;
   person: string | null;
+  /** Set only on the Buffer, which the month lists apart. */
+  buffer?: boolean;
 }
 
 export interface MonthView {
@@ -44,6 +46,10 @@ export interface MonthView {
   noRate: number;
   /** Possible duplicates not decided yet, left out of the spending. */
   duplicates: number;
+  /** Only with a Buffer and the envelopes method. */
+  buffer: BufferView | null;
+  /** Income of the month and the part of it not in any envelope yet; only with a Buffer. */
+  inflow: { income: number; free: number } | null;
 }
 
 export interface Proposal {
@@ -72,3 +78,49 @@ export function suggestedMove(target: EnvelopeView, source: EnvelopeView | undef
   if (!target.over) return null;
   return Math.min(-target.left, source.left);
 }
+
+/** The Buffer of a month, outside "Do wydania"; `deficit` is what all envelopes over plan miss together. */
+export interface BufferView {
+  id: number;
+  name: string;
+  plan: number;
+  left: number;
+  carried: number;
+  deficit: number;
+}
+
+/** What "Dołóż z Bufora" moved, to show and to undo. */
+export interface Covered {
+  moves: { id: number; amount: number }[];
+  total: number;
+  left: number;
+}
+
+/** What "Dołóż z Bufora" gives: what is missing, but no more than the Buffer has. */
+export const coverAmount = (left: number, need: number) => Math.max(0, Math.min(left, need));
+
+/** Each envelope's share of the money without one, and what stays without an envelope. */
+export function splitLeft(free: number, amounts: (number | null)[]): number {
+  const given = amounts.reduce<number>((s, a) => s + Math.round(Number(a ?? 0) * 100), 0);
+  return (Math.round(free * 100) - given) / 100;
+}
+
+/** Leftover of a month that can carry over: what is left in envelopes not over plan. */
+export const leftover = (envelopes: Pick<EnvelopeView, 'left'>[]) =>
+  envelopes.reduce((s, e) => s + Math.max(0, Math.round(e.left * 100)), 0) / 100;
+
+/** The Buffer as an envelope, for its dialog and for "Dołóż z …". */
+export const bufferEnvelope = (b: BufferView): EnvelopeView => ({
+  id: b.id,
+  name: b.name,
+  group: 'daily',
+  categories: [],
+  plan: b.plan,
+  spent: 0,
+  left: b.left,
+  over: false,
+  count: 0,
+  userId: null,
+  person: null,
+  buffer: true,
+});

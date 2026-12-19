@@ -14,7 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Check, Dialog, Field, Form, longMonth, Segmented, UiInput } from '../../ui';
-import { type EnvelopeView, type Group, GROUPS } from './model';
+import { type BufferView, type EnvelopeView, type Group, GROUPS } from './model';
 
 /** New envelope, or a change of name, group, plan and categories. */
 @Component({
@@ -49,26 +49,35 @@ import { type EnvelopeView, type Group, GROUPS } from './model';
             />
           </ui-field>
         </div>
-        <ui-segmented label="Grupa" [options]="groups" [(value)]="group" />
-        <fieldset>
-          <legend>Kategorie, które liczą się do koperty</legend>
-          <div class="checks">
-            @for (c of free(); track c.id) {
-              <ui-check
-                [label]="c.name"
-                [checked]="picked().has(c.id)"
-                (checkedChange)="toggle(c.id, $event)"
-              />
-            } @empty {
-              <p class="meta">Wszystkie kategorie są już w kopertach.</p>
+        @if (canMarkBuffer()) {
+          <ui-check
+            label="To jest Bufor"
+            hint="Na niespodzianki i przekroczenia. Jest poza planem wydatków, bez kategorii, i sam przechodzi na kolejny miesiąc."
+            [(checked)]="buffer"
+          />
+        }
+        @if (!buffer()) {
+          <ui-segmented label="Grupa" [options]="groups" [(value)]="group" />
+          <fieldset>
+            <legend>Kategorie, które liczą się do koperty</legend>
+            <div class="checks">
+              @for (c of free(); track c.id) {
+                <ui-check
+                  [label]="c.name"
+                  [checked]="picked().has(c.id)"
+                  (checkedChange)="toggle(c.id, $event)"
+                />
+              } @empty {
+                <p class="meta">Wszystkie kategorie są już w kopertach.</p>
+              }
+            </div>
+            @if (taken().length) {
+              <p class="meta">
+                Już w innych kopertach: {{ taken().join(', ') }}. Kategoria należy do jednej koperty.
+              </p>
             }
-          </div>
-          @if (taken().length) {
-            <p class="meta">
-              Już w innych kopertach: {{ taken().join(', ') }}. Kategoria należy do jednej koperty.
-            </p>
-          }
-        </fieldset>
+          </fieldset>
+        }
         <ui-actions
           ><button uiButton [busy]="form.busy()">
             {{ envelope() ? 'Zapisz' : 'Dodaj kopertę' }}
@@ -106,6 +115,8 @@ export class EnvelopeForm {
   readonly envelope = input<EnvelopeView | null>(null);
   readonly envelopes = input<EnvelopeView[]>([]);
   readonly categories = input<{ id: number; name: string }[]>([]);
+  /** The household's Buffer; a new one can be marked only while there is none. */
+  readonly bufferOf = input<BufferView | null>(null, { alias: 'buffer' });
   readonly month = input.required<string>();
   readonly saved = output<string>();
 
@@ -115,6 +126,8 @@ export class EnvelopeForm {
   protected readonly group = signal<Group>('daily');
   protected readonly picked = signal(new Set<number>());
   protected readonly userId = signal<number | null>(null);
+  protected readonly buffer = signal(false);
+  protected readonly canMarkBuffer = computed(() => !this.bufferOf() || !!this.envelope()?.buffer);
   /** People of the household an envelope or jar can be for; read only while the form is open. */
   private readonly household = get<{ people: { id: number; name: string; disabled: boolean }[] }>(() =>
     this.open() ? { url: 'household' } : undefined,
@@ -148,6 +161,7 @@ export class EnvelopeForm {
         this.plan.set(e ? e.plan : null);
         this.group.set(e?.group ?? 'daily');
         this.userId.set(e?.userId ?? null);
+        this.buffer.set(!!e?.buffer);
         this.picked.set(new Set(e?.categories.map((c) => c.id)));
         this.form.reset();
       });
@@ -170,8 +184,9 @@ export class EnvelopeForm {
       group: this.group(),
       plan: Number(this.plan()),
       month: this.month(),
-      categoryIds: [...this.picked()],
+      categoryIds: this.buffer() ? [] : [...this.picked()],
       userId: this.userId(),
+      ...(this.canMarkBuffer() ? { buffer: this.buffer() } : {}),
     };
     const ok = await this.form.run(() =>
       e ? this.api.patch(`envelopes/${e.id}`, body) : this.api.post('envelopes', body),

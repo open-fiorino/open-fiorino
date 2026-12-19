@@ -21,10 +21,20 @@ import {
   Skeleton,
   Table,
 } from '../../ui';
+import { BufferCover } from '../envelopes/buffer-cover';
+import type { Covered } from '../envelopes/model';
 import { BillDialog } from './bill-dialog';
 import { BillForm } from './bill-form';
 import { BillProposal } from './bill-proposal';
-import { type BillView, calendarDays, cycleLabel, dayName, dayOfMonth, type Overview } from './model';
+import {
+  type BillView,
+  calendarDays,
+  cycleLabel,
+  dayName,
+  dayOfMonth,
+  type Overview,
+  type Shortfall,
+} from './model';
 import { EventList } from './event-list';
 import { PaymentCalendar } from './payment-calendar';
 
@@ -37,6 +47,7 @@ const VIEWS: Option<View>[] = [
 @Component({
   selector: 'app-bills-page',
   imports: [
+    BufferCover,
     BillDialog,
     BillForm,
     BillProposal,
@@ -101,6 +112,14 @@ export class BillsPage {
     return `${plural(t.payments, 'płatność', 'płatności', 'płatności')}, średnio ${money(t.monthly)} miesięcznie`;
   });
 
+  /** Shortfalls covered from the Buffer stay in view with "Cofnij" after the warning is gone. */
+  protected readonly covers = signal<Record<string, Covered>>({});
+  private readonly kept = signal<Shortfall[]>([]);
+  protected readonly shortfalls = computed(() => {
+    const now = this.data()?.warnings.envelopes ?? [];
+    const key = (w: Shortfall) => w.envelopeId + w.date;
+    return [...now, ...this.kept().filter((k) => !now.some((w) => key(w) === key(k)))];
+  });
   protected readonly message = signal('');
   protected readonly adding = signal(false);
   protected readonly details = signal(false);
@@ -123,5 +142,11 @@ export class BillsPage {
   protected refresh(message: string) {
     this.message.set(message);
     this.overview.reload();
+  }
+
+  protected setCover(w: Shortfall, c: Covered | null) {
+    const key = w.envelopeId + w.date;
+    this.covers.update(({ [key]: _, ...rest }) => (c ? { ...rest, [key]: c } : rest));
+    this.kept.update((k) => [...k.filter((x) => x.envelopeId + x.date !== key), ...(c ? [w] : [])]);
   }
 }

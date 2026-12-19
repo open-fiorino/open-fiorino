@@ -221,6 +221,11 @@ describe('the next month', () => {
       { id: 9, amount: 150, carried: 150 },
     ]);
     expect(total(rows)).toBe(total(nextMonth(next, { id: 9, left: 150 }, 'buffer')));
-    expect(unplanned(1400, rows.map((r) => ({ ...r, plan: r.amount })))).toBe(0);
+    expect(
+      unplanned(
+        1400,
+        rows.map((r) => ({ ...r, plan: r.amount })),
+      ),
+    ).toBe(0);
   });
 });

@@ -41,6 +41,8 @@ import {
   Stat,
   TimeChart,
 } from '../../ui';
+import { BufferCover } from '../envelopes/buffer-cover';
+import type { Covered } from '../envelopes/model';
 import { DashboardArrange } from './arrange';
 import { arrange, CARDS, type Dashboard, today, todos, weekday } from './model';
 
@@ -81,6 +83,7 @@ const STARTS: {
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    BufferCover,
     Amount,
     Button,
     DashboardArrange,
@@ -213,6 +216,7 @@ export class DashboardPage {
   protected readonly todoCount = computed(() => this.todos().length + this.due().length);
   /** `key:snooze` or `key:close` while it is being saved. */
   protected readonly acting = signal('');
+  protected readonly covered = signal<Covered | null>(null);
   protected async remind(r: DueReminder, what: 'snooze' | 'close') {
     this.acting.set(`${r.key}:${what}`);
     this.markError.set('');

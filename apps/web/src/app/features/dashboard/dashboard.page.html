@@ -202,10 +202,28 @@
                       wydatków.
                     </p>
                   }
-                  @if (b.over) {
-                    <p class="meta">
-                      <strong class="down">{{ envelopes(b.over) }} ponad plan.</strong>
+                  @if (b.buffer; as buf) {
+                    <p class="meta num">
+                      W Buforze {{ buf.left | money }}: na niespodzianki, poza kwotą do wydania.
                     </p>
+                  }
+                  @if (b.over || covered()) {
+                    <div class="row">
+                      @if (b.over) {
+                        <p class="meta grow">
+                          <strong class="down">{{ envelopes(b.over) }} ponad plan.</strong>
+                        </p>
+                      }
+                      @if (canWrite() && b.buffer; as buf) {
+                        <app-buffer-cover
+                          [month]="b.month"
+                          [left]="buf.left"
+                          [need]="buf.deficit"
+                          [(done)]="covered"
+                          (changed)="data.reload()"
+                        />
+                      }
+                    </div>
                   }
                   @if (b.noRate) {
                     <p class="meta">{{ noRateText(b.noRate) }}</p>

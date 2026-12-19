@@ -47,7 +47,7 @@ test('add a loan, read the schedule and record an overpayment @phone', async ({ 
   await noSidewaysScroll(page);
 
   await page.getByRole('button', { name: '2024' }).click();
-  await expect(page.getByRole('rowheader', { name: /15 sty 2024/ })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: /15 sty 2024 rata 1,/ })).toBeVisible();
   await noSidewaysScroll(page);
 
   await page.getByRole('button', { name: 'Nadpłata lub zmiana stopy' }).click();

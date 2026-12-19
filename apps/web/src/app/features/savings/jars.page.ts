@@ -1,0 +1,89 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Api, errorText, get } from '../../core/api';
+import { Submit } from '../../core/submit';
+import {
+  Button,
+  Card,
+  Details,
+  Empty,
+  Icon,
+  longMonth,
+  Meter,
+  MoneyPipe,
+  Notice,
+  PageHeader,
+  Pill,
+  plural,
+  Skeleton,
+  Stat,
+} from '../../ui';
+import { JarDeposit } from './jar-deposit';
+import { JarForm } from './jar-form';
+import { type Jar, type JarList, type Overview, today } from './model';
+
+/** Piggy banks: a goal, a due month, a monthly amount, where it should be today and how to catch up. */
+@Component({
+  selector: 'app-jars-page',
+  imports: [
+    Button,
+    Card,
+    Details,
+    Empty,
+    Icon,
+    JarDeposit,
+    JarForm,
+    Meter,
+    MoneyPipe,
+    Notice,
+    PageHeader,
+    Pill,
+    RouterLink,
+    Skeleton,
+    Stat,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './jars.page.html',
+  styleUrl: './savings.page.css',
+})
+export class JarsPage {
+  private readonly api = inject(Api);
+  protected readonly day = today();
+  protected readonly list = get<JarList>(() => ({ url: 'savings/jars', query: { day: this.day } }));
+  protected readonly overview = get<Overview>(() => ({ url: 'savings', query: { day: this.day } }));
+  protected readonly errorText = errorText;
+  protected readonly longMonth = longMonth;
+  protected readonly months = (n: number) => plural(n, 'miesiąc', 'miesiące', 'miesięcy');
+
+  protected readonly act = new Submit();
+  protected readonly message = signal('');
+  protected readonly editing = signal(false);
+  protected readonly depositing = signal(false);
+  protected readonly target = signal<Jar | null>(null);
+
+  protected add() {
+    this.target.set(null);
+    this.editing.set(true);
+  }
+  protected edit(j: Jar) {
+    this.target.set(j);
+    this.editing.set(true);
+  }
+  protected deposit(j: Jar) {
+    this.target.set(j);
+    this.depositing.set(true);
+  }
+  protected refresh(m: string) {
+    this.message.set(m);
+    this.list.reload();
+  }
+
+  protected async enable() {
+    if (!(await this.act.run(() => this.api.put('savings', { jars: true })))) return;
+    this.message.set('Włączono dodatek „Skarbonki celowe”.');
+    this.overview.reload();
+  }
+
+  protected share = (j: Jar) => Math.min(1, j.saved / j.target);
+  protected mark = (j: Jar) => Math.min(1, j.shouldBe / j.target);
+}

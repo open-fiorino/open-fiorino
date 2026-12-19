@@ -1,0 +1,117 @@
+<div class="stack">
+  <ui-page-header
+    heading="Skarbonki"
+    lead="Stała kwota co miesiąc na większy cel. Pieniądze zostają na kontach i nie wracają do kopert."
+  >
+    <button uiButton type="button" (click)="add()"><ui-icon name="plus" />Nowa skarbonka</button>
+  </ui-page-header>
+
+  @if (list.error(); as e) {
+    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  }
+  @if (act.message()) {
+    <ui-notice kind="error">{{ act.message() }}</ui-notice>
+  }
+  @if (message()) {
+    <ui-notice kind="success">{{ message() }}</ui-notice>
+  }
+  @if (overview.value(); as o) {
+    @if (!o.methods.jars) {
+      <ui-notice kind="info">
+        <div class="toast">
+          <span>Dodatek „Skarbonki celowe” jest wyłączony, więc Pulpit ich nie pokazuje.</span>
+          <button uiButton [small]="true" type="button" [busy]="act.busy()" (click)="enable()">
+            Włącz dodatek
+          </button>
+        </div>
+      </ui-notice>
+    }
+  }
+
+  @if (list.value(); as l) {
+    @if (l.items.length) {
+      <ui-card heading="Na cele">
+        <div class="stats">
+          <ui-stat label="W skarbonkach">{{ l.totals.saved | money }}</ui-stat>
+          <ui-stat label="Cele razem">{{ l.totals.target | money }}</ui-stat>
+          <ui-stat label="Co miesiąc">{{ l.totals.monthly | money }}</ui-stat>
+        </div>
+        <ul class="jars">
+          @for (j of l.items; track j.id) {
+            <li class="jar" [attr.data-testid]="'jar-' + j.name">
+              <span class="stack tight">
+                <span class="name">{{ j.name }}</span>
+                <span class="meta num"
+                  >{{ j.monthly | money }} co miesiąc · termin {{ longMonth(j.due) }}</span
+                >
+              </span>
+              <span class="amount num"
+                ><strong>{{ j.saved | money }}</strong>
+                <span class="meta">z {{ j.target | money }}</span></span
+              >
+              <ui-meter class="wide" [parts]="[{ share: share(j) }]" [mark]="mark(j)" markLabel="dziś" />
+              <p class="wide row">
+                @if (j.done) {
+                  <ui-pill kind="ok">Gotowe</ui-pill>
+                  <span>Cel osiągnięty.</span>
+                } @else if (j.overdue) {
+                  <ui-pill kind="warn">Po terminie</ui-pill>
+                  <span class="num">Brakuje {{ j.left | money }}.</span>
+                } @else {
+                  @if (j.late) {
+                    <ui-pill kind="warn">{{ months(j.late) }} za planem</ui-pill>
+                  }
+                  <span class="num">Cel w tym tempie: {{ longMonth(j.finish!) }}.</span>
+                }
+              </p>
+              @if (j.needed !== null) {
+                <p class="wide meta num">
+                  Żeby zdążyć: ok. {{ j.needed | money }} miesięcznie, czyli
+                  {{ j.needed - j.monthly | money }} więcej.
+                </p>
+              }
+              <p class="wide meta num">Dziś powinno być {{ j.shouldBe | money }} (kreska na pasku).</p>
+              <span class="wide row">
+                <button uiButton="secondary" [small]="true" type="button" (click)="deposit(j)">
+                  Odłóż albo wyjmij
+                </button>
+                <button uiButton="link" [small]="true" type="button" (click)="edit(j)">
+                  <ui-icon name="edit" />Zmień
+                </button>
+              </span>
+            </li>
+          }
+        </ul>
+        <ui-details label="Jak liczymy">
+          <p>
+            Kreska to kwota, która powinna być dziś w skarbonce, gdy odkładać po równo od jej założenia do
+            terminu. „Cel w tym tempie” liczymy od tego, co już jest, i kwoty co miesiąc. Wpłata w tym
+            miesiącu liczy się, gdy sięga kwoty co miesiąc.
+          </p>
+          <p>
+            Pieniądze w skarbonkach leżą na Waszych kontach. Nie są wydatkiem i nie zwiększają „Do wydania” w
+            kopertach, więc nie liczą się drugi raz.
+          </p>
+        </ui-details>
+      </ui-card>
+    } @else {
+      <ui-card>
+        <ui-empty
+          icon="jar"
+          heading="Nie ma jeszcze skarbonek"
+          text="Wakacje, prezenty, ubezpieczenie auta? Podaj cel, termin i kwotę co miesiąc, a pokażemy, czy zdążycie."
+        >
+          <a uiButton="secondary" routerLink="/oszczedzanie" [queryParams]="{ metoda: 'jars' }"
+            >Metody oszczędzania</a
+          >
+          <button uiButton type="button" (click)="add()">Dodaj skarbonkę</button>
+        </ui-empty>
+      </ui-card>
+    }
+  } @else if (!list.error()) {
+    <ui-card><ui-skeleton [lines]="5" /></ui-card>
+  }
+</div>
+
+<app-jar-form [(open)]="editing" [jar]="target()" [day]="day" (saved)="refresh($event)" />
+<app-jar-deposit [(open)]="depositing" [jar]="target()" [day]="day" (saved)="refresh($event)" />

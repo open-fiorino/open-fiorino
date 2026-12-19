@@ -1,0 +1,311 @@
+<div class="stack">
+  <ui-page-header
+    heading="Metody oszczędzania"
+    lead="Jeden sposób budżetu i dowolne dodatki. Podgląd liczy na Waszych danych; nic się nie zmieni bez włączenia, a pieniądze i transakcje zostają bez zmian."
+  />
+
+  @if (data.error(); as e) {
+    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  }
+  @if (act.message() && !confirming()) {
+    <ui-notice kind="error">{{ act.message() }}</ui-notice>
+  }
+  @if (message()) {
+    <ui-notice kind="success">
+      <div class="toast">
+        <span>{{ message() }}</span>
+        @if (previous()) {
+          <button uiButton="secondary" [small]="true" type="button" (click)="undo()">Cofnij</button>
+        }
+      </div>
+    </ui-notice>
+  }
+
+  @if (data.value(); as d) {
+    <p class="combo" aria-label="Teraz włączone">
+      <span class="meta">Teraz włączone:</span>
+      @for (n of enabledNames(); track n; let first = $first) {
+        <ui-pill kind="ok">{{ first ? 'Budżet' : 'Dodatek' }}: {{ n }}</ui-pill>
+      }
+    </p>
+
+    <div class="layout">
+      <div class="side stack">
+        <ui-card heading="Sposób budżetu" lead="Jeden naraz">
+          <ul class="methods">
+            @for (m of budgets; track m.id) {
+              <li>
+                <button
+                  type="button"
+                  class="method"
+                  [attr.aria-pressed]="sel() === m.id"
+                  [attr.data-method]="m.id"
+                  (click)="pick(m.id)"
+                >
+                  <span class="name">{{ m.name }}</span>
+                  <span class="meta">{{ m.short }}</span>
+                  @if (isOn(m.id)) {
+                    <ui-pill kind="ok">Włączona</ui-pill>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        </ui-card>
+        <ui-card heading="Dodatki" lead="Można łączyć">
+          <ul class="methods">
+            @for (m of addOns; track m.id) {
+              <li>
+                <button
+                  type="button"
+                  class="method"
+                  [attr.aria-pressed]="sel() === m.id"
+                  [attr.data-method]="m.id"
+                  (click)="pick(m.id)"
+                >
+                  <span class="name">{{ m.name }}</span>
+                  <span class="meta">{{ m.short }}</span>
+                  @if (isOn(m.id)) {
+                    <ui-pill kind="ok">Włączony</ui-pill>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        </ui-card>
+
+        <ui-card heading="Nie wiesz, co wybrać?" lead="3 pytania" data-testid="quiz">
+          @if (recommended(); as r) {
+            <div class="stack tight" aria-live="polite">
+              <p>
+                <strong>Polecamy: {{ r.name }}</strong>
+              </p>
+              <p class="meta">{{ r.why }}</p>
+              <ui-actions>
+                <button uiButton="secondary" type="button" (click)="restart()">Od nowa</button>
+                <button uiButton type="button" (click)="pick(r.id)">Pokaż podgląd</button>
+              </ui-actions>
+            </div>
+          } @else {
+            <fieldset class="quiz">
+              <legend>
+                <span class="meta">Pytanie {{ step() + 1 }} z {{ questions.length }}</span>
+                <strong>{{ question().text }}</strong>
+              </legend>
+              @for (a of question().answers; track a.label; let i = $index) {
+                <button uiButton="secondary" type="button" class="answer" (click)="answer(i)">
+                  {{ a.label }}
+                </button>
+              }
+              @if (step() > 0) {
+                <button uiButton="link" type="button" (click)="back()"><ui-icon name="left" />Wstecz</button>
+              }
+            </fieldset>
+          }
+        </ui-card>
+      </div>
+
+      <ui-card [heading]="info().name" class="preview" data-testid="preview">
+        @let on = selOn();
+        <ng-container uiCardActions>
+          <ui-pill [kind]="on ? 'ok' : 'neutral'">{{
+            on ? (isBudget(sel()) ? 'Włączona' : 'Włączony') : 'Podgląd'
+          }}</ui-pill>
+        </ng-container>
+        <p>{{ info().one }}</p>
+
+        <section class="sample" [attr.aria-label]="'Podgląd na Waszym miesiącu: ' + monthLabel">
+          <h3>Podgląd na Waszym miesiącu: {{ monthLabel }}, do dziś</h3>
+          @switch (sel()) {
+            @case ('envelopes') {
+              @if (d.envelopes.count) {
+                <div class="stats">
+                  <ui-stat label="Plan kopert">{{ d.envelopes.plan | money }}</ui-stat>
+                  <ui-stat label="Wydane w kopertach">{{ d.envelopes.spent | money }}</ui-stat>
+                  <ui-stat label="Do wydania" [tone]="d.envelopes.left < 0 ? 'down' : 'none'">{{
+                    d.envelopes.left | money
+                  }}</ui-stat>
+                </div>
+                <p class="meta">Bez koperty: {{ d.envelopes.unassigned | money }}.</p>
+              } @else {
+                <p class="meta">Nie ma jeszcze kopert. Koperty zaproponujemy ze średnich wydatków.</p>
+              }
+              <a uiButton="secondary" routerLink="/koperty">Otwórz Koperty<ui-icon name="arrow" /></a>
+            }
+            @case ('503020') {
+              @let s = d.split;
+              <dl class="rows">
+                <div>
+                  <dt>Potrzeby</dt>
+                  <dd class="num">{{ s.needs | money }} z {{ s.plan.needs | money }}</dd>
+                </div>
+                <div>
+                  <dt>Zachcianki</dt>
+                  <dd class="num">{{ s.wants | money }} z {{ s.plan.wants | money }}</dd>
+                </div>
+                <div>
+                  <dt>Odłożone</dt>
+                  <dd class="num">{{ s.saved | money }} przy celu {{ s.plan.saved | money }}</dd>
+                </div>
+              </dl>
+              <p class="meta">
+                Podział {{ ratioName(d.methods) }} liczony od wpływów: {{ s.income | money }}.
+              </p>
+              <a uiButton="secondary" routerLink="/oszczedzanie/50-30-20"
+                >Otwórz podgląd 50/30/20<ui-icon name="arrow"
+              /></a>
+            }
+            @case ('jars') {
+              @if (d.jars.count) {
+                <p class="big num">{{ d.jars.saved | money }} z {{ d.jars.target | money }}</p>
+                <p class="meta">
+                  W {{ d.jars.count }} skarbonkach, co miesiąc {{ d.jars.monthly | money }}.
+                  @if (d.jars.late) {
+                    Za planem: {{ d.jars.late }}.
+                  }
+                </p>
+              } @else {
+                <p class="meta">Nie ma jeszcze skarbonek. Dodasz je po włączeniu.</p>
+              }
+              <a uiButton="secondary" routerLink="/skarbonki">Otwórz Skarbonki<ui-icon name="arrow" /></a>
+            }
+            @case ('payFirst') {
+              <form [uiForm]="form" (submitted)="save()" class="stack tight">
+                <ui-segmented label="Ile odkładać z wpływów" [options]="percents" [(value)]="percent" />
+                <ui-field label="Dzień wypłaty" hint="dzień miesiąca, od którego przypomnimy">
+                  <input
+                    uiInput
+                    name="payFirstDay"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="31"
+                    step="1"
+                    required
+                    [(ngModel)]="payday"
+                  />
+                </ui-field>
+                <dl class="rows">
+                  <div>
+                    <dt>Wpływy w tym miesiącu</dt>
+                    <dd class="num">{{ d.payFirst.income | money }}</dd>
+                  </div>
+                  <div>
+                    <dt>Odłożyć zaraz po wypłacie</dt>
+                    <dd class="num">
+                      <strong>{{ payFirstAmount() | money }}</strong>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Reszta do wydania</dt>
+                    <dd class="num">{{ d.payFirst.income - payFirstAmount() | money }}</dd>
+                  </div>
+                </dl>
+                <ui-actions>
+                  @if (on) {
+                    <button uiButton="secondary" type="button" (click)="disable()">Wyłącz dodatek</button>
+                  }
+                  <button uiButton [busy]="form.busy()">{{ on ? 'Zapisz' : 'Włącz dodatek' }}</button>
+                </ui-actions>
+              </form>
+            }
+            @case ('week52') {
+              <form [uiForm]="form" (submitted)="save()" class="stack tight">
+                <div class="form-grid">
+                  <ui-field label="Start wyzwania">
+                    <input uiInput name="week52Start" type="date" required [(ngModel)]="start" />
+                  </ui-field>
+                  <ui-segmented label="Kolejność kwot" [options]="directions" [(value)]="direction" />
+                </div>
+                <ol class="quarters" aria-label="52 tygodnie w czterech kwartałach">
+                  @for (q of quarters(); track $index) {
+                    <li>
+                      <span class="cells" aria-hidden="true">
+                        @for (w of q.items; track w.week) {
+                          <span class="cell" [style.height.%]="(w.amount / 520) * 100"></span>
+                        }
+                      </span>
+                      <span class="meta num"
+                        >Tygodnie {{ $index * 13 + 1 }}–{{ $index * 13 + 13 }}:
+                        {{ q.sum | money: '' : 'PLN' : 0 }}</span
+                      >
+                    </li>
+                  }
+                </ol>
+                <p>
+                  Po roku <strong class="num">{{ d.week52.total | money: '' : 'PLN' : 0 }}</strong>.
+                  @if (on && d.week52.week) {
+                    Teraz tydzień {{ d.week52.week }}: {{ d.week52.amount | money: '' : 'PLN' : 0 }}; odłożone
+                    {{ d.week52.saved | money: '' : 'PLN' : 0 }}.
+                  }
+                </p>
+                <ui-actions>
+                  @if (on) {
+                    <button uiButton="secondary" type="button" (click)="disable()">Wyłącz dodatek</button>
+                  }
+                  <button uiButton [busy]="form.busy()">{{ on ? 'Zapisz' : 'Włącz dodatek' }}</button>
+                </ui-actions>
+              </form>
+            }
+          }
+        </section>
+
+        @if (sel() !== 'payFirst' && sel() !== 'week52') {
+          <ui-actions>
+            @if (!on) {
+              @if (isBudget(sel())) {
+                <p class="meta grow">
+                  Zastąpi metodę „{{ enabledNames()[0] }}”. Jej ustawienia zostaną zachowane.
+                </p>
+              }
+              <button uiButton type="button" [busy]="act.busy()" (click)="enable()">
+                {{ isBudget(sel()) ? 'Włącz' : 'Włącz dodatek' }}
+              </button>
+            } @else if (!isBudget(sel())) {
+              <button uiButton="secondary" type="button" [busy]="act.busy()" (click)="disable()">
+                Wyłącz dodatek
+              </button>
+            }
+          </ui-actions>
+        }
+
+        <ui-details label="Dla kogo i co się zmieni">
+          <p>{{ info().forWho }}</p>
+          <ul>
+            @for (c of info().changes; track c) {
+              <li>{{ c }}</li>
+            }
+          </ul>
+          <p>
+            Pieniądze nigdzie się nie przenoszą: metoda to sposób liczenia na tych samych transakcjach. Zmiana
+            metody niczego nie usuwa.
+          </p>
+        </ui-details>
+      </ui-card>
+    </div>
+  } @else if (!data.error()) {
+    <ui-card><ui-skeleton [lines]="6" /></ui-card>
+  }
+</div>
+
+<ui-dialog [heading]="'Włączyć ' + info().name + '?'" [(open)]="confirming">
+  <div class="stack tight">
+    <p>
+      {{ info().name }} zastąpi metodę „{{ enabledNames()[0] }}” od razu, także na Pulpicie i w Raportach.
+      @if (sel() === 'envelopes') {
+        Koperty wrócą z tymi samymi planami.
+      } @else {
+        Koperty i ich plany zostaną bez zmian; możesz do nich wrócić w każdej chwili.
+      }
+    </p>
+    @if (act.message()) {
+      <ui-notice kind="error">{{ act.message() }}</ui-notice>
+    }
+    <ui-actions>
+      <button uiButton="secondary" type="button" (click)="confirming.set(false)">Zostaw obecną</button>
+      <button uiButton type="button" [busy]="act.busy()" (click)="switchBudget()">
+        Tak, włącz {{ info().name }}
+      </button>
+    </ui-actions>
+  </div>
+</ui-dialog>

@@ -1,0 +1,224 @@
+<div class="stack">
+  <ui-page-header heading="50/30/20" lead="Potrzeby, zachcianki i odkładanie, liczone od wpływów.">
+    <ui-month-picker [value]="month()" (valueChange)="setMonth($event)" />
+  </ui-page-header>
+
+  @if (view.error(); as e) {
+    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  }
+  @if (act.message() && !confirming()) {
+    <ui-notice kind="error">{{ act.message() }}</ui-notice>
+  }
+  @if (message()) {
+    <ui-notice kind="success">{{ message() }}</ui-notice>
+  }
+
+  @if (data(); as d) {
+    @if (!d.active) {
+      <ui-notice kind="info">
+        <div class="toast">
+          <span
+            ><strong>To tylko podgląd.</strong> Budżet prowadzą teraz Koperty. Bez włączenia nic się nie
+            zmieni.</span
+          >
+          <span class="row">
+            <a uiButton="secondary" [small]="true" routerLink="/oszczedzanie">Wróć do metod</a>
+            <button uiButton [small]="true" type="button" (click)="confirming.set(true)">Włącz</button>
+          </span>
+        </div>
+      </ui-notice>
+    }
+
+    <ui-card
+      [heading]="'Plan ' + planName() + ' wobec miesiąca'"
+      [lead]="monthLabel() + (inProgress() ? ', do dziś' : '')"
+    >
+      @if (d.income > 0) {
+        <p class="answer-line">
+          Odłożone <strong class="num">{{ share() | pct }}</strong> wpływów, cel {{ target() | pct }}.
+        </p>
+        <div class="stack tight">
+          <span class="meta">Plan</span>
+          <ui-meter [parts]="planParts()" />
+          <span class="meta">{{ monthLabel() }}</span>
+          <ui-meter [parts]="actualParts()" />
+          <p class="meta">Ciemne: potrzeby, jasne: zachcianki, puste: odłożone.</p>
+        </div>
+      } @else {
+        <p class="meta">W tym miesiącu nie ma jeszcze wpływów, więc nie ma od czego liczyć proporcji.</p>
+      }
+      <ui-table>
+        <table>
+          <caption class="visually-hidden">
+            Plan wobec miesiąca
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Część</th>
+              <th scope="col" class="right">Plan</th>
+              <th scope="col" class="right">{{ monthLabel() }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.name) {
+              <tr>
+                <th scope="row" class="lead">{{ r.name }}</th>
+                <td class="right num" data-label="Plan">{{ r.planShare | pct }} · {{ r.plan | money }}</td>
+                <td class="right num" [attr.data-label]="monthLabel()">
+                  {{ r.share | pct }} · {{ r.actual | money }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </ui-table>
+      <p data-testid="sum" class="num">
+        Potrzeby {{ d.needs | money }} + zachcianki {{ d.wants | money }} + odłożone {{ d.saved | money }} =
+        <strong>wpływy {{ d.income | money }}</strong>
+      </p>
+      <ui-details label="Jak liczymy">
+        <p>
+          Wpływy i wydatki to te same kwoty co w Transakcjach: bez przelewów między własnymi kontami. Potrzeby
+          i zachcianki to wydatki z kategorii każdej grupy. Wydatki bez kategorii liczymy jako zachcianki,
+          dopóki nie dostaną kategorii.
+        </p>
+        <p>
+          Odłożone to wpływy minus potrzeby i zachcianki, więc trzy części zawsze dają wpływy. To, co
+          odłożone, zostaje na kontach; skarbonki niczego tu nie zmieniają.
+        </p>
+      </ui-details>
+    </ui-card>
+
+    <div class="split-cols">
+      <ui-card heading="Wasz podział">
+        <ui-segmented
+          label="Podział"
+          [options]="presets"
+          [value]="preset()"
+          (valueChange)="pickPreset($event)"
+        />
+        @if (preset() === 'own') {
+          <form [uiForm]="form" (submitted)="saveOwn()" class="stack tight">
+            <div class="form-grid">
+              <ui-field label="Potrzeby" suffix="%">
+                <input
+                  uiInput
+                  name="needs"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="100"
+                  step="1"
+                  required
+                  [(ngModel)]="needs"
+                />
+              </ui-field>
+              <ui-field label="Zachcianki" suffix="%">
+                <input
+                  uiInput
+                  name="wants"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="100"
+                  step="1"
+                  required
+                  [(ngModel)]="wants"
+                />
+              </ui-field>
+            </div>
+            <p class="meta">Odłożone, czyli reszta: {{ saveShare() }}%.</p>
+            @if (saveShare() < 10 && saveShare() >= 0) {
+              <p class="meta">Odkładanie poniżej 10% wpływów.</p>
+            }
+            <ui-actions><button uiButton [busy]="form.busy()">Zapisz podział</button></ui-actions>
+          </form>
+        }
+      </ui-card>
+
+      <ui-card heading="Ostatnie 6 miesięcy" [lead]="trend()">
+        <ui-bar-chart
+          label="Odłożona część wpływów w ostatnich sześciu miesiącach"
+          [bars]="bars()"
+          valueName="wpływów"
+          [format]="pct"
+          [axis]="pct"
+          [height]="180"
+        />
+        <p class="meta">
+          @if (average() !== null) {
+            Średnio z pełnych miesięcy: {{ average() | pct }} wpływów.
+          }
+          Miesiąc w toku jest kreskowany. Miesiąc bez wpływów jest pusty.
+        </p>
+      </ui-card>
+    </div>
+
+    <ui-card
+      heading="Która kategoria jest czym"
+      lead="Zmiana od razu przelicza sumy. Koperty się nie zmieniają."
+    >
+      <ui-table>
+        <table>
+          <caption class="visually-hidden">
+            Kategorie: potrzeby i zachcianki
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Kategoria</th>
+              <th scope="col" class="right">{{ monthLabel() }}</th>
+              <th scope="col">Liczy się jako</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of d.categories; track c.id) {
+              <tr>
+                <th scope="row" class="lead">
+                  {{ c.name }}
+                  @if (c.guessed) {
+                    <span class="meta"> · zgadnięte z nazwy</span>
+                  }
+                </th>
+                <td class="right num" [attr.data-label]="monthLabel()">{{ c.spent | money }}</td>
+                <td data-label="Liczy się jako">
+                  @if (c.id === null) {
+                    Zachcianka, dopóki nie ma kategorii
+                  } @else {
+                    <ui-segmented
+                      [label]="'Kategoria ' + c.name"
+                      [options]="kinds"
+                      [value]="c.kind"
+                      (valueChange)="setKind(c, $event)"
+                    />
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="meta">Nie ma jeszcze kategorii. Dodasz je w Ustawieniach.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </ui-table>
+    </ui-card>
+  } @else if (!view.error()) {
+    <ui-card><ui-skeleton [lines]="6" /></ui-card>
+  }
+</div>
+
+<ui-dialog heading="Włączyć 50/30/20 zamiast kopert?" [(open)]="confirming">
+  <div class="stack tight">
+    <p>
+      50/30/20 zacznie działać od razu, także na Pulpicie i w Raportach. Koperty i ich plany zostaną bez
+      zmian; możesz do nich wrócić w każdej chwili w Metodach oszczędzania.
+    </p>
+    @if (act.message()) {
+      <ui-notice kind="error">{{ act.message() }}</ui-notice>
+    }
+    <ui-actions>
+      <button uiButton="secondary" type="button" (click)="confirming.set(false)">Zostaw koperty</button>
+      <button uiButton type="button" [busy]="act.busy()" (click)="enable()">Tak, włącz 50/30/20</button>
+    </ui-actions>
+  </div>
+</ui-dialog>

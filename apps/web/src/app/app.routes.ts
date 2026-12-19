@@ -97,6 +97,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
       },
       {
+        path: 'oszczedzanie',
+        title: 'Metody oszczędzania',
+        loadComponent: () => import('./features/savings/savings.page').then((m) => m.SavingsPage),
+      },
+      {
+        path: 'oszczedzanie/50-30-20',
+        title: '50/30/20',
+        loadComponent: () => import('./features/savings/split.page').then((m) => m.SplitPage),
+      },
+      {
+        path: 'skarbonki',
+        title: 'Skarbonki',
+        loadComponent: () => import('./features/savings/jars.page').then((m) => m.JarsPage),
+      },
+      {
         path: 'feedback',
         title: 'Feedback',
         loadComponent: () => import('./features/feedback/feedback.page').then((m) => m.FeedbackPage),

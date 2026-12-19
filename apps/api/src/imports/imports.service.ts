@@ -19,6 +19,7 @@ import {
 } from './adapters/adapter.js';
 import { adapterById, ADAPTERS, detect } from './adapters/index.js';
 import { type BrokerMapping, brokerGrid, parseMapped } from './adapters/mapped.js';
+import { DAY_ID, pairTrades, redeem, sameSecurity, type SavedTrade } from './settle.js';
 import { problem, tr } from '../i18n/texts.js';
 
 export const IMPORTS: ListSpec = {
@@ -133,6 +134,66 @@ async function moveToTickers(q: Queryable, accountId: number, moved: Map<string,
      WHERE o.account_id = $1 AND o.instrument_id = f.id`,
     [accountId, [...moved.keys()], [...moved.values()]],
   );
+}
+
+/**
+ * Exports that name a security shortly get the instrument the account already has under a similar name,
+ * e.g. a dividend of `FORESTX` for the shares bought as `FOREST`.
+ */
+async function knownNames(q: Queryable, accountId: number, ops: ParsedOp[]): Promise<ParsedOp[]> {
+  if (!ops.some((o) => o.dayOnly && o.symbol && !o.isin)) return ops;
+  const known = await q.query<{ name: string; symbol: string }>(
+    `SELECT DISTINCT x.name, i.symbol FROM broker_ops o JOIN instruments i ON i.id = o.instrument_id
+     CROSS JOIN LATERAL (VALUES (i.name), (split_part(i.symbol, '.', 1))) AS x(name)
+     WHERE o.account_id = $1 AND o.type = 'buy'`,
+    [accountId],
+  );
+  return ops.map((o) => {
+    const same = o.dayOnly && o.symbol && !o.isin && o.name ? sameSecurity(o.name, known) : null;
+    return same ? { ...o, symbol: same.symbol } : o;
+  });
+}
+
+/**
+ * Leaves out trades the account already has from the other export of the same broker, and removes the
+ * saved day-only ones for which this file brings the time. `replaced`: kinds of the removed rows.
+ */
+async function joinExports(q: Queryable, accountId: number, ops: ParsedOp[]) {
+  const trades = ops.filter((o) => o.type === 'buy' || o.type === 'sell');
+  if (!trades.length) return { ops, replaced: [] };
+  const days = trades.map((o) => o.time.slice(0, 10)).sort();
+  const saved = await q.query<SavedTrade>(
+    `SELECT o.external_id AS "externalId", i.symbol, o.type, o.time::date::text AS day,
+            o.quantity::float8 AS quantity, o.price::float8 AS price, o.external_id LIKE $4 AS "dayOnly"
+     FROM broker_ops o JOIN instruments i ON i.id = o.instrument_id
+     WHERE o.account_id = $1 AND o.source = 'file' AND o.type IN ('buy', 'sell') AND o.price IS NOT NULL
+       AND o.time::date BETWEEN $2 AND $3
+     ORDER BY o.time, o.id`,
+    [accountId, days[0], days.at(-1), `${DAY_ID}%`],
+  );
+  const clean = ops.map((o) => (o.symbol ? { ...o, symbol: cleanSymbol(o.symbol) } : o));
+  const { skip, replace } = pairTrades(clean, saved);
+  const own = (id: string) => id.replace(/\|fee$/, '');
+  const removed = replace.size
+    ? await q.query<{ type: string }>(
+        `DELETE FROM broker_ops WHERE account_id = $1 AND external_id = ANY($2) RETURNING type`,
+        [accountId, [...replace].flatMap((id) => [id, `${id}|fee`])],
+      )
+    : [];
+  return { ops: ops.filter((o) => !skip.has(own(o.externalId))), replaced: removed.map((r) => r.type) };
+}
+
+/** Bonds held before a redemption and the usual price paid for one. */
+async function heldBefore(q: Queryable, accountId: number, o: ParsedOp) {
+  const [row] = await q.query<{ quantity: number; price: number | null }>(
+    `SELECT coalesce(sum(CASE WHEN o.type = 'buy' THEN o.quantity ELSE -o.quantity END), 0)::float8 AS quantity,
+            (percentile_disc(0.5) WITHIN GROUP (ORDER BY o.price) FILTER (WHERE o.type = 'buy'))::float8 AS price
+     FROM broker_ops o JOIN instruments i ON i.id = o.instrument_id
+     WHERE o.account_id = $1 AND i.symbol = $2 AND o.type IN ('buy', 'sell')
+       AND o.time::date <= $3::date AND o.external_id <> $4`,
+    [accountId, cleanSymbol(o.symbol!), o.time.slice(0, 10), o.externalId],
+  );
+  return row;
 }
 
 @Injectable()
@@ -283,7 +344,9 @@ export class ImportsService {
     const scope = await this.access.scope(m);
     const tickers = await this.isins.resolve(
       parsed.ops.flatMap((o) =>
-        o.isin && o.symbol ? [{ isin: o.isin, market: /\.([A-Z]{2})$/.exec(o.symbol)?.[1] ?? null }] : [],
+        o.isin && o.symbol
+          ? [{ isin: o.isin, symbol: o.symbol, market: /\.([A-Z]{2})$/.exec(o.symbol)?.[1] ?? null }]
+          : [],
       ),
     );
     const result = await this.db.tx(async (q) => {
@@ -307,9 +370,30 @@ export class ImportsService {
          VALUES ($1, $2, $3, 'broker', $4, $5, $6, $7) RETURNING id`,
         [m.householdId, m.id, account.id, o.adapter, filename.slice(0, 200), dates[0], dates.at(-1)],
       );
-      const { ops, moved } = await withTickers(q, parsed.ops, tickers);
-      const added = await this.insertOps(q, account.id, imp.id, ops, source, o.adapter);
+      const { ops: named, moved } = await withTickers(
+        q,
+        await knownNames(q, account.id, parsed.ops),
+        tickers,
+      );
+      const insert = (ops: ParsedOp[]) => this.insertOps(q, account.id, imp.id, ops, source, o.adapter);
+      await upsertInstruments(
+        q,
+        named.flatMap((x) => (x.symbol ? [{ symbol: x.symbol, name: x.name }] : [])),
+      );
       await moveToTickers(q, account.id, moved);
+      const { ops, replaced } = await joinExports(q, account.id, named);
+      const added = await insert(ops.filter((x) => !x.redemption));
+      let total = named.length;
+      // Bonds are paid back once every purchase is known, in the order of days.
+      for (const r of ops.filter((x) => x.redemption).sort((a, b) => a.time.localeCompare(b.time))) {
+        const before = await heldBefore(q, account.id, r);
+        if (!before.quantity) warnings.push(tr('imports.redeemedUnknown', { name: r.name ?? '' }));
+        const parts = redeem(r, before.quantity, before.price);
+        total += parts.length - 1;
+        added.push(...(await insert(parts)));
+      }
+      // A trade whose time became known is not a new one.
+      for (const t of replaced) if (added.includes(t)) added.splice(added.indexOf(t), 1);
       const replacedManual = source === 'file' ? await this.dropManualTwins(q, account.id, imp.id) : 0;
       if (replacedManual) {
         warnings.push(tr('imports.manualReplaced', { count: replacedManual }));
@@ -317,7 +401,7 @@ export class ImportsService {
       await q.query('UPDATE imports SET rows_new = $2, rows_dup = $3, warnings = $4 WHERE id = $1', [
         imp.id,
         added.length,
-        parsed.ops.length - added.length,
+        total - added.length,
         JSON.stringify(warnings),
       ]);
       const counts: Record<string, number> = {};
@@ -328,7 +412,7 @@ export class ImportsService {
         accountId: account.id,
         accountName: account.name,
         rowsNew: added.length,
-        rowsDup: parsed.ops.length - added.length,
+        rowsDup: total - added.length,
         replacedManual,
         dateFrom: dates[0],
         dateTo: dates.at(-1)!,

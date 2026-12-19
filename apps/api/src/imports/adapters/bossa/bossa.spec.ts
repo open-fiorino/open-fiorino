@@ -65,6 +65,69 @@ describe('bossa', () => {
     expect(f.ops[0].rawType).toBe('Wpłata środków');
   });
 
+  it('reads the financial history that keeps the security in words', () => {
+    const text = `data;tytuł operacji;szczegóły;kwota
+2026-06-22;Wykup obligacji ABC0626;;1 020,50
+2026-06-10;Podatek od dywidendy FORESTX;;-3,80
+2026-06-10;Wypłata dywidendy brutto FORESTX;;20,00
+2026-05-04;Przelew z DM BOŚ;;-150,00
+2026-03-20;Wypłata odsetek z tytułu obligacji ABC0626;;21,10
+2026-03-03;Rozliczenie transakcji sprzedaży:;FOREST (PLPKN0000018) 4 x 60.00 PLN nr 000000000003;235,00
+2026-03-02;Rozliczenie transakcji kupna:;FOREST (PLPKN0000018) 10 x 50.00 PLN nr 000000000002;-505,00
+2026-03-02;Rozliczenie transakcji kupna:;ABC0626 (PLOPTTC00011) 10 x 101.00 PLN nr 000000000001;-1 017,30
+2026-03-01;Przelew do DM BOŚ;;2 000,00
+`;
+    const f = bossa.read(file(text));
+    expect(bossa.detect(file(text))).toBeGreaterThan(0.9);
+    expect(bossa.detect(file('data;tytuł operacji;szczegóły;kwota\n2026-03-01;Zakupy;;-5\n'))).toBeLessThan(
+      0.9,
+    );
+    expect(f.ops.map((o) => [o.type, o.symbol, o.quantity, o.price, o.amount])).toEqual([
+      ['deposit', null, null, null, 2000],
+      ['buy', 'FOREST.PL', 10, 50, -500],
+      ['fee', 'FOREST.PL', null, null, -5],
+      // Commission and accrued interest cannot be told apart in one amount.
+      ['buy', 'ABC0626.PL', 10, 101, -1017.3],
+      ['sell', 'FOREST.PL', 4, 60, 240],
+      ['fee', 'FOREST.PL', null, null, -5],
+      ['interest', 'ABC0626.PL', null, null, 21.1],
+      ['withdrawal', null, null, null, -150],
+      ['tax', 'FOREST.PL', null, null, -3.8],
+      ['dividend', 'FOREST.PL', null, null, 20],
+      ['sell', 'ABC0626.PL', null, null, 1020.5],
+    ]);
+    expect(f.ops.at(-1)).toMatchObject({ redemption: true, dayOnly: true });
+    expect(f.warnings).toEqual([]);
+    expect(new Set(f.ops.map((o) => o.externalId)).size).toBe(f.ops.length);
+  });
+
+  it('says what it could not read in the financial history', () => {
+    const f = bossa.read(
+      file(`data;tytuł operacji;szczegóły;kwota
+;;;
+2026-03-04;Wypłata dywidendy LAKE;;5
+2026-03-03;Rozliczenie transakcji kupna:;bez szczegółów;-10
+2026-03-03;Inna sprawa;;-1
+2026-03-02;Rozliczenie transakcji kupna:;SAP (DE0007164600) 1 x 200.00 EUR nr 1;-870,00
+2026-03-02;Przelew;;abc
+Razem;;;1
+`),
+    );
+    expect(f.ops.map((o) => [o.type, o.symbol, o.priceCurrency ?? null, o.amount])).toEqual([
+      ['buy', 'SAP.DE', 'EUR', -870],
+      ['other', null, null, -1],
+      ['dividend', 'LAKE.PL', null, 5],
+    ]);
+    expect(f.warnings).toHaveLength(3);
+  });
+
+  it('turns a bond quoted in percent into the price of one bond', () => {
+    const text = `data;papier;isin;ilość;-;cena;wartość;prowizja;po prowizji
+02.03.2026 10:00:00;ABC0628;PLOPTTC00011;2;K;101,00;2030,00;5,00;2035,00
+`;
+    expect(ops(text)[0]).toEqual(['buy', 'ABC0628.PL', 2, 1010, -2030]);
+  });
+
   it('gives the same ids when the same file comes again', () => {
     const ids = (t: string) => bossa.read(file(t)).ops.map((o) => o.externalId);
     const twice = FINANCE + '20.03.2026;Prowizja;ORLEN;PLPKN0000018;;;-3,00;9 439,12\n';

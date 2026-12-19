@@ -1,0 +1,7 @@
+data;tytu³ operacji;szczegó³y;kwota
+2026-06-22;Wykup obligacji ABC0626;;1 020,50
+2026-06-10;Wyp³ata dywidendy brutto FORESTX;;20,00
+2026-03-20;Wyp³ata odsetek z tytu³u obligacji ABC0626;;21,10
+2026-03-02;Rozliczenie transakcji kupna:;FOREST (PL0000000022) 10 x 50.00 PLN nr 000000000002;-505,00
+2026-03-02;Rozliczenie transakcji kupna:;ABC0626 (PL0000000014) 10 x 101.00 PLN nr 000000000001;-1 025,30
+2026-03-01;Przelew do DM BOŒ;;2 000,00

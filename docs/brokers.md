@@ -7,7 +7,7 @@ The only list is in `apps/api/src/investments/brokers.ts`.
 | Broker | Account types | File import |
 |---|---|---|
 | XTB | regular, IKE, IKZE, OKI | adapter `xtb` ([layout](xtb-format.md)) |
-| Bossa (DM BOŚ) | regular, IKE, IKZE, OKI | adapter `bossa`; the securities history checked on a real file |
+| Bossa (DM BOŚ) | regular, IKE, IKZE, OKI | adapter `bossa`; both histories checked on real files |
 | ING Makler | regular, IKE, IKZE, OKI | pointing to columns |
 | mBank eMakler | regular, IKE, IKZE, OKI | pointing to columns |
 | BM PKO BP | regular, IKE, IKZE, OKI | pointing to columns |
@@ -28,14 +28,15 @@ Without a file any account is kept by hand (Investments, "Add a transaction") or
 
 ## Bossa
 
-> The securities history was checked on a real file (without a currency column). The financial history follows the Stocks OnLine manual and public descriptions and has not been checked yet.
-> The securities history has trades only: no deposits, dividends, interest or bond redemptions.
+> Both histories were checked on real files. The financial history alone is enough; the securities history adds the time of trades and tells commission from accrued interest of bonds.
 
 - Export: Portfel → Historia finansowa (all flows) or Historia papierów (trades), option "Eksportuj do CSV".
 - CSV `;`, Windows-1250, decimal comma, date `DD.MM.YYYY` or `YYYY-MM-DD`.
 - Securities history: `data;papier;isin;ilość;-;cena;wartość;prowizja;po prowizji` (sometimes also `waluta`); the column `-` has `K` or `S`.
-- Financial history (assumed): `data;tytuł operacji;papier;isin;ilość;cena;kwota;saldo`.
-- The header row is found by names, not by number. A column of the share (`papier`, `walor`) is required, so a bank statement does not look like a Bossa file.
+- Financial history: `data;tytuł operacji;szczegóły;kwota`, the newest first, days without hours. A trade is one netted amount with `NAME (ISIN) 10 x 50.00 PLN nr …` in the details: what is above shares times price is the commission. For a listed bond that difference also holds accrued interest, so the amount stays whole. Dividends, interest and redemptions have only a name in the title, sometimes a longer one than in trades; the one similar name of the file or the account is taken.
+- A layout with `papier;isin;ilość;cena` columns in the financial history is read too (from public descriptions).
+- Both files on one account, in any order: a trade with the same day, security, quantity and price is saved once, and the row with the time wins (`imports/settle.ts`).
+- The header row is found by names, not by number. A column of the share (`papier`, `walor`) or exactly the four columns of the financial history are required, so a bank statement does not look like a Bossa file.
 - Commission is always a separate `fee` operation. The trade keeps its gross amount.
 - Symbol: from the shared ISIN table (below), for example `ORLEN` with `PLPKN0000018` → `PKN.PL`. Without a match, `papier` with the market suffix of the ISIN country, and a hint to fix the price source.
 - Price currency: from the file when it has it, otherwise the quote currency of the market.

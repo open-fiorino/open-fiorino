@@ -7,7 +7,7 @@ export const bossa: BrokerAdapter = {
   id: 'bossa',
   broker: 'bossa',
   name: tr('imports.bossaName'),
-  verified: false,
+  verified: true,
   hint: tr('imports.bossaHow'),
   accept: '.csv',
   detect(file) {
@@ -15,6 +15,9 @@ export const bossa: BrokerAdapter = {
       const rows = fileRows(file);
       const table = findBossaTable(rows);
       if (!table) return 0;
+      const deal = /rozliczenie transakcji|dm bo[sś]|dywidend|obligacji/i;
+      if (table.words)
+        return rows.slice(table.header).some((r) => deal.test(String(r[1] ?? ''))) ? 0.95 : 0.7;
       const named = /bossa|dm bo[sś]|his(pw|fin)/i.test(
         `${file.name} ${rows
           .slice(0, table.header)

@@ -23,6 +23,13 @@ export interface ParsedOp {
   /** In the account currency, signed: negative leaves the account. */
   amount: number;
   comment: string;
+  /**
+   * The row gives only a day, and the same trade may come from another export of the broker with its
+   * time; that one is then kept.
+   */
+  dayOnly?: boolean;
+  /** One amount for bonds paid back with their last interest; the import splits it. */
+  redemption?: boolean;
 }
 
 /** What an adapter read from one file. */

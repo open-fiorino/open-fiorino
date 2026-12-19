@@ -25,6 +25,9 @@ const READS = [
   'bank/transactions/totals',
   'bank/transactions/proposals',
   'bank/tags',
+  'bank/hidden',
+  'bank/personal?month=2026-12',
+  'bank/hide-rule',
   'bank/accounts',
   'bank/categories',
   'bank/rules',
@@ -476,6 +479,12 @@ test('one user cannot see or change bank data of another', async ({ browser }) =
     (await b.request.patch(`/api/bank/transactions/${tx.id}`, { data: { transfer: true } })).status(),
   ).toBe(404);
   expect((await b.request.delete(`/api/bank/transactions/${tx.id}`)).status()).toBe(404);
+  const hide = await b.request.put(`/api/bank/transactions/${tx.id}/privacy`, {
+    data: { hiddenFrom: [], until: null },
+  });
+  expect(hide.status()).toBe(404);
+  expect(await (await b.request.get('/api/bank/hidden')).json()).toEqual([]);
+  expect((await (await b.request.get('/api/bank/personal?month=2026-12')).json()).people).toEqual([]);
   expect((await b.request.delete(`/api/bank/rules/${rule.id}`)).status()).toBe(404);
   expect((await b.request.delete(`/api/imports/${mine.id}`)).status()).toBe(404);
   expect(

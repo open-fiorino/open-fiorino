@@ -317,3 +317,28 @@ test('new purchases of a chosen category hide by themselves', async ({ browser }
   await ola.put('/api/bank/hide-rule', { data: { on: false } });
   expect((await json(ola, '/api/bank/hide-rule')).on).toBe(false);
 });
+
+test('Ola hides a gift in the transaction panel and Jan sees only her monthly sum @phone', async ({
+  browser,
+}) => {
+  const h = await household(browser);
+  const viewport = test.info().project.use.viewport;
+  if (viewport) for (const p of [h.ola.page, h.jan.page]) await p.setViewportSize(viewport);
+  const month = `/transakcje?from=${day(1)}&to=${day(28)}`;
+
+  const ola = h.ola.page;
+  await ola.goto(month);
+  await ola.getByRole('button', { name: 'Szczegóły: ALLEGRO zestaw klocków' }).click();
+  const panel = ola.getByRole('dialog', { name: 'Transakcja' });
+  await panel.getByRole('group', { name: 'Kto widzi' }).getByLabel('Jan').uncheck();
+  await expect(panel.getByText('Wydatki osobiste: Ola')).toBeVisible();
+  await panel.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(panel).toBeHidden();
+  await expect(ola.getByText('ukryta przed: Jan')).toBeVisible();
+
+  const jan = h.jan.page;
+  await jan.goto(month);
+  await expect(jan.getByRole('rowheader', { name: 'Wydatki osobiste: Ola' })).toBeVisible();
+  await expect(jan.getByText('ALLEGRO')).toHaveCount(0);
+  await expect(jan.getByText('Kwiaty').first()).toBeVisible();
+});

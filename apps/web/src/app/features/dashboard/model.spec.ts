@@ -23,7 +23,7 @@ describe('todos', () => {
     );
     expect(list.map((t) => t.text)).toEqual([
       '3\u00a0wydatki bez kategorii',
-      '1\u00a0wydatek poza kopertami w miesiącu grudzień 2026',
+      '1\u00a0wydatek poza kopertami w tym miesiącu',
       'Bez aktualnych cen: AAA, BBB',
       'Wyciąg z konta Konto Ola kończy się 2 października 2026',
     ]);

@@ -15,6 +15,9 @@ COPY apps/web/package.json apps/web/
 RUN npm ci --omit=dev -w api && npm cache clean --force
 
 FROM node:24-alpine
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4400 NODE_OPTIONS=--max-old-space-size=256
 COPY --from=deps /app/node_modules node_modules

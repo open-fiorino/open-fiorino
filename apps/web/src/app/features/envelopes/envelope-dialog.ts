@@ -19,7 +19,7 @@ import { type EnvelopeView, GROUPS, suggestedMove } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
-/** One envelope: how it stands and, for those who may write, "Dołóż z …", edit and delete. */
+/** One envelope: how it stands and, for those who may write, "Top up from …", edit and delete. */
 @Component({
   selector: 'app-envelope-dialog',
   imports: [

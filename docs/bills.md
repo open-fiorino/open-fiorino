@@ -1,0 +1,45 @@
+# Bills and payments
+
+The `/bills` screen: what leaves the accounts in the next 30 days, and when. Code: `apps/api/src/bills/engine.ts`.
+
+## A regular payment from a statement
+
+- Transactions of the last 3 years are taken, without own transfers, from accounts seen in full.
+- They are grouped by account, direction and words of the other side, as with an "always so" rule.
+- In a group, charges of a similar amount (up to 35% apart) and at least 20 days apart form a series. Two subscriptions of one company differ in amount or day, so they make two series.
+- The cycle follows from the gaps: a month 24–38 days, 2 months 52–70, a quarter 80–100, a year 340–390.
+- A series becomes a proposal after 3 charges in one cycle.
+- Shopping in one store is not a regular payment: between two charges of a series there can be at most 2 others of the group.
+- A series has ended when the statement reaches past the next charge plus a third of the cycle and there is none.
+- A proposal is accepted or rejected; a rejected one does not return. A payment can also be added by hand, with or without an account.
+
+## Amount
+
+- The last three equal (within 1%): the next is the same.
+- Two equal and the last different: a price change, with a warning and a diamond in the calendar.
+- Otherwise the average of the last three, marked as estimated.
+- Monthly average: amount × payments in a year ÷ 12. Income is outside the sum.
+
+## Calendar and matching
+
+- 30 days from tomorrow. A payment is a circle, a price change a diamond, income a triangle, always with a word beside it.
+- Dates run from the last charge on the statement. A charge up to 7 days before or after a date pays it.
+- When the statement reaches 7 days past the date and there is no charge, the payment is marked as missed.
+- Loan installments come from the schedule, on the day of collection. Their transactions are matched as on the loan page ([loans.md](loans.md)) and make no regular payment of their own, so an installment counts once.
+
+## Warnings
+
+- A higher or lower price, as above.
+- An envelope: payments of its category to the end of the month cost more than is left in it. The first day it falls short and the missing amount are shown. A month without a plan is left out. With the Buffer there is a top-up for the missing amount.
+
+## Who sees what
+
+A payment with an account is seen by whoever sees the account in full; without one, by the whole home. The owner or a manager adds and removes it.
+
+## Balance forecast
+
+The `/bills/balance` screen: money on the home's accounts for 30 days from tomorrow.
+
+- It starts with today's balances of accounts seen in full, in PLN. Accounts without a balance are left out, and the screen says how many.
+- The line "regular payments only" subtracts payments and installments on their days and adds regular income.
+- The line "with everyday spending" also subtracts the daily average of the last 90 days without regular payments and installments.

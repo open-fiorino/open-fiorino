@@ -1,0 +1,38 @@
+# Security
+
+## Reporting a vulnerability
+
+Do not describe it in a public issue. Use a private security report in the repository.
+
+## What the app does
+
+- Passwords are stored as scrypt with a salt of their own. After five failed attempts sign-in to that account waits a minute.
+- Two-step sign-in (TOTP) can be turned on in Settings. A code works once, five wrong codes block the account for a minute, and backup codes are stored as hashes. The TOTP key is in the database in plain form, because the server must count codes from it; the API never returns it once it is on, and it is not exported. See [docs/sign-in.md](docs/sign-in.md).
+- Settings list the open sessions; close one or all of them.
+- The session is in an `HttpOnly`, `SameSite=Strict` cookie, `Secure` under HTTPS. The database holds only hashes of session and MCP tokens.
+- Every request needs a signed-in user unless the route says `@Public()` or `@TokenAuth()`.
+- Data belongs to a household. One module decides who sees and changes what (`apps/api/src/common/access.ts`, described in [docs/architecture.md](docs/architecture.md)). `e2e/security.spec.ts`, `e2e/household.spec.ts` and an access map of every route guard it ([docs/access-tests.md](docs/access-tests.md)).
+- Writes from another site, or another port of the same server, are refused by the `Origin` header. API answers are not cached. A strict CSP lets in no foreign scripts.
+- Schemas check the input and SQL uses parameters.
+- The container runs without root, on a read-only file system, without `npm`. The database has no port outside.
+- Sign-up closes after the first account (`SIGNUP=first`).
+- Passwords to a mailbox and to PDF files are encrypted (AES-256-GCM) with `BILANS_SECRET_KEY` or the file in `BILANS_SECRET_KEY_FILE`. Without a key the feature is off. They never return to the browser, the export or the logs.
+- Uploaded files have limits: unpacked size, sheets, rows and columns. CSV cells that start with `= + - @` get an apostrophe.
+- Values from files, mail and outside sources reach the log through `logLine` (`apps/api/src/common/log.ts`): line breaks and other control characters become `\u000a`, and a value is cut to 200 characters, so a file cannot forge a log line.
+- The mailbox form does not connect to internal addresses of the server (private, loopback, link-local) unless the administrator allows them in `MAIL_ALLOW_INTERNAL`. The connection goes to the address that was checked, not to the name.
+
+## What leaves the server
+
+Only symbols of shares (also of the market fund picked for comparison), company names typed into search, ISIN numbers from an import (the number alone, when it is not in the table in the code) and ranges of dates: to Yahoo Finance (prices) and api.nbp.pl (rates). Eurostat gets a fixed query for the Polish inflation index, with no user data. Never the number of shares, amounts or account data. There is no telemetry.
+
+An exception, when the administrator turns the chat on (`CHAT_API_KEY`): Anthropic (api.anthropic.com) gets the questions of a person who agreed to it on the Ask Bilans screen, earlier messages of that conversation, and the results of the reading tools: amounts, dates, descriptions of transactions, names of accounts, envelopes and loans that person sees. Without the key nothing of this leaves. See [docs/chat.md](docs/chat.md).
+
+When someone connects a mailbox, Bilans signs in to the given IMAP server with their login and password and reads one folder, read-only. The mail server gets nothing beyond that. See [docs/mail-import.md](docs/mail-import.md).
+
+## What depends on you
+
+- Access from outside your home: a VPN, or a proxy with HTTPS that sets `X-Forwarded-Proto`.
+- Keep `BILANS_SECRET_KEY` apart from the database backup. Whoever has both can read the mailbox passwords.
+- Encryption of the disk and of backups. The app does not encrypt data in the database.
+- Accounts on one server (`SIGNUP=open`) have separate data but share the catalogue of shares: a price source changed by one person works for everyone who holds that share. So invite only your household. One joins a home by a link from the Household screen; it works once, for 7 days, and the database holds only its hash. Withdrawing access ends that person's sessions and MCP tokens at once.
+- An MCP token has a scope. "Read only" reads what you see, gets no writing tool, and its role cannot change anything. "Read and write" may also add transactions, change categories and envelopes, and record overpayments and rate changes. Treat a token like a password and revoke it when it is no longer needed.

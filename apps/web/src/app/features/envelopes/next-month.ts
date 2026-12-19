@@ -117,7 +117,7 @@ export class NextMonth {
   readonly month = input.required<string>();
   readonly envelopes = input<EnvelopeView[]>([]);
   readonly buffer = input.required<BufferView>();
-  /** The message and the id that "Cofnij" needs. */
+  /** The message and the id that "Undo" needs. */
   readonly saved = output<{ text: string; undo: number }>();
 
   protected readonly plans = signal<(number | null)[]>([]);

@@ -1,0 +1,40 @@
+# Saving methods
+
+The settings of the saving pillar (`/settings/savings`). A home has one budget method and any add-ons.
+
+## Budget method and add-ons
+
+- Budget: envelopes or 50/30/20, one at a time. Envelopes by default.
+- Add-ons go with any budget: jars, "pay yourself first", 52 weeks.
+- Changing the method removes nothing. Envelopes and their plans stay in the database and look the same after a return.
+- Before turning one on, every method has a preview on the home's data of the current month.
+- Three questions suggest a method: the most points win, and in a draw the one higher on the list.
+
+## 50/30/20 (`/savings/50-30-20`)
+
+- A category is a need or a want. Without a choice it is guessed from the name (food, housing, bills, health and transport are needs); the rest are wants.
+- An expense without a category counts as a want.
+- Saved = income − needs − wants, so the three parts always add up to income. It can be negative.
+- The plan is a percent of the month's income, in grosze; saved gets the rest. Your own split: needs + wants at most 100%.
+- Income and spending count as in Transactions: without transfers between own accounts.
+- The last six months show the saved part of income; the current one is marked as incomplete.
+
+## Jars (`/savings/jars`)
+
+- A goal, a due month, a monthly amount and a starting amount. Money stays on the accounts; a jar counts deposits and withdrawals.
+- "For whom": the whole home or one person. A child sees only jars made for them.
+- "Should be today": saving evenly from the start to the due month, counted to the day.
+- The end at this pace: from the current month on, by the monthly amount. A deposit this month counts once it reaches that amount.
+- Late: by how many months the goal falls after its date. Then "how much to add": what is missing ÷ months left, up to 10 zł.
+- A withdrawal cannot go below zero.
+- Jars do not lower "to spend" on the dashboard or the envelopes: they are saved money, not spending.
+
+## Pay yourself first and 52 weeks
+
+- Pay yourself first: a percent of the month's income from payday on. The dashboard reminds until it is ticked.
+- 52 weeks: 10 zł in the first week, 20 zł in the second … 520 zł in the last (13,780 zł together), or the other way round. The dashboard reminds about the current week.
+
+## Dashboard and reports
+
+- The dashboard shows the chosen budget, jars and reminders.
+- Reports show the method of the year.

@@ -139,7 +139,7 @@ export class MailBox {
   protected readonly intent = signal<'save' | 'test'>('save');
   protected readonly confirming = signal(false);
 
-  // A reload after "Sprawdź teraz" must not wipe what is being typed.
+  // A reload after "Check now" must not wipe what is being typed.
   private readonly saved = computed(() => this.mailbox(), { equal: (a, b) => settings(a) === settings(b) });
   protected readonly host = linkedSignal(() => this.saved()?.host ?? '');
   protected readonly port = linkedSignal(() => this.saved()?.port ?? 993);

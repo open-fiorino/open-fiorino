@@ -72,7 +72,7 @@ export function byGroup(envelopes: EnvelopeView[]) {
 /** Share of the plan still left, for the envelope picture. */
 export const level = (e: Pick<EnvelopeView, 'plan' | 'left'>) => (e.plan > 0 ? e.left / e.plan : 0);
 
-/** What "Dołóż z …" suggests: the overspend, but no more than the source has left. */
+/** What "Top up from …" suggests: the overspend, but no more than the source has left. */
 export function suggestedMove(target: EnvelopeView, source: EnvelopeView | undefined): number | null {
   if (!source || source.left <= 0) return null;
   if (!target.over) return null;
@@ -89,14 +89,14 @@ export interface BufferView {
   deficit: number;
 }
 
-/** What "Dołóż z Bufora" moved, to show and to undo. */
+/** What "Top up from the Buffer" moved, to show and to undo. */
 export interface Covered {
   moves: { id: number; amount: number }[];
   total: number;
   left: number;
 }
 
-/** What "Dołóż z Bufora" gives: what is missing, but no more than the Buffer has. */
+/** What "Top up from the Buffer" gives: what is missing, but no more than the Buffer has. */
 export const coverAmount = (left: number, need: number) => Math.max(0, Math.min(left, need));
 
 /** Each envelope's share of the money without one, and what stays without an envelope. */
@@ -109,7 +109,7 @@ export function splitLeft(free: number, amounts: (number | null)[]): number {
 export const leftover = (envelopes: Pick<EnvelopeView, 'left'>[]) =>
   envelopes.reduce((s, e) => s + Math.max(0, Math.round(e.left * 100)), 0) / 100;
 
-/** The Buffer as an envelope, for its dialog and for "Dołóż z …". */
+/** The Buffer as an envelope, for its dialog and for "Top up from …". */
 export const bufferEnvelope = (b: BufferView): EnvelopeView => ({
   id: b.id,
   name: b.name,

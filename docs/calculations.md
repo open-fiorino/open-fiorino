@@ -1,0 +1,118 @@
+# How it is counted
+
+Investments first; the Buffer and income in envelopes at the end ([Buffer and income without an envelope](#buffer-and-income-without-an-envelope)).
+
+Code: `apps/api/src/investments/engine.ts`. The portfolio is in PLN or in the chosen currency (below).
+
+- **Value** on a day: shares × the last closing price × the last average NBP rate.
+- **Cost**: what really left the account for the shares held, with commission and conversion.
+- **Result of shares held**: value − cost.
+- **Result**: the above + profit of finished sales + dividends − withheld tax and fees.
+- **No prices**: until the source has prices of a share, its value moves evenly from the price of one trade to the next, and the chart says which shares it concerns.
+- **Sold**: every sale on its own (FIFO on the account) with cost, days of purchase and result, also when the share was bought again. Without commissions and dividends.
+- **Percent**: the result of the chosen period ÷ own money at work in it; for shares held alone, result ÷ their cost. Formulas, sources and examples: [returns.md](returns.md).
+- **Yearly average**: XIRR from the days and amounts of purchases, sales and dividends, from a full year on.
+
+## After inflation
+
+The switch shows the result above the growth of prices.
+
+- Source: the monthly HICP index for Poland from Eurostat (`prc_hicp_minr`, 2025 = 100), fetched once a day into `price_index`.
+- Every purchase, sale and dividend is converted from the index of its month to the index of the month of the given day. The value of shares does not change.
+- A month Eurostat has not published takes the last known index.
+- With constant prices the result is the same as without the switch.
+- Without data from Eurostat the switch is off.
+- The yearly average stays without inflation, so it is not shown with the switch on.
+
+## Currency
+
+The switch at the top of Investments changes all amounts at once and is remembered on the device.
+
+- **PLN, USD, EUR**: every purchase, sale and dividend is converted at the NBP rate of its day and the value at the rate of the given day, so the result contains the change of the rate. The rate between two foreign currencies is the quotient of their NBP rates.
+- **Original**: every share in the currency it is quoted in, without the effect of the rate. Sums are in PLN.
+- Without NBP rates of the chosen currency the screen shows PLN, never a conversion at a made-up rate.
+
+In the quote currency:
+
+- **Cost**: shares × price of the trade. A split changes the number of shares, not the cost.
+- **Value**: shares × closing price, without conversion. Quotes in pence are counted in pounds.
+- **Dividends, withheld tax and fees**: the amount on the account converted at the rate of the day (typed or NBP).
+- **After inflation** works only in PLN, because the index is Polish.
+
+### Rate of a trade
+
+Every operation has a price currency, a rate to the currency of the account and a source of the rate, taken in this order:
+
+1. typed with the trade,
+2. following from the amount paid on the account (amount ÷ (shares × price)), as in a broker file,
+3. the average NBP rate of the day.
+
+The cost in PLN is the amount in the account currency at this rate, converted to PLN at the NBP rate of the day. PIT-38 does not use this rate ([taxes.md](taxes.md)).
+
+### Result from the price and from the rate
+
+For a foreign share the result of shares held in PLN has two parts:
+
+- **from the price**: the result in the quote currency × today's NBP rate,
+- **from the rate**: the rest.
+
+Example: 10 shares at 100 USD with a rate of 4.00 cost 4000 zł. The price stands still and the rate grows to 4.40: the result is 0 in dollars and +400 zł in PLN, all of it from the rate.
+
+## Comparison with the market
+
+The dashed line shows what the same money would give in a market fund.
+
+- **Market fund**: Vanguard FTSE All-World (VWCE.DE) by default; the home can pick another Yahoo Finance symbol.
+- **Purchase**: for the same amount in PLN, on the same day, the fund is bought at the closing price and the NBP rate of that day.
+- **Sale**: the fund is sold for the same amount, at most what there is.
+- **Market result**: value of the fund + money from sales − money spent on purchases. In a chosen period the fund first gets the value of the portfolio at its start, then the same purchases and sales. The time-weighted rates of the portfolio and the fund stand beside it. A portfolio of the market fund alone, bought at closing prices without commission, gives the same line.
+- The line is shown for the result with sales and dividends, in PLN, without inflation, and only when the fund has prices since the start of the period.
+
+## Mix of the portfolio
+
+- **Classes**: shares, funds, bonds, cash. The class comes from Yahoo Finance, without it from the name. The home can change it.
+- **Shares of the whole** are rounded to 0.1% by the largest remainder, so they always make 100%.
+- **Plan**: class shares in whole percent, 100 together. Deviation is share − plan in percentage points.
+- **Free cash** of an account is the sum of all its operations. It is counted only with a complete history: there is a deposit, nothing was sold above purchases and the sum is not negative.
+- **Regions**: a company has the region of its exchange. A fund and a bond have the region typed by the home, otherwise unknown. Cash has none.
+
+## Dividends
+
+- By month: before tax, in PLN at the NBP rate of the day of payment.
+- The list: amount before tax, the tax withheld on the same day for the same company, and the rate (tax ÷ amount). Several payments of one company on a day share the tax by size.
+
+## Splits
+
+Yahoo gives prices converted to today's shares, and a broker file has numbers of the day of the trade. So shares from before a split are multiplied by its ratio. When the price of the trade matches the converted price, the file is taken as already corrected.
+
+## No price
+
+The price of the last trade is used and the share is marked. Another symbol can be set with "Fix the price source".
+
+## Periods of profit and loss
+
+A period shorter than 5 trading days joins its neighbour. The last one always stays.
+
+## Accounts known only by value (PPK)
+
+An account without trades has entries "value of the whole account" for a day. A value holds from its day to the next entry. The entry is also the cost, so the result of the portfolio does not change: growth contains deposits of the employer and the state, and without them profit cannot be told apart. The account shows the change since the first entry, "with deposits".
+
+## Treasury bonds
+
+EDO and COI are valued by the interest tables of the Ministry of Finance ([bonds.md](bonds.md)). Yearly COI interest is income of the position, like a dividend, and on the day of redemption bonds sell themselves.
+
+## What is not counted
+
+Tax on profits (separately: [taxes.md](taxes.md)), the CFD result and interest on free funds. The last two are named below the chart.
+
+## Buffer and income without an envelope
+
+Code: `apps/api/src/envelopes/engine.ts`. Amounts are in grosze.
+
+- **In the Buffer**: its plan of the month. The Buffer has no categories, so nothing leaves it by itself.
+- **Top up from the Buffer**: every envelope over plan gets its overspend, one after another, until the Buffer is empty. It never goes below zero: saving locks the envelopes of the home, so two moves at once wait for each other.
+- **Undo**: the same amounts return. Plans are exactly as before.
+- **Income without an envelope**: income of the month − (plans of all envelopes and the Buffer − the part moved from earlier months). Income is positive transactions without own transfers.
+- **Split**: plans of chosen envelopes grow by the typed amounts, at most by what is without an envelope.
+- **The Buffer goes on by itself**: a month without its entry starts with its last earlier plan.
+- **Plan of the next month**: plans as this month or changed. The rest is what is left in envelopes not over plan. "Stays in envelopes" adds each envelope's rest to its new plan; "goes to the Buffer" moves the whole rest there. Overspending does not go on. Both give the same envelopes + Buffer in the new month.

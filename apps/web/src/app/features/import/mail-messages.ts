@@ -56,7 +56,7 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
   failed: { label: tr('import.statusFailed'), kind: 'err' },
 };
 
-/** Mails read from the folder, with what became of each; "Sprawdź teraz" reads new ones. */
+/** Mails read from the folder, with what became of each; "Check now" reads new ones. */
 @Component({
   selector: 'app-mail-messages',
   imports: [
@@ -172,7 +172,7 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
 export class MailMessages {
   private readonly api = inject(Api);
   readonly mailbox = input.required<Mailbox>();
-  /** After "Sprawdź teraz", also a failed one; true when some mail added operations. */
+  /** After "Check now", also a failed one; true when some mail added operations. */
   readonly checkedNow = output<boolean>();
   protected readonly errorText = errorText;
   protected readonly statuses = Object.entries(STATUSES);

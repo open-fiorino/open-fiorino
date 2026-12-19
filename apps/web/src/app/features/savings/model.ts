@@ -201,7 +201,7 @@ export const PRESETS = [
 export const ratioName = (r: { needs: number; wants: number }) =>
   `${r.needs}/${r.wants}/${100 - r.needs - r.wants}`;
 
-/** What is switched on, in words: `Koperty`, `Skarbonki celowe`, … */
+/** What is switched on, in words: the budget method and the add-ons */
 export function enabled(m: Pick<Methods, 'budget' | AddOn>): string[] {
   return [methodName(m.budget), ...ADD_ONS.filter((a) => m[a.id as AddOn]).map((a) => a.name)];
 }

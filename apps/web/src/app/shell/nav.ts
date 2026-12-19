@@ -6,7 +6,7 @@ export interface NavItem {
   path: string;
   label: string;
   icon: IconName;
-  /** Shown in the bar at the bottom of a phone screen; the rest goes under "Więcej". */
+  /** Shown in the bar at the bottom of a phone screen; the rest goes under "More". */
   phone?: boolean;
   /** The pillar or add-on the screen belongs to; without one it is always in the menu. */
   feature?: FeatureId;
@@ -148,7 +148,7 @@ const groupOf = (url: string) =>
 /** The accent of the screen at `url`. */
 export const pillarOf = (url: string) => groupOf(url)?.pillar ?? null;
 
-/** The features the screen at `url` needs, the pillar first: `/businesses` needs Zobowiązania and Firmy. */
+/** The features the screen at `url` needs, the pillar first: `/businesses` needs debts and businesses. */
 export function featuresOf(url: string): FeatureId[] {
   const group = groupOf(url);
   const own = group?.items.find((i) => at(url, i.path))?.feature;

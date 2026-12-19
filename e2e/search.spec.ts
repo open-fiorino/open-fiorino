@@ -3,7 +3,7 @@ import { mbankFile, noSidewaysScroll, signUp, upload, uploadBank, xtbFile } from
 
 const month = new Date().toISOString().slice(0, 7);
 
-/** Ctrl+K on a computer; on a phone the entry in "Więcej". */
+/** Ctrl+K on a computer; on a phone the entry in "More". */
 async function openSearch(page: Page) {
   await page.locator('button[aria-keyshortcuts="Control+K Meta+K"]').waitFor({ state: 'attached' });
   const more = page.getByRole('navigation', { name: 'Nawigacja' }).getByRole('button', { name: 'Więcej' });

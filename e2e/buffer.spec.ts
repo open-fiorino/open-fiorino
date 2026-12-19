@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { joinHousehold, mbankFile, noSidewaysScroll, signUp, sql, uploadBank } from './helpers';
 
-/** December: 7 200 zł income; Transport is 20 zł and Restauracje 26,50 zł over plan. */
+/** December: 7 200 zł income; Transport is 20 zł and Restaurants 26,50 zł over plan. */
 const ROWS: Parameters<typeof mbankFile>[0] = [
   ['2026-12-18', 'BIEDRONKA 1234', '', -412.3],
   ['2026-12-14', 'ORLEN STACJA 12', '', -260],

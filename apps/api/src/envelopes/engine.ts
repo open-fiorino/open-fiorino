@@ -197,7 +197,7 @@ const samePlan = (a: MonthRow | null | undefined, b: MonthRow) =>
   !!a && grosze(a.amount) === grosze(b.amount) && grosze(a.carried) === grosze(b.carried);
 
 /**
- * "Cofnij" after "Plan na …": the rows as they were, or the envelopes changed since then.
+ * "Undo" after "Plan na …": the rows as they were, or the envelopes changed since then.
  * Any change since then wins, so nothing is put back at all.
  */
 export function undoNext(

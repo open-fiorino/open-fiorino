@@ -314,7 +314,7 @@ export function sales(
 
 const fmtQty = (q: number) => String(Math.round(q * 1e6) / 1e6).replace('.', ',');
 
-/** Dochód (positive) or strata (negative) of one year; null when the year cannot be counted. */
+/** Income (positive) or loss (negative) of one year; null when the year cannot be counted. */
 const incomeOf = (y: YearSales | undefined) =>
   !y ? 0 : y.missing.length ? null : sum(y.sales.map((s) => s.revenue)) - sum(y.sales.map((s) => s.cost));
 

@@ -205,7 +205,7 @@ export class DashboardPage {
 
   protected readonly marking = signal('');
   protected readonly markError = signal('');
-  /** Ticks off a reminder of "Najpierw odłóż" or the 52 weeks. */
+  /** Ticks off a reminder of "Pay yourself first" or the 52 weeks. */
   protected async markDone(kind: 'payFirst' | 'week52') {
     const m = this.d()?.methods;
     if (!m) return;

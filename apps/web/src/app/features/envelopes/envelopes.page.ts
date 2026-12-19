@@ -114,7 +114,7 @@ export class EnvelopesPage {
     const b = this.data()?.buffer;
     return b ? bufferEnvelope(b) : null;
   });
-  /** Envelopes and the Buffer, as sources and targets of "Dołóż z …". */
+  /** Envelopes and the Buffer, as sources and targets of "Top up from …". */
   protected readonly withBuffer = computed(() => {
     const b = this.bufferView();
     return [...(this.data()?.envelopes ?? []), ...(b ? [b] : [])];

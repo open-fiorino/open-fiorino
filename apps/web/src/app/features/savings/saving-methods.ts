@@ -48,7 +48,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 const IDS = METHODS.map((m) => m.id) as string[];
 
 /** Saving methods: one budget, any add-ons, a preview on the household's own data and three questions.
- * A part of the settings of Oszczędzanie. */
+ * A part of the saving settings. */
 @Component({
   selector: 'app-saving-methods',
   imports: [
@@ -98,7 +98,7 @@ export class SavingMethods {
   /** Buttons outside a form: switching methods on and off, undo. */
   protected readonly act = new Submit();
   protected readonly message = signal('');
-  /** Settings before the last change, for "Cofnij". */
+  /** Settings before the last change, for "Undo". */
   protected readonly previous = signal<Methods | null>(null);
   protected readonly confirming = signal(false);
 

@@ -349,7 +349,7 @@ export class BarChart {
   readonly axis = input<(x: number) => string>(short);
   readonly valueName = input('');
   readonly partName = input('');
-  /** Name of the outlined rest above the part, e.g. "odłożone". */
+  /** Name of the outlined rest above the part, e.g. "saved". */
   readonly restName = input('');
   readonly previousName = input(tr('ui.earlier'));
 

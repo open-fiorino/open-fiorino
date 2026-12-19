@@ -6,8 +6,8 @@ import { coverAmount, type Covered } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /**
- * "Dołóż z Bufora": moves plan from the Buffer to what is over plan (or one envelope that needs an amount),
- * then says what is left in the Buffer and offers "Cofnij". Used on Koperty, Pulpit and Rachunki.
+ * "Top up from the Buffer": moves plan from the Buffer to what is over plan (or one envelope that needs an amount),
+ * then says what is left in the Buffer and offers "Undo". Used on Envelopes, Dashboard and Bills.
  */
 @Component({
   selector: 'app-buffer-cover',
@@ -69,7 +69,7 @@ export class BufferCover {
   readonly changed = output<void>();
 
   protected readonly amount = computed(() => coverAmount(this.left(), this.need()));
-  /** The last cover, kept by the page so "Cofnij" stays after nothing is over plan any more. */
+  /** The last cover, kept by the page so "Undo" stays after nothing is over plan any more. */
   readonly done = model<Covered | null>(null);
 
   protected async cover() {

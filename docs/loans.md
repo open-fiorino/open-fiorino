@@ -1,0 +1,93 @@
+# Loans
+
+Code: `apps/api/src/loans/engine.ts`. Inside, amounts are in whole grosze.
+
+## Schedule
+
+- Installments every month on the day of the first one; for the 31st in a shorter month, the last day.
+- **Interest**: balance × yearly rate ÷ 12, rounded to a grosz.
+- **Equal installments**: the annuity formula `S × i ÷ (1 − (1 + i)^−n)`, where `i` is the monthly rate and `n` the number of installments left. At 0% it is balance ÷ `n`.
+- **Decreasing installments**: the same part of the principal every month (balance ÷ `n`) plus interest.
+- **The last installment** pays the whole balance and evens out rounding, so the principal always adds up to the amount of the loan.
+- **Grace period**: the first installments are interest only. They count among the installments, so the rest pay the principal.
+
+## Rate
+
+| Kind | How it is counted |
+|---|---|
+| Fixed | one rate; a change is typed by hand |
+| Periodically fixed | a fixed rate up to a day, then an index plus margin |
+| Variable | an index plus margin from the start |
+
+- The person types the value of the index, such as WIBOR 6M: it is an assumption of the forecast. Bilans fetches no indexes.
+- From tomorrow on the forecast counts the assumed index plus margin. Recorded rate changes count up to today and from their own day when later; a change recorded for the day of moving to a variable rate wins over the assumption.
+- The assumption is changed in the loan form or in the terms on its page.
+
+## Changes
+
+Changes are separate events with a date; the schedule is always counted from the start of the contract.
+
+- **A rate change** works from the first installment on or after its day. The installment is counted again for those left.
+- **An overpayment** lowers the balance right after the last installment before its day, or on it.
+  - *Shorter period*: the installment (or its principal part) stays and there are fewer of them.
+  - *Lower installment*: the end stays and the installment is counted again.
+- An overpayment above the balance pays the loan off.
+- **The bank's balance** is a checkpoint: it replaces our balance after the last installment before its day, or on it. The number of installments stays.
+
+Editing the contract keeps overpayments, rate changes and bank balances and counts the schedule again with them. The preview in the form asks the server for the same calculation the list shows after saving.
+
+Installments dated up to today count as paid. The balance is the state after the last of them and its overpayment.
+
+## Who repays, account and envelope
+
+All fields are optional. Code of the matching: `apps/api/src/loans/payments.ts`.
+
+- **Who repays**: a person from the home or "together".
+- **Account and day of collection**: a day in the month of the installment; without it, the day of the schedule.
+- **Envelope**: a plain envelope from the list. It is only shown; it does not change the envelope's sums.
+- **Matching**: an expense from that account, at most 2% off the scheduled installment and at most 5 days from the day of collection. The nearest day wins, then the nearest amount; one transaction pays one installment.
+- In the transaction details a person can point to it as an installment of a chosen loan, or detach a matched one; then that month has none.
+- **State of this month's installment**: went through, waiting, late (no transaction 5 days after the day of collection).
+- **Visibility**: an account hidden from a person shows neither by name nor through the state or the transaction. Saving the loan by such a person leaves the account unchanged.
+
+## Interest by year and rate history
+
+Code: `apps/web/src/app/features/loans/model.ts`, `overpaymentEffect` in `engine.ts`.
+
+- **Chart by year**: a bar for each year of the schedule, from the bottom principal, overpayments and interest. The sums of bars equal the sums of the schedule. A year with an installment after today is hatched.
+- **More principal than interest**: the first installment from which the principal stays larger to the end.
+- **Rate history**: consecutive installments with the same rate are one period, with its lowest and highest installment.
+- **Effect of an overpayment**: the schedule with all changes minus the schedule without this one.
+
+## Overpayment calculator
+
+It adds an overpayment to a copy of the schedule: once today, or every month after each installment, and shows the difference in interest, end and installment. Nothing is saved.
+
+- **Fee**: a percent of each overpayment up to a chosen day (without one: always). "Net" is less interest minus the fee. While the fee still applies, an overpayment right after its end can be counted.
+- **Overpay or invest**: beside the rate of the loan stands a rate typed by the person. It compares rates before tax, without a recommendation.
+
+## Annex calculator
+
+A new fixed rate holds from the next installment for 3, 5 or 7 years; then the loan returns to the rate it would have without the annex.
+
+- **The cost returns** after as many installments as it takes for their difference to cover it; "never" when the installment does not fall.
+- **Result during the annex**: the sum of lower installments minus the cost.
+- **Result on the whole loan**: less interest to the end minus the cost.
+- Verdict: the cost returns during the annex; it returns only later but the whole loan is ahead; or the annex does not pay.
+
+## Payoff plan
+
+The `/loans/plan` screen: all loans together, code `apps/api/src/loans/payoff.ts`.
+
+- Every loan gets its scheduled installment. Without an extra amount the result agrees with the schedules to a grosz.
+- The extra monthly amount overpays one loan, shortening it. The installment of a paid-off loan goes to the next one.
+- Order: the most expensive first (avalanche, the highest rate) or the smallest first (snowball, the smallest balance).
+- The saving is less interest minus overpayment fees from the contract.
+
+## Value of the home
+
+Optional. Shown beside the loan with the value after the debt. It is outside savings and the wealth in reports.
+
+## What is not counted
+
+Interest by the number of days, and fetching of indexes such as WIBOR. Business leases are counted by Businesses ([businesses.md](businesses.md)); the list of loans only shows them, outside the sums of the home.

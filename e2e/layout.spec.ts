@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
 
-/** Names in the main menu without the gears: the side menu on a computer, the bar and "Więcej" on a phone. */
+/** Names in the main menu without the gears: the side menu on a computer, the bar and "More" on a phone. */
 async function menu(page: Page): Promise<string[]> {
   const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
   if (await side.isVisible()) return (await side.getByRole('link').allInnerTexts()).slice(1).filter(Boolean);

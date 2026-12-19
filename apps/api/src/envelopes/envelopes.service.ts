@@ -349,7 +349,7 @@ export class EnvelopesService {
     if (!row) throw new NotFoundException(problem('envelopes.noEnvelope'));
   }
 
-  /** "Dołóż z …": plan goes from one envelope to another, the month total stays the same. */
+  /** "Top up from …": plan goes from one envelope to another, the month total stays the same. */
   @Writes()
   async move(who: Member, m: Move, dryRun = false) {
     const scope = await this.access.scope(who);
@@ -367,7 +367,7 @@ export class EnvelopesService {
   }
 
   /**
-   * "Dołóż z Bufora": plan moves from the Buffer to envelopes over plan (or one envelope that needs an amount),
+   * "Top up from the Buffer": plan moves from the Buffer to envelopes over plan (or one envelope that needs an amount),
    * by the same move as between envelopes. Gives at most what the Buffer has, so it never goes below zero.
    */
   @Writes()
@@ -401,7 +401,7 @@ export class EnvelopesService {
     });
   }
 
-  /** "Cofnij" after "Dołóż z Bufora": the same moves back, so the plans are exactly as before. */
+  /** "Undo" after "Top up from the Buffer": the same moves back, so the plans are exactly as before. */
   @Writes()
   async uncover(who: Member, u: Uncover) {
     const scope = await this.access.scope(who);
@@ -492,7 +492,7 @@ export class EnvelopesService {
   }
 
   /**
-   * "Cofnij" after "Plan na …": the month's plans and carried parts as they were, rows that were not there
+   * "Undo" after "Plan na …": the month's plans and carried parts as they were, rows that were not there
    * removed. When anyone changed one of them since then, nothing is put back.
    */
   @Writes()

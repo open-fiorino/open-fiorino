@@ -71,7 +71,7 @@ export class CalendarPage {
       count: plural(u.count, 'bills.paymentsLocative'),
     });
   });
-  /** Shortfalls covered from the Buffer stay in view with "Cofnij" after the warning is gone. */
+  /** Shortfalls covered from the Buffer stay in view with "Undo" after the warning is gone. */
   protected readonly covers = signal<Record<string, Covered>>({});
   private readonly kept = signal<Shortfall[]>([]);
   protected readonly shortfalls = computed(() => {

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { Button } from './button';
 import { Icon, type IconName } from './icon';
 
-/** Message tied to a place on the page, optionally with one action such as "Cofnij". */
+/** Message tied to a place on the page, optionally with one action such as "Undo". */
 @Component({
   selector: 'ui-notice',
   imports: [Button, Icon],

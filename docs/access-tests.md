@@ -1,0 +1,61 @@
+# Access: the map and the review
+
+What the app promises is in [SECURITY.md](../SECURITY.md). This is how it is checked.
+
+## The access map
+
+`apps/api/src/testing/access-map.ts` describes every API route and every MCP tool:
+
+| Field | Meaning |
+|---|---|
+| `login` | `public` (no sign-in), `session` (cookie), `token` (MCP token) |
+| `roles` | `default` (everyone reads, owner and manager write), `everyone` (personal matters), `owner`, `adults` |
+| `data` | `none`, `self` (the person's), `household`, `accounts` (by the level from `Access`), `app` (shared by the server) |
+| `ids` | the table of every id in the path or in the arguments of a tool |
+| `query`, `body`, `args` | a correct request, so that a refusal comes from access and not from the schema |
+
+- `access-map.spec.ts` reads routes from the decorators of controllers and tools from the MCP server. It fails when a route or a tool is missing from the map, when the map describes something that is not there, or when the decorators say something else.
+- `e2e/access-map.spec.ts` calls every route: without signing in (401), with an MCP token instead of a cookie and the other way round (401), as a role without the right (403), and with ids of another home (403 or 404, and the other row stays). MCP tools get foreign ids and give no foreign data back.
+- A new route or tool needs an entry in the map. Without it `npm test` fails.
+
+## Review of the whole app (December 2026)
+
+### Checked, no change needed
+
+- Sign-in: scrypt with a salt, comparison in constant time, the same message and time for an unknown address.
+- Session, MCP and invitation tokens and backup codes: random, only hashes in the database. A TOTP code works once, also with two requests at the same time.
+- Signing out, closing a session and withdrawing access delete the rows at once.
+- An `HttpOnly`, `SameSite=Strict` cookie, `Secure` under HTTPS. No CORS.
+- Every route of the map: sign-in, role and foreign ids as described.
+- SQL only with parameters. Search through `ILIKE` with escaping.
+- CSV export: cells that start with `= + - @`, a tab or a carriage return get an apostrophe (`common/csv.ts`).
+- Names of uploaded files are cut and never become a path on the disk or a header.
+- XML: default limits of the parser (nesting, entities).
+- Mail: 25 MB for a message, 10 MB for an attachment, MIME depth 8.
+- The guard of mailbox addresses: private, loopback, link-local, CGNAT, multicast, IPv6 with IPv4 inside, NAT64, numeric forms of IPv4, DNS asked again before every connection.
+- Prices, rates, inflation and the chat go only to fixed addresses.
+- Logs and errors: no passwords, tokens, keys or amounts; a 500 says only "Internal server error".
+- Production dependencies: `npm audit --omit=dev` finds nothing. Development tools: 2 low, not in the image.
+
+### Corrected
+
+- The limit of attempts counts an attempt before checking it, so 20 at once do not get around the block. A flood of attempts on other addresses does not lift it (`auth/attempts.ts`).
+- A write from another port of the same server is refused: another service on a NAS is another site.
+- API answers have `Cache-Control: no-store`, under HTTPS `Strict-Transport-Security`, and `Permissions-Policy`.
+- The guard of mailbox addresses also refuses IPv4-compatible IPv6, SIIT, 6to4, Teredo and local NAT64.
+- Outgoing requests do not follow redirects; a currency code for NBP must be three letters.
+- A separate process reads PDF files from mail, killed after 15 s or above 256 MB of memory. Before, a small crafted file could take gigabytes.
+- An XLSX sheet: up to 20 MB unpacked, 50 sheets, 200,000 rows, 256 columns.
+- Mail headers, labels of statement columns, IBKR symbols and messages and XTB confirmations are read in linear time.
+- Values from files reach the log through `logLine`, without control characters.
+- The Docker image has no `npm` or `corepack` and has current Alpine packages. Trivy (HIGH, CRITICAL): 26 before, 0 after.
+
+### Risks left on purpose
+
+- Whoever knows an e-mail address can block that person's sign-in every minute. A block by IP address would need trust in proxy headers; access from outside should go through a VPN or a proxy.
+- A stolen session cookie is enough to create an MCP token or turn on two-step sign-in; a token survives a change of password.
+- A session lasts 30 days without an idle limit.
+- With `SIGNUP=open` sign-up tells that an address has an account; an invitation tells it to the owner of the home.
+- With `SIGNUP=first` two sign-ups at the same moment on an empty server may both succeed. Create your account before you open the server to others.
+- The memory limit of PDF reading is checked in `/proc` (Linux, also in Docker); elsewhere only the time limit and the V8 heap limit work.
+- The Docker image was scanned once, by hand. The base `node:24-alpine` is refreshed at every build.

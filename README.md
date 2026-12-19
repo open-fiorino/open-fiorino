@@ -1,0 +1,111 @@
+# Bilans
+
+Household finances on your own computer or NAS. The main feature: upload your account history from a broker, or type the trades in, and see **day by day when your shares were in profit and when at a loss**, with every purchase and sale on the chart.
+
+The app speaks Polish and knows Polish banks, brokers and taxes. Code and documentation are in English.
+
+![Profit and loss chart with purchases marked](docs/chart.webp)
+
+- Broker history: XTB (XLSX, CSV, MHTML), Bossa (CSV) and Interactive Brokers (Flex Query), the last two still being tried on real files, and any CSV with columns you point to. The broker is recognized by itself and uploading a file again duplicates nothing.
+- Accounts at any broker: regular, IKE, IKZE, OKI and PPK. A PPK may have only its value on a day.
+- Polish treasury bonds EDO and COI: give the series, the number and the day of purchase, and the value, interest and redemption follow the Ministry of Finance tables every day.
+- Past share prices and NBP exchange rates are fetched by themselves. Splits are taken into account.
+- The result in money and percent, for the whole portfolio, an account or one company, also after inflation. One switch shows everything in the quote currency, PLN, USD or EUR.
+- Comparison with the market (the same purchases put in a world fund), the mix of the portfolio against your own plan, currencies and regions, dividends by month with the tax.
+- Budget of the month: the pace of spending, categories against the usual, payees, and where money came from and went.
+- Loans: balance, installment, schedule by year, overpayments, rate changes, periodically fixed and variable rates with a forecast, grace period, the bank's balance, overpayment fee, calculators for an overpayment and an annex, and a payoff plan for all loans. Who repays, the account, day and envelope of the installment, and from the statement whether this month's one went through.
+- Bank statements (CSV from six banks, MT940 or any CSV): transactions with categories, "always so" rules and transfers between your own accounts recognized.
+- Dashboard: how much is left to spend this month and at what pace, investments, loans, total savings and things to do.
+- Bills and payments: regular payments found in statements or added by hand, a 30-day calendar, a balance forecast, warnings about higher prices and envelopes that will run short.
+- Sole traders (JDG): how much can safely be paid out, the reserve for taxes and ZUS on the scale, linear tax and lump sum, due dates and leases. The business account stays outside the household budget.
+- Envelopes: a monthly spending plan by category, overspending, moving the plan, and a proposal from a 3-month average.
+- Saving: envelopes or 50/30/20 as the budget, plus jars for goals, "pay yourself first" and the 52-week challenge, with a preview on your own data before turning one on.
+- Yearly reports: where the growth of savings and investments came from, income and spending by month, categories against the year before, loan interest by year; CSV and print.
+- Retirement accounts: IKE and IKZE limits since 2020 with sources, a planned deposit with a preview, the IKZE tax relief, PPK deposits by payer, OKI from 2027 and the tax dates of the year.
+- PIT-38 for a chosen year: sales with their purchases (FIFO) and NBP rates, losses of past years, foreign dividends, comparison with PIT-8C, CSV and print.
+- Feedback: ideas, bugs and questions with votes, public without the author's name or private to the administrator.
+- MCP server: an AI agent answers questions about your data, and with a writing token adds transactions (also from screenshots), changes categories and envelopes, and records overpayments and rate changes.
+- Statements from a mailbox: Bilans reads one folder over IMAP, read-only, and imports CSV, MT940 and XLSX attachments and trade confirmations in PDF (the XTB layout for now), also with a password from the vault. Needs `BILANS_SECRET_KEY`.
+- Ask Bilans: questions in plain words, answers with the app's own numbers and "how it was counted". Off by default; the administrator turns it on with a Claude API key.
+- Household: invitations by a link valid for 7 days, roles, access withdrawn at once on every device, who sees which account, a preview of what another person sees, hidden purchases.
+- Two-step sign-in, a list of devices, download of all your data as JSON, removal of the account.
+- Reminders with a date of your own, and about deposit limits, tax returns, payments, installments, envelopes and old statements; help with search.
+- Search across the whole app (Ctrl+K or ⌘K).
+- Your data stays with you. Everything takes about 80 MB of memory.
+
+## Installation
+
+You need Docker with Docker Compose.
+
+```bash
+docker compose up -d
+```
+
+Open <http://localhost:4400> and create an account. The first account closes sign-up, so nobody else can join; you invite your household with a link from the Household screen. After signing up you name your home, pick what to start with and upload the first file. Every step can be skipped.
+
+Just looking? Upload `samples/xtb-sample.xlsx` on the Import screen: invented trades at real prices.
+
+### NAS and home network
+
+By default the app answers only on this computer. To open it in your home network, copy `.env.example` to `.env`, set `BILANS_BIND=0.0.0.0` and your own `POSTGRES_PASSWORD`, then run `docker compose up -d`.
+
+Do not expose the app straight to the internet. For access from outside use a VPN or a proxy with HTTPS; see [SECURITY.md](SECURITY.md).
+
+### Update and backup
+
+```bash
+docker compose exec -T db pg_dump -U bilans bilans > backup.sql   # backup
+git pull && docker compose up -d --build                          # update
+```
+
+To restore into an empty database: `docker compose exec -T db psql -U bilans bilans < backup.sql`.
+
+For someone who lost both the phone and the backup codes, turn off two-step sign-in as described in [docs/sign-in.md](docs/sign-in.md#access-restored-by-the-administrator).
+
+## Working on the code
+
+You need Node 24 and Docker.
+
+```bash
+npm install
+npm run dev     # database, API and the app with reload: http://localhost:4401
+npm run check   # style, tests, build and browser tests
+```
+
+Before the first `npm run check` get the browser for tests: `npx playwright install chromium --only-shell`.
+
+The pictures on the welcome page come from `npm run build && npm run shots`, made of invented data, and land in `apps/web/public/pictures`.
+
+| Document | About |
+|---|---|
+| [CONTRIBUTING.md](CONTRIBUTING.md) | code rules, shared pieces, how to add a screen, a list or a language |
+| [docs/architecture.md](docs/architecture.md) | what the app is made of |
+| [docs/design.md](docs/design.md) | type, colours, shapes and which piece to use |
+| [docs/calculations.md](docs/calculations.md) | valuation day by day, FIFO, splits, currencies |
+| [docs/returns.md](docs/returns.md) | rates of return: formulas and sources |
+| [docs/budget.md](docs/budget.md) | the month of the household |
+| [docs/loans.md](docs/loans.md) | schedule, overpayments, variable rates, grace period, annex, payoff plan |
+| [docs/brokers.md](docs/brokers.md) | brokers, account types, import adapters and how to add one |
+| [docs/bonds.md](docs/bonds.md) | treasury bonds EDO and COI |
+| [docs/xtb-format.md](docs/xtb-format.md) | layouts of XTB files |
+| [docs/bank-statements.md](docs/bank-statements.md) | statements, duplicates, rules, own transfers |
+| [docs/dashboard.md](docs/dashboard.md) | where the numbers of the dashboard come from |
+| [docs/reminders.md](docs/reminders.md) | kinds of reminders, their days and pillars |
+| [docs/envelopes.md](docs/envelopes.md) | plan, spending, overspending, the Buffer, the first proposal |
+| [docs/saving-methods.md](docs/saving-methods.md) | 50/30/20, jars, pay yourself first, 52 weeks |
+| [docs/reports.md](docs/reports.md) | yearly reports |
+| [docs/bills.md](docs/bills.md) | regular payments: finding, calendar, matching |
+| [docs/businesses.md](docs/businesses.md) | sole traders: safe payout, reserve, leases |
+| [docs/retirement-accounts.md](docs/retirement-accounts.md) | IKE, IKZE, PPK and OKI |
+| [docs/taxes.md](docs/taxes.md) | PIT-38 |
+| [docs/household.md](docs/household.md) | invitations, roles, who sees what, hidden purchases |
+| [docs/sign-in.md](docs/sign-in.md) | two-step sign-in and devices |
+| [docs/search.md](docs/search.md) | search across the app |
+| [docs/feedback.md](docs/feedback.md) | who sees what, votes, limits |
+| [docs/mcp.md](docs/mcp.md) | connecting an AI agent |
+| [docs/chat.md](docs/chat.md) | Ask Bilans: turning it on, what leaves the server, limits |
+| [docs/mail-import.md](docs/mail-import.md) | statements from a mailbox, password vault |
+| [docs/access-tests.md](docs/access-tests.md) | how access is tested, route by route |
+| [docs/decisions.md](docs/decisions.md) | decisions and what they rest on |
+
+Bilans shows data and advises nothing. It is not connected with any broker, Yahoo or NBP.

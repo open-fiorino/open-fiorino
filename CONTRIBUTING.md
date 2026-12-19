@@ -1,0 +1,96 @@
+# Contributing
+
+## Commits and language
+
+- Conventional commits, one short line in English: `feat: add envelope transfers`. No body and no trailers.
+- Code, comments, addresses, commits and documentation are in English. The app speaks Polish, through files with texts (below).
+- No personal data, no paths from your own computer and no real statements, also in tests and screenshots. Test data is invented.
+- Before a commit: `npm run check`.
+- What can be checked by a program is checked by `npm run lint`: oxlint (no `any`, no unused imports), `scripts/check-rules.mjs` (no `$any`, no `::ng-deep` outside `ui`, no rules turned off, no parked tests, no forms without `uiForm`, no `HttpClient` outside `core/api.ts`, design tokens) and `scripts/check-texts.mjs` (texts). A new rule goes there, not only into this file.
+
+## Texts
+
+Everything a person reads is in one file per app: `apps/web/src/i18n/pl.json` for the screens and `apps/api/src/i18n/pl.json` for answers of the server. Keys are English: `loans.addLoan`.
+
+| Where | How |
+|---|---|
+| Template | `{{ 'loans.addLoan' \| transloco }}`, with values `{{ 'loans.leftCountOf' \| transloco: { leftCount: 3, total: 12 } }}` ([Transloco](https://jsverse.gitbook.io/transloco)) |
+| Code of the web app | `tr('loans.addLoan')`, `tr('loans.endsOn', { end })` from `core/i18n.ts` |
+| A number with a word | `plural(n, 'loans.monthCount')`; the file has `.one`, `.few` and `.many` |
+| Server | `tr(...)` and `plural(...)` from `i18n/texts.ts`; an exception takes `problem('common.noLoan')` |
+
+- An error of the API has a `message` for the person and a `code`, the key, which stays the same in every language.
+- A whole sentence is one key with values, not pieces joined in code: another language has another word order.
+- `npm run lint` finds missing keys, unused ones and Polish typed into the code.
+- To add a language to the web app: copy `pl.json`, translate it and name it in `LANGUAGES` in `core/i18n.ts`. Dates and amounts are formatted in `ui/format.ts`.
+
+## Backend: `apps/api` (NestJS)
+
+Technical things are done once. Only the logic in services differs.
+
+| You need | Use |
+|---|---|
+| A route | signing in is the default; `@Public()` and `@TokenAuth()` are exceptions |
+| Who asks | `@CurrentUser() user`: the person, their household and role |
+| Who sees what | `Access.scope(user)`: level of an account, `ids(kind, need)`, `need(...)`; nothing else decides about access |
+| Role on a route | reading for everyone, writing for owner and manager by default; otherwise `@Roles(...)` |
+| Role in a service | `@Writes()` on every method that changes household data (`@Writes('owner')`: owner only); it also covers MCP and the chat |
+| Data of a request | `@ValidBody(Schema)`, `@ValidQuery(Schema)` with a zod schema |
+| A list | `ListSpec` + `@ListParams(SPEC)` + `lists.page(SPEC, user, query)`: pages, sorting, `q` and filters come with it |
+| Database | `Db`: `query`, `one`, `first` (the row must exist), `tx`; always with `$1` parameters |
+| Dates and money | `common/dates.ts` (`today`, `addDays`, `daysBetween`, `monthEnd`), `common/money.ts` (`grosze`, `round2`, `sumMoney`) |
+| File upload | `upload` and `fileOf` from `common/upload.ts`, a JSON field through `jsonField` |
+| A log line | a plain literal or ``logLine`…` `` from `common/log.ts` |
+| A database change | a new file `migrations/YYYYMMDDHHMM_name.sql`; existing ones never change |
+| An outside source | an abstract class + the real version + a fake one (`FAKE_PRICES=1`) |
+
+A list with filters is one description:
+
+```ts
+export const OPERATIONS: ListSpec = {
+  select: 'o.id, o.time, o.amount',
+  from: 'broker_ops o',
+  scope: (s) => s.accounts('broker', 'o.account_id'),
+  key: 'o.id',
+  sort: { time: 'o.time' },
+  defaultSort: '-time',
+  search: ['o.comment'],
+  filters: { type: filter.oneOf('o.type', OP_TYPES), from: filter.dateFrom('o.time') },
+};
+```
+
+and gives `GET /api/investments/operations?type=buy,sell&from=2024-01-01&q=cdr&sort=-time&page=2`.
+
+- A controller only joins a route with a service.
+- Calculations are pure functions without a database or a clock (`engine.ts`), tested on their own.
+- `npm run coverage` measures both apps; engines, parsers and view models need at least 95% of branches (the list is in `scripts/coverage.mjs`).
+- `npm run mutate -- apps/api/src/tax/engine.ts` breaks an engine piece by piece and lists the changes no test notices. Each gets a test, unless it does not affect the result.
+- `e2e/upgrade.spec.ts` checks that a database of every earlier version, and an empty one, goes through all migrations.
+- Household data (envelopes, categories, rules) is limited by `household_id`. Account data takes its ids from `Access`. Never write an ownership condition of your own. A new route gets a test in `e2e/security.spec.ts` and `e2e/household.spec.ts`.
+- An error for a person is a Nest exception with a sentence that says what to do.
+
+## Frontend: `apps/web` (Angular)
+
+```
+src/app/ui        library: looks only, knows nothing of data or the API
+src/app/core      Api, get/getPage, texts, signing in
+src/app/shell     layout and menu (a new screen = an entry in nav.ts and app.routes.ts)
+src/app/features  screens (*.page.ts) and their components
+src/i18n          texts
+```
+
+- Look in `ui` first. When something is missing and will be useful twice, add it there, not on the screen.
+- The pieces are listed in `ui/index.ts`; each has a description above its class. Which one to use, and all colours, sizes and corners: [docs/design.md](docs/design.md).
+- Writing actions (buttons, fields that save at once, uploads) show only when `auth.canWrite()`. `e2e/roles.spec.ts` checks it.
+- Amounts, dates and words are formatted by `ui/format.ts` (`money`, `day`, `longMonth`, `weekday`, `capital`, `plain`); the current day is `today()` from `core/today.ts`. An answer that stays on screen while a new one loads is `latest()` from `core/api.ts`, a delayed search field `debounce()` from `core/debounce.ts`, a change saved at once with a note below the card `attempt()` from `core/submit.ts`.
+- Components are standalone, `OnPush`, on signals. Read through `get` and `getPage`, write through `Api`, errors through `errorText`.
+- A form is always `<form [uiForm]="form" (submitted)="save()">` with `form = new Submit()` and buttons in `<ui-actions>`. Missing fields and server errors show at the field by themselves when its `name` is the same as in the API. Put `required`, `min`, `max` and `step` on the field.
+- Saving: `if (!(await this.form.run(() => this.api.post(…)))) return;`. No `busy` or `error` signals of your own.
+- Choices of a view (filter, range, tab) live in the address through `urlState` (`core/url-state.ts`). Keys in `push` add a history entry, so "back" returns to the previous view; search text only replaces the current one.
+- The first load shows `ui-skeleton`; no data shows `ui-empty` with what to do next.
+- On a line chart, trades are bars below the line and a second line (the market) appears on demand.
+- Filters fit one line: a search field and the "Advanced filters" button.
+- No cryptic notes. Details go in full sentences into `ui-details`, closed by default.
+- Polish texts avoid gendered forms.
+- An event handler must not return `false`: Angular would stop the default action, such as submitting a form.
+- Every screen works at 390 px and from the keyboard. Add a new one to `VIEWS` in `e2e/seed.ts`: a test checks six widths, long names, cut texts and accessibility.

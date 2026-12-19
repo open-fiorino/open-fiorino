@@ -13,6 +13,8 @@ export interface LegendItem {
     | 'outline'
     | 'hatched'
     | 'muted'
+    | 'soft'
+    | 'faded'
     | 'mark';
   label: string;
 }
@@ -75,7 +77,9 @@ export interface LegendItem {
     .bar,
     .outline,
     .hatched,
-    .muted {
+    .muted,
+    .soft,
+    .faded {
       width: 12px;
       height: 12px;
       border-radius: 3px;
@@ -87,6 +91,12 @@ export interface LegendItem {
     }
     .muted {
       background: var(--context);
+    }
+    .soft {
+      background: var(--text-2);
+    }
+    .faded {
+      opacity: 0.45;
     }
     .hatched {
       background: repeating-linear-gradient(135deg, var(--text) 0 2px, var(--context) 2px 5px);

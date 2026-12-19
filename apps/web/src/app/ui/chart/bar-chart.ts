@@ -2,6 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { money, short } from '../format';
 import { barDomain } from './geometry';
 
+export interface Segment {
+  /** In the readout and the legend: `odsetki`. */
+  name: string;
+  value: number;
+  tone: 'ink' | 'soft' | 'muted';
+}
+
 export interface Bar {
   /** Under the bar, short: `sty`, `2025`. */
   label: string;
@@ -18,6 +25,10 @@ export interface Bar {
   tone?: 'ink' | 'soft' | 'muted';
   /** Short text above the bar. */
   text?: string;
+  /** Parts drawn one on another from the bottom; `value` is their sum. */
+  stack?: Segment[];
+  /** Not there yet, e.g. a forecast: drawn lighter. Say it in `name` too. */
+  faded?: boolean;
   /** The same thing a year (or a period) before, drawn as a muted bar beside it; name it `previousName`. */
   previous?: number | null;
 }
@@ -26,6 +37,7 @@ export interface Bar {
  * Bars that start at zero, in columns of equal width. Pointer, touch and arrow keys move the readout.
  * Give `part` to draw an outlined whole with a dark part inside; name both with `valueName` and `partName`.
  * Give `previous` to draw a muted bar before each one, e.g. the year before.
+ * Give `stack` to draw the parts of each bar one on another; the readout lists them and the sum.
  */
 @Component({
   selector: 'ui-bar-chart',
@@ -63,7 +75,20 @@ export interface Bar {
               @if (s.previous; as p) {
                 <span class="previous" [style.top.%]="p.top" [style.bottom.%]="p.bottom"></span>
               }
-              @if (s.bar; as b) {
+              @if (s.bar && s.stack.length) {
+                @for (g of s.stack; track $index) {
+                  <span
+                    [class]="'bar seg ' + g.tone"
+                    [class.top]="$last"
+                    [class.faded]="s.faded"
+                    [style.top.%]="g.top"
+                    [style.bottom.%]="g.bottom"
+                  ></span>
+                }
+                @if (s.text) {
+                  <span class="text num" [style.bottom.%]="100 - s.bar.top">{{ s.text }}</span>
+                }
+              } @else if (s.bar; as b) {
                 <span
                   class="bar"
                   [class]="'bar ' + s.tone"
@@ -167,6 +192,15 @@ export interface Bar {
     .bar {
       border-radius: 4px 4px 0 0;
       background: var(--text);
+    }
+    .bar.seg {
+      border-radius: 0;
+    }
+    .bar.seg.top {
+      border-radius: 4px 4px 0 0;
+    }
+    .bar.faded {
+      opacity: 0.45;
     }
     .bar.soft {
       background: var(--text-2);
@@ -316,7 +350,13 @@ export class BarChart {
     const span = (a: number, b: number) => ({ top: y(Math.max(a, b)), bottom: 100 - y(Math.min(a, b)) });
     return this.bars().map((b) => {
       const from = b.base ?? 0;
+      let at = from;
+      const stack = (b.stack ?? [])
+        .filter((g) => g.value)
+        .map((g) => ({ tone: g.tone, ...span(at, (at += g.value)) }));
       return {
+        stack,
+        faded: !!b.faded,
         bar: b.value === null ? null : span(from, from + b.value),
         part: b.value === null || b.part == null ? null : span(0, b.part),
         previous: b.previous == null ? null : span(0, b.previous),
@@ -332,6 +372,11 @@ export class BarChart {
     const before = b.previous == null ? [] : [{ label: this.previousName(), value: f(b.previous) }];
     if (b.value === null)
       return [{ label: before.length ? this.valueName() : '', value: 'brak danych' }, ...before];
+    if (b.stack)
+      return [
+        ...b.stack.filter((g) => g.value).map((g) => ({ label: g.name, value: f(g.value) })),
+        { label: this.valueName(), value: f(b.value) },
+      ];
     if (b.part == null) return [{ label: this.valueName(), value: f(b.value) }, ...before];
     return [
       { label: this.valueName(), value: f(b.value) },

@@ -19,6 +19,12 @@ const xml = new XMLParser({
   removeNSPrefix: true,
 });
 
+interface XlsxCell {
+  '@r'?: string;
+  '@t'?: string;
+  v?: string | { '#text'?: string };
+  is?: TextNode;
+}
 interface TextNode {
   t?: string | { '#text'?: string };
   r?: TextNode | TextNode[];
@@ -75,7 +81,7 @@ export function readXlsx(buf: Uint8Array): Sheets {
     const target = rels.get(s['@id']) ?? '';
     if (read.has(target)) continue;
     read.add(target);
-    const sheetRows = arr<{ c?: unknown }>(doc(target)?.worksheet?.sheetData?.row);
+    const sheetRows = arr<{ c?: XlsxCell | XlsxCell[] }>(doc(target)?.worksheet?.sheetData?.row);
     rowCount += sheetRows.length;
     if (rowCount > MAX_ROWS) {
       throw new Error('Plik ma za dużo wierszy. Wyeksportuj krótszy okres i wgraj każdą część osobno.');
@@ -83,7 +89,7 @@ export function readXlsx(buf: Uint8Array): Sheets {
     const rows: Cell[][] = [];
     for (const r of sheetRows) {
       const row: Cell[] = [];
-      for (const c of arr<any>(r.c as any)) {
+      for (const c of arr(r.c)) {
         const i = c['@r'] ? colIndex(c['@r']) : row.length;
         const v = typeof c.v === 'object' ? c.v?.['#text'] : c.v;
         const t = c['@t'];

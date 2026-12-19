@@ -21,6 +21,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       border-top: 1px solid var(--line);
       background: var(--card);
     }
+    /* Projected children carry the parent's style scope; ::ng-deep is the only way to reach them. */
     :host(.wide) ::ng-deep > * {
       flex: 1;
     }

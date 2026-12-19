@@ -3,7 +3,8 @@ import { NbpRates, YahooPrices } from './sources.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
-const answer = (body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
+const answer = (body: unknown) =>
+  vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify(body), { status: 200 }));
 
 describe('price and rate sources', () => {
   it('ask NBP only for a plain currency code', async () => {
@@ -21,7 +22,7 @@ describe('price and rate sources', () => {
     const fetch = answer({ quotes: [] });
     vi.stubGlobal('fetch', fetch);
     await new YahooPrices().search('CD Projekt');
-    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
-    expect(init.redirect).toBe('error');
+    const [, init] = fetch.mock.calls[0];
+    expect(init?.redirect).toBe('error');
   });
 });

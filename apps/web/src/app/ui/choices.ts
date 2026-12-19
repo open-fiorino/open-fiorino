@@ -54,6 +54,7 @@ import type { Option } from './segmented';
       color: var(--text-2);
       font-size: 0.875rem;
     }
+    /* Projected children carry the parent's style scope; ::ng-deep is the only way to reach them. */
     div > ::ng-deep [uiButton] {
       min-height: 64px;
       border-radius: 14px;

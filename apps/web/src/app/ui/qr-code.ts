@@ -31,7 +31,7 @@ function gfMul(x: number, y: number): number {
 }
 
 function rsDivisor(degree: number): number[] {
-  const result = new Array<number>(degree).fill(0);
+  const result = Array.from({ length: degree }, () => 0);
   result[degree - 1] = 1;
   let root = 1;
   for (let i = 0; i < degree; i++) {
@@ -45,7 +45,7 @@ function rsDivisor(degree: number): number[] {
 }
 
 function rsRemainder(data: number[], divisor: number[]): number[] {
-  const result = new Array<number>(divisor.length).fill(0);
+  const result = Array.from({ length: divisor.length }, () => 0);
   for (const b of data) {
     const factor = b ^ result.shift()!;
     result.push(0);
@@ -116,8 +116,8 @@ class Grid {
   readonly dark: boolean[][];
   readonly fixed: boolean[][];
   constructor(readonly size: number) {
-    this.dark = Array.from({ length: size }, () => new Array<boolean>(size).fill(false));
-    this.fixed = Array.from({ length: size }, () => new Array<boolean>(size).fill(false));
+    this.dark = Array.from({ length: size }, () => Array.from({ length: size }, () => false));
+    this.fixed = Array.from({ length: size }, () => Array.from({ length: size }, () => false));
   }
   set(x: number, y: number, dark: boolean) {
     this.dark[y]![x] = dark;

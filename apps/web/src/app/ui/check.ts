@@ -10,7 +10,8 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
         type="checkbox"
         [checked]="checked()"
         [disabled]="disabled()"
-        (change)="checked.set($any($event.target).checked)"
+        #box
+        (change)="checked.set(box.checked)"
       />
       <span>
         {{ label() }}

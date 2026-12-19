@@ -50,11 +50,7 @@
             @if (owner()) {
               <div class="tools">
                 @if (!p.disabled) {
-                  <select
-                    uiInput
-                    [attr.aria-label]="'Rola: ' + p.name"
-                    (change)="setRole(p, $any($event.target))"
-                  >
+                  <select uiInput [attr.aria-label]="'Rola: ' + p.name" #role (change)="setRole(p, role)">
                     @for (r of roles; track r.value) {
                       <option [value]="r.value" [selected]="r.value === p.role">{{ r.label }}</option>
                     }

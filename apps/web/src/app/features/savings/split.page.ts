@@ -22,7 +22,6 @@ import {
   Dialog,
   Field,
   Form,
-  Icon,
   longMonth,
   Meter,
   type MeterPart,

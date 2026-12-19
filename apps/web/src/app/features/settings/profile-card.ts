@@ -19,7 +19,8 @@ import { Card, Field, Notice, UiInput } from '../../ui';
               autocomplete="given-name"
               maxlength="60"
               [ngModel]="u.name"
-              (change)="save('name', $any($event.target).value)"
+              #name
+              (change)="save('name', name.value)"
           /></ui-field>
           <ui-field label="Nazwa domu"
             ><input
@@ -27,7 +28,8 @@ import { Card, Field, Notice, UiInput } from '../../ui';
               maxlength="60"
               [readonly]="u.role !== 'owner'"
               [ngModel]="u.household"
-              (change)="save('household', $any($event.target).value)"
+              #household
+              (change)="save('household', household.value)"
           /></ui-field>
         </div>
       }

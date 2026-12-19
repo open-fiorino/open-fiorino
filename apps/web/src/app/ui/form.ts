@@ -60,6 +60,7 @@ function problem(el: HTMLInputElement): string {
       align-items: flex-start;
       gap: 12px;
     }
+    /* Projected children carry the parent's style scope; ::ng-deep is the only way to reach them. */
     :host(.inline) ::ng-deep > ui-field {
       flex: 1 1 220px;
       max-width: 360px;

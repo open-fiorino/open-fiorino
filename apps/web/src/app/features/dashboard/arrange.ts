@@ -37,7 +37,8 @@ import { arrange, CARDS, type CardDef, move, type Placed, toLayout } from './mod
                 type="button"
                 [attr.aria-label]="'Przesuń wyżej: ' + p.card.label"
                 [attr.aria-disabled]="i === 0"
-                (click)="shift(p.card, -1, $any($event.currentTarget))"
+                #up
+                (click)="shift(p.card, -1, up)"
               >
                 <ui-icon name="up" />
               </button>
@@ -46,7 +47,8 @@ import { arrange, CARDS, type CardDef, move, type Placed, toLayout } from './mod
                 type="button"
                 [attr.aria-label]="'Przesuń niżej: ' + p.card.label"
                 [attr.aria-disabled]="last"
-                (click)="shift(p.card, 1, $any($event.currentTarget))"
+                #down
+                (click)="shift(p.card, 1, down)"
               >
                 <ui-icon name="chevron" />
               </button>

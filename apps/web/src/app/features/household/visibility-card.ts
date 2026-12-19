@@ -58,7 +58,8 @@ import { type AccountLevels, KIND_NAMES, type Level, LEVEL_NAMES, type Visibilit
                           uiInput
                           [attr.aria-label]="label(l.userId) + ': ' + a.name"
                           [value]="l.level"
-                          (change)="set(a, l.userId, $any($event.target).value)"
+                          #level
+                          (change)="set(a, l.userId, level.value)"
                         >
                           @for (c of l.choices; track c) {
                             <option [value]="c" [selected]="c === l.level">{{ levels[c] }}</option>

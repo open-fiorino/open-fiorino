@@ -12,7 +12,7 @@
     "local": "npm run db && npm run build && npm start",
     "dev": "npm run db && concurrently -k -n api,web \"npm:dev -w api\" \"npm:start -w web\"",
     "test": "npm run test -w api && npm run test -w web",
-    "lint": "npm run lint -w api && prettier --check .",
+    "lint": "npm run lint -w api && oxlint --deny-warnings apps/web/src e2e && node scripts/check-rules.mjs && prettier --check .",
     "format": "prettier --write .",
     "e2e": "playwright test",
     "shots": "playwright test --config playwright.shots.config.ts",

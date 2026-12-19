@@ -3,7 +3,7 @@ import { Access, type Level, type Member, type Need, type Scope, Writes } from '
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import { FxRates } from '../prices/fx.js';
-import { DEFAULT_BENCHMARK, majorOf, PriceSync, unitOf } from '../prices/price-sync.service.js';
+import { DEFAULT_BENCHMARK, PriceSync, unitOf } from '../prices/price-sync.service.js';
 import { toYahoo } from '../prices/symbols.js';
 import { ACCOUNT_TYPES, type AccountType, brokerLabel, type BrokerId } from './brokers.js';
 import { bondInfo, bondOps, bondPrices, parseBondSymbol } from './bonds.js';

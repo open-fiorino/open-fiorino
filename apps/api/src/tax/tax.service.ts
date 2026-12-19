@@ -60,7 +60,7 @@ export class TaxService {
       );
     }
     const [{ ops, instruments, rateBefore }, saved, manual] = await Promise.all([
-      this.load(await this.accounts(m), year),
+      this.accounts(m).then((a) => this.load(a, year)),
       this.db.one<{ revenue: number | null; cost: number | null }>(
         'SELECT pit8c_revenue AS revenue, pit8c_cost AS cost FROM tax_years WHERE user_id = $1 AND year = $2',
         [userId, year],

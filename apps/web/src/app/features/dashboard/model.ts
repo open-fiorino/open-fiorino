@@ -1,5 +1,5 @@
 import type { DashboardLayout, FeatureId } from '../../core/features';
-import { longMonth, plural } from '../../ui';
+import { plural } from '../../ui';
 import type { BufferView } from '../envelopes/model';
 import type { Budget, JarTotals, PayFirst, SplitTotals, Week52 } from '../savings/model';
 

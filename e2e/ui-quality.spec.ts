@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
 import { LONG, seed, VIEWS } from './seed';
 

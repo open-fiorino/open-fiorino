@@ -36,10 +36,10 @@ export abstract class InflationSource {
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function getJson(
+async function getJson<T>(
   url: string,
   headers: Record<string, string> = {},
-): Promise<{ status: number; body: any }> {
+): Promise<{ status: number; body: T | null }> {
   for (let attempt = 0; ; attempt++) {
     try {
       const res = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(20_000) });
@@ -56,14 +56,43 @@ async function getJson(
 
 const KINDS: Record<string, 'stock' | 'fund'> = { EQUITY: 'stock', ETF: 'fund', MUTUALFUND: 'fund' };
 
+interface YahooSearch {
+  quotes?: { quoteType?: string; symbol: string; longname?: string; shortname?: string; exchDisp?: string }[];
+}
+interface YahooChart {
+  chart?: {
+    error?: { code?: string; description?: string };
+    result?: {
+      meta: {
+        gmtoffset?: number;
+        currency: string;
+        longName?: string;
+        shortName?: string;
+        instrumentType: string;
+      };
+      timestamp?: number[];
+      indicators?: { quote?: { close?: (number | null)[] }[] };
+      events?: { splits?: Record<string, { date: number; numerator: number; denominator: number }> };
+    }[];
+  };
+}
+interface NbpTable {
+  rates?: { effectiveDate: string; mid: number }[];
+}
+interface EurostatData {
+  dimension?: { time?: { category?: { index?: Record<string, number> } } };
+  value?: Record<string, number>;
+  size?: number[];
+}
+
 export class YahooPrices extends PriceSource {
   async search(query: string): Promise<Found[]> {
-    const { body } = await getJson(
+    const { body } = await getJson<YahooSearch>(
       `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(query)}&quotesCount=10&newsCount=0`,
       { 'User-Agent': 'Mozilla/5.0' },
     );
-    return (body?.quotes ?? []).flatMap((q: any) => {
-      const symbol = ['EQUITY', 'ETF'].includes(q.quoteType) ? fromYahoo(q.symbol) : null;
+    return (body?.quotes ?? []).flatMap((q) => {
+      const symbol = ['EQUITY', 'ETF'].includes(q.quoteType ?? '') ? fromYahoo(q.symbol) : null;
       return symbol
         ? [{ symbol, name: q.longname ?? q.shortname ?? symbol, exchange: q.exchDisp ?? '' }]
         : [];
@@ -73,7 +102,7 @@ export class YahooPrices extends PriceSource {
   async history(symbol: string, from: string): Promise<History | null> {
     const p1 = Math.floor(Date.parse(`${from}T00:00:00Z`) / 1000) - 10 * 86_400;
     const p2 = Math.floor(Date.now() / 1000) + 86_400;
-    const { status, body } = await getJson(
+    const { status, body } = await getJson<YahooChart>(
       `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${p1}&period2=${p2}&interval=1d&events=split`,
       { 'User-Agent': 'Mozilla/5.0' },
     );
@@ -97,7 +126,7 @@ export class YahooPrices extends PriceSource {
       prices: [...byDay]
         .map(([date, close]) => ({ date, close }))
         .sort((a, b) => a.date.localeCompare(b.date)),
-      splits: Object.values<any>(r.events?.splits ?? {})
+      splits: Object.values(r.events?.splits ?? {})
         .filter((s) => s.numerator > 0 && s.denominator > 0)
         .map((s) => ({ date: day(s.date * 1000 + offset), ratio: s.numerator / s.denominator }))
         .sort((a, b) => a.date.localeCompare(b.date)),
@@ -113,7 +142,7 @@ export class NbpRates extends FxSource {
     if (!/^[A-Za-z]{3}$/.test(currency)) return out;
     for (let a = Date.parse(from); a <= Date.parse(to); a += 360 * 86_400_000) {
       const b = Math.min(a + 359 * 86_400_000, Date.parse(to));
-      const { status, body } = await getJson(
+      const { status, body } = await getJson<NbpTable>(
         `https://api.nbp.pl/api/exchangerates/rates/a/${currency.toLowerCase()}/${day(a)}/${day(b)}/?format=json`,
       );
       if (status === 404) continue;
@@ -127,12 +156,12 @@ export class NbpRates extends FxSource {
 /** Eurostat HICP for Poland, all items, index 2025=100. Free, no key. */
 export class EurostatHicp extends InflationSource {
   async months() {
-    const { status, body } = await getJson(
+    const { status, body } = await getJson<EurostatData>(
       'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=PL&coicop18=TOTAL&unit=I25&format=JSON',
     );
-    const time: Record<string, number> | undefined = body?.dimension?.time?.category?.index;
-    const values: Record<string, number> | undefined = body?.value;
-    const single = Array.isArray(body?.size) && body.size.slice(0, -1).every((n: number) => n === 1);
+    const time = body?.dimension?.time?.category?.index;
+    const values = body?.value;
+    const single = Array.isArray(body?.size) && body.size.slice(0, -1).every((n) => n === 1);
     if (!time || !values || !single) throw new Error(`Eurostat: HTTP ${status}`);
     return Object.entries(time)
       .map(([month, i]) => ({ month, value: values[String(i)] }))

@@ -20,7 +20,6 @@ import {
   Envelope,
   Icon,
   longMonth,
-  money,
   MoneyPipe,
   MonthPicker,
   duplicatesText,

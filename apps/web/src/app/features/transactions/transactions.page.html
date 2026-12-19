@@ -145,7 +145,8 @@
                         type="checkbox"
                         aria-label="Zaznacz wszystkie na tej stronie"
                         [checked]="allChecked()"
-                        (change)="checkAll($any($event.target).checked)"
+                        #all
+                        (change)="checkAll(all.checked)"
                       />
                     }
                   </th>
@@ -167,7 +168,8 @@
                           type="checkbox"
                           [attr.aria-label]="'Zaznacz: ' + (t.description || t.counterparty)"
                           [checked]="isChecked(t.id)"
-                          (change)="check(t.id, $any($event.target).checked)"
+                          #box
+                          (change)="check(t.id, box.checked)"
                         />
                       }
                     </td>

@@ -7,7 +7,7 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "dev": "nest start --watch",
-    "lint": "oxlint --type-aware src/",
+    "lint": "oxlint --type-aware --deny-warnings src/",
     "test": "vitest run",
     "sample": "node --import tsx scripts/make-sample.ts"
   },

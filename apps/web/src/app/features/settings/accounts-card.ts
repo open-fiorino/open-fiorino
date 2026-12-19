@@ -16,7 +16,7 @@ import { type Account, type Broker, type Portfolio, type Wrapper, WRAPPERS } fro
       @for (a of mine(); track a.id) {
         <div class="form-grid account">
           <ui-field label="Nazwa"
-            ><input uiInput [ngModel]="a.name" (change)="save(a, 'name', $any($event.target).value)"
+            ><input uiInput #nameInput [ngModel]="a.name" (change)="save(a, 'name', nameInput.value)"
           /></ui-field>
           <ui-field label="Makler">
             <select uiInput [ngModel]="a.broker" (ngModelChange)="save(a, 'broker', $event)">
@@ -31,7 +31,8 @@ import { type Account, type Broker, type Portfolio, type Wrapper, WRAPPERS } fro
                 uiInput
                 maxlength="60"
                 [ngModel]="a.brokerName ?? ''"
-                (change)="save(a, 'brokerName', $any($event.target).value)"
+                #brokerInput
+                (change)="save(a, 'brokerName', brokerInput.value)"
             /></ui-field>
           }
           <ui-field label="Rodzaj">

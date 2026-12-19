@@ -24,7 +24,8 @@ import { HELP, searchHelp } from './help';
           placeholder="np. hasło do PDF"
           autocomplete="off"
           [value]="view().pytanie"
-          (input)="view.set({ pytanie: $any($event.target).value })"
+          #query
+          (input)="view.set({ pytanie: query.value })"
         />
       </ui-field>
       @if (found().length) {

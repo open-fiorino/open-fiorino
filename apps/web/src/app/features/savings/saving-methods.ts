@@ -18,7 +18,6 @@ import {
   MoneyPipe,
   Notice,
   type Option,
-  PercentPipe,
   Pill,
   Segmented,
   Skeleton,

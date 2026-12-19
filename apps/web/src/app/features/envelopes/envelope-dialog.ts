@@ -99,8 +99,8 @@ import { type EnvelopeView, GROUPS, suggestedMove } from './model';
       font-size: 1rem;
     }
     @media (max-width: 400px) {
-      .stats ::ng-deep strong {
-        font-size: 1rem;
+      .stats {
+        --stat-size: 1rem;
       }
     }
   `,

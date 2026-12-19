@@ -41,8 +41,9 @@
             <li class="jar" [attr.data-testid]="'jar-' + j.name">
               <span class="stack tight">
                 <span class="name">{{ j.name }}</span>
-                <span class="meta num"
-                  >{{ j.monthly | money }} co miesiąc · termin {{ longMonth(j.due) }}</span
+                <span class="meta"
+                  ><span class="num nowrap">{{ j.monthly | money }}</span> co miesiąc · termin
+                  {{ longMonth(j.due) }}</span
                 >
               </span>
               <span class="amount num"
@@ -56,21 +57,25 @@
                   <span>Cel osiągnięty.</span>
                 } @else if (j.overdue) {
                   <ui-pill kind="warn">Po terminie</ui-pill>
-                  <span class="num">Brakuje {{ j.left | money }}.</span>
+                  <span
+                    >Brakuje <span class="num nowrap">{{ j.left | money }}</span>.</span
+                  >
                 } @else {
                   @if (j.late) {
                     <ui-pill kind="warn">{{ months(j.late) }} za planem</ui-pill>
                   }
-                  <span class="num">Cel w tym tempie: {{ longMonth(j.finish!) }}.</span>
+                  <span>Cel w tym tempie: {{ longMonth(j.finish!) }}.</span>
                 }
               </p>
               @if (j.needed !== null) {
-                <p class="wide meta num">
-                  Żeby zdążyć: ok. {{ j.needed | money }} miesięcznie, czyli
-                  {{ j.needed - j.monthly | money }} więcej.
+                <p class="wide meta">
+                  Żeby zdążyć: ok. <span class="num nowrap">{{ j.needed | money }}</span> miesięcznie, czyli
+                  <span class="num nowrap">{{ j.needed - j.monthly | money }}</span> więcej.
                 </p>
               }
-              <p class="wide meta num">Dziś powinno być {{ j.shouldBe | money }} (kreska na pasku).</p>
+              <p class="wide meta">
+                Dziś powinno być <span class="num nowrap">{{ j.shouldBe | money }}</span> (kreska na pasku).
+              </p>
               <span class="wide row">
                 <button uiButton="secondary" [small]="true" type="button" (click)="deposit(j)">
                   Odłóż albo wyjmij

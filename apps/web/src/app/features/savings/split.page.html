@@ -72,9 +72,13 @@
           </tbody>
         </table>
       </ui-table>
-      <p data-testid="sum" class="num">
-        Potrzeby {{ d.needs | money }} + zachcianki {{ d.wants | money }} + odłożone {{ d.saved | money }} =
-        <strong>wpływy {{ d.income | money }}</strong>
+      <p data-testid="sum">
+        Potrzeby <span class="num nowrap">{{ d.needs | money }}</span> + zachcianki
+        <span class="num nowrap">{{ d.wants | money }}</span> + odłożone
+        <span class="num nowrap">{{ d.saved | money }}</span> =
+        <strong class="nowrap"
+          >wpływy <span class="num">{{ d.income | money }}</span></strong
+        >
       </p>
       <ui-details label="Jak liczymy">
         <p>

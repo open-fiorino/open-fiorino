@@ -137,15 +137,24 @@
               <dl class="rows">
                 <div>
                   <dt>Potrzeby</dt>
-                  <dd class="num">{{ s.needs | money }} z {{ s.plan.needs | money }}</dd>
+                  <dd>
+                    <span class="num nowrap">{{ s.needs | money }}</span> z
+                    <span class="num nowrap">{{ s.plan.needs | money }}</span>
+                  </dd>
                 </div>
                 <div>
                   <dt>Zachcianki</dt>
-                  <dd class="num">{{ s.wants | money }} z {{ s.plan.wants | money }}</dd>
+                  <dd>
+                    <span class="num nowrap">{{ s.wants | money }}</span> z
+                    <span class="num nowrap">{{ s.plan.wants | money }}</span>
+                  </dd>
                 </div>
                 <div>
                   <dt>Odłożone</dt>
-                  <dd class="num">{{ s.saved | money }} przy celu {{ s.plan.saved | money }}</dd>
+                  <dd>
+                    <span class="num nowrap">{{ s.saved | money }}</span> przy celu
+                    <span class="num nowrap">{{ s.plan.saved | money }}</span>
+                  </dd>
                 </div>
               </dl>
               <p class="meta">
@@ -157,7 +166,10 @@
             }
             @case ('jars') {
               @if (d.jars.count) {
-                <p class="big num">{{ d.jars.saved | money }} z {{ d.jars.target | money }}</p>
+                <p class="big">
+                  <span class="num nowrap">{{ d.jars.saved | money }}</span> z
+                  <span class="num nowrap">{{ d.jars.target | money }}</span>
+                </p>
                 <p class="meta">
                   W {{ d.jars.count }} skarbonkach, co miesiąc {{ d.jars.monthly | money }}.
                   @if (d.jars.late) {

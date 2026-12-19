@@ -195,6 +195,7 @@
 }
 .jar .name {
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .jar .amount {
   text-align: right;

@@ -41,6 +41,9 @@ const READS = [
   'mail',
   'mail/messages',
   'mail/passwords',
+  'savings',
+  'savings/split?month=2026-12',
+  'savings/jars',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -362,6 +365,46 @@ test('one user cannot see or change the envelopes of another', async ({ browser 
   await b.close();
 });
 
+test('one user cannot see or change the saving methods of another', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  await uploadBank(a.request, mbankFile([['2026-12-01', 'BIEDRONKA 1', '', -10]]));
+  const food = (await (await a.request.get('/api/bank/categories')).json()).find(
+    (c: { name: string }) => c.name === 'Jedzenie i zakupy',
+  );
+  expect((await a.request.put('/api/savings', { data: { budget: '503020', jars: true } })).ok()).toBe(true);
+  const jar = await (
+    await a.request.post('/api/savings/jars', {
+      data: { name: 'Wakacje', target: 1000, monthly: 100, due: '2027-06', day: '2026-12-22' },
+    })
+  ).json();
+
+  expect((await (await b.request.get('/api/savings')).json()).methods.budget).toBe('envelopes');
+  expect((await (await b.request.get('/api/savings/jars')).json()).items).toEqual([]);
+  const split = await (await b.request.get('/api/savings/split?month=2026-12&day=2026-12-22')).json();
+  expect(split.categories.map((c: { id: number }) => c.id)).not.toContain(food.id);
+  expect(split.wants + split.needs).toBe(0);
+  expect(
+    (await b.request.put(`/api/savings/categories/${food.id}`, { data: { kind: 'want' } })).status(),
+  ).toBe(404);
+  expect((await b.request.patch(`/api/savings/jars/${jar.id}`, { data: { name: 'x' } })).status()).toBe(404);
+  expect(
+    (
+      await b.request.post(`/api/savings/jars/${jar.id}/deposits`, {
+        data: { amount: 5, date: '2026-12-22' },
+      })
+    ).status(),
+  ).toBe(404);
+  expect((await b.request.delete(`/api/savings/jars/${jar.id}`)).status()).toBe(404);
+  const mine = await (await a.request.get('/api/savings/jars?day=2026-12-22')).json();
+  expect(mine.items.map((j: { name: string; saved: number }) => [j.name, j.saved])).toEqual([['Wakacje', 0]]);
+  const exported = (await (await b.request.get('/api/account/export')).json()).tables;
+  expect(exported.jars ?? []).toEqual([]);
+  await a.close();
+  await b.close();
+});
+
 test('requests forged by another site are refused', async ({ page }) => {
   await signUp(page);
   const r = await page.request.post('/api/auth/tokens', {
@@ -528,6 +571,14 @@ const WRITES: [method: 'post' | 'put' | 'patch' | 'delete', url: string][] = [
   ['post', 'mail/passwords'],
   ['patch', 'mail/passwords/1'],
   ['delete', 'mail/passwords/1'],
+  ['put', 'savings'],
+  ['put', 'savings/categories/1'],
+  ['post', 'savings/pay-first'],
+  ['post', 'savings/week52'],
+  ['post', 'savings/jars'],
+  ['patch', 'savings/jars/1'],
+  ['delete', 'savings/jars/1'],
+  ['post', 'savings/jars/1/deposits'],
 ];
 
 test('a viewer and a child of a household can change nothing in it', async ({ browser }) => {

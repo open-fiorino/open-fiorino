@@ -20,6 +20,10 @@ const VIEWS = [
   '/zapytaj',
   '/zapytaj?widok=mcp',
   '/rachunki',
+  '/oszczedzanie',
+  '/oszczedzanie?metoda=503020',
+  '/oszczedzanie/50-30-20',
+  '/skarbonki',
 ];
 const WIDTHS = [360, 390, 768, 1024, 1280, 1680];
 const LONG = 'Przedsiębiorstwo Handlowo-Usługowe Konstantynopolitańczykowianeczka i Wspólnicy sp. z o.o.';
@@ -84,6 +88,10 @@ async function seed(page: Page): Promise<string[]> {
       rate: 7.05,
       kind: 'equal',
     },
+  });
+  await page.request.put('/api/savings', { data: { jars: true, payFirst: true, week52: true } });
+  await page.request.post('/api/savings/jars', {
+    data: { name: LONG.slice(0, 40), target: 1_234_567.89, monthly: 25_000, due: '2030-12', initial: 1000 },
   });
   await page.request.post('/api/chat/consent');
   const chat = await page.request.post('/api/chat/ask', { data: { question: `Ile wydaliśmy na ${LONG}?` } });

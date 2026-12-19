@@ -67,6 +67,9 @@ export class Api {
   post<T>(url: string, body: unknown = {}): Promise<T> {
     return firstValueFrom(this.http.post<T>(`/api/${url}`, body));
   }
+  put<T>(url: string, body: unknown = {}): Promise<T> {
+    return firstValueFrom(this.http.put<T>(`/api/${url}`, body));
+  }
   patch<T>(url: string, body: unknown): Promise<T> {
     return firstValueFrom(this.http.patch<T>(`/api/${url}`, body));
   }

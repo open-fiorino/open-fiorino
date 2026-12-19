@@ -1,0 +1,123 @@
+<div class="stack">
+  <ui-page-header heading="Feedback" lead="Pomysły i błędy. Głosujcie na to, co ma powstać najpierw." />
+  <div class="layout">
+    <ui-card class="list">
+      <ui-segmented
+        label="Który feedback"
+        [options]="tabs()"
+        [value]="tab()"
+        (valueChange)="setTab($event)"
+      />
+      <ui-filter-bar
+        label="Szukaj"
+        [(text)]="text"
+        [(open)]="advanced"
+        [active]="active()"
+        (cleared)="clear()"
+      >
+        <ui-field label="Kolejność">
+          <select uiInput [ngModel]="state().sort" (ngModelChange)="set('sort', $event)">
+            <option value="votes">Najwięcej głosów</option>
+            <option value="new">Najnowsze</option>
+          </select>
+        </ui-field>
+        <ui-field label="Rodzaj">
+          <select uiInput [ngModel]="state().kind" (ngModelChange)="set('kind', $event)">
+            <option value="">Wszystkie</option>
+            @for (k of kinds; track k[0]) {
+              <option [value]="k[0]">{{ k[1] }}</option>
+            }
+          </select>
+        </ui-field>
+        <ui-field label="Status">
+          <select uiInput [ngModel]="state().status" (ngModelChange)="set('status', $event)">
+            <option value="">Każdy</option>
+            @for (s of statuses; track s[0]) {
+              <option [value]="s[0]">{{ s[1].label }}</option>
+            }
+          </select>
+        </ui-field>
+      </ui-filter-bar>
+      @if (error() || items.error(); as e) {
+        <ui-notice kind="error">{{ error() || errorText(e) }}</ui-notice>
+      }
+      @if (rows(); as r) {
+        @if (r.total) {
+          <ul class="items" [attr.aria-label]="tab() === 'public' ? 'Publiczny feedback' : 'Twój feedback'">
+            @for (i of r.items; track i.id) {
+              <li>
+                @if (i.public) {
+                  <button
+                    uiButton="secondary"
+                    class="vote"
+                    type="button"
+                    [attr.aria-pressed]="i.voted"
+                    [attr.aria-label]="voteLabel(i)"
+                    (click)="vote(i)"
+                  >
+                    <ui-icon name="up" [size]="18" /><span class="num">{{ i.votes }}</span>
+                  </button>
+                } @else {
+                  <span class="lock" title="Prywatne">
+                    <ui-icon name="lock" [size]="18" /><span class="visually-hidden">Prywatne</span>
+                  </span>
+                }
+                <div class="body">
+                  <div class="head">
+                    <strong>{{ i.title }}</strong>
+                    <ui-pill [kind]="statusOf(i.status).tone">{{ statusOf(i.status).label }}</ui-pill>
+                  </div>
+                  @if (i.body) {
+                    <p class="text">{{ i.body }}</p>
+                  }
+                  <p class="meta">
+                    <span>{{ kindLabel(i.kind) }}</span>
+                    <span>{{ ago(i.createdAt) }}</span>
+                    @if (i.mine) {
+                      <span>Twoje</span>
+                    }
+                    @if (!i.public) {
+                      <span>Widzi tylko administrator</span>
+                    }
+                  </p>
+                  @if (i.reply) {
+                    <div class="reply">
+                      <strong>Odpowiedź administratora</strong>
+                      <p>{{ i.reply }}</p>
+                    </div>
+                  }
+                  @if (summary.value()?.admin) {
+                    <button uiButton="link" type="button" class="answer" (click)="answer(i)">
+                      {{ i.reply ? 'Zmień odpowiedź' : 'Odpowiedz' }}
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+          <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
+        } @else if (filtered()) {
+          <ui-empty
+            icon="search"
+            heading="Nic nie pasuje"
+            text="Zmień wyszukiwanie albo napisz nowe zgłoszenie obok."
+          >
+            <button uiButton="secondary" type="button" (click)="text.set(''); clear()">Wyczyść filtry</button>
+          </ui-empty>
+        } @else {
+          <ui-empty
+            icon="help"
+            [heading]="tab() === 'mine' ? 'Nie masz jeszcze zgłoszeń' : 'Tu pojawią się zgłoszenia'"
+            text="Napisz, czego brakuje albo co nie działa. Inni mogą zagłosować na publiczne zgłoszenia."
+          />
+        }
+      } @else {
+        <ui-skeleton [lines]="6" />
+      }
+    </ui-card>
+    <aside>
+      <app-feedback-form (sent)="sent()" (voted)="reload()" />
+    </aside>
+  </div>
+  <app-answer-dialog [item]="answering()" [(open)]="answerOpen" (saved)="reload()" />
+</div>

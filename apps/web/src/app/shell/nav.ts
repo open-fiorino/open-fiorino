@@ -34,6 +34,7 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
     items: [
       { path: '/import', label: 'Import', icon: 'import' },
       { path: '/ustawienia', label: 'Ustawienia', icon: 'settings' },
+      { path: '/feedback', label: 'Feedback', icon: 'help' },
     ],
   },
 ];

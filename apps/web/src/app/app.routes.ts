@@ -75,6 +75,11 @@ export const routes: Routes = [
         title: 'Ustawienia',
         loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
       },
+      {
+        path: 'feedback',
+        title: 'Feedback',
+        loadComponent: () => import('./features/feedback/feedback.page').then((m) => m.FeedbackPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

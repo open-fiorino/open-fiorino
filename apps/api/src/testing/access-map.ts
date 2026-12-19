@@ -188,7 +188,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/savings': at('household'),
   'PUT /api/savings': at('household'),
   'GET /api/savings/split': at('household', { query: MONTH }),
-  'PUT /api/savings/categories/:id': at('household', { ids: { id: 'categories' }, body: { kind: 'needs' } }),
+  'PUT /api/savings/categories/:id': at('household', { ids: { id: 'categories' }, body: { kind: 'need' } }),
   'POST /api/savings/pay-first': at('household'),
   'POST /api/savings/week52': at('household'),
   'GET /api/savings/jars': at('household'),
@@ -197,7 +197,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/savings/jars/:id': at('household', { ids: { id: 'jars' } }),
   'POST /api/savings/jars/:id/deposits': at('household', {
     ids: { id: 'jars' },
-    body: { amount: 10, day: '2026-12-01' },
+    body: { amount: 10, date: '2026-12-01' },
   }),
 
   'GET /api/account/export': at('self'),

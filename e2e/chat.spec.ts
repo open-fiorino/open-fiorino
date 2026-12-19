@@ -25,7 +25,7 @@ test('agree, ask, see how it was counted, come back to the conversation and dele
   await expect(answer).toContainText('Wydatki: 120,50 zł');
   await expect(answer).toContainText('Transakcji: 1.');
   await answer.getByText('Jak to policzono').click();
-  await expect(answer.getByText('Transakcje z banku', { exact: true })).toBeVisible();
+  await expect(answer.locator('dt', { hasText: 'Transakcje z banku' })).toBeVisible();
   await expect(answer.getByText('cały okres · 1 transakcja')).toBeVisible();
   await expect(page.getByText('Na dziś zostało 29 pytań z 30.')).toBeVisible();
   await noSidewaysScroll(page);

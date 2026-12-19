@@ -29,6 +29,8 @@ const READS = [
   'feedback',
   'feedback/summary',
   'feedback/similar?title=kredyt',
+  'reports/2026',
+  'reports/2026/csv?tab=rok',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -324,6 +326,38 @@ test('the dashboard of one user shows nothing of another', async ({ browser }) =
     todo: { uncategorized: 0, noEnvelope: 0, noPrices: [], oldStatements: [] },
   });
   expect((await b.request.get('/api/dashboard?day=jutro')).status()).toBe(400);
+  await a.close();
+  await b.close();
+});
+
+test('the yearly report of one user shows nothing of another', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  await uploadBank(a.request, mbankFile([['2026-03-01', 'Sklep Przykład', '', -10]]));
+  await upload(
+    a.request,
+    xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]),
+  );
+  await a.request.post('/api/loans', {
+    data: { name: 'Dom', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' },
+  });
+
+  const mine = await (await a.request.get('/api/reports/2026?day=2026-12-22')).json();
+  expect(mine.flow.total.expenses).toBe(10);
+  expect(mine.loans.years.length).toBeGreaterThan(0);
+  const theirs = await (await b.request.get('/api/reports/2026?day=2026-12-22')).json();
+  expect(theirs).toMatchObject({
+    years: [2026],
+    dataStart: null,
+    flow: { total: { income: 0, expenses: 0 } },
+    categories: { rows: [] },
+    loans: { years: [], loans: [] },
+    net: { change: 0, gains: 0 },
+  });
+  const csv = await (await b.request.get('/api/reports/2026/csv?tab=wplywy&day=2026-12-22')).text();
+  expect(csv).not.toContain('10,00');
+  expect((await b.request.get('/api/reports/2026?day=jutro')).status()).toBe(400);
   await a.close();
   await b.close();
 });

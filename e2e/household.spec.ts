@@ -400,6 +400,17 @@ test('the dashboard and the data download show what the person sees', async () =
   }
 });
 
+test('a yearly report counts what the person sees in full and says what it leaves out', async () => {
+  for (const p of people) {
+    const r = await (await p.page.request.get('/api/reports/2026?day=2026-12-22')).json();
+    const full = accounts.filter((a) => seen(p, a) === 'full');
+    const spent = full.filter((a) => a.kind === 'bank').reduce((s, a) => s + a.spent!, 0);
+    expect(r.flow.total.expenses, p.name).toBe(spent);
+    expect(r.skipped.balanceOnly, p.name).toBe(accounts.filter((a) => seen(p, a) === 'balance').length);
+    expect(r.loans.loans.length, p.name).toBe(full.filter((a) => a.kind === 'loan').length);
+  }
+});
+
 test('an MCP token sees and changes exactly what its owner may', async ({ baseURL }) => {
   for (const p of people) {
     const token = (await (await p.page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).json())

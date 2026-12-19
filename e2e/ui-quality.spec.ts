@@ -16,6 +16,7 @@ const VIEWS = [
   '/ustawienia',
   '/start',
   '/feedback',
+  '/raporty',
 ];
 const WIDTHS = [360, 390, 768, 1024, 1280, 1680];
 const LONG = 'Przedsiębiorstwo Handlowo-Usługowe Konstantynopolitańczykowianeczka i Wspólnicy sp. z o.o.';

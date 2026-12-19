@@ -100,6 +100,7 @@ type FilterKey = keyof typeof EMPTY;
       font: inherit;
       font-weight: 600;
       text-align: left;
+      white-space: normal;
       overflow-wrap: anywhere;
     }
   `,

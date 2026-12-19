@@ -49,7 +49,7 @@ export interface YearRules {
   lossYears: number;
   /** …at most this share of it in one year… */
   lossShare: number;
-  /** …or once up to this amount. */
+  /** …or once up to this amount; the one-off applies to losses from 2019 on, all a supported year can reach. */
   lossOnce: number;
   deadline: string;
   form: string | null;

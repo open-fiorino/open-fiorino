@@ -151,7 +151,16 @@ describe('PIT-38 worked by hand', () => {
       op('sell', '2026-05-04', 2000, { quantity: 10 }),
     ]);
     expect(r.losses).toEqual([
-      { year: 2024, amount: 400, deducted: 0, left: 400, limit: 400, used: 400, source: 'computed' },
+      {
+        year: 2024,
+        amount: 400,
+        deducted: 0,
+        left: 400,
+        limit: 400,
+        used: 400,
+        source: 'computed',
+        gap: null,
+      },
     ]);
     expect(r.deduction).toBe(400);
     expect(r.base).toBe(600);
@@ -188,7 +197,16 @@ describe('PIT-38 worked by hand', () => {
     ];
     const losses = deductLosses(2026, sales(ops, noInstruments, none), [], RULES_TEST);
     expect(losses).toEqual([
-      { year: 2023, amount: 1000, deducted: 300, left: 700, limit: 700, used: 0, source: 'computed' },
+      {
+        year: 2023,
+        amount: 1000,
+        deducted: 300,
+        left: 700,
+        limit: 700,
+        used: 0,
+        source: 'computed',
+        gap: null,
+      },
     ]);
   });
 
@@ -264,6 +282,53 @@ describe('incomplete history', () => {
       op('sell', '2026-03-02', 600, { quantity: 5 }),
     ]);
     expect(r.complete).toBe(false);
+  });
+
+  it('a purchase without an NBP rate stops the result in the year it is sold', () => {
+    const usd = { currency: 'USD', symbol: 'AAPL.US', instrumentId: 2 };
+    const r = run(
+      [
+        op('buy', '2025-03-03', -500, { ...usd, quantity: 5 }),
+        op('sell', '2026-03-02', 600, { ...usd, quantity: 5 }),
+      ],
+      2026,
+      tables({ '2026-02-27': 4.0 }),
+    );
+    expect(r.complete).toBe(false);
+    expect(r.missing).toEqual([
+      expect.objectContaining({ date: '2026-03-02', text: expect.stringMatching(/zakupu z 2025-03-03/) }),
+    ]);
+  });
+
+  it('a purchase commission without an NBP rate stops the result in the year it is sold', () => {
+    const usd = { currency: 'USD', symbol: 'AAPL.US', instrumentId: 2 };
+    const r = run(
+      [
+        op('buy', '2025-03-03', -500, { ...usd, quantity: 5, currency: 'PLN' }),
+        op('fee', '2025-03-03', -2, usd),
+        op('sell', '2026-03-02', 600, { ...usd, quantity: 5, currency: 'PLN' }),
+      ],
+      2026,
+      tables({ '2026-02-27': 4.0 }),
+    );
+    expect(r.complete).toBe(false);
+  });
+
+  it('a year that cannot be counted leaves the use of an older counted loss unknown', () => {
+    const ops = [
+      op('buy', '2024-02-01', -1000, { quantity: 10 }),
+      op('sell', '2024-09-02', 600, { quantity: 10 }),
+      op('sell', '2025-03-03', 700, { quantity: 1, symbol: 'BBB.PL', instrumentId: 9 }),
+      op('buy', '2026-02-02', -1000, { quantity: 10 }),
+      op('sell', '2026-05-04', 2000, { quantity: 10 }),
+    ];
+    const r = run(ops);
+    expect(r.complete).toBe(false);
+    expect(r.deduction).toBe(0);
+    expect(r.missing.at(-1)!.text).toMatch(/roku 2025.*straty z 2024/);
+    const typed = run(ops, 2026, none, [{ year: 2024, amount: 400, deducted: 0 }]);
+    expect(typed.complete).toBe(true);
+    expect(typed.deduction).toBe(400);
   });
 
   it('a foreign sale without an NBP rate stops the result', () => {

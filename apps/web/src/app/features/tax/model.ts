@@ -37,6 +37,7 @@ export interface Loss {
   limit: number;
   used: number;
   source: 'manual' | 'computed';
+  gap: number | null;
 }
 
 export interface DividendRow {

@@ -82,6 +82,8 @@ export interface Loss {
   limit: number;
   used: number;
   source: 'manual' | 'computed';
+  /** A later year that could not be counted, so how much of this loss it took is unknown. */
+  gap: number | null;
 }
 
 export interface DividendRow {
@@ -145,6 +147,8 @@ interface Lot {
   rate: Rate | null;
   cost: number;
   fee: number;
+  /** False when the price or the commission of the purchase had no NBP rate. */
+  known: boolean;
 }
 
 interface YearSales {
@@ -174,6 +178,7 @@ export function sales(
   // A commission row belongs to the trade of the same instrument on the same account and day.
   const fees = new Map<number, number>();
   const feeMissing: TaxOp[] = [];
+  const feeUnknown = new Set<number>();
   for (const f of sorted.filter((o) => o.type === 'fee' && o.instrumentId !== null)) {
     const same = trades.filter(
       (t) => t.accountId === f.accountId && t.instrumentId === f.instrumentId && t.date === f.date,
@@ -181,7 +186,10 @@ export function sales(
     const trade = same.find((t) => t.time === f.time) ?? same[0];
     if (!trade) continue;
     const v = pln(f);
-    if (!v.known) feeMissing.push(f);
+    if (!v.known) {
+      feeMissing.push(f);
+      feeUnknown.add(trade.id);
+    }
     fees.set(trade.id, (fees.get(trade.id) ?? 0) - v.value);
   }
 
@@ -229,6 +237,7 @@ export function sales(
         rate: v.rate,
         cost: -v.value + fee,
         fee,
+        known: v.known && !feeUnknown.has(o.id),
       });
       lots.set(key, list);
       continue;
@@ -237,6 +246,7 @@ export function sales(
     let left = quantity;
     const bought: SalePart[] = [];
     let boughtFees = 0;
+    const unknownFrom = new Set<string>();
     while (left > EPS && list.length) {
       const lot = list[0];
       const take = Math.min(left, lot.quantity);
@@ -250,6 +260,7 @@ export function sales(
         cost: lot.cost * share,
       });
       boughtFees += lot.fee * share;
+      if (!lot.known) unknownFrom.add(lot.date);
       lot.amount -= lot.amount * share;
       lot.cost -= lot.cost * share;
       lot.fee -= lot.fee * share;
@@ -268,6 +279,14 @@ export function sales(
           left > quantity * 1e-4
             ? `Sprzedaż ${fmtQty(quantity)} szt. bez zakupu ${fmtQty(left)} szt. Wgraj starszą historię rachunku.`
             : 'Wcześniejsza sprzedaż tego waloru nie ma zakupu, więc kolejka FIFO jest niepewna.',
+      });
+    }
+    for (const d of unknownFrom) {
+      year.missing.push({
+        date: o.date,
+        account: o.account,
+        symbol: o.symbol,
+        text: `Brak kursu NBP do zakupu z ${d}, z którego pochodzi ta sprzedaż.`,
       });
     }
     const revenue = round2(v.value);
@@ -316,6 +335,9 @@ export function deductLosses(
   for (let y = start; y <= year; y++) {
     const open = pool.filter((l) => l.year >= y - rules.lossYears && l.year < y && l.left > 0.004);
     const income = y === year ? null : incomeOf(bySale.get(y));
+    if (y < year && income === null) {
+      for (const l of open) if (l.source === 'computed' && l.gap === null) l.gap = y;
+    }
     if (y < year && income !== null && income > 0) {
       let room = income;
       for (const l of open) {
@@ -338,6 +360,7 @@ export function deductLosses(
         limit: 0,
         used: 0,
         source: 'manual',
+        gap: null,
         once: m.deducted > m.amount * rules.lossShare + 0.004,
       });
     } else if (!m && income !== null && income < 0) {
@@ -349,6 +372,7 @@ export function deductLosses(
         limit: 0,
         used: 0,
         source: 'computed',
+        gap: null,
         once: false,
       });
     }
@@ -467,6 +491,16 @@ export function pit38(
   const diff = round2(revenue - cost);
   const income = Math.max(0, diff);
   const losses = deductLosses(year, all, manualLosses, rules);
+  if (income > 0) {
+    for (const l of losses.filter((x) => x.gap !== null && x.limit > 0)) {
+      missing.push({
+        date: `${l.gap}-12-31`,
+        account: '',
+        symbol: '',
+        text: `Nie da się policzyć roku ${l.gap}, więc nie wiadomo, ile straty z ${l.year} wtedy odliczono. Wpisz tę stratę ręcznie.`,
+      });
+    }
+  }
   // Nothing is deducted from a result that cannot be counted.
   let room = missing.length ? 0 : income;
   for (const l of losses) {

@@ -203,13 +203,13 @@ export class ReadTools {
       ),
       tool(
         'list_loans',
-        'Loans the user sees: balance left, next payment split into principal and interest, payments left.',
+        'Loans the user sees: balance left, next payment split into principal and interest, payments left, who repays it, the installment account and envelope.',
         z.object({}),
         async (user) => ({ data: await loans.list(user), source: { label: 'Kredyty', link: '/kredyty' } }),
       ),
       tool(
         'get_loan',
-        'One loan in full: contract terms, recorded changes (overpayments, rate changes, bank balances), status, totals and the whole schedule, one row per installment.',
+        "One loan in full: contract terms, who repays it (payer), the account and day its installment is collected, its envelope, recorded changes (overpayments, rate changes, bank balances), this month's installment (paid, waiting or late, with the bank transaction), status, totals and the whole schedule, one row per installment.",
         z.object({ loanId }),
         async (user, { loanId: id }) => ({ data: await loans.details(user, id), source: loanSource(id) }),
       ),

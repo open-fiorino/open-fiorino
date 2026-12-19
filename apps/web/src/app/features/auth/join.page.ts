@@ -103,7 +103,9 @@ export class JoinPage {
   protected readonly invitation = get<Invitation>(() => ({
     url: `auth/invite/${encodeURIComponent(this.token())}`,
   }));
-  protected readonly shown = computed(() => (this.invitation.hasValue() ? this.invitation.value() : undefined));
+  protected readonly shown = computed(() =>
+    this.invitation.hasValue() ? this.invitation.value() : undefined,
+  );
   protected readonly name = signal('');
   protected readonly password = signal('');
 

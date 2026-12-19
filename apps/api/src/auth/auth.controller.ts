@@ -21,6 +21,13 @@ const Login = z.object({
   email: z.email('Podaj poprawny adres e-mail').max(200),
   password: z.string().min(1, 'Podaj hasło').max(200),
 });
+const SignIn = Login.extend({ code: z.string().trim().max(20).optional() });
+const Code = z.object({ code: z.string().trim().min(1, 'Wpisz kod z aplikacji').max(20) });
+const Disable = Code.extend({ password: z.string().min(1, 'Podaj hasło').max(200) });
+const Email = z.object({
+  email: z.email('Podaj poprawny adres e-mail').max(200),
+  password: z.string().min(1, 'Podaj hasło').max(200),
+});
 const Register = Login.extend({
   password: z.string().min(8, 'Hasło musi mieć co najmniej 8 znaków').max(200),
   name: z.string().trim().min(1, 'Podaj imię').max(60),
@@ -64,10 +71,11 @@ export class AuthController {
   @HttpCode(200)
   async login(
     @Req() req: Request,
-    @ValidBody(Login) b: z.infer<typeof Login>,
+    @ValidBody(SignIn) b: z.infer<typeof SignIn>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.start(await this.auth.login(b.email, b.password), req, res);
+    const result = await this.auth.login(b.email, b.password, b.code);
+    return 'id' in result ? this.start(result, req, res) : result;
   }
 
   @Public()
@@ -113,6 +121,63 @@ export class AuthController {
     res.clearCookie(COOKIE, { path: '/' });
   }
 
+  @Post('email')
+  @Roles(...EVERYONE)
+  @HttpCode(200)
+  changeEmail(@CurrentUser() user: User, @ValidBody(Email) b: z.infer<typeof Email>) {
+    return this.auth.changeEmail(user.id, b.password, b.email);
+  }
+
+  /** The secret leaves the server only here, before a code confirms it. */
+  @Post('two-factor/setup')
+  @Roles(...EVERYONE)
+  @HttpCode(200)
+  startTwoFactor(@CurrentUser() user: User) {
+    return this.auth.startTwoFactor(user);
+  }
+
+  @Post('two-factor/enable')
+  @Roles(...EVERYONE)
+  @HttpCode(200)
+  enableTwoFactor(@CurrentUser() user: User, @ValidBody(Code) b: z.infer<typeof Code>) {
+    return this.auth.enableTwoFactor(user.id, b.code);
+  }
+
+  @Post('two-factor/disable')
+  @Roles(...EVERYONE)
+  @HttpCode(204)
+  disableTwoFactor(@CurrentUser() user: User, @ValidBody(Disable) b: z.infer<typeof Disable>) {
+    return this.auth.disableTwoFactor(user.id, b.password, b.code);
+  }
+
+  @Get('sessions')
+  sessions(@CurrentUser() user: User, @Req() req: Request) {
+    return this.auth.listSessions(user.id, sessionToken(req) ?? '');
+  }
+
+  @Delete('sessions/:id')
+  @Roles(...EVERYONE)
+  @HttpCode(204)
+  async closeSession(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (await this.auth.closeSessionById(user.id, id, sessionToken(req) ?? '')) {
+      res.clearCookie(COOKIE, { path: '/' });
+    }
+  }
+
+  /** Every device, this one too. */
+  @Post('sessions/logout-all')
+  @Roles(...EVERYONE)
+  @HttpCode(204)
+  async logoutEverywhere(@CurrentUser() user: User, @Res({ passthrough: true }) res: Response) {
+    await this.auth.closeAllSessions(user.id);
+    res.clearCookie(COOKIE, { path: '/' });
+  }
+
   @Get('tokens')
   tokens(@CurrentUser() user: User) {
     return this.auth.listTokens(user.id);
@@ -132,7 +197,7 @@ export class AuthController {
   }
 
   private async start(user: User, req: Request, res: Response): Promise<User> {
-    res.cookie(COOKIE, await this.auth.openSession(user.id), {
+    res.cookie(COOKIE, await this.auth.openSession(user.id, req.headers['user-agent']), {
       httpOnly: true,
       sameSite: 'strict',
       secure: req.secure || req.headers['x-forwarded-proto'] === 'https',

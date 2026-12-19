@@ -22,8 +22,8 @@ const ROOTS: Record<string, (id: string) => string> = {
 };
 /** Described in the export's header, not as tables. */
 const HEADER = new Set(['users', 'households']);
-/** Sign-in sessions only make sense on this server. */
-const SKIP = new Set(['sessions']);
+/** Sign-in sessions and recovery codes only make sense on this server. */
+const SKIP = new Set(['sessions', 'recovery_codes']);
 
 /**
  * Which rows of which table belong in a person's export: the roots, then every table that cascades

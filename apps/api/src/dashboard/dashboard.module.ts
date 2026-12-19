@@ -3,11 +3,12 @@ import { BankModule } from '../bank/bank.module.js';
 import { EnvelopesModule } from '../envelopes/envelopes.module.js';
 import { InvestmentsModule } from '../investments/investments.module.js';
 import { LoansModule } from '../loans/loans.module.js';
+import { SavingsModule } from '../savings/savings.module.js';
 import { DashboardController } from './dashboard.controller.js';
 import { DashboardService } from './dashboard.service.js';
 
 @Module({
-  imports: [BankModule, EnvelopesModule, InvestmentsModule, LoansModule],
+  imports: [BankModule, EnvelopesModule, InvestmentsModule, LoansModule, SavingsModule],
   controllers: [DashboardController],
   providers: [DashboardService],
 })

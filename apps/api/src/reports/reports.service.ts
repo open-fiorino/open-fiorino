@@ -5,6 +5,7 @@ import { csv, plMoney } from '../common/csv.js';
 import { Db } from '../db/db.service.js';
 import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
 import { LoansService } from '../loans/loans.service.js';
+import { SavingsService } from '../savings/savings.service.js';
 import {
   type BankHistory,
   type CategoryMonth,
@@ -57,6 +58,7 @@ export class ReportsService {
     private readonly access: Access,
     private readonly investments: InvestmentsService,
     private readonly loans: LoansService,
+    private readonly savings: SavingsService,
   ) {}
 
   async report(m: Member, year: number, asked = today()) {
@@ -117,6 +119,14 @@ export class ReportsService {
       this.years(full, scope.ids('broker'), scope.ids('loan'), asked),
     ]);
 
+    const methods = await this.savings.methods(scope.householdId);
+    const method = {
+      budget: methods.budget,
+      ratio: { needs: methods.needs, wants: methods.wants },
+      addOns: { jars: methods.jars, payFirst: methods.payFirst, week52: methods.week52 },
+      split:
+        methods.budget === '503020' ? await this.savings.split(scope, `${year}-01-01`, end, methods) : null,
+    };
     const counted = accounts.filter((a) => a.currency === 'PLN' && a.balance !== null);
     const history: BankHistory[] = counted.map((a) => ({
       id: a.id,
@@ -164,6 +174,7 @@ export class ReportsService {
       flow: cash,
       categories: spending,
       loans: { ...loan, year: thisYear },
+      method,
       summary: {
         saved: hasFlow ? cash.total.saved : null,
         share: hasFlow ? cash.total.share : null,

@@ -16,6 +16,7 @@ import { TaxModule } from './tax/tax.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { MailModule } from './mail/mail.module.js';
+import { SavingsModule } from './savings/savings.module.js';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { MailModule } from './mail/mail.module.js';
     ChatModule,
     BillsModule,
     MailModule,
+    SavingsModule,
   ],
   controllers: [HealthController],
 })

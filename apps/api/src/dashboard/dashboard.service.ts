@@ -6,6 +6,7 @@ import { Db } from '../db/db.service.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
 import { LoansService } from '../loans/loans.service.js';
+import { SavingsService } from '../savings/savings.service.js';
 import { lastDays, oldStatements, pace, savings } from './engine.js';
 
 export const DashboardQuery = z.object({
@@ -27,6 +28,7 @@ export class DashboardService {
     private readonly loans: LoansService,
     private readonly bank: BankService,
     private readonly access: Access,
+    private readonly savings: SavingsService,
   ) {}
 
   async summary(m: Member, day = new Date().toISOString().slice(0, 10)) {
@@ -37,20 +39,23 @@ export class DashboardService {
       sort: '-date',
       filters,
     });
-    const [month, portfolio, loans, accounts, recent, uncategorized, statements] = await Promise.all([
-      this.envelopes.month(scope, day.slice(0, 7)),
-      this.investments.portfolio(scope),
-      this.loans.list(scope),
-      this.bank.accounts(scope),
-      this.bank.transactions(scope, list({}, RECENT)),
-      this.bank.totals(scope, list({ uncategorized: true, kind: ['expense'] })),
-      this.db.query<{ id: number; name: string; lastDate: string }>(
-        `SELECT a.id, a.name, max(t.date) AS "lastDate" FROM bank_accounts a
+    const [month, portfolio, loans, accounts, recent, uncategorized, statements, methods] = await Promise.all(
+      [
+        this.envelopes.month(scope, day.slice(0, 7)),
+        this.investments.portfolio(scope),
+        this.loans.list(scope),
+        this.bank.accounts(scope),
+        this.bank.transactions(scope, list({}, RECENT)),
+        this.bank.totals(scope, list({ uncategorized: true, kind: ['expense'] })),
+        this.db.query<{ id: number; name: string; lastDate: string }>(
+          `SELECT a.id, a.name, max(t.date) AS "lastDate" FROM bank_accounts a
          JOIN bank_tx t ON t.account_id = a.id AND t.source = 'file'
          WHERE a.id = ANY($1::bigint[]) AND NOT a.cash GROUP BY a.id, a.name`,
-        [scope.ids('bank')],
-      ),
-    ]);
+          [scope.ids('bank')],
+        ),
+        this.savings.forDashboard(scope, day),
+      ],
+    );
 
     const totals = portfolio.totals;
     const chart = totals ? await this.profitChart(scope, day) : null;
@@ -74,6 +79,7 @@ export class DashboardService {
         over: month.totals.over,
         ...pace(month.totals.plan, month.totals.spent, day, month.from, month.to),
       },
+      methods,
       investments: totals
         ? {
             value: totals.value,

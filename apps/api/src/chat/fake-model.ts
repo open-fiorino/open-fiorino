@@ -33,7 +33,7 @@ export function describe(name: string, content: string): string {
         .slice(0, 5)
         .map((t) => `${t.date} ${t.description}: ${zl(t.amount)}`);
       return [
-        `Wydatki: ${zl(d.totals.expenses)}, wpływy: ${zl(d.totals.income)}, w ${d.total} transakcjach.`,
+        `Wydatki: ${zl(d.totals.expenses)}, wpływy: ${zl(d.totals.income)}. Transakcji: ${d.total}.`,
         ...rows,
       ].join('\n');
     }

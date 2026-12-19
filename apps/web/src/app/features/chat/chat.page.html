@@ -1,0 +1,216 @@
+<div class="stack">
+  <ui-page-header heading="Zapytaj Bilans" lead="Pytaj zwykłymi słowami. Liczby liczy aplikacja." />
+  <ui-segmented label="Gdzie rozmawiasz" [options]="views" [value]="view()" (valueChange)="setView($event)" />
+
+  @if (view() === 'czat') {
+    @if (status.value(); as s) {
+      @if (!s.enabled) {
+        <ui-card>
+          <ui-empty
+            icon="chat"
+            heading="Czat jest wyłączony na tym serwerze"
+            text="Administrator włącza go kluczem API modelu. Do tego czasu połącz własnego agenta AI przez MCP: zobaczy to samo co Ty i tylko czyta."
+          >
+            <button uiButton type="button" (click)="setView('mcp')">Połącz własnego agenta</button>
+          </ui-empty>
+        </ui-card>
+      } @else if (!s.consent) {
+        <ui-card heading="Zanim zapytasz" class="consent">
+          <p>Żeby odpowiedzieć, Bilans wysyła dane do modelu językowego poza tym serwerem:</p>
+          <ul>
+            <li>Twoje pytanie i wcześniejsze wiadomości tej rozmowy,</li>
+            <li>
+              dane, które czat odczyta do odpowiedzi: kwoty, daty, opisy transakcji, nazwy kont i kopert,
+            </li>
+            <li>
+              odbiorca: Anthropic, model <strong>{{ s.model }}</strong>, na koncie administratora tego
+              serwera.
+            </li>
+          </ul>
+          <p>
+            Czat widzi tylko to, co Ty, i niczego nie zmienia. Rozmowy widzisz tylko Ty i możesz je usunąć.
+            Zgodę wycofasz w każdej chwili.
+          </p>
+          <form [uiForm]="consentForm" (submitted)="agree()">
+            <ui-actions>
+              <button uiButton type="submit" [busy]="consentForm.busy()">Zgadzam się, zaczynam</button>
+              <button uiButton="secondary" type="button" (click)="setView('mcp')">
+                Wolę własnego agenta
+              </button>
+            </ui-actions>
+          </form>
+        </ui-card>
+      } @else {
+        <div class="layout">
+          <ui-card class="talk" [heading]="thread.value()?.title ?? 'Nowa rozmowa'">
+            @if (threadId()) {
+              <ng-container uiCardActions>
+                @if (confirming()) {
+                  <button uiButton="danger" [small]="true" type="button" (click)="remove(threadId()!)">
+                    Usuń na pewno
+                  </button>
+                } @else {
+                  <button uiButton="link" type="button" (click)="confirming.set(true)">
+                    <ui-icon name="trash" [size]="16" />Usuń rozmowę
+                  </button>
+                }
+              </ng-container>
+            }
+            @if (error() || thread.error(); as e) {
+              <ui-notice kind="error">{{ error() || errorText(e) }}</ui-notice>
+            }
+            @if (threadId() && thread.isLoading() && !messages().length) {
+              <ui-skeleton [lines]="5" />
+            } @else if (!messages().length && !pending()) {
+              <p class="fresh">O co chcesz zapytać?</p>
+            }
+            <ol class="messages" aria-label="Rozmowa">
+              @for (m of messages(); track m.id) {
+                @if (m.role === 'user') {
+                  <li class="ask">
+                    <p>{{ m.text }}</p>
+                  </li>
+                } @else {
+                  <li class="answer" [id]="'m' + m.id">
+                    <article aria-label="Odpowiedź Bilansu">
+                      @for (line of paragraphs(m.text); track $index) {
+                        <p>{{ line }}</p>
+                      }
+                      @if (m.sources.length) {
+                        <div class="links">
+                          @for (src of m.sources; track $index) {
+                            <a
+                              uiButton="secondary"
+                              [small]="true"
+                              [routerLink]="route(src.link).path"
+                              [queryParams]="route(src.link).query"
+                              >{{ src.label }}</a
+                            >
+                          }
+                        </div>
+                        <ui-details label="Jak to policzono">
+                          <dl class="sources">
+                            @for (src of m.sources; track $index) {
+                              <div>
+                                <dt>{{ src.label }}</dt>
+                                <dd>{{ sourceText(src) }}</dd>
+                              </div>
+                            }
+                          </dl>
+                          <p class="meta">
+                            Liczby pochodzą z ekranów Bilansu, z tego, co widzisz. Model tylko je opisał.
+                          </p>
+                        </ui-details>
+                      }
+                    </article>
+                  </li>
+                }
+              }
+              @if (pending()) {
+                <li class="ask">
+                  <p>{{ pending() }}</p>
+                </li>
+                <li class="answer"><p role="status" class="meta">Bilans sprawdza dane…</p></li>
+              }
+            </ol>
+            <form [uiForm]="form" (submitted)="ask()" class="ask-form">
+              <ui-field label="Twoje pytanie" [hint]="usageText(s)">
+                <textarea
+                  uiInput
+                  name="question"
+                  rows="2"
+                  required
+                  minlength="3"
+                  [attr.maxlength]="s.maxQuestion"
+                  [(ngModel)]="question"
+                  (keydown.enter)="enter($event)"
+                ></textarea>
+              </ui-field>
+              <ui-actions>
+                <button uiButton type="submit" [busy]="form.busy()">Zapytaj</button>
+              </ui-actions>
+              @if (!messages().length) {
+                <div class="prompts" role="group" aria-label="Podpowiedzi pytań">
+                  @for (p of prompts; track p) {
+                    <button uiButton="secondary" [small]="true" type="button" (click)="pick(p)">
+                      {{ p }}
+                    </button>
+                  }
+                </div>
+              }
+            </form>
+          </ui-card>
+
+          <aside class="side">
+            <ui-card heading="Rozmowy">
+              <ng-container uiCardActions>
+                <button uiButton="secondary" [small]="true" type="button" (click)="open(null)">
+                  <ui-icon name="plus" [size]="16" />Nowa
+                </button>
+              </ng-container>
+              @if (threads.value(); as t) {
+                @if (t.total) {
+                  <ul class="threads">
+                    @for (i of t.items; track i.id) {
+                      <li>
+                        <button
+                          type="button"
+                          [attr.aria-current]="i.id === threadId() ? 'true' : null"
+                          (click)="open(i.id)"
+                        >
+                          <span class="title">{{ i.title }}</span>
+                          <span class="meta">{{ i.updatedAt | day }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                  <ui-pagination [(page)]="page" [total]="t.total" [pageSize]="size" />
+                } @else {
+                  <p class="meta">Tu pojawią się Twoje rozmowy. Widzisz je tylko Ty.</p>
+                }
+              } @else {
+                <ui-skeleton [lines]="3" />
+              }
+            </ui-card>
+            <ui-card heading="Co widzi czat">
+              <ul class="facts">
+                <li>To, co widzisz Ty: konta „tylko saldo” bez transakcji</li>
+                <li>Tylko odczyt, niczego nie zmienia</li>
+                <li>Model: {{ s.model }}</li>
+              </ul>
+              <button uiButton="link" type="button" (click)="withdraw()">Wycofaj zgodę</button>
+            </ui-card>
+          </aside>
+        </div>
+      }
+    } @else if (status.error(); as e) {
+      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+    } @else {
+      <ui-skeleton [lines]="6" />
+    }
+  } @else {
+    <ui-card heading="Połącz własnego agenta AI" class="mcp">
+      <p>
+        Claude albo inny agent łączy się z Bilansem przez MCP. Widzi to samo co Ty i może czytać transakcje,
+        koperty, kredyty, raporty i portfel.
+      </p>
+      <ol>
+        <li>W <a routerLink="/ustawienia">Ustawieniach</a> utwórz token dla agenta.</li>
+        <li>
+          W Claude Code wklej polecenie z Ustawień. W innym programie podaj adres <code>{{ mcpUrl }}</code> i
+          nagłówek <code>Authorization: Bearer</code> z tokenem.
+        </li>
+        <li>Zapytaj agenta, na przykład: „Ile wydaliśmy na jedzenie w listopadzie?”.</li>
+      </ol>
+      <ui-actions>
+        <a uiButton routerLink="/ustawienia"><ui-icon name="key" />Utwórz token</a>
+      </ui-actions>
+      <ui-details label="Czym to się różni od czatu w Bilansie">
+        <p>
+          Własny agent działa na Twoim koncie u dostawcy modelu, więc dane wychodzą tam, a nie przez serwer
+          Bilansu. Token pozwala też dopisywać transakcje maklerskie; czat w Bilansie tylko czyta.
+        </p>
+      </ui-details>
+    </ui-card>
+  }
+</div>

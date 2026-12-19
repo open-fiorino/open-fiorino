@@ -26,10 +26,15 @@ test('an agent adds historical trades and they reach the chart', async ({ page, 
   const { client, call } = await connect(page, baseURL!);
   expect((await client.listTools()).tools.map((t) => t.name)).toEqual([
     'list_accounts',
-    'create_account',
-    'find_instrument',
     'get_portfolio',
     'list_transactions',
+    'list_bank_accounts',
+    'search_bank_transactions',
+    'get_envelopes',
+    'list_loans',
+    'get_yearly_report',
+    'create_account',
+    'find_instrument',
     'add_transactions',
     'delete_transaction',
   ]);

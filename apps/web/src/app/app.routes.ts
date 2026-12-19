@@ -51,6 +51,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/reports/reports.page').then((m) => m.ReportsPage),
       },
       {
+        path: 'zapytaj',
+        title: 'Zapytaj Bilans',
+        loadComponent: () => import('./features/chat/chat.page').then((m) => m.ChatPage),
+      },
+      {
         path: 'transakcje',
         title: 'Transakcje',
         loadComponent: () =>

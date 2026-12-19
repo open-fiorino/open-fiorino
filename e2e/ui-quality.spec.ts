@@ -17,6 +17,8 @@ const VIEWS = [
   '/start',
   '/feedback',
   '/raporty',
+  '/zapytaj',
+  '/zapytaj?widok=mcp',
 ];
 const WIDTHS = [360, 390, 768, 1024, 1280, 1680];
 const LONG = 'Przedsiębiorstwo Handlowo-Usługowe Konstantynopolitańczykowianeczka i Wspólnicy sp. z o.o.';
@@ -73,7 +75,12 @@ async function seed(page: Page): Promise<string[]> {
       kind: 'equal',
     },
   });
-  return [`/kredyty/${(await loan.json()).id}`];
+  await page.request.post('/api/chat/consent');
+  const chat = await page.request.post('/api/chat/ask', { data: { question: `Ile wydaliśmy na ${LONG}?` } });
+  await page.request.post('/api/chat/ask', {
+    data: { question: 'Jakie mamy salda kont?', threadId: (await chat.json()).threadId },
+  });
+  return [`/kredyty/${(await loan.json()).id}`, `/zapytaj?rozmowa=${(await chat.json()).threadId}`];
 }
 
 /** What a careful eye would object to. Runs in the page. */

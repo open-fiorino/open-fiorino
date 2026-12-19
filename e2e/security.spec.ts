@@ -31,6 +31,9 @@ const READS = [
   'feedback/similar?title=kredyt',
   'reports/2026',
   'reports/2026/csv?tab=rok',
+  'chat',
+  'chat/threads',
+  'chat/threads/1',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -48,6 +51,31 @@ test('nothing is readable without signing in', async ({ request }) => {
   expect((await request.post('/api/feedback', { data: {} })).status()).toBe(401);
   expect((await request.put('/api/feedback/1/vote')).status()).toBe(401);
   expect((await request.patch('/api/feedback/1', { data: { reply: 'x' } })).status()).toBe(401);
+  expect((await request.post('/api/chat/ask', { data: { question: 'Ile?' } })).status()).toBe(401);
+  expect((await request.post('/api/chat/consent')).status()).toBe(401);
+  expect((await request.delete('/api/chat/threads/1')).status()).toBe(401);
+});
+
+test('conversations with the chat stay private to the person who asked', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  await a.request.post('/api/chat/consent');
+  await b.request.post('/api/chat/consent');
+  const { threadId } = await (
+    await a.request.post('/api/chat/ask', { data: { question: 'Ile zostało w kopertach?' } })
+  ).json();
+
+  expect((await b.request.get(`/api/chat/threads/${threadId}`)).status()).toBe(404);
+  expect((await b.request.delete(`/api/chat/threads/${threadId}`)).status()).toBe(404);
+  const asked = await b.request.post('/api/chat/ask', {
+    data: { question: 'Ile zostało w kopertach?', threadId },
+  });
+  expect(asked.status()).toBe(404);
+  expect((await (await b.request.get('/api/chat/threads')).json()).total).toBe(0);
+  expect((await (await a.request.get(`/api/chat/threads/${threadId}`)).json()).messages).toHaveLength(2);
+  await a.close();
+  await b.close();
 });
 
 test('feedback of one user stays private and only the administrator answers', async ({ browser }) => {

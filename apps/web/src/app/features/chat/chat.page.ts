@@ -1,0 +1,180 @@
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Api, errorText, get, getPage } from '../../core/api';
+import { Submit } from '../../core/submit';
+import { urlState } from '../../core/url-state';
+import {
+  Actions,
+  Button,
+  Card,
+  DayPipe,
+  Details,
+  Empty,
+  Field,
+  Form,
+  Icon,
+  Notice,
+  type Option,
+  PageHeader,
+  Pagination,
+  Segmented,
+  Skeleton,
+  UiInput,
+} from '../../ui';
+import {
+  type Message,
+  paragraphs,
+  PROMPTS,
+  route,
+  sourceText,
+  type Status,
+  type Thread,
+  type ThreadItem,
+  usageText,
+} from './model';
+
+type View = 'czat' | 'mcp';
+const VIEWS: Option<View>[] = [
+  { value: 'czat', label: 'Czat w Bilansie' },
+  { value: 'mcp', label: 'Połącz własnego agenta' },
+];
+
+@Component({
+  selector: 'app-chat-page',
+  imports: [
+    Actions,
+    Button,
+    Card,
+    DayPipe,
+    Details,
+    Empty,
+    Field,
+    Form,
+    FormsModule,
+    Icon,
+    Notice,
+    PageHeader,
+    Pagination,
+    RouterLink,
+    Segmented,
+    Skeleton,
+    UiInput,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './chat.page.html',
+  styleUrl: './chat.page.css',
+})
+export class ChatPage {
+  private readonly api = inject(Api);
+  protected readonly views = VIEWS;
+  protected readonly prompts = PROMPTS;
+  protected readonly paragraphs = paragraphs;
+  protected readonly sourceText = sourceText;
+  protected readonly route = route;
+  protected readonly usageText = usageText;
+  protected readonly errorText = errorText;
+  protected readonly mcpUrl = `${location.origin}/api/mcp`;
+  protected readonly size = 8;
+
+  protected readonly state = urlState({ widok: 'czat', rozmowa: '' });
+  protected readonly view = computed(() => this.state().widok as View);
+  protected readonly threadId = computed(() => Number(this.state().rozmowa) || null);
+
+  protected readonly status = get<Status>(() => ({ url: 'chat' }));
+  protected readonly ready = computed(() => {
+    const s = this.status.value();
+    return !!s?.enabled && s.consent;
+  });
+  protected readonly thread = get<Thread>(() => {
+    const id = this.threadId();
+    return id && this.ready() ? { url: `chat/threads/${id}` } : undefined;
+  });
+  protected readonly page = signal(1);
+  protected readonly threads = getPage<ThreadItem>(() =>
+    this.ready() ? { url: 'chat/threads', query: { page: this.page(), pageSize: this.size } } : undefined,
+  );
+  /** Kept while the next conversation loads, and extended by answers without a reload. */
+  protected readonly messages = linkedSignal<Thread | undefined, Message[]>({
+    source: () => this.thread.value(),
+    computation: (t, before) => t?.messages ?? (this.threadId() ? (before?.value ?? []) : []),
+  });
+
+  protected readonly question = signal('');
+  protected readonly pending = signal('');
+  protected readonly form = new Submit();
+  protected readonly consentForm = new Submit();
+  protected readonly confirming = signal(false);
+  protected readonly error = signal('');
+
+  protected setView(widok: View) {
+    this.state.update((s) => ({ ...s, widok }));
+  }
+
+  protected open(id: number | null) {
+    this.confirming.set(false);
+    this.form.reset();
+    this.state.update((s) => ({ ...s, widok: 'czat', rozmowa: id ? String(id) : '' }));
+  }
+
+  protected async agree() {
+    if (await this.consentForm.run(() => this.api.post('chat/consent'))) this.status.reload();
+  }
+
+  protected async withdraw() {
+    this.error.set('');
+    try {
+      await this.api.delete('chat/consent');
+    } catch (e) {
+      this.error.set(errorText(e));
+    }
+    this.status.reload();
+  }
+
+  protected pick(prompt: string) {
+    this.question.set(prompt);
+    void this.ask();
+  }
+
+  /** Enter sends, Shift+Enter starts a new line. */
+  protected enter(e: Event) {
+    if ((e as KeyboardEvent).shiftKey) return;
+    e.preventDefault();
+    (e.target as HTMLTextAreaElement).form?.requestSubmit();
+  }
+
+  protected async ask() {
+    const question = this.question().trim();
+    if (!question) return;
+    this.pending.set(question);
+    let answer: { threadId: number; messages: Message[] } | undefined;
+    const ok = await this.form.run(async () => {
+      answer = await this.api.post('chat/ask', { question, threadId: this.threadId() ?? undefined });
+    });
+    this.pending.set('');
+    this.status.reload();
+    if (!ok || !answer) return;
+    this.question.set('');
+    this.messages.update((m) => [...m, ...answer!.messages]);
+    if (answer.threadId !== this.threadId()) {
+      this.state.update((s) => ({ ...s, rozmowa: String(answer!.threadId) }));
+      this.page.set(1);
+    }
+    this.threads.reload();
+    setTimeout(() =>
+      document.getElementById(`m${answer!.messages[1].id}`)?.scrollIntoView({ block: 'nearest' }),
+    );
+  }
+
+  protected async remove(id: number) {
+    this.error.set('');
+    try {
+      await this.api.delete(`chat/threads/${id}`);
+    } catch (e) {
+      this.error.set(errorText(e));
+      return;
+    }
+    this.open(null);
+    this.threads.reload();
+  }
+}

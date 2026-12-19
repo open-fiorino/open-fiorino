@@ -451,6 +451,21 @@ test('an MCP token sees and changes exactly what its owner may', async ({ baseUR
   }
 });
 
+test('the chat sees exactly the transactions its person sees, never those of balance-only accounts', async () => {
+  for (const p of people) {
+    const r = p.page.request;
+    await r.post('/api/chat/consent');
+    const reply = await r.post('/api/chat/ask', { data: { question: 'Ile wydano na zakupy?' } });
+    expect(reply.ok(), p.name).toBe(true);
+    const answer = (await reply.json()).messages[1];
+    const screen = await (await r.get('/api/bank/transactions?q=zakup&kind=expense')).json();
+    expect(answer.sources[0].count, p.name).toBe(screen.total);
+    for (const a of accounts.filter((x) => x.kind === 'bank' && x.level)) {
+      expect(answer.text.includes(`Zakupy ${a.level}`), `${p.name} / ${a.label}`).toBe(seen(p, a) === 'full');
+    }
+  }
+});
+
 test('only the owner renames the household; everyone keeps their own name', async () => {
   for (const p of people) {
     const r = p.page.request;

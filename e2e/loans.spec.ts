@@ -60,6 +60,68 @@ test('add a loan, read the schedule and record an overpayment @phone', async ({ 
   await noSidewaysScroll(page);
 });
 
+test('interest year by year, rate history and what each overpayment saved @phone', async ({ page }) => {
+  await signUp(page);
+  const id = await addLoan(page);
+  await page.request.post(`/api/loans/${id}/events`, { data: { type: 'rate', date: '2024-07-01', rate: 9 } });
+  const shorter = await page.request.post(`/api/loans/${id}/events`, {
+    data: { type: 'overpayment', date: '2024-10-20', amount: 30000, effect: 'shorter' },
+  });
+  await page.request.post(`/api/loans/${id}/events`, {
+    data: { type: 'overpayment', date: '2025-02-20', amount: 10000, effect: 'lower' },
+  });
+  const all = await (await page.request.get(`/api/loans/${id}`)).json();
+  const first = all.events.find((e: { amount: number }) => e.amount === 30000);
+  const second = all.events.find((e: { amount: number }) => e.amount === 10000);
+  expect(shorter.ok()).toBe(true);
+
+  await page.request.delete(`/api/loans/${id}/events/${first.id}`);
+  const without = await (await page.request.get(`/api/loans/${id}`)).json();
+  expect(first.result.savedInterest).toBeCloseTo(without.totals.interest - all.totals.interest, 2);
+  expect(first.result.fewerMonths).toBe(without.totals.count - all.totals.count);
+  expect(first.result.fewerMonths).toBeGreaterThan(0);
+  expect(second.result.fewerMonths).toBe(0);
+  expect(second.result.lowerPayment).toBeGreaterThan(0);
+  await page.request.post(`/api/loans/${id}/events`, {
+    data: { type: 'overpayment', date: '2024-10-20', amount: 30000, effect: 'shorter' },
+  });
+
+  await page.goto(`/kredyty/${id}`);
+  const years = page.getByRole('slider', { name: 'Odsetki, kapitał i nadpłaty rok po roku' });
+  await expect(years).toBeVisible();
+  await years.focus();
+  await page.keyboard.press('Home');
+  await expect(years).toHaveAttribute(
+    'aria-valuetext',
+    /^2024, kapitał w ratach .+, nadpłaty 30\s000\szł, odsetki/,
+  );
+  await expect(
+    page.getByText(/^Od \d+ \S+ \d{4} w racie będzie więcej kapitału niż odsetek\.$/),
+  ).toBeVisible();
+
+  const rates = page
+    .getByRole('table')
+    .filter({ has: page.getByRole('columnheader', { name: 'Stopa', exact: true }) });
+  await expect(rates.getByRole('row')).toHaveCount(3);
+  await expect(rates.getByRole('row').nth(1)).toContainText('15 sty 2024');
+  await expect(rates.getByRole('row').nth(1)).toContainText('7,2%');
+  await expect(rates.getByRole('row').nth(1)).toContainText('2 036,36 zł');
+  await expect(rates.getByRole('row').nth(2)).toContainText('15 lip 2024');
+  await expect(rates.getByRole('row').nth(2)).toContainText('9%');
+
+  await expect(
+    page.getByText(
+      `${first.result.fewerMonths} rat mniej, ${money(first.result.savedInterest)} mniej odsetek`,
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      `Rata niższa o ${money(second.result.lowerPayment)}, ${money(second.result.savedInterest)} mniej odsetek`,
+    ),
+  ).toBeVisible();
+  await noSidewaysScroll(page);
+});
+
 test('the calculator does not change the saved loan @phone', async ({ page }) => {
   await signUp(page);
   const id = await addLoan(page);

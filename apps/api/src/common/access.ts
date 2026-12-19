@@ -4,7 +4,9 @@ import { Db } from '../db/db.service.js';
 export const ROLES = ['owner', 'manager', 'viewer', 'child'] as const;
 export type Role = (typeof ROLES)[number];
 export type Level = 'full' | 'balance' | 'hidden';
-export type Kind = 'bank' | 'broker' | 'loan';
+export type Account = 'bank' | 'broker' | 'loan';
+/** A business is seen through its bank account; without one, like an account of its owner. */
+export type Kind = Account | 'business';
 /** What a request needs of an account: its balance, everything in it, or the right to change it. */
 export type Need = 'balance' | 'full' | 'write';
 
@@ -50,8 +52,8 @@ export function canChange(m: Member, owner: number | null): boolean {
   return mayWrite(m) && (owner === null || owner === m.id);
 }
 
-const TABLE: Record<Kind, string> = { bank: 'bank_accounts', broker: 'broker_accounts', loan: 'loans' };
-const COLUMN: Record<Kind, string> = {
+const TABLE: Record<Account, string> = { bank: 'bank_accounts', broker: 'broker_accounts', loan: 'loans' };
+const COLUMN: Record<Account, string> = {
   bank: 'bank_account_id',
   broker: 'broker_account_id',
   loan: 'loan_id',
@@ -60,22 +62,34 @@ const MISSING: Record<Kind, string> = {
   bank: 'Nie ma takiego konta.',
   broker: 'Nie ma takiego rachunku.',
   loan: 'Nie ma takiego kredytu.',
+  business: 'Nie ma takiej firmy.',
 };
 
 interface Row {
-  kind: Kind;
+  kind: Account;
   id: number;
   owner: number | null;
   chosen: Level | null;
+}
+
+/** A business of the household and the bank account marked as its own. */
+export interface BusinessRow {
+  id: number;
+  owner: number;
+  accountId: number | null;
 }
 
 /** What one member may see and change in the household, read once per request. */
 export class Scope {
   private readonly levels = new Map<string, { level: Level; write: boolean; own: boolean }>();
 
+  /** Bank accounts of a business, wherever they are seen: outside the household budget for everyone. */
+  private readonly businessAccounts = new Set<number>();
+
   constructor(
     readonly member: Member,
     rows: Row[],
+    businesses: BusinessRow[] = [],
   ) {
     for (const r of rows) {
       const level = levelOf(member, r.owner, r.chosen);
@@ -86,6 +100,17 @@ export class Scope {
           own: r.owner === member.id,
         });
       }
+    }
+    for (const b of businesses) {
+      if (b.accountId !== null) this.businessAccounts.add(b.accountId);
+      const account = b.accountId === null ? null : this.levels.get(`bank:${b.accountId}`);
+      const level = b.accountId === null ? levelOf(member, b.owner, null) : (account?.level ?? 'hidden');
+      if (level === 'hidden') continue;
+      this.levels.set(`business:${b.id}`, {
+        level,
+        write: canChange(member, b.owner) && (b.accountId === null || !!account?.write),
+        own: b.owner === member.id,
+      });
     }
   }
 
@@ -118,6 +143,16 @@ export class Scope {
       if (k === kind && this.allows(kind, Number(id), need)) out.push(Number(id));
     }
     return out;
+  }
+
+  /** Bank accounts of the household budget: like `ids('bank', need)` without the accounts of a business. */
+  home(need: Need = 'full'): number[] {
+    return this.ids('bank', need).filter((id) => !this.businessAccounts.has(id));
+  }
+
+  /** Whether a bank account belongs to a business, so its money stays out of the household budget. */
+  isBusiness(accountId: number): boolean {
+    return this.businessAccounts.has(accountId);
   }
 
   /** Ids of the accounts of a kind the member owns alone, e.g. for a personal tax return. */
@@ -157,15 +192,21 @@ export class Access {
   constructor(private readonly db: Db) {}
 
   async scope(m: Member): Promise<Scope> {
-    const part = (kind: Kind) =>
+    const part = (kind: Account) =>
       `SELECT '${kind}' AS kind, a.id, a.user_id AS owner, l.level AS chosen FROM ${TABLE[kind]} a
        LEFT JOIN account_access l ON l.${COLUMN[kind]} = a.id AND l.user_id = $2
        WHERE a.household_id = $1`;
-    const rows = await this.db.query<Row>(
-      (['bank', 'broker', 'loan'] as const).map(part).join(' UNION ALL '),
-      [m.householdId, m.id],
-    );
-    return new Scope(m, rows);
+    const [rows, businesses] = await Promise.all([
+      this.db.query<Row>((['bank', 'broker', 'loan'] as const).map(part).join(' UNION ALL '), [
+        m.householdId,
+        m.id,
+      ]),
+      this.db.query<BusinessRow>(
+        'SELECT id, user_id AS owner, account_id AS "accountId" FROM businesses WHERE household_id = $1',
+        [m.householdId],
+      ),
+    ]);
+    return new Scope(m, rows, businesses);
   }
 }
 

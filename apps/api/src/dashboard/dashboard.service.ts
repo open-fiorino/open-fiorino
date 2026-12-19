@@ -39,8 +39,8 @@ export class DashboardService {
       sort: '-date',
       filters,
     });
-    const [month, portfolio, loans, accounts, recent, uncategorized, statements, methods] = await Promise.all(
-      [
+    const [month, portfolio, loans, allAccounts, recent, uncategorized, statements, methods] =
+      await Promise.all([
         this.envelopes.month(scope, day.slice(0, 7)),
         this.investments.portfolio(scope),
         this.loans.list(scope),
@@ -54,9 +54,9 @@ export class DashboardService {
           [scope.ids('bank')],
         ),
         this.savings.forDashboard(scope, day),
-      ],
-    );
+      ]);
 
+    const accounts = allAccounts.filter((a) => !a.business);
     const totals = portfolio.totals;
     const chart = totals ? await this.profitChart(scope, day) : null;
     const valueOnly = portfolio.accounts

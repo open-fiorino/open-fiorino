@@ -114,7 +114,7 @@ export class EnvelopesService {
        WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING}
          AND NOT EXISTS (SELECT 1 FROM envelope_categories ec WHERE ec.category_id = c.id)
        GROUP BY c.id, c.name`,
-      [scope.ids('bank'), monthRange(first).from, monthRange(last).to],
+      [scope.home(), monthRange(first).from, monthRange(last).to],
     );
     return { from: first, to: last, items: propose(spending, 3) };
   }
@@ -217,13 +217,13 @@ export class EnvelopesService {
     return { id: row.id };
   }
 
-  /** Spending of a period by envelope from accounts seen in full; `null` is spending outside every envelope. */
+  /** Spending of a period by envelope from home accounts seen in full; `null` is spending outside every envelope. */
   private async spending(q: Queryable, scope: Scope, from: string, to: string) {
     const rows = await q.query<{ envelopeId: number | null; spent: number; count: number }>(
       `SELECT ec.envelope_id AS "envelopeId", sum(-t.amount) AS spent, count(*) AS count
        FROM bank_tx t LEFT JOIN envelope_categories ec ON ec.category_id = t.category_id
        WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} GROUP BY ec.envelope_id`,
-      [scope.ids('bank'), from, to],
+      [scope.home(), from, to],
     );
     return new Map(rows.map((r) => [r.envelopeId, r]));
   }

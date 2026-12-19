@@ -91,3 +91,45 @@ describe('Scope', () => {
     expect(() => scope.needRow('bank', 1, 'write', 'Nie ma.')).not.toThrow();
   });
 });
+
+describe('Scope with businesses', () => {
+  const rows = [
+    { kind: 'bank' as const, id: 1, owner: 1, chosen: null },
+    { kind: 'bank' as const, id: 2, owner: 2, chosen: 'balance' as const },
+    { kind: 'bank' as const, id: 3, owner: 2, chosen: 'hidden' as const },
+    { kind: 'bank' as const, id: 4, owner: 2, chosen: null },
+  ];
+  const businesses = [
+    { id: 10, owner: 1, accountId: 1 },
+    { id: 11, owner: 2, accountId: 2 },
+    { id: 12, owner: 2, accountId: 3 },
+    { id: 13, owner: 2, accountId: null },
+  ];
+
+  it('shows a business as its account is seen', () => {
+    const s = new Scope(as('manager'), rows, businesses);
+    expect(s.level('business', 10)).toBe('full');
+    expect(s.level('business', 11)).toBe('balance');
+    expect(s.level('business', 12)).toBe('hidden');
+    expect(s.level('business', 13)).toBe('full');
+    expect(() => s.need('business', 12, 'balance')).toThrow(NotFoundException);
+  });
+
+  it('lets only the owner change a business', () => {
+    const s = new Scope(as('manager'), rows, businesses);
+    expect(s.ids('business', 'write')).toEqual([10]);
+    expect(() => s.need('business', 13, 'write')).toThrow(ForbiddenException);
+  });
+
+  it('hides a business without an account from a child', () => {
+    expect(new Scope(as('child'), rows, businesses).level('business', 13)).toBe('hidden');
+  });
+
+  it('keeps business accounts out of the household budget for everyone', () => {
+    const s = new Scope(as('manager'), rows, businesses);
+    expect(s.ids('bank')).toEqual([1, 4]);
+    expect(s.home()).toEqual([4]);
+    expect(s.home('balance')).toEqual([4]);
+    expect(s.isBusiness(3)).toBe(true);
+  });
+});

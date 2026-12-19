@@ -78,6 +78,8 @@ export interface BankAccountView {
   count: number | null;
   level: Level;
   canChange: boolean;
+  /** The account of a business: outside the household budget. */
+  business: boolean;
 }
 
 interface Account {
@@ -115,7 +117,7 @@ export class BankService {
   /** Accounts seen at least by their balance; the number of transactions only with the whole account. */
   async accounts(m: Member | Scope): Promise<BankAccountView[]> {
     const scope = await this.scopeOf(m);
-    const rows = await this.db.query<Omit<BankAccountView, 'level' | 'canChange'>>(
+    const rows = await this.db.query<Omit<BankAccountView, 'level' | 'canChange' | 'business'>>(
       `SELECT a.id, a.name, a.bank, a.number, a.currency, a.cash,
               a.balance_date AS "balanceDate", a.balance_source AS "balanceSource",
               CASE WHEN a.balance IS NULL THEN NULL ELSE a.balance + coalesce(
@@ -132,6 +134,7 @@ export class BankService {
         count: level === 'full' ? a.count : null,
         level,
         canChange: scope.allows('bank', a.id, 'write'),
+        business: scope.isBusiness(a.id),
       };
     });
   }

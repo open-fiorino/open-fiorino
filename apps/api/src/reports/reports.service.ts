@@ -68,9 +68,9 @@ export class ReportsService {
     const end = year < Number(asked.slice(0, 4)) ? `${year}-12-31` : asked;
     const prevEnd = `${year - 1}-12-31`;
     const scope = await this.access.scope(m);
-    const full = scope.ids('bank');
+    const full = scope.home();
     const balanceOnly =
-      scope.ids('bank', 'balance').length -
+      scope.home('balance').length -
       full.length +
       scope.ids('broker', 'balance').length -
       scope.ids('broker').length +

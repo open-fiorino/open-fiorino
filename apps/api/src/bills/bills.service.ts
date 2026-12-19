@@ -86,7 +86,7 @@ export class BillsService {
    */
   async overview(m: Member, day = today()) {
     const scope = await this.access.scope(m);
-    const ids = scope.ids('bank');
+    const ids = scope.home();
     const from = addDays(day, 1);
     const to = addDays(day, 30);
     const [rows, txRows, accounts, installments, months] = await Promise.all([

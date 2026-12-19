@@ -4,17 +4,28 @@ import { AccountsCard } from './accounts-card';
 import { AgentAccess } from './agent-access';
 import { CategoriesCard } from './categories-card';
 import { DataCard } from './data-card';
+import { FeaturesCard } from './features-card';
 import { PasswordCard } from './password-card';
 import { ProfileCard } from './profile-card';
 
 @Component({
   selector: 'app-settings-page',
-  imports: [PageHeader, AgentAccess, AccountsCard, CategoriesCard, DataCard, PasswordCard, ProfileCard],
+  imports: [
+    PageHeader,
+    AgentAccess,
+    AccountsCard,
+    CategoriesCard,
+    DataCard,
+    FeaturesCard,
+    PasswordCard,
+    ProfileCard,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
       <ui-page-header heading="Ustawienia" />
       <app-profile-card />
+      <app-features-card />
       <app-password-card />
       <app-categories-card />
       <app-accounts-card />

@@ -1,3 +1,4 @@
+import type { DashboardLayout, FeatureId } from '../../core/features';
 import { day, longMonth, plural } from '../../ui';
 import type { Budget, JarTotals, PayFirst, SplitTotals, Week52 } from '../savings/model';
 
@@ -132,3 +133,58 @@ export const weekday = (iso: string) =>
   }).format(new Date(`${iso}T00:00:00Z`));
 
 export const today = () => new Date().toLocaleDateString('sv-SE');
+
+/** A card of the dashboard: the pillar it belongs to and whether it shows before anyone arranges them. */
+export interface CardDef {
+  id: string;
+  label: string;
+  feature?: FeatureId;
+  visible: boolean;
+}
+
+export const CARDS: CardDef[] = [
+  { id: 'budget', label: 'Do wydania', feature: 'saving', visible: true },
+  { id: 'investments', label: 'Inwestycje', feature: 'investing', visible: true },
+  { id: 'loans', label: 'Kredyty', feature: 'loans', visible: true },
+  { id: 'savings', label: 'Oszczędności i inwestycje', visible: true },
+  { id: 'recent', label: 'Ostatnie transakcje', feature: 'saving', visible: true },
+  { id: 'todo', label: 'Do zrobienia', visible: true },
+  { id: 'accounts', label: 'Konta', visible: true },
+];
+
+export interface Placed {
+  card: CardDef;
+  shown: boolean;
+}
+
+/** Cards in the saved order; a card the saved layout does not know yet goes last, as visible as by default. */
+export function arrange(cards: CardDef[], saved: DashboardLayout | null): Placed[] {
+  const order = saved?.order ?? [];
+  const known = cards
+    .filter((c) => order.includes(c.id))
+    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const fresh = cards.filter((c) => !order.includes(c.id));
+  return [...known, ...fresh].map((card) => ({
+    card,
+    shown: order.includes(card.id) ? !saved!.hidden.includes(card.id) : card.visible,
+  }));
+}
+
+/**
+ * Moves card `id` one place up (-1) or down (1) among the cards `available` now, leaving the cards of
+ * switched off pillars where they were.
+ */
+export function move(placed: Placed[], id: string, by: -1 | 1, available: (c: CardDef) => boolean): Placed[] {
+  const at = placed.findIndex((p) => p.card.id === id);
+  let to = at + by;
+  while (to >= 0 && to < placed.length && !available(placed[to]!.card)) to += by;
+  if (at < 0 || to < 0 || to >= placed.length) return placed;
+  const next = [...placed];
+  [next[at], next[to]] = [next[to]!, next[at]!];
+  return next;
+}
+
+export const toLayout = (placed: Placed[]): DashboardLayout => ({
+  order: placed.map((p) => p.card.id),
+  hidden: placed.filter((p) => !p.shown).map((p) => p.card.id),
+});

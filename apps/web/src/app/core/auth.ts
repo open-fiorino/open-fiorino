@@ -3,6 +3,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { type CanActivateFn, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { Api } from './api';
+import { Features } from './features';
 
 export interface User {
   id: number;
@@ -15,6 +16,7 @@ export interface User {
 export class Auth {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly features = inject(Features);
   readonly user = signal<User | null>(null);
   private checked?: Promise<User | null>;
   private signup?: Promise<boolean>;
@@ -52,6 +54,7 @@ export class Auth {
   forget() {
     this.checked = Promise.resolve(null);
     this.user.set(null);
+    this.features.forget();
     void this.router.navigate(['/logowanie']);
   }
 }

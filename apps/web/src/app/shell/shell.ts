@@ -1,18 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map, tap } from 'rxjs';
+import { errorText } from '../core/api';
 import { Auth } from '../core/auth';
-import { Button, Dialog, Icon } from '../ui';
-import { NAV } from './nav';
+import { feature, Features, type FeatureId } from '../core/features';
+import { Button, Dialog, Icon, Notice } from '../ui';
+import { featureOf, NAV } from './nav';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button, Dialog],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button, Dialog, Notice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="skip" href="#tresc" (click)="$event.preventDefault(); main.focus()">Przejdź do treści</a>
     <nav class="side" aria-label="Główna nawigacja">
       <a class="brand" routerLink="/"><img src="favicon.svg" width="30" height="30" alt="" />Bilans</a>
-      @for (g of nav; track g.heading) {
+      @for (g of nav(); track g.heading) {
         <div class="group">
           @if (g.heading) {
             <span class="heading">{{ g.heading }}</span>
@@ -40,7 +44,35 @@ import { NAV } from './nav';
         </button>
       </div>
     </nav>
-    <main #main id="tresc" tabindex="-1"><router-outlet /></main>
+    <main #main id="tresc" tabindex="-1">
+      @if (offHere(); as f) {
+        <ui-notice class="switch" data-testid="feature-off">
+          <p>
+            {{ f.kind === 'pillar' ? 'Filar' : 'Dodatek' }} „{{ f.label }}” jest wyłączony, więc tego ekranu
+            nie ma w menu. Dane zostają.
+          </p>
+          <button uiButton="secondary" [small]="true" type="button" (click)="turnOn(f.id)">
+            Włącz {{ f.label }}
+          </button>
+        </ui-notice>
+      }
+      @for (f of proposals(); track f.id) {
+        <ui-notice class="switch" kind="warning" data-testid="feature-proposal">
+          <p>
+            Przybyły dane z wyłączonego {{ f.kind === 'pillar' ? 'filaru' : 'dodatku' }} „{{ f.label }}”.
+            Włączyć go, żeby był w menu i na Pulpicie?
+          </p>
+          <span class="row">
+            <button uiButton [small]="true" type="button" (click)="turnOn(f.id)">Włącz {{ f.label }}</button>
+            <button uiButton="link" [small]="true" type="button" (click)="notNow(f.id)">Nie teraz</button>
+          </span>
+        </ui-notice>
+      }
+      @if (switchError()) {
+        <ui-notice kind="error" class="switch">{{ switchError() }}</ui-notice>
+      }
+      <router-outlet />
+    </main>
     <nav class="bar" aria-label="Nawigacja">
       @for (i of bar(); track i.path) {
         <a [routerLink]="i.path" routerLinkActive="on" ariaCurrentWhenActive="page"
@@ -168,6 +200,12 @@ import { NAV } from './nav';
     .bar {
       display: none;
     }
+    .switch {
+      margin-bottom: 20px;
+    }
+    .switch p {
+      margin: 0 0 8px;
+    }
     @media (max-width: 960px) {
       :host {
         display: block;
@@ -224,9 +262,54 @@ import { NAV } from './nav';
 export class Shell {
   protected readonly auth = inject(Auth);
   protected readonly user = this.auth.user;
-  protected readonly nav = NAV;
+  protected readonly features = inject(Features);
   protected readonly more = signal(false);
-  private readonly all = NAV.flatMap((g) => g.items);
-  protected readonly bar = computed(() => this.all.filter((i) => i.phone).slice(0, 4));
-  protected readonly rest = computed(() => this.all.filter((i) => !this.bar().includes(i)));
+  private readonly router = inject(Router);
+  /** Every navigation also asks again for the layout, so data added elsewhere shows its proposal. */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      tap(() => void this.features.load()),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  protected readonly nav = computed(() =>
+    NAV.map((g) => ({ ...g, items: g.items.filter((i) => this.features.on(i.feature)) })).filter(
+      (g) => g.items.length,
+    ),
+  );
+  private readonly all = computed(() => this.nav().flatMap((g) => g.items));
+  /** A screen opened by its address while its pillar or add-on is off: it still works and offers to switch on. */
+  protected readonly offHere = computed(() => {
+    const id = featureOf(this.url());
+    return id && this.features.layout() && !this.features.on(id) ? feature(id) : null;
+  });
+  protected readonly proposals = computed(() =>
+    this.features.proposals().filter((f) => f.id !== this.offHere()?.id),
+  );
+  protected readonly switchError = signal('');
+  protected readonly bar = computed(() =>
+    this.all()
+      .filter((i) => i.phone)
+      .slice(0, 4),
+  );
+  protected readonly rest = computed(() => this.all().filter((i) => !this.bar().includes(i)));
+
+  protected turnOn(id: FeatureId) {
+    return this.change(() => this.features.set({ [id]: true }));
+  }
+
+  protected notNow(id: FeatureId) {
+    return this.change(() => this.features.later(id));
+  }
+
+  private async change(fn: () => Promise<void>) {
+    this.switchError.set('');
+    try {
+      await fn();
+    } catch (e) {
+      this.switchError.set(errorText(e));
+    }
+  }
 }

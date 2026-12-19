@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
+import { type FeatureId, Features } from '../../core/features';
+import { featureOf } from '../../shell/nav';
 import { Api, errorText, get } from '../../core/api';
 import { enabled, ratioName } from '../savings/model';
 import {
@@ -25,15 +27,24 @@ import {
   Stat,
   TimeChart,
 } from '../../ui';
-import { type Dashboard, today, todos, weekday } from './model';
+import { DashboardArrange } from './arrange';
+import { arrange, CARDS, type Dashboard, today, todos, weekday } from './model';
 
-const STARTS: { icon: IconName; title: string; text: string; action: string; link: string }[] = [
+const STARTS: {
+  icon: IconName;
+  title: string;
+  text: string;
+  action: string;
+  link: string;
+  feature: FeatureId;
+}[] = [
   {
     icon: 'chart',
     title: 'Inwestycje z XTB',
     text: 'Wykres zysku i straty dzień po dniu, od pierwszego zakupu.',
     action: 'Wgraj plik XTB',
     link: '/import',
+    feature: 'investing',
   },
   {
     icon: 'receipt',
@@ -41,6 +52,7 @@ const STARTS: { icon: IconName; title: string; text: string; action: string; lin
     text: 'Wyciąg z podziałem na kategorie i koperty z planem na miesiąc.',
     action: 'Wgraj wyciąg',
     link: '/import',
+    feature: 'saving',
   },
   {
     icon: 'home',
@@ -48,6 +60,7 @@ const STARTS: { icon: IconName; title: string; text: string; action: string; lin
     text: 'Ile zostało do spłaty i co da nadpłata.',
     action: 'Dodaj kredyt',
     link: '/kredyty/nowy',
+    feature: 'loans',
   },
 ];
 
@@ -55,6 +68,7 @@ const STARTS: { icon: IconName; title: string; text: string; action: string; lin
   selector: 'app-dashboard-page',
   imports: [
     Button,
+    DashboardArrange,
     Card,
     DayPipe,
     Details,
@@ -78,10 +92,14 @@ const STARTS: { icon: IconName; title: string; text: string; action: string; lin
 export class DashboardPage {
   private readonly auth = inject(Auth);
   private readonly api = inject(Api);
+  protected readonly features = inject(Features);
   private readonly day = today();
   protected readonly errorText = errorText;
   protected readonly data = get<Dashboard>(() => ({ url: 'dashboard', query: { day: this.day } }));
-  protected readonly d = computed(() => (this.data.hasValue() ? this.data.value() : undefined));
+  /** Waits for the layout too, so cards of switched off pillars never flash. */
+  protected readonly d = computed(() =>
+    this.data.hasValue() && this.features.layout() ? this.data.value() : undefined,
+  );
   protected readonly greeting = computed(() => {
     const name = this.auth.user()?.name;
     return name ? `Dzień dobry, ${name}` : 'Dzień dobry';
@@ -89,8 +107,15 @@ export class DashboardPage {
   protected readonly date = weekday(this.day);
   protected readonly todos = computed(() => {
     const d = this.d();
-    return d ? todos(d) : [];
+    return d ? todos(d).filter((t) => this.features.on(featureOf(t.link))) : [];
   });
+  protected readonly customizing = signal(false);
+  /** The cards to show, in the person's order, without those of switched off pillars. */
+  protected readonly shownCards = computed(() =>
+    arrange(CARDS, this.features.layout()?.dashboard ?? null)
+      .filter((p) => p.shown && this.features.on(p.card.feature))
+      .map((p) => p.card.id),
+  );
   protected readonly debt = computed(
     () => (this.d()?.loans ?? []).reduce((s, l) => s + Math.round(l.balance * 100), 0) / 100,
   );
@@ -106,7 +131,7 @@ export class DashboardPage {
     const d = this.d();
     return !!d && !d.accounts.length && !d.loans.length && !d.budget.envelopes && !d.recent.length;
   });
-  protected readonly starts = STARTS;
+  protected readonly starts = computed(() => STARTS.filter((s) => this.features.on(s.feature)));
 
   protected readonly methodNames = computed(() => {
     const m = this.d()?.methods;

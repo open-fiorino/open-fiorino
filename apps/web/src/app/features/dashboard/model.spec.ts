@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Dashboard, todos, weekday } from './model';
+import { arrange, type CardDef, type Dashboard, move, todos, toLayout, weekday } from './model';
 
 const base = (
   todo: Partial<Dashboard['todo']>,
@@ -52,5 +52,35 @@ describe('todos', () => {
 describe('weekday', () => {
   it('names the day', () => {
     expect(weekday('2026-12-22')).toBe('wtorek, 22 grudnia');
+  });
+});
+
+describe('arrange', () => {
+  const cards: CardDef[] = [
+    { id: 'a', label: 'A', visible: true },
+    { id: 'b', label: 'B', feature: 'loans', visible: true },
+    { id: 'c', label: 'C', visible: false },
+  ];
+  const ids = (p: ReturnType<typeof arrange>) => p.map((x) => `${x.card.id}${x.shown ? '' : '-'}`);
+
+  it('keeps the default order and visibility without a saved layout', () => {
+    expect(ids(arrange(cards, null))).toEqual(['a', 'b', 'c-']);
+  });
+
+  it('follows the saved order and puts a new card last, as visible as by default', () => {
+    expect(ids(arrange(cards, { order: ['b', 'a'], hidden: ['a'] }))).toEqual(['b', 'a-', 'c-']);
+  });
+
+  it('skips cards of a switched off pillar when moving and keeps them in the saved order', () => {
+    const placed = arrange(cards, null);
+    const moved = move(placed, 'c', -1, (c) => c.feature !== 'loans');
+    expect(ids(moved)).toEqual(['c-', 'b', 'a']);
+    expect(toLayout(moved)).toEqual({ order: ['c', 'b', 'a'], hidden: ['c'] });
+  });
+
+  it('does not move past either end', () => {
+    const placed = arrange(cards, null);
+    expect(move(placed, 'a', -1, () => true)).toBe(placed);
+    expect(move(placed, 'c', 1, () => true)).toBe(placed);
   });
 });

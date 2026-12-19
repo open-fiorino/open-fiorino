@@ -6,7 +6,12 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <label>
-      <input type="checkbox" [checked]="checked()" (change)="checked.set($any($event.target).checked)" />
+      <input
+        type="checkbox"
+        [checked]="checked()"
+        [disabled]="disabled()"
+        (change)="checked.set($any($event.target).checked)"
+      />
       <span>
         {{ label() }}
         @if (hint()) {
@@ -31,6 +36,9 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
       margin: 1px 0 0;
       accent-color: var(--action);
     }
+    label:has(input:disabled) {
+      cursor: default;
+    }
     small {
       display: block;
       margin-top: 2px;
@@ -43,4 +51,5 @@ export class Check {
   readonly label = input.required<string>();
   readonly hint = input('');
   readonly checked = model(false);
+  readonly disabled = input(false);
 }

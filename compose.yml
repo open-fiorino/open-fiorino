@@ -11,6 +11,9 @@ services:
     environment:
       DATABASE_URL: postgres://bilans:${POSTGRES_PASSWORD:-bilans}@db:5432/bilans
       SIGNUP: ${SIGNUP:-first}
+      CHAT_API_KEY: ${CHAT_API_KEY:-}
+      CHAT_MODEL: ${CHAT_MODEL:-claude-haiku-5-5}
+      CHAT_DAILY_LIMIT: ${CHAT_DAILY_LIMIT:-30}
     ports:
       - '${BILANS_BIND:-127.0.0.1}:${BILANS_PORT:-4400}:4400'
     read_only: true

@@ -325,7 +325,14 @@ export class BankService {
         `INSERT INTO bank_tx (account_id, source, fingerprint, date, amount, description, category_id, category_by)
          VALUES ($1, 'manual', $2, $3, $4, $5, $6, CASE WHEN $6::bigint IS NULL THEN NULL ELSE 'user' END)
          RETURNING id`,
-        [accountId, `manual:${randomUUID()}`, item.date, item.amount, item.description, item.categoryId ?? null],
+        [
+          accountId,
+          `manual:${randomUUID()}`,
+          item.date,
+          item.amount,
+          item.description,
+          item.categoryId ?? null,
+        ],
       );
       if (!item.categoryId) await this.recategorize(q, m.householdId, [row.id]);
       await detectTransfers(q, m.householdId);

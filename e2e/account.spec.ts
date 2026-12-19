@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import pg from 'pg';
-import { mbankFile, signUp, upload, uploadBank, xtbFile } from './helpers';
+import { mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
 
 const PASSWORD = 'correct-horse';
 const FILE = xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]);
@@ -12,23 +11,21 @@ async function newAccount(page: Page) {
     data: { email, password: PASSWORD, name: 'Ola' },
   });
   expect(r.ok()).toBe(true);
-  return { email, id: (await r.json()).id as number };
+  const user = await r.json();
+  return { email, id: user.id as number, householdId: user.householdId as number };
 }
 
-async function rowsOf(userId: number) {
-  const db = new pg.Client({
-    connectionString: process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e',
-  });
-  await db.connect();
-  const { rows } = await db.query(
-    `SELECT (SELECT count(*) FROM users WHERE id = $1)::int AS users,
-            (SELECT count(*) FROM broker_ops WHERE user_id = $1)::int AS ops,
-            (SELECT count(*) FROM bank_tx WHERE user_id = $1)::int AS tx,
-            (SELECT count(*) FROM loans WHERE user_id = $1)::int AS loans`,
-    [userId],
+async function rowsOf(householdId: number) {
+  const [row] = await sql(
+    `SELECT (SELECT count(*) FROM users WHERE household_id = $1)::int AS users,
+            (SELECT count(*) FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
+             WHERE a.household_id = $1)::int AS ops,
+            (SELECT count(*) FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
+             WHERE a.household_id = $1)::int AS tx,
+            (SELECT count(*) FROM loans WHERE household_id = $1)::int AS loans`,
+    [householdId],
   );
-  await db.end();
-  return rows[0];
+  return row;
 }
 
 test('every step of the first run can be skipped', async ({ page }) => {
@@ -134,20 +131,20 @@ test('deleting the account needs the password and removes only that user @phone'
   await page.request.post('/api/loans', {
     data: { name: 'Dom', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' },
   });
-  expect(await rowsOf(me.id)).toEqual({ users: 1, ops: 1, tx: 1, loans: 1 });
+  expect(await rowsOf(me.householdId)).toEqual({ users: 1, ops: 1, tx: 1, loans: 1 });
 
   await page.goto('/ustawienia');
   await page.getByRole('button', { name: 'Usuń konto…' }).click();
   await page.getByRole('dialog').getByLabel('Hasło').fill('wrong-password');
   await page.getByRole('button', { name: 'Usuń konto na zawsze' }).click();
   await expect(page.getByText('Nieprawidłowe hasło.')).toBeVisible();
-  expect((await rowsOf(me.id)).users).toBe(1);
+  expect((await rowsOf(me.householdId)).users).toBe(1);
 
   await page.getByRole('dialog').getByLabel('Hasło').fill(PASSWORD);
   await page.getByRole('button', { name: 'Usuń konto na zawsze' }).click();
   await expect(page).toHaveURL(/logowanie/);
-  expect(await rowsOf(me.id)).toEqual({ users: 0, ops: 0, tx: 0, loans: 0 });
-  expect(await rowsOf(keep.id)).toEqual({ users: 1, ops: 1, tx: 0, loans: 0 });
+  expect(await rowsOf(me.householdId)).toEqual({ users: 0, ops: 0, tx: 0, loans: 0 });
+  expect(await rowsOf(keep.householdId)).toEqual({ users: 1, ops: 1, tx: 0, loans: 0 });
   expect((await other.request.get('/api/auth/me')).status()).toBe(200);
   await other.close();
 });

@@ -105,7 +105,10 @@ export class AuthService {
       throw new ForbiddenException('Nazwę domu zmienia jego właściciel.');
     }
     return this.db.tx(async (q) => {
-      await q.query('UPDATE users SET name = coalesce($2, name) WHERE id = $1', [user.id, patch.name ?? null]);
+      await q.query('UPDATE users SET name = coalesce($2, name) WHERE id = $1', [
+        user.id,
+        patch.name ?? null,
+      ]);
       await q.query('UPDATE households SET name = coalesce($2, name) WHERE id = $1', [
         user.householdId,
         patch.household ?? null,

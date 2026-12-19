@@ -1,0 +1,483 @@
+import { randomUUID } from 'node:crypto';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { type Browser, expect, type Page, test } from '@playwright/test';
+import {
+  joinHousehold,
+  type Kind,
+  type Level,
+  mbankFile,
+  type Role,
+  setLevel,
+  share,
+  upload,
+  uploadBank,
+  xtbFile,
+} from './helpers';
+
+/**
+ * One household: Ola owns it, Jan co-manages, Ewa only looks, Kuba is a child. Ola's accounts are
+ * open to the others in full, by balance only, or hidden; one bank account is shared; Jan has his own.
+ * Tomek lives in another household. Every person and every account is checked on every route.
+ */
+
+interface Person {
+  name: string;
+  role: Role;
+  page: Page;
+  id: number;
+  householdId: number;
+}
+
+interface Account {
+  kind: Kind;
+  label: string;
+  id: number;
+  owner: number | null;
+  /** Level chosen for the other people; none: the default. */
+  level?: Level;
+  /** A row inside: transaction, operation added by hand, loan change. */
+  row: number;
+  importId?: number;
+  spent?: number;
+  balance?: number;
+}
+
+const LEVELS: Level[] = ['full', 'balance', 'hidden'];
+const WRITERS: Role[] = ['owner', 'manager'];
+
+let people: Person[] = [];
+let accounts: Account[] = [];
+
+test.describe.configure({ mode: 'serial' });
+
+async function person(browser: Browser, name: string, role: Role, householdId?: number): Promise<Person> {
+  const page = await browser.newPage();
+  const r = await page.request.post('/api/auth/register', {
+    data: { email: `${randomUUID()}@example.com`, password: 'correct-horse', name },
+  });
+  expect(r.ok()).toBe(true);
+  const me = await r.json();
+  if (householdId) await joinHousehold(page, householdId, role);
+  return { name, role, page, id: me.id, householdId: householdId ?? me.householdId };
+}
+
+function seen(p: Person, a: Account): Level {
+  if (p.householdId !== people[0].householdId) return 'hidden';
+  if (a.owner === p.id) return 'full';
+  if (p.role === 'child')
+    return a.owner === null ? 'hidden' : a.level === 'full' ? 'balance' : (a.level ?? 'hidden');
+  return a.owner === null ? 'full' : (a.level ?? 'full');
+}
+
+const writes = (p: Person, a: Account) =>
+  p.householdId === people[0].householdId &&
+  WRITERS.includes(p.role) &&
+  (a.owner === null || a.owner === p.id);
+
+/** What a refused change of the account answers: the role first, then a hidden account stays unknown. */
+const refused = (p: Person, a: Account) => (WRITERS.includes(p.role) && seen(p, a) === 'hidden' ? 404 : 403);
+/** Rows of an account are only seen in full, so a balance-only account answers like a missing row. */
+const refusedRow = (p: Person, a: Account) =>
+  !WRITERS.includes(p.role) ? 403 : seen(p, a) === 'full' ? 403 : 404;
+
+test.beforeAll(async ({ browser }) => {
+  const ola = await person(browser, 'Ola', 'owner');
+  const h = ola.householdId;
+  people = [
+    ola,
+    await person(browser, 'Jan', 'manager', h),
+    await person(browser, 'Ewa', 'viewer', h),
+    await person(browser, 'Kuba', 'child', h),
+    await person(browser, 'Tomek', 'owner'),
+  ];
+  const [, jan, ewa, kuba] = people;
+  const others = [jan, ewa, kuba];
+  const o = ola.page.request;
+  accounts = [];
+
+  for (const [i, level] of LEVELS.entries()) {
+    const spent = 2 ** i;
+    const file = mbankFile(
+      [[`2026-12-0${i + 1}`, `Zakupy ${level}`, '', -spent]],
+      `11 1140 2004 0000 3002 0000 000${i}`,
+      `${level}.csv`,
+    );
+    const imp = await (await uploadBank(o, file)).json();
+    const tx = (await (await o.get(`/api/bank/transactions?account=${imp.accountId}`)).json()).items[0];
+    const balance = 100 * 2 ** i;
+    await o.patch(`/api/bank/accounts/${imp.accountId}`, { data: { balance, balanceDate: '2026-12-20' } });
+    accounts.push({
+      kind: 'bank',
+      label: `bank ${level}`,
+      id: imp.accountId,
+      owner: ola.id,
+      level,
+      row: tx.id,
+      importId: imp.id,
+      spent,
+      balance,
+    });
+
+    const xtb = await (
+      await upload(
+        o,
+        xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']], `2000${i}`),
+      )
+    ).json();
+    const op = await (
+      await o.post('/api/investments/operations', {
+        data: { accountId: xtb.accountId, items: [{ type: 'deposit', date: '2024-01-03', amount: 5 }] },
+      })
+    ).json();
+    accounts.push({
+      kind: 'broker',
+      label: `broker ${level}`,
+      id: xtb.accountId,
+      owner: ola.id,
+      level,
+      row: op.rows[0].id,
+      importId: xtb.id,
+    });
+
+    const loan = await (
+      await o.post('/api/loans', {
+        data: {
+          name: `Kredyt ${level}`,
+          amount: 1000,
+          firstDue: '2024-01-15',
+          months: 12,
+          rate: 5,
+          kind: 'equal',
+        },
+      })
+    ).json();
+    const event = await (
+      await o.post(`/api/loans/${loan.id}/events`, { data: { type: 'rate', date: '2024-06-01', rate: 6 } })
+    ).json();
+    accounts.push({ kind: 'loan', label: `loan ${level}`, id: loan.id, owner: ola.id, level, row: event.id });
+
+    for (const a of accounts.slice(-3)) for (const p of others) await setLevel(p.id, a.kind, a.id, level);
+  }
+
+  const shared = await (
+    await uploadBank(
+      o,
+      mbankFile([['2026-12-04', 'Wspólne zakupy', '', -8]], '22 1140 2004 0000 3002 0000 0009'),
+    )
+  ).json();
+  await share('bank', shared.accountId);
+  await o.patch(`/api/bank/accounts/${shared.accountId}`, {
+    data: { balance: 800, balanceDate: '2026-12-20' },
+  });
+  const sharedTx = (await (await o.get(`/api/bank/transactions?account=${shared.accountId}`)).json())
+    .items[0];
+  accounts.push({
+    kind: 'bank',
+    label: 'bank shared',
+    id: shared.accountId,
+    owner: null,
+    row: sharedTx.id,
+    importId: shared.id,
+    spent: 8,
+    balance: 800,
+  });
+
+  const own = await (
+    await uploadBank(
+      jan.page.request,
+      mbankFile([['2026-12-05', 'Zakupy Jana', '', -16]], '33 1140 2004 0000 3002 0000 0008'),
+    )
+  ).json();
+  const ownTx = (await (await jan.page.request.get(`/api/bank/transactions?account=${own.accountId}`)).json())
+    .items[0];
+  await jan.page.request.patch(`/api/bank/accounts/${own.accountId}`, {
+    data: { balance: 1600, balanceDate: '2026-12-20' },
+  });
+  accounts.push({
+    kind: 'bank',
+    label: 'bank of Jan',
+    id: own.accountId,
+    owner: jan.id,
+    row: ownTx.id,
+    importId: own.id,
+    spent: 16,
+    balance: 1600,
+  });
+  expect(ewa.id).toBeGreaterThan(0);
+  expect(kuba.id).toBeGreaterThan(0);
+});
+
+test.afterAll(async () => {
+  for (const p of people) await p.page.close();
+});
+
+test('bank accounts and transactions follow the role and the level', async () => {
+  for (const p of people) {
+    const r = p.page.request;
+    const list = await (await r.get('/api/bank/accounts')).json();
+    for (const a of accounts.filter((x) => x.kind === 'bank')) {
+      const at = `${p.name} / ${a.label}`;
+      const level = seen(p, a);
+      const row = list.find((x: { id: number }) => x.id === a.id);
+      if (level === 'hidden') expect(row, at).toBeUndefined();
+      else expect(row, at).toMatchObject({ level, balance: a.balance, count: level === 'full' ? 1 : null });
+
+      const txs = await (await r.get(`/api/bank/transactions?account=${a.id}`)).json();
+      expect(txs.total, at).toBe(level === 'full' ? 1 : 0);
+      expect((await (await r.get(`/api/bank/transactions/totals?account=${a.id}`)).json()).count, at).toBe(
+        level === 'full' ? 1 : 0,
+      );
+
+      const rename = await r.patch(`/api/bank/accounts/${a.id}`, { data: { name: row?.name ?? 'x' } });
+      expect(rename.status(), at).toBe(writes(p, a) ? 204 : refused(p, a));
+
+      const add = await r.post('/api/bank/transactions', {
+        data: { accountId: a.id, date: '2026-11-01', amount: -1, description: 'Próba' },
+      });
+      expect(add.status(), at).toBe(writes(p, a) ? 201 : refused(p, a));
+      if (add.ok())
+        expect((await r.delete(`/api/bank/transactions/${(await add.json()).id}`)).status()).toBe(204);
+
+      const mark = await r.patch(`/api/bank/transactions/${a.row}`, { data: { transfer: false } });
+      expect(mark.status(), at).toBe(writes(p, a) ? 200 : refusedRow(p, a));
+      expect((await r.delete(`/api/bank/transactions/${a.row}`)).status(), at).toBe(
+        WRITERS.includes(p.role) ? 404 : 403,
+      );
+
+      const into = await r.post('/api/bank/preview', {
+        multipart: { file: mbankFile([['2026-12-02', 'X', '', -1]]), accountId: String(a.id) },
+      });
+      expect(into.status(), at).toBe(writes(p, a) ? 201 : refused(p, a));
+    }
+  }
+});
+
+test('brokerage accounts show only their value below the full level', async () => {
+  for (const p of people) {
+    const r = p.page.request;
+    const portfolio = await (await r.get('/api/investments/portfolio')).json();
+    const imports = (await (await r.get('/api/imports')).json()).items.map((i: { id: number }) => i.id);
+    for (const a of accounts.filter((x) => x.kind === 'broker')) {
+      const at = `${p.name} / ${a.label}`;
+      const level = seen(p, a);
+      const row = portfolio.accounts.find((x: { id: number }) => x.id === a.id);
+      if (level === 'hidden') expect(row, at).toBeUndefined();
+      else expect(row, at).toMatchObject({ level, value: expect.any(Number) });
+      expect(imports.includes(a.importId), at).toBe(level === 'full');
+
+      const ops = await (await r.get(`/api/investments/operations?account=${a.id}`)).json();
+      expect(ops.total, at).toBe(level === 'full' ? 2 : 0);
+      const series = await (await r.get(`/api/investments/series?account=${a.id}`)).json();
+      expect(series.dates.length > 0, at).toBe(level === 'full');
+      const one = await (await r.get(`/api/investments/portfolio?account=${a.id}`)).json();
+      expect(one.holdings.length, at).toBe(level === 'full' ? 1 : 0);
+
+      const rename = await r.patch(`/api/investments/accounts/${a.id}`, { data: { name: row?.name ?? 'x' } });
+      expect(rename.status(), at).toBe(writes(p, a) ? 200 : refused(p, a));
+      const add = await r.post('/api/investments/operations', {
+        data: { accountId: a.id, items: [{ type: 'deposit', date: '2024-01-04', amount: 1 }] },
+      });
+      expect(add.status(), at).toBe(writes(p, a) ? 201 : refused(p, a));
+      if (add.ok()) {
+        const id = (await add.json()).rows[0].id;
+        expect((await r.delete(`/api/investments/operations/${id}`)).status()).toBe(204);
+      }
+      if (!writes(p, a)) {
+        expect((await r.delete(`/api/investments/operations/${a.row}`)).status(), at).toBe(refusedRow(p, a));
+        expect((await r.delete(`/api/imports/${a.importId}`)).status(), at).toBe(refusedRow(p, a));
+      }
+    }
+    const instrument =
+      (await (await r.get('/api/investments/portfolio')).json()).holdings[0]?.instrumentId ?? 1;
+    const symbol = await r.patch(`/api/investments/instruments/${instrument}`, {
+      data: { yahooSymbol: null },
+    });
+    expect(symbol.status(), p.name).toBe(p === people[0] ? 204 : WRITERS.includes(p.role) ? 404 : 403);
+  }
+});
+
+test('a loan below the full level shows its balance but not its schedule or changes', async () => {
+  for (const p of people) {
+    const r = p.page.request;
+    const list = await (await r.get('/api/loans')).json();
+    for (const a of accounts.filter((x) => x.kind === 'loan')) {
+      const at = `${p.name} / ${a.label}`;
+      const level = seen(p, a);
+      const row = list.find((x: { id: number }) => x.id === a.id);
+      if (level === 'hidden') expect(row, at).toBeUndefined();
+      else expect(row, at).toMatchObject({ level, balance: expect.any(Number) });
+      expect((await r.get(`/api/loans/${a.id}`)).status(), at).toBe(level === 'full' ? 200 : 404);
+      expect((await r.get(`/api/loans/${a.id}/simulate?amount=100`)).status(), at).toBe(
+        level === 'full' ? 200 : 404,
+      );
+
+      const add = await r.post(`/api/loans/${a.id}/events`, {
+        data: { type: 'rate', date: '2024-07-01', rate: 7 },
+      });
+      expect(add.status(), at).toBe(writes(p, a) ? 201 : refusedRow(p, a));
+      if (add.ok()) {
+        expect((await r.delete(`/api/loans/${a.id}/events/${(await add.json()).id}`)).status()).toBe(204);
+      } else {
+        expect((await r.delete(`/api/loans/${a.id}/events/${a.row}`)).status(), at).toBe(refusedRow(p, a));
+        expect((await r.delete(`/api/loans/${a.id}`)).status(), at).toBe(refused(p, a));
+      }
+    }
+  }
+});
+
+test('envelopes, categories and rules belong to the household; spending counts what each sees', async () => {
+  const [ola] = people;
+  await ola.page.request.post('/api/envelopes', {
+    data: { month: '2026-12', name: 'Dom', group: 'fixed', plan: 100, categoryIds: [] },
+  });
+  const categories = await (await ola.page.request.get('/api/bank/categories')).json();
+  const rule = await ola.page.request.patch(`/api/bank/transactions/${accounts[0].row}`, {
+    data: { categoryId: categories[0].id, rule: 'zakupy full' },
+  });
+  expect(rule.ok()).toBe(true);
+
+  for (const p of people) {
+    const r = p.page.request;
+    const home = p.householdId === ola.householdId;
+    const month = await (await r.get('/api/envelopes?month=2026-12')).json();
+    expect(
+      month.envelopes.map((e: { name: string }) => e.name),
+      p.name,
+    ).toEqual(home ? ['Dom'] : []);
+    const spent = accounts
+      .filter((a) => a.kind === 'bank' && seen(p, a) === 'full')
+      .reduce((s, a) => s + a.spent!, 0);
+    expect(month.totals.expenses, p.name).toBe(spent);
+    expect((await (await r.get('/api/bank/transactions/totals')).json()).expenses, p.name).toBe(spent);
+    const names = (await (await r.get('/api/bank/categories')).json()).map((c: { id: number }) => c.id);
+    expect(names.includes(categories[0].id), p.name).toBe(home);
+    const rules = (await (await r.get('/api/bank/rules')).json()).map((x: { pattern: string }) => x.pattern);
+    expect(rules.includes('zakupy full'), p.name).toBe(home);
+
+    const create = await r.post('/api/envelopes', {
+      data: { month: '2026-12', name: `Próba ${p.name}`, group: 'daily', plan: 1, categoryIds: [] },
+    });
+    expect(create.status(), p.name).toBe(WRITERS.includes(p.role) ? 201 : 403);
+    if (create.ok())
+      expect((await r.delete(`/api/envelopes/${(await create.json()).id}`)).status()).toBe(204);
+    expect((await r.post('/api/bank/categories', { data: { name: `Kat ${p.name}` } })).status(), p.name).toBe(
+      WRITERS.includes(p.role) ? 201 : 403,
+    );
+    expect((await r.post('/api/envelopes/copy', { data: { month: '2027-01' } })).status(), p.name).toBe(
+      WRITERS.includes(p.role) ? (home ? 201 : 400) : 403,
+    );
+  }
+});
+
+test('the dashboard and the data download show what the person sees', async () => {
+  for (const p of people) {
+    const r = p.page.request;
+    const bank = accounts.filter((a) => a.kind === 'bank');
+    const visible = bank.filter((a) => seen(p, a) !== 'hidden');
+    const dashboard = await (await r.get('/api/dashboard?day=2026-12-22')).json();
+    expect(dashboard.savings.bank, p.name).toBe(visible.reduce((s, a) => s + a.balance!, 0));
+    expect(dashboard.recent.length, p.name).toBe(bank.filter((a) => seen(p, a) === 'full').length);
+    const ids = dashboard.accounts.map((a: { kind: string; id: number }) => `${a.kind}:${a.id}`);
+    for (const a of accounts.filter((x) => x.kind !== 'loan')) {
+      expect(ids.includes(`${a.kind}:${a.id}`), `${p.name} / ${a.label}`).toBe(seen(p, a) !== 'hidden');
+    }
+
+    const data = (await (await r.get('/api/account/export')).json()).tables;
+    for (const [kind, table] of [
+      ['bank', 'bank_accounts'],
+      ['broker', 'broker_accounts'],
+      ['loan', 'loans'],
+    ] as const) {
+      const full = accounts.filter((a) => a.kind === kind && seen(p, a) === 'full').map((a) => a.id);
+      expect(data[table].map((x: { id: number }) => x.id).sort(), `${p.name} / ${table}`).toEqual(
+        full.sort(),
+      );
+    }
+    expect(data.bank_tx.length, p.name).toBe(bank.filter((a) => seen(p, a) === 'full').length);
+    expect(JSON.stringify(data), p.name).not.toMatch(/household_id|user_id|_hash/);
+  }
+});
+
+test('an MCP token sees and changes exactly what its owner may', async ({ baseURL }) => {
+  for (const p of people) {
+    const token = (await (await p.page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).json())
+      .token;
+    const client = new Client({ name: 'test', version: '1' });
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL('/api/mcp', baseURL), {
+        requestInit: { headers: { Authorization: `Bearer ${token}` } },
+      }),
+    );
+    const call = async (name: string, args: Record<string, unknown> = {}) => {
+      const r = await client.callTool({ name, arguments: args });
+      return { error: r.isError === true, data: JSON.parse((r.content as { text: string }[])[0].text) };
+    };
+    const listed = (await call('list_accounts')).data.map((a: { id: number }) => a.id);
+    const portfolio = (await call('get_portfolio')).data;
+    for (const a of accounts.filter((x) => x.kind === 'broker')) {
+      const at = `${p.name} / ${a.label}`;
+      const level = seen(p, a);
+      expect(listed.includes(a.id), at).toBe(level !== 'hidden');
+      expect(
+        portfolio.accounts.some((x: { id: number }) => x.id === a.id),
+        at,
+      ).toBe(level !== 'hidden');
+      expect((await call('list_transactions', { account: a.id })).data.total, at).toBe(
+        level === 'full' ? 2 : 0,
+      );
+      const add = await call('add_transactions', {
+        accountId: a.id,
+        transactions: [{ type: 'deposit', date: '2024-01-05', amount: 1 }],
+      });
+      expect(add.error, at).toBe(!writes(p, a));
+      if (!writes(p, a)) expect((await call('delete_transaction', { id: a.row })).error, at).toBe(true);
+    }
+    const created = await call('create_account', { name: 'Nowy' });
+    expect(created.error, p.name).toBe(!WRITERS.includes(p.role));
+    await client.close();
+  }
+});
+
+test('only the owner renames the household; everyone keeps their own name', async () => {
+  for (const p of people) {
+    const r = p.page.request;
+    expect((await r.patch('/api/auth/me', { data: { name: p.name } })).status(), p.name).toBe(200);
+    expect((await r.patch('/api/auth/me', { data: { household: 'Dom Testowy' } })).status(), p.name).toBe(
+      p.role === 'owner' ? 200 : 403,
+    );
+  }
+});
+
+test('leaving a household keeps shared data for the others and hands over the household', async ({
+  browser,
+}) => {
+  const ola = await person(browser, 'Ola', 'owner');
+  const jan = await person(browser, 'Jan', 'manager', ola.householdId);
+  const o = ola.page.request;
+  const own = await (
+    await uploadBank(o, mbankFile([['2026-12-01', 'Moje', '', -1]], '44 0000 0000 0000 0000 0000 0001'))
+  ).json();
+  const shared = await (
+    await uploadBank(o, mbankFile([['2026-12-01', 'Wspólne', '', -2]], '44 0000 0000 0000 0000 0000 0002'))
+  ).json();
+  await share('bank', shared.accountId);
+  await o.post('/api/envelopes', {
+    data: { month: '2026-12', name: 'Dom', group: 'fixed', plan: 1, categoryIds: [] },
+  });
+
+  expect((await o.post('/api/auth/delete', { data: { password: 'correct-horse' } })).status()).toBe(204);
+
+  const j = jan.page.request;
+  const me = await (await j.get('/api/auth/me')).json();
+  expect(me.role).toBe('owner');
+  const left = (await (await j.get('/api/bank/accounts')).json()).map((a: { id: number }) => a.id);
+  expect(left).toEqual([shared.accountId]);
+  expect(left).not.toContain(own.accountId);
+  expect((await (await j.get('/api/bank/transactions')).json()).total).toBe(1);
+  expect((await (await j.get('/api/envelopes?month=2026-12')).json()).envelopes).toHaveLength(1);
+  expect((await (await j.get('/api/imports')).json()).total).toBe(1);
+  expect((await j.delete(`/api/imports/${shared.id}`)).status()).toBe(204);
+  await ola.page.close();
+  await jan.page.close();
+});

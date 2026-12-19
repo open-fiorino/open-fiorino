@@ -1,8 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
+import pg from 'pg';
 import { serial, writeXlsx } from '../apps/api/src/testing/xlsx';
 
 type Cell = string | number | null;
+
+/** Straight to the test database, for what the app has no screen for yet. */
+export async function sql<T = Record<string, unknown>>(query: string, params: unknown[] = []): Promise<T[]> {
+  const db = new pg.Client({
+    connectionString: process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e',
+  });
+  await db.connect();
+  try {
+    return (await db.query(query, params)).rows as T[];
+  } finally {
+    await db.end();
+  }
+}
 
 /** A fresh account for every test; the browser is signed in too. */
 export async function signUp(page: Page): Promise<void> {
@@ -88,3 +102,40 @@ export function mbankFile(
 
 export const uploadBank = (request: APIRequestContext, file: ReturnType<typeof mbankFile>) =>
   request.post('/api/bank/import', { multipart: { file } });
+
+export type Role = 'owner' | 'manager' | 'viewer' | 'child';
+export type Level = 'full' | 'balance' | 'hidden';
+export type Kind = 'bank' | 'broker' | 'loan';
+
+/** Until invitations exist: moves a signed-up person into another household with a role. */
+export async function joinHousehold(page: Page, householdId: number, role: Role): Promise<number> {
+  const me = await (await page.request.get('/api/auth/me')).json();
+  await sql('UPDATE users SET household_id = $1, role = $2 WHERE id = $3', [householdId, role, me.id]);
+  return me.id;
+}
+
+const ACCESS_COLUMN: Record<Kind, string> = {
+  bank: 'bank_account_id',
+  broker: 'broker_account_id',
+  loan: 'loan_id',
+};
+const ACCESS_TABLE: Record<Kind, string> = {
+  bank: 'bank_accounts',
+  broker: 'broker_accounts',
+  loan: 'loans',
+};
+
+/** What one person sees of an account, until the household screen sets it. */
+export async function setLevel(userId: number, kind: Kind, id: number, level: Level) {
+  await sql(`DELETE FROM account_access WHERE user_id = $1 AND ${ACCESS_COLUMN[kind]} = $2`, [userId, id]);
+  await sql(`INSERT INTO account_access (user_id, ${ACCESS_COLUMN[kind]}, level) VALUES ($1, $2, $3)`, [
+    userId,
+    id,
+    level,
+  ]);
+}
+
+/** Makes an account shared by the whole household. */
+export async function share(kind: Kind, id: number) {
+  await sql(`UPDATE ${ACCESS_TABLE[kind]} SET user_id = NULL WHERE id = $1`, [id]);
+}

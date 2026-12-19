@@ -34,7 +34,7 @@ const SKIP = new Set(['sessions']);
 export function exportPlan(links: Link[]): { table: string; where: string }[] {
   const taken = new Set(Object.keys(ROOTS));
   const order: string[] = [...taken];
-  for (let grew = true; grew; ) {
+  for (let grew = true; grew;) {
     grew = false;
     for (const l of links) {
       if (taken.has(l.table) || SKIP.has(l.table) || !taken.has(l.parent)) continue;

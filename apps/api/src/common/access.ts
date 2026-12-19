@@ -134,7 +134,8 @@ export class Scope {
    * account in full, so anything less answers `missing`. `write` then also needs the right to change it.
    */
   needRow(kind: Kind, accountId: number | undefined, need: 'full' | 'write', missing: string): void {
-    if (accountId === undefined || !this.allows(kind, accountId, 'full')) throw new NotFoundException(missing);
+    if (accountId === undefined || !this.allows(kind, accountId, 'full'))
+      throw new NotFoundException(missing);
     if (need === 'write') this.need(kind, accountId, 'write');
   }
 }

@@ -63,7 +63,8 @@ export class McpTools {
           currency: z.enum(['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RON', 'CHF']).default('PLN'),
         },
       },
-      (a) => run(async () => {
+      (a) =>
+        run(async () => {
           requireWrite(user);
           return this.trades.createAccount(user, a.name, a.wrapper, a.currency);
         }),
@@ -127,9 +128,7 @@ export class McpTools {
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
       },
       ({ accountId, transactions, dryRun, allowDuplicates }) =>
-        run(() =>
-          this.trades.add(user, accountId, transactions, { source: 'mcp', dryRun, allowDuplicates }),
-        ),
+        run(() => this.trades.add(user, accountId, transactions, { source: 'mcp', dryRun, allowDuplicates })),
     );
 
     server.registerTool(

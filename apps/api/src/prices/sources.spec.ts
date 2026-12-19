@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NbpRates, YahooPrices } from './sources.js';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -24,5 +24,61 @@ describe('price and rate sources', () => {
     await new YahooPrices().search('CD Projekt');
     const [, init] = fetch.mock.calls[0];
     expect(init?.redirect).toBe('error');
+  });
+
+  describe('a trading day listed without a close', () => {
+    const at = (date: string, hour: number) => Date.parse(`${date}T00:00:00Z`) / 1000 + hour * 3600;
+    const chart = (rows: [number, number | null][]) => ({
+      chart: {
+        result: [
+          {
+            meta: { gmtoffset: 3600, currency: 'EUR', instrumentType: 'ETF' },
+            timestamp: rows.map((r) => r[0]),
+            indicators: { quote: [{ close: rows.map((r) => r[1]) }] },
+          },
+        ],
+      },
+    });
+    const daily = chart([
+      [at('2026-12-17', 8), 100],
+      [at('2026-12-18', 8), null],
+      [at('2026-12-21', 8), null],
+      [at('2026-12-22', 8), 104],
+    ]);
+    const serve = (hourly: () => Response) =>
+      vi.fn(async (url: string) =>
+        url.includes('interval=1h') ? hourly() : new Response(JSON.stringify(daily)),
+      );
+
+    beforeEach(() => void vi.useFakeTimers({ now: Date.parse('2026-12-22T20:00:00Z'), toFake: ['Date'] }));
+    afterEach(() => void vi.useRealTimers());
+
+    it('takes the last hourly quote and keeps the daily closes', async () => {
+      const hourly = chart([
+        [at('2026-12-17', 16), 99],
+        [at('2026-12-18', 9), 101],
+        [at('2026-12-18', 16), 102],
+        [at('2026-12-22', 16), 90],
+      ]);
+      vi.stubGlobal(
+        'fetch',
+        serve(() => new Response(JSON.stringify(hourly))),
+      );
+      const h = await new YahooPrices().history('VWCE.DE', '2026-12-17');
+      expect(h?.prices).toEqual([
+        { date: '2026-12-17', close: 100 },
+        { date: '2026-12-18', close: 102 },
+        { date: '2026-12-22', close: 104 },
+      ]);
+    });
+
+    it('stays empty when hourly quotes are refused', async () => {
+      vi.stubGlobal(
+        'fetch',
+        serve(() => new Response('{"chart":{"result":null}}', { status: 422 })),
+      );
+      const h = await new YahooPrices().history('VWCE.DE', '2026-12-17');
+      expect(h?.prices.map((p) => p.date)).toEqual(['2026-12-17', '2026-12-22']);
+    });
   });
 });

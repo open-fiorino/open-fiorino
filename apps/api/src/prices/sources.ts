@@ -62,19 +62,20 @@ interface YahooSearch {
 interface YahooChart {
   chart?: {
     error?: { code?: string; description?: string };
-    result?: {
-      meta: {
-        gmtoffset?: number;
-        currency: string;
-        longName?: string;
-        shortName?: string;
-        instrumentType: string;
-      };
-      timestamp?: number[];
-      indicators?: { quote?: { close?: (number | null)[] }[] };
-      events?: { splits?: Record<string, { date: number; numerator: number; denominator: number }> };
-    }[];
+    result?: YahooResult[];
   };
+}
+interface YahooResult {
+  meta: {
+    gmtoffset?: number;
+    currency: string;
+    longName?: string;
+    shortName?: string;
+    instrumentType: string;
+  };
+  timestamp?: number[];
+  indicators?: { quote?: { close?: (number | null)[] }[] };
+  events?: { splits?: Record<string, { date: number; numerator: number; denominator: number }> };
 }
 interface NbpTable {
   rates?: { effectiveDate: string; mid: number }[];
@@ -83,6 +84,24 @@ interface EurostatData {
   dimension?: { time?: { category?: { index?: Record<string, number> } } };
   value?: Record<string, number>;
   size?: number[];
+}
+
+const DAY = 86_400;
+/** Yahoo refuses hourly quotes older than 730 days. */
+const HOURLY_DAYS = 725;
+
+/** The last quote of every local day, and the times listed without one. */
+function closesOf(r: YahooResult): { byDay: Map<string, number>; empty: number[] } {
+  const offset = (r.meta.gmtoffset ?? 0) * 1000;
+  const closes = r.indicators?.quote?.[0]?.close ?? [];
+  const byDay = new Map<string, number>();
+  const empty: number[] = [];
+  (r.timestamp ?? []).forEach((t, i) => {
+    const c = closes[i];
+    if (typeof c === 'number' && c > 0) byDay.set(day(t * 1000 + offset), c);
+    else empty.push(t);
+  });
+  return { byDay, empty };
 }
 
 export class YahooPrices extends PriceSource {
@@ -99,25 +118,50 @@ export class YahooPrices extends PriceSource {
     });
   }
 
-  async history(symbol: string, from: string): Promise<History | null> {
-    const p1 = Math.floor(Date.parse(`${from}T00:00:00Z`) / 1000) - 10 * 86_400;
-    const p2 = Math.floor(Date.now() / 1000) + 86_400;
-    const { status, body } = await getJson<YahooChart>(
-      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${p1}&period2=${p2}&interval=1d&events=split`,
+  private chart(symbol: string, from: number, to: number, interval: '1d' | '1h') {
+    return getJson<YahooChart>(
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${from}&period2=${to}&interval=${interval}&events=split`,
       { 'User-Agent': 'Mozilla/5.0' },
     );
+  }
+
+  /**
+   * Yahoo sometimes lists a trading day without its close. The last hourly quote of that day
+   * stands in for it; hourly quotes reach back two years. A failure leaves the days empty.
+   */
+  private async lastHourly(symbol: string, empty: number[]): Promise<Map<string, number>> {
+    const now = Math.floor(Date.now() / 1000);
+    const recent = empty.filter((t) => t > now - HOURLY_DAYS * DAY);
+    if (!recent.length) return new Map();
+    const { body } = await this.chart(
+      symbol,
+      Math.min(...recent) - DAY / 2,
+      Math.min(Math.max(...recent) + DAY, now),
+      '1h',
+    ).catch(() => ({ body: null }));
+    const r = body?.chart?.result?.[0];
+    return r ? closesOf(r).byDay : new Map();
+  }
+
+  async history(symbol: string, from: string): Promise<History | null> {
+    const p1 = Math.floor(Date.parse(`${from}T00:00:00Z`) / 1000) - 10 * DAY;
+    const p2 = Math.floor(Date.now() / 1000) + DAY;
+    const { status, body } = await this.chart(symbol, p1, p2, '1d');
     const r = body?.chart?.result?.[0];
     if (!r) {
       if (status === 404 || body?.chart?.error?.code === 'Not Found') return null;
       throw new Error(body?.chart?.error?.description ?? `HTTP ${status}`);
     }
     const offset = (r.meta.gmtoffset ?? 0) * 1000;
-    const closes: (number | null)[] = r.indicators?.quote?.[0]?.close ?? [];
-    const byDay = new Map<string, number>();
-    (r.timestamp ?? []).forEach((t: number, i: number) => {
-      const c = closes[i];
-      if (typeof c === 'number' && c > 0) byDay.set(day(t * 1000 + offset), c);
-    });
+    const { byDay, empty } = closesOf(r);
+    if (byDay.size && empty.length) {
+      const hourly = await this.lastHourly(symbol, empty);
+      for (const t of empty) {
+        const date = day(t * 1000 + offset);
+        const close = hourly.get(date);
+        if (close && !byDay.has(date)) byDay.set(date, close);
+      }
+    }
     if (!byDay.size) return null;
     return {
       currency: r.meta.currency,

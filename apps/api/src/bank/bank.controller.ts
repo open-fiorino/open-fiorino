@@ -101,6 +101,11 @@ export class BankController {
     return this.bank.transactions(user, query);
   }
 
+  @Get('months')
+  months(@CurrentUser() user: User) {
+    return this.bank.months(user);
+  }
+
   @Get('transactions/totals')
   totals(@CurrentUser() user: User, @ListParams(TRANSACTIONS) query: ListQuery) {
     return this.bank.totals(user, query);

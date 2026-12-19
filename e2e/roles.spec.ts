@@ -89,7 +89,7 @@ test('a person who only looks finds no action that writes on any screen', async 
 
 /** Actions on the household as a whole or on what the person adds as their own; nobody's account in particular. */
 const HOUSEHOLD =
-  /^(usuń regułę .+|dodaj (kategorię|rachunek|transakcję|kredyt|firmę|stały rachunek|hasło)|nowa (koperta|skarbonka)|wgraj (wyciąg|plik|plik od maklera)|importuj wyciąg|zapisz|zapisz (stratę|kredyt)|porównaj|zmień|zmień fundusz rynku|ustal plan|przypisz|popraw|ukryj zakup…)$/i;
+  /^(dodaj wypłatę|dodaj koszt|usuń regułę .+|dodaj (kategorię|rachunek|transakcję|kredyt|firmę|stały rachunek|hasło)|nowa (koperta|skarbonka)|wgraj (wyciąg|plik|plik od maklera)|importuj wyciąg|zapisz|zapisz (stratę|kredyt)|porównaj|zmień|zmień fundusz rynku|ustal plan|przypisz|popraw|ukryj zakup…)$/i;
 
 const ALL_FEATURES = {
   saving: true,

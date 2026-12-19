@@ -76,6 +76,8 @@ const TYPES: Partial<Record<Operation['type'], OpType>> = {
   exchange: 'other',
   income: 'other',
   expense: 'other',
+  payout: 'other',
+  installment: 'other',
 };
 
 function toOps(p: Parsed): ParsedOp[] {

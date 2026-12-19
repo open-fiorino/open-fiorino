@@ -118,3 +118,31 @@ describe('stateOf', () => {
     expect(thisMonth([p], '2027-01-01')).toBeNull();
   });
 });
+
+describe('match with the list of the bank', () => {
+  const bank = { date: '2026-11-03', payment: 2700.5, principal: 700, balance: 99_300 };
+  const debit = (id: number, date: string, amount = -2700.5) => ({ id, date, amount });
+  const one = (...debits: ReturnType<typeof debit>[]) =>
+    match([row('2026-11-01')], null, debits, [], [bank])[0]!;
+
+  it('takes the one debit of the same amount and shows how the bank split it', () => {
+    const paid = one(debit(1, '2026-11-03'), debit(2, '2026-11-03', -2690));
+    expect(paid.txId).toBe(1);
+    expect(paid.row).toMatchObject({ payment: 2700.5, principal: 700, interest: 2000.5, balance: 99_300 });
+  });
+  it('asks when several fit or only a similar one does', () => {
+    expect(one(debit(1, '2026-11-03'), debit(2, '2026-11-04'))).toMatchObject({ txId: null, maybe: [1, 2] });
+    expect(one(debit(3, '2026-11-05', -2690))).toMatchObject({ txId: null, maybe: [3] });
+    expect(one(debit(3, '2026-11-20'))).toMatchObject({ txId: null, maybe: [] });
+  });
+  it('leaves installments the list does not have to the usual rules', () => {
+    const [, second] = match(
+      [row('2026-11-01'), row('2026-12-01')],
+      null,
+      [debit(1, '2026-12-02', -2650)],
+      [],
+      [{ ...bank, principal: null }],
+    );
+    expect(second!.txId).toBe(1);
+  });
+});

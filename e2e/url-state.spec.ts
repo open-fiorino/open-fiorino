@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mbankFile, signUp, uploadBank } from './helpers';
+import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
 
 const ROWS: Parameters<typeof mbankFile>[0] = [
   ['2026-12-18', 'BIEDRONKA 1234', '', -412.3],
@@ -94,4 +94,32 @@ test('back to filters opens the filter panel again', async ({ page }) => {
 
   await page.goBack();
   await expect(page.getByLabel('Rodzaj')).toHaveValue('expense');
+});
+
+test('the name of the month opens a year of months, by mouse and by keyboard @phone', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/envelopes?month=2026-12');
+  const name = page.getByRole('button', { name: 'grudzień 2026' });
+  await name.click();
+  const panel = page.getByRole('dialog', { name: 'Wybierz miesiąc' });
+  await expect(panel.getByRole('button', { name: 'grudzień 2026' })).toBeFocused();
+  await expect(panel.getByRole('button', { name: 'grudzień 2026' })).toHaveAttribute('aria-pressed', 'true');
+  await noSidewaysScroll(page);
+  await panel.getByRole('button', { name: 'Poprzedni rok' }).click();
+  await panel.getByRole('button', { name: 'maj 2025' }).click();
+  await expect(page).toHaveURL(/month=2025-05/);
+  await expect(panel).toBeHidden();
+
+  // Past December the arrows go on in the next year; Escape changes nothing.
+  await page.goto('/envelopes?month=2026-12');
+  await page.getByRole('button', { name: 'grudzień 2026' }).press('Enter');
+  await expect(panel.getByRole('button', { name: 'grudzień 2026' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(panel.getByRole('button', { name: 'styczeń 2027' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/month=2026-12/);
+  await page.getByRole('button', { name: 'grudzień 2026' }).click();
+  await panel.getByRole('button', { name: 'Bieżący miesiąc' }).click();
+  await expect(page).not.toHaveURL(/month=2026-11/);
 });

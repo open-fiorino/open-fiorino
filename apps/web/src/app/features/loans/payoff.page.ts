@@ -249,6 +249,7 @@ import { tr } from '../../core/i18n';
       } @else {
         <ui-card>
           <ui-empty
+            small
             icon="home"
             [heading]="'loans.nothingToPay' | transloco"
             [text]="'loans.nothingToPayText' | transloco"

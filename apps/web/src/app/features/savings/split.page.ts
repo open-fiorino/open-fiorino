@@ -204,6 +204,9 @@ export class SplitPage {
     return income > 0 ? full.reduce((s, m) => s + m.saved, 0) / income : null;
   });
 
+  /** Months with transactions; a plan may go ahead of them. */
+  protected readonly months = get<string[]>(() => ({ url: 'bank/months' }));
+
   protected setMonth(m: string) {
     this.state.set({ month: m });
   }

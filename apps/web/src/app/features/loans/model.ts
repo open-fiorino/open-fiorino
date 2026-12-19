@@ -5,6 +5,25 @@ export type LoanKind = 'equal' | 'decreasing';
 export type Effect = 'shorter' | 'lower';
 export type RateType = 'fixed' | 'periodic' | 'variable';
 
+export type DayCount = 'months' | '30/360' | 'act/365' | 'act/360';
+/** Money the bank gave out, or will on that day. */
+export interface Payout {
+  date: string;
+  amount: number;
+}
+export type CostKind =
+  'commission' | 'life' | 'lowDeposit' | 'property' | 'job' | 'bridging' | 'valuation' | 'tranche' | 'other';
+/** `added`: to the principal; the others are paid beside the installments. */
+export type CostWay = 'added' | 'once' | 'monthly' | 'yearly';
+export interface Cost {
+  kind: CostKind;
+  amount: number;
+  way: CostWay;
+  date: string;
+  /** Last day of a cyclic cost; null: to the end of the loan. */
+  until: string | null;
+}
+
 export interface Loan {
   id: number;
   name: string;
@@ -20,6 +39,13 @@ export interface Loan {
   indexRate: number | null;
   margin: number | null;
   grace: number;
+  signed: string | null;
+  payouts: Payout[];
+  costs: Cost[];
+  dayCount: DayCount;
+  workingDays: boolean;
+  /** The installment written in the contract. */
+  payment: number | null;
   feePercent: number | null;
   feeUntil: string | null;
   homeValue: number | null;
@@ -129,6 +155,11 @@ export interface LoanDetails {
     last: Installment | null;
   };
   totals: Totals;
+  costs: { added: number; beside: number };
+  /** Installments of the bank's own list, kept with the loan. */
+  history: BankRow[];
+  /** Their transactions; null without a kept list or an account the person sees. */
+  links: Links | null;
   withoutOverpayments: { totals: Totals; dates: string[]; balance: number[] } | null;
 }
 
@@ -284,6 +315,15 @@ export function payerText(l: Pick<Loan, 'payer' | 'payerName'>): string {
   return l.payerName ?? '';
 }
 
+/** `Ubezpieczenie na życie, doliczony do kredytu, 27 lutego 2026` beside the amount of a cost. */
+export function costText(c: Cost): string {
+  const label = (list: { value: string; label: string }[], v: string) =>
+    list.find((x) => x.value === v)?.label ?? '';
+  return [label(COST_KINDS, c.kind), label(COST_WAYS, c.way), day(c.date), c.until ? day(c.until) : '']
+    .filter(Boolean)
+    .join(', ');
+}
+
 /** The state of an installment in one word, with the colour of its pill. */
 export const PAYMENT_STATES: Record<PaymentState, { label: string; kind: 'ok' | 'neutral' | 'err' }> = {
   paid: { label: tr('loans.statePaid'), kind: 'ok' },
@@ -300,5 +340,133 @@ export function paymentText(p: Payment): string {
   return tr('loans.dueDetail', { head, due: day(p.due) });
 }
 
+/** The day here, as `YYYY-MM-DD`. */
+export const today = () => new Date().toLocaleDateString('sv');
+
 const addDays = (iso: string, n: number) =>
   new Date(Date.parse(iso) + n * 86_400_000).toISOString().slice(0, 10);
+
+export const COST_KINDS: { value: CostKind; label: string }[] = [
+  { value: 'commission', label: tr('loans.costCommission') },
+  { value: 'life', label: tr('loans.costLife') },
+  { value: 'property', label: tr('loans.costProperty') },
+  { value: 'job', label: tr('loans.costJob') },
+  { value: 'lowDeposit', label: tr('loans.costLowDeposit') },
+  { value: 'bridging', label: tr('loans.costBridging') },
+  { value: 'valuation', label: tr('loans.costValuation') },
+  { value: 'tranche', label: tr('loans.costTranche') },
+  { value: 'other', label: tr('loans.costOther') },
+];
+export const COST_WAYS: { value: CostWay; label: string }[] = [
+  { value: 'added', label: tr('loans.wayAdded') },
+  { value: 'once', label: tr('loans.wayOnce') },
+  { value: 'monthly', label: tr('loans.wayMonthly') },
+  { value: 'yearly', label: tr('loans.wayYearly') },
+];
+
+export const DAY_COUNTS: { value: DayCount; label: string }[] = [
+  { value: 'months', label: tr('loans.countMonths') },
+  { value: '30/360', label: tr('loans.count30360') },
+  { value: 'act/365', label: tr('loans.countAct365') },
+  { value: 'act/360', label: tr('loans.countAct360') },
+];
+
+/** Same day `k` months later; the 31st becomes the last day of a shorter month. */
+export function monthsLater(iso: string, k: number): string {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  const total = y * 12 + (m - 1) + k;
+  const year = Math.floor(total / 12);
+  const month = (total % 12) + 1;
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}
+
+/**
+ * How many monthly installments there are from the first day to the last one, both included. A last day moved by
+ * a day off work counts as the nearest installment. Null without both days, 0 when the last comes first.
+ */
+export function installmentsBetween(first: string, last: string): number | null {
+  if (!first || !last) return null;
+  if (last < first) return 0;
+  const months = (Number(last.slice(0, 4)) - Number(first.slice(0, 4))) * 12;
+  const about = months + Number(last.slice(5, 7)) - Number(first.slice(5, 7));
+  const off = (k: number) => Math.abs(Date.parse(monthsLater(first, k)) - Date.parse(last));
+  return [about - 1, about, about + 1].filter((k) => k >= 0).sort((a, b) => off(a) - off(b))[0]! + 1;
+}
+
+export interface Links {
+  linked: number;
+  /** Installments a person has to pick the transaction for. */
+  open: {
+    date: string;
+    payment: number;
+    maybe: { id: number; date: string; amount: number; description: string }[];
+  }[];
+}
+
+/** One installment as the bank has it, from its history or a pasted schedule. */
+export interface BankRow {
+  date: string;
+  payment: number;
+  principal?: number | null;
+  /** Left to repay after it; null when the text does not say. */
+  balance: number | null;
+}
+
+const NUMBER = /-?\d{1,3}(?:[ \u00a0.]\d{3})*,\d{2}|-?\d+[.,]\d{2}/g;
+const amountIn = (s: string) =>
+  Number(
+    s
+      .replace(/[ \u00a0]/g, '')
+      .replace(/\.(?=\d{3})/g, '')
+      .replace(',', '.'),
+  );
+
+/**
+ * A schedule copied from a bank: every line with a day and an amount is an installment. The first amount is the
+ * installment, the last of several what is left. Lines without a day are headings.
+ */
+export function readSchedule(text: string): BankRow[] {
+  return text.split(/\r?\n/).flatMap((line) => {
+    const iso = /(\d{4})-(\d{2})-(\d{2})/.exec(line);
+    const dmy = iso ? null : /(\d{2})[.-](\d{2})[.-](\d{4})/.exec(line);
+    const day = iso ?? dmy;
+    if (!day) return [];
+    const date = iso ? iso[0] : `${dmy![3]}-${dmy![2]}-${dmy![1]}`;
+    const amounts = (line.slice(day.index + day[0].length).match(NUMBER) ?? []).map(amountIn);
+    if (!amounts.length) return [];
+    return [{ date, payment: amounts[0]!, balance: amounts.length > 1 ? amounts.at(-1)! : null }];
+  });
+}
+
+export interface Compared {
+  bank: BankRow;
+  /** The installment of our schedule nearest to that day; null when there is none within ten days. */
+  own: Installment | null;
+  /** Bank minus ours, in zloty; zero within a grosz, as banks round tranches apart. */
+  payment: number;
+  balance: number;
+}
+
+/** The bank's installments beside ours. */
+export function compareSchedules(bank: BankRow[], own: Installment[]): Compared[] {
+  const day = 86_400_000;
+  const off = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / day;
+  const diff = (a: number, b: number) => {
+    const d = Math.round((a - b) * 100) / 100;
+    return Math.abs(d) <= 0.011 ? 0 : d;
+  };
+  return bank.map((b) => {
+    const near = own.reduce<Installment | null>(
+      (best, r) =>
+        off(r.date, b.date) <= 10 && (!best || off(r.date, b.date) < off(best.date, b.date)) ? r : best,
+      null,
+    );
+    return {
+      bank: b,
+      own: near,
+      payment: near ? diff(b.payment, near.payment) : 0,
+      balance: near && b.balance !== null ? diff(b.balance, near.balance) : 0,
+    };
+  });
+}

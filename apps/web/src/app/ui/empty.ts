@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Art, type ArtName } from './art';
 import { Icon, type IconName } from './icon';
 
@@ -13,13 +13,19 @@ const ART: Partial<Record<IconName, ArtName>> = {
   dashboard: 'home',
 };
 
-/** What to do when a view has no data yet. Actions go inside. */
+/**
+ * What to do when there is no data yet. Actions go inside. Large with a picture when the whole screen is empty;
+ * `small` and grey for one card or section among others: a short title, one sentence at most, a secondary button.
+ */
 @Component({
   selector: 'ui-empty',
   imports: [Art, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.small]': 'small()' },
   template: `
-    @if (art(); as a) {
+    @if (small()) {
+      <span class="mark"><ui-icon [name]="icon()" [size]="20" /></span>
+    } @else if (art(); as a) {
       <ui-art [name]="a" />
     } @else {
       <span class="mark"><ui-icon [name]="icon()" [size]="26" /></span>
@@ -50,6 +56,25 @@ const ART: Partial<Record<IconName, ArtName>> = {
       max-width: 52ch;
       color: var(--text-2);
     }
+    :host(.small) {
+      gap: 6px;
+      padding: 16px;
+    }
+    :host(.small) .mark {
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: var(--round);
+      background: none;
+      color: var(--context);
+    }
+    :host(.small) h2 {
+      font-size: var(--type-base);
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    :host(.small) p {
+      font-size: var(--type-m);
+    }
     .actions:empty {
       display: none;
     }
@@ -65,6 +90,7 @@ const ART: Partial<Record<IconName, ArtName>> = {
 export class Empty {
   readonly heading = input.required<string>();
   readonly text = input('');
+  readonly small = input(false, { transform: booleanAttribute });
   readonly icon = input<IconName>('info');
   protected readonly art = computed(() => ART[this.icon()]);
 }

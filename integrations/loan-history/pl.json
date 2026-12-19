@@ -1,0 +1,14 @@
+{
+  "name": "Historia kredytu z banku",
+  "kinds": {
+    "history": {
+      "name": "Lista operacji kredytu",
+      "brings": "Wypłaty transz, prowizje doliczone do kapitału i raty, które już zeszły.",
+      "steps": [
+        "W bankowości internetowej otwórz szczegóły kredytu i listę operacji.",
+        "Wybierz cały okres i pobierz plik CSV.",
+        "Kolumny to: Data księgowania, Typ operacji, Wartość, Kapitał do spłaty."
+      ]
+    }
+  }
+}

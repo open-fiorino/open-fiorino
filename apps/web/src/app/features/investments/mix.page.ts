@@ -19,6 +19,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       } @else {
         <ui-card>
           <ui-empty
+            small
             icon="scale"
             [heading]="'investments.nothingToSplit' | transloco"
             [text]="'investments.nothingToSplitText' | transloco"

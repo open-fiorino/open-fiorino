@@ -67,6 +67,7 @@ test('a loan with an account and a day recognises the installment and shows its 
   await page.getByLabel('Nazwa').fill(LOAN.name);
   await page.getByLabel('Kwota kredytu').fill(String(LOAN.amount));
   await page.getByLabel('Data pierwszej raty').fill(LOAN.firstDue);
+  await page.getByRole('button', { name: 'Podam liczbę rat' }).click();
   await page.getByLabel('Liczba rat').fill(String(LOAN.months));
   await page.getByLabel('Oprocentowanie').fill(String(LOAN.rate));
   await page.getByLabel('Kto spłaca').selectOption({ label: 'Wspólnie' });
@@ -257,4 +258,45 @@ test('a person without access to the installment account sees neither its name n
   expect(kept).toMatchObject({ accountId, accountName: 'Tajne konto Oli', dueDay: 3 });
   await ola.page.close();
   await jan.page.close();
+});
+
+test('installments of the bank take their transactions, and a person picks between two', async ({ page }) => {
+  await signUp(page);
+  const { accountId } = await (
+    await uploadBank(
+      page.request,
+      mbankFile(
+        [
+          ['2026-02-16', 'SPLATA KREDYTU', '', -2100.5],
+          ['2026-03-16', 'SPLATA KREDYTU', '', -2050.25],
+          ['2026-03-16', 'Przelew', '', -2050.25],
+        ],
+        '11 1140 2004 0000 3002 0000 7002',
+        'raty.csv',
+      ),
+    )
+  ).json();
+  const { id } = await (await page.request.post('/api/loans', { data: { ...LOAN, accountId } })).json();
+  const saved = await page.request.put(`/api/loans/${id}/history`, {
+    data: {
+      installments: [
+        { date: '2026-02-16', payment: 2100.5, principal: 300.5, balance: 290000 },
+        { date: '2026-03-16', payment: 2050.25, principal: 310, balance: 289690 },
+      ],
+    },
+  });
+  expect(saved.status()).toBe(204);
+  const { items } = await (await page.request.get(`/api/bank/transactions?account=${accountId}`)).json();
+  const first = items.find((t: { amount: number }) => t.amount === -2100.5);
+  expect((await (await page.request.get(`/api/loans/payment/${first.id}`)).json()).payment).toMatchObject({
+    loanId: id,
+    principal: 300.5,
+    interest: 1800,
+  });
+
+  await page.goto(`/loans/${id}?view=schedule`);
+  await expect(page.getByText('połączone z transakcjami: 1 z 2')).toBeVisible();
+  await page.getByRole('button', { name: 'To ta rata' }).first().click();
+  await expect(page.getByText('połączone z transakcjami: 2 z 2')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'To ta rata' })).toHaveCount(0);
 });

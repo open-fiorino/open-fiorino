@@ -771,3 +771,82 @@ describe('annex edge cases', () => {
     expect(sign(2507.63)).toMatchObject({ wholeGain: 0, verdict: 'no' });
   });
 });
+
+/** Invented: a fee added to the principal, three tranches, half a year of interest only, then a contract installment. */
+const TRANCHES: LoanTerms = {
+  amount: 205_000,
+  firstDue: '2026-02-10',
+  months: 120,
+  rate: 6,
+  kind: 'equal',
+  grace: 6,
+  dayCount: '30/360',
+  workingDays: true,
+  payouts: [
+    { date: '2026-01-28', amount: 5_000 },
+    { date: '2026-03-20', amount: 120_000 },
+    { date: '2026-06-02', amount: 80_000 },
+  ],
+};
+
+describe('a loan paid out in tranches', () => {
+  const rows = schedule(TRANCHES);
+  it('counts interest of each tranche from its own day to the working day of the installment', () => {
+    expect(rows.slice(0, 7).map((r) => [r.date, r.interest, r.principal, r.balance])).toEqual([
+      // 12 days of 5 000.
+      ['2026-02-10', 10, 0, 5_000],
+      ['2026-03-10', 25, 0, 5_000],
+      // 30 days of 5 000 and 20 of 120 000.
+      ['2026-04-10', 425, 0, 125_000],
+      // 10 May is a Sunday, 10 June is not a day off.
+      ['2026-05-11', 645.83, 0, 125_000],
+      ['2026-06-10', 710.83, 0, 205_000],
+      ['2026-07-10', 1_025, 0, 205_000],
+      ['2026-08-10', 1_025, 1_338.54, 203_661.46],
+    ]);
+  });
+  it('repays the whole of it in the months of the contract', () => {
+    expect(rows).toHaveLength(120);
+    expect(rows.at(-1)!.balance).toBe(0);
+    expect(rows.reduce((s, r) => s + r.principal, 0)).toBeCloseTo(205_000, 2);
+  });
+  it('keeps the installment of the contract until something changes it', () => {
+    const own = schedule({ ...TRANCHES, payment: 2_400 });
+    expect(own[6]!.payment).toBe(2_400);
+    expect(own[50]!.payment).toBe(2_400);
+    const after = schedule({ ...TRANCHES, payment: 2_400 }, [{ type: 'rate', date: '2027-01-01', rate: 5 }]);
+    expect(after[10]!.payment).toBe(2_400);
+    expect(after[11]!.payment).not.toBe(2_400);
+  });
+  it('counts the installment from the whole amount granted while a part waits to be paid out', () => {
+    const waiting = schedule({ ...TRANCHES, amount: 255_000 });
+    // The installment of 255 000, the interest of 205 000: the principal falls faster and the loan ends sooner.
+    expect(waiting[6]!.payment).toBe(Math.round(annuity(255_000, 0.005, 114) * 100) / 100);
+    expect(waiting[6]!.interest).toBe(1_025);
+    expect(waiting.length).toBeLessThan(120);
+    expect(waiting.at(-1)!.balance).toBe(0);
+    const early = schedule({ ...TRANCHES, grace: 0 });
+    expect(early[0]!.payment).toBe(early[5]!.payment);
+  });
+  it('counts it again from what is left when the fixed rate ends', () => {
+    const rows = schedule({ ...TRANCHES, amount: 255_000 }, [{ type: 'rate', date: '2029-02-10', rate: 7 }]);
+    const i = rows.findIndex((r) => r.rate === 7);
+    expect(rows[i]!.payment).toBe(Math.round(annuity(rows[i - 1]!.balance, 0.07 / 12, 120 - i) * 100) / 100);
+    expect(rows).toHaveLength(120);
+    expect(rows.at(-1)!.balance).toBe(0);
+  });
+  it('knows what is owed between installments, without tranches to come', () => {
+    const owed = (day: string) => status(TRANCHES, rows, day).balance;
+    expect(owed('2026-01-20')).toBe(0);
+    expect(owed('2026-01-28')).toBe(5_000);
+    expect(owed('2026-03-19')).toBe(5_000);
+    expect(owed('2026-03-20')).toBe(125_000);
+    expect(owed('2026-06-10')).toBe(205_000);
+  });
+  it('counts days as they are when the contract says so', () => {
+    const t = { ...TRANCHES, grace: 0, payouts: [{ date: '2026-01-10', amount: 365_000 }] };
+    expect(schedule({ ...t, dayCount: 'act/365' })[0]!.interest).toBe(1_860);
+    expect(schedule({ ...t, dayCount: 'act/360' })[0]!.interest).toBe(1_885.83);
+    expect(schedule({ ...t, dayCount: '30/360' })[0]!.interest).toBe(1_825);
+  });
+});

@@ -305,10 +305,10 @@
               </button>
             </ui-empty>
           } @else {
-            <ui-empty icon="receipt" [heading]="'transactions.none' | transloco" />
+            <ui-empty small icon="receipt" [heading]="'transactions.none' | transloco" />
           }
         } @else {
-          <ui-empty icon="search" [heading]="'common.noMatch' | transloco">
+          <ui-empty small icon="search" [heading]="'common.noMatch' | transloco">
             <button uiButton="secondary" type="button" (click)="text.set(''); clear()">
               {{ 'common.clearFilters' | transloco }}
             </button>

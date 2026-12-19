@@ -34,6 +34,17 @@ const nextMonth = (m: string) => {
   return n === 12 ? `${y + 1}-01` : `${y}-${String(n + 1).padStart(2, '0')}`;
 };
 
+/** One row for every month in turn, also when a day off work moved an installment into the next one. */
+function byMonth(rows: Installment[]): Map<string, Installment> {
+  const out = new Map<string, Installment>();
+  let month = rows.length ? monthOf(rows[0]!.date) : '';
+  for (const r of rows) {
+    out.set(month, r);
+    month = nextMonth(month);
+  }
+  return out;
+}
+
 /**
  * Month by month: each loan gets its installment, then `extra` and the installments of loans already repaid go
  * to the first loan in `order`. Overpayments shorten the loan: an equal installment stays as in the schedule, a
@@ -45,7 +56,9 @@ export function payoff(debts: Debt[], extra = 0, order: Order | null = null): Pa
     .map((d) => ({
       ...d,
       left: grosze(d.balance),
-      byMonth: new Map(d.rows.map((r) => [monthOf(r.date), r])),
+      /** What the schedule says is left after the installment before. */
+      scheduled: grosze(d.balance),
+      byMonth: byMonth(d.rows),
       last: d.rows.at(-1)!,
       payment: 0,
       rate: d.rows[0]!.rate,
@@ -62,7 +75,16 @@ export function payoff(debts: Debt[], extra = 0, order: Order | null = null): Pa
     for (const d of open) {
       const row = d.byMonth.get(month);
       if (!row) continue;
-      const cost = Math.round((d.left * row.rate) / 1200);
+      // A tranche paid out since the last installment joins what is left.
+      const owed = grosze(row.balance) + grosze(row.principal) + grosze(row.overpayment);
+      d.left += Math.max(0, owed - d.scheduled);
+      d.scheduled = grosze(row.balance);
+      const twelfth = Math.round((owed * row.rate) / 1200);
+      // Interest counted by days: the part of the scheduled one that falls on what is really left.
+      const cost =
+        twelfth === grosze(row.interest)
+          ? Math.round((d.left * row.rate) / 1200)
+          : Math.round((grosze(row.interest) * d.left) / owed);
       const planned = d.kind === 'equal' ? grosze(row.payment) : grosze(row.principal) + cost;
       const principal = row === d.last ? d.left : Math.min(d.left, Math.max(0, planned - cost));
       interest += cost;

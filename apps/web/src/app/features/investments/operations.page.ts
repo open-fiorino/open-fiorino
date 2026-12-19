@@ -76,6 +76,7 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
         } @else {
           @if (blank()) {
             <ui-empty
+              small
               icon="list"
               [heading]="'investments.operationsEmpty' | transloco"
               [text]="
@@ -85,11 +86,13 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
               "
             >
               @if (canWrite()) {
-                <a uiButton routerLink="/import">{{ 'investments.uploadBrokerFile' | transloco }}</a>
+                <a uiButton="secondary" routerLink="/import">{{
+                  'investments.uploadBrokerFile' | transloco
+                }}</a>
               }
             </ui-empty>
           } @else {
-            <ui-empty icon="search" [heading]="'common.noMatch' | transloco">
+            <ui-empty small icon="search" [heading]="'common.noMatch' | transloco">
               <button uiButton="secondary" type="button" (click)="text.set(''); clear()">
                 {{ 'common.clearFilters' | transloco }}
               </button>

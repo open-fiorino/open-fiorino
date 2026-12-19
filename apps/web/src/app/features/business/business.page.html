@@ -53,6 +53,7 @@
           @if (d.balance === null) {
             <ui-card>
               <ui-empty
+                small
                 icon="import"
                 [heading]="'business.noBalance' | transloco"
                 [text]="
@@ -69,7 +70,7 @@
                   </button>
                 }
                 @if (b.canChange) {
-                  <a uiButton routerLink="/import" [queryParams]="{ from: 'bank' }">{{
+                  <a uiButton="secondary" routerLink="/import" [queryParams]="{ from: 'bank' }">{{
                     'common.uploadStatement' | transloco
                   }}</a>
                 }

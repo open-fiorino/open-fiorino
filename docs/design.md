@@ -72,3 +72,9 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 - Purchases are indigo and stand on the line, sales are amber and hang from it (`--buy`, `--sell`); green and red mean only gain and loss. The shape says the same as the colour.
 - A table whose amounts add up ends with a row "Razem" (`tfoot`): sums of the whole filtered list, also of pages not shown, in one currency. Prices, percentages and shares of different securities are not added.
 - The readout of every chart is one card (`ui/chart/readout.ts`): the day, its main number, then value and cost in two columns, and at most three trades of that very day. On a phone it stands under the chart.
+
+## Empty places
+
+- A whole screen without data: `<ui-empty>` with its picture in the accent and a primary button.
+- One card or section among others: `<ui-empty small>`, a grey icon in a thin circle, a short title, one sentence at most and a secondary button. It must not outshine what is there.
+- The month picker opens a year of months under its name; months without data are pale but may be picked.

@@ -650,6 +650,19 @@ describe('parseStatement: layout edge cases', () => {
     expect(s.warnings).toHaveLength(1);
   });
 
+  it('names a Pekao card payment by its kind, not by the masked number of the card', () => {
+    const s = parseStatement(
+      utf8(
+        `${PEKAO_HEAD}\n03.12.2026;KAWIARNIA PRZYKŁAD;'11 1240 0000 0000 0000 0000 0001;;'400000******0000;-12,50;PLN;TRANSAKCJA KARTĄ PŁATNICZĄ\n10.12.2026;;'11124000000000000000000001;;Rata 3;-1 025,00;PLN;SPŁATA KREDYTU\n`,
+      ),
+    );
+    expect(s.account).toBe('11124000000000000000000001');
+    expect(s.rows).toMatchObject([
+      { description: 'TRANSAKCJA KARTĄ PŁATNICZĄ', counterparty: 'KAWIARNIA PRZYKŁAD', amount: -12.5 },
+      { description: 'Rata 3', amount: -1025 },
+    ]);
+  });
+
   it('skips Pekao rows with unreadable amounts when looking for the account', () => {
     const s = parseStatement(
       utf8(

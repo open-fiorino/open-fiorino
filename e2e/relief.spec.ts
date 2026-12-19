@@ -96,7 +96,7 @@ test('without an account the limits say so and offer to add one @phone', async (
     ['oki', 'OKI'],
   ]) {
     const card = page.getByTestId(`no-${kind}`);
-    await expect(card).toContainText(`Nie masz skonfigurowanego rachunku ${name}.`);
+    await expect(card).toContainText(`Nie masz skonfigurowanego rachunku ${name}`);
     await expect(card.getByText(`Czym jest ${name}`)).toBeVisible();
   }
   await expect(page.locator('app-limit-card')).toHaveCount(0);

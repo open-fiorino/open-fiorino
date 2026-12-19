@@ -32,6 +32,9 @@ export type OperationType =
   /** Of a bank account. */
   | 'income'
   | 'expense'
+  /** Of a loan: money given to the borrower, and money paid back. */
+  | 'payout'
+  | 'installment'
   /** The result of a derivative. */
   | 'cfd'
   /** Recognised as an operation, but of a kind the format does not name. */
@@ -115,7 +118,9 @@ export interface KindTexts {
 
 export interface Integration {
   id: string;
-  /** Id of the broker in the app. */
+  /** Where its files go: to a brokerage account, or to a loan. */
+  target: 'broker' | 'loan';
+  /** Id of the broker in the app; empty for a loan. */
   broker: string;
   kinds: FileKind[];
   texts: { name: string; kinds: Record<string, KindTexts> };

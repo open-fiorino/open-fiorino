@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
 import { tr } from '../../core/i18n';
-import { Button, Card, DayPipe, FileDrop, Icon, Notice, Pill, plural } from '../../ui';
+import { Button, Card, DayPipe, FileDrop, Icon, Notice, Pill, plural, Skeleton } from '../../ui';
 import { BrokerReview } from './broker-review';
 import type { FileSource, ImportPreview, ImportResult, Mapping, Question } from './broker-model';
 import { BrokerQuestion } from './broker-question';
@@ -42,6 +42,7 @@ const OTHER = 'other';
     Notice,
     Pill,
     RouterLink,
+    Skeleton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
@@ -95,6 +96,10 @@ const OTHER = 'other';
           (answered)="answer($event)"
           (cancelled)="next()"
         />
+      } @else {
+        <ui-card [heading]="c.file.name" [lead]="'import.readingFile' | transloco" role="status">
+          <ui-skeleton [block]="160" />
+        </ui-card>
       }
     } @else if (source(); as s) {
       <ui-card [heading]="s.name">

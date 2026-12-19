@@ -95,6 +95,7 @@ const BIG = 5;
     } @else {
       <ui-card>
         <ui-empty
+          small
           icon="chart"
           [heading]="'bills.balanceUnknown' | transloco"
           [text]="'bills.balanceUnknownText' | transloco"

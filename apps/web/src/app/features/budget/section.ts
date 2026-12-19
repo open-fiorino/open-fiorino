@@ -30,7 +30,11 @@ import { tr } from '../../core/i18n';
   template: `
     <div class="stack">
       <ui-page-header [heading]="title()" [lead]="'budget.lead' | transloco">
-        <ui-month-picker [value]="store.month()" (valueChange)="store.pick($event)" />
+        <ui-month-picker
+          [known]="store.months.value() ?? null"
+          [value]="store.month()"
+          (valueChange)="store.pick($event)"
+        />
       </ui-page-header>
       <ui-tabs [label]="'budget.heading' | transloco" [tabs]="tabs" [query]="store.scope()" />
       @if (store.data.error(); as e) {

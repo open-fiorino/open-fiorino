@@ -34,6 +34,7 @@ import { tr } from '../../core/i18n';
       } @else {
         <ui-card>
           <ui-empty
+            small
             icon="filter"
             [heading]="'transactions.noRules' | transloco"
             [text]="'transactions.noRulesText' | transloco"

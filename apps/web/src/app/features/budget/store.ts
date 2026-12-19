@@ -19,6 +19,8 @@ export class BudgetStore {
   readonly scope = computed(() => (this.month() === thisMonth() ? {} : { month: this.month() }));
   readonly data = get<Budget>(() => ({ url: 'budget', query: { month: this.month() } }));
   readonly b = latest(this.data);
+  /** Months with transactions. */
+  readonly months = get<string[]>(() => ({ url: 'bank/months' }));
 
   pick(month: string) {
     const url = this.router.parseUrl(this.router.url);

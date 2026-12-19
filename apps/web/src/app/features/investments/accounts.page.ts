@@ -28,6 +28,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         />
       } @else {
         <ui-empty
+          small
           icon="chart"
           [heading]="'investments.noAccounts' | transloco"
           [text]="'investments.noAccountsText' | transloco"

@@ -150,12 +150,13 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
           <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
         } @else if (blank()) {
           <ui-empty
+            small
             icon="import"
             [heading]="'import.nothingYet' | transloco"
             [text]="'import.pressCheck' | transloco"
           />
         } @else {
-          <ui-empty icon="search" [heading]="'common.noMatch' | transloco">
+          <ui-empty small icon="search" [heading]="'common.noMatch' | transloco">
             <button uiButton="secondary" type="button" (click)="text.set(''); setStatus('')">
               {{ 'common.clearFilters' | transloco }}
             </button>

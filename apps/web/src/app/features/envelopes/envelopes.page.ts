@@ -158,6 +158,9 @@ export class EnvelopesPage {
     });
   }
 
+  /** Months with transactions; a plan may go ahead of them. */
+  protected readonly months = get<string[]>(() => ({ url: 'bank/months' }));
+
   protected setMonth(m: string) {
     this.state.set({ month: m });
   }

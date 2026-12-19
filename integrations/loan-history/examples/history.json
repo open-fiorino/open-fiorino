@@ -1,0 +1,193 @@
+{
+  "account": {
+    "number": null,
+    "currency": "PLN"
+  },
+  "assets": {},
+  "operations": [
+    {
+      "type": "installment",
+      "date": "2026-08-10",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -2363.54
+        }
+      ],
+      "ref": "row:2026-08-10|SPŁATA RATY|2363.54|203661.46|0",
+      "source": "2",
+      "label": "SPŁATA RATY"
+    },
+    {
+      "type": "installment",
+      "date": "2026-07-10",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -1025
+        }
+      ],
+      "ref": "row:2026-07-10|SPŁATA RATY|1025|205000|0",
+      "source": "3",
+      "label": "SPŁATA RATY"
+    },
+    {
+      "type": "installment",
+      "date": "2026-06-10",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -710.83
+        }
+      ],
+      "ref": "row:2026-06-10|SPŁATA RATY|710.83|205000|0",
+      "source": "4",
+      "label": "SPŁATA RATY"
+    },
+    {
+      "type": "payout",
+      "date": "2026-06-02",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 80000
+        }
+      ],
+      "ref": "row:2026-06-02|WYPŁATA KREDYTU|-80000|205000|0",
+      "source": "5",
+      "label": "WYPŁATA KREDYTU"
+    },
+    {
+      "type": "installment",
+      "date": "2026-05-11",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -645.83
+        }
+      ],
+      "ref": "row:2026-05-11|SPŁATA RATY|645.83|125000|0",
+      "source": "6",
+      "label": "SPŁATA RATY"
+    },
+    {
+      "type": "installment",
+      "date": "2026-04-10",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -425
+        }
+      ],
+      "ref": "row:2026-04-10|SPŁATA RATY|425|125000|0",
+      "source": "7",
+      "label": "SPŁATA RATY"
+    },
+    {
+      "type": "payout",
+      "date": "2026-03-20",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 120000
+        }
+      ],
+      "ref": "row:2026-03-20|WYPŁATA KREDYTU|-120000|125000|0",
+      "source": "8",
+      "label": "WYPŁATA KREDYTU"
+    },
+    {
+      "type": "installment",
+      "date": "2026-03-10",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -25
+        }
+      ],
+      "ref": "row:2026-03-10|SPŁATA RATY|25|5000|0",
+      "source": "9",
+      "label": "SPŁATA RATY"
+    },
+    {
+      "type": "installment",
+      "date": "2026-02-10",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -10
+        }
+      ],
+      "ref": "row:2026-02-10|SPŁATA RATY|10|5000|0",
+      "source": "10",
+      "label": "SPŁATA RATY"
+    },
+    {
+      "type": "fee",
+      "date": "2026-01-28",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 0
+        }
+      ],
+      "fee": 5000,
+      "ref": "row:2026-01-28|SPŁATA PROWIZJI/UBEZPIECZENIA|-5000|5000|0",
+      "source": "11",
+      "label": "SPŁATA PROWIZJI/UBEZPIECZENIA"
+    }
+  ],
+  "balances": [
+    {
+      "date": "2026-08-10",
+      "currency": "PLN",
+      "amount": 203661.46
+    },
+    {
+      "date": "2026-07-10",
+      "currency": "PLN",
+      "amount": 205000
+    },
+    {
+      "date": "2026-06-10",
+      "currency": "PLN",
+      "amount": 205000
+    },
+    {
+      "date": "2026-06-02",
+      "currency": "PLN",
+      "amount": 205000
+    },
+    {
+      "date": "2026-05-11",
+      "currency": "PLN",
+      "amount": 125000
+    },
+    {
+      "date": "2026-04-10",
+      "currency": "PLN",
+      "amount": 125000
+    },
+    {
+      "date": "2026-03-20",
+      "currency": "PLN",
+      "amount": 125000
+    },
+    {
+      "date": "2026-03-10",
+      "currency": "PLN",
+      "amount": 5000
+    },
+    {
+      "date": "2026-02-10",
+      "currency": "PLN",
+      "amount": 5000
+    },
+    {
+      "date": "2026-01-28",
+      "currency": "PLN",
+      "amount": 5000
+    }
+  ],
+  "unrecognized": []
+}

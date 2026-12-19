@@ -11,9 +11,10 @@ import {
   Writes,
 } from '../common/access.js';
 import { addDays, daysBetween, today } from '../common/dates.js';
-import { round } from '../common/money.js';
+import { round, sumMoney } from '../common/money.js';
 import { Db } from '../db/db.service.js';
 import {
+  addMonths,
   annex,
   type Fee,
   type Installment,
@@ -28,8 +29,24 @@ import {
   status,
   totals,
 } from './engine.js';
-import { type Debit, dueDate, match, monthOf, type Paid, type Pin, stateOf, thisMonth } from './payments.js';
+import { DAY_COUNTS, type DayCount } from './calendar.js';
+import { COST_KINDS, COST_WAYS, type Cost, costSums, payoutsOf } from './costs.js';
+import {
+  type Debit,
+  dueDate,
+  match,
+  monthOf,
+  type Paid,
+  type Pin,
+  real,
+  stateOf,
+  thisMonth,
+  withBank,
+} from './payments.js';
 import { payoff } from './payoff.js';
+import { RawFile } from '../imports/adapters/adapter.js';
+import { readFile } from '../imports/adapters/integration.js';
+import { type BankInstallment, type LoanHistory, readHistory } from './history.js';
 import { problem, tr } from '../i18n/texts.js';
 
 const isoDay = z.iso.date(tr('loans.giveDate'));
@@ -82,6 +99,29 @@ const LoanFields = z.object({
     .min(0, tr('loans.graceNegative'))
     .max(599)
     .default(0),
+  /** The day the contract was signed. */
+  signed: optional(isoDay),
+  /** Tranches, paid out or planned; without any the whole amount came at once. */
+  payouts: z
+    .array(z.object({ date: isoDay, amount: money }))
+    .max(60, tr('loans.max60Payouts'))
+    .default([]),
+  costs: z
+    .array(
+      z.object({
+        kind: z.enum(COST_KINDS).default('other'),
+        amount: money,
+        way: z.enum(COST_WAYS),
+        date: isoDay,
+        until: optional(isoDay),
+      }),
+    )
+    .max(40, tr('loans.max40Costs'))
+    .default([]),
+  dayCount: z.enum(DAY_COUNTS).default('months'),
+  workingDays: z.boolean().default(false),
+  /** The equal installment written in the contract. */
+  payment: optional(money),
   feePercent: optional(
     z
       .number({ error: tr('loans.giveFee') })
@@ -119,11 +159,27 @@ const loanRules = (b: z.infer<typeof LoanFields>, ctx: z.RefinementCtx) => {
     need(!b.fixedUntil || b.fixedUntil >= b.firstDue, 'fixedUntil', tr('loans.fixedEndsEarly'));
   }
   need(b.grace < b.months, 'grace', tr('loans.graceTooLong'));
+  const paid = payoutsOf(b);
+  need(!paid.length || paid[0]!.date < b.firstDue, 'payouts', tr('loans.payoutAfterFirst'));
+  need(
+    !paid.length || paid.at(-1)!.date < addMonths(b.firstDue, b.months - 1),
+    'payouts',
+    tr('loans.payoutAfterEnd'),
+  );
+  need(sumMoney(paid.map((p) => p.amount)) <= b.amount + 0.005, 'payouts', tr('loans.payoutsAboveAmount'));
+  const interest = (b.amount * (b.rate ?? 0)) / 1200;
+  need(
+    b.payment === null || b.kind !== 'equal' || b.payment > interest,
+    'payment',
+    tr('loans.paymentTooLow'),
+  );
 };
 
 /** Without a fixed period the rate is the index plus the margin from the start. */
 const settle = (b: z.infer<typeof LoanFields>) => ({
   ...b,
+  payouts: [...b.payouts].sort((x, y) => x.date.localeCompare(y.date)),
+  payment: b.kind === 'equal' ? b.payment : null,
   rate: b.rateType === 'variable' ? round(b.indexRate! + b.margin!, 4) : b.rate!,
   fixedUntil: b.rateType === 'periodic' ? b.fixedUntil : null,
   indexName: b.rateType === 'fixed' ? '' : b.indexName,
@@ -142,12 +198,24 @@ const NUMBERS = [
   'indexRate',
   'margin',
   'grace',
+  'payment',
   'feePercent',
   'homeValue',
   'accountId',
   'dueDay',
   'envelopeId',
 ];
+/** A list travels in the query as JSON, a tick as a word. */
+const fromQuery = (k: string, v: string): unknown => {
+  if (k === 'payouts' || k === 'costs') {
+    try {
+      return JSON.parse(v);
+    } catch {
+      return v;
+    }
+  }
+  return k === 'workingDays' ? v === 'true' : numeric(k, v) ? Number(v) : v;
+};
 const numeric = (k: string, v: string) => NUMBERS.includes(k) || (k === 'payer' && v !== 'joint');
 /** The same loan from a query string, for the preview in the form. */
 export const LoanQuery = z.preprocess(
@@ -155,7 +223,7 @@ export const LoanQuery = z.preprocess(
     Object.fromEntries(
       Object.entries(q as Record<string, string>)
         .filter(([, v]) => v !== '')
-        .map(([k, v]) => [k, numeric(k, v) ? Number(v) : v]),
+        .map(([k, v]) => [k, fromQuery(k, v)]),
     ),
   NewLoan,
 );
@@ -174,6 +242,19 @@ export const PinPayment = z.object({
     .positive(),
 });
 export type PinPayment = z.infer<typeof PinPayment>;
+
+export const BankInstallments = z.object({
+  installments: z
+    .array(
+      z.object({
+        date: isoDay,
+        payment: money,
+        principal: z.number().min(-1e9).max(1e9).nullable(),
+        balance: z.number().min(0).max(1e9),
+      }),
+    )
+    .max(1200),
+});
 
 export const SimulationQuery = z.object({
   amount: z.coerce.number().pipe(money),
@@ -220,6 +301,12 @@ export interface LoanRow {
   indexRate: number | null;
   margin: number | null;
   grace: number;
+  signed: string | null;
+  payouts: { date: string; amount: number }[];
+  costs: Cost[];
+  dayCount: DayCount;
+  workingDays: boolean;
+  payment: number | null;
   feePercent: number | null;
   feeUntil: string | null;
   homeValue: number | null;
@@ -240,6 +327,7 @@ export interface EventRow {
 
 const LOAN = `id, name, bank, amount, first_due AS "firstDue", months, rate, kind, rate_type AS "rateType",
   fixed_until AS "fixedUntil", index_name AS "indexName", index_rate AS "indexRate", margin, grace,
+  signed, payouts, costs, day_count AS "dayCount", working_days AS "workingDays", payment,
   fee_percent AS "feePercent", fee_until AS "feeUntil", home_value AS "homeValue",
   CASE WHEN payer_joint THEN to_jsonb('joint'::text) ELSE to_jsonb(payer_id) END AS payer,
   account_id AS "accountId", due_day AS "dueDay", envelope_id AS "envelopeId"`;
@@ -265,6 +353,12 @@ const COLUMNS = [
   'account_id',
   'due_day',
   'envelope_id',
+  'signed',
+  'payouts',
+  'costs',
+  'day_count',
+  'working_days',
+  'payment',
 ];
 const values = (b: NewLoan) => [
   b.name,
@@ -288,6 +382,12 @@ const values = (b: NewLoan) => [
   b.accountId,
   b.dueDay,
   b.envelopeId,
+  b.signed,
+  JSON.stringify(b.payouts),
+  JSON.stringify(b.costs),
+  b.dayCount,
+  b.workingDays,
+  b.payment,
 ];
 const toEvent = (e: EventRow): LoanEvent =>
   e.type === 'rate'
@@ -295,6 +395,14 @@ const toEvent = (e: EventRow): LoanEvent =>
     : e.type === 'balance'
       ? { type: 'balance', date: e.date, amount: e.amount! }
       : { type: 'overpayment', date: e.date, amount: e.amount!, effect: e.effect! };
+
+/** The loan as the engine takes it: costs added to the principal are payouts too. */
+const termsOf = <T extends LoanTerms & { payouts: { date: string; amount: number }[]; costs: Cost[] }>(
+  l: T,
+): T => ({
+  ...l,
+  payouts: payoutsOf(l),
+});
 
 type Terms = Omit<NewLoan, 'name' | 'bank' | 'homeValue' | 'payer' | 'accountId' | 'dueDay' | 'envelopeId'>;
 
@@ -315,8 +423,9 @@ const eventsOf = (l: Terms, events: EventRow[], day: string): LoanEvent[] => [
 
 /** The numbers on the list and in the form's preview, from one place so they always agree. */
 export function summary(l: Terms, events: EventRow[], day: string) {
-  const rows = schedule(l, eventsOf(l, events, day));
-  const s = status(l, rows, day);
+  const terms = termsOf(l);
+  const rows = schedule(terms, eventsOf(l, events, day));
+  const s = status(terms, rows, day);
   const due = s.next ?? s.current;
   return {
     balance: s.balance,
@@ -400,7 +509,7 @@ export class LoansService {
     const day = today();
     const loans = (await this.schedules(scope, 'balance')).map((l) => ({
       loan: l,
-      now: status(l, l.rows, day),
+      now: status(termsOf(l), l.rows, day),
       left: l.rows.filter((r) => r.date > day),
     }));
     const open = loans.filter((l) => l.now.balance > 0 && l.left.length);
@@ -443,7 +552,7 @@ export class LoansService {
     return loans.map((loan) => ({
       ...loan,
       rows: schedule(
-        loan,
+        termsOf(loan),
         eventsOf(
           loan,
           events.filter((e) => e.loanId === loan.id),
@@ -451,6 +560,66 @@ export class LoansService {
         ),
       ),
     }));
+  }
+
+  /** Tranches and installments from a bank's file, for the form and for comparing with the schedule. */
+  history(file: { name: string; data: Uint8Array }): LoanHistory {
+    let read: LoanHistory | null;
+    try {
+      read = readHistory(readFile(new RawFile(file.name, file.data)));
+    } catch {
+      read = null;
+    }
+    if (!read) throw new BadRequestException(problem('loans.unknownHistory'));
+    return read;
+  }
+
+  /** Keeps the installments of the bank's list with the loan, in place of those kept before. */
+  @Writes()
+  async keepHistory(m: Member, id: number, rows: BankInstallment[]): Promise<void> {
+    (await this.access.scope(m)).needRow('loan', id, 'write', tr('loans.noLoan'));
+    await this.db.tx(async (q) => {
+      await q.query('DELETE FROM loan_history WHERE loan_id = $1', [id]);
+      await q.query(
+        `INSERT INTO loan_history (loan_id, date, payment, principal, balance)
+         SELECT $1, * FROM unnest($2::date[], $3::numeric[], $4::numeric[], $5::numeric[])
+         ON CONFLICT DO NOTHING`,
+        [
+          id,
+          rows.map((r) => r.date),
+          rows.map((r) => r.payment),
+          rows.map((r) => r.principal),
+          rows.map((r) => r.balance),
+        ],
+      );
+    });
+  }
+
+  private kept(loanId: number): Promise<BankInstallment[]> {
+    return this.db.query<BankInstallment>(
+      'SELECT date, payment, principal, balance FROM loan_history WHERE loan_id = $1 ORDER BY date',
+      [loanId],
+    );
+  }
+
+  /** The kept installments with their transactions: how many have one, and those a person has to pick for. */
+  private async links(scope: Scope, loan: LoanRow, rows: Installment[], kept: BankInstallment[]) {
+    if (!kept.length || loan.accountId === null || !scope.allows('bank', loan.accountId, 'full')) return null;
+    const known = rows.filter((r) => real(r, kept));
+    const paid = await this.matched(scope, loan, known, kept[0]!.date, kept.at(-1)!.date);
+    const open = paid.filter((p) => p.txId === null && p.maybe?.length);
+    const txs = await this.db.query<{ id: number; date: string; amount: number; description: string }>(
+      `SELECT t.id, t.date, t.amount, t.description FROM ${seenTx('$2')} t WHERE t.id = ANY($1::bigint[]) ORDER BY t.date, t.id`,
+      [open.flatMap((p) => p.maybe!), scope.member.id],
+    );
+    return {
+      linked: paid.filter((p) => p.txId !== null).length,
+      open: open.map((p) => ({
+        date: p.row.date,
+        payment: p.row.payment,
+        maybe: txs.filter((t) => p.maybe!.includes(t.id)),
+      })),
+    };
   }
 
   @Writes()
@@ -491,10 +660,11 @@ export class LoansService {
     const [loan] = await this.present(scope, [row]);
     const day = today();
     const all = eventsOf(loan, events, day);
-    const rows = schedule(loan, all);
+    const terms = termsOf(loan);
+    const rows = schedule(terms, all);
     const due = thisMonth(await this.paid(scope, row, rows, day), day);
     const base = schedule(
-      loan,
+      terms,
       eventsOf(
         loan,
         events.filter((e) => e.type === 'rate'),
@@ -502,12 +672,13 @@ export class LoansService {
       ),
     );
     const plan = ratePlan(loan);
+    const kept = await this.kept(id);
     const own = all.slice(all.length - events.length);
     return {
       loan,
       events: events.map((e, i) => ({
         ...e,
-        result: e.type === 'overpayment' ? overpaymentEffect(loan, all, own[i]) : null,
+        result: e.type === 'overpayment' ? overpaymentEffect(terms, all, own[i]) : null,
       })),
       today: day,
       forecast: plan && {
@@ -515,9 +686,12 @@ export class LoansService {
         from: plan.fixedUntil && plan.fixedUntil > day ? plan.fixedUntil : day,
       },
       schedule: rows,
+      history: kept,
+      links: await this.links(scope, row, rows, kept),
       installment: due && (await this.describe(scope, due, day)),
-      status: status(loan, rows, day),
+      status: status(terms, rows, day),
       totals: totals(rows),
+      costs: costSums(loan.costs, rows.at(-1)?.date ?? null),
       withoutOverpayments: events.some((e) => e.type === 'overpayment')
         ? { totals: totals(base), dates: base.map((r) => r.date), balance: base.map((r) => r.balance) }
         : null,
@@ -539,7 +713,7 @@ export class LoansService {
       if (e.date > today()) throw new BadRequestException(problem('loans.balanceInFuture'));
     }
     if (e.type === 'overpayment') {
-      const rows = schedule(loan, eventsOf(loan, events, today()));
+      const rows = schedule(termsOf(loan), eventsOf(loan, events, today()));
       if (e.date < loan.firstDue) {
         throw new BadRequestException(problem('loans.overpaymentTooEarly'));
       }
@@ -582,13 +756,13 @@ export class LoansService {
     const { loan, events } = await this.load(m, id, 'full');
     const day = today();
     const from = [day, loan.firstDue, s.from ?? ''].reduce((a, b) => (b > a ? b : a));
-    return simulate(loan, eventsOf(loan, events, day), { ...s, from }, feeOf(loan));
+    return simulate(termsOf(loan), eventsOf(loan, events, day), { ...s, from }, feeOf(loan));
   }
 
   async annex(m: Member, id: number, a: z.infer<typeof AnnexQuery>) {
     const { loan, events } = await this.load(m, id, 'full');
     const day = today();
-    const r = annex(loan, eventsOf(loan, events, day), { ...a, from: day });
+    const r = annex(termsOf(loan), eventsOf(loan, events, day), { ...a, from: day });
     if (!r) throw new BadRequestException(problem('loans.nothingToChange'));
     return r;
   }
@@ -642,7 +816,7 @@ export class LoansService {
     const { loan, events } = await this.load(scope, id, 'write');
     const tx = await this.debit(scope, txId);
     if (tx.amount >= 0) throw new BadRequestException(problem('loans.onlyExpense'));
-    const rows = schedule(loan, eventsOf(loan, events, today()));
+    const rows = schedule(termsOf(loan), eventsOf(loan, events, today()));
     const near = rows
       .map((r) => dueDate(r.date, loan.dueDay))
       .sort((a, b) => Math.abs(daysBetween(tx.date, a)) - Math.abs(daysBetween(tx.date, b)))[0];
@@ -761,7 +935,7 @@ export class LoansService {
     if (!rows.length) return [];
     const own = loan.accountId !== null && scope.allows('bank', loan.accountId, 'full');
     if (!own && !fallback) return [];
-    const [debits, pins] = await Promise.all([
+    const [debits, pins, kept] = await Promise.all([
       own
         ? this.db.query<Debit>(
             `SELECT t.id, t.date, t.amount FROM ${seenTx('$1')} t
@@ -772,8 +946,9 @@ export class LoansService {
           )
         : fallback!,
       this.pins(scope, loan.id),
+      this.kept(loan.id),
     ]);
-    return match(rows, loan.dueDay, debits, pins);
+    return match(rows, loan.dueDay, debits, pins, kept);
   }
 
   /** Decisions on a loan's installments; a pin to a transaction the member does not see counts as none made. */
@@ -808,7 +983,7 @@ export class LoansService {
     for (const id of candidates) {
       if ((only !== undefined && id !== only) || !scope.allows('loan', id, 'full')) continue;
       const { loan, events } = await this.load(scope, id, 'full');
-      const rows = schedule(loan, eventsOf(loan, events, today()));
+      const rows = schedule(termsOf(loan), eventsOf(loan, events, today()));
       const paid = pinned
         ? (await this.pinnedRows(scope, loan, rows)).find((p) => p.txId === tx.id)
         : (await this.paid(scope, loan, rows, tx.date)).find((p) => p.txId === tx.id);
@@ -820,10 +995,11 @@ export class LoansService {
   /** Every pinned installment of a loan, wherever its transaction is. */
   private async pinnedRows(scope: Scope, loan: LoanRow, rows: Installment[]): Promise<Paid[]> {
     const pins = new Map((await this.pins(scope, loan.id)).map((p) => [p.month, p.txId]));
+    const kept = await this.kept(loan.id);
     return rows.flatMap((row) => {
       const due = dueDate(row.date, loan.dueDay);
       const txId = pins.get(monthOf(due));
-      return txId === undefined ? [] : [{ row, due, txId, pinned: true }];
+      return txId === undefined ? [] : [{ row: withBank(row, real(row, kept)), due, txId, pinned: true }];
     });
   }
 

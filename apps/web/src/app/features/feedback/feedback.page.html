@@ -105,6 +105,7 @@
           <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
         } @else if (filtered()) {
           <ui-empty
+            small
             icon="search"
             [heading]="'feedback.noMatch' | transloco"
             [text]="'feedback.noMatchText' | transloco"
@@ -115,6 +116,7 @@
           </ui-empty>
         } @else {
           <ui-empty
+            small
             icon="help"
             [heading]="
               tab() === 'mine' ? ('feedback.noneYet' | transloco) : ('feedback.listEmpty' | transloco)

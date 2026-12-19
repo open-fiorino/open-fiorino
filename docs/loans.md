@@ -10,6 +10,21 @@ Code: `apps/api/src/loans/engine.ts`. Inside, amounts are in whole grosze.
 - **Decreasing installments**: the same part of the principal every month (balance ÷ `n`) plus interest.
 - **The last installment** pays the whole balance and evens out rounding, so the principal always adds up to the amount of the loan.
 - **Grace period**: the first installments are interest only. They count among the installments, so the rest pay the principal.
+- **Length**: the form takes the day of the last installment, or their number. Both days count; a last day moved by a holiday counts as the nearest installment.
+
+## Tranches and costs
+
+- **The amount** is what the contract grants, with costs added to the principal. Tranches (paid out or planned) and added costs may add up to less: the rest waits without a day. Without tranches the whole amount came a month before the first installment.
+- **Interest** with tranches counts from the day of each one, also inside a month.
+- **The first full equal installment** is counted from the whole amount granted, as banks do, also while a part waits. Interest is counted from what was paid out, so the principal falls faster and the loan may end sooner.
+- **Later** the installment is counted again only when the rate changes or an overpayment lowers it: from what is owed and still to be paid out, over the installments left.
+- **Costs**: added to the principal (interest grows on them), paid once, every month or every year. Those paid beside the installments never change the schedule.
+- **Counting of days**: 1/12 of the rate a month, 30/360, actual/365 or actual/360. An installment on a weekend or a Polish holiday may wait for the next working day.
+- **The installment of the contract**, when given, holds until something counts it again.
+
+## The bank's list
+
+`integrations/loan-history` reads the history of a loan from CSV. The form takes tranches, added costs and the first day from it. Under the schedule a pasted schedule or a file is compared with ours; a difference up to a grosz is rounding. The file is never saved, only its installments, when a person keeps them with the loan.
 
 ## Rate
 
@@ -46,6 +61,7 @@ All fields are optional. Code of the matching: `apps/api/src/loans/payments.ts`.
 - **Account and day of collection**: a day in the month of the installment; without it, the day of the schedule.
 - **Envelope**: a plain envelope from the list. It is only shown; it does not change the envelope's sums.
 - **Matching**: an expense from that account, at most 2% off the scheduled installment and at most 5 days from the day of collection. The nearest day wins, then the nearest amount; one transaction pays one installment.
+- **Installments kept from the bank's list** take the one expense of the same amount, at most a day apart. With none or several, the loan's schedule page asks which one it was. Their split into principal and interest is the bank's.
 - In the transaction details a person can point to it as an installment of a chosen loan, or detach a matched one; then that month has none.
 - **State of this month's installment**: went through, waiting, late (no transaction 5 days after the day of collection).
 - **Visibility**: an account hidden from a person shows neither by name nor through the state or the transaction. Saving the loan by such a person leaves the account unchanged.
@@ -90,4 +106,4 @@ Optional. Shown beside the loan with the value after the debt. It is outside sav
 
 ## What is not counted
 
-Interest by the number of days, and fetching of indexes such as WIBOR. Business leases are counted by Businesses ([businesses.md](businesses.md)); the list of loans only shows them, outside the sums of the home.
+Fetching of indexes such as WIBOR. Business leases are counted by Businesses ([businesses.md](businesses.md)); the list of loans only shows them, outside the sums of the home.

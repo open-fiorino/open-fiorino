@@ -190,6 +190,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       } @else {
         <ui-card>
           <ui-empty
+            small
             icon="jar"
             [heading]="'investments.noIncome' | transloco"
             [text]="'investments.noIncomeText' | transloco"

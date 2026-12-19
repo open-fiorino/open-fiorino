@@ -206,6 +206,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       } @else {
         <ui-card>
           <ui-empty
+            small
             icon="receipt"
             [heading]="'investments.noCosts' | transloco"
             [text]="'investments.noCostsText' | transloco"

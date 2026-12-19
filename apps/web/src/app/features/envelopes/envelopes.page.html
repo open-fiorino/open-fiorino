@@ -1,6 +1,6 @@
 <div class="stack">
   <ui-page-header [heading]="'envelopes.heading' | transloco" [lead]="'envelopes.lead' | transloco">
-    <ui-month-picker [value]="month()" (valueChange)="setMonth($event)" />
+    <ui-month-picker [known]="months.value() ?? null" [value]="month()" (valueChange)="setMonth($event)" />
     @if (canWrite()) {
       <button uiButton type="button" (click)="add()">
         <ui-icon name="plus" />{{ 'envelopes.new' | transloco }}
@@ -34,6 +34,7 @@
         } @else {
           <ui-card>
             <ui-empty
+              small
               icon="envelope"
               [heading]="'envelopes.noneYet' | transloco"
               [text]="'envelopes.noneYetText' | transloco"
@@ -41,7 +42,9 @@
               <a uiButton="secondary" routerLink="/import" [queryParams]="{ from: 'bank' }">{{
                 'common.uploadStatement' | transloco
               }}</a>
-              <button uiButton type="button" (click)="add()">{{ 'envelopes.add' | transloco }}</button>
+              <button uiButton="secondary" type="button" (click)="add()">
+                {{ 'envelopes.add' | transloco }}
+              </button>
             </ui-empty>
           </ui-card>
         }

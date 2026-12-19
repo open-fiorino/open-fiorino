@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   byYear,
   capitalFrom,
+  compareSchedules,
+  costText,
   type Installment,
+  installmentsBetween,
   type Loan,
   type Payment,
   payerText,
@@ -10,6 +13,7 @@ import {
   rateGap,
   ratePeriods,
   rateText,
+  readSchedule,
   span,
   yearBars,
 } from './model';
@@ -148,6 +152,12 @@ describe('rate', () => {
     indexName: '',
     indexRate: null,
     margin: null,
+    signed: null,
+    payouts: [],
+    costs: [],
+    dayCount: 'months',
+    workingDays: false,
+    payment: null,
     grace: 0,
     feePercent: null,
     feeUntil: null,
@@ -205,5 +215,52 @@ describe('payment', () => {
     expect(payerText({ payer: 'joint', payerName: null })).toBe('Wspólnie');
     expect(payerText({ payer: 2, payerName: 'Ola' })).toBe('Ola');
     expect(payerText({ payer: null, payerName: null })).toBe('');
+  });
+});
+
+describe('installmentsBetween', () => {
+  it('counts both days', () => {
+    expect(installmentsBetween('2026-02-10', '2056-01-10')).toBe(360);
+    expect(installmentsBetween('2026-02-10', '2026-02-10')).toBe(1);
+  });
+  it('takes the 31st in a shorter month and a day moved by a holiday', () => {
+    expect(installmentsBetween('2026-01-31', '2026-02-28')).toBe(2);
+    expect(installmentsBetween('2026-02-10', '2026-05-11')).toBe(4);
+    expect(installmentsBetween('2026-01-31', '2026-06-01')).toBe(5);
+  });
+  it('is 0 when the last comes first and nothing without a day', () => {
+    expect(installmentsBetween('2026-02-10', '2026-01-10')).toBe(0);
+    expect(installmentsBetween('', '2026-01-10')).toBeNull();
+  });
+});
+
+describe('readSchedule and compareSchedules', () => {
+  const text =
+    'Data\tRata\tKapitał\tOdsetki\tSaldo\n10.01.2026\t1 200,50\t200,50\t1 000,00\t9 799,50\n2026-02-10;1200.50\n';
+  it('reads installments copied from a bank', () => {
+    expect(readSchedule(text)).toEqual([
+      { date: '2026-01-10', payment: 1200.5, balance: 9799.5 },
+      { date: '2026-02-10', payment: 1200.5, balance: null },
+    ]);
+  });
+  it('says what differs, a grosz aside', () => {
+    const own = [row('2026-01-12', 200.51, 1000, 9799.49), row('2026-02-10', 205, 1000, 9594)];
+    const rows = compareSchedules(
+      [...readSchedule(text), { date: '2027-01-01', payment: 1, balance: 1 }],
+      own,
+    );
+    expect(rows.map((r) => [r.own?.date ?? null, r.payment, r.balance])).toEqual([
+      ['2026-01-12', 0, 0],
+      ['2026-02-10', -4.5, 0],
+      [null, 0, 0],
+    ]);
+  });
+});
+
+describe('costText', () => {
+  it('says what a cost is, how it is paid and when', () => {
+    const cost = { kind: 'life', amount: 1, way: 'monthly', date: '2026-01-10', until: null } as const;
+    expect(costText(cost)).toBe('Ubezpieczenie na życie, osobno, co miesiąc, 10 stycznia 2026');
+    expect(costText({ ...cost, until: '2026-05-10' })).toContain('10 maja 2026');
   });
 });

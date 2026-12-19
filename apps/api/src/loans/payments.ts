@@ -1,6 +1,8 @@
 /** Which bank transaction paid which installment. Pure: no database, no clock. */
 import { daysBetween } from '../common/dates.js';
+import { round2 } from '../common/money.js';
 import type { Installment } from './engine.js';
+import type { BankInstallment } from './history.js';
 
 /** Share of the installment a debit may differ by and still be it. */
 export const AMOUNT_TOLERANCE = 0.02;
@@ -28,6 +30,8 @@ export interface Paid {
   txId: number | null;
   /** Set by a person rather than recognised. */
   pinned: boolean;
+  /** Debits that could be it when none was taken for sure; a person picks one. */
+  maybe?: number[];
 }
 
 export type PaymentState = 'paid' | 'waiting' | 'late';
@@ -52,17 +56,45 @@ export function fits(d: Debit, payment: number, due: string): boolean {
   );
 }
 
+/** Days a debit may be booked apart from the installment in the bank's own list of the loan. */
+const SAME_DAY = 1;
+
+/** The installment as it really went, when the bank's list has one within ten days of the counted day. */
+export function real(row: Installment, history: BankInstallment[]): BankInstallment | null {
+  const off = (h: BankInstallment) => Math.abs(daysBetween(row.date, h.date));
+  return history.filter((h) => off(h) <= 10).sort((a, b) => off(a) - off(b))[0] ?? null;
+}
+
 /**
- * Each installment with the debit that paid it. A person's pin wins; the rest is the closest fitting
- * debit by day, then by amount, each debit used once.
+ * Each installment with the debit that paid it. A person's pin wins. An installment known from the bank's list
+ * takes the one debit of the same amount and day; with none or several a person decides. The rest is the closest
+ * fitting debit by day, then by amount, each debit used once.
  */
-export function match(rows: Installment[], dueDay: number | null, debits: Debit[], pins: Pin[]): Paid[] {
+export function match(
+  counted: Installment[],
+  dueDay: number | null,
+  debits: Debit[],
+  pins: Pin[],
+  history: BankInstallment[] = [],
+): Paid[] {
   const pinned = new Map(pins.map((p) => [p.month, p.txId]));
   const used = new Set(pins.flatMap((p) => (p.txId === null ? [] : [p.txId])));
-  return rows.map((row) => {
-    const due = dueDate(row.date, dueDay);
+  return counted.map((own) => {
+    const bank = real(own, history);
+    const row = withBank(own, bank);
+    const due = dueDate(own.date, dueDay);
     const month = monthOf(due);
     if (pinned.has(month)) return { row, due, txId: pinned.get(month)!, pinned: true };
+    if (bank) {
+      const free = debits.filter((d) => !used.has(d.id));
+      const exact = free.filter(
+        (d) => d.amount === -bank.payment && Math.abs(daysBetween(bank.date, d.date)) <= SAME_DAY,
+      );
+      const txId = exact.length === 1 ? exact[0]!.id : null;
+      if (txId !== null) used.add(txId);
+      const maybe = exact.length ? exact : free.filter((d) => fits(d, bank.payment, bank.date));
+      return { row, due, txId, pinned: false, ...(txId === null ? { maybe: maybe.map((d) => d.id) } : {}) };
+    }
     const best = debits
       .filter((d) => !used.has(d.id) && fits(d, row.payment, due))
       .sort(
@@ -74,6 +106,20 @@ export function match(rows: Installment[], dueDay: number | null, debits: Debit[
     if (best) used.add(best.id);
     return { row, due, txId: best?.id ?? null, pinned: false };
   });
+}
+
+/** The counted installment with the numbers of the bank, when it has them. */
+export function withBank(own: Installment, bank: BankInstallment | null): Installment {
+  if (!bank) return own;
+  const principal = bank.principal ?? Math.min(own.principal, bank.payment);
+  return {
+    ...own,
+    date: bank.date,
+    payment: bank.payment,
+    principal,
+    interest: round2(bank.payment - principal),
+    balance: bank.balance,
+  };
 }
 
 /** Paid once a debit is found; late when none came within 5 days after the day of collection. */

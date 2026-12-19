@@ -45,6 +45,7 @@ import {
   type LoanDetails,
   type LoanEvent,
   PAYMENT_STATES,
+  costText,
   payerText,
   paymentText,
   ratePeriods,
@@ -52,6 +53,7 @@ import {
   yearBars,
 } from './model';
 import { OverpaymentCalculator } from './overpayment-calculator';
+import { BankCompare } from './bank-compare';
 import { ScheduleTable } from './schedule-table';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -72,6 +74,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
     Stats,
     Actions,
     AnnexCalculator,
+    BankCompare,
     BarChart,
     Button,
     Card,
@@ -270,6 +273,14 @@ const VIEWS: { value: LoanView; label: string }[] = [
                 <p>{{ 'loans.bankDiffers' | transloco }}</p>
               </ui-details>
             </ui-card>
+            <app-bank-compare
+              [loanId]="d.loan.id"
+              [schedule]="d.schedule"
+              [kept]="d.history"
+              [links]="d.links"
+              [canChange]="d.loan.canChange"
+              (changed)="data.reload()"
+            />
           }
           @case ('overpayments') {
             @if (d.status.leftCount) {
@@ -359,6 +370,38 @@ const VIEWS: { value: LoanView; label: string }[] = [
                     {{ rateText(d.loan) }}<span class="meta">{{ rateNote() }}</span>
                   </dd>
                 </div>
+                @if (d.loan.signed; as signed) {
+                  <div>
+                    <dt>{{ 'loans.signed' | transloco }}</dt>
+                    <dd>{{ signed | day }}</dd>
+                  </div>
+                }
+                @if (d.loan.payouts.length) {
+                  <div>
+                    <dt>{{ 'loans.payouts' | transloco }}</dt>
+                    @for (p of d.loan.payouts; track $index) {
+                      <dd>
+                        {{ p.amount | money
+                        }}<span class="meta"
+                          >{{ p.date | day }}
+                          @if (p.date > d.today) {
+                            ({{ 'loans.payoutPlanned' | transloco }})
+                          }
+                        </span>
+                      </dd>
+                    }
+                  </div>
+                }
+                @if (d.loan.costs.length) {
+                  <div>
+                    <dt>{{ 'loans.costs' | transloco }}</dt>
+                    @for (c of d.loan.costs; track $index) {
+                      <dd>
+                        {{ c.amount | money }}<span class="meta">{{ costText(c) }}</span>
+                      </dd>
+                    }
+                  </div>
+                }
                 <div>
                   <dt>{{ 'loans.grace' | transloco }}</dt>
                   <dd>
@@ -636,6 +679,7 @@ export class LoanPage {
   protected readonly day = day;
   protected readonly rateText = rateText;
   protected readonly payerText = payerText;
+  protected readonly costText = costText;
   protected readonly paymentText = paymentText;
   protected readonly states = PAYMENT_STATES;
   protected readonly dayOf = (iso: string) => Number(iso.slice(8, 10));
@@ -690,7 +734,7 @@ export class LoanPage {
     const d = this.d();
     const end = d?.status.last?.date;
     if (!d || !end) return '';
-    const paid = percent(1 - d.status.balance / d.loan.amount, { digits: 0 });
+    const paid = percent(d.status.paidPrincipal / d.loan.amount, { digits: 0 });
     return d.status.leftCount
       ? tr('loans.paidSummary', { paid, end: month(end) })
       : tr('loans.lastInstallmentOn', { end: day(end) });
@@ -706,10 +750,11 @@ export class LoanPage {
     if (!d) return { dates: [], balance: [], baseline: null };
     const w = d.withoutOverpayments;
     const dates = w && w.dates.length > d.schedule.length ? w.dates : d.schedule.map((r) => r.date);
+    const start = d.loan.payouts.length ? d.schedule[0]!.balance + d.schedule[0]!.principal : d.loan.amount;
     return {
       dates: [d.loan.firstDue, ...dates],
-      balance: [d.loan.amount, ...dates.map((_, i) => d.schedule[i]?.balance ?? 0)],
-      baseline: w ? [d.loan.amount, ...dates.map((_, i) => w.balance[i] ?? 0)] : null,
+      balance: [start, ...dates.map((_, i) => d.schedule[i]?.balance ?? 0)],
+      baseline: w ? [start, ...dates.map((_, i) => w.balance[i] ?? 0)] : null,
     };
   });
   protected readonly dates = computed(() => this.lines().dates);

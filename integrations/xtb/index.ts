@@ -5,6 +5,7 @@ import texts from './pl.json' with { type: 'json' };
 /** XTB: the account history exported from xStation. */
 export const xtb: Integration = {
   id: 'xtb',
+  target: 'broker',
   broker: 'xtb',
   kinds: [
     {

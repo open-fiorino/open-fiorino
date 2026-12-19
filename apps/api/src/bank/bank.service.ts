@@ -174,6 +174,19 @@ export class BankService {
     private readonly privacy: PrivacyService,
   ) {}
 
+  /** Months with any transaction the person sees, for picking one. */
+  async months(m: Member): Promise<string[]> {
+    const every = { page: 1, pageSize: 1, sort: '-date', filters: {} };
+    const rows = await this.lists.groups<{ month: string }>(
+      TRANSACTIONS,
+      m,
+      every,
+      `to_char(t.date, 'YYYY-MM') AS month`,
+      '1',
+    );
+    return rows.map((r) => r.month);
+  }
+
   async transactions(m: Member | Scope, query: ListQuery) {
     const scope = await this.scopeOf(m);
     const page = await this.lists.page<{

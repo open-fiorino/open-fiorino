@@ -472,6 +472,7 @@
         >
           @if (!c.months.length) {
             <ui-empty
+              small
               icon="receipt"
               [heading]="'reports.noFullMonths' | transloco"
               [text]="'reports.noFullMonthsText' | transloco: { year: r.year }"
@@ -581,6 +582,7 @@
         <ui-card [heading]="'reports.loansByYear' | transloco" [lead]="'reports.loansLead' | transloco">
           @if (!r.loans.years.length) {
             <ui-empty
+              small
               icon="home"
               [heading]="'reports.noInstallments' | transloco"
               [text]="

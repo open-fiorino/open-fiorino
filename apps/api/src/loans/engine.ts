@@ -1,11 +1,19 @@
 /** Loan schedule month by month. Money in and out in zloty; inside everything is whole grosze. */
 import { addDays } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
+import { type DayCount, workingDay, yearPart } from './calendar.js';
 
 export type LoanKind = 'equal' | 'decreasing';
 export type OverpaymentEffect = 'shorter' | 'lower';
 
+/** Money the bank gave out, or a fee it added to the principal, on a day. */
+export interface Payout {
+  date: string;
+  amount: number;
+}
+
 export interface LoanTerms {
+  /** Granted by the contract, with costs added to the principal; `payouts` may add up to less. */
   amount: number;
   /** Day of the first installment; the next ones fall on the same day of later months. */
   firstDue: string;
@@ -15,6 +23,13 @@ export interface LoanTerms {
   kind: LoanKind;
   /** Interest-only installments at the start; they count in `months`. */
   grace?: number;
+  /** Tranches in the order of days; empty: the whole amount a month before the first installment. */
+  payouts?: Payout[];
+  dayCount?: DayCount;
+  /** An installment on a weekend or a holiday waits for the next working day. */
+  workingDays?: boolean;
+  /** The equal installment written in the contract; holds until something changes it. */
+  payment?: number | null;
 }
 
 export type LoanEvent =
@@ -48,6 +63,12 @@ export function addMonths(iso: string, k: number): string {
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
 }
 
+/** Day of installment `n`, counted from 1. */
+export function dueOn(terms: Pick<LoanTerms, 'firstDue' | 'workingDays'>, n: number): string {
+  const day = addMonths(terms.firstDue, n - 1);
+  return terms.workingDays ? workingDay(day) : day;
+}
+
 /** Equal installment that repays `balance` in `count` months (annuity formula). */
 export function annuity(balance: number, monthlyRate: number, count: number): number {
   if (monthlyRate === 0) return balance / count;
@@ -66,20 +87,33 @@ function monthsFor(balance: number, monthlyRate: number, payment: number): numbe
 /**
  * Every installment until the balance is zero. A rate change counts from the first installment on or
  * after its date; an overpayment lowers the balance right after the last installment before it.
+ *
+ * With tranches or a day count the interest of an installment covers the days since the one before it, each
+ * tranche from its own day. Banks count the equal installment from the whole amount granted, also while a part of
+ * it still waits to be paid out, and from what is left when something changes later.
  */
 export function schedule(terms: LoanTerms, events: LoanEvent[] = []): Installment[] {
   const pending = [...events].sort((a, b) => a.date.localeCompare(b.date));
   const rows: Installment[] = [];
   const grace = Math.min(terms.grace ?? 0, terms.months - 1);
-  let balance = grosze(terms.amount);
+  const payouts = [...(terms.payouts ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+  const dayCount = terms.dayCount ?? 'months';
+  const byDays = dayCount !== 'months' || payouts.length > 0;
+  let fromContract = terms.payment ? grosze(terms.payment) : 0;
+  let balance = payouts.length ? 0 : grosze(terms.amount);
+  let since = payouts[0]?.date ?? dueOn(terms, 0);
   let rate = terms.rate;
   let left = terms.months - grace;
   let payment = 0;
   let part = 0;
+  /** Nothing repaid early yet, so the first full installment still comes from the amount granted. */
+  let whole = true;
   const monthly = () => rate / 100 / 12;
-  const plan = () => {
-    if (terms.kind === 'equal') payment = Math.round(annuity(balance, monthly(), left));
-    else part = Math.max(1, Math.round(balance / left));
+  /** From the whole amount granted at first, later from what is owed with the tranches still to come. */
+  const plan = (first = false) => {
+    const owed = first ? grosze(terms.amount) : balance + payouts.reduce((s, p) => s + grosze(p.amount), 0);
+    if (terms.kind === 'equal') payment = fromContract || Math.round(annuity(owed, monthly(), left));
+    else part = Math.max(1, Math.round(owed / left));
   };
   const take = (types: LoanEvent['type'][], when: (date: string) => boolean) => {
     const out: LoanEvent[] = [];
@@ -88,30 +122,48 @@ export function schedule(terms: LoanTerms, events: LoanEvent[] = []): Installmen
     }
     return out;
   };
-  plan();
+  /** Interest up to `to`, taking in the tranches paid out on the way. */
+  const accrue = (to: string): number => {
+    const perYear = (from: string, day: string) =>
+      (balance * rate * yearPart(from, day, dayCount === 'months' ? '30/360' : dayCount)) / 100;
+    let interest = 0;
+    while (payouts.length && payouts[0]!.date <= to) {
+      const next = payouts.shift()!;
+      interest += perYear(since, next.date);
+      since = next.date;
+      balance += grosze(next.amount);
+    }
+    interest += perYear(since, to);
+    since = to;
+    return Math.round(interest);
+  };
+  plan(true);
 
-  for (let n = 1; balance > 0 && n <= MAX_MONTHS; n++) {
-    const date = addMonths(terms.firstDue, n - 1);
+  for (let n = 1; (balance > 0 || payouts.length) && n <= MAX_MONTHS; n++) {
+    const date = dueOn(terms, n);
     const changes = take(['rate'], (d) => d <= date);
     if (changes.length) {
       rate = (changes[changes.length - 1] as { rate: number }).rate;
-      plan();
+      fromContract = 0;
+      plan(whole && n <= grace + 1);
     }
-    const interest = Math.round(balance * monthly());
+    const interest = byDays ? accrue(date) : Math.round(balance * monthly());
     let principal = 0;
     if (n > grace) {
       principal = terms.kind === 'equal' ? Math.max(0, payment - interest) : part;
-      if (left <= 1 || principal > balance) principal = balance;
+      if ((left <= 1 && !payouts.length) || principal > balance) principal = balance;
       left = Math.max(1, left - 1);
     }
     balance -= principal;
 
     let extra = 0;
-    const until = addMonths(terms.firstDue, n);
+    const until = dueOn(terms, n + 1);
     const paid = take(['overpayment', 'balance'], (d) => balance > 0 && d < until);
+    if (paid.length) whole = false;
     for (const e of paid as Exclude<LoanEvent, { type: 'rate' }>[]) {
       if (e.type === 'balance') {
         balance = grosze(e.amount);
+        fromContract = 0;
         plan();
         if (!balance) break;
         continue;
@@ -121,8 +173,10 @@ export function schedule(terms: LoanTerms, events: LoanEvent[] = []): Installmen
       extra += x;
       balance -= x;
       if (!balance) break;
-      if (e.effect === 'lower') plan();
-      else if (terms.kind === 'equal') left = monthsFor(balance, monthly(), payment);
+      if (e.effect === 'lower') {
+        fromContract = 0;
+        plan();
+      } else if (terms.kind === 'equal') left = monthsFor(balance, monthly(), payment);
       else left = monthsFor(balance, 0, part);
     }
 
@@ -175,8 +229,14 @@ export function status(terms: LoanTerms, rows: Installment[], today: string): Lo
   const done = rows.filter((r) => r.date <= today);
   const sum = (list: Installment[], f: (r: Installment) => number) =>
     fromGrosze(list.reduce((s, r) => s + grosze(f(r)), 0));
+  const last = done.at(-1);
+  // Tranches since the last installment are owed already, those to come are not.
+  const given = (terms.payouts ?? [])
+    .filter((p) => p.date <= today && (!last || p.date > last.date))
+    .reduce((s, p) => s + grosze(p.amount), 0);
+  const before = last ? grosze(last.balance) : terms.payouts?.length ? 0 : grosze(terms.amount);
   return {
-    balance: done.at(-1)?.balance ?? terms.amount,
+    balance: fromGrosze(before + given),
     paidCount: done.length,
     leftCount: rows.length - done.length,
     paidPrincipal: sum(done, (r) => r.principal + r.overpayment),

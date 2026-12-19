@@ -1,10 +1,23 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { fileOf, upload } from '../common/upload.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import {
   AnnexQuery,
+  BankInstallments,
   LoanQuery,
   LoansService,
   NewEvent,
@@ -49,6 +62,14 @@ export class LoansController {
     return this.loans.paymentOf(user, txId);
   }
 
+  /** Reads a bank's list of operations; nothing is saved. */
+  @Post('history')
+  @HttpCode(200)
+  @UseInterceptors(upload)
+  history(@UploadedFile() file: Express.Multer.File | undefined) {
+    return this.loans.history(fileOf(file));
+  }
+
   @Get(':id/preview')
   previewSaved(
     @CurrentUser() user: User,
@@ -73,6 +94,17 @@ export class LoansController {
   @HttpCode(204)
   remove(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.loans.remove(user, id);
+  }
+
+  /** Keeps the installments of the bank's list, so transactions are matched with what really went through. */
+  @Put(':id/history')
+  @HttpCode(204)
+  keepHistory(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) id: number,
+    @ValidBody(BankInstallments) b: z.infer<typeof BankInstallments>,
+  ) {
+    return this.loans.keepHistory(user, id, b.installments);
   }
 
   @Post(':id/events')

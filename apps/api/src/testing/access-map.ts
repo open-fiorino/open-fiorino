@@ -132,6 +132,7 @@ export const ROUTES: Record<string, RouteAccess> = {
 
   'GET /api/bank/transactions': at('accounts'),
   'GET /api/bank/transactions/totals': at('accounts'),
+  'GET /api/bank/months': at('accounts'),
   'GET /api/bank/transactions/proposals': at('accounts'),
   'POST /api/bank/transactions/bulk': at('accounts'),
   'POST /api/bank/transactions/assign': at('accounts'),
@@ -176,6 +177,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/loans/preview': at('none', {
     query: 'amount=1000&firstDue=2024-01-15&months=12&rate=5&kind=equal&name=x',
   }),
+  'POST /api/loans/history': at('none'),
   'GET /api/loans/:id/preview': at('accounts', {
     ids: { id: 'loans' },
     query: 'amount=1000&firstDue=2024-01-15&months=12&rate=5&kind=equal&name=x',
@@ -183,6 +185,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/loans/:id': at('accounts', { ids: { id: 'loans' } }),
   'PUT /api/loans/:id': at('accounts', { ids: { id: 'loans' }, body: LOAN }),
   'DELETE /api/loans/:id': at('accounts', { ids: { id: 'loans' } }),
+  'PUT /api/loans/:id/history': at('accounts', { ids: { id: 'loans' }, body: { installments: [] } }),
   'POST /api/loans/:id/events': at('accounts', {
     ids: { id: 'loans' },
     body: { type: 'rate', date: '2024-06-01', rate: 6 },

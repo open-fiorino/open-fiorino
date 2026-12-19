@@ -136,6 +136,7 @@ import { tr } from '../../core/i18n';
       } @else {
         <ui-card
           ><ui-empty
+            small
             icon="receipt"
             [heading]="'budget.noSpending' | transloco: { month: longMonth(b.month) }"
         /></ui-card>

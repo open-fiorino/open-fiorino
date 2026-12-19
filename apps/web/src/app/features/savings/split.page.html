@@ -1,6 +1,6 @@
 <div class="stack">
   <ui-page-header heading="50/30/20" [lead]="'savings.splitPageLead' | transloco">
-    <ui-month-picker [value]="month()" (valueChange)="setMonth($event)" />
+    <ui-month-picker [known]="months.value() ?? null" [value]="month()" (valueChange)="setMonth($event)" />
   </ui-page-header>
 
   @if (view.error(); as e) {

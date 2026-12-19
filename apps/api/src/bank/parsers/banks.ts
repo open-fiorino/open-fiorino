@@ -13,6 +13,9 @@ import {
 } from './common.js';
 import type { Sep } from './csv.js';
 
+/** `516931******1234`: the bank's cover over a card number. */
+const MASKED_CARD = /^\s*['"]?\d{4,8}[*xX.]{3,}\d{2,4}\s*$/;
+
 type Get = (name: string, offset?: number) => string;
 
 interface Context {
@@ -146,7 +149,8 @@ const LAYOUTS: Layout[] = [
       return {
         date: get('data ksiegowania'),
         amount: get('kwota operacji'),
-        description: get('tytulem') || get('typ operacji'),
+        // The title of a card payment is only the masked number of the card.
+        description: (MASKED_CARD.test(get('tytulem')) ? '' : get('tytulem')) || get('typ operacji'),
         counterparty: get('nadawca/odbiorca'),
         counterAccount: normalizeAccount(get(out ? 'rachunek docelowy' : 'rachunek zrodlowy')),
         balance: null,

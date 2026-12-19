@@ -178,6 +178,7 @@ const REVEAL = [
         }
       } @empty {
         <ui-empty
+          small
           icon="eye"
           [heading]="'household.nothingHidden' | transloco"
           [text]="writer() ? ('household.nothingHiddenText' | transloco) : ''"

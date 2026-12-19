@@ -221,6 +221,7 @@
         <app-sales-table [sales]="d.sales" [revenue]="d.revenue" [cost]="d.cost" />
       } @else {
         <ui-empty
+          small
           [heading]="'tax.noSales' | transloco"
           [text]="'tax.noSalesText' | transloco: { year: d.year }"
         />
@@ -254,6 +255,7 @@
     <ui-card><ui-skeleton [lines]="4" [block]="220" /></ui-card>
   } @else if (years.hasValue() && !options().length) {
     <ui-empty
+      small
       [heading]="'tax.noYears' | transloco"
       [text]="'tax.rulesUnchecked' | transloco: { years: unsupported().join(', ') }"
     />

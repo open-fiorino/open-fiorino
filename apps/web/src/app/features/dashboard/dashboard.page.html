@@ -124,6 +124,7 @@
                   </ui-details>
                 } @else {
                   <ui-empty
+                    small
                     icon="scale"
                     [heading]="'dashboard.noIncome' | transloco"
                     [text]="
@@ -153,6 +154,7 @@
                 @let b = d.budget;
                 @if (!b.envelopes) {
                   <ui-empty
+                    small
                     icon="envelope"
                     [heading]="
                       canWrite()
@@ -169,6 +171,7 @@
                   </ui-empty>
                 } @else if (!b.hasPlan) {
                   <ui-empty
+                    small
                     icon="envelope"
                     [heading]="'dashboard.noPlanFor' | transloco: { month: longMonth(b.month) }"
                     [text]="
@@ -317,6 +320,7 @@
                 }
               } @else {
                 <ui-empty
+                  small
                   icon="chart"
                   [heading]="
                     canWrite()
@@ -406,6 +410,7 @@
                 }
               } @else {
                 <ui-empty
+                  small
                   icon="home"
                   [heading]="canWrite() ? ('common.addLoan' | transloco) : ('dashboard.noLoans' | transloco)"
                   [text]="
@@ -481,6 +486,7 @@
                 </ui-details>
               } @else {
                 <ui-empty
+                  small
                   icon="dashboard"
                   [heading]="
                     canWrite()

@@ -35,7 +35,8 @@ test('add a loan, read the schedule and record an overpayment @phone', async ({ 
   await page.getByLabel('Bank').fill('Bank Przykładowy');
   await page.getByLabel('Kwota kredytu').fill('300000');
   await page.getByLabel('Data pierwszej raty').fill('2024-01-15');
-  await page.getByLabel('Liczba rat').fill('360');
+  await page.getByLabel('Ostatnia rata').fill('2053-12-15');
+  await expect(page.getByText('360 rat, czyli 30 lat')).toBeVisible();
   await page.getByLabel('Oprocentowanie').fill('7.2');
   await expect(page.getByText('2 036,36 zł')).toBeVisible();
   await noSidewaysScroll(page);
@@ -177,7 +178,7 @@ test('an empty form explains what is missing', async ({ page }) => {
   await expect(page.getByLabel('Nazwa')).toHaveAccessibleDescription('Uzupełnij to pole');
   await expect(page.getByLabel('Data pierwszej raty')).toHaveAccessibleDescription('Wybierz datę');
   await page.getByLabel('Nazwa').fill('Dom');
-  await expect(page.getByText('Uzupełnij to pole')).toHaveCount(3);
+  await expect(page.getByText('Uzupełnij to pole')).toHaveCount(2);
 });
 
 const PERIODIC = {
@@ -298,4 +299,57 @@ test('the annex calculator says when an annex does not pay', async ({ page }) =>
   await expect(page.getByText('nigdy')).toBeVisible();
   await page.getByLabel('Porównaj ze stopą').fill('5.5');
   await expect(page.getByText('Oprocentowanie kredytu jest wyższe o 1,7 pkt proc.')).toBeVisible();
+});
+
+test('a loan paid out in tranches, with an insurance added to it, agrees with the bank @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/loans/new');
+  await page.getByLabel('Nazwa').fill('Dom');
+  await page.getByLabel('Kwota kredytu').fill('255000');
+  await page.getByLabel('Data pierwszej raty').fill('2026-02-10');
+  await page.getByLabel('Ostatnia rata').fill('2025-01-10');
+  await expect(page.getByText('Ostatnia rata jest przed pierwszą')).toBeVisible();
+  await page.getByLabel('Ostatnia rata').fill('2036-01-10');
+  await page.getByLabel('Oprocentowanie', { exact: true }).fill('6');
+  await page
+    .locator('app-payouts-field input[type=file]')
+    .setInputFiles('integrations/loan-history/examples/history.csv');
+  await expect(page.getByRole('group', { name: 'Wypłata 2' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Koszt 1' }).getByLabel('Kwota kosztu')).toHaveValue('5000');
+  await expect(page.getByText(/Bez daty wypłaty zostaje 50\s000,00/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Dodaj wypłatę' }).click();
+  const planned = page.getByRole('group', { name: 'Wypłata 3' });
+  const nextYear = `${new Date().getFullYear() + 1}-06-15`;
+  await planned.getByLabel('Dzień wypłaty').fill(nextYear);
+  await planned.getByLabel('Kwota').fill('50000');
+  await expect(planned.getByText('planowana')).toBeVisible();
+  await expect(page.getByText(/Zaplanowane 50\s000,00/)).toBeVisible();
+  await page.getByLabel('Pierwsza pełna rata').fill('2026-08-10');
+  await expect(page.getByLabel('Karencja')).toHaveValue('6');
+  await page.getByLabel('Liczenie odsetek').selectOption({ label: '30/360: każdy miesiąc ma 30 dni' });
+  await page.getByLabel(/Rata z dnia wolnego/).check();
+  await noSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Zapisz kredyt' }).click();
+  await expect(page.getByRole('heading', { name: 'Dom', exact: true })).toBeVisible();
+
+  const id = Number(/loans\/(\d+)/.exec(page.url())![1]);
+  const d = await (await page.request.get(`/api/loans/${id}`)).json();
+  // The installment of all 255 000 from the first full one, although a part still waits.
+  expect(d.schedule[6].payment).toBeCloseTo((255000 * 0.005) / (1 - 1.005 ** -114), 2);
+  expect(d.schedule[5]).toMatchObject({ payment: 1025, principal: 0 });
+  expect(d.schedule.at(-1).balance).toBe(0);
+  expect(d.history).toHaveLength(7);
+
+  await loanView(page, 'Harmonogram');
+  await expect(page.getByTestId('compare-result')).toContainText('Zgadza się 6 z 7');
+  await noSidewaysScroll(page);
+  await loanView(page, 'Umowa');
+  await expect(page.getByText(/Inny koszt, doliczony do kredytu/)).toBeVisible();
+  await noSidewaysScroll(page);
+  await page.getByRole('link', { name: 'Edytuj' }).click();
+  await expect(page.getByLabel('Ostatnia rata')).toHaveValue('2036-01-10');
+  await expect(page.getByRole('group', { name: 'Wypłata 3' }).getByLabel('Kwota')).toHaveValue('50000');
 });

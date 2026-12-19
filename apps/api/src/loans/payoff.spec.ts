@@ -94,4 +94,24 @@ describe('payoff', () => {
     expect(first([same(1, 9000), same(2, 5000)])).toBe(2);
     expect(first([same(4, 5000), same(3, 5000)])).toBe(3);
   });
+
+  it('takes in tranches still to come and interest counted by days', () => {
+    const t = terms({
+      amount: 200_000,
+      grace: 3,
+      dayCount: 'act/365',
+      workingDays: true,
+      firstDue: '2026-01-31',
+      payouts: [
+        { date: '2025-12-31', amount: 120_000 },
+        { date: '2026-03-15', amount: 80_000 },
+      ],
+    });
+    const rows = schedule(t);
+    const p = payoff([{ ...debt(1, t), balance: 120_000 }]);
+    expect(p.interest).toBeCloseTo(totals(rows).interest, 2);
+    expect(p.months).toBe(rows.length);
+    expect(p.balance.at(-1)!.total).toBe(0);
+    expect(payoff([{ ...debt(1, t), balance: 120_000 }], 500, 'avalanche').interest).toBeLessThan(p.interest);
+  });
 });

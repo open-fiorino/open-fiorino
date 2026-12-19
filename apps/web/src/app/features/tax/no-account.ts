@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
-import { Button, Card, Details, MoneyPipe, percent } from '../../ui';
+import { Button, Card, Details, Empty, MoneyPipe, percent } from '../../ui';
 import type { Oki } from './relief-model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -45,18 +45,22 @@ export class AboutOki {
 /** Stands where a limit would be when the person has no such account: no bar and no zeros. */
 @Component({
   selector: 'app-no-account',
-  imports: [TranslocoPipe, Button, Card, Details, RouterLink],
+  imports: [TranslocoPipe, Button, Card, Details, Empty, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="name()" [attr.data-testid]="'no-' + kind()">
-      <p>{{ 'tax.notConfigured' | transloco: { name: name() } }} {{ from() }}</p>
-      @if (canWrite() && !from()) {
-        <p>
+      <ui-empty
+        small
+        icon="chart"
+        [heading]="'tax.notConfigured' | transloco: { name: name() }"
+        [text]="from()"
+      >
+        @if (canWrite() && !from()) {
           <a uiButton="secondary" routerLink="/investments/accounts" [queryParams]="{ new: kind() }">{{
             'tax.addAccount' | transloco
           }}</a>
-        </p>
-      }
+        }
+      </ui-empty>
       <ui-details [label]="'tax.whatIs' | transloco: { name: name() }"><ng-content /></ui-details>
     </ui-card>
   `,

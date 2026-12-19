@@ -8,27 +8,42 @@ import {
   Actions,
   Button,
   Card,
+  Check,
   DayPipe,
   Field,
   Form,
+  money,
   MoneyPipe,
   Notice,
   PageHeader,
+  plural,
   quantity,
   Segmented,
+  shortDay,
   Skeleton,
   Stat,
+  sumOf,
   UiInput,
 } from '../../ui';
+import { CostsField } from './costs-field';
+import { type History, PayoutsField } from './payouts-field';
 import {
+  type BankRow,
+  type Cost,
+  type DayCount,
+  DAY_COUNTS,
+  installmentsBetween,
   KINDS,
   type LoanChoices,
   type LoanDetails,
   type LoanKind,
+  monthsLater,
+  type Payout,
   type Preview,
   RATE_TYPES,
   type RateType,
   span,
+  today,
 } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -41,6 +56,8 @@ import { tr } from '../../core/i18n';
     Actions,
     Button,
     Card,
+    Check,
+    CostsField,
     DayPipe,
     Field,
     Form,
@@ -48,6 +65,7 @@ import { tr } from '../../core/i18n';
     MoneyPipe,
     Notice,
     PageHeader,
+    PayoutsField,
     RouterLink,
     Segmented,
     Skeleton,
@@ -97,7 +115,7 @@ import { tr } from '../../core/i18n';
                 <ui-field
                   [label]="'loans.loanAmount' | transloco"
                   [suffix]="'common.currency' | transloco"
-                  [hint]="'loans.loanAmountHint' | transloco"
+                  [hint]="'loans.grantedHint' | transloco"
                 >
                   <input
                     uiInput
@@ -113,23 +131,34 @@ import { tr } from '../../core/i18n';
                 <ui-field [label]="'loans.firstDue' | transloco">
                   <input uiInput type="date" name="firstDue" required [(ngModel)]="firstDue" />
                 </ui-field>
-                <ui-field
-                  [label]="'common.installmentCount' | transloco"
-                  [suffix]="'loans.installmentsUnit' | transloco"
-                  [hint]="years()"
-                >
-                  <input
-                    uiInput
-                    type="number"
-                    name="months"
-                    min="1"
-                    max="600"
-                    step="1"
-                    inputmode="numeric"
-                    required
-                    [(ngModel)]="months"
-                  />
-                </ui-field>
+                @if (byLast()) {
+                  <ui-field [label]="'loans.lastDue' | transloco" [hint]="lastHint()">
+                    <input uiInput type="date" name="lastDue" required [(ngModel)]="lastDue" />
+                  </ui-field>
+                } @else {
+                  <ui-field
+                    [label]="'common.installmentCount' | transloco"
+                    [suffix]="'loans.installmentsUnit' | transloco"
+                    [hint]="countHint()"
+                  >
+                    <input
+                      uiInput
+                      type="number"
+                      name="months"
+                      min="1"
+                      max="600"
+                      step="1"
+                      inputmode="numeric"
+                      required
+                      [(ngModel)]="months"
+                    />
+                  </ui-field>
+                }
+              </div>
+              <div>
+                <button uiButton="link" [small]="true" type="button" (click)="swap()">
+                  {{ byLast() ? ('loans.giveCount' | transloco) : ('loans.giveLastDue' | transloco) }}
+                </button>
               </div>
               <div class="stack choice">
                 <ui-segmented
@@ -243,8 +272,22 @@ import { tr } from '../../core/i18n';
               }
             </ui-card>
 
+            <ui-card
+              [heading]="'loans.payoutsAndCosts' | transloco"
+              [lead]="'loans.payoutsAndCostsLead' | transloco"
+            >
+              <app-payouts-field [(payouts)]="payouts" (history)="fromHistory($event)" />
+              @if (split(); as text) {
+                <p class="meta split" [class.over]="over()">{{ text }}</p>
+              }
+              <app-costs-field [(costs)]="costs" />
+            </ui-card>
+
             <ui-card [heading]="'loans.moreOptions' | transloco">
               <div class="form-grid">
+                <ui-field [label]="'loans.signed' | transloco">
+                  <input uiInput type="date" name="signed" [(ngModel)]="signed" />
+                </ui-field>
                 <ui-field
                   [label]="'loans.grace' | transloco"
                   [suffix]="'loans.monthsShort' | transloco"
@@ -260,6 +303,39 @@ import { tr } from '../../core/i18n';
                     inputmode="numeric"
                     [(ngModel)]="grace"
                   />
+                </ui-field>
+                <ui-field [label]="'loans.firstFull' | transloco" [hint]="'loans.firstFullHint' | transloco">
+                  <input
+                    uiInput
+                    type="date"
+                    name="firstFull"
+                    [ngModel]="firstFull()"
+                    (ngModelChange)="setFirstFull($event)"
+                  />
+                </ui-field>
+                @if (kind() === 'equal') {
+                  <ui-field
+                    [label]="'loans.contractPayment' | transloco"
+                    [suffix]="'common.currency' | transloco"
+                    [hint]="'loans.contractPaymentHint' | transloco"
+                  >
+                    <input
+                      uiInput
+                      type="number"
+                      name="payment"
+                      min="0.01"
+                      step="0.01"
+                      inputmode="decimal"
+                      [(ngModel)]="payment"
+                    />
+                  </ui-field>
+                }
+                <ui-field [label]="'loans.dayCount' | transloco" [hint]="'loans.dayCountHint' | transloco">
+                  <select uiInput name="dayCount" [(ngModel)]="dayCount">
+                    @for (c of dayCounts; track c.value) {
+                      <option [ngValue]="c.value">{{ c.label }}</option>
+                    }
+                  </select>
                 </ui-field>
                 <ui-field
                   [label]="'loans.overpaymentFee' | transloco"
@@ -298,6 +374,7 @@ import { tr } from '../../core/i18n';
                   />
                 </ui-field>
               </div>
+              <ui-check [label]="'loans.workingDays' | transloco" [(checked)]="workingDays" />
             </ui-card>
             <ui-card [heading]="'loans.repayment' | transloco" [lead]="'loans.repaymentLead' | transloco">
               <div class="form-grid">
@@ -370,7 +447,7 @@ import { tr } from '../../core/i18n';
                 }
                 <ui-stat
                   [label]="'loans.leftToday' | transloco"
-                  [note]="'loans.leftCountOf' | transloco: { leftCount: p.leftCount, total: count(p) }"
+                  [note]="'loans.leftCountOf' | transloco: { leftCount: p.leftCount, total: total(p) }"
                   >{{ p.balance | money }}</ui-stat
                 >
                 @if (p.end) {
@@ -414,6 +491,12 @@ import { tr } from '../../core/i18n';
       gap: 8px;
       margin-bottom: 16px;
     }
+    .split {
+      margin: 0;
+    }
+    .split.over {
+      color: var(--err);
+    }
     @media (max-width: 760px) {
       .layout {
         grid-template-columns: minmax(0, 1fr);
@@ -448,6 +531,40 @@ export class LoanFormPage {
   protected readonly indexRate = signal<number | null>(null);
   protected readonly margin = signal<number | null>(null);
   protected readonly grace = signal<number | null>(0);
+  /** The end is given by its day, as contracts do, or by the number of installments. */
+  protected readonly byLast = signal(true);
+  protected readonly lastDue = signal('');
+  protected readonly payouts = signal<Payout[]>([]);
+  protected readonly dayCount = signal<DayCount>('months');
+  protected readonly workingDays = signal(false);
+  protected readonly payment = signal<number | null>(null);
+  protected readonly dayCounts = DAY_COUNTS;
+  protected readonly signed = signal('');
+  protected readonly costs = signal<Cost[]>([]);
+  /** Installments of the file that was read, kept with the loan once it is saved. */
+  private history: BankRow[] = [];
+  private readonly given = computed(
+    () =>
+      sumOf(this.payouts(), (p) => p.amount) + sumOf(this.costs(), (c) => (c.way === 'added' ? c.amount : 0)),
+  );
+  protected readonly over = computed(() => this.given() > (this.amount() ?? 0) + 0.005);
+  /** What was paid out already and what of the amount granted still waits. */
+  protected readonly split = computed(() => {
+    const amount = this.amount();
+    if (!this.payouts().length || !amount) return '';
+    if (this.over()) return tr('loans.splitOver', { sum: money(this.given()), amount: money(amount) });
+    const day = today();
+    const later =
+      sumOf(this.payouts(), (p) => (p.date > day ? p.amount : 0)) +
+      sumOf(this.costs(), (c) => (c.way === 'added' && c.date > day ? c.amount : 0));
+    return [
+      tr('loans.splitGiven', { given: money(this.given() - later), amount: money(amount) }),
+      later ? tr('loans.splitPlanned', { later: money(later) }) : '',
+      amount - this.given() > 0.005 ? tr('loans.splitWaiting', { left: money(amount - this.given()) }) : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  });
   protected readonly feePercent = signal<number | null>(null);
   protected readonly feeUntil = signal('');
   protected readonly homeValue = signal<number | null>(null);
@@ -471,10 +588,30 @@ export class LoanFormPage {
 
   protected readonly saved = get<LoanDetails>(() => (this.id() ? { url: `loans/${this.id()}` } : undefined));
 
-  protected readonly years = computed(() => {
-    const m = this.months();
+  /** Installments between the two days, or the number typed in. */
+  protected readonly count = computed(() =>
+    this.byLast() ? installmentsBetween(this.firstDue(), this.lastDue()) : this.months(),
+  );
+  private readonly long = computed(() => {
+    const m = this.count();
     return m && m > 0 && Number.isInteger(m) ? span(m) : '';
   });
+  protected readonly lastHint = computed(() => {
+    const n = this.count();
+    if (n === null) return tr('loans.lastDueHint');
+    return n
+      ? tr('loans.countIs', { count: plural(n, 'loans.installmentCountOf'), span: this.long() })
+      : tr('loans.lastBeforeFirst');
+  });
+  protected readonly countHint = computed(() => {
+    const n = this.months();
+    return n && n > 0 && Number.isInteger(n) && this.firstDue()
+      ? tr('loans.lastIs', { span: this.long(), last: shortDay(monthsLater(this.firstDue(), n - 1)) })
+      : this.long();
+  });
+  protected readonly firstFull = computed(() =>
+    this.firstDue() && this.grace() ? monthsLater(this.firstDue(), this.grace()!) : '',
+  );
   protected readonly forecast = computed(() => {
     const [i, m] = [this.indexRate(), this.margin()];
     if (this.rateType() === 'fixed' || i === null || m === null) return '';
@@ -493,7 +630,7 @@ export class LoanFormPage {
     bank: this.bank(),
     amount: this.amount(),
     firstDue: this.firstDue(),
-    months: this.months(),
+    months: this.count(),
     rate: this.rateType() === 'variable' ? null : this.rate(),
     kind: this.kind(),
     rateType: this.rateType(),
@@ -502,6 +639,12 @@ export class LoanFormPage {
     indexRate: this.indexRate(),
     margin: this.margin(),
     grace: this.grace() ?? 0,
+    signed: this.signed() || null,
+    payouts: this.payouts(),
+    costs: this.costs(),
+    dayCount: this.dayCount(),
+    workingDays: this.workingDays(),
+    payment: this.kind() === 'equal' ? this.payment() : null,
     feePercent: this.feePercent(),
     feeUntil: this.feePercent() ? this.feeUntil() || null : null,
     homeValue: this.homeValue(),
@@ -519,8 +662,10 @@ export class LoanFormPage {
     const b = this.terms();
     if (!b.amount || !b.months || !b.firstDue || (b.rate === null && b.rateType !== 'variable'))
       return undefined;
+    if ([...b.payouts, ...b.costs].some((p) => !p.date || !p.amount)) return undefined;
     const url = this.id() ? `loans/${this.id()}/preview` : 'loans/preview';
-    return { url, query: { ...b, name: b.name || tr('common.preview') } };
+    const lists = { payouts: JSON.stringify(b.payouts), costs: JSON.stringify(b.costs) };
+    return { url, query: { ...b, ...lists, name: b.name || tr('common.preview') } };
   });
 
   protected readonly shown = computed(() => (this.preview.hasValue() ? this.preview.value() : undefined));
@@ -535,6 +680,13 @@ export class LoanFormPage {
       this.amount.set(l.amount);
       this.firstDue.set(l.firstDue);
       this.months.set(l.months);
+      this.lastDue.set(monthsLater(l.firstDue, l.months - 1));
+      this.signed.set(l.signed ?? '');
+      this.payouts.set(l.payouts);
+      this.costs.set(l.costs);
+      this.dayCount.set(l.dayCount);
+      this.workingDays.set(l.workingDays);
+      this.payment.set(l.payment);
       this.rate.set(l.rate);
       this.kind.set(l.kind);
       this.rateType.set(l.rateType);
@@ -554,7 +706,28 @@ export class LoanFormPage {
     });
   }
 
-  protected count(p: Preview) {
+  /** The other way to say when the loan ends, with what is known already. */
+  protected swap() {
+    const n = this.count();
+    if (this.byLast()) this.months.set(n || null);
+    else if (n && this.firstDue()) this.lastDue.set(monthsLater(this.firstDue(), n - 1));
+    this.byLast.update((x) => !x);
+  }
+
+  protected setFirstFull(day: string) {
+    const n = installmentsBetween(this.firstDue(), day);
+    this.grace.set(n ? n - 1 : 0);
+  }
+
+  /** The bank's list also says what was added to the principal and when the first installment was. */
+  protected fromHistory(h: History) {
+    this.history = h.installments;
+    this.costs.update((list) => [...list.filter((c) => c.way !== 'added'), ...h.costs]);
+    if (!this.firstDue() && h.installments[0]) this.firstDue.set(h.installments[0].date);
+    if (!this.amount()) this.amount.set(Math.round(this.given() * 100) / 100);
+  }
+
+  protected total(p: Preview) {
     return p.paidCount + p.leftCount;
   }
 
@@ -563,6 +736,7 @@ export class LoanFormPage {
     await this.form.run(async () => {
       if (id) await this.api.put(`loans/${id}`, this.body());
       const target = id ?? (await this.api.post<{ id: number }>('loans', this.body())).id;
+      if (this.history.length) await this.api.put(`loans/${target}/history`, { installments: this.history });
       await this.router.navigate(['/loans', target]);
     });
   }

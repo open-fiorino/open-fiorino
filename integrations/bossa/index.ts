@@ -47,6 +47,7 @@ const kind = (id: string, layouts: BossaTable['layout'][]): FileKind => ({
 /** Bossa (DM BOŚ): two histories that complete each other. */
 export const bossa: Integration = {
   id: 'bossa',
+  target: 'broker',
   broker: 'bossa',
   kinds: [kind('financial', ['words', 'columns']), kind('securities', ['trades'])],
   texts,

@@ -131,20 +131,31 @@ import { ScheduleTable } from './schedule-table';
         </ui-card>
 
         <ui-card heading="Umowa">
-          <div class="stats">
-            <ui-stat label="Oprocentowanie" [note]="rateNote()">{{ rateText(d.loan) }}</ui-stat>
-            <ui-stat label="Karencja" [note]="d.loan.grace ? 'raty tylko z odsetkami' : ''">{{
-              d.loan.grace ? months(d.loan.grace) : 'Brak'
-            }}</ui-stat>
-            <ui-stat label="Opłata za nadpłatę">{{ feeText() }}</ui-stat>
+          <dl class="terms">
+            <div>
+              <dt>Oprocentowanie</dt>
+              <dd>
+                {{ rateText(d.loan) }}<span class="meta">{{ rateNote() }}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Karencja</dt>
+              <dd>{{ d.loan.grace ? months(d.loan.grace) + ', raty tylko z odsetkami' : 'Brak' }}</dd>
+            </div>
+            <div>
+              <dt>Opłata za nadpłatę</dt>
+              <dd>{{ feeText() }}</dd>
+            </div>
             @if (d.loan.homeValue; as home) {
-              <ui-stat
-                label="Wartość mieszkania"
-                [note]="'po odjęciu długu ' + plain(home - d.status.balance)"
-                >{{ home | money }}</ui-stat
-              >
+              <div>
+                <dt>Wartość mieszkania</dt>
+                <dd>
+                  {{ home | money
+                  }}<span class="meta">po odjęciu długu {{ plain(home - d.status.balance) }}</span>
+                </dd>
+              </div>
             }
-          </div>
+          </dl>
           @if (d.forecast; as f) {
             <form [uiForm]="assume" (submitted)="saveForecast()" class="assume">
               <p>
@@ -337,6 +348,26 @@ import { ScheduleTable } from './schedule-table';
     }
     .principal {
       background: var(--action);
+    }
+    .terms {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: 14px 22px;
+      margin: 0;
+    }
+    .terms dt {
+      color: var(--text-2);
+      font-size: 0.875rem;
+    }
+    .terms dd {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    .terms dd .meta {
+      font-weight: 400;
     }
     .assume {
       display: flex;

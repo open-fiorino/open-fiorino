@@ -1,6 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
 import { noSidewaysScroll, signUp } from './helpers';
 
+const money = (x: number) =>
+  new Intl.NumberFormat('pl-PL', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    useGrouping: 'always',
+  })
+    .format(x)
+    .replace(/\s/g, ' ') + ' zł';
+
 const LOAN = {
   name: 'Mieszkanie',
   bank: 'Bank Przykładowy',
@@ -101,4 +110,122 @@ test('an empty form explains what is missing', async ({ page }) => {
   await expect(page.getByLabel('Data pierwszej raty')).toHaveAccessibleDescription('Wybierz datę');
   await page.getByLabel('Nazwa').fill('Dom');
   await expect(page.getByText('Uzupełnij to pole')).toHaveCount(3);
+});
+
+const PERIODIC = {
+  ...LOAN,
+  rate: 7.05,
+  rateType: 'periodic',
+  fixedUntil: '2025-06-30',
+  indexName: 'WIBOR 6M',
+  indexRate: 3.97,
+  margin: 2.1,
+};
+
+test('editing a loan keeps its changes and the form preview matches the saved loan @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  const id = await addLoan(page);
+  await page.request.post(`/api/loans/${id}/events`, {
+    data: { type: 'overpayment', date: '2025-03-01', amount: 20000, effect: 'shorter' },
+  });
+  await page.goto(`/kredyty/${id}`);
+  await page.getByRole('link', { name: 'Edytuj' }).click();
+  await expect(page.getByLabel('Nazwa')).toHaveValue('Mieszkanie');
+
+  await page.getByRole('button', { name: 'Okresowo stałe' }).click();
+  await page.getByLabel('Stała stopa').fill('7.05');
+  await page.getByLabel('Stała do').fill('2025-06-30');
+  await page.getByLabel('Wskaźnik', { exact: true }).fill('WIBOR 6M');
+  await page.getByLabel('Wartość wskaźnika w prognozie').fill('3.97');
+  await page.getByLabel('Marża banku').fill('2.1');
+  await page.getByLabel('Wartość mieszkania').fill('650000');
+  const preview = page.locator('.preview');
+  const expected = await (
+    await page.request.get(`/api/loans/${id}/preview`, {
+      params: { ...PERIODIC, homeValue: 650000 } as Record<string, string | number>,
+    })
+  ).json();
+  await expect(preview.getByText(money(expected.payment)).first()).toBeVisible();
+  await noSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Zapisz zmiany' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Mieszkanie' })).toBeVisible();
+  await expect(page.getByText(/potem WIBOR 6M plus marża 2,1%/)).toBeVisible();
+  await expect(page.getByText('Nadpłata, krótszy okres', { exact: true })).toBeVisible();
+  const [saved] = await (await page.request.get('/api/loans')).json();
+  for (const k of ['payment', 'balance', 'end', 'leftCount', 'totalInterest', 'firstPayment'])
+    expect(saved[k], k).toEqual(expected[k]);
+  expect(saved.homeValue).toBe(650000);
+  await noSidewaysScroll(page);
+});
+
+test('a periodic rate switches to index plus margin and the forecast can change', async ({ page }) => {
+  await signUp(page);
+  const id = (await (await page.request.post('/api/loans', { data: PERIODIC })).json()).id;
+  const d = await (await page.request.get(`/api/loans/${id}`)).json();
+  const at = (date: string) => d.schedule.find((r: { date: string }) => r.date === date);
+  expect(at('2025-06-15').rate).toBe(7.05);
+  expect(at('2025-07-15').rate).toBe(6.07);
+  expect(d.forecast).toEqual({ rate: 6.07, from: d.today });
+
+  await page.goto(`/kredyty/${id}`);
+  await page.getByLabel('Wartość wskaźnika w prognozie').fill('5');
+  await page.getByRole('button', { name: 'Zmień prognozę' }).click();
+  await expect(page.getByText(/razem 7,1% rocznie/)).toBeVisible();
+  const after = await (await page.request.get(`/api/loans/${id}`)).json();
+  expect(after.schedule.at(-1).rate).toBe(7.1);
+  expect(after.schedule.find((r: { date: string }) => r.date === '2025-06-15').rate).toBe(7.05);
+});
+
+test('grace, bank balance and the overpayment fee', async ({ page }) => {
+  await signUp(page);
+  const id = (
+    await (
+      await page.request.post('/api/loans', {
+        data: { ...LOAN, grace: 12, feePercent: 2, feeUntil: '2099-12-31' },
+      })
+    ).json()
+  ).id;
+  let d = await (await page.request.get(`/api/loans/${id}`)).json();
+  expect(d.schedule[11]).toMatchObject({ principal: 0, payment: 1800, balance: 300000 });
+  expect(d.schedule[12].principal).toBeGreaterThan(0);
+  expect(d.schedule).toHaveLength(360);
+
+  const bad = await page.request.post('/api/loans', { data: { ...LOAN, grace: 360 } });
+  expect((await bad.json()).fields.grace).toContain('Karencja');
+
+  expect(
+    (
+      await page.request.post(`/api/loans/${id}/events`, {
+        data: { type: 'balance', date: '2025-06-20', amount: 290000 },
+      })
+    ).status(),
+  ).toBe(201);
+  d = await (await page.request.get(`/api/loans/${id}`)).json();
+  expect(d.schedule.find((r: { date: string }) => r.date === '2025-06-15').balance).toBe(290000);
+  expect(d.schedule.at(-1).balance).toBe(0);
+
+  const sim = await (await page.request.get(`/api/loans/${id}/simulate?amount=10000`)).json();
+  expect(sim.fee).toBe(200);
+  expect(sim.net).toBeCloseTo(sim.savedInterest - 200, 2);
+});
+
+test('the annex calculator says when an annex does not pay', async ({ page }) => {
+  await signUp(page);
+  const id = await addLoan(page);
+  const worse = await (await page.request.get(`/api/loans/${id}/annex?cost=2000&rate=7.5&months=60`)).json();
+  expect(worse).toMatchObject({ verdict: 'no', payback: null });
+  const better = await (await page.request.get(`/api/loans/${id}/annex?cost=1000&rate=6&months=60`)).json();
+  expect(better.verdict).toBe('pays');
+
+  await page.goto(`/kredyty/${id}`);
+  await page.getByLabel('Koszt aneksu').fill('2000');
+  await page.getByLabel('Nowa stała stopa').fill('7.5');
+  await page.getByRole('button', { name: 'Sprawdź aneks' }).click();
+  await expect(page.getByText(/aneks się nie opłaca/)).toBeVisible();
+  await expect(page.getByText('nigdy')).toBeVisible();
+  await page.getByLabel('Porównaj ze stopą').fill('5.5');
+  await expect(page.getByText('Oprocentowanie kredytu jest wyższe o 1,7 pkt proc.')).toBeVisible();
 });

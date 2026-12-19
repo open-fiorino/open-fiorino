@@ -56,7 +56,7 @@ interface Ask {
           />
         </ui-field>
         <ui-segmented label="Na jak długo" [options]="periods" [(value)]="months" />
-        <button uiButton="secondary">Policz aneks</button>
+        <button uiButton="secondary">Sprawdź aneks</button>
       </div>
     </form>
     @if (result.error(); as e) {

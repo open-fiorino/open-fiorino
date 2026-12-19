@@ -15,6 +15,8 @@ const READS = [
   'loans',
   'loans/1',
   'loans/1/simulate?amount=100',
+  'loans/1/annex?cost=100&rate=5&months=60',
+  'loans/preview?amount=1000&firstDue=2024-01-15&months=12&rate=5&kind=equal&name=x',
   'bank/transactions',
   'bank/transactions/totals',
   'bank/accounts',
@@ -296,6 +298,28 @@ test('one user cannot see or change the loans of another', async ({ browser }) =
   expect(await (await b.request.get('/api/loans')).json()).toEqual([]);
   expect((await b.request.get(`/api/loans/${loan.id}`)).status()).toBe(404);
   expect((await b.request.get(`/api/loans/${loan.id}/simulate?amount=100`)).status()).toBe(404);
+  expect((await b.request.get(`/api/loans/${loan.id}/annex?cost=1&rate=4&months=12`)).status()).toBe(404);
+  expect(
+    (
+      await b.request.get(
+        `/api/loans/${loan.id}/preview?name=x&amount=1&firstDue=2024-01-15&months=2&rate=1&kind=equal`,
+      )
+    ).status(),
+  ).toBe(404);
+  expect(
+    (
+      await b.request.put(`/api/loans/${loan.id}`, {
+        data: { name: 'Cudzy', amount: 1, firstDue: '2024-01-15', months: 2, rate: 1, kind: 'equal' },
+      })
+    ).status(),
+  ).toBe(404);
+  expect(
+    (
+      await b.request.post(`/api/loans/${loan.id}/events`, {
+        data: { type: 'balance', date: '2024-06-01', amount: 1 },
+      })
+    ).status(),
+  ).toBe(404);
   expect(
     (
       await b.request.post(`/api/loans/${loan.id}/events`, {
@@ -305,7 +329,9 @@ test('one user cannot see or change the loans of another', async ({ browser }) =
   ).toBe(404);
   expect((await b.request.delete(`/api/loans/${loan.id}/events/${event.id}`)).status()).toBe(404);
   expect((await b.request.delete(`/api/loans/${loan.id}`)).status()).toBe(404);
-  expect((await (await a.request.get(`/api/loans/${loan.id}`)).json()).events).toHaveLength(1);
+  const kept = await (await a.request.get(`/api/loans/${loan.id}`)).json();
+  expect(kept.events).toHaveLength(1);
+  expect(kept.loan.name).toBe('Dom');
   await a.close();
   await b.close();
 });
@@ -597,6 +623,7 @@ const WRITES: [method: 'post' | 'put' | 'patch' | 'delete', url: string][] = [
   ['delete', 'investments/operations/1'],
   ['patch', 'investments/instruments/1'],
   ['post', 'loans'],
+  ['put', 'loans/1'],
   ['delete', 'loans/1'],
   ['post', 'loans/1/events'],
   ['delete', 'loans/1/events/1'],

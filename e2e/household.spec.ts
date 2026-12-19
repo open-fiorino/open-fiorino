@@ -314,6 +314,16 @@ test('a loan below the full level shows its balance but not its schedule or chan
       expect((await r.get(`/api/loans/${a.id}/simulate?amount=100`)).status(), at).toBe(
         level === 'full' ? 200 : 404,
       );
+      // The loan is paid off, so a seen one answers that there is nothing to change.
+      expect((await r.get(`/api/loans/${a.id}/annex?cost=100&rate=4&months=12`)).status(), at).toBe(
+        level === 'full' ? 400 : 404,
+      );
+      if (level === 'full') {
+        const { loan } = await (await r.get(`/api/loans/${a.id}`)).json();
+        const { id: _, ...body } = loan;
+        const edit = await r.put(`/api/loans/${a.id}`, { data: body });
+        expect(edit.status(), at).toBe(writes(p, a) ? 204 : refusedRow(p, a));
+      }
 
       const add = await r.post(`/api/loans/${a.id}/events`, {
         data: { type: 'rate', date: '2024-07-01', rate: 7 },

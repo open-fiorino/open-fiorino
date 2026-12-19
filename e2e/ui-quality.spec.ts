@@ -88,6 +88,15 @@ async function seed(page: Page): Promise<string[]> {
       months: 360,
       rate: 7.05,
       kind: 'equal',
+      rateType: 'periodic',
+      fixedUntil: '2027-09-30',
+      indexName: 'WIBOR 6M',
+      indexRate: 3.97,
+      margin: 2.1,
+      grace: 6,
+      feePercent: 1,
+      feeUntil: '2027-09-30',
+      homeValue: 1_999_999.99,
     },
   });
   await page.request.put('/api/savings', { data: { jars: true, payFirst: true, week52: true } });
@@ -133,7 +142,12 @@ async function seed(page: Page): Promise<string[]> {
   await page.request.post('/api/chat/ask', {
     data: { question: 'Jakie mamy salda kont?', threadId: (await chat.json()).threadId },
   });
-  return [`/kredyty/${(await loan.json()).id}`, `/zapytaj?rozmowa=${(await chat.json()).threadId}`];
+  const loanId = (await loan.json()).id;
+  return [
+    `/kredyty/${loanId}`,
+    `/kredyty/${loanId}/edytuj`,
+    `/zapytaj?rozmowa=${(await chat.json()).threadId}`,
+  ];
 }
 
 /** What a careful eye would object to. Runs in the page. */

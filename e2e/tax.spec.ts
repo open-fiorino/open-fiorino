@@ -112,7 +112,7 @@ test('a dollar account goes through the NBP rate of the day before', async ({ pa
   await expect(page.locator('app-sales-table')).toContainText('po kursie NBP 4,0000 z 12 cze');
 });
 
-test('IKE sales stay out', async ({ page }) => {
+test('sales on IKE, IKZE, OKI and PPK stay out', async ({ page }) => {
   await signUp(page);
   const imp = await (
     await upload(
@@ -124,10 +124,12 @@ test('IKE sales stay out', async ({ page }) => {
     )
   ).json();
   expect((await pit(page)).revenue).toBe(900);
-  await page.request.patch(`/api/investments/accounts/${imp.accountId}`, { data: { wrapper: 'ike' } });
-  const r = await pit(page);
-  expect(r.revenue).toBe(0);
-  expect(r.sales).toEqual([]);
+  for (const wrapper of ['ike', 'ikze', 'oki', 'ppk']) {
+    await page.request.patch(`/api/investments/accounts/${imp.accountId}`, { data: { wrapper } });
+    const r = await pit(page);
+    expect(r.revenue, wrapper).toBe(0);
+    expect(r.sales).toEqual([]);
+  }
 });
 
 test('a year without checked rules is refused', async ({ page }) => {

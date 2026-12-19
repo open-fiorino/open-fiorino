@@ -31,7 +31,7 @@ test('a new person who picks only investing sees just its screens @phone', async
   await expect(page.getByRole('heading', { name: 'Wydatki z banku' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Kredyt', exact: true })).toHaveCount(0);
   expect((await menu(page)).sort()).toEqual(
-    ['Import', 'Inwestycje', 'Operacje', 'Pulpit', 'Ustawienia'].sort(),
+    ['Domownicy', 'Import', 'Inwestycje', 'Operacje', 'Pulpit', 'Ustawienia'].sort(),
   );
 });
 
@@ -101,7 +101,7 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
   await page.goto('/pulpit');
   await expect(page.getByTestId('investments')).toBeVisible();
   expect((await menu(page)).sort()).toEqual(
-    ['Import', 'Inwestycje', 'Operacje', 'Pulpit', 'Ustawienia'].sort(),
+    ['Domownicy', 'Import', 'Inwestycje', 'Operacje', 'Pulpit', 'Ustawienia'].sort(),
   );
 });
 

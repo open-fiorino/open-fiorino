@@ -18,7 +18,8 @@
     "shots": "playwright test --config playwright.shots.config.ts",
     "check": "npm run check:fast && npm run db && npm run e2e",
     "check:fast": "npm run lint && npm test && npm run build",
-    "coverage": "node scripts/coverage.mjs"
+    "coverage": "node scripts/coverage.mjs",
+    "mutate": "node scripts/mutate.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

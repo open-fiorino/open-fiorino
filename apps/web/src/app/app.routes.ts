@@ -1,11 +1,17 @@
 import type { Routes } from '@angular/router';
-import { signedIn } from './core/auth';
+import { signedIn, visitor } from './core/auth';
 
 export const routes: Routes = [
   {
     path: 'logowanie',
     title: 'Logowanie',
     loadComponent: () => import('./features/auth/auth.page').then((m) => m.AuthPage),
+  },
+  {
+    path: 'witaj',
+    title: 'Domowe finanse na własnym serwerze',
+    canActivate: [visitor],
+    loadComponent: () => import('./features/welcome/welcome.page').then((m) => m.WelcomePage),
   },
   {
     path: 'start',

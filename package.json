@@ -15,6 +15,7 @@
     "lint": "npm run lint -w api && prettier --check .",
     "format": "prettier --write .",
     "e2e": "playwright test",
+    "shots": "playwright test --config playwright.shots.config.ts",
     "check": "npm run check:fast && npm run db && npm run e2e",
     "check:fast": "npm run lint && npm test && npm run build"
   },

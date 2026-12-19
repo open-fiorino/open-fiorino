@@ -17,6 +17,7 @@ export class Auth {
   private readonly router = inject(Router);
   readonly user = signal<User | null>(null);
   private checked?: Promise<User | null>;
+  private signup?: Promise<boolean>;
 
   /** The signed-in user; asks the server once per page load. */
   check(): Promise<User | null> {
@@ -27,8 +28,18 @@ export class Auth {
     return this.checked;
   }
 
+  /** Whether this server takes new accounts; asked again after anyone signs up. */
+  signupOpen(): Promise<boolean> {
+    this.signup ??= this.api.get<{ open: boolean }>('auth/signup').then(
+      (s) => s.open,
+      () => false,
+    );
+    return this.signup;
+  }
+
   async enter(kind: 'login' | 'register', data: { email: string; password: string; name?: string }) {
     const user = await this.api.post<User>(`auth/${kind}`, data);
+    this.signup = undefined;
     this.checked = Promise.resolve(user);
     this.user.set(user);
   }
@@ -47,8 +58,20 @@ export class Auth {
 
 export const signedIn: CanActivateFn = async (_, state) => {
   const router = inject(Router);
-  if (await inject(Auth).check()) return true;
-  return router.createUrlTree(['/logowanie'], { queryParams: state.url === '/' ? {} : { dalej: state.url } });
+  const auth = inject(Auth);
+  if (await auth.check()) return true;
+  // The redirect from `/` to the dashboard runs before guards, so ask where the navigation started.
+  const home = [state.url, router.currentNavigation()?.initialUrl.toString()].includes('/');
+  if (home && (await auth.signupOpen())) return router.createUrlTree(['/witaj']);
+  return router.createUrlTree(['/logowanie'], { queryParams: home ? {} : { dalej: state.url } });
+};
+
+/** The welcome page is for visitors who can still create an account. */
+export const visitor: CanActivateFn = async () => {
+  const router = inject(Router);
+  const auth = inject(Auth);
+  if (await auth.check()) return router.createUrlTree(['/']);
+  return (await auth.signupOpen()) || router.createUrlTree(['/logowanie']);
 };
 
 /** A session that ended elsewhere sends the user back to the login view. */

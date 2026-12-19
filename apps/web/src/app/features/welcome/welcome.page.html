@@ -1,0 +1,150 @@
+<a class="skip" routerLink="/witaj" fragment="tresc">Przejdź do treści</a>
+<header class="top wrap">
+  <a class="brand" routerLink="/witaj" aria-label="Bilans, początek strony">
+    <img src="favicon.svg" width="32" height="32" alt="" /><span>Bilans</span>
+  </a>
+  <nav aria-label="Na tej stronie">
+    @for (p of pillars; track p.id) {
+      <a routerLink="/witaj" [fragment]="p.id">{{ p.name }}</a>
+    }
+    <a routerLink="/witaj" fragment="dom">Dla domu</a>
+    <a routerLink="/witaj" fragment="bezpieczenstwo">Bezpieczeństwo</a>
+    <a routerLink="/witaj" fragment="pytania">Pytania</a>
+  </nav>
+  <div class="row enter">
+    <a uiButton="link" [small]="true" routerLink="/logowanie">Zaloguj się</a>
+    <a uiButton [small]="true" routerLink="/logowanie" [queryParams]="register">Załóż konto</a>
+  </div>
+</header>
+
+<main id="tresc" tabindex="-1">
+  <section class="hero wrap">
+    <div class="pitch">
+      <h1>Odkładacie, inwestujecie, spłacacie.</h1>
+      <p class="lead">
+        Koperty, inwestycje i kredyt w jednym miejscu. Na Waszym komputerze albo serwerze NAS, bez haseł do
+        banku.
+      </p>
+      <div class="row">
+        <a uiButton routerLink="/logowanie" [queryParams]="register">Załóż konto</a>
+        <a uiButton="secondary" routerLink="/witaj" fragment="oszczedzanie">Zobacz, co potrafi</a>
+      </div>
+    </div>
+    <figure class="shot hero-shot">
+      <img
+        src="welcome/pulpit.webp"
+        width="1280"
+        height="800"
+        fetchpriority="high"
+        alt="Pulpit z przykładowymi danymi: ile zostało do wydania w miesiącu, wartość inwestycji i saldo kredytu."
+      />
+    </figure>
+  </section>
+
+  <section class="pillars wrap" aria-labelledby="filary">
+    <h2 id="filary" class="section-title">Trzy filary, ta sama waga</h2>
+    @for (p of pillars; track p.id) {
+      <article class="pillar" [id]="p.id">
+        <div class="copy">
+          <h3>{{ p.title }}</h3>
+          <p>{{ p.text }}</p>
+        </div>
+        <figure class="shot">
+          <img
+            [src]="'welcome/' + p.image + '.webp'"
+            [width]="p.width"
+            [height]="p.height"
+            loading="lazy"
+            [alt]="p.alt"
+          />
+        </figure>
+      </article>
+    }
+  </section>
+
+  <section id="dom" class="band" aria-labelledby="dom-tytul">
+    <div class="wrap split">
+      <div class="copy">
+        <h2 id="dom-tytul" class="section-title">Jeden serwer, każdy widzi swoje</h2>
+        <p>
+          Każdy domownik może mieć własne konto na tym samym serwerze. Pierwsze konto zamyka rejestrację, więc
+          zakładanie kolejnych włącza się w ustawieniach serwera.
+        </p>
+      </div>
+      <ul class="facts">
+        <li>
+          <ui-icon name="check" />
+          <span
+            >Transakcje, koperty, portfel i kredyty każdego konta są osobne. Nikt inny ich nie widzi.</span
+          >
+        </li>
+        <li>
+          <ui-icon name="check" />
+          <span>Wspólny jest tylko katalog walorów, więc zapraszajcie wyłącznie domowników.</span>
+        </li>
+        <li>
+          <ui-icon name="check" />
+          <span>Każdy sam zmienia imię i hasło, pobiera swoje dane albo usuwa konto.</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap duo">
+    <div id="bezpieczenstwo" class="panel">
+      <h2>Bezpieczeństwo</h2>
+      <ul class="list">
+        @for (s of safety; track s.title) {
+          <li>
+            <span class="badge"><ui-icon [name]="s.icon" /></span>
+            <span
+              ><strong>{{ s.title }}</strong
+              ><span class="meta">{{ s.text }}</span></span
+            >
+          </li>
+        }
+      </ul>
+    </div>
+    <div id="import" class="panel">
+      <h2>Skąd biorą się dane</h2>
+      <ul class="list">
+        @for (i of imports; track i.text) {
+          <li>
+            <span class="badge"><ui-icon [name]="i.icon" /></span>
+            <span>{{ i.text }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section id="pytania" class="band" aria-labelledby="pytania-tytul">
+    <div class="wrap split">
+      <h2 id="pytania-tytul" class="section-title">Pytania</h2>
+      <div class="faq">
+        @for (f of questions; track f.q) {
+          <details>
+            <summary>{{ f.q }}<ui-icon name="chevron" /></summary>
+            <p>{{ f.a }}</p>
+          </details>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="cta">
+      <h2>Zacznijcie od jednego wyciągu</h2>
+      <p>Po rejestracji Bilans prowadzi do pierwszego importu. Każdy krok można pominąć.</p>
+      <div class="row">
+        <a uiButton routerLink="/logowanie" [queryParams]="register">Załóż konto</a>
+        <a uiButton="secondary" routerLink="/logowanie">Mam już konto</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span class="brand small"><img src="favicon.svg" width="20" height="20" alt="" />Bilans</span>
+  <p class="meta">Bilans pokazuje dane i niczego nie doradza. Nie jest powiązany z XTB, Yahoo ani NBP.</p>
+</footer>

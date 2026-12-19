@@ -88,6 +88,8 @@ export class AuthPage {
   protected readonly form = new Submit();
   /** Address to go back to, from the query string. */
   readonly dalej = input<string>();
+  /** `nowe` opens the form on a new account, as the welcome page links it. */
+  readonly konto = input<string>();
   protected readonly kinds = [
     { value: 'login' as const, label: 'Mam konto' },
     { value: 'register' as const, label: 'Nowe konto' },
@@ -95,7 +97,10 @@ export class AuthPage {
   protected readonly signup = get<{ open: boolean; first: boolean }>(() => ({ url: 'auth/signup' }));
   /** The very first visit starts with creating the account. */
   protected readonly kind = linkedSignal<'login' | 'register'>(() =>
-    this.signup.hasValue() && this.signup.value().first ? 'register' : 'login',
+    this.signup.hasValue() &&
+    (this.signup.value().first || (this.signup.value().open && this.konto() === 'nowe'))
+      ? 'register'
+      : 'login',
   );
   protected readonly register = computed(() => this.kind() === 'register');
   protected readonly name = signal('');

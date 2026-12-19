@@ -1,0 +1,120 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Button, Icon, type IconName } from '../../ui';
+
+interface Pillar {
+  id: string;
+  name: string;
+  title: string;
+  text: string;
+  image: string;
+  width: number;
+  height: number;
+  alt: string;
+}
+
+const PILLARS: Pillar[] = [
+  {
+    id: 'oszczedzanie',
+    name: 'Oszczędzanie',
+    title: 'Koperty pokazują, ile jeszcze możecie wydać',
+    text: 'Plan na miesiąc po kategoriach. Wydatki z wyciągu same trafiają do kopert, a przekroczenie widać od razu. Na start Bilans proponuje plan ze średniej z trzech miesięcy.',
+    image: 'koperty',
+    width: 1032,
+    height: 1004,
+    alt: 'Ekran Koperty z przykładowymi danymi: plan, wydane i koperty stałe oraz codzienne.',
+  },
+  {
+    id: 'inwestowanie',
+    name: 'Inwestowanie',
+    title: 'Dzień po dniu: kiedy portfel był na plusie, a kiedy na minusie',
+    text: 'Historia z XTB razem z każdym zakupem i sprzedażą. Ceny akcji i kursy NBP pobierają się same. Wynik dla całego portfela, rachunku (także IKE i IKZE) albo jednej spółki, również po inflacji. PIT-38 za wybrany rok.',
+    image: 'inwestycje',
+    width: 960,
+    height: 733,
+    alt: 'Wykres zysku i straty portfela z przykładowymi danymi, z zaznaczonymi zakupami i sprzedażami.',
+  },
+  {
+    id: 'kredyty',
+    name: 'Kredyty',
+    title: 'Saldo, rata i harmonogram rok po roku',
+    text: 'Nadpłaty i zmiany oprocentowania zostają w historii kredytu. Kalkulator pokazuje, co da nadpłata, zanim zlecicie ją w banku.',
+    image: 'kredyt',
+    width: 1032,
+    height: 1102,
+    alt: 'Ekran kredytu z przykładowymi danymi: do spłaty, podział raty na kapitał i odsetki, wykres salda.',
+  },
+];
+
+const SAFETY: { icon: IconName; title: string; text: string }[] = [
+  {
+    icon: 'receipt',
+    title: 'Bez haseł do banku',
+    text: 'Pobieracie wyciąg w banku i wgrywacie plik. Bilans tylko czyta, niczego nie zleca.',
+  },
+  {
+    icon: 'home',
+    title: 'Dane zostają u Was',
+    text: 'Na zewnątrz idą tylko symbole walorów, wyszukiwane nazwy spółek i zakresy dat, po ceny i kursy walut, oraz zapytanie o wskaźnik inflacji. Nie ma telemetrii.',
+  },
+  {
+    icon: 'key',
+    title: 'Hasła',
+    text: 'Hasła zapisane jako scrypt z osobną solą. Po pięciu złych próbach logowanie na to konto czeka minutę.',
+  },
+  {
+    icon: 'trash',
+    title: 'Wasze dane, Wasza decyzja',
+    text: 'W Ustawieniach pobierzecie wszystko jako JSON albo usuniecie konto razem z danymi.',
+  },
+];
+
+const IMPORTS: { icon: IconName; text: string }[] = [
+  { icon: 'file', text: 'Historia rachunku XTB: XLSX, CSV albo MHTML' },
+  { icon: 'receipt', text: 'Wyciąg z banku: CSV z sześciu banków, MT940 albo dowolny CSV' },
+  { icon: 'home', text: 'Kredyt wpisany z umowy' },
+  { icon: 'edit', text: 'Agent AI przez MCP dopisze dawne transakcje' },
+];
+
+const QUESTIONS: { q: string; a: string }[] = [
+  {
+    q: 'Czy muszę podać hasło do banku?',
+    a: 'Nie. Pobieracie wyciąg w banku (CSV albo MT940) i wgrywacie go w Imporcie. Ponowne wgranie niczego nie dubluje.',
+  },
+  {
+    q: 'Czy koperty to osobne konta?',
+    a: 'Nie. Pieniądze zostają tam, gdzie są. Koperta to plan wydatków na miesiąc dla wybranych kategorii.',
+  },
+  {
+    q: 'Czy domownik zobaczy moje wydatki?',
+    a: 'Nie. Każde konto ma osobne dane. Wspólny jest tylko katalog walorów: zmiana źródła cen działa u wszystkich, którzy mają ten walor.',
+  },
+  {
+    q: 'Czy Bilans wyśle za mnie PIT-38?',
+    a: 'Nie. Pokazuje kwoty do przepisania w zeznaniu, z wydrukiem i plikiem CSV.',
+  },
+  {
+    q: 'Czy Bilans doradza, co kupić?',
+    a: 'Nie. Pokazuje dane i niczego nie doradza. Nie jest powiązany z XTB, Yahoo ani NBP.',
+  },
+  {
+    q: 'Czego potrzebuję, żeby go uruchomić?',
+    a: 'Komputera albo serwera NAS z Dockerem. Całość zajmuje około 80 MB pamięci RAM.',
+  },
+];
+
+/** The page for visitors: what Bilans does and how to start. Only reachable while sign-up is open. */
+@Component({
+  selector: 'app-welcome-page',
+  imports: [Button, Icon, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './welcome.page.html',
+  styleUrl: './welcome.page.css',
+})
+export class WelcomePage {
+  protected readonly pillars = PILLARS;
+  protected readonly safety = SAFETY;
+  protected readonly imports = IMPORTS;
+  protected readonly questions = QUESTIONS;
+  protected readonly register = { konto: 'nowe' };
+}

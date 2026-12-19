@@ -188,3 +188,23 @@ test('no accessibility violations', async ({ page }) => {
   }
   expect(found.join('\n')).toBe('');
 });
+
+test('the welcome page for visitors holds at every width without accessibility violations', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const found: string[] = [];
+  await page.goto('/witaj');
+  await page.waitForLoadState('networkidle');
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(60);
+    for (const f of await page.evaluate(flaws)) found.push(`/witaj @${width}: ${f}`);
+    if (width !== 390 && width !== 1280) continue;
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze();
+    for (const v of violations) found.push(`/witaj @${width}: ${v.id} ${v.nodes[0]?.target.join(' ')}`);
+  }
+  expect(found.join('\n')).toBe('');
+});

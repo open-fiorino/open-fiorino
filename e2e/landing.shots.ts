@@ -1,0 +1,117 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
+import { mbankFile, uploadBank } from './helpers';
+
+const OUT = 'apps/web/public/welcome';
+
+const day = (monthsBack: number, d: number) => {
+  const t = new Date();
+  t.setUTCDate(1);
+  t.setUTCMonth(t.getUTCMonth() - monthsBack);
+  return `${t.toISOString().slice(0, 8)}${String(d).padStart(2, '0')}`;
+};
+
+/** Four months of an invented household account. */
+function statement() {
+  const rows: Parameters<typeof mbankFile>[0] = [];
+  for (const m of [3, 2, 1, 0]) {
+    const k = m ? 1 : 0.5;
+    rows.push(
+      [day(m, 18), 'BIEDRONKA 1234', '', -(380 + m * 40) * k],
+      [day(m, 15), 'ORLEN STACJA 12', '', -(230 + m * 10) * k],
+      [day(m, 11), 'LIDL 22', '', -(210 + m * 25) * k],
+      [day(m, 8), 'KFC Centrum', '', -(84 + m * 6) * k],
+      [day(m, 5), 'Apteka Przykład', '', -(46 + m * 3) * k],
+      [day(m, 3), 'NETFLIX.COM', '', -60],
+      [day(m, 2), 'Czynsz', 'Spółdzielnia Przykład', -780],
+      [day(m, 1), 'Wynagrodzenie', 'Firma Przykład', 8400],
+    );
+  }
+  return mbankFile(rows.filter(([d]) => d <= new Date().toISOString().slice(0, 10)));
+}
+
+async function seed(page: Page): Promise<number> {
+  const r = await page.request.post('/api/auth/register', {
+    data: { email: `ola-${Date.now()}@example.com`, password: 'correct-horse', name: 'Ola' },
+  });
+  expect(r.ok()).toBe(true);
+  await page.request.patch('/api/auth/me', { data: { household: 'Dom Oli' } });
+  const xtb = await page.request.post('/api/imports/xtb', {
+    multipart: {
+      file: {
+        name: 'xtb-sample.xlsx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        buffer: readFileSync('samples/xtb-sample.xlsx'),
+      },
+    },
+  });
+  expect(xtb.ok()).toBe(true);
+  expect((await uploadBank(page.request, statement())).ok()).toBe(true);
+  const month = new Date().toISOString().slice(0, 7);
+  const proposal = await (await page.request.get(`/api/envelopes/proposal?month=${month}`)).json();
+  await page.request.post('/api/envelopes/start', { data: { month, items: proposal.items } });
+  const loan = await page.request.post('/api/loans', {
+    data: {
+      name: 'Mieszkanie',
+      bank: 'Bank Przykład',
+      amount: 420_000,
+      firstDue: '2021-03-15',
+      months: 300,
+      rate: 6.8,
+      kind: 'equal',
+    },
+  });
+  expect(loan.ok()).toBe(true);
+  return (await loan.json()).id;
+}
+
+/** Playwright writes PNG or JPEG; the browser's own encoder makes a much smaller WebP. */
+async function save(page: Page, name: string, png: Buffer) {
+  const webp = await page.evaluate(
+    async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.getContext('2d')!.drawImage(img, 0, 0);
+      return canvas.toDataURL('image/webp', 0.86).split(',')[1];
+    },
+    `data:image/png;base64,${png.toString('base64')}`,
+  );
+  writeFileSync(`${OUT}/${name}.webp`, Buffer.from(webp, 'base64'));
+}
+
+async function open(page: Page, url: string) {
+  await page.goto(url);
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(800);
+}
+
+test('pictures for the welcome page', async ({ page }) => {
+  test.setTimeout(120_000);
+  const loan = await seed(page);
+  await page.waitForTimeout(3000);
+
+  await open(page, '/pulpit');
+  await save(page, 'pulpit', await page.screenshot());
+
+  await open(page, '/koperty');
+  await save(page, 'koperty', await page.locator('main').screenshot());
+
+  await open(page, '/inwestycje');
+  await save(page, 'inwestycje', await page.locator('main ui-card').first().screenshot());
+
+  await open(page, `/kredyty/${loan}`);
+  const top = await page.locator('main').boundingBox();
+  const chart = await page.locator('main ui-card').nth(1).boundingBox();
+  await save(
+    page,
+    'kredyt',
+    await page.screenshot({
+      fullPage: true,
+      clip: { x: top!.x, y: top!.y, width: top!.width, height: chart!.y + chart!.height - top!.y + 24 },
+    }),
+  );
+});

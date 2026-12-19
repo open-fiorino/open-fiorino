@@ -5,7 +5,10 @@ import { parse as parseHtml } from 'node-html-parser';
 export type Cell = string | number | null;
 export type Sheets = Record<string, Cell[][]>;
 
-const MAX_UNZIPPED = 100 * 1024 * 1024;
+const MAX_UNZIPPED = 20 * 1024 * 1024;
+const MAX_SHEETS = 50;
+const MAX_COLUMNS = 256;
+const MAX_ROWS = 200_000;
 const arr = <T>(x: T | T[] | undefined): T[] => (x === undefined ? [] : Array.isArray(x) ? x : [x]);
 
 const xml = new XMLParser({
@@ -43,7 +46,9 @@ export function readXlsx(buf: Uint8Array): Sheets {
         return false;
       }
       total += f.originalSize;
-      if (total > MAX_UNZIPPED) throw new Error('Plik jest za duży po rozpakowaniu.');
+      if (total > MAX_UNZIPPED) {
+        throw new Error('Plik jest za duży po rozpakowaniu. Wyeksportuj krótszy okres i wgraj każdą część osobno.');
+      }
       return true;
     },
   });
@@ -55,11 +60,24 @@ export function readXlsx(buf: Uint8Array): Sheets {
       r['@Target'].replace(/^\/?(xl\/)?/, 'xl/'),
     ]),
   );
+  const list = arr<Record<string, string>>(doc('xl/workbook.xml')?.workbook?.sheets?.sheet);
+  if (list.length > MAX_SHEETS) {
+    throw new Error('Plik ma za dużo arkuszy. Zostaw w nim tylko arkusz z historią rachunku i wgraj go ponownie.');
+  }
   const out: Sheets = {};
-  for (const s of arr<Record<string, string>>(doc('xl/workbook.xml')?.workbook?.sheets?.sheet)) {
-    const sheet = doc(rels.get(s['@id']) ?? '');
+  const read = new Set<string>();
+  let rowCount = 0;
+  for (const s of list) {
+    const target = rels.get(s['@id']) ?? '';
+    if (read.has(target)) continue;
+    read.add(target);
+    const sheetRows = arr<{ c?: unknown }>(doc(target)?.worksheet?.sheetData?.row);
+    rowCount += sheetRows.length;
+    if (rowCount > MAX_ROWS) {
+      throw new Error('Plik ma za dużo wierszy. Wyeksportuj krótszy okres i wgraj każdą część osobno.');
+    }
     const rows: Cell[][] = [];
-    for (const r of arr<{ c?: unknown }>(sheet?.worksheet?.sheetData?.row)) {
+    for (const r of sheetRows) {
       const row: Cell[] = [];
       for (const c of arr<any>(r.c as any)) {
         const i = c['@r'] ? colIndex(c['@r']) : row.length;
@@ -75,6 +93,10 @@ export function readXlsx(buf: Uint8Array): Sheets {
                 : t === 'str' || t === 'd'
                   ? String(v)
                   : Number(v);
+        if (i >= MAX_COLUMNS) {
+          if (value === null) continue;
+          throw new Error('Arkusz ma za dużo kolumn. Zostaw w pliku tylko tabelę z historią rachunku i wgraj go ponownie.');
+        }
         while (row.length < i) row.push(null);
         row[i] = value;
       }

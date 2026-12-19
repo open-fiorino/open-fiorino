@@ -5,7 +5,7 @@ import {
   httpResource,
   type HttpResourceRef,
 } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 export interface Page<T> {
@@ -39,6 +39,14 @@ export function get<T>(
     return true;
   };
   return resource;
+}
+
+/** The last answer of `r`, kept while the next one loads, so the view does not blink. */
+export function latest<T>(r: HttpResourceRef<T | undefined>) {
+  return linkedSignal<T | undefined, T | undefined>({
+    source: () => (r.hasValue() ? r.value() : undefined),
+    computation: (now, before) => now ?? before?.value,
+  });
 }
 
 /** Lists share one shape on the server: page, pageSize, sort, q and named filters. */

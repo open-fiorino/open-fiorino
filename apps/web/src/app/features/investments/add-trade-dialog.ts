@@ -15,6 +15,7 @@ import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, Notice, UiInput } from '../../ui';
 import { AccountFields } from './account-fields';
 import { type Account, type Wrapper } from './model';
+import { debounce } from '../../core/debounce';
 
 interface Outcome {
   saved: boolean;
@@ -291,11 +292,7 @@ export class AddTradeDialog {
     effect(() => {
       if (this.open()) this.accountId.set(this.writable()[0]?.id ?? 0);
     });
-    effect((done) => {
-      const text = this.symbol().trim();
-      const timer = setTimeout(() => this.query.set(text), 300);
-      done(() => clearTimeout(timer));
-    });
+    debounce(this.symbol, this.query, 300);
     effect(() => {
       this.type();
       this.date();

@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   inject,
   input,
   linkedSignal,
@@ -10,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText, getPage, type Page } from '../../core/api';
+import { Api, errorText, getPage, latest } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
 import {
@@ -32,6 +31,7 @@ import {
   UiInput,
 } from '../../ui';
 import type { Mailbox } from './mail-box';
+import { debounce } from '../../core/debounce';
 
 type Status = 'imported' | 'duplicate' | 'password' | 'unrecognized' | 'skipped' | 'rejected' | 'failed';
 interface Message {
@@ -179,10 +179,7 @@ export class MailMessages {
     url: 'mail/messages',
     query: { q: this.query(), status: this.filters().status, page: this.page(), pageSize: this.size },
   }));
-  protected readonly rows = linkedSignal<Page<Message> | undefined, Page<Message> | undefined>({
-    source: () => (this.messages.hasValue() ? this.messages.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
+  protected readonly rows = latest(this.messages);
   /** Nothing came yet, as opposed to nothing found. */
   protected readonly blank = computed(
     () => this.rows()?.total === 0 && !this.filters().status && !this.query(),
@@ -193,11 +190,7 @@ export class MailMessages {
   });
 
   constructor() {
-    effect((done) => {
-      const text = this.text().trim();
-      const timer = setTimeout(() => this.query.set(text), 250);
-      done(() => clearTimeout(timer));
-    });
+    debounce(this.text, this.query);
   }
 
   protected status = (s: Status) => STATUSES[s] ?? { label: s, kind: 'neutral' as const };

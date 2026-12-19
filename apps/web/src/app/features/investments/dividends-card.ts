@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
-import { errorText, get, getPage, type Page } from '../../core/api';
+import { errorText, get, getPage, latest } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import {
   Amount,
@@ -156,10 +156,7 @@ export class DividendsCard {
     url: 'investments/dividends/year',
     query: { account: this.account(), type: this.accountType(), year: this.url().rok || null },
   }));
-  protected readonly summary = linkedSignal<DividendYear | undefined, DividendYear | undefined>({
-    source: () => (this.year.hasValue() ? this.year.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
+  protected readonly summary = latest(this.year);
   protected readonly page = linkedSignal<unknown, number>({
     source: () => [this.summary()?.year, this.account(), this.accountType()],
     computation: () => 1,
@@ -180,10 +177,7 @@ export class DividendsCard {
         }
       : undefined;
   });
-  protected readonly rows = linkedSignal<Page<Dividend> | undefined, Page<Dividend> | undefined>({
-    source: () => (this.list.hasValue() ? this.list.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
+  protected readonly rows = latest(this.list);
 
   protected readonly years = computed(() =>
     [...(this.summary()?.years ?? [])].reverse().map((y) => ({ value: y, label: String(y) })),

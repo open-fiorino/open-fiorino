@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   inject,
   input,
   linkedSignal,
@@ -10,7 +9,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Api, errorText, get, getPage, type Page } from '../../core/api';
+import { Api, errorText, get, getPage, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import {
   Amount,
@@ -53,6 +52,7 @@ import {
 } from './model';
 import { RulesList } from './rules-list';
 import { TransactionDialog } from './transaction-dialog';
+import { debounce } from '../../core/debounce';
 
 const EMPTY = { from: '', to: '', account: '', category: '', min: '', max: '', kind: '', tag: '' };
 const NO_FILTER = new Set(['', 'none', 'envelope-none']);
@@ -204,20 +204,13 @@ export class TransactionsPage {
     url: 'bank/transactions',
     query: { ...this.params(), page: this.page(), pageSize: this.size },
   }));
-  protected readonly rows = linkedSignal<Page<Transaction> | undefined, Page<Transaction> | undefined>({
-    source: () => (this.transactions.hasValue() ? this.transactions.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
+  protected readonly rows = latest(this.transactions);
 
   /** Nothing saved yet, as opposed to nothing found. */
   protected readonly blank = computed(() => this.rows()?.total === 0 && !this.active() && !this.query());
 
   constructor() {
-    effect((done) => {
-      const text = this.text().trim();
-      const timer = setTimeout(() => this.query.set(text), 250);
-      done(() => clearTimeout(timer));
-    });
+    debounce(this.text, this.query);
   }
 
   protected set(key: FilterKey, value: string | number | null) {

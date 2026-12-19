@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Card, Field, Form, Icon, type Option, Segmented, UiInput } from '../../ui';
 import { type Item, type Kind, KINDS, TITLE_LABEL, voteLabel } from './model';
+import { debounce } from '../../core/debounce';
 
 const VISIBILITY: Option<boolean>[] = [
   { value: true, label: 'Wszyscy na serwerze' },
@@ -133,11 +134,7 @@ export class FeedbackForm {
   );
 
   constructor() {
-    effect((done) => {
-      const text = this.title().trim();
-      const timer = setTimeout(() => this.typed.set(text), 300);
-      done(() => clearTimeout(timer));
-    });
+    debounce(this.title, this.typed, 300);
   }
 
   protected async vote(item: Item) {

@@ -13,11 +13,12 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { get } from '../core/api';
+import { get, latest } from '../core/api';
 import { Features } from '../core/features';
 import { Dialog, Field, Icon, plural, UiInput } from '../ui';
 import type { NavItem } from './nav';
 import { type Found, groups, type Hit, MIN_QUERY } from './search-model';
+import { debounce } from '../core/debounce';
 
 /**
  * The app-wide search (Ctrl+K or ⌘K): screens, transactions, instruments, envelopes and loans the person
@@ -189,10 +190,7 @@ export class Search {
     return this.open() && q.length >= MIN_QUERY ? { url: 'search', query: { q } } : undefined;
   });
   /** Kept while the next answer is on its way, so the list does not blink while typing. */
-  private readonly last = linkedSignal<Found | undefined, Found | undefined>({
-    source: () => (this.found.hasValue() ? this.found.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
+  private readonly last = latest(this.found);
   private readonly chat = get<{ enabled: boolean }>(() =>
     this.open() && this.features.on('chat') ? { url: 'chat' } : undefined,
   );
@@ -217,11 +215,7 @@ export class Search {
   );
 
   constructor() {
-    effect((done) => {
-      const text = this.text().trim();
-      const timer = setTimeout(() => this.query.set(text), 200);
-      done(() => clearTimeout(timer));
-    });
+    debounce(this.text, this.query, 200);
     effect(() => {
       if (!this.open()) {
         this.text.set('');

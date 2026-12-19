@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Api, errorText, get } from '../../core/api';
+import { Api, errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import {
   addMonths,
@@ -87,10 +87,7 @@ export class EnvelopesPage {
     return m && MONTH.test(m) ? m : thisMonth();
   });
   protected readonly view = get<MonthView>(() => ({ url: 'envelopes', query: { month: this.month() } }));
-  protected readonly data = linkedSignal<MonthView | undefined, MonthView | undefined>({
-    source: () => (this.view.hasValue() ? this.view.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
+  protected readonly data = latest(this.view);
   protected readonly empty = computed(() => this.data()?.envelopes.length === 0);
   protected readonly proposal = get<Proposal>(() =>
     this.empty() && this.canWrite()

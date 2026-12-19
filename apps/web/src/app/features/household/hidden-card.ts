@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText, get, getPage } from '../../core/api';
 import { Auth } from '../../core/auth';
@@ -29,6 +21,7 @@ import {
   UiInput,
 } from '../../ui';
 import { type Category, type Personal, today, type Transaction } from '../transactions/model';
+import { debounce } from '../../core/debounce';
 
 interface Hidden {
   id: number;
@@ -325,11 +318,7 @@ export class HiddenCard {
   });
 
   constructor() {
-    effect((done) => {
-      const text = this.text().trim();
-      const timer = setTimeout(() => this.query.set(text), 250);
-      done(() => clearTimeout(timer));
-    });
+    debounce(this.text, this.query);
   }
 
   protected label(h: Hidden): string {

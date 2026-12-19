@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { errorText, get } from '../../core/api';
+import { errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
@@ -219,18 +219,9 @@ export class InvestmentsPage {
   }));
 
   /** Last answers stay on screen while new ones load. */
-  protected readonly p = linkedSignal<Portfolio | undefined, Portfolio | undefined>({
-    source: () => (this.portfolio.hasValue() ? this.portfolio.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
-  protected readonly m = linkedSignal<Mix | undefined, Mix | undefined>({
-    source: () => (this.mixes.hasValue() ? this.mixes.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
-  protected readonly s = linkedSignal<Series | undefined, Series | undefined>({
-    source: () => (this.series.hasValue() ? this.series.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
+  protected readonly p = latest(this.portfolio);
+  protected readonly m = latest(this.mixes);
+  protected readonly s = latest(this.series);
 
   protected readonly currency = computed(() => this.s()?.currency ?? 'PLN');
   protected readonly currencies = computed(() =>

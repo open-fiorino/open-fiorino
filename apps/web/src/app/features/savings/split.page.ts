@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Api, errorText, get } from '../../core/api';
+import { Api, errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import {
@@ -88,10 +88,7 @@ export class SplitPage {
     url: 'savings/split',
     query: { month: this.month(), day: this.day },
   }));
-  protected readonly data = linkedSignal<SplitMonth | undefined, SplitMonth | undefined>({
-    source: () => (this.view.hasValue() ? this.view.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
+  protected readonly data = latest(this.view);
 
   protected readonly errorText = errorText;
   protected readonly kinds = KINDS;

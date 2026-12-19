@@ -1,14 +1,6 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText, get, getPage, type Page } from '../../core/api';
+import { Api, errorText, get, getPage, latest } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import {
   Button,
@@ -29,6 +21,7 @@ import {
 import { AnswerDialog } from './answer-dialog';
 import { FeedbackForm } from './feedback-form';
 import { ago, type Item, KIND_FILTER, KINDS, STATUSES, type Summary, voteLabel } from './model';
+import { debounce } from '../../core/debounce';
 
 type Tab = 'public' | 'mine' | 'private';
 const EMPTY = { tab: 'public', kind: '', status: '', sort: 'votes' };
@@ -114,18 +107,11 @@ export class FeedbackPage {
       },
     };
   });
-  protected readonly rows = linkedSignal<Page<Item> | undefined, Page<Item> | undefined>({
-    source: () => (this.items.hasValue() ? this.items.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
+  protected readonly rows = latest(this.items);
   protected readonly filtered = computed(() => !!this.active() || !!this.query());
 
   constructor() {
-    effect((done) => {
-      const text = this.text().trim();
-      const timer = setTimeout(() => this.query.set(text), 250);
-      done(() => clearTimeout(timer));
-    });
+    debounce(this.text, this.query);
   }
 
   protected setTab(tab: Tab) {

@@ -1,16 +1,8 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { urlState } from '../../core/url-state';
-import { Api, errorText, get, getPage, type Page } from '../../core/api';
+import { Api, errorText, get, getPage, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import {
   Button,
@@ -30,6 +22,7 @@ import {
   UiInput,
 } from '../../ui';
 import type { Portfolio } from '../investments/model';
+import { debounce } from '../../core/debounce';
 
 interface Operation {
   id: number;
@@ -261,20 +254,13 @@ export class OperationsPage {
     url: 'investments/operations',
     query: { q: this.query(), ...this.filters(), page: this.page(), pageSize: this.size },
   }));
-  protected readonly rows = linkedSignal<Page<Operation> | undefined, Page<Operation> | undefined>({
-    source: () => (this.operations.hasValue() ? this.operations.value() : undefined),
-    computation: (now, before) => now ?? before?.value,
-  });
+  protected readonly rows = latest(this.operations);
 
   /** Nothing saved yet, as opposed to nothing found. */
   protected readonly blank = computed(() => this.rows()?.total === 0 && !this.active() && !this.query());
 
   constructor() {
-    effect((done) => {
-      const text = this.text().trim();
-      const timer = setTimeout(() => this.query.set(text), 250);
-      done(() => clearTimeout(timer));
-    });
+    debounce(this.text, this.query);
   }
 
   protected label = (type: string) => TYPES[type] ?? type;

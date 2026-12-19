@@ -129,6 +129,7 @@ export class FeaturesCard {
 
   protected async toggle(f: Feature, on: boolean) {
     const text = on ? `${f.label}: włączone.` : `${f.label}: wyłączone. Dane zostają, wrócą po włączeniu.`;
-    if (!(await attempt(this.message, () => this.features.set({ [f.id]: on }), text))) this.epoch.update((n) => n + 1);
+    if (!(await attempt(this.message, () => this.features.set({ [f.id]: on }), text)))
+      this.epoch.update((n) => n + 1);
   }
 }

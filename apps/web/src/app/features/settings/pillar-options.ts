@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { errorText } from '../../core/api';
 import { ADDONS, type Feature, Features } from '../../core/features';
 import { REMINDER_KINDS, type ReminderKind, Reminders } from '../../core/reminders';
+import { attempt, type Note } from '../../core/submit';
 import { Card, Check, Notice } from '../../ui';
 
 /** Reminders of one pillar and the add-ons that belong to it, switched as they change. */
@@ -58,7 +58,7 @@ export class PillarOptions {
   readonly pillar = input.required<Feature>();
   protected readonly addons = computed(() => ADDONS.filter((a) => a.pillar === this.pillar().id));
   protected readonly kinds = computed(() => REMINDER_KINDS.filter((k) => k.feature === this.pillar().id));
-  protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
+  protected readonly message = signal<Note | null>(null);
   /** Bumped after a failed switch, so the boxes show the stored state again. */
   protected readonly epoch = signal(0);
 
@@ -81,12 +81,6 @@ export class PillarOptions {
   }
 
   private async change(run: () => Promise<void>, text: string) {
-    try {
-      await run();
-      this.message.set({ kind: 'success', text });
-    } catch (e) {
-      this.epoch.update((n) => n + 1);
-      this.message.set({ kind: 'error', text: errorText(e) });
-    }
+    if (!(await attempt(this.message, run, text))) this.epoch.update((n) => n + 1);
   }
 }

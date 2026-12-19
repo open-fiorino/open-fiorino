@@ -44,6 +44,9 @@ const READS = [
   'savings',
   'savings/split?month=2026-12',
   'savings/jars',
+  'businesses',
+  'businesses/1',
+  'businesses/1?day=2026-12-22',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -68,6 +71,11 @@ test('nothing is readable without signing in', async ({ request }) => {
   expect((await request.delete('/api/bills/1')).status()).toBe(401);
   expect((await request.put('/api/mail/mailbox', { data: {} })).status()).toBe(401);
   expect((await request.post('/api/mail/passwords', { data: {} })).status()).toBe(401);
+  expect((await request.post('/api/businesses', { data: {} })).status()).toBe(401);
+  expect((await request.put('/api/businesses/1', { data: {} })).status()).toBe(401);
+  expect((await request.delete('/api/businesses/1')).status()).toBe(401);
+  expect((await request.post('/api/businesses/1/leases', { data: {} })).status()).toBe(401);
+  expect((await request.delete('/api/businesses/1/leases/1')).status()).toBe(401);
 });
 
 test('the mailbox and PDF passwords of one user stay theirs', async ({ browser }) => {
@@ -104,6 +112,40 @@ test('the mailbox and PDF passwords of one user stay theirs', async ({ browser }
   await a.close();
   await b.close();
   await imap.stop();
+});
+
+test('the businesses of one user stay with that user', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const rows: [string, string, string, number][] = [['2026-12-01', 'Faktura 1/12', 'Klient', 5000]];
+  const account = (await (await uploadBank(a.request, mbankFile(rows))).json()).accountId;
+  const settings = { name: 'Firma Oli', tax: 'linear', zus: 'full', vat: 'monthly' };
+  const firm = await (
+    await a.request.post('/api/businesses', { data: { ...settings, accountId: account } })
+  ).json();
+  const lease = await (
+    await a.request.post(`/api/businesses/${firm.id}/leases`, {
+      data: { name: 'Auto', firstDue: '2026-01-15', months: 36, installment: 1000 },
+    })
+  ).json();
+
+  expect((await (await b.request.get('/api/businesses')).json()).businesses).toEqual([]);
+  expect((await b.request.get(`/api/businesses/${firm.id}`)).status()).toBe(404);
+  expect((await b.request.put(`/api/businesses/${firm.id}`, { data: settings })).status()).toBe(404);
+  expect((await b.request.delete(`/api/businesses/${firm.id}`)).status()).toBe(404);
+  const newLease = { name: 'x', firstDue: '2026-01-15', months: 1, installment: 1 };
+  expect((await b.request.post(`/api/businesses/${firm.id}/leases`, { data: newLease })).status()).toBe(404);
+  expect((await b.request.delete(`/api/businesses/${firm.id}/leases/${lease.id}`)).status()).toBe(404);
+  expect(
+    (await b.request.post('/api/businesses', { data: { ...settings, accountId: account } })).status(),
+  ).toBe(404);
+
+  const mine = await (await a.request.get(`/api/businesses/${firm.id}?day=2026-12-22`)).json();
+  expect(mine.business.name).toBe('Firma Oli');
+  expect(mine.full.leases).toHaveLength(1);
+  await a.close();
+  await b.close();
 });
 
 test('conversations with the chat stay private to the person who asked', async ({ browser }) => {

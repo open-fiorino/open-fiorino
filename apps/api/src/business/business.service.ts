@@ -173,7 +173,12 @@ export class BusinessService {
     const before = rulesBefore ? settle(rulesBefore, b, list, previous) : null;
     const paid = flows.get(month)?.paid ?? new Set();
     const taxes: Payment[] = [
-      ...(before?.dues ?? []).filter((d) => d.date >= day && !paid.has(d.kind)),
+      ...(before?.dues ?? []).filter(
+        (d) =>
+          d.date >= day &&
+          !paid.has(d.kind) &&
+          !now?.dues.some((n) => n.kind === d.kind && n.date === d.date),
+      ),
       ...(now?.dues ?? []),
     ].map((d) => ({ kind: d.kind, date: d.date, amount: d.amount, name: '', period: d.period }));
     const until = monthRange(addMonths(month, 1)).to;

@@ -1,0 +1,132 @@
+import { expect, type Page, test } from '@playwright/test';
+import { mbankFile, noSidewaysScroll, signUp, upload, uploadBank, xtbFile } from './helpers';
+
+const local = (d: Date) => d.toLocaleDateString('sv-SE');
+const now = new Date();
+const firstOfMonth = local(new Date(now.getFullYear(), now.getMonth(), 1));
+const longAgo = local(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 90));
+
+async function seed(page: Page) {
+  await signUp(page);
+  const statement = mbankFile([
+    [firstOfMonth, 'BIEDRONKA 1234', '', -300],
+    [firstOfMonth, 'ORLEN STACJA 12', '', -100],
+    [firstOfMonth, 'Kino Przykład', '', -64],
+    [firstOfMonth, 'Paczkomat zakupy', '', -150],
+  ]);
+  expect((await uploadBank(page.request, statement)).ok()).toBe(true);
+  const old = mbankFile(
+    [[longAgo, 'LIDL 22', '', -40]],
+    '22 1140 2004 0000 3002 0000 0002',
+    'oszczednosciowe.csv',
+  );
+  expect((await uploadBank(page.request, old)).ok()).toBe(true);
+
+  const categories: { id: number; name: string }[] = await (
+    await page.request.get('/api/bank/categories')
+  ).json();
+  const food = categories.find((c) => c.name === 'Jedzenie i zakupy')!;
+  const envelope = await page.request.post('/api/envelopes', {
+    data: {
+      month: firstOfMonth.slice(0, 7),
+      name: 'Jedzenie',
+      group: 'daily',
+      plan: 1000,
+      categoryIds: [food.id],
+    },
+  });
+  expect(envelope.ok()).toBe(true);
+
+  const loan = await page.request.post('/api/loans', {
+    data: {
+      name: 'Hipoteka',
+      bank: 'Bank Przykład',
+      amount: 300000,
+      firstDue: '2024-01-10',
+      months: 360,
+      rate: 7,
+      kind: 'equal',
+    },
+  });
+  expect(loan.ok()).toBe(true);
+
+  const xtb = xtbFile([
+    ['Deposit', null, '2024-01-02T08:00:00', 5000, 'Blik'],
+    ['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -1000, 'OPEN BUY 10 @ 100.00'],
+  ]);
+  expect((await upload(page.request, xtb)).ok()).toBe(true);
+  await expect
+    .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
+    .toBe(false);
+}
+
+const big = (page: Page, card: string) => page.getByTestId(card).locator('.big');
+
+test('a new account gets a dashboard that says what to do first @phone', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/pulpit$/);
+  await expect(page.getByRole('heading', { name: /^Dzień dobry/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Załóż koperty' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Wgraj historię z XTB' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dodaj kredyt' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dodaj pierwsze konto' })).toBeVisible();
+  await expect(page.getByText('Wszystko zrobione')).toBeVisible();
+  await noSidewaysScroll(page);
+
+  await page.getByRole('link', { name: 'Przejdź do kopert' }).click();
+  await expect(page).toHaveURL(/\/koperty$/);
+});
+
+test('every number on the dashboard matches the screen it leads to @phone', async ({ page }) => {
+  await seed(page);
+  await page.goto('/pulpit');
+
+  const budget = page.getByTestId('budget');
+  await expect(big(page, 'budget')).toHaveText(/^700,00\szł$/);
+  await expect(budget.getByText('Tempo wydatków')).toBeVisible();
+  await noSidewaysScroll(page);
+
+  const debt = (await big(page, 'loans').textContent())!.trim();
+  const value = (await big(page, 'investments').textContent())!.trim();
+  await expect(page.getByTestId('investments').getByRole('slider')).toBeVisible();
+
+  const todo = page.getByTestId('todo');
+  await expect(todo.getByText(/2\swydatki bez kategorii/)).toBeVisible();
+  await expect(todo.getByText(/3\swydatki poza kopertami/)).toBeVisible();
+  await expect(todo.getByText(/Wyciąg z konta .*0002 kończy się/)).toBeVisible();
+  await expect(page.getByTestId('recent').getByRole('listitem')).toHaveCount(5);
+  await expect(page.getByTestId('accounts').getByRole('listitem')).toHaveCount(3);
+
+  await budget.getByRole('link', { name: 'Koperty' }).click();
+  await expect(page.locator('ui-stat', { hasText: 'Zostało' })).toContainText('700,00');
+
+  await page.goto('/pulpit');
+  await todo.getByRole('link', { name: 'Przypisz' }).click();
+  await expect(page.locator('ui-stat', { hasText: 'Transakcje' }).locator('strong')).toHaveText('2');
+
+  await page.goto('/pulpit');
+  await todo.getByRole('link', { name: 'Zobacz' }).click();
+  await expect(page.locator('ui-stat', { hasText: 'Transakcje' }).locator('strong')).toHaveText('3');
+  await expect(page.locator('ui-stat', { hasText: 'Wydatki' })).toContainText('314,00');
+
+  await page.goto('/pulpit');
+  await page.getByTestId('loans').getByRole('link', { name: 'Kredyty' }).click();
+  await expect(page.locator('ui-stat', { hasText: 'Do spłaty' })).toContainText(debt);
+
+  await page.goto('/pulpit');
+  await page.getByTestId('investments').getByRole('link', { name: 'Inwestycje' }).click();
+  await expect(page.locator('ui-stat', { hasText: 'Wartość dziś' })).toContainText(value);
+});
+
+test('savings add zloty balances and investments; the sum of the api agrees', async ({ page }) => {
+  await seed(page);
+  const d = await (await page.request.get('/api/dashboard')).json();
+  const accounts = await (await page.request.get('/api/bank/accounts')).json();
+  const portfolio = await (await page.request.get('/api/investments/portfolio')).json();
+  const bank = accounts.reduce((s: number, a: { balance: number | null }) => s + (a.balance ?? 0), 0);
+  expect(d.savings.bank).toBeCloseTo(bank, 2);
+  expect(d.savings.investments).toBeCloseTo(portfolio.totals.value, 2);
+  expect(d.savings.total).toBeCloseTo(bank + portfolio.totals.value, 2);
+  expect(d.todo).toMatchObject({ uncategorized: 2, noEnvelope: 3, noPrices: [] });
+});

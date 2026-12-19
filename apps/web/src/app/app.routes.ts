@@ -18,7 +18,12 @@ export const routes: Routes = [
     canActivate: [signedIn],
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'inwestycje' },
+      { path: '', pathMatch: 'full', redirectTo: 'pulpit' },
+      {
+        path: 'pulpit',
+        title: 'Pulpit',
+        loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+      },
       {
         path: 'inwestycje',
         title: 'Inwestycje',

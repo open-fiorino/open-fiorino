@@ -21,6 +21,8 @@ const READS = [
   'account/export',
   'envelopes?month=2026-12',
   'envelopes/proposal?month=2026-12',
+  'dashboard',
+  'dashboard?day=2026-12-22',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -256,4 +258,37 @@ test('list parameters are checked', async ({ page }) => {
   for (const q of ['', 'month=2026-13', 'month=2026-1', "month=2026-12'--"]) {
     expect((await page.request.get(`/api/envelopes?${q}`)).status(), q).toBe(400);
   }
+});
+
+test('the dashboard of one user shows nothing of another', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  await uploadBank(a.request, mbankFile([['2026-12-01', 'Sklep Przykład', '', -10]]));
+  await upload(
+    a.request,
+    xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]),
+  );
+  await a.request.post('/api/loans', {
+    data: { name: 'Dom', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' },
+  });
+  await a.request.post('/api/envelopes', {
+    data: { month: '2026-12', name: 'Jedzenie', group: 'daily', plan: 100, categoryIds: [] },
+  });
+
+  const mine = await (await a.request.get('/api/dashboard?day=2026-12-22')).json();
+  expect(mine.recent).toHaveLength(1);
+  const theirs = await (await b.request.get('/api/dashboard?day=2026-12-22')).json();
+  expect(theirs).toMatchObject({
+    investments: null,
+    loans: [],
+    accounts: [],
+    recent: [],
+    savings: { total: 0 },
+    budget: { envelopes: 0, spent: 0, plan: 0 },
+    todo: { uncategorized: 0, noEnvelope: 0, noPrices: [], oldStatements: [] },
+  });
+  expect((await b.request.get('/api/dashboard?day=jutro')).status()).toBe(400);
+  await a.close();
+  await b.close();
 });

@@ -91,6 +91,7 @@ export class TransactionsPage {
   readonly to = input<string>();
   readonly kind = input<string>();
   readonly envelope = input<string>();
+  readonly category = input<string>();
   protected readonly errorText = errorText;
   protected readonly kinds = KINDS;
   protected readonly size = 50;
@@ -101,10 +102,10 @@ export class TransactionsPage {
     from: this.from() ?? '',
     to: this.to() ?? '',
     kind: this.kind() ?? '',
-    category: this.envelope() === 'none' ? 'envelope-none' : '',
+    category: this.category() === 'none' ? 'none' : this.envelope() === 'none' ? 'envelope-none' : '',
   }));
   protected readonly advanced = linkedSignal(
-    () => !!(this.from() || this.to() || this.kind() || this.envelope()),
+    () => !!(this.from() || this.to() || this.kind() || this.envelope() || this.category()),
   );
   protected readonly active = computed(() => Object.values(this.filters()).filter(Boolean).length);
   protected readonly page = linkedSignal<unknown, number>({

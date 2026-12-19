@@ -9,6 +9,7 @@ export interface NavItem {
 }
 
 export const NAV: { heading?: string; items: NavItem[] }[] = [
+  { items: [{ path: '/pulpit', label: 'Pulpit', icon: 'dashboard', phone: true }] },
   {
     heading: 'Budżet',
     items: [

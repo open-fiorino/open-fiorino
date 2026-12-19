@@ -1,0 +1,299 @@
+<div class="stack">
+  <ui-page-header [heading]="greeting()" [lead]="date">
+    <a uiButton routerLink="/import"><ui-icon name="import" />Importuj wyciąg</a>
+  </ui-page-header>
+
+  @if (data.error(); as e) {
+    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  }
+
+  @if (d(); as d) {
+    <div class="pillars">
+      <ui-card heading="Do wydania" [lead]="longMonth(d.budget.month)" class="pillar" data-testid="budget">
+        @let b = d.budget;
+        @if (!b.envelopes) {
+          <ui-empty
+            icon="envelope"
+            heading="Załóż koperty"
+            text="Koperty pokażą, ile jeszcze można wydać w tym miesiącu i czy wydatki nie idą za szybko."
+          >
+            <a uiButton routerLink="/koperty">Przejdź do kopert</a>
+          </ui-empty>
+        } @else if (!b.hasPlan) {
+          <ui-empty
+            icon="envelope"
+            [heading]="'Na ' + longMonth(b.month) + ' nie ma planu'"
+            text="Wpisz plan w kopertach albo skopiuj go z poprzedniego miesiąca."
+          >
+            <a uiButton routerLink="/koperty">Ustaw plan</a>
+          </ui-empty>
+        } @else {
+          @let p = pace(b.state);
+          <div class="hero">
+            <strong class="big num" [class.down]="b.left < 0">{{ b.left | money }}</strong>
+            <span class="meta">
+              @if (b.left > 0) {
+                ok. {{ b.perDay | money }} dziennie przez {{ days(b.daysLeft) }}
+              } @else if (b.left < 0) {
+                wydane ponad plan
+              } @else {
+                plan wykorzystany
+              }
+            </span>
+          </div>
+          <div class="stack tight">
+            <div class="row between">
+              <strong>Tempo wydatków</strong>
+              <ui-pill [kind]="p.pill">{{ p.label }}</ui-pill>
+            </div>
+            <ui-meter
+              [parts]="[{ share: b.spentShare ?? 0, tone: p.tone }]"
+              [mark]="b.timeShare"
+              markLabel="dziś"
+            />
+            <p class="meta">
+              Wydane {{ b.spentShare | pct }} planu, a minęło {{ b.timeShare | pct }} miesiąca.
+            </p>
+          </div>
+          <div class="stats">
+            <ui-stat label="Plan">{{ b.plan | money }}</ui-stat>
+            <ui-stat label="Wydane w kopertach">{{ b.spent | money }}</ui-stat>
+          </div>
+          @if (b.over) {
+            <p class="meta">
+              <strong class="down">{{ envelopes(b.over) }} ponad plan.</strong>
+            </p>
+          }
+          <ui-details label="Jak liczymy">
+            <p>
+              <strong>Do wydania</strong> to plan wszystkich kopert na ten miesiąc minus to, co już z nich
+              wydane. Kwotę dzienną dzielimy przez dni do końca miesiąca razem z dzisiejszym.
+            </p>
+            <p>
+              <strong>Za szybko</strong> pokazujemy, gdy wydana część planu wyprzedza upływ miesiąca o więcej
+              niż 5 punktów procentowych.
+            </p>
+          </ui-details>
+        }
+        <a class="more" uiButton="link" routerLink="/koperty">Koperty<ui-icon name="arrow" /></a>
+      </ui-card>
+
+      <ui-card heading="Inwestycje" class="pillar" data-testid="investments">
+        @if (d.investments; as i) {
+          <div class="hero">
+            <strong class="big num">{{ i.value | money }}</strong>
+            <span class="meta">wartość dziś</span>
+          </div>
+          <div class="stats">
+            <ui-stat label="Wynik od początku" [tone]="i.total < 0 ? 'down' : 'up'">{{
+              i.total | money: 'sign'
+            }}</ui-stat>
+            <ui-stat label="Zakupy razem">{{ i.bought | money }}</ui-stat>
+          </div>
+          @if (i.chart && i.chart.dates.length > 1) {
+            <div class="stack tight">
+              <strong>Zysk i strata w ostatnim roku</strong>
+              <ui-time-chart
+                class="spark"
+                label="Zysk i strata w ostatnim roku, dzień po dniu"
+                name="wynik"
+                [dates]="i.chart.dates"
+                [values]="i.chart.values"
+                [format]="signed"
+                [height]="130"
+              />
+            </div>
+          }
+          @if (i.syncing) {
+            <p class="meta">Pobieram ceny. Liczby uzupełnią się za chwilę.</p>
+          }
+        } @else {
+          <ui-empty
+            icon="chart"
+            heading="Wgraj historię z XTB"
+            text="Pokażemy wartość portfela i wynik dzień po dniu, razem z każdym zakupem."
+          >
+            <a uiButton routerLink="/import">Wgraj plik XTB</a>
+          </ui-empty>
+        }
+        <a class="more" uiButton="link" routerLink="/inwestycje">Inwestycje<ui-icon name="arrow" /></a>
+      </ui-card>
+
+      <ui-card heading="Kredyty" class="pillar" data-testid="loans">
+        @if (d.loans.length) {
+          <div class="hero">
+            <strong class="big num">{{ debt() | money }}</strong>
+            <span class="meta">do spłaty{{ d.loans.length > 1 ? ' razem' : '' }}</span>
+          </div>
+          @for (l of d.loans; track l.id) {
+            <div class="stack tight loan">
+              <div class="row between">
+                <strong
+                  ><a [routerLink]="['/kredyty', l.id]">{{ l.name }}</a
+                  >{{ d.loans.length > 1 ? ': ' + (l.balance | money) : '' }}</strong
+                >
+                @if (l.leftCount) {
+                  <span class="num"
+                    >Rata {{ l.dueDate ? month(l.dueDate) : '' }}:
+                    <strong>{{ l.payment | money }}</strong></span
+                  >
+                }
+              </div>
+              @if (l.leftCount && l.payment > 0) {
+                <ui-meter
+                  [parts]="[
+                    { share: l.principal / l.payment, tone: 'dark' },
+                    { share: l.interest / l.payment, tone: 'light' },
+                  ]"
+                />
+                <p class="meta legend">
+                  <span><i class="dark"></i>kapitał {{ l.principal | money }}</span>
+                  <span><i class="light"></i>odsetki {{ l.interest | money }}</span>
+                </p>
+                <p class="meta">
+                  Zostało {{ installments(l.leftCount) }}{{ l.end ? ', ostatnia ' + month(l.end) : '' }}.
+                </p>
+              } @else {
+                <p class="meta">Spłacony.</p>
+              }
+            </div>
+          }
+        } @else {
+          <ui-empty
+            icon="home"
+            heading="Dodaj kredyt"
+            text="Wpisz kredyt z umowy. Pokażemy, ile zostało do spłaty i z czego składa się rata."
+          >
+            <a uiButton routerLink="/kredyty/nowy">Dodaj kredyt</a>
+          </ui-empty>
+        }
+        <a class="more" uiButton="link" routerLink="/kredyty">Kredyty<ui-icon name="arrow" /></a>
+      </ui-card>
+    </div>
+
+    <div class="split">
+      <div class="stack">
+        <ui-card heading="Oszczędności i inwestycje" data-testid="savings">
+          @if (d.accounts.length) {
+            <div class="hero">
+              <strong class="big num">{{ d.savings.total | money }}</strong>
+              <span class="meta"
+                >konta {{ d.savings.bank | money }} i inwestycje {{ d.savings.investments | money }}</span
+              >
+            </div>
+            <ui-details label="Co tu liczymy">
+              <p>
+                Wliczamy salda kont w złotych i dzisiejszą wartość inwestycji. Kredytów nie odejmujemy, są w
+                osobnej karcie.
+              </p>
+              @if (d.savings.skipped) {
+                <p>
+                  Pominięte: {{ d.savings.skipped }} (konta w innej walucie albo bez salda). Saldo ustawisz w
+                  Transakcjach.
+                </p>
+              }
+            </ui-details>
+          } @else {
+            <ui-empty
+              icon="dashboard"
+              heading="Dodaj pierwsze konto"
+              text="Wgraj wyciąg z banku albo historię z XTB. Zsumujemy salda i wartość inwestycji."
+            >
+              <a uiButton routerLink="/import">Przejdź do importu</a>
+            </ui-empty>
+          }
+        </ui-card>
+
+        <ui-card heading="Ostatnio" data-testid="recent">
+          <a uiCardActions uiButton="link" [small]="true" routerLink="/transakcje">Wszystkie</a>
+          @if (d.recent.length) {
+            <ul class="lines">
+              @for (t of d.recent; track t.id) {
+                <li>
+                  <span class="grow">
+                    <strong>{{ t.description || t.counterparty }}</strong>
+                    <span class="meta"
+                      >{{ t.date | day }} · {{ t.account }}{{ t.category ? ' · ' + t.category : '' }}</span
+                    >
+                  </span>
+                  <strong class="num nowrap">{{ t.amount | money: 'sign' : t.currency }}</strong>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="meta">Nie ma jeszcze transakcji. Wgraj wyciąg albo dodaj wydatek w Transakcjach.</p>
+          }
+        </ui-card>
+      </div>
+
+      <div class="stack">
+        <ui-card heading="Do zrobienia" data-testid="todo">
+          <ng-container uiCardActions>
+            @if (todos().length) {
+              <ui-pill kind="warn">{{ todos().length }}</ui-pill>
+            }
+          </ng-container>
+          @if (todos().length) {
+            <ul class="lines">
+              @for (t of todos(); track t.text) {
+                <li>
+                  <span class="grow">{{ t.text }}</span>
+                  <a uiButton="secondary" [small]="true" [routerLink]="t.link" [queryParams]="t.query">{{
+                    t.action
+                  }}</a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="done"><ui-icon name="success" />Wszystko zrobione</p>
+          }
+        </ui-card>
+
+        <ui-card heading="Konta" data-testid="accounts">
+          <ng-container uiCardActions>
+            @if (d.accounts.length) {
+              <a uiButton="link" [small]="true" routerLink="/transakcje">Zarządzaj</a>
+            }
+          </ng-container>
+          @if (d.accounts.length) {
+            @if (bankAccounts().length) {
+              <section>
+                <h3 class="meta">Bank i gotówka</h3>
+                <ul class="lines">
+                  @for (a of bankAccounts(); track a.id) {
+                    <li>
+                      <span class="grow">{{ a.name }}</span>
+                      @if (a.balance === null) {
+                        <span class="meta">bez salda</span>
+                      } @else {
+                        <strong class="num nowrap">{{ a.balance | money: '' : a.currency }}</strong>
+                      }
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+            @if (brokerAccounts().length) {
+              <section>
+                <h3 class="meta">Inwestycje</h3>
+                <ul class="lines">
+                  @for (a of brokerAccounts(); track a.id) {
+                    <li>
+                      <span class="grow">{{ a.name }}</span>
+                      <strong class="num nowrap">{{ a.balance | money }}</strong>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          } @else {
+            <p class="meta">Nie ma jeszcze kont. Pojawią się po pierwszym imporcie.</p>
+            <a uiButton="secondary" [small]="true" routerLink="/import" class="start">Wgraj wyciąg</a>
+          }
+        </ui-card>
+      </div>
+    </div>
+  } @else if (!data.error()) {
+    <ui-card><div class="loading" aria-busy="true"></div></ui-card>
+  }
+</div>

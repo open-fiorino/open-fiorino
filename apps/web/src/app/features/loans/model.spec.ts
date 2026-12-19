@@ -159,6 +159,7 @@ describe('rate', () => {
     payerName: null,
     accountName: null,
     envelopeName: null,
+    canChange: true,
     ...o,
   });
 

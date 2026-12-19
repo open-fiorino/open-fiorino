@@ -265,7 +265,7 @@ export class SavingsService {
                 coalesce(sum(amount) FILTER (WHERE NOT transfer AND amount > 0), 0) AS income,
                 coalesce(sum(-amount) FILTER (WHERE NOT transfer AND amount < 0), 0) AS expenses
          FROM bank_tx WHERE account_id = ANY($1::bigint[]) AND date BETWEEN $2::date AND $3::date GROUP BY 1`,
-        [scope.ids('bank'), `${first}-01`, end],
+        [scope.home(), `${first}-01`, end],
       ),
     ]);
     const income = await this.incomeBetween(scope, from, end);
@@ -317,7 +317,7 @@ export class SavingsService {
        UNION ALL
        SELECT NULL, NULL, NULL, s.spent FROM s WHERE s.category_id IS NULL
        ORDER BY 4 DESC, 2`,
-      [scope.ids('bank'), from, to, scope.householdId],
+      [scope.home(), from, to, scope.householdId],
     );
     return rows.map((r) => ({
       id: r.id,
@@ -338,7 +338,7 @@ export class SavingsService {
       `SELECT coalesce(sum(t.amount), 0) AS income FROM bank_tx t
        WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount > 0
          AND t.date BETWEEN $2::date AND $3::date`,
-      [scope.ids('bank'), from, to],
+      [scope.home(), from, to],
     );
     return row?.income ?? 0;
   }

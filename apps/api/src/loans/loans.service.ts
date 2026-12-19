@@ -17,6 +17,7 @@ import {
   type Installment,
   type LoanEvent,
   type LoanTerms,
+  overpaymentEffect,
   plannedRates,
   type RatePlan,
   schedule,
@@ -435,7 +436,8 @@ export class LoansService {
     const { loan: row, events } = await this.load(scope, id, 'full');
     const [loan] = await this.present(scope, [row]);
     const day = today();
-    const rows = schedule(loan, eventsOf(loan, events, day));
+    const all = eventsOf(loan, events, day);
+    const rows = schedule(loan, all);
     const due = thisMonth(await this.paid(scope, row, rows, day), day);
     const base = schedule(
       loan,
@@ -446,9 +448,13 @@ export class LoansService {
       ),
     );
     const plan = ratePlan(loan);
+    const own = all.slice(all.length - events.length);
     return {
       loan,
-      events,
+      events: events.map((e, i) => ({
+        ...e,
+        result: e.type === 'overpayment' ? overpaymentEffect(loan, all, own[i]) : null,
+      })),
       today: day,
       forecast: plan && {
         rate: plan.forecast,

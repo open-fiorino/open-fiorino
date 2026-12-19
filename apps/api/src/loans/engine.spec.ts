@@ -4,6 +4,7 @@ import {
   annex,
   annuity,
   nextDay,
+  overpaymentEffect,
   overpaymentFee,
   plannedRates,
   type Installment,
@@ -201,6 +202,41 @@ describe('simulate', () => {
     const r = simulate(terms, [], { amount: 10_000, monthly: false, effect: 'lower', from: '2025-01-20' });
     expect(r.fewerMonths).toBe(0);
     expect(r.after.payment!).toBeLessThan(r.before.payment!);
+  });
+});
+
+describe('overpaymentEffect', () => {
+  const terms = loan({ amount: 100_000, months: 120, rate: 6 });
+  const first: LoanEvent = { type: 'overpayment', date: '2025-01-20', amount: 10_000, effect: 'shorter' };
+  const second: LoanEvent = { type: 'overpayment', date: '2026-03-20', amount: 5_000, effect: 'lower' };
+  const rate: LoanEvent = { type: 'rate', date: '2025-06-01', rate: 7.5 };
+  const events = [first, rate, second];
+
+  it('equals the schedule with every event against the one without this overpayment', () => {
+    for (const e of [first, second]) {
+      const withIt = schedule(terms, events);
+      const without = schedule(
+        terms,
+        events.filter((x) => x !== e),
+      );
+      const next = (rows: Installment[]) => rows.find((r) => r.date > e.date)!.payment;
+      expect(overpaymentEffect(terms, events, e)).toEqual({
+        savedInterest: Math.round((totals(without).interest - totals(withIt).interest) * 100) / 100,
+        fewerMonths: without.length - withIt.length,
+        lowerPayment: Math.round((next(without) - next(withIt)) * 100) / 100,
+      });
+    }
+  });
+
+  it('a shorter period ends earlier, a lower installment keeps the end', () => {
+    const shorter = overpaymentEffect(terms, events, first);
+    expect(shorter.fewerMonths).toBeGreaterThan(0);
+    expect(shorter.lowerPayment).toBe(0);
+    expect(shorter.savedInterest).toBeGreaterThan(0);
+    const lower = overpaymentEffect(terms, events, second);
+    expect(lower.fewerMonths).toBe(0);
+    expect(lower.lowerPayment).toBeGreaterThan(0);
+    expect(lower.savedInterest).toBeGreaterThan(0);
   });
 });
 

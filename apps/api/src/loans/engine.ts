@@ -283,6 +283,32 @@ export function simulate(
   };
 }
 
+export interface OverpaymentEffectResult {
+  savedInterest: number;
+  fewerMonths: number;
+  /** First installment after the overpayment, without it minus with it. */
+  lowerPayment: number;
+}
+
+/** What one recorded overpayment changed: the schedule with every event against the one without it. */
+export function overpaymentEffect(
+  terms: LoanTerms,
+  events: LoanEvent[],
+  overpayment: LoanEvent,
+): OverpaymentEffectResult {
+  const withIt = schedule(terms, events);
+  const without = schedule(
+    terms,
+    events.filter((e) => e !== overpayment),
+  );
+  const next = (rows: Installment[]) => gr(rows.find((r) => r.date > overpayment.date)?.payment ?? 0);
+  return {
+    savedInterest: zl(gr(totals(without).interest) - gr(totals(withIt).interest)),
+    fewerMonths: without.length - withIt.length,
+    lowerPayment: zl(next(without) - next(withIt)),
+  };
+}
+
 export interface Annex {
   /** What signing costs. */
   cost: number;

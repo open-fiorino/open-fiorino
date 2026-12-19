@@ -214,6 +214,24 @@ export class InvestmentsController {
     return this.trades.createAccount(user, b);
   }
 
+  /** What goes with the account and what loses its link, to say it before. */
+  @Get('accounts/:id/removal')
+  accountRemoval(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    return this.investments.accountRemoval(user, id);
+  }
+
+  @Delete('accounts/:id')
+  @HttpCode(204)
+  removeAccount(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    return this.investments.removeAccount(user, id);
+  }
+
+  @Post('accounts/:id/restore')
+  @HttpCode(204)
+  restoreAccount(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    return this.investments.restoreAccount(user, id);
+  }
+
   @Patch('accounts/:id')
   account(
     @CurrentUser() user: User,

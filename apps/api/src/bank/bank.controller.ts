@@ -165,6 +165,24 @@ export class BankController {
     return this.bank.createAccount(user, b.name, b.currency);
   }
 
+  /** What goes with the account and what loses its link, to say it before. */
+  @Get('accounts/:id/removal')
+  accountRemoval(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    return this.bank.accountRemoval(user, id);
+  }
+
+  @Delete('accounts/:id')
+  @HttpCode(204)
+  removeAccount(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    return this.bank.removeAccount(user, id);
+  }
+
+  @Post('accounts/:id/restore')
+  @HttpCode(204)
+  restoreAccount(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    return this.bank.restoreAccount(user, id);
+  }
+
   @Patch('accounts/:id')
   @HttpCode(204)
   updateAccount(

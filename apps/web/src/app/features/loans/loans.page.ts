@@ -23,7 +23,7 @@ import {
 import { LOAN_TABS } from '../../shell/nav';
 import { type Lease, leaseLeft } from '../business/model';
 import type { LoanSummary } from './model';
-import { RemovedLoanNotice, RemoveLoan } from './remove-loan';
+import { RemovedNotice, RemoveDialog } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -48,8 +48,8 @@ interface BusinessLease extends Lease {
     PageHeader,
     PercentPipe,
     Pill,
-    RemovedLoanNotice,
-    RemoveLoan,
+    RemovedNotice,
+    RemoveDialog,
     RouterLink,
     Skeleton,
     Stat,
@@ -70,7 +70,7 @@ interface BusinessLease extends Lease {
         <ui-tabs [label]="'loans.heading' | transloco" [tabs]="tabs" />
       }
 
-      <app-removed-loan (restored)="loans.reload()" />
+      <app-removed-notice kind="loan" (restored)="loans.reload()" />
       @if (loans.error(); as e) {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
       }
@@ -163,7 +163,11 @@ interface BusinessLease extends Lease {
         <ui-card><ui-skeleton [block]="260" /></ui-card>
       }
       @if (picked(); as l) {
-        <app-remove-loan [loan]="l" [(open)]="removing" (removed)="loans.reload()" />
+        <app-remove-dialog
+          [thing]="{ kind: 'loan', id: l.id, name: l.name }"
+          [(open)]="removing"
+          (removed)="loans.reload()"
+        />
       }
     </div>
   `,

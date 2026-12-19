@@ -120,6 +120,9 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/investments/brokers': at('none'),
   'GET /api/investments/search': at('app'),
   'POST /api/investments/accounts': at('accounts'),
+  'GET /api/investments/accounts/:id/removal': at('accounts', { ids: { id: 'broker_accounts' } }),
+  'DELETE /api/investments/accounts/:id': at('accounts', { ids: { id: 'broker_accounts' } }),
+  'POST /api/investments/accounts/:id/restore': at('accounts', { ids: { id: 'broker_accounts' } }),
   'PATCH /api/investments/accounts/:id': at('accounts', {
     ids: { id: 'broker_accounts' },
     body: { name: 'Konto' },
@@ -142,6 +145,9 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/bank/transactions/:id': at('accounts', { ids: { id: 'bank_tx' } }),
   'GET /api/bank/accounts': at('accounts'),
   'POST /api/bank/accounts': at('accounts'),
+  'GET /api/bank/accounts/:id/removal': at('accounts', { ids: { id: 'bank_accounts' } }),
+  'DELETE /api/bank/accounts/:id': at('accounts', { ids: { id: 'bank_accounts' } }),
+  'POST /api/bank/accounts/:id/restore': at('accounts', { ids: { id: 'bank_accounts' } }),
   'PATCH /api/bank/accounts/:id': at('accounts', { ids: { id: 'bank_accounts' }, body: { name: 'Konto' } }),
   'GET /api/bank/categories': at('household'),
   'POST /api/bank/categories': at('household'),
@@ -185,6 +191,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/loans/:id': at('accounts', { ids: { id: 'loans' } }),
   'PUT /api/loans/:id': at('accounts', { ids: { id: 'loans' }, body: LOAN }),
   'DELETE /api/loans/:id': at('accounts', { ids: { id: 'loans' } }),
+  'GET /api/loans/:id/removal': at('accounts', { ids: { id: 'loans' } }),
   'POST /api/loans/:id/restore': at('accounts', { ids: { id: 'loans' } }),
   'PUT /api/loans/:id/history': at('accounts', { ids: { id: 'loans' }, body: { installments: [] } }),
   'POST /api/loans/:id/events': at('accounts', {

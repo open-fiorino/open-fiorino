@@ -10,6 +10,7 @@ import {
   Dialog,
   Field,
   Form,
+  Icon,
   MoneyPipe,
   Pill,
   shortDay,
@@ -19,6 +20,7 @@ import {
 } from '../../ui';
 import { today } from '../../core/today';
 import { type BankAccount } from './model';
+import { RemoveDialog, type Thing } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -36,7 +38,9 @@ import { tr } from '../../core/i18n';
     Form,
     FormsModule,
     MoneyPipe,
+    Icon,
     Pill,
+    RemoveDialog,
     Table,
     UiInput,
   ],
@@ -85,6 +89,15 @@ import { tr } from '../../core/i18n';
                       >
                         {{ 'transactions.setBalance' | transloco }}
                       </button>
+                      <button
+                        uiButton="icon"
+                        type="button"
+                        [title]="'removal.removeAccount' | transloco"
+                        [attr.aria-label]="'removal.removeNamed' | transloco: { name: a.name }"
+                        (click)="picked.set({ kind: 'bank', id: a.id, name: a.name }); removing.set(true)"
+                      >
+                        <ui-icon name="trash" />
+                      </button>
                     }
                   </td>
                 }
@@ -128,6 +141,9 @@ import { tr } from '../../core/i18n';
         </form>
       }
     </ui-dialog>
+    @if (picked(); as t) {
+      <app-remove-dialog [thing]="t" [(open)]="removing" (removed)="removed.emit()" />
+    }
   `,
 })
 export class BankAccounts {
@@ -137,6 +153,9 @@ export class BankAccounts {
   readonly accounts = input<BankAccount[]>([]);
   protected readonly anyChange = computed(() => this.accounts().some((a) => a.canChange));
   readonly changed = output();
+  readonly removed = output();
+  protected readonly picked = signal<Thing | null>(null);
+  protected readonly removing = signal(false);
 
   protected readonly open = signal(false);
   protected readonly editing = signal<BankAccount | null>(null);

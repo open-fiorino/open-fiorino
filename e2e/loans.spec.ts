@@ -402,13 +402,13 @@ test('a removed loan can be brought back with all it had, and its transactions s
 
   await page.goto(`/loans/${id}`);
   await page.getByRole('button', { name: 'Usuń kredyt' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Usunąć kredyt Mieszkanie?' });
+  const dialog = page.getByRole('dialog', { name: 'Usunąć Mieszkanie?' });
   await expect(dialog.getByText(/Transakcje na kontach zostaną/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
   await page.goto('/loans');
   await page.getByRole('button', { name: 'Usuń kredyt Mieszkanie' }).click();
   await dialog.getByRole('button', { name: 'Usuń kredyt' }).click();
-  await expect(page.getByText(/Kredyt Mieszkanie usunięty/)).toBeVisible();
+  await expect(page.getByText(/Mieszkanie: usunięte/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Mieszkanie' })).toHaveCount(0);
   expect((await page.request.get(`/api/loans/${id}`)).status()).toBe(404);
   expect((await (await page.request.get(url)).json()).items).toHaveLength(1);

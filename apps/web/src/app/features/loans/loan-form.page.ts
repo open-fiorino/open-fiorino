@@ -46,7 +46,7 @@ import {
   span,
   today,
 } from './model';
-import { RemoveLoan } from './remove-loan';
+import { RemoveDialog } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -69,7 +69,7 @@ import { tr } from '../../core/i18n';
     Notice,
     PageHeader,
     PayoutsField,
-    RemoveLoan,
+    RemoveDialog,
     RouterLink,
     Segmented,
     Skeleton,
@@ -484,7 +484,11 @@ import { tr } from '../../core/i18n';
         </ui-actions>
       </form>
       @if (saved.value()?.loan; as l) {
-        <app-remove-loan [loan]="l" [(open)]="removing" (removed)="router.navigate(['/loans'])" />
+        <app-remove-dialog
+          [thing]="{ kind: 'loan', id: l.id, name: l.name }"
+          [(open)]="removing"
+          (removed)="router.navigate(['/loans'])"
+        />
       }
     }
   `,

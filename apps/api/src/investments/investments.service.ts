@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Access, type Level, type Member, type Need, type Scope, Writes } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
+import { removal, removeKept, restoreKept } from '../common/removal.js';
 import { Db } from '../db/db.service.js';
 import { FxRates } from '../prices/fx.js';
 import { majorSql, unitSql, unitOf } from '../prices/currency.js';
@@ -579,6 +580,29 @@ export class InvestmentsService {
          'currency', a.currency, 'date', o.time::date::text)), '[]') AS rows`,
     );
     return rows;
+  }
+
+  async accountRemoval(m: Member, id: number) {
+    (await this.access.scope(m)).need('broker', id, 'write');
+    return this.db.tx((q) => removal(q, 'broker_accounts', id));
+  }
+
+  /** Kept for a day with everything that hung on it. */
+  @Writes()
+  async removeAccount(m: Member, id: number): Promise<void> {
+    (await this.access.scope(m)).need('broker', id, 'write');
+    await this.db.tx(async (q) => {
+      await removeKept(q, m, 'broker_accounts', id);
+    });
+  }
+
+  @Writes()
+  async restoreAccount(m: Member, id: number): Promise<void> {
+    await this.db.tx(async (q) => {
+      const done = await restoreKept(q, m, 'broker_accounts', id);
+      if (done === 'missing') throw new NotFoundException(problem('common.nothingToRestore'));
+      if (done === 'taken') throw new ConflictException(problem('common.accountAddedAgain'));
+    });
   }
 
   @Writes()

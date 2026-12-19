@@ -103,6 +103,11 @@ export class LoansController {
     return this.loans.remove(user, id);
   }
 
+  @Get(':id/removal')
+  removal(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    return this.loans.removal(user, id);
+  }
+
   @Post(':id/restore')
   @HttpCode(204)
   restore(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {

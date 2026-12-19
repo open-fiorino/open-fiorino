@@ -4,6 +4,7 @@ import { errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { TRANSACTION_TABS } from '../../shell/nav';
 import { Button, Card, Empty, Notice, PageHeader, Skeleton, Tabs } from '../../ui';
+import { RemovedNotice } from '../removal/removal';
 import { BankAccounts } from './bank-accounts';
 import type { BankAccount } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -11,7 +12,19 @@ import { tr } from '../../core/i18n';
 
 @Component({
   selector: 'app-bank-accounts-page',
-  imports: [TranslocoPipe, BankAccounts, Button, Card, Empty, Notice, PageHeader, RouterLink, Skeleton, Tabs],
+  imports: [
+    TranslocoPipe,
+    BankAccounts,
+    Button,
+    Card,
+    Empty,
+    Notice,
+    PageHeader,
+    RemovedNotice,
+    RouterLink,
+    Skeleton,
+    Tabs,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
@@ -20,6 +33,7 @@ import { tr } from '../../core/i18n';
       [lead]="'transactions.accountsLead' | transloco"
     />
     <ui-tabs [label]="'transactions.heading' | transloco" [tabs]="tabs" />
+    <app-removed-notice kind="bank" (restored)="list.reload()" />
     @if (message()) {
       <ui-notice kind="success">{{ message() }}</ui-notice>
     }
@@ -28,7 +42,7 @@ import { tr } from '../../core/i18n';
     }
     @if (accounts(); as a) {
       @if (a.length) {
-        <app-bank-accounts [accounts]="a" (changed)="saved()" />
+        <app-bank-accounts [accounts]="a" (changed)="saved()" (removed)="message.set(''); list.reload()" />
       } @else {
         <ui-card>
           <ui-empty

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { DayPipe, money, MoneyPipe, Pill } from '../../ui';
+import { Button, DayPipe, Icon, money, MoneyPipe, Pill } from '../../ui';
 import { type Account, type Wrapper, WRAPPERS, wrapperLabel } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -15,41 +15,55 @@ const GROUP_NAMES: Record<Wrapper, string> = {
 /** Accounts grouped by type, then by broker; picking one narrows the page to it. */
 @Component({
   selector: 'app-account-groups',
-  imports: [TranslocoPipe, DayPipe, MoneyPipe, Pill],
+  imports: [TranslocoPipe, Button, DayPipe, Icon, MoneyPipe, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (g of groups(); track g.type) {
       <section [attr.aria-label]="g.name">
         <h3>{{ g.name }}</h3>
         @for (a of g.accounts; track a.id) {
-          <button
-            type="button"
-            class="acc"
-            [attr.aria-pressed]="selected() === a.id"
-            (click)="pick.emit(a.id)"
-          >
-            <span class="who">
-              <span class="name">{{ a.name }}</span>
-              @if (a.brokerLabel !== a.name || a.stated) {
-                <span class="meta"
-                  >{{ a.brokerLabel !== a.name ? a.brokerLabel : ''
-                  }}{{ a.brokerLabel !== a.name && a.stated ? ' · ' : ''
-                  }}{{
-                    a.stated ? ('investments.statedOn' | transloco: { date: (a.stated.date | day) }) : ''
-                  }}</span
-                >
-              }
-              <ui-pill>{{ label(a.wrapper) }}</ui-pill>
-            </span>
-            <span class="num">
-              {{ a.value | money: '' : currency() }}
-              @if (a.stated; as s) {
-                <span class="meta">{{
-                  'investments.changeSince' | transloco: { change: change(s.change), since: (s.since | day) }
-                }}</span>
-              }
-            </span>
-          </button>
+          <div class="line">
+            <button
+              type="button"
+              class="acc"
+              [attr.aria-pressed]="selected() === a.id"
+              (click)="pick.emit(a.id)"
+            >
+              <span class="who">
+                <span class="name">{{ a.name }}</span>
+                @if (a.brokerLabel !== a.name || a.stated) {
+                  <span class="meta"
+                    >{{ a.brokerLabel !== a.name ? a.brokerLabel : ''
+                    }}{{ a.brokerLabel !== a.name && a.stated ? ' · ' : ''
+                    }}{{
+                      a.stated ? ('investments.statedOn' | transloco: { date: (a.stated.date | day) }) : ''
+                    }}</span
+                  >
+                }
+                <ui-pill>{{ label(a.wrapper) }}</ui-pill>
+              </span>
+              <span class="num">
+                {{ a.value | money: '' : currency() }}
+                @if (a.stated; as s) {
+                  <span class="meta">{{
+                    'investments.changeSince'
+                      | transloco: { change: change(s.change), since: (s.since | day) }
+                  }}</span>
+                }
+              </span>
+            </button>
+            @if (removable() && a.canChange) {
+              <button
+                uiButton="icon"
+                type="button"
+                [title]="'removal.removeAccount' | transloco"
+                [attr.aria-label]="'removal.removeNamed' | transloco: { name: a.name }"
+                (click)="remove.emit(a)"
+              >
+                <ui-icon name="trash" />
+              </button>
+            }
+          </div>
         }
       </section>
     }
@@ -74,8 +88,15 @@ const GROUP_NAMES: Record<Wrapper, string> = {
       font-weight: 500;
       color: var(--text-2);
     }
+    .line {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
     .acc {
       display: flex;
+      flex: 1 1 0;
+      min-width: 0;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
@@ -129,6 +150,9 @@ export class AccountGroups {
   readonly selected = input<number | null>(null);
   readonly currency = input('PLN');
   readonly pick = output<number>();
+  /** Offers to remove the accounts the person may change. */
+  readonly removable = input(false);
+  readonly remove = output<Account>();
 
   protected readonly label = wrapperLabel;
   protected readonly groups = computed(() =>

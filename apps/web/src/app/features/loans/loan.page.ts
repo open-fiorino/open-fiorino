@@ -55,7 +55,7 @@ import {
 import { OverpaymentCalculator } from './overpayment-calculator';
 import { BankCompare } from './bank-compare';
 import { ScheduleTable } from './schedule-table';
-import { RemoveLoan } from './remove-loan';
+import { RemoveDialog } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -93,7 +93,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
     PageHeader,
     Pill,
     QuantityPipe,
-    RemoveLoan,
+    RemoveDialog,
     RouterLink,
     ScheduleTable,
     Segmented,
@@ -558,7 +558,11 @@ const VIEWS: { value: LoanView; label: string }[] = [
         }
         @if (d.loan.canChange) {
           <app-loan-event-dialog [loanId]="d.loan.id" [(open)]="adding" (saved)="data.reload()" />
-          <app-remove-loan [loan]="d.loan" [(open)]="removing" (removed)="router.navigate(['/loans'])" />
+          <app-remove-dialog
+            [thing]="{ kind: 'loan', id: d.loan.id, name: d.loan.name }"
+            [(open)]="removing"
+            (removed)="router.navigate(['/loans'])"
+          />
         }
       } @else if (!data.error()) {
         <ui-card><ui-skeleton [block]="260" /></ui-card>

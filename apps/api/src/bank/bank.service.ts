@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   Access,
   hiddenFrom,
@@ -14,6 +20,7 @@ import {
   Writes,
 } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
+import { removal, removeKept, restoreKept } from '../common/removal.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { z } from 'zod';
@@ -264,6 +271,33 @@ export class BankService {
        RETURNING id, name, currency`,
       [m.householdId, m.id, name, currency],
     );
+  }
+
+  async accountRemoval(m: Member, id: number) {
+    (await this.access.scope(m)).need('bank', id, 'write');
+    return this.db.tx((q) => removal(q, 'bank_accounts', id));
+  }
+
+  /** Kept for a day with everything that hung on it. */
+  @Writes()
+  async removeAccount(m: Member, id: number): Promise<void> {
+    (await this.access.scope(m)).need('bank', id, 'write');
+    await this.db.tx(async (q) => {
+      await removeKept(q, m, 'bank_accounts', id);
+      // The other side of its own transfers counts as spending or income without it, and back.
+      await detectTransfers(q, m.householdId, true);
+    });
+  }
+
+  @Writes()
+  async restoreAccount(m: Member, id: number): Promise<void> {
+    await this.db.tx(async (q) => {
+      const done = await restoreKept(q, m, 'bank_accounts', id);
+      if (done === 'missing') throw new NotFoundException(problem('common.nothingToRestore'));
+      if (done === 'taken') throw new ConflictException(problem('common.accountAddedAgain'));
+      // The other side of its own transfers counts as spending or income without it, and back.
+      await detectTransfers(q, m.householdId, true);
+    });
   }
 
   @Writes()

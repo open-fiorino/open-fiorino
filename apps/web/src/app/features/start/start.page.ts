@@ -5,7 +5,7 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Auth, type User } from '../../core/auth';
 import { type FeatureId, Features, PILLARS } from '../../core/features';
-import { Actions, Button, Card, Field, Form, Icon, UiInput } from '../../ui';
+import { Actions, Art, Button, Card, Field, Form, Icon, UiInput } from '../../ui';
 import { BankImport } from '../import/bank-import';
 import { BrokerImport } from '../import/broker-import';
 
@@ -17,6 +17,7 @@ import { BrokerImport } from '../import/broker-import';
   selector: 'app-start-page',
   imports: [
     Actions,
+    Art,
     BankImport,
     BrokerImport,
     Button,
@@ -67,9 +68,14 @@ import { BrokerImport } from '../import/broker-import';
           >
             <div class="sources" role="group" aria-label="Filary">
               @for (p of pillars; track p.id) {
-                <button type="button" [attr.aria-pressed]="chosen().includes(p.id)" (click)="pick(p.id)">
+                <button
+                  type="button"
+                  [attr.data-pillar]="art[p.id]"
+                  [attr.aria-pressed]="chosen().includes(p.id)"
+                  (click)="pick(p.id)"
+                >
                   <span class="top"
-                    ><ui-icon [name]="p.icon" [size]="22" />
+                    ><ui-art [name]="art[p.id]!" />
                     <span class="tick" aria-hidden="true">
                       @if (chosen().includes(p.id)) {
                         <ui-icon name="check" [size]="18" />
@@ -124,8 +130,10 @@ import { BrokerImport } from '../import/broker-import';
       display: flex;
       align-items: center;
       gap: 10px;
+      font-family: var(--display);
       font-size: 1.5rem;
       font-weight: 700;
+      letter-spacing: -0.03em;
     }
     h1 {
       margin: 0;
@@ -143,10 +151,10 @@ import { BrokerImport } from '../import/broker-import';
     }
     .steps li {
       padding-top: 10px;
-      border-top: 6px solid var(--line);
+      border-top: 5px solid var(--line);
     }
     .steps li.on {
-      border-top-color: var(--text);
+      border-top-color: var(--accent);
       color: var(--text);
       font-weight: 700;
     }
@@ -162,15 +170,18 @@ import { BrokerImport } from '../import/broker-import';
       gap: 6px;
       padding: 16px;
       border: 2px solid var(--line);
-      border-radius: 12px;
-      background: var(--card);
+      border-radius: 20px;
+      background: linear-gradient(170deg, var(--glow), transparent 70%), var(--card);
       color: var(--text);
       font: inherit;
       text-align: left;
       cursor: pointer;
     }
     .sources button[aria-pressed='true'] {
-      border-color: var(--text);
+      border-color: var(--accent);
+    }
+    .top ui-art {
+      width: 128px;
     }
     .top {
       display: flex;
@@ -188,8 +199,8 @@ import { BrokerImport } from '../import/broker-import';
       border-radius: 7px;
     }
     [aria-pressed='true'] .tick {
-      border-color: var(--action);
-      background: var(--action);
+      border-color: var(--accent);
+      background: var(--accent);
       color: var(--card);
     }
     .sources button:focus-visible {
@@ -207,6 +218,11 @@ export class StartPage {
   private readonly router = inject(Router);
   private readonly features = inject(Features);
   protected readonly pillars = PILLARS;
+  protected readonly art: Partial<Record<FeatureId, 'saving' | 'investing' | 'debts'>> = {
+    saving: 'saving',
+    investing: 'investing',
+    loans: 'debts',
+  };
   protected readonly household = linkedSignal(() => this.auth.user()?.household ?? '');
   protected readonly chosen = signal<FeatureId[]>([]);
   /** The first chosen pillar, in the order of the list: its first import comes next. */

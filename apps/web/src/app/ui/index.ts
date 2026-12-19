@@ -33,3 +33,5 @@ export { Amount, noRateText } from './amount';
 export { duplicatesText } from './amount';
 export { Qr } from './qr';
 export { Avatar } from './avatar';
+export { Art, type ArtName } from './art';
+export { Donut, type Slice, sliceTone } from './chart/donut';

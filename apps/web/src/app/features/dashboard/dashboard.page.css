@@ -1,7 +1,76 @@
+/* The greeting: the deep surface with the light of the three pillars and the ring of the logo. */
+.hello {
+  --text-2: #d3cce8;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: center;
+  padding: 26px 28px;
+  border-radius: 26px;
+  background:
+    radial-gradient(50% 130% at 100% 0, rgb(90 100 240 / 0.5), transparent 70%),
+    radial-gradient(40% 120% at 62% 120%, rgb(214 110 60 / 0.42), transparent 70%),
+    radial-gradient(35% 120% at 0 120%, rgb(170 60 140 / 0.4), transparent 70%), var(--night);
+  color: #fff;
+}
+/* On the deep surface the main action is white and the other one is glass. */
+.hello .v-primary {
+  border-color: #fff;
+  background: #fff;
+  color: var(--night);
+}
+.hello .v-primary:hover {
+  background: #eae5fb;
+}
+.hello .v-secondary {
+  border-color: rgb(255 255 255 / 0.28);
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+.hello .v-secondary:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+.savings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.savings ui-donut {
+  flex: none;
+  width: 88px;
+}
+.hello::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 30%;
+  z-index: -1;
+  width: 260px;
+  height: 260px;
+  background: url('/favicon.svg') center / contain no-repeat;
+  opacity: 0.35;
+  transform: translateY(-50%) rotate(20deg);
+}
+@media (max-width: 760px) {
+  .hello {
+    padding: 22px 20px;
+  }
+  .hello::after {
+    top: 0;
+    right: -70px;
+    width: 200px;
+    height: 200px;
+  }
+}
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   gap: var(--gap);
+}
+/* The three pillars are equally tall; the other cards end where their content ends. */
+.cards > :not(.pillar) {
+  align-self: start;
 }
 .pillar .more {
   align-self: flex-end;
@@ -13,9 +82,10 @@
   gap: 4px;
 }
 .big {
-  font-size: 2rem;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  font-family: var(--display);
+  font-size: 2.125rem;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
 }
 .tight {
   gap: 8px;
@@ -45,7 +115,7 @@
   background: var(--accent);
 }
 .legend .light {
-  background: var(--field);
+  background: color-mix(in srgb, var(--accent-2) 38%, #fff);
 }
 .lines {
   display: flex;

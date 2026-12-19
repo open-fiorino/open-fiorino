@@ -461,10 +461,10 @@ import { ScheduleTable } from './schedule-table';
       flex-basis: 0;
     }
     .interest {
-      background: var(--context);
+      background: color-mix(in srgb, var(--accent-2) 42%, #fff);
     }
     .principal {
-      background: var(--action);
+      background: var(--accent-grad);
     }
     .terms {
       display: grid;

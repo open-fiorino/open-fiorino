@@ -121,3 +121,18 @@ export function barDomain(values: number[], count = 4): { min: number; max: numb
   }
   return { min, max, ticks: out };
 }
+
+/** Arcs of a ring in percent of its length, with a small gap after each; parts without a share are left out. */
+export function donutArcs(shares: number[], gap = 1.2): { index: number; start: number; length: number }[] {
+  const total = shares.reduce((s, x) => s + Math.max(0, x), 0);
+  if (!total) return [];
+  const parts = shares
+    .map((x, index) => ({ index, part: (Math.max(0, x) / total) * 100 }))
+    .filter((p) => p.part > 0);
+  let at = 0;
+  return parts.map(({ index, part }) => {
+    const start = at;
+    at += part;
+    return { index, start, length: parts.length > 1 ? Math.max(0.6, part - gap) : 100 };
+  });
+}

@@ -101,7 +101,14 @@ test('pictures for the welcome page', async ({ page }) => {
   await save(page, 'koperty', await page.locator('main').screenshot());
 
   await open(page, '/inwestycje');
-  await save(page, 'inwestycje', await page.locator('main ui-card').first().screenshot());
+  await save(
+    page,
+    'inwestycje',
+    await page
+      .locator('main ui-card', { has: page.locator('ui-time-chart') })
+      .first()
+      .screenshot(),
+  );
 
   await open(page, `/kredyty/${loan}`);
   const top = await page.locator('main').boundingBox();

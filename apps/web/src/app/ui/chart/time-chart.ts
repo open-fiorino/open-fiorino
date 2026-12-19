@@ -25,6 +25,8 @@ interface Bubble {
   count: number;
 }
 
+let charts = 0;
+
 const TOP = 14;
 const BOTTOM = 26;
 /** Room for half a marker at both ends of the line. */
@@ -57,6 +59,21 @@ const SIDE = 12;
     >
       @if (width() && dates().length) {
         <svg [attr.width]="width()" [attr.height]="height()" aria-hidden="true">
+          <defs>
+            @for (g of fades(); track g.id) {
+              <linearGradient
+                [attr.id]="g.id"
+                gradientUnits="userSpaceOnUse"
+                x1="0"
+                x2="0"
+                [attr.y1]="g.from"
+                [attr.y2]="g.to"
+              >
+                <stop [class]="g.tone" [attr.stop-opacity]="g.strong" />
+                <stop [class]="g.tone" offset="1" [attr.stop-opacity]="g.weak" />
+              </linearGradient>
+            }
+          </defs>
           @for (t of yTicks(); track t.value) {
             <line
               class="grid"
@@ -71,8 +88,8 @@ const SIDE = 12;
           @for (t of xTicks(); track t.t) {
             <text [attr.x]="t.x" [attr.y]="height() - 6" text-anchor="middle">{{ t.label }}</text>
           }
-          <path class="fill up" [attr.d]="areas().above" />
-          <path class="fill down" [attr.d]="areas().below" />
+          <path class="fill" [attr.fill]="'url(#' + fades()[0].id + ')'" [attr.d]="areas().above" />
+          <path class="fill" [attr.fill]="'url(#' + fades()[1].id + ')'" [attr.d]="areas().below" />
           @if (comparePath(); as c) {
             <path class="compare" [attr.d]="c" />
           }
@@ -87,6 +104,12 @@ const SIDE = 12;
           } @else {
             <path class="line up" [attr.d]="areas().aboveLine" />
             <path class="line down" [attr.d]="areas().belowLine" />
+          }
+          @if (last(); as e) {
+            <g [class]="'end ' + e.tone">
+              <circle class="halo" [attr.cx]="e.x" [attr.cy]="e.y" r="10" />
+              <circle [attr.cx]="e.x" [attr.cy]="e.y" r="5" />
+            </g>
           }
           @for (b of bubbles(); track b.x) {
             <g [attr.transform]="'translate(' + b.x + ' ' + b.y + ')'" [class]="'marker ' + b.kind">
@@ -145,31 +168,45 @@ const SIDE = 12;
       font-variant-numeric: tabular-nums;
     }
     .grid {
-      stroke: var(--sunk);
+      stroke: var(--line);
+      stroke-dasharray: 3 5;
     }
     .grid.zero {
-      stroke: var(--control);
+      stroke: var(--field);
+      stroke-dasharray: none;
     }
-    .fill.up {
-      fill: var(--ok);
-      fill-opacity: 0.14;
+    stop.up {
+      stop-color: var(--ok);
     }
-    .fill.down {
-      fill: var(--err);
-      fill-opacity: 0.14;
+    stop.down {
+      stop-color: var(--err);
     }
-    :host(.neutral) .fill {
-      fill: var(--text);
-      fill-opacity: 0.06;
+    stop.ink {
+      stop-color: var(--accent);
     }
     :host(.neutral) .line.up,
     :host(.neutral) .line.down {
-      stroke: var(--text);
+      stroke: var(--accent);
+    }
+    .end circle {
+      fill: var(--accent);
+      stroke: var(--card);
+      stroke-width: 2;
+    }
+    .end .halo {
+      stroke: none;
+      opacity: 0.18;
+    }
+    .end.up circle {
+      fill: var(--ok);
+    }
+    .end.down circle {
+      fill: var(--err);
     }
     .line,
     .reference {
       fill: none;
-      stroke-width: 2;
+      stroke-width: 2.5;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
@@ -180,7 +217,7 @@ const SIDE = 12;
       stroke: var(--err);
     }
     .line.ink {
-      stroke: var(--text);
+      stroke: var(--accent);
     }
     .line.forecast {
       stroke-dasharray: 1 5;
@@ -199,13 +236,13 @@ const SIDE = 12;
       stroke-width: 1.5;
     }
     .marker circle {
-      fill: var(--action);
+      fill: var(--text);
       stroke: var(--card);
-      stroke-width: 2;
+      stroke-width: 2.5;
     }
     .marker.sell circle {
       fill: var(--card);
-      stroke: var(--action);
+      stroke: var(--text);
     }
     .marker text {
       fill: #fff;
@@ -213,7 +250,7 @@ const SIDE = 12;
       font-weight: 600;
     }
     .marker.sell text {
-      fill: var(--action);
+      fill: var(--text);
     }
     .cross {
       stroke: var(--control);
@@ -233,11 +270,11 @@ const SIDE = 12;
       width: max-content;
       max-width: 240px;
       margin-left: 14px;
-      padding: 10px 12px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--card);
-      box-shadow: 0 6px 20px rgb(19 22 28 / 0.12);
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--night);
+      box-shadow: 0 12px 32px rgb(23 18 43 / 0.28);
+      color: #fff;
       font-size: 0.875rem;
       line-height: 1.4;
       pointer-events: none;
@@ -249,17 +286,18 @@ const SIDE = 12;
     .tip .meta {
       font-size: 0.8125rem;
     }
+    .tip .meta,
     .pair {
-      color: var(--text-2);
+      color: #c9c3df;
     }
     .pair strong {
-      color: var(--text);
+      color: #fff;
     }
     .pair strong.up {
-      color: var(--ok);
+      color: #7ee2a8;
     }
     .pair strong.down {
-      color: var(--err);
+      color: #ffa39b;
     }
     .event {
       display: flex;
@@ -270,12 +308,12 @@ const SIDE = 12;
       flex: none;
       width: 9px;
       height: 9px;
-      border: 2px solid var(--action);
+      border: 2px solid #fff;
       border-radius: 99px;
-      background: var(--action);
+      background: #fff;
     }
     .event i.sell {
-      background: var(--card);
+      background: transparent;
     }
   `,
 })
@@ -301,6 +339,7 @@ export class TimeChart {
   /** Values after this day are a forecast: dotted, with no colour. */
   readonly forecastFrom = input<string | null>(null);
 
+  private readonly uid = `chart-${++charts}`;
   protected readonly top = TOP;
   protected readonly bottom = BOTTOM;
   protected readonly width = signal(0);
@@ -367,6 +406,39 @@ export class TimeChart {
     return this.values().map((v, i) => ({ x: x(this.times()[i]), a: y(v), b: ref ? y(ref[i]) : zero }));
   });
   protected readonly areas = computed(() => between(this.samples()));
+  /** The fill fades from the line towards zero; between two series it is even. */
+  protected readonly fades = computed(() => {
+    const zero = this.reference() ? null : this.y()(0);
+    const ink = this.neutral();
+    const even = zero === null;
+    const from = zero ?? 0;
+    return [
+      {
+        id: `${this.uid}-up`,
+        tone: ink ? 'ink' : 'up',
+        from: TOP,
+        to: from,
+        strong: even ? 0.16 : 0.34,
+        weak: even ? 0.16 : 0.02,
+      },
+      {
+        id: `${this.uid}-down`,
+        tone: ink ? 'ink' : 'down',
+        from: this.height() - BOTTOM,
+        to: from,
+        strong: even ? 0.16 : 0.34,
+        weak: even ? 0.16 : 0.02,
+      },
+    ];
+  });
+  /** Where the series stands now; a forecast has no such point. */
+  protected readonly last = computed(() => {
+    const p = this.samples().at(-1);
+    if (!p || this.forecastFrom()) return null;
+    const plain = this.neutral() || this.reference();
+    return { x: p.x, y: p.a, tone: plain ? 'ink' : p.a <= p.b ? 'up' : 'down' };
+  });
+
   /** Index of the first forecast value; the length of the series when there is none. */
   private readonly split = computed(() => {
     const from = this.forecastFrom();

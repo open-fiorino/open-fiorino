@@ -55,21 +55,22 @@ export interface LegendItem {
     .dash,
     .dotted {
       width: 18px;
-      border-top: 2px solid var(--text);
+      border-top: 3px solid var(--accent);
+      border-radius: 2px;
     }
     .dash {
       border-top: 2px dashed var(--text-2);
     }
     .dotted {
-      border-top: 2px dotted var(--text);
+      border-top: 2px dotted var(--accent);
     }
     .filled,
     .hollow {
       width: 11px;
       height: 11px;
-      border: 2px solid var(--action);
+      border: 2.5px solid var(--text);
       border-radius: 99px;
-      background: var(--action);
+      background: var(--text);
     }
     .hollow {
       background: var(--card);
@@ -82,31 +83,31 @@ export interface LegendItem {
     .faded {
       width: 12px;
       height: 12px;
-      border-radius: 3px;
-      background: var(--text);
+      border-radius: 4px;
+      background: var(--accent);
     }
     .outline {
-      border: 1.5px solid var(--control);
-      background: var(--card);
+      border: 1.5px solid color-mix(in srgb, var(--accent) 45%, #fff);
+      background: var(--accent-soft);
     }
     .muted {
-      background: var(--context);
+      background: color-mix(in srgb, var(--accent-2) 42%, #fff);
     }
     .soft {
-      background: var(--text-2);
+      background: var(--accent-2);
     }
     .faded {
       background: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.6) 3px 6px)
-        var(--text);
+        var(--accent);
     }
     .hatched {
-      background: repeating-linear-gradient(135deg, var(--text) 0 2px, var(--context) 2px 5px);
+      background: repeating-linear-gradient(135deg, var(--accent) 0 3px, var(--accent-2) 3px 6px);
     }
     .mark {
       width: 4px;
       height: 14px;
       border-radius: 2px;
-      background: var(--context);
+      background: var(--text);
     }
   `,
 })

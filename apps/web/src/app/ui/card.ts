@@ -28,6 +28,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       border: 1px solid var(--line);
       border-radius: var(--radius);
       background: var(--card);
+      box-shadow: var(--shadow);
     }
     /* A card of a pillar outside its screen: a soft glow of its accent in the corner. */
     :host([data-pillar]) {

@@ -1,5 +1,5 @@
 <div class="stack">
-  <ui-page-header [heading]="greeting()" [lead]="date">
+  <ui-page-header class="hello" [heading]="greeting()" [lead]="date">
     @if (d() && !fresh()) {
       <button
         #customizeButton
@@ -360,11 +360,22 @@
           @case ('savings') {
             <ui-card heading="Oszczędności i inwestycje" data-testid="savings">
               @if (d.accounts.length) {
-                <div class="hero">
-                  <strong class="big num">{{ d.savings.total | money }}</strong>
-                  <span class="meta"
-                    >konta {{ d.savings.bank | money }} i inwestycje {{ d.savings.investments | money }}</span
-                  >
+                <div class="savings">
+                  <div class="hero">
+                    <strong class="big num">{{ d.savings.total | money }}</strong>
+                    <span class="meta"
+                      >konta {{ d.savings.bank | money }} i inwestycje
+                      {{ d.savings.investments | money }}</span
+                    >
+                  </div>
+                  @if (d.savings.bank > 0 && d.savings.investments > 0) {
+                    <ui-donut
+                      [slices]="[
+                        { name: 'inwestycje', share: d.savings.investments / d.savings.total },
+                        { name: 'konta', share: d.savings.bank / d.savings.total },
+                      ]"
+                    />
+                  }
                 </div>
                 @if (d.methods.jars; as j) {
                   <p class="meta" data-testid="jars">

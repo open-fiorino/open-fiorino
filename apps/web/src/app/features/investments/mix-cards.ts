@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Auth } from '../../core/auth';
-import { Button, Card, type CompareRow, CompareBars, Details, money, percent } from '../../ui';
+import { Button, Card, type CompareRow, CompareBars, Details, Donut, money, percent } from '../../ui';
 import { PlanDialog, NoteDialog } from './mix-dialogs';
 import { CLASS_NAMES, type Mix, REGION_NAMES } from './model';
 
@@ -19,7 +19,7 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
 /** Classes against the plan, then currencies and regions on one scale. */
 @Component({
   selector: 'app-mix-cards',
-  imports: [Button, Card, CompareBars, Details, NoteDialog, PlanDialog],
+  imports: [Button, Card, CompareBars, Details, Donut, NoteDialog, PlanDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
@@ -29,7 +29,13 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
           {{ mix().plan ? 'Zmień plan' : 'Ustal plan' }}
         </button>
       }
-      <ui-compare-bars label="Skład portfela" previousName="plan" [rows]="classes()" [format]="share" />
+      <div class="parts">
+        <ui-donut [slices]="slices()">
+          <strong>{{ total() }}</strong>
+          <span class="meta">razem</span>
+        </ui-donut>
+        <ui-compare-bars label="Skład portfela" previousName="plan" [rows]="classes()" [format]="share" />
+      </div>
       @if (unknownCash().length) {
         <p class="meta">
           Wolnej gotówki nie liczymy na: {{ unknownCash().join(', ') }}. Historia tego rachunku jest niepełna:
@@ -81,6 +87,21 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
     }
   `,
   styles: `
+    .parts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 24px 40px;
+    }
+    .parts ui-compare-bars {
+      flex: 1 1 280px;
+    }
+    .parts strong {
+      font-family: var(--display);
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
     .two {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -108,6 +129,10 @@ export class MixCards {
       note: c.deviation === null ? undefined : points(c.deviation),
     })),
   );
+  protected readonly slices = computed(() =>
+    this.mix().classes.map((c) => ({ name: CLASS_NAMES[c.key], share: c.share })),
+  );
+  protected readonly total = computed(() => money(this.mix().total, { digits: 0 }));
   protected readonly classLead = computed(() => {
     const m = this.mix();
     const total = money(m.total, { digits: 0 });

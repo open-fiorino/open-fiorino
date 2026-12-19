@@ -158,10 +158,10 @@ export interface Bar {
       position: absolute;
       left: 0;
       right: 0;
-      border-top: 1px solid var(--sunk);
+      border-top: 1px dashed var(--line);
     }
     .tick.zero {
-      border-top-color: var(--control);
+      border-top: 1px solid var(--field);
       z-index: 1;
     }
     .tick span {
@@ -184,8 +184,8 @@ export interface Bar {
       min-width: 0;
     }
     .col.on {
-      background: rgb(19 22 28 / 0.04);
-      border-radius: 6px 6px 0 0;
+      background: var(--accent-soft);
+      border-radius: 12px 12px 0 0;
     }
     .bar,
     .part,
@@ -196,39 +196,40 @@ export interface Bar {
       transform: translateX(-50%);
     }
     .bar {
-      border-radius: 4px 4px 0 0;
-      background: var(--text);
+      border-radius: 10px 10px 0 0;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent) 85%);
     }
     .bar.seg {
       border-radius: 0;
+      background: var(--accent);
     }
     .bar.seg.top {
-      border-radius: 4px 4px 0 0;
+      border-radius: 10px 10px 0 0;
     }
     .bar.faded {
       background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.6) 3px 6px);
     }
     .bar.soft {
-      background: var(--text-2);
+      background: var(--accent-2);
     }
     .bar.muted {
-      background: var(--context);
+      background: color-mix(in srgb, var(--accent-2) 42%, #fff);
     }
     .bar.outline {
-      border: 1.5px solid var(--control);
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, #fff);
       border-bottom: 0;
-      background: var(--card);
+      background: var(--accent-soft);
     }
     .bar.outline.pending {
       border-style: dashed;
     }
     .part {
-      border-radius: 2px 2px 0 0;
-      background: var(--text);
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent) 85%);
     }
     .bar.pending:not(.outline),
     .part.pending {
-      background: repeating-linear-gradient(135deg, var(--text) 0 2px, var(--context) 2px 5px);
+      background: repeating-linear-gradient(135deg, var(--accent) 0 4px, var(--accent-2) 4px 8px);
     }
     :host(.twin) .bar,
     :host(.twin) .none {
@@ -240,8 +241,8 @@ export interface Bar {
       position: absolute;
       right: calc(50% + 1px);
       width: min(20px, 36%);
-      border-radius: 4px 4px 0 0;
-      background: var(--context);
+      border-radius: 8px 8px 0 0;
+      background: color-mix(in srgb, var(--accent-2) 42%, #fff);
     }
     .none {
       height: 0;
@@ -276,6 +277,12 @@ export interface Bar {
       color: var(--text);
       font-weight: 600;
     }
+    @container (max-width: 380px) {
+      .text {
+        font-size: 0.75rem;
+        letter-spacing: -0.02em;
+      }
+    }
     @container (max-width: 560px) {
       :host(.many) .x > span:nth-child(even):not(.on) {
         visibility: hidden;
@@ -303,11 +310,11 @@ export interface Bar {
       width: max-content;
       max-width: 240px;
       margin-left: 18px;
-      padding: 10px 12px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--card);
-      box-shadow: 0 6px 20px rgb(19 22 28 / 0.12);
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--night);
+      box-shadow: 0 12px 32px rgb(23 18 43 / 0.28);
+      color: #fff;
       font-size: 0.875rem;
       line-height: 1.4;
       pointer-events: none;
@@ -316,11 +323,12 @@ export interface Bar {
       margin-left: -18px;
       transform: translateX(-100%);
     }
+    .tip .meta,
     .pair {
-      color: var(--text-2);
+      color: #c9c3df;
     }
     .pair strong {
-      color: var(--text);
+      color: #fff;
     }
   `,
 })

@@ -38,7 +38,7 @@ export interface MeterPart {
     .track {
       display: flex;
       gap: 2px;
-      height: 10px;
+      height: 12px;
       overflow: hidden;
       border-radius: 99px;
       background: var(--sunk);
@@ -50,7 +50,7 @@ export interface MeterPart {
       background: var(--accent-grad);
     }
     .light {
-      background: var(--field);
+      background: color-mix(in srgb, var(--accent-2) 38%, #fff);
     }
     .money {
       background: var(--money);
@@ -65,7 +65,7 @@ export interface MeterPart {
       position: absolute;
       bottom: -3px;
       width: 2px;
-      height: 16px;
+      height: 18px;
       margin-left: -1px;
       background: var(--text);
     }

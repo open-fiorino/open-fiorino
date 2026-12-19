@@ -166,7 +166,7 @@
               @for (e of g.items; track e.id) {
                 <button type="button" class="tile" [class.over]="e.over" (click)="open(e)">
                   <ui-envelope [level]="level(e)" [over]="e.over" />
-                  <span class="name">{{ e.name }}</span>
+                  <span class="name" [title]="e.name">{{ e.name }}</span>
                   <span class="value" [class.down]="e.over">{{ e.left | money }}</span>
                   <span class="meta num"
                     >{{ e.over ? 'za dużo, plan' : 'zostało z' }} {{ e.plan | money }}</span
@@ -187,7 +187,7 @@
             <div class="grid">
               <button type="button" class="tile" (click)="open(bufferView()!)">
                 <ui-envelope [level]="b.left > 0 ? 1 : 0" [over]="false" />
-                <span class="name">{{ b.name }}</span>
+                <span class="name" [title]="b.name">{{ b.name }}</span>
                 <span class="value">{{ b.left | money }}</span>
                 <span class="meta">w Buforze, liczymy osobno</span>
               </button>

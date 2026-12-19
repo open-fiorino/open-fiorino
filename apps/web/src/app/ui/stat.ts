@@ -22,9 +22,17 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       font-weight: 600;
     }
     strong {
-      font-size: var(--stat-size, 1.25rem);
+      font-family: var(--display);
+      font-size: var(--stat-size, 1.3125rem);
+      word-spacing: 0.02em;
       line-height: 1.3;
       white-space: nowrap;
+    }
+    @media (max-width: 420px) {
+      strong {
+        font-size: min(var(--stat-size, 1.125rem), 1.125rem);
+        word-spacing: 0;
+      }
     }
   `,
 })

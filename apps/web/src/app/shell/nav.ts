@@ -21,6 +21,8 @@ export interface NavGroup {
   pillar?: Pillar;
   feature?: FeatureId;
   settings?: NavItem;
+  /** Address of screens that are not in the menu but belong here. */
+  also?: string;
 }
 
 /** Overview, the three pillars, then what serves all of them. Feedback and the profile are always below. */
@@ -36,6 +38,7 @@ export const NAV: NavGroup[] = [
     heading: 'Oszczędzanie',
     pillar: 'saving',
     feature: 'saving',
+    also: '/oszczedzanie',
     settings: { path: '/ustawienia/oszczedzanie', label: 'Ustawienia Oszczędzania', icon: 'settings' },
     items: [
       { path: '/koperty', label: 'Koperty', icon: 'envelope', phone: true, feature: 'saving' },
@@ -82,7 +85,7 @@ export const at = (url: string, path: string) => {
 };
 
 const groupOf = (url: string) =>
-  NAV.find((g) => g.settings && at(url, g.settings.path)) ??
+  NAV.find((g) => (g.settings && at(url, g.settings.path)) || (g.also && at(url, g.also))) ??
   NAV.find((g) => g.items.some((i) => at(url, i.path)));
 
 /** The accent of the screen at `url`. */

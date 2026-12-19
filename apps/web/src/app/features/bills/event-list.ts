@@ -50,7 +50,7 @@ import { type CalendarEvent, EVENT_WORDS, signed } from './model';
       width: 12px;
       height: 12px;
       border-radius: 99px;
-      background: var(--text);
+      background: var(--accent);
     }
     .mark.price {
       width: 10px;

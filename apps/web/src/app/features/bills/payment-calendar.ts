@@ -141,7 +141,7 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
       width: 12px;
       height: 12px;
       border-radius: 99px;
-      background: var(--text);
+      background: var(--accent);
     }
     .mark.price {
       width: 10px;
@@ -158,8 +158,7 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
     }
     .amt {
       min-height: 34px;
-      padding: 0 2px;
-      font-size: 0.8125rem;
+      font-size: 0.75rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       line-height: 1.3;

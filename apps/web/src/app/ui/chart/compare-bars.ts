@@ -75,15 +75,15 @@ export interface CompareRow {
     .track {
       position: relative;
       grid-column: 1 / -1;
-      height: 12px;
-      border-radius: 0 4px 4px 0;
+      height: 10px;
+      border-radius: 99px;
       background: var(--sunk);
     }
     .bar {
       position: absolute;
       inset: 0 auto 0 0;
-      border-radius: 0 4px 4px 0;
-      background: var(--text);
+      border-radius: 99px;
+      background: var(--accent-grad);
     }
     .mark {
       position: absolute;
@@ -92,7 +92,7 @@ export interface CompareRow {
       width: 4px;
       margin-left: -2px;
       border-radius: 2px;
-      background: var(--context);
+      background: var(--text);
       box-shadow: 0 0 0 2px var(--card);
     }
   `,

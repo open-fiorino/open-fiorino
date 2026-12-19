@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barDomain, between, nearest, ticks, timeTicks } from './geometry';
+import { barDomain, between, nearest, ticks, timeTicks, donutArcs } from './geometry';
 
 describe('chart geometry', () => {
   it('splits the area where the lines cross', () => {
@@ -46,5 +46,18 @@ describe('chart geometry', () => {
     });
     expect(barDomain([-0.12, 0.38])).toEqual({ min: -0.2, max: 0.4, ticks: [-0.2, 0, 0.2, 0.4] });
     expect(barDomain([])).toEqual({ min: 0, max: 1, ticks: [0] });
+  });
+});
+
+describe('donutArcs', () => {
+  it('goes round once, leaves out empty parts and keeps the index of each', () => {
+    const arcs = donutArcs([0.5, 0, 0.3, 0.2], 1);
+    expect(arcs.map((a) => a.index)).toEqual([0, 2, 3]);
+    expect(arcs.map((a) => a.start)).toEqual([0, 50, 80]);
+    expect(arcs[0].length).toBe(49);
+  });
+  it('draws a single part as a whole ring and nothing without shares', () => {
+    expect(donutArcs([0, 1])).toEqual([{ index: 1, start: 0, length: 100 }]);
+    expect(donutArcs([0, 0])).toEqual([]);
   });
 });

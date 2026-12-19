@@ -1,10 +1,11 @@
 import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button, Icon, type IconName } from '../../ui';
+import { Art, Button, Donut, Icon, type IconName, Meter, Pill } from '../../ui';
 
 interface Pillar {
   id: string;
+  accent: 'saving' | 'investing' | 'debts';
   name: string;
   title: string;
   text: string;
@@ -17,6 +18,7 @@ interface Pillar {
 const PILLARS: Pillar[] = [
   {
     id: 'oszczedzanie',
+    accent: 'saving',
     name: 'Oszczędzanie',
     title: 'Koperty pokazują, ile jeszcze możecie wydać',
     text: 'Plan na miesiąc po kategoriach. Wydatki z wyciągu same trafiają do kopert, a przekroczenie widać od razu. Na start Bilans proponuje plan ze średniej z trzech miesięcy.',
@@ -27,6 +29,7 @@ const PILLARS: Pillar[] = [
   },
   {
     id: 'inwestowanie',
+    accent: 'investing',
     name: 'Inwestowanie',
     title: 'Dzień po dniu: kiedy portfel był na plusie, a kiedy na minusie',
     text: 'Historia rachunku od maklera razem z każdym zakupem i sprzedażą. Ceny akcji i kursy NBP pobierają się same. Wynik dla całego portfela, rachunku (także IKE, IKZE, OKI i PPK) albo jednej spółki, również po inflacji. PIT-38 za wybrany rok.',
@@ -37,13 +40,34 @@ const PILLARS: Pillar[] = [
   },
   {
     id: 'kredyty',
-    name: 'Kredyty',
+    accent: 'debts',
+    name: 'Zobowiązania',
     title: 'Saldo, rata i harmonogram rok po roku',
     text: 'Nadpłaty i zmiany oprocentowania zostają w historii kredytu. Kalkulator pokazuje, co da nadpłata, zanim zlecicie ją w banku.',
     image: 'kredyt',
     width: 1032,
     height: 1102,
     alt: 'Ekran kredytu z przykładowymi danymi: do spłaty, podział raty na kapitał i odsetki, wykres salda.',
+  },
+];
+
+const PROMISES = ['Bez haseł do banku', 'Dane zostają u Was', 'Około 80 MB pamięci'];
+
+const HOME: { icon: IconName; title: string; text: string }[] = [
+  {
+    icon: 'users',
+    title: 'Zapraszacie linkiem',
+    text: 'Domownik zakłada swoje konto i dołącza do domu. Dostęp odbierzecie jednym kliknięciem.',
+  },
+  {
+    icon: 'eye',
+    title: 'Sami decydujecie, co widać',
+    text: 'Każde konto pokazujecie w całości, tylko jako saldo albo wcale.',
+  },
+  {
+    icon: 'lock',
+    title: 'Dziecko widzi swoje',
+    text: 'Role mówią, kto zarządza budżetem, kto tylko patrzy, a kto ma kieszonkowe.',
   },
 ];
 
@@ -88,7 +112,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Czy domownik zobaczy moje wydatki?',
-    a: 'Nie. Każde konto ma osobne dane. Wspólny jest tylko katalog walorów: zmiana źródła cen działa u wszystkich, którzy mają ten walor.',
+    a: 'Tylko te, które pokażesz. Przy każdym koncie wybierasz: pełny podgląd, samo saldo albo ukryte. Prezent też da się ukryć.',
   },
   {
     q: 'Czy Bilans wyśle za mnie PIT-38?',
@@ -107,7 +131,7 @@ const QUESTIONS: { q: string; a: string }[] = [
 /** The page for visitors: what Bilans does and how to start. Only reachable while sign-up is open. */
 @Component({
   selector: 'app-welcome-page',
-  imports: [Button, Icon, RouterLink],
+  imports: [Art, Button, Donut, Icon, Meter, Pill, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './welcome.page.html',
   styleUrl: './welcome.page.css',
@@ -116,6 +140,8 @@ const QUESTIONS: { q: string; a: string }[] = [
 export class WelcomePage {
   private readonly location = inject(Location);
   protected readonly pillars = PILLARS;
+  protected readonly promises = PROMISES;
+  protected readonly home = HOME;
   protected readonly safety = SAFETY;
   protected readonly imports = IMPORTS;
   protected readonly questions = QUESTIONS;

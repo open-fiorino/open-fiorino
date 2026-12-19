@@ -18,7 +18,7 @@
 </header>
 
 <main id="tresc" tabindex="-1">
-  <section class="hero wrap">
+  <section class="hero">
     <div class="pitch">
       <h1>Odkładacie, inwestujecie, spłacacie.</h1>
       <p class="lead">
@@ -26,26 +26,68 @@
         banku.
       </p>
       <div class="row">
-        <a uiButton routerLink="/logowanie" [queryParams]="register">Załóż konto</a>
-        <a uiButton="secondary" href="/witaj#oszczedzanie">Zobacz, co potrafi</a>
+        <a uiButton class="bright" routerLink="/logowanie" [queryParams]="register">Załóż konto</a>
+        <a uiButton class="glass" href="/witaj#oszczedzanie">Zobacz, co potrafi</a>
+      </div>
+      <ul class="promises">
+        @for (p of promises; track p) {
+          <li><ui-icon name="check" [size]="16" />{{ p }}</li>
+        }
+      </ul>
+    </div>
+    <div
+      class="scene"
+      role="img"
+      aria-label="Przykładowy Pulpit: ile zostało w kopertach, wynik inwestycji i kredyt."
+    >
+      <div class="float one" data-pillar="saving" aria-hidden="true">
+        <span class="chip"><ui-icon name="envelope" />Do wydania</span>
+        <strong class="big num">1 284 zł</strong>
+        <ui-meter [parts]="[{ share: 0.58 }]" />
+        <span class="meta">ok. 98 zł dziennie</span>
+      </div>
+      <div class="float two" data-pillar="investing" aria-hidden="true">
+        <span class="between"
+          ><span class="chip"><ui-icon name="chart" />Inwestycje</span
+          ><ui-pill kind="ok">+14,2%</ui-pill></span
+        >
+        <strong class="big num">86 420 zł</strong>
+        <svg class="wave" viewBox="0 0 320 110" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="wave-fill" x1="0" x2="0" y1="0" y2="1">
+              <stop stop-color="#8b97fb" stop-opacity=".45" />
+              <stop offset="1" stop-color="#8b97fb" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path
+            fill="url(#wave-fill)"
+            d="M0 86C28 80 38 92 62 78s34-34 60-26 34 26 62 12 32-40 62-34 44-20 74-26v106H0z"
+          />
+          <path class="stroke" d="M0 86C28 80 38 92 62 78s34-34 60-26 34 26 62 12 32-40 62-34 44-20 74-26" />
+        </svg>
+      </div>
+      <div class="float three" data-pillar="debts" aria-hidden="true">
+        <ui-donut
+          [slices]="[
+            { name: 'spłacone', share: 0.38 },
+            { name: 'zostało', share: 0.62 },
+          ]"
+          ><strong class="num">38%</strong></ui-donut
+        >
+        <span class="stack tight"
+          ><span class="chip"><ui-icon name="home" />Kredyt</span><strong class="num">rata 2 660 zł</strong
+          ><span class="meta">koniec we wrześniu 2048</span></span
+        >
       </div>
     </div>
-    <figure class="shot hero-shot">
-      <img
-        src="welcome/pulpit.webp"
-        width="1280"
-        height="800"
-        fetchpriority="high"
-        alt="Pulpit z przykładowymi danymi: ile zostało do wydania w miesiącu, wartość inwestycji i saldo kredytu."
-      />
-    </figure>
   </section>
 
   <section class="pillars wrap" aria-labelledby="filary">
     <h2 id="filary" class="section-title">Trzy filary, ta sama waga</h2>
     @for (p of pillars; track p.id) {
-      <article class="pillar" [id]="p.id" tabindex="-1">
+      <article class="pillar" [id]="p.id" [attr.data-pillar]="p.accent" tabindex="-1">
         <div class="copy">
+          <ui-art [name]="p.accent" />
           <h3>{{ p.title }}</h3>
           <p>{{ p.text }}</p>
         </div>
@@ -62,32 +104,17 @@
     }
   </section>
 
-  <section id="dom" class="band" tabindex="-1" aria-labelledby="dom-tytul">
-    <div class="wrap split">
-      <div class="copy">
-        <h2 id="dom-tytul" class="section-title">Jeden serwer, każdy widzi swoje</h2>
-        <p>
-          Każdy domownik może mieć własne konto na tym samym serwerze. Domyślnie pierwsze konto zamyka
-          rejestrację; kolejne konta włącza administrator serwera.
-        </p>
-      </div>
-      <ul class="facts">
+  <section id="dom" class="night" tabindex="-1" aria-labelledby="dom-tytul">
+    <h2 id="dom-tytul" class="section-title">Jeden dom, każdy pokazuje tyle, ile chce</h2>
+    <ul class="facts">
+      @for (f of home; track f.title) {
         <li>
-          <ui-icon name="check" />
-          <span
-            >Transakcje, koperty, portfel i kredyty każdego konta są osobne. Nikt inny ich nie widzi.</span
-          >
+          <span class="badge"><ui-icon [name]="f.icon" [size]="22" /></span>
+          <strong>{{ f.title }}</strong>
+          <span>{{ f.text }}</span>
         </li>
-        <li>
-          <ui-icon name="check" />
-          <span>Wspólny jest tylko katalog walorów, więc zapraszajcie wyłącznie domowników.</span>
-        </li>
-        <li>
-          <ui-icon name="check" />
-          <span>Każdy sam zmienia imię i hasło, pobiera swoje dane albo usuwa konto.</span>
-        </li>
-      </ul>
-    </div>
+      }
+    </ul>
   </section>
 
   <section class="wrap duo">
@@ -137,8 +164,8 @@
       <h2>Zacznijcie od jednego wyciągu</h2>
       <p>Po rejestracji Bilans prowadzi do pierwszego importu. Każdy krok można pominąć.</p>
       <div class="row">
-        <a uiButton routerLink="/logowanie" [queryParams]="register">Załóż konto</a>
-        <a uiButton="secondary" routerLink="/logowanie">Mam już konto</a>
+        <a uiButton class="bright" routerLink="/logowanie" [queryParams]="register">Załóż konto</a>
+        <a uiButton class="glass" routerLink="/logowanie">Mam już konto</a>
       </div>
     </div>
   </section>

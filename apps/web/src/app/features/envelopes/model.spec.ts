@@ -11,6 +11,8 @@ const env = (o: Partial<EnvelopeView>): EnvelopeView => ({
   left: 100,
   over: false,
   count: 0,
+  userId: null,
+  person: null,
   ...o,
 });
 

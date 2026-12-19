@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -10,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api } from '../../core/api';
+import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, Icon, UiInput } from '../../ui';
 import type { Jar } from './model';
@@ -54,6 +55,14 @@ import type { Jar } from './model';
               [(ngModel)]="monthly"
             />
           </ui-field>
+          <ui-field label="Dla kogo">
+            <select uiInput name="userId" [(ngModel)]="userId">
+              <option [ngValue]="null">Cały dom</option>
+              @for (p of people(); track p.id) {
+                <option [ngValue]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </ui-field>
           @if (!jar()) {
             <ui-field label="Już odłożone" suffix="zł" hint="na start, może być 0">
               <input
@@ -93,7 +102,15 @@ export class JarForm {
   protected readonly monthly = signal<number | null>(null);
   protected readonly due = signal('');
   protected readonly initial = signal<number | null>(0);
+  protected readonly userId = signal<number | null>(null);
   protected readonly removing = signal(false);
+  /** People of the household an envelope or jar can be for; read only while the form is open. */
+  private readonly household = get<{ people: { id: number; name: string; disabled: boolean }[] }>(() =>
+    this.open() ? { url: 'household' } : undefined,
+  );
+  protected readonly people = computed(() =>
+    (this.household.value()?.people ?? []).filter((p) => !p.disabled),
+  );
   protected readonly month = () => this.day().slice(0, 7);
 
   constructor() {
@@ -105,6 +122,7 @@ export class JarForm {
         this.target.set(j?.target ?? null);
         this.monthly.set(j?.monthly ?? null);
         this.due.set(j?.due ?? '');
+        this.userId.set(j?.userId ?? null);
         this.initial.set(0);
         this.form.reset();
       });
@@ -118,6 +136,7 @@ export class JarForm {
       target: Number(this.target()),
       monthly: Number(this.monthly()),
       due: this.due(),
+      userId: this.userId(),
     };
     const ok = await this.form.run(() =>
       j

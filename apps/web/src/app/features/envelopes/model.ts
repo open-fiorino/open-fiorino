@@ -16,6 +16,9 @@ export interface EnvelopeView {
   left: number;
   over: boolean;
   count: number;
+  /** The person the envelope is for; null for the whole household. */
+  userId: number | null;
+  person: string | null;
 }
 
 export interface MonthView {

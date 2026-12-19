@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, type Scope } from '../common/access.js';
+import { Access, type Member, type Scope, seesPersonal } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { addMonths, monthRange } from '../envelopes/engine.js';
-import { EnvelopesService } from '../envelopes/envelopes.service.js';
+import { EnvelopesService, forPerson } from '../envelopes/envelopes.service.js';
 import {
   BUDGETS,
   guessKind,
@@ -53,9 +53,11 @@ const jarFields = {
   target: money('cel'),
   monthly: money('kwotę'),
   due: month,
+  userId: z.number({ error: 'Wybierz osobę' }).int().positive().nullable(),
 };
 export const NewJar = z.object({
   ...jarFields,
+  userId: jarFields.userId.default(null),
   initial: z.number({ error: 'Podaj kwotę' }).min(0, 'Kwota nie może być ujemna').max(1e9).default(0),
   day: day.optional(),
 });
@@ -138,6 +140,8 @@ interface JarRow {
   initial: number;
   saved: number;
   savedThisMonth: number;
+  userId: number | null;
+  person: string | null;
 }
 
 /** The household's saving methods: one budget, add-ons, 50/30/20, piggy banks and their reminders. */
@@ -349,11 +353,12 @@ export class SavingsService {
     const m = d.slice(0, 7);
     const rows = await this.db.query<JarRow>(
       `SELECT j.id, j.name, j.target, j.monthly, to_char(j.start, 'YYYY-MM') AS start,
-              to_char(j.due, 'YYYY-MM') AS due, j.initial,
+              to_char(j.due, 'YYYY-MM') AS due, j.initial, j.user_id AS "userId", u.name AS person,
               j.initial + coalesce(sum(d.amount) FILTER (WHERE d.date <= $3::date), 0) AS saved,
               coalesce(sum(d.amount) FILTER (WHERE d.date BETWEEN $2::date AND $3::date), 0) AS "savedThisMonth"
-       FROM jars j LEFT JOIN jar_deposits d ON d.jar_id = j.id
-       WHERE j.household_id = $1 GROUP BY j.id ORDER BY j.due, j.name`,
+       FROM jars j LEFT JOIN jar_deposits d ON d.jar_id = j.id LEFT JOIN users u ON u.id = j.user_id
+       WHERE j.household_id = $1 AND ${seesPersonal('j.user_id', who)}
+       GROUP BY j.id, u.name ORDER BY j.due, j.name`,
       [who.householdId, `${m}-01`, d],
     );
     const items = rows.map((r) => ({ ...r, ...jarStatus(r, d) }));
@@ -379,11 +384,12 @@ export class SavingsService {
         fields: { due: 'Wybierz późniejszy miesiąc' },
       });
     }
+    await forPerson(this.db, who.householdId, j.userId);
     const [row] = await this.unique(() =>
       this.db.query<{ id: number }>(
-        `INSERT INTO jars (household_id, name, target, monthly, start, due, initial)
-         VALUES ($1, $2, $3, $4, $5::date, $6::date, $7) RETURNING id`,
-        [who.householdId, j.name, j.target, j.monthly, `${start}-01`, `${j.due}-01`, j.initial],
+        `INSERT INTO jars (household_id, name, target, monthly, start, due, initial, user_id)
+         VALUES ($1, $2, $3, $4, $5::date, $6::date, $7, $8) RETURNING id`,
+        [who.householdId, j.name, j.target, j.monthly, `${start}-01`, `${j.due}-01`, j.initial, j.userId],
       ),
     );
     return { id: row.id };
@@ -405,6 +411,10 @@ export class SavingsService {
           [id, p.name ?? null, p.target ?? null, p.monthly ?? null, p.due ? `${p.due}-01` : null],
         ),
       );
+      if (p.userId !== undefined) {
+        await forPerson(q, who.householdId, p.userId);
+        await q.query('UPDATE jars SET user_id = $2 WHERE id = $1', [id, p.userId]);
+      }
     });
   }
 

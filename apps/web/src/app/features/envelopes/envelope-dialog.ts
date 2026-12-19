@@ -24,7 +24,9 @@ import { type EnvelopeView, GROUPS, suggestedMove } from './model';
   template: `
     @if (envelope(); as e) {
       <ui-dialog [heading]="e.name" [(open)]="open">
-        <p class="meta">{{ groupLabel() }} · {{ categoryText() }}</p>
+        <p class="meta">
+          {{ groupLabel() }} · {{ categoryText() }}{{ e.person ? ' · dla: ' + e.person : '' }}
+        </p>
         <p [class.down]="e.over">
           <strong>{{ status() }}</strong>
         </p>

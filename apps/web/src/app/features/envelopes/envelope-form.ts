@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api } from '../../core/api';
+import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Check, Dialog, Field, Form, longMonth, Segmented, UiInput } from '../../ui';
 import { type EnvelopeView, type Group, GROUPS } from './model';
@@ -28,6 +28,14 @@ import { type EnvelopeView, type Group, GROUPS } from './model';
           <ui-field label="Nazwa"
             ><input uiInput name="name" required maxlength="40" [(ngModel)]="name"
           /></ui-field>
+          <ui-field label="Dla kogo">
+            <select uiInput name="userId" [(ngModel)]="userId">
+              <option [ngValue]="null">Cały dom</option>
+              @for (p of people(); track p.id) {
+                <option [ngValue]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </ui-field>
           <ui-field label="Plan" suffix="zł" [hint]="'na ' + monthLabel()">
             <input
               uiInput
@@ -106,6 +114,14 @@ export class EnvelopeForm {
   protected readonly plan = signal<number | null>(null);
   protected readonly group = signal<Group>('daily');
   protected readonly picked = signal(new Set<number>());
+  protected readonly userId = signal<number | null>(null);
+  /** People of the household an envelope or jar can be for; read only while the form is open. */
+  private readonly household = get<{ people: { id: number; name: string; disabled: boolean }[] }>(() =>
+    this.open() ? { url: 'household' } : undefined,
+  );
+  protected readonly people = computed(() =>
+    (this.household.value()?.people ?? []).filter((p) => !p.disabled),
+  );
   protected readonly monthLabel = computed(() => longMonth(this.month()));
 
   private readonly owner = computed(() => {
@@ -131,6 +147,7 @@ export class EnvelopeForm {
         this.name.set(e?.name ?? '');
         this.plan.set(e ? e.plan : null);
         this.group.set(e?.group ?? 'daily');
+        this.userId.set(e?.userId ?? null);
         this.picked.set(new Set(e?.categories.map((c) => c.id)));
         this.form.reset();
       });
@@ -154,6 +171,7 @@ export class EnvelopeForm {
       plan: Number(this.plan()),
       month: this.month(),
       categoryIds: [...this.picked()],
+      userId: this.userId(),
     };
     const ok = await this.form.run(() =>
       e ? this.api.patch(`envelopes/${e.id}`, body) : this.api.post('envelopes', body),

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, type Scope } from '../common/access.js';
+import { Access, type Member, type Scope, seesPersonal } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { addMonths, GROUPS, monthRange, movePlan, propose, summarize } from './engine.js';
 
@@ -14,11 +14,19 @@ const plan = z
   .min(0, 'Plan nie może być ujemny')
   .max(1e9, 'To za duża kwota');
 const ids = z.array(z.number().int().positive()).max(100);
+const userId = z.number({ error: 'Wybierz osobę' }).int().positive().nullable();
 
 export const MonthQuery = z.object({ month });
-export const NewEnvelope = z.object({ month, name, group, plan, categoryIds: ids.default([]) });
+export const NewEnvelope = z.object({
+  month,
+  name,
+  group,
+  plan,
+  categoryIds: ids.default([]),
+  userId: userId.default(null),
+});
 export const EnvelopePatch = z
-  .object({ name, group, categoryIds: ids, plan, month })
+  .object({ name, group, categoryIds: ids, plan, month, userId })
   .partial()
   .refine((p) => p.plan === undefined || p.month !== undefined, 'Podaj miesiąc planu');
 export const Start = z.object({
@@ -39,6 +47,16 @@ export type EnvelopePatch = z.infer<typeof EnvelopePatch>;
 export type Start = z.infer<typeof Start>;
 export type Move = z.infer<typeof Move>;
 
+/** The person an envelope or jar is for must live in the same household; null is the whole household. */
+export async function forPerson(q: Queryable, householdId: number, userId: number | null) {
+  if (userId === null) return;
+  const [row] = await q.query('SELECT 1 FROM users WHERE id = $1 AND household_id = $2', [
+    userId,
+    householdId,
+  ]);
+  if (!row) throw new NotFoundException('Nie ma takiej osoby w domu.');
+}
+
 const SPENDING = `NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AND $3::date`;
 
 interface Row {
@@ -47,6 +65,8 @@ interface Row {
   group: (typeof GROUPS)[number];
   plan: number;
   planned: boolean;
+  userId: number | null;
+  person: string | null;
   categories: { id: number; name: string }[];
 }
 
@@ -67,11 +87,13 @@ export class EnvelopesService {
     const { from, to } = monthRange(m);
     const rows = await this.db.query<Row>(
       `SELECT e.id, e.name, e.grp AS "group", coalesce(p.amount, 0) AS plan, p.amount IS NOT NULL AS planned,
+              e.user_id AS "userId", u.name AS person,
               coalesce((SELECT json_agg(json_build_object('id', c.id, 'name', c.name) ORDER BY c.name)
                         FROM envelope_categories ec JOIN categories c ON c.id = ec.category_id
                         WHERE ec.envelope_id = e.id), '[]') AS categories
        FROM envelopes e LEFT JOIN envelope_plans p ON p.envelope_id = e.id AND p.month = $2::date
-       WHERE e.household_id = $1 ORDER BY e.name, e.id`,
+       LEFT JOIN users u ON u.id = e.user_id
+       WHERE e.household_id = $1 AND ${seesPersonal('e.user_id', scope.member)} ORDER BY e.name, e.id`,
       [householdId, from],
     );
     const spending = await this.spending(this.db, scope, from, to);
@@ -82,7 +104,7 @@ export class EnvelopesService {
     );
     const [prev] = await this.db.query(
       `SELECT 1 FROM envelope_plans p JOIN envelopes e ON e.id = p.envelope_id
-       WHERE e.household_id = $1 AND p.month = $2::date LIMIT 1`,
+       WHERE e.household_id = $1 AND p.month = $2::date AND ${seesPersonal('e.user_id', scope.member)} LIMIT 1`,
       [householdId, `${addMonths(m, -1)}-01`],
     );
     return {
@@ -95,6 +117,8 @@ export class EnvelopesService {
         ...envelopes[i],
         name: r.name,
         group: r.group,
+        userId: r.userId,
+        person: r.person,
         categories: r.categories,
         count: spending.get(r.id)?.count ?? 0,
       })),
@@ -134,6 +158,7 @@ export class EnvelopesService {
           group: i.group,
           plan: i.plan,
           categoryIds: [i.categoryId],
+          userId: null,
         });
       }
       return { created: s.items.length };
@@ -151,6 +176,10 @@ export class EnvelopesService {
             p.group ?? null,
           ]),
         );
+      }
+      if (p.userId !== undefined) {
+        await forPerson(q, who.householdId, p.userId);
+        await q.query('UPDATE envelopes SET user_id = $2 WHERE id = $1', [id, p.userId]);
       }
       if (p.categoryIds) await this.assign(q, who.householdId, id, p.categoryIds);
       if (p.plan !== undefined && p.month) await this.setPlan(q, id, p.month, p.plan);
@@ -207,10 +236,11 @@ export class EnvelopesService {
   }
 
   private async insert(q: Queryable, householdId: number, e: NewEnvelope) {
+    await forPerson(q, householdId, e.userId);
     const [row] = await this.unique(() =>
       q.query<{ id: number }>(
-        `INSERT INTO envelopes (household_id, name, grp) VALUES ($1, $2, $3) RETURNING id`,
-        [householdId, e.name, e.group],
+        `INSERT INTO envelopes (household_id, name, grp, user_id) VALUES ($1, $2, $3, $4) RETURNING id`,
+        [householdId, e.name, e.group, e.userId],
       ),
     );
     await this.assign(q, householdId, row.id, e.categoryIds);

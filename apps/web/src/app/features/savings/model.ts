@@ -112,6 +112,9 @@ export interface Jar {
   late: number;
   overdue: boolean;
   needed: number | null;
+  /** The person the jar is for; null for the whole household. */
+  userId: number | null;
+  person: string | null;
 }
 
 export interface JarList {

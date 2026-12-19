@@ -1,0 +1,153 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Api, get } from '../core/api';
+import { Auth } from '../core/auth';
+import { Avatar, Icon } from '../ui';
+
+interface Person {
+  id: number;
+  name: string;
+  disabled: boolean;
+  you: boolean;
+  tone: number;
+}
+
+type Whose = number | 'shared' | null;
+
+interface Choice {
+  value: Whose;
+  label: string;
+  note: string;
+  avatar: string;
+  tone: number | 'household' | 'shared';
+}
+
+/**
+ * "Whose money": the whole household, one person or the shared accounts, for every screen of this device.
+ * Hidden while the household has one person.
+ */
+@Component({
+  selector: 'app-whose',
+  imports: [Avatar, Icon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (choices().length > 3) {
+      <details #d>
+        <summary>
+          <ui-avatar [name]="current().avatar" [tone]="current().tone" [size]="26" />
+          <span class="text"
+            ><span class="label">Czyje pieniądze</span><strong>{{ current().label }}</strong></span
+          >
+          <ui-icon name="chevron" [size]="18" />
+        </summary>
+        <div class="list" role="group" aria-label="Czyje pieniądze">
+          @for (c of choices(); track c.value) {
+            <button
+              type="button"
+              [attr.aria-pressed]="c.value === whose()"
+              (click)="pick(c.value); d.open = false"
+            >
+              <ui-avatar [name]="c.avatar" [tone]="c.tone" [size]="26" />
+              <span class="text"
+                ><strong>{{ c.label }}</strong
+                ><span class="label">{{ c.note }}</span></span
+              >
+            </button>
+          }
+        </div>
+      </details>
+    }
+  `,
+  styles: `
+    details {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+    }
+    summary,
+    button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 48px;
+      padding: 6px 12px;
+      border: 0;
+      border-radius: 12px;
+      background: none;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+    summary {
+      list-style: none;
+    }
+    summary::-webkit-details-marker {
+      display: none;
+    }
+    summary ui-icon {
+      margin-left: auto;
+      color: var(--text-2);
+    }
+    details[open] summary ui-icon {
+      transform: rotate(180deg);
+    }
+    .text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.25;
+    }
+    .text > * {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .label {
+      color: var(--text-2);
+      font-size: 0.8125rem;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 4px;
+      border-top: 1px solid var(--line);
+    }
+    button:hover {
+      background: var(--sunk);
+    }
+    button[aria-pressed='true'] {
+      background: var(--sunk);
+      font-weight: 600;
+    }
+  `,
+})
+export class WhoseMenu {
+  private readonly api = inject(Api);
+  private readonly auth = inject(Auth);
+  private readonly household = get<{ household: string; people: Person[] }>(() => ({ url: 'household' }));
+  protected readonly whose = computed<Whose>(() => this.auth.user()?.whose ?? null);
+  protected readonly choices = computed<Choice[]>(() => {
+    const people = (this.household.value()?.people ?? []).filter((p) => !p.disabled);
+    return [
+      { value: null, label: 'Cały dom', note: 'wszystko, co widzisz', avatar: 'D', tone: 'household' },
+      ...people.map((p) => ({
+        value: p.id,
+        label: p.name,
+        note: p.you ? 'Twoje konta' : 'to, co Ci udostępnia',
+        avatar: p.name,
+        tone: p.tone,
+      })),
+      { value: 'shared', label: 'Wspólne', note: 'konta wspólne', avatar: 'W', tone: 'shared' },
+    ];
+  });
+  protected readonly current = computed(
+    () => this.choices().find((c) => c.value === this.whose()) ?? this.choices()[0],
+  );
+
+  protected async pick(whose: Whose) {
+    if (whose === this.whose()) return;
+    await this.api.put('household/whose', { whose: whose ?? 'all' });
+    location.reload();
+  }
+}

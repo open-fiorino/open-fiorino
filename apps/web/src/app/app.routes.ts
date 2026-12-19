@@ -8,6 +8,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/auth.page').then((m) => m.AuthPage),
   },
   {
+    path: 'zaproszenie/:token',
+    title: 'Zaproszenie',
+    loadComponent: () => import('./features/auth/join.page').then((m) => m.JoinPage),
+  },
+  {
     path: 'witaj',
     title: 'Domowe finanse na własnym serwerze',
     canActivate: [visitor],
@@ -120,6 +125,11 @@ export const routes: Routes = [
         path: 'skarbonki',
         title: 'Skarbonki',
         loadComponent: () => import('./features/savings/jars.page').then((m) => m.JarsPage),
+      },
+      {
+        path: 'domownicy',
+        title: 'Domownicy i prywatność',
+        loadComponent: () => import('./features/household/household.page').then((m) => m.HouseholdPage),
       },
       {
         path: 'feedback',

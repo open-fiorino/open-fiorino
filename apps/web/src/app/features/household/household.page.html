@@ -1,0 +1,209 @@
+<div class="stack">
+  <ui-page-header
+    heading="Domownicy i prywatność"
+    lead="Kto ma dostęp do Bilansu, co może zmieniać i które konta widzi."
+  >
+    @if (owner()) {
+      <button uiButton type="button" (click)="openInvite()"><ui-icon name="plus" />Zaproś osobę</button>
+    }
+  </ui-page-header>
+
+  @if (message(); as m) {
+    <ui-notice [kind]="m.kind" role="status">{{ m.text }}</ui-notice>
+  }
+
+  @if (overview.value(); as o) {
+    <ui-card
+      [heading]="
+        o.household +
+        ' · ' +
+        o.people.length +
+        (o.people.length === 1 ? ' osoba' : o.people.length < 5 ? ' osoby' : ' osób')
+      "
+      lead="Rola mówi, co ktoś może zmieniać. Które konta widzi, ustawiasz niżej osobno dla każdego konta."
+    >
+      <ul class="people">
+        @for (p of o.people; track p.id) {
+          <li [class.off]="p.disabled">
+            <ui-avatar [name]="p.name" [tone]="p.tone" [size]="40" />
+            <div class="who">
+              <strong class="name"
+                >{{ p.name }}
+                @if (p.you) {
+                  <span class="meta"> (Ty)</span>
+                }
+              </strong>
+              @if (p.disabled) {
+                <ui-pill kind="warn">Bez dostępu</ui-pill>
+              } @else {
+                <ui-pill>{{ roleNames[p.role] }}</ui-pill>
+              }
+              <dl>
+                <dt>Widzi</dt>
+                <dd>{{ sees(p) }}</dd>
+                <dt>Może</dt>
+                <dd>{{ roleCan[p.role] }}</dd>
+              </dl>
+            </div>
+            @if (owner()) {
+              <div class="tools">
+                @if (!p.disabled) {
+                  <select
+                    uiInput
+                    [attr.aria-label]="'Rola: ' + p.name"
+                    (change)="setRole(p, $any($event.target).value)"
+                  >
+                    @for (r of roles; track r.value) {
+                      <option [value]="r.value" [selected]="r.value === p.role">{{ r.label }}</option>
+                    }
+                  </select>
+                }
+                @if (!p.you) {
+                  @if (!p.disabled) {
+                    <button
+                      uiButton="secondary"
+                      [small]="true"
+                      type="button"
+                      [attr.aria-pressed]="previewId() === p.id"
+                      (click)="showPreview(p)"
+                    >
+                      <ui-icon name="eye" />Tak widzi {{ p.name }}
+                    </button>
+                    <button
+                      uiButton="danger"
+                      [small]="true"
+                      type="button"
+                      (click)="revoking.set(p); confirm.set(true)"
+                    >
+                      Odbierz dostęp
+                    </button>
+                  } @else {
+                    <button uiButton="secondary" [small]="true" type="button" (click)="restore(p)">
+                      Przywróć dostęp
+                    </button>
+                  }
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+      @if (o.invites.length) {
+        <h3>Zaproszenia czekające na odpowiedź</h3>
+        <ul class="invites">
+          @for (i of o.invites; track i.id) {
+            <li>
+              <span class="who"
+                ><strong>{{ i.email }}</strong
+                ><span class="meta"
+                  >{{ roleNames[i.role] }} · link ważny do {{ i.expiresAt | day }}</span
+                ></span
+              >
+              <button uiButton="secondary" [small]="true" type="button" (click)="cancelInvite(i.id)">
+                Cofnij
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </ui-card>
+  } @else {
+    <ui-skeleton [lines]="6" />
+  }
+
+  @if (previewId() && owner()) {
+    <ui-card
+      [heading]="'Tak widzi ' + (preview.value()?.person?.name ?? '…')"
+      lead="Tylko konta, które widzisz też Ty. Czego ta osoba nie pokazuje Tobie, tu się nie pojawia."
+    >
+      <button
+        uiCardActions
+        uiButton="secondary"
+        [small]="true"
+        type="button"
+        (click)="state.set({ podglad: '' })"
+      >
+        Schowaj podgląd
+      </button>
+      @if (preview.value(); as pv) {
+        <p class="total">
+          Saldo kont, które widzi: <strong class="num">{{ pv.total | money }}</strong>
+        </p>
+        <div class="groups">
+          @for (g of groups(); track g.level) {
+            <section>
+              <h3>{{ g.heading }}</h3>
+              @for (a of g.items; track a.kind + a.id) {
+                <p class="row">
+                  <span>{{ a.name }}</span>
+                  @if (a.balance !== null) {
+                    <span class="num">{{ a.balance | money: '' : a.currency ?? 'PLN' }}</span>
+                  }
+                </p>
+              } @empty {
+                <p class="meta">Żadne</p>
+              }
+            </section>
+          }
+          <section>
+            <h3>Koperty i skarbonki</h3>
+            @for (e of pv.envelopes; track e) {
+              <p class="row">
+                <span>{{ e }}</span><span class="meta">koperta</span>
+              </p>
+            }
+            @for (j of pv.jars; track j) {
+              <p class="row">
+                <span>{{ j }}</span><span class="meta">skarbonka</span>
+              </p>
+            }
+            @if (!pv.envelopes.length && !pv.jars.length) {
+              <p class="meta">Żadne</p>
+            }
+          </section>
+        </div>
+      } @else {
+        <ui-skeleton [lines]="4" />
+      }
+    </ui-card>
+  }
+
+  @if (visibility.value(); as v) {
+    <app-visibility-card [data]="v" (changed)="reloadAll()" />
+  } @else {
+    <ui-skeleton [lines]="6" />
+  }
+
+  @if (overview.value()) {
+    <ui-card
+      heading="Nowe konta domyślnie"
+      lead="Jak inni dorośli widzą Twoje nowe konto, zanim ustawisz je w tabeli."
+    >
+      <ui-choices
+        label="Nowe konta domyślnie"
+        [options]="defaults"
+        [value]="defaultLevel()"
+        (valueChange)="saveDefault($event)"
+      />
+      <ui-details label="Kogo to dotyczy">
+        <p>
+          Ustawienie działa dla kont, które dodasz od teraz, i dla osób, które dołączą później. Dziecko nie
+          widzi cudzych kont, dopóki ktoś nie pokaże mu salda.
+        </p>
+      </ui-details>
+    </ui-card>
+  }
+</div>
+
+<app-invite-dialog [(open)]="inviting" (invited)="reloadAll()" />
+
+<ui-dialog [heading]="'Odebrać dostęp: ' + (revoking()?.name ?? '') + '?'" [(open)]="confirm">
+  <p>
+    {{ revoking()?.name }} straci dostęp od razu na wszystkich urządzeniach, także przez agenta AI. Dane tej
+    osoby zostaną w domu. Dostęp możesz potem przywrócić.
+  </p>
+  <ui-actions>
+    <button uiButton="danger" type="button" (click)="revoke()">Odbierz dostęp</button>
+    <button uiButton="secondary" type="button" (click)="confirm.set(false)">Anuluj</button>
+  </ui-actions>
+</ui-dialog>

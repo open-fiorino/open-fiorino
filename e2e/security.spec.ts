@@ -51,6 +51,9 @@ const READS = [
   'businesses/1',
   'businesses/1?day=2026-12-22',
   'layout',
+  'household',
+  'household/visibility',
+  'household/members/1/preview',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -136,6 +139,32 @@ test('the mailbox and PDF passwords of one user stay theirs', async ({ browser }
   await a.close();
   await b.close();
   await imap.stop();
+});
+
+test('one household cannot see or change the people and levels of another', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const me = await (await a.request.get('/api/auth/me')).json();
+  const account = (await (await uploadBank(a.request, mbankFile([['2026-12-01', 'Zakupy', '', -5]]))).json())
+    .accountId;
+  const invite = await (
+    await a.request.post('/api/household/invites', { data: { email: 'gosc@example.com', role: 'viewer' } })
+  ).json();
+  const r = b.request;
+  expect((await (await r.get('/api/household')).json()).people).toHaveLength(1);
+  expect((await (await r.get('/api/household/visibility')).json()).accounts).toEqual([]);
+  expect((await r.get(`/api/household/members/${me.id}/preview`)).status()).toBe(404);
+  expect((await r.patch(`/api/household/members/${me.id}`, { data: { role: 'viewer' } })).status()).toBe(404);
+  expect((await r.post(`/api/household/members/${me.id}/revoke`)).status()).toBe(404);
+  expect((await r.post(`/api/household/members/${me.id}/restore`)).status()).toBe(404);
+  expect((await r.delete(`/api/household/invites/${invite.id}`)).status()).toBe(404);
+  expect((await r.put('/api/household/whose', { data: { whose: me.id } })).status()).toBe(404);
+  const level = { kind: 'bank', id: account, userId: me.id, level: 'hidden' };
+  expect((await r.put('/api/household/visibility', { data: level })).status()).toBe(404);
+  expect((await (await a.request.get('/api/auth/me')).json()).role).toBe('owner');
+  await a.close();
+  await b.close();
 });
 
 test('the businesses of one user stay with that user', async ({ browser }) => {

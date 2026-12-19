@@ -7,15 +7,17 @@ import { Auth } from '../core/auth';
 import { feature, Features, type FeatureId } from '../core/features';
 import { Button, Dialog, Icon, Notice } from '../ui';
 import { featureOf, NAV } from './nav';
+import { WhoseMenu } from './whose';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button, Dialog, Notice],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button, Dialog, Notice, WhoseMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="skip" href="#tresc" (click)="$event.preventDefault(); main.focus()">Przejdź do treści</a>
     <nav class="side" aria-label="Główna nawigacja">
       <a class="brand" routerLink="/"><img src="favicon.svg" width="30" height="30" alt="" />Bilans</a>
+      <app-whose />
       @for (g of nav(); track g.heading) {
         <div class="group">
           @if (g.heading) {
@@ -85,6 +87,7 @@ import { featureOf, NAV } from './nav';
     </nav>
     <ui-dialog [heading]="user()?.household ?? 'Menu'" [(open)]="more">
       <div class="sheet">
+        <app-whose />
         @for (i of rest(); track i.path) {
           <a [routerLink]="i.path" (click)="more.set(false)"><ui-icon [name]="i.icon" />{{ i.label }}</a>
         }

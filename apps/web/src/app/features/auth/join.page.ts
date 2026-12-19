@@ -1,0 +1,115 @@
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { get } from '../../core/api';
+import { Auth, type Role } from '../../core/auth';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Card, Empty, Field, Form, Skeleton, UiInput } from '../../ui';
+import { ROLE_CAN, ROLE_NAMES } from '../household/model';
+
+interface Invitation {
+  household: string;
+  email: string;
+  role: Role;
+}
+
+/** The page behind an invitation link: the invited person picks a name and a password and is in. */
+@Component({
+  selector: 'app-join-page',
+  imports: [Actions, Button, Card, Empty, Field, Form, FormsModule, Skeleton, UiInput],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <main>
+      <div class="brand"><img src="favicon.svg" width="40" height="40" alt="" /><span>Bilans</span></div>
+      <ui-card>
+        @if (invitation.value(); as i) {
+          <h1>Dołącz do domu „{{ i.household }}”</h1>
+          <p class="meta">
+            Rola: {{ roleNames[i.role] }}. Może: {{ roleCan[i.role].toLocaleLowerCase('pl') }}. Logujesz się
+            adresem {{ i.email }}.
+          </p>
+          <form [uiForm]="form" (submitted)="submit()">
+            <ui-field label="Imię"
+              ><input
+                uiInput
+                name="name"
+                autocomplete="given-name"
+                required
+                maxlength="60"
+                [(ngModel)]="name"
+            /></ui-field>
+            <input type="email" name="email" autocomplete="username" [value]="i.email" hidden />
+            <ui-field label="Hasło" hint="Co najmniej 8 znaków">
+              <input
+                uiInput
+                type="password"
+                name="password"
+                autocomplete="new-password"
+                required
+                minlength="8"
+                [(ngModel)]="password"
+              />
+            </ui-field>
+            <ui-actions class="wide"><button uiButton [busy]="form.busy()">Dołącz</button></ui-actions>
+          </form>
+        } @else if (invitation.error()) {
+          <ui-empty
+            icon="warning"
+            heading="Ten link już nie działa"
+            text="Zaproszenie wygasło, zostało użyte albo cofnięte. Poproś właściciela domu o nowe."
+          />
+          <a class="meta" href="/logowanie">Masz już konto? Zaloguj się</a>
+        } @else {
+          <ui-skeleton [lines]="4" />
+        }
+      </ui-card>
+    </main>
+  `,
+  styles: `
+    main {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      width: min(440px, 100%);
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: clamp(24px, 10vh, 96px) 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.75rem;
+      font-weight: 700;
+    }
+    h1 {
+      overflow-wrap: anywhere;
+    }
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 4px;
+    }
+  `,
+})
+export class JoinPage {
+  private readonly auth = inject(Auth);
+  private readonly router = inject(Router);
+  readonly token = input.required<string>();
+  protected readonly form = new Submit();
+  protected readonly roleNames = ROLE_NAMES;
+  protected readonly roleCan = ROLE_CAN;
+  protected readonly invitation = get<Invitation>(() => ({
+    url: `auth/invite/${encodeURIComponent(this.token())}`,
+  }));
+  protected readonly name = signal('');
+  protected readonly password = signal('');
+
+  protected async submit() {
+    const ok = await this.form.run(() =>
+      this.auth.join({ token: this.token(), name: this.name().trim(), password: this.password() }),
+    );
+    if (ok) await this.router.navigateByUrl('/');
+  }
+}

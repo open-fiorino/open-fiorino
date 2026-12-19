@@ -26,6 +26,7 @@ const VIEWS = [
   '/skarbonki',
   '/firmy',
   '/pulpit?dostosuj=1',
+  '/domownicy',
 ];
 const WIDTHS = [360, 390, 768, 1024, 1280, 1680];
 const LONG = 'Przedsiębiorstwo Handlowo-Usługowe Konstantynopolitańczykowianeczka i Wspólnicy sp. z o.o.';
@@ -143,11 +144,27 @@ async function seed(page: Page): Promise<string[]> {
   await page.request.post('/api/chat/ask', {
     data: { question: 'Jakie mamy salda kont?', threadId: (await chat.json()).threadId },
   });
+  const invite = await (
+    await page.request.post('/api/household/invites', {
+      data: { email: `${Date.now()}@example.com`, role: 'child' },
+    })
+  ).json();
+  const guest = await page.context().browser()!.newContext();
+  const kid = await (
+    await guest.request.post('/api/auth/join', {
+      data: { token: invite.token, name: 'Bartłomiej-Konstanty Wielkopolski', password: 'correct-horse' },
+    })
+  ).json();
+  await guest.close();
+  await page.request.post('/api/household/invites', {
+    data: { email: `czeka-${Date.now()}@example.com`, role: 'viewer' },
+  });
   const loanId = (await loan.json()).id;
   return [
     `/kredyty/${loanId}`,
     `/kredyty/${loanId}/edytuj`,
     `/zapytaj?rozmowa=${(await chat.json()).threadId}`,
+    `/domownicy?podglad=${kid.id}`,
   ];
 }
 

@@ -47,6 +47,7 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
     heading: 'Dane',
     items: [
       { path: '/import', label: 'Import', icon: 'import' },
+      { path: '/domownicy', label: 'Domownicy', icon: 'users' },
       { path: '/ustawienia', label: 'Ustawienia', icon: 'settings' },
       { path: '/feedback', label: 'Feedback', icon: 'help', feature: 'feedback' },
     ],

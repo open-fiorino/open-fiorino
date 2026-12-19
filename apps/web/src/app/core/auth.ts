@@ -5,12 +5,17 @@ import { catchError, throwError } from 'rxjs';
 import { Api } from './api';
 import { Features } from './features';
 
+export type Role = 'owner' | 'manager' | 'viewer' | 'child';
+
 export interface User {
   id: number;
   email: string;
   name: string;
   household: string;
   twoFactor: boolean;
+  role: Role;
+  /** "Whose money" picked on this device: a person's id, `shared`, or null for the whole household. */
+  whose?: number | 'shared' | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -51,6 +56,13 @@ export class Auth {
     this.checked = Promise.resolve(user);
     this.user.set(user);
     return true;
+  }
+
+  /** Signs up through an invitation link, straight into the inviting household. */
+  async join(data: { token: string; name: string; password: string }) {
+    const user = await this.api.post<User>('auth/join', data);
+    this.checked = Promise.resolve(user);
+    this.user.set(user);
   }
 
   async logout() {

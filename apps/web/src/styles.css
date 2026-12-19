@@ -23,6 +23,13 @@
   --err-soft: #fde7e4;
   --info: #006aa5;
   --info-soft: #e3f1fb;
+  --person-0: #1f53b8;
+  --person-1: #b8196f;
+  --person-2: #00788a;
+  --person-3: #6a4bc4;
+  --person-4: #2f7a3c;
+  --household: #13161c;
+  --shared: #484d58;
   --radius: 16px;
   --gap: 18px;
 }

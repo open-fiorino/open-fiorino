@@ -19,7 +19,7 @@
       label="Rok podatkowy"
       [options]="options()"
       [value]="year()!"
-      (valueChange)="year.set($event)"
+      (valueChange)="pick($event)"
     />
   }
   @if (years.error() || data.error(); as e) {
@@ -51,27 +51,31 @@
           <span class="big num">{{ d.total | money }}</span>
           <span class="meta">Zapłata i zeznanie do {{ d.deadline | day }}.</span>
         </div>
-        <ol class="steps num" aria-label="Skąd ta kwota">
+        <ol class="steps" aria-label="Skąd ta kwota">
           <li>
-            <span>Sprzedaż za</span><strong>{{ d.revenue | money }}</strong>
+            <span>Sprzedaż za</span><strong class="num nowrap">{{ d.revenue | money }}</strong>
           </li>
           <li>
-            <span>− Zakup za (z prowizjami)</span><strong>{{ d.cost | money }}</strong>
+            <span>− Zakup za (z prowizjami)</span><strong class="num nowrap">{{ d.cost | money }}</strong>
           </li>
           @if (d.deduction) {
             <li>
-              <span>− Straty z lat ubiegłych</span><strong>{{ d.deduction | money }}</strong>
+              <span>− Straty z lat ubiegłych</span
+              ><strong class="num nowrap">{{ d.deduction | money }}</strong>
             </li>
           }
           <li>
-            <span>= Do opodatkowania (w pełnych złotych)</span><strong>{{ d.base | money }}</strong>
+            <span>= Do opodatkowania (w pełnych złotych)</span
+            ><strong class="num nowrap">{{ d.base | money }}</strong>
           </li>
           <li>
-            <span>× {{ d.ratePct }}% = podatek</span><strong>{{ d.taxDue | money }}</strong>
+            <span>× {{ d.ratePct }}% = podatek</span
+            ><strong class="num nowrap">{{ d.taxDue | money }}</strong>
           </li>
           @if (d.dividends.rows.length) {
             <li>
-              <span>+ Dopłata za dywidendy z zagranicy</span><strong>{{ d.dividends.due | money }}</strong>
+              <span>+ Dopłata za dywidendy z zagranicy</span
+              ><strong class="num nowrap">{{ d.dividends.due | money }}</strong>
             </li>
           }
         </ol>
@@ -207,6 +211,8 @@
     </ui-card>
 
     <p class="meta disclaimer">{{ d.disclaimer }}</p>
+  } @else if (years.isLoading() || data.isLoading()) {
+    <ui-card><ui-skeleton [lines]="4" [block]="220" /></ui-card>
   } @else if (years.hasValue() && !options().length) {
     <ui-empty
       heading="Brak lat do policzenia"

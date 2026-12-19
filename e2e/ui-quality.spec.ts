@@ -9,6 +9,7 @@ const VIEWS = [
   '/koperty',
   '/inwestycje',
   '/operacje',
+  '/podatki',
   '/kredyty',
   '/kredyty/nowy',
   '/import',

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
+import { urlState } from '../../core/url-state';
 import {
   Button,
   Card,
@@ -14,6 +15,7 @@ import {
   PageHeader,
   plural,
   Segmented,
+  Skeleton,
   Stat,
   Table,
 } from '../../ui';
@@ -39,6 +41,7 @@ import { SalesTable } from './sales-table';
     RouterLink,
     SalesTable,
     Segmented,
+    Skeleton,
     Stat,
     Table,
   ],
@@ -48,7 +51,13 @@ import { SalesTable } from './sales-table';
 })
 export class TaxPage {
   protected readonly years = get<TaxYear[]>(() => ({ url: 'tax/years' }));
-  protected readonly year = signal<number | null>(null);
+  private readonly view = urlState({ rok: '' });
+  protected readonly year = computed(() => {
+    const years = this.years.value();
+    if (!years) return null;
+    const asked = Number(this.view().rok);
+    return years.some((y) => y.supported && y.year === asked) ? asked : defaultYear(years);
+  });
   protected readonly data = get<Pit38>(() => {
     const y = this.year();
     return y === null ? undefined : { url: `tax/pit38/${y}` };
@@ -71,11 +80,8 @@ export class TaxPage {
     return `${plural(d.sales.length, 'sprzedaż', 'sprzedaże', 'sprzedaży')} i ${plural(d.dividends.rows.length, 'dywidenda', 'dywidendy', 'dywidend')} z zagranicy na zwykłych rachunkach. IKE i IKZE tu nie trafiają.`;
   });
 
-  constructor() {
-    effect(() => {
-      const years = this.years.value();
-      if (years && this.year() === null) this.year.set(defaultYear(years));
-    });
+  protected pick(year: number) {
+    this.view.set({ rok: String(year) });
   }
 
   protected reload() {

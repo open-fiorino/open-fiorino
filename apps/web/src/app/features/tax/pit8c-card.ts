@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText } from '../../core/api';
-import { Button, Card, Field, MoneyPipe, Notice, UiInput } from '../../ui';
+import { Api } from '../../core/api';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Card, Field, Form, MoneyPipe, UiInput } from '../../ui';
 import type { Pit38 } from './model';
 
 /** PIT-8C from the broker typed in by hand and set against what the app counted. */
 @Component({
   selector: 'app-pit8c-card',
-  imports: [Button, Card, Field, FormsModule, MoneyPipe, Notice, UiInput],
+  imports: [Actions, Button, Card, Field, Form, FormsModule, MoneyPipe, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card heading="Porównanie z PIT-8C" lead="Przepisz kwoty z części D informacji od biura maklerskiego.">
-      <form class="stack" (ngSubmit)="save()">
-        <div class="form-grid no-print">
+      <form class="no-print" [uiForm]="form" (submitted)="save()">
+        <div class="form-grid">
           <ui-field label="Przychód z PIT-8C" suffix="zł">
             <input
               uiInput
@@ -36,10 +37,7 @@ import type { Pit38 } from './model';
             />
           </ui-field>
         </div>
-        @if (error()) {
-          <ui-notice kind="error">{{ error() }}</ui-notice>
-        }
-        <button uiButton="secondary" class="no-print" [busy]="busy()" [disabled]="busy()">Porównaj</button>
+        <ui-actions><button uiButton="secondary" [busy]="form.busy()">Porównaj</button></ui-actions>
       </form>
       @if (data().pit8c; as p) {
         <dl class="compare num">
@@ -88,8 +86,7 @@ export class Pit8cCard {
   private readonly api = inject(Api);
   protected readonly revenue = signal<number | null>(null);
   protected readonly cost = signal<number | null>(null);
-  protected readonly error = signal('');
-  protected readonly busy = signal(false);
+  protected readonly form = new Submit();
 
   constructor() {
     effect(() => {
@@ -109,18 +106,8 @@ export class Pit8cCard {
   }
 
   protected async save() {
-    this.error.set('');
-    this.busy.set(true);
-    try {
-      await this.api.put(`tax/pit38/${this.data().year}/pit8c`, {
-        revenue: this.revenue() ?? null,
-        cost: this.cost() ?? null,
-      });
+    const body = { revenue: this.revenue() ?? null, cost: this.cost() ?? null };
+    if (await this.form.run(() => this.api.put(`tax/pit38/${this.data().year}/pit8c`, body)))
       this.changed.emit();
-    } catch (e) {
-      this.error.set(errorText(e));
-    } finally {
-      this.busy.set(false);
-    }
   }
 }

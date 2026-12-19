@@ -9,14 +9,15 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText } from '../../core/api';
-import { Button, Card, Details, Field, Icon, MoneyPipe, Notice, Pill, Table, UiInput } from '../../ui';
+import { Api } from '../../core/api';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Card, Details, Field, Form, Icon, MoneyPipe, Pill, Table, UiInput } from '../../ui';
 import type { Pit38 } from './model';
 
 /** Losses of the five years before: counted from the history or typed in, and what this year deducts. */
 @Component({
   selector: 'app-losses-card',
-  imports: [Button, Card, Details, Field, FormsModule, Icon, MoneyPipe, Notice, Pill, Table, UiInput],
+  imports: [Actions, Button, Card, Details, Field, Form, FormsModule, Icon, MoneyPipe, Pill, Table, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card heading="Straty z lat ubiegłych" [lead]="'Z lat ' + (data().year - 5) + '–' + (data().year - 1)">
@@ -63,7 +64,7 @@ import type { Pit38 } from './model';
         <p class="meta">Brak strat do odliczenia.</p>
       }
 
-      <form class="stack no-print" (ngSubmit)="save()">
+      <form class="no-print" [uiForm]="form" (submitted)="save()">
         <p class="meta">Strata sprzed historii w aplikacji albo inna niż policzona? Wpisz ją z zeznania.</p>
         <div class="form-grid">
           <ui-field label="Rok straty">
@@ -97,10 +98,7 @@ import type { Pit38 } from './model';
             />
           </ui-field>
         </div>
-        @if (error()) {
-          <ui-notice kind="error">{{ error() }}</ui-notice>
-        }
-        <button uiButton="secondary" [busy]="busy()" [disabled]="busy()">Zapisz stratę</button>
+        <ui-actions><button uiButton="secondary" [busy]="form.busy()">Zapisz stratę</button></ui-actions>
       </form>
 
       <ui-details label="Zasady odliczania">
@@ -122,31 +120,17 @@ export class LossesCard {
   protected readonly lossYear = linkedSignal(() => this.lossYears()[0]);
   protected readonly amount = signal<number | null>(null);
   protected readonly deducted = signal<number | null>(null);
-  protected readonly error = signal('');
-  protected readonly busy = signal(false);
+  protected readonly form = new Submit();
 
   protected async save() {
-    const year = this.lossYear();
-    this.error.set('');
-    this.busy.set(true);
-    try {
-      await this.api.put(`tax/losses/${year}`, { amount: this.amount(), deducted: this.deducted() ?? 0 });
-      this.amount.set(null);
-      this.deducted.set(null);
-      this.changed.emit();
-    } catch (e) {
-      this.error.set(errorText(e));
-    } finally {
-      this.busy.set(false);
-    }
+    const body = { amount: this.amount(), deducted: this.deducted() ?? 0 };
+    if (!(await this.form.run(() => this.api.put(`tax/losses/${this.lossYear()}`, body)))) return;
+    this.amount.set(null);
+    this.deducted.set(null);
+    this.changed.emit();
   }
 
   protected async remove(year: number) {
-    try {
-      await this.api.delete(`tax/losses/${year}`);
-      this.changed.emit();
-    } catch (e) {
-      this.error.set(errorText(e));
-    }
+    if (await this.form.run(() => this.api.delete(`tax/losses/${year}`))) this.changed.emit();
   }
 }

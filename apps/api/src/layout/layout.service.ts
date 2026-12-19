@@ -1,0 +1,96 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import { Access, type Member } from '../common/access.js';
+import { Db } from '../db/db.service.js';
+import { type Choices, choose, type Counts, FEATURES, type FeatureId, later, resolve } from './engine.js';
+
+const Card = z.string().regex(/^[a-z0-9-]{1,40}$/);
+export const Dashboard = z.object({
+  order: z.array(Card).max(40),
+  hidden: z.array(Card).max(40),
+});
+export type Dashboard = z.infer<typeof Dashboard>;
+export const FeaturesPatch = z.partialRecord(z.enum(FEATURES), z.boolean());
+export const FeatureParam = z.enum(FEATURES);
+
+/** Which pillars and add-ons a person uses and how the dashboard is laid out; personal, kept per account. */
+@Injectable()
+export class LayoutService {
+  constructor(
+    private readonly db: Db,
+    private readonly access: Access,
+  ) {}
+
+  async get(m: Member) {
+    const [row, counts] = await Promise.all([this.row(m), this.counts(m)]);
+    return { features: resolve(row.features, counts), dashboard: row.dashboard };
+  }
+
+  async setFeatures(m: Member, patch: Partial<Record<FeatureId, boolean>>) {
+    const [row, counts] = await Promise.all([this.row(m), this.counts(m)]);
+    const next = choose(row.features, counts, patch);
+    if (!next) throw new BadRequestException('Zostaw włączony przynajmniej jeden filar.');
+    await this.save(m, 'features', next);
+    return { features: resolve(next, counts), dashboard: row.dashboard };
+  }
+
+  async later(m: Member, id: FeatureId) {
+    const [row, counts] = await Promise.all([this.row(m), this.counts(m)]);
+    const next = later(row.features, counts, id);
+    await this.save(m, 'features', next);
+    return { features: resolve(next, counts), dashboard: row.dashboard };
+  }
+
+  async setDashboard(m: Member, dashboard: Dashboard | null) {
+    await this.save(m, 'dashboard', dashboard);
+    return this.get(m);
+  }
+
+  private async row(m: Member): Promise<{ features: Choices; dashboard: Dashboard | null }> {
+    return (
+      (await this.db.one<{ features: Choices; dashboard: Dashboard | null }>(
+        'SELECT features, dashboard FROM user_layout WHERE user_id = $1',
+        [m.id],
+      )) ?? { features: {}, dashboard: null }
+    );
+  }
+
+  private async save(m: Member, column: 'features' | 'dashboard', value: unknown) {
+    await this.db.query(
+      `INSERT INTO user_layout (user_id, ${column}) VALUES ($1, $2)
+       ON CONFLICT (user_id) DO UPDATE SET ${column} = EXCLUDED.${column}`,
+      [m.id, value === null ? null : JSON.stringify(value)],
+    );
+  }
+
+  /** How much data each feature has for this person; it only grows as data comes in. */
+  private async counts(m: Member): Promise<Counts> {
+    const s = await this.access.scope(m);
+    const row = await this.db.one<Omit<Counts, 'reports'>>(
+      `SELECT
+         cardinality($2::bigint[])
+           + (SELECT count(*) FROM bank_tx WHERE account_id = ANY($3::bigint[]))
+           + (SELECT count(*) FROM envelopes WHERE household_id = $1)
+           + (SELECT count(*) FROM jars WHERE household_id = $1) AS saving,
+         cardinality($4::bigint[])
+           + (SELECT count(*) FROM broker_ops WHERE account_id = ANY($5::bigint[])) AS investing,
+         cardinality($6::bigint[]) AS loans,
+         cardinality($7::bigint[]) AS business,
+         (SELECT count(*) FROM tax_years WHERE user_id = $8)
+           + (SELECT count(*) FROM tax_losses WHERE user_id = $8) AS tax,
+         (SELECT count(*) FROM chat_threads WHERE user_id = $8) AS chat,
+         (SELECT count(*) FROM feedback WHERE user_id = $8) AS feedback`,
+      [
+        m.householdId,
+        s.home('balance'),
+        s.home('full'),
+        s.ids('broker', 'balance'),
+        s.ids('broker', 'full'),
+        s.ids('loan', 'balance'),
+        s.ids('business', 'balance'),
+        m.id,
+      ],
+    );
+    return { ...(row as Omit<Counts, 'reports'>), reports: 0 };
+  }
+}

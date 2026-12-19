@@ -1,0 +1,57 @@
+export const PILLARS = ['saving', 'investing', 'loans'] as const;
+export const ADDONS = ['reports', 'tax', 'business', 'chat', 'feedback'] as const;
+export const FEATURES = [...PILLARS, ...ADDONS] as const;
+export type FeatureId = (typeof FEATURES)[number];
+
+/** What a person chose for one feature, and how much data it had then. */
+export interface Choice {
+  on: boolean;
+  seen: number;
+}
+export type Choices = Partial<Record<FeatureId, Choice>>;
+export type Counts = Record<FeatureId, number>;
+
+export interface FeatureState {
+  on: boolean;
+  /** Switched off, but data came in since: ask whether to switch it back on. */
+  propose: boolean;
+}
+
+/**
+ * What a person sees. A choice wins. Without one a feature is on when it has data; pillars are all on
+ * while none has data, so a new account that skipped the start shows the three of them.
+ */
+export function resolve(choices: Choices, counts: Counts): Record<FeatureId, FeatureState> {
+  const out = {} as Record<FeatureId, FeatureState>;
+  for (const id of FEATURES) {
+    const c = choices[id];
+    const on = c ? c.on : counts[id] > 0;
+    out[id] = { on, propose: !!c && !c.on && counts[id] > c.seen };
+  }
+  if (!PILLARS.some((id) => out[id].on)) {
+    const open = PILLARS.filter((id) => choices[id]?.on !== false);
+    for (const id of open.length ? open : PILLARS) out[id].on = true;
+  }
+  return out;
+}
+
+/** Applies switches to the stored choices; `null` when no pillar would stay on. */
+export function choose(
+  choices: Choices,
+  counts: Counts,
+  patch: Partial<Record<FeatureId, boolean>>,
+): Choices | null {
+  const next: Choices = { ...choices };
+  for (const id of FEATURES) {
+    const on = patch[id];
+    if (on !== undefined) next[id] = { on, seen: counts[id] };
+  }
+  const state = resolve(next, counts);
+  return PILLARS.some((id) => next[id]?.on !== false && state[id].on) ? next : null;
+}
+
+/** "Not now" on a proposal: the data so far no longer asks. */
+export function later(choices: Choices, counts: Counts, id: FeatureId): Choices {
+  const c = choices[id];
+  return c && !c.on ? { ...choices, [id]: { on: false, seen: counts[id] } } : choices;
+}

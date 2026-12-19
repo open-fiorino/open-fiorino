@@ -43,7 +43,7 @@ export const TradeInput = z.object({
     .max(30)
     .optional()
     .describe(
-      'Symbol with the market suffix, e.g. CDR.PL, AAPL.US, VWCE.DE, whatever the broker calls it. Needed for shares and dividends',
+      'Symbol with the market suffix, e.g. CDR.PL, AAPL.US, VWCE.DE, whatever the broker calls it. Needed for shares and dividends. A treasury bond purchase gives the series, e.g. EDO0534 (price defaults to 100); a bond sale gives the series with its day of purchase, e.g. EDO0534@2024-05-15',
     ),
   quantity: z.number().positive('Liczba sztuk musi być większa od zera').max(1e12).optional(),
   price: z

@@ -42,7 +42,9 @@ export class TaxService {
     const rows = await this.db.query<{ year: number }>(
       `SELECT DISTINCT extract(year FROM o.time)::int AS year
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-       WHERE o.account_id = ANY($1::bigint[]) AND a.wrapper = 'regular' AND o.type IN ('sell', 'dividend')`,
+       LEFT JOIN instruments i ON i.id = o.instrument_id
+       WHERE o.account_id = ANY($1::bigint[]) AND a.wrapper = 'regular' AND o.type IN ('sell', 'dividend')
+         AND i.kind IS DISTINCT FROM 'bond'`,
       [await this.accounts(m)],
     );
     const years = [...new Set([thisYear(), ...rows.map((r) => r.year)])].sort((a, b) => b - a);
@@ -202,7 +204,10 @@ export class TaxService {
     if (!rows.length) throw new NotFoundException('Nie ma wpisanej straty z tego roku.');
   }
 
-  /** Operations of ordinary accounts up to the end of the year; IKE and IKZE stay out. */
+  /**
+   * Operations of ordinary accounts up to the end of the year; IKE and IKZE stay out, and so do treasury
+   * bonds: the bank withholds their tax, they are no part of PIT-38.
+   */
   private async load(accounts: number[], year: number) {
     const ops = await this.db.query<TaxOp>(
       `SELECT o.id, o.account_id AS "accountId", a.name AS account, o.instrument_id AS "instrumentId",
@@ -211,7 +216,7 @@ export class TaxService {
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
        LEFT JOIN instruments i ON i.id = o.instrument_id
        WHERE o.account_id = ANY($1::bigint[]) AND a.wrapper = 'regular' AND o.time < make_date($2 + 1, 1, 1)
-         AND o.type IN ('buy', 'sell', 'fee', 'dividend', 'tax')
+         AND o.type IN ('buy', 'sell', 'fee', 'dividend', 'tax') AND i.kind IS DISTINCT FROM 'bond'
        ORDER BY o.time, o.id`,
       [accounts, year],
     );

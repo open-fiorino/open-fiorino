@@ -102,6 +102,7 @@ test('an old database keeps every sum after moving to households', async () => {
     unassigned: 80,
     expenses: 530,
     over: 0,
+    personal: 0,
   });
   const portfolio = await ola('investments/portfolio');
   expect(portfolio.totals).toMatchObject({

@@ -16,7 +16,7 @@ const prev = (() => {
   return d.toISOString().slice(0, 7);
 })();
 const day = (n: number) => `${prev}-${String(n).padStart(2, '0')}`;
-const SECRETS = ['ALLEGRO', 'EMPIK', '389.37', '129.99', day(11), day(17)];
+const SECRETS = ['ALLEGRO', 'EMPIK', '389.37', '129.99', day(11), day(17), 'NIESPODZIANKA', 'SEKRET'];
 
 interface Person {
   page: Page;
@@ -74,6 +74,11 @@ test('a hidden purchase reaches nobody it is hidden from, on any route or in MCP
   const h = await household(browser);
   expect((await hide(h.ola, h.allegro, [h.jan.id])).status()).toBe(204);
   expect((await hide(h.ola, h.empik, [h.jan.id])).status()).toBe(204);
+  const tagged = await h.ola.page.request.patch(`/api/bank/transactions/${h.allegro}`, {
+    data: { tags: ['NIESPODZIANKA'], note: 'SEKRET' },
+  });
+  expect(tagged.ok()).toBe(true);
+  await sql('UPDATE bank_tx SET category_id = NULL, category_by = NULL WHERE id = $1', [h.empik]);
 
   const jan = h.jan.page.request;
   const month = `from=${day(1)}&to=${day(28)}`;
@@ -82,6 +87,9 @@ test('a hidden purchase reaches nobody it is hidden from, on any route or in MCP
     `/api/bank/transactions?${month}`,
     `/api/bank/transactions?q=allegro`,
     `/api/bank/transactions?category=${h.gifts}`,
+    '/api/bank/transactions?uncategorized=true',
+    '/api/bank/transactions/proposals',
+    '/api/bank/tags',
     `/api/bank/transactions/totals?${month}`,
     `/api/bank/transactions/totals?category=${h.gifts}`,
     '/api/bank/accounts',
@@ -110,7 +118,16 @@ test('a hidden purchase reaches nobody it is hidden from, on any route or in MCP
       404,
     );
     expect((await hide(h.jan, id, [])).status()).toBe(404);
+    expect((await jan.post('/api/bank/transactions/bulk', { data: { ids: [id], tag: 'x' } })).status()).toBe(
+      404,
+    );
+    const assign = await jan.post('/api/bank/transactions/assign', {
+      data: { items: [{ id, categoryId: null }] },
+    });
+    expect(assign.status()).toBe(404);
   }
+  const tagFilter = await json(jan, '/api/bank/transactions?tag=NIESPODZIANKA');
+  expect(tagFilter.items).toEqual([]);
   // A rule Jan writes on the shared account still sorts the hidden purchase, but does not count it for him.
   await sql('UPDATE bank_accounts SET user_id = NULL WHERE id = $1', [h.account]);
   await sql('UPDATE bank_tx SET category_id = NULL, category_by = NULL WHERE id = $1', [h.allegro]);
@@ -184,12 +201,33 @@ test('sums match for everyone and no envelope gives a hidden purchase away by a 
   expect(seenByJan.totals.expenses).toBe(seenByOla.totals.expenses);
   expect(seenByOla.personal).toEqual([{ userId: h.jan.id, name: 'Jan', amount: 0 }]);
 
+  // Splitting the hidden purchase into another envelope's category changes nothing Jan sees.
+  const categories: { id: number; name: string }[] = await json(ola, '/api/bank/categories');
+  const other = categories.find((c) => c.name !== 'Prezenty')!.id;
+  await ola.post('/api/envelopes', {
+    data: { month: prev, name: 'Inne', group: 'seasonal', plan: 500, categoryIds: [other] },
+  });
+  const beforeSplit = await json(jan, `/api/envelopes?month=${prev}`);
+  const split = await ola.patch(`/api/bank/transactions/${h.allegro}`, {
+    data: {
+      split: [
+        { categoryId: h.gifts, amount: -289.37 },
+        { categoryId: other, amount: -100 },
+      ],
+    },
+  });
+  expect(split.ok()).toBe(true);
+  const afterSplit = await json(jan, `/api/envelopes?month=${prev}`);
+  expect(afterSplit.envelopes).toEqual(beforeSplit.envelopes);
+  expect(afterSplit.totals).toEqual(beforeSplit.totals);
+  expect(afterSplit.personal).toEqual(beforeSplit.personal);
+
   // Every envelope Jan sees, and their total, is the same as without the purchase at all.
   await sql('DELETE FROM bank_tx WHERE id = $1', [h.allegro]);
   const without = await json(jan, `/api/envelopes?month=${prev}`);
-  expect(seenByJan.envelopes).toEqual(without.envelopes);
-  expect(seenByJan.totals.spent).toBe(without.totals.spent);
-  expect(seenByJan.totals.unassigned).toBe(without.totals.unassigned);
+  expect(afterSplit.envelopes).toEqual(without.envelopes);
+  expect(afterSplit.totals.spent).toBe(without.totals.spent);
+  expect(afterSplit.totals.unassigned).toBe(without.totals.unassigned);
 
   const totals = await json(jan, `/api/bank/transactions/totals?${month}`);
   expect(totals.expenses).toBe(229.99);

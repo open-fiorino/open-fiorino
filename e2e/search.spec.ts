@@ -123,7 +123,7 @@ test('the last result asks the chat, only while it is on', async ({ page }) => {
   const ask = page.getByRole('option').last();
   await expect(ask).toHaveText(/Zapytaj: „Ile wydaliśmy na kino\?”/);
   await ask.click();
-  await expect(page).toHaveURL(/\/zapytaj$/);
+  await expect(page).toHaveURL(/\/zapytaj(\?rozmowa=\d+)?$/);
   await expect(page.getByRole('article', { name: 'Odpowiedź Bilansu' })).toBeVisible();
 
   await page.request.patch('/api/layout/features', { data: { chat: false } });

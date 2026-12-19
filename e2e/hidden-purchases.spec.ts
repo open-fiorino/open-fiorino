@@ -240,6 +240,9 @@ test('a purchase hidden until a day shows up by itself on that day', async ({ br
   const jan = h.jan.page.request;
   const search = () => json(jan, '/api/bank/transactions?q=allegro');
   expect((await search()).total).toBe(0);
+  const personal = await json(jan, '/api/bank/transactions?q=osobiste');
+  expect(personal.total).toBe(1);
+  expect(personal.items[0].id).not.toBe(-h.allegro);
   const listed = await json(h.ola.page.request, `/api/bank/transactions?q=allegro`);
   expect(listed.items[0].privacy).toMatchObject({ byId: h.ola.id, until: tomorrow, from: [{ name: 'Jan' }] });
 
@@ -316,6 +319,30 @@ test('new purchases of a chosen category hide by themselves', async ({ browser }
   expect((await later.json()).id).toBeGreaterThan(id);
   await ola.put('/api/bank/hide-rule', { data: { on: false } });
   expect((await json(ola, '/api/bank/hide-rule')).on).toBe(false);
+});
+
+test('a rule never hides a purchase from the person who adds it', async ({ browser }) => {
+  const h = await household(browser);
+  await sql('UPDATE bank_accounts SET user_id = NULL WHERE id = $1', [h.account]);
+  await h.ola.page.request.put('/api/bank/hide-rule', {
+    data: { on: true, categoryId: h.gifts, hiddenFrom: [h.jan.id] },
+  });
+  const jan = h.jan.page.request;
+  const r = await jan.post('/api/bank/transactions', {
+    data: {
+      accountId: h.account,
+      date: day(22),
+      amount: -75,
+      description: 'Perfumy dla Oli',
+      categoryId: h.gifts,
+    },
+  });
+  expect(r.ok()).toBe(true);
+  const { id } = await r.json();
+  expect(await sql('SELECT 1 FROM tx_hidden WHERE tx_id = $1', [id])).toHaveLength(0);
+  expect((await json(jan, '/api/bank/transactions?q=perfumy')).total).toBe(1);
+  expect((await hide(h.jan, id, [h.ola.id])).status()).toBe(204);
+  expect((await json(h.ola.page.request, '/api/bank/transactions?q=perfumy')).total).toBe(0);
 });
 
 test('Ola hides a gift in the transaction panel and Jan sees only her monthly sum @phone', async ({

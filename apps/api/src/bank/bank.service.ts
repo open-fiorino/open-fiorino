@@ -62,11 +62,12 @@ export const TRANSACTIONS: ListSpec = {
               FROM bank_tx d LEFT JOIN imports i ON i.id = d.import_id
               WHERE d.account_id = t.account_id AND d.date = t.date AND d.amount = t.amount AND d.id < t.id
                 AND d.import_id IS DISTINCT FROM t.import_id
-                AND NOT EXISTS (SELECT 1 FROM tx_hidden h WHERE h.tx_id = d.id)
+                AND NOT tx_hidden_from(d.id, viewer.id)
               ORDER BY d.id LIMIT 1) END AS duplicate,
            ${personalRow('t')} AS personal, ${PRIVACY} AS privacy`,
   from: (s) =>
-    `${s.bankTx()} t JOIN bank_accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id`,
+    `${s.bankTx()} t CROSS JOIN (SELECT ${s.viewer()} AS id) viewer
+     JOIN bank_accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id`,
   scope: (s) => s.accounts('bank', 't.account_id'),
   key: 't.id',
   sort: { date: 't.date', amount: 't.amount' },
@@ -381,6 +382,7 @@ export class BankService {
         q,
         m.householdId,
         added.map((a) => a.id),
+        m.id,
       );
       const transfers = await detectTransfers(q, m.householdId);
       return {
@@ -431,7 +433,7 @@ export class BankService {
         ],
       );
       if (!item.categoryId) await this.recategorize(q, m.householdId, [row.id]);
-      await this.privacy.hideByRule(q, m.householdId, [row.id]);
+      await this.privacy.hideByRule(q, m.householdId, [row.id], m.id);
       await detectTransfers(q, m.householdId);
       const [saved] = await q.query<{ categoryId: number | null; transfer: boolean }>(
         'SELECT category_id AS "categoryId", transfer FROM bank_tx WHERE id = $1',
@@ -458,7 +460,7 @@ export class BankService {
           m.householdId,
           ids.map((id) => ({ id, categoryId: action.categoryId })),
         );
-        await this.privacy.hideByRule(q, m.householdId, ids, m.id);
+        await this.privacy.hideByRule(q, m.householdId, ids, m.id, true);
         return { changed };
       }
       if ('tag' in action) {
@@ -504,6 +506,7 @@ export class BankService {
         m.householdId,
         items.map((i) => i.id),
         m.id,
+        true,
       );
       return { changed };
     });
@@ -599,7 +602,7 @@ export class BankService {
       );
       if (patch.split !== undefined) {
         await this.split(q, m.householdId, id, tx!.amount, patch.split);
-        await this.privacy.hideByRule(q, m.householdId, [id], m.id);
+        await this.privacy.hideByRule(q, m.householdId, [id], m.id, true);
         return { changed: 0 };
       }
       if (patch.categoryId === undefined) return { changed: 0 };
@@ -630,7 +633,7 @@ export class BankService {
             viewer: m.id,
           })
         : 0;
-      if (patch.categoryId !== null) await this.privacy.hideByRule(q, m.householdId, [id], m.id);
+      if (patch.categoryId !== null) await this.privacy.hideByRule(q, m.householdId, [id], m.id, true);
       return { changed };
     }, dryRun);
   }

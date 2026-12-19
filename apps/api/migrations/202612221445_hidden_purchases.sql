@@ -26,6 +26,12 @@ LANGUAGE sql STABLE AS $$
                  WHERE h.tx_id = tx AND h.user_id = viewer AND (h.until IS NULL OR h.until > current_date))
 $$;
 
+-- Id of a "Wydatki osobiste" row: negative and built from its group only, so it tells nothing about the purchases.
+CREATE FUNCTION personal_row_id(account bigint, hidden_by bigint, month date, transfer boolean) RETURNS bigint
+LANGUAGE sql IMMUTABLE AS $$
+  SELECT -(hashtextextended(account || ':' || hidden_by || ':' || month || ':' || transfer, 0) & 9223372036854775807) - 1
+$$;
+
 -- Bank transactions as `viewer` sees them: purchases hidden from them become one row per account, person
 -- who hid them and month, dated the 1st, without a description, counterparty or category (source 'personal',
 -- fingerprint 'personal:<id of the person who hid them>').
@@ -34,7 +40,7 @@ LANGUAGE sql STABLE AS $$
   SELECT t.* FROM bank_tx t WHERE NOT tx_hidden_from(t.id, viewer)
   UNION ALL
   SELECT (jsonb_populate_record(NULL::bank_tx, jsonb_build_object(
-    'id', -min(t.id), 'account_id', t.account_id, 'source', 'personal', 'fingerprint', 'personal:' || h.hidden_by,
+    'id', personal_row_id(t.account_id, h.hidden_by, date_trunc('month', t.date)::date, t.transfer), 'account_id', t.account_id, 'source', 'personal', 'fingerprint', 'personal:' || h.hidden_by,
     'occurrence', 1, 'date', date_trunc('month', t.date)::date, 'amount', sum(t.amount),
     'description', 'Wydatki osobiste: ' || u.name, 'counterparty', '', 'counter_account', '',
     'transfer', t.transfer, 'note', '', 'tags', '{}'::text[], 'not_duplicate', true, 'created_at', now()))).*
@@ -53,7 +59,7 @@ LANGUAGE sql STABLE AS $$
   SELECT p.tx_id, p.account_id, p.date, p.transfer, p.amount, p.category_id, p.pln, NULL::bigint
   FROM bank_tx_parts p WHERE NOT tx_hidden_from(p.tx_id, viewer)
   UNION ALL
-  SELECT -min(t.id), t.account_id, date_trunc('month', t.date)::date, t.transfer, sum(t.amount), NULL::bigint,
+  SELECT personal_row_id(t.account_id, h.hidden_by, date_trunc('month', t.date)::date, t.transfer), t.account_id, date_trunc('month', t.date)::date, t.transfer, sum(t.amount), NULL::bigint,
          sum(pln(t)), h.hidden_by
   FROM bank_tx t JOIN tx_hidden h ON h.tx_id = t.id AND h.user_id = viewer
     AND (h.until IS NULL OR h.until > current_date)

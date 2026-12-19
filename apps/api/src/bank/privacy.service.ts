@@ -149,10 +149,17 @@ export class PrivacyService {
   }
 
   /**
-   * Hides new transactions `ids` by the rules of the household's people (or of `onlyUser`): an expense of
-   * the rule's category, on an account its person may change, that nobody has hidden yet.
+   * Hides new transactions `ids` by the rules of the household's people (only the `actor`'s when `onlyActor`):
+   * an expense of the rule's category, on an account its person may change, that nobody has hidden yet.
+   * Never from the `actor`, who added, imported or categorised them and so already knows them.
    */
-  async hideByRule(q: Queryable, householdId: number, ids: number[], onlyUser?: number): Promise<void> {
+  async hideByRule(
+    q: Queryable,
+    householdId: number,
+    ids: number[],
+    actor: number,
+    onlyActor = false,
+  ): Promise<void> {
     if (!ids.length) return;
     const rules = await q.query<{
       userId: number;
@@ -164,7 +171,7 @@ export class PrivacyService {
       `SELECT r.user_id AS "userId", u.role, r.category_id AS "categoryId", r.hidden_from::int[] AS "hiddenFrom", r.days
        FROM hide_rules r JOIN users u ON u.id = r.user_id
        WHERE u.household_id = $1 AND u.disabled_at IS NULL AND ($2::bigint IS NULL OR r.user_id = $2)`,
-      [householdId, onlyUser ?? null],
+      [householdId, onlyActor ? actor : null],
     );
     for (const r of rules) {
       const scope = await this.access.scope({ id: r.userId, householdId, role: r.role });
@@ -178,8 +185,8 @@ export class PrivacyService {
         await q.query(
           `INSERT INTO tx_hidden (tx_id, user_id, hidden_by, until)
            SELECT $1, u.id, $2, $3::date FROM users u
-           WHERE u.id = ANY($4::bigint[]) AND u.household_id = $5 AND u.id <> $2 ON CONFLICT DO NOTHING`,
-          [t.id, r.userId, revealDay(t.date, r.days), r.hiddenFrom, householdId],
+           WHERE u.id = ANY($4::bigint[]) AND u.household_id = $5 AND u.id <> $2 AND u.id <> $6 ON CONFLICT DO NOTHING`,
+          [t.id, r.userId, revealDay(t.date, r.days), r.hiddenFrom, householdId, actor],
         );
       }
     }

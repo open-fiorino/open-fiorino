@@ -78,6 +78,8 @@ export interface ScopeSql {
   feedback(alias: string): string;
   /** Bank transactions as the member sees them, in place of `bank_tx`. */
   bankTx(): string;
+  /** The member's id as a bigint value. */
+  viewer(): string;
 }
 
 const BASE = ['page', 'pageSize', 'sort', 'q'];
@@ -154,6 +156,7 @@ export class Lists {
       member: (c) => `${c} = ${bind(scope.member.id)}::bigint`,
       feedback: (f) => seesFeedback(f, `${bind(scope.member.id)}::bigint`),
       bankTx: () => seenTx(bind(scope.member.id)),
+      viewer: () => `${bind(scope.member.id)}::bigint`,
     };
     const from = typeof spec.from === 'string' ? spec.from : spec.from(sql);
     const where = [`(${spec.scope(sql)})`];

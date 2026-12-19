@@ -47,6 +47,30 @@ export interface Transaction {
   splits: { categoryId: number; category: string; amount: number }[];
   /** An earlier one of the same day and amount from another statement, until someone decides. */
   duplicate: { id: number; description: string; file: string | null; source: 'file' | 'manual' } | null;
+  /** The month's sum of purchases another person hid from you, dated the 1st; it cannot be changed. */
+  personal: boolean;
+  /** Who the purchase is hidden from; null when everyone who sees the account sees it. */
+  privacy: Privacy | null;
+}
+
+export interface Privacy {
+  by: string;
+  byId: number;
+  /** The day it shows again; null until shown by hand. */
+  until: string | null;
+  from: { id: number; name: string }[];
+}
+
+/** "Wydatki osobiste" of a month: what each other person hid from you, also at zero. */
+export interface Personal {
+  month: string;
+  people: { userId: number; name: string; amount: number }[];
+}
+
+/** "Ukryta przed Jan do 26 gru": for a pill on the list. */
+export function hiddenLabel(p: Privacy, day: (iso: string) => string): string {
+  const names = p.from.map((f) => f.name).join(', ');
+  return `ukryta przed: ${names}${p.until ? ` do ${day(p.until)}` : ''}`;
 }
 
 export interface Proposal {

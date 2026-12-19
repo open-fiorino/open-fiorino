@@ -146,25 +146,33 @@
               @for (t of r.items; track t.id) {
                 <tr>
                   <td class="select">
-                    <input
-                      type="checkbox"
-                      [attr.aria-label]="'Zaznacz: ' + (t.description || t.counterparty)"
-                      [checked]="isChecked(t.id)"
-                      (change)="check(t.id, $any($event.target).checked)"
-                    />
+                    @if (!t.personal) {
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="'Zaznacz: ' + (t.description || t.counterparty)"
+                        [checked]="isChecked(t.id)"
+                        (change)="check(t.id, $any($event.target).checked)"
+                      />
+                    }
                   </td>
                   <th scope="row" class="lead">
-                    <button
-                      class="open"
-                      uiButton="link"
-                      type="button"
-                      [attr.aria-label]="'Szczegóły: ' + (t.description || t.counterparty)"
-                      (click)="open(t)"
-                    >
-                      {{ t.description || t.counterparty }}
-                    </button>
+                    @if (t.personal) {
+                      {{ t.description }}
+                    } @else {
+                      <button
+                        class="open"
+                        uiButton="link"
+                        type="button"
+                        [attr.aria-label]="'Szczegóły: ' + (t.description || t.counterparty)"
+                        (click)="open(t)"
+                      >
+                        {{ t.description || t.counterparty }}
+                      </button>
+                    }
                     <span class="sub hide-phone">{{ t.description ? t.counterparty : '' }}</span>
-                    <span class="sub phone-only">{{ t.date | day }} · {{ t.account }}</span>
+                    <span class="sub phone-only"
+                      >{{ t.personal ? longMonth(t.date) : (t.date | day) }} · {{ t.account }}</span
+                    >
                     @if (t.duplicate || t.tags.length || t.note) {
                       <span class="marks">
                         @if (t.duplicate) {
@@ -179,7 +187,9 @@
                       </span>
                     }
                   </th>
-                  <td data-label="Data" class="nowrap">{{ t.date | day }}</td>
+                  <td data-label="Data" class="nowrap">
+                    {{ t.personal ? longMonth(t.date) : (t.date | day) }}
+                  </td>
                   <td data-label="Konto">{{ t.account }}</td>
                   <td class="right key nowrap">
                     <ui-amount [amount]="t.amount" [currency]="t.currency" [pln]="t.pln" />
@@ -189,18 +199,25 @@
                       @if (t.transfer) {
                         <ui-pill>przelew własny</ui-pill>
                       }
-                      <button
-                        class="cat"
-                        uiButton="link"
-                        [small]="true"
-                        type="button"
-                        [attr.aria-label]="
-                          categoryText(t) + ', zmień kategorię: ' + (t.description || t.counterparty)
-                        "
-                        (click)="open(t)"
-                      >
-                        {{ categoryText(t) }}
-                      </button>
+                      @if (t.privacy) {
+                        <ui-pill>{{ hiddenLabel(t.privacy) }}</ui-pill>
+                      }
+                      @if (t.personal) {
+                        <ui-pill>suma miesiąca, bez szczegółów</ui-pill>
+                      } @else {
+                        <button
+                          class="cat"
+                          uiButton="link"
+                          [small]="true"
+                          type="button"
+                          [attr.aria-label]="
+                            categoryText(t) + ', zmień kategorię: ' + (t.description || t.counterparty)
+                          "
+                          (click)="open(t)"
+                        >
+                          {{ categoryText(t) }}
+                        </button>
+                      }
                     </span>
                   </td>
                 </tr>
@@ -230,6 +247,28 @@
     }
   </ui-card>
 
+  @if (personal.value(); as p) {
+    @if (p.people.length) {
+      <ui-card heading="Wydatki osobiste domowników" class="personal">
+        <ui-details label="Co to jest">
+          <p class="meta">
+            Zakupy, które ktoś z domu ukrył przed Tobą, na przykład prezenty. Widzisz tylko sumę za miesiąc,
+            bez dat, opisów i kategorii. Liczy się do wydatków i salda, ale do żadnej koperty. Swój zakup
+            ukryjesz w szczegółach transakcji, w części „Kto widzi”.
+          </p>
+        </ui-details>
+        <ul class="people">
+          @for (x of p.people; track x.userId) {
+            <li>
+              <span>Wydatki osobiste: {{ x.name }} · {{ longMonth(p.month) }}</span>
+              <strong class="num">{{ x.amount | money }}</strong>
+            </li>
+          }
+        </ul>
+      </ui-card>
+    }
+  }
+
   @if (accounts.value()?.length) {
     <app-bank-accounts [accounts]="accounts.value()!" (changed)="refresh('Saldo zapisane.')" />
   }
@@ -250,6 +289,7 @@
   [(open)]="editing"
   [tx]="selected()"
   [categories]="categories.value() ?? []"
+  [people]="personal.value()?.people ?? []"
   (saved)="refresh($event)"
 />
 <app-add-transaction-dialog

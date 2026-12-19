@@ -27,6 +27,7 @@ import {
   Skeleton,
   UiInput,
 } from '../../ui';
+import { HiddenCard } from './hidden-card';
 import { InviteDialog } from './invite-dialog';
 import {
   type Level,
@@ -52,6 +53,7 @@ import { VisibilityCard } from './visibility-card';
     DayPipe,
     Details,
     Dialog,
+    HiddenCard,
     Icon,
     InviteDialog,
     MoneyPipe,

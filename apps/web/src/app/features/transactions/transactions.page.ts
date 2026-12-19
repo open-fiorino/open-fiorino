@@ -21,6 +21,7 @@ import {
   Field,
   FilterBar,
   Icon,
+  longMonth,
   MoneyPipe,
   noRateText,
   Notice,
@@ -28,6 +29,7 @@ import {
   Pagination,
   Pill,
   plural,
+  shortDay,
   Stat,
   Table,
   UiInput,
@@ -36,7 +38,17 @@ import { AddTransactionDialog } from './add-transaction-dialog';
 import { AssignPanel } from './assign-panel';
 import { BankAccounts } from './bank-accounts';
 import { BulkBar } from './bulk-bar';
-import { type BankAccount, type Category, KINDS, type Rule, type Totals, type Transaction } from './model';
+import {
+  type BankAccount,
+  type Category,
+  hiddenLabel,
+  KINDS,
+  type Personal,
+  type Rule,
+  today,
+  type Totals,
+  type Transaction,
+} from './model';
 import { RulesList } from './rules-list';
 import { TransactionDialog } from './transaction-dialog';
 
@@ -103,6 +115,17 @@ type FilterKey = keyof typeof EMPTY;
       white-space: normal;
       overflow-wrap: anywhere;
     }
+    .people {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .people li {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding-block: 8px;
+    }
   `,
 })
 export class TransactionsPage {
@@ -166,6 +189,10 @@ export class TransactionsPage {
   protected readonly categories = get<Category[]>(() => ({ url: 'bank/categories' }));
   protected readonly rules = get<Rule[]>(() => ({ url: 'bank/rules' }));
   protected readonly tags = get<string[]>(() => ({ url: 'bank/tags' }));
+  protected readonly personal = get<Personal>(() => ({
+    url: 'bank/personal',
+    query: { month: (this.filters().from || today()).slice(0, 7) },
+  }));
   protected readonly totals = get<Totals>(() => ({ url: 'bank/transactions/totals', query: this.params() }));
   protected readonly transactions = getPage<Transaction>(() => ({
     url: 'bank/transactions',
@@ -195,16 +222,19 @@ export class TransactionsPage {
   }
 
   protected readonly noRateText = noRateText;
+  protected readonly longMonth = longMonth;
+  protected hiddenLabel = (p: NonNullable<Transaction['privacy']>) => hiddenLabel(p, shortDay);
   protected countLabel = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
 
   protected open(t: Transaction) {
+    if (t.personal) return;
     this.selected.set(t);
     this.editing.set(true);
   }
 
   protected isChecked = (id: number) => this.checked().includes(id);
   protected allChecked = computed(() => {
-    const items = this.rows()?.items ?? [];
+    const items = (this.rows()?.items ?? []).filter((t) => !t.personal);
     return items.length > 0 && items.every((t) => this.checked().includes(t.id));
   });
 
@@ -213,7 +243,7 @@ export class TransactionsPage {
   }
 
   protected checkAll(on: boolean) {
-    this.checked.set(on ? (this.rows()?.items ?? []).map((t) => t.id) : []);
+    this.checked.set(on ? (this.rows()?.items ?? []).filter((t) => !t.personal).map((t) => t.id) : []);
   }
 
   protected categoryText(t: Transaction) {
@@ -234,6 +264,7 @@ export class TransactionsPage {
     this.totals.reload();
     this.accounts.reload();
     this.rules.reload();
+    this.personal.reload();
   }
 
   protected async removeRule(id: number) {

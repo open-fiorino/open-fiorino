@@ -89,7 +89,9 @@ test('a hidden purchase reaches nobody it is hidden from, on any route or in MCP
     `/api/envelopes/proposal?month=${prev}`,
     `/api/dashboard?day=${day(28)}`,
     `/api/reports/${year}?day=${day(28)}`,
-    ...['majatek', 'wplywy', 'kategorie', 'rok'].map((tab) => `/api/reports/${year}/csv?tab=${tab}&day=${day(28)}`),
+    ...['majatek', 'wplywy', 'kategorie', 'rok'].map(
+      (tab) => `/api/reports/${year}/csv?tab=${tab}&day=${day(28)}`,
+    ),
     `/api/bills?day=${day(28)}`,
     `/api/savings?day=${day(28)}`,
     `/api/savings/split?month=${prev}&day=${day(28)}`,
@@ -104,7 +106,9 @@ test('a hidden purchase reaches nobody it is hidden from, on any route or in MCP
     for (const secret of SECRETS) expect(text, `${url} shows ${secret}`).not.toContain(secret);
   }
   for (const id of [h.allegro, h.empik]) {
-    expect((await jan.patch(`/api/bank/transactions/${id}`, { data: { categoryId: null } })).status()).toBe(404);
+    expect((await jan.patch(`/api/bank/transactions/${id}`, { data: { categoryId: null } })).status()).toBe(
+      404,
+    );
     expect((await hide(h.jan, id, [])).status()).toBe(404);
   }
   // A rule Jan writes on the shared account still sorts the hidden purchase, but does not count it for him.
@@ -114,7 +118,9 @@ test('a hidden purchase reaches nobody it is hidden from, on any route or in MCP
     data: { categoryId: h.gifts, rule: 'allegro' },
   });
   expect(await rule.json()).toEqual({ changed: 0 });
-  const [sorted] = await sql<{ category_id: string }>('SELECT category_id FROM bank_tx WHERE id = $1', [h.allegro]);
+  const [sorted] = await sql<{ category_id: string }>('SELECT category_id FROM bank_tx WHERE id = $1', [
+    h.allegro,
+  ]);
   expect(Number(sorted.category_id)).toBe(h.gifts);
 
   const { token } = await (await jan.post('/api/auth/tokens', { data: { name: 'Agent' } })).json();
@@ -241,7 +247,13 @@ test('new purchases of a chosen category hide by themselves', async ({ browser }
   });
   expect(set.status()).toBe(204);
   const r = await ola.post('/api/bank/transactions', {
-    data: { accountId: h.account, date: day(20), amount: -59, description: 'LEGO sklep', categoryId: h.gifts },
+    data: {
+      accountId: h.account,
+      date: day(20),
+      amount: -59,
+      description: 'LEGO sklep',
+      categoryId: h.gifts,
+    },
   });
   const id = (await r.json()).id;
   const [row] = await sql<{ until: string }>(
@@ -254,7 +266,13 @@ test('new purchases of a chosen category hide by themselves', async ({ browser }
 
   await ola.put('/api/bank/hide-rule', { data: { on: true, categoryId: h.gifts, hiddenFrom: [h.jan.id] } });
   const later = await ola.post('/api/bank/transactions', {
-    data: { accountId: h.account, date: day(21), amount: -20, description: 'LEGO drugi', categoryId: h.gifts },
+    data: {
+      accountId: h.account,
+      date: day(21),
+      amount: -20,
+      description: 'LEGO drugi',
+      categoryId: h.gifts,
+    },
   });
   expect((await json(h.jan.page.request, '/api/bank/transactions?q=drugi')).total).toBe(0);
   expect((await later.json()).id).toBeGreaterThan(id);

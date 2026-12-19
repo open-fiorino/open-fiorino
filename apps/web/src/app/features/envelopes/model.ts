@@ -29,7 +29,17 @@ export interface MonthView {
   previousHasPlan: boolean;
   envelopes: EnvelopeView[];
   unassigned: { amount: number; count: number };
-  totals: { plan: number; spent: number; left: number; unassigned: number; expenses: number; over: number };
+  /** What each other person hid from the member this month, also at zero; it belongs to no envelope. */
+  personal: { userId: number; name: string; amount: number }[];
+  totals: {
+    plan: number;
+    spent: number;
+    left: number;
+    unassigned: number;
+    personal: number;
+    expenses: number;
+    over: number;
+  };
   /** Spending without a known NBP rate, left out of the sums. */
   noRate: number;
 }

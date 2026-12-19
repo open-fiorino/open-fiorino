@@ -1,0 +1,406 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Api, errorText, get, getPage } from '../../core/api';
+import { Auth } from '../../core/auth';
+import { Submit } from '../../core/submit';
+import {
+  Actions,
+  Button,
+  Card,
+  Check,
+  DayPipe,
+  Details,
+  Empty,
+  Field,
+  Form,
+  longMonth,
+  MoneyPipe,
+  Notice,
+  Pill,
+  shortDay,
+  UiInput,
+} from '../../ui';
+import { type Category, type Personal, today, type Transaction } from '../transactions/model';
+
+interface Hidden {
+  id: number;
+  date: string;
+  amount: number;
+  description: string;
+  account: string;
+  currency: string;
+  until: string | null;
+  from: { id: number; name: string }[];
+}
+
+interface HideRule {
+  on: boolean;
+  categoryId: number | null;
+  hiddenFrom: number[];
+  days: number | null;
+}
+
+const REVEAL = [
+  { value: '14', label: '14 dni po zakupie' },
+  { value: '30', label: '30 dni po zakupie' },
+  { value: '', label: 'Dopiero gdy odkryję ręcznie' },
+];
+
+/** "Ukryte zakupy": what the member hid, what others hid from them this month, and hiding new gifts by itself. */
+@Component({
+  selector: 'app-hidden-card',
+  imports: [
+    Actions,
+    Button,
+    Card,
+    Check,
+    DayPipe,
+    Details,
+    Empty,
+    Field,
+    Form,
+    FormsModule,
+    MoneyPipe,
+    Notice,
+    Pill,
+    UiInput,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ui-card heading="Ukryte zakupy" lead="Prezent kupiony ze wspólnego konta zostaje niespodzianką.">
+      @if (writer()) {
+        <ng-container uiCardActions>
+          <button
+            uiButton="secondary"
+            type="button"
+            [attr.aria-expanded]="searching()"
+            aria-controls="ukryj-zakup"
+            (click)="searching.set(!searching())"
+          >
+            Ukryj zakup…
+          </button>
+        </ng-container>
+      }
+      <ui-details label="Jak to działa">
+        <p>
+          Ukryty zakup inni domownicy widzą tylko jako jedną pozycję „Wydatki osobiste: {{ myName() }}” w
+          miesiącu, także pustą, bez dat, sklepów i kategorii. Kwota nie obciąża u nich żadnej koperty, a sumy
+          i saldo konta się zgadzają. Ktoś może też ukryć coś przed Tobą: widzisz wtedy tylko sumę.
+        </p>
+      </ui-details>
+      @if (message(); as m) {
+        <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>
+      }
+
+      @if (searching()) {
+        <div id="ukryj-zakup" class="search" role="region" aria-label="Wybierz zakup do ukrycia">
+          <ui-field label="Znajdź zakup">
+            <input uiInput type="search" placeholder="np. sklep z zabawkami" [(ngModel)]="text" />
+          </ui-field>
+          @for (c of candidates(); track c.id) {
+            <div class="item">
+              <span class="what">
+                <span class="name">{{ c.description || c.counterparty }}</span>
+                <span class="meta">{{ c.date | day }} · {{ c.account }}</span>
+              </span>
+              <span class="num">{{ c.amount | money: 'sign' : c.currency }}</span>
+              <button
+                uiButton="secondary"
+                [small]="true"
+                type="button"
+                [attr.aria-label]="'Ukryj: ' + (c.description || c.counterparty)"
+                (click)="hide(c)"
+              >
+                Ukryj
+              </button>
+            </div>
+          } @empty {
+            <p class="meta">Brak wydatków do ukrycia{{ query() ? ' dla „' + query() + '”' : '' }}.</p>
+          }
+        </div>
+      }
+
+      <h3>Ukryte przez Ciebie</h3>
+      @for (h of mine.value() ?? []; track h.id) {
+        <div class="item">
+          <span class="what">
+            <span class="name">{{ h.description }}</span>
+            <span class="meta">{{ h.date | day }} · {{ h.account }}</span>
+          </span>
+          <ui-pill>{{ label(h) }}</ui-pill>
+          <span class="num">{{ h.amount | money: 'sign' : h.currency }}</span>
+        </div>
+        <div class="row">
+          <button uiButton="secondary" [small]="true" type="button" (click)="reveal(h)">Odkryj teraz</button>
+          <button
+            uiButton="link"
+            [small]="true"
+            type="button"
+            [attr.aria-expanded]="editing() === h.id"
+            (click)="edit(h)"
+          >
+            Zmień datę
+          </button>
+        </div>
+        @if (editing() === h.id) {
+          <form class="date" [uiForm]="dateForm" (submitted)="saveDate(h)">
+            <ui-field label="Odkryj dnia" hint="Puste: dopiero gdy odkryjesz ręcznie.">
+              <input uiInput type="date" name="until" [min]="tomorrow" [(ngModel)]="until" />
+            </ui-field>
+            <ui-actions><button uiButton [busy]="dateForm.busy()">Zapisz datę</button></ui-actions>
+          </form>
+        }
+      } @empty {
+        <ui-empty
+          icon="eye"
+          heading="Nic nie jest ukryte"
+          [text]="writer() ? 'Ukryj zakup przyciskiem powyżej albo w szczegółach transakcji.' : ''"
+        />
+      }
+
+      @if (personal.value(); as p) {
+        <h3>Przed Tobą · {{ month(p.month) }}</h3>
+        @for (x of p.people; track x.userId) {
+          <p class="item">
+            <span class="what">Wydatki osobiste: {{ x.name }}</span>
+            <span class="num">{{ x.amount | money }}</span>
+          </p>
+        }
+      }
+    </ui-card>
+
+    @if (writer() && rule.value()) {
+      <ui-card heading="Ukrywaj nowe zakupy" lead="Na przykład prezenty przed świętami.">
+        @if (ruleSaved(); as m) {
+          <ui-notice kind="success">{{ m }}</ui-notice>
+        }
+        <form [uiForm]="ruleForm" (submitted)="saveRule()">
+          <ui-check label="Ukrywaj nowe zakupy z kategorii" [(checked)]="on" />
+          <fieldset class="rule" [disabled]="!on()">
+            <ui-field label="Kategoria">
+              <select uiInput name="categoryId" [(ngModel)]="categoryId">
+                @for (c of categories.value() ?? []; track c.id) {
+                  <option [ngValue]="c.id">{{ c.name }}</option>
+                }
+              </select>
+            </ui-field>
+            <fieldset class="who">
+              <legend>Przed kim</legend>
+              @for (x of personal.value()?.people ?? []; track x.userId) {
+                <ui-check
+                  [label]="x.name"
+                  [checked]="from().includes(x.userId)"
+                  (checkedChange)="pick(x.userId, $event)"
+                />
+              }
+            </fieldset>
+            <ui-field label="Odkryj">
+              <select uiInput name="days" [(ngModel)]="days">
+                @for (r of reveals; track r.value) {
+                  <option [value]="r.value">{{ r.label }}</option>
+                }
+              </select>
+            </ui-field>
+          </fieldset>
+          <ui-actions><button uiButton [busy]="ruleForm.busy()">Zapisz</button></ui-actions>
+        </form>
+      </ui-card>
+    }
+  `,
+  styles: `
+    h3 {
+      margin: 16px 0 4px;
+      font-size: 1rem;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0;
+      padding-block: 8px;
+    }
+    .what {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .name {
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    .num {
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .search {
+      display: grid;
+      gap: 4px;
+      margin-block: 8px 16px;
+    }
+    .date {
+      margin-block: 8px;
+    }
+    .rule,
+    .who {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .who legend {
+      padding: 0;
+      font-weight: 600;
+    }
+    @media (max-width: 480px) {
+      .item {
+        flex-wrap: wrap;
+      }
+    }
+  `,
+})
+export class HiddenCard {
+  private readonly api = inject(Api);
+  private readonly auth = inject(Auth);
+  protected readonly writer = computed(() => ['owner', 'manager'].includes(this.auth.user()?.role ?? ''));
+  protected readonly myName = computed(() => this.auth.user()?.name ?? '');
+  protected readonly month = longMonth;
+  protected readonly reveals = REVEAL;
+  protected readonly tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE');
+  protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
+
+  protected readonly mine = get<Hidden[]>(() => ({ url: 'bank/hidden' }));
+  protected readonly personal = get<Personal>(() => ({
+    url: 'bank/personal',
+    query: { month: today().slice(0, 7) },
+  }));
+  protected readonly rule = get<HideRule>(() => (this.writer() ? { url: 'bank/hide-rule' } : undefined));
+  protected readonly categories = get<Category[]>(() =>
+    this.writer() ? { url: 'bank/categories' } : undefined,
+  );
+
+  protected readonly searching = signal(false);
+  protected readonly text = signal('');
+  protected readonly query = signal('');
+  private readonly found = getPage<Transaction>(() =>
+    this.searching()
+      ? { url: 'bank/transactions', query: { q: this.query(), kind: 'expense', pageSize: 8 } }
+      : undefined,
+  );
+  protected readonly candidates = computed(() =>
+    (this.found.hasValue() ? this.found.value().items : []).filter((t) => !t.personal && !t.privacy),
+  );
+
+  protected readonly editing = signal<number | null>(null);
+  protected readonly until = signal('');
+  protected readonly dateForm = new Submit();
+
+  protected readonly ruleForm = new Submit();
+  protected readonly ruleSaved = signal('');
+  protected readonly on = linkedSignal(() => this.rule.value()?.on ?? false);
+  protected readonly categoryId = linkedSignal(() => this.rule.value()?.categoryId ?? null);
+  protected readonly days = linkedSignal(() => String(this.rule.value()?.days ?? 14));
+  protected readonly from = linkedSignal(() => {
+    const r = this.rule.value();
+    return r?.on ? r.hiddenFrom : (this.personal.value()?.people.map((p) => p.userId) ?? []);
+  });
+
+  constructor() {
+    effect((done) => {
+      const text = this.text().trim();
+      const timer = setTimeout(() => this.query.set(text), 250);
+      done(() => clearTimeout(timer));
+    });
+  }
+
+  protected label(h: Hidden): string {
+    const names = h.from.map((f) => f.name).join(', ');
+    return `przed: ${names}${h.until ? ` do ${shortDay(h.until)}` : ' do odkrycia'}`;
+  }
+
+  protected async hide(t: Transaction) {
+    const others = this.personal.value()?.people.map((p) => p.userId) ?? [];
+    await this.act(
+      () => this.api.put(`bank/transactions/${t.id}/privacy`, { hiddenFrom: others, until: null }),
+      `Ukryte: ${t.description || t.counterparty}. Odkryjesz je tutaj albo w szczegółach transakcji.`,
+    );
+    this.searching.set(false);
+    this.text.set('');
+  }
+
+  protected async reveal(h: Hidden) {
+    await this.act(
+      () => this.api.put(`bank/transactions/${h.id}/privacy`, { hiddenFrom: [], until: null }),
+      `Odkryte: ${h.description}. Widzą je wszyscy, którzy widzą konto.`,
+    );
+  }
+
+  protected edit(h: Hidden) {
+    this.dateForm.reset();
+    this.until.set(h.until ?? '');
+    this.editing.set(this.editing() === h.id ? null : h.id);
+  }
+
+  protected async saveDate(h: Hidden) {
+    const ok = await this.dateForm.run(() =>
+      this.api.put(`bank/transactions/${h.id}/privacy`, {
+        hiddenFrom: h.from.map((f) => f.id),
+        until: this.until() || null,
+      }),
+    );
+    if (!ok) return;
+    this.editing.set(null);
+    this.message.set({ kind: 'success', text: 'Data odkrycia zapisana.' });
+    this.mine.reload();
+  }
+
+  protected pick(id: number, on: boolean) {
+    this.from.update((ids) => (on ? [...ids, id] : ids.filter((x) => x !== id)));
+  }
+
+  protected async saveRule() {
+    this.ruleSaved.set('');
+    const ok = await this.ruleForm.run(() =>
+      this.api.put('bank/hide-rule', {
+        on: this.on(),
+        categoryId: this.categoryId(),
+        hiddenFrom: this.from(),
+        days: this.days() ? Number(this.days()) : null,
+      }),
+    );
+    if (!ok) return;
+    this.ruleSaved.set(
+      this.on()
+        ? 'Zapisane. Nowe zakupy z tej kategorii ukryją się same.'
+        : 'Zapisane. Nic nie ukrywa się samo.',
+    );
+    this.rule.reload();
+  }
+
+  private async act(work: () => Promise<unknown>, done: string) {
+    try {
+      await work();
+      this.message.set({ kind: 'success', text: done });
+    } catch (e) {
+      this.message.set({ kind: 'error', text: errorText(e) });
+    }
+    this.mine.reload();
+    this.found.reload();
+  }
+}

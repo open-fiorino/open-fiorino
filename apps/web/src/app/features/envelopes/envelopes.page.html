@@ -95,6 +95,15 @@
               >
             }
           </p>
+          @for (x of d.personal; track x.userId) {
+            <p class="line">
+              <span class="dot" aria-hidden="true">+</span>
+              <span class="grow"
+                ><strong>{{ x.amount | money }} Wydatki osobiste: {{ x.name }}</strong>
+                <span class="meta"> · bez szczegółów, poza kopertami</span></span
+              >
+            </p>
+          }
         </div>
 
         @for (g of groups(); track g.value) {
@@ -122,9 +131,17 @@
         <ui-details label="Jak liczymy">
           <p>
             Wydatki miesiąca: <strong class="num">{{ d.totals.expenses | money }}</strong>, czyli w kopertach
-            {{ d.totals.spent | money }} i bez koperty {{ d.totals.unassigned | money }}. Tyle samo pokazują
-            Transakcje za ten miesiąc.
+            {{ d.totals.spent | money }} i bez koperty {{ d.totals.unassigned | money
+            }}{{ d.totals.personal ? ', a wydatki osobiste domowników ' : ''
+            }}{{ d.totals.personal ? (d.totals.personal | money) : '' }}. Tyle samo pokazują Transakcje za ten
+            miesiąc.
           </p>
+          @if (d.personal.length) {
+            <p>
+              Zakup, który ktoś z domu ukrył przed Tobą, liczy się tylko do „Wydatki osobiste” tej osoby: bez
+              daty, opisu i kategorii, w żadnej kopercie. Dlatego koperty nie zdradzają ukrytego prezentu.
+            </p>
+          }
           <p>
             Wydatek to ujemna transakcja, która nie jest przelewem między własnymi kontami. Liczy się do
             koperty, do której należy jego kategoria. Kategoria należy najwyżej do jednej koperty.

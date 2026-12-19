@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import {
   Actions,
@@ -28,7 +29,7 @@ import {
   plural,
   UiInput,
 } from '../../ui';
-import type { Category, Transaction } from './model';
+import type { Category, Personal, Transaction } from './model';
 
 interface Part {
   categoryId: number | null;
@@ -192,6 +193,33 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
               <dd>{{ t.source === 'file' ? 'Wyciąg z banku' : 'Wpis ręczny' }}</dd>
             </dl>
           </ui-details>
+          @if (t.amount < 0 && people().length) {
+            <fieldset class="who">
+              <legend>Kto widzi</legend>
+              @if (t.privacy && t.privacy.byId !== me()) {
+                <p class="meta">
+                  Ukryte przed: {{ names(t) }}. Kto widzi ten zakup, zmienia tylko {{ t.privacy.by }}.
+                </p>
+              } @else {
+                @for (p of people(); track p.userId) {
+                  <ui-check
+                    [label]="p.name"
+                    [checked]="!hiddenFrom().includes(p.userId)"
+                    (checkedChange)="see(p.userId, $event)"
+                  />
+                }
+                @if (hiddenFrom().length) {
+                  <ui-field label="Odkryj dnia" hint="Puste: dopiero gdy odkryjesz ręcznie.">
+                    <input uiInput type="date" name="until" [min]="tomorrow" [(ngModel)]="until" />
+                  </ui-field>
+                  <p class="meta">
+                    Ukryty zakup ta osoba zobaczy tylko w sumie „Wydatki osobiste: {{ myName() }}” za cały
+                    miesiąc, bez daty, opisu i kategorii. Sumy i saldo konta się zgadzają.
+                  </p>
+                }
+              }
+            </fieldset>
+          }
           <ui-actions>
             <button uiButton [busy]="form.busy()">Zapisz</button>
             @if (confirming()) {
@@ -233,6 +261,12 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
       display: flex;
       flex-direction: column;
       gap: 12px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+    .who {
       margin: 0;
       padding: 0;
       border: 0;
@@ -286,6 +320,8 @@ export class TransactionDialog {
   readonly open = model(false);
   readonly tx = input<Transaction | null>(null);
   readonly categories = input<Category[]>([]);
+  /** The other people of the household, from "Wydatki osobiste". */
+  readonly people = input<Personal['people']>([]);
   readonly saved = output<string>();
 
   protected readonly categoryId = signal<number | null>(null);
@@ -296,6 +332,12 @@ export class TransactionDialog {
   protected readonly tags = signal('');
   protected readonly parts = signal<Part[] | null>(null);
   protected readonly confirming = signal(false);
+  protected readonly hiddenFrom = signal<number[]>([]);
+  protected readonly until = signal('');
+  private readonly auth = inject(Auth);
+  protected readonly me = computed(() => this.auth.user()?.id);
+  protected readonly myName = computed(() => this.auth.user()?.name ?? '');
+  protected readonly tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE');
 
   /** What is left to split, in grosz of the account currency; negative when the parts are too big. */
   protected readonly rest = computed(() => {
@@ -322,6 +364,8 @@ export class TransactionDialog {
       );
       this.form.reset();
       this.confirming.set(false);
+      this.hiddenFrom.set(t.privacy?.from.map((f) => f.id) ?? []);
+      this.until.set(t.privacy?.until ?? '');
     });
   }
 
@@ -361,6 +405,26 @@ export class TransactionDialog {
     this.parts.update((ps) => (ps ?? []).map((p, n) => (n === i ? { ...p, ...change } : p)));
   }
 
+  protected names(t: Transaction) {
+    return t.privacy?.from.map((f) => f.name).join(', ') ?? '';
+  }
+
+  protected see(id: number, sees: boolean) {
+    this.hiddenFrom.update((ids) => (sees ? ids.filter((x) => x !== id) : [...ids, id]));
+  }
+
+  private privacyChanged(t: Transaction): boolean {
+    if (t.privacy && t.privacy.byId !== this.me()) return false;
+    const before = t.privacy?.from.map((f) => f.id) ?? [];
+    const now = this.hiddenFrom();
+    const until = now.length ? this.until() : '';
+    return (
+      before.length !== now.length ||
+      now.some((id) => !before.includes(id)) ||
+      (now.length > 0 && until !== (t.privacy?.until ?? ''))
+    );
+  }
+
   protected async save(t: Transaction) {
     const body: Record<string, unknown> = {};
     const parts = this.parts();
@@ -388,8 +452,17 @@ export class TransactionDialog {
       .filter(Boolean);
     if (tags.join(',') !== t.tags.join(',')) body['tags'] = tags;
     let changed = 0;
+    const privacy = this.privacyChanged(t);
     const ok = await this.form.run(async () => {
-      changed = (await this.api.patch<{ changed: number }>(`bank/transactions/${t.id}`, body)).changed;
+      if (privacy) {
+        const hiddenFrom = this.hiddenFrom();
+        await this.api.put(`bank/transactions/${t.id}/privacy`, {
+          hiddenFrom,
+          until: hiddenFrom.length && this.until() ? this.until() : null,
+        });
+      }
+      if (Object.keys(body).length || !privacy)
+        changed = (await this.api.patch<{ changed: number }>(`bank/transactions/${t.id}`, body)).changed;
     });
     if (!ok) return;
     this.open.set(false);

@@ -175,6 +175,10 @@
     <ui-skeleton [lines]="6" />
   }
 
+  @if ((overview.value()?.people?.length ?? 0) > 1) {
+    <app-hidden-card />
+  }
+
   @if (overview.value()) {
     <ui-card
       heading="Nowe konta domyślnie"

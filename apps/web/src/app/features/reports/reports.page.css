@@ -17,15 +17,25 @@
 .stats,
 .pill {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   gap: 16px 18px;
 }
 .pill {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 22px 18px;
 }
 tr.total > * {
   font-weight: 600;
-  border-top: 1px solid var(--control);
+}
+@media (min-width: 761px) {
+  tr.total > * {
+    border-top: 1px solid var(--control);
+  }
+}
+@media (max-width: 760px) {
+  tr.total {
+    border-top: 1px solid var(--control);
+  }
 }
 @media print {
   ui-card {

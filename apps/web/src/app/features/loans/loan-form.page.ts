@@ -54,13 +54,19 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!canWrite()) {
-      <ui-notice>Twoja rola w domu pozwala tylko oglądać, więc kredytu nie da się tu zapisać.</ui-notice>
-      <a uiButton="secondary" [routerLink]="id() ? ['/kredyty', id()] : '/kredyty'">Wróć do kredytów</a>
+      <div class="stack">
+        <ui-notice>Twoja rola w domu pozwala tylko oglądać, więc kredytu nie da się tu zapisać.</ui-notice>
+        <ui-actions>
+          <a uiButton="secondary" [routerLink]="id() ? ['/kredyty', id()] : '/kredyty'">Wróć do kredytów</a>
+        </ui-actions>
+      </div>
     } @else if (saved.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     } @else if (saved.hasValue() && saved.value()?.loan?.canChange === false) {
-      <ui-notice>Ten kredyt zmienia tylko osoba, która go dodała. Możesz go oglądać.</ui-notice>
-      <a uiButton="secondary" [routerLink]="['/kredyty', id()]">Wróć do kredytu</a>
+      <div class="stack">
+        <ui-notice>Ten kredyt zmienia tylko osoba, która go dodała. Możesz go oglądać.</ui-notice>
+        <ui-actions><a uiButton="secondary" [routerLink]="['/kredyty', id()]">Wróć do kredytu</a></ui-actions>
+      </div>
     } @else if (id() && !filled()) {
       <ui-card><ui-skeleton [block]="260" /></ui-card>
     } @else {

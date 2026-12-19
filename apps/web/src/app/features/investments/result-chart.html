@@ -1,7 +1,7 @@
 @if (series.error(); as e) {
   <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
 }
-<ui-card [heading]="title()" [lead]="lead()" [wash]="instrument() === null">
+<ui-card [heading]="title()" [lead]="lead()">
   <ui-segmented
     uiCardActions
     label="Okres"

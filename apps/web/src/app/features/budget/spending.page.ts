@@ -13,7 +13,7 @@ import { BudgetStore } from './store';
   template: `
     @if (store.b(); as b) {
       @if (b.expenses > 0) {
-        <ui-card heading="Kategorie" [lead]="lead()" [wash]="true">
+        <ui-card heading="Kategorie" [lead]="lead()">
           <div class="parts">
             <ui-donut [slices]="slices()">
               <strong>{{ whole(b.expenses) }}</strong>

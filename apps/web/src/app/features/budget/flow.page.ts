@@ -25,7 +25,7 @@ import { BudgetStore } from './store';
   template: `
     @if (store.b(); as b) {
       @if (b.income > 0 || b.expenses > 0) {
-        <ui-card [heading]="title()" [lead]="lead()" [wash]="true">
+        <ui-card [heading]="title()" [lead]="lead()">
           <ui-sankey
             [label]="'Skąd przyszły i na co poszły pieniądze, ' + longMonth(b.month)"
             [sources]="sides().sources"

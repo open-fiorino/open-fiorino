@@ -66,7 +66,7 @@ interface BusinessLease extends Lease {
       }
       @if (loans.hasValue()) {
         @for (l of loans.value(); track l.id) {
-          <ui-card [heading]="l.name" [lead]="l.bank" [wash]="$first">
+          <ui-card [heading]="l.name" [lead]="l.bank">
             <a uiCardActions uiButton="secondary" [small]="true" [routerLink]="['/kredyty', l.id]"
               >Szczegóły<ui-icon name="right"
             /></a>

@@ -50,7 +50,7 @@ import { Icon } from './icon';
       border-radius: var(--radius);
       background: var(--card);
       color: var(--text);
-      box-shadow: 0 12px 40px rgb(23 22 15 / 0.16);
+      box-shadow: 0 12px 40px rgb(23 21 28 / 0.16);
     }
     /* Holds the focus only until its content has something to focus. */
     dialog:focus-visible {
@@ -64,7 +64,7 @@ import { Icon } from './icon';
       border-radius: var(--radius) 0 0 var(--radius);
     }
     dialog::backdrop {
-      background: rgb(23 22 15 / 0.35);
+      background: rgb(23 21 28 / 0.35);
       backdrop-filter: blur(8px);
     }
     dialog.side .panel {

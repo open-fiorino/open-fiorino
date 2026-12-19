@@ -120,7 +120,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
 
         @switch (view()) {
           @case ('') {
-            <ui-card [heading]="title()" [lead]="subtitle()" [wash]="true">
+            <ui-card [heading]="title()" [lead]="subtitle()">
               <ui-stats>
                 <ui-stat label="Do spłaty" [note]="'z pożyczonych ' + plain(d.loan.amount)">{{
                   d.status.balance | money

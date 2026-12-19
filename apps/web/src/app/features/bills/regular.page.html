@@ -1,5 +1,5 @@
 @if (store.data(); as d) {
-  <ui-card heading="Stałe płatności" [lead]="billsText()" [wash]="true">
+  <ui-card heading="Stałe płatności" [lead]="billsText()">
     @if (d.totals.payments) {
       <ui-stats>
         <ui-stat label="Średnio miesięcznie">{{ d.totals.monthly | money }}</ui-stat>

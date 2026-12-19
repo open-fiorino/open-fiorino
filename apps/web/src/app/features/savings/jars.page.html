@@ -34,7 +34,7 @@
 
   @if (list.value(); as l) {
     @if (l.items.length) {
-      <ui-card heading="Na cele" [wash]="true">
+      <ui-card heading="Na cele">
         <ui-stats>
           <ui-stat label="W skarbonkach">{{ l.totals.saved | money }}</ui-stat>
           <ui-stat label="Cele razem">{{ l.totals.target | money }}</ui-stat>

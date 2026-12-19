@@ -65,7 +65,7 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
     }
     @if (d(); as d) {
       @if (d.loans.length) {
-        <ui-card [heading]="title()" [lead]="lead()" [wash]="true">
+        <ui-card [heading]="title()" [lead]="lead()">
           <div class="controls">
             <ui-field label="Dodatkowo co miesiąc" suffix="zł">
               <input

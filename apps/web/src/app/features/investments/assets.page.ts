@@ -38,7 +38,7 @@ const SORTS: { value: string; label: string; by: (a: Holding, b: Holding) => num
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ui-card [wash]="true">
+    <ui-card [tint]="true">
       <ui-stats>
         <ui-stat label="Razem" [note]="count()">{{ total() | money: '' : store.unit() }}</ui-stat>
         @for (c of classes(); track c.key) {

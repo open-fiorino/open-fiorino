@@ -321,7 +321,7 @@ export interface Bar {
       padding: 12px 14px;
       border-radius: var(--radius-s);
       background: var(--night);
-      box-shadow: 0 4px 16px rgb(23 22 15 / 0.16);
+      box-shadow: 0 4px 16px rgb(23 21 28 / 0.16);
       color: #fff;
       font-size: var(--type-m);
       line-height: 1.4;

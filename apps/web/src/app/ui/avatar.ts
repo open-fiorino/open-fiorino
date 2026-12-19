@@ -13,6 +13,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     '[class]': 'kind()',
     '[style.--size.px]': 'size()',
     '[style.--tone]': 'color()',
+    '[style.--glow]': 'glow()',
     '[attr.aria-hidden]': 'label() ? null : "true"',
     '[attr.role]': 'label() ? "img" : null',
     '[attr.aria-label]': 'label() ? name() : null',
@@ -26,8 +27,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       width: var(--size);
       height: var(--size);
       border-radius: var(--round);
-      /* The person's colour, warmed by light from the upper left corner. */
-      background: linear-gradient(140deg, color-mix(in oklab, var(--tone) 62%, #f0a066), var(--tone) 58%);
+      /* A neon corner; the letter stands on the plain colour. */
+      background: linear-gradient(215deg, var(--glow), var(--tone) 52%);
       color: #fff;
       font-size: max(12px, calc(var(--size) * 0.42));
       font-weight: 500;
@@ -48,5 +49,13 @@ export class Avatar {
   protected readonly color = computed(() => {
     const t = this.tone();
     return typeof t === 'number' ? `var(--person-${t % 5})` : `var(--${t})`;
+  });
+  protected readonly glow = computed(() => {
+    const t = this.tone();
+    return typeof t === 'number'
+      ? `var(--glow-${t % 5})`
+      : t === 'household'
+        ? 'var(--glow-home)'
+        : 'var(--context)';
   });
 }

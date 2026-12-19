@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'ui-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.wash]': 'wash()' },
+  host: { '[class.tint]': 'tint()' },
   template: `
     @if (heading()) {
       <header>
@@ -30,8 +30,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       border-radius: var(--radius);
       background: var(--card);
     }
-    :host(.wash) {
-      background: var(--wash), var(--card);
+    :host(.tint) {
+      /* Tracks and lines inside keep their contrast. */
+      --sunk: #fff;
+      --line: color-mix(in srgb, var(--accent-2) 45%, #fff);
+      background: var(--tint);
     }
     header {
       display: flex;
@@ -55,6 +58,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class Card {
   readonly heading = input('');
   readonly lead = input('');
-  /** A breath of the pillar's colour in the corner: for the one card that opens a screen. */
-  readonly wash = input(false);
+  /** Lavender: for one short card of numbers that should stand out, never for a table or a chart. */
+  readonly tint = input(false);
 }

@@ -45,7 +45,7 @@ import { BudgetStore } from './store';
   host: { class: 'stack' },
   template: `
     @if (store.b(); as b) {
-      <ui-card [heading]="title()" [lead]="lead()" [wash]="true">
+      <ui-card [heading]="title()" [lead]="lead()">
         <ui-time-chart
           [label]="'Wydatki dzień po dniu, ' + longMonth(b.month)"
           name="wydane"

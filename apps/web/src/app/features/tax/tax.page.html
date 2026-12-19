@@ -80,7 +80,7 @@
         }
       </ui-notice>
     } @else {
-      <ui-card [heading]="'Podatek za ' + d.year" [lead]="lead()" [wash]="true">
+      <ui-card [heading]="'Podatek za ' + d.year" [lead]="lead()">
         <div class="hero">
           <span class="big num">{{ d.total | money }}</span>
           <span class="meta">Zapłata i zeznanie do {{ d.deadline | day }}.</span>

@@ -28,7 +28,7 @@ const BIG = 5;
   host: { class: 'stack' },
   template: `
     @if (b(); as b) {
-      <ui-card [heading]="title()" [lead]="lead()" [wash]="true">
+      <ui-card [heading]="title()" [lead]="lead()">
         <ui-time-chart
           label="Prognoza salda na 30 dni"
           name="saldo"

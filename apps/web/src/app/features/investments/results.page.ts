@@ -35,12 +35,7 @@ const ROWS = 5;
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     }
     @if (s(); as s) {
-      <ui-card
-        [heading]="'Miesiąc po miesiącu ' + year()"
-        [lead]="monthsLead()"
-        data-testid="months"
-        [wash]="true"
-      >
+      <ui-card [heading]="'Miesiąc po miesiącu ' + year()" [lead]="monthsLead()" data-testid="months">
         @if (yearOptions().length > 1) {
           <ui-segmented
             uiCardActions

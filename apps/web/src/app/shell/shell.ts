@@ -487,7 +487,7 @@ import { Search } from './search';
         border-radius: var(--radius-l);
         background: rgb(255 255 255 / 0.72);
         box-shadow:
-          0 8px 30px rgb(23 22 15 / 0.16),
+          0 8px 30px rgb(23 21 28 / 0.16),
           inset 0 1px 0 rgb(255 255 255 / 0.9);
         backdrop-filter: blur(18px) saturate(1.6);
       }

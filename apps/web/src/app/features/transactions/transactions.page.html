@@ -15,7 +15,7 @@
 
   @if (totals.value(); as s) {
     @if (!blank()) {
-      <ui-card [wash]="true">
+      <ui-card [tint]="true">
         <ui-stats>
           <ui-stat label="Wydatki">{{ -s.expenses | money: 'sign' }}</ui-stat>
           <ui-stat label="Wpływy">{{ s.income | money: 'sign' }}</ui-stat>

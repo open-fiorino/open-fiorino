@@ -1,21 +1,23 @@
 @import '@fontsource-variable/geist/wght.css';
 
 :root {
-  --bg: #fafaf8;
+  --bg: #f8fafd;
   --card: #fff;
-  --sunk: #f2f1ed;
-  --line: #e6e4de;
-  --control: #827f76;
-  --field: #d2cfc6;
-  --text: #17160f;
-  --text-2: #64615a;
-  --context: #a9a69b;
+  --sunk: #eef3f9;
+  /* A highlighted card or row: the one place for lavender. */
+  --tint: #e8e9ff;
+  --line: #dfe7f1;
+  --control: #6f7f95;
+  --field: #c3d2e3;
+  --text: #061b31;
+  --text-2: #50617a;
+  --context: #9aa9bc;
   --action: #17160f;
   --action-hover: #3a372e;
-  --focus: #3f49b8;
-  --money: #c4683a;
-  --money-soft: #fbe7d8;
-  --money-text: #854324;
+  --focus: #533afd;
+  --money: #007ab3;
+  --money-soft: #dff3fd;
+  --money-text: #00567f;
   --ok: #1e7546;
   /* Lines and fills of a gain; text keeps --ok for its contrast. */
   --up: #16a05d;
@@ -31,16 +33,23 @@
   --person-2: #00788a;
   --person-3: #6a4bc4;
   --person-4: #2f7a3c;
-  --household: #17160f;
-  --shared: #484d58;
+  /* The neon corner of each person's avatar. */
+  --glow-0: #00d5ff;
+  --glow-1: #ff8a1f;
+  --glow-2: #3dffb0;
+  --glow-3: #ff4fd0;
+  --glow-4: #c8ff2e;
+  --glow-home: #ff3fa4;
+  --household: #1c1e54;
+  --shared: #50617a;
   /* Chart readouts and the closing blocks of the welcome page. */
-  --night: #17160f;
-  --on-night-2: #cfccc2;
+  --night: #1c1e54;
+  --on-night-2: #c8cdf0;
   /* Corners: marks and pills, controls, cards, whole panels; --round for dots and tracks. */
-  --radius-xs: 6px;
+  --radius-xs: 5px;
   --radius-s: 8px;
-  --radius: 12px;
-  --radius-l: 20px;
+  --radius: 10px;
+  --radius-l: 16px;
   --round: 99px;
   --gap: 20px;
   /* Type: captions, small print, controls and tables, reading text, card titles, numbers, page titles. */
@@ -57,38 +66,65 @@
   --type-hero: clamp(2.75rem, 6.4vw, 5rem);
   --tight: -0.02em;
   --tight-display: -0.045em;
-  /* The three pillars in one light sweep: the welcome page, signing in, the first steps. */
-  --sweep: linear-gradient(115deg, #f6dfc6 0%, #f0ccd3 42%, #d3cdf1 78%, #c9d6f7 100%);
+  /* Neon at night, for light text: the welcome page and signing in, nowhere else. The colours of the three
+     pillars run into each other: the stops are a curve in OKLab and the light eases out, so no edge shows.
+     `--neon-band` is for low, wide places, where a light from the corner would look like a stain. */
+  --neon-band: linear-gradient(
+    135deg,
+    #100e36 0%,
+    #16124c 10%,
+    #1d1462 20%,
+    #25187d 30%,
+    #321fa5 40%,
+    #432ae0 50%,
+    #6238ff 60%,
+    #943bf4 70%,
+    #c332d8 80%,
+    #e332bc 90%,
+    #ff2e9a 100%
+  );
+  --neon:
+    radial-gradient(
+      110% 75% at 0% 112%,
+      rgb(0 200 245 / 0.95) 0%,
+      rgb(0 200 245 / 0.942) 10%,
+      rgb(0 200 245 / 0.895) 20%,
+      rgb(0 200 245 / 0.795) 30%,
+      rgb(0 200 245 / 0.648) 40%,
+      rgb(0 200 245 / 0.475) 50%,
+      rgb(0 200 245 / 0.302) 60%,
+      rgb(0 200 245 / 0.155) 70%,
+      rgb(0 200 245 / 0.055) 80%,
+      rgb(0 200 245 / 0.008) 90%,
+      rgb(0 200 245 / 0) 100%
+    ),
+    var(--neon-band);
+  --on-neon: #fff;
+  --on-neon-2: #e6def5;
 }
 
 /*
- * The app is black on warm white with hairlines and no shadows; color is a small accent. A screen or a card of
- * a pillar picks its accent with `data-pillar`, the rest stays ink and sand. `--accent` carries lines and
+ * The app is navy ink on white cards over a cool near-white page, with hairlines and no shadows; color is a small accent. A screen or a card of
+ * a pillar picks its accent with `data-pillar`, the rest stays navy and cool grey. `--accent` carries lines and
  * bars, `--accent-2` is its light companion, `--accent-soft` a tinted surface.
  */
 :root,
 [data-pillar] {
-  --accent: #35322a;
-  --accent-2: #cdb893;
+  --accent: #2b3a55;
+  --accent-2: #a9bbd2;
   --accent-soft: color-mix(in srgb, var(--accent-2) 20%, #fff);
-  /* A breath of the accent in the corner of the one card that opens a screen. */
-  --wash: radial-gradient(
-    70% 240px at 100% 0%,
-    color-mix(in srgb, var(--accent-2) 30%, transparent),
-    transparent
-  );
 }
 [data-pillar='saving'] {
-  --accent: #b5532a;
-  --accent-2: #eaa870;
+  --accent: #007ab3;
+  --accent-2: #45c8fa;
 }
 [data-pillar='investing'] {
-  --accent: #3f49b8;
-  --accent-2: #98a3ee;
+  --accent: #533afd;
+  --accent-2: #9b92ff;
 }
 [data-pillar='debts'] {
-  --accent: #8a3a6e;
-  --accent-2: #dc95b7;
+  --accent: #c21bb0;
+  --accent-2: #f47ddf;
 }
 
 *,
@@ -160,7 +196,7 @@ select:where(:not(ui-field *)) {
   border: 1px solid var(--field);
   border-radius: var(--radius-s);
   background: var(--card)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364615A' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2350617A' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
     no-repeat right 12px center;
   text-overflow: ellipsis;
   appearance: none;
@@ -183,7 +219,7 @@ a:hover {
   outline-offset: 2px;
 }
 ::selection {
-  background: #f3e3cc;
+  background: #d9dcff;
 }
 
 .num {

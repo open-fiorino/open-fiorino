@@ -71,7 +71,7 @@ import { InvestmentsStore } from './store';
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     }
     @if (d(); as d) {
-      <ui-card [wash]="true">
+      <ui-card>
         <div class="top">
           <div>
             <h2>{{ d.name }}</h2>

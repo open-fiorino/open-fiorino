@@ -1,0 +1,67 @@
+# Design
+
+White cards on a cool, near-white page, with thin borders, navy text and dark buttons. Colour is an accent, not a background. All values live in `apps/web/src/styles.css`; screens use the names, and `npm run lint` rejects values typed by hand.
+
+## Type
+
+One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
+
+| Name | Size | Used for |
+|---|---|---|
+| `--type-xs` | 12 | chart axes, the label inside a field |
+| `--type-s` | 13 | second line in a table, pills |
+| `--type-m` | 14 | tables, buttons, descriptions |
+| `--type-base` | 16 | running text, `h3` |
+| `--type-l` | 18 | card title, `h2` |
+| `--type-xl` | 22 | the number in `ui-stat` |
+| `--type-2xl` | 28 | screen title, `h1`, the main number |
+| `--type-3xl` | 40 | one large number on a screen |
+| `--type-section`, `--type-hero` | fluid | the welcome page and signing in only |
+
+## Colour
+
+- Background levels are flat: `--card` for content, `--bg` for the page, `--sunk` for switches and pills, `--line` for borders.
+- `--tint` (lavender) marks one short card of summary numbers: `<ui-card [tint]="true">`. At most one on a screen, never around a table or a chart.
+- The main button is dark (`--action`). There is one on a screen; the others are `secondary` or `link`.
+- A pillar has its accent, taken from the neon: blue for saving, indigo for investing, fuchsia for debts. `data-pillar` sets `--accent`, `--accent-2` and `--accent-soft`.
+- Green and red mean only a gain, a loss or a state. A sign or a word always stands beside them.
+
+## Neon and gradients
+
+Only in these places:
+
+- `--neon`: the scene on the welcome page and the side of the sign-in screen. `--neon-band` is the version for low, wide places: the end of the welcome page and the strip above the sign-in form on a phone.
+- `ui-avatar`: the person's colour with a neon corner.
+- The fill under the line of `ui-time-chart`.
+
+Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
+
+## Numbers in tables
+
+- One cell holds one number. A percent, another currency and a share are columns of their own, not a second line.
+- One currency at a time. In Investments the switch at the top picks it: original, PLN, USD or EUR.
+- The first column may have one line of text under the name, such as a symbol. No amounts there.
+- A column that may give way in a narrow table gets `class="extra"`.
+- On a phone a row has at most two lines: name and amount, below them quantity and percent.
+
+## Shape
+
+- Corners: `--radius-xs` for pills and bars, `--radius-s` for buttons and fields, `--radius` for cards and dialogs, `--radius-l` for large panels, `--round` for dots and tracks.
+- A thin border instead of a shadow. Only dialogs, the bottom menu on a phone and the chart readout have a shadow.
+- The space between cards is `--gap`.
+
+## Which piece
+
+| Need | Piece |
+|---|---|
+| Subpages of one section | `ui-tabs` |
+| Switching what a screen shows | `ui-segmented` |
+| A few numbers side by side | `ui-stats` with `ui-stat` |
+| Name and value, one under another | `<dl uiFacts>` |
+| A list whose rows open something | `<ui-table class="compact clickable">` with `class="open"` in the first cell |
+| Details of one thing from a list | `ui-dialog` with `[side]="true"` |
+| A value over time | `ui-time-chart` |
+| Months, years | `ui-bar-chart` |
+| Shares and changes of many positions at once | `ui-treemap` |
+| Where money came from and went | `ui-sankey` |
+| An explanation | `ui-details` at the bottom of a card |

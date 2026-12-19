@@ -112,7 +112,8 @@ import { Actions, Art, Button, Field, Form, Segmented, UiInput } from '../../ui'
       margin: 12px 12px 12px 0;
       padding: clamp(28px, 4vw, 56px);
       border-radius: var(--radius-l);
-      background: var(--sweep);
+      background: var(--neon);
+      color: var(--on-neon);
     }
     aside p {
       max-width: 14ch;
@@ -142,6 +143,7 @@ import { Actions, Art, Button, Field, Form, Segmented, UiInput } from '../../ui'
       aside {
         order: -1;
         height: 72px;
+        background: var(--neon-band);
         margin: 8px 8px 0;
         padding: 0;
         border-radius: var(--radius);

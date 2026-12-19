@@ -143,7 +143,7 @@ export class FeedbackPage {
     try {
       await (item.voted
         ? this.api.delete(`feedback/${item.id}/vote`)
-        : this.api.put(`feedback/${item.id}/vote`));
+        : this.api.put(`feedback/${item.id}/vote`, {}));
     } catch (e) {
       this.error.set(errorText(e));
     }

@@ -144,7 +144,7 @@ export class FeedbackForm {
     try {
       await (item.voted
         ? this.api.delete(`feedback/${item.id}/vote`)
-        : this.api.put(`feedback/${item.id}/vote`));
+        : this.api.put(`feedback/${item.id}/vote`, {}));
     } catch (e) {
       this.form.fail(errorText(e));
     }

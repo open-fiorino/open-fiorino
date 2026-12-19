@@ -34,7 +34,7 @@ test('write an idea, see a similar one, vote and find it in the list @phone', as
   await expect(mine).toContainText('Nowe');
 
   await tabs.getByRole('button', { name: /^Publiczne/ }).click();
-  await page.getByLabel('Szukaj').fill(word);
+  await page.getByLabel('Szukaj', { exact: true }).fill(word);
   await expect(page.getByRole('listitem')).toHaveCount(2);
   await noSidewaysScroll(page);
   await other.close();

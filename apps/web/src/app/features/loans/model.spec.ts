@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  afterTax,
+  beforeTax,
   byYear,
   capitalFrom,
   compareSchedules,
@@ -243,6 +245,14 @@ describe('readSchedule and compareSchedules', () => {
       { date: '2026-02-10', payment: 1200.5, balance: null },
     ]);
   });
+  it('skips lines without a day or an amount', () => {
+    expect(readSchedule('Razem 1 200,50\n10.01.2026 rata\n')).toEqual([]);
+  });
+  it('takes the nearest installment of two', () => {
+    const own = [row('2026-01-05', 1, 0, 0), row('2026-01-11', 2, 0, 0)];
+    expect(compareSchedules([{ date: '2026-01-10', payment: 2, balance: null }], own)[0]!.own).toBe(own[1]);
+    expect(compareSchedules([{ date: '2026-01-06', payment: 1, balance: null }], own)[0]!.own).toBe(own[0]);
+  });
   it('says what differs, a grosz aside', () => {
     const own = [row('2026-01-12', 200.51, 1000, 9799.49), row('2026-02-10', 205, 1000, 9594)];
     const rows = compareSchedules(
@@ -262,5 +272,12 @@ describe('costText', () => {
     const cost = { kind: 'life', amount: 1, way: 'monthly', date: '2026-01-10', until: null } as const;
     expect(costText(cost)).toBe('Ubezpieczenie na życie, osobno, co miesiąc, 10 stycznia 2026');
     expect(costText({ ...cost, until: '2026-05-10' })).toContain('10 maja 2026');
+  });
+});
+
+describe('tax on savings', () => {
+  it('takes 19% off and adds it back', () => {
+    expect(afterTax(5.35)).toBe(4.33);
+    expect(beforeTax(4.05)).toBe(5);
   });
 });

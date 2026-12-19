@@ -130,9 +130,8 @@ import { BrokerImport } from '../import/broker-import';
       display: flex;
       align-items: center;
       gap: 10px;
-      font-family: var(--display);
       font-size: 1.5rem;
-      font-weight: 700;
+      font-weight: 550;
       letter-spacing: -0.03em;
     }
     h1 {
@@ -156,7 +155,7 @@ import { BrokerImport } from '../import/broker-import';
     .steps li.on {
       border-top-color: var(--accent);
       color: var(--text);
-      font-weight: 700;
+      font-weight: 550;
     }
     .sources {
       display: grid;

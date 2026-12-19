@@ -78,7 +78,7 @@
   height: 28px;
   border-radius: 99px;
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 550;
 }
 .dot.err {
   background: var(--err-soft);
@@ -95,7 +95,7 @@
   vertical-align: middle;
 }
 th .name {
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   white-space: normal;
 }
@@ -109,7 +109,7 @@ th .name {
   margin: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: 500;
   text-align: right;
 }
 @media (max-width: 760px) {

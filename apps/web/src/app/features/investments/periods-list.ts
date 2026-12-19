@@ -87,7 +87,7 @@ import { lasting, type Period } from './model';
       background: var(--err-soft);
       color: var(--err);
       font-size: 1.25rem;
-      font-weight: 700;
+      font-weight: 550;
     }
     .sign.up {
       background: var(--ok-soft);

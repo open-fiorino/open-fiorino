@@ -62,7 +62,7 @@ export interface CompareRow {
       overflow-wrap: anywhere;
     }
     .value {
-      font-weight: 600;
+      font-weight: 500;
       white-space: nowrap;
     }
     .note {

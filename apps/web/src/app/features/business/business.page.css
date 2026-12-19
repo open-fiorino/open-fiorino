@@ -19,11 +19,11 @@
 .hero h2 {
   color: var(--text-2);
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .amount {
   font-size: 3rem;
-  font-weight: 700;
+  font-weight: 550;
   line-height: 1.05;
   letter-spacing: -0.015em;
   white-space: nowrap;
@@ -33,7 +33,7 @@
   align-items: center;
   gap: 8px;
   margin-top: 4px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .fits.ok,
 .fits.err {
@@ -61,14 +61,14 @@
 .how dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: 500;
   text-align: right;
   white-space: nowrap;
 }
 .how .total {
   padding-top: 6px;
   border-top: 1px solid var(--line);
-  font-weight: 600;
+  font-weight: 500;
 }
 .stats {
   display: grid;
@@ -138,7 +138,7 @@
   align-items: center;
   gap: 4px;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .state.ok {
   color: var(--ok);

@@ -69,7 +69,7 @@ import { HELP, searchHelp } from './help';
       gap: 12px;
       min-height: 48px;
       padding: 10px 0;
-      font-weight: 600;
+      font-weight: 500;
       list-style: none;
       cursor: pointer;
     }

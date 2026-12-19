@@ -75,7 +75,7 @@ export interface MeterPart {
       left: 50%;
       transform: translateX(-50%);
       font-size: 0.75rem;
-      font-weight: 600;
+      font-weight: 500;
       white-space: nowrap;
     }
     .start .label {

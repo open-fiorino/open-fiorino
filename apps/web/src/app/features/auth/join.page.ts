@@ -80,7 +80,7 @@ interface Invitation {
       align-items: center;
       gap: 12px;
       font-size: 1.75rem;
-      font-weight: 700;
+      font-weight: 550;
     }
     h1 {
       overflow-wrap: anywhere;

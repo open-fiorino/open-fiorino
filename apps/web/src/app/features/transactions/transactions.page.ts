@@ -112,7 +112,7 @@ type FilterKey = keyof typeof EMPTY;
     .open {
       max-width: 100%;
       font: inherit;
-      font-weight: 600;
+      font-weight: 500;
       text-align: left;
       white-space: normal;
       overflow-wrap: anywhere;

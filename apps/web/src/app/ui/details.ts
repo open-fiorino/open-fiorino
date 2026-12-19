@@ -23,7 +23,7 @@ import { Icon } from './icon';
       border-radius: 99px;
       color: var(--text-2);
       font-size: 0.875rem;
-      font-weight: 600;
+      font-weight: 500;
       list-style: none;
       cursor: pointer;
     }

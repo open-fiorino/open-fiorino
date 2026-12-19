@@ -95,7 +95,7 @@ const VISIBILITY: Option<boolean>[] = [
       align-items: center;
       gap: 2px;
       flex: none;
-      font-weight: 700;
+      font-weight: 550;
     }
     .text {
       min-width: 0;

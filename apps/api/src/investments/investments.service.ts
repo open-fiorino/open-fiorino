@@ -112,6 +112,19 @@ const STALE_DAYS = 10;
 export const pnlOf = (p: Point, mode: 'total' | 'open') =>
   mode === 'open' ? p.value - p.cost : p.value - p.cost + p.realized + p.income;
 
+/** Names of shares whose first quote is later than the first trade: until then their value is an estimate. */
+function unquoted(ops: EngineOp[], instruments: Map<number, InstrumentRow>): string[] {
+  const names = new Set<string>();
+  for (const o of ops) {
+    if (o.type !== 'buy' || o.instrumentId === null) continue;
+    const i = instruments.get(o.instrumentId)!;
+    if (i.priceStatus === 'pending') continue;
+    const first = i.prices[0]?.date;
+    if (!first || Date.parse(first) - Date.parse(o.date) > STALE_DAYS * 86_400_000) names.add(i.name);
+  }
+  return [...names];
+}
+
 @Injectable()
 export class InvestmentsService {
   constructor(
@@ -346,6 +359,7 @@ export class InvestmentsService {
         result: t.result === null ? null : round(t.result),
       })),
       periods: { total: story('total'), open: story('open') },
+      estimated: unquoted(data.ops, instruments),
       market: shown === 'PLN' && !level ? await this.marketLine(scope.householdId, result, p) : null,
     };
   }

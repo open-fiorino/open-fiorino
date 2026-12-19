@@ -89,7 +89,7 @@ export interface Option<T> {
       background: var(--card);
       box-shadow: 0 1px 2px rgb(23 18 43 / 0.12);
       color: var(--text);
-      font-weight: 600;
+      font-weight: 500;
     }
     span {
       color: var(--text-2);

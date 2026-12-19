@@ -18,6 +18,7 @@ export interface NavGroup {
   items: NavItem[];
   /** One of the three pillars: its accent, the feature that switches the whole group and its settings. */
   heading?: string;
+  icon?: IconName;
   pillar?: Pillar;
   feature?: FeatureId;
   settings?: NavItem;
@@ -36,6 +37,7 @@ export const NAV: NavGroup[] = [
   },
   {
     heading: 'Oszczędzanie',
+    icon: 'envelope',
     pillar: 'saving',
     feature: 'saving',
     also: '/oszczedzanie',
@@ -48,6 +50,7 @@ export const NAV: NavGroup[] = [
   },
   {
     heading: 'Inwestowanie',
+    icon: 'chart',
     pillar: 'investing',
     feature: 'investing',
     settings: { path: '/ustawienia/inwestowanie', label: 'Ustawienia Inwestowania', icon: 'settings' },
@@ -59,6 +62,7 @@ export const NAV: NavGroup[] = [
   },
   {
     heading: 'Zobowiązania',
+    icon: 'home',
     pillar: 'debts',
     feature: 'loans',
     settings: { path: '/ustawienia/zobowiazania', label: 'Ustawienia Zobowiązań', icon: 'settings' },

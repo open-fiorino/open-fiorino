@@ -240,7 +240,7 @@ import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } fr
     }
     .over {
       color: var(--err);
-      font-weight: 600;
+      font-weight: 500;
     }
     p {
       margin: 0;
@@ -263,7 +263,7 @@ import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } fr
       border-top: 0;
       color: var(--text-2);
       font-size: 0.875rem;
-      font-weight: 600;
+      font-weight: 500;
     }
     .split .right {
       text-align: right;

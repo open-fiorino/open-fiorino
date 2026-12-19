@@ -165,6 +165,8 @@ export interface Series {
   bought: number[];
   trades: Trade[];
   periods: Record<Mode, Period[]>;
+  /** Shares without quotes for a part of the time: their value then is an estimate between trades. */
+  estimated: string[];
   /** The same purchases in the market fund; null where it does not apply (after inflation, other currency). */
   market: { symbol: string; name: string; values: number[] | null } | null;
 }
@@ -250,14 +252,15 @@ export function profitShareAt(s: Series, i: number, mode: Mode): number {
   return base > 0 ? profitAt(s, i, mode) / base : 0;
 }
 
-export type Range = '1m' | '6m' | 'ytd' | '1y' | '5y' | 'all';
+export type Range = '7d' | '1m' | '6m' | 'ytd' | '1y' | '5y' | 'all';
 export const RANGES: Option<Range>[] = [
-  { value: '1m', label: 'Miesiąc' },
-  { value: '6m', label: 'Pół roku' },
+  { value: '7d', label: '7 dni' },
+  { value: '1m', label: '1 mies.' },
+  { value: '6m', label: '6 mies.' },
   { value: 'ytd', label: 'Ten rok' },
   { value: '1y', label: 'Rok' },
   { value: '5y', label: '5 lat' },
-  { value: 'all', label: 'Od początku' },
+  { value: 'all', label: 'Całość' },
 ];
 
 /** First index of the series that belongs to the range. */
@@ -266,6 +269,7 @@ export function rangeStart(dates: string[], range: Range): number {
   if (!last || range === 'all') return 0;
   const d = new Date(`${last}T00:00:00Z`);
   if (range === 'ytd') d.setUTCMonth(0, 0);
+  else if (range === '7d') d.setUTCDate(d.getUTCDate() - 7);
   else if (range === '1m') d.setUTCMonth(d.getUTCMonth() - 1);
   else if (range === '6m') d.setUTCMonth(d.getUTCMonth() - 6);
   else d.setUTCFullYear(d.getUTCFullYear() - (range === '1y' ? 1 : 5));
@@ -277,7 +281,12 @@ export function rangeStart(dates: string[], range: Range): number {
 export function markerOf(t: Trade, withSymbol: boolean, currency = 'PLN'): ChartMarker {
   const what = `${quantity(t.quantity)} szt.${withSymbol ? ` ${t.symbol}` : ''} za ${money(t.amount, { digits: 0, currency })}`;
   const result = t.result === null ? '' : `, wynik ${money(t.result, { digits: 0, sign: true, currency })}`;
-  return { date: t.date, kind: t.type, text: `${t.type === 'buy' ? 'Zakup' : 'Sprzedaż'}: ${what}${result}` };
+  return {
+    date: t.date,
+    kind: t.type,
+    amount: t.amount,
+    text: `${t.type === 'buy' ? 'Zakup' : 'Sprzedaż'}: ${what}${result}`,
+  };
 }
 
 export interface YearRow {

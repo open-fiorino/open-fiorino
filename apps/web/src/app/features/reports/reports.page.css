@@ -25,7 +25,7 @@
   gap: 22px 18px;
 }
 tr.total > * {
-  font-weight: 600;
+  font-weight: 500;
 }
 @media (min-width: 761px) {
   tr.total > * {

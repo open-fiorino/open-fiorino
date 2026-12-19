@@ -91,7 +91,7 @@ import type { Rate, Sale } from './model';
       }
     }
     .name {
-      font-weight: 600;
+      font-weight: 500;
     }
     tfoot th {
       text-align: left;

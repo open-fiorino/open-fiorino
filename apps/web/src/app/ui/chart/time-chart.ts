@@ -16,25 +16,24 @@ export interface ChartMarker {
   date: string;
   kind: 'buy' | 'sell';
   text: string;
-}
-
-interface Bubble {
-  x: number;
-  y: number;
-  kind: 'buy' | 'sell' | 'both';
-  count: number;
+  /** Money of the trade; gives its bar in the strip a height. */
+  amount?: number;
 }
 
 let charts = 0;
 
-const TOP = 14;
+const TOP = 12;
 const BOTTOM = 26;
-/** Room for half a marker at both ends of the line. */
-const SIDE = 12;
+/** Room beside the line, so its ends are not cut. */
+const SIDE = 4;
+/** The strip of trades under the plot and the width of one of its bars. */
+const STRIP = 34;
+const SLOT = 6;
 
 /**
- * Daily series against a reference: zero (default) or a second series. Green where the series is above
- * the reference, red where below. Pointer, touch and arrow keys move the readout.
+ * One thin line of daily values: green above zero and red below it, or in the accent when it is `neutral` or
+ * has a second series to compare with. The scale stands on the right with the last value marked on it; trades
+ * are bars in a strip below, so they never cover the line. Pointer, touch and arrow keys move the readout.
  */
 @Component({
   selector: 'ui-time-chart',
@@ -78,12 +77,14 @@ const SIDE = 12;
             <line
               class="grid"
               [class.zero]="t.value === 0"
-              [attr.x1]="left()"
-              [attr.x2]="width()"
+              x1="0"
+              [attr.x2]="plotRight()"
               [attr.y1]="t.y"
               [attr.y2]="t.y"
             />
-            <text [attr.x]="left() - 8" [attr.y]="t.y + 4" text-anchor="end">{{ t.label }}</text>
+            @if (!t.covered) {
+              <text [attr.x]="plotRight() + 10" [attr.y]="t.y + 4">{{ t.label }}</text>
+            }
           }
           @for (t of xTicks(); track t.t) {
             <text [attr.x]="t.x" [attr.y]="height() - 6" text-anchor="middle">{{ t.label }}</text>
@@ -105,17 +106,28 @@ const SIDE = 12;
             <path class="line up" [attr.d]="areas().aboveLine" />
             <path class="line down" [attr.d]="areas().belowLine" />
           }
+          @for (b of strip(); track $index) {
+            <rect
+              [class]="'trade ' + b.kind"
+              [attr.x]="b.x"
+              [attr.y]="b.y"
+              [attr.width]="b.width"
+              [attr.height]="b.height"
+              rx="1.5"
+            />
+          }
           @if (last(); as e) {
             <g [class]="'end ' + e.tone">
-              <circle class="halo" [attr.cx]="e.x" [attr.cy]="e.y" r="10" />
-              <circle [attr.cx]="e.x" [attr.cy]="e.y" r="5" />
-            </g>
-          }
-          @for (b of bubbles(); track b.x) {
-            <g [attr.transform]="'translate(' + b.x + ' ' + b.y + ')'" [class]="'marker ' + b.kind">
-              <circle [attr.r]="b.count > 1 ? 9 : 6" />
-              @if (b.count > 1) {
-                <text y="4" text-anchor="middle">{{ b.count }}</text>
+              <circle [attr.cx]="e.x" [attr.cy]="e.y" r="4" />
+              @if (!bare()) {
+                <rect
+                  [attr.x]="plotRight() + 4"
+                  [attr.y]="e.y - 11"
+                  [attr.width]="e.width"
+                  height="22"
+                  rx="6"
+                />
+                <text class="tag" [attr.x]="plotRight() + 10" [attr.y]="e.y + 4">{{ e.label }}</text>
               }
             </g>
           }
@@ -125,7 +137,7 @@ const SIDE = 12;
               [attr.x1]="c.x"
               [attr.x2]="c.x"
               [attr.y1]="top"
-              [attr.y2]="height() - bottom"
+              [attr.y2]="height() - bottom()"
             />
             <circle class="dot" [attr.cx]="c.x" [attr.cy]="c.y" r="5" />
           }
@@ -154,7 +166,7 @@ const SIDE = 12;
     }
     .plot {
       position: relative;
-      border-radius: 8px;
+      border-radius: 4px;
       touch-action: pan-y;
       cursor: crosshair;
     }
@@ -164,96 +176,69 @@ const SIDE = 12;
     }
     text {
       fill: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: 0.75rem;
       font-variant-numeric: tabular-nums;
     }
     .grid {
-      stroke: var(--line);
-      stroke-dasharray: 3 5;
+      stroke: var(--sunk);
     }
     .grid.zero {
-      stroke: var(--field);
-      stroke-dasharray: none;
+      stroke: var(--context);
     }
-    stop.up {
-      stop-color: var(--ok);
+    .up {
+      --tone: var(--up);
     }
-    stop.down {
-      stop-color: var(--err);
+    .down {
+      --tone: var(--err);
     }
-    stop.ink {
-      stop-color: var(--accent);
+    .ink {
+      --tone: var(--accent);
     }
-    :host(.neutral) .line.up,
-    :host(.neutral) .line.down {
-      stroke: var(--accent);
+    :host(.neutral) .line {
+      --tone: var(--accent);
     }
-    .end circle {
-      fill: var(--accent);
-      stroke: var(--card);
-      stroke-width: 2;
+    stop {
+      stop-color: var(--tone);
     }
-    .end .halo {
-      stroke: none;
-      opacity: 0.18;
-    }
-    .end.up circle {
-      fill: var(--ok);
-    }
-    .end.down circle {
-      fill: var(--err);
-    }
-    .line,
-    .reference {
+    .line {
       fill: none;
-      stroke-width: 2.5;
+      stroke: var(--tone);
+      stroke-width: 1.75;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
-    .line.up {
-      stroke: var(--ok);
-    }
-    .line.down {
-      stroke: var(--err);
-    }
-    .line.ink {
-      stroke: var(--accent);
-    }
     .line.forecast {
       stroke-dasharray: 1 5;
-      stroke-width: 2.5;
+      stroke-width: 2;
     }
-    .compare {
+    .compare,
+    .reference {
       fill: none;
-      stroke: var(--text);
+      stroke: var(--context);
       stroke-width: 1.5;
-      stroke-dasharray: 6 4;
       stroke-linejoin: round;
     }
-    .reference {
-      stroke: var(--text-2);
-      stroke-dasharray: 5 4;
+    .end circle {
+      fill: var(--tone);
+      stroke: var(--card);
       stroke-width: 1.5;
     }
-    .marker circle {
-      fill: var(--text);
-      stroke: var(--card);
-      stroke-width: 2.5;
+    .end rect {
+      fill: var(--tone);
     }
-    .marker.sell circle {
-      fill: var(--card);
-      stroke: var(--text);
-    }
-    .marker text {
+    .end .tag {
       fill: #fff;
-      font-size: 0.6875rem;
-      font-weight: 600;
+      font-weight: 500;
     }
-    .marker.sell text {
+    .trade {
+      fill: var(--accent-2);
+    }
+    .trade.sell {
       fill: var(--text);
     }
     .cross {
-      stroke: var(--control);
+      stroke: var(--context);
+      stroke-dasharray: 3 3;
     }
     .dot {
       fill: var(--text);
@@ -336,12 +321,15 @@ export class TimeChart {
   readonly extra = input<((i: number) => { label: string; value: string; tone?: number }[]) | null>(null);
   /** No green and red: for amounts that are neither a gain nor a loss, like a loan balance. */
   readonly neutral = input(false);
+  /** Only the line, for a small preview: no scale, no dates, no trades. */
+  readonly bare = input(false);
   /** Values after this day are a forecast: dotted, with no colour. */
   readonly forecastFrom = input<string | null>(null);
 
   private readonly uid = `chart-${++charts}`;
   protected readonly top = TOP;
-  protected readonly bottom = BOTTOM;
+  protected readonly bottom = computed(() => (this.bare() ? 4 : BOTTOM));
+  private readonly stripRoom = computed(() => (this.markers().length && !this.bare() ? STRIP + 8 : 0));
   protected readonly width = signal(0);
   protected readonly hover = signal<number | null>(null);
   protected readonly active = computed(() => {
@@ -353,8 +341,8 @@ export class TimeChart {
 
   private readonly domain = computed(() => {
     const ref = this.reference();
-    let min = ref ? Infinity : 0;
-    let max = ref ? -Infinity : 0;
+    let min = Infinity;
+    let max = -Infinity;
     const lists = [this.values(), ...(ref ? [ref] : []), ...(this.compare() ? [this.compare()!] : [])];
     for (const list of lists) {
       for (const v of list) {
@@ -363,6 +351,9 @@ export class TimeChart {
       }
     }
     if (!Number.isFinite(min)) return [0, 1];
+    // Zero stays on the scale unless the line is far from it; then its own moves would be flattened.
+    if (!ref && (this.neutral() || min < (max - min) * 1.5)) min = Math.min(0, min);
+    if (!ref && (this.neutral() || -max < (max - min) * 1.5)) max = Math.max(0, max);
     if (min === max) return [min - 1, max + 1];
     const pad = (max - min) * 0.06;
     return [min === 0 ? 0 : min - pad, max === 0 ? 0 : max + pad];
@@ -372,43 +363,64 @@ export class TimeChart {
     ticks(this.domain()[0], this.domain()[1], this.height() < 200 ? 3 : 5),
   );
 
-  protected readonly left = computed(
-    () => 14 + 7.2 * Math.max(3, ...this.tickValues().map((t) => this.axis()(t).length)),
+  private readonly tag = computed(() => {
+    const v = this.values().at(-1);
+    return v === undefined ? '' : this.axis()(v);
+  });
+  /** Where the plot ends and the scale begins. */
+  protected readonly plotRight = computed(() =>
+    this.bare()
+      ? this.width()
+      : this.width() -
+        20 -
+        6.8 * Math.max(3, this.tag().length, ...this.tickValues().map((t) => this.axis()(t).length)),
   );
 
   private readonly x = computed(() => {
     const t = this.times();
     const [a, b] = [t[0], t[t.length - 1]];
-    const w = this.width() - this.left() - 2 * SIDE;
-    return (v: number) => this.left() + SIDE + (b > a ? ((v - a) / (b - a)) * w : w / 2);
+    const w = this.plotRight() - 2 * SIDE;
+    return (v: number) => SIDE + (b > a ? ((v - a) / (b - a)) * w : w / 2);
   });
   private readonly y = computed(() => {
     const [min, max] = this.domain();
-    const h = this.height() - TOP - BOTTOM;
+    const h = this.height() - TOP - this.bottom() - this.stripRoom();
     return (v: number) => TOP + (1 - (v - min) / (max - min)) * h;
   });
 
-  protected readonly yTicks = computed(() =>
-    this.tickValues().map((value) => ({ value, y: this.y()(value), label: this.axis()(value) })),
-  );
+  protected readonly yTicks = computed(() => {
+    if (this.bare()) return [];
+    const end = this.last()?.y;
+    return this.tickValues().map((value) => {
+      const y = this.y()(value);
+      return { value, y, label: this.axis()(value), covered: end !== undefined && Math.abs(end - y) < 17 };
+    });
+  });
   protected readonly xTicks = computed(() => {
+    if (this.bare()) return [];
     const t = this.times();
-    return timeTicks(t[0], t[t.length - 1], Math.max(3, Math.floor((this.width() - this.left()) / 80)))
+    return timeTicks(t[0], t[t.length - 1], Math.max(3, Math.floor(this.plotRight() / 90)))
       .map((k) => ({ ...k, x: this.x()(k.t) }))
-      .filter((k) => k.x > this.left() + 12 && k.x < this.width() - 14);
+      .filter((k) => k.x > 14 && k.x < this.plotRight() - 10);
   });
 
+  /** Height of zero, kept within the plot. */
+  private readonly floor = computed(() => {
+    const low = this.height() - this.bottom() - this.stripRoom();
+    return Math.min(low, Math.max(TOP, this.y()(0)));
+  });
   private readonly samples = computed(() => {
     const ref = this.reference();
     const x = this.x();
     const y = this.y();
-    const zero = y(0);
+    // Off the scale zero is the edge of the plot, so the fill still ends inside it.
+    const zero = this.floor();
     return this.values().map((v, i) => ({ x: x(this.times()[i]), a: y(v), b: ref ? y(ref[i]) : zero }));
   });
   protected readonly areas = computed(() => between(this.samples()));
   /** The fill fades from the line towards zero; between two series it is even. */
   protected readonly fades = computed(() => {
-    const zero = this.reference() ? null : this.y()(0);
+    const zero = this.reference() ? null : this.floor();
     const ink = this.neutral();
     const even = zero === null;
     const from = zero ?? 0;
@@ -418,25 +430,33 @@ export class TimeChart {
         tone: ink ? 'ink' : 'up',
         from: TOP,
         to: from,
-        strong: even ? 0.16 : 0.34,
-        weak: even ? 0.16 : 0.02,
+        strong: even ? 0.08 : 0.22,
+        weak: even ? 0.08 : 0,
       },
       {
         id: `${this.uid}-down`,
         tone: ink ? 'ink' : 'down',
-        from: this.height() - BOTTOM,
+        from: this.height() - this.bottom() - this.stripRoom(),
         to: from,
-        strong: even ? 0.16 : 0.34,
-        weak: even ? 0.16 : 0.02,
+        strong: even ? 0.08 : 0.22,
+        weak: even ? 0.08 : 0,
       },
     ];
   });
   /** Where the series stands now; a forecast has no such point. */
   protected readonly last = computed(() => {
     const p = this.samples().at(-1);
-    if (!p || this.forecastFrom()) return null;
+    const v = this.values().at(-1);
+    if (!p || v === undefined || this.forecastFrom()) return null;
     const plain = this.neutral() || this.reference();
-    return { x: p.x, y: p.a, tone: plain ? 'ink' : p.a <= p.b ? 'up' : 'down' };
+    const label = this.tag();
+    return {
+      x: p.x,
+      y: p.a,
+      tone: plain ? 'ink' : v >= 0 ? 'up' : 'down',
+      label,
+      width: 12 + 6.8 * label.length,
+    };
   });
 
   /** Index of the first forecast value; the length of the series when there is none. */
@@ -476,18 +496,26 @@ export class TimeChart {
       .map((m) => ({ ...m, i: nearest(this.times(), Date.parse(m.date)) }));
   });
 
-  /** Markers closer than their own size join into one with a count. */
-  protected readonly bubbles = computed(() => {
-    const out: Bubble[] = [];
+  /** Money of the trades in slots of equal width, purchases beside sales. */
+  protected readonly strip = computed(() => {
+    if (!this.stripRoom()) return [];
+    const slots = new Map<number, { buy: number; sell: number }>();
     for (const m of this.placed()) {
-      const s = this.samples()[m.i];
-      const last = out[out.length - 1];
-      if (last && s.x - last.x < 18) {
-        last.count++;
-        if (last.kind !== m.kind) last.kind = 'both';
-      } else out.push({ x: s.x, y: s.a, kind: m.kind, count: 1 });
+      const at = Math.floor(this.samples()[m.i].x / SLOT);
+      const slot = slots.get(at) ?? { buy: 0, sell: 0 };
+      slot[m.kind] += m.amount ?? 1;
+      slots.set(at, slot);
     }
-    return out;
+    const most = Math.max(...[...slots.values()].flatMap((x) => [x.buy, x.sell]));
+    const floor = this.height() - BOTTOM;
+    return [...slots].flatMap(([at, slot]) => {
+      const kinds = (['buy', 'sell'] as const).filter((k) => slot[k]);
+      const width = (SLOT - 1) / kinds.length;
+      return kinds.map((kind, k) => {
+        const height = Math.max(4, Math.sqrt(slot[kind] / most) * STRIP);
+        return { kind, x: at * SLOT + k * width, y: floor - height, width, height };
+      });
+    });
   });
 
   protected readonly cursor = computed(() => {
@@ -496,7 +524,7 @@ export class TimeChart {
     const s = this.samples()[i];
     const v = this.values()[i];
     const ref = this.reference();
-    const near = this.placed().filter((m) => Math.abs(this.samples()[m.i].x - s.x) <= 9);
+    const near = this.placed().filter((m) => Math.abs(this.samples()[m.i].x - s.x) <= SLOT);
     return {
       x: s.x,
       y: s.a,
@@ -540,8 +568,7 @@ export class TimeChart {
     const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const t = this.times();
     if (!t.length) return;
-    const w = this.width() - this.left() - 2 * SIDE;
-    const share = (e.clientX - box.left - this.left() - SIDE) / w;
+    const share = (e.clientX - box.left - SIDE) / (this.plotRight() - 2 * SIDE);
     this.hover.set(nearest(t, t[0] + share * (t[t.length - 1] - t[0])));
   }
 

@@ -367,7 +367,25 @@ export function valuate(
       return { price: q.close * rate, date: q.date, source: 'market' as const };
     }
     const t = traded.get(id);
-    return { price: t?.price ?? 0, date: t?.date ?? day, source: 'traded' as const };
+    if (!t) return { price: 0, date: day, source: 'traded' as const };
+    return { price: betweenTrades(id, day, t), date: t.date, source: 'traded' as const };
+  };
+
+  /** Without quotes the price moves evenly from one trade to the next, instead of jumping on its day. */
+  const later = new Map<number, { date: string; price: number }[]>();
+  for (const o of relevant) {
+    if ((o.type !== 'buy' && o.type !== 'sell') || o.instrumentId === null || !o.quantity) continue;
+    const ins = instruments.get(o.instrumentId);
+    const quantity = o.quantity * (ins ? splitFactor(o, ins) : 1);
+    const list = later.get(o.instrumentId) ?? [];
+    list.push({ date: o.date, price: Math.abs(moneyOf(o, ins)) / quantity });
+    later.set(o.instrumentId, list);
+  }
+  const betweenTrades = (id: number, day: string, last: { date: string; price: number }) => {
+    const next = later.get(id)?.find((x) => x.date > day);
+    if (!next) return last.price;
+    const [a, b, now] = [last.date, next.date, day].map((d) => Date.parse(d));
+    return last.price + ((next.price - last.price) * (now! - a!)) / (b! - a!);
   };
 
   let i = 0;

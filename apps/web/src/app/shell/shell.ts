@@ -40,8 +40,11 @@ import { Search } from './search';
         @for (g of nav(); track g.items[0].path) {
           <div class="group" [class.pillar]="g.pillar" [attr.data-pillar]="g.pillar">
             @if (g.heading) {
-              <span class="heading"
-                ><strong>{{ g.heading }}</strong>
+              <span class="heading">
+                @if (g.icon) {
+                  <ui-icon [name]="g.icon" />
+                }
+                <strong>{{ g.heading }}</strong>
                 @if (dueIn().get(g.heading); as n) {
                   <ui-pill kind="warn" data-testid="menu-reminders"
                     ><span aria-hidden="true">{{ n }}</span
@@ -67,7 +70,11 @@ import { Search } from './search';
                 routerLinkActive="on"
                 [routerLinkActiveOptions]="i.path === '/ustawienia' ? exact : inside"
                 ariaCurrentWhenActive="page"
-                ><span class="ico"><ui-icon [name]="i.icon" /></span>{{ i.label }}
+              >
+                @if (!g.pillar) {
+                  <ui-icon [name]="i.icon" />
+                }
+                {{ i.label }}
                 @if (dueIn().get(i.path); as n) {
                   <ui-pill kind="warn" data-testid="menu-reminders"
                     ><span aria-hidden="true">{{ n }}</span
@@ -82,7 +89,7 @@ import { Search } from './search';
       <div class="foot">
         <div class="group">
           <a [routerLink]="feedback.path" routerLinkActive="on" ariaCurrentWhenActive="page"
-            ><span class="ico"><ui-icon [name]="feedback.icon" /></span>{{ feedback.label }}</a
+            ><ui-icon [name]="feedback.icon" />{{ feedback.label }}</a
           >
         </div>
         <div class="user">
@@ -162,8 +169,11 @@ import { Search } from './search';
       @for (g of rest(); track g.items[0].path) {
         <div class="sheet group" [class.pillar]="g.pillar" [attr.data-pillar]="g.pillar">
           @if (g.heading) {
-            <span class="heading"
-              ><strong>{{ g.heading }}</strong>
+            <span class="heading">
+              @if (g.icon) {
+                <ui-icon [name]="g.icon" />
+              }
+              <strong>{{ g.heading }}</strong>
               @if (g.settings; as s) {
                 <a class="gear" [routerLink]="s.path" [attr.aria-label]="s.label" (click)="more.set(false)"
                   ><ui-icon name="gear"
@@ -173,8 +183,11 @@ import { Search } from './search';
           }
           <div class="tiles">
             @for (i of g.items; track i.path) {
-              <a [routerLink]="i.path" (click)="more.set(false)"
-                ><span class="ico"><ui-icon [name]="i.icon" /></span>{{ i.label }}</a
+              <a [routerLink]="i.path" (click)="more.set(false)">
+                @if (!g.pillar) {
+                  <ui-icon [name]="i.icon" />
+                }
+                {{ i.label }}</a
               >
             }
           </div>
@@ -196,7 +209,7 @@ import { Search } from './search';
       display: grid;
       grid-template-columns: 248px minmax(0, 1fr);
       min-height: 100dvh;
-      background: radial-gradient(900px 420px at 100% 0, var(--glow), transparent) no-repeat;
+      background: radial-gradient(760px 320px at 100% 0, var(--glow), transparent) no-repeat;
     }
     .skip {
       position: absolute;
@@ -263,7 +276,7 @@ import { Search } from './search';
       gap: 10px;
       padding: 2px 10px 0;
       font-size: 1.375rem;
-      font-weight: 700;
+      font-weight: 550;
       text-decoration: none;
     }
     .group,
@@ -272,24 +285,19 @@ import { Search } from './search';
       flex-direction: column;
       gap: 2px;
     }
-    /* A pillar is a panel in its color; the other entries are plain lines. */
-    .group.pillar {
-      padding: 6px;
-      border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--line));
-      border-radius: 16px;
-      background: linear-gradient(160deg, var(--glow), transparent 75%), var(--card);
-    }
+    /* A pillar has its icon and name on top and its screens hang on a line; other entries are plain. */
     .heading {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       min-height: 36px;
       padding-left: 10px;
+    }
+    .heading > ui-icon {
       color: var(--accent);
-      font-size: 1rem;
     }
     .heading strong {
-      font-weight: 700;
+      font-size: 0.9375rem;
     }
     .group .gear {
       justify-content: center;
@@ -300,9 +308,7 @@ import { Search } from './search';
       color: var(--text-2);
     }
     .group .gear.on {
-      background: var(--accent-grad);
-      box-shadow: none;
-      color: #fff;
+      color: var(--accent);
     }
     .group a,
     .sheet a,
@@ -313,7 +319,7 @@ import { Search } from './search';
       min-height: 44px;
       padding: 0 10px;
       border: 0;
-      border-radius: 12px;
+      border-radius: 10px;
       background: none;
       color: var(--text-2);
       text-decoration: none;
@@ -329,9 +335,6 @@ import { Search } from './search';
       .side .group a {
         min-height: 34px;
       }
-      .side .heading {
-        padding-bottom: 2px;
-      }
     }
     .group a:hover,
     .sheet a:hover,
@@ -342,28 +345,29 @@ import { Search } from './search';
     .group a ui-pill {
       margin-left: auto;
     }
-    .ico {
-      display: inline-flex;
-      flex: none;
-      padding: 5px;
-      border-radius: 9px;
+    .pillar > a,
+    .pillar .tiles a {
+      position: relative;
+      margin-left: 18px;
+      padding-left: 20px;
+      border-radius: 0 10px 10px 0;
     }
-    [data-pillar] .ico {
-      color: var(--accent);
+    .pillar > a::before,
+    .pillar .tiles a::before {
+      content: '';
+      position: absolute;
+      inset: -1px auto -1px 0;
+      width: 1px;
+      background: var(--line);
     }
-    .group a.on .ico {
-      background: var(--accent-grad);
-      color: #fff;
-    }
-    .pillar a.on:not(.gear) {
-      background: color-mix(in srgb, var(--accent) 9%, var(--card));
-      box-shadow: none;
+    .pillar > a.on::before {
+      width: 2px;
+      background: var(--accent);
     }
     .group a.on {
-      background: var(--card);
-      box-shadow: 0 0 0 1px var(--line);
+      background: color-mix(in srgb, var(--text) 6%, transparent);
       color: var(--text);
-      font-weight: 600;
+      font-weight: 500;
     }
     .user {
       display: flex;
@@ -516,7 +520,7 @@ import { Search } from './search';
         background: var(--warn-soft);
         color: var(--warn);
         font-size: 0.6875rem;
-        font-weight: 700;
+        font-weight: 550;
         line-height: 18px;
         text-align: center;
       }
@@ -526,7 +530,7 @@ import { Search } from './search';
       .bar > .on {
         background: color-mix(in srgb, var(--accent) 12%, transparent);
         color: var(--text);
-        font-weight: 600;
+        font-weight: 500;
       }
     }
   `,

@@ -167,14 +167,14 @@ const LONG = {
       font-size: 1.5rem;
     }
     .pct {
-      font-weight: 600;
+      font-weight: 500;
     }
     p {
       margin: 10px 0 0;
     }
     .over {
       color: var(--err);
-      font-weight: 600;
+      font-weight: 500;
     }
     .plan {
       display: flex;

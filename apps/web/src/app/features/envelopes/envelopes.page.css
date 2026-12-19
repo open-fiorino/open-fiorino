@@ -31,7 +31,7 @@
   border-radius: 99px;
   background: var(--sunk);
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 550;
 }
 .dot.err {
   background: var(--err-soft);
@@ -98,13 +98,13 @@
 }
 .name {
   overflow: hidden;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 0.9375rem;
   line-height: 1.25;
   text-overflow: ellipsis;
 }
 .value {
-  font-weight: 700;
+  font-weight: 550;
   font-size: 1.25rem;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;

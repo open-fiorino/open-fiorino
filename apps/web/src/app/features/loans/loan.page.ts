@@ -480,7 +480,7 @@ import { ScheduleTable } from './schedule-table';
       display: flex;
       flex-direction: column;
       margin: 0;
-      font-weight: 600;
+      font-weight: 500;
       overflow-wrap: anywhere;
     }
     .terms dd .meta {

@@ -14,7 +14,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       border-radius: 99px;
       background: var(--sunk);
       font-size: 0.8125rem;
-      font-weight: 600;
+      font-weight: 500;
       line-height: 1.5;
       white-space: nowrap;
     }

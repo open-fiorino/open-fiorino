@@ -228,12 +228,12 @@ const REVEAL = [
       flex-direction: column;
     }
     .name {
-      font-weight: 600;
+      font-weight: 500;
       overflow-wrap: anywhere;
     }
     .num {
       white-space: nowrap;
-      font-weight: 600;
+      font-weight: 500;
     }
     .row {
       display: flex;
@@ -260,7 +260,7 @@ const REVEAL = [
     }
     .who legend {
       padding: 0;
-      font-weight: 600;
+      font-weight: 500;
     }
     @media (max-width: 480px) {
       .item {

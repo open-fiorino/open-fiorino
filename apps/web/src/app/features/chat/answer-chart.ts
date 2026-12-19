@@ -108,13 +108,13 @@ import { type Chart, chartBars, chartTable } from './model';
     figcaption {
       color: var(--text-2);
       font-size: 0.875rem;
-      font-weight: 600;
+      font-weight: 500;
     }
     td {
       white-space: nowrap;
     }
     .total > * {
-      font-weight: 600;
+      font-weight: 500;
     }
   `,
 })

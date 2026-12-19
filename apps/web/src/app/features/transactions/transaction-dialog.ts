@@ -317,7 +317,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
     legend {
       margin-bottom: 4px;
       padding: 0;
-      font-weight: 600;
+      font-weight: 500;
     }
     .part {
       display: grid;
@@ -328,7 +328,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
     .rest {
       margin: 0;
       color: var(--err);
-      font-weight: 600;
+      font-weight: 500;
     }
     .rest.done {
       color: var(--ok);

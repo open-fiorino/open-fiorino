@@ -135,6 +135,7 @@ test('the market fund can be changed and set back', async ({ page }) => {
   expect((await upload(page.request, xtbFile(HISTORY))).ok()).toBe(true);
   await settled(page);
   await page.goto('/inwestycje');
+  await page.getByLabel('Porównaj z rynkiem').check();
   await expect(page.getByText(/Rynek: VWCE\.DE/).first()).toBeVisible();
   await page.getByRole('button', { name: 'Zmień fundusz rynku' }).click();
   const dialog = page.getByRole('dialog');

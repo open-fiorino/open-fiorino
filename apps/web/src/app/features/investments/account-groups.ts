@@ -65,7 +65,7 @@ const GROUP_NAMES: Record<Wrapper, string> = {
     h3 {
       margin: 0;
       font-size: 0.8125rem;
-      font-weight: 600;
+      font-weight: 500;
       color: var(--text-2);
     }
     .acc {
@@ -95,7 +95,7 @@ const GROUP_NAMES: Record<Wrapper, string> = {
       min-width: 0;
     }
     .name {
-      font-weight: 600;
+      font-weight: 500;
       overflow-wrap: anywhere;
     }
     .num {
@@ -114,7 +114,7 @@ const GROUP_NAMES: Record<Wrapper, string> = {
       justify-content: space-between;
       padding-top: 10px;
       border-top: 1px solid var(--line);
-      font-weight: 600;
+      font-weight: 500;
     }
   `,
 })

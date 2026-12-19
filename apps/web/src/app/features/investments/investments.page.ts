@@ -149,7 +149,12 @@ import { ReliefBars } from '../tax/relief-bars';
   `,
 })
 export class InvestmentsPage {
-  protected readonly ranges = RANGES;
+  /** Ranges longer than the history would show the same as the whole. */
+  protected readonly ranges = computed(() => {
+    const first = this.s()?.dates[0];
+    const years = first ? (Date.now() - Date.parse(first)) / 31_557_600_000 : 0;
+    return RANGES.filter((r) => (r.value !== '5y' || years > 5) && (r.value !== '1y' || years > 1));
+  });
   protected readonly views = [
     { value: 'profit' as const, label: 'Zysk i strata' },
     { value: 'value' as const, label: 'Wartość i koszt' },
@@ -183,6 +188,11 @@ export class InvestmentsPage {
     computation: () => null,
   });
   protected readonly withClosed = signal(true);
+  /** Off at first: the second line makes the result harder to read. */
+  protected readonly withMarket = signal(false);
+  protected readonly marketAllowed = computed(
+    () => !!this.s()?.market?.values && this.view() === 'profit' && this.mode() === 'total',
+  );
   protected readonly mode = computed<Mode>(() => (this.withClosed() ? 'total' : 'open'));
   protected readonly real = signal(false);
   protected readonly realOn = computed(() => this.real() && !!this.p()?.inflation);
@@ -278,9 +288,14 @@ export class InvestmentsPage {
   protected readonly market = computed(() => {
     const s = this.s();
     const line = s?.market?.values;
-    if (!s || !line || this.view() !== 'profit' || this.mode() !== 'total') return null;
+    if (!s || !line || !this.withMarket() || this.view() !== 'profit' || this.mode() !== 'total') return null;
     const pct = this.unit() === 'pct';
     return this.cut(line.map((x, i) => (pct ? (s.bought[i] > 0 ? x / s.bought[i] : 0) : x)));
+  });
+  /** What the market line is, while it shows, or why there is none yet. */
+  protected readonly marketNote = computed(() => {
+    const m = this.s()?.market;
+    return m && (this.market() || !m.values) ? m : null;
   });
   protected readonly marketNow = computed(() => {
     const s = this.s();
@@ -308,8 +323,6 @@ export class InvestmentsPage {
           ]
         : []),
       ...(this.market() ? [{ kind: 'dash' as const, label: `Rynek: ${this.s()!.market!.symbol}` }] : []),
-      { kind: 'above', label: 'Na plusie' },
-      { kind: 'below', label: 'Na minusie' },
       ...(kinds.has('buy') ? [{ kind: 'filled' as const, label: 'Zakup' }] : []),
       ...(kinds.has('sell') ? [{ kind: 'hollow' as const, label: 'Sprzedaż' }] : []),
     ];

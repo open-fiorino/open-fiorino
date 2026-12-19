@@ -114,7 +114,7 @@ import { debounce } from '../core/debounce';
       padding: 4px 8px;
       color: var(--text-2);
       font-size: 0.875rem;
-      font-weight: 600;
+      font-weight: 500;
     }
     .hit {
       display: flex;

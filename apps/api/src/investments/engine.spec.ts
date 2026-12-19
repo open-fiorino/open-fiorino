@@ -93,6 +93,16 @@ describe('valuate', () => {
     expect(r.holdings[0]).toMatchObject({ quantity: 10, realized: 250 });
   });
 
+  it('moves evenly between trades while there are no quotes', () => {
+    const r = valuate(
+      [op('buy', '2024-01-01', 10, 100, -1000), op('sell', '2024-01-05', 10, 140, 1400)],
+      instrument([]),
+      pln,
+      '2024-01-08',
+    );
+    expect(pnl(r).map((p) => p.pnl)).toEqual([0, 100, 200, 300, 400, 400]);
+  });
+
   it('keeps the result of a sale and uses the oldest shares first', () => {
     const r = valuate(
       [

@@ -118,7 +118,7 @@ interface Choice {
     }
     button[aria-pressed='true'] {
       background: var(--sunk);
-      font-weight: 600;
+      font-weight: 500;
     }
   `,
 })

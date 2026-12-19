@@ -88,58 +88,11 @@
         <ui-card [heading]="title()" [lead]="lead()">
           <ui-segmented
             uiCardActions
-            label="Rodzaj wykresu"
-            [options]="views"
-            [value]="view()"
-            (valueChange)="go({ widok: $event })"
+            label="Okres"
+            [options]="ranges()"
+            [value]="range()"
+            (valueChange)="go({ okres: $event }); zoom.set(null)"
           />
-          <div class="row between">
-            <ui-segmented
-              label="Okres"
-              [options]="ranges"
-              [value]="range()"
-              (valueChange)="go({ okres: $event }); zoom.set(null)"
-            />
-            <div class="row">
-              @if (view() === 'profit') {
-                <label class="check"
-                  ><input
-                    type="checkbox"
-                    [checked]="withClosed()"
-                    (change)="withClosed.set(!withClosed())"
-                  />Ze sprzedażą i dywidendami</label
-                >
-              }
-              <label class="check" [class.off]="!realAllowed()"
-                ><input
-                  type="checkbox"
-                  [checked]="realOn() && realAllowed()"
-                  [disabled]="!realAllowed()"
-                  [attr.aria-describedby]="realAllowed() ? null : 'no-inflation'"
-                  (change)="real.set(!real())"
-                />Po inflacji</label
-              >
-              @if (view() === 'profit') {
-                <ui-segmented label="Jednostka" [options]="units()" [(value)]="unit" />
-              }
-              @if (currencies().length > 1) {
-                <ui-segmented
-                  label="Waluta"
-                  [options]="currencies()"
-                  [value]="currency()"
-                  (valueChange)="go({ waluta: $event })"
-                />
-              }
-            </div>
-          </div>
-          @if (!p.inflation) {
-            <p class="meta" id="no-inflation">
-              Wynik po inflacji jest na razie niedostępny: brak wskaźnika cen z Eurostatu. Sprawdzamy go co
-              kilka godzin.
-            </p>
-          } @else if (currency() !== 'PLN') {
-            <p class="meta" id="no-inflation">Wynik po inflacji liczymy tylko w złotych.</p>
-          }
           @if (zoom()) {
             <div class="row">
               <span class="meta">Przybliżony jeden okres z listy.</span>
@@ -187,7 +140,67 @@
               }
             </div>
             <ui-legend [items]="legend()" />
-            @if (s()?.market; as mk) {
+            @if (s()?.estimated?.length) {
+              <p class="meta">
+                Brak części notowań: {{ s()!.estimated.join(', ') }}. Wartość między transakcjami jest wtedy
+                oszacowana z ich cen.
+              </p>
+            }
+            <div class="row options">
+              <ui-segmented
+                label="Rodzaj wykresu"
+                [options]="views"
+                [value]="view()"
+                (valueChange)="go({ widok: $event })"
+              />
+              @if (view() === 'profit') {
+                <ui-segmented label="Jednostka" [options]="units()" [(value)]="unit" />
+              }
+              @if (currencies().length > 1) {
+                <ui-segmented
+                  label="Waluta"
+                  [options]="currencies()"
+                  [value]="currency()"
+                  (valueChange)="go({ waluta: $event })"
+                />
+              }
+              @if (view() === 'profit') {
+                <label class="check"
+                  ><input
+                    type="checkbox"
+                    [checked]="withClosed()"
+                    (change)="withClosed.set(!withClosed())"
+                  />Ze sprzedażą i dywidendami</label
+                >
+              }
+              <label class="check" [class.off]="!realAllowed()"
+                ><input
+                  type="checkbox"
+                  [checked]="realOn() && realAllowed()"
+                  [disabled]="!realAllowed()"
+                  [attr.aria-describedby]="realAllowed() ? null : 'no-inflation'"
+                  (change)="real.set(!real())"
+                />Po inflacji</label
+              >
+              @if (marketAllowed()) {
+                <label class="check"
+                  ><input
+                    type="checkbox"
+                    [checked]="withMarket()"
+                    (change)="withMarket.set(!withMarket())"
+                  />Porównaj z rynkiem</label
+                >
+              }
+            </div>
+            @if (!p.inflation) {
+              <p class="meta" id="no-inflation">
+                Wynik po inflacji jest na razie niedostępny: brak wskaźnika cen z Eurostatu. Sprawdzamy go co
+                kilka godzin.
+              </p>
+            } @else if (currency() !== 'PLN') {
+              <p class="meta" id="no-inflation">Wynik po inflacji liczymy tylko w złotych.</p>
+            }
+            @if (marketNote(); as mk) {
               <div class="row">
                 <span class="meta">
                   @if (mk.values) {

@@ -19,7 +19,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       background: linear-gradient(135deg, #33285f, var(--action) 70%);
       color: #fff;
       font-size: 0.9375rem;
-      font-weight: 600;
+      font-weight: 500;
       line-height: 1.2;
       text-decoration: none;
       white-space: nowrap;

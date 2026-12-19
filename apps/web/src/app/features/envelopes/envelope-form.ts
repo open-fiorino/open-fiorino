@@ -98,7 +98,7 @@ import { type BufferView, type EnvelopeView, type Group, GROUPS } from './model'
     legend {
       margin-bottom: 4px;
       padding: 0;
-      font-weight: 600;
+      font-weight: 500;
     }
     .checks {
       display: grid;

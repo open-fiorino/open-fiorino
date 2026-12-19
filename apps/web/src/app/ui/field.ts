@@ -57,9 +57,9 @@ export class UiInput {
     ui-field .ui-input {
       display: block;
       width: 100%;
-      height: 48px;
+      height: 54px;
       margin: 0;
-      padding: 0 14px;
+      padding: 20px 14px 5px;
       border: 1px solid var(--field);
       border-radius: 12px;
       outline: 0;
@@ -79,9 +79,15 @@ export class UiInput {
     }
     ui-field textarea.ui-input {
       height: auto;
-      min-height: 96px;
-      padding: 14px;
+      min-height: 104px;
+      padding: 26px 14px 12px;
       resize: vertical;
+    }
+    /* Text that scrolls under the label of a textarea stays hidden behind it. */
+    ui-field textarea.ui-input ~ label {
+      width: calc(100% - 30px);
+      padding-block: 3px;
+      background: var(--card);
     }
     ui-field select.ui-input {
       padding-right: 40px;
@@ -110,12 +116,10 @@ export class UiInput {
     }
     ui-field label {
       position: absolute;
-      top: 24px;
-      left: 10px;
-      max-width: calc(100% - 28px);
-      padding: 0 4px;
+      top: 27px;
+      left: 15px;
+      max-width: calc(100% - 30px);
       overflow: hidden;
-      background: var(--card);
       color: var(--text-2);
       line-height: 1.2;
       text-overflow: ellipsis;
@@ -130,13 +134,12 @@ export class UiInput {
     ui-field .ui-input:not(:placeholder-shown) ~ label,
     ui-field select.ui-input ~ label,
     ui-field input[type='date'].ui-input ~ label {
-      top: 0;
+      top: 15px;
       font-size: 0.75rem;
-      font-weight: 600;
     }
     ui-field .suffix {
       position: absolute;
-      top: 24px;
+      top: 27px;
       right: 14px;
       color: var(--text-2);
       pointer-events: none;

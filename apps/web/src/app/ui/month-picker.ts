@@ -55,7 +55,7 @@ export function addMonths(month: string, n: number): string {
       padding: 0 14px;
       border-radius: 99px;
       background: var(--card);
-      font-weight: 600;
+      font-weight: 500;
       line-height: 40px;
       text-align: center;
     }

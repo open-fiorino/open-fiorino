@@ -78,7 +78,7 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
       padding: 0 0 6px 6px;
       border-bottom: 2px solid var(--context);
       font-size: 0.875rem;
-      font-weight: 600;
+      font-weight: 500;
       white-space: nowrap;
     }
     .month.first {
@@ -117,11 +117,11 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
       min-height: 1.2em;
       color: var(--text-2);
       font-size: 0.8125rem;
-      font-weight: 600;
+      font-weight: 500;
       line-height: 1.2;
     }
     .n {
-      font-weight: 600;
+      font-weight: 500;
       font-variant-numeric: tabular-nums;
     }
     .mark-box {
@@ -159,7 +159,7 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
     .amt {
       min-height: 34px;
       font-size: 0.75rem;
-      font-weight: 600;
+      font-weight: 500;
       font-variant-numeric: tabular-nums;
       line-height: 1.3;
       text-align: center;

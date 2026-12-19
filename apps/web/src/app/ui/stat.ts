@@ -19,10 +19,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .label {
       color: var(--text-2);
       font-size: 0.875rem;
-      font-weight: 600;
     }
     strong {
-      font-family: var(--display);
       font-size: var(--stat-size, 1.3125rem);
       word-spacing: 0.02em;
       line-height: 1.3;

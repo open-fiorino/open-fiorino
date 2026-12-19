@@ -99,9 +99,8 @@ import { Actions, Button, Card, Field, Form, Segmented, UiInput } from '../../ui
       align-items: center;
       gap: 12px;
       color: #fff;
-      font-family: var(--display);
       font-size: 1.75rem;
-      font-weight: 700;
+      font-weight: 550;
       letter-spacing: -0.03em;
     }
     form {

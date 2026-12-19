@@ -46,7 +46,7 @@ export interface LegendItem {
       width: 14px;
       height: 10px;
       border-radius: 3px;
-      background: var(--ok);
+      background: var(--up);
     }
     .below {
       background: var(--err);
@@ -59,21 +59,20 @@ export interface LegendItem {
       border-radius: 2px;
     }
     .dash {
-      border-top: 2px dashed var(--text-2);
+      border-top: 2px solid var(--context);
     }
     .dotted {
       border-top: 2px dotted var(--accent);
     }
     .filled,
     .hollow {
-      width: 11px;
-      height: 11px;
-      border: 2.5px solid var(--text);
-      border-radius: 99px;
-      background: var(--text);
+      width: 5px;
+      height: 12px;
+      border-radius: 1.5px;
+      background: var(--accent-2);
     }
     .hollow {
-      background: var(--card);
+      background: var(--text);
     }
     .bar,
     .outline,

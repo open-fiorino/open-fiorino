@@ -158,7 +158,7 @@ export interface Bar {
       position: absolute;
       left: 0;
       right: 0;
-      border-top: 1px dashed var(--line);
+      border-top: 1px solid var(--sunk);
     }
     .tick.zero {
       border-top: 1px solid var(--field);
@@ -169,7 +169,7 @@ export interface Bar {
       right: calc(100% + 8px);
       transform: translateY(-50%);
       color: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: 0.75rem;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
@@ -196,15 +196,15 @@ export interface Bar {
       transform: translateX(-50%);
     }
     .bar {
-      border-radius: 10px 10px 0 0;
-      background: linear-gradient(180deg, var(--accent-2), var(--accent) 85%);
+      border-radius: 6px 6px 0 0;
+      background: var(--accent);
     }
     .bar.seg {
       border-radius: 0;
       background: var(--accent);
     }
     .bar.seg.top {
-      border-radius: 10px 10px 0 0;
+      border-radius: 6px 6px 0 0;
     }
     .bar.faded {
       background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.6) 3px 6px);
@@ -224,8 +224,8 @@ export interface Bar {
       border-style: dashed;
     }
     .part {
-      border-radius: 8px 8px 0 0;
-      background: linear-gradient(180deg, var(--accent-2), var(--accent) 85%);
+      border-radius: 5px 5px 0 0;
+      background: var(--accent);
     }
     .bar.pending:not(.outline),
     .part.pending {
@@ -255,7 +255,7 @@ export interface Bar {
       margin-bottom: 4px;
       color: var(--text);
       font-size: 0.875rem;
-      font-weight: 600;
+      font-weight: 500;
       text-align: center;
       white-space: nowrap;
     }
@@ -275,7 +275,7 @@ export interface Bar {
     }
     .x > span.on {
       color: var(--text);
-      font-weight: 600;
+      font-weight: 500;
     }
     @container (max-width: 380px) {
       .text {

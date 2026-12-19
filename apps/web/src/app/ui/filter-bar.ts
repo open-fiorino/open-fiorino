@@ -39,7 +39,7 @@ import { Icon } from './icon';
       flex: 1;
     }
     .bar button {
-      min-height: 48px;
+      min-height: 54px;
     }
     @media (max-width: 760px) {
       .bar span {

@@ -37,7 +37,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       padding-block: 8px;
       color: var(--text-2);
       font-size: 0.8125rem;
-      font-weight: 600;
+      font-weight: 500;
       white-space: nowrap;
     }
     ui-table .right {
@@ -47,7 +47,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     ui-table tbody th {
       min-width: 0;
       overflow-wrap: anywhere;
-      font-weight: 600;
+      font-weight: 500;
     }
     ui-table tr.selected > * {
       background: var(--bg);

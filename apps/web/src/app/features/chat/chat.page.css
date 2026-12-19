@@ -13,7 +13,7 @@
 .fresh {
   margin: 0;
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .messages {
   display: flex;
@@ -46,7 +46,7 @@
 }
 .answer article > p:first-child {
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .links,
 .prompts {
@@ -67,7 +67,7 @@
   margin: 0;
 }
 .sources dt {
-  font-weight: 600;
+  font-weight: 500;
 }
 .sources dd {
   margin: 0;
@@ -107,7 +107,7 @@
   background: var(--sunk);
 }
 .threads .title {
-  font-weight: 600;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .facts {

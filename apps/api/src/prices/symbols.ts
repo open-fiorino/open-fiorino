@@ -20,7 +20,12 @@ const MARKETS: Record<string, [string, string | null]> = {
   CZ: ['.PR', 'CZK'],
 };
 
-const RENAMED: Record<string, string> = { 'FB.US': 'META' };
+/** Yahoo symbols that do not follow from ours: a new ticker, or a listing that still has the history. */
+const RENAMED: Record<string, string> = {
+  'FB.US': 'META',
+  // Left Amsterdam after the takeover; London keeps the prices in euro.
+  'INPST.NL': '0A6K.IL',
+};
 
 export const cleanSymbol = (s: string) => s.trim().toUpperCase().replace(/_\d+$/, '');
 

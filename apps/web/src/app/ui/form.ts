@@ -65,6 +65,9 @@ function problem(el: HTMLInputElement): string {
       flex: 1 1 220px;
       max-width: 360px;
     }
+    :host(.inline) ::ng-deep > ui-actions > button {
+      min-height: 54px;
+    }
     :host(.inline) > ui-notice {
       order: 1;
       flex: 1 0 100%;

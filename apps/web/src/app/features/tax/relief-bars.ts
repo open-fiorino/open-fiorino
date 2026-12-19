@@ -62,11 +62,11 @@ interface Row {
       gap: 4px 12px;
     }
     .title {
-      font-weight: 600;
+      font-weight: 500;
     }
     .over {
       color: var(--err);
-      font-weight: 600;
+      font-weight: 500;
     }
   `,
 })

@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   byYear,
+  capitalFrom,
   type Installment,
   type Loan,
   type Payment,
   payerText,
   paymentText,
   rateGap,
+  ratePeriods,
   rateText,
   span,
+  yearBars,
 } from './model';
 
 const row = (
@@ -50,6 +53,83 @@ describe('loan model', () => {
     expect(words(14)).toBe('1 rok i 2 miesiące');
     expect(words(5)).toBe('5 miesięcy');
     expect(words(26)).toBe('2 lata i 2 miesiące');
+  });
+});
+
+/** A 10-year loan with uneven grosze, a rate change and an overpayment, like the API sends it. */
+function longSchedule(): Installment[] {
+  const rows: Installment[] = [];
+  let balance = 23_456_789;
+  for (let n = 1; balance > 0; n++) {
+    const rate = n < 40 ? 7.05 : 5.83;
+    const interest = Math.round((balance * rate) / 1200);
+    const principal = Math.min(balance, 210_000 - interest);
+    const overpayment = n === 30 ? Math.min(1_234_567, balance - principal) : 0;
+    balance -= principal + overpayment;
+    const date = `${2021 + Math.floor((n + 6) / 12)}-${String(((n + 6) % 12) + 1).padStart(2, '0')}-15`;
+    rows.push({
+      n,
+      date,
+      rate,
+      payment: (principal + interest) / 100,
+      interest: interest / 100,
+      principal: principal / 100,
+      overpayment: overpayment / 100,
+      balance: balance / 100,
+    });
+  }
+  return rows;
+}
+
+describe('year by year chart', () => {
+  const rows = longSchedule();
+  const bars = yearBars(rows, '2024-06-20');
+  const cents = (xs: number[]) => xs.reduce((s, x) => s + Math.round(x * 100), 0);
+  const part = (name: string) => cents(bars.map((b) => b.stack!.find((g) => g.name === name)!.value));
+
+  it('adds up to the schedule', () => {
+    expect(part('odsetki')).toBe(cents(rows.map((r) => r.interest)));
+    expect(part('kapitał w ratach')).toBe(cents(rows.map((r) => r.principal)));
+    expect(part('nadpłaty')).toBe(cents(rows.map((r) => r.overpayment)));
+    expect(part('kapitał w ratach') + part('nadpłaty')).toBe(23_456_789);
+    expect(cents(bars.map((b) => b.value!))).toBe(
+      cents(rows.map((r) => r.payment)) + cents(rows.map((r) => r.overpayment)),
+    );
+    for (const b of bars) expect(cents(b.stack!.map((g) => g.value))).toBe(cents([b.value!]));
+  });
+
+  it('marks the years not over yet', () => {
+    expect(bars.map((b) => b.label)).toEqual(byYear(rows).map((y) => y.year));
+    expect(bars.filter((b) => !b.faded).map((b) => b.label)).toEqual(['2021', '2022', '2023']);
+    expect(bars[3].name).toBe('2024, część to prognoza');
+    expect(bars[4].name).toBe('2025, prognoza');
+  });
+
+  it('finds where capital outweighs interest for good', () => {
+    const from = capitalFrom(rows)!;
+    const at = rows.indexOf(from);
+    expect(rows.slice(at).every((r) => r.principal > r.interest)).toBe(true);
+    expect(rows[at - 1].principal).toBeLessThanOrEqual(rows[at - 1].interest);
+    const grace = [
+      row('2024-01-15', 0, 10, 1000),
+      row('2024-02-15', 500, 10, 500),
+      row('2024-03-15', 500, 5, 0),
+    ];
+    expect(capitalFrom(grace)).toBe(grace[1]);
+    expect(capitalFrom([row('2024-01-15', 5, 10, 1000)])).toBeNull();
+  });
+
+  it('splits the schedule into rate periods', () => {
+    const periods = ratePeriods(rows);
+    expect(periods.map((p) => [p.from, p.rate, p.count])).toEqual([
+      [rows[0].date, 7.05, 39],
+      [rows[39].date, 5.83, rows.length - 39],
+    ]);
+    expect(periods[0].to).toBe(rows[38].date);
+    expect(periods[1].to).toBe(rows.at(-1)!.date);
+    expect(periods[0].min).toBe(2100);
+    expect(periods[0].max).toBe(2100);
+    expect(periods[1].min).toBeLessThan(2100);
   });
 });
 

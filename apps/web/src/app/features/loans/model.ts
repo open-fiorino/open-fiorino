@@ -1,4 +1,4 @@
-import { day, monthName, plural, quantity } from '../../ui';
+import { type Bar, day, monthName, plural, quantity } from '../../ui';
 
 export type LoanKind = 'equal' | 'decreasing';
 export type Effect = 'shorter' | 'lower';
@@ -82,6 +82,8 @@ export interface LoanEvent {
   amount: number | null;
   rate: number | null;
   effect: Effect | null;
+  /** What an overpayment changed against the schedule without it. */
+  result: { savedInterest: number; fewerMonths: number; lowerPayment: number } | null;
 }
 
 export interface Installment {
@@ -189,6 +191,57 @@ export function byYear(rows: Installment[]): Year[] {
     y.overpayment = add(y.overpayment, r.overpayment);
     y.balance = r.balance;
     y.months.push(r);
+  }
+  return out;
+}
+
+/** One bar a year: capital, overpayments and interest stacked; years not over yet are lighter. */
+export function yearBars(rows: Installment[], today: string): Bar[] {
+  return byYear(rows).map((y) => {
+    const future = y.months[y.months.length - 1].date > today;
+    const ahead = y.months[0].date > today ? 'prognoza' : 'część to prognoza';
+    return {
+      label: y.year,
+      name: future ? `${y.year}, ${ahead}` : y.year,
+      value: add(add(y.principal, y.overpayment), y.interest),
+      faded: future,
+      stack: [
+        { name: 'kapitał w ratach', value: y.principal, tone: 'ink' },
+        { name: 'nadpłaty', value: y.overpayment, tone: 'soft' },
+        { name: 'odsetki', value: y.interest, tone: 'muted' },
+      ],
+    };
+  });
+}
+
+/** The installment from which on capital outweighs interest in every one; null when it never does. */
+export function capitalFrom(rows: Installment[]): Installment | null {
+  let i = rows.length;
+  while (i > 0 && rows[i - 1].principal > rows[i - 1].interest) i--;
+  return rows[i] ?? null;
+}
+
+export interface RatePeriod {
+  from: string;
+  to: string;
+  rate: number;
+  /** Lowest and highest installment at this rate. */
+  min: number;
+  max: number;
+  count: number;
+}
+
+/** Runs of installments at the same rate. */
+export function ratePeriods(rows: Installment[]): RatePeriod[] {
+  const out: RatePeriod[] = [];
+  for (const r of rows) {
+    const p = out[out.length - 1];
+    if (p?.rate === r.rate) {
+      p.to = r.date;
+      p.min = Math.min(p.min, r.payment);
+      p.max = Math.max(p.max, r.payment);
+      p.count++;
+    } else out.push({ from: r.date, to: r.date, rate: r.rate, min: r.payment, max: r.payment, count: 1 });
   }
   return out;
 }

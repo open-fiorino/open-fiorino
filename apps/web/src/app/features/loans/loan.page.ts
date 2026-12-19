@@ -6,6 +6,7 @@ import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import {
   Actions,
+  BarChart,
   Button,
   Card,
   type ChartMarker,
@@ -35,7 +36,17 @@ import {
 } from '../../ui';
 import { AnnexCalculator } from './annex-calculator';
 import { LoanEventDialog } from './event-dialog';
-import { type LoanDetails, type LoanEvent, PAYMENT_STATES, payerText, paymentText, rateText } from './model';
+import {
+  capitalFrom,
+  type LoanDetails,
+  type LoanEvent,
+  PAYMENT_STATES,
+  payerText,
+  paymentText,
+  ratePeriods,
+  rateText,
+  yearBars,
+} from './model';
 import { OverpaymentCalculator } from './overpayment-calculator';
 import { ScheduleTable } from './schedule-table';
 
@@ -44,6 +55,7 @@ import { ScheduleTable } from './schedule-table';
   imports: [
     Actions,
     AnnexCalculator,
+    BarChart,
     Button,
     Card,
     DayPipe,
@@ -153,6 +165,17 @@ import { ScheduleTable } from './schedule-table';
           </div>
         </ui-card>
 
+        <ui-card heading="Odsetki i kapitał rok po roku" [lead]="crossing()">
+          <ui-bar-chart
+            label="Odsetki, kapitał i nadpłaty rok po roku"
+            valueName="razem"
+            [bars]="years()"
+            [format]="plain"
+            [height]="240"
+          />
+          <ui-legend [items]="yearLegend()" />
+        </ui-card>
+
         <ui-card heading="Umowa">
           <dl class="terms">
             <div>
@@ -259,6 +282,43 @@ import { ScheduleTable } from './schedule-table';
           <ui-legend [items]="legend()" />
         </ui-card>
 
+        <ui-card
+          heading="Historia oprocentowania"
+          lead="Okresy z tą samą stopą, od pierwszej do ostatniej raty."
+        >
+          <ui-table>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Od</th>
+                  <th scope="col">Do</th>
+                  <th scope="col" class="right">Stopa</th>
+                  <th scope="col" class="right">Rata</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of periods(); track p.from) {
+                  <tr>
+                    <th scope="row" class="lead">
+                      {{ p.from | day }}
+                      @if (p.from > d.today) {
+                        <span class="sub">prognoza</span>
+                      } @else if (p.to > d.today) {
+                        <span class="sub">obecna stopa, dalej prognoza</span>
+                      }
+                    </th>
+                    <td data-label="Do">{{ p.to | day }}</td>
+                    <td class="right" data-label="Stopa">{{ p.rate | qty }}%</td>
+                    <td class="right" data-label="Rata">
+                      {{ p.min === p.max ? (p.min | money) : (p.min | money) + ' – ' + (p.max | money) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </ui-table>
+        </ui-card>
+
         <ui-card heading="Nadpłaty i zmiany oprocentowania">
           @if (d.events.length) {
             <ui-table>
@@ -268,6 +328,7 @@ import { ScheduleTable } from './schedule-table';
                     <th scope="col">Kiedy</th>
                     <th scope="col">Co</th>
                     <th scope="col" class="right">Kwota lub stopa</th>
+                    <th scope="col">Efekt</th>
                     <th scope="col"><span class="visually-hidden">Akcje</span></th>
                   </tr>
                 </thead>
@@ -279,6 +340,7 @@ import { ScheduleTable } from './schedule-table';
                       <td class="right" data-label="Kwota lub stopa">
                         {{ e.type === 'rate' ? (e.rate | qty) + '%' : (e.amount | money) }}
                       </td>
+                      <td data-label="Efekt">{{ effect(e) }}</td>
                       <td class="right actions">
                         @if (canWrite()) {
                           <button
@@ -561,6 +623,28 @@ export class LoanPage {
     ];
   });
   protected readonly baseline = computed(() => this.lines().baseline);
+  protected readonly years = computed(() => {
+    const d = this.d();
+    return d ? yearBars(d.schedule, d.today) : [];
+  });
+  protected readonly yearLegend = computed<LegendItem[]>(() => {
+    const d = this.d();
+    return [
+      { kind: 'bar', label: 'Kapitał w ratach' },
+      ...(d?.schedule.some((r) => r.overpayment) ? [{ kind: 'soft' as const, label: 'Nadpłaty' }] : []),
+      { kind: 'muted', label: 'Odsetki' },
+      ...(this.years().some((y) => y.faded) ? [{ kind: 'faded' as const, label: 'Rok z prognozą' }] : []),
+    ];
+  });
+  protected readonly crossing = computed(() => {
+    const d = this.d();
+    const r = d && capitalFrom(d.schedule);
+    if (!d || !r) return 'Ile z rat i nadpłat idzie na kapitał, a ile na odsetki.';
+    return r.date <= d.today
+      ? `Od ${day(r.date)} w racie jest więcej kapitału niż odsetek.`
+      : `Od ${day(r.date)} w racie będzie więcej kapitału niż odsetek.`;
+  });
+  protected readonly periods = computed(() => ratePeriods(this.d()?.schedule ?? []));
   protected readonly chartLead = computed(() => {
     const d = this.d();
     const w = d?.withoutOverpayments;
@@ -584,6 +668,15 @@ export class LoanPage {
 
   protected share(part: number, whole: number) {
     return whole ? percent(part / whole, { digits: 0 }) : '0%';
+  }
+
+  protected effect(e: LoanEvent) {
+    const r = e.result;
+    if (!r) return '–';
+    const saved = `${money(r.savedInterest)} mniej odsetek`;
+    if (e.effect === 'lower' && r.lowerPayment > 0) return `Rata niższa o ${money(r.lowerPayment)}, ${saved}`;
+    if (r.fewerMonths > 0) return `${plural(r.fewerMonths, 'rata', 'raty', 'rat')} mniej, ${saved}`;
+    return saved;
   }
 
   protected what(e: LoanEvent) {

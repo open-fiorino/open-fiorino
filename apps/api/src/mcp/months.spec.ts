@@ -26,6 +26,11 @@ describe('monthSums', () => {
     expect(s.previousTotal).toBeNull();
   });
 
+  it('leaves out a year before with only transfers', () => {
+    const transfers = [{ month: '2025-02', expenses: 0, income: 0, count: 4 }, ...rows.slice(2)];
+    expect(monthSums(transfers, 2026, 'expense', true, '2026-12-01').previousTotal).toBeNull();
+  });
+
   it('gives a finished year in full and no comparison when not asked for', () => {
     const s = monthSums(rows, 2025, 'expense', false, '2026-03-19');
     expect(s.months.every((m) => m.value !== null && m.previous === null)).toBe(true);
@@ -34,8 +39,12 @@ describe('monthSums', () => {
 });
 
 describe('monthChart', () => {
+  it('draws nothing for a year that has not started yet', () => {
+    expect(monthChart(monthSums(rows, 2027, 'expense', true, '2026-12-31'))).toBeUndefined();
+  });
+
   it('draws this year first and the year before second, named by the year', () => {
-    const c = monthChart(monthSums(rows, 2026, 'expense', true, '2026-03-19'), 'restauracje');
+    const c = monthChart(monthSums(rows, 2026, 'expense', true, '2026-03-19'), 'restauracje')!;
     expect(c.title).toBe('Wydatki miesięcznie: „restauracje”');
     expect(c.series.map((x) => x.name)).toEqual(['2026', '2025']);
     expect(c.series[0].values.slice(0, 4)).toEqual([120.5, 0, 0.3, null]);
@@ -43,7 +52,7 @@ describe('monthChart', () => {
   });
 
   it('has one series when the year before is unknown', () => {
-    const c = monthChart(monthSums(rows, 2025, 'income', false, '2026-03-19'));
+    const c = monthChart(monthSums(rows, 2025, 'income', false, '2026-03-19'))!;
     expect(c.title).toBe('Wpływy miesięcznie');
     expect(c.series).toHaveLength(1);
     expect(c.through).toBeUndefined();

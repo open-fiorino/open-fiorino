@@ -15,7 +15,7 @@ export interface MonthSums {
   /** All twelve months; `value` is null for months still ahead, `previous` when there is no year before. */
   months: { month: string; value: number | null; previous: number | null }[];
   total: number;
-  /** Null when the year before was not asked for or has no transactions at all. */
+  /** Null when the year before was not asked for or has no expense or income at all. */
   previousTotal: number | null;
   /** Last day counted while the year is still going on. */
   through: string | null;
@@ -47,7 +47,7 @@ export function monthSums(
   const at = new Map(rows.map((r) => [r.month, r]));
   const thisMonth = today.slice(0, 7);
   const before = rows.filter((r) => r.month.startsWith(`${year - 1}-`));
-  const hasBefore = compare && before.some((r) => r.count > 0);
+  const hasBefore = compare && before.some((r) => r.expenses > 0 || r.income > 0);
   const months = Array.from({ length: 12 }, (_, i) => {
     const month = `${year}-${pad(i + 1)}`;
     return {
@@ -67,8 +67,9 @@ export function monthSums(
   };
 }
 
-/** The chart saved with an answer: what was counted, this year and the year before when known. */
-export function monthChart(s: MonthSums, words?: string): Chart {
+/** The chart saved with an answer: what was counted, this year and the year before when known; none before the year starts. */
+export function monthChart(s: MonthSums, words?: string): Chart | undefined {
+  if (s.months.every((m) => m.value === null)) return undefined;
   const what = s.kind === 'expense' ? 'Wydatki' : 'Wpływy';
   return {
     title: `${what} miesięcznie${words ? `: „${words}”` : ''}`,

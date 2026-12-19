@@ -112,6 +112,9 @@ export interface ChartRow {
 
 const add = (xs: (number | null)[]) => Math.round(xs.reduce<number>((s, x) => s + (x ?? 0), 0) * 100) / 100;
 
+const span = (first: string, last: string) =>
+  first === last ? monthName(first) : `${monthName(first)} – ${monthName(last)}`;
+
 /** Months counted so far, each with its difference, and a total over the same months of every year. */
 export function chartTable(c: Chart): { rows: ChartRow[]; total: ChartRow & { change: number | null } } {
   const counted = c.months.flatMap((m, i) => (c.series[0].values[i] === null ? [] : [i]));
@@ -125,14 +128,12 @@ export function chartTable(c: Chart): { rows: ChartRow[]; total: ChartRow & { ch
   });
   const sums = c.series.map((s) => add(counted.map((i) => s.values[i])));
   const all = counted.length === c.months.length;
-  const first = c.months[counted[0]];
-  const last = c.months[counted.at(-1)!];
-  const span = first === last ? monthName(first) : `${monthName(first)} – ${monthName(last)}`;
   const total = diff(sums);
   return {
     rows,
     total: {
-      month: all || !counted.length ? 'Razem' : `Razem, ${span}`,
+      month:
+        all || !counted.length ? 'Razem' : `Razem, ${span(c.months[counted[0]], c.months[counted.at(-1)!])}`,
       values: sums,
       diff: total,
       change: total !== null && sums[1] ? total / sums[1] : null,

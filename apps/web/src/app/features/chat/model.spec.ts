@@ -65,6 +65,16 @@ describe('chat model', () => {
     });
   });
 
+  it('has no rows and a plain total before the first month is counted', () => {
+    const ahead: Chart = {
+      ...chart,
+      series: chart.series.map((x) => ({ ...x, values: Array(12).fill(null) })),
+    };
+    const { rows, total } = chartTable(ahead);
+    expect(rows).toEqual([]);
+    expect(total).toEqual({ month: 'Razem', values: [0, 0], diff: 0, change: null });
+  });
+
   it('totals a whole year without a comparison', () => {
     const year: Chart = { title: 'x', months, series: [{ name: '2025', values: Array<number>(12).fill(1) }] };
     const { rows, total } = chartTable(year);

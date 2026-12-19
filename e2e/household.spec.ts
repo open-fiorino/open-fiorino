@@ -275,6 +275,8 @@ test('brokerage accounts show only their value below the full level', async () =
       expect(series.dates.length > 0, at).toBe(level === 'full');
       const one = await (await r.get(`/api/investments/portfolio?account=${a.id}`)).json();
       expect(one.holdings.length, at).toBe(level === 'full' ? 1 : 0);
+      const mix = await (await r.get(`/api/investments/mix?account=${a.id}`)).json();
+      expect(mix.instruments.length, at).toBe(level === 'full' ? 1 : 0);
 
       const rename = await r.patch(`/api/investments/accounts/${a.id}`, { data: { name: row?.name ?? 'x' } });
       expect(rename.status(), at).toBe(writes(p, a) ? 200 : refused(p, a));

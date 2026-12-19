@@ -133,7 +133,10 @@ export class MixService {
 
     const sums = new Map<AssetClass, number>(ASSET_CLASSES.map((c) => [c, 0]));
     for (const it of items) sums.set(it.assetClass, sums.get(it.assetClass)! + it.value);
-    sums.set('cash', known.reduce((s, c) => s + c.value!, 0));
+    sums.set(
+      'cash',
+      known.reduce((s, c) => s + c.value!, 0),
+    );
     const classShares = shares([...sums.values()]);
     const total = [...sums.values()].reduce((s, v) => s + v, 0);
 
@@ -209,7 +212,11 @@ export class MixService {
   }
 
   /** Class and region typed in for an instrument the household holds or held; null fields fall back. */
-  async setNote(m: Member, instrumentId: number, note: { assetClass: AssetClass | null; region: Region | null }) {
+  async setNote(
+    m: Member,
+    instrumentId: number,
+    note: { assetClass: AssetClass | null; region: Region | null },
+  ) {
     const scope = await this.access.scope(m);
     const known = await this.db.one(
       'SELECT 1 FROM broker_ops WHERE instrument_id = $1 AND account_id = ANY($2::bigint[]) LIMIT 1',
@@ -230,9 +237,9 @@ export class MixService {
     const ids = scope.ids('broker', 'full').filter((id) => accountId === undefined || id === accountId);
     const { ops, fx } = await this.investments.load(ids, {});
     const paid = ops.filter((o) => o.instrumentId !== null && (o.type === 'dividend' || o.type === 'tax'));
-    const years = [...new Set(paid.filter((o) => o.type === 'dividend').map((o) => Number(o.date.slice(0, 4))))].sort(
-      (a, b) => b - a,
-    );
+    const years = [
+      ...new Set(paid.filter((o) => o.type === 'dividend').map((o) => Number(o.date.slice(0, 4)))),
+    ].sort((a, b) => b - a);
     const shown = year ?? years[0] ?? Number(today().slice(0, 4));
     const months = Array.from({ length: 12 }, () => ({ gross: 0, tax: 0 }));
     for (const o of paid) {

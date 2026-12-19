@@ -14,7 +14,14 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
-import { type AssetClass, CLASS_NAMES, type Mix, type MixInstrument, type Region, REGION_NAMES } from './model';
+import {
+  type AssetClass,
+  CLASS_NAMES,
+  type Mix,
+  type MixInstrument,
+  type Region,
+  REGION_NAMES,
+} from './model';
 
 type Plan = Record<AssetClass, number>;
 
@@ -102,8 +109,8 @@ export class PlanDialog {
   template: `
     <ui-dialog heading="Klasa i region waloru" [(open)]="open">
       <p>
-        Region spółki bierzemy z giełdy, a klasę ze źródła cen. Fundusz nie ma jednego regionu, więc wpisz,
-        w co inwestuje.
+        Region spółki bierzemy z giełdy, a klasę ze źródła cen. Fundusz nie ma jednego regionu, więc wpisz, w
+        co inwestuje.
       </p>
       <form [uiForm]="form" (submitted)="save()">
         <ui-field label="Walor">

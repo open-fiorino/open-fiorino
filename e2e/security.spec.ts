@@ -13,6 +13,9 @@ const READS = [
   'investments/series?real=1',
   'investments/operations',
   'investments/search?q=ab',
+  'investments/mix',
+  'investments/dividends',
+  'investments/dividends/year',
   'loans',
   'loans/1',
   'loans/1/simulate?amount=100',
@@ -327,6 +330,28 @@ test('one user cannot see or change what belongs to another', async ({ browser }
     data: { accountId: mine.accountId, items: [{ type: 'deposit', date: '2024-01-02', amount: 1 }] },
   });
   expect(add.status()).toBe(404);
+  expect(
+    (
+      await b.request.put(`/api/investments/instruments/${op.instrumentId}/note`, {
+        data: { assetClass: 'bond', region: 'us' },
+      })
+    ).status(),
+  ).toBe(404);
+  expect((await (await b.request.get(`/api/investments/mix?account=${mine.accountId}`)).json()).total).toBe(
+    0,
+  );
+  expect(
+    (await (await b.request.get(`/api/investments/dividends?account=${mine.accountId}`)).json()).total,
+  ).toBe(0);
+  expect(
+    (await (await b.request.get(`/api/investments/dividends/year?account=${mine.accountId}`)).json()).years,
+  ).toEqual([]);
+  expect(
+    (
+      await b.request.put('/api/investments/plan', { data: { stock: 0, fund: 0, bond: 0, cash: 100 } })
+    ).status(),
+  ).toBe(204);
+  expect((await (await a.request.get('/api/investments/mix')).json()).plan).toBeNull();
   await a.close();
   await b.close();
 });
@@ -744,6 +769,10 @@ const WRITES: [method: 'post' | 'put' | 'patch' | 'delete', url: string][] = [
   ['post', 'investments/operations'],
   ['delete', 'investments/operations/1'],
   ['patch', 'investments/instruments/1'],
+  ['put', 'investments/instruments/1/note'],
+  ['put', 'investments/plan'],
+  ['delete', 'investments/plan'],
+  ['put', 'investments/benchmark'],
   ['post', 'loans'],
   ['put', 'loans/1'],
   ['delete', 'loans/1'],

@@ -358,8 +358,4 @@
 
 <app-add-trade-dialog [accounts]="p()?.accounts ?? []" [(open)]="adding" (saved)="reload()" />
 <app-price-source-dialog [holding]="fixed()" [(open)]="fixing" (saved)="reload()" />
-<app-benchmark-dialog
-  [current]="s()?.market?.symbol ?? ''"
-  [(open)]="choosing"
-  (saved)="reload()"
-/>
+<app-benchmark-dialog [current]="s()?.market?.symbol ?? ''" [(open)]="choosing" (saved)="reload()" />

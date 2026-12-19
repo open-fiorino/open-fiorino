@@ -41,10 +41,14 @@ test('shares add up to 100% and a fund without a region shows as unknown', async
   expect(fund.region).toBeNull();
 
   expect(
-    (await page.request.put('/api/investments/plan', { data: { stock: 50, fund: 30, bond: 0, cash: 10 } })).status(),
+    (
+      await page.request.put('/api/investments/plan', { data: { stock: 50, fund: 30, bond: 0, cash: 10 } })
+    ).status(),
   ).toBe(400);
   expect(
-    (await page.request.put('/api/investments/plan', { data: { stock: 10, fund: 30, bond: 0, cash: 60 } })).status(),
+    (
+      await page.request.put('/api/investments/plan', { data: { stock: 10, fund: 30, bond: 0, cash: 60 } })
+    ).status(),
   ).toBe(204);
   mix = await (await page.request.get('/api/investments/mix')).json();
   const cash = mix.classes.find((c: { key: string }) => c.key === 'cash');
@@ -77,7 +81,9 @@ test('dividends month by month and every payout with its tax @phone', async ({ p
   expect(year.years).toEqual([2025, 2024]);
   expect(year.months[5]).toEqual({ gross: 60, tax: 11.4 });
   expect(year.net).toBeCloseTo(48.6, 2);
-  const list = await (await page.request.get('/api/investments/dividends?from=2024-01-01&to=2024-12-31')).json();
+  const list = await (
+    await page.request.get('/api/investments/dividends?from=2024-01-01&to=2024-12-31')
+  ).json();
   expect(list.total).toBe(1);
   expect(list.items[0]).toMatchObject({ symbol: 'AAA.PL', gross: 50, tax: 9.5, rate: 1 });
 
@@ -86,7 +92,12 @@ test('dividends month by month and every payout with its tax @phone', async ({ p
   await expect(card.getByText(/19%/).filter({ visible: true }).first()).toBeVisible();
   await card.getByRole('button', { name: '2024' }).click();
   await expect(page).toHaveURL(/rok=2024/);
-  await expect(card.getByText(/9,50\szł/).filter({ visible: true }).first()).toBeVisible();
+  await expect(
+    card
+      .getByText(/9,50\szł/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
   await noSidewaysScroll(page);
 });
 
@@ -134,6 +145,8 @@ test('the market fund can be changed and set back', async ({ page }) => {
   await settled(page);
   expect((await (await page.request.get('/api/investments/series')).json()).market.values).not.toBeNull();
 
-  expect((await page.request.put('/api/investments/benchmark', { data: { yahooSymbol: null } })).status()).toBe(204);
+  expect(
+    (await page.request.put('/api/investments/benchmark', { data: { yahooSymbol: null } })).status(),
+  ).toBe(204);
   expect((await (await page.request.get('/api/investments/mix')).json()).benchmark.symbol).toBe('VWCE.DE');
 });

@@ -148,7 +148,13 @@ export interface MixInstrument {
 export interface Mix {
   total: number;
   plan: Record<AssetClass, number> | null;
-  classes: { key: AssetClass; value: number; share: number; target: number | null; deviation: number | null }[];
+  classes: {
+    key: AssetClass;
+    value: number;
+    share: number;
+    target: number | null;
+    deviation: number | null;
+  }[];
   currencies: { key: string; value: number; share: number }[];
   regions: { key: Region | 'unknown'; value: number; share: number }[];
   /** Free cash per account; null while the history of the account is not complete. */

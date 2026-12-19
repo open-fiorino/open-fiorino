@@ -110,10 +110,17 @@ describe('market', () => {
       op('buy', '2024-01-03', 5, 90, -450),
       op('sell', '2024-01-04', 8, 120, 960),
     ];
-    const r = valuate(ops, new Map([[1, { id: 1, currency: 'EUR', prices, splits: [] }]]), (c) => (c === 'PLN' ? 1 : 4), '2024-01-05');
+    const r = valuate(
+      ops,
+      new Map([[1, { id: 1, currency: 'EUR', prices, splits: [] }]]),
+      (c) => (c === 'PLN' ? 1 : 4),
+      '2024-01-05',
+    );
     const portfolio = r.points.map((p) => p.value - p.cost + p.realized + p.income);
     const line = market(r.trades, prices, () => 4, days)!;
-    expect(line.map((x) => Math.round(x * 100) / 100)).toEqual(portfolio.map((x) => Math.round(x * 100) / 100));
+    expect(line.map((x) => Math.round(x * 100) / 100)).toEqual(
+      portfolio.map((x) => Math.round(x * 100) / 100),
+    );
   });
 
   it('sells only what the fund holds', () => {

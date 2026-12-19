@@ -62,6 +62,19 @@ export interface Target {
   accountName?: string;
 }
 
+export interface BankAccountView {
+  id: number;
+  name: string;
+  bank: string;
+  number: string;
+  currency: string;
+  cash: boolean;
+  balanceDate: string | null;
+  balanceSource: 'file' | 'manual' | null;
+  balance: number | null;
+  count: number;
+}
+
 interface Account {
   id: number;
   name: string;
@@ -98,7 +111,7 @@ export class BankService {
   }
 
   accounts(userId: number) {
-    return this.db.query(
+    return this.db.query<BankAccountView>(
       `SELECT a.id, a.name, a.bank, a.number, a.currency, a.cash,
               a.balance_date AS "balanceDate", a.balance_source AS "balanceSource",
               CASE WHEN a.balance IS NULL THEN NULL ELSE a.balance + coalesce(

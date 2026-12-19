@@ -96,10 +96,14 @@ export class LoansService {
     return loans.map((loan) => {
       const rows = schedule(loan, events.filter((e) => e.loanId === loan.id).map(toEvent));
       const s = status(loan, rows, day);
+      const due = s.next ?? s.current;
       return {
         ...loan,
         balance: s.balance,
-        payment: (s.next ?? s.current)?.payment ?? 0,
+        payment: due?.payment ?? 0,
+        principal: due?.principal ?? 0,
+        interest: due?.interest ?? 0,
+        dueDate: due?.date ?? null,
         paidCount: s.paidCount,
         leftCount: s.leftCount,
         end: s.last?.date ?? null,

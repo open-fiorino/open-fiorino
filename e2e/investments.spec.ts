@@ -331,3 +331,47 @@ test('assets as a sorted list and as a map', async ({ page }) => {
   await page.getByRole('list', { name: 'Mapa portfela' }).getByRole('link', { name: /ETFW/ }).click();
   await expect(page).toHaveURL(/\/inwestycje\/aktywa\/\d+$/);
 });
+
+test('a choice kept in the address leaves the page where it was, a new screen starts at its top', async ({
+  page,
+}) => {
+  await signUp(page);
+  await upload(page.request, xtbFile(HISTORY));
+  await page.setViewportSize({ width: 1120, height: 500 });
+  await page.goto('/inwestycje');
+  const year = page.getByRole('group', { name: 'Okres' }).getByRole('button', { name: 'Rok', exact: true });
+  const whole = page.getByRole('group', { name: 'Okres' }).getByRole('button', { name: 'Całość' });
+  const top = async () => (await whole.boundingBox())!.y;
+  const before = await top();
+  await page.evaluate(() => scrollTo(0, 120));
+  await year.click();
+  await expect(page).toHaveURL(/okres=1y/);
+  await expect(page.getByText(/własnych pieniędzy, od/)).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(120);
+  // The longer text under the amount does not push the ranges into a new line.
+  expect(await top()).toBeCloseTo(before - 120, 0);
+
+  await page.getByRole('link', { name: 'Aktywa', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Co jest w portfelu' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(60);
+});
+
+test('the percentage counts money put into the next purchase once', async ({ page }) => {
+  await signUp(page);
+  await upload(
+    page.request,
+    xtbFile([
+      ['Stock purchase', 'BRAK.PL', '2025-01-02T10:00:00', -1000, 'OPEN BUY 10 @ 100.00'],
+      ['Stock sell', 'BRAK.PL', '2025-02-03T10:00:00', 1000, 'CLOSE BUY 10 @ 100.00'],
+      ['Stock purchase', 'BRAKB.PL', '2025-02-04T10:00:00', -1000, 'OPEN BUY 10 @ 100.00'],
+      ['Stock sell', 'BRAKB.PL', '2025-03-04T10:00:00', 1100, 'CLOSE BUY 10 @ 110.00'],
+    ]),
+  );
+  await page.goto('/inwestycje');
+  await expect(page.getByRole('heading', { name: '100 zł na plusie' })).toBeVisible();
+  await expect(page.getByText('+10,0% z 1 000 zł własnych pieniędzy')).toBeVisible();
+  const { totals } = await (await page.request.get('/api/investments/portfolio')).json();
+  expect(totals).toMatchObject({ total: 100, own: 1000, share: 0.1 });
+});

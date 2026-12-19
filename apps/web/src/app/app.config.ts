@@ -8,16 +8,14 @@ import {
 } from '@angular/router';
 import { routes } from './app.routes';
 import { sessionInterceptor } from './core/auth';
+import { provideScroll } from './core/scroll';
 import { AppTitle } from './core/title';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(
-      routes,
-      withComponentInputBinding(),
-      withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
-    ),
+    provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling()),
+    provideScroll(),
     provideHttpClient(withFetch(), withInterceptors([sessionInterceptor])),
     { provide: LOCALE_ID, useValue: 'pl' },
     { provide: TitleStrategy, useClass: AppTitle },

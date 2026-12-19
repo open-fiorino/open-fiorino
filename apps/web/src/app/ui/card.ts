@@ -40,6 +40,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       justify-content: space-between;
       gap: 10px 16px;
     }
+    /* A longer lead breaks into lines sooner than it pushes the controls down. */
+    header > div {
+      flex: 1 1 0;
+      min-width: min(220px, 100%);
+    }
     @media (max-width: 760px) {
       :host {
         padding: 16px;

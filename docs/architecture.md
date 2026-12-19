@@ -7,7 +7,7 @@ mailbox ◄── IMAP, read-only ───────────────�
                                            ▼
                                   NestJS ── Postgres
                                      │
-        Yahoo Finance (prices), NBP (rates), Eurostat (inflation), Claude (chat, when on)
+        Yahoo Finance and GPW (prices), NBP (rates), Eurostat (inflation), Claude (chat, when on)
 ```
 
 One Node process serves the API, the MCP server and the files of the app. Migrations run at start. A short-lived child process reads PDF files from mail (`mail/pdf-worker.ts`).

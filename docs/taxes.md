@@ -8,7 +8,7 @@ It is a helping calculation, not tax advice. Everyone in the home has their own 
 
 ## What goes in
 
-- Sales and dividends from regular accounts. Treasury bonds do not: the bank takes the tax on their interest.
+- Sales and dividends from regular accounts. Treasury bonds do not: the bank takes the tax on their interest. A listed bond counts when it is sold; its redemption and interest do not, as their tax is withheld.
 - Revenue: the amount of the sale on the account. Cost: the amount of the purchase and commissions recorded apart on the same day for the same share.
 - FIFO on each account; shares from before a split are counted in today's shares.
 - An account in a foreign currency: every amount at the average NBP rate of the last table before the day of the trade. An account in PLN: amounts the broker settled in PLN.

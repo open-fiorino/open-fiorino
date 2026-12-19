@@ -27,6 +27,9 @@ const checkYear = (year: number) => {
   if (year < 2000 || year > 2100) throw new BadRequestException(problem('tax.yearRange'));
 };
 
+const IN_PIT38 = `coalesce(i.symbol, '') NOT LIKE '%@%'
+         AND NOT (o.type = 'sell' AND i.kind = 'bond' AND coalesce(o.raw_type, '') ILIKE 'wykup%')`;
+
 @Injectable()
 export class TaxService {
   constructor(
@@ -47,7 +50,7 @@ export class TaxService {
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
        LEFT JOIN instruments i ON i.id = o.instrument_id
        WHERE o.account_id = ANY($1::bigint[]) AND a.wrapper = 'regular' AND o.type IN ('sell', 'dividend')
-         AND i.kind IS DISTINCT FROM 'bond'`,
+         AND ${IN_PIT38}`,
       [await this.accounts(m)],
     );
     const years = [...new Set([thisYear(), ...rows.map((r) => r.year)])].sort((a, b) => b - a);
@@ -217,7 +220,7 @@ export class TaxService {
 
   /**
    * Operations of ordinary accounts up to the end of the year; IKE and IKZE stay out, and so do treasury
-   * bonds: the bank withholds their tax, they are no part of PIT-38.
+   * bonds and the redemption of listed ones: their tax is withheld, they are no part of PIT-38.
    */
   private async load(accounts: number[], year: number) {
     const ops = await this.db.query<TaxOp>(
@@ -227,7 +230,7 @@ export class TaxService {
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
        LEFT JOIN instruments i ON i.id = o.instrument_id
        WHERE o.account_id = ANY($1::bigint[]) AND a.wrapper = 'regular' AND o.time < make_date($2 + 1, 1, 1)
-         AND o.type IN ('buy', 'sell', 'fee', 'dividend', 'tax') AND i.kind IS DISTINCT FROM 'bond'
+         AND o.type IN ('buy', 'sell', 'fee', 'dividend', 'tax') AND ${IN_PIT38}
        ORDER BY o.time, o.id`,
       [accounts, year],
     );

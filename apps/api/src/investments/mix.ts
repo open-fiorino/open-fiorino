@@ -1,4 +1,5 @@
 import { cleanSymbol } from '../prices/symbols.js';
+import { catalystName } from '../prices/catalyst.js';
 import { parseBondSymbol } from './bonds.js';
 
 /** What the portfolio is made of, its plan, its dividends and the market. Pure: no database, no clock. */
@@ -72,7 +73,7 @@ const DEVELOPED_EUROPE = new Set([
  */
 export function regionOf(symbol: string, assetClass: AssetClass, note: Region | null): Region | null {
   if (note) return note;
-  if (assetClass === 'bond' && parseBondSymbol(symbol)) return 'pl';
+  if (assetClass === 'bond' && (parseBondSymbol(symbol) || catalystName(symbol))) return 'pl';
   if (assetClass !== 'stock') return null;
   const market = /\.([A-Z]{2})$/.exec(cleanSymbol(symbol))?.[1] ?? '';
   if (market === 'PL') return 'pl';

@@ -1,5 +1,6 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { Db } from '../db/db.service.js';
+import { nominalOf } from './catalyst.js';
 import { FxSource, InflationSource, PriceSource } from './sources.js';
 import { toYahoo } from './symbols.js';
 
@@ -15,6 +16,14 @@ export const DEFAULT_BENCHMARK = 'VWCE.DE';
 /** Ids of every fund some household compares with, the default included. */
 const BENCHMARKS = `SELECT benchmark_id AS id FROM portfolio_plans WHERE benchmark_id IS NOT NULL
   UNION SELECT id FROM instruments WHERE symbol = '${DEFAULT_BENCHMARK}'`;
+
+interface Due {
+  id: number;
+  symbol: string;
+  yahoo: string | null;
+  isin: string | null;
+  from: string;
+}
 
 @Injectable()
 export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -62,16 +71,17 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   }
 
   private async pass() {
-    const due = await this.db.query<{ id: number; symbol: string; yahoo: string | null; from: string }>(
+    const due = await this.db.query<Due>(
       `WITH used AS (
          SELECT instrument_id AS id, min(time)::date AS "from" FROM broker_ops
          WHERE type IN ('buy', 'sell') GROUP BY 1
          UNION ALL
          SELECT b.id, (SELECT min(time)::date FROM broker_ops WHERE type IN ('buy', 'sell')) FROM (${BENCHMARKS}) b
        )
-       SELECT i.id, i.symbol, i.yahoo_symbol AS yahoo, min(u."from") AS "from"
+       SELECT i.id, i.symbol, i.yahoo_symbol AS yahoo, min(u."from") AS "from",
+              (SELECT min(s.isin) FROM isin_symbols s WHERE s.symbol = i.symbol) AS isin
        FROM instruments i JOIN used u ON u.id = i.id AND u."from" IS NOT NULL
-       WHERE i.kind IS DISTINCT FROM 'bond'
+       WHERE i.symbol NOT LIKE '%@%'
        GROUP BY i.id
        HAVING i.price_status = 'pending' OR i.synced_at IS NULL
            OR i.synced_at < now() - CASE WHEN i.price_status = 'missing' THEN interval '7 days'
@@ -105,7 +115,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
     }
   }
 
-  private async syncInstrument(i: { id: number; symbol: string; yahoo: string | null; from: string }) {
+  private async syncInstrument(i: Due) {
     const symbol = i.yahoo ?? toYahoo(i.symbol);
     const status = (s: string) =>
       this.db.query(
@@ -114,19 +124,20 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
         [i.id, s, i.from, i.yahoo],
       );
     try {
-      const h = symbol ? await this.prices.history(symbol, i.from) : null;
+      const h = symbol ? await this.prices.history(symbol, i.from, i.isin) : null;
       if (!h) {
         this.log.warn(logLine`no prices for ${i.symbol} (${symbol ?? 'unknown market'})`);
         await status('missing');
         return;
       }
+      const unit = h.percent ? (await this.nominal(i.id)) / 100 : 1;
       await this.db.tx(async (q) => {
         await q.query('DELETE FROM prices WHERE instrument_id = $1', [i.id]);
         await q.query('DELETE FROM splits WHERE instrument_id = $1', [i.id]);
         await q.query('INSERT INTO prices SELECT $1, * FROM unnest($2::date[], $3::float8[])', [
           i.id,
           h.prices.map((p) => p.date),
-          h.prices.map((p) => p.close),
+          h.prices.map((p) => p.close * unit),
         ]);
         await q.query(
           'INSERT INTO splits SELECT $1, * FROM unnest($2::date[], $3::float8[]) ON CONFLICT DO NOTHING',
@@ -144,6 +155,16 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
       this.log.warn(logLine`${i.symbol}: ${e}`);
       await status('error');
     }
+  }
+
+  /** Nominal value of a listed bond, told by what was paid for one. */
+  private async nominal(id: number): Promise<number> {
+    const row = await this.db.one<{ price: number | null }>(
+      `SELECT percentile_disc(0.5) WITHIN GROUP (ORDER BY price)::float8 AS price FROM broker_ops
+       WHERE instrument_id = $1 AND type IN ('buy', 'sell') AND price > 0`,
+      [id],
+    );
+    return nominalOf(row?.price);
   }
 
   private async syncFx() {

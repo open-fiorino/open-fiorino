@@ -1,4 +1,5 @@
 import { today } from '../common/dates.js';
+import { catalystName } from './catalyst.js';
 import { cleanIsin } from './isin.js';
 import { type Found, FxSource, type History, InflationSource, PriceSource } from './sources.js';
 
@@ -24,6 +25,11 @@ export class FakePrices extends PriceSource {
 
   async history(symbol: string, from: string): Promise<History | null> {
     if (symbol.startsWith('BRAK')) return null;
+    const bond = catalystName(symbol);
+    if (bond) {
+      const prices = days(from, today()).map((date) => ({ date, close: 101 }));
+      return { currency: 'PLN', name: bond, kind: 'bond', percent: true, prices, splits: [] };
+    }
     return {
       currency: symbol.endsWith('.WA') ? 'PLN' : symbol.includes('.') ? 'EUR' : 'USD',
       name: `${symbol} (test)`,

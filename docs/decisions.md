@@ -4,7 +4,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 
 ## Confirmed
 
-- Past prices come from a free source, today Yahoo Finance. Stooq blocks automatic download. Another source is a new `PriceSource` class.
+- Past prices come from a free source, today Yahoo Finance and, for bonds listed on Catalyst, the charts of the GPW site. Stooq blocks automatic download. Another source is a new `PriceSource` class.
 - The basic version covers investments, bank transactions, envelopes, the dashboard and loans.
 
 ## Open

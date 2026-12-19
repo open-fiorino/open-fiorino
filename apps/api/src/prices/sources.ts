@@ -1,3 +1,5 @@
+import { catalystName } from './catalyst.js';
+import { cleanIsin } from './isin.js';
 import { fromYahoo } from './symbols.js';
 
 export interface Found {
@@ -10,15 +12,17 @@ export interface History {
   currency: string;
   name: string | null;
   /** Share or fund; null when the source does not say. */
-  kind?: 'stock' | 'fund' | null;
+  kind?: 'stock' | 'fund' | 'bond' | null;
+  /** Closes are percent of the nominal value, not money. */
+  percent?: boolean;
   prices: { date: string; close: number }[];
   splits: { date: string; ratio: number }[];
 }
 
 /** Where daily closes come from. Closes must be adjusted for splits but not for dividends. */
 export abstract class PriceSource {
-  /** null: the source does not know the symbol. */
-  abstract history(symbol: string, from: string): Promise<History | null>;
+  /** null: the source does not know the symbol. `isin` helps sources that ask by it. */
+  abstract history(symbol: string, from: string, isin?: string | null): Promise<History | null>;
   /** Finds instruments by name or ticker. */
   abstract search(query: string): Promise<Found[]>;
 }
@@ -175,6 +179,86 @@ export class YahooPrices extends PriceSource {
         .map((s) => ({ date: day(s.date * 1000 + offset), ratio: s.numerator / s.denominator }))
         .sort((a, b) => a.date.localeCompare(b.date)),
     };
+  }
+}
+
+interface GpwChart {
+  data?: { t: number; c: number }[];
+}
+
+/** Said openly: the exchange's servers drop connections that pretend to be a browser. */
+const AGENT = { 'User-Agent': 'Bilans/1.0' };
+/** The exchange marks a day with its midnight in Warsaw; two hours later it is that day in UTC too. */
+const WARSAW = 2 * 3600;
+
+/**
+ * Bonds from Catalyst, from the charts of the Warsaw Stock Exchange site: free, no key, by ISIN. Clean
+ * prices (without accrued interest) in percent of the nominal value.
+ */
+export class CatalystPrices extends PriceSource {
+  private readonly isins = new Map<string, string>();
+
+  /** The public page of a listed bond says its ISIN; a redeemed bond has no such page any more. */
+  private async isinOf(name: string): Promise<string | null> {
+    const known = this.isins.get(name);
+    if (known) return known;
+    const res = await fetch(
+      `https://gpwcatalyst.pl/o-instrumentach-instrument?nazwa=${encodeURIComponent(name)}`,
+      { headers: AGENT, redirect: 'error', signal: AbortSignal.timeout(20_000) },
+    );
+    if (!res.ok) throw new Error(`Catalyst: HTTP ${res.status}`);
+    const page = await res.text();
+    const isin = (page.match(/\b[A-Z]{2}[A-Z0-9]{9}\d\b/g) ?? []).map(cleanIsin).find((x) => x) ?? null;
+    if (isin) this.isins.set(name, isin);
+    return isin;
+  }
+
+  /** A bond is found by its exact name only. */
+  async search(query: string): Promise<Found[]> {
+    const name = catalystName(`${query}.PL`);
+    if (!name || !(await this.isinOf(name))) return [];
+    return [{ symbol: `${name}.PL`, name, exchange: 'Catalyst' }];
+  }
+
+  async history(symbol: string, from: string, isin?: string | null): Promise<History | null> {
+    const name = catalystName(symbol);
+    const id = name && (cleanIsin(isin) ?? (await this.isinOf(name)));
+    if (!id) return null;
+    const start = day(Date.parse(`${from}T00:00:00Z`) - 10 * DAY * 1000);
+    const req = JSON.stringify([{ isin: id, mode: 'RANGE', from: start, to: day(Date.now()) }]);
+    const { status, body } = await getJson<GpwChart[]>(
+      `https://www.gpw.pl/chart-json.php?req=${encodeURIComponent(req)}`,
+      AGENT,
+    );
+    if (!Array.isArray(body)) throw new Error(`Catalyst: HTTP ${status}`);
+    const byDay = new Map<string, number>();
+    for (const p of body[0]?.data ?? []) if (p.c > 0) byDay.set(day((p.t + WARSAW) * 1000), p.c);
+    if (!byDay.size) return null;
+    return {
+      currency: 'PLN',
+      name,
+      kind: 'bond',
+      percent: true,
+      prices: [...byDay]
+        .map(([date, close]) => ({ date, close }))
+        .sort((a, b) => a.date.localeCompare(b.date)),
+      splits: [],
+    };
+  }
+}
+
+/** Listed bonds from Catalyst, everything else from Yahoo Finance. */
+export class MarketPrices extends PriceSource {
+  private readonly yahoo = new YahooPrices();
+  private readonly catalyst = new CatalystPrices();
+
+  async search(query: string): Promise<Found[]> {
+    if (!catalystName(`${query}.PL`)) return this.yahoo.search(query);
+    return this.catalyst.search(query);
+  }
+
+  history(symbol: string, from: string, isin?: string | null): Promise<History | null> {
+    return (catalystName(symbol) ? this.catalyst : this.yahoo).history(symbol, from, isin);
   }
 }
 

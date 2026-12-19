@@ -108,4 +108,4 @@ The pictures on the welcome page come from `npm run build && npm run shots`, mad
 | [docs/access-tests.md](docs/access-tests.md) | how access is tested, route by route |
 | [docs/decisions.md](docs/decisions.md) | decisions and what they rest on |
 
-Bilans shows data and advises nothing. It is not connected with any broker, Yahoo or NBP.
+Bilans shows data and advises nothing. It is not connected with any broker, Yahoo, GPW or NBP.

@@ -32,3 +32,10 @@ An interest table shows the interest of one bond bought on the first day of sale
 ## What is not counted
 
 Other kinds of bonds (OTS, ROR, DOR, TOS, ROS, ROD), the fee for early redemption and the tax on interest.
+
+## Bonds listed on Catalyst
+
+- A listed bond is known by its name: the issuer and the month and year of redemption, e.g. `ABC0628.PL`.
+- Prices come from the charts of the GPW site by ISIN, free and without a key (`CatalystPrices` in `prices/sources.ts`). The ISIN comes from the imported file, else from the page of the bond on gpwcatalyst.pl. A redeemed bond has no such page, so it needs the file.
+- Quotes are percent of the nominal value without accrued interest. The nominal is the power of ten closest to the price paid for one bond (100, 1000, 10 000 zł). The value of a holding therefore leaves out interest not paid out yet.
+- Redemption is a sale at the nominal value; the rest of the amount is the last interest (`imports/settle.ts`).

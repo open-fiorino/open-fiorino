@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { FxRates } from './fx.js';
 import { IsinSymbols } from './isin-symbols.service.js';
 import { PriceSync } from './price-sync.service.js';
-import { EurostatHicp, FxSource, InflationSource, NbpRates, PriceSource, YahooPrices } from './sources.js';
+import { EurostatHicp, FxSource, InflationSource, MarketPrices, NbpRates, PriceSource } from './sources.js';
 import { FakeFx, FakeInflation, FakePrices } from './fake-sources.js';
 
 const fake = process.env['FAKE_PRICES'] === '1';
@@ -12,7 +12,7 @@ const fake = process.env['FAKE_PRICES'] === '1';
     PriceSync,
     FxRates,
     IsinSymbols,
-    { provide: PriceSource, useClass: fake ? FakePrices : YahooPrices },
+    { provide: PriceSource, useClass: fake ? FakePrices : MarketPrices },
     { provide: FxSource, useClass: fake ? FakeFx : NbpRates },
     { provide: InflationSource, useClass: fake ? FakeInflation : EurostatHicp },
   ],

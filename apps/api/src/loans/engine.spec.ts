@@ -590,3 +590,184 @@ describe('annex that pays only over the whole loan', () => {
     });
   });
 });
+
+describe('edge cases', () => {
+  it('at 0% a shorter overpayment counts the installments left, so a later lower one spreads over them', () => {
+    for (const kind of ['equal', 'decreasing'] as const) {
+      const rows = schedule(loan({ amount: 12_000, months: 12, rate: 0, kind }), [
+        { type: 'overpayment', date: '2024-01-20', amount: 3000, effect: 'shorter' },
+        { type: 'overpayment', date: '2024-03-20', amount: 1000, effect: 'lower' },
+      ]);
+      expect(rows.map((r) => r.principal)).toEqual([
+        1000, 1000, 1000, 833.33, 833.33, 833.33, 833.33, 833.33, 833.35,
+      ]);
+    }
+  });
+
+  it('a shorter overpayment leaving less than one installment keeps one installment after a rate change', () => {
+    const rows = schedule(loan({ amount: 1200, months: 12, rate: 0 }), [
+      { type: 'overpayment', date: '2024-01-20', amount: 1050, effect: 'shorter' },
+      { type: 'rate', date: '2024-02-01', rate: 12 },
+    ]);
+    expect(rows.map((r) => [r.payment, r.interest, r.principal, r.balance])).toEqual([
+      [100, 0, 100, 50],
+      [50.5, 0.5, 50, 0],
+    ]);
+  });
+
+  it('decreasing capital rounds half a grosz up', () => {
+    const rows = schedule(loan({ amount: 2, months: 3, rate: 0, kind: 'decreasing' }));
+    expect(rows.map((r) => r.principal)).toEqual([0.67, 0.67, 0.66]);
+  });
+
+  it('a hundred-year loan gets all 1200 installments', () => {
+    const terms = loan({ amount: 1200, months: 1200, rate: 0 });
+    const rows = schedule(terms);
+    expect(rows).toHaveLength(1200);
+    expectRepaid(terms, rows);
+  });
+
+  it('an installment smaller than a grosz repays nothing until the last one', () => {
+    const rows = schedule(loan({ amount: 0.01, months: 3, rate: 12 }));
+    expect(rows.map((r) => r.principal)).toEqual([0, 0, 0.01]);
+  });
+
+  it('a bank balance after the last installment does not reopen the loan', () => {
+    const terms = loan({ amount: 1200, months: 12, rate: 0 });
+    const rows = schedule(terms, [{ type: 'balance', date: '2025-01-01', amount: 100 }]);
+    expect(rows).toHaveLength(12);
+    expectRepaid(terms, rows);
+  });
+
+  it('an overpayment repays a last grosz', () => {
+    const terms = loan({ amount: 0.02, months: 12, rate: 0, kind: 'decreasing' });
+    const rows = schedule(terms, [{ type: 'overpayment', date: '2024-01-20', amount: 1, effect: 'shorter' }]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ principal: 0.01, overpayment: 0.01, balance: 0 });
+  });
+
+  it('an overpayment after a bank balance in the same month counts from that balance', () => {
+    const rows = schedule(loan({ amount: 1200, months: 12, rate: 6 }), [
+      { type: 'balance', date: '2024-02-01', amount: 1000 },
+      { type: 'overpayment', date: '2024-02-02', amount: 100, effect: 'shorter' },
+    ]);
+    expect(rows[0]).toMatchObject({ overpayment: 100, balance: 900 });
+  });
+
+  it('totals add up the overpayments', () => {
+    const rows = schedule(loan({ amount: 12_000, months: 12, rate: 0 }), [
+      { type: 'overpayment', date: '2024-01-20', amount: 300, effect: 'shorter' },
+      { type: 'overpayment', date: '2024-05-20', amount: 200.5, effect: 'lower' },
+    ]);
+    expect(totals(rows).overpayments).toBe(500.5);
+  });
+
+  it('status on an installment day counts it, with the overpayments in the capital paid', () => {
+    const terms = loan({ amount: 12_000, months: 12, rate: 0 });
+    const rows = schedule(terms, [
+      { type: 'overpayment', date: '2024-02-20', amount: 500, effect: 'shorter' },
+    ]);
+    expect(status(terms, rows, '2024-03-15')).toMatchObject({
+      paidCount: 3,
+      paidPrincipal: 3500,
+      paidOverpayments: 500,
+      balance: 8500,
+    });
+  });
+
+  it('a fixed rate ending today switches once, from tomorrow', () => {
+    expect(plannedRates({ fixedUntil: '2026-12-22', forecast: 6 }, '2026-12-22')).toEqual([
+      { type: 'rate', date: '2026-12-23', rate: 6 },
+    ]);
+  });
+
+  it('the calculator shows the installment after an overpayment made on an installment day', () => {
+    const terms = loan({ amount: 100_000, months: 120, rate: 6 });
+    const r = simulate(terms, [], { amount: 10_000, monthly: false, effect: 'lower', from: '2025-01-15' });
+    expect(r.before.payment).toBe(1110.21);
+    expect(r.after.payment).toBe(989.3);
+  });
+
+  it('the calculator shows a zero installment in a grace period at 0%', () => {
+    const terms = loan({ kind: 'decreasing', amount: 12_000, months: 15, rate: 0, grace: 3 });
+    const r = simulate(terms, [], { amount: 1000, monthly: false, effect: 'shorter', from: '2024-01-20' });
+    expect(r.before.payment).toBe(0);
+    expect(r.after.payment).toBe(0);
+  });
+
+  it('charges the fee on an overpayment dated before the first installment', () => {
+    const terms = loan({ amount: 100_000, months: 120, rate: 6 });
+    const r = simulate(
+      terms,
+      [],
+      { amount: 10_000, monthly: false, effect: 'shorter', from: '2024-01-01' },
+      { percent: 1, until: null },
+    );
+    expect(r.fee).toBe(100);
+  });
+
+  it('charges the fee on the whole small overpayment', () => {
+    const terms = loan({ amount: 100_000, months: 120, rate: 6 });
+    const r = simulate(
+      terms,
+      [],
+      { amount: 0.25, monthly: false, effect: 'shorter', from: '2025-01-20' },
+      { percent: 2, until: null },
+    );
+    expect(r.fee).toBe(0.01);
+  });
+
+  it('an overpayment on an installment day lowers the next installment', () => {
+    const terms = loan({ amount: 100_000, months: 120, rate: 6 });
+    const e: LoanEvent = { type: 'overpayment', date: '2025-01-15', amount: 10_000, effect: 'lower' };
+    expect(overpaymentEffect(terms, [e], e).lowerPayment).toBe(120.91);
+  });
+
+  it('an overpayment that repays the loan saves the whole next installment', () => {
+    const terms = loan({ amount: 10_000, months: 12, rate: 5 });
+    const e: LoanEvent = { type: 'overpayment', date: '2024-03-01', amount: 50_000, effect: 'shorter' };
+    expect(overpaymentEffect(terms, [e], e).lowerPayment).toBe(schedule(terms)[2].payment);
+  });
+});
+
+describe('annex edge cases', () => {
+  const terms = loan({ amount: 300_000, months: 300, rate: 7.05 });
+  const decreasing = loan({ kind: 'decreasing', amount: 12_000, months: 12, rate: 6 });
+
+  it('signed on an installment day starts with the next installment', () => {
+    const r = annex(decreasing, [], { rate: 5, cost: 0, months: 3, from: '2024-03-15' })!;
+    expect(r).toMatchObject({ payment: 1045, newPayment: 1037.5, monthly: 7.5 });
+  });
+
+  it('signed before the first installment starts with it', () => {
+    const r = annex(decreasing, [], { rate: 5, cost: 0, months: 3, from: '2024-01-01' })!;
+    expect(r).toMatchObject({ payment: 1060, newPayment: 1050, monthly: 10 });
+  });
+
+  it('keeps the overpayments', () => {
+    const events: LoanEvent[] = [
+      { type: 'overpayment', date: '2027-03-20', amount: 50_000, effect: 'shorter' },
+    ];
+    const r = annex(terms, events, { rate: 7.05, cost: 0, months: 12, from: '2026-12-22' })!;
+    expect(r.end).toBe(schedule(terms, events).at(-1)!.date);
+    expect(r.wholeGain).toBe(0);
+  });
+
+  it('a one-grosz lower installment at no cost pays back in one', () => {
+    const small = loan({ amount: 10_000, months: 120, rate: 6 });
+    const r = annex(small, [], { rate: 5.997, cost: 0, months: 12, from: '2026-12-22' })!;
+    expect(r.monthly).toBe(0.01);
+    expect(r.payback).toBe(1);
+  });
+
+  it('pays when the cost comes back exactly in the last installment of the annex', () => {
+    const r = annex(terms, [], { rate: 6.5, cost: 95.78 * 12, months: 12, from: '2026-12-22' })!;
+    expect(r).toMatchObject({ monthly: 95.78, payback: 12, periodGain: 0, verdict: 'pays' });
+  });
+
+  it('is long from one grosz of whole gain and no at zero', () => {
+    const sign = (cost: number) => annex(terms, [], { rate: 6.9, cost, months: 60, from: '2026-12-22' })!;
+    expect(sign(2507.62)).toMatchObject({ wholeGain: 0.01, verdict: 'long' });
+    expect(sign(2507.63)).toMatchObject({ wholeGain: 0, verdict: 'no' });
+  });
+});

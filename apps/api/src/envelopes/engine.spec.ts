@@ -365,3 +365,33 @@ describe('edge cases', () => {
     ]);
   });
 });
+
+describe('limits to the grosz', () => {
+  const full = { id: 1, plan: 100, spent: 99.99 };
+  const other = { id: 2, plan: 0, spent: 0 };
+
+  it('moves a single grosz and the whole plan, but not a grosz more', () => {
+    expect(movePlan(full, other, 0.01)).toEqual({ from: 99.99, to: 0.01 });
+    expect(movePlan(full, other, 0.02)).toEqual({ error: 'W tej kopercie zostało tylko 0,01 zł.' });
+    expect(movePlan(full, other, 100, 'plan')).toEqual({ from: 0, to: 100 });
+    expect(movePlan(full, other, 100.01, 'plan')).toHaveProperty('error');
+    expect(movePlan({ id: 1, plan: 1, spent: 0.99 }, other, 0.02)).toEqual({
+      error: 'W tej kopercie zostało tylko 0,01 zł.',
+    });
+  });
+
+  it('lets the Buffer give its last grosz', () => {
+    expect(cover([{ id: 1, amount: 0.01 }], 0.01)).toEqual([{ id: 1, amount: 0.01 }]);
+  });
+
+  it('splits income with a zero beside a real amount, down to one grosz free', () => {
+    expect(
+      distribute(0.02, [
+        { id: 1, amount: 0 },
+        { id: 2, amount: 0.01 },
+      ]),
+    ).toEqual({ total: 0.01, left: 0.01 });
+    expect(distribute(1, [{ id: 1, amount: -0.01 }])).toEqual({ error: 'Kwota nie może być ujemna.' });
+    expect(distribute(0.01, [{ id: 1, amount: 0.02 }])).toEqual({ error: 'Bez koperty jest tylko 0,01 zł.' });
+  });
+});

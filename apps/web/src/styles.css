@@ -73,7 +73,7 @@
   --accent-soft: color-mix(in srgb, var(--accent-2) 20%, #fff);
   /* A breath of the accent in the corner of the one card that opens a screen. */
   --wash: radial-gradient(
-    min(640px, 75%) 240px at 100% 0%,
+    70% 240px at 100% 0%,
     color-mix(in srgb, var(--accent-2) 30%, transparent),
     transparent
   );

@@ -150,3 +150,8 @@
     gap: 2px 10px;
   }
 }
+
+/* Millions with grosze. */
+ui-stats {
+  --stat-min: 170px;
+}

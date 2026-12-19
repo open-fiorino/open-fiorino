@@ -179,6 +179,10 @@ import { inDays, PAYER_NAMES, type Payer, type Relief } from './relief-model';
       align-items: start;
     }
     .value {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 2px 8px;
       margin: 0 0 8px;
     }
     .over {

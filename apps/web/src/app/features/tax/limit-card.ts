@@ -152,6 +152,10 @@ const LONG = {
       margin-bottom: 8px;
     }
     .paid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 2px 8px;
       margin: 0;
     }
     .paid strong {
@@ -186,6 +190,9 @@ const LONG = {
       padding: 12px 0 0;
       border-top: 1px solid var(--line);
       list-style: none;
+    }
+    .accounts .meta {
+      margin-left: 6px;
     }
     .accounts li {
       display: flex;

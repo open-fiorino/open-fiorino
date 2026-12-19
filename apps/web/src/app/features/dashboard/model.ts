@@ -13,6 +13,8 @@ export interface Dashboard {
     plan: number;
     spent: number;
     over: number;
+    /** Spending of the month without a known NBP rate, left out of `spent`. */
+    noRate: number;
     left: number;
     daysLeft: number;
     perDay: number;
@@ -67,6 +69,7 @@ export interface Dashboard {
     category: string | null;
     account: string;
     currency: string;
+    pln: number | null;
     transfer: boolean;
   }[];
   todo: {

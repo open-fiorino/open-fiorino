@@ -77,6 +77,7 @@ export class DashboardService {
         plan: month.totals.plan,
         spent: month.totals.spent,
         over: month.totals.over,
+        noRate: month.noRate,
         ...pace(month.totals.plan, month.totals.spent, day, month.from, month.to),
       },
       methods,

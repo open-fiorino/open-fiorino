@@ -27,6 +27,8 @@ export interface MonthView {
   envelopes: EnvelopeView[];
   unassigned: { amount: number; count: number };
   totals: { plan: number; spent: number; left: number; unassigned: number; expenses: number; over: number };
+  /** Spending without a known NBP rate, left out of the sums. */
+  noRate: number;
 }
 
 export interface Proposal {

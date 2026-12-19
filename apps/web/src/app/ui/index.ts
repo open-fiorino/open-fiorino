@@ -28,3 +28,4 @@ export { type MeterPart, Meter } from './meter';
 export { type Bar, BarChart } from './chart/bar-chart';
 export { type CompareRow, CompareBars } from './chart/compare-bars';
 export { Choices } from './choices';
+export { Amount, noRateText } from './amount';

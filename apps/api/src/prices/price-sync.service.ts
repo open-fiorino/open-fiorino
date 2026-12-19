@@ -140,6 +140,8 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
          SELECT i.currency, o.time AS d FROM broker_ops o JOIN instruments i ON i.id = o.instrument_id
          UNION ALL
          SELECT a.currency, o.time FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
+         UNION ALL
+         SELECT a.currency, t.date FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
        ) x WHERE currency IS NOT NULL GROUP BY currency`,
     );
     const from = new Map<string, string>();

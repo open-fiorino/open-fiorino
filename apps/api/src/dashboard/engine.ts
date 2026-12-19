@@ -41,10 +41,13 @@ export function pace(plan: number, spent: number, day: string, from: string, to:
   };
 }
 
-/** What is counted as savings: bank balances in zloty plus the investments. */
-export function savings(accounts: { currency: string; balance: number | null }[], investments: number) {
-  const counted = accounts.filter((a) => a.currency === 'PLN' && a.balance !== null);
-  const bank = counted.reduce((s, a) => s + cents(a.balance!), 0);
+/**
+ * What is counted as savings: bank balances in zloty plus the investments. `rate` is today's PLN per unit of
+ * the account currency; an account without a balance or a rate is skipped.
+ */
+export function savings(accounts: { balance: number | null; rate: number | null }[], investments: number) {
+  const counted = accounts.filter((a) => a.balance !== null && a.rate !== null);
+  const bank = counted.reduce((s, a) => s + cents(a.balance! * a.rate!), 0);
   return {
     total: (bank + cents(investments)) / 100,
     bank: bank / 100,

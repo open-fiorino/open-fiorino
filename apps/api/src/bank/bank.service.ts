@@ -3,6 +3,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { Access, type Level, type Member, type Scope } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
+import { PriceSync } from '../prices/price-sync.service.js';
 import {
   categorize,
   DEFAULT_CATEGORIES,
@@ -26,7 +27,8 @@ const KIND = `CASE WHEN t.transfer THEN 'transfer' WHEN t.amount < 0 THEN 'expen
 export const TRANSACTIONS: ListSpec = {
   select: `t.id, t.date, t.amount, t.description, t.counterparty, t.source, t.transfer,
            t.transfer_by AS "transferBy", t.category_id AS "categoryId", c.name AS category,
-           t.category_by AS "categoryBy", t.account_id AS "accountId", a.name AS account, a.currency`,
+           t.category_by AS "categoryBy", t.account_id AS "accountId", a.name AS account, a.currency,
+           pln(t) AS pln`,
   from: `bank_tx t JOIN bank_accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id`,
   scope: (s) => s.accounts('bank', 't.account_id'),
   key: 't.id',
@@ -48,9 +50,11 @@ export const TRANSACTIONS: ListSpec = {
   },
 };
 
-const TOTALS = `coalesce(sum(-t.amount) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses,
-  coalesce(sum(t.amount) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
-  count(*) AS count, count(*) FILTER (WHERE t.transfer) AS transfers`;
+const TOTALS = `coalesce(sum(-pln(t)) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses,
+  coalesce(sum(pln(t)) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
+  count(*) AS count, count(*) FILTER (WHERE t.transfer) AS transfers,
+  count(*) FILTER (WHERE a.currency <> 'PLN') AS "foreign",
+  count(*) FILTER (WHERE NOT t.transfer AND pln(t) IS NULL) AS "noRate"`;
 
 const PREVIEW_ROWS = 100;
 const NOT_YOURS = 'Konto z tego wyciągu prowadzi inna osoba w domu. Wyciąg może wgrać tylko ona.';
@@ -74,6 +78,8 @@ export interface BankAccountView {
   balanceDate: string | null;
   balanceSource: 'file' | 'manual' | null;
   balance: number | null;
+  /** Today's PLN per one unit of the account currency; null while the NBP rate is not stored. */
+  rate: number | null;
   /** Null when only the balance may be seen. */
   count: number | null;
   level: Level;
@@ -95,6 +101,7 @@ export class BankService {
     private readonly db: Db,
     private readonly lists: Lists,
     private readonly access: Access,
+    private readonly sync: PriceSync,
   ) {}
 
   async transactions(m: Member | Scope, query: ListQuery) {
@@ -106,12 +113,14 @@ export class BankService {
   }
 
   totals(m: Member | Scope, query: ListQuery) {
-    return this.lists.totals<{ expenses: number; income: number; count: number; transfers: number }>(
-      TRANSACTIONS,
-      m,
-      query,
-      TOTALS,
-    );
+    return this.lists.totals<{
+      expenses: number;
+      income: number;
+      count: number;
+      transfers: number;
+      foreign: number;
+      noRate: number;
+    }>(TRANSACTIONS, m, query, TOTALS);
   }
 
   /** Accounts seen at least by their balance; the number of transactions only with the whole account. */
@@ -123,7 +132,8 @@ export class BankService {
               CASE WHEN a.balance IS NULL THEN NULL ELSE a.balance + coalesce(
                 (SELECT sum(t.amount) FROM bank_tx t WHERE t.account_id = a.id AND t.date > a.balance_date), 0)
               END AS balance,
-              (SELECT count(*) FROM bank_tx t WHERE t.account_id = a.id) AS count
+              (SELECT count(*) FROM bank_tx t WHERE t.account_id = a.id) AS count,
+              fx_rate(a.currency, current_date) AS rate
        FROM bank_accounts a WHERE a.id = ANY($1::bigint[]) ORDER BY a.cash, a.name, a.id`,
       [scope.ids('bank', 'balance')],
     );
@@ -258,7 +268,7 @@ export class BankService {
     if (!statement) throw new BadRequestException('Nie rozpoznaję układu tego pliku. Wskaż kolumny ręcznie.');
     const rows = withOccurrence(statement.rows);
     const scope = await this.access.scope(m);
-    return this.db.tx(async (q) => {
+    const result = await this.db.tx(async (q) => {
       await this.setup(q, m.householdId);
       const account = await this.resolveAccount(q, scope, statement, rows, target);
       const dateFrom = rows[0].date;
@@ -320,6 +330,8 @@ export class BankService {
         warnings,
       };
     });
+    void this.sync.run();
+    return result;
   }
 
   async add(
@@ -334,7 +346,7 @@ export class BankService {
   ) {
     const scope = await this.access.scope(m);
     if (item.accountId) scope.need('bank', item.accountId, 'write');
-    return this.db.tx(async (q) => {
+    const result = await this.db.tx(async (q) => {
       await this.setup(q, m.householdId);
       const accountId = item.accountId ?? (await this.cashAccount(q, scope));
       if (item.categoryId) await this.ownCategory(q, m.householdId, item.categoryId);
@@ -355,6 +367,8 @@ export class BankService {
       await detectTransfers(q, m.householdId);
       return { id: row.id, accountId };
     });
+    void this.sync.run();
+    return result;
   }
 
   async remove(m: Member, id: number): Promise<void> {

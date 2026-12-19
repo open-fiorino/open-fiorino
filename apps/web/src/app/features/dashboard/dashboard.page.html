@@ -170,6 +170,9 @@
                       <strong class="down">{{ envelopes(b.over) }} ponad plan.</strong>
                     </p>
                   }
+                  @if (b.noRate) {
+                    <p class="meta">{{ noRateText(b.noRate) }}</p>
+                  }
                   <ui-details label="Jak liczymy">
                     <p>
                       <strong>Do wydania</strong> to plan wszystkich kopert na ten miesiąc minus to, co już z
@@ -311,8 +314,8 @@
                   </p>
                   @if (d.savings.skipped) {
                     <p>
-                      Pominięte: {{ d.savings.skipped }} (konta w innej walucie albo bez salda). Saldo
-                      ustawisz w Transakcjach.
+                      Pominięte: {{ d.savings.skipped }} (konta bez salda albo bez kursu NBP). Saldo ustawisz
+                      w Transakcjach.
                     </p>
                   }
                 </ui-details>
@@ -341,7 +344,7 @@
                           }}{{ t.category ? ' · ' + t.category : '' }}</span
                         >
                       </span>
-                      <strong class="num nowrap">{{ t.amount | money: 'sign' : t.currency }}</strong>
+                      <ui-amount [amount]="t.amount" [currency]="t.currency" [pln]="t.pln" />
                     </li>
                   }
                 </ul>

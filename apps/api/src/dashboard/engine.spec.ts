@@ -44,15 +44,16 @@ describe('savings', () => {
   it('adds zloty balances and investments in grosze', () => {
     const s = savings(
       [
-        { currency: 'PLN', balance: 0.1 },
-        { currency: 'PLN', balance: 0.2 },
-        { currency: 'PLN', balance: -50 },
-        { currency: 'EUR', balance: 100 },
-        { currency: 'PLN', balance: null },
+        { balance: 0.1, rate: 1 },
+        { balance: 0.2, rate: 1 },
+        { balance: -50, rate: 1 },
+        { balance: 100, rate: 4.25 },
+        { balance: 100, rate: null },
+        { balance: null, rate: 1 },
       ],
       1000.05,
     );
-    expect(s).toEqual({ total: 950.35, bank: -49.7, investments: 1000.05, skipped: 2 });
+    expect(s).toEqual({ total: 1375.35, bank: 375.3, investments: 1000.05, skipped: 2 });
   });
 });
 

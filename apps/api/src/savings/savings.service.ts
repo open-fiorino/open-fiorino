@@ -261,10 +261,11 @@ export class SavingsService {
       this.methods(who.householdId),
       this.categories(scope, from, end),
       this.db.query<{ month: string; income: number; expenses: number }>(
-        `SELECT to_char(date, 'YYYY-MM') AS month,
-                coalesce(sum(amount) FILTER (WHERE NOT transfer AND amount > 0), 0) AS income,
-                coalesce(sum(-amount) FILTER (WHERE NOT transfer AND amount < 0), 0) AS expenses
-         FROM bank_tx WHERE account_id = ANY($1::bigint[]) AND date BETWEEN $2::date AND $3::date GROUP BY 1`,
+        `SELECT to_char(t.date, 'YYYY-MM') AS month,
+                coalesce(sum(pln(t)) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
+                coalesce(sum(-pln(t)) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses
+         FROM bank_tx t WHERE t.account_id = ANY($1::bigint[]) AND t.date BETWEEN $2::date AND $3::date
+         GROUP BY 1`,
         [scope.home(), `${first}-01`, end],
       ),
     ]);
@@ -309,7 +310,7 @@ export class SavingsService {
       spent: number;
     }>(
       `WITH s AS (
-         SELECT t.category_id, sum(-t.amount) AS spent FROM bank_tx t
+         SELECT t.category_id, coalesce(sum(-pln(t)), 0) AS spent FROM bank_tx t
          WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} GROUP BY t.category_id)
        SELECT c.id, c.name, k.kind, coalesce(s.spent, 0) AS spent
        FROM categories c LEFT JOIN s ON s.category_id = c.id LEFT JOIN category_kinds k ON k.category_id = c.id
@@ -335,7 +336,7 @@ export class SavingsService {
 
   private async incomeBetween(scope: Scope, from: string, to: string): Promise<number> {
     const row = await this.db.one<{ income: number }>(
-      `SELECT coalesce(sum(t.amount), 0) AS income FROM bank_tx t
+      `SELECT coalesce(sum(pln(t)), 0) AS income FROM bank_tx t
        WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount > 0
          AND t.date BETWEEN $2::date AND $3::date`,
       [scope.home(), from, to],

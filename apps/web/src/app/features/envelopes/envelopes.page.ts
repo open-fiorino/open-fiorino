@@ -21,6 +21,7 @@ import {
   money,
   MoneyPipe,
   MonthPicker,
+  noRateText,
   Notice,
   PageHeader,
   plural,
@@ -95,6 +96,7 @@ export class EnvelopesPage {
 
   protected readonly level = level;
   protected readonly errorText = errorText;
+  protected readonly noRateText = noRateText;
   protected readonly overLabel = (n: number) => plural(n, 'koperta', 'koperty', 'kopert');
   protected readonly txLabel = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
 

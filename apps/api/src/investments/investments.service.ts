@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Access, type Level, type Member, type Scope } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
+import { FxRates } from '../prices/fx.js';
 import { majorOf, PriceSync, unitOf } from '../prices/price-sync.service.js';
 import {
   type EngineInstrument,
@@ -97,6 +98,7 @@ export class InvestmentsService {
     private readonly lists: Lists,
     private readonly sync: PriceSync,
     private readonly access: Access,
+    private readonly rates: FxRates,
   ) {}
 
   /** Accounts seen at least by their value. */
@@ -371,27 +373,8 @@ export class InvestmentsService {
   }
 
   private async fx(currencies: string[]): Promise<Fx> {
-    const need = [...new Set(currencies.map(majorOf))].filter((c) => c !== 'PLN');
-    const rows = await this.db.query<{ currency: string; dates: string[]; rates: number[] }>(
-      `SELECT currency, array_agg(date::text ORDER BY date) AS dates, array_agg(rate ORDER BY date) AS rates
-       FROM fx_rates WHERE currency = ANY($1) GROUP BY 1`,
-      [need],
-    );
-    const tables = new Map(rows.map((r) => [r.currency, r]));
-    return (currency, date) => {
-      const major = majorOf(currency);
-      if (major === 'PLN') return 1;
-      const t = tables.get(major);
-      // Rates still on their way: 1 keeps the page alive, `syncing` tells the reader to wait.
-      if (!t) return unitOf(currency);
-      let lo = 0;
-      let hi = t.dates.length - 1;
-      while (lo < hi) {
-        const mid = (lo + hi + 1) >> 1;
-        if (t.dates[mid] <= date) lo = mid;
-        else hi = mid - 1;
-      }
-      return t.rates[lo] * unitOf(currency);
-    };
+    const rate = await this.rates.load(currencies, true);
+    // Rates still on their way: the unit keeps the page alive, `syncing` tells the reader to wait.
+    return (currency, date) => rate(currency, date) ?? unitOf(currency);
   }
 }

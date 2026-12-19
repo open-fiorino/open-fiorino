@@ -98,16 +98,17 @@ export class ReportsService {
         'SELECT min(date) AS date FROM bank_tx WHERE account_id = ANY($1::bigint[])',
         [full],
       ),
-      this.db.query<MonthSum>(
-        `SELECT to_char(date, 'YYYY-MM') AS month,
-                coalesce(sum(amount) FILTER (WHERE NOT transfer AND amount > 0), 0) AS income,
-                coalesce(sum(-amount) FILTER (WHERE NOT transfer AND amount < 0), 0) AS expenses
-         FROM bank_tx WHERE account_id = ANY($1::bigint[]) AND date > $2 AND date <= $3 GROUP BY 1`,
+      this.db.query<MonthSum & { noRate: number }>(
+        `SELECT to_char(t.date, 'YYYY-MM') AS month,
+                coalesce(sum(pln(t)) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
+                coalesce(sum(-pln(t)) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses,
+                count(*) FILTER (WHERE NOT t.transfer AND pln(t) IS NULL) AS "noRate"
+         FROM bank_tx t WHERE t.account_id = ANY($1::bigint[]) AND t.date > $2 AND t.date <= $3 GROUP BY 1`,
         [full, `${year - 2}-12-31`, end],
       ),
       this.db.query<CategoryMonth>(
         `SELECT t.category_id AS "categoryId", coalesce(c.name, 'Bez kategorii') AS name,
-                to_char(t.date, 'YYYY-MM') AS month, sum(-t.amount) AS expenses
+                to_char(t.date, 'YYYY-MM') AS month, coalesce(sum(-pln(t)), 0) AS expenses
          FROM bank_tx t LEFT JOIN categories c ON c.id = t.category_id
          WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount < 0
            AND t.date > $2 AND t.date <= $3
@@ -169,6 +170,7 @@ export class ReportsService {
         balanceOnly,
         otherCurrency: accounts.filter((a) => a.currency !== 'PLN').length,
         noBalance: accounts.filter((a) => a.currency === 'PLN' && a.balance === null).length,
+        noRate: months.filter((x) => x.month.startsWith(`${year}-`)).reduce((n, x) => n + x.noRate, 0),
       },
       net,
       flow: cash,

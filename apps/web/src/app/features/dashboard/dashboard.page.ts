@@ -16,6 +16,7 @@ import { urlState } from '../../core/url-state';
 import { enabled, ratioName } from '../savings/model';
 import {
   type IconName,
+  Amount,
   Button,
   Card,
   DayPipe,
@@ -27,6 +28,7 @@ import {
   money,
   MoneyPipe,
   month,
+  noRateText,
   Notice,
   PageHeader,
   PercentPipe,
@@ -76,6 +78,7 @@ const STARTS: {
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    Amount,
     Button,
     DashboardArrange,
     Card,
@@ -104,6 +107,7 @@ export class DashboardPage {
   protected readonly features = inject(Features);
   private readonly day = today();
   protected readonly errorText = errorText;
+  protected readonly noRateText = noRateText;
   protected readonly data = get<Dashboard>(() => ({ url: 'dashboard', query: { day: this.day } }));
   /** Waits for the layout too, so cards of switched off pillars never flash. */
   protected readonly d = computed(() =>

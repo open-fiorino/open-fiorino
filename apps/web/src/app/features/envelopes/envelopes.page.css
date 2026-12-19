@@ -37,6 +37,10 @@
   background: var(--err-soft);
   color: var(--err);
 }
+.dot.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
 .dot.ok {
   background: var(--ok-soft);
   color: var(--ok);

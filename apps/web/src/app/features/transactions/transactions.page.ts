@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get, getPage, type Page } from '../../core/api';
 import {
+  Amount,
   Button,
   Card,
   DayPipe,
@@ -21,6 +22,7 @@ import {
   FilterBar,
   Icon,
   MoneyPipe,
+  noRateText,
   Notice,
   PageHeader,
   Pagination,
@@ -44,6 +46,7 @@ type FilterKey = keyof typeof EMPTY;
   selector: 'app-transactions-page',
   imports: [
     AddTransactionDialog,
+    Amount,
     BankAccounts,
     Button,
     Card,
@@ -163,6 +166,7 @@ export class TransactionsPage {
     this.filters.set(EMPTY);
   }
 
+  protected readonly noRateText = noRateText;
   protected countLabel = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
 
   protected open(t: Transaction) {

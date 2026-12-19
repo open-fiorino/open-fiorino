@@ -31,8 +31,10 @@ export class FakePrices extends PriceSource {
   }
 }
 
+/** 4 zł on weekdays; CZK never has a rate, to show what happens without one. */
 export class FakeFx extends FxSource {
-  async rates(_currency: string, from: string, to: string) {
+  async rates(currency: string, from: string, to: string) {
+    if (currency === 'CZK') return [];
     return days(from, to).map((date) => ({ date, rate: 4 }));
   }
 }

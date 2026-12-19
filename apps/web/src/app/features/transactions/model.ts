@@ -37,6 +37,8 @@ export interface Transaction {
   accountId: number;
   account: string;
   currency: string;
+  /** The amount in zloty at the NBP rate of its day; null when that rate is not known. */
+  pln: number | null;
   /** Suggested words for an "always like this" rule. */
   pattern: string;
 }
@@ -46,6 +48,10 @@ export interface Totals {
   income: number;
   count: number;
   transfers: number;
+  /** Transactions in another currency than zloty. */
+  foreign: number;
+  /** Spending and income without a known NBP rate, left out of the sums. */
+  noRate: number;
 }
 
 export const KINDS = [

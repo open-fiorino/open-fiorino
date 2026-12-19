@@ -73,6 +73,12 @@
               <strong>Wszystko w planie</strong>
             </p>
           }
+          @if (d.noRate) {
+            <p class="line">
+              <span class="dot warn" aria-hidden="true">!</span>
+              <span class="grow">{{ noRateText(d.noRate) }}</span>
+            </p>
+          }
           <p class="line">
             <span class="dot" aria-hidden="true">+</span>
             <span class="grow"
@@ -123,6 +129,7 @@
             Wydatek to ujemna transakcja, która nie jest przelewem między własnymi kontami. Liczy się do
             koperty, do której należy jego kategoria. Kategoria należy najwyżej do jednej koperty.
           </p>
+          <p>Wydatki z kont w innej walucie liczymy w złotych po kursie NBP z dnia transakcji.</p>
           <p>„Dołóż z …” przenosi plan między kopertami tylko w tym miesiącu. Suma planu się nie zmienia.</p>
         </ui-details>
       </ui-card>

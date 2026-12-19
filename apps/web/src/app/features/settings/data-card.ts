@@ -24,7 +24,7 @@ import { Actions, Button, Card, Dialog, Field, Form, Icon, UiInput } from '../..
       <div class="item">
         <div>
           <strong>Usuń konto</strong>
-          <p class="meta">Znikną wszystkie Twoje dane. Konta innych osób na tym serwerze zostają.</p>
+          <p class="meta">Znikną Twoje konta i ich dane. Wspólne konta i koperty zostają dla reszty domu.</p>
         </div>
         <button uiButton="danger" type="button" (click)="open.set(true)">Usuń konto…</button>
       </div>

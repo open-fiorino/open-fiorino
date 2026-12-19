@@ -1,9 +1,16 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
-import { LoansService, NewEvent, NewLoan, SimulationQuery } from './loans.service.js';
+import {
+  AnnexQuery,
+  LoanQuery,
+  LoansService,
+  NewEvent,
+  NewLoan,
+  SimulationQuery,
+} from './loans.service.js';
 
 @Controller('loans')
 export class LoansController {
@@ -19,9 +26,29 @@ export class LoansController {
     return this.loans.create(user, b);
   }
 
+  @Get('preview')
+  preview(@CurrentUser() user: User, @ValidQuery(LoanQuery) q: NewLoan) {
+    return this.loans.preview(user, q);
+  }
+
+  @Get(':id/preview')
+  previewSaved(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) id: number,
+    @ValidQuery(LoanQuery) q: NewLoan,
+  ) {
+    return this.loans.preview(user, q, id);
+  }
+
   @Get(':id')
   details(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.loans.details(user, id);
+  }
+
+  @Put(':id')
+  @HttpCode(204)
+  update(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number, @ValidBody(NewLoan) b: NewLoan) {
+    return this.loans.update(user, id, b);
   }
 
   @Delete(':id')
@@ -56,5 +83,14 @@ export class LoansController {
     @ValidQuery(SimulationQuery) q: z.infer<typeof SimulationQuery>,
   ) {
     return this.loans.simulate(user, id, q);
+  }
+
+  @Get(':id/annex')
+  annex(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) id: number,
+    @ValidQuery(AnnexQuery) q: z.infer<typeof AnnexQuery>,
+  ) {
+    return this.loans.annex(user, id, q);
   }
 }

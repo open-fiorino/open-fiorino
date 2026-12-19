@@ -11,11 +11,15 @@ export interface LoanTerms {
   /** Yearly interest in percent. */
   rate: number;
   kind: LoanKind;
+  /** Interest-only installments at the start; they count in `months`. */
+  grace?: number;
 }
 
 export type LoanEvent =
   | { type: 'rate'; date: string; rate: number }
-  | { type: 'overpayment'; date: string; amount: number; effect: OverpaymentEffect };
+  | { type: 'overpayment'; date: string; amount: number; effect: OverpaymentEffect }
+  /** The balance the bank shows after the last installment before this day. */
+  | { type: 'balance'; date: string; amount: number };
 
 export interface Installment {
   n: number;
@@ -66,9 +70,10 @@ function monthsFor(balance: number, monthlyRate: number, payment: number): numbe
 export function schedule(terms: LoanTerms, events: LoanEvent[] = []): Installment[] {
   const pending = [...events].sort((a, b) => a.date.localeCompare(b.date));
   const rows: Installment[] = [];
+  const grace = Math.min(terms.grace ?? 0, terms.months - 1);
   let balance = gr(terms.amount);
   let rate = terms.rate;
-  let left = terms.months;
+  let left = terms.months - grace;
   let payment = 0;
   let part = 0;
   const monthly = () => rate / 100 / 12;
@@ -76,10 +81,10 @@ export function schedule(terms: LoanTerms, events: LoanEvent[] = []): Installmen
     if (terms.kind === 'equal') payment = Math.round(annuity(balance, monthly(), left));
     else part = Math.max(1, Math.round(balance / left));
   };
-  const take = (type: LoanEvent['type'], when: (date: string) => boolean) => {
+  const take = (types: LoanEvent['type'][], when: (date: string) => boolean) => {
     const out: LoanEvent[] = [];
     for (let i = 0; i < pending.length; i++) {
-      if (pending[i].type === type && when(pending[i].date)) out.push(...pending.splice(i--, 1));
+      if (types.includes(pending[i].type) && when(pending[i].date)) out.push(...pending.splice(i--, 1));
     }
     return out;
   };
@@ -87,21 +92,30 @@ export function schedule(terms: LoanTerms, events: LoanEvent[] = []): Installmen
 
   for (let n = 1; balance > 0 && n <= MAX_MONTHS; n++) {
     const date = addMonths(terms.firstDue, n - 1);
-    const changes = take('rate', (d) => d <= date);
+    const changes = take(['rate'], (d) => d <= date);
     if (changes.length) {
       rate = (changes[changes.length - 1] as { rate: number }).rate;
       plan();
     }
     const interest = Math.round(balance * monthly());
-    let principal = terms.kind === 'equal' ? Math.max(0, payment - interest) : part;
-    if (left <= 1 || principal > balance) principal = balance;
+    let principal = 0;
+    if (n > grace) {
+      principal = terms.kind === 'equal' ? Math.max(0, payment - interest) : part;
+      if (left <= 1 || principal > balance) principal = balance;
+      left = Math.max(1, left - 1);
+    }
     balance -= principal;
-    left = Math.max(1, left - 1);
 
     let extra = 0;
     const until = addMonths(terms.firstDue, n);
-    const paid = take('overpayment', (d) => balance > 0 && d < until);
-    for (const e of paid as Extract<LoanEvent, { type: 'overpayment' }>[]) {
+    const paid = take(['overpayment', 'balance'], (d) => balance > 0 && d < until);
+    for (const e of paid as Exclude<LoanEvent, { type: 'rate' }>[]) {
+      if (e.type === 'balance') {
+        balance = gr(e.amount);
+        plan();
+        if (!balance) break;
+        continue;
+      }
       const x = Math.min(gr(e.amount), balance);
       if (!x) continue;
       extra += x;
@@ -175,6 +189,47 @@ export function status(terms: LoanTerms, rows: Installment[], today: string): Lo
   };
 }
 
+/** Day after an ISO day. */
+export function nextDay(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+export interface RatePlan {
+  /** Last day of the fixed rate; null when the rate follows the index from the start. */
+  fixedUntil: string | null;
+  /** Index plus margin assumed for the future. */
+  forecast: number;
+}
+
+/**
+ * Rate changes a variable rate implies: index plus margin after the fixed period, and from tomorrow
+ * on, whatever was recorded before. Put them before recorded changes so a change on the same day wins.
+ */
+export function plannedRates(plan: RatePlan | null, today: string): LoanEvent[] {
+  if (!plan) return [];
+  const out: LoanEvent[] = [];
+  if (plan.fixedUntil) out.push({ type: 'rate', date: nextDay(plan.fixedUntil), rate: plan.forecast });
+  if (!plan.fixedUntil || plan.fixedUntil < today) {
+    out.push({ type: 'rate', date: nextDay(today), rate: plan.forecast });
+  }
+  return out;
+}
+
+export interface Fee {
+  /** Percent of the overpaid amount. */
+  percent: number;
+  /** Last day the bank charges it; null when it always does. */
+  until: string | null;
+}
+
+/** What the bank takes for overpaying `amount` on `date`. */
+export function overpaymentFee(fee: Fee | null, date: string, amount: number): number {
+  if (!fee || (fee.until && date > fee.until)) return 0;
+  return zl(Math.round((gr(amount) * fee.percent) / 100));
+}
+
 export interface Simulation {
   amount: number;
   monthly: boolean;
@@ -188,10 +243,19 @@ export interface SimulationResult {
   after: Totals & { payment: number | null };
   savedInterest: number;
   fewerMonths: number;
+  /** What the bank charges for the overpayments. */
+  fee: number;
+  /** Interest saved minus the fee. */
+  net: number;
 }
 
 /** What an overpayment would change. Saves nothing. */
-export function simulate(terms: LoanTerms, events: LoanEvent[], s: Simulation): SimulationResult {
+export function simulate(
+  terms: LoanTerms,
+  events: LoanEvent[],
+  s: Simulation,
+  fee: Fee | null = null,
+): SimulationResult {
   const base = schedule(terms, events);
   const dates = s.monthly ? base.filter((r) => r.date >= s.from).map((r) => r.date) : [s.from];
   const extra: LoanEvent[] = dates.map((date) => ({
@@ -204,10 +268,77 @@ export function simulate(terms: LoanTerms, events: LoanEvent[], s: Simulation): 
   const nextPayment = (rows: Installment[]) => rows.find((r) => r.date > s.from)?.payment ?? null;
   const a = totals(base);
   const b = totals(after);
+  const last = after.at(-1)?.date ?? '';
+  const charged = dates
+    .filter((d) => d < last)
+    .reduce((sum, d) => sum + gr(overpaymentFee(fee, d, s.amount)), 0);
+  const saved = gr(a.interest) - gr(b.interest);
   return {
     before: { ...a, payment: nextPayment(base) },
     after: { ...b, payment: nextPayment(after) },
-    savedInterest: zl(gr(a.interest) - gr(b.interest)),
+    savedInterest: zl(saved),
     fewerMonths: a.count - b.count,
+    fee: zl(charged),
+    net: zl(saved - charged),
+  };
+}
+
+export interface Annex {
+  /** What signing costs. */
+  cost: number;
+  /** New yearly rate in percent. */
+  rate: number;
+  /** How many installments the new rate holds; then the rate goes back to what it would have been. */
+  months: number;
+  /** The new rate starts with the first installment after this day. */
+  from: string;
+}
+
+export interface AnnexResult {
+  payment: number;
+  newPayment: number;
+  /** Installment now minus installment with the annex. */
+  monthly: number;
+  /** After how many installments the lower ones cover the cost; null when they never do. */
+  payback: number | null;
+  /** Lower installments within the annex minus its cost. */
+  periodGain: number;
+  /** Interest saved on the whole loan minus the cost. */
+  wholeGain: number;
+  verdict: 'pays' | 'long' | 'no';
+  end: string | null;
+}
+
+/** What an annex with a new rate for a while would change. Saves nothing. */
+export function annex(terms: LoanTerms, events: LoanEvent[], a: Annex): AnnexResult | null {
+  const base = schedule(terms, events);
+  const first = base.findIndex((r) => r.date > a.from);
+  if (first < 0) return null;
+  const end = addMonths(base[first].date, a.months);
+  const rateAt = (r: Installment) => (r.date >= base[first].date && r.date < end ? a.rate : r.rate);
+  // The rate path of the schedule, changed within the annex, replaces every rate change.
+  const rates: LoanEvent[] = [];
+  base.forEach((r, i) => {
+    if (rateAt(r) !== (i ? rateAt(base[i - 1]) : terms.rate)) {
+      rates.push({ type: 'rate', date: r.date, rate: rateAt(r) });
+    }
+  });
+  const after = schedule(terms, [...events.filter((e) => e.type !== 'rate'), ...rates]);
+  const within = (rows: Installment[]) => rows.filter((r) => r.date >= base[first].date && r.date < end);
+  const sum = (rows: Installment[]) => rows.reduce((s, r) => s + gr(r.payment), 0);
+  const monthly = gr(base[first].payment) - gr(after[first].payment);
+  const cost = gr(a.cost);
+  const payback = monthly > 0 ? Math.max(1, Math.ceil(cost / monthly)) : null;
+  const count = within(base).length;
+  const wholeGain = gr(totals(base).interest) - gr(totals(after).interest) - cost;
+  return {
+    payment: base[first].payment,
+    newPayment: after[first].payment,
+    monthly: zl(monthly),
+    payback,
+    periodGain: zl(sum(within(base)) - sum(within(after)) - cost),
+    wholeGain: zl(wholeGain),
+    verdict: payback !== null && payback <= count ? 'pays' : wholeGain > 0 ? 'long' : 'no',
+    end: after.at(-1)?.date ?? null,
   };
 }

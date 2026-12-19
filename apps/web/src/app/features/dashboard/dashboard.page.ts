@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
-import { errorText, get } from '../../core/api';
+import { Api, errorText, get } from '../../core/api';
+import { enabled, ratioName } from '../savings/model';
 import {
   type IconName,
   Button,
@@ -76,6 +77,7 @@ const STARTS: { icon: IconName; title: string; text: string; action: string; lin
 })
 export class DashboardPage {
   private readonly auth = inject(Auth);
+  private readonly api = inject(Api);
   private readonly day = today();
   protected readonly errorText = errorText;
   protected readonly data = get<Dashboard>(() => ({ url: 'dashboard', query: { day: this.day } }));
@@ -105,6 +107,53 @@ export class DashboardPage {
     return !!d && !d.accounts.length && !d.loans.length && !d.budget.envelopes && !d.recent.length;
   });
   protected readonly starts = STARTS;
+
+  protected readonly methodNames = computed(() => {
+    const m = this.d()?.methods;
+    return m ? enabled({ budget: m.budget, ...m.addOns }) : [];
+  });
+  protected readonly ratioName = ratioName;
+  /** Needs, wants and saved against the plan, each as a share of its own plan. */
+  protected readonly splitRows = computed(() => {
+    const s = this.d()?.methods.split;
+    if (!s) return [];
+    const row = (name: string, actual: number, plan: number, saving = false) => ({
+      name,
+      actual,
+      plan,
+      share: plan > 0 ? actual / plan : actual > 0 ? 1 : 0,
+      bad: saving ? actual < plan : actual > plan,
+      saving,
+    });
+    return [
+      row('Potrzeby', s.needs, s.plan.needs),
+      row('Zachcianki', s.wants, s.plan.wants),
+      row('Odłożone', s.saved, s.plan.saved, true),
+    ];
+  });
+  protected readonly savedShare = computed(() => {
+    const s = this.d()?.methods.split;
+    return s && s.income > 0 ? s.saved / s.income : null;
+  });
+
+  protected readonly marking = signal('');
+  protected readonly markError = signal('');
+  /** Ticks off a reminder of "Najpierw odłóż" or the 52 weeks. */
+  protected async markDone(kind: 'payFirst' | 'week52') {
+    const m = this.d()?.methods;
+    if (!m) return;
+    this.marking.set(kind);
+    this.markError.set('');
+    try {
+      if (kind === 'payFirst')
+        await this.api.post('savings/pay-first', { month: m.payFirst!.month, done: true });
+      else await this.api.post('savings/week52', { week: m.week52!.week, done: true });
+      this.data.reload();
+    } catch (e) {
+      this.markError.set(errorText(e));
+    }
+    this.marking.set('');
+  }
 
   protected readonly longMonth = longMonth;
   protected readonly month = month;

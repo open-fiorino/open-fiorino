@@ -21,6 +21,7 @@ import {
   PageHeader,
   percent,
   PercentPipe,
+  Pill,
   plural,
   Segmented,
   Skeleton,
@@ -41,6 +42,7 @@ import {
   type Tab,
   TABS,
 } from './model';
+import { enabled, ratioName } from '../savings/model';
 
 @Component({
   selector: 'app-reports-page',
@@ -58,6 +60,7 @@ import {
     Notice,
     PageHeader,
     PercentPipe,
+    Pill,
     RouterLink,
     Segmented,
     Skeleton,
@@ -106,6 +109,35 @@ export class ReportsPage {
   protected readonly k = (x: number) => money(x / 1000, { digits: 0, currency: 'tys.' });
   protected readonly zl = (x: number) => money(x, { digits: 0 });
   protected readonly pct = (x: number) => percent(x, { digits: 0 });
+  protected readonly ratioName = ratioName;
+  protected readonly methodNames = computed(() => {
+    const m = this.r()?.method;
+    return m ? enabled({ budget: m.budget, ...m.addOns }) : [];
+  });
+  /** The year under 50/30/20: plan and actual share of the income for each part. */
+  protected readonly splitRows = computed(() => {
+    const s = this.r()?.method.split;
+    if (!s) return [];
+    const of = (x: number) => (s.income > 0 ? x / s.income : null);
+    const saved = (100 - s.ratio.needs - s.ratio.wants) / 100;
+    return [
+      {
+        name: 'Potrzeby',
+        plan: s.plan.needs,
+        planShare: s.ratio.needs / 100,
+        actual: s.needs,
+        share: of(s.needs),
+      },
+      {
+        name: 'Zachcianki',
+        plan: s.plan.wants,
+        planShare: s.ratio.wants / 100,
+        actual: s.wants,
+        share: of(s.wants),
+      },
+      { name: 'Odłożone', plan: s.plan.saved, planShare: saved, actual: s.saved, share: of(s.saved) },
+    ];
+  });
 
   protected readonly lead = computed(() => {
     const r = this.r();

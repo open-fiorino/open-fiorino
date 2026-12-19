@@ -28,78 +28,140 @@
       </ul>
     </ui-card>
   } @else if (d(); as d) {
+    <p class="methods-line">
+      <span class="meta">Metoda oszczędzania:</span>
+      @for (n of methodNames(); track n) {
+        <ui-pill>{{ n }}</ui-pill>
+      }
+      <a uiButton="link" [small]="true" routerLink="/oszczedzanie">Zmień</a>
+    </p>
     <div class="board">
       <div class="pillars">
-        <ui-card heading="Do wydania" [lead]="longMonth(d.budget.month)" class="pillar" data-testid="budget">
-          @let b = d.budget;
-          @if (!b.envelopes) {
-            <ui-empty
-              icon="envelope"
-              heading="Załóż koperty"
-              text="Koperty pokażą, ile jeszcze można wydać w tym miesiącu i czy wydatki nie idą za szybko."
-            >
-              <a uiButton="secondary" routerLink="/koperty">Przejdź do kopert</a>
-            </ui-empty>
-          } @else if (!b.hasPlan) {
-            <ui-empty
-              icon="envelope"
-              [heading]="'Na ' + longMonth(b.month) + ' nie ma planu'"
-              text="Wpisz plan w kopertach albo skopiuj go z poprzedniego miesiąca."
-            >
-              <a uiButton="secondary" routerLink="/koperty">Ustaw plan</a>
-            </ui-empty>
-          } @else {
-            @let p = pace(b.state);
-            <div class="hero">
-              <strong class="big num" [class.down]="b.left < 0">{{ b.left | money }}</strong>
-              <span class="meta">
-                @if (b.left > 0) {
-                  ok. {{ b.perDay | money }} dziennie przez {{ days(b.daysLeft) }}
-                } @else if (b.left < 0) {
-                  wydane ponad plan
-                } @else {
-                  plan wykorzystany
-                }
-              </span>
-            </div>
-            <div class="stack tight">
-              <div class="row between">
-                <strong>Tempo wydatków</strong>
-                <ui-pill [kind]="p.pill">{{ p.label }}</ui-pill>
+        @if (d.methods.split; as s) {
+          <ui-card heading="50/30/20" [lead]="longMonth(d.budget.month)" class="pillar" data-testid="budget">
+            @if (s.income > 0) {
+              <div class="hero">
+                <strong class="big num">{{ savedShare() | pct }}</strong>
+                <span class="meta"
+                  >wpływów odłożone, cel {{ (100 - s.ratio.needs - s.ratio.wants) / 100 | pct }}</span
+                >
               </div>
-              <ui-meter
-                [parts]="[{ share: b.spentShare ?? 0, tone: p.tone }]"
-                [mark]="b.timeShare"
-                markLabel="dziś"
-              />
-              <p class="meta">
-                Wydane {{ b.spentShare | pct }} planu, a minęło {{ b.timeShare | pct }} miesiąca.
-              </p>
-            </div>
-            <div class="stats">
-              <ui-stat label="Plan">{{ b.plan | money }}</ui-stat>
-              <ui-stat label="Wydane w kopertach">{{ b.spent | money }}</ui-stat>
-            </div>
-            @if (b.over) {
-              <p class="meta">
-                <strong class="down">{{ envelopes(b.over) }} ponad plan.</strong>
-              </p>
+              @for (r of splitRows(); track r.name) {
+                <div class="stack tight">
+                  <div class="row between">
+                    <strong>{{ r.name }}</strong>
+                    <span class="num"
+                      >{{ r.actual | money }}
+                      <span class="meta">{{ r.saving ? 'przy celu' : 'z' }} {{ r.plan | money }}</span></span
+                    >
+                  </div>
+                  <ui-meter
+                    [parts]="[{ share: r.share, tone: r.bad ? (r.saving ? 'warn' : 'err') : 'dark' }]"
+                  />
+                </div>
+              }
+              <ui-details label="Jak liczymy">
+                <p>
+                  Podział {{ ratioName(s.ratio) }} od wpływów tego miesiąca do dziś: {{ s.income | money }}.
+                  Odłożone to wpływy minus potrzeby i zachcianki, więc trzy części dają wpływy.
+                </p>
+              </ui-details>
+            } @else {
+              <ui-empty
+                icon="scale"
+                heading="Nie ma jeszcze wpływów"
+                text="Proporcje 50/30/20 liczymy od wpływów miesiąca. Wgraj wyciąg z wypłatą."
+              >
+                <a uiButton="secondary" routerLink="/import">Wgraj wyciąg</a>
+              </ui-empty>
             }
-            <ui-details label="Jak liczymy">
-              <p>
-                <strong>Do wydania</strong> to plan wszystkich kopert na ten miesiąc minus to, co już z nich
-                wydane. Kwotę dzienną dzielimy przez dni do końca miesiąca razem z dzisiejszym.
-              </p>
-              <p>
-                <strong>Za szybko</strong> pokazujemy, gdy wydana część planu wyprzedza upływ miesiąca o
-                więcej niż 5 punktów procentowych.
-              </p>
-            </ui-details>
-          }
-          @if (b.envelopes) {
-            <a class="more" uiButton="link" routerLink="/koperty">Koperty<ui-icon name="arrow" /></a>
-          }
-        </ui-card>
+            <a class="more" uiButton="link" routerLink="/oszczedzanie/50-30-20"
+              >50/30/20<ui-icon name="arrow"
+            /></a>
+          </ui-card>
+        } @else {
+          <ui-card
+            heading="Do wydania"
+            [lead]="longMonth(d.budget.month)"
+            class="pillar"
+            data-testid="budget"
+          >
+            @let b = d.budget;
+            @if (!b.envelopes) {
+              <ui-empty
+                icon="envelope"
+                heading="Załóż koperty"
+                text="Koperty pokażą, ile jeszcze można wydać w tym miesiącu i czy wydatki nie idą za szybko."
+              >
+                <a uiButton="secondary" routerLink="/koperty">Przejdź do kopert</a>
+              </ui-empty>
+            } @else if (!b.hasPlan) {
+              <ui-empty
+                icon="envelope"
+                [heading]="'Na ' + longMonth(b.month) + ' nie ma planu'"
+                text="Wpisz plan w kopertach albo skopiuj go z poprzedniego miesiąca."
+              >
+                <a uiButton="secondary" routerLink="/koperty">Ustaw plan</a>
+              </ui-empty>
+            } @else {
+              @let p = pace(b.state);
+              <div class="hero">
+                <strong class="big num" [class.down]="b.left < 0">{{ b.left | money }}</strong>
+                <span class="meta">
+                  @if (b.left > 0) {
+                    ok. {{ b.perDay | money }} dziennie przez {{ days(b.daysLeft) }}
+                  } @else if (b.left < 0) {
+                    wydane ponad plan
+                  } @else {
+                    plan wykorzystany
+                  }
+                </span>
+              </div>
+              <div class="stack tight">
+                <div class="row between">
+                  <strong>Tempo wydatków</strong>
+                  <ui-pill [kind]="p.pill">{{ p.label }}</ui-pill>
+                </div>
+                <ui-meter
+                  [parts]="[{ share: b.spentShare ?? 0, tone: p.tone }]"
+                  [mark]="b.timeShare"
+                  markLabel="dziś"
+                />
+                <p class="meta">
+                  Wydane {{ b.spentShare | pct }} planu, a minęło {{ b.timeShare | pct }} miesiąca.
+                </p>
+              </div>
+              <div class="stats">
+                <ui-stat label="Plan">{{ b.plan | money }}</ui-stat>
+                <ui-stat label="Wydane w kopertach">{{ b.spent | money }}</ui-stat>
+              </div>
+              @if (d.methods.jars; as j) {
+                <p class="meta">
+                  Skarbonki ({{ j.saved | money }}) są poza tą kwotą: to odłożone pieniądze, nie plan
+                  wydatków.
+                </p>
+              }
+              @if (b.over) {
+                <p class="meta">
+                  <strong class="down">{{ envelopes(b.over) }} ponad plan.</strong>
+                </p>
+              }
+              <ui-details label="Jak liczymy">
+                <p>
+                  <strong>Do wydania</strong> to plan wszystkich kopert na ten miesiąc minus to, co już z nich
+                  wydane. Kwotę dzienną dzielimy przez dni do końca miesiąca razem z dzisiejszym.
+                </p>
+                <p>
+                  <strong>Za szybko</strong> pokazujemy, gdy wydana część planu wyprzedza upływ miesiąca o
+                  więcej niż 5 punktów procentowych.
+                </p>
+              </ui-details>
+            }
+            @if (b.envelopes) {
+              <a class="more" uiButton="link" routerLink="/koperty">Koperty<ui-icon name="arrow" /></a>
+            }
+          </ui-card>
+        }
 
         <ui-card heading="Inwestycje" class="pillar" data-testid="investments">
           @if (d.investments; as i) {
@@ -208,6 +270,13 @@
                 >konta {{ d.savings.bank | money }} i inwestycje {{ d.savings.investments | money }}</span
               >
             </div>
+            @if (d.methods.jars; as j) {
+              <p class="meta" data-testid="jars">
+                w tym w skarbonkach <strong class="num">{{ j.saved | money }}</strong> z
+                {{ j.target | money }}
+                <a uiButton="link" [small]="true" routerLink="/skarbonki">Skarbonki</a>
+              </p>
+            }
             <ui-details label="Co tu liczymy">
               <p>
                 Wliczamy salda kont w złotych i dzisiejszą wartość inwestycji. Kredytów nie odejmujemy, są w
@@ -260,6 +329,47 @@
               <ui-pill kind="warn">{{ todos().length }}</ui-pill>
             }
           </ng-container>
+          @if (markError()) {
+            <ui-notice kind="error">{{ markError() }}</ui-notice>
+          }
+          @if (d.methods.payFirst || d.methods.week52) {
+            <ul class="lines" aria-label="Przypomnienia o odkładaniu">
+              @if (d.methods.payFirst; as p) {
+                <li>
+                  <span class="grow">
+                    Najpierw odłóż: <strong class="num">{{ p.amount | money }}</strong>
+                    <span class="meta">({{ p.percent }}% wpływów z {{ longMonth(p.month) }})</span>
+                  </span>
+                  <button
+                    uiButton="secondary"
+                    [small]="true"
+                    type="button"
+                    [busy]="marking() === 'payFirst'"
+                    (click)="markDone('payFirst')"
+                  >
+                    Odłożone
+                  </button>
+                </li>
+              }
+              @if (d.methods.week52; as w) {
+                <li>
+                  <span class="grow">
+                    52 tygodnie, tydzień {{ w.week }}: odłóż
+                    <strong class="num">{{ w.amount | money }}</strong>
+                  </span>
+                  <button
+                    uiButton="secondary"
+                    [small]="true"
+                    type="button"
+                    [busy]="marking() === 'week52'"
+                    (click)="markDone('week52')"
+                  >
+                    Odłożone
+                  </button>
+                </li>
+              }
+            </ul>
+          }
           @if (todos().length) {
             <ul class="lines">
               @for (t of todos(); track t.text) {
@@ -271,7 +381,7 @@
                 </li>
               }
             </ul>
-          } @else {
+          } @else if (!d.methods.payFirst && !d.methods.week52) {
             <p class="done"><ui-icon name="success" />Wszystko zrobione</p>
           }
         </ui-card>

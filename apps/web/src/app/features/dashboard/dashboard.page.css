@@ -156,3 +156,10 @@ section h3 {
 .first div {
   flex: 1 1 240px;
 }
+.methods-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: calc(var(--gap) * -0.5);
+}

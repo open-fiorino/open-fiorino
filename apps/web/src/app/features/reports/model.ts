@@ -1,3 +1,4 @@
+import type { Budget, SplitTotals } from '../savings/model';
 import { type Bar, type CompareRow, longMonth, money, type Option, percent, shortDay } from '../../ui';
 
 export type Tab = 'wplywy' | 'kategorie' | 'majatek' | 'kredyty' | 'rok';
@@ -58,6 +59,12 @@ export interface Report {
   years: number[];
   dataStart: string | null;
   skipped: { balanceOnly: number; otherCurrency: number; noBalance: number };
+  method: {
+    budget: Budget;
+    ratio: { needs: number; wants: number };
+    addOns: { jars: boolean; payFirst: boolean; week52: boolean };
+    split: SplitTotals | null;
+  };
   net: {
     points: NetPoint[];
     start: string | null;

@@ -23,6 +23,12 @@
     @if (skipped()) {
       <p class="meta">{{ skipped() }}</p>
     }
+    <p class="methods-line" data-testid="method">
+      <span class="meta">Metoda oszczędzania:</span>
+      @for (n of methodNames(); track n) {
+        <ui-pill>{{ n }}</ui-pill>
+      }
+    </p>
 
     @switch (tab()) {
       @case ('majatek') {
@@ -272,6 +278,45 @@
               </p>
               <p>Średnia bierze tylko zakończone miesiące, które wyciągi obejmują w całości.</p>
             </ui-details>
+          </ui-card>
+        }
+
+        @if (r.method.split; as s) {
+          <ui-card
+            [heading]="'50/30/20 w roku ' + r.year"
+            [lead]="'Podział ' + ratioName(s.ratio) + ' od wpływów roku'"
+          >
+            <ui-table>
+              <table>
+                <caption class="visually-hidden">
+                  Potrzeby, zachcianki i odłożone w roku
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Część</th>
+                    <th scope="col" class="right">Plan</th>
+                    <th scope="col" class="right">{{ r.year }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (x of splitRows(); track x.name) {
+                    <tr>
+                      <th scope="row" class="lead">{{ x.name }}</th>
+                      <td class="right num" data-label="Plan">
+                        {{ x.planShare | pct }} · {{ x.plan | money }}
+                      </td>
+                      <td class="right num" [attr.data-label]="r.year">
+                        {{ x.share | pct }} · {{ x.actual | money }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </ui-table>
+            <p class="meta num">
+              Potrzeby {{ s.needs | money }} + zachcianki {{ s.wants | money }} + odłożone
+              {{ s.saved | money }} = wpływy {{ s.income | money }}.
+            </p>
           </ui-card>
         }
       }

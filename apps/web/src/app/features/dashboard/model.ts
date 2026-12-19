@@ -1,4 +1,5 @@
 import { day, longMonth, plural } from '../../ui';
+import type { Budget, JarTotals, PayFirst, SplitTotals, Week52 } from '../savings/model';
 
 export interface Dashboard {
   day: string;
@@ -17,6 +18,15 @@ export interface Dashboard {
     spentShare: number | null;
     timeShare: number;
     state: 'ok' | 'fast' | 'over';
+  };
+  methods: {
+    budget: Budget;
+    ratio: { needs: number; wants: number };
+    addOns: { jars: boolean; payFirst: boolean; week52: boolean };
+    split: SplitTotals | null;
+    jars: JarTotals | null;
+    payFirst: (PayFirst & { percent: number; month: string }) | null;
+    week52: Week52 | null;
   };
   investments: {
     value: number;
@@ -87,7 +97,7 @@ export function todos(d: Dashboard): Todo[] {
       query: { category: 'none', kind: 'expense' },
     });
   }
-  if (t.noEnvelope) {
+  if (t.noEnvelope && d.methods.budget === 'envelopes') {
     list.push({
       text: `${expenses(t.noEnvelope)} poza kopertami w tym miesiącu`,
       action: 'Zobacz',

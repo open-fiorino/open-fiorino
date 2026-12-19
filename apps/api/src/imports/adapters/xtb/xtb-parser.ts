@@ -26,11 +26,17 @@ const norm = (c: Cell | undefined) =>
     .trim()
     .toLowerCase();
 
-/** `OPEN BUY 34/42.5658 @ 11.7480`: 34 is this fill, 42.5658 the whole order. */
+/**
+ * `OPEN BUY 34/42.5658 @ 11.7480`: 34 is this fill, 42.5658 the whole order.
+ * Exports since the end of 2026 name the ticker too: `OPEN BUY AAA.PL 34 @ 11.7480`.
+ */
 export function parseTrade(
   comment: string,
 ): { side: 'buy' | 'sell'; quantity: number; price: number } | null {
-  const m = /\b(OPEN|CLOSE)\s+(BUY|SELL)\s+([\d.,]+)(?:\s*\/\s*[\d.,]+)?\s*@\s*([\d.,]+)/i.exec(comment);
+  const m =
+    /\b(OPEN|CLOSE)\s+(BUY|SELL)\s+(?:[\w.-]{1,20}\s+)?([\d.,]+)(?:\s*\/\s*[\d.,]+)?\s*@\s*([\d.,]+)/i.exec(
+      comment,
+    );
   if (!m) return null;
   const quantity = parseNumber(m[3]);
   const price = parseNumber(m[4]);
@@ -157,6 +163,27 @@ function mergeCloseTrades(ops: ParsedOp[]): ParsedOp[] {
   return ops.filter((o) => !drop.has(o));
 }
 
+/** Tickers whose shares counted from the operations differ from the file's own list of open positions. */
+function differentPositions(sheets: Sheets, ops: ParsedOp[]): string[] {
+  const rows =
+    Object.entries(sheets).find(([name]) => /open positions|otwarte pozycje/i.test(name))?.[1] ?? [];
+  const head = rows.findIndex((r) => r.some((c) => norm(c) === 'instrument/position'));
+  if (head < 0) return [];
+  const [symbol, category, volume] = ['ticker', 'category', 'volume'].map((k) =>
+    rows[head].findIndex((c) => norm(c) === k),
+  );
+  if (Math.min(symbol, category, volume) < 0) return [];
+  const left = new Map<string, number>();
+  const add = (k: string, n: number) => left.set(k, (left.get(k) ?? 0) + n);
+  // Only the row that sums an instrument up has a category; its positions follow without one.
+  for (const r of rows.slice(head + 1)) {
+    if (/^(stock|etf)$/.test(norm(r[category])))
+      add(String(r[symbol]).trim().toUpperCase(), -parseNumber(r[volume]));
+  }
+  for (const o of ops) if (o.symbol && o.quantity) add(o.symbol, o.type === 'buy' ? o.quantity : -o.quantity);
+  return [...left].filter(([, n]) => Math.abs(n) > 1e-4).map(([k]) => k);
+}
+
 export function parseXtb(sheets: Sheets, filename = ''): XtbFile {
   const table = findCashTable(sheets);
   if (!table) {
@@ -231,6 +258,12 @@ export function parseXtb(sheets: Sheets, filename = ''): XtbFile {
 
   if (unread.length) {
     warnings.push(`Nie udało się odczytać wierszy: ${unread.length} (np. „${unread[0].slice(0, 80)}”).`);
+  }
+  const different = differentPositions(sheets, ops);
+  if (different.length) {
+    warnings.push(
+      `Liczba sztuk nie zgadza się z otwartymi pozycjami w pliku: ${different.slice(0, 5).join(', ')}${different.length > 5 ? ' i inne' : ''}. Wyeksportuj historię od początku konta.`,
+    );
   }
   for (const [t, n] of unknown)
     warnings.push(`Nieznany rodzaj operacji „${t}” (${n}). Zapisałem ją bez wpływu na wynik akcji.`);

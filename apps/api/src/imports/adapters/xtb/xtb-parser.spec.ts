@@ -228,4 +228,28 @@ describe('cells', () => {
       price: 10.485,
     });
   });
+
+  it('reads the ticker inside the trade comment', () => {
+    expect(parseTrade('OPEN BUY AAA.PL 2 @ 89.00')).toEqual({ side: 'buy', quantity: 2, price: 89 });
+    expect(parseTrade('CLOSE BUY 11B.PL 3/7.5 @ 181.20')).toEqual({
+      side: 'sell',
+      quantity: 3,
+      price: 181.2,
+    });
+    expect(parseTrade('OPEN BUY BBB.US 0.0871 @ 111.31')?.quantity).toBe(0.0871);
+  });
+
+  it('compares the shares with the open positions of the file', () => {
+    const file = workbook([
+      buy('1', 'AAA.PL', '2026-01-02T10:00:00', 'AAA.PL 2', 10, -20),
+      buy('2', 'AAA.PL', '2026-01-03T10:00:00', 'AAA.PL 3', 10, -30),
+    ]);
+    const open = (n: number): Cell[][] => [
+      ['Product', 'Instrument/Position', 'Ticker', 'Category', 'Type', 'Volume'],
+      ['My Trades', 'Aaa', 'AAA.PL', 'STOCK', '', n],
+      ['My Trades', '111', 'AAA.PL', '', 'BUY', 2],
+    ];
+    expect(parseXtb({ ...file, 'Open Positions': open(5) }).warnings).toEqual([]);
+    expect(parseXtb({ ...file, 'Open Positions': open(6) }).warnings.join()).toContain('AAA.PL');
+  });
 });

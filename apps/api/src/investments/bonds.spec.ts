@@ -164,3 +164,100 @@ describe('bondOps', () => {
     expect(end).toMatchObject({ type: 'sell', date: '2028-05-10', quantity: 5, price: 100, amount: 500 });
   });
 });
+
+describe('bonds: edge cases', () => {
+  it('knows a series without published rates', () => {
+    expect(bondSeries(' coi0199 ')).toMatchObject({ series: 'COI0199', firstDay: '2095-01-01', rates: [] });
+    expect(bondValue(bondSeries('COI0199')!, '2095-01-01', '2096-06-01')).toEqual({
+      value: 100,
+      period: 2,
+      rate: null,
+      matured: false,
+    });
+  });
+
+  it('adds no COI interest in a period whose rate is not published', () => {
+    const s = made({ rates: [6.55, null, 5] });
+    expect(bondValue(s, s.firstDay, '2025-11-01')).toEqual({
+      value: 100,
+      period: 2,
+      rate: null,
+      matured: false,
+    });
+    expect(bondValue(s, s.firstDay, '2026-11-01')).toMatchObject({ period: 3, rate: 5 });
+    expect(bondValue(s, s.firstDay, '2024-04-30')).toBeNull();
+  });
+
+  it('keeps EDO interest of the known years after a gap in the tables', () => {
+    const s = made({ series: 'EDO0534', type: 'EDO', rates: [5, null, 5] });
+    expect(bondValue(s, s.firstDay, '2027-06-01')).toEqual({
+      value: 105,
+      period: 4,
+      rate: null,
+      matured: false,
+    });
+    expect(bondValue(s, s.firstDay, '2034-05-01')).toEqual({
+      value: 105,
+      period: 11,
+      rate: null,
+      matured: false,
+    });
+  });
+
+  it('matures a bond bought on a leap day on the day its interest periods end', () => {
+    const s = made({
+      series: 'EDO0234',
+      type: 'EDO',
+      firstDay: '2024-02-01',
+      lastDay: '2024-02-29',
+      rates: Array(10).fill(5),
+    });
+    const redemption = bondPayments(s, '2024-02-29', '2035-01-01').at(-1)!;
+    expect(redemption).toEqual({ date: '2034-03-01', kind: 'redemption', amount: 162.89 });
+    const prices = bondPrices(s, '2024-02-29', '2035-01-01');
+    expect(prices.at(-1)).toEqual({ date: '2034-03-01', close: 162.89 });
+    expect(bondInfo('EDO0234@2024-02-29', '2026-01-01')?.maturity).toBe('2034-03-01');
+    expect(bondInfo('COI0228@2024-02-29', '2026-01-01')?.maturity).toBe('2028-02-29');
+  });
+
+  it('prices only up to the given day before the redemption', () => {
+    const s = made({ rates: [6.55, 6.15, 5, 4] });
+    const p = bondPrices(s, '2024-05-10', '2024-05-12');
+    expect(p.map((x) => x.date)).toEqual(['2024-05-10', '2024-05-11', '2024-05-12']);
+    expect(p[2].close).toBe(100.04);
+  });
+
+  it('describes a holding before its purchase day as bought today', () => {
+    expect(bondInfo('COI0528@2024-05-20', '2024-01-01')).toMatchObject({
+      period: 1,
+      matured: false,
+      rate: 6.55,
+    });
+  });
+
+  it('pays nothing to an account that sold everything or holds an unknown quantity', () => {
+    const op = (over: Partial<EngineOp>): EngineOp => ({
+      id: 1,
+      accountId: 1,
+      instrumentId: 7,
+      type: 'buy',
+      date: '2024-05-10',
+      time: '2024-05-10T12:00:00',
+      quantity: 10,
+      price: 100,
+      amount: -1000,
+      currency: 'PLN',
+      ...over,
+    });
+    const series = made({ rates: [6.55, 6.15, 5, 4] });
+    const ops = [
+      op({}),
+      op({ id: 2, type: 'sell', date: '2025-01-02', amount: 1000 }),
+      op({ id: 3, accountId: 2, quantity: null }),
+      op({ id: 4, accountId: 3, quantity: 3 }),
+      op({ id: 5, accountId: 3, instrumentId: 8, quantity: 50 }),
+    ];
+    const out = bondOps(ops, 7, { series, purchase: '2024-05-10' }, '2025-12-31', -10);
+    expect(out.map((o) => [o.id, o.accountId, o.amount])).toEqual([[-10, 3, 19.65]]);
+  });
+});

@@ -94,10 +94,11 @@ export function bondValue(s: BondSeries, purchase: string, day: string): BondVal
   const years = BOND_TYPES[s.type].years;
   const capitalizing = BOND_TYPES[s.type].capitalized;
   const caps = capitalizing ? capitalized(s) : [];
-  const known = (k: number) => {
-    let i = k;
-    while (caps[i] === null) i--;
-    return caps[i] ?? 0;
+  const known = (k: number): number => {
+    for (let i = k; ; i--) {
+      const cap = caps[i];
+      if (cap !== null) return cap;
+    }
   };
   const priced = (interest: number) => BOND_NOMINAL + grosz(interest);
   if (at >= dates[years]) {
@@ -121,7 +122,8 @@ export function bondValue(s: BondSeries, purchase: string, day: string): BondVal
 }
 
 /** Day the bond bought on `purchase` is redeemed. */
-const maturityOf = (s: BondSeries, purchase: string) => addYears(purchase, BOND_TYPES[s.type].years);
+const maturityOf = (s: BondSeries, purchase: string) =>
+  addDays(addYears(s.firstDay, BOND_TYPES[s.type].years), daysBetween(s.firstDay, purchase));
 
 /** What the bond pays per piece: yearly interest (COI) and the redemption. Only known amounts. */
 export function bondPayments(

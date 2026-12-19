@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
+import { Access, type Member } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import type { EngineInstrument } from '../investments/engine.js';
 import { majorOf, unitOf } from '../prices/price-sync.service.js';
@@ -25,21 +26,30 @@ const thisYear = () => new Date().getUTCFullYear();
 
 @Injectable()
 export class TaxService {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly access: Access,
+  ) {}
+
+  /** A tax return is personal: only the brokerage accounts the person owns alone count. */
+  private async accounts(m: Member): Promise<number[]> {
+    return (await this.access.scope(m)).own('broker');
+  }
 
   /** Years with a sale or a dividend on an ordinary account, and this year; newest first. */
-  async years(userId: number) {
+  async years(m: Member) {
     const rows = await this.db.query<{ year: number }>(
       `SELECT DISTINCT extract(year FROM o.time)::int AS year
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-       WHERE o.user_id = $1 AND a.wrapper = 'regular' AND o.type IN ('sell', 'dividend')`,
-      [userId],
+       WHERE o.account_id = ANY($1::bigint[]) AND a.wrapper = 'regular' AND o.type IN ('sell', 'dividend')`,
+      [await this.accounts(m)],
     );
     const years = [...new Set([thisYear(), ...rows.map((r) => r.year)])].sort((a, b) => b - a);
     return years.map((year) => ({ year, supported: RULES.some((r) => r.year === year) }));
   }
 
-  async pit38(userId: number, year: number) {
+  async pit38(m: Member, year: number) {
+    const userId = m.id;
     const rules = rulesFor(year);
     if (!rules) {
       throw new NotFoundException(
@@ -47,7 +57,7 @@ export class TaxService {
       );
     }
     const [{ ops, instruments, rateBefore }, saved, manual] = await Promise.all([
-      this.load(userId, year),
+      this.load(await this.accounts(m), year),
       this.db.one<{ revenue: number | null; cost: number | null }>(
         'SELECT pit8c_revenue AS revenue, pit8c_cost AS cost FROM tax_years WHERE user_id = $1 AND year = $2',
         [userId, year],
@@ -78,8 +88,8 @@ export class TaxService {
     };
   }
 
-  async csv(userId: number, year: number): Promise<string> {
-    const r = await this.pit38(userId, year);
+  async csv(m: Member, year: number): Promise<string> {
+    const r = await this.pit38(m, year);
     if (!r.complete) throw new BadRequestException('Uzupełnij historię, zanim pobierzesz zestawienie.');
     const lines: (string | number)[][] = [
       [`PIT-38 za ${year}`],
@@ -192,17 +202,17 @@ export class TaxService {
   }
 
   /** Operations of ordinary accounts up to the end of the year; IKE and IKZE stay out. */
-  private async load(userId: number, year: number) {
+  private async load(accounts: number[], year: number) {
     const ops = await this.db.query<TaxOp>(
       `SELECT o.id, o.account_id AS "accountId", a.name AS account, o.instrument_id AS "instrumentId",
               coalesce(i.symbol, '') AS symbol, coalesce(i.name, '') AS name, o.type, o.time::date::text AS date,
               o.time, o.quantity, o.price, o.amount, a.currency
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
        LEFT JOIN instruments i ON i.id = o.instrument_id
-       WHERE o.user_id = $1 AND a.wrapper = 'regular' AND o.time < make_date($2 + 1, 1, 1)
+       WHERE o.account_id = ANY($1::bigint[]) AND a.wrapper = 'regular' AND o.time < make_date($2 + 1, 1, 1)
          AND o.type IN ('buy', 'sell', 'fee', 'dividend', 'tax')
        ORDER BY o.time, o.id`,
-      [userId, year],
+      [accounts, year],
     );
     const ids = [...new Set(ops.map((o) => o.instrumentId).filter((x): x is number => x !== null))];
     const [splits, prices] = await Promise.all([

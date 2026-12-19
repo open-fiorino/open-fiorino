@@ -9,7 +9,7 @@ import pg from 'pg';
  * The numbers below are what the code before the change answered for `fixtures/before-households.sql`.
  */
 
-const HOUSEHOLDS = '202612221140_households.sql';
+const HOUSEHOLDS = '202612221215_households.sql';
 const MIGRATIONS = 'apps/api/migrations';
 const base = new URL(process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e');
 const name = `${base.pathname.slice(1).replace(/_e2e$/, '')}_mig_e2e`;

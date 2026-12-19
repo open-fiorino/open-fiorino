@@ -71,7 +71,7 @@ interface Row {
 
 /** What one member may see and change in the household, read once per request. */
 export class Scope {
-  private readonly levels = new Map<string, { level: Level; write: boolean }>();
+  private readonly levels = new Map<string, { level: Level; write: boolean; own: boolean }>();
 
   constructor(
     readonly member: Member,
@@ -80,7 +80,11 @@ export class Scope {
     for (const r of rows) {
       const level = levelOf(member, r.owner, r.chosen);
       if (level !== 'hidden') {
-        this.levels.set(`${r.kind}:${r.id}`, { level, write: canChange(member, r.owner) });
+        this.levels.set(`${r.kind}:${r.id}`, {
+          level,
+          write: canChange(member, r.owner),
+          own: r.owner === member.id,
+        });
       }
     }
   }
@@ -114,6 +118,13 @@ export class Scope {
       if (k === kind && this.allows(kind, Number(id), need)) out.push(Number(id));
     }
     return out;
+  }
+
+  /** Ids of the accounts of a kind the member owns alone, e.g. for a personal tax return. */
+  own(kind: Kind): number[] {
+    return [...this.levels]
+      .filter(([key, a]) => a.own && key.startsWith(`${kind}:`))
+      .map(([key]) => Number(key.split(':')[1]));
   }
 
   /** Throws unless allowed. A hidden account answers like a missing one, so its existence stays secret. */

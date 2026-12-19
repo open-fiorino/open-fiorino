@@ -13,12 +13,12 @@ export class TaxController {
 
   @Get('years')
   years(@CurrentUser() user: User) {
-    return this.tax.years(user.id);
+    return this.tax.years(user);
   }
 
   @Get('pit38/:year')
   pit38(@CurrentUser() user: User, @Param('year', Year) year: number) {
-    return this.tax.pit38(user.id, year);
+    return this.tax.pit38(user, year);
   }
 
   @Get('pit38/:year/csv')
@@ -29,7 +29,7 @@ export class TaxController {
     @Res({ passthrough: true }) res: Response,
   ) {
     res.setHeader('Content-Disposition', `attachment; filename="pit-38-${year}.csv"`);
-    return this.tax.csv(user.id, year);
+    return this.tax.csv(user, year);
   }
 
   @Put('pit38/:year/pit8c')

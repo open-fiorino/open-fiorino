@@ -69,6 +69,11 @@ describe('Scope', () => {
     expect(scope.ids('loan', 'write')).toEqual([]);
   });
 
+  it('lists only accounts the member owns alone, not shared ones', () => {
+    expect(scope.own('bank')).toEqual([1]);
+    expect(scope.own('loan')).toEqual([]);
+  });
+
   it('answers a hidden or missing account like one that does not exist', () => {
     expect(() => scope.need('bank', 3, 'balance')).toThrow(NotFoundException);
     expect(() => scope.need('bank', 99, 'write')).toThrow(NotFoundException);

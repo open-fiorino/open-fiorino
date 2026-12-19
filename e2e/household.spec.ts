@@ -531,3 +531,44 @@ test('a brokerage file without a number goes to the account of the person who se
   await ola.page.close();
   await jan.page.close();
 });
+
+test('a tax return counts only the brokerage accounts the person owns alone', async ({ browser }) => {
+  const ola = await person(browser, 'Ola', 'owner');
+  const others = [
+    await person(browser, 'Jan', 'manager', ola.householdId),
+    await person(browser, 'Ewa', 'viewer', ola.householdId),
+    await person(browser, 'Kuba', 'child', ola.householdId),
+  ];
+  const trade = (n: number) =>
+    xtbFile(
+      [
+        ['Stock purchase', 'AAA.PL', '2026-01-05T10:00:00', -100 * n, `OPEN BUY ${n} @ 100`],
+        ['Stock sale', 'AAA.PL', '2026-02-02T10:00:00', 150 * n, `CLOSE BUY ${n} @ 150`],
+      ],
+      `3000${n}`,
+    );
+  const own = await (await upload(ola.page.request, trade(1))).json();
+  const shared = await (await upload(ola.page.request, trade(2))).json();
+  await share('broker', shared.accountId);
+  for (const p of others) await setLevel(p.id, 'broker', own.accountId, 'full');
+  const put = (p: Person) =>
+    p.page.request.put('/api/tax/losses/2024', { data: { amount: 10 * (p.id % 7) + 10, deducted: 0 } });
+  expect((await put(ola)).status()).toBe(204);
+
+  const mine = await (await ola.page.request.get('/api/tax/pit38/2026')).json();
+  expect(mine.sales.map((s: { account: string }) => s.account)).toHaveLength(1);
+  expect(mine.revenue).toBe(150);
+  for (const p of others) {
+    const r = p.page.request;
+    const theirs = await (await r.get('/api/tax/pit38/2026')).json();
+    expect(theirs.sales, p.name).toEqual([]);
+    expect(theirs.manualLosses, p.name).toEqual([]);
+    expect((await r.get('/api/tax/years')).status(), p.name).toBe(200);
+    expect((await put(p)).status(), p.name).toBe(WRITERS.includes(p.role) ? 204 : 403);
+    expect((await r.delete('/api/tax/losses/2024')).status(), p.name).toBe(
+      WRITERS.includes(p.role) ? 204 : 403,
+    );
+  }
+  expect((await (await ola.page.request.get('/api/tax/pit38/2026')).json()).manualLosses).toHaveLength(1);
+  for (const p of [ola, ...others]) await p.page.close();
+});

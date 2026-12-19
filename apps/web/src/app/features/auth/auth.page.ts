@@ -95,10 +95,11 @@ export class AuthPage {
     { value: 'register' as const, label: 'Nowe konto' },
   ];
   protected readonly signup = get<{ open: boolean; first: boolean }>(() => ({ url: 'auth/signup' }));
-  /** The very first visit starts with creating the account. */
+  /** The very first visit, or a link from the welcome page, starts with creating the account. */
   protected readonly kind = linkedSignal<'login' | 'register'>(() =>
     this.signup.hasValue() &&
-    (this.signup.value().first || (this.signup.value().open && this.konto() === 'nowe'))
+    this.signup.value().open &&
+    (this.signup.value().first || this.konto() === 'nowe')
       ? 'register'
       : 'login',
   );

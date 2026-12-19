@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { type EngineInstrument, type EngineOp, periods, priceLevel, valuate, xirr } from './engine.js';
+import {
+  type EngineInstrument,
+  type EngineOp,
+  fxSplit,
+  periods,
+  priceLevel,
+  rateOf,
+  valuate,
+  xirr,
+} from './engine.js';
 
 let id = 0;
 const op = (
@@ -241,5 +250,120 @@ describe('xirr', () => {
   });
   it('gives up on one-sided flows', () => {
     expect(xirr([{ date: '2023-01-01', amount: -100 }])).toBeNull();
+  });
+});
+
+describe('quote currency', () => {
+  const usd = (prices: [string, number][]) => instrument(prices, [], 'USD');
+  const rates =
+    (table: Record<string, number>): ((c: string, d: string) => number) =>
+    (c, d) =>
+      c === 'PLN' ? 1 : (Object.entries(table).findLast(([day]) => day <= d)?.[1] ?? 1);
+
+  it('a flat price and a rising dollar: nothing in dollars, all of the zloty result from the rate', () => {
+    const ops = [op('buy', '2024-01-02', 10, 100, -4000)];
+    const prices = usd([
+      ['2024-01-02', 100],
+      ['2024-03-01', 100],
+    ]);
+    const fx = rates({ '2024-01-02': 4, '2024-03-01': 4.4 });
+    const inPln = valuate(ops, prices, fx, '2024-03-01').holdings[0];
+    const inUsd = valuate(ops, prices, fx, '2024-03-01', undefined, 'quote').holdings[0];
+    expect(inUsd.value - inUsd.cost).toBeCloseTo(0, 6);
+    expect(inPln.value - inPln.cost).toBeCloseTo(400, 6);
+    const split = fxSplit(inPln, inUsd)!;
+    expect(split.price).toBeCloseTo(0, 6);
+    expect(split.fx).toBeCloseTo(400, 6);
+  });
+
+  it('the parts from the price and from the rate add up to the result in zloty', () => {
+    const ops = [op('buy', '2024-01-02', 10, 100, -4000)];
+    const prices = usd([
+      ['2024-01-02', 100],
+      ['2024-03-01', 120],
+    ]);
+    const fx = rates({ '2024-01-02': 4, '2024-03-01': 3.8 });
+    const inPln = valuate(ops, prices, fx, '2024-03-01').holdings[0];
+    const inUsd = valuate(ops, prices, fx, '2024-03-01', undefined, 'quote').holdings[0];
+    const split = fxSplit(inPln, inUsd)!;
+    expect(inUsd.value - inUsd.cost).toBeCloseTo(200, 6);
+    expect(split.price).toBeCloseTo(760, 6);
+    expect(split.price + split.fx).toBeCloseTo(inPln.value - inPln.cost, 6);
+  });
+
+  it('the rate comes from what was typed, else from the amount paid, else from NBP', () => {
+    const trade = { quantity: 10, price: 100 };
+    const nbp = () => 4.1;
+    expect(rateOf({ ...trade, amount: -3950, fxRate: 3.9, fxSource: 'entered' }, nbp)).toEqual({
+      rate: 3.9,
+      source: 'entered',
+    });
+    expect(rateOf({ ...trade, amount: -3950 }, nbp)).toEqual({ rate: 3.95, source: 'account' });
+    expect(rateOf({ ...trade, amount: null }, nbp)).toEqual({ rate: 4.1, source: 'nbp' });
+
+    const prices = usd([['2024-01-02', 100]]);
+    const fx = rates({ '2024-01-02': 4.1 });
+    const costOf = (o: EngineOp) => valuate([o], prices, fx, '2024-01-02').holdings[0].cost;
+    expect(
+      costOf({ ...op('buy', '2024-01-02', 10, 100, -3950), fxRate: 3.9, fxSource: 'entered' }),
+    ).toBeCloseTo(3900, 6);
+    expect(costOf({ ...op('buy', '2024-01-02', 10, 100, -3950), fxSource: 'account' })).toBeCloseTo(3950, 6);
+    expect(costOf({ ...op('buy', '2024-01-02', 10, 100, -4100), fxRate: 4.1, fxSource: 'nbp' })).toBeCloseTo(
+      4100,
+      6,
+    );
+  });
+
+  it('dividends and fees in dollars use the rate of their own day; a split keeps the cost', () => {
+    const ops = [
+      op('buy', '2024-01-02', 10, 100, -4000),
+      op('dividend', '2024-02-01', null, null, 50),
+      { ...op('fee', '2024-02-02', null, null, -8), fxRate: 4, fxSource: 'entered' as const },
+    ];
+    const prices = instrument([['2024-03-01', 60]], [{ date: '2024-02-15', ratio: 2 }], 'USD');
+    const fx = rates({ '2024-01-02': 4, '2024-02-01': 5 });
+    const h = valuate(ops, prices, fx, '2024-03-01', undefined, 'quote').holdings[0];
+    expect(h.quantity).toBe(20);
+    expect(h.cost).toBeCloseTo(1000, 6);
+    expect(h.income).toBeCloseTo(10 - 2, 6);
+    expect(h.value).toBeCloseTo(1200, 6);
+  });
+
+  it('prices in pence count in pounds; without a price the traded one stays', () => {
+    const pence = instrument([['2024-01-02', 250]], [], 'GBp');
+    const fx = rates({ '2024-01-02': 5 });
+    const ops = [{ ...op('buy', '2024-01-02', 10, 250, -125), priceCurrency: 'GBp' }];
+    const h = valuate(
+      ops,
+      pence,
+      (c, d) => (c === 'GBp' ? fx('GBP', d) / 100 : fx(c, d)),
+      '2024-01-02',
+      undefined,
+      'quote',
+    ).holdings[0];
+    expect(h.cost).toBeCloseTo(25, 6);
+    expect(h.value).toBeCloseTo(25, 6);
+
+    const none = instrument([], [], 'USD');
+    const t = valuate([op('buy', '2024-01-02', 10, 100, -4000)], none, fx, '2024-01-02', undefined, 'quote')
+      .holdings[0];
+    expect(t).toMatchObject({ priceSource: 'traded' });
+    expect(t.price).toBeCloseTo(100, 6);
+  });
+
+  it('operations from before the change give the same zloty numbers', () => {
+    const plain = [op('buy', '2024-01-02', 10, 100, -4012.34), op('sell', '2024-02-01', 4, 110, 1700.5)];
+    const filled = plain.map((o) => ({
+      ...o,
+      priceCurrency: 'USD',
+      fxRate: Math.abs(o.amount) / (o.quantity! * o.price!),
+      fxSource: 'account' as const,
+    }));
+    const prices = usd([
+      ['2024-01-02', 100],
+      ['2024-03-01', 105],
+    ]);
+    const fx = rates({ '2024-01-02': 4, '2024-03-01': 4.2 });
+    expect(valuate(filled, prices, fx, '2024-03-01')).toEqual(valuate(plain, prices, fx, '2024-03-01'));
   });
 });

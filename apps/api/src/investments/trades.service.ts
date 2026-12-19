@@ -4,9 +4,11 @@ import { z } from 'zod';
 import { Access, type Member, requireWrite } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { upsertInstruments } from '../imports/imports.service.js';
+import { majorOf } from '../prices/currency.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { PriceSource } from '../prices/sources.js';
 import { cleanSymbol, marketCurrency, toYahoo } from '../prices/symbols.js';
+import { type FxSource, rateOf } from './engine.js';
 
 const day = z
   .string()
@@ -48,6 +50,21 @@ export const TradeInput = z.object({
     .max(1e12)
     .optional()
     .describe('Price of one share in its quote currency'),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, 'Podaj walutę trzema literami, na przykład USD')
+    .optional()
+    .describe('Currency of the price and of fxRate, e.g. USD. Left out: the quote currency of the market'),
+  fxRate: z
+    .number()
+    .positive('Kurs musi być większy od zera')
+    .max(1e6)
+    .optional()
+    .describe(
+      'Account currency for 1 unit of the price currency at the moment of the trade, e.g. 3.95 PLN for 1 USD. Left out: implied by amount, without amount the NBP rate of the day',
+    ),
   amount: z
     .number()
     .positive('Kwota musi być większa od zera')
@@ -66,7 +83,17 @@ export interface TradeOutcome {
   id?: number;
   amount?: number;
   currency?: string;
+  /** Account currency per one unit of the price currency and where it comes from. */
+  fxRate?: number | null;
+  fxSource?: FxSource;
   message?: string;
+}
+
+interface Priced {
+  amount: number;
+  priceCurrency: string | null;
+  fxRate: number | null;
+  fxSource: FxSource;
 }
 
 const NEEDS_SYMBOL = new Set(['buy', 'sell', 'dividend', 'tax']);
@@ -113,17 +140,19 @@ export class TradesService {
       ...new Set(items.flatMap((i) => (i.symbol ? [cleanSymbol(i.symbol)] : []))),
     ]);
     const rows: TradeOutcome[] = [];
-    const amounts: number[] = [];
+    const priced: Priced[] = [];
     for (const [index, item] of items.entries()) {
       try {
-        const amount = await this.amountOf(item, account.currency, known);
-        amounts[index] = OUTGOING.has(item.type) ? -amount : amount;
-        const dup = !opts.allowDuplicates && (await this.isDuplicate(account.id, item, amounts[index]));
+        const p = await this.amountOf(item, account.currency, known);
+        priced[index] = { ...p, amount: OUTGOING.has(item.type) ? -p.amount : p.amount };
+        const dup = !opts.allowDuplicates && (await this.isDuplicate(account.id, item, priced[index].amount));
         rows.push({
           index,
           status: dup ? 'duplicate' : 'ready',
-          amount,
+          amount: p.amount,
           currency: account.currency,
+          fxRate: p.fxRate,
+          fxSource: p.fxSource,
           ...(dup && { message: 'Taka operacja z tego dnia już jest na rachunku.' }),
         });
       } catch (e) {
@@ -141,9 +170,11 @@ export class TradesService {
       );
       for (const r of ready) {
         const i = items[r.index];
+        const p = priced[r.index];
         const [row] = await q.query<{ id: number }>(
-          `INSERT INTO broker_ops (account_id, instrument_id, source, external_id, type, time, quantity, price, amount, comment)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+          `INSERT INTO broker_ops (account_id, instrument_id, source, external_id, type, time, quantity, price, amount,
+                                   comment, currency, fx_rate, fx_source)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
           [
             account.id,
             i.symbol ? ids.get(cleanSymbol(i.symbol)) : null,
@@ -153,8 +184,11 @@ export class TradesService {
             `${i.date}T${i.time ?? '12:00'}`,
             i.quantity ?? null,
             i.price ?? null,
-            amounts[r.index],
+            p.amount,
             i.comment ?? '',
+            p.priceCurrency,
+            p.fxRate,
+            p.fxSource,
           ],
         );
         r.id = row.id;
@@ -201,11 +235,12 @@ export class TradesService {
     return out;
   }
 
+  /** Amount in the account currency and the rate behind it: typed in, implied by the amount, or NBP. */
   private async amountOf(
     i: TradeInput,
     currency: string,
     known: Map<string, string | null>,
-  ): Promise<number> {
+  ): Promise<Priced> {
     if (NEEDS_SYMBOL.has(i.type)) {
       if (!i.symbol) throw new Error('Podaj symbol waloru, na przykład CDR.PL.');
       if (!known.has(cleanSymbol(i.symbol))) {
@@ -216,16 +251,43 @@ export class TradesService {
     }
     const trade = i.type === 'buy' || i.type === 'sell';
     if (trade && (!i.quantity || !i.price)) throw new Error('Podaj liczbę sztuk i cenę jednej sztuki.');
-    if (i.amount) return Math.round(i.amount * 100) / 100;
-    if (!trade) throw new Error('Podaj kwotę.');
-    const quote = known.get(cleanSymbol(i.symbol!));
-    if (!quote || !/^[A-Z]{3}$/.test(quote)) {
-      throw new Error('Na tym rynku waluta notowań bywa różna. Podaj łączną kwotę w walucie rachunku.');
+    const listed = i.symbol ? known.get(cleanSymbol(i.symbol)) : null;
+    const quote = i.currency ?? (listed && /^[A-Z]{3}$/.test(listed) ? listed : null);
+    if (i.fxRate && !quote)
+      throw new Error('Podaj walutę, w której jest cena, żeby było wiadomo, czego dotyczy kurs.');
+    if (i.fxRate && quote && majorOf(quote) === currency) {
+      throw new Error(`Cena i rachunek są w ${currency}. Zostaw kurs pusty.`);
     }
-    const value = i.quantity! * i.price!;
-    if (quote === currency) return Math.round(value * 100) / 100;
-    const rate = (await this.sync.rateOn(quote, i.date)) / (await this.sync.rateOn(currency, i.date));
-    return Math.round(value * rate * 100) / 100;
+    const typed = i.amount ? Math.round(i.amount * 100) / 100 : null;
+    const same = !quote || majorOf(quote) === currency;
+    if (!trade) {
+      if (!typed) throw new Error('Podaj kwotę.');
+      return {
+        amount: typed,
+        priceCurrency: quote,
+        fxRate: i.fxRate ?? (same && quote ? 1 : null),
+        fxSource: i.fxRate ? 'entered' : 'nbp',
+      };
+    }
+    if (!quote) {
+      if (typed) return { amount: typed, priceCurrency: null, fxRate: null, fxSource: 'nbp' };
+      throw new Error(
+        'Na tym rynku waluta notowań bywa różna. Podaj walutę ceny albo łączną kwotę w walucie rachunku.',
+      );
+    }
+    const nbp = same
+      ? 1
+      : (await this.sync.rateOn(quote, i.date)) / (await this.sync.rateOn(currency, i.date));
+    const { rate, source } = rateOf(
+      { ...i, amount: typed, fxRate: i.fxRate, fxSource: i.fxRate ? 'entered' : undefined },
+      () => nbp,
+    );
+    return {
+      amount: typed ?? Math.round(i.quantity! * i.price! * rate * 100) / 100,
+      priceCurrency: quote,
+      fxRate: rate,
+      fxSource: source,
+    };
   }
 
   private async isDuplicate(accountId: number, i: TradeInput, amount: number): Promise<boolean> {

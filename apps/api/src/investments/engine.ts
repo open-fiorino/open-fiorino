@@ -1,8 +1,12 @@
+import { majorOf, unitOf } from '../prices/currency.js';
+
 /**
  * Portfolio valuation day by day. Pure: no database, no clock.
- * All money is in PLN. Quantities are in today's units, i.e. adjusted for every split,
- * the way Yahoo adjusts its closing prices.
+ * Money is in PLN, or with `view: 'quote'` in the quote currency of each instrument. Quantities are in
+ * today's units, i.e. adjusted for every split, the way Yahoo adjusts its closing prices.
  */
+export type FxSource = 'entered' | 'account' | 'nbp';
+
 export interface EngineOp {
   id: number;
   accountId: number;
@@ -15,6 +19,11 @@ export interface EngineOp {
   /** Account currency, signed. */
   amount: number;
   currency: string;
+  /** Currency of `price`; null: the instrument's. */
+  priceCurrency?: string | null;
+  /** Account currency per one unit of `priceCurrency`. */
+  fxRate?: number | null;
+  fxSource?: FxSource;
 }
 
 export interface EngineInstrument {
@@ -25,6 +34,46 @@ export interface EngineInstrument {
 }
 
 export type Fx = (currency: string, date: string) => number;
+
+/** `PLN`: everything in zloty. `quote`: each instrument in the major unit of its quote currency. */
+export type View = 'PLN' | 'quote';
+
+/**
+ * Account currency per one unit of the price currency: the rate typed in, else the one implied by the
+ * amount paid on the account, else the NBP rate of the day.
+ */
+export function rateOf(
+  t: {
+    quantity?: number | null;
+    price?: number | null;
+    amount: number | null;
+    fxRate?: number | null;
+    fxSource?: FxSource;
+  },
+  nbp: () => number,
+): { rate: number; source: FxSource } {
+  if (t.fxSource === 'entered' && t.fxRate) return { rate: t.fxRate, source: 'entered' };
+  const value = (t.quantity ?? 0) * (t.price ?? 0);
+  if (value > 0 && t.amount) return { rate: Math.abs(t.amount) / value, source: 'account' };
+  return { rate: t.fxRate ?? nbp(), source: 'nbp' };
+}
+
+/** Quote currency of an instrument in its major unit; null when not known. */
+export const quoteOf = (ins: { currency: string | null } | undefined) =>
+  ins?.currency ? majorOf(ins.currency) : null;
+
+/**
+ * Splits the result in PLN of shares quoted in another currency into the part from the price and the
+ * part from the exchange rate. Both parts are in PLN and add up to the result.
+ */
+export function fxSplit(
+  pln: { value: number; cost: number },
+  quote: { value: number; cost: number },
+): { price: number; fx: number } | null {
+  if (!quote.value || !pln.value) return null;
+  const price = (quote.value - quote.cost) * (pln.value / quote.value);
+  return { price, fx: pln.value - pln.cost - price };
+}
 
 /** Consumer price level of the month a day falls in. */
 export type PriceLevel = (date: string) => number;
@@ -152,6 +201,7 @@ export function valuate(
   fx: Fx,
   to: string,
   level: PriceLevel = () => 1,
+  view: View = 'PLN',
 ): EngineResult {
   const sorted = [...ops].sort(
     (a, b) =>
@@ -175,6 +225,22 @@ export function valuate(
   let incomeBase = 0;
   let boughtBase = 0;
 
+  /** Signed money of an operation in the view's currency. */
+  const moneyOf = (o: EngineOp, ins: EngineInstrument | undefined): number => {
+    const priced = o.priceCurrency ?? ins?.currency ?? o.currency;
+    const nbp = () => fx(priced, o.date) / fx(o.currency, o.date);
+    const trade = o.type === 'buy' || o.type === 'sell';
+    const { rate, source } = trade ? rateOf(o, nbp) : { rate: o.fxRate ?? nbp(), source: 'nbp' };
+    const value = trade ? (o.quantity ?? 0) * (o.price ?? 0) : 0;
+    const sign = Math.sign(o.amount) || (o.type === 'buy' ? -1 : 1);
+    const inAccount = source === 'entered' && value > 0 ? sign * value * rate : o.amount;
+    if (view === 'PLN') return inAccount * fx(o.currency, o.date);
+    const quote = quoteOf(ins) ?? majorOf(priced);
+    if (majorOf(priced) !== quote) return (inAccount * fx(o.currency, o.date)) / fx(quote, o.date);
+    if (value > 0) return sign * value * unitOf(priced);
+    return (inAccount / rate) * unitOf(priced);
+  };
+
   const apply = (o: EngineOp) => {
     const instrumentId = o.instrumentId!;
     const key = `${o.accountId}|${instrumentId}`;
@@ -192,14 +258,14 @@ export function valuate(
       };
       positions.set(key, p);
     }
-    const amount = o.amount * fx(o.currency, o.date);
+    const ins = instruments.get(instrumentId);
+    const amount = moneyOf(o, ins);
     const at = level(o.date);
     if (INCOME.has(o.type)) {
       p.income += amount;
       incomeBase += amount / at;
       return;
     }
-    const ins = instruments.get(instrumentId);
     const quantity = (o.quantity ?? 0) * (ins ? splitFactor(o, ins) : 1);
     if (quantity <= 0) return;
     traded.set(instrumentId, { date: o.date, price: Math.abs(amount) / quantity });
@@ -258,7 +324,8 @@ export function valuate(
     }
     const q = quote(day);
     if (q && ins?.currency) {
-      return { price: q.close * fx(ins.currency, day), date: q.date, source: 'market' as const };
+      const rate = view === 'PLN' ? fx(ins.currency, day) : unitOf(ins.currency);
+      return { price: q.close * rate, date: q.date, source: 'market' as const };
     }
     const t = traded.get(id);
     return { price: t?.price ?? 0, date: t?.date ?? day, source: 'traded' as const };

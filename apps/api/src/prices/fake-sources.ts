@@ -1,3 +1,4 @@
+import { cleanIsin } from './isin.js';
 import { type Found, FxSource, type History, InflationSource, PriceSource } from './sources.js';
 
 /** Offline, repeatable sources for end-to-end tests: FAKE_PRICES=1. */
@@ -17,6 +18,7 @@ export const fakeClose = (date: string) =>
 
 export class FakePrices extends PriceSource {
   async search(query: string): Promise<Found[]> {
+    if (cleanIsin(query)) return [];
     return [{ symbol: `${query.toUpperCase().slice(0, 3)}.PL`, name: `${query} (test)`, exchange: 'Warsaw' }];
   }
 

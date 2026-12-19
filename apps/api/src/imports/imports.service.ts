@@ -5,6 +5,8 @@ import { Access, type Member, type Scope, Writes } from '../common/access.js';
 import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
+import { cleanIsin } from '../prices/isin.js';
+import { IsinSymbols } from '../prices/isin-symbols.service.js';
 import { cleanSymbol } from '../prices/symbols.js';
 import { bondName, parseBondSymbol } from '../investments/bonds.js';
 import { type AccountType, ACCOUNT_TYPE_NAMES, brokerOf } from '../investments/brokers.js';
@@ -93,6 +95,44 @@ export async function upsertInstruments(
   return new Map(rows.map((r) => [r.symbol, r.id]));
 }
 
+/**
+ * Operations with the ticker found for their ISIN instead of the name-made symbol, unless someone set the
+ * price source of the name-made instrument by hand. `moved`: name-made symbol -> ticker.
+ */
+async function withTickers(q: Queryable, ops: ParsedOp[], tickers: Map<string, string>) {
+  const moved = new Map<string, string>();
+  for (const o of ops) {
+    const ticker = tickers.get(cleanIsin(o.isin) ?? '');
+    if (o.symbol && ticker && cleanSymbol(o.symbol) !== ticker) moved.set(cleanSymbol(o.symbol), ticker);
+  }
+  if (!moved.size) return { ops, moved };
+  const manual = await q.query<{ symbol: string }>(
+    'SELECT symbol FROM instruments WHERE symbol = ANY($1) AND yahoo_symbol IS NOT NULL',
+    [[...moved.keys()]],
+  );
+  for (const r of manual) moved.delete(r.symbol);
+  return {
+    ops: ops.map((o) => {
+      const ticker = o.symbol && moved.get(cleanSymbol(o.symbol));
+      return ticker ? { ...o, symbol: ticker } : o;
+    }),
+    moved,
+  };
+}
+
+/** Operations saved before the ticker was known follow it, so one security stays one holding. */
+async function moveToTickers(q: Queryable, accountId: number, moved: Map<string, string>) {
+  if (!moved.size) return;
+  await q.query(
+    `UPDATE broker_ops o SET instrument_id = t.id
+     FROM unnest($2::text[], $3::text[]) AS m(old, new)
+     JOIN instruments f ON f.symbol = m.old AND f.yahoo_symbol IS NULL
+     JOIN instruments t ON t.symbol = m.new
+     WHERE o.account_id = $1 AND o.instrument_id = f.id`,
+    [accountId, [...moved.keys()], [...moved.values()]],
+  );
+}
+
 @Injectable()
 export class ImportsService {
   constructor(
@@ -100,6 +140,7 @@ export class ImportsService {
     private readonly lists: Lists,
     private readonly sync: PriceSync,
     private readonly access: Access,
+    private readonly isins: IsinSymbols,
   ) {}
 
   list(m: Member, query: ListQuery) {
@@ -233,6 +274,11 @@ export class ImportsService {
     const warnings = [...parsed.warnings];
 
     const scope = await this.access.scope(m);
+    const tickers = await this.isins.resolve(
+      parsed.ops.flatMap((o) =>
+        o.isin && o.symbol ? [{ isin: o.isin, market: /\.([A-Z]{2})$/.exec(o.symbol)?.[1] ?? null }] : [],
+      ),
+    );
     const result = await this.db.tx(async (q) => {
       const account = o.accountId
         ? await this.chosenAccount(q, scope, o.accountId, wrapper)
@@ -256,7 +302,9 @@ export class ImportsService {
          VALUES ($1, $2, $3, 'broker', $4, $5, $6, $7) RETURNING id`,
         [m.householdId, m.id, account.id, o.adapter, filename.slice(0, 200), dates[0], dates.at(-1)],
       );
-      const added = await this.insertOps(q, account.id, imp.id, parsed.ops, source, o.adapter);
+      const { ops, moved } = await withTickers(q, parsed.ops, tickers);
+      const added = await this.insertOps(q, account.id, imp.id, ops, source, o.adapter);
+      await moveToTickers(q, account.id, moved);
       const replacedManual = source === 'file' ? await this.dropManualTwins(q, account.id, imp.id) : 0;
       if (replacedManual) {
         warnings.push(`Ręcznie dodane transakcje (${replacedManual}) były też w pliku. Zostały te z pliku.`);

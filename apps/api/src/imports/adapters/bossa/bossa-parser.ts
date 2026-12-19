@@ -147,7 +147,8 @@ export function parseBossa(rows: Cell[][], filename = ''): BrokerFile {
     const label = text(get(r, 'security'));
     const currency = text(get(r, 'currency')).toUpperCase() || null;
     if (currency && currency !== 'PLN') foreign.add(currency);
-    const symbol = label ? symbolOf(label, text(get(r, 'isin')) || null, currency) : null;
+    const isin = text(get(r, 'isin')) || null;
+    const symbol = label ? symbolOf(label, isin, currency) : null;
     const comment = text(get(r, 'comment'));
 
     let quantity: number | null = null;
@@ -172,6 +173,7 @@ export function parseBossa(rows: Cell[][], filename = ''): BrokerFile {
       time,
       symbol,
       name: label || null,
+      isin,
       quantity,
       price,
       amount,
@@ -185,6 +187,7 @@ export function parseBossa(rows: Cell[][], filename = ''): BrokerFile {
         time,
         symbol,
         name: label || null,
+        isin,
         quantity: null,
         price: null,
         amount: -round2(fee),

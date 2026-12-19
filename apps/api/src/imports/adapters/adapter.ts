@@ -14,6 +14,8 @@ export interface ParsedOp {
   /** With the market suffix, e.g. `CDR.PL`, `AAPL.US`. */
   symbol: string | null;
   name: string | null;
+  /** Set when `symbol` is made from a name, so the import can look up the real ticker. */
+  isin?: string | null;
   quantity: number | null;
   price: number | null;
   /** In the account currency, signed: negative leaves the account. */

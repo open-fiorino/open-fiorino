@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
+import { EVERYONE, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
 import { COOKIE, CurrentUser, Public, sessionToken } from './auth.guard.js';
 import { AuthService, SESSION_DAYS, type User } from './auth.service.js';
@@ -84,11 +85,13 @@ export class AuthController {
   }
 
   @Patch('me')
+  @Roles(...EVERYONE)
   updateMe(@CurrentUser() user: User, @ValidBody(Profile) b: z.infer<typeof Profile>) {
-    return this.auth.updateProfile(user.id, b);
+    return this.auth.updateProfile(user, b);
   }
 
   @Post('password')
+  @Roles(...EVERYONE)
   @HttpCode(204)
   changePassword(
     @CurrentUser() user: User,
@@ -99,13 +102,14 @@ export class AuthController {
   }
 
   @Post('delete')
+  @Roles(...EVERYONE)
   @HttpCode(204)
   async deleteAccount(
     @CurrentUser() user: User,
     @ValidBody(Confirm) b: z.infer<typeof Confirm>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.auth.deleteAccount(user.id, b.password);
+    await this.auth.deleteAccount(user, b.password);
     res.clearCookie(COOKIE, { path: '/' });
   }
 
@@ -115,11 +119,13 @@ export class AuthController {
   }
 
   @Post('tokens')
+  @Roles(...EVERYONE)
   createToken(@CurrentUser() user: User, @ValidBody(Token) b: z.infer<typeof Token>) {
     return this.auth.createToken(user.id, b.name);
   }
 
   @Delete('tokens/:id')
+  @Roles(...EVERYONE)
   @HttpCode(204)
   deleteToken(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.auth.deleteToken(user.id, id);

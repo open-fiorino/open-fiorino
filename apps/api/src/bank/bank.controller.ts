@@ -80,17 +80,17 @@ export class BankController {
 
   @Get('transactions')
   list(@CurrentUser() user: User, @ListParams(TRANSACTIONS) query: ListQuery) {
-    return this.bank.transactions(user.id, query);
+    return this.bank.transactions(user, query);
   }
 
   @Get('transactions/totals')
   totals(@CurrentUser() user: User, @ListParams(TRANSACTIONS) query: ListQuery) {
-    return this.bank.totals(user.id, query);
+    return this.bank.totals(user, query);
   }
 
   @Post('transactions')
   add(@CurrentUser() user: User, @ValidBody(NewTransaction) b: z.infer<typeof NewTransaction>) {
-    return this.bank.add(user.id, b);
+    return this.bank.add(user, b);
   }
 
   @Patch('transactions/:id')
@@ -99,23 +99,23 @@ export class BankController {
     @Param('id', ParseIntPipe) txId: number,
     @ValidBody(TransactionPatch) b: z.infer<typeof TransactionPatch>,
   ) {
-    return this.bank.update(user.id, txId, b);
+    return this.bank.update(user, txId, b);
   }
 
   @Delete('transactions/:id')
   @HttpCode(204)
   remove(@CurrentUser() user: User, @Param('id', ParseIntPipe) txId: number) {
-    return this.bank.remove(user.id, txId);
+    return this.bank.remove(user, txId);
   }
 
   @Get('accounts')
   accounts(@CurrentUser() user: User) {
-    return this.bank.accounts(user.id);
+    return this.bank.accounts(user);
   }
 
   @Post('accounts')
   createAccount(@CurrentUser() user: User, @ValidBody(NewAccount) b: z.infer<typeof NewAccount>) {
-    return this.bank.createAccount(user.id, b.name, b.currency);
+    return this.bank.createAccount(user, b.name, b.currency);
   }
 
   @Patch('accounts/:id')
@@ -125,28 +125,28 @@ export class BankController {
     @Param('id', ParseIntPipe) accountId: number,
     @ValidBody(AccountPatch) b: z.infer<typeof AccountPatch>,
   ) {
-    return this.bank.updateAccount(user.id, accountId, b);
+    return this.bank.updateAccount(user, accountId, b);
   }
 
   @Get('categories')
   categories(@CurrentUser() user: User) {
-    return this.bank.categories(user.id);
+    return this.bank.categories(user);
   }
 
   @Post('categories')
   createCategory(@CurrentUser() user: User, @ValidBody(NewCategory) b: z.infer<typeof NewCategory>) {
-    return this.bank.createCategory(user.id, b.name);
+    return this.bank.createCategory(user, b.name);
   }
 
   @Get('rules')
   rules(@CurrentUser() user: User) {
-    return this.bank.rules(user.id);
+    return this.bank.rules(user);
   }
 
   @Delete('rules/:id')
   @HttpCode(204)
   removeRule(@CurrentUser() user: User, @Param('id', ParseIntPipe) ruleId: number) {
-    return this.bank.removeRule(user.id, ruleId);
+    return this.bank.removeRule(user, ruleId);
   }
 
   @Post('preview')
@@ -156,7 +156,7 @@ export class BankController {
     @UploadedFile() file: Express.Multer.File | undefined,
     @ValidBody(Preview) b: z.infer<typeof Preview>,
   ) {
-    return this.bank.preview(user.id, fileOf(file), b.mapping, b.accountId);
+    return this.bank.preview(user, fileOf(file), b.mapping, b.accountId);
   }
 
   @Post('import')
@@ -166,6 +166,6 @@ export class BankController {
     @UploadedFile() file: Express.Multer.File | undefined,
     @ValidBody(Import) b: z.infer<typeof Import>,
   ) {
-    return this.bank.import(user.id, fileOf(file), b, b.mapping);
+    return this.bank.import(user, fileOf(file), b, b.mapping);
   }
 }

@@ -6,31 +6,67 @@ export interface Link {
   key: string;
 }
 
+/** Values a plan may name: `{user}`, `{household}` and the ids of accounts seen in full. */
+export type Param = 'user' | 'household' | 'bank' | 'broker' | 'loan';
+
+/**
+ * Where a person's export starts, as a condition on the row's id: the person, the household,
+ * and the accounts and loans they see in full.
+ */
+const ROOTS: Record<string, (id: string) => string> = {
+  users: (id) => `${id} = {user}::bigint`,
+  households: (id) => `${id} = {household}::bigint`,
+  bank_accounts: (id) => `${id} = ANY({bank}::bigint[])`,
+  broker_accounts: (id) => `${id} = ANY({broker}::bigint[])`,
+  loans: (id) => `${id} = ANY({loan}::bigint[])`,
+};
+/** Described in the export's header, not as tables. */
+const HEADER = new Set(['users', 'households']);
 /** Sign-in sessions only make sense on this server. */
 const SKIP = new Set(['sessions']);
 
 /**
- * Which rows of which table belong to user `$1`: tables that cascade from `users`, then tables
- * that cascade from those, and so on. Each `where` is a SQL condition on alias `t`.
+ * Which rows of which table belong in a person's export: the roots, then every table that cascades
+ * from one of them, and so on. A row is taken when each of its cascading parents is taken too, so a
+ * transaction of a hidden account stays out even though its upload is the household's.
+ * Each `where` is a SQL condition on alias `t` with `{param}` placeholders.
  */
 export function exportPlan(links: Link[]): { table: string; where: string }[] {
-  const owned = new Map<string, (alias: string, depth: number) => string>([['users', () => '']]);
-  const sorted = [...links].sort((a, b) => Number(b.parent === 'users') - Number(a.parent === 'users'));
-  const plan: { table: string; where: string }[] = [];
-  for (let grew = true; grew;) {
+  const taken = new Set(Object.keys(ROOTS));
+  const order: string[] = [...taken];
+  for (let grew = true; grew; ) {
     grew = false;
-    for (const l of sorted) {
-      if (owned.has(l.table) || SKIP.has(l.table) || !owned.has(l.parent)) continue;
-      const parent = owned.get(l.parent)!;
-      const cond =
-        l.parent === 'users'
-          ? (a: string) => `${a}.${l.column} = $1`
-          : (a: string, d: number) =>
-              `${a}.${l.column} IN (SELECT p${d}.${l.key} FROM ${l.parent} p${d} WHERE ${parent(`p${d}`, d + 1)})`;
-      owned.set(l.table, cond);
-      plan.push({ table: l.table, where: cond('t', 0) });
+    for (const l of links) {
+      if (taken.has(l.table) || SKIP.has(l.table) || !taken.has(l.parent)) continue;
+      taken.add(l.table);
+      order.push(l.table);
       grew = true;
     }
   }
-  return plan;
+  const where = (table: string, alias: string, depth: number): string => {
+    const root = ROOTS[table];
+    if (root) return root(`${alias}.id`);
+    return links
+      .filter((l) => l.table === table && taken.has(l.parent))
+      .map((l) => {
+        const column = `${alias}.${l.column}`;
+        const inParent =
+          ROOTS[l.parent] && l.key === 'id'
+            ? ROOTS[l.parent](column)
+            : `${column} IN (SELECT p${depth}.${l.key} FROM ${l.parent} p${depth} WHERE ${where(l.parent, `p${depth}`, depth + 1)})`;
+        return `(${column} IS NULL OR ${inParent})`;
+      })
+      .join(' AND ');
+  };
+  return order.filter((t) => !HEADER.has(t)).map((table) => ({ table, where: where(table, 't', 0) }));
+}
+
+/** Turns `{param}` placeholders into `$n`, binding only the values the query uses. */
+export function bindParams(sql: string, values: Record<Param, unknown>): { sql: string; params: unknown[] } {
+  const names: Param[] = [];
+  const out = sql.replace(/\{(user|household|bank|broker|loan)\}/g, (_, name: Param) => {
+    if (!names.includes(name)) names.push(name);
+    return `$${names.indexOf(name) + 1}`;
+  });
+  return { sql: out, params: names.map((n) => values[n]) };
 }

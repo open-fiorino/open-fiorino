@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Access, type Level, type Member, type Scope } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import { majorOf, PriceSync, unitOf } from '../prices/price-sync.service.js';
@@ -21,6 +22,11 @@ export interface Account {
   number: string;
   currency: string;
   wrapper: 'regular' | 'ike' | 'ikze';
+}
+
+export interface AccountView extends Account {
+  level: Level;
+  canChange: boolean;
 }
 
 interface InstrumentRow extends EngineInstrument {
@@ -47,7 +53,7 @@ export const OPERATIONS: ListSpec = {
   select: `o.id, o.time, o.type, o.raw_type AS "rawType", o.source, o.quantity, o.price, o.amount, o.comment,
            o.account_id AS "accountId", a.name AS account, a.currency, o.instrument_id AS "instrumentId", i.symbol, i.name`,
   from: `broker_ops o JOIN broker_accounts a ON a.id = o.account_id LEFT JOIN instruments i ON i.id = o.instrument_id`,
-  owner: 'o.user_id',
+  scope: (s) => s.accounts('broker', 'o.account_id'),
   key: 'o.id',
   sort: { time: 'o.time', amount: 'o.amount', symbol: 'i.symbol' },
   defaultSort: '-time',
@@ -75,20 +81,37 @@ export class InvestmentsService {
     private readonly db: Db,
     private readonly lists: Lists,
     private readonly sync: PriceSync,
+    private readonly access: Access,
   ) {}
 
-  accounts(userId: number) {
-    return this.db.query<Account>(
-      'SELECT id, name, number, currency, wrapper FROM broker_accounts WHERE user_id = $1 ORDER BY id',
-      [userId],
+  /** Accounts seen at least by their value. */
+  async accounts(m: Member | Scope): Promise<AccountView[]> {
+    const scope = await this.scopeOf(m);
+    const rows = await this.db.query<Account>(
+      'SELECT id, name, number, currency, wrapper FROM broker_accounts WHERE id = ANY($1::bigint[]) ORDER BY id',
+      [scope.ids('broker', 'balance')],
     );
+    return rows.map((a) => ({
+      ...a,
+      level: scope.level('broker', a.id),
+      canChange: scope.allows('broker', a.id, 'write'),
+    }));
   }
 
-  async portfolio(userId: number, accountId?: number) {
-    const [accounts, data, months] = await Promise.all([
-      this.accounts(userId),
-      this.load(userId, { accountId }),
+  /**
+   * Holdings and totals come from accounts seen in full. An account seen by its value only adds its
+   * value to the list of accounts, never its holdings or operations.
+   */
+  async portfolio(m: Member | Scope, accountId?: number) {
+    const scope = await this.scopeOf(m);
+    const pick = (ids: number[]) => (accountId === undefined ? ids : ids.filter((id) => id === accountId));
+    const full = pick(scope.ids('broker', 'full'));
+    const valueOnly = pick(scope.ids('broker', 'balance')).filter((id) => !full.includes(id));
+    const [accounts, data, months, values] = await Promise.all([
+      this.accounts(scope),
+      this.load(full, {}),
       this.priceIndex(),
+      valueOnly.length ? this.load(valueOnly, {}) : undefined,
     ]);
     const { result, instruments, ops } = data;
     const end = result.points.at(-1);
@@ -129,7 +152,9 @@ export class InvestmentsService {
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pl'));
 
     const byAccount = new Map<number, number>();
-    for (const h of result.holdings) byAccount.set(h.accountId, (byAccount.get(h.accountId) ?? 0) + h.value);
+    for (const h of [...result.holdings, ...(values?.result.holdings ?? [])]) {
+      byAccount.set(h.accountId, (byAccount.get(h.accountId) ?? 0) + h.value);
+    }
     const other = (type: string) =>
       round(
         ops.filter((o) => o.type === type).reduce((s, o) => s + o.amount * data.fx(o.currency, o.date), 0),
@@ -158,10 +183,12 @@ export class InvestmentsService {
   }
 
   /** `real`: money moved to the prices of each day; ignored while there is no price index. */
-  async series(userId: number, accountId?: number, instrumentId?: number, real = false) {
+  async series(m: Member | Scope, accountId?: number, instrumentId?: number, real = false) {
+    const scope = await this.scopeOf(m);
     const months = real ? await this.priceIndex() : [];
     const level = months.length ? priceLevel(months) : undefined;
-    const { result, instruments } = await this.load(userId, { accountId, instrumentId }, level);
+    const ids = scope.ids('broker').filter((id) => accountId === undefined || id === accountId);
+    const { result, instruments } = await this.load(ids, { instrumentId }, level);
     const p = result.points;
     const story = (mode: 'total' | 'open') =>
       periods(
@@ -188,33 +215,30 @@ export class InvestmentsService {
     };
   }
 
-  operations(userId: number, query: ListQuery) {
-    return this.lists.page(OPERATIONS, userId, query);
+  operations(m: Member | Scope, query: ListQuery) {
+    return this.lists.page(OPERATIONS, m, query);
   }
 
-  async updateAccount(
-    userId: number,
-    id: number,
-    patch: Partial<Pick<Account, 'name' | 'currency' | 'wrapper'>>,
-  ) {
+  async updateAccount(m: Member, id: number, patch: Partial<Pick<Account, 'name' | 'currency' | 'wrapper'>>) {
+    (await this.access.scope(m)).need('broker', id, 'write');
     const row = await this.db.one<Account>(
-      `UPDATE broker_accounts SET name = coalesce($3, name), currency = coalesce($4, currency),
-              wrapper = coalesce($5, wrapper)
-       WHERE id = $1 AND user_id = $2 RETURNING id, name, number, currency, wrapper`,
-      [id, userId, patch.name ?? null, patch.currency ?? null, patch.wrapper ?? null],
+      `UPDATE broker_accounts SET name = coalesce($2, name), currency = coalesce($3, currency),
+              wrapper = coalesce($4, wrapper)
+       WHERE id = $1 RETURNING id, name, number, currency, wrapper`,
+      [id, patch.name ?? null, patch.currency ?? null, patch.wrapper ?? null],
     );
-    if (!row) throw new NotFoundException('Nie ma takiego rachunku.');
     void this.sync.run();
     return row;
   }
 
   /** Points an instrument at another symbol of the price source; null goes back to the automatic one. */
-  async setPriceSymbol(userId: number, id: number, yahooSymbol: string | null) {
+  async setPriceSymbol(m: Member, id: number, yahooSymbol: string | null) {
+    const scope = await this.access.scope(m);
     const rows = await this.db.query(
       `UPDATE instruments i SET yahoo_symbol = $3, price_status = 'pending', synced_at = NULL
-       WHERE id = $1 AND EXISTS (SELECT 1 FROM broker_ops o WHERE o.instrument_id = i.id AND o.user_id = $2)
+       WHERE id = $1 AND EXISTS (SELECT 1 FROM broker_ops o WHERE o.instrument_id = i.id AND o.account_id = ANY($2::bigint[]))
        RETURNING id`,
-      [id, userId, yahooSymbol],
+      [id, scope.ids('broker', 'write'), yahooSymbol],
     );
     if (!rows.length) throw new NotFoundException('Nie masz takiego waloru.');
     void this.sync.run();
@@ -236,18 +260,22 @@ export class InvestmentsService {
     );
   }
 
+  private scopeOf(m: Member | Scope): Promise<Scope> | Scope {
+    return 'member' in m ? m : this.access.scope(m);
+  }
+
   private async load(
-    userId: number,
-    f: { accountId?: number; instrumentId?: number },
+    accountIds: number[],
+    f: { instrumentId?: number },
     level?: PriceLevel,
   ): Promise<{ result: EngineResult; instruments: Map<number, InstrumentRow>; ops: EngineOp[]; fx: Fx }> {
     const ops = await this.db.query<EngineOp>(
       `SELECT o.id, o.account_id AS "accountId", o.instrument_id AS "instrumentId", o.type, o.time::date AS date,
               o.time, o.quantity, o.price, o.amount, a.currency
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-       WHERE o.user_id = $1 AND ($2::bigint IS NULL OR o.account_id = $2) AND ($3::bigint IS NULL OR o.instrument_id = $3)
+       WHERE o.account_id = ANY($1::bigint[]) AND ($2::bigint IS NULL OR o.instrument_id = $2)
        ORDER BY o.time, o.id`,
-      [userId, f.accountId ?? null, f.instrumentId ?? null],
+      [accountIds, f.instrumentId ?? null],
     );
     const traded = new Set(ops.filter((o) => o.quantity).map((o) => o.instrumentId!));
     // Dividends of shares never bought here (e.g. a cut export) still need their instrument.

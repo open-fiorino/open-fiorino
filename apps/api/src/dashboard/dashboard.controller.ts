@@ -11,6 +11,6 @@ export class DashboardController {
 
   @Get()
   summary(@CurrentUser() user: User, @ValidQuery(DashboardQuery) q: z.infer<typeof DashboardQuery>) {
-    return this.dashboard.summary(user.id, q.day);
+    return this.dashboard.summary(user, q.day);
   }
 }

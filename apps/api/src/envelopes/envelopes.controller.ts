@@ -18,32 +18,32 @@ export class EnvelopesController {
 
   @Get()
   month(@CurrentUser() user: User, @ValidQuery(MonthQuery) q: z.infer<typeof MonthQuery>) {
-    return this.envelopes.month(user.id, q.month);
+    return this.envelopes.month(user, q.month);
   }
 
   @Get('proposal')
   proposal(@CurrentUser() user: User, @ValidQuery(MonthQuery) q: z.infer<typeof MonthQuery>) {
-    return this.envelopes.proposal(user.id, q.month);
+    return this.envelopes.proposal(user, q.month);
   }
 
   @Post()
   create(@CurrentUser() user: User, @ValidBody(NewEnvelope) b: NewEnvelope) {
-    return this.envelopes.create(user.id, b);
+    return this.envelopes.create(user, b);
   }
 
   @Post('start')
   start(@CurrentUser() user: User, @ValidBody(Start) b: Start) {
-    return this.envelopes.start(user.id, b);
+    return this.envelopes.start(user, b);
   }
 
   @Post('move')
   move(@CurrentUser() user: User, @ValidBody(Move) b: Move) {
-    return this.envelopes.move(user.id, b);
+    return this.envelopes.move(user, b);
   }
 
   @Post('copy')
   copy(@CurrentUser() user: User, @ValidBody(MonthQuery) b: z.infer<typeof MonthQuery>) {
-    return this.envelopes.copy(user.id, b.month);
+    return this.envelopes.copy(user, b.month);
   }
 
   @Patch(':id')
@@ -53,12 +53,12 @@ export class EnvelopesController {
     @Param('id', ParseIntPipe) id: number,
     @ValidBody(EnvelopePatch) b: EnvelopePatch,
   ) {
-    return this.envelopes.update(user.id, id, b);
+    return this.envelopes.update(user, id, b);
   }
 
   @Delete(':id')
   @HttpCode(204)
   remove(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
-    return this.envelopes.remove(user.id, id);
+    return this.envelopes.remove(user, id);
   }
 }

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Access, type Level, type Member, type Scope } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import {
@@ -27,7 +28,7 @@ export const TRANSACTIONS: ListSpec = {
            t.transfer_by AS "transferBy", t.category_id AS "categoryId", c.name AS category,
            t.category_by AS "categoryBy", t.account_id AS "accountId", a.name AS account, a.currency`,
   from: `bank_tx t JOIN bank_accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id`,
-  owner: 't.user_id',
+  scope: (s) => s.accounts('bank', 't.account_id'),
   key: 't.id',
   sort: { date: 't.date', amount: 't.amount' },
   defaultSort: '-date',
@@ -52,6 +53,7 @@ const TOTALS = `coalesce(sum(-t.amount) FILTER (WHERE NOT t.transfer AND t.amoun
   count(*) AS count, count(*) FILTER (WHERE t.transfer) AS transfers`;
 
 const PREVIEW_ROWS = 100;
+const NOT_YOURS = 'Konto z tego wyciągu prowadzi inna osoba w domu. Wyciąg może wgrać tylko ona.';
 
 export interface Upload {
   name: string;
@@ -72,7 +74,10 @@ export interface BankAccountView {
   balanceDate: string | null;
   balanceSource: 'file' | 'manual' | null;
   balance: number | null;
-  count: number;
+  /** Null when only the balance may be seen. */
+  count: number | null;
+  level: Level;
+  canChange: boolean;
 }
 
 interface Account {
@@ -87,106 +92,118 @@ export class BankService {
   constructor(
     private readonly db: Db,
     private readonly lists: Lists,
+    private readonly access: Access,
   ) {}
 
-  async transactions(userId: number, query: ListQuery) {
-    const page = await this.lists.page<{ description: string; counterparty: string }>(
-      TRANSACTIONS,
-      userId,
-      query,
-    );
+  async transactions(m: Member | Scope, query: ListQuery) {
+    const page = await this.lists.page<{ description: string; counterparty: string }>(TRANSACTIONS, m, query);
     return {
       ...page,
       items: page.items.map((t) => ({ ...t, pattern: suggestPattern(t.description, t.counterparty) })),
     };
   }
 
-  totals(userId: number, query: ListQuery) {
+  totals(m: Member | Scope, query: ListQuery) {
     return this.lists.totals<{ expenses: number; income: number; count: number; transfers: number }>(
       TRANSACTIONS,
-      userId,
+      m,
       query,
       TOTALS,
     );
   }
 
-  accounts(userId: number) {
-    return this.db.query<BankAccountView>(
+  /** Accounts seen at least by their balance; the number of transactions only with the whole account. */
+  async accounts(m: Member | Scope): Promise<BankAccountView[]> {
+    const scope = await this.scopeOf(m);
+    const rows = await this.db.query<Omit<BankAccountView, 'level' | 'canChange'>>(
       `SELECT a.id, a.name, a.bank, a.number, a.currency, a.cash,
               a.balance_date AS "balanceDate", a.balance_source AS "balanceSource",
               CASE WHEN a.balance IS NULL THEN NULL ELSE a.balance + coalesce(
                 (SELECT sum(t.amount) FROM bank_tx t WHERE t.account_id = a.id AND t.date > a.balance_date), 0)
               END AS balance,
               (SELECT count(*) FROM bank_tx t WHERE t.account_id = a.id) AS count
-       FROM bank_accounts a WHERE a.user_id = $1 ORDER BY a.cash, a.name, a.id`,
-      [userId],
+       FROM bank_accounts a WHERE a.id = ANY($1::bigint[]) ORDER BY a.cash, a.name, a.id`,
+      [scope.ids('bank', 'balance')],
     );
+    return rows.map((a) => {
+      const level = scope.level('bank', a.id);
+      return {
+        ...a,
+        count: level === 'full' ? a.count : null,
+        level,
+        canChange: scope.allows('bank', a.id, 'write'),
+      };
+    });
   }
 
-  async createAccount(userId: number, name: string, currency: string) {
+  async createAccount(m: Member, name: string, currency: string) {
     return this.db.one(
-      `INSERT INTO bank_accounts (user_id, name, currency) VALUES ($1, $2, $3) RETURNING id, name, currency`,
-      [userId, name, currency],
+      `INSERT INTO bank_accounts (household_id, user_id, name, currency) VALUES ($1, $2, $3, $4)
+       RETURNING id, name, currency`,
+      [m.householdId, m.id, name, currency],
     );
   }
 
   async updateAccount(
-    userId: number,
+    m: Member,
     accountId: number,
     patch: { name?: string; balance?: number; balanceDate?: string },
   ): Promise<void> {
+    (await this.access.scope(m)).need('bank', accountId, 'write');
     const setBalance = patch.balance !== undefined;
-    const [row] = await this.db.query(
-      `UPDATE bank_accounts SET name = coalesce($3, name),
-         balance = CASE WHEN $4 THEN $5::numeric ELSE balance END,
-         balance_date = CASE WHEN $4 THEN $6::date ELSE balance_date END,
-         balance_source = CASE WHEN $4 THEN 'manual' ELSE balance_source END
-       WHERE id = $1 AND user_id = $2 RETURNING id`,
-      [accountId, userId, patch.name ?? null, setBalance, patch.balance ?? null, patch.balanceDate ?? null],
+    await this.db.query(
+      `UPDATE bank_accounts SET name = coalesce($2, name),
+         balance = CASE WHEN $3 THEN $4::numeric ELSE balance END,
+         balance_date = CASE WHEN $3 THEN $5::date ELSE balance_date END,
+         balance_source = CASE WHEN $3 THEN 'manual' ELSE balance_source END
+       WHERE id = $1`,
+      [accountId, patch.name ?? null, setBalance, patch.balance ?? null, patch.balanceDate ?? null],
     );
-    if (!row) throw new NotFoundException('Nie ma takiego konta.');
   }
 
-  async categories(userId: number) {
-    await this.setup(this.db, userId);
-    return this.db.query('SELECT id, name FROM categories WHERE user_id = $1 ORDER BY name', [userId]);
+  async categories(m: Member) {
+    await this.setup(this.db, m.householdId);
+    return this.db.query('SELECT id, name FROM categories WHERE household_id = $1 ORDER BY name', [
+      m.householdId,
+    ]);
   }
 
-  async createCategory(userId: number, name: string) {
+  async createCategory(m: Member, name: string) {
     const row = await this.db.one(
-      `INSERT INTO categories (user_id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id, name`,
-      [userId, name],
+      `INSERT INTO categories (household_id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id, name`,
+      [m.householdId, name],
     );
     if (!row) throw new BadRequestException('Taka kategoria już jest.');
     return row;
   }
 
-  rules(userId: number) {
+  rules(m: Member) {
     return this.db.query(
       `SELECT r.id, r.pattern, r.category_id AS "categoryId", c.name AS category FROM category_rules r
-       JOIN categories c ON c.id = r.category_id WHERE r.user_id = $1 ORDER BY r.pattern`,
-      [userId],
+       JOIN categories c ON c.id = r.category_id WHERE r.household_id = $1 ORDER BY r.pattern`,
+      [m.householdId],
     );
   }
 
-  async removeRule(userId: number, id: number): Promise<void> {
+  async removeRule(m: Member, id: number): Promise<void> {
     await this.db.tx(async (q) => {
-      const [row] = await q.query('DELETE FROM category_rules WHERE id = $1 AND user_id = $2 RETURNING id', [
-        id,
-        userId,
-      ]);
+      const [row] = await q.query(
+        'DELETE FROM category_rules WHERE id = $1 AND household_id = $2 RETURNING id',
+        [id, m.householdId],
+      );
       if (!row) throw new NotFoundException('Nie ma takiej reguły.');
-      await this.recategorize(q, userId);
+      await this.recategorize(q, m.householdId);
     });
   }
 
   /** What a file would bring, without saving it. `needsMapping` when the layout is unknown. */
-  async preview(userId: number, file: Upload, mapping?: ColumnMapping, accountId?: number) {
+  async preview(m: Member, file: Upload, mapping?: ColumnMapping, accountId?: number) {
     const statement = this.read(file, mapping);
     if (!statement) return { needsMapping: true as const, grid: previewGrid(file.data) };
-    await this.setup(this.db, userId);
+    const scope = await this.access.scope(m);
+    await this.setup(this.db, m.householdId);
     const rows = withOccurrence(statement.rows);
-    const account = await this.matchAccount(this.db, userId, statement, rows, accountId);
+    const account = await this.matchAccount(this.db, scope, statement, rows, accountId);
     const existing = account
       ? await this.db.query<{ fingerprint: string; occurrence: number }>(
           `SELECT fingerprint, occurrence FROM bank_tx WHERE account_id = $1 AND fingerprint = ANY($2::text[])`,
@@ -194,12 +211,12 @@ export class BankService {
         )
       : [];
     const known = new Set(existing.map((e) => `${e.fingerprint}:${e.occurrence}`));
-    const rules = await this.loadRules(this.db, userId);
+    const rules = await this.loadRules(this.db, m.householdId);
     const names = new Map(
       (
         await this.db.query<{ id: number; name: string }>(
-          'SELECT id, name FROM categories WHERE user_id = $1',
-          [userId],
+          'SELECT id, name FROM categories WHERE household_id = $1',
+          [m.householdId],
         )
       ).map((c) => [c.id, c.name]),
     );
@@ -229,28 +246,30 @@ export class BankService {
     };
   }
 
-  async import(userId: number, file: Upload, target: Target, mapping?: ColumnMapping) {
+  async import(m: Member, file: Upload, target: Target, mapping?: ColumnMapping) {
     const statement = this.read(file, mapping);
     if (!statement) throw new BadRequestException('Nie rozpoznaję układu tego pliku. Wskaż kolumny ręcznie.');
     const rows = withOccurrence(statement.rows);
+    const scope = await this.access.scope(m);
     return this.db.tx(async (q) => {
-      await this.setup(q, userId);
-      const account = await this.resolveAccount(q, userId, statement, rows, target);
+      await this.setup(q, m.householdId);
+      const account = await this.resolveAccount(q, scope, statement, rows, target);
       const dateFrom = rows[0].date;
       const dateTo = rows.at(-1)!.date;
       const [imp] = await q.query<{ id: number }>(
-        `INSERT INTO imports (user_id, kind, filename, date_from, date_to) VALUES ($1, 'bank', $2, $3, $4) RETURNING id`,
-        [userId, file.name.slice(0, 200), dateFrom, dateTo],
+        `INSERT INTO imports (household_id, user_id, bank_account_id, kind, filename, date_from, date_to)
+         VALUES ($1, $2, $3, 'bank', $4, $5, $6) RETURNING id`,
+        [m.householdId, m.id, account.id, file.name.slice(0, 200), dateFrom, dateTo],
       );
       const added = await q.query<{ id: number }>(
-        `INSERT INTO bank_tx (user_id, account_id, import_id, source, fingerprint, occurrence, date, amount,
+        `INSERT INTO bank_tx (account_id, import_id, source, fingerprint, occurrence, date, amount,
                               description, counterparty, counter_account)
-         SELECT $1, $2, $3, 'file', x.fingerprint, x.occurrence, x.date, x.amount,
+         SELECT $1, $2, 'file', x.fingerprint, x.occurrence, x.date, x.amount,
                 x.description, x.counterparty, x."counterAccount"
-         FROM jsonb_to_recordset($4::jsonb) AS x(fingerprint text, occurrence int, date date, amount numeric,
+         FROM jsonb_to_recordset($3::jsonb) AS x(fingerprint text, occurrence int, date date, amount numeric,
                 description text, counterparty text, "counterAccount" text)
          ON CONFLICT DO NOTHING RETURNING id`,
-        [userId, account.id, imp.id, JSON.stringify(rows)],
+        [account.id, imp.id, JSON.stringify(rows)],
       );
       const warnings = [...statement.warnings, ...this.numberMismatch(account, statement)];
       const closing = statement.closingBalance;
@@ -268,10 +287,10 @@ export class BankService {
       ]);
       await this.recategorize(
         q,
-        userId,
+        m.householdId,
         added.map((a) => a.id),
       );
-      const transfers = await detectTransfers(q, userId);
+      const transfers = await detectTransfers(q, m.householdId);
       return {
         id: imp.id,
         accountId: account.id,
@@ -287,7 +306,7 @@ export class BankService {
   }
 
   async add(
-    userId: number,
+    m: Member,
     item: {
       accountId?: number;
       date: string;
@@ -296,58 +315,50 @@ export class BankService {
       categoryId?: number | null;
     },
   ) {
+    const scope = await this.access.scope(m);
+    if (item.accountId) scope.need('bank', item.accountId, 'write');
     return this.db.tx(async (q) => {
-      await this.setup(q, userId);
-      const accountId = item.accountId ?? (await this.cashAccount(q, userId));
-      const [own] = await q.query('SELECT 1 FROM bank_accounts WHERE id = $1 AND user_id = $2', [
-        accountId,
-        userId,
-      ]);
-      if (!own) throw new NotFoundException('Nie ma takiego konta.');
-      if (item.categoryId) await this.ownCategory(q, userId, item.categoryId);
+      await this.setup(q, m.householdId);
+      const accountId = item.accountId ?? (await this.cashAccount(q, scope));
+      if (item.categoryId) await this.ownCategory(q, m.householdId, item.categoryId);
       const [row] = await q.query<{ id: number }>(
-        `INSERT INTO bank_tx (user_id, account_id, source, fingerprint, date, amount, description, category_id, category_by)
-         VALUES ($1, $2, 'manual', $3, $4, $5, $6, $7, CASE WHEN $7::bigint IS NULL THEN NULL ELSE 'user' END)
+        `INSERT INTO bank_tx (account_id, source, fingerprint, date, amount, description, category_id, category_by)
+         VALUES ($1, 'manual', $2, $3, $4, $5, $6, CASE WHEN $6::bigint IS NULL THEN NULL ELSE 'user' END)
          RETURNING id`,
-        [
-          userId,
-          accountId,
-          `manual:${randomUUID()}`,
-          item.date,
-          item.amount,
-          item.description,
-          item.categoryId ?? null,
-        ],
+        [accountId, `manual:${randomUUID()}`, item.date, item.amount, item.description, item.categoryId ?? null],
       );
-      if (!item.categoryId) await this.recategorize(q, userId, [row.id]);
-      await detectTransfers(q, userId);
+      if (!item.categoryId) await this.recategorize(q, m.householdId, [row.id]);
+      await detectTransfers(q, m.householdId);
       return { id: row.id, accountId };
     });
   }
 
-  async remove(userId: number, id: number): Promise<void> {
+  async remove(m: Member, id: number): Promise<void> {
+    const scope = await this.access.scope(m);
     await this.db.tx(async (q) => {
-      const [row] = await q.query(
-        `DELETE FROM bank_tx WHERE id = $1 AND user_id = $2 AND source = 'manual' RETURNING id`,
-        [id, userId],
+      const [tx] = await q.query<{ accountId: number }>(
+        `SELECT account_id AS "accountId" FROM bank_tx WHERE id = $1 AND source = 'manual'`,
+        [id],
       );
-      if (!row) throw new NotFoundException('Nie ma takiej transakcji dodanej ręcznie.');
-      await detectTransfers(q, userId, true);
+      scope.needRow('bank', tx?.accountId, 'write', 'Nie ma takiej transakcji dodanej ręcznie.');
+      await q.query('DELETE FROM bank_tx WHERE id = $1', [id]);
+      await detectTransfers(q, m.householdId, true);
     });
   }
 
   /** Category by hand, optionally as a rule for similar ones; or marking an own transfer. */
   async update(
-    userId: number,
+    m: Member,
     id: number,
     patch: { categoryId?: number | null; rule?: string; transfer?: boolean },
   ): Promise<{ changed: number }> {
+    const scope = await this.access.scope(m);
     return this.db.tx(async (q) => {
-      const [tx] = await q.query<{ description: string; counterparty: string }>(
-        'SELECT description, counterparty FROM bank_tx WHERE id = $1 AND user_id = $2 FOR UPDATE',
-        [id, userId],
+      const [tx] = await q.query<{ accountId: number; description: string; counterparty: string }>(
+        'SELECT account_id AS "accountId", description, counterparty FROM bank_tx WHERE id = $1 FOR UPDATE',
+        [id],
       );
-      if (!tx) throw new NotFoundException('Nie ma takiej transakcji.');
+      scope.needRow('bank', tx?.accountId, 'write', 'Nie ma takiej transakcji.');
       if (patch.transfer !== undefined) {
         await q.query(`UPDATE bank_tx SET transfer = $2, transfer_by = 'user' WHERE id = $1`, [
           id,
@@ -355,7 +366,7 @@ export class BankService {
         ]);
       }
       if (patch.categoryId === undefined) return { changed: 0 };
-      if (patch.categoryId !== null) await this.ownCategory(q, userId, patch.categoryId);
+      if (patch.categoryId !== null) await this.ownCategory(q, m.householdId, patch.categoryId);
       const rule = patch.rule === undefined ? '' : normalizeText(patch.rule);
       if (patch.rule !== undefined) {
         if (!rule)
@@ -363,21 +374,25 @@ export class BankService {
         if (patch.categoryId === null)
           throw new BadRequestException('Wybierz kategorię, aby zapisać regułę.');
         await q.query(
-          `INSERT INTO category_rules (user_id, pattern, category_id) VALUES ($1, $2, $3)
-           ON CONFLICT (user_id, pattern) DO UPDATE SET category_id = excluded.category_id, created_at = now()`,
-          [userId, rule, patch.categoryId],
+          `INSERT INTO category_rules (household_id, pattern, category_id) VALUES ($1, $2, $3)
+           ON CONFLICT (household_id, pattern) DO UPDATE SET category_id = excluded.category_id, created_at = now()`,
+          [m.householdId, rule, patch.categoryId],
         );
       }
       const matches =
-        rule && categorize(tx.description, tx.counterparty, [{ id: 0, pattern: rule, categoryId: 1 }]);
+        rule && categorize(tx!.description, tx!.counterparty, [{ id: 0, pattern: rule, categoryId: 1 }]);
       await q.query(`UPDATE bank_tx SET category_id = $2, category_by = $3 WHERE id = $1`, [
         id,
         patch.categoryId,
         matches ? 'rule' : patch.categoryId === null ? null : 'user',
       ]);
-      const changed = rule ? await this.recategorize(q, userId) : 0;
+      const changed = rule ? await this.recategorize(q, m.householdId, undefined, scope.ids('bank')) : 0;
       return { changed };
     });
+  }
+
+  private scopeOf(m: Member | Scope): Promise<Scope> | Scope {
+    return 'member' in m ? m : this.access.scope(m);
   }
 
   private read(file: Upload, mapping?: ColumnMapping): Statement | null {
@@ -394,11 +409,11 @@ export class BankService {
 
   /**
    * The account a file belongs to: the one picked, else the one with the file's number,
-   * else (no number in the file) the one that already holds most of its rows.
+   * else (no number in the file) the one of the member's accounts that already holds most of its rows.
    */
   private async matchAccount(
     q: Queryable,
-    userId: number,
+    scope: Scope,
     s: Statement,
     rows: { fingerprint: string }[],
     accountId?: number,
@@ -406,27 +421,25 @@ export class BankService {
   ): Promise<Account | undefined> {
     const cols = `id, name, number, balance_date AS "balanceDate"`;
     if (accountId) {
-      const [a] = await q.query<Account>(`SELECT ${cols} FROM bank_accounts WHERE id = $1 AND user_id = $2`, [
-        accountId,
-        userId,
-      ]);
-      if (!a) throw new NotFoundException('Nie ma takiego konta.');
+      scope.need('bank', accountId, 'write');
+      const [a] = await q.query<Account>(`SELECT ${cols} FROM bank_accounts WHERE id = $1`, [accountId]);
       return a;
     }
     if (s.account) {
       const [a] = await q.query<Account>(
-        `SELECT ${cols} FROM bank_accounts WHERE user_id = $1 AND number = $2`,
-        [userId, s.account],
+        `SELECT ${cols} FROM bank_accounts WHERE household_id = $1 AND number = $2`,
+        [scope.householdId, s.account],
       );
+      if (a && !scope.allows('bank', a.id, 'write')) throw new ForbiddenException(NOT_YOURS);
       return a;
     }
     if (!guess) return undefined;
     const [a] = await q.query<Account>(
       `SELECT ${cols} FROM bank_accounts a WHERE a.id = (
-         SELECT t.account_id FROM bank_tx t WHERE t.user_id = $1 AND t.source = 'file'
+         SELECT t.account_id FROM bank_tx t WHERE t.account_id = ANY($1::bigint[]) AND t.source = 'file'
            AND t.fingerprint = ANY($2::text[])
          GROUP BY t.account_id ORDER BY count(*) DESC, t.account_id LIMIT 1)`,
-      [userId, rows.map((r) => r.fingerprint)],
+      [scope.ids('bank', 'write'), rows.map((r) => r.fingerprint)],
     );
     return a;
   }
@@ -440,88 +453,100 @@ export class BankService {
 
   private async resolveAccount(
     q: Queryable,
-    userId: number,
+    scope: Scope,
     s: Statement,
     rows: { fingerprint: string }[],
     target: Target,
   ): Promise<Account> {
     const cols = `id, name, number, balance_date AS "balanceDate"`;
-    const a = await this.matchAccount(q, userId, s, rows, target.accountId, !target.accountName);
+    const a = await this.matchAccount(q, scope, s, rows, target.accountId, !target.accountName);
     if (a && target.accountId && !a.number && s.account) {
       await q.query(
         `UPDATE bank_accounts SET number = $2, bank = $3 WHERE id = $1
-         AND NOT EXISTS (SELECT 1 FROM bank_accounts WHERE user_id = $4 AND number = $2)`,
-        [a.id, s.account, s.bankName, userId],
+         AND NOT EXISTS (SELECT 1 FROM bank_accounts WHERE household_id = $4 AND number = $2)`,
+        [a.id, s.account, s.bankName, scope.householdId],
       );
     }
     if (a) return a;
     const name = target.accountName || `${s.bankName}${s.account ? ` …${s.account.slice(-4)}` : ''}`;
     const [created] = await q.query<Account>(
-      `INSERT INTO bank_accounts (user_id, name, bank, number, currency) VALUES ($1, $2, $3, $4, $5) RETURNING ${cols}`,
-      [userId, name.slice(0, 60), s.bankName, s.account ?? '', s.currency],
+      `INSERT INTO bank_accounts (household_id, user_id, name, bank, number, currency)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${cols}`,
+      [scope.householdId, scope.member.id, name.slice(0, 60), s.bankName, s.account ?? '', s.currency],
     );
     return created;
   }
 
-  private async cashAccount(q: Queryable, userId: number): Promise<number> {
+  /** The first cash account the member may change; a new own one when there is none. */
+  private async cashAccount(q: Queryable, scope: Scope): Promise<number> {
     const [a] = await q.query<{ id: number }>(
-      'SELECT id FROM bank_accounts WHERE user_id = $1 AND cash ORDER BY id LIMIT 1',
-      [userId],
+      'SELECT id FROM bank_accounts WHERE id = ANY($1::bigint[]) AND cash ORDER BY id LIMIT 1',
+      [scope.ids('bank', 'write')],
     );
     if (a) return a.id;
     const [created] = await q.query<{ id: number }>(
-      `INSERT INTO bank_accounts (user_id, name, cash) VALUES ($1, 'Gotówka', true) RETURNING id`,
-      [userId],
+      `INSERT INTO bank_accounts (household_id, user_id, name, cash) VALUES ($1, $2, 'Gotówka', true) RETURNING id`,
+      [scope.householdId, scope.member.id],
     );
     return created.id;
   }
 
-  private async ownCategory(q: Queryable, userId: number, id: number) {
-    const [c] = await q.query('SELECT 1 FROM categories WHERE id = $1 AND user_id = $2', [id, userId]);
+  private async ownCategory(q: Queryable, householdId: number, id: number) {
+    const [c] = await q.query('SELECT 1 FROM categories WHERE id = $1 AND household_id = $2', [
+      id,
+      householdId,
+    ]);
     if (!c) throw new NotFoundException('Nie ma takiej kategorii.');
   }
 
-  /** The first time someone works with bank data: default categories and rules. */
-  private async setup(q: Queryable, userId: number) {
+  /** The first time the household works with bank data: default categories and rules. */
+  private async setup(q: Queryable, householdId: number) {
     const created = await q.query<{ id: number; name: string }>(
-      `INSERT INTO categories (user_id, name)
-       SELECT $1, n FROM unnest($2::text[]) AS n WHERE NOT EXISTS (SELECT 1 FROM categories WHERE user_id = $1)
+      `INSERT INTO categories (household_id, name)
+       SELECT $1, n FROM unnest($2::text[]) AS n
+       WHERE NOT EXISTS (SELECT 1 FROM categories WHERE household_id = $1)
        ON CONFLICT DO NOTHING RETURNING id, name`,
-      [userId, DEFAULT_CATEGORIES],
+      [householdId, DEFAULT_CATEGORIES],
     );
     if (!created.length) return;
     const ids = new Map(created.map((c) => [c.name, c.id]));
     await q.query(
-      `INSERT INTO category_rules (user_id, pattern, category_id)
+      `INSERT INTO category_rules (household_id, pattern, category_id)
        SELECT $1, p, c FROM unnest($2::text[], $3::bigint[]) AS x(p, c) ON CONFLICT DO NOTHING`,
-      [userId, DEFAULT_RULES.map((r) => r[0]), DEFAULT_RULES.map((r) => ids.get(r[1]))],
+      [householdId, DEFAULT_RULES.map((r) => r[0]), DEFAULT_RULES.map((r) => ids.get(r[1]))],
     );
   }
 
-  private loadRules(q: Queryable, userId: number) {
+  private loadRules(q: Queryable, householdId: number) {
     return q.query<Rule>(
-      'SELECT id, pattern, category_id AS "categoryId" FROM category_rules WHERE user_id = $1',
-      [userId],
+      'SELECT id, pattern, category_id AS "categoryId" FROM category_rules WHERE household_id = $1',
+      [householdId],
     );
   }
 
-  /** Applies the rules to every transaction not categorized by hand (or only to `ids`). Returns how many changed. */
-  private async recategorize(q: Queryable, userId: number, ids?: number[]): Promise<number> {
+  /**
+   * Applies the household's rules to every transaction not categorized by hand (or only to `ids`).
+   * Returns how many changed, counting only accounts in `seen` when given.
+   */
+  private async recategorize(q: Queryable, householdId: number, ids?: number[], seen?: number[]) {
     if (ids && !ids.length) return 0;
-    const rules = await this.loadRules(q, userId);
+    const rules = await this.loadRules(q, householdId);
     const rows = await q.query<{
       id: number;
+      accountId: number;
       description: string;
       counterparty: string;
       categoryId: number | null;
     }>(
-      `SELECT id, description, counterparty, category_id AS "categoryId" FROM bank_tx
-       WHERE user_id = $1 AND category_by IS DISTINCT FROM 'user' AND ($2::bigint[] IS NULL OR id = ANY($2))`,
-      [userId, ids ?? null],
+      `SELECT t.id, t.account_id AS "accountId", t.description, t.counterparty, t.category_id AS "categoryId"
+       FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
+       WHERE a.household_id = $1 AND t.category_by IS DISTINCT FROM 'user' AND ($2::bigint[] IS NULL OR t.id = ANY($2))`,
+      [householdId, ids ?? null],
     );
     const changes = rows
       .map((r) => ({
         id: r.id,
+        accountId: r.accountId,
         before: r.categoryId,
         after: categorize(r.description, r.counterparty, rules),
       }))
@@ -533,6 +558,6 @@ export class BankService {
         [changes.map((c) => c.id), changes.map((c) => c.after)],
       );
     }
-    return changes.length;
+    return seen ? changes.filter((c) => seen.includes(c.accountId)).length : changes.length;
   }
 }

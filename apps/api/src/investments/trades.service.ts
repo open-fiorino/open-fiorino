@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
+import { Access, type Member, requireWrite } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { upsertInstruments } from '../imports/imports.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
@@ -77,14 +78,15 @@ export class TradesService {
     private readonly db: Db,
     private readonly sync: PriceSync,
     private readonly source: PriceSource,
+    private readonly access: Access,
   ) {}
 
   search(query: string) {
     return this.source.search(query);
   }
 
-  createAccount(userId: number, name: string, wrapper: string, currency: string) {
-    return this.insertAccount(this.db, userId, { name, wrapper, currency });
+  createAccount(m: Member, name: string, wrapper: string, currency: string) {
+    return this.insertAccount(this.db, m, { name, wrapper, currency });
   }
 
   /**
@@ -92,19 +94,20 @@ export class TradesService {
    * be corrected and sent again. A row already present that day is skipped unless `allowDuplicates`.
    */
   async add(
-    userId: number,
+    m: Member,
     target: number | { name: string; wrapper: string; currency: string },
     items: TradeInput[],
     opts: { source: 'manual' | 'mcp'; dryRun?: boolean; allowDuplicates?: boolean },
   ): Promise<{ saved: boolean; rows: TradeOutcome[] }> {
+    if (typeof target === 'number') (await this.access.scope(m)).need('broker', target, 'write');
+    else requireWrite(m);
     const account =
       typeof target === 'object'
         ? { id: 0, currency: target.currency }
-        : await this.db.one<{ id: number; currency: string }>(
-            'SELECT id, currency FROM broker_accounts WHERE id = $1 AND user_id = $2',
-            [target, userId],
-          );
-    if (!account) throw new NotFoundException('Nie ma takiego rachunku.');
+        : (await this.db.one<{ id: number; currency: string }>(
+            'SELECT id, currency FROM broker_accounts WHERE id = $1',
+            [target],
+          ))!;
 
     const known = await this.checkSymbols([
       ...new Set(items.flatMap((i) => (i.symbol ? [cleanSymbol(i.symbol)] : []))),
@@ -130,7 +133,7 @@ export class TradesService {
     if (opts.dryRun || rows.some((r) => r.status === 'error')) return { saved: false, rows };
 
     await this.db.tx(async (q) => {
-      if (typeof target === 'object') account.id = (await this.insertAccount(q, userId, target)).id;
+      if (typeof target === 'object') account.id = (await this.insertAccount(q, m, target)).id;
       const ready = rows.filter((r) => r.status === 'ready');
       const ids = await upsertInstruments(
         q,
@@ -139,10 +142,9 @@ export class TradesService {
       for (const r of ready) {
         const i = items[r.index];
         const [row] = await q.query<{ id: number }>(
-          `INSERT INTO broker_ops (user_id, account_id, instrument_id, source, external_id, type, time, quantity, price, amount, comment)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+          `INSERT INTO broker_ops (account_id, instrument_id, source, external_id, type, time, quantity, price, amount, comment)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
           [
-            userId,
             account.id,
             i.symbol ? ids.get(cleanSymbol(i.symbol)) : null,
             opts.source,
@@ -163,13 +165,13 @@ export class TradesService {
     return { saved: true, rows };
   }
 
-  async remove(userId: number, id: number): Promise<void> {
-    const op = await this.db.one<{ source: string }>(
-      'SELECT source FROM broker_ops WHERE id = $1 AND user_id = $2',
-      [id, userId],
+  async remove(m: Member, id: number): Promise<void> {
+    const op = await this.db.one<{ source: string; accountId: number }>(
+      'SELECT source, account_id AS "accountId" FROM broker_ops WHERE id = $1',
+      [id],
     );
-    if (!op) throw new NotFoundException('Nie ma takiej operacji.');
-    if (op.source === 'xtb') {
+    (await this.access.scope(m)).needRow('broker', op?.accountId, 'write', 'Nie ma takiej operacji.');
+    if (op!.source === 'xtb') {
       throw new BadRequestException('Ta operacja pochodzi z pliku XTB. Aby ją usunąć, cofnij wgranie pliku.');
     }
     await this.db.query('DELETE FROM broker_ops WHERE id = $1', [id]);
@@ -177,13 +179,13 @@ export class TradesService {
 
   private async insertAccount(
     q: Queryable,
-    userId: number,
+    m: Member,
     a: { name: string; wrapper: string; currency: string },
   ) {
     const [row] = await q.query<{ id: number; name: string; wrapper: string; currency: string }>(
-      `INSERT INTO broker_accounts (user_id, broker, number, name, wrapper, currency) VALUES ($1, 'manual', $2, $3, $4, $5)
-       RETURNING id, name, wrapper, currency`,
-      [userId, randomUUID(), a.name, a.wrapper, a.currency],
+      `INSERT INTO broker_accounts (household_id, user_id, broker, number, name, wrapper, currency)
+       VALUES ($1, $2, 'manual', $3, $4, $5, $6) RETURNING id, name, wrapper, currency`,
+      [m.householdId, m.id, randomUUID(), a.name, a.wrapper, a.currency],
     );
     return row;
   }

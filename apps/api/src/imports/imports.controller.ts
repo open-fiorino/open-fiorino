@@ -26,7 +26,7 @@ export class ImportsController {
 
   @Get()
   list(@CurrentUser() user: User, @ListParams(IMPORTS) query: ListQuery) {
-    return this.imports.list(user.id, query);
+    return this.imports.list(user, query);
   }
 
   @Post('xtb')
@@ -38,12 +38,12 @@ export class ImportsController {
   ) {
     if (!file) throw new BadRequestException('Wybierz plik do wgrania.');
     const name = Buffer.from(file.originalname, 'latin1').toString('utf8');
-    return this.imports.importXtb(user.id, { name, data: file.buffer }, body.wrapper);
+    return this.imports.importXtb(user, { name, data: file.buffer }, body.wrapper);
   }
 
   @Delete(':id')
   @HttpCode(204)
   undo(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
-    return this.imports.undo(user.id, id);
+    return this.imports.undo(user, id);
   }
 }

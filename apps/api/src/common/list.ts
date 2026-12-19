@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { z, type ZodType } from 'zod';
 import { Db } from '../db/db.service.js';
+import { Access, type Kind, type Member, type Need, Scope } from './access.js';
 import { ValidQuery } from './zod.js';
 
 /** One query-string filter: how to read it and which SQL condition it becomes (`?` is the value). */
@@ -36,8 +37,8 @@ export const filter = {
 export interface ListSpec {
   select: string;
   from: string;
-  /** Column with the owner's id. Every list is limited to the signed-in user. */
-  owner: string;
+  /** Which rows the member may see, built only from the helpers of `ScopeSql`. */
+  scope: (s: ScopeSql) => string;
   /** Unique column that settles ties, so pages never overlap. */
   key: string;
   /** Public sort name -> SQL expression. */
@@ -62,6 +63,16 @@ export interface Page<T> {
   total: number;
   page: number;
   pageSize: number;
+}
+
+/** Conditions that limit a list to what the member sees, decided by `Access`. */
+export interface ScopeSql {
+  /** Rows of the member's household. */
+  household(column: string): string;
+  /** Rows of accounts the member may use for `need` (default: sees in full). */
+  accounts(kind: Kind, column: string, need?: Need): string;
+  /** Rows of the member as a person. */
+  member(column: string): string;
 }
 
 const BASE = ['page', 'pageSize', 'sort', 'q'];
@@ -98,10 +109,13 @@ export const ListParams = (spec: ListSpec) => ValidQuery(listSchema(spec));
 
 @Injectable()
 export class Lists {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly access: Access,
+  ) {}
 
-  async page<T>(spec: ListSpec, userId: number, query: ListQuery): Promise<Page<T>> {
-    const { params, bind, condition } = this.where(spec, userId, query);
+  async page<T>(spec: ListSpec, who: Member | Scope, query: ListQuery): Promise<Page<T>> {
+    const { params, bind, condition } = await this.where(spec, who, query);
     const desc = query.sort.startsWith('-');
     const dir = desc ? 'DESC' : 'ASC';
     const column = spec.sort[query.sort.replace(/^-/, '')];
@@ -119,16 +133,23 @@ export class Lists {
   }
 
   /** One row of aggregates (`select`) over everything the same query would list. */
-  async totals<T>(spec: ListSpec, userId: number, query: ListQuery, select: string): Promise<T> {
-    const { params, condition } = this.where(spec, userId, query);
+  async totals<T>(spec: ListSpec, who: Member | Scope, query: ListQuery, select: string): Promise<T> {
+    const { params, condition } = await this.where(spec, who, query);
     const [row] = await this.db.query<T>(`SELECT ${select} FROM ${spec.from} WHERE ${condition}`, params);
     return row;
   }
 
-  private where(spec: ListSpec, userId: number, query: ListQuery) {
-    const params: unknown[] = [userId];
+  private async where(spec: ListSpec, who: Member | Scope, query: ListQuery) {
+    const scope = who instanceof Scope ? who : await this.access.scope(who);
+    const params: unknown[] = [];
     const bind = (v: unknown) => `$${params.push(v)}`;
-    const where = [`${spec.owner} = $1`];
+    const where = [
+      `(${spec.scope({
+        household: (c) => `${c} = ${bind(scope.householdId)}::bigint`,
+        accounts: (kind, c, need) => `${c} = ANY(${bind(scope.ids(kind, need))}::bigint[])`,
+        member: (c) => `${c} = ${bind(scope.member.id)}::bigint`,
+      })})`,
+    ];
     for (const [name, value] of Object.entries(query.filters)) {
       where.push(spec.filters![name].sql.replace('?', () => bind(value)));
     }

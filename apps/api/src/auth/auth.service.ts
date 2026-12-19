@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { type Member, ROLES } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 
 const kdf = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
@@ -8,14 +9,14 @@ const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 export const SESSION_DAYS = 30;
 
-export interface User {
-  id: number;
+export interface User extends Member {
   email: string;
   name: string;
   household: string;
 }
 
-const FIELDS = 'u.id, u.email, u.name, u.household';
+const FIELDS = 'u.id, u.email, u.name, h.name AS household, u.household_id AS "householdId", u.role';
+const USERS = 'users u JOIN households h ON h.id = u.household_id';
 
 export async function hashPassword(pw: string): Promise<string> {
   const salt = randomBytes(16);
@@ -45,13 +46,18 @@ export class AuthService {
     if (!(await this.signup()).open) {
       throw new ForbiddenException('Zakładanie nowych kont jest wyłączone na tym serwerze.');
     }
-    const [user] = await this.db.query<User>(
-      `INSERT INTO users AS u (email, name, password_hash) VALUES ($1, $2, $3)
-       ON CONFLICT DO NOTHING RETURNING ${FIELDS}`,
-      [email, name, await hashPassword(password)],
-    );
-    if (!user) throw new ConflictException('Konto z tym adresem już istnieje. Zaloguj się.');
-    return user;
+    const hash = await hashPassword(password);
+    return this.db.tx(async (q) => {
+      const [user] = await q.query<User>(
+        `WITH h AS (INSERT INTO households DEFAULT VALUES RETURNING id, name),
+              u AS (INSERT INTO users (email, name, password_hash, household_id, role)
+                    SELECT $1, $2, $3, h.id, 'owner' FROM h ON CONFLICT DO NOTHING RETURNING *)
+         SELECT ${FIELDS} FROM u JOIN h ON h.id = u.household_id`,
+        [email, name, hash],
+      );
+      if (!user) throw new ConflictException('Konto z tym adresem już istnieje. Zaloguj się.');
+      return user;
+    });
   }
 
   async login(email: string, password: string): Promise<User> {
@@ -61,7 +67,7 @@ export class AuthService {
       throw new UnauthorizedException('Za dużo nieudanych prób. Spróbuj ponownie za minutę.');
     }
     const row = await this.db.one<User & { password_hash: string }>(
-      `SELECT ${FIELDS}, u.password_hash FROM users u WHERE lower(u.email) = $1`,
+      `SELECT ${FIELDS}, u.password_hash FROM ${USERS} WHERE lower(u.email) = $1`,
       [key],
     );
     const ok = await checkPassword(password, row?.password_hash ?? (await this.dummy));
@@ -93,12 +99,20 @@ export class AuthService {
     this.failures.delete(key);
   }
 
-  updateProfile(userId: number, patch: { name?: string; household?: string }): Promise<User | undefined> {
-    return this.db.one<User>(
-      `UPDATE users u SET name = coalesce($2, u.name), household = coalesce($3, u.household)
-       WHERE u.id = $1 RETURNING ${FIELDS}`,
-      [userId, patch.name ?? null, patch.household ?? null],
-    );
+  /** The household's name is the owner's to change. */
+  async updateProfile(user: User, patch: { name?: string; household?: string }): Promise<User | undefined> {
+    if (patch.household !== undefined && user.role !== 'owner') {
+      throw new ForbiddenException('Nazwę domu zmienia jego właściciel.');
+    }
+    return this.db.tx(async (q) => {
+      await q.query('UPDATE users SET name = coalesce($2, name) WHERE id = $1', [user.id, patch.name ?? null]);
+      await q.query('UPDATE households SET name = coalesce($2, name) WHERE id = $1', [
+        user.householdId,
+        patch.household ?? null,
+      ]);
+      const [row] = await q.query<User>(`SELECT ${FIELDS} FROM ${USERS} WHERE u.id = $1`, [user.id]);
+      return row;
+    });
   }
 
   /** Ends every other session; the one in `keepToken` stays signed in. */
@@ -111,10 +125,26 @@ export class AuthService {
     });
   }
 
-  /** Every table that belongs to the user cascades from `users`. */
-  async deleteAccount(userId: number, password: string): Promise<void> {
-    await this.verifyPassword(userId, password);
-    await this.db.query('DELETE FROM users WHERE id = $1', [userId]);
+  /**
+   * Own accounts and loans cascade from `users`; shared ones and the household's envelopes stay for
+   * the others. The last person takes the household with them. An owner who leaves hands it over.
+   */
+  async deleteAccount(user: User, password: string): Promise<void> {
+    await this.verifyPassword(user.id, password);
+    await this.db.tx(async (q) => {
+      await q.query('SELECT 1 FROM households WHERE id = $1 FOR UPDATE', [user.householdId]);
+      await q.query('DELETE FROM users WHERE id = $1', [user.id]);
+      const [next] = await q.query<{ id: number }>(
+        `SELECT id FROM users WHERE household_id = $1
+         ORDER BY array_position($2::text[], role), id LIMIT 1`,
+        [user.householdId, ROLES],
+      );
+      if (!next) {
+        await q.query('DELETE FROM households WHERE id = $1', [user.householdId]);
+      } else if (user.role === 'owner') {
+        await q.query(`UPDATE users SET role = 'owner' WHERE id = $1`, [next.id]);
+      }
+    });
   }
 
   async openSession(userId: number): Promise<string> {
@@ -133,7 +163,7 @@ export class AuthService {
 
   userBySession(token: string): Promise<User | undefined> {
     return this.db.one<User>(
-      `SELECT ${FIELDS} FROM sessions s JOIN users u ON u.id = s.user_id
+      `SELECT ${FIELDS} FROM sessions s JOIN ${USERS} ON u.id = s.user_id
        WHERE s.token_hash = $1 AND s.expires_at > now()`,
       [sha(token)],
     );
@@ -142,7 +172,7 @@ export class AuthService {
   userByApiToken(token: string): Promise<User | undefined> {
     return this.db.one<User>(
       `WITH t AS (UPDATE api_tokens SET last_used_at = now() WHERE token_hash = $1 RETURNING user_id)
-       SELECT ${FIELDS} FROM t JOIN users u ON u.id = t.user_id`,
+       SELECT ${FIELDS} FROM t JOIN ${USERS} ON u.id = t.user_id`,
       [sha(token)],
     );
   }

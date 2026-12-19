@@ -1,13 +1,20 @@
 import { Injectable } from '@nestjs/common';
+import { Access, type Member } from '../common/access.js';
 import { Db } from '../db/db.service.js';
-import { exportPlan, type Link } from './plan.js';
+import { bindParams, exportPlan, type Link } from './plan.js';
 
 @Injectable()
 export class ExportService {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly access: Access,
+  ) {}
 
-  /** Every row the user owns, found from the foreign keys, so new tables join in by themselves. */
-  async everything(userId: number) {
+  /**
+   * Everything the person sees in full: their own rows, the household's envelopes and categories,
+   * and the accounts and loans open to them. Found from the foreign keys, so new tables join in by themselves.
+   */
+  async everything(m: Member) {
     const links = await this.db.query<Link>(
       `SELECT c.conrelid::regclass::text AS "table", quote_ident(a.attname) AS "column",
               c.confrelid::regclass::text AS parent, quote_ident(k.attname) AS key
@@ -17,15 +24,22 @@ export class ExportService {
        WHERE c.contype = 'f' AND c.confdeltype = 'c' AND cardinality(c.conkey) = 1`,
     );
     const user = await this.db.one(
-      'SELECT email, name, household, created_at AS "createdAt" FROM users WHERE id = $1',
-      [userId],
+      `SELECT u.email, u.name, h.name AS household, u.role, u.created_at AS "createdAt"
+       FROM users u JOIN households h ON h.id = u.household_id WHERE u.id = $1`,
+      [m.id],
     );
+    const scope = await this.access.scope(m);
+    const values = {
+      user: m.id,
+      household: m.householdId,
+      bank: scope.ids('bank'),
+      broker: scope.ids('broker'),
+      loan: scope.ids('loan'),
+    };
     const tables: Record<string, unknown[]> = {};
     for (const { table, where } of exportPlan(links)) {
-      const rows = await this.db.query<{ row: Record<string, unknown> }>(
-        `SELECT to_jsonb(t) AS row FROM ${table} t WHERE ${where}`,
-        [userId],
-      );
+      const q = bindParams(`SELECT to_jsonb(t) AS row FROM ${table} t WHERE ${where}`, values);
+      const rows = await this.db.query<{ row: Record<string, unknown> }>(q.sql, q.params);
       tables[table] = rows.map((r) => hideSecrets(r.row));
     }
     return { format: 'bilans-export-1', exportedAt: new Date().toISOString(), user, tables };
@@ -33,5 +47,7 @@ export class ExportService {
 }
 
 function hideSecrets(row: Record<string, unknown>) {
-  return Object.fromEntries(Object.entries(row).filter(([k]) => !k.endsWith('_hash') && k !== 'user_id'));
+  return Object.fromEntries(
+    Object.entries(row).filter(([k]) => !k.endsWith('_hash') && k !== 'user_id' && k !== 'household_id'),
+  );
 }

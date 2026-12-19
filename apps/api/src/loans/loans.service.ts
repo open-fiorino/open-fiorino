@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
+import { Access, type Level, type Member, type Need, type Scope } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import {
   type LoanEvent,
@@ -80,17 +81,23 @@ const toEvent = (e: EventRow): LoanEvent =>
 
 @Injectable()
 export class LoansService {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly access: Access,
+  ) {}
 
-  async list(userId: number) {
+  /** Loans seen at least by their balance: the summary of each, its changes only on the loan's page. */
+  async list(m: Member | Scope) {
+    const scope = 'member' in m ? m : await this.access.scope(m);
+    const ids = scope.ids('loan', 'balance');
     const loans = await this.db.query<LoanRow>(
-      `SELECT ${LOAN} FROM loans WHERE user_id = $1 ORDER BY created_at, id`,
-      [userId],
+      `SELECT ${LOAN} FROM loans WHERE id = ANY($1::bigint[]) ORDER BY created_at, id`,
+      [ids],
     );
     const events = await this.db.query<EventRow & { loanId: number }>(
       `SELECT e.id, e.loan_id AS "loanId", e.type, e.date, e.amount, e.rate, e.effect
-       FROM loan_events e JOIN loans l ON l.id = e.loan_id WHERE l.user_id = $1`,
-      [userId],
+       FROM loan_events e WHERE e.loan_id = ANY($1::bigint[])`,
+      [ids],
     );
     const day = today();
     return loans.map((loan) => {
@@ -107,20 +114,22 @@ export class LoansService {
         paidCount: s.paidCount,
         leftCount: s.leftCount,
         end: s.last?.date ?? null,
+        level: scope.level('loan', loan.id) as Level,
+        canChange: scope.allows('loan', loan.id, 'write'),
       };
     });
   }
 
-  async create(userId: number, b: NewLoan) {
+  async create(m: Member, b: NewLoan) {
     return this.db.one<{ id: number }>(
-      `INSERT INTO loans (user_id, name, bank, amount, first_due, months, rate, kind)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-      [userId, b.name, b.bank, b.amount, b.firstDue, b.months, b.rate, b.kind],
+      `INSERT INTO loans (household_id, user_id, name, bank, amount, first_due, months, rate, kind)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      [m.householdId, m.id, b.name, b.bank, b.amount, b.firstDue, b.months, b.rate, b.kind],
     );
   }
 
-  async details(userId: number, id: number) {
-    const { loan, events } = await this.load(userId, id);
+  async details(m: Member, id: number) {
+    const { loan, events } = await this.load(m, id, 'full');
     const day = today();
     const rows = schedule(loan, events.map(toEvent));
     const base = schedule(loan, events.filter((e) => e.type === 'rate').map(toEvent));
@@ -137,16 +146,13 @@ export class LoansService {
     };
   }
 
-  async remove(userId: number, id: number): Promise<void> {
-    const gone = await this.db.query('DELETE FROM loans WHERE id = $1 AND user_id = $2 RETURNING id', [
-      id,
-      userId,
-    ]);
-    if (!gone.length) throw new NotFoundException('Nie ma takiego kredytu.');
+  async remove(m: Member, id: number): Promise<void> {
+    (await this.access.scope(m)).need('loan', id, 'write');
+    await this.db.query('DELETE FROM loans WHERE id = $1', [id]);
   }
 
-  async addEvent(userId: number, id: number, e: NewEvent) {
-    const { loan, events } = await this.load(userId, id);
+  async addEvent(m: Member, id: number, e: NewEvent) {
+    const { loan, events } = await this.load(m, id, 'write');
     if (e.type === 'overpayment') {
       const rows = schedule(loan, events.map(toEvent));
       if (e.date < loan.firstDue) {
@@ -173,27 +179,29 @@ export class LoansService {
     );
   }
 
-  async removeEvent(userId: number, id: number, eventId: number): Promise<void> {
-    const gone = await this.db.query(
-      `DELETE FROM loan_events e USING loans l
-       WHERE e.id = $1 AND e.loan_id = $2 AND l.id = e.loan_id AND l.user_id = $3 RETURNING e.id`,
-      [eventId, id, userId],
-    );
+  async removeEvent(m: Member, id: number, eventId: number): Promise<void> {
+    (await this.access.scope(m)).needRow('loan', id, 'write', 'Nie ma takiej zmiany.');
+    const gone = await this.db.query('DELETE FROM loan_events WHERE id = $1 AND loan_id = $2 RETURNING id', [
+      eventId,
+      id,
+    ]);
     if (!gone.length) throw new NotFoundException('Nie ma takiej zmiany.');
   }
 
-  async simulate(userId: number, id: number, s: Omit<Simulation, 'from'>) {
-    const { loan, events } = await this.load(userId, id);
+  async simulate(m: Member, id: number, s: Omit<Simulation, 'from'>) {
+    const { loan, events } = await this.load(m, id, 'full');
     const day = today();
     return simulate(loan, events.map(toEvent), { ...s, from: day > loan.firstDue ? day : loan.firstDue });
   }
 
-  private async load(userId: number, id: number): Promise<{ loan: LoanTerms & LoanRow; events: EventRow[] }> {
-    const loan = await this.db.one<LoanRow>(`SELECT ${LOAN} FROM loans WHERE id = $1 AND user_id = $2`, [
-      id,
-      userId,
-    ]);
-    if (!loan) throw new NotFoundException('Nie ma takiego kredytu.');
+  /** A loan's schedule and changes need the whole loan; a balance-only one answers like a missing one. */
+  private async load(
+    m: Member,
+    id: number,
+    need: Exclude<Need, 'balance'>,
+  ): Promise<{ loan: LoanTerms & LoanRow; events: EventRow[] }> {
+    (await this.access.scope(m)).needRow('loan', id, need, 'Nie ma takiego kredytu.');
+    const loan = (await this.db.one<LoanRow>(`SELECT ${LOAN} FROM loans WHERE id = $1`, [id]))!;
     const events = await this.db.query<EventRow>(
       'SELECT id, type, date, amount, rate, effect FROM loan_events WHERE loan_id = $1 ORDER BY date, id',
       [id],

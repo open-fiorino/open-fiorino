@@ -2,6 +2,7 @@ import { HttpException, Injectable } from '@nestjs/common';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { User } from '../auth/auth.service.js';
+import { requireWrite } from '../common/access.js';
 import { listSchema } from '../common/list.js';
 import { InvestmentsService, OPERATIONS } from '../investments/investments.service.js';
 import { TradeInput, TradesService } from '../investments/trades.service.js';
@@ -41,10 +42,11 @@ export class McpTools {
     server.registerTool(
       'list_accounts',
       {
-        description: 'Brokerage accounts of the user: id, name, currency and kind (regular, ike, ikze).',
+        description:
+          'Brokerage accounts the user sees: id, name, currency, kind (regular, ike, ikze) and level (full, or balance: value only, no operations).',
         annotations: read,
       },
-      () => run(() => this.investments.accounts(user.id)),
+      () => run(() => this.investments.accounts(user)),
     );
 
     server.registerTool(
@@ -61,7 +63,10 @@ export class McpTools {
           currency: z.enum(['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RON', 'CHF']).default('PLN'),
         },
       },
-      (a) => run(async () => this.trades.createAccount(user.id, a.name, a.wrapper, a.currency)),
+      (a) => run(async () => {
+          requireWrite(user);
+          return this.trades.createAccount(user, a.name, a.wrapper, a.currency);
+        }),
     );
 
     server.registerTool(
@@ -83,7 +88,7 @@ export class McpTools {
         inputSchema: { accountId: z.number().int().positive().optional() },
         annotations: read,
       },
-      ({ accountId }) => run(() => this.investments.portfolio(user.id, accountId)),
+      ({ accountId }) => run(() => this.investments.portfolio(user, accountId)),
     );
 
     server.registerTool(
@@ -100,7 +105,7 @@ export class McpTools {
         },
         annotations: read,
       },
-      (args) => run(async () => this.investments.operations(user.id, listSchema(OPERATIONS).parse(args))),
+      (args) => run(async () => this.investments.operations(user, listSchema(OPERATIONS).parse(args))),
     );
 
     server.registerTool(
@@ -123,7 +128,7 @@ export class McpTools {
       },
       ({ accountId, transactions, dryRun, allowDuplicates }) =>
         run(() =>
-          this.trades.add(user.id, accountId, transactions, { source: 'mcp', dryRun, allowDuplicates }),
+          this.trades.add(user, accountId, transactions, { source: 'mcp', dryRun, allowDuplicates }),
         ),
     );
 
@@ -137,7 +142,7 @@ export class McpTools {
       },
       ({ id }) =>
         run(async () => {
-          await this.trades.remove(user.id, id);
+          await this.trades.remove(user, id);
           return { deleted: id };
         }),
     );

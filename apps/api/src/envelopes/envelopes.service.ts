@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
+import { Access, type Member, type Scope } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { addMonths, GROUPS, monthRange, movePlan, propose, summarize } from './engine.js';
 
@@ -51,10 +52,18 @@ interface Row {
 
 @Injectable()
 export class EnvelopesService {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly access: Access,
+  ) {}
 
-  /** Plan, spending and what is left per envelope in a month, plus spending outside every envelope. */
-  async month(userId: number, m: string) {
+  /**
+   * Plan, spending and what is left per envelope in a month, plus spending outside every envelope.
+   * Envelopes are the household's; spending counts only accounts the member sees in full.
+   */
+  async month(who: Member | Scope, m: string) {
+    const scope = 'member' in who ? who : await this.access.scope(who);
+    const householdId = scope.householdId;
     const { from, to } = monthRange(m);
     const rows = await this.db.query<Row>(
       `SELECT e.id, e.name, e.grp AS "group", coalesce(p.amount, 0) AS plan, p.amount IS NOT NULL AS planned,
@@ -62,10 +71,10 @@ export class EnvelopesService {
                         FROM envelope_categories ec JOIN categories c ON c.id = ec.category_id
                         WHERE ec.envelope_id = e.id), '[]') AS categories
        FROM envelopes e LEFT JOIN envelope_plans p ON p.envelope_id = e.id AND p.month = $2::date
-       WHERE e.user_id = $1 ORDER BY e.name, e.id`,
-      [userId, from],
+       WHERE e.household_id = $1 ORDER BY e.name, e.id`,
+      [householdId, from],
     );
-    const spending = await this.spending(this.db, userId, from, to);
+    const spending = await this.spending(this.db, scope, from, to);
     const outside = spending.get(null) ?? { spent: 0, count: 0 };
     const { envelopes, totals } = summarize(
       rows.map((r) => ({ id: r.id, plan: r.plan, spent: spending.get(r.id)?.spent ?? 0 })),
@@ -73,8 +82,8 @@ export class EnvelopesService {
     );
     const [prev] = await this.db.query(
       `SELECT 1 FROM envelope_plans p JOIN envelopes e ON e.id = p.envelope_id
-       WHERE e.user_id = $1 AND p.month = $2::date LIMIT 1`,
-      [userId, `${addMonths(m, -1)}-01`],
+       WHERE e.household_id = $1 AND p.month = $2::date LIMIT 1`,
+      [householdId, `${addMonths(m, -1)}-01`],
     );
     return {
       month: m,
@@ -95,29 +104,30 @@ export class EnvelopesService {
   }
 
   /** Starting envelopes from the average of the 3 months before `m`, for categories without one. */
-  async proposal(userId: number, m: string) {
+  async proposal(who: Member, m: string) {
+    const scope = await this.access.scope(who);
     const first = addMonths(m, -3);
     const last = addMonths(m, -1);
     const spending = await this.db.query<{ categoryId: number; name: string; spent: number }>(
       `SELECT c.id AS "categoryId", c.name, sum(-t.amount) AS spent
        FROM bank_tx t JOIN categories c ON c.id = t.category_id
-       WHERE t.user_id = $1 AND ${SPENDING}
+       WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING}
          AND NOT EXISTS (SELECT 1 FROM envelope_categories ec WHERE ec.category_id = c.id)
        GROUP BY c.id, c.name`,
-      [userId, monthRange(first).from, monthRange(last).to],
+      [scope.ids('bank'), monthRange(first).from, monthRange(last).to],
     );
     return { from: first, to: last, items: propose(spending, 3) };
   }
 
-  create(userId: number, e: NewEnvelope) {
-    return this.db.tx((q) => this.insert(q, userId, e));
+  create(who: Member, e: NewEnvelope) {
+    return this.db.tx((q) => this.insert(q, who.householdId, e));
   }
 
   /** Accepts the proposal: one envelope per picked category. */
-  start(userId: number, s: Start) {
+  start(who: Member, s: Start) {
     return this.db.tx(async (q) => {
       for (const i of s.items) {
-        await this.insert(q, userId, {
+        await this.insert(q, who.householdId, {
           month: s.month,
           name: i.name,
           group: i.group,
@@ -129,9 +139,9 @@ export class EnvelopesService {
     });
   }
 
-  update(userId: number, id: number, p: EnvelopePatch): Promise<void> {
+  update(who: Member, id: number, p: EnvelopePatch): Promise<void> {
     return this.db.tx(async (q) => {
-      await this.own(q, userId, id);
+      await this.own(q, who.householdId, id);
       if (p.name !== undefined || p.group !== undefined) {
         await this.unique(() =>
           q.query('UPDATE envelopes SET name = coalesce($2, name), grp = coalesce($3, grp) WHERE id = $1', [
@@ -141,33 +151,34 @@ export class EnvelopesService {
           ]),
         );
       }
-      if (p.categoryIds) await this.assign(q, userId, id, p.categoryIds);
+      if (p.categoryIds) await this.assign(q, who.householdId, id, p.categoryIds);
       if (p.plan !== undefined && p.month) await this.setPlan(q, id, p.month, p.plan);
     });
   }
 
-  async remove(userId: number, id: number): Promise<void> {
-    const [row] = await this.db.query('DELETE FROM envelopes WHERE id = $1 AND user_id = $2 RETURNING id', [
-      id,
-      userId,
-    ]);
+  async remove(who: Member, id: number): Promise<void> {
+    const [row] = await this.db.query(
+      'DELETE FROM envelopes WHERE id = $1 AND household_id = $2 RETURNING id',
+      [id, who.householdId],
+    );
     if (!row) throw new NotFoundException('Nie ma takiej koperty.');
   }
 
   /** "Dołóż z …": plan goes from one envelope to another, the month total stays the same. */
-  move(userId: number, m: Move) {
+  async move(who: Member, m: Move) {
+    const scope = await this.access.scope(who);
     return this.db.tx(async (q) => {
       const { from, to } = monthRange(m.month);
       const rows = await q.query<{ id: number; plan: number }>(
         `SELECT e.id, coalesce(p.amount, 0) AS plan FROM envelopes e
          LEFT JOIN envelope_plans p ON p.envelope_id = e.id AND p.month = $2::date
-         WHERE e.user_id = $1 AND e.id = ANY($3::bigint[]) FOR UPDATE OF e`,
-        [userId, from, [m.from, m.to]],
+         WHERE e.household_id = $1 AND e.id = ANY($3::bigint[]) FOR UPDATE OF e`,
+        [who.householdId, from, [m.from, m.to]],
       );
       const source = rows.find((r) => r.id === m.from);
       const target = rows.find((r) => r.id === m.to);
       if (!source || !target) throw new NotFoundException('Nie ma takiej koperty.');
-      const spending = await this.spending(q, userId, from, to);
+      const spending = await this.spending(q, scope, from, to);
       const spent = (id: number) => spending.get(id)?.spent ?? 0;
       const r = movePlan(
         { ...source, spent: spent(source.id) },
@@ -182,50 +193,49 @@ export class EnvelopesService {
   }
 
   /** The previous month's plan, envelope by envelope. */
-  async copy(userId: number, m: string) {
+  async copy(who: Member, m: string) {
     const rows = await this.db.query(
       `INSERT INTO envelope_plans (envelope_id, month, amount)
        SELECT p.envelope_id, $2::date, p.amount FROM envelope_plans p JOIN envelopes e ON e.id = p.envelope_id
-       WHERE e.user_id = $1 AND p.month = $3::date
+       WHERE e.household_id = $1 AND p.month = $3::date
        ON CONFLICT (envelope_id, month) DO UPDATE SET amount = excluded.amount RETURNING envelope_id`,
-      [userId, `${m}-01`, `${addMonths(m, -1)}-01`],
+      [who.householdId, `${m}-01`, `${addMonths(m, -1)}-01`],
     );
     if (!rows.length) throw new BadRequestException('W poprzednim miesiącu nie ma planu do skopiowania.');
     return { copied: rows.length };
   }
 
-  private async insert(q: Queryable, userId: number, e: NewEnvelope) {
+  private async insert(q: Queryable, householdId: number, e: NewEnvelope) {
     const [row] = await this.unique(() =>
-      q.query<{ id: number }>(`INSERT INTO envelopes (user_id, name, grp) VALUES ($1, $2, $3) RETURNING id`, [
-        userId,
-        e.name,
-        e.group,
-      ]),
+      q.query<{ id: number }>(
+        `INSERT INTO envelopes (household_id, name, grp) VALUES ($1, $2, $3) RETURNING id`,
+        [householdId, e.name, e.group],
+      ),
     );
-    await this.assign(q, userId, row.id, e.categoryIds);
+    await this.assign(q, householdId, row.id, e.categoryIds);
     await this.setPlan(q, row.id, e.month, e.plan);
     return { id: row.id };
   }
 
-  /** Spending of a period by envelope; `null` is spending outside every envelope. */
-  private async spending(q: Queryable, userId: number, from: string, to: string) {
+  /** Spending of a period by envelope from accounts seen in full; `null` is spending outside every envelope. */
+  private async spending(q: Queryable, scope: Scope, from: string, to: string) {
     const rows = await q.query<{ envelopeId: number | null; spent: number; count: number }>(
       `SELECT ec.envelope_id AS "envelopeId", sum(-t.amount) AS spent, count(*) AS count
        FROM bank_tx t LEFT JOIN envelope_categories ec ON ec.category_id = t.category_id
-       WHERE t.user_id = $1 AND ${SPENDING} GROUP BY ec.envelope_id`,
-      [userId, from, to],
+       WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} GROUP BY ec.envelope_id`,
+      [scope.ids('bank'), from, to],
     );
     return new Map(rows.map((r) => [r.envelopeId, r]));
   }
 
   /** Sets the categories of an envelope. A category belongs to at most one envelope. */
-  private async assign(q: Queryable, userId: number, id: number, categoryIds: number[]) {
+  private async assign(q: Queryable, householdId: number, id: number, categoryIds: number[]) {
     const wanted = [...new Set(categoryIds)];
     const found = await q.query<{ id: number; name: string; envelopeId: number | null; envelope: string }>(
       `SELECT c.id, c.name, ec.envelope_id AS "envelopeId", e.name AS envelope FROM categories c
        LEFT JOIN envelope_categories ec ON ec.category_id = c.id LEFT JOIN envelopes e ON e.id = ec.envelope_id
-       WHERE c.user_id = $1 AND c.id = ANY($2::bigint[])`,
-      [userId, wanted],
+       WHERE c.household_id = $1 AND c.id = ANY($2::bigint[])`,
+      [householdId, wanted],
     );
     if (found.length !== wanted.length) throw new NotFoundException('Nie ma takiej kategorii.');
     const taken = found.find((c) => c.envelopeId !== null && c.envelopeId !== id);
@@ -249,10 +259,10 @@ export class EnvelopesService {
     );
   }
 
-  private async own(q: Queryable, userId: number, id: number) {
-    const [row] = await q.query('SELECT 1 FROM envelopes WHERE id = $1 AND user_id = $2 FOR UPDATE', [
+  private async own(q: Queryable, householdId: number, id: number) {
+    const [row] = await q.query('SELECT 1 FROM envelopes WHERE id = $1 AND household_id = $2 FOR UPDATE', [
       id,
-      userId,
+      householdId,
     ]);
     if (!row) throw new NotFoundException('Nie ma takiej koperty.');
   }
@@ -261,7 +271,7 @@ export class EnvelopesService {
     try {
       return await run();
     } catch (e) {
-      if ((e as { constraint?: string }).constraint === 'envelopes_user_id_name_key')
+      if ((e as { constraint?: string }).constraint === 'envelopes_household_id_name_key')
         throw new BadRequestException('Koperta o tej nazwie już jest. Wybierz inną nazwę.');
       throw e;
     }

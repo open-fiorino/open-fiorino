@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { detectTransfers } from '../bank/transfers.js';
+import { Access, type Member } from '../common/access.js';
 import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
@@ -11,7 +12,10 @@ export const IMPORTS: ListSpec = {
   select: `i.id, i.kind, i.filename, i.rows_new AS "rowsNew", i.rows_dup AS "rowsDup",
            i.date_from AS "dateFrom", i.date_to AS "dateTo", i.warnings, i.created_at AS "createdAt"`,
   from: 'imports i',
-  owner: 'i.user_id',
+  scope: (s) =>
+    `${s.accounts('bank', 'i.bank_account_id')} OR ${s.accounts('broker', 'i.broker_account_id')}
+     OR (i.bank_account_id IS NULL AND i.broker_account_id IS NULL AND ${s.household('i.household_id')}
+         AND ${s.member('i.user_id')})`,
   key: 'i.id',
   sort: { createdAt: 'i.created_at', filename: 'i.filename' },
   defaultSort: '-createdAt',
@@ -61,28 +65,39 @@ export class ImportsService {
     private readonly db: Db,
     private readonly lists: Lists,
     private readonly sync: PriceSync,
+    private readonly access: Access,
   ) {}
 
-  list(userId: number, query: ListQuery) {
-    return this.lists.page(IMPORTS, userId, query);
+  list(m: Member, query: ListQuery) {
+    return this.lists.page(IMPORTS, m, query);
   }
 
   /** Takes back one upload together with every operation it brought. */
-  async undo(userId: number, id: number): Promise<void> {
+  async undo(m: Member, id: number): Promise<void> {
+    const scope = await this.access.scope(m);
     await this.db.tx(async (q) => {
-      const [row] = await q.query<{ kind: string }>(
-        'SELECT kind FROM imports WHERE id = $1 AND user_id = $2 FOR UPDATE',
-        [id, userId],
+      const [row] = await q.query<{
+        kind: string;
+        bank: number | null;
+        broker: number | null;
+        userId: number | null;
+      }>(
+        `SELECT kind, bank_account_id AS bank, broker_account_id AS broker, user_id AS "userId"
+         FROM imports WHERE id = $1 AND household_id = $2 FOR UPDATE`,
+        [id, m.householdId],
       );
-      if (!row) throw new NotFoundException('Nie ma takiego wgrania.');
+      const missing = 'Nie ma takiego wgrania.';
+      if (row?.bank) scope.needRow('bank', row.bank, 'write', missing);
+      else if (row?.broker) scope.needRow('broker', row.broker, 'write', missing);
+      else if (!row || !scope.mine(row.userId)) throw new NotFoundException(missing);
       await q.query('DELETE FROM broker_ops WHERE import_id = $1', [id]);
       await q.query('DELETE FROM imports WHERE id = $1', [id]);
-      if (row.kind === 'bank') await detectTransfers(q, userId, true);
+      if (row.kind === 'bank') await detectTransfers(q, m.householdId, true);
     });
   }
 
   async importXtb(
-    userId: number,
+    m: Member,
     file: { name: string; data: Uint8Array },
     wrapper?: Wrapper,
   ): Promise<ImportResult> {
@@ -99,15 +114,26 @@ export class ImportsService {
     const kind = wrapper ?? parsed.wrapper ?? 'regular';
     const warnings = [...parsed.warnings];
 
+    const scope = await this.access.scope(m);
     const result = await this.db.tx(async (q) => {
+      const number = parsed.account ?? `plik-${kind}`;
+      const [found] = await q.query<{ id: number }>(
+        `SELECT id FROM broker_accounts WHERE household_id = $1 AND broker = 'XTB' AND number = $2`,
+        [m.householdId, number],
+      );
+      if (found && !scope.allows('broker', found.id, 'write')) {
+        throw new ForbiddenException('Ten rachunek prowadzi inna osoba w domu. Plik może wgrać tylko ona.');
+      }
       const [account] = await q.query<{ id: number; name: string; currency: string }>(
-        `INSERT INTO broker_accounts AS a (user_id, number, name, currency, wrapper) VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (user_id, broker, number) DO UPDATE SET
-           wrapper = CASE WHEN $6 THEN excluded.wrapper ELSE a.wrapper END
+        `INSERT INTO broker_accounts AS a (household_id, user_id, number, name, currency, wrapper)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (household_id, broker, number) DO UPDATE SET
+           wrapper = CASE WHEN $7 THEN excluded.wrapper ELSE a.wrapper END
          RETURNING id, name, currency`,
         [
-          userId,
-          parsed.account ?? `plik-${kind}`,
+          m.householdId,
+          m.id,
+          number,
           WRAPPER_NAME[kind],
           parsed.currency,
           kind,
@@ -121,10 +147,11 @@ export class ImportsService {
       }
       const dates = parsed.ops.map((o) => o.time.slice(0, 10));
       const [imp] = await q.query<{ id: number }>(
-        `INSERT INTO imports (user_id, kind, filename, date_from, date_to) VALUES ($1, 'xtb', $2, $3, $4) RETURNING id`,
-        [userId, file.name.slice(0, 200), dates[0], dates.at(-1)],
+        `INSERT INTO imports (household_id, user_id, broker_account_id, kind, filename, date_from, date_to)
+         VALUES ($1, $2, $3, 'xtb', $4, $5, $6) RETURNING id`,
+        [m.householdId, m.id, account.id, file.name.slice(0, 200), dates[0], dates.at(-1)],
       );
-      const added = await this.insertOps(q, userId, account.id, imp.id, parsed.ops);
+      const added = await this.insertOps(q, account.id, imp.id, parsed.ops);
       const replacedManual = await this.dropManualTwins(q, account.id, imp.id);
       if (replacedManual) {
         warnings.push(`Ręcznie dodane transakcje (${replacedManual}) były też w pliku. Zostały te z pliku.`);
@@ -156,7 +183,6 @@ export class ImportsService {
 
   private async insertOps(
     q: Queryable,
-    userId: number,
     accountId: number,
     importId: number,
     ops: ParsedOp[],
@@ -165,14 +191,14 @@ export class ImportsService {
     const ids = await upsertInstruments(q, withSymbol);
     const rows = ops.map((o) => ({ ...o, instrument: o.symbol ? ids.get(cleanSymbol(o.symbol)) : null }));
     const added = await q.query<{ type: string }>(
-      `INSERT INTO broker_ops (user_id, account_id, import_id, source, instrument_id, external_id, type, raw_type,
+      `INSERT INTO broker_ops (account_id, import_id, source, instrument_id, external_id, type, raw_type,
                                time, quantity, price, amount, comment)
-       SELECT $1, $2, $3, 'xtb', x.instrument, x."externalId", x.type, x."rawType",
+       SELECT $1, $2, 'xtb', x.instrument, x."externalId", x.type, x."rawType",
               x.time, x.quantity, x.price, x.amount, x.comment
-       FROM jsonb_to_recordset($4::jsonb) AS x(instrument bigint, "externalId" text, type text, "rawType" text,
+       FROM jsonb_to_recordset($3::jsonb) AS x(instrument bigint, "externalId" text, type text, "rawType" text,
               time timestamp, quantity numeric, price numeric, amount numeric, comment text)
        ON CONFLICT DO NOTHING RETURNING type`,
-      [userId, accountId, importId, JSON.stringify(rows)],
+      [accountId, importId, JSON.stringify(rows)],
     );
     return added.map((r) => r.type);
   }

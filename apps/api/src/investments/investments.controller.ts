@@ -46,22 +46,22 @@ export class InvestmentsController {
 
   @Get('portfolio')
   portfolio(@CurrentUser() user: User, @ValidQuery(Scope) q: z.infer<typeof Scope>) {
-    return this.investments.portfolio(user.id, q.account);
+    return this.investments.portfolio(user, q.account);
   }
 
   @Get('series')
   series(@CurrentUser() user: User, @ValidQuery(SeriesScope) q: z.infer<typeof SeriesScope>) {
-    return this.investments.series(user.id, q.account, q.instrument, q.real === '1');
+    return this.investments.series(user, q.account, q.instrument, q.real === '1');
   }
 
   @Get('operations')
   operations(@CurrentUser() user: User, @ListParams(OPERATIONS) query: ListQuery) {
-    return this.investments.operations(user.id, query);
+    return this.investments.operations(user, query);
   }
 
   @Post('operations')
   add(@CurrentUser() user: User, @ValidBody(NewTrades) b: z.infer<typeof NewTrades>) {
-    return this.trades.add(user.id, b.accountId ?? b.newAccount!, b.items, {
+    return this.trades.add(user, b.accountId ?? b.newAccount!, b.items, {
       source: 'manual',
       allowDuplicates: b.allowDuplicates,
     });
@@ -70,7 +70,7 @@ export class InvestmentsController {
   @Delete('operations/:id')
   @HttpCode(204)
   remove(@CurrentUser() user: User, @Param('id', ParseIntPipe) opId: number) {
-    return this.trades.remove(user.id, opId);
+    return this.trades.remove(user, opId);
   }
 
   @Get('search')
@@ -80,7 +80,7 @@ export class InvestmentsController {
 
   @Post('accounts')
   createAccount(@CurrentUser() user: User, @ValidBody(NewAccount) b: z.infer<typeof NewAccount>) {
-    return this.trades.createAccount(user.id, b.name, b.wrapper, b.currency);
+    return this.trades.createAccount(user, b.name, b.wrapper, b.currency);
   }
 
   @Patch('accounts/:id')
@@ -89,7 +89,7 @@ export class InvestmentsController {
     @Param('id', ParseIntPipe) accountId: number,
     @ValidBody(AccountPatch) b: z.infer<typeof AccountPatch>,
   ) {
-    return this.investments.updateAccount(user.id, accountId, b);
+    return this.investments.updateAccount(user, accountId, b);
   }
 
   @Patch('instruments/:id')
@@ -99,6 +99,6 @@ export class InvestmentsController {
     @Param('id', ParseIntPipe) instrumentId: number,
     @ValidBody(PriceSymbol) b: z.infer<typeof PriceSymbol>,
   ) {
-    return this.investments.setPriceSymbol(user.id, instrumentId, b.yahooSymbol);
+    return this.investments.setPriceSymbol(user, instrumentId, b.yahooSymbol);
   }
 }

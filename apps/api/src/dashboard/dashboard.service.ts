@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { BankService } from '../bank/bank.service.js';
+import { Access, type Member, type Scope } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
@@ -25,9 +26,11 @@ export class DashboardService {
     private readonly investments: InvestmentsService,
     private readonly loans: LoansService,
     private readonly bank: BankService,
+    private readonly access: Access,
   ) {}
 
-  async summary(userId: number, day = new Date().toISOString().slice(0, 10)) {
+  async summary(m: Member, day = new Date().toISOString().slice(0, 10)) {
+    const scope = await this.access.scope(m);
     const list = (filters: Record<string, unknown>, pageSize = 1) => ({
       page: 1,
       pageSize,
@@ -35,22 +38,25 @@ export class DashboardService {
       filters,
     });
     const [month, portfolio, loans, accounts, recent, uncategorized, statements] = await Promise.all([
-      this.envelopes.month(userId, day.slice(0, 7)),
-      this.investments.portfolio(userId),
-      this.loans.list(userId),
-      this.bank.accounts(userId),
-      this.bank.transactions(userId, list({}, RECENT)),
-      this.bank.totals(userId, list({ uncategorized: true, kind: ['expense'] })),
+      this.envelopes.month(scope, day.slice(0, 7)),
+      this.investments.portfolio(scope),
+      this.loans.list(scope),
+      this.bank.accounts(scope),
+      this.bank.transactions(scope, list({}, RECENT)),
+      this.bank.totals(scope, list({ uncategorized: true, kind: ['expense'] })),
       this.db.query<{ id: number; name: string; lastDate: string }>(
         `SELECT a.id, a.name, max(t.date) AS "lastDate" FROM bank_accounts a
          JOIN bank_tx t ON t.account_id = a.id AND t.source = 'file'
-         WHERE a.user_id = $1 AND NOT a.cash GROUP BY a.id, a.name`,
-        [userId],
+         WHERE a.id = ANY($1::bigint[]) AND NOT a.cash GROUP BY a.id, a.name`,
+        [scope.ids('bank')],
       ),
     ]);
 
     const totals = portfolio.totals;
-    const chart = totals ? await this.profitChart(userId, day) : null;
+    const chart = totals ? await this.profitChart(scope, day) : null;
+    const valueOnly = portfolio.accounts
+      .filter((a) => a.level === 'balance')
+      .reduce((s, a) => s + Math.round(a.value * 100), 0);
     const noPrices = portfolio.holdings.filter(
       (h) => h.quantity > 0 && (h.priceSource === 'traded' || h.stale) && h.priceStatus !== 'pending',
     );
@@ -91,7 +97,7 @@ export class DashboardService {
         leftCount: l.leftCount,
         end: l.end,
       })),
-      savings: savings(accounts, totals?.value ?? 0),
+      savings: savings(accounts, ((totals ? Math.round(totals.value * 100) : 0) + valueOnly) / 100),
       accounts: [
         ...accounts.map((a) => ({
           kind: 'bank' as const,
@@ -119,8 +125,8 @@ export class DashboardService {
   }
 
   /** Total result (with sales and dividends) over the last year, as on the investments chart. */
-  private async profitChart(userId: number, day: string) {
-    const s = await this.investments.series(userId);
+  private async profitChart(scope: Scope, day: string) {
+    const s = await this.investments.series(scope);
     const profit = s.dates.map((date, i) => {
       const point = {
         date,

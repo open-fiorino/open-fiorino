@@ -11,23 +11,23 @@ export class LoansController {
 
   @Get()
   list(@CurrentUser() user: User) {
-    return this.loans.list(user.id);
+    return this.loans.list(user);
   }
 
   @Post()
   create(@CurrentUser() user: User, @ValidBody(NewLoan) b: NewLoan) {
-    return this.loans.create(user.id, b);
+    return this.loans.create(user, b);
   }
 
   @Get(':id')
   details(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
-    return this.loans.details(user.id, id);
+    return this.loans.details(user, id);
   }
 
   @Delete(':id')
   @HttpCode(204)
   remove(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
-    return this.loans.remove(user.id, id);
+    return this.loans.remove(user, id);
   }
 
   @Post(':id/events')
@@ -36,7 +36,7 @@ export class LoansController {
     @Param('id', ParseIntPipe) id: number,
     @ValidBody(NewEvent) b: NewEvent,
   ) {
-    return this.loans.addEvent(user.id, id, b);
+    return this.loans.addEvent(user, id, b);
   }
 
   @Delete(':id/events/:eventId')
@@ -46,7 +46,7 @@ export class LoansController {
     @Param('id', ParseIntPipe) id: number,
     @Param('eventId', ParseIntPipe) eventId: number,
   ) {
-    return this.loans.removeEvent(user.id, id, eventId);
+    return this.loans.removeEvent(user, id, eventId);
   }
 
   @Get(':id/simulate')
@@ -55,6 +55,6 @@ export class LoansController {
     @Param('id', ParseIntPipe) id: number,
     @ValidQuery(SimulationQuery) q: z.infer<typeof SimulationQuery>,
   ) {
-    return this.loans.simulate(user.id, id, q);
+    return this.loans.simulate(user, id, q);
   }
 }

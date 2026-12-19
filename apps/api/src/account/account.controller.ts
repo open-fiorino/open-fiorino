@@ -12,6 +12,6 @@ export class AccountController {
   async export(@CurrentUser() user: User, @Res({ passthrough: true }) res: Response) {
     const day = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Disposition', `attachment; filename="bilans-${day}.json"`);
-    return this.exports.everything(user.id);
+    return this.exports.everything(user);
   }
 }

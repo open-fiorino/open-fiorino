@@ -2,10 +2,12 @@ import { Controller, Delete, Get, HttpException, Post, Req, Res } from '@nestjs/
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { Response } from 'express';
 import { type AuthedRequest, TokenAuth } from '../auth/auth.guard.js';
+import { EVERYONE, Roles } from '../common/access.js';
 import { McpTools } from './mcp-tools.service.js';
 
 /** MCP over Streamable HTTP, without sessions: every request stands on its own. */
 @TokenAuth()
+@Roles(...EVERYONE)
 @Controller('mcp')
 export class McpController {
   constructor(private readonly tools: McpTools) {}

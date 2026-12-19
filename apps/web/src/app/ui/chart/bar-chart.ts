@@ -132,7 +132,9 @@ export interface Bar {
     </div>
     <div class="x" aria-hidden="true">
       @for (b of bars(); track $index) {
-        <span [class.on]="active() === $index">{{ b.label }}</span>
+        <span [class.on]="active() === $index"
+          ><span>{{ b.label }}</span></span
+        >
       }
     </div>
   `,
@@ -260,7 +262,9 @@ export interface Bar {
       display: flex;
       margin: 6px 0 0 var(--gutter);
     }
-    .x span {
+    .x > span {
+      display: flex;
+      justify-content: center;
       flex: 1 1 0;
       min-width: 0;
       color: var(--text-2);
@@ -268,12 +272,12 @@ export interface Bar {
       text-align: center;
       white-space: nowrap;
     }
-    .x span.on {
+    .x > span.on {
       color: var(--text);
       font-weight: 600;
     }
     @container (max-width: 560px) {
-      :host(.many) .x span:nth-child(even):not(.on) {
+      :host(.many) .x > span:nth-child(even):not(.on) {
         visibility: hidden;
       }
       :host(.many) .text {
@@ -281,11 +285,11 @@ export interface Bar {
       }
     }
     @container (max-width: 860px) {
-      :host(.crowded) .x span:not(:nth-child(4n + 1)):not(.on) {
+      :host(.crowded) .x > span:not(:nth-child(4n + 1)):not(.on) {
         visibility: hidden;
       }
-      :host(.crowded) .x span.on ~ span,
-      :host(.crowded) .x span:has(~ span.on) {
+      :host(.crowded) .x > span.on ~ span,
+      :host(.crowded) .x > span:has(~ span.on) {
         visibility: hidden;
       }
     }

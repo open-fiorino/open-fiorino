@@ -5,7 +5,7 @@ import { adapterOf } from './integration.js';
 import { parseXtbConfirmation } from './xtb/confirmation.js';
 
 export const ADAPTERS: readonly BrokerAdapter[] = [
-  ...INTEGRATIONS.filter((i) => i.target === 'broker').flatMap((i) => i.kinds.map((k) => adapterOf(i, k))),
+  ...INTEGRATIONS.flatMap((i) => i.kinds.filter((k) => k.target === 'broker').map((k) => adapterOf(i, k))),
   ibkr,
 ];
 

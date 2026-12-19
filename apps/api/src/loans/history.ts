@@ -1,3 +1,5 @@
+import { RawFile } from '../imports/adapters/adapter.js';
+import { readFile } from '../imports/adapters/integration.js';
 import { round2 } from '../common/money.js';
 import type { Cost } from './costs.js';
 import type { Payout } from './engine.js';
@@ -21,10 +23,19 @@ export interface LoanHistory {
   unrecognized: { source: string; text: string }[];
 }
 
+/** The history of a loan in an uploaded file; null when it is another file or none we can open. */
+export function loanIn(file: { name: string; data: Uint8Array }): LoanHistory | null {
+  try {
+    return readHistory(readFile(new RawFile(file.name, file.data)));
+  } catch {
+    return null;
+  }
+}
+
 /** Null when no integration knows the file or it holds nothing about a loan. */
 export function readHistory(file: ReadFile): LoanHistory | null {
-  const kind = INTEGRATIONS.filter((i) => i.target === 'loan')
-    .flatMap((i) => i.kinds)
+  const kind = INTEGRATIONS.flatMap((i) => i.kinds)
+    .filter((k) => k.target === 'loan')
     .map((k) => ({ k, score: k.detect(file) }))
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)[0]?.k;

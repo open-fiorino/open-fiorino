@@ -1,7 +1,7 @@
 import {
   type Cell,
   fold,
-  type Integration,
+  type FileKind,
   type Operation,
   type Parsed,
   parseNumber,
@@ -10,7 +10,6 @@ import {
   rowRefs,
   textOf,
 } from '../kit/index.js';
-import texts from './pl.json' with { type: 'json' };
 
 const HEADER = 'data ksiegowania;typ operacji;wartosc;kapital do splaty';
 const CURRENCY = /\s*([A-Z]{3})$/;
@@ -63,19 +62,11 @@ function parse(file: ReadFile): Parsed {
   return { account: { number: null, currency: 'PLN' }, assets: {}, operations, balances, unrecognized };
 }
 
-/** The history of a loan as a Polish bank exports it. The file does not say which bank it is. */
-export const loanHistory: Integration = {
-  id: 'loan-history',
+export const loan: FileKind = {
+  id: 'loan',
   target: 'loan',
-  broker: '',
-  kinds: [
-    {
-      id: 'history',
-      accept: ['.csv'],
-      verified: true,
-      detect: (file) => (headerOf(rowsOf(file)) >= 0 ? 1 : 0),
-      parse,
-    },
-  ],
-  texts,
+  accept: ['.csv'],
+  verified: true,
+  detect: (file) => (headerOf(rowsOf(file)) >= 0 ? 1 : 0),
+  parse,
 };

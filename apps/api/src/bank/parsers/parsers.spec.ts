@@ -652,17 +652,17 @@ describe('parseStatement: layout edge cases', () => {
     expect(s.warnings).toHaveLength(1);
   });
 
-  it('reads the whole Pekao sample: transfers, cards, BLIK and a loan repayment', () => {
+  it('reads the whole Pekao example: transfers, cards, BLIK and loan repayments', () => {
     const s = parseStatement(
-      readFileSync(join(import.meta.dirname, '../../../../../samples/pekao-sample.csv')),
+      readFileSync(join(import.meta.dirname, '../../../../../integrations/pekao/examples/account.csv')),
     );
     expect(s).toMatchObject({ bank: 'pekao', account: '11124000000000000000000001', warnings: [] });
-    expect(amounts(s)).toEqual([7200, -780, -4.4, 45, -129.99, -18.5, -1025]);
-    expect(s.rows[5]).toMatchObject({
+    expect(amounts(s)).toEqual([-645.83, -710.83, 7200, -780, -4.4, 45, -129.99, -18.5, -1025, -2363.54]);
+    expect(s.rows[7]).toMatchObject({
       description: 'TRANSAKCJA KARTĄ PŁATNICZĄ',
       counterparty: 'KAWIARNIA PRZYKŁAD WARSZAWA',
     });
-    expect(s.rows[1]!.counterAccount).toBe('12345678901234567890123456');
+    expect(s.rows[3]!.counterAccount).toBe('12345678901234567890123456');
   });
 
   it('names a Pekao card payment by its kind, not by the masked number of the card', () => {

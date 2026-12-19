@@ -1,0 +1,23 @@
+{
+  "name": "Pekao",
+  "kinds": {
+    "account": {
+      "name": "Historia rachunku",
+      "brings": "Wydatki, wpływy i przelewy z konta. Spłaty kredytu połączą się z ratami.",
+      "steps": [
+        "Zaloguj się do Pekao24 i otwórz historię rachunku.",
+        "Wybierz okres. Gdy bank ucina długi, pobierz go w częściach, nic się nie zdubluje.",
+        "Zapisz historię jako CSV."
+      ]
+    },
+    "loan": {
+      "name": "Historia kredytu",
+      "brings": "Wypłaty transz, doliczone prowizje i ubezpieczenia oraz raty, które już zeszły.",
+      "steps": [
+        "Zaloguj się do Pekao24 i otwórz historię kredytu.",
+        "Wybierz cały okres od wypłaty kredytu.",
+        "Zapisz historię jako CSV."
+      ]
+    }
+  }
+}

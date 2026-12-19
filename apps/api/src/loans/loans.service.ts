@@ -46,11 +46,10 @@ import {
   thisMonth,
   withBank,
 } from './payments.js';
+import { adoptAccounts } from './adopt.js';
 import { payoff } from './payoff.js';
 import { lines } from './saving.js';
-import { RawFile } from '../imports/adapters/adapter.js';
-import { readFile } from '../imports/adapters/integration.js';
-import { type BankInstallment, type LoanHistory, readHistory } from './history.js';
+import { type BankInstallment, type LoanHistory, loanIn } from './history.js';
 import { problem, tr } from '../i18n/texts.js';
 
 const SPENDING = 'NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AND $3::date';
@@ -573,12 +572,7 @@ export class LoansService {
 
   /** Tranches and installments from a bank's file, for the form and for comparing with the schedule. */
   history(file: { name: string; data: Uint8Array }): LoanHistory {
-    let read: LoanHistory | null;
-    try {
-      read = readHistory(readFile(new RawFile(file.name, file.data)));
-    } catch {
-      read = null;
-    }
+    const read = loanIn(file);
     if (!read) throw new BadRequestException(problem('loans.unknownHistory'));
     return read;
   }
@@ -587,10 +581,10 @@ export class LoansService {
   @Writes()
   async keepHistory(m: Member, id: number, rows: BankInstallment[]): Promise<void> {
     (await this.access.scope(m)).needRow('loan', id, 'write', tr('loans.noLoan'));
-    await this.db.tx((q) => this.saveHistory(q, id, rows));
+    await this.db.tx((q) => this.saveHistory(q, m.householdId, id, rows));
   }
 
-  private async saveHistory(q: Queryable, id: number, rows: BankInstallment[]) {
+  private async saveHistory(q: Queryable, householdId: number, id: number, rows: BankInstallment[]) {
     await q.query('DELETE FROM loan_history WHERE loan_id = $1', [id]);
     await q.query(
       `INSERT INTO loan_history (loan_id, date, payment, principal, balance)
@@ -604,6 +598,7 @@ export class LoansService {
         rows.map((r) => r.balance),
       ],
     );
+    await adoptAccounts(q, householdId);
   }
 
   private kept(loanId: number): Promise<BankInstallment[]> {
@@ -642,7 +637,7 @@ export class LoansService {
        VALUES ($1, $2, ${COLUMNS.map((_, i) => `$${i + 3}`).join(', ')}) RETURNING id`,
         [m.householdId, m.id, ...values(b)],
       );
-      if (b.installments) await this.saveHistory(q, loan!.id, b.installments);
+      if (b.installments) await this.saveHistory(q, m.householdId, loan!.id, b.installments);
       return loan!;
     });
   }
@@ -662,7 +657,7 @@ export class LoansService {
         `UPDATE loans SET ${COLUMNS.map((c, i) => `${c} = $${i + 2}`).join(', ')} WHERE id = $1`,
         [id, ...values(b)],
       );
-      if (b.installments) await this.saveHistory(q, id, b.installments);
+      if (b.installments) await this.saveHistory(q, m.householdId, id, b.installments);
     });
   }
 

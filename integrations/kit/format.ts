@@ -62,6 +62,8 @@ export interface Operation {
   /** Kind of the operation in the words of the file. */
   label: string;
   description?: string;
+  /** Who is on the other side, on a bank account. */
+  party?: { name: string; account: string | null };
 }
 
 export interface Asset {
@@ -98,6 +100,8 @@ export interface Parsed {
 /** One kind of file a broker or a bank gives. */
 export interface FileKind {
   id: string;
+  /** Where the file goes: to a brokerage account, a bank account or a loan. */
+  target: 'broker' | 'bank' | 'loan';
   /** For the file picker: `['.csv']`. */
   accept: string[];
   /** Checked on a real file, not only on a description of the layout. */
@@ -118,9 +122,7 @@ export interface KindTexts {
 
 export interface Integration {
   id: string;
-  /** Where its files go: to a brokerage account, or to a loan. */
-  target: 'broker' | 'loan';
-  /** Id of the broker in the app; empty for a loan. */
+  /** Id of the broker in the app; empty for a bank. */
   broker: string;
   kinds: FileKind[];
   texts: { name: string; kinds: Record<string, KindTexts> };

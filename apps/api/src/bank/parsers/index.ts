@@ -1,6 +1,7 @@
 import { parseBankCsv, parseMapped } from './banks.js';
 import { type ColumnMapping, type Statement, StatementFormatError } from './common.js';
 import { detectSep, type Sep, splitCsv } from './csv.js';
+import { parseIntegrated } from './integration.js';
 import { isMt940, parseMt940 } from './mt940.js';
 import { tr } from '../../i18n/texts.js';
 
@@ -40,7 +41,7 @@ export function parseStatement(buf: Uint8Array, mapping?: ColumnMapping): Statem
     cache.set(sep, grid);
     return grid;
   };
-  const found = parseBankCsv(grids);
+  const found = parseIntegrated(buf) ?? parseBankCsv(grids);
   if (!found) throw new StatementFormatError(tr('bank.layoutUnknown'), true);
   return found;
 }

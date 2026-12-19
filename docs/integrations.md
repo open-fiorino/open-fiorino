@@ -1,6 +1,6 @@
 # Integrations: files from brokers and banks
 
-An integration reads the files of one broker and gives them back as JSON in one format. It lives in `integrations/<broker>/` and reaches the app with the next version. Nothing is downloaded while the app runs.
+An integration reads the files of one broker or bank and gives them back as JSON in one format. It lives in `integrations/<broker>/` and reaches the app with the next version. Nothing is downloaded while the app runs.
 
 ```
 integrations/
@@ -57,6 +57,7 @@ integrations/
 - `fee` and `tax` are parts of the money already in `changes`, never signed. An operation the file books in a row of its own (`fee`, `tax`) is an operation of its own.
 - `date` without a time means the file has only days. The same trade from another file of the broker, with a time, then wins.
 - `ref` must be the same for the same row in every export: the broker's number, or `rowRefs()` from the kit. The app uses it to tell duplicates.
+- `party` says who is on the other side of an operation of a bank account.
 - `source` is the row in the file (`12`, or `Sheet!12`), `label` the kind in the words of the file.
 - A row that is not understood goes to `unrecognized`. Never guess and never drop it silently.
 - The same format holds bank accounts (`income`, `expense`), loans and currency exchange (`exchange` with two changes of money).
@@ -65,7 +66,7 @@ The parser does not count profit, does not look for prices, does not know duplic
 
 ## Several kinds of files
 
-One integration may read a few kinds (Bossa has two). Each has its own `detect` (0 to 1) and `parse`. They work alone and together, in any order, on one account.
+One integration may read a few kinds (Bossa has two). Each has its own `detect` (0 to 1) and `parse`, and a `target`: a brokerage account (`broker`), a bank account (`bank`) or a loan (`loan`). Pekao has one of each of the last two. They work alone and together, in any order, on one account.
 
 ## Safety
 

@@ -93,3 +93,4 @@ In code:
 - Two-step sign-in, backup codes, devices and the change of address: [sign-in.md](sign-in.md).
 - A form that adds something sends an `Idempotency-Key`; routes marked `@Once()` (`apps/api/src/common/once.ts`) add it once and repeat the first answer for a day. New routes that add something get the mark, unless they answer with a secret.
 - A page opened before a new version is out finds its next screens gone: `core/new-version.ts` opens the address again from the server.
+- Loans and accounts are removed with everything that hangs on them and kept for a day in `removed_things`, so the person who removed one can bring it back (`common/removal.ts`). It follows the foreign keys: rows that cascade go along, rows that only pointed at it get their link back.

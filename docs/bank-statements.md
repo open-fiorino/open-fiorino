@@ -8,7 +8,7 @@
 | PKO BP | CSV `,` | `Data operacji, Data waluty, Typ transakcji, Kwota, …, Opis transakcji` |
 | ING | CSV `;` | `Data transakcji;…;Kwota transakcji (waluta rachunku);…` |
 | Santander | CSV `,` without a header | the first row: a date and an account number |
-| Pekao | CSV `;` | `Data księgowania;…;Kwota operacji;…` |
+| Pekao | CSV `;` | `integrations/pekao`, also the history of a loan |
 | Millennium | CSV `,` | `…;Obciążenia;Uznania;Saldo;Waluta` |
 | any bank | MT940 (`.sta`, `.txt`) | fields `:20:` and `:61:` |
 

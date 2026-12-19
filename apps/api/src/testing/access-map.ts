@@ -153,6 +153,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/bank/categories': at('household'),
   'GET /api/bank/rules': at('household'),
   'DELETE /api/bank/rules/:id': at('household', { ids: { id: 'category_rules' } }),
+  'GET /api/bank/sources': at('none'),
   'POST /api/bank/preview': at('accounts'),
   'POST /api/bank/import': at('accounts'),
   'PUT /api/bank/transactions/:id/privacy': at('accounts', {

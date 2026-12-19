@@ -44,6 +44,8 @@ import {
   type Statement,
   StatementFormatError,
 } from './parsers/index.js';
+import { adoptAccounts } from '../loans/adopt.js';
+import { loanIn } from '../loans/history.js';
 import { PrivacyService } from './privacy.service.js';
 import { detectTransfers } from './transfers.js';
 import { problem, tr } from '../i18n/texts.js';
@@ -361,6 +363,9 @@ export class BankService {
 
   /** What a file would bring, without saving it. `needsMapping` when the layout is unknown. */
   async preview(m: Member, file: Upload, mapping?: ColumnMapping, accountId?: number) {
+    const loan = mapping ? null : loanIn(file);
+    // The history of a loan goes to a loan, so the page asks which one.
+    if (loan) return { needsMapping: false as const, loan };
     const statement = this.read(file, mapping);
     if (!statement) return { needsMapping: true as const, grid: previewGrid(file.data) };
     const scope = await this.access.scope(m);
@@ -474,6 +479,7 @@ export class BankService {
         added.map((a) => a.id),
         m.id,
       );
+      await adoptAccounts(q, m.householdId);
       const marked = await detectTransfers(q, m.householdId);
       const [{ transfers }] = await q.query<{ transfers: number }>(
         `SELECT count(*)::int AS transfers FROM bank_tx t

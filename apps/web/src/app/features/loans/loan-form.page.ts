@@ -27,7 +27,8 @@ import {
   UiInput,
 } from '../../ui';
 import { CostsField } from './costs-field';
-import { type History, PayoutsField } from './payouts-field';
+import { PayoutsField } from './payouts-field';
+import { type History, ReadHistory } from './read-history';
 import {
   type BankRow,
   type Cost,
@@ -687,7 +688,15 @@ export class LoanFormPage {
 
   protected readonly shown = computed(() => (this.preview.hasValue() ? this.preview.value() : undefined));
 
+  private readonly read = inject(ReadHistory);
+
   constructor() {
+    const read = this.read.history();
+    this.read.history.set(null);
+    if (read) {
+      this.payouts.set(read.payouts);
+      this.fromHistory(read);
+    }
     effect(() => {
       if (this.filled() || !this.saved.hasValue()) return;
       const l = this.saved.value()?.loan;

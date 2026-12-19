@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
 import { tr } from '../../core/i18n';
-import { Button, Card, DayPipe, FileDrop, Icon, Notice, Pill, plural, Skeleton } from '../../ui';
+import { Card, DayPipe, FileDrop, Notice, plural, Skeleton } from '../../ui';
 import { BrokerReview } from './broker-review';
 import type { FileSource, ImportPreview, ImportResult, Mapping, Question } from './broker-model';
+import { FileSteps, SourceTiles } from './file-sources';
 import { BrokerQuestion } from './broker-question';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -34,13 +35,12 @@ const OTHER = 'other';
     TranslocoPipe,
     BrokerQuestion,
     BrokerReview,
-    Button,
     Card,
     DayPipe,
     FileDrop,
-    Icon,
+    FileSteps,
+    SourceTiles,
     Notice,
-    Pill,
     RouterLink,
     Skeleton,
   ],
@@ -102,54 +102,15 @@ const OTHER = 'other';
         </ui-card>
       }
     } @else if (source(); as s) {
-      <ui-card [heading]="s.name">
-        <button uiCardActions uiButton="link" type="button" (click)="picked.set(null)">
-          <ui-icon name="left" [size]="16" />{{ 'import.allSources' | transloco }}
-        </button>
-        <div class="kinds">
-          @for (k of s.kinds; track k.id) {
-            <section [attr.aria-label]="k.name">
-              <h3>
-                {{ k.name }}
-                @if (!k.verified) {
-                  <ui-pill kind="warn">{{ 'import.inTesting' | transloco }}</ui-pill>
-                }
-              </h3>
-              <p class="meta">{{ k.brings }}</p>
-              <ol>
-                @for (step of k.steps; track step) {
-                  <li>{{ step }}</li>
-                }
-              </ol>
-              @if (!k.verified) {
-                <p class="meta">{{ 'import.testingText' | transloco }}</p>
-              }
-              <ui-file-drop
-                [heading]="'import.dropHere' | transloco"
-                [hint]="k.hint ?? ''"
-                [accept]="k.accept"
-                [multiple]="true"
-                [busy]="busy()"
-                (files)="send($event, k.id)"
-              />
-            </section>
-          }
-        </div>
-      </ui-card>
+      <app-file-steps
+        [source]="s"
+        [busy]="busy()"
+        (files)="send($event.files, $event.kind)"
+        (back)="picked.set(null)"
+      />
     } @else {
       <ui-card [heading]="'import.whereFrom' | transloco" [lead]="'import.whereFromLead' | transloco">
-        <div class="tiles" role="group" [attr.aria-label]="'import.whereFrom' | transloco">
-          @for (s of sources(); track s.id) {
-            <button type="button" (click)="picked.set(s.id)">
-              <span class="mark" aria-hidden="true">{{ initials(s.name) }}</span>
-              <strong>{{ s.name }}</strong>
-            </button>
-          }
-          <button type="button" (click)="picked.set(other.id)">
-            <span class="mark" aria-hidden="true"><ui-icon name="file" [size]="20" /></span>
-            <strong>{{ other.name }}</strong>
-          </button>
-        </div>
+        <app-source-tiles [sources]="[...sources(), other]" [plain]="other.id" (pick)="picked.set($event)" />
         <ui-file-drop
           [heading]="'import.dropAny' | transloco"
           [hint]="'import.dropAnyHint' | transloco"
@@ -159,72 +120,6 @@ const OTHER = 'other';
           (files)="send($event)"
         />
       </ui-card>
-    }
-  `,
-  styles: `
-    .tiles {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
-      gap: 12px;
-    }
-    .tiles button {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-height: 64px;
-      padding: 10px 14px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--card);
-      text-align: left;
-    }
-    .tiles button:hover {
-      border-color: var(--control);
-      background: var(--bg);
-    }
-    .mark {
-      display: inline-flex;
-      flex: none;
-      align-items: center;
-      justify-content: center;
-      width: 40px;
-      height: 40px;
-      border-radius: var(--radius-s);
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: var(--type-s);
-      font-weight: 500;
-    }
-    strong {
-      font-weight: 500;
-    }
-    .kinds {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
-      gap: 24px;
-    }
-    section {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-width: 0;
-    }
-    section ui-file-drop {
-      margin-top: auto;
-    }
-    h3,
-    p {
-      margin: 0;
-    }
-    h3 {
-      font-size: var(--type-base);
-    }
-    ol {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin: 0;
-      padding-left: 20px;
     }
   `,
 })
@@ -268,14 +163,6 @@ export class BrokerImport {
   protected readonly outcomes = signal<Outcome[]>([]);
   private queue: { file: File; adapter?: string }[] = [];
   private ok = false;
-
-  protected initials(name: string) {
-    const words = name
-      .replace(/\(.*\)/, '')
-      .split(/\s+/)
-      .filter(Boolean);
-    return (words.length > 1 ? words.map((w) => w[0]).join('') : name).slice(0, 3);
-  }
 
   protected summary(r: ImportResult): string {
     const added = tr('import.addedOperations', { count: plural(r.rowsNew, 'import.operationCount') });

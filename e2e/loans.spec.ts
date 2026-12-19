@@ -327,7 +327,7 @@ test('a loan paid out in tranches, with an insurance added to it, agrees with th
   await page.getByLabel('Oprocentowanie', { exact: true }).fill('6');
   await page
     .locator('app-payouts-field input[type=file]')
-    .setInputFiles('integrations/loan-history/examples/history.csv');
+    .setInputFiles('integrations/pekao/examples/loan.csv');
   await expect(page.getByRole('group', { name: 'Wypłata 2' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Koszt 1' }).getByLabel('Kwota kosztu')).toHaveValue('5000');
   await expect(page.getByText(/Bez daty wypłaty zostaje 50\s000,00/)).toBeVisible();

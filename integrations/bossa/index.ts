@@ -19,6 +19,7 @@ const isNamed = (file: ReadFile, header: number) =>
 const kind = (id: string, layouts: BossaTable['layout'][]): FileKind => ({
   id,
   accept: ['.csv'],
+  target: 'broker',
   verified: true,
   detect(file) {
     const rows = rowsOf(file.sheets);
@@ -47,7 +48,6 @@ const kind = (id: string, layouts: BossaTable['layout'][]): FileKind => ({
 /** Bossa (DM BOŚ): two histories that complete each other. */
 export const bossa: Integration = {
   id: 'bossa',
-  target: 'broker',
   broker: 'bossa',
   kinds: [kind('financial', ['words', 'columns']), kind('securities', ['trades'])],
   texts,

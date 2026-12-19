@@ -19,6 +19,10 @@ import {
 } from '../../ui';
 import type { BankAccount } from '../transactions/model';
 import { type ColumnField, ColumnMap } from './column-map';
+import type { History } from '../loans/read-history';
+import type { FileSource } from './broker-model';
+import { FileSteps, SourceTiles } from './file-sources';
+import { LoanFile } from './loan-file';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -42,6 +46,7 @@ interface PreviewRow {
 }
 type Preview =
   | { needsMapping: true; grid: string[][] }
+  | { needsMapping: false; loan: History }
   | {
       needsMapping: false;
       bankName: string;
@@ -56,7 +61,7 @@ type Preview =
       warnings: string[];
       rows: PreviewRow[];
     };
-type Ready = Extract<Preview, { needsMapping: false }>;
+type Ready = Extract<Preview, { count: number }>;
 interface Result {
   accountName: string;
   rowsNew: number;
@@ -79,7 +84,10 @@ const SHOWN = 8;
     Details,
     Field,
     FileDrop,
+    FileSteps,
     FormsModule,
+    LoanFile,
+    SourceTiles,
     Icon,
     MoneyPipe,
     Notice,
@@ -104,10 +112,18 @@ export class BankImport {
   protected readonly preview = signal<Preview | null>(null);
   protected readonly ready = computed(() => {
     const p = this.preview();
-    if (!p || p.needsMapping) return null;
+    if (!p || !('count' in p)) return null;
     if (this.accountId() !== null) return p;
     return { ...p, duplicates: 0, rows: p.rows.map((r) => ({ ...r, duplicate: false })) };
   });
+  protected readonly loan = computed(() => {
+    const p = this.preview();
+    return p && 'loan' in p ? p.loan : null;
+  });
+  private readonly list = get<FileSource[]>(() => ({ url: 'bank/sources' }));
+  protected readonly sources = computed(() => this.list.value() ?? []);
+  protected readonly picked = signal<string | null>(null);
+  protected readonly source = computed(() => this.sources().find((s) => s.id === this.picked()));
   protected readonly grid = computed(() => {
     const p = this.preview();
     return p?.needsMapping ? p.grid : null;
@@ -206,7 +222,7 @@ export class BankImport {
       if (accountId) fields['accountId'] = String(accountId);
       const p = await this.api.upload<Preview>('bank/preview', file, fields);
       this.preview.set(p);
-      if (!p.needsMapping) {
+      if ('count' in p) {
         this.accountId.set(p.accountId);
         this.accountName.set(`${p.bankName}${this.last4(p)}`);
       }

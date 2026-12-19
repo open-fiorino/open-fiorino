@@ -10,6 +10,7 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
+import { bankSources } from './parsers/integration.js';
 import { Once } from '../common/once.js';
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
@@ -213,6 +214,12 @@ export class BankController {
   @HttpCode(204)
   removeRule(@CurrentUser() user: User, @Param('id', ParseIntPipe) ruleId: number) {
     return this.bank.removeRule(user, ruleId);
+  }
+
+  /** Banks whose files have their own place on the import screen. */
+  @Get('sources')
+  sources() {
+    return bankSources();
   }
 
   @Post('preview')

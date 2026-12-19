@@ -76,7 +76,7 @@ interface Upload {
           @case ('bank') {
             <app-bank-import (imported)="uploads.reload()" />
           }
-          @default {
+          @case ('mail') {
             <app-mail-import (imported)="uploads.reload()" />
           }
         }
@@ -162,6 +162,8 @@ export class ImportPage {
   protected readonly way = computed(() => {
     const from = this.state().from;
     if (this.ways.some((w) => w.value === from)) return from;
+    // Not known yet: nothing is offered, so a file never lands on a screen about to change.
+    if (!this.features.layout()) return '';
     return this.features.on('investing') ? 'broker' : 'bank';
   });
   protected readonly portfolio = get<Portfolio>(() =>

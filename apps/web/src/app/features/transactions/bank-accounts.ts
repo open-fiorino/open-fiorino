@@ -80,24 +80,26 @@ import { tr } from '../../core/i18n';
                 @if (anyChange()) {
                   <td class="right">
                     @if (a.canChange) {
-                      <button
-                        uiButton="link"
-                        [small]="true"
-                        type="button"
-                        [attr.aria-label]="'transactions.setBalanceOf' | transloco: { name: a.name }"
-                        (click)="edit(a)"
-                      >
-                        {{ 'transactions.setBalance' | transloco }}
-                      </button>
-                      <button
-                        uiButton="icon"
-                        type="button"
-                        [title]="'removal.removeAccount' | transloco"
-                        [attr.aria-label]="'removal.removeNamed' | transloco: { name: a.name }"
-                        (click)="picked.set({ kind: 'bank', id: a.id, name: a.name }); removing.set(true)"
-                      >
-                        <ui-icon name="trash" />
-                      </button>
+                      <span class="acts">
+                        <button
+                          uiButton="link"
+                          [small]="true"
+                          type="button"
+                          [attr.aria-label]="'transactions.setBalanceOf' | transloco: { name: a.name }"
+                          (click)="edit(a)"
+                        >
+                          {{ 'transactions.setBalance' | transloco }}
+                        </button>
+                        <button
+                          uiButton="icon"
+                          type="button"
+                          [title]="'removal.removeAccount' | transloco"
+                          [attr.aria-label]="'removal.removeNamed' | transloco: { name: a.name }"
+                          (click)="picked.set({ kind: 'bank', id: a.id, name: a.name }); removing.set(true)"
+                        >
+                          <ui-icon name="trash" />
+                        </button>
+                      </span>
                     }
                   </td>
                 }
@@ -143,6 +145,14 @@ import { tr } from '../../core/i18n';
     </ui-dialog>
     @if (picked(); as t) {
       <app-remove-dialog [thing]="t" [(open)]="removing" (removed)="removed.emit()" />
+    }
+  `,
+  styles: `
+    .acts {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
     }
   `,
 })

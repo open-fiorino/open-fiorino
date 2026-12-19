@@ -7,7 +7,7 @@ import { payoutsOf } from './costs.js';
 import { schedule } from './engine.js';
 import { readHistory } from './history.js';
 
-const EXAMPLE = join(import.meta.dirname, '../../../../integrations/loan-history/examples/history.csv');
+const EXAMPLE = join(import.meta.dirname, '../../../../integrations/pekao/examples/loan.csv');
 const read = (text: string | Buffer) => readHistory(readFile(new RawFile('h.csv', Buffer.from(text))));
 
 describe('readHistory', () => {

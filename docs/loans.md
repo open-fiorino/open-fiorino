@@ -24,7 +24,7 @@ Code: `apps/api/src/loans/engine.ts`. Inside, amounts are in whole grosze.
 
 ## The bank's list
 
-`integrations/loan-history` reads the history of a loan from CSV. The form takes tranches, added costs and the first day from it. Under the schedule a pasted schedule or a file is compared with ours; a difference up to a grosz is rounding. The file is never saved, only its installments, when a person keeps them with the loan.
+`integrations/pekao` reads the history of a loan from CSV, in the form and in Import, which asks which loan it is. When at least two installments went out of one account on their days, a loan without an account gets that one, whichever file came first (`adopt.ts`). The form takes tranches, added costs and the first day from it. Under the schedule a pasted schedule or a file is compared with ours; a difference up to a grosz is rounding. The file is never saved, only its installments, when a person keeps them with the loan.
 
 ## Rate
 
@@ -55,7 +55,7 @@ Installments dated up to today count as paid. The balance is the state after the
 
 ## Removing a loan
 
-The loan goes with its overpayments, rate changes, links and the bank's list; transactions stay. For a day the person who removed it can bring it back whole (`removed_loans`), without links to what is gone by then.
+The loan goes with its overpayments, rate changes, links and the bank's list; transactions stay. For a day the person who removed it can bring it back whole (`removed_things`), without links to what is gone by then.
 
 ## Who repays, account and envelope
 

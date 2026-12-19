@@ -1,155 +1,174 @@
-<ui-card [heading]="'import.bankStatement' | transloco">
+@if (source(); as s) {
   @if (!preview()) {
-    <ui-file-drop
-      [heading]="'import.dropStatement' | transloco"
-      [hint]="'import.bankFormats' | transloco"
-      accept=".csv,.txt,.sta,.mt940,.940"
-      [busy]="busy()"
-      (files)="pick($event)"
-    />
+    <app-file-steps [source]="s" [busy]="busy()" (files)="pick($event.files)" (back)="picked.set(null)" />
   }
-
-  @if (grid(); as g) {
-    <ui-notice kind="info">
-      {{ 'import.pickColumns' | transloco: { name: file()?.name } }}
-    </ui-notice>
-    <app-column-map [grid]="g" [fields]="fields" [(mapping)]="mapping">
-      <ui-field [label]="'import.dateFormat' | transloco">
-        <select uiInput [ngModel]="mapping().dateFormat" (ngModelChange)="setMap('dateFormat', $event)">
-          <option value="YMD">{{ 'import.ymd' | transloco }}</option>
-          <option value="DMY">{{ 'import.dmy' | transloco }}</option>
-        </select>
-      </ui-field>
-      <ui-field [label]="'import.decimalSeparator' | transloco">
-        <select uiInput [ngModel]="mapping().decimal" (ngModelChange)="setMap('decimal', $event)">
-          <option value=",">{{ 'import.comma' | transloco }}</option>
-          <option value=".">{{ 'import.dot' | transloco }}</option>
-        </select>
-      </ui-field>
-    </app-column-map>
-    <div class="row">
-      <button uiButton type="button" [busy]="busy()" (click)="applyMapping()">
-        {{ 'import.showPreview' | transloco }}
-      </button>
-      <button uiButton="link" type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
-    </div>
-  }
-
-  @if (ready(); as p) {
-    <ui-notice kind="success">
-      <strong>{{ file()?.name }}</strong><br />
-      {{
-        'import.previewSummary'
-          | transloco
-            : {
-                bankName: p.bankName,
-                account: last4(p),
-                dateFrom: (p.dateFrom | day),
-                dateTo: (p.dateTo | day),
-                count: count(p.count),
-                fresh: p.count - p.duplicates,
-                more: p.duplicates ? ('import.alreadyThere' | transloco: { duplicates: p.duplicates }) : '',
-              }
-      }}
-      @if (p.closingBalance; as b) {
-        {{
-          'import.balanceOn'
-            | transloco: { date: (b.date | day), amount: (b.amount | money: '' : p.currency) }
-        }}
+}
+@if (!source() || preview() || error() || result()) {
+  <ui-card [heading]="(loan() ? 'import.loanHistory' : 'import.bankStatement') | transloco">
+    @if (!preview() && !source()) {
+      @if (sources().length) {
+        <app-source-tiles [sources]="sources()" (pick)="picked.set($event)" />
       }
-    </ui-notice>
-    @for (w of p.warnings; track w) {
-      <ui-notice kind="warning">{{ w }}</ui-notice>
+      <ui-file-drop
+        [heading]="'import.dropStatement' | transloco"
+        [hint]="'import.bankFormats' | transloco"
+        accept=".csv,.txt,.sta,.mt940,.940"
+        [busy]="busy()"
+        (files)="pick($event)"
+      />
     }
-    <ui-table class="compact">
-      <table>
-        <caption class="visually-hidden">
-          {{
-            'import.previewNewest' | transloco
-          }}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ 'common.description' | transloco }}</th>
-            <th scope="col">{{ 'common.date' | transloco }}</th>
-            <th scope="col">{{ 'common.category' | transloco }}</th>
-            <th scope="col" class="right">{{ 'common.amount' | transloco }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of shown(); track $index) {
-            <tr>
-              <th scope="row" class="lead">
-                {{ r.description || r.counterparty }}
-                @if (r.duplicate) {
-                  <ui-pill>{{ 'import.exists' | transloco }}</ui-pill>
+
+    @if (loan(); as h) {
+      <app-loan-file
+        [file]="file()?.name ?? ''"
+        [history]="h"
+        (cancelled)="cancel()"
+        (saved)="imported.emit()"
+      />
+    }
+
+    @if (grid(); as g) {
+      <ui-notice kind="info">
+        {{ 'import.pickColumns' | transloco: { name: file()?.name } }}
+      </ui-notice>
+      <app-column-map [grid]="g" [fields]="fields" [(mapping)]="mapping">
+        <ui-field [label]="'import.dateFormat' | transloco">
+          <select uiInput [ngModel]="mapping().dateFormat" (ngModelChange)="setMap('dateFormat', $event)">
+            <option value="YMD">{{ 'import.ymd' | transloco }}</option>
+            <option value="DMY">{{ 'import.dmy' | transloco }}</option>
+          </select>
+        </ui-field>
+        <ui-field [label]="'import.decimalSeparator' | transloco">
+          <select uiInput [ngModel]="mapping().decimal" (ngModelChange)="setMap('decimal', $event)">
+            <option value=",">{{ 'import.comma' | transloco }}</option>
+            <option value=".">{{ 'import.dot' | transloco }}</option>
+          </select>
+        </ui-field>
+      </app-column-map>
+      <div class="row">
+        <button uiButton type="button" [busy]="busy()" (click)="applyMapping()">
+          {{ 'import.showPreview' | transloco }}
+        </button>
+        <button uiButton="link" type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
+      </div>
+    }
+
+    @if (ready(); as p) {
+      <ui-notice kind="success">
+        <strong>{{ file()?.name }}</strong><br />
+        {{
+          'import.previewSummary'
+            | transloco
+              : {
+                  bankName: p.bankName,
+                  account: last4(p),
+                  dateFrom: (p.dateFrom | day),
+                  dateTo: (p.dateTo | day),
+                  count: count(p.count),
+                  fresh: p.count - p.duplicates,
+                  more: p.duplicates ? ('import.alreadyThere' | transloco: { duplicates: p.duplicates }) : '',
                 }
-                <span class="sub phone-only"
-                  >{{ r.date | day }}{{ r.category ? ' · ' + r.category : '' }}</span
-                >
-              </th>
-              <td [attr.data-label]="'common.date' | transloco" class="nowrap">{{ r.date | day }}</td>
-              <td [attr.data-label]="'common.category' | transloco">
-                {{ r.category ?? ('import.noCategory' | transloco) }}
-              </td>
-              <td class="right key nowrap">{{ r.amount | money: 'sign' : p.currency }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </ui-table>
-    @if (p.count > shown().length) {
-      <p class="meta">{{ 'import.shownNewest' | transloco: { length: shown().length, count: p.count } }}</p>
-    }
-    <div class="form-grid">
-      <ui-field [label]="'common.account' | transloco">
-        <select uiInput [ngModel]="accountId()" (ngModelChange)="chooseAccount($event)">
-          <option [ngValue]="null">{{ 'import.newAccount' | transloco }}</option>
-          @for (a of writable(); track a.id) {
-            <option [ngValue]="a.id">{{ a.name }}</option>
-          }
-        </select>
-      </ui-field>
-      @if (accountId() === null) {
-        <ui-field [label]="'import.newAccountName' | transloco"
-          ><input uiInput [ngModel]="accountName()" (ngModelChange)="accountName.set($event)"
-        /></ui-field>
-      }
-    </div>
-    <div class="row">
-      <button uiButton type="button" [busy]="busy()" [disabled]="p.count === p.duplicates" (click)="save()">
-        {{
-          p.count === p.duplicates
-            ? ('import.allThere' | transloco)
-            : ('import.saveNew' | transloco: { count: p.count - p.duplicates })
         }}
-      </button>
-      <button uiButton="link" type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
-    </div>
-  }
-
-  @if (error()) {
-    <ui-notice kind="error">{{ error() }}</ui-notice>
-  }
-
-  @if (result(); as r) {
-    <ui-notice kind="success">{{ summary(r) }}</ui-notice>
-    @for (w of r.warnings; track w) {
-      <ui-notice kind="warning">{{ w }}</ui-notice>
+        @if (p.closingBalance; as b) {
+          {{
+            'import.balanceOn'
+              | transloco: { date: (b.date | day), amount: (b.amount | money: '' : p.currency) }
+          }}
+        }
+      </ui-notice>
+      @for (w of p.warnings; track w) {
+        <ui-notice kind="warning">{{ w }}</ui-notice>
+      }
+      <ui-table class="compact">
+        <table>
+          <caption class="visually-hidden">
+            {{
+              'import.previewNewest' | transloco
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'common.description' | transloco }}</th>
+              <th scope="col">{{ 'common.date' | transloco }}</th>
+              <th scope="col">{{ 'common.category' | transloco }}</th>
+              <th scope="col" class="right">{{ 'common.amount' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of shown(); track $index) {
+              <tr>
+                <th scope="row" class="lead">
+                  {{ r.description || r.counterparty }}
+                  @if (r.duplicate) {
+                    <ui-pill>{{ 'import.exists' | transloco }}</ui-pill>
+                  }
+                  <span class="sub phone-only"
+                    >{{ r.date | day }}{{ r.category ? ' · ' + r.category : '' }}</span
+                  >
+                </th>
+                <td [attr.data-label]="'common.date' | transloco" class="nowrap">{{ r.date | day }}</td>
+                <td [attr.data-label]="'common.category' | transloco">
+                  {{ r.category ?? ('import.noCategory' | transloco) }}
+                </td>
+                <td class="right key nowrap">{{ r.amount | money: 'sign' : p.currency }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </ui-table>
+      @if (p.count > shown().length) {
+        <p class="meta">{{ 'import.shownNewest' | transloco: { length: shown().length, count: p.count } }}</p>
+      }
+      <div class="form-grid">
+        <ui-field [label]="'common.account' | transloco">
+          <select uiInput [ngModel]="accountId()" (ngModelChange)="chooseAccount($event)">
+            <option [ngValue]="null">{{ 'import.newAccount' | transloco }}</option>
+            @for (a of writable(); track a.id) {
+              <option [ngValue]="a.id">{{ a.name }}</option>
+            }
+          </select>
+        </ui-field>
+        @if (accountId() === null) {
+          <ui-field [label]="'import.newAccountName' | transloco"
+            ><input uiInput [ngModel]="accountName()" (ngModelChange)="accountName.set($event)"
+          /></ui-field>
+        }
+      </div>
+      <div class="row">
+        <button uiButton type="button" [busy]="busy()" [disabled]="p.count === p.duplicates" (click)="save()">
+          {{
+            p.count === p.duplicates
+              ? ('import.allThere' | transloco)
+              : ('import.saveNew' | transloco: { count: p.count - p.duplicates })
+          }}
+        </button>
+        <button uiButton="link" type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
+      </div>
     }
-    <div>
-      <a uiButton routerLink="/transactions"
-        ><ui-icon name="receipt" />{{ 'import.seeTransactions' | transloco }}</a
-      >
-    </div>
-  }
 
-  <ui-details [label]="'import.whereStatement' | transloco">
-    <p>
-      {{ 'import.whereStatementText' | transloco }}
-    </p>
-    <p>
-      {{ 'import.categoriesText' | transloco }}
-    </p>
-  </ui-details>
-</ui-card>
+    @if (error()) {
+      <ui-notice kind="error">{{ error() }}</ui-notice>
+    }
+
+    @if (result(); as r) {
+      <ui-notice kind="success">{{ summary(r) }}</ui-notice>
+      @for (w of r.warnings; track w) {
+        <ui-notice kind="warning">{{ w }}</ui-notice>
+      }
+      <div>
+        <a uiButton routerLink="/transactions"
+          ><ui-icon name="receipt" />{{ 'import.seeTransactions' | transloco }}</a
+        >
+      </div>
+    }
+
+    <ui-details [label]="'import.whereStatement' | transloco">
+      <p>
+        {{ 'import.whereStatementText' | transloco }}
+      </p>
+      <p>
+        {{ 'import.categoriesText' | transloco }}
+      </p>
+    </ui-details>
+  </ui-card>
+}

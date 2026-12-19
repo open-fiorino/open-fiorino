@@ -2,15 +2,9 @@ import { ChangeDetectionStrategy, Component, inject, model, output, signal } fro
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../../core/api';
 import { Button, Field, Icon, Notice, UiInput } from '../../ui';
-import { type BankRow, type Cost, type Payout, today } from './model';
+import { type Payout, today } from './model';
+import type { History } from './read-history';
 import { TranslocoPipe } from '@jsverse/transloco';
-
-/** What a bank's list of operations says about a loan. */
-export interface History {
-  payouts: Payout[];
-  costs: Cost[];
-  installments: BankRow[];
-}
 
 /** Tranches paid out or planned, typed in or read from the bank's list of operations. */
 @Component({

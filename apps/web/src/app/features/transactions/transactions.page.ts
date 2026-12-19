@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get, getPage, latest } from '../../core/api';
@@ -54,10 +46,12 @@ import {
 import { RulesList } from './rules-list';
 import { TransactionDialog } from './transaction-dialog';
 import { debounce } from '../../core/debounce';
+import { urlState } from '../../core/url-state';
 
 const EMPTY = { from: '', to: '', account: '', category: '', min: '', max: '', kind: '', tag: '' };
 const NO_FILTER = new Set(['', 'none', 'envelope-none']);
 type FilterKey = keyof typeof EMPTY;
+const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
 
 @Component({
   selector: 'app-transactions-page',
@@ -130,29 +124,21 @@ type FilterKey = keyof typeof EMPTY;
 export class TransactionsPage {
   private readonly api = inject(Api);
   protected readonly canWrite = inject(Auth).canWrite;
-  /** Filters from a link, e.g. spending without an envelope: `?from=…&to=…&kind=expense&envelope=none`. */
-  readonly from = input<string>();
-  readonly to = input<string>();
-  readonly kind = input<string>();
-  readonly envelope = input<string>();
-  readonly category = input<string>();
-  /** Search words from a link, e.g. from the app-wide search. */
-  readonly q = input<string>();
   protected readonly errorText = errorText;
   protected readonly kinds = KINDS;
   protected readonly size = 50;
-  protected readonly text = linkedSignal(() => this.q() ?? '');
-  protected readonly query = linkedSignal(() => this.q()?.trim() ?? '');
-  protected readonly filters = linkedSignal(() => ({
-    ...EMPTY,
-    from: this.from() ?? '',
-    to: this.to() ?? '',
-    kind: this.kind() ?? '',
-    category: this.category() === 'none' ? 'none' : this.envelope() === 'none' ? 'envelope-none' : '',
-  }));
-  protected readonly advanced = linkedSignal(
-    () => !!(this.from() || this.to() || this.kind() || this.envelope() || this.category()),
+  /** Filters and search words, also from links such as spending without an envelope or the app-wide search. */
+  private readonly state = urlState({ ...EMPTY, q: '' }, { push: FILTER_KEYS });
+  protected readonly query = computed(() => this.state().q);
+  protected readonly text = linkedSignal<string, string>({
+    source: this.query,
+    computation: (q, prev) => (prev && prev.value.trim() === q ? prev.value : q),
+  });
+  protected readonly filters = computed(
+    () => Object.fromEntries(FILTER_KEYS.map((k) => [k, this.state()[k]])) as typeof EMPTY,
+    { equal: (a, b) => FILTER_KEYS.every((k) => a[k] === b[k]) },
   );
+  protected readonly advanced = signal(FILTER_KEYS.some((k) => this.state()[k]));
   protected readonly active = computed(() => Object.values(this.filters()).filter(Boolean).length);
   protected readonly page = linkedSignal<unknown, number>({
     source: () => [this.query(), this.filters()],
@@ -207,14 +193,14 @@ export class TransactionsPage {
   protected readonly blank = computed(() => this.rows()?.total === 0 && !this.active() && !this.query());
 
   constructor() {
-    debounce(this.text, this.query);
+    debounce(this.text, { set: (q) => this.state.update((s) => ({ ...s, q })) });
   }
 
   protected set(key: FilterKey, value: string | number | null) {
-    this.filters.update((f) => ({ ...f, [key]: value === null ? '' : String(value) }));
+    this.state.update((s) => ({ ...s, [key]: value === null ? '' : String(value) }));
   }
   protected clear() {
-    this.filters.set(EMPTY);
+    this.state.update((s) => ({ ...s, ...EMPTY }));
   }
 
   protected readonly noRateText = noRateText;

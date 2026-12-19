@@ -1,16 +1,8 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { urlState } from '../../core/url-state';
 import {
   addMonths,
   Button,
@@ -78,14 +70,14 @@ import { NextMonth } from './next-month';
 export class EnvelopesPage {
   private readonly api = inject(Api);
   protected readonly canWrite = inject(Auth).canWrite;
-  /** `?month=2026-12` from a link. */
-  readonly initial = input<string>(undefined, { alias: 'month' });
   /** `?koperta=3` from a link opens that envelope once the month is loaded. */
   readonly linked = input<string>(undefined, { alias: 'koperta' });
 
-  protected readonly month = linkedSignal(() => {
-    const m = this.initial();
-    return m && isMonth(m) ? m : thisMonth();
+  /** `?month=2026-12`; the back button returns to the month shown before. */
+  private readonly state = urlState({ month: thisMonth() }, { push: ['month'] });
+  protected readonly month = computed(() => {
+    const m = this.state().month;
+    return isMonth(m) ? m : thisMonth();
   });
   protected readonly view = get<MonthView>(() => ({ url: 'envelopes', query: { month: this.month() } }));
   protected readonly data = latest(this.view);
@@ -149,7 +141,7 @@ export class EnvelopesPage {
   }
 
   protected setMonth(m: string) {
-    this.month.set(m);
+    this.state.set({ month: m });
     this.covered.set(null);
     this.nextUndo.set(null);
     this.message.set('');

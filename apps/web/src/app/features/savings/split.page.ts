@@ -1,16 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { urlState } from '../../core/url-state';
 import { Submit } from '../../core/submit';
 import {
   Actions,
@@ -79,11 +72,12 @@ const KINDS: Option<Kind>[] = [
 export class SplitPage {
   private readonly api = inject(Api);
   protected readonly canWrite = inject(Auth).canWrite;
-  readonly initial = input<string>(undefined, { alias: 'month' });
   private readonly day = today();
-  protected readonly month = linkedSignal(() => {
-    const m = this.initial();
-    return m && isMonth(m) ? m : this.day.slice(0, 7);
+  /** `?month=2026-12`; the back button returns to the month shown before. */
+  private readonly state = urlState({ month: this.day.slice(0, 7) }, { push: ['month'] });
+  protected readonly month = computed(() => {
+    const m = this.state().month;
+    return isMonth(m) ? m : this.day.slice(0, 7);
   });
   protected readonly view = get<SplitMonth>(() => ({
     url: 'savings/split',
@@ -198,7 +192,7 @@ export class SplitPage {
   });
 
   protected setMonth(m: string) {
-    this.month.set(m);
+    this.state.set({ month: m });
     this.message.set('');
   }
 

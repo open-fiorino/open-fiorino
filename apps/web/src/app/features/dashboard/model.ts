@@ -113,7 +113,7 @@ export function todos(d: Dashboard): Todo[] {
       text: `${expenses(t.noEnvelope)} poza kopertami w tym miesiącu`,
       action: 'Zobacz',
       link: '/transakcje',
-      query: { from: d.budget.from, to: d.budget.to, kind: 'expense', envelope: 'none' },
+      query: { from: d.budget.from, to: d.budget.to, kind: 'expense', category: 'envelope-none' },
       write: false,
     });
   }

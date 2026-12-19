@@ -126,11 +126,7 @@ export class ReadTools {
             bank.totals(user, query),
           ]);
           return {
-            data: {
-              ...page,
-              items: page.items.map(({ pattern: _, ...t }) => t),
-              totals,
-            },
+            data: { ...page, totals },
             source: {
               label: 'Transakcje z banku',
               link: '/transakcje',

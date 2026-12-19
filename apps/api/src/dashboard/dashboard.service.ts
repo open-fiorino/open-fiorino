@@ -1,13 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { BankService } from '../bank/bank.service.js';
-import { Access, type Member, type Scope, seenTx } from '../common/access.js';
-import { Db } from '../db/db.service.js';
+import { Access, type Member, type Scope } from '../common/access.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
 import { LoansService } from '../loans/loans.service.js';
 import { SavingsService } from '../savings/savings.service.js';
-import { lastDays, oldStatements, pace, savings } from './engine.js';
+import { lastDays, pace, savings } from './engine.js';
 
 export const DashboardQuery = z.object({
   day: z.iso
@@ -22,7 +21,6 @@ const RECENT = 5;
 @Injectable()
 export class DashboardService {
   constructor(
-    private readonly db: Db,
     private readonly envelopes: EnvelopesService,
     private readonly investments: InvestmentsService,
     private readonly loans: LoansService,
@@ -39,22 +37,15 @@ export class DashboardService {
       sort: '-date',
       filters,
     });
-    const [month, portfolio, loans, allAccounts, recent, uncategorized, statements, methods] =
-      await Promise.all([
-        this.envelopes.month(scope, day.slice(0, 7)),
-        this.investments.portfolio(scope),
-        this.loans.list(scope),
-        this.bank.accounts(scope),
-        this.bank.transactions(scope, list({}, RECENT)),
-        this.bank.totals(scope, list({ uncategorized: true, kind: ['expense'] })),
-        this.db.query<{ id: number; name: string; lastDate: string }>(
-          `SELECT a.id, a.name, max(t.date) AS "lastDate" FROM bank_accounts a
-         JOIN ${seenTx('$2')} t ON t.account_id = a.id AND t.source = 'file'
-         WHERE a.id = ANY($1::bigint[]) AND NOT a.cash GROUP BY a.id, a.name`,
-          [scope.ids('bank'), scope.member.id],
-        ),
-        this.savings.forDashboard(scope, day),
-      ]);
+    const [month, portfolio, loans, allAccounts, recent, uncategorized, methods] = await Promise.all([
+      this.envelopes.month(scope, day.slice(0, 7)),
+      this.investments.portfolio(scope),
+      this.loans.list(scope),
+      this.bank.accounts(scope),
+      this.bank.transactions(scope, list({}, RECENT)),
+      this.bank.totals(scope, list({ uncategorized: true, kind: ['expense'] })),
+      this.savings.forDashboard(scope, day),
+    ]);
 
     const accounts = allAccounts.filter((a) => !a.business);
     const totals = portfolio.totals;
@@ -130,7 +121,6 @@ export class DashboardService {
         uncategorized: uncategorized.count,
         noEnvelope: month.envelopes.length ? month.unassigned.count : 0,
         noPrices: noPrices.map((h) => h.symbol),
-        oldStatements: oldStatements(statements, day),
       },
     };
   }

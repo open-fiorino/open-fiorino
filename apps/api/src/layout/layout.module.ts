@@ -5,5 +5,6 @@ import { LayoutService } from './layout.service.js';
 @Module({
   controllers: [LayoutController],
   providers: [LayoutService],
+  exports: [LayoutService],
 })
 export class LayoutModule {}

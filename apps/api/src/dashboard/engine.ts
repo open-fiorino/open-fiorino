@@ -56,18 +56,6 @@ export function savings(accounts: { balance: number | null; rate: number | null 
   };
 }
 
-/** Accounts whose newest statement row is older than `maxDays`. */
-export function oldStatements<T extends { lastDate: string }>(
-  accounts: T[],
-  day: string,
-  maxDays = OLD_STATEMENT_DAYS,
-): (T & { days: number })[] {
-  return accounts
-    .map((a) => ({ ...a, days: days(a.lastDate, day) }))
-    .filter((a) => a.days > maxDays)
-    .sort((a, b) => b.days - a.days);
-}
-
 /** The last `n` days of a daily series, as dates and values. */
 export function lastDays(dates: string[], values: number[], day: string, n = 365) {
   const start = new Date(Date.parse(day) - n * DAY_MS).toISOString().slice(0, 10);

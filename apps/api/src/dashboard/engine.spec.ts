@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lastDays, oldStatements, pace, savings } from './engine.js';
+import { lastDays, pace, savings } from './engine.js';
 
 describe('pace', () => {
   it('splits what is left over the days ahead, today included', () => {
@@ -54,23 +54,6 @@ describe('savings', () => {
       1000.05,
     );
     expect(s).toEqual({ total: 1375.35, bank: 375.3, investments: 1000.05, skipped: 2 });
-  });
-});
-
-describe('oldStatements', () => {
-  it('lists accounts not refreshed for more than 30 days, oldest first', () => {
-    const old = oldStatements(
-      [
-        { name: 'A', lastDate: '2026-11-22' },
-        { name: 'B', lastDate: '2026-11-21' },
-        { name: 'C', lastDate: '2026-08-01' },
-      ],
-      '2026-12-22',
-    );
-    expect(old).toEqual([
-      { name: 'C', lastDate: '2026-08-01', days: 143 },
-      { name: 'B', lastDate: '2026-11-21', days: 31 },
-    ]);
   });
 });
 

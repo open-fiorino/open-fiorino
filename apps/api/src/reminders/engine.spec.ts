@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import {
+  dayText,
+  due,
+  ikeReminder,
+  ownReminder,
+  paymentReminders,
+  pitReminder,
+  type Reminder,
+  statementReminders,
+} from './engine.js';
+
+const all = () => true;
+const own = (id: number, day: string, title = `Przypomnienie ${id}`) => ownReminder({ id, title, day });
+
+describe('due', () => {
+  it('shows a reminder from its day on, not before', () => {
+    const list = [own(1, '2026-12-22'), own(2, '2026-12-23')];
+    expect(due(list, [], '2026-12-21', [], all)).toEqual([]);
+    expect(due(list, [], '2026-12-22', [], all).map((r) => r.key)).toEqual(['own:1']);
+    expect(due(list, [], '2026-12-30', [], all).map((r) => r.key)).toEqual(['own:1', 'own:2']);
+  });
+
+  it('stops after the last day of a reminder with an end', () => {
+    const ike = ikeReminder('2026-12-31', true)!;
+    expect(due([ike], [], '2026-12-31', [], all)).toHaveLength(1);
+    expect(due([ike], [], '2027-01-01', [], all)).toEqual([]);
+  });
+
+  it('hides closed ones and those put off past the day', () => {
+    const list = [own(1, '2026-12-01'), own(2, '2026-12-01'), own(3, '2026-12-01')];
+    const marks = [
+      { key: 'own:1', snoozedUntil: null, closed: true },
+      { key: 'own:2', snoozedUntil: '2026-12-23', closed: false },
+    ];
+    expect(due(list, marks, '2026-12-22', [], all).map((r) => r.key)).toEqual(['own:3']);
+    expect(due(list, marks, '2026-12-23', [], all).map((r) => r.key)).toEqual(['own:2', 'own:3']);
+  });
+
+  it('leaves out switched off kinds and pillars that are off', () => {
+    const list: Reminder[] = [
+      own(1, '2026-12-01'),
+      ikeReminder('2026-12-22', true)!,
+      ...statementReminders([{ id: 4, name: 'Konto', lastDate: '2026-10-01' }], '2026-12-22', 30),
+    ];
+    expect(due(list, [], '2026-12-22', ['own'], all).map((r) => r.kind)).toEqual(['statement', 'ike']);
+    const noInvesting = due(list, [], '2026-12-22', [], (f) => f !== 'investing');
+    expect(noInvesting.map((r) => r.kind)).toEqual(['statement', 'own']);
+  });
+});
+
+describe('ikeReminder', () => {
+  it('runs the last two weeks of the year for someone with IKE or IKZE', () => {
+    expect(ikeReminder('2026-03-01', true)).toMatchObject({
+      key: 'ike:2026',
+      from: '2026-12-17',
+      until: '2026-12-31',
+      text: 'Do 31 grudnia wpłaty na IKE i IKZE za 2026',
+      feature: 'investing',
+    });
+    expect(ikeReminder('2026-12-20', false)).toBeNull();
+  });
+});
+
+describe('pitReminder', () => {
+  it('is about the year before, two weeks ahead of the deadline', () => {
+    expect(pitReminder('2027-04-20', (y) => `${y + 1}-04-30`)).toMatchObject({
+      key: 'pit:2026',
+      from: '2027-04-16',
+      until: '2027-04-30',
+      text: 'Zeznanie roczne i podatek za 2026 do 30 kwietnia',
+    });
+  });
+});
+
+describe('paymentReminders', () => {
+  it('turns payments and instalments into reminders three days ahead, without incomes', () => {
+    const list = paymentReminders(
+      [
+        { date: '2026-12-24', kind: 'payment', name: 'Prąd', amount: 120.5, billId: 3, loanId: null },
+        { date: '2026-12-25', kind: 'loan', name: 'Dom', amount: 2345.67, billId: null, loanId: 7 },
+        { date: '2026-12-24', kind: 'income', name: 'Pensja', amount: 5000, billId: 9, loanId: null },
+      ],
+      '2026-12-22',
+    );
+    expect(list).toEqual([
+      expect.objectContaining({
+        key: 'bill:3:2026-12-24',
+        text: 'Płatność Prąd: 120,50 zł, 24 grudnia',
+        from: '2026-12-21',
+        until: '2026-12-24',
+        feature: 'saving',
+        link: '/rachunki',
+      }),
+      expect.objectContaining({
+        key: 'loan:7:2026-12-25',
+        text: 'Rata kredytu Dom: 2345,67 zł, 25 grudnia',
+        feature: 'loans',
+        link: '/kredyty',
+      }),
+    ]);
+  });
+});
+
+describe('statementReminders', () => {
+  it('starts the day a statement gets old and keys it by its last day', () => {
+    const [r] = statementReminders([{ id: 4, name: 'Konto Ola', lastDate: '2026-10-02' }], '2026-12-22', 30);
+    expect(r).toMatchObject({
+      key: 'statement:4:2026-10-02',
+      from: '2026-11-02',
+      until: null,
+      text: 'Wyciąg z konta Konto Ola kończy się 2 października',
+    });
+  });
+});
+
+describe('dayText', () => {
+  it('adds the year only when it is another one', () => {
+    expect(dayText('2026-12-24', '2026-12-22')).toBe('24 grudnia');
+    expect(dayText('2027-01-02', '2026-12-22')).toBe('2 stycznia 2027');
+  });
+});

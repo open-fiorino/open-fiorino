@@ -8,5 +8,6 @@ import { BillsService } from './bills.service.js';
   imports: [EnvelopesModule, LoansModule],
   controllers: [BillsController],
   providers: [BillsService],
+  exports: [BillsService],
 })
 export class BillsModule {}

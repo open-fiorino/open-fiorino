@@ -21,6 +21,7 @@ import { BusinessModule } from './business/business.module.js';
 import { LayoutModule } from './layout/layout.module.js';
 import { HouseholdModule } from './household/household.module.js';
 import { SearchModule } from './search/search.module.js';
+import { RemindersModule } from './reminders/reminders.module.js';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { SearchModule } from './search/search.module.js';
     LayoutModule,
     HouseholdModule,
     SearchModule,
+    RemindersModule,
   ],
   controllers: [HealthController],
 })

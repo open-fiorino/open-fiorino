@@ -1,0 +1,166 @@
+import type { FeatureId } from '../layout/engine.js';
+
+export const KINDS = ['own', 'ike', 'pit', 'payment', 'statement'] as const;
+export type ReminderKind = (typeof KINDS)[number];
+
+/** Days before the end of the year when the IKE and IKZE reminder shows. */
+export const IKE_LEAD = 14;
+/** Days before the deadline of the yearly tax return when its reminder shows. */
+export const PIT_LEAD = 14;
+/** Days before a regular payment or a loan instalment when its reminder shows. */
+export const PAYMENT_LEAD = 3;
+
+const DAY_MS = 86_400_000;
+export const addDays = (iso: string, n: number) =>
+  new Date(Date.parse(iso) + n * DAY_MS).toISOString().slice(0, 10);
+
+/** One reminder as it may show: from its first day until its last one (null: until closed). */
+export interface Reminder {
+  key: string;
+  kind: ReminderKind;
+  text: string;
+  from: string;
+  until: string | null;
+  /** The pillar it belongs to; null shows it whatever is on. */
+  feature: FeatureId | null;
+  link: string | null;
+  action: string | null;
+}
+
+/** What a person did with a reminder that is made from data. */
+export interface Mark {
+  key: string;
+  snoozedUntil: string | null;
+  closed: boolean;
+}
+
+/** The reminders of `day`: not switched off, of a pillar that is on, not closed and not put off past it. */
+export function due(
+  list: Reminder[],
+  marks: Mark[],
+  day: string,
+  off: readonly ReminderKind[],
+  on: (f: FeatureId) => boolean,
+): Reminder[] {
+  const markOf = new Map(marks.map((m) => [m.key, m]));
+  return list
+    .filter((r) => {
+      const m = markOf.get(r.key);
+      return (
+        !off.includes(r.kind) &&
+        (r.feature === null || on(r.feature)) &&
+        r.from <= day &&
+        (r.until === null || day <= r.until) &&
+        !m?.closed &&
+        (!m?.snoozedUntil || m.snoozedUntil <= day)
+      );
+    })
+    .sort((a, b) => a.from.localeCompare(b.from) || a.text.localeCompare(b.text, 'pl'));
+}
+
+/** `24 grudnia`, with the year only when it differs from `day`'s. */
+export function dayText(iso: string, day: string): string {
+  const sameYear = iso.slice(0, 4) === day.slice(0, 4);
+  return new Intl.DateTimeFormat('pl-PL', {
+    day: 'numeric',
+    month: 'long',
+    ...(sameYear ? {} : { year: 'numeric' }),
+    timeZone: 'UTC',
+  }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+const zl = (x: number) =>
+  `${new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(x))} zł`;
+
+/** The last days for IKE and IKZE deposits of `day`'s year, for someone who has such an account. */
+export function ikeReminder(day: string, hasAccount: boolean): Reminder | null {
+  if (!hasAccount) return null;
+  const year = day.slice(0, 4);
+  const end = `${year}-12-31`;
+  return {
+    key: `ike:${year}`,
+    kind: 'ike',
+    text: `Do ${dayText(end, day)} wpłaty na IKE i IKZE za ${year}`,
+    from: addDays(end, -IKE_LEAD),
+    until: end,
+    feature: 'investing',
+    link: '/podatki',
+    action: 'Limity',
+  };
+}
+
+/** The yearly tax return for the year before `day`'s; `deadline` gives the last day for a tax year. */
+export function pitReminder(day: string, deadline: (taxYear: number) => string): Reminder {
+  const taxYear = Number(day.slice(0, 4)) - 1;
+  const end = deadline(taxYear);
+  return {
+    key: `pit:${taxYear}`,
+    kind: 'pit',
+    text: `Zeznanie roczne i podatek za ${taxYear} do ${dayText(end, day)}`,
+    from: addDays(end, -PIT_LEAD),
+    until: end,
+    feature: 'investing',
+    link: '/podatki',
+    action: 'PIT-38',
+  };
+}
+
+export interface Payment {
+  date: string;
+  kind: 'payment' | 'income' | 'price' | 'loan';
+  name: string;
+  amount: number;
+  billId: number | null;
+  loanId: number | null;
+}
+
+/** Regular payments and loan instalments, each from a few days before its date until the date. */
+export function paymentReminders(events: Payment[], day: string): Reminder[] {
+  return events
+    .filter((e) => e.kind !== 'income')
+    .map((e) => {
+      const loan = e.kind === 'loan';
+      return {
+        key: loan ? `loan:${e.loanId}:${e.date}` : `bill:${e.billId}:${e.date}`,
+        kind: 'payment' as const,
+        text: `${loan ? 'Rata kredytu' : 'Płatność'} ${e.name}: ${zl(e.amount)}, ${dayText(e.date, day)}`,
+        from: addDays(e.date, -PAYMENT_LEAD),
+        until: e.date,
+        feature: loan ? ('loans' as const) : ('saving' as const),
+        link: loan ? '/kredyty' : '/rachunki',
+        action: 'Zobacz',
+      };
+    });
+}
+
+/** A bank account whose newest statement row is older than `maxDays`, until a newer statement comes. */
+export function statementReminders(
+  accounts: { id: number; name: string; lastDate: string }[],
+  day: string,
+  maxDays: number,
+): Reminder[] {
+  return accounts.map((a) => ({
+    key: `statement:${a.id}:${a.lastDate}`,
+    kind: 'statement' as const,
+    text: `Wyciąg z konta ${a.name} kończy się ${dayText(a.lastDate, day)}`,
+    from: addDays(a.lastDate, maxDays + 1),
+    until: null,
+    feature: 'saving' as const,
+    link: '/import',
+    action: 'Wgraj nowy',
+  }));
+}
+
+/** A reminder the person wrote, from its day until closed. */
+export function ownReminder(r: { id: number; title: string; day: string }): Reminder {
+  return {
+    key: `own:${r.id}`,
+    kind: 'own',
+    text: r.title,
+    from: r.day,
+    until: null,
+    feature: null,
+    link: null,
+    action: null,
+  };
+}

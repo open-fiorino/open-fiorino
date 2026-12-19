@@ -66,7 +66,7 @@ export class ReadTools {
       ),
       tool(
         'get_portfolio',
-        'What is held now, with cost, value and profit in PLN, plus totals. Optionally for one account.',
+        'What is held now, with cost, value and profit in PLN, plus totals. `quote` holds the same in the quote currency and, for foreign shares, the PLN profit split into the part from the price and from the exchange rate. Optionally for one account.',
         z.object({ accountId: z.number().int().positive().optional() }),
         async (user, { accountId }) => ({
           data: await investments.portfolio(user, accountId),

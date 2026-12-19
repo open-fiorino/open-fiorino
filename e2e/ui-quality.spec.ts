@@ -73,6 +73,7 @@ async function seed(page: Page): Promise<string[]> {
       data: { month, name, group: i ? 'daily' : 'fixed', plan: 100, categoryIds: [categories[i * 5].id] },
     });
   }
+  await page.request.post('/api/reminders', { data: { title: LONG, day: `${month}-01` } });
   for (const pub of [true, false]) {
     await page.request.post('/api/feedback', {
       data: { kind: 'idea', title: LONG.slice(0, 120), body: LONG, public: pub },

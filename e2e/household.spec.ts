@@ -477,6 +477,34 @@ test('regular payments follow the account they are paid from', async () => {
   await sql('DELETE FROM bills WHERE household_id = $1', [ola.householdId]);
 });
 
+test('payment reminders follow the account they are paid from', async () => {
+  const [ola, jan] = people;
+  const made: { name: string; account: Account }[] = [];
+  for (const a of accounts.filter((x) => x.kind === 'bank')) {
+    const owner = a.owner === jan.id ? jan : ola;
+    const name = `Przypomnij ${a.label}`;
+    const r = await owner.page.request.post('/api/bills', {
+      data: { name, amount: 10, cycle: 'monthly', anchor: '2027-01-10', accountId: a.id },
+    });
+    expect(r.status(), a.label).toBe(201);
+    made.push({ name, account: a });
+  }
+  for (const p of people) {
+    const due = (await (await p.page.request.get('/api/reminders?day=2027-01-08')).json()).due;
+    const texts = due
+      .filter((r: { kind: string }) => r.kind === 'payment')
+      .map((r: { text: string }) => r.text);
+    const visible = made.filter((b) => seen(p, b.account) === 'full');
+    expect(texts.length, p.name).toBe(visible.length);
+    for (const b of made)
+      expect(
+        texts.some((t: string) => t.startsWith(`Płatność ${b.name}:`)),
+        `${p.name} ${b.name}`,
+      ).toBe(visible.includes(b));
+  }
+  await sql('DELETE FROM bills WHERE household_id = $1', [ola.householdId]);
+});
+
 test('the dashboard and the data download show what the person sees', async () => {
   for (const p of people) {
     const r = p.page.request;

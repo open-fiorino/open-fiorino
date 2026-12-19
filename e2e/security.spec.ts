@@ -6,6 +6,7 @@ import { apiToken, joinHousehold, mbankFile, mcp, signUp, upload, uploadBank, xt
 
 const READS = [
   'auth/me',
+  'reminders',
   'auth/tokens',
   'auth/sessions',
   'imports',
@@ -129,6 +130,15 @@ test('nothing is readable without signing in', async ({ request }) => {
     401,
   );
   expect((await request.delete('/api/layout/dashboard')).status()).toBe(401);
+  expect((await request.post('/api/reminders', { data: { title: 'x', day: '2026-12-22' } })).status()).toBe(
+    401,
+  );
+  expect((await request.delete('/api/reminders/1')).status()).toBe(401);
+  expect(
+    (await request.post('/api/reminders/snooze', { data: { key: 'own:1', day: '2026-12-22' } })).status(),
+  ).toBe(401);
+  expect((await request.post('/api/reminders/close', { data: { key: 'own:1' } })).status()).toBe(401);
+  expect((await request.put('/api/reminders/kinds', { data: { off: [] } })).status()).toBe(401);
 });
 
 test('the mailbox and PDF passwords of one user stay theirs', async ({ browser }) => {
@@ -881,7 +891,7 @@ test('the dashboard of one user shows nothing of another', async ({ browser }) =
     recent: [],
     savings: { total: 0 },
     budget: { envelopes: 0, spent: 0, plan: 0 },
-    todo: { uncategorized: 0, noEnvelope: 0, noPrices: [], oldStatements: [] },
+    todo: { uncategorized: 0, noEnvelope: 0, noPrices: [] },
   });
   expect((await b.request.get('/api/dashboard?day=jutro')).status()).toBe(400);
   await a.close();
@@ -1079,4 +1089,47 @@ test('IKE deposits and limit settings of one household stay out of another', asy
   expect(mine.people[0].ike.accounts[0].stated).toBeNull();
   await a.close();
   await b.close();
+});
+
+test('reminders are personal, also inside one household', async ({ browser }) => {
+  const [a, b, c] = await Promise.all([browser.newPage(), browser.newPage(), browser.newPage()]);
+  await Promise.all([signUp(a), signUp(b), signUp(c)]);
+  const home = (await (await a.request.get('/api/auth/me')).json()).householdId;
+  await joinHousehold(b, home, 'viewer');
+  const made = await a.request.post('/api/reminders', {
+    data: { title: 'Prezent dla Oli', day: '2026-12-20' },
+  });
+  expect(made.status()).toBe(201);
+  const { id } = await made.json();
+  expect((await a.request.put('/api/reminders/kinds', { data: { off: ['pit'] } })).status()).toBe(200);
+
+  for (const other of [b, c]) {
+    const theirs = await (await other.request.get('/api/reminders?day=2026-12-22')).json();
+    expect(theirs).toMatchObject({ due: [], own: [], off: [] });
+    expect((await other.request.delete(`/api/reminders/${id}`)).status()).toBe(404);
+    const snooze = { key: `own:${id}`, day: '2026-12-22' };
+    expect((await other.request.post('/api/reminders/snooze', { data: snooze })).status()).toBe(404);
+    expect((await other.request.post('/api/reminders/close', { data: { key: `own:${id}` } })).status()).toBe(
+      404,
+    );
+  }
+  // A viewer may not change the household, but keeps reminders of their own.
+  expect(
+    (await b.request.post('/api/reminders', { data: { title: 'Moje', day: '2026-12-22' } })).status(),
+  ).toBe(201);
+  const mine = await (await a.request.get('/api/reminders?day=2026-12-22')).json();
+  expect(mine.due.map((r: { text: string }) => r.text)).toEqual(['Prezent dla Oli']);
+  expect(mine.off).toEqual(['pit']);
+
+  const wrong = [
+    { title: '', day: '2026-12-22' },
+    { title: 'x', day: 'jutro' },
+    { title: 'x'.repeat(121), day: '2026-12-22' },
+    { title: 'x', day: '2026-12-22', source: '<b>' },
+  ];
+  for (const data of wrong) expect((await a.request.post('/api/reminders', { data })).status()).toBe(400);
+  expect((await a.request.post('/api/reminders/close', { data: { key: 'DROP TABLE' } })).status()).toBe(400);
+  expect((await a.request.put('/api/reminders/kinds', { data: { off: ['mail'] } })).status()).toBe(400);
+  expect((await a.request.get('/api/reminders?day=jutro')).status()).toBe(400);
+  await Promise.all([a.close(), b.close(), c.close()]);
 });

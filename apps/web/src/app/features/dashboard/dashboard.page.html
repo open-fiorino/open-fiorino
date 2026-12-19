@@ -19,6 +19,14 @@
   }
 
   @if (fresh()) {
+    @if (due().length) {
+      <ui-card heading="Przypomnienia" data-testid="todo">
+        @if (markError()) {
+          <ui-notice kind="error">{{ markError() }}</ui-notice>
+        }
+        <ng-container [ngTemplateOutlet]="reminderList" />
+      </ui-card>
+    }
     <ui-card
       heading="Od czego zaczniemy?"
       lead="Wystarczy jedna rzecz. Resztę dodasz, kiedy będzie potrzebna."
@@ -363,42 +371,7 @@
               @if (markError()) {
                 <ui-notice kind="error">{{ markError() }}</ui-notice>
               }
-              @if (due().length) {
-                <ul class="lines" aria-label="Przypomnienia" data-testid="reminders">
-                  @for (r of due(); track r.key) {
-                    <li class="reminder">
-                      <span class="grow">
-                        <span class="what"><ui-icon name="bell" [size]="18" />{{ r.text }}</span>
-                      </span>
-                      <span class="acts">
-                        @if (r.link) {
-                          <a uiButton="secondary" [small]="true" [routerLink]="r.link">{{ r.action }}</a>
-                        }
-                        <button
-                          uiButton="link"
-                          [small]="true"
-                          type="button"
-                          [busy]="acting() === r.key + ':snooze'"
-                          [attr.aria-label]="'Odłóż na jutro: ' + r.text"
-                          (click)="remind(r, 'snooze')"
-                        >
-                          Odłóż na jutro
-                        </button>
-                        <button
-                          uiButton="link"
-                          [small]="true"
-                          type="button"
-                          [busy]="acting() === r.key + ':close'"
-                          [attr.aria-label]="'Zamknij: ' + r.text"
-                          (click)="remind(r, 'close')"
-                        >
-                          Zamknij
-                        </button>
-                      </span>
-                    </li>
-                  }
-                </ul>
-              }
+              <ng-container [ngTemplateOutlet]="reminderList" />
               @if (d.methods.payFirst || d.methods.week52) {
                 <ul class="lines" aria-label="Przypomnienia o odkładaniu">
                   @if (d.methods.payFirst; as p) {
@@ -504,3 +477,42 @@
     <ui-card><ui-skeleton [lines]="3" [block]="220" /></ui-card>
   }
 </div>
+
+<ng-template #reminderList>
+  @if (due().length) {
+    <ul class="lines" aria-label="Przypomnienia" data-testid="reminders">
+      @for (r of due(); track r.key) {
+        <li class="reminder">
+          <span class="grow">
+            <span class="what"><ui-icon name="bell" [size]="18" />{{ r.text }}</span>
+          </span>
+          <span class="acts">
+            @if (r.link) {
+              <a uiButton="secondary" [small]="true" [routerLink]="r.link">{{ r.action }}</a>
+            }
+            <button
+              uiButton="link"
+              [small]="true"
+              type="button"
+              [busy]="acting() === r.key + ':snooze'"
+              [attr.aria-label]="'Odłóż na jutro: ' + r.text"
+              (click)="remind(r, 'snooze')"
+            >
+              Odłóż na jutro
+            </button>
+            <button
+              uiButton="link"
+              [small]="true"
+              type="button"
+              [busy]="acting() === r.key + ':close'"
+              [attr.aria-label]="'Zamknij: ' + r.text"
+              (click)="remind(r, 'close')"
+            >
+              Zamknij
+            </button>
+          </span>
+        </li>
+      }
+    </ul>
+  }
+</ng-template>

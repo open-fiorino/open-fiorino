@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { type FeatureId, Features } from '../../core/features';
@@ -89,6 +90,7 @@ const STARTS: {
     Icon,
     Meter,
     MoneyPipe,
+    NgTemplateOutlet,
     Notice,
     PageHeader,
     PercentPipe,

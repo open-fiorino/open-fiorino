@@ -75,12 +75,16 @@ Code: `apps/web/src/app/features/loans/model.ts`, `overpaymentEffect` in `engine
 - **Rate history**: consecutive installments with the same rate are one period, with its lowest and highest installment.
 - **Effect of an overpayment**: the schedule with all changes minus the schedule without this one.
 
-## Overpayment calculator
+## Overpay or save
 
-It adds an overpayment to a copy of the schedule: once today, or every month after each installment, and shows the difference in interest, end and installment. Nothing is saved.
+One card on the loan's page. It adds an overpayment to a copy of the schedule: once today, or every month after each installment. Nothing is saved. Code: `simulate` in `engine.ts`, `saving.ts`.
 
 - **Fee**: a percent of each overpayment up to a chosen day (without one: always). "Net" is less interest minus the fee. While the fee still applies, an overpayment right after its end can be counted.
-- **Overpay or invest**: beside the rate of the loan stands a rate typed by the person. It compares rates before tax, without a recommendation.
+- **Rates side by side**: the rate of the loan, and a deposit and ten-year bonds after 19% tax. The deposit that equals the loan is the loan's rate ÷ 0.81.
+- **The same money both ways**: every month spends the installment as it goes now plus the extra money. Overpaying, whatever is left once installments fall or end is put aside. Saving, the extra money is put aside. What is put aside earns the chosen rate after tax, every month. The lines are what each way earned so far.
+- **Where rates come from**: `apps/api/src/prices/saving-rates.ts`, once a day into `market_rates`. Deposits: the average of new ones up to a year from the European Central Bank. Bonds: the first year of the series sold this month, from the page of the Ministry of Finance. Each has its month and is marked when it is old; a person can type their own.
+- **Rainy-day money**: three to six months of spending. Spending is the average of the last three full months, savings are the balances in zloty; both can be typed.
+- The sentence at the top compares today's rates only. It is a calculation, not advice.
 
 ## Annex calculator
 

@@ -1,6 +1,8 @@
 import { today } from '../common/dates.js';
 import { catalystName } from './catalyst.js';
+import { addMonths } from '../loans/engine.js';
 import { cleanIsin } from './isin.js';
+import { type SavingRate, SavingRates } from './saving-rates.js';
 import { type Found, FxSource, type History, InflationSource, PriceSource } from './sources.js';
 
 /** Offline, repeatable sources for end-to-end tests: FAKE_PRICES=1. */
@@ -45,6 +47,16 @@ export class FakeFx extends FxSource {
   async rates(currency: string, from: string, to: string) {
     if (currency === 'CZK') return [];
     return days(from, to).map((date) => ({ date, rate: 4 }));
+  }
+}
+
+/** 3% on deposits two months ago, 5.35% on this month's bonds. */
+export class FakeSavingRates extends SavingRates {
+  async read(kind: SavingRate['kind']): Promise<SavingRate> {
+    const month = today().slice(0, 7);
+    return kind === 'bond'
+      ? { kind, rate: 5.35, month }
+      : { kind, rate: 3, month: addMonths(`${month}-01`, -2).slice(0, 7) };
   }
 }
 

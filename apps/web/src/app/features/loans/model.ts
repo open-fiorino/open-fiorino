@@ -172,6 +172,30 @@ export interface Simulation {
   net: number;
 }
 
+/** The debt both ways and what each way earned so far, month by month. */
+export interface Lines {
+  dates: string[];
+  before: number[];
+  after: number[];
+  overpay: number[];
+  save: number[];
+}
+
+interface MarketRate {
+  /** Percent a year, before tax. */
+  rate: number;
+  /** `YYYY-MM` it is for. */
+  month: string;
+  old: boolean;
+}
+export interface SavingRates {
+  deposit: MarketRate | null;
+  bond: MarketRate | null;
+  /** What the home spends a month and keeps on its accounts; null when it is not known. */
+  monthlySpending: number | null;
+  savings: number | null;
+}
+
 export interface AnnexResult {
   payment: number;
   newPayment: number;
@@ -298,6 +322,14 @@ export function rateText(l: Loan): string {
 export function rateGap(loanRate: number, other: number): number {
   return Math.round((loanRate - other) * 100) / 100;
 }
+
+/** Tax on interest in Poland. */
+const TAX = 0.19;
+const cents = (x: number) => Math.round(x * 100) / 100;
+/** Percent a year left after tax. */
+export const afterTax = (rate: number) => cents(rate * (1 - TAX));
+/** What a deposit has to pay before tax to leave `rate`. */
+export const beforeTax = (rate: number) => cents(rate / (1 - TAX));
 
 /** `12 lat i 3 miesiące` style length of a number of months. */
 export function span(months: number): string {

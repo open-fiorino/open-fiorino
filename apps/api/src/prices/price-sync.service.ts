@@ -2,6 +2,7 @@ import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShut
 import { Db } from '../db/db.service.js';
 import { nominalOf } from './catalyst.js';
 import { FxSource, InflationSource, PriceSource } from './sources.js';
+import { SavingRates } from './saving-rates.js';
 import { toYahoo } from './symbols.js';
 
 import { majorOf } from './currency.js';
@@ -32,12 +33,14 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   private again = false;
   private timer?: NodeJS.Timeout;
   private inflationAt = 0;
+  private readonly ratesAt = { deposit: 0, bond: 0 };
 
   constructor(
     private readonly db: Db,
     private readonly prices: PriceSource,
     private readonly fx: FxSource,
     private readonly inflation: InflationSource,
+    private readonly saving: SavingRates,
   ) {}
 
   onApplicationBootstrap() {
@@ -93,6 +96,25 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
     for (const i of due) await this.syncInstrument(i);
     await this.syncFx();
     await this.syncInflation();
+    await this.syncSavingRates();
+  }
+
+  /** Once a day each; a source that fails keeps what is stored, with the month it was for. */
+  private async syncSavingRates() {
+    for (const kind of ['deposit', 'bond'] as const) {
+      if (Date.now() - this.ratesAt[kind] < 24 * HOURS) continue;
+      try {
+        const r = await this.saving.read(kind);
+        await this.db.query(
+          `INSERT INTO market_rates (kind, rate, month) VALUES ($1, $2, $3)
+           ON CONFLICT (kind) DO UPDATE SET rate = excluded.rate, month = excluded.month`,
+          [kind, r.rate, r.month],
+        );
+        this.ratesAt[kind] = Date.now();
+      } catch (e) {
+        this.log.warn(logLine`saving rates: ${e}`);
+      }
+    }
   }
 
   /** Once a day; a failed attempt keeps what is stored and tries again on the next pass. */

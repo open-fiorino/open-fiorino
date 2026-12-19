@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { z } from 'zod';
 import {
   Access,
+  countedParts,
   type Level,
   type Member,
   type Need,
@@ -21,6 +22,7 @@ import {
   type LoanEvent,
   type LoanTerms,
   overpaymentEffect,
+  overpaymentFee,
   plannedRates,
   type RatePlan,
   schedule,
@@ -44,10 +46,13 @@ import {
   withBank,
 } from './payments.js';
 import { payoff } from './payoff.js';
+import { lines } from './saving.js';
 import { RawFile } from '../imports/adapters/adapter.js';
 import { readFile } from '../imports/adapters/integration.js';
 import { type BankInstallment, type LoanHistory, readHistory } from './history.js';
 import { problem, tr } from '../i18n/texts.js';
+
+const SPENDING = 'NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AND $3::date';
 
 const isoDay = z.iso.date(tr('loans.giveDate'));
 const money = z
@@ -264,6 +269,8 @@ export const SimulationQuery = z.object({
     .transform((v) => v === 'true'),
   effect: effect.default('shorter'),
   from: isoDay.optional(),
+  /** Percent a year savings pay before tax; with it the answer also has the lines of both ways. */
+  saving: z.coerce.number().min(0).max(30).optional(),
 });
 
 export const PayoffQuery = z.object({
@@ -752,11 +759,67 @@ export class LoansService {
     if (!gone.length) throw new NotFoundException(problem('loans.noChange'));
   }
 
-  async simulate(m: Member, id: number, s: Omit<Simulation, 'from'> & { from?: string }) {
+  async simulate(
+    m: Member,
+    id: number,
+    { saving, ...s }: Omit<Simulation, 'from'> & { from?: string; saving?: number },
+  ) {
     const { loan, events } = await this.load(m, id, 'full');
     const day = today();
     const from = [day, loan.firstDue, s.from ?? ''].reduce((a, b) => (b > a ? b : a));
-    return simulate(termsOf(loan), eventsOf(loan, events, day), { ...s, from }, feeOf(loan));
+    const [terms, all, asked, fee] = [
+      termsOf(loan),
+      eventsOf(loan, events, day),
+      { ...s, from },
+      feeOf(loan),
+    ];
+    const result = simulate(terms, all, asked, fee);
+    if (saving === undefined) return result;
+    return {
+      ...result,
+      lines: lines(terms, all, asked, saving, (date, amount) => overpaymentFee(fee, date, amount)),
+    };
+  }
+
+  /**
+   * What saving pays today, and the money set aside for a rainy day: what the home spends a month, as in the last
+   * three full months, and what stands on its accounts in zloty. Null where nothing is known.
+   */
+  async savingRates(m: Member) {
+    const scope = await this.access.scope(m);
+    const month = `${today().slice(0, 7)}-01`;
+    const [rates, spent, held] = await Promise.all([
+      this.db.query<{ kind: 'deposit' | 'bond'; rate: number; month: string }>(
+        'SELECT kind, rate, month FROM market_rates',
+      ),
+      this.db.one<{ spent: number; months: number }>(
+        `SELECT coalesce(sum(-t.pln), 0) AS spent, count(DISTINCT date_trunc('month', t.date))::int AS months
+         FROM ${countedParts('$4')} t WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING}`,
+        [scope.home(), addMonths(month, -3), addDays(month, -1), scope.member.id],
+      ),
+      this.db.one<{ held: number | null }>(
+        `SELECT sum(balance) AS held FROM bank_accounts
+         WHERE id = ANY($1::bigint[]) AND currency = 'PLN' AND balance IS NOT NULL`,
+        [scope.home()],
+      ),
+    ]);
+    const rate = (kind: 'deposit' | 'bond') => {
+      const r = rates.find((x) => x.kind === kind);
+      // The ECB says a month's average about five weeks after it; bonds change every month.
+      return r
+        ? {
+            rate: r.rate,
+            month: r.month,
+            old: r.month < addMonths(month, kind === 'bond' ? 0 : -4).slice(0, 7),
+          }
+        : null;
+    };
+    return {
+      deposit: rate('deposit'),
+      bond: rate('bond'),
+      monthlySpending: spent?.months ? Math.round(spent.spent / spent.months) : null,
+      savings: held?.held ?? null,
+    };
   }
 
   async annex(m: Member, id: number, a: z.infer<typeof AnnexQuery>) {

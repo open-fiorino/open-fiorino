@@ -135,10 +135,24 @@ test('the calculator does not change the saved loan @phone', async ({ page }) =>
   const before = await (await page.request.get(`/api/loans/${id}`)).json();
 
   await page.goto(`/loans/${id}?view=overpayments`);
-  await page.getByLabel('Kwota nadpłaty').fill('500');
-  await page.getByRole('button', { name: 'Co miesiąc' }).click();
-  await page.getByRole('button', { name: 'Policz' }).click();
   await expect(page.getByText(/o \d+\srat\S* wcześniej/)).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Ile zostanie do spłaty' })).toBeVisible();
+  await expect(page.getByText(/^Z nadpłatą, koniec: /)).toBeVisible();
+  const earlier = await page.getByText(/o \d+\srat\S* wcześniej/).textContent();
+  await page.getByRole('slider', { name: 'Kwota nadpłaty, suwak' }).fill('1000');
+  await expect(page.getByLabel('Kwota nadpłaty', { exact: true })).toHaveValue('1000');
+  await expect(page.getByText(earlier!.trim(), { exact: true })).toHaveCount(0);
+
+  await expect(page.getByTestId('verdict')).toContainText('Dziś więcej daje nadpłata');
+  await expect(page.getByText(/Lokata musiałaby dawać 8,89%/)).toBeVisible();
+  await expect(page.getByLabel('Lokata, rocznie')).toHaveAccessibleDescription(/EBC/);
+  await page.getByLabel('Lokata, rocznie').fill('12');
+  await expect(page.getByLabel('Lokata, rocznie')).toHaveAccessibleDescription('Twoja stawka');
+  await expect(page.getByTestId('verdict')).toContainText('Dziś więcej daje odkładanie');
+  await page.getByLabel('Wydatki w miesiącu').fill('5000');
+  await page.getByLabel('Odłożone pieniądze').fill('4000');
+  await expect(page.getByTestId('verdict')).toContainText('Najpierw poduszka');
+  await expect(page.getByText(/Do trzech miesięcy brakuje 11\s000/)).toBeVisible();
   await noSidewaysScroll(page);
 
   const after = await (await page.request.get(`/api/loans/${id}`)).json();
@@ -297,8 +311,6 @@ test('the annex calculator says when an annex does not pay', async ({ page }) =>
   await page.getByRole('button', { name: 'Sprawdź aneks' }).click();
   await expect(page.getByText(/aneks się nie opłaca/)).toBeVisible();
   await expect(page.getByText('nigdy')).toBeVisible();
-  await page.getByLabel('Porównaj ze stopą').fill('5.5');
-  await expect(page.getByText('Oprocentowanie kredytu jest wyższe o 1,7 pkt proc.')).toBeVisible();
 });
 
 test('a loan paid out in tranches, with an insurance added to it, agrees with the bank @phone', async ({

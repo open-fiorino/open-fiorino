@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fold, parseDate } from './common.js';
 import { detectSep, splitCsv } from './csv.js';
@@ -648,6 +650,19 @@ describe('parseStatement: layout edge cases', () => {
       counterAccount: '98765432109876543210987654',
     });
     expect(s.warnings).toHaveLength(1);
+  });
+
+  it('reads the whole Pekao sample: transfers, cards, BLIK and a loan repayment', () => {
+    const s = parseStatement(
+      readFileSync(join(import.meta.dirname, '../../../../../samples/pekao-sample.csv')),
+    );
+    expect(s).toMatchObject({ bank: 'pekao', account: '11124000000000000000000001', warnings: [] });
+    expect(amounts(s)).toEqual([7200, -780, -4.4, 45, -129.99, -18.5, -1025]);
+    expect(s.rows[5]).toMatchObject({
+      description: 'TRANSAKCJA KARTĄ PŁATNICZĄ',
+      counterparty: 'KAWIARNIA PRZYKŁAD WARSZAWA',
+    });
+    expect(s.rows[1]!.counterAccount).toBe('12345678901234567890123456');
   });
 
   it('names a Pekao card payment by its kind, not by the masked number of the card', () => {

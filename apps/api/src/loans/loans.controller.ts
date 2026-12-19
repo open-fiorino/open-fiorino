@@ -57,6 +57,11 @@ export class LoansController {
     return this.loans.payoff(user, q.extra);
   }
 
+  @Get('saving-rates')
+  savingRates(@CurrentUser() user: User) {
+    return this.loans.savingRates(user);
+  }
+
   @Get('payment/:txId')
   paymentOf(@CurrentUser() user: User, @Param('txId', ParseIntPipe) txId: number) {
     return this.loans.paymentOf(user, txId);

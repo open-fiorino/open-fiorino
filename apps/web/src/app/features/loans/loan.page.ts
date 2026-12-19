@@ -292,7 +292,8 @@ const VIEWS: { value: LoanView; label: string }[] = [
                   [loanId]="d.loan.id"
                   [today]="d.today"
                   [rate]="(d.status.next ?? d.status.current)?.rate ?? d.loan.rate"
-                  [forecast]="d.forecast?.rate ?? null"
+                  [balance]="d.status.balance"
+                  [payment]="(d.status.next ?? d.status.current)?.payment ?? 0"
                   [feePercent]="d.loan.feePercent"
                   [feeUntil]="d.loan.feeUntil"
                 />

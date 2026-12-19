@@ -42,8 +42,8 @@ export function parseXtbConfirmation(text: string): BrokerFile | null {
   const raw = text.split(/\r?\n/);
   const field = (k: keyof typeof LABELS) => {
     for (const [i, l] of lines.entries()) {
-      const m = /^\s*([^:]+):\s*(.*)$/.exec(l);
-      if (m && (LABELS[k] as readonly string[]).includes(m[1].trim())) {
+      const colon = l.indexOf(':');
+      if (colon > 0 && (LABELS[k] as readonly string[]).includes(l.slice(0, colon).trim())) {
         return raw[i].slice(raw[i].indexOf(':') + 1).trim();
       }
     }

@@ -57,9 +57,30 @@ function readHeaders(raw: string): Headers {
   return headers;
 }
 
+/** Splits on `;` outside quotes; an unclosed quote runs to the end. */
+function splitParams(header: string): string[] {
+  const out: string[] = [];
+  let part = '';
+  let quoted = false;
+  for (let i = 0; i < header.length; i++) {
+    const c = header[i];
+    if (quoted && c === '\\' && i + 1 < header.length) {
+      part += c + header[++i];
+      continue;
+    }
+    if (c === '"') quoted = !quoted;
+    if (c === ';' && !quoted) {
+      if (part) out.push(part);
+      part = '';
+    } else part += c;
+  }
+  if (part) out.push(part);
+  return out;
+}
+
 /** `text/csv; name="a.csv"` -> value and parameters; RFC 2231 `name*=utf-8''…` and `name*0=…` too. */
 export function parseParams(header: string): { value: string; params: Map<string, string> } {
-  const [value, ...rest] = header.match(/(?:[^;"]|"(?:[^"\\]|\\.)*")+/g) ?? [''];
+  const [value = '', ...rest] = splitParams(header);
   const parts = new Map<string, { text: string; encoded: boolean }[]>();
   const params = new Map<string, string>();
   for (const p of rest) {
@@ -157,10 +178,21 @@ export function parseHead(raw: Buffer): Omit<ParsedMail, 'attachments'> {
   return rest;
 }
 
+/** The text inside the first `<…>` that is not empty. */
+function angled(s: string): string | undefined {
+  let close = -1;
+  for (let open = s.indexOf('<'); open >= 0; open = s.indexOf('<', open + 1)) {
+    if (close <= open) close = s.indexOf('>', open + 1);
+    if (close < 0) return undefined;
+    if (close > open + 1) return s.slice(open + 1, close);
+  }
+  return undefined;
+}
+
 /** The address in `From`: `"XTB" <confirm@xtb.example>` -> `confirm@xtb.example`. */
 export function senderOf(from: string): string {
   const decoded = decodeWords(from);
-  const angle = /<([^>]+)>/.exec(decoded);
-  const bare = angle ? angle[1] : (/[^\s"<>,;]+@[^\s"<>,;]+/.exec(decoded)?.[0] ?? '');
+  const bare =
+    angled(decoded) ?? decoded.split(/[\s"<>,;]+/).find((t) => t.slice(1, -1).includes('@')) ?? '';
   return bare.trim().toLowerCase();
 }

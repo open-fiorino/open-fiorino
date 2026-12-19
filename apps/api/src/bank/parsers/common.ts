@@ -50,14 +50,20 @@ export interface Draft extends Omit<StatementRow, 'date' | 'amount'> {
 
 export const clean = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 
-export const fold = (s: string | undefined) =>
-  clean(s)
+export const fold = (s: string | undefined) => {
+  const folded = clean(s)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/ł/gi, 'l')
     .toLowerCase()
-    .replace(/^[#'"\s]+|["\s]+$/g, '')
-    .replace(/\s*\/\s*/g, '/');
+    .replace(/^[#'"\s]+/, '')
+    .split('/')
+    .map((part) => part.trim())
+    .join('/');
+  let end = folded.length;
+  while (end > 0 && /["\s]/.test(folded[end - 1])) end--;
+  return folded.slice(0, end);
+};
 
 export function normalizeAccount(raw: string): string {
   const digits = (raw ?? '').replace(/^[\s'"/]*PL/i, '').replace(/\D/g, '');

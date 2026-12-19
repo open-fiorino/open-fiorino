@@ -53,13 +53,28 @@ const attributes = (s: string) => {
   return f;
 };
 
+const trimDots = (s: string | undefined) => {
+  if (s === undefined) return undefined;
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '.') end--;
+  return s.slice(0, end);
+};
+
 export const isFlexXml = (text: string) =>
   /<Flex(QueryResponse|StatementResponse)\b/.test(text.slice(0, 4000));
 
+function errorMessage(text: string): string | null {
+  const response = /<FlexStatementResponse\b/.exec(text);
+  if (!response) return null;
+  const start = text.indexOf('<ErrorMessage>', response.index);
+  const end = start < 0 ? -1 : text.indexOf('</ErrorMessage>', start);
+  return end < 0 ? null : text.slice(start + '<ErrorMessage>'.length, end);
+}
+
 export function readFlexXml(text: string): FlexReport {
-  const failed = /<FlexStatementResponse\b[\s\S]*?<ErrorMessage>([\s\S]*?)<\/ErrorMessage>/.exec(text);
-  if (failed || !/<FlexQueryResponse\b/.test(text)) {
-    const message = failed ? decode(failed[1]).trim() : 'brak raportu';
+  const failed = errorMessage(text);
+  if (failed !== null || !/<FlexQueryResponse\b/.test(text)) {
+    const message = failed !== null ? decode(failed).trim() : 'brak raportu';
     throw new BrokerFormatError(
       `Interactive Brokers zwrócił komunikat zamiast raportu („${message}”). W Client Portal otwórz Performance & Reports → Flex Queries, uruchom zapytanie jeszcze raz i wgraj pobrany plik XML lub CSV.`,
     );
@@ -260,7 +275,8 @@ export function parseFlex(report: FlexReport): BrokerFile {
 
   const known = new Map<string, string>();
   const symbolFor = (f: Record<string, string>): string | null => {
-    const label = f.symbol?.trim().toUpperCase().replace(/\s+/g, '.').replace(/\.+$/, '');
+    const raw = f.symbol?.trim().toUpperCase().replace(/\s+/g, '.');
+    const label = trimDots(raw);
     if (!label) return null;
     const key = f.conid || f.isin;
     const seen = key && known.get(key);

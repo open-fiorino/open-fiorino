@@ -151,6 +151,20 @@ describe('ibkr', () => {
     expect(() => ibkr.read(text(statement('<Trades/>')))).toThrow(/nie zawiera żadnych operacji/);
   });
 
+  it('reads a crafted error response and symbol in linear time', () => {
+    const start = performance.now();
+    expect(() => ibkr.read(text('<FlexStatementResponse><ErrorMessage>'.repeat(1500)))).toThrow(
+      BrokerFormatError,
+    );
+    const trade = (symbol: string, id: number) =>
+      `<Trade currency="EUR" fxRateToBase="1" assetCategory="STK" symbol="${symbol}" listingExchange="IBIS" tradeID="${id}" dateTime="20260105" quantity="1" tradePrice="2" proceeds="-2" ibCommission="0" buySell="BUY"/>`;
+    const f = ibkr.read(
+      text(statement(`<Trades>${trade(`A${'.'.repeat(60_000)}X`, 1)}${trade('sap..', 2)}</Trades>`)),
+    );
+    expect(performance.now() - start).toBeLessThan(200);
+    expect(f.ops.map((o) => o.symbol)).toEqual([`A${'.'.repeat(60_000)}X.DE`, 'SAP.DE']);
+  });
+
   it('scores its own files and nothing else', () => {
     const xlsx = writeXlsx({
       'Cash Operations': [

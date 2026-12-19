@@ -45,4 +45,11 @@ describe('parseXtbConfirmation', () => {
     expect(parseXtbConfirmation(CONFIRMATION.filter((l) => !l.startsWith('Kurs')).join('\n'))).toBeNull();
     expect(parseXtbConfirmation(CONFIRMATION.join('\n').replace('PLN', 'zł'))).toBeNull();
   });
+
+  it('reads long lines without a colon in linear time', () => {
+    const start = performance.now();
+    const text = [...CONFIRMATION, '\u2003'.repeat(60_000) + 'x'].join('\n');
+    expect(parseXtbConfirmation(text)?.ops[0]).toMatchObject({ type: 'buy', amount: -771.6 });
+    expect(performance.now() - start).toBeLessThan(200);
+  });
 });

@@ -31,4 +31,13 @@ describe('mime', () => {
     expect(parseParams('text/csv; name="a/b.csv"').params.get('name')).toBe('a/b.csv');
     expect(senderOf('confirm@XTB.com')).toBe('confirm@xtb.com');
   });
+
+  it('reads crafted long headers in linear time', () => {
+    const start = performance.now();
+    expect(senderOf('<'.repeat(60_000))).toBe('');
+    expect(senderOf('a'.repeat(50_000))).toBe('');
+    expect(parseParams('a; b="' + '\\"'.repeat(30_000)).value).toBe('a');
+    expect(performance.now() - start).toBeLessThan(200);
+    expect(senderOf(`"${'x'.repeat(900)}" <Confirm@xtb.example>`)).toBe('confirm@xtb.example');
+  });
 });

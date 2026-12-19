@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fold } from './common.js';
 import {
   type ColumnMapping,
   decodeText,
@@ -348,6 +349,14 @@ describe('helpers', () => {
     expect(parseAmount('0,005')).toBe(0.01);
     expect(parseAmount('')).toBeNull();
     expect(parseAmount('abc')).toBeNull();
+  });
+
+  it('folds labels in linear time', () => {
+    const start = performance.now();
+    expect(fold(`a${' "'.repeat(30_000)}a`)).toBe(`a${' "'.repeat(30_000)}a`);
+    expect(performance.now() - start).toBeLessThan(200);
+    expect(fold(` '#Data  Operacji" `)).toBe('data operacji');
+    expect(fold('"Kwota" "')).toBe('kwota');
   });
 
   it('normalizes account numbers', () => {

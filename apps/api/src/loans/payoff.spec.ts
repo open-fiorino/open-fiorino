@@ -80,4 +80,18 @@ describe('payoff', () => {
   it('is empty without debts', () => {
     expect(payoff([], 100, 'snowball')).toMatchObject({ end: null, months: 0, balance: [] });
   });
+
+  it('waits for a loan whose first installment is later', () => {
+    const later = terms({ firstDue: '2026-04-10', months: 12, amount: 1200, rate: 0 });
+    const p = payoff([debt(1, terms({ months: 2, amount: 200, rate: 0 })), debt(2, later)]);
+    expect(p.balance.slice(0, 4).map((b) => b.total)).toEqual([1300, 1200, 1200, 1100]);
+    expect(p.end).toBe('2027-03');
+  });
+
+  it('breaks a tie of rates by the smaller balance, then by the older loan', () => {
+    const same = (id: number, amount: number) => debt(id, terms({ amount, months: 60, rate: 8 }));
+    const first = (debts: Debt[]) => payoff(debts, 300, 'avalanche').loans[0]!.id;
+    expect(first([same(1, 9000), same(2, 5000)])).toBe(2);
+    expect(first([same(4, 5000), same(3, 5000)])).toBe(3);
+  });
 });

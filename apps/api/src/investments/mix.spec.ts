@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type EngineOp, valuate } from './engine.js';
-import { breakdown, cashOf, classOf, deviation, market, regionOf, shares } from './mix.js';
+import { breakdown, cashOf, classOf, deviation, indexOn, market, regionOf, shares } from './mix.js';
 
 describe('shares', () => {
   it('adds up to exactly 100% after rounding', () => {
@@ -154,5 +154,17 @@ describe('market', () => {
   it('is unknown when the fund has no price on the day of the first purchase', () => {
     expect(market([{ date: '2023-12-01', type: 'buy', amount: 100 }], prices, () => 1, days)).toBeNull();
     expect(market([], prices, () => 1, days)).toBeNull();
+  });
+});
+
+describe('price of the market fund', () => {
+  it('is the last close at the rate of the day, and nothing before the first one', () => {
+    const prices = [
+      { date: '2024-01-02', close: 10 },
+      { date: '2024-01-04', close: 12 },
+    ];
+    const rate = (day: string) => (day < '2024-01-04' ? 4 : 5);
+    const days = ['2024-01-01', '2024-01-02', '2024-01-03', '2024-01-05'];
+    expect(indexOn(prices, rate, days)).toEqual([null, 40, 40, 60]);
   });
 });

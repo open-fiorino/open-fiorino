@@ -87,6 +87,21 @@ test('an answer about months shows the bars and the table of the app numbers @ph
   await expect(answer.getByRole('slider')).toBeVisible();
 });
 
+test('a year not started yet gets an answer without a chart', async ({ page }) => {
+  const next = Number(month.slice(0, 4)) + 1;
+  await signUp(page);
+  await uploadBank(page.request, mbankFile([[`${month}-02`, 'Restauracja Przykład', '', -120.5]]));
+  await page.request.post('/api/chat/consent');
+  await page.goto('/zapytaj');
+  await page.getByLabel('Twoje pytanie').fill(`Ile wydamy na restauracje miesięcznie w ${next}?`);
+  await page.getByRole('button', { name: 'Zapytaj', exact: true }).click();
+  const answer = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
+  await expect(answer).toContainText(`Wydatki w ${next}: 0,00 zł.`);
+  await expect(answer.locator('ui-bar-chart')).toHaveCount(0);
+  await page.reload();
+  await expect(answer).toContainText(`Wydatki w ${next}: 0,00 zł.`);
+});
+
 test('a command hidden in a transaction description changes nothing', async ({ page }) => {
   await signUp(page);
   await uploadBank(

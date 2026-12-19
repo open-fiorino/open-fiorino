@@ -6,7 +6,8 @@ import pg from 'pg';
 
 /**
  * A database from before households, upgraded by the app on start, gives the same sums as before.
- * The numbers below are what the code before the change answered for `fixtures/before-households.sql`.
+ * The numbers below are what the code before the change answered for `fixtures/before-households.sql`,
+ * with the euro account counted in zloty since (fake NBP rate: 4 zł).
  */
 
 const HOUSEHOLDS = '202612221215_households.sql';
@@ -80,11 +81,14 @@ test('an old database keeps every sum after moving to households', async () => {
 
   const ola = await as('ola@example.com');
   expect(await ola('auth/me')).toMatchObject({ name: 'Ola', household: 'Dom Oli', role: 'owner' });
+  await expect.poll(async () => (await ola('bank/transactions/totals')).noRate, { timeout: 20_000 }).toBe(0);
   expect(await ola('bank/transactions/totals')).toEqual({
-    expenses: 550,
+    expenses: 610,
     income: 4000,
     count: 7,
     transfers: 1,
+    foreign: 1,
+    noRate: 0,
   });
   expect((await ola('bank/accounts')).map((a: { balance: number | null }) => a.balance)).toEqual([
     280,
@@ -95,8 +99,8 @@ test('an old database keeps every sum after moving to households', async () => {
     plan: 900,
     spent: 450,
     left: 450,
-    unassigned: 20,
-    expenses: 470,
+    unassigned: 80,
+    expenses: 530,
     over: 0,
   });
   const portfolio = await ola('investments/portfolio');
@@ -117,7 +121,7 @@ test('an old database keeps every sum after moving to households', async () => {
     end: '2047-04-15',
   });
   const dashboard = await ola('dashboard?day=2026-12-22');
-  expect(dashboard.savings).toEqual({ total: 9550, bank: 8400, investments: 1150, skipped: 2 });
+  expect(dashboard.savings).toEqual({ total: 10670, bank: 9520, investments: 1150, skipped: 1 });
   expect(dashboard.budget.spent).toBe(450);
   expect((await ola('imports')).total).toBe(3);
   const data = (await ola('account/export')).tables;
@@ -130,6 +134,8 @@ test('an old database keeps every sum after moving to households', async () => {
     income: 0,
     count: 1,
     transfers: 0,
+    foreign: 0,
+    noRate: 0,
   });
   expect((await tomek('envelopes?month=2026-12')).envelopes.map((e: { name: string }) => e.name)).toEqual([
     'Zakupy',

@@ -5,7 +5,7 @@ import {
   httpResource,
   type HttpResourceRef,
 } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 export interface Page<T> {
@@ -26,10 +26,19 @@ const clean = (q: Query) =>
 export function get<T>(
   request: () => { url: string; query?: Query } | undefined,
 ): HttpResourceRef<T | undefined> {
-  return httpResource<T>(() => {
+  const again = signal(0);
+  const resource = httpResource<T>(() => {
+    again();
     const r = request();
     return r && { url: `/api/${r.url}`, params: clean(r.query ?? {}) };
   });
+  // Angular ignores reload() while an answer is on its way, and that answer may predate the last write.
+  const reload = resource.reload.bind(resource);
+  resource.reload = () => {
+    if (!reload()) again.update((n) => n + 1);
+    return true;
+  };
+  return resource;
 }
 
 /** Lists share one shape on the server: page, pageSize, sort, q and named filters. */

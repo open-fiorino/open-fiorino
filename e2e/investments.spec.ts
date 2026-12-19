@@ -129,3 +129,38 @@ test('shares without quotes are marked and valued at the last trade', async ({ p
   const p = await (await page.request.get('/api/investments/portfolio')).json();
   expect(p.holdings[0]).toMatchObject({ value: 100, priceSource: 'traded' });
 });
+
+test('a trade saved while an older answer is on its way shows up', async ({ page }) => {
+  // Somebody else already has these shares, so no price download reloads the page later.
+  await signUp(page);
+  await upload(
+    page.request,
+    xtbFile([['Stock purchase', 'CCC.PL', '2023-03-01T10:00:00', -100, 'OPEN BUY 1 @ 100']]),
+  );
+  await expect
+    .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
+    .toBe(false);
+  await signUp(page);
+
+  let saved = () => {};
+  const afterSave = new Promise<void>((resolve) => (saved = resolve));
+  let held = false;
+  await page.route('**/api/investments/series*', async (route) => {
+    const response = await route.fetch();
+    if (!held) {
+      held = true;
+      await afterSave;
+    }
+    await route.fulfill({ response }).catch(() => {});
+  });
+  await page.goto('/inwestycje');
+  await page.getByRole('button', { name: 'Dodaj transakcję ręcznie' }).click();
+  await page.getByLabel('Data').fill('2023-03-01');
+  await page.getByLabel('Symbol waloru').fill('CCC.PL');
+  await page.getByLabel('Liczba sztuk').fill('3');
+  await page.getByLabel('Cena jednej sztuki').fill('50');
+  await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  saved();
+  await expect(page.getByRole('slider', { name: /Zysk i strata/ })).toBeVisible();
+});

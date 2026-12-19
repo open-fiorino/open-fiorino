@@ -21,7 +21,7 @@ import { type Chart, chartBars, chartTable } from './model';
       <ui-legend [items]="legend()" />
     </figure>
     <ui-details label="Tabela miesięcy">
-      <ui-table>
+      <ui-table class="compact">
         <table>
           <caption class="visually-hidden">
             {{
@@ -42,9 +42,18 @@ import { type Chart, chartBars, chartTable } from './model';
           <tbody>
             @for (r of table().rows; track r.month) {
               <tr>
-                <th scope="row" class="lead">{{ r.month }}</th>
+                <th scope="row" class="lead">
+                  {{ r.month }}
+                  @if (c.series.length > 1) {
+                    <span class="sub phone-only"
+                      >{{ c.series[1].name }}: {{ zl(r.values[1]) }} · {{ diff(r.diff) }}</span
+                    >
+                  }
+                </th>
                 @for (v of r.values; track $index) {
-                  <td class="right" [attr.data-label]="c.series[$index].name">{{ zl(v) }}</td>
+                  <td class="right" [class.key]="$first" [attr.data-label]="c.series[$index].name">
+                    {{ zl(v) }}
+                  </td>
                 }
                 @if (c.series.length > 1) {
                   <td class="right" data-label="Różnica">{{ diff(r.diff) }}</td>
@@ -53,9 +62,18 @@ import { type Chart, chartBars, chartTable } from './model';
             }
             @let t = table().total;
             <tr class="total">
-              <th scope="row" class="lead">{{ t.month }}</th>
+              <th scope="row" class="lead">
+                {{ t.month }}
+                @if (c.series.length > 1) {
+                  <span class="sub phone-only"
+                    >{{ c.series[1].name }}: {{ zl(t.values[1]) }} · {{ diff(t.diff) }}</span
+                  >
+                }
+              </th>
               @for (v of t.values; track $index) {
-                <td class="right" [attr.data-label]="c.series[$index].name">{{ zl(v) }}</td>
+                <td class="right" [class.key]="$first" [attr.data-label]="c.series[$index].name">
+                  {{ zl(v) }}
+                </td>
               }
               @if (c.series.length > 1) {
                 <td class="right" data-label="Różnica">

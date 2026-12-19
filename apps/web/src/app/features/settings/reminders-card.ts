@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { errorText } from '../../core/api';
-import { localDay, Reminders } from '../../core/reminders';
+import { Reminders } from '../../core/reminders';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, DayPipe, Field, Form, Icon, Notice, UiInput } from '../../ui';
+import { Actions, Button, Card, DayPipe, Field, Form, Icon, Notice, today, UiInput } from '../../ui';
 
 /** The person's own reminders; those made from data are options of the pillars. */
 @Component({
@@ -104,7 +104,7 @@ export class RemindersCard {
   protected readonly reminders = inject(Reminders);
   protected readonly form = new Submit();
   protected readonly title = signal('');
-  protected readonly day = signal(localDay(1));
+  protected readonly day = signal(today(1));
   protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   constructor() {

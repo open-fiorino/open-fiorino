@@ -186,7 +186,7 @@ export const ADD_ONS: MethodInfo[] = [
 ];
 
 export const METHODS = [...BUDGETS, ...ADD_ONS];
-export const methodName = (id: MethodId) => METHODS.find((m) => m.id === id)!.name;
+const methodName = (id: MethodId) => METHODS.find((m) => m.id === id)!.name;
 export const isBudget = (id: MethodId): id is Budget => id === 'envelopes' || id === '503020';
 
 export const PRESETS = [
@@ -259,11 +259,3 @@ export function weeks(down: boolean) {
     return { items, sum: items.reduce((s, w) => s + w.amount, 0) };
   });
 }
-
-/** Months between two `YYYY-MM`. */
-export function monthsBetween(a: string, b: string): number {
-  const n = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
-  return n(b) - n(a);
-}
-
-export const today = () => new Date().toLocaleDateString('sv-SE');

@@ -1,3 +1,4 @@
+import { shortMonth } from '../../ui';
 import { describe, expect, it } from 'vitest';
 import {
   dueName,
@@ -11,7 +12,6 @@ import {
   periodLabel,
   rate,
   shareHeading,
-  shortMonth,
   taxLabel,
   until,
 } from './model';

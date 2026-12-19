@@ -19,7 +19,7 @@ export interface Feature {
   pillar?: 'saving' | 'investing' | 'loans';
 }
 
-export const FEATURES: Feature[] = [
+const FEATURES: Feature[] = [
   {
     id: 'saving',
     kind: 'pillar',

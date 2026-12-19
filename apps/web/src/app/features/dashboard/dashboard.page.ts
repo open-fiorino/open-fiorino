@@ -17,20 +17,20 @@ import { Api, errorText, get } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import { enabled, ratioName } from '../savings/model';
 import {
-  type IconName,
   Amount,
   Button,
   Card,
   DayPipe,
   Details,
+  duplicatesText,
   Empty,
   Icon,
+  type IconName,
   longMonth,
   Meter,
   money,
   MoneyPipe,
   month,
-  duplicatesText,
   noRateText,
   Notice,
   PageHeader,
@@ -40,11 +40,13 @@ import {
   Skeleton,
   Stat,
   TimeChart,
+  today,
+  weekday,
 } from '../../ui';
 import { BufferCover } from '../envelopes/buffer-cover';
 import type { Covered } from '../envelopes/model';
 import { DashboardArrange } from './arrange';
-import { arrange, CARDS, type Dashboard, today, todos, weekday } from './model';
+import { arrange, CARDS, type Dashboard, todos } from './model';
 
 const STARTS: {
   icon: IconName;

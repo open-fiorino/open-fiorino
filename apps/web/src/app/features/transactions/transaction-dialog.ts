@@ -27,6 +27,7 @@ import {
   MoneyPipe,
   Notice,
   plural,
+  today,
   UiInput,
 } from '../../ui';
 import { TxInstallment } from '../loans/tx-installment';
@@ -382,7 +383,7 @@ export class TransactionDialog {
   protected readonly canChange = computed(() => !!this.tx()?.canChange);
   protected readonly me = computed(() => this.auth.user()?.id);
   protected readonly myName = computed(() => this.auth.user()?.name ?? '');
-  protected readonly tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE');
+  protected readonly tomorrow = today(1);
 
   /** What is left to split, in grosz of the account currency; negative when the parts are too big. */
   protected readonly rest = computed(() => {

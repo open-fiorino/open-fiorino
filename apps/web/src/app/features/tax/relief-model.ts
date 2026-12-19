@@ -138,7 +138,7 @@ export function inDays(days: number): string {
 }
 
 /** Days before a tax date for the reminder asked for beside it. */
-export const REMIND_LEAD = 3;
+const REMIND_LEAD = 3;
 
 /** The day of the reminder of a tax date: a few days ahead, but never before today. */
 export function remindDay(date: string, today: string): string {

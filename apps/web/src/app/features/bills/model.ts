@@ -1,4 +1,4 @@
-import { money } from '../../ui';
+import { capital, longMonth, money, weekday } from '../../ui';
 
 export type Cycle = 'monthly' | 'bimonthly' | 'quarterly' | 'yearly';
 export type BillKind = 'payment' | 'income';
@@ -117,38 +117,11 @@ export interface CalendarDay {
 }
 
 const DAY = 86_400_000;
-const WEEKDAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
-const MONTHS_OF = [
-  'stycznia',
-  'lutego',
-  'marca',
-  'kwietnia',
-  'maja',
-  'czerwca',
-  'lipca',
-  'sierpnia',
-  'września',
-  'października',
-  'listopada',
-  'grudnia',
-];
 const RANK: EventKind[] = ['price', 'loan', 'payment', 'income'];
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);
 export const signed = (e: Pick<CalendarEvent, 'kind' | 'amount'>) =>
   e.kind === 'income' ? e.amount : -e.amount;
-
-/** `wtorek, 27 grudnia` */
-export function dayName(iso: string): string {
-  const d = utc(iso);
-  return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS_OF[d.getUTCMonth()]}`;
-}
-
-/** `27 grudnia` */
-export function dayOfMonth(iso: string): string {
-  const d = utc(iso);
-  return `${d.getUTCDate()} ${MONTHS_OF[d.getUTCMonth()]}`;
-}
 
 /** What fits under a day in the calendar: `−50`, `+12,9 tys.` */
 export function shortAmount(x: number): string {
@@ -178,7 +151,7 @@ export function calendarDays(from: string, to: string, events: CalendarEvent[]):
       events: list,
       kind,
       net,
-      label: `${dayName(date)}: ${what}`,
+      label: `${weekday(date)}: ${what}`,
     });
   }
   return out;
@@ -192,12 +165,7 @@ export function monthSpans(days: CalendarDay[]): { label: string; days: number }
     const last = out[out.length - 1];
     if (last?.key === key) last.days++;
     else {
-      const label = new Intl.DateTimeFormat('pl-PL', {
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }).format(utc(d.date));
-      out.push({ key, label: label[0].toUpperCase() + label.slice(1), days: 1 });
+      out.push({ key, label: capital(longMonth(d.date)), days: 1 });
     }
   }
   return out.map(({ label, days }) => ({ label, days }));

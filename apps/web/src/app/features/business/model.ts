@@ -1,4 +1,4 @@
-import { type Bar, longMonth, money, type Option, percent } from '../../ui';
+import { type Bar, capital, dayOfMonth, longMonth, money, type Option, percent, shortMonth } from '../../ui';
 
 export type TaxForm = 'scale' | 'linear' | 'lump';
 export type ZusKind = 'start' | 'preferential' | 'small_plus' | 'full';
@@ -112,20 +112,6 @@ export const VAT_KINDS: Option<VatKind>[] = [
   { value: 'quarterly', label: 'Czynny, co kwartał' },
 ];
 
-const MONTHS = [
-  'styczeń',
-  'luty',
-  'marzec',
-  'kwiecień',
-  'maj',
-  'czerwiec',
-  'lipiec',
-  'sierpień',
-  'wrzesień',
-  'październik',
-  'listopad',
-  'grudzień',
-];
 const MONTHS_OF = [
   'stycznia',
   'lutego',
@@ -154,7 +140,6 @@ const MONTHS_IN = [
   'listopadzie',
   'grudniu',
 ];
-const MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
 const QUARTERS = ['I', 'II', 'III', 'IV'];
 
 const monthIndex = (iso: string) => Number(iso.slice(5, 7)) - 1;
@@ -170,12 +155,7 @@ export function taxLabel(b: Pick<Business, 'tax' | 'lumpRate'>): string {
 
 export const zusLabel = (z: ZusKind) => ZUS_KINDS.find((o) => o.value === z)?.label ?? '';
 export const vatLabel = (v: VatKind) => VAT_KINDS.find((o) => o.value === v)?.label ?? '';
-export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** `25 stycznia` */
-export const dayOf = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS_OF[monthIndex(iso)]}`;
-/** `sty`, for the box with the day. */
-export const shortMonth = (iso: string) => MONTHS_SHORT[monthIndex(iso)];
 /** `w grudniu` from `2026-12`. */
 export const inMonth = (iso: string) => `w ${MONTHS_IN[monthIndex(iso)]}`;
 /** `do maja 2028` */
@@ -189,7 +169,7 @@ export function dueName(p: Pick<Payment, 'kind' | 'date' | 'name'>): string {
     zus: 'Składki ZUS',
     lease: p.name,
   }[p.kind];
-  return `${what} do ${dayOf(p.date)}`;
+  return `${what} do ${dayOfMonth(p.date)}`;
 }
 
 /** Short name in the list of payments: `ZUS`, `Zaliczka PIT`, `VAT` or the lease. */
@@ -201,7 +181,7 @@ export function paymentName(p: Pick<Payment, 'kind' | 'name'>): string {
 export function periodLabel(period: string): string {
   const q = /^(\d{4})-Q([1-4])$/.exec(period);
   if (q) return `${QUARTERS[Number(q[2]) - 1]} kwartał ${q[1]}`;
-  return `${MONTHS[monthIndex(period)]} ${period.slice(0, 4)}`;
+  return longMonth(period);
 }
 
 /** What the payment is for: `Składki za grudzień 2026`, `Podatek za IV kwartał 2026`, `Rata leasingu`. */

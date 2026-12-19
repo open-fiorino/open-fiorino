@@ -1,5 +1,6 @@
+import { weekday } from '../../ui';
 import { describe, expect, it } from 'vitest';
-import { calendarDays, type CalendarEvent, dayName, monthSpans, moveDay, shortAmount } from './model';
+import { calendarDays, type CalendarEvent, monthSpans, moveDay, shortAmount } from './model';
 
 const plain = (s: string) => s.replace(/ /g, ' ');
 const event = (date: string, kind: CalendarEvent['kind'], amount: number): CalendarEvent => ({
@@ -18,8 +19,8 @@ const event = (date: string, kind: CalendarEvent['kind'], amount: number): Calen
 
 describe('bills model', () => {
   it('names a day the Polish way', () => {
-    expect(dayName('2026-12-27')).toBe('niedziela, 27 grudnia');
-    expect(dayName('2027-01-04')).toBe('poniedziałek, 4 stycznia');
+    expect(weekday('2026-12-27')).toBe('niedziela, 27 grudnia');
+    expect(weekday('2027-01-04')).toBe('poniedziałek, 4 stycznia');
   });
 
   it('shortens amounts to fit under a day', () => {

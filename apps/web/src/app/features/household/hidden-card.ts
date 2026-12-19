@@ -18,9 +18,10 @@ import {
   Notice,
   Pill,
   shortDay,
+  today,
   UiInput,
 } from '../../ui';
-import { type Category, type Personal, today, type Transaction } from '../transactions/model';
+import { type Category, type Personal, type Transaction } from '../transactions/model';
 import { debounce } from '../../core/debounce';
 
 interface Hidden {
@@ -275,7 +276,7 @@ export class HiddenCard {
   protected readonly myName = computed(() => this.auth.user()?.name ?? '');
   protected readonly month = longMonth;
   protected readonly reveals = REVEAL;
-  protected readonly tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE');
+  protected readonly tomorrow = today(1);
   protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   protected readonly mine = get<Hidden[]>(() => ({ url: 'bank/hidden' }));

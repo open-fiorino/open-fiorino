@@ -33,12 +33,13 @@ import {
   percent,
   PercentPipe,
   Segmented,
+  shortMonth,
   Skeleton,
   Table,
+  today,
   UiInput,
 } from '../../ui';
-import { shortMonth } from '../reports/model';
-import { type CategoryKind, type Kind, PRESETS, ratioName, type SplitMonth, today } from './model';
+import { type CategoryKind, type Kind, PRESETS, ratioName, type SplitMonth } from './model';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const KINDS: Option<Kind>[] = [

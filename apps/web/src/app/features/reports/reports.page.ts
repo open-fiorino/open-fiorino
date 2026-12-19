@@ -29,6 +29,7 @@ import {
   Stat,
   Table,
   TimeChart,
+  today,
 } from '../../ui';
 import {
   categoryRows,
@@ -75,7 +76,7 @@ import { enabled, ratioName } from '../savings/model';
 })
 export class ReportsPage {
   protected readonly canWrite = inject(Auth).canWrite;
-  private readonly today = new Date().toLocaleDateString('sv-SE');
+  private readonly today = today();
   private readonly view = urlState({ rok: '', widok: 'majatek' });
   protected readonly tabs = TABS;
   protected readonly year = computed(() => {

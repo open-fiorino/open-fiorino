@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type Found, groups, plain, screens } from './search-model';
+import { plain } from '../ui';
+import { type Found, groups, screens } from './search-model';
 import type { NavItem } from './nav';
 
 const ITEMS: NavItem[] = [

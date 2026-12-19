@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Api } from './api';
 import type { FeatureId } from './features';
+import { today } from '../ui/format';
 
 export type ReminderKind = 'own' | 'ike' | 'pit' | 'payment' | 'statement' | 'envelope' | 'loan' | 'rate';
 
@@ -64,9 +65,6 @@ export interface RemindersState {
   off: ReminderKind[];
 }
 
-export const localDay = (offset = 0) =>
-  new Date(Date.now() + offset * 86_400_000).toLocaleDateString('sv-SE');
-
 /** Reminders of the signed-in person for today, shared by the menu, the dashboard and the settings. */
 @Injectable({ providedIn: 'root' })
 export class Reminders {
@@ -79,14 +77,14 @@ export class Reminders {
     if (!force && Date.now() - this.loadedAt < 30_000) return;
     this.loadedAt = Date.now();
     try {
-      this.state.set(await this.api.get<RemindersState>('reminders', { day: localDay() }));
+      this.state.set(await this.api.get<RemindersState>('reminders', { day: today() }));
     } catch {
       this.loadedAt = 0;
     }
   }
 
   async snooze(key: string): Promise<void> {
-    await this.api.post('reminders/snooze', { key, day: localDay() });
+    await this.api.post('reminders/snooze', { key, day: today() });
     await this.load(true);
   }
 

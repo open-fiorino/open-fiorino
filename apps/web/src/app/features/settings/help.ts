@@ -1,3 +1,5 @@
+import { plain } from '../../ui';
+
 export interface Question {
   q: string;
   a: string;
@@ -63,19 +65,12 @@ export const HELP: Question[] = [
   },
 ];
 
-const fold = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ł/g, 'l');
-
 /** Questions with every word of `query` in the question or the answer, without minding Polish letters. */
 export function searchHelp(list: Question[], query: string): Question[] {
-  const words = fold(query).split(/\s+/).filter(Boolean);
+  const words = plain(query).split(/\s+/).filter(Boolean);
   if (!words.length) return list;
   return list.filter((x) => {
-    const text = fold(`${x.q} ${x.a}`);
+    const text = plain(`${x.q} ${x.a}`);
     return words.every((w) => text.includes(w));
   });
 }

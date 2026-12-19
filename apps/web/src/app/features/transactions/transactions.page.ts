@@ -17,13 +17,13 @@ import {
   Card,
   DayPipe,
   Details,
+  duplicatesText,
   Empty,
   Field,
   FilterBar,
   Icon,
   longMonth,
   MoneyPipe,
-  duplicatesText,
   noRateText,
   Notice,
   PageHeader,
@@ -33,6 +33,7 @@ import {
   shortDay,
   Stat,
   Table,
+  today,
   UiInput,
 } from '../../ui';
 import { AddTransactionDialog } from './add-transaction-dialog';
@@ -46,7 +47,6 @@ import {
   KINDS,
   type Personal,
   type Rule,
-  today,
   type Totals,
   type Transaction,
 } from './model';

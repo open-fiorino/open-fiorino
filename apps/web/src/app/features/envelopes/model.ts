@@ -1,3 +1,5 @@
+import { today } from '../../ui';
+
 export type Group = 'fixed' | 'daily' | 'seasonal';
 
 export const GROUPS: { value: Group; label: string }[] = [
@@ -58,7 +60,7 @@ export interface Proposal {
   items: { categoryId: number; name: string; group: Group; average: number; plan: number }[];
 }
 
-export const thisMonth = () => new Date().toLocaleDateString('sv-SE').slice(0, 7);
+export const thisMonth = () => today().slice(0, 7);
 
 /** Envelopes by group, in the order of `GROUPS`; empty groups left out. */
 export function byGroup(envelopes: EnvelopeView[]) {

@@ -1,3 +1,5 @@
+import { SHORT_MONTHS } from '../format';
+
 export interface Sample {
   x: number;
   a: number;
@@ -62,8 +64,6 @@ export interface TimeTick {
   label: string;
 }
 
-const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
-
 /** Round dates: years, months or days, whichever gives at most `count` labels. */
 export function timeTicks(from: number, to: number, count: number): TimeTick[] {
   const a = new Date(from);
@@ -75,7 +75,7 @@ export function timeTicks(from: number, to: number, count: number): TimeTick[] {
     const step = Math.max(1, Math.ceil(days / count));
     for (let t = from; t <= to; t += step * 86_400_000) {
       const d = new Date(t);
-      out.push({ t, label: `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` });
+      out.push({ t, label: `${d.getUTCDate()} ${SHORT_MONTHS[d.getUTCMonth()]}` });
     }
     return out;
   }
@@ -86,7 +86,7 @@ export function timeTicks(from: number, to: number, count: number): TimeTick[] {
     if (d.getTime() > to) break;
     if (d.getTime() >= from) {
       const label =
-        d.getUTCMonth() === 0 || step >= 12 ? String(d.getUTCFullYear()) : MONTHS[d.getUTCMonth()];
+        d.getUTCMonth() === 0 || step >= 12 ? String(d.getUTCFullYear()) : SHORT_MONTHS[d.getUTCMonth()];
       out.push({ t: d.getTime(), label });
     }
   }

@@ -22,6 +22,7 @@ import {
   Segmented,
   Skeleton,
   Stat,
+  today,
   UiInput,
 } from '../../ui';
 import {
@@ -37,7 +38,6 @@ import {
   QUESTIONS,
   ratioName,
   recommend,
-  today,
   weeks,
 } from './model';
 

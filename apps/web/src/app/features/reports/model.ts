@@ -1,5 +1,15 @@
 import type { Budget, SplitTotals } from '../savings/model';
-import { type Bar, type CompareRow, longMonth, money, type Option, percent, shortDay } from '../../ui';
+import {
+  type Bar,
+  type CompareRow,
+  longMonth,
+  money,
+  monthName,
+  type Option,
+  percent,
+  shortDay,
+  shortMonth,
+} from '../../ui';
 
 export type Tab = 'wplywy' | 'kategorie' | 'majatek' | 'kredyty' | 'rok';
 
@@ -121,28 +131,11 @@ export interface Report {
   };
 }
 
-const SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
-const LONG = [
-  'styczeń',
-  'luty',
-  'marzec',
-  'kwiecień',
-  'maj',
-  'czerwiec',
-  'lipiec',
-  'sierpień',
-  'wrzesień',
-  'październik',
-  'listopad',
-  'grudzień',
-];
 /** `31 gru` */
-export const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))} ${SHORT[Number(iso.slice(5, 7)) - 1]}`;
-export const shortMonth = (key: string) => SHORT[Number(key.slice(5, 7)) - 1];
-export const monthOnly = (key: string) => LONG[Number(key.slice(5, 7)) - 1];
+export const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))} ${shortMonth(iso)}`;
 /** `styczeń–listopad` within one year; one month alone when they are equal. */
 export const monthRange = (from: string, to: string) =>
-  from === to ? monthOnly(from) : `${monthOnly(from)}–${monthOnly(to)}`;
+  from === to ? monthName(from) : `${monthName(from)}–${monthName(to)}`;
 
 /** Income as an outlined bar with spending inside it; no data stays empty. */
 export function flowBars(months: FlowMonth[]): Bar[] {

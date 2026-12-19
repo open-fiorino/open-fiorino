@@ -114,5 +114,3 @@ export const KINDS = [
   { value: 'income', label: 'Wpływy' },
   { value: 'transfer', label: 'Przelewy własne' },
 ];
-
-export const today = () => new Date().toLocaleDateString('sv-SE');

@@ -1,5 +1,5 @@
 import type { FeatureId } from '../core/features';
-import { day, money } from '../ui';
+import { day, money, plain } from '../ui';
 import type { NavItem } from './nav';
 
 /** What `GET /api/search` answers: only what the person may see. */
@@ -37,15 +37,6 @@ export interface HitGroup {
 
 /** The server is asked from this many characters on; screens are matched from the first one. */
 export const MIN_QUERY = 2;
-
-/** Lower case without Polish marks, so "kredyty" finds "Kredyty" and "oszczedzanie" finds "Oszczędzanie". */
-export function plain(text: string): string {
-  return text
-    .toLocaleLowerCase('pl')
-    .replace(/ł/g, 'l')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
 
 /** Screens of the menu whose name holds every word typed; all of them before anything is typed. */
 export function screens(q: string, items: NavItem[]): NavItem[] {

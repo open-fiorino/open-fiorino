@@ -18,10 +18,11 @@ import {
   plural,
   Skeleton,
   Stat,
+  today,
 } from '../../ui';
 import { JarDeposit } from './jar-deposit';
 import { JarForm } from './jar-form';
-import { type Jar, type JarList, type Overview, today } from './model';
+import { type Jar, type JarList, type Overview } from './model';
 
 /** Piggy banks: a goal, a due month, a monthly amount, where it should be today and how to catch up. */
 @Component({

@@ -128,17 +128,6 @@ export function todos(d: Dashboard): Todo[] {
   return list;
 }
 
-/** `wtorek, 22 grudnia` */
-export const weekday = (iso: string) =>
-  new Intl.DateTimeFormat('pl-PL', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(`${iso}T00:00:00Z`));
-
-export const today = () => new Date().toLocaleDateString('sv-SE');
-
 /** A card of the dashboard: the pillar it belongs to and whether it shows before anyone arranges them. */
 export interface CardDef {
   id: string;

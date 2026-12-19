@@ -6,6 +6,7 @@ import { urlState } from '../../core/url-state';
 import {
   Button,
   Card,
+  dayOfMonth,
   DayPipe,
   Details,
   Empty,
@@ -20,21 +21,14 @@ import {
   Segmented,
   Skeleton,
   Table,
+  weekday,
 } from '../../ui';
 import { BufferCover } from '../envelopes/buffer-cover';
 import type { Covered } from '../envelopes/model';
 import { BillDialog } from './bill-dialog';
 import { BillForm } from './bill-form';
 import { BillProposal } from './bill-proposal';
-import {
-  type BillView,
-  calendarDays,
-  cycleLabel,
-  dayName,
-  dayOfMonth,
-  type Overview,
-  type Shortfall,
-} from './model';
+import { type BillView, calendarDays, cycleLabel, type Overview, type Shortfall } from './model';
 import { EventList } from './event-list';
 import { PaymentCalendar } from './payment-calendar';
 
@@ -126,7 +120,7 @@ export class BillsPage {
   protected readonly chosen = signal<BillView | null>(null);
 
   protected readonly errorText = errorText;
-  protected readonly dayName = dayName;
+  protected readonly dayName = weekday;
   protected readonly dayOfMonth = dayOfMonth;
   protected readonly cycle = (b: BillView) => cycleLabel(b.cycle).toLowerCase();
 

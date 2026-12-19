@@ -15,6 +15,7 @@ import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
   Button,
+  capital,
   Card,
   day,
   Details,
@@ -375,7 +376,7 @@ export class InvestmentsPage {
     const amount = money(Math.abs(n.total), { digits: 0, currency: this.currency() });
     const sign = Math.abs(n.total) < 0.5 ? 'na zero' : `${amount} na ${n.total > 0 ? 'plusie' : 'minusie'}`;
     const text = this.s()?.real ? `${sign} po inflacji` : sign;
-    return who ? `${who}: ${text}` : text.charAt(0).toUpperCase() + text.slice(1);
+    return who ? `${who}: ${text}` : capital(text);
   });
   protected readonly lead = computed(() => {
     const n = this.now();

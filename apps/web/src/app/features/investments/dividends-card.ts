@@ -8,19 +8,18 @@ import {
   Card,
   DayPipe,
   Details,
+  longMonth,
+  money,
   MoneyPipe,
   Notice,
   Pagination,
   Segmented,
+  SHORT_MONTHS,
   Skeleton,
   Stat,
   Table,
-  longMonth,
-  money,
 } from '../../ui';
 import type { Dividend, DividendYear } from './model';
-
-const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
 
 /** Dividends of one year month by month, then every payout with the tax taken from it. */
 @Component({
@@ -186,7 +185,7 @@ export class DividendsCard {
     const y = this.summary();
     if (!y) return [];
     return y.months.map((m, i) => ({
-      label: MONTHS[i],
+      label: SHORT_MONTHS[i],
       name: longMonth(`${y.year}-${String(i + 1).padStart(2, '0')}`),
       value: m.gross,
     }));

@@ -51,8 +51,38 @@ const MOMENT = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle
 export const moment = (iso: string) => MOMENT.format(new Date(iso));
 /** `listopad 2026` from `2026-11` or a full date. */
 export const longMonth = (iso: string) => LONG_MONTH.format(utc(iso.length === 7 ? `${iso}-01` : iso));
+const DAY_OF_MONTH = date({ day: 'numeric', month: 'long' });
+const WEEKDAY = date({ weekday: 'long', day: 'numeric', month: 'long' });
+/** `27 grudnia` */
+export const dayOfMonth = (iso: string) => DAY_OF_MONTH.format(utc(iso));
+/** `wtorek, 27 grudnia` */
+export const weekday = (iso: string) => WEEKDAY.format(utc(iso));
+/** `2026-12-22` in the reader's own time zone, `offset` days later. */
+export const today = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString('sv-SE');
 
-const SHORT_MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Lower case without Polish marks, so "kredyty" finds "Kredyty" and "oszczedzanie" finds "Oszczędzanie". */
+export const plain = (text: string) =>
+  text
+    .toLocaleLowerCase('pl')
+    .replace(/ł/g, 'l')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+export const SHORT_MONTHS = [
+  'sty',
+  'lut',
+  'mar',
+  'kwi',
+  'maj',
+  'cze',
+  'lip',
+  'sie',
+  'wrz',
+  'paź',
+  'lis',
+  'gru',
+];
 const MONTH_NAMES = [
   'styczeń',
   'luty',

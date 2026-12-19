@@ -12,8 +12,8 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, Segmented, type Option, UiInput } from '../../ui';
-import { type BankAccount, type Category, today } from './model';
+import { Actions, Button, Dialog, Field, Form, type Option, Segmented, today, UiInput } from '../../ui';
+import { type BankAccount, type Category } from './model';
 
 const SIDES: Option<'expense' | 'income'>[] = [
   { value: 'expense', label: 'Wydatek' },

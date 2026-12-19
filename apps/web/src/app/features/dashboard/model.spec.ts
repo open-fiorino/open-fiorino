@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { arrange, type CardDef, type Dashboard, move, todos, toLayout, weekday } from './model';
+import { weekday } from '../../ui';
+import { arrange, type CardDef, type Dashboard, move, todos, toLayout } from './model';
 
 const base = (
   todo: Partial<Dashboard['todo']>,

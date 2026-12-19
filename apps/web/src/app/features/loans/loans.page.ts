@@ -14,10 +14,19 @@ import {
   Notice,
   PageHeader,
   PercentPipe,
+  Pill,
   Skeleton,
   Stat,
 } from '../../ui';
+import { type Lease, leaseLeft } from '../business/model';
 import type { LoanSummary } from './model';
+
+/** A business's lease as the loans list shows it, beside the household's loans. */
+interface BusinessLease extends Lease {
+  businessId: number;
+  business: string;
+  owner: string;
+}
 
 @Component({
   selector: 'app-loans-page',
@@ -30,6 +39,7 @@ import type { LoanSummary } from './model';
     Notice,
     PageHeader,
     PercentPipe,
+    Pill,
     RouterLink,
     Skeleton,
     Stat,
@@ -63,21 +73,50 @@ import type { LoanSummary } from './model';
             </div>
           </ui-card>
         } @empty {
-          <ui-card>
-            <ui-empty
-              icon="home"
-              heading="Zobacz, ile zostało do spłaty"
-              [text]="
-                canWrite()
-                  ? 'Wpisz kredyt z umowy. Pokażemy saldo, harmonogram rat i to, ile da nadpłata.'
-                  : 'Nie ma jeszcze żadnego kredytu. Gdy się pojawi, będzie tu saldo i harmonogram rat.'
-              "
-            >
-              @if (canWrite()) {
-                <a uiButton routerLink="/kredyty/nowy">Dodaj kredyt</a>
-              }
-            </ui-empty>
-          </ui-card>
+          @if (leases.error() || (leases.hasValue() && !leases.value().length)) {
+            <ui-card>
+              <ui-empty
+                icon="home"
+                heading="Zobacz, ile zostało do spłaty"
+                [text]="
+                  canWrite()
+                    ? 'Wpisz kredyt z umowy. Pokażemy saldo, harmonogram rat i to, ile da nadpłata.'
+                    : 'Nie ma jeszcze żadnego kredytu. Gdy się pojawi, będzie tu saldo i harmonogram rat.'
+                "
+              >
+                @if (canWrite()) {
+                  <a uiButton routerLink="/kredyty/nowy">Dodaj kredyt</a>
+                }
+              </ui-empty>
+            </ui-card>
+          }
+        }
+        @if (leases.hasValue() && leases.value().length) {
+          <h2 class="group">Leasing firm</h2>
+          @for (l of leases.value(); track l.id) {
+            <ui-card [heading]="l.name" [lead]="leaseLead(l)">
+              <ng-container uiCardActions>
+                <ui-pill>firma</ui-pill>
+                <a
+                  uiButton="secondary"
+                  [small]="true"
+                  routerLink="/firmy"
+                  [queryParams]="{ firma: l.businessId }"
+                  >Szczegóły<ui-icon name="right"
+                /></a>
+              </ng-container>
+              <div class="stats">
+                <ui-stat label="Zostało do spłaty" note="bez VAT">{{ l.rest | money }}</ui-stat>
+                <ui-stat label="Rata bez VAT" [note]="leaseLeft(l.left) + ' z ' + l.months">{{
+                  l.installment | money
+                }}</ui-stat>
+                <ui-stat label="Wykup" [note]="'koniec ' + month(l.end)">{{ l.buyout | money }}</ui-stat>
+              </div>
+              <p class="meta note">
+                Leasing płaci firma {{ l.business }}, nie budżet domu. Nie wchodzi do sum domu.
+              </p>
+            </ui-card>
+          }
         }
       } @else if (!loans.error()) {
         <ui-card><ui-skeleton [block]="260" /></ui-card>
@@ -85,6 +124,13 @@ import type { LoanSummary } from './model';
     </div>
   `,
   styles: `
+    .group {
+      margin-top: 8px;
+      font-size: 1.375rem;
+    }
+    .note {
+      margin-top: 12px;
+    }
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -97,7 +143,11 @@ export class LoansPage {
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly today = day(new Date().toISOString());
   protected readonly loans = get<LoanSummary[]>(() => ({ url: 'loans' }));
+  protected readonly leases = get<BusinessLease[]>(() => ({ url: 'businesses/leases' }));
   protected readonly plain = (x: number) => money(x, { digits: 0 });
+  protected readonly leaseLeft = leaseLeft;
+  protected readonly month = month;
+  protected readonly leaseLead = (l: BusinessLease) => [l.lessor, l.business].filter(Boolean).join(' · ');
 
   protected ending(l: LoanSummary): string {
     if (!l.end) return '';

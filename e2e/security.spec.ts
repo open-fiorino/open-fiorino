@@ -62,6 +62,7 @@ const READS = [
   'savings/split?month=2026-12',
   'savings/jars',
   'businesses',
+  'businesses/leases',
   'businesses/1',
   'businesses/1?day=2026-12-22',
   'layout',
@@ -247,6 +248,7 @@ test('the businesses of one user stay with that user', async ({ browser }) => {
   ).json();
 
   expect((await (await b.request.get('/api/businesses')).json()).businesses).toEqual([]);
+  expect(await (await b.request.get('/api/businesses/leases')).json()).toEqual([]);
   expect((await b.request.get(`/api/businesses/${firm.id}`)).status()).toBe(404);
   expect((await b.request.put(`/api/businesses/${firm.id}`, { data: settings })).status()).toBe(404);
   expect((await b.request.delete(`/api/businesses/${firm.id}`)).status()).toBe(404);
@@ -260,6 +262,9 @@ test('the businesses of one user stay with that user', async ({ browser }) => {
   const mine = await (await a.request.get(`/api/businesses/${firm.id}?day=2026-12-22`)).json();
   expect(mine.business.name).toBe('Firma Oli');
   expect(mine.full.leases).toHaveLength(1);
+  expect(await (await a.request.get('/api/businesses/leases')).json()).toMatchObject([
+    { id: lease.id, business: 'Firma Oli' },
+  ]);
   await a.close();
   await b.close();
 });

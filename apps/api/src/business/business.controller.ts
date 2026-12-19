@@ -19,6 +19,11 @@ export class BusinessController {
     return this.businesses.create(user, b);
   }
 
+  @Get('leases')
+  leases(@CurrentUser() user: User) {
+    return this.businesses.leases(user);
+  }
+
   @Get(':id')
   details(
     @CurrentUser() user: User,

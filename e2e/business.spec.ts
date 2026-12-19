@@ -178,6 +178,11 @@ test('other people see a business as they see its account', async ({ browser }) 
   const { firmId } = await accounts(ola.page);
   const { id } = await (await ola.page.request.post('/api/businesses', { data: firm(firmId) })).json();
   const get = (p: Page) => p.request.get(`/api/businesses/${id}?day=${DAY}`);
+  const lease = { name: 'Auto', firstDue: '2026-01-15', months: 36, installment: 1000 };
+  expect((await ola.page.request.post(`/api/businesses/${id}/leases`, { data: lease })).ok()).toBe(true);
+  const leases = async (p: Page) => (await (await p.request.get('/api/businesses/leases')).json()).length;
+  expect(await leases(jan.page)).toBe(1);
+  expect(await leases(kuba.page)).toBe(0);
 
   const full = await (await get(jan.page)).json();
   expect(full.full).not.toBeNull();
@@ -187,6 +192,7 @@ test('other people see a business as they see its account', async ({ browser }) 
 
   await setLevel(jan.me.id, 'bank', firmId, 'balance');
   await setLevel(kuba.me.id, 'bank', firmId, 'balance');
+  expect(await leases(jan.page)).toBe(0);
   for (const p of [jan.page, kuba.page]) {
     const d = await (await get(p)).json();
     expect(d).toMatchObject({ balance: 41_300, payout: 9000, full: null });
@@ -229,4 +235,37 @@ test('a business is added on its page and shows the safe payout and the lease @p
   await lease.getByRole('button', { name: 'Dodaj leasing' }).click();
   await expect(page.getByRole('heading', { name: 'Samochód dostawczy' })).toBeVisible();
   await expect(page.getByText(/z 36 rat/)).toBeVisible();
+});
+
+test('a lease shows on the loans list marked as a business one, outside the household sums @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  const { firmId } = await accounts(page);
+  const { id } = await (await page.request.post('/api/businesses', { data: firm(firmId) })).json();
+  await page.request.post(`/api/businesses/${id}/leases`, {
+    data: {
+      name: 'Samochód dostawczy',
+      lessor: 'Leasing Przykład',
+      firstDue: '2025-06-15',
+      months: 36,
+      installment: 1420,
+    },
+  });
+
+  await page.goto('/kredyty');
+  await expect(page.getByRole('heading', { name: 'Leasing firm' })).toBeVisible();
+  const card = page.locator('ui-card', { has: page.getByRole('heading', { name: 'Samochód dostawczy' }) });
+  await expect(card.locator('ui-pill')).toHaveText('firma');
+  await expect(card).toContainText('Leasing Przykład · JDG Oli');
+  await expect(card).toContainText('nie budżet domu');
+  await expect(page.getByText('Zobacz, ile zostało do spłaty')).toHaveCount(0);
+  await card.getByRole('link', { name: 'Szczegóły' }).click();
+  await expect(page).toHaveURL(new RegExp(`/firmy\\?firma=${id}`));
+
+  expect(await (await page.request.get('/api/loans')).json()).toEqual([]);
+  const dashboard = await (await page.request.get(`/api/dashboard?day=${DAY}`)).json();
+  expect(dashboard.loans).toEqual([]);
+  const report = await (await page.request.get('/api/reports/2026')).json();
+  expect(JSON.stringify(report.loans)).not.toContain('Samochód');
 });

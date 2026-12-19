@@ -218,6 +218,23 @@ export class BusinessService {
     };
   }
 
+  /** Leases of the businesses seen in full, for the loans list; they never count in the household's sums. */
+  async leases(m: Member) {
+    const scope = await this.access.scope(m);
+    const rows = await this.db.query<LeaseRow & { businessId: number; business: string; owner: string }>(
+      `SELECT l.id, l.name, l.lessor, l.first_due AS "firstDue", l.months, l.installment, l.buyout,
+              b.id AS "businessId", b.name AS business, u.name AS owner
+       FROM leases l JOIN businesses b ON b.id = l.business_id JOIN users u ON u.id = b.user_id
+       WHERE b.id = ANY($1::bigint[]) ORDER BY l.first_due, l.id`,
+      [scope.ids('business', 'full')],
+    );
+    const day = today();
+    return rows.map((l) => {
+      const { dates: _dates, ...status } = leaseStatus(l, day);
+      return { ...l, ...status };
+    });
+  }
+
   @Writes()
   async create(m: Member, body: BusinessBody) {
     const scope = await this.access.scope(m);

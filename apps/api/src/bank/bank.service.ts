@@ -8,6 +8,7 @@ import {
   personalRow,
   requireWrite,
   type Scope,
+  seenTransfer,
   seenTx,
 } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
@@ -398,7 +399,12 @@ export class BankService {
         added.map((a) => a.id),
         m.id,
       );
-      const transfers = await detectTransfers(q, m.householdId);
+      const marked = await detectTransfers(q, m.householdId);
+      const [{ transfers }] = await q.query<{ transfers: number }>(
+        `SELECT count(*)::int AS transfers FROM bank_tx t
+         WHERE t.id = ANY($1::bigint[]) AND t.account_id = ANY($2::bigint[]) AND ${seenTransfer('t', '$3')}`,
+        [marked, [...scope.ids('bank', 'full'), account.id], m.id],
+      );
       return {
         id: imp.id,
         accountId: account.id,
@@ -450,8 +456,8 @@ export class BankService {
       await this.privacy.hideByRule(q, m.householdId, [row.id], m.id);
       await detectTransfers(q, m.householdId);
       const [saved] = await q.query<{ categoryId: number | null; transfer: boolean }>(
-        'SELECT category_id AS "categoryId", transfer FROM bank_tx WHERE id = $1',
-        [row.id],
+        `SELECT category_id AS "categoryId", ${seenTransfer('t', '$2')} AS transfer FROM bank_tx t WHERE id = $1`,
+        [row.id, m.id],
       );
       return { id: row.id, accountId, ...saved };
     }, dryRun);
@@ -487,7 +493,8 @@ export class BankService {
       }
       if ('transfer' in action) {
         const rows = await q.query(
-          `UPDATE bank_tx SET transfer = $2, transfer_by = 'user' WHERE id = ANY($1::bigint[]) RETURNING id`,
+          `UPDATE bank_tx SET transfer = $2, transfer_by = 'user', transfer_account_id = NULL
+           WHERE id = ANY($1::bigint[]) RETURNING id`,
           [ids, action.transfer],
         );
         return { changed: rows.length };
@@ -541,7 +548,7 @@ export class BankService {
     }>(
       `SELECT t.id, t.date, t.amount, t.description, t.counterparty, a.name AS account, a.currency, pln(t) AS pln
        FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
-       WHERE t.account_id = ANY($1::bigint[]) AND t.category_id IS NULL AND NOT t.transfer AND ${UNSPLIT}
+       WHERE t.account_id = ANY($1::bigint[]) AND t.category_id IS NULL AND NOT ${seenTransfer('t', '$2')} AND ${UNSPLIT}
          AND NOT ${hiddenFrom('t.id', '$2')}
        ORDER BY t.date DESC, t.id DESC`,
       [scope.ids('bank', 'write'), m.id],
@@ -604,10 +611,10 @@ export class BankService {
       );
       scope.needRow('bank', tx?.accountId, 'write', 'Nie ma takiej transakcji.');
       if (patch.transfer !== undefined) {
-        await q.query(`UPDATE bank_tx SET transfer = $2, transfer_by = 'user' WHERE id = $1`, [
-          id,
-          patch.transfer,
-        ]);
+        await q.query(
+          `UPDATE bank_tx SET transfer = $2, transfer_by = 'user', transfer_account_id = NULL WHERE id = $1`,
+          [id, patch.transfer],
+        );
       }
       await q.query(
         `UPDATE bank_tx SET note = coalesce($2, note), tags = coalesce($3, tags),
@@ -739,12 +746,15 @@ export class BankService {
       return a;
     }
     if (s.account) {
-      const [a] = await q.query<Account>(
-        `SELECT ${cols} FROM bank_accounts WHERE household_id = $1 AND number = $2`,
+      const found = await q.query<Account>(
+        `SELECT ${cols} FROM bank_accounts WHERE household_id = $1 AND number = $2 ORDER BY id`,
         [scope.householdId, s.account],
       );
-      if (a && !scope.allows('bank', a.id, 'write')) throw new ForbiddenException(NOT_YOURS);
-      return a;
+      const a = found.find((f) => scope.allows('bank', f.id, 'write'));
+      if (a) return a;
+      // An account hidden from the member answers like a number the household does not know.
+      if (found.some((f) => scope.level('bank', f.id) !== 'hidden')) throw new ForbiddenException(NOT_YOURS);
+      return undefined;
     }
     if (!guess) return undefined;
     const [a] = await q.query<Account>(
@@ -775,9 +785,10 @@ export class BankService {
     const a = await this.matchAccount(q, scope, s, rows, target.accountId, !target.accountName);
     if (a && target.accountId && !a.number && s.account) {
       await q.query(
-        `UPDATE bank_accounts SET number = $2, bank = $3 WHERE id = $1
-         AND NOT EXISTS (SELECT 1 FROM bank_accounts WHERE household_id = $4 AND number = $2)`,
-        [a.id, s.account, s.bankName, scope.householdId],
+        `UPDATE bank_accounts a SET number = $2, bank = $3 WHERE id = $1
+         AND NOT EXISTS (SELECT 1 FROM bank_accounts o WHERE o.household_id = a.household_id
+                           AND o.user_id IS NOT DISTINCT FROM a.user_id AND o.number = $2)`,
+        [a.id, s.account, s.bankName],
       );
     }
     if (a) return a;

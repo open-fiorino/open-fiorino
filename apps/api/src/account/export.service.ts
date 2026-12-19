@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Access, type Member } from '../common/access.js';
 import { Db } from '../db/db.service.js';
-import { bindParams, exportPlan, type Link } from './plan.js';
+import { asSeen, bindParams, exportPlan, type Link } from './plan.js';
 
 @Injectable()
 export class ExportService {
@@ -36,11 +36,12 @@ export class ExportService {
       broker: scope.ids('broker'),
       loan: scope.ids('loan'),
     };
+    const seen = new Set(scope.ids('bank', 'balance'));
     const tables: Record<string, unknown[]> = {};
     for (const { table, where } of exportPlan(links)) {
       const q = bindParams(`SELECT to_jsonb(t) AS row FROM ${table} t WHERE ${where}`, values);
       const rows = await this.db.query<{ row: Record<string, unknown> }>(q.sql, q.params);
-      tables[table] = rows.map((r) => hideSecrets(r.row));
+      tables[table] = rows.map((r) => hideSecrets(table === 'bank_tx' ? asSeen(r.row, seen) : r.row));
     }
     return { format: 'bilans-export-1', exportedAt: new Date().toISOString(), user, tables };
   }

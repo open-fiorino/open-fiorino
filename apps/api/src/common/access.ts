@@ -52,7 +52,7 @@ export function requireWrite(m: Member): void {
 }
 
 /**
- * Level of one account for a member. `owner` null: shared. `chosen`: the level set for this person.
+ * Level of one account for a member; SQL `bank_account_seen` mirrors it. `owner` null: shared. `chosen`: the level set for this person.
  * Own and shared accounts are whole for adults; a child sees at most the balance, hidden unless chosen.
  */
 export function levelOf(m: Member, owner: number | null, chosen: Level | null): Level {
@@ -271,6 +271,10 @@ export const personalRow = (t: string) => `${t}.source = 'personal'`;
 
 /** SQL: transaction id `tx` is hidden from person `viewer` today, so for them it does not exist. */
 export const hiddenFrom = (tx: string, viewer: string) => `tx_hidden_from(${tx}, ${viewer}::bigint)`;
+
+/** SQL: row `t` of `bank_tx` is an own transfer for person `viewer`: not when its other side is hidden from them. */
+export const seenTransfer = (t: string, viewer: string) =>
+  `tx_transfer_seen(${t}.transfer, ${t}.transfer_account_id, ${viewer}::bigint)`;
 
 /** SQL: `bank_tx_parts` as person `viewer` sees them; hidden purchases are parts without a category, `hidden_by` set. */
 export const seenParts = (viewer: string) => `seen_tx_parts(${viewer}::bigint)`;

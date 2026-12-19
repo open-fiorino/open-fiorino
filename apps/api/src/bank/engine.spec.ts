@@ -87,7 +87,10 @@ describe('findTransfers', () => {
       [tx(1, 1, '2026-12-01', -500), tx(2, 2, '2026-12-03', 500), tx(3, 1, '2026-12-02', -40)],
       own,
     );
-    expect([...found].sort((a, b) => a - b)).toEqual([1, 2]);
+    expect([...found].sort((a, b) => a[0] - b[0])).toEqual([
+      [1, 2],
+      [2, 1],
+    ]);
   });
 
   it('does not pair within one account, across more than 3 days or different amounts', () => {
@@ -109,12 +112,15 @@ describe('findTransfers', () => {
       [tx(1, 1, '2026-12-01', -100), tx(2, 1, '2026-12-05', -100), tx(3, 2, '2026-12-05', 100)],
       own,
     );
-    expect([...found].sort((a, b) => a - b)).toEqual([2, 3]);
+    expect([...found].sort((a, b) => a[0] - b[0])).toEqual([
+      [2, 2],
+      [3, 1],
+    ]);
   });
 
   it('marks a row whose other side is an own account number', () => {
     expect([...findTransfers([tx(1, 1, '2026-12-01', -300, '22222222222222222222222222')], own)]).toEqual([
-      1,
+      [1, 2],
     ]);
     expect(findTransfers([tx(1, 1, '2026-12-01', -300, '11111111111111111111111111')], own).size).toBe(0);
   });

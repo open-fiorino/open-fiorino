@@ -298,13 +298,17 @@ export class ImportsService {
     kind: AccountType,
     kindKnown: boolean,
   ) {
-    const byNumber = async (number: string) =>
-      (
-        await q.query<{ id: number }>(
-          'SELECT id FROM broker_accounts WHERE household_id = $1 AND broker = $2 AND number = $3',
-          [m.householdId, broker, number],
-        )
-      )[0];
+    // An account hidden from the member answers like a number the household does not know.
+    const byNumber = async (number: string) => {
+      const found = await q.query<{ id: number }>(
+        'SELECT id FROM broker_accounts WHERE household_id = $1 AND broker = $2 AND number = $3 ORDER BY id',
+        [m.householdId, broker, number],
+      );
+      return (
+        found.find((f) => scope.allows('broker', f.id, 'write')) ??
+        found.find((f) => scope.level('broker', f.id) !== 'hidden')
+      );
+    };
     let number = parsed.account ?? `plik-${kind}`;
     let found = await byNumber(number);
     if (!parsed.account && !(found && scope.allows('broker', found.id, 'write'))) {
@@ -314,16 +318,21 @@ export class ImportsService {
     if (found && !scope.allows('broker', found.id, 'write')) {
       throw new ForbiddenException('Ten rachunek prowadzi inna osoba w domu. Plik może wgrać tylko ona.');
     }
+    if (found) {
+      const [account] = await q.query<{ id: number; name: string; currency: string }>(
+        `UPDATE broker_accounts SET wrapper = CASE WHEN $3 THEN $2 ELSE wrapper END WHERE id = $1
+         RETURNING id, name, currency`,
+        [found.id, kind, kindKnown],
+      );
+      return account;
+    }
     const name = `${broker === 'other' ? 'Rachunek z pliku' : brokerOf(broker).name}${
       kind === 'regular' ? '' : ` ${ACCOUNT_TYPE_NAMES[kind]}`
     }`;
     const [account] = await q.query<{ id: number; name: string; currency: string }>(
-      `INSERT INTO broker_accounts AS a (household_id, user_id, broker, number, name, currency, wrapper)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (household_id, broker, number) DO UPDATE SET
-         wrapper = CASE WHEN $8 THEN excluded.wrapper ELSE a.wrapper END
-       RETURNING id, name, currency`,
-      [m.householdId, m.id, broker, number, name, parsed.currency, kind, kindKnown],
+      `INSERT INTO broker_accounts (household_id, user_id, broker, number, name, currency, wrapper)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, currency`,
+      [m.householdId, m.id, broker, number, name, parsed.currency, kind],
     );
     return account;
   }

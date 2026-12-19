@@ -176,13 +176,17 @@ const days = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) /
 /**
  * Money moved between one's own accounts: a row whose other side is an own account number, or an
  * outflow and an inflow of the same amount in two own accounts at most 3 days apart.
+ * Returns transaction id -> the account on the other side.
  */
-export function findTransfers(rows: TransferCandidate[], ownNumbers: Map<number, string>): Set<number> {
-  const out = new Set<number>();
+export function findTransfers(
+  rows: TransferCandidate[],
+  ownNumbers: Map<number, string>,
+): Map<number, number> {
+  const out = new Map<number, number>();
   const numbers = new Map([...ownNumbers].filter(([, n]) => n).map(([id, n]) => [n, id]));
   for (const r of rows) {
     const other = numbers.get(r.counterAccount);
-    if (other !== undefined && other !== r.accountId) out.add(r.id);
+    if (other !== undefined && other !== r.accountId) out.set(r.id, other);
   }
   const inflows = rows.filter((r) => r.amount > 0);
   const outflows = rows
@@ -199,7 +203,7 @@ export function findTransfers(rows: TransferCandidate[], ownNumbers: Map<number,
     }
     if (match) {
       used.add(match.id);
-      out.add(o.id).add(match.id);
+      out.set(o.id, match.accountId).set(match.id, o.accountId);
     }
   }
   return out;

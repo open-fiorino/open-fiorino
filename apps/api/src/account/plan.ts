@@ -20,9 +20,14 @@ const ROOTS: Record<string, (id: string) => string> = {
   broker_accounts: (id) => `${id} = ANY({broker}::bigint[])`,
   loans: (id) => `${id} = ANY({loan}::bigint[])`,
 };
-/** Rows a table keeps out although their parents are taken: purchases hidden from the person. */
+/**
+ * Rows a table keeps out although their parents are taken: purchases hidden from the person, and
+ * uploads of other people that brought no account (only their author sees them).
+ */
 const EXCEPT: Record<string, (alias: string) => string> = {
   bank_tx: (alias) => `NOT tx_hidden_from(${alias}.id, {user}::bigint)`,
+  imports: (alias) =>
+    `(${alias}.bank_account_id IS NOT NULL OR ${alias}.broker_account_id IS NOT NULL OR ${alias}.user_id = {user}::bigint)`,
 };
 /** Described in the export's header, not as tables. */
 const HEADER = new Set(['users', 'households']);
@@ -75,4 +80,11 @@ export function bindParams(sql: string, values: Record<Param, unknown>): { sql: 
     return `$${names.indexOf(name) + 1}`;
   });
   return { sql: out, params: names.map((n) => values[n]) };
+}
+
+/** An own transfer whose other side the person does not see is an ordinary expense or income for them. */
+export function asSeen(row: Record<string, unknown>, seen: Set<number>) {
+  const other = row.transfer_account_id;
+  if (other === null || other === undefined || seen.has(Number(other))) return row;
+  return { ...row, transfer: false, transfer_by: null, transfer_account_id: null };
 }

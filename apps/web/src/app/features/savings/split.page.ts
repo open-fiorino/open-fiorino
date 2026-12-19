@@ -22,6 +22,7 @@ import {
   Dialog,
   Field,
   Form,
+  isMonth,
   longMonth,
   Meter,
   type MeterPart,
@@ -41,7 +42,6 @@ import {
 } from '../../ui';
 import { type CategoryKind, type Kind, PRESETS, ratioName, type SplitMonth } from './model';
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const KINDS: Option<Kind>[] = [
   { value: 'need', label: 'Potrzeba' },
   { value: 'want', label: 'Zachcianka' },
@@ -83,7 +83,7 @@ export class SplitPage {
   private readonly day = today();
   protected readonly month = linkedSignal(() => {
     const m = this.initial();
-    return m && MONTH.test(m) ? m : this.day.slice(0, 7);
+    return m && isMonth(m) ? m : this.day.slice(0, 7);
   });
   protected readonly view = get<SplitMonth>(() => ({
     url: 'savings/split',

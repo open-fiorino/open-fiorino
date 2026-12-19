@@ -16,13 +16,14 @@ import {
   Button,
   Card,
   Details,
+  duplicatesText,
   Empty,
   Envelope,
   Icon,
+  isMonth,
   longMonth,
   MoneyPipe,
   MonthPicker,
-  duplicatesText,
   noRateText,
   Notice,
   PageHeader,
@@ -45,8 +46,6 @@ import {
   thisMonth,
 } from './model';
 import { NextMonth } from './next-month';
-
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 @Component({
   selector: 'app-envelopes-page',
@@ -84,7 +83,7 @@ export class EnvelopesPage {
 
   protected readonly month = linkedSignal(() => {
     const m = this.initial();
-    return m && MONTH.test(m) ? m : thisMonth();
+    return m && isMonth(m) ? m : thisMonth();
   });
   protected readonly view = get<MonthView>(() => ({ url: 'envelopes', query: { month: this.month() } }));
   protected readonly data = latest(this.view);

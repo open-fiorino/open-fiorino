@@ -24,6 +24,7 @@ export { FilterBar } from './filter-bar';
 export { Check } from './check';
 export { Envelope } from './envelope';
 export { addMonths, MonthPicker } from './month-picker';
+export { isMonth } from './month-picker';
 export { type MeterPart, Meter } from './meter';
 export { type Bar, BarChart, type Segment } from './chart/bar-chart';
 export { type CompareRow, CompareBars } from './chart/compare-bars';

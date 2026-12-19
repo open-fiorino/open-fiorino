@@ -2,6 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, model } from '@angular/co
 import { longMonth } from './format';
 import { Icon } from './icon';
 
+/** `YYYY-MM` with a real month. */
+export const isMonth = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+
 /** `YYYY-MM` plus or minus months. */
 export function addMonths(month: string, n: number): string {
   const [y, m] = month.split('-').map(Number);

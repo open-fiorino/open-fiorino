@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Access, type Member, txJson } from '../common/access.js';
 import { Db } from '../db/db.service.js';
-import { asSeen, bindParams, exportPlan, type Link } from './plan.js';
+import { asSeen, bindParams, blankHidden, exportPlan, type Link, type Ref } from './plan.js';
 
 @Injectable()
 export class ExportService {
@@ -23,6 +23,13 @@ export class ExportService {
        JOIN pg_attribute k ON k.attrelid = c.confrelid AND k.attnum = c.confkey[1]
        WHERE c.contype = 'f' AND c.confdeltype = 'c' AND cardinality(c.conkey) = 1`,
     );
+    const refs = await this.db.query<Ref>(
+      `SELECT c.conrelid::regclass::text AS "table", a.attname AS "column", c.confrelid::regclass::text AS parent
+       FROM pg_constraint c
+       JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+       WHERE c.contype = 'f' AND cardinality(c.conkey) = 1
+         AND c.confrelid::regclass::text IN ('bank_accounts', 'broker_accounts', 'loans')`,
+    );
     const user = await this.db.one(
       `SELECT u.email, u.name, h.name AS household, u.role, u.created_at AS "createdAt"
        FROM users u JOIN households h ON h.id = u.household_id WHERE u.id = $1`,
@@ -37,12 +44,19 @@ export class ExportService {
       loan: scope.ids('loan'),
     };
     const seen = new Set(scope.ids('bank', 'balance'));
+    const visible = {
+      bank: seen,
+      broker: new Set(scope.ids('broker', 'balance')),
+      loan: new Set(scope.ids('loan', 'balance')),
+    };
     const tables: Record<string, unknown[]> = {};
     for (const { table, where } of exportPlan(links)) {
       const row = table === 'bank_tx' ? txJson('t', '{user}') : 'to_jsonb(t)';
       const q = bindParams(`SELECT ${row} AS row FROM ${table} t WHERE ${where}`, values);
       const rows = await this.db.query<{ row: Record<string, unknown> }>(q.sql, q.params);
-      tables[table] = rows.map((r) => hideSecrets(table === 'bank_tx' ? asSeen(r.row, seen) : r.row));
+      tables[table] = rows.map((r) =>
+        hideSecrets(blankHidden(table, table === 'bank_tx' ? asSeen(r.row, seen) : r.row, refs, visible)),
+      );
     }
     return { format: 'bilans-export-1', exportedAt: new Date().toISOString(), user, tables };
   }

@@ -88,3 +88,30 @@ export function asSeen(row: Record<string, unknown>, seen: Set<number>) {
   if (other === null || other === undefined || seen.has(Number(other))) return row;
   return { ...row, transfer: false, transfer_by: null, transfer_account_id: null };
 }
+
+/** A single-column foreign key to an account or a loan: `table.column` holds its id. */
+export interface Ref {
+  table: string;
+  column: string;
+  parent: string;
+}
+
+const KIND: Record<string, Param> = { bank_accounts: 'bank', broker_accounts: 'broker', loans: 'loan' };
+
+/** Blanks every id of an account or loan the person does not see; `seen` holds the ids they see, by kind. */
+export function blankHidden(
+  table: string,
+  row: Record<string, unknown>,
+  refs: Ref[],
+  seen: Partial<Record<Param, Set<number>>>,
+) {
+  let out = row;
+  for (const r of refs) {
+    const kind = KIND[r.parent];
+    const id = out[r.column];
+    if (r.table !== table || !kind || id === null || id === undefined || seen[kind]?.has(Number(id)))
+      continue;
+    out = { ...out, [r.column]: null };
+  }
+  return out;
+}

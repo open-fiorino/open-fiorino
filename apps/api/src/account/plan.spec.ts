@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asSeen, bindParams, exportPlan, type Link } from './plan.js';
+import { asSeen, bindParams, blankHidden, exportPlan, type Link } from './plan.js';
 
 const link = (table: string, column: string, parent: string): Link => ({ table, column, parent, key: 'id' });
 
@@ -79,6 +79,28 @@ describe('bindParams', () => {
     expect(bindParams('a = {bank} OR b = {user} OR c = {bank}', values)).toEqual({
       sql: 'a = $1 OR b = $2 OR c = $1',
       params: [[3], 1],
+    });
+  });
+});
+
+describe('blankHidden', () => {
+  const refs = [
+    { table: 'loans', column: 'account_id', parent: 'bank_accounts' },
+    { table: 'loans', column: 'envelope_id', parent: 'envelopes' },
+    { table: 'businesses', column: 'account_id', parent: 'bank_accounts' },
+  ];
+  const loan = { id: 3, account_id: 7, envelope_id: 9 };
+
+  it('blanks the id of an account the person does not see, in this table only', () => {
+    expect(blankHidden('loans', loan, refs, { bank: new Set([8]) })).toEqual({ ...loan, account_id: null });
+    expect(blankHidden('other', loan, refs, { bank: new Set() })).toBe(loan);
+  });
+
+  it('keeps ids the person sees, empty ones and links to other tables', () => {
+    expect(blankHidden('loans', loan, refs, { bank: new Set([7]) })).toBe(loan);
+    expect(blankHidden('loans', { ...loan, account_id: null }, refs, { bank: new Set() })).toEqual({
+      ...loan,
+      account_id: null,
     });
   });
 });

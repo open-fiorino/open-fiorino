@@ -6,6 +6,7 @@ import {
   mbankFile,
   mcp,
   setLevel,
+  share,
   sql,
   upload,
   uploadBank,
@@ -140,6 +141,44 @@ test('an own transfer to a hidden account is an ordinary expense for the person 
     expect(t.transfer_account_id).toBeNull();
   }
   expect(JSON.stringify(data)).not.toContain(String(SAVINGS.replace(/ /g, '')));
+});
+
+test('a loan repaid from a hidden account keeps that account id out of the export', async () => {
+  const r = await ola.page.request.post('/api/loans', {
+    data: {
+      name: 'Dom',
+      amount: 1000,
+      firstDue: '2026-01-15',
+      months: 12,
+      rate: 5,
+      kind: 'equal',
+      accountId: savings,
+    },
+  });
+  expect(r.ok()).toBe(true);
+  const loan = (await r.json()).id;
+  await share('loan', loan);
+
+  const exportOf = async (p: Person) => (await json(p.page.request, '/api/account/export')).tables;
+  const mine = await exportOf(ola);
+  expect(mine.loans.find((l: { id: number }) => l.id === loan).account_id).toBe(savings);
+
+  const his = await exportOf(jan);
+  expect(his.loans.find((l: { id: number }) => l.id === loan).account_id).toBeNull();
+  const refs = await sql<{ table: string; column: string }>(
+    `SELECT c.conrelid::regclass::text AS "table", a.attname AS "column" FROM pg_constraint c
+     JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+     WHERE c.contype = 'f' AND c.confrelid = 'bank_accounts'::regclass`,
+  );
+  const bankIds = (tables: Record<string, Record<string, unknown>[]>) => [
+    ...(tables.bank_accounts ?? []).map((a) => Number(a.id)),
+    ...refs.flatMap(({ table, column }) => (tables[table] ?? []).map((row) => Number(row[column]))),
+  ];
+  expect(refs.length).toBeGreaterThan(3);
+  expect(bankIds(his)).not.toContain(savings);
+  expect(bankIds(his)).toContain(daily);
+  expect(bankIds(mine)).toContain(savings);
+  await ola.page.request.delete(`/api/loans/${loan}`);
 });
 
 test('the same through MCP: sums, and a new row paired with the hidden account', async ({ baseURL }) => {

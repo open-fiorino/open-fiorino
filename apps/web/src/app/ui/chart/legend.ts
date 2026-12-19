@@ -1,7 +1,18 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export interface LegendItem {
-  kind: 'line' | 'dash' | 'above' | 'below' | 'filled' | 'hollow' | 'bar' | 'outline' | 'hatched' | 'mark';
+  kind:
+    | 'line'
+    | 'dash'
+    | 'dotted'
+    | 'above'
+    | 'below'
+    | 'filled'
+    | 'hollow'
+    | 'bar'
+    | 'outline'
+    | 'hatched'
+    | 'mark';
   label: string;
 }
 
@@ -38,12 +49,16 @@ export interface LegendItem {
       background: var(--err);
     }
     .line,
-    .dash {
+    .dash,
+    .dotted {
       width: 18px;
       border-top: 2px solid var(--text);
     }
     .dash {
       border-top: 2px dashed var(--text-2);
+    }
+    .dotted {
+      border-top: 2px dotted var(--text);
     }
     .filled,
     .hollow {

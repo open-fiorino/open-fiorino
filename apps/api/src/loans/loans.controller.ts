@@ -3,14 +3,7 @@ import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
-import {
-  AnnexQuery,
-  LoanQuery,
-  LoansService,
-  NewEvent,
-  NewLoan,
-  SimulationQuery,
-} from './loans.service.js';
+import { AnnexQuery, LoanQuery, LoansService, NewEvent, NewLoan, SimulationQuery } from './loans.service.js';
 
 @Controller('loans')
 export class LoansController {

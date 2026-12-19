@@ -41,7 +41,9 @@ const LoanFields = z.object({
     .max(600, 'Najwyżej 600 rat'),
   rate: optional(rate),
   kind: z.enum(['equal', 'decreasing'], { error: 'Wybierz rodzaj rat' }),
-  rateType: z.enum(['fixed', 'periodic', 'variable'], { error: 'Wybierz rodzaj oprocentowania' }).default('fixed'),
+  rateType: z
+    .enum(['fixed', 'periodic', 'variable'], { error: 'Wybierz rodzaj oprocentowania' })
+    .default('fixed'),
   fixedUntil: optional(isoDay),
   indexName: z.string().trim().max(30).default(''),
   indexRate: optional(
@@ -51,7 +53,10 @@ const LoanFields = z.object({
       .max(100, 'Podaj wskaźnik w procentach'),
   ),
   margin: optional(
-    z.number({ error: 'Podaj marżę' }).min(0, 'Marża nie może być ujemna').max(100, 'Podaj marżę w procentach'),
+    z
+      .number({ error: 'Podaj marżę' })
+      .min(0, 'Marża nie może być ujemna')
+      .max(100, 'Podaj marżę w procentach'),
   ),
   grace: z
     .number({ error: 'Podaj liczbę miesięcy' })
@@ -77,7 +82,11 @@ const loanRules = (b: z.infer<typeof LoanFields>, ctx: z.RefinementCtx) => {
   }
   if (b.rateType === 'periodic') {
     need(b.fixedUntil !== null, 'fixedUntil', 'Podaj, do kiedy stopa jest stała');
-    need(!b.fixedUntil || b.fixedUntil >= b.firstDue, 'fixedUntil', 'Stała stopa kończy się przed pierwszą ratą');
+    need(
+      !b.fixedUntil || b.fixedUntil >= b.firstDue,
+      'fixedUntil',
+      'Stała stopa kończy się przed pierwszą ratą',
+    );
   }
   need(b.grace < b.months, 'grace', 'Karencja musi być krótsza niż cały kredyt');
 };
@@ -170,12 +179,40 @@ const LOAN = `id, name, bank, amount, first_due AS "firstDue", months, rate, kin
   fixed_until AS "fixedUntil", index_name AS "indexName", index_rate AS "indexRate", margin, grace,
   fee_percent AS "feePercent", fee_until AS "feeUntil", home_value AS "homeValue"`;
 const COLUMNS = [
-  'name', 'bank', 'amount', 'first_due', 'months', 'rate', 'kind', 'rate_type', 'fixed_until', 'index_name',
-  'index_rate', 'margin', 'grace', 'fee_percent', 'fee_until', 'home_value',
+  'name',
+  'bank',
+  'amount',
+  'first_due',
+  'months',
+  'rate',
+  'kind',
+  'rate_type',
+  'fixed_until',
+  'index_name',
+  'index_rate',
+  'margin',
+  'grace',
+  'fee_percent',
+  'fee_until',
+  'home_value',
 ];
 const values = (b: NewLoan) => [
-  b.name, b.bank, b.amount, b.firstDue, b.months, b.rate, b.kind, b.rateType, b.fixedUntil, b.indexName,
-  b.indexRate, b.margin, b.grace, b.feePercent, b.feeUntil, b.homeValue,
+  b.name,
+  b.bank,
+  b.amount,
+  b.firstDue,
+  b.months,
+  b.rate,
+  b.kind,
+  b.rateType,
+  b.fixedUntil,
+  b.indexName,
+  b.indexRate,
+  b.margin,
+  b.grace,
+  b.feePercent,
+  b.feeUntil,
+  b.homeValue,
 ];
 const today = () => new Date().toISOString().slice(0, 10);
 const round4 = (x: number) => Math.round(x * 1e4) / 1e4;
@@ -192,7 +229,10 @@ type Terms = Omit<NewLoan, 'name' | 'bank' | 'homeValue'>;
 export const ratePlan = (l: Terms): RatePlan | null =>
   l.rateType === 'fixed'
     ? null
-    : { fixedUntil: l.rateType === 'periodic' ? l.fixedUntil : null, forecast: round4(l.indexRate! + l.margin!) };
+    : {
+        fixedUntil: l.rateType === 'periodic' ? l.fixedUntil : null,
+        forecast: round4(l.indexRate! + l.margin!),
+      };
 const feeOf = (l: Terms): Fee | null => (l.feePercent ? { percent: l.feePercent, until: l.feeUntil } : null);
 /** What the schedule needs: the rate changes the contract implies first, so recorded ones win. */
 const eventsOf = (l: Terms, events: EventRow[], day: string): LoanEvent[] => [
@@ -340,7 +380,10 @@ export class LoansService {
       loan,
       events,
       today: day,
-      forecast: plan && { rate: plan.forecast, from: plan.fixedUntil && plan.fixedUntil > day ? plan.fixedUntil : day },
+      forecast: plan && {
+        rate: plan.forecast,
+        from: plan.fixedUntil && plan.fixedUntil > day ? plan.fixedUntil : day,
+      },
       schedule: rows,
       status: status(loan, rows, day),
       totals: totals(rows),
@@ -358,7 +401,8 @@ export class LoansService {
   async addEvent(m: Member, id: number, e: NewEvent) {
     const { loan, events } = await this.load(m, id, 'write');
     if (e.type === 'balance') {
-      if (e.date < loan.firstDue) throw new BadRequestException('Podaj saldo z dnia pierwszej raty albo późniejsze.');
+      if (e.date < loan.firstDue)
+        throw new BadRequestException('Podaj saldo z dnia pierwszej raty albo późniejsze.');
       if (e.date > today()) throw new BadRequestException('Podaj saldo, które bank już pokazuje.');
     }
     if (e.type === 'overpayment') {

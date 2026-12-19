@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { errorText, get } from '../../core/api';
 import {
   Button,
+  day,
   Field,
   Form,
   FormState,
@@ -10,17 +11,21 @@ import {
   month,
   Notice,
   plural,
+  quantity,
   Segmented,
   Stat,
   UiInput,
 } from '../../ui';
-import { type Effect, EFFECTS, type Simulation } from './model';
+import { type Effect, EFFECTS, rateGap, type Simulation } from './model';
 
 interface Ask {
   amount: number;
   monthly: boolean;
   effect: Effect;
+  from: string | null;
 }
+
+const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOString().slice(0, 10);
 
 /** What an overpayment would give. Asks the server, saves nothing. */
 @Component({
@@ -44,6 +49,9 @@ interface Ask {
         </ui-field>
         <ui-segmented label="Jak często" [options]="often" [(value)]="monthly" />
         <ui-segmented label="Skutek nadpłaty" [options]="effects" [(value)]="effect" />
+        @if (whens(); as w) {
+          <ui-segmented label="Kiedy" [options]="w" [(value)]="when" />
+        }
         <button uiButton="secondary">Policz</button>
       </div>
     </form>
@@ -63,9 +71,44 @@ interface Ask {
         <ui-stat label="Nadpłaty razem" [note]="o.monthly ? 'co miesiąc do końca' : 'jednorazowo'">{{
           o.paid | money
         }}</ui-stat>
+        @if (feePercent()) {
+          <ui-stat label="Opłata banku" [note]="o.fee ? feeNote() : 'bez opłaty'">{{
+            o.fee | money
+          }}</ui-stat>
+          <ui-stat label="Na czysto" note="mniej odsetek minus opłata" [tone]="o.net < 0 ? 'down' : 'up'">{{
+            o.net | money: 'sign'
+          }}</ui-stat>
+        }
       </div>
     }
     <p class="meta">Wynik jest tylko podglądem: kredyt i harmonogram zostają bez zmian.</p>
+
+    <div class="compare">
+      <h3>Nadpłata czy inwestycja?</h3>
+      <ui-field label="Porównaj ze stopą" suffix="%" hint="Obligacje, lokata albo własne założenie, rocznie">
+        <input
+          uiInput
+          type="number"
+          name="other"
+          min="0"
+          max="100"
+          step="0.01"
+          inputmode="decimal"
+          [(ngModel)]="other"
+        />
+      </ui-field>
+      @if (comparison(); as c) {
+        <div class="stats" aria-live="polite">
+          <ui-stat label="Nadpłata" [note]="c.loanNote">{{ c.loan }}</ui-stat>
+          <ui-stat label="Inna stopa" note="przed podatkiem od zysków">{{ c.other }}</ui-stat>
+        </div>
+        <p>{{ c.text }}</p>
+      }
+      <p class="meta">
+        To porównanie stóp, nie rada inwestycyjna. Nadpłata daje pewną oszczędność odsetek, a zysk z
+        inwestycji pomniejsza podatek i może być niższy, niż zakładasz.
+      </p>
+    </div>
   `,
   styles: `
     :host {
@@ -81,6 +124,20 @@ interface Ask {
     }
     .controls ui-field {
       flex: 1 1 180px;
+      max-width: 240px;
+    }
+    .compare {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .compare h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+    .compare ui-field {
       max-width: 240px;
     }
     .stats {
@@ -100,6 +157,12 @@ interface Ask {
 export class OverpaymentCalculator {
   protected readonly form = new FormState();
   readonly loanId = input.required<number>();
+  readonly today = input.required<string>();
+  /** Rate of the next installment and, for a variable rate, the one assumed later. */
+  readonly rate = input.required<number>();
+  readonly forecast = input<number | null>(null);
+  readonly feePercent = input<number | null>(null);
+  readonly feeUntil = input<string | null>(null);
 
   protected readonly errorText = errorText;
   protected readonly often = [
@@ -110,6 +173,39 @@ export class OverpaymentCalculator {
   protected readonly amount = signal<number | null>(null);
   protected readonly monthly = signal(false);
   protected readonly effect = signal<Effect>('shorter');
+  protected readonly when = signal<'now' | 'after'>('now');
+  protected readonly other = signal<number | null>(null);
+
+  protected readonly whens = computed(() => {
+    const until = this.feeUntil();
+    if (!this.feePercent() || !until || until < this.today()) return null;
+    return [
+      { value: 'now' as const, label: 'Teraz' },
+      { value: 'after' as const, label: `Po ${day(until)}` },
+    ];
+  });
+  protected readonly feeNote = computed(() => `${quantity(this.feePercent() ?? 0)}% nadpłacanej kwoty`);
+  protected readonly comparison = computed(() => {
+    const other = this.other();
+    if (other === null) return null;
+    const [rate, later] = [this.rate(), this.forecast()];
+    const gap = rateGap(rate, other);
+    const pts = `${quantity(Math.abs(gap))} pkt proc.`;
+    return {
+      loan: `${quantity(rate)}%`,
+      loanNote:
+        later !== null && later !== rate
+          ? `oprocentowanie kredytu, w prognozie ${quantity(later)}%`
+          : 'oprocentowanie kredytu',
+      other: `${quantity(other)}%`,
+      text:
+        gap > 0
+          ? `Oprocentowanie kredytu jest wyższe o ${pts}`
+          : gap < 0
+            ? `Inna stopa jest wyższa o ${pts}`
+            : 'Obie stopy są równe.',
+    };
+  });
 
   private readonly ask = signal<Ask | null>(null);
   protected readonly result = get<Simulation>(() => {
@@ -132,6 +228,12 @@ export class OverpaymentCalculator {
   protected count() {
     const amount = this.amount();
     if (!amount) return;
-    this.ask.set({ amount, monthly: this.monthly(), effect: this.effect() });
+    const until = this.whens() && this.when() === 'after' ? this.feeUntil() : null;
+    this.ask.set({
+      amount,
+      monthly: this.monthly(),
+      effect: this.effect(),
+      from: until ? nextDay(until) : null,
+    });
   }
 }

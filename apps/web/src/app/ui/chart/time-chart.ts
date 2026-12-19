@@ -73,9 +73,14 @@ const SIDE = 12;
           }
           <path class="fill up" [attr.d]="areas().above" />
           <path class="fill down" [attr.d]="areas().below" />
-          @if (reference()) {
-            <path class="reference" [attr.d]="referencePath()" />
+          @if (reference() || forecastFrom()) {
+            @if (reference()) {
+              <path class="reference" [attr.d]="referencePath()" />
+            }
             <path class="line ink" [attr.d]="linePath()" />
+            @if (forecastPath(); as f) {
+              <path class="line ink forecast" [attr.d]="f" />
+            }
           } @else {
             <path class="line up" [attr.d]="areas().aboveLine" />
             <path class="line down" [attr.d]="areas().belowLine" />
@@ -173,6 +178,10 @@ const SIDE = 12;
     }
     .line.ink {
       stroke: var(--text);
+    }
+    .line.forecast {
+      stroke-dasharray: 1 5;
+      stroke-width: 2.5;
     }
     .reference {
       stroke: var(--text-2);
@@ -276,6 +285,8 @@ export class TimeChart {
   readonly extra = input<((i: number) => { label: string; value: string; tone?: number }[]) | null>(null);
   /** No green and red: for amounts that are neither a gain nor a loss, like a loan balance. */
   readonly neutral = input(false);
+  /** Values after this day are a forecast: dotted, with no colour. */
+  readonly forecastFrom = input<string | null>(null);
 
   protected readonly top = TOP;
   protected readonly bottom = BOTTOM;
@@ -342,12 +353,18 @@ export class TimeChart {
     return this.values().map((v, i) => ({ x: x(this.times()[i]), a: y(v), b: ref ? y(ref[i]) : zero }));
   });
   protected readonly areas = computed(() => between(this.samples()));
-  protected readonly linePath = computed(
-    () =>
-      'M' +
-      this.samples()
-        .map((p) => `${p.x.toFixed(1)} ${p.a.toFixed(1)}`)
-        .join('L'),
+  /** Index of the first forecast value; the length of the series when there is none. */
+  private readonly split = computed(() => {
+    const from = this.forecastFrom();
+    const i = from ? this.dates().findIndex((d) => d > from) : -1;
+    return i < 0 ? this.dates().length : Math.max(1, i);
+  });
+  private path(list: { x: number; a: number }[]) {
+    return 'M' + list.map((p) => `${p.x.toFixed(1)} ${p.a.toFixed(1)}`).join('L');
+  }
+  protected readonly linePath = computed(() => this.path(this.samples().slice(0, this.split())));
+  protected readonly forecastPath = computed(() =>
+    this.split() < this.samples().length ? this.path(this.samples().slice(this.split() - 1)) : null,
   );
   protected readonly referencePath = computed(
     () =>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byYear, firstPayment, type Installment, span } from './model';
+import { byYear, type Installment, type Loan, rateGap, rateText, span } from './model';
 
 const row = (
   date: string,
@@ -35,16 +35,46 @@ describe('loan model', () => {
     ]);
   });
 
-  it('previews the first installment', () => {
-    expect(firstPayment(300_000, 360, 7.2, 'equal')).toBe(2036.36);
-    expect(firstPayment(120_000, 120, 6, 'decreasing')).toBe(1600);
-    expect(firstPayment(1200, 12, 0, 'equal')).toBe(100);
-  });
-
   it('says how long', () => {
     expect(words(360)).toBe('30 lat');
     expect(words(14)).toBe('1 rok i 2 miesiące');
     expect(words(5)).toBe('5 miesięcy');
     expect(words(26)).toBe('2 lata i 2 miesiące');
+  });
+});
+
+describe('rate', () => {
+  const loan = (o: Partial<Loan>): Loan => ({
+    id: 1,
+    name: 'Dom',
+    bank: '',
+    amount: 1000,
+    firstDue: '2024-01-15',
+    months: 12,
+    rate: 7.05,
+    kind: 'equal',
+    rateType: 'fixed',
+    fixedUntil: null,
+    indexName: '',
+    indexRate: null,
+    margin: null,
+    grace: 0,
+    feePercent: null,
+    feeUntil: null,
+    homeValue: null,
+    ...o,
+  });
+
+  it('describes a fixed, periodic and variable rate', () => {
+    expect(rateText(loan({}))).toBe('Stałe 7,05%');
+    expect(
+      rateText(loan({ rateType: 'periodic', fixedUntil: '2028-06-30', indexName: 'WIBOR 6M', margin: 2.1 })),
+    ).toMatch(/^Stałe 7,05% do 30 czerwca 2028, potem WIBOR 6M plus marża 2,1%$/);
+    expect(rateText(loan({ rateType: 'variable', margin: 2 }))).toBe('Zmienne: wskaźnik plus marża 2%');
+  });
+
+  it('compares the loan with another rate in percentage points', () => {
+    expect(rateGap(7.05, 5.9)).toBe(1.15);
+    expect(rateGap(4, 6.5)).toBe(-2.5);
   });
 });

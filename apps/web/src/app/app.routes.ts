@@ -89,7 +89,12 @@ export const routes: Routes = [
       {
         path: 'kredyty/nowy',
         title: 'Dodaj kredyt',
-        loadComponent: () => import('./features/loans/new-loan.page').then((m) => m.NewLoanPage),
+        loadComponent: () => import('./features/loans/loan-form.page').then((m) => m.LoanFormPage),
+      },
+      {
+        path: 'kredyty/:id/edytuj',
+        title: 'Edytuj kredyt',
+        loadComponent: () => import('./features/loans/loan-form.page').then((m) => m.LoanFormPage),
       },
       {
         path: 'kredyty/:id',

@@ -242,7 +242,10 @@ describe('fixed rate, then index plus margin', () => {
   });
 
   it('a recorded rate counts until today, the forecast after it', () => {
-    const events: LoanEvent[] = [...plannedRates(plan, '2026-03-01'), { type: 'rate', date: '2026-01-15', rate: 6.4 }];
+    const events: LoanEvent[] = [
+      ...plannedRates(plan, '2026-03-01'),
+      { type: 'rate', date: '2026-01-15', rate: 6.4 },
+    ];
     const rows = schedule(terms, events);
     expect(rows.find((r) => r.date === '2025-12-15')!.rate).toBe(5.5);
     expect(rows.find((r) => r.date === '2026-02-15')!.rate).toBe(6.4);
@@ -250,7 +253,10 @@ describe('fixed rate, then index plus margin', () => {
   });
 
   it('a rate recorded for the same day as the switch wins', () => {
-    const events: LoanEvent[] = [...plannedRates(plan, '2024-03-01'), { type: 'rate', date: '2025-07-01', rate: 8 }];
+    const events: LoanEvent[] = [
+      ...plannedRates(plan, '2024-03-01'),
+      { type: 'rate', date: '2025-07-01', rate: 8 },
+    ];
     expect(schedule(terms, events).find((r) => r.date === '2025-07-15')!.rate).toBe(8);
   });
 

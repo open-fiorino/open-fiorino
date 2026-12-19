@@ -1,13 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
+import { Submit } from '../../core/submit';
 import {
+  Actions,
   Button,
   Card,
   type ChartMarker,
   day,
   DayPipe,
   Details,
+  Field,
+  Form,
   Icon,
   Legend,
   type LegendItem,
@@ -24,19 +29,26 @@ import {
   Stat,
   Table,
   TimeChart,
+  UiInput,
 } from '../../ui';
+import { AnnexCalculator } from './annex-calculator';
 import { LoanEventDialog } from './event-dialog';
-import type { LoanDetails, LoanEvent } from './model';
+import { type LoanDetails, type LoanEvent, rateText } from './model';
 import { OverpaymentCalculator } from './overpayment-calculator';
 import { ScheduleTable } from './schedule-table';
 
 @Component({
   selector: 'app-loan-page',
   imports: [
+    Actions,
+    AnnexCalculator,
     Button,
     Card,
     DayPipe,
     Details,
+    Field,
+    Form,
+    FormsModule,
     Icon,
     Legend,
     LoanEventDialog,
@@ -51,6 +63,7 @@ import { ScheduleTable } from './schedule-table';
     Stat,
     Table,
     TimeChart,
+    UiInput,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -64,6 +77,7 @@ import { ScheduleTable } from './schedule-table';
       }
       @if (d(); as d) {
         <ui-page-header [heading]="d.loan.name" [lead]="lead()">
+          <a uiButton="secondary" [routerLink]="['/kredyty', d.loan.id, 'edytuj']">Edytuj</a>
           <button uiButton type="button" (click)="adding.set(true)">
             <ui-icon name="plus" />Nadpłata lub zmiana stopy
           </button>
@@ -116,6 +130,59 @@ import { ScheduleTable } from './schedule-table';
           </div>
         </ui-card>
 
+        <ui-card heading="Umowa">
+          <div class="stats">
+            <ui-stat label="Oprocentowanie" [note]="rateNote()">{{ rateText(d.loan) }}</ui-stat>
+            <ui-stat label="Karencja" [note]="d.loan.grace ? 'raty tylko z odsetkami' : ''">{{
+              d.loan.grace ? months(d.loan.grace) : 'Brak'
+            }}</ui-stat>
+            <ui-stat label="Opłata za nadpłatę">{{ feeText() }}</ui-stat>
+            @if (d.loan.homeValue; as home) {
+              <ui-stat
+                label="Wartość mieszkania"
+                [note]="'po odjęciu długu ' + plain(home - d.status.balance)"
+                >{{ home | money }}</ui-stat
+              >
+            }
+          </div>
+          @if (d.forecast; as f) {
+            <form [uiForm]="assume" (submitted)="saveForecast()" class="assume">
+              <p>
+                <strong>Założenie prognozy:</strong> od {{ f.from | day }}
+                {{ d.loan.indexName || 'wskaźnik' }} {{ d.loan.indexRate | qty }}% plus marża
+                {{ d.loan.margin | qty }}%, razem {{ f.rate | qty }}% rocznie.
+              </p>
+              <div class="row">
+                <ui-field label="Wartość wskaźnika w prognozie" suffix="%">
+                  <input
+                    uiInput
+                    type="number"
+                    name="indexRate"
+                    min="-10"
+                    max="100"
+                    step="0.01"
+                    inputmode="decimal"
+                    required
+                    [(ngModel)]="indexRate"
+                  />
+                </ui-field>
+                <ui-actions
+                  ><button uiButton="secondary" [busy]="assume.busy()">Zmień prognozę</button></ui-actions
+                >
+              </div>
+            </form>
+          }
+          @if (!d.loan.homeValue) {
+            <p class="meta">
+              Wartość mieszkania możesz dopisać w
+              <a [routerLink]="['/kredyty', d.loan.id, 'edytuj']">edycji kredytu</a>. Nie doliczamy jej do
+              oszczędności.
+            </p>
+          } @else {
+            <p class="meta">Wartość mieszkania nie wchodzi do sumy oszczędności.</p>
+          }
+        </ui-card>
+
         <ui-card heading="Saldo kredytu" [lead]="chartLead()">
           <ui-time-chart
             label="Saldo kredytu miesiąc po miesiącu"
@@ -126,6 +193,7 @@ import { ScheduleTable } from './schedule-table';
             [reference]="baseline()"
             referenceName="bez nadpłat"
             [markers]="markers()"
+            [forecastFrom]="d.today"
             [format]="plain"
             [height]="280"
           />
@@ -150,7 +218,7 @@ import { ScheduleTable } from './schedule-table';
                       <th scope="row" class="lead">{{ e.date | day }}</th>
                       <td data-label="Co">{{ what(e) }}</td>
                       <td class="right" data-label="Kwota lub stopa">
-                        {{ e.type === 'overpayment' ? (e.amount | money) : (e.rate | qty) + '%' }}
+                        {{ e.type === 'rate' ? (e.rate | qty) + '%' : (e.amount | money) }}
                       </td>
                       <td class="right actions">
                         <button
@@ -175,7 +243,20 @@ import { ScheduleTable } from './schedule-table';
 
         @if (d.status.leftCount) {
           <ui-card heading="Kalkulator nadpłaty" lead="Sprawdź, ile da nadpłata, zanim ją zlecisz w banku.">
-            <app-overpayment-calculator [loanId]="d.loan.id" />
+            <app-overpayment-calculator
+              [loanId]="d.loan.id"
+              [today]="d.today"
+              [rate]="(d.status.next ?? d.status.current)?.rate ?? d.loan.rate"
+              [forecast]="d.forecast?.rate ?? null"
+              [feePercent]="d.loan.feePercent"
+              [feeUntil]="d.loan.feeUntil"
+            />
+          </ui-card>
+          <ui-card
+            heading="Kalkulator aneksu"
+            lead="Sprawdź, czy nowa stała stopa z oferty banku zwróci koszt aneksu."
+          >
+            <app-annex-calculator [loanId]="d.loan.id" />
           </ui-card>
         }
 
@@ -193,6 +274,11 @@ import { ScheduleTable } from './schedule-table';
             <p>
               Nowe oprocentowanie działa od pierwszej raty w dniu zmiany albo po nim; ratę przeliczamy na
               liczbę rat, która została. Nadpłata zmniejsza saldo zaraz po ostatniej racie przed jej datą.
+            </p>
+            <p>
+              W karencji rata to same odsetki; kapitał spłacają raty po niej. Po okresie stałej stopy i od
+              jutra przy oprocentowaniu zmiennym liczymy wskaźnik z założenia plus marżę. Saldo z banku
+              zastępuje nasze wyliczenie od dnia, z którego jest.
             </p>
             <p>Bank może liczyć odsetki od dni, więc jego raty mogą się różnić o kilka złotych.</p>
           </ui-details>
@@ -252,6 +338,23 @@ import { ScheduleTable } from './schedule-table';
     .principal {
       background: var(--action);
     }
+    .assume {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .assume p {
+      margin: 0;
+    }
+    .assume .row {
+      align-items: flex-start;
+    }
+    .assume ui-field {
+      flex: 1 1 200px;
+      max-width: 260px;
+    }
     .dot {
       display: inline-block;
       width: 10px;
@@ -268,6 +371,10 @@ export class LoanPage {
 
   protected readonly errorText = errorText;
   protected readonly day = day;
+  protected readonly rateText = rateText;
+  protected readonly months = (n: number) => plural(n, 'miesiąc', 'miesiące', 'miesięcy');
+  protected readonly assume = new Submit();
+  protected readonly indexRate = signal<number | null>(null);
   protected readonly plain = (x: number) => money(x, { digits: 0 });
   protected readonly adding = signal(false);
   protected readonly confirming = signal(false);
@@ -275,6 +382,21 @@ export class LoanPage {
 
   protected readonly data = get<LoanDetails>(() => ({ url: `loans/${this.id()}` }));
   protected readonly d = computed(() => (this.data.hasValue() ? this.data.value() : undefined));
+
+  constructor() {
+    effect(() => this.indexRate.set(this.d()?.loan.indexRate ?? null));
+  }
+
+  protected readonly rateNote = computed(() => {
+    const d = this.d();
+    const now = d && (d.status.next ?? d.status.current);
+    return now ? `najbliższa rata: ${quantity(now.rate)}%` : '';
+  });
+  protected readonly feeText = computed(() => {
+    const l = this.d()?.loan;
+    if (!l?.feePercent) return 'Brak';
+    return `${quantity(l.feePercent)}%${l.feeUntil ? ` do ${day(l.feeUntil)}` : ' przez cały kredyt'}`;
+  });
 
   protected readonly lead = computed(() => {
     const d = this.d();
@@ -318,14 +440,17 @@ export class LoanPage {
   protected readonly balance = computed(() => this.lines().balance);
   protected readonly legend = computed<LegendItem[]>(() => {
     const events = this.d()?.events ?? [];
+    const d = this.d();
+    const ahead = !!d && this.dates().some((x) => x > d.today);
     return [
-      { kind: 'line', label: 'Do spłaty' },
+      { kind: 'line', label: ahead ? 'Do spłaty, dane do dziś' : 'Do spłaty' },
+      ...(ahead ? [{ kind: 'dotted' as const, label: 'Prognoza' }] : []),
       ...(this.baseline() ? [{ kind: 'dash' as const, label: 'Bez nadpłat' }] : []),
       ...(events.some((e) => e.type === 'overpayment')
         ? [{ kind: 'filled' as const, label: 'Nadpłata' }]
         : []),
-      ...(events.some((e) => e.type === 'rate')
-        ? [{ kind: 'hollow' as const, label: 'Zmiana oprocentowania' }]
+      ...(events.some((e) => e.type !== 'overpayment')
+        ? [{ kind: 'hollow' as const, label: 'Zmiana oprocentowania lub saldo z banku' }]
         : []),
     ];
   });
@@ -343,7 +468,11 @@ export class LoanPage {
       date: e.date,
       kind: e.type === 'overpayment' ? 'buy' : 'sell',
       text:
-        e.type === 'overpayment' ? `Nadpłata ${money(e.amount!)}` : `Oprocentowanie ${quantity(e.rate!)}%`,
+        e.type === 'overpayment'
+          ? `Nadpłata ${money(e.amount!)}`
+          : e.type === 'balance'
+            ? `Saldo z banku ${money(e.amount!)}`
+            : `Oprocentowanie ${quantity(e.rate!)}%`,
     })),
   );
 
@@ -353,7 +482,17 @@ export class LoanPage {
 
   protected what(e: LoanEvent) {
     if (e.type === 'rate') return 'Zmiana oprocentowania';
+    if (e.type === 'balance') return 'Saldo z banku';
     return e.effect === 'shorter' ? 'Nadpłata, krótszy okres' : 'Nadpłata, niższa rata';
+  }
+
+  protected async saveForecast() {
+    const d = this.d();
+    if (!d) return;
+    const { id, ...loan } = d.loan;
+    if (await this.assume.run(() => this.api.put(`loans/${id}`, { ...loan, indexRate: this.indexRate() }))) {
+      this.data.reload();
+    }
   }
 
   protected async removeEvent(e: LoanEvent) {

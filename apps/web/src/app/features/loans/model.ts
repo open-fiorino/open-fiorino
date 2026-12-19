@@ -1,7 +1,8 @@
-import { plural } from '../../ui';
+import { day, plural, quantity } from '../../ui';
 
 export type LoanKind = 'equal' | 'decreasing';
 export type Effect = 'shorter' | 'lower';
+export type RateType = 'fixed' | 'periodic' | 'variable';
 
 export interface Loan {
   id: number;
@@ -12,6 +13,28 @@ export interface Loan {
   months: number;
   rate: number;
   kind: LoanKind;
+  rateType: RateType;
+  fixedUntil: string | null;
+  indexName: string;
+  indexRate: number | null;
+  margin: number | null;
+  grace: number;
+  feePercent: number | null;
+  feeUntil: string | null;
+  homeValue: number | null;
+}
+
+/** What the form would save, as the list shows it. */
+export interface Preview {
+  balance: number;
+  payment: number;
+  dueRate: number;
+  dueDate: string | null;
+  firstPayment: number;
+  paidCount: number;
+  leftCount: number;
+  end: string | null;
+  totalInterest: number;
 }
 
 export interface LoanSummary extends Loan {
@@ -24,7 +47,7 @@ export interface LoanSummary extends Loan {
 
 export interface LoanEvent {
   id: number;
-  type: 'overpayment' | 'rate';
+  type: 'overpayment' | 'rate' | 'balance';
   date: string;
   amount: number | null;
   rate: number | null;
@@ -53,6 +76,8 @@ export interface LoanDetails {
   loan: Loan;
   events: LoanEvent[];
   today: string;
+  /** Index plus margin assumed after `from`; null for a fixed rate. */
+  forecast: { rate: number; from: string } | null;
   schedule: Installment[];
   status: {
     balance: number;
@@ -75,11 +100,29 @@ export interface Simulation {
   after: Totals & { payment: number | null };
   savedInterest: number;
   fewerMonths: number;
+  fee: number;
+  net: number;
+}
+
+export interface AnnexResult {
+  payment: number;
+  newPayment: number;
+  monthly: number;
+  payback: number | null;
+  periodGain: number;
+  wholeGain: number;
+  verdict: 'pays' | 'long' | 'no';
+  end: string | null;
 }
 
 export const KINDS = [
   { value: 'equal' as LoanKind, label: 'Raty równe' },
   { value: 'decreasing' as LoanKind, label: 'Raty malejące' },
+];
+export const RATE_TYPES = [
+  { value: 'fixed' as RateType, label: 'Stałe' },
+  { value: 'periodic' as RateType, label: 'Okresowo stałe' },
+  { value: 'variable' as RateType, label: 'Zmienne' },
 ];
 export const EFFECTS = [
   { value: 'shorter' as Effect, label: 'Krótszy okres' },
@@ -118,12 +161,19 @@ export function byYear(rows: Installment[]): Year[] {
   return out;
 }
 
-/** First installment of a new loan, for the preview in the form. */
-export function firstPayment(amount: number, months: number, rate: number, kind: LoanKind): number {
-  const i = rate / 100 / 12;
-  if (kind === 'decreasing') return Math.round((amount / months + amount * i) * 100) / 100;
-  const p = i === 0 ? amount / months : (amount * i) / (1 - (1 + i) ** -months);
-  return Math.round(p * 100) / 100;
+const pct = (x: number) => `${quantity(x)}%`;
+
+/** `Stałe 7,05% do 30 czerwca 2028, potem WIBOR 6M plus marża 2,1%` style rate of a loan. */
+export function rateText(l: Loan): string {
+  const index = `${l.indexName || 'wskaźnik'} plus marża ${pct(l.margin ?? 0)}`;
+  if (l.rateType === 'periodic') return `Stałe ${pct(l.rate)} do ${day(l.fixedUntil!)}, potem ${index}`;
+  if (l.rateType === 'variable') return `Zmienne: ${index}`;
+  return `Stałe ${pct(l.rate)}`;
+}
+
+/** Percentage points between the loan's rate and another one; positive when the loan's is higher. */
+export function rateGap(loanRate: number, other: number): number {
+  return Math.round((loanRate - other) * 100) / 100;
 }
 
 /** `12 lat i 3 miesiące` style length of a number of months. */

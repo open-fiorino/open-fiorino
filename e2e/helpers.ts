@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
 import pg from 'pg';
 import { serial, writeXlsx } from '../apps/api/src/testing/xlsx';
@@ -151,4 +153,36 @@ export async function setLevel(userId: number, kind: Kind, id: number, level: Le
 /** Makes an account shared by the whole household. */
 export async function share(kind: Kind, id: number) {
   await sql(`UPDATE ${ACCESS_TABLE[kind]} SET user_id = NULL WHERE id = $1`, [id]);
+}
+
+// Errors of the MCP SDK itself, e.g. an unknown tool, come as plain text.
+const parse = (text: string) => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+};
+
+/** A real MCP client on `/api/mcp` with an API token; `call` gives the parsed answer of a tool. */
+export async function mcp(baseURL: string, token: string) {
+  const client = new Client({ name: 'test', version: '1' });
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL('/api/mcp', baseURL), {
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+    }),
+  );
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const r = await client.callTool({ name, arguments: args });
+    const text = (r.content as { text: string }[])[0].text;
+    return { error: r.isError === true, data: parse(text) };
+  };
+  return { client, call };
+}
+
+/** An API token of the signed-in person, made through the API. */
+export async function apiToken(request: APIRequestContext, scope: 'read' | 'write' = 'write') {
+  const r = await request.post('/api/auth/tokens', { data: { name: 'Agent', scope } });
+  expect(r.ok()).toBe(true);
+  return (await r.json()).token as string;
 }

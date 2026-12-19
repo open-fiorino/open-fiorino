@@ -1,6 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { canChange, levelOf, type Member, type Role, rolesFor, Scope } from './access.js';
+import { canChange, levelOf, lookOnly, type Member, type Role, rolesFor, Scope } from './access.js';
 
 const as = (role: Role, id = 1): Member => ({ id, householdId: 10, role });
 
@@ -42,6 +42,24 @@ describe('canChange', () => {
       expect(canChange(as(role), 1)).toBe(false);
       expect(canChange(as(role), null)).toBe(false);
     }
+  });
+});
+
+describe('lookOnly', () => {
+  it('turns writers into viewers and keeps the roles that only look', () => {
+    expect(['owner', 'manager', 'viewer', 'child'].map((r) => lookOnly(r as Role))).toEqual([
+      'viewer',
+      'viewer',
+      'viewer',
+      'child',
+    ]);
+  });
+
+  it('leaves a read-only member nothing to change, while seeing the same', () => {
+    const member: Member = { id: 1, householdId: 1, role: lookOnly('owner') };
+    expect(canChange(member, 1)).toBe(false);
+    expect(canChange(member, null)).toBe(false);
+    expect(levelOf(member, 2, null)).toBe(levelOf({ ...member, role: 'owner' }, 2, null));
   });
 });
 

@@ -1,43 +1,49 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { expect, type Page, test } from '@playwright/test';
-import { signUp, upload, xtbFile } from './helpers';
+import { mcp, signUp, upload, xtbFile } from './helpers';
 
-async function connect(page: Page, baseURL: string) {
+const READS = [
+  'list_accounts',
+  'get_portfolio',
+  'list_transactions',
+  'list_bank_accounts',
+  'search_bank_transactions',
+  'get_envelopes',
+  'list_loans',
+  'get_yearly_report',
+  'list_categories',
+  'get_loan',
+  'simulate_overpayment',
+  'check_annex',
+  'find_instrument',
+];
+const WRITES = [
+  'create_account',
+  'add_transactions',
+  'delete_transaction',
+  'add_cash_transaction',
+  'set_transaction_category',
+  'move_envelope_plan',
+  'add_loan_overpayment',
+  'add_loan_rate_change',
+];
+
+async function connect(
+  page: Page,
+  baseURL: string,
+  scope: 'Tylko odczyt' | 'Odczyt i zapis' = 'Odczyt i zapis',
+) {
   await page.goto('/ustawienia');
   await page.getByLabel('Nazwa tokenu').fill('Test');
+  await page.getByRole('group', { name: 'Zakres tokenu' }).getByRole('button', { name: scope }).click();
   await page.getByRole('button', { name: 'Utwórz token' }).click();
   const token = /Bearer (bilans_[\w-]+)/.exec(await page.locator('pre').innerText())![1];
-  const client = new Client({ name: 'test', version: '1' });
-  await client.connect(
-    new StreamableHTTPClientTransport(new URL('/api/mcp', baseURL), {
-      requestInit: { headers: { Authorization: `Bearer ${token}` } },
-    }),
-  );
-  const call = async (name: string, args: Record<string, unknown> = {}) => {
-    const r = await client.callTool({ name, arguments: args });
-    return { error: r.isError === true, data: JSON.parse((r.content as { text: string }[])[0].text) };
-  };
-  return { client, call };
+  return mcp(baseURL, token);
 }
 
 test('an agent adds historical trades and they reach the chart', async ({ page, baseURL }) => {
   await signUp(page);
   const { client, call } = await connect(page, baseURL!);
-  expect((await client.listTools()).tools.map((t) => t.name)).toEqual([
-    'list_accounts',
-    'get_portfolio',
-    'list_transactions',
-    'list_bank_accounts',
-    'search_bank_transactions',
-    'get_envelopes',
-    'list_loans',
-    'get_yearly_report',
-    'create_account',
-    'find_instrument',
-    'add_transactions',
-    'delete_transaction',
-  ]);
+  expect((await client.listTools()).tools.map((t) => t.name)).toEqual([...READS, ...WRITES]);
   const account = (await call('create_account', { name: 'XTB' })).data.id;
   const batch = {
     accountId: account,
@@ -110,5 +116,141 @@ test('operations from a file are safe from agents, a revoked token stops working
   await page.getByRole('button', { name: 'Unieważnij' }).click();
   await expect(page.getByRole('button', { name: 'Unieważnij' })).toBeHidden();
   await expect(call('list_accounts')).rejects.toThrow();
+  await client.close();
+});
+
+test('a read-only token reads everything and writes nothing @phone', async ({ page, baseURL }) => {
+  await signUp(page);
+  await page.request.post('/api/loans', {
+    data: { name: 'Dom', amount: 100000, firstDue: '2024-01-15', months: 120, rate: 6, kind: 'equal' },
+  });
+  const { client, call } = await connect(page, baseURL!, 'Tylko odczyt');
+  await expect(page.getByRole('row', { name: /Test/ })).toContainText('tylko odczyt');
+  expect((await client.listTools()).tools.map((t) => t.name)).toEqual(READS);
+  const [loan] = (await call('list_loans')).data;
+  const loanId = loan.id;
+  const reads: Record<string, Record<string, unknown>> = {
+    get_yearly_report: { year: 2025 },
+    get_loan: { loanId },
+    simulate_overpayment: { loanId, amount: 1000, effect: 'lower' },
+    check_annex: { loanId, cost: 500, rate: 5, months: 12 },
+    find_instrument: { query: 'CD Projekt' },
+  };
+  for (const name of READS) expect((await call(name, reads[name])).error, name).toBe(false);
+  expect((await call('get_loan', { loanId })).data.schedule).toHaveLength(120);
+
+  const writes: Record<string, Record<string, unknown>> = {
+    create_account: { name: 'XTB' },
+    add_transactions: {
+      accountId: 1,
+      dryRun: false,
+      transactions: [{ type: 'deposit', date: '2024-01-05', amount: 1 }],
+    },
+    delete_transaction: { id: 1 },
+    add_cash_transaction: { date: '2026-12-01', amount: -10, description: 'Kawa', dryRun: false },
+    set_transaction_category: { id: 1, categoryId: null, dryRun: false },
+    move_envelope_plan: { month: '2026-12', from: 1, to: 2, amount: 1, dryRun: false },
+    add_loan_overpayment: { loanId, date: '2025-02-01', amount: 1000, effect: 'shorter', dryRun: false },
+    add_loan_rate_change: { loanId, date: '2025-02-01', rate: 5, dryRun: false },
+  };
+  for (const name of WRITES) expect((await call(name, writes[name])).error, name).toBe(true);
+  expect((await call('get_loan', { loanId: loan.id })).data.events).toEqual([]);
+  expect((await call('list_bank_accounts')).data).toEqual([]);
+  expect((await call('list_accounts')).data).toEqual([]);
+  await client.close();
+});
+
+test('an agent adds a cash expense, sets its category and moves plan between envelopes', async ({
+  page,
+  baseURL,
+}) => {
+  await signUp(page);
+  const { client, call } = await connect(page, baseURL!);
+  const categories: { id: number; name: string }[] = (await call('list_categories')).data;
+  const id = (name: string) => categories.find((c) => c.name === name)!.id;
+
+  const expense = { date: '2026-12-05', amount: -42.5, description: 'Biedronka zakupy' };
+  const trial = (await call('add_cash_transaction', expense)).data;
+  expect(trial).toMatchObject({ saved: false, categoryId: id('Jedzenie i zakupy'), transfer: false });
+  expect((await call('list_bank_accounts')).data).toEqual([]);
+  const added = (await call('add_cash_transaction', { ...expense, dryRun: false })).data;
+  expect(added.saved).toBe(true);
+  expect((await call('list_bank_accounts')).data).toMatchObject([{ name: 'Gotówka' }]);
+
+  const change = { id: added.id, categoryId: id('Restauracje') };
+  expect((await call('set_transaction_category', change)).data).toEqual({ saved: false, changed: 0 });
+  const search = async () => (await call('search_bank_transactions', { q: 'Biedronka' })).data;
+  expect((await search()).items[0].category).toBe('Jedzenie i zakupy');
+  await call('set_transaction_category', { ...change, dryRun: false });
+  expect((await search()).items[0].category).toBe('Restauracje');
+  expect((await search()).totals.expenses).toBe(42.5);
+
+  for (const [name, plan] of [
+    ['Jedzenie', 500],
+    ['Rozrywka', 100],
+  ] as const) {
+    const r = await page.request.post('/api/envelopes', {
+      data: { month: '2026-12', name, group: 'daily', plan },
+    });
+    expect(r.ok()).toBe(true);
+  }
+  const plans = async () =>
+    Object.fromEntries(
+      (await call('get_envelopes', { month: '2026-12' })).data.envelopes.map(
+        (e: { name: string; plan: number }) => [e.name, e.plan],
+      ),
+    );
+  const envelopes = (await call('get_envelopes', { month: '2026-12' })).data.envelopes;
+  const envelope = (name: string) => envelopes.find((e: { name: string }) => e.name === name).id;
+  const move = { month: '2026-12', from: envelope('Jedzenie'), to: envelope('Rozrywka'), amount: 50 };
+  expect((await call('move_envelope_plan', move)).data).toEqual({
+    saved: false,
+    plans: { from: 450, to: 150 },
+  });
+  expect(await plans()).toEqual({ Jedzenie: 500, Rozrywka: 100 });
+  await call('move_envelope_plan', { ...move, dryRun: false });
+  expect(await plans()).toEqual({ Jedzenie: 450, Rozrywka: 150 });
+  const tooMuch = await call('move_envelope_plan', { ...move, amount: 1000 });
+  expect(tooMuch).toMatchObject({ error: true, data: { error: expect.stringContaining('zostało tylko') } });
+  await client.close();
+});
+
+test('an agent reads a loan with its calculators and records an overpayment and a new rate', async ({
+  page,
+  baseURL,
+}) => {
+  await signUp(page);
+  const created = await page.request.post('/api/loans', {
+    data: { name: 'Dom', amount: 300000, firstDue: '2024-01-15', months: 360, rate: 7.2, kind: 'equal' },
+  });
+  const loanId = (await created.json()).id;
+  const { client, call } = await connect(page, baseURL!);
+  expect((await call('list_loans')).data).toMatchObject([{ id: loanId, name: 'Dom' }]);
+  const loan = (await call('get_loan', { loanId })).data;
+  expect(loan.schedule).toHaveLength(360);
+  expect(loan.events).toEqual([]);
+
+  const simulated = (await call('simulate_overpayment', { loanId, amount: 10000, effect: 'shorter' })).data;
+  expect(simulated.savedInterest).toBeGreaterThan(0);
+  expect(simulated.fewerMonths).toBeGreaterThan(0);
+  const annex = (await call('check_annex', { loanId, cost: 1000, rate: 6, months: 60 })).data;
+  expect(annex.newPayment).toBeLessThan(annex.payment);
+
+  const overpayment = { loanId, date: '2025-03-01', amount: 20000, effect: 'shorter' };
+  const trial = (await call('add_loan_overpayment', overpayment)).data;
+  expect(trial).toMatchObject({ saved: false, id: null });
+  expect(trial.after.leftCount).toBeLessThan(trial.before.leftCount);
+  expect((await call('get_loan', { loanId })).data.events).toEqual([]);
+  const saved = (await call('add_loan_overpayment', { ...overpayment, dryRun: false })).data;
+  expect(saved.after).toEqual(trial.after);
+  expect((await call('list_loans')).data[0].leftCount).toBe(trial.after.leftCount);
+
+  const rate = { loanId, date: '2025-06-01', rate: 5.5 };
+  expect((await call('add_loan_rate_change', rate)).data.after.dueRate).toBe(5.5);
+  await call('add_loan_rate_change', { ...rate, dryRun: false });
+  const after = (await call('get_loan', { loanId })).data;
+  expect(after.events.map((e: { type: string }) => e.type)).toEqual(['overpayment', 'rate']);
+  const future = await call('add_loan_overpayment', { ...overpayment, date: '2099-01-01', dryRun: false });
+  expect(future.error).toBe(true);
   await client.close();
 });

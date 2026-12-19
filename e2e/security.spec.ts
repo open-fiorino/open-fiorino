@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { FakeImap } from '../apps/api/src/testing/imap-server';
 import { writeMail } from '../apps/api/src/testing/mail';
-import { joinHousehold, mbankFile, signUp, upload, uploadBank, xtbFile } from './helpers';
+import { apiToken, joinHousehold, mbankFile, mcp, signUp, upload, uploadBank, xtbFile } from './helpers';
 
 const READS = [
   'auth/me',
@@ -520,6 +520,61 @@ test('one user cannot see or change the saving methods of another', async ({ bro
   expect(mine.items.map((j: { name: string; saved: number }) => [j.name, j.saved])).toEqual([['Wakacje', 0]]);
   const exported = (await (await b.request.get('/api/account/export')).json()).tables;
   expect(exported.jars ?? []).toEqual([]);
+  await a.close();
+  await b.close();
+});
+
+test('an agent of one user cannot see or change the budget and loans of another', async ({
+  browser,
+  baseURL,
+}) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const loan = await (
+    await a.request.post('/api/loans', {
+      data: { name: 'Dom', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' },
+    })
+  ).json();
+  const tx = await (
+    await a.request.post('/api/bank/transactions', {
+      data: { date: '2026-12-01', amount: -10, description: 'Kawa' },
+    })
+  ).json();
+  const [category] = await (await a.request.get('/api/bank/categories')).json();
+  const envelopes = [];
+  for (const name of ['Jedzenie', 'Kino']) {
+    const r = await a.request.post('/api/envelopes', {
+      data: { month: '2026-12', name, group: 'daily', plan: 100 },
+    });
+    envelopes.push((await r.json()).id);
+  }
+
+  const { client, call } = await mcp(baseURL!, await apiToken(b.request));
+  for (const [name, args] of [
+    ['get_loan', { loanId: loan.id }],
+    ['simulate_overpayment', { loanId: loan.id, amount: 100, effect: 'shorter' }],
+    ['check_annex', { loanId: loan.id, cost: 1, rate: 4, months: 12 }],
+    ['add_loan_overpayment', { loanId: loan.id, date: '2024-06-01', amount: 100, effect: 'shorter' }],
+    ['add_loan_rate_change', { loanId: loan.id, date: '2024-06-01', rate: 1, dryRun: false }],
+    ['set_transaction_category', { id: tx.id, categoryId: null, dryRun: false }],
+    ['add_cash_transaction', { date: '2026-12-01', amount: -1, description: 'x', accountId: tx.accountId }],
+    ['add_cash_transaction', { date: '2026-12-01', amount: -1, description: 'x', categoryId: category.id }],
+    [
+      'move_envelope_plan',
+      { month: '2026-12', from: envelopes[0], to: envelopes[1], amount: 1, dryRun: false },
+    ],
+  ] as const) {
+    expect((await call(name, args)).error, name).toBe(true);
+  }
+  expect((await call('list_loans')).data).toEqual([]);
+  expect((await call('search_bank_transactions')).data.total).toBe(0);
+  expect((await call('get_envelopes', { month: '2026-12' })).data.envelopes).toEqual([]);
+  await client.close();
+
+  expect((await (await a.request.get(`/api/loans/${loan.id}`)).json()).events).toEqual([]);
+  const month = await (await a.request.get('/api/envelopes?month=2026-12')).json();
+  expect(month.envelopes.map((e: { plan: number }) => e.plan)).toEqual([100, 100]);
   await a.close();
   await b.close();
 });

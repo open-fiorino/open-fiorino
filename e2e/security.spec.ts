@@ -399,6 +399,13 @@ test('a viewer and a child of a household can change nothing in it', async ({ br
     }
     expect((await page.request.get('/api/bank/accounts')).status()).toBe(200);
     expect((await page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).status()).toBe(201);
+    const sent = await page.request.post('/api/feedback', {
+      data: { kind: 'idea', title: `Pomysł od ${role}`, public: true },
+    });
+    expect(sent.status(), role).toBe(201);
+    const { id } = await sent.json();
+    expect((await page.request.put(`/api/feedback/${id}/vote`)).status(), role).toBe(200);
+    expect((await page.request.patch(`/api/feedback/${id}`, { data: { reply: 'x' } })).status()).toBe(403);
     await page.close();
   }
   await owner.close();

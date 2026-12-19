@@ -148,9 +148,9 @@ export class Lists {
 
   /** Aggregates (`select`) per value of `group` over everything the same query would list, in its order. */
   async groups<T>(spec: ListSpec, who: Member | Scope, query: ListQuery, select: string, group: string) {
-    const { params, condition } = await this.where(spec, who, query);
+    const { params, from, condition } = await this.where(spec, who, query);
     return this.db.query<T>(
-      `SELECT ${select} FROM ${spec.from} WHERE ${condition} GROUP BY ${group} ORDER BY ${group}`,
+      `SELECT ${select} FROM ${from} WHERE ${condition} GROUP BY ${group} ORDER BY ${group}`,
       params,
     );
   }

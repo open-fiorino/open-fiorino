@@ -261,10 +261,14 @@ export function simulate(
   const nextPayment = (rows: Installment[]) => rows.find((r) => r.date > s.from)?.payment ?? null;
   const a = totals(base);
   const b = totals(after);
-  const last = after.at(-1)?.date ?? '';
-  const charged = dates
-    .filter((d) => d < last)
-    .reduce((sum, d) => sum + grosze(overpaymentFee(fee, d, s.amount)), 0);
+  const taken = new Map<Installment | undefined, number>();
+  const charged = dates.reduce((sum, d) => {
+    const row = after.findLast((r) => r.date <= d) ?? after[0];
+    const used = taken.get(row) ?? 0;
+    const x = Math.min(grosze(s.amount), grosze(row?.overpayment ?? 0) - used);
+    taken.set(row, used + x);
+    return sum + grosze(overpaymentFee(fee, d, fromGrosze(x)));
+  }, 0);
   const saved = grosze(a.interest) - grosze(b.interest);
   return {
     before: { ...a, payment: nextPayment(base) },
@@ -358,6 +362,6 @@ export function annex(terms: LoanTerms, events: LoanEvent[], a: Annex): AnnexRes
     periodGain: fromGrosze(sum(within(base)) - sum(within(after)) - cost),
     wholeGain: fromGrosze(wholeGain),
     verdict: payback !== null && payback <= count ? 'pays' : wholeGain > 0 ? 'long' : 'no',
-    end: after.at(-1)?.date ?? null,
+    end: after.at(-1)!.date,
   };
 }

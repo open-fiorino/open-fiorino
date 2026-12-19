@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from '../common/dates.js';
-import { grosze } from '../common/money.js';
+import { fromGrosze, grosze } from '../common/money.js';
 
 /** Spending faster than time by more than this share of the plan counts as too fast. */
 const FAST_MARGIN = 0.05;
@@ -50,7 +50,7 @@ export function savings(accounts: { balance: number | null; rate: number | null 
   return {
     total: (bank + grosze(investments)) / 100,
     bank: bank / 100,
-    investments,
+    investments: fromGrosze(grosze(investments)),
     skipped: accounts.length - counted.length,
   };
 }

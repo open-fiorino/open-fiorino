@@ -52,6 +52,15 @@ describe('match', () => {
     expect(paid[1].due).toBe('2026-12-15');
   });
 
+  it('takes the older debit when day and amount are equally close', () => {
+    const debits = [
+      { id: 9, date: '2026-11-14', amount: -2660 },
+      { id: 5, date: '2026-11-16', amount: -2640 },
+    ];
+    expect(match([row('2026-11-01')], 15, debits, [])[0].txId).toBe(5);
+    expect(match([row('2026-11-01')], 15, [...debits].reverse(), [])[0].txId).toBe(5);
+  });
+
   it('lets a person pin another debit or none', () => {
     const debits = [
       { id: 1, date: '2026-11-15', amount: -2650 },

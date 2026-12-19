@@ -43,6 +43,7 @@ interface Overview {
   }[];
   events: { date: string; kind: string; name: string; amount: number }[];
   warnings: { prices: { name: string }[]; envelopes: { name: string; date: string; short: number }[] };
+  buffer: Record<string, number> | null;
   totals: { monthly: number; yearly: number; upcoming: { count: number; amount: number } };
 }
 
@@ -156,6 +157,20 @@ test('warns when an envelope cannot cover the coming payments', async ({ page })
   expect(warned.warnings.envelopes).toEqual([
     { envelopeId: expect.any(Number), name: 'Subskrypcje', date: '2026-12-24', short: 35 },
   ]);
+  expect(warned.buffer).toBeNull();
+
+  await page.request.post('/api/envelopes', {
+    data: { month: '2026-12', name: 'Bufor', group: 'daily', plan: 100, buffer: true },
+  });
+  expect((await overview(page, '2026-12-14')).buffer).toEqual({ '2026-12': 100, '2027-01': 100 });
+  const [w] = warned.warnings.envelopes as { envelopeId: number; short: number }[];
+  const covered = await page.request.post('/api/envelopes/cover', {
+    data: { month: '2026-12', id: w.envelopeId, amount: w.short },
+  });
+  expect((await covered.json()).left).toBe(65);
+  const after = await overview(page, '2026-12-14');
+  expect(after.warnings.envelopes).toEqual([]);
+  expect(after.buffer).toEqual({ '2026-12': 65, '2027-01': 65 });
 });
 
 /** Today in the server's terms, moved by days or months. */

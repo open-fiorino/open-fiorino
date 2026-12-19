@@ -449,6 +449,15 @@ test('envelopes, categories and rules belong to the household; spending counts w
     expect((await r.post('/api/envelopes/copy', { data: { month: '2027-01' } })).status(), p.name).toBe(
       WRITERS.includes(p.role) ? (home ? 201 : 400) : 403,
     );
+    for (const [route, data] of [
+      ['cover', { month: '2026-12' }],
+      ['distribute', { month: '2026-12', items: [] }],
+      ['next', { month: '2026-12', plans: [], rest: 'keep' }],
+    ] as const) {
+      expect((await r.post(`/api/envelopes/${route}`, { data })).status(), `${p.name} ${route}`).toBe(
+        WRITERS.includes(p.role) ? 400 : 403,
+      );
+    }
   }
 });
 

@@ -52,7 +52,7 @@ import { type BufferView, type EnvelopeView, type Group, GROUPS } from './model'
         @if (canMarkBuffer()) {
           <ui-check
             label="To jest Bufor"
-            hint="Na niespodzianki i przekroczenia. Jest poza planem wydatków, bez kategorii, i sam przechodzi na kolejny miesiąc."
+            hint="Na niespodzianki i przekroczenia. Liczymy go osobno, bez kategorii, i sam przechodzi na kolejny miesiąc."
             [(checked)]="buffer"
           />
         }

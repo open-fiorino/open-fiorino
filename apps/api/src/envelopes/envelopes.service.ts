@@ -410,12 +410,12 @@ export class EnvelopesService {
       const { from, to } = monthRange(d.month);
       const free = unplanned(await this.income(q, scope, from, to), rows);
       const items = d.items.filter((i) => i.amount > 0);
+      const targets = items.map((i) => rows.find((x) => x.id === i.id));
+      if (targets.some((t) => !t)) throw new NotFoundException('Nie ma takiej koperty.');
       const r = distribute(free, items);
       if ('error' in r) throw new BadRequestException(r.error);
-      for (const i of items) {
-        const target = rows.find((x) => x.id === i.id);
-        if (!target) throw new NotFoundException('Nie ma takiej koperty.');
-        await this.setPlan(q, target.id, d.month, sum([{ amount: target.plan }, i]));
+      for (const [n, i] of items.entries()) {
+        await this.setPlan(q, i.id, d.month, sum([{ amount: targets[n]!.plan }, i]));
       }
       return r;
     });

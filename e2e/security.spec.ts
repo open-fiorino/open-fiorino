@@ -613,6 +613,24 @@ test('one user cannot see or change the envelopes of another', async ({ browser 
   const exported = (await (await b.request.get('/api/account/export')).json()).tables;
   expect(exported.envelopes.map((e: { name: string }) => e.name)).toEqual(['Cudze']);
   expect(exported.envelope_categories).toEqual([]);
+
+  await b.request.post('/api/envelopes', {
+    data: { month: '2026-12', name: 'Zapas', group: 'daily', plan: 50, buffer: true },
+  });
+  for (const [route, data] of [
+    ['cover', { month: '2026-12', id: mine.id, amount: 10 }],
+    ['uncover', { month: '2026-12', moves: [{ id: mine.id, amount: 10 }] }],
+    ['distribute', { month: '2026-12', items: [{ id: mine.id, amount: 1 }] }],
+    ['next', { month: '2026-12', plans: [{ id: mine.id, plan: 1 }], rest: 'keep' }],
+  ] as const) {
+    expect((await b.request.post(`/api/envelopes/${route}`, { data })).status(), route).toBe(404);
+  }
+  expect(
+    (await (await a.request.get('/api/envelopes?month=2026-12')).json()).envelopes.map(
+      (e: { plan: number }) => e.plan,
+    ),
+  ).toEqual([100, 100]);
+  expect((await (await a.request.get('/api/envelopes?month=2027-01')).json()).hasPlan).toBe(false);
   await a.close();
   await b.close();
 });

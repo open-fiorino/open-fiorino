@@ -6,8 +6,8 @@ import { Actions, Button, Card, Field, Form, Icon, type Option, Segmented, UiInp
 import { type Item, type Kind, KINDS, TITLE_LABEL, voteLabel } from './model';
 
 const VISIBILITY: Option<boolean>[] = [
-  { value: true, label: 'Publiczne' },
-  { value: false, label: 'Prywatne' },
+  { value: true, label: 'Wszyscy na serwerze' },
+  { value: false, label: 'Tylko administrator' },
 ];
 
 /** "Napisz do nas": kind, title with similar reports to vote on instead, details and who sees it. */

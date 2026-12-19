@@ -15,6 +15,7 @@ const VIEWS = [
   '/import',
   '/ustawienia',
   '/start',
+  '/feedback',
 ];
 const WIDTHS = [360, 390, 768, 1024, 1280, 1680];
 const LONG = 'Przedsiębiorstwo Handlowo-Usługowe Konstantynopolitańczykowianeczka i Wspólnicy sp. z o.o.';
@@ -53,6 +54,11 @@ async function seed(page: Page): Promise<string[]> {
   for (const [i, name] of [LONG.slice(0, 40), 'Rozrywka'].entries()) {
     await page.request.post('/api/envelopes', {
       data: { month, name, group: i ? 'daily' : 'fixed', plan: 100, categoryIds: [categories[i * 5].id] },
+    });
+  }
+  for (const pub of [true, false]) {
+    await page.request.post('/api/feedback', {
+      data: { kind: 'idea', title: LONG.slice(0, 120), body: LONG, public: pub },
     });
   }
   const loan = await page.request.post('/api/loans', {

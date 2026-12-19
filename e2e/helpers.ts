@@ -26,6 +26,16 @@ export async function signUp(page: Page): Promise<void> {
   expect(r.ok()).toBe(true);
 }
 
+/** The first account of the test server, made by `admin.setup.ts`; it answers feedback. */
+export const ADMIN = { email: 'admin@example.com', password: 'correct-horse', name: 'Ola' };
+
+export async function signInAdmin(page: Page): Promise<void> {
+  const r = await page.request.post('/api/auth/login', {
+    data: { email: ADMIN.email, password: ADMIN.password },
+  });
+  expect(r.ok()).toBe(true);
+}
+
 export function xtbFile(
   rows: [type: string, symbol: string | null, time: string, amount: number, comment: string][],
   account = '1000001',

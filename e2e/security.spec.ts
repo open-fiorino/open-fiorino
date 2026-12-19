@@ -26,6 +26,9 @@ const READS = [
   'tax/years',
   'tax/pit38/2026',
   'tax/pit38/2026/csv',
+  'feedback',
+  'feedback/summary',
+  'feedback/similar?title=kredyt',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -40,6 +43,31 @@ test('nothing is readable without signing in', async ({ request }) => {
   expect((await request.put('/api/tax/pit38/2026/pit8c', { data: { revenue: 1, cost: 1 } })).status()).toBe(
     401,
   );
+  expect((await request.post('/api/feedback', { data: {} })).status()).toBe(401);
+  expect((await request.put('/api/feedback/1/vote')).status()).toBe(401);
+  expect((await request.patch('/api/feedback/1', { data: { reply: 'x' } })).status()).toBe(401);
+});
+
+test('feedback of one user stays private and only the administrator answers', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const add = (pub: boolean) =>
+    a.request.post('/api/feedback', { data: { kind: 'bug', title: 'Coś nie działa', public: pub } });
+  const hidden = await (await add(false)).json();
+  const open = await (await add(true)).json();
+
+  expect((await (await b.request.get('/api/feedback?mine=true')).json()).total).toBe(0);
+  expect((await (await b.request.get('/api/feedback/summary')).json()).mine).toBe(0);
+  expect((await b.request.put(`/api/feedback/${hidden.id}/vote`)).status()).toBe(404);
+  expect((await b.request.delete(`/api/feedback/${hidden.id}/vote`)).status()).toBe(404);
+  for (const id of [hidden.id, open.id]) {
+    expect((await b.request.patch(`/api/feedback/${id}`, { data: { status: 'done' } })).status()).toBe(403);
+    expect((await a.request.patch(`/api/feedback/${id}`, { data: { status: 'done' } })).status()).toBe(403);
+  }
+  expect((await a.request.put(`/api/feedback/${hidden.id}/vote`)).status()).toBe(403);
+  await a.close();
+  await b.close();
 });
 
 test('the data download of one user holds nothing of another', async ({ browser }) => {

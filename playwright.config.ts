@@ -23,6 +23,15 @@ export default defineConfig({
   webServer: {
     command: 'node e2e/server.mjs',
     url: `http://127.0.0.1:${port}/api/health`,
-    env: { PORT: String(port), DATABASE_URL: db, FAKE_PRICES: '1', SIGNUP: 'open', CHAT_PROVIDER: 'fake' },
+    env: {
+      PORT: String(port),
+      DATABASE_URL: db,
+      FAKE_PRICES: '1',
+      SIGNUP: 'open',
+      CHAT_PROVIDER: 'fake',
+      BILANS_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
+      MAIL_ALLOW_INTERNAL: '127.0.0.1',
+      MAIL_CHECK_MINUTES: '0',
+    },
   },
 });

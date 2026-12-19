@@ -1,0 +1,208 @@
+import { expect, type Page, test } from '@playwright/test';
+import { FakeImap } from '../apps/api/src/testing/imap-server';
+import { writeMail } from '../apps/api/src/testing/mail';
+import { writePdf, xtbConfirmation } from '../apps/api/src/testing/pdf';
+import { mbankFile, signUp, sql } from './helpers';
+
+const LOGIN = { username: 'ola@example.com', password: 'haslo-aplikacji' };
+const PDF_PASSWORD = 'pdf-haslo-123';
+
+function fillInbox(imap: FakeImap) {
+  const statement = mbankFile([
+    ['2026-12-03', 'Zakupy spożywcze', 'Sklep Przykład', -87.45],
+    ['2026-12-05', 'Wynagrodzenie', 'Firma Przykład', 5200],
+  ]);
+  const csv = { name: 'wyciag-grudzien.csv', type: 'text/csv', data: statement.buffer };
+  const pdf = (lines: string[], password?: string, name = 'potwierdzenie.pdf') => ({
+    name,
+    type: 'application/pdf',
+    data: writePdf(lines, password),
+  });
+  imap.add(
+    writeMail({
+      from: 'mBank <wyciagi@bank.example>',
+      subject: 'Wyciąg za grudzień',
+      messageId: '<w1@bank.example>',
+      files: [csv],
+    }),
+  );
+  imap.add(
+    writeMail({
+      from: 'mBank <wyciagi@bank.example>',
+      subject: 'Wyciąg za grudzień',
+      messageId: '<w1@bank.example>',
+      files: [csv],
+    }),
+  );
+  imap.add(
+    writeMail({
+      from: 'XTB <potwierdzenia@xtb.example>',
+      subject: 'Potwierdzenie transakcji z 17.12.2026',
+      files: [
+        pdf(
+          xtbConfirmation({
+            order: '9001',
+            symbol: 'PKN.PL',
+            time: '17.12.2026 10:14:03',
+            quantity: '12',
+            price: '64,30',
+            value: '771,60',
+          }),
+        ),
+      ],
+    }),
+  );
+  imap.add(
+    writeMail({
+      from: 'XTB <potwierdzenia@xtb.example>',
+      subject: 'Potwierdzenie transakcji z 18.12.2026',
+      files: [
+        pdf(
+          xtbConfirmation({
+            order: '9002',
+            symbol: 'CDR.PL',
+            time: '18.12.2026 11:02:00',
+            quantity: '3',
+            price: '210,00',
+            value: '630,00',
+          }),
+          PDF_PASSWORD,
+          'potwierdzenie-hasło.pdf',
+        ),
+      ],
+    }),
+  );
+  imap.add(
+    writeMail({ from: 'XTB <newsletter@xtb.example>', subject: 'Newsletter: kalendarz dywidend 2027' }),
+  );
+  imap.add(
+    writeMail({
+      from: 'XTB <potwierdzenia@xtb.example>',
+      subject: 'Zestawienie operacji za listopad',
+      files: [pdf(['Zestawienie operacji za listopad 2026', 'Strona 1 z 1'], undefined, 'zestawienie.pdf')],
+    }),
+  );
+  imap.add(writeMail({ from: 'obcy@example.org', subject: 'Pilna faktura', files: [csv] }));
+}
+
+async function connect(page: Page, port: number) {
+  const box = page.locator('app-mail-box');
+  await box.getByLabel('Serwer IMAP').fill('127.0.0.1');
+  await box.getByText('Szyfrowanie TLS').click();
+  await box.getByLabel('Port').fill(String(port));
+  await box.getByLabel('Login').fill(LOGIN.username);
+  await box.getByLabel('Hasło', { exact: true }).fill(LOGIN.password);
+  await box.getByLabel('Dozwoleni nadawcy').fill('bank.example\nxtb.example');
+  await box.getByRole('button', { name: 'Sprawdź połączenie' }).click();
+  await expect(box.getByText('Połączenie działa. W folderze jest 7 maili.')).toBeVisible();
+  await box.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(box.getByText('Skrzynka zapisana.')).toBeVisible();
+}
+
+const row = (page: Page, subject: string) => page.locator('app-mail-messages tr', { hasText: subject });
+
+test('mail from the bank and the broker lands in Bilans @phone', async ({ page }) => {
+  const imap = new FakeImap(LOGIN.username, LOGIN.password);
+  const port = await imap.start();
+  fillInbox(imap);
+  await signUp(page);
+  await page.goto('/import');
+  await connect(page, port);
+
+  const list = page.locator('app-mail-messages');
+  await list.getByRole('button', { name: 'Sprawdź teraz' }).click();
+  await expect(list.getByText('Nowe maile: 7.')).toBeVisible();
+  await expect(row(page, 'Wyciąg za grudzień').filter({ hasText: 'Dopisano' })).toHaveCount(1);
+  await expect(row(page, 'Wyciąg za grudzień').filter({ hasText: 'Już było' })).toHaveCount(1);
+  await expect(row(page, '17.12.2026')).toContainText('Dopisano');
+  await expect(row(page, '18.12.2026')).toContainText('Czeka na hasło');
+  await expect(row(page, 'Newsletter')).toContainText('Pominięty');
+  await expect(row(page, 'Zestawienie operacji')).toContainText('Nie rozpoznano');
+  await expect(row(page, 'Pilna faktura')).toContainText('Odrzucony');
+
+  const vault = page.locator('app-pdf-vault');
+  await vault.getByLabel('Nazwa').fill('XTB');
+  await vault.getByLabel('Nadawca').fill('xtb.example');
+  await vault.getByLabel('Hasło do PDF').fill(PDF_PASSWORD);
+  await vault.getByRole('button', { name: 'Dodaj hasło' }).click();
+  await expect(vault.getByText('Hasło zapisane w sejfie.')).toBeVisible();
+  await expect(vault.getByLabel('Hasło do PDF')).toHaveValue('');
+
+  await list.getByRole('button', { name: 'Sprawdź teraz' }).click();
+  await expect(row(page, '18.12.2026')).toContainText('Dopisano');
+
+  const ops = await (await page.request.get('/api/investments/operations')).json();
+  expect(ops.items.map((o: { quantity: number }) => o.quantity).sort()).toEqual([12, 3]);
+  const tx = await (await page.request.get('/api/bank/transactions')).json();
+  expect(tx.total).toBe(2);
+  expect(imap.commands.every((c) => /^(EXAMINE|UID SEARCH|UID FETCH|LOGOUT)/i.test(c))).toBe(true);
+  expect(imap.commands.filter((c) => /UID FETCH \d+ \(UID BODY/.test(c)).length).toBeGreaterThan(0);
+  expect(imap.commands.some((c) => /FETCH.*BODY\[\]/.test(c))).toBe(false);
+  await imap.stop();
+});
+
+test('secrets never come back from the server', async ({ page }) => {
+  const imap = new FakeImap(LOGIN.username, LOGIN.password);
+  const port = await imap.start();
+  await signUp(page);
+  const box = { host: '127.0.0.1', port, tls: false, ...LOGIN, folder: 'INBOX', senders: ['xtb.example'] };
+  expect((await page.request.put('/api/mail/mailbox', { data: box })).status()).toBe(200);
+  const added = await page.request.post('/api/mail/passwords', {
+    data: { name: 'XTB', sender: 'xtb.example', password: PDF_PASSWORD },
+  });
+  expect(added.status()).toBe(201);
+  const { id } = await added.json();
+  expect(
+    (
+      await page.request.patch(`/api/mail/passwords/${id}`, { data: { password: `${PDF_PASSWORD}-2` } })
+    ).status(),
+  ).toBe(204);
+  imap.add(writeMail({ from: 'a@xtb.example', subject: 'Bez załącznika' }));
+  expect((await page.request.post('/api/mail/check')).status()).toBe(200);
+
+  const bodies = await Promise.all(
+    ['mail', 'mail/messages', 'mail/passwords', 'account/export'].map(async (u) =>
+      (await page.request.get(`/api/${u}`)).text(),
+    ),
+  );
+  for (const body of bodies) {
+    expect(body).not.toContain(LOGIN.password);
+    expect(body).not.toContain(PDF_PASSWORD);
+    expect(body).not.toContain('v1:');
+    expect(body).not.toContain('_secret');
+  }
+  const [stored] = await sql<{ secret: string }>(
+    `SELECT m.password_secret AS secret FROM mailboxes m JOIN users u ON u.id = m.user_id
+     WHERE m.port = $1`,
+    [port],
+  );
+  expect(stored.secret.startsWith('v1:')).toBe(true);
+  expect(stored.secret).not.toContain(LOGIN.password);
+  await imap.stop();
+});
+
+test('the mailbox form cannot reach the server network unless the administrator allows it', async ({
+  page,
+}) => {
+  await signUp(page);
+  const box = { port: 143, tls: false, ...LOGIN, folder: 'INBOX', senders: ['xtb.example'] };
+  for (const host of ['10.0.0.1', '192.168.1.1', '169.254.169.254', '[::1]', '172.16.5.5']) {
+    for (const url of ['mail/test', 'mail/mailbox']) {
+      const r = await page.request[url === 'mail/test' ? 'post' : 'put'](`/api/${url}`, {
+        data: { ...box, host },
+      });
+      expect(r.status(), `${url} ${host}`).toBe(400);
+      expect((await r.json()).message, host).toMatch(/sieci wewnętrznej/);
+    }
+  }
+  expect((await (await page.request.get('/api/mail')).json()).mailbox).toBeNull();
+
+  await page.goto('/import');
+  const form = page.locator('app-mail-box');
+  await form.getByLabel('Serwer IMAP').fill('10.0.0.1');
+  await form.getByLabel('Login').fill(LOGIN.username);
+  await form.getByLabel('Hasło', { exact: true }).fill(LOGIN.password);
+  await form.getByLabel('Dozwoleni nadawcy').fill('xtb.example');
+  await form.getByRole('button', { name: 'Sprawdź połączenie' }).click();
+  await expect(form.getByText(/sieci wewnętrznej/).first()).toBeVisible();
+});

@@ -1,9 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-const PAD = Buffer.from(
-  '28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a',
-  'hex',
-);
+const PAD = Buffer.from('28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a', 'hex');
 
 function rc4(key: Buffer, data: Buffer): Buffer {
   const s = Array.from({ length: 256 }, (_, i) => i);
@@ -100,4 +97,33 @@ export function writePdf(lines: string[], password?: string): Uint8Array {
   ].join('');
   parts.push(Buffer.from(xref, 'latin1'));
   return new Uint8Array(Buffer.concat(parts));
+}
+
+/** Lines of the documented XTB trade confirmation (docs/mail-import.md), with invented values. */
+export function xtbConfirmation(o: {
+  order: string;
+  symbol: string;
+  side?: 'Kupno' | 'Sprzedaż';
+  time: string;
+  quantity: string;
+  price: string;
+  fee?: string;
+  value: string;
+  currency?: string;
+  account?: string;
+}): string[] {
+  return [
+    'XTB S.A.',
+    'Potwierdzenie zawarcia transakcji',
+    `Numer rachunku: ${o.account ?? '1000001'}`,
+    `Numer zlecenia: ${o.order}`,
+    `Instrument: ${o.symbol}`,
+    `Strona: ${o.side ?? 'Kupno'}`,
+    `Data wykonania: ${o.time}`,
+    `Wolumen: ${o.quantity}`,
+    `Kurs: ${o.price}`,
+    `Prowizja: ${o.fee ?? '0,00'}`,
+    `Wartość: ${o.value}`,
+    `Waluta: ${o.currency ?? 'PLN'}`,
+  ];
 }

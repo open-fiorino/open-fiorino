@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { FakeImap } from '../apps/api/src/testing/imap-server';
+import { writeMail } from '../apps/api/src/testing/mail';
 import { joinHousehold, mbankFile, signUp, upload, uploadBank, xtbFile } from './helpers';
 
 const READS = [
@@ -36,6 +38,9 @@ const READS = [
   'chat/threads/1',
   'bills',
   'bills?day=2026-12-22',
+  'mail',
+  'mail/messages',
+  'mail/passwords',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -58,6 +63,44 @@ test('nothing is readable without signing in', async ({ request }) => {
   expect((await request.delete('/api/chat/threads/1')).status()).toBe(401);
   expect((await request.post('/api/bills', { data: {} })).status()).toBe(401);
   expect((await request.delete('/api/bills/1')).status()).toBe(401);
+  expect((await request.put('/api/mail/mailbox', { data: {} })).status()).toBe(401);
+  expect((await request.post('/api/mail/passwords', { data: {} })).status()).toBe(401);
+});
+
+test('the mailbox and PDF passwords of one user stay theirs', async ({ browser }) => {
+  const imap = new FakeImap();
+  const port = await imap.start();
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const box = {
+    host: '127.0.0.1',
+    port,
+    tls: false,
+    username: 'ola@example.com',
+    password: 'haslo-aplikacji',
+    folder: 'INBOX',
+    senders: ['bank.example'],
+  };
+  expect((await a.request.put('/api/mail/mailbox', { data: box })).status()).toBe(200);
+  imap.add(writeMail({ from: 'news@bank.example', subject: 'Newsletter' }));
+  expect((await a.request.post('/api/mail/check')).status()).toBe(200);
+  const { id } = await (
+    await a.request.post('/api/mail/passwords', { data: { name: 'Bank', password: 'pdf-1' } })
+  ).json();
+
+  expect((await (await b.request.get('/api/mail')).json()).mailbox).toBeNull();
+  expect((await (await b.request.get('/api/mail/messages')).json()).total).toBe(0);
+  expect(await (await b.request.get('/api/mail/passwords')).json()).toEqual([]);
+  expect((await b.request.patch(`/api/mail/passwords/${id}`, { data: { name: 'Moje' } })).status()).toBe(404);
+  expect((await b.request.delete(`/api/mail/passwords/${id}`)).status()).toBe(404);
+  expect((await b.request.post('/api/mail/check')).status()).toBe(404);
+  const tried = await b.request.post('/api/mail/test', { data: { ...box, password: undefined } });
+  expect(tried.status()).toBe(400);
+  expect((await (await a.request.get('/api/mail/messages')).json()).total).toBe(1);
+  await a.close();
+  await b.close();
+  await imap.stop();
 });
 
 test('conversations with the chat stay private to the person who asked', async ({ browser }) => {
@@ -451,7 +494,7 @@ test('one user cannot see or change the tax data of another', async ({ browser }
   await b.close();
 });
 
-const WRITES: [method: 'post' | 'patch' | 'delete', url: string][] = [
+const WRITES: [method: 'post' | 'put' | 'patch' | 'delete', url: string][] = [
   ['post', 'bank/accounts'],
   ['patch', 'bank/accounts/1'],
   ['post', 'bank/transactions'],
@@ -478,6 +521,13 @@ const WRITES: [method: 'post' | 'patch' | 'delete', url: string][] = [
   ['post', 'envelopes/copy'],
   ['patch', 'envelopes/1'],
   ['delete', 'envelopes/1'],
+  ['post', 'mail/test'],
+  ['put', 'mail/mailbox'],
+  ['delete', 'mail/mailbox'],
+  ['post', 'mail/check'],
+  ['post', 'mail/passwords'],
+  ['patch', 'mail/passwords/1'],
+  ['delete', 'mail/passwords/1'],
 ];
 
 test('a viewer and a child of a household can change nothing in it', async ({ browser }) => {

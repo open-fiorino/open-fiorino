@@ -287,3 +287,20 @@ test('undo keeps a change another person made after the plan was set', async ({ 
   await ola.close();
   await jan.close();
 });
+
+test('back to another month drops the cover notice and its undo', async ({ page }) => {
+  await start(page);
+  await page.goto('/koperty?month=2026-11');
+  const picker = page.getByRole('group', { name: 'Wybierz miesiąc' });
+  await expect(picker).toContainText('listopad 2026');
+  await picker.getByRole('button', { name: 'Następny miesiąc' }).click();
+  await expect(picker).toContainText('grudzień 2026');
+
+  await page.getByRole('button', { name: /Dołóż 46,50\szł z Bufora/ }).click();
+  await expect(page.getByText(/Dołożone 46,50\szł z Bufora/)).toBeVisible();
+
+  await page.goBack();
+  await expect(picker).toContainText('listopad 2026');
+  await expect(page.getByText(/Dołożone 46,50\szł z Bufora/)).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Cofnij' })).toBeHidden();
+});

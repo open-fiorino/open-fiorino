@@ -82,3 +82,16 @@ for (const [name, path] of [
     await expect(picker).toContainText('listopad 2026');
   });
 }
+
+test('back to filters opens the filter panel again', async ({ page }) => {
+  await start(page);
+  await page.goto('/transakcje?kind=expense');
+  await expect(page.getByLabel('Rodzaj')).toHaveValue('expense');
+  await page.getByRole('button', { name: 'Wyczyść filtry' }).first().click();
+  await expect(page).not.toHaveURL(/kind=/);
+  await page.getByRole('button', { name: /Zaawansowane filtry/ }).click();
+  await expect(page.getByLabel('Rodzaj')).toBeHidden();
+
+  await page.goBack();
+  await expect(page.getByLabel('Rodzaj')).toHaveValue('expense');
+});

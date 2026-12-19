@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
@@ -107,19 +116,25 @@ export class EnvelopesPage {
     const b = this.bufferView();
     return [...(this.data()?.envelopes ?? []), ...(b ? [b] : [])];
   });
-  protected readonly covered = signal<Covered | null>(null);
+  protected readonly covered = linkedSignal<string, Covered | null>({
+    source: this.month,
+    computation: () => null,
+  });
   protected readonly splitting = signal(false);
   protected readonly planning = signal(false);
 
-  protected readonly message = signal('');
-  protected readonly error = signal('');
+  protected readonly message = linkedSignal({ source: this.month, computation: () => '' });
+  protected readonly error = linkedSignal({ source: this.month, computation: () => '' });
   protected readonly selected = signal<EnvelopeView | null>(null);
   protected readonly details = signal(false);
   protected readonly editing = signal(false);
   protected readonly editTarget = signal<EnvelopeView | null>(null);
   protected readonly copying = signal(false);
   /** The last "Plan na …", while its message is shown. */
-  protected readonly nextUndo = signal<number | null>(null);
+  protected readonly nextUndo = linkedSignal<string, number | null>({
+    source: this.month,
+    computation: () => null,
+  });
   protected readonly undoing = signal(false);
 
   protected readonly level = level;
@@ -142,10 +157,6 @@ export class EnvelopesPage {
 
   protected setMonth(m: string) {
     this.state.set({ month: m });
-    this.covered.set(null);
-    this.nextUndo.set(null);
-    this.message.set('');
-    this.error.set('');
   }
 
   protected open(e: EnvelopeView) {

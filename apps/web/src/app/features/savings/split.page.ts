@@ -94,7 +94,7 @@ export class SplitPage {
   protected readonly form = new Submit();
   /** Buttons outside the form: kinds, presets, switching on. */
   protected readonly act = new Submit();
-  protected readonly message = signal('');
+  protected readonly message = linkedSignal({ source: this.month, computation: () => '' });
   protected readonly confirming = signal(false);
 
   protected readonly presets: Option<string>[] = [
@@ -193,7 +193,6 @@ export class SplitPage {
 
   protected setMonth(m: string) {
     this.state.set({ month: m });
-    this.message.set('');
   }
 
   protected async setKind(c: CategoryKind, kind: Kind) {

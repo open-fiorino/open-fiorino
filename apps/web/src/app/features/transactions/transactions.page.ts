@@ -129,7 +129,7 @@ export class TransactionsPage {
   protected readonly size = 50;
   /** Filters and search words, also from links such as spending without an envelope or the app-wide search. */
   private readonly state = urlState({ ...EMPTY, q: '' }, { push: FILTER_KEYS });
-  protected readonly query = computed(() => this.state().q);
+  protected readonly query = computed(() => this.state().q.trim());
   protected readonly text = linkedSignal<string, string>({
     source: this.query,
     computation: (q, prev) => (prev && prev.value.trim() === q ? prev.value : q),
@@ -138,8 +138,12 @@ export class TransactionsPage {
     () => Object.fromEntries(FILTER_KEYS.map((k) => [k, this.state()[k]])) as typeof EMPTY,
     { equal: (a, b) => FILTER_KEYS.every((k) => a[k] === b[k]) },
   );
-  protected readonly advanced = signal(FILTER_KEYS.some((k) => this.state()[k]));
   protected readonly active = computed(() => Object.values(this.filters()).filter(Boolean).length);
+  /** Opens by itself when filters come from the address, e.g. after the back button. */
+  protected readonly advanced = linkedSignal<number, boolean>({
+    source: this.active,
+    computation: (n, prev) => (prev ? prev.value || (prev.source === 0 && n > 0) : n > 0),
+  });
   protected readonly page = linkedSignal<unknown, number>({
     source: () => [this.query(), this.filters()],
     computation: () => 1,

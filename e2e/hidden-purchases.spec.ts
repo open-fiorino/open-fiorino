@@ -318,6 +318,8 @@ test('new purchases of a chosen category hide by themselves', async ({ browser }
     },
   });
   expect((await json(h.jan.page.request, '/api/bank/transactions?q=drugi')).total).toBe(0);
+  await h.ola.page.goto('/domownicy');
+  await expect(h.ola.page.getByLabel('Odkryj', { exact: true })).toHaveValue('');
   expect((await later.json()).id).toBeGreaterThan(id);
   await ola.put('/api/bank/hide-rule', { data: { on: false } });
   expect((await json(ola, '/api/bank/hide-rule')).on).toBe(false);

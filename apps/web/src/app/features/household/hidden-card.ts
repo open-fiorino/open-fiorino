@@ -315,7 +315,10 @@ export class HiddenCard {
   protected readonly ruleSaved = signal('');
   protected readonly on = linkedSignal(() => this.rule.value()?.on ?? false);
   protected readonly categoryId = linkedSignal(() => this.rule.value()?.categoryId ?? null);
-  protected readonly days = linkedSignal(() => String(this.rule.value()?.days ?? 14));
+  protected readonly days = linkedSignal(() => {
+    const r = this.rule.value();
+    return r?.on ? String(r.days ?? '') : '14';
+  });
   protected readonly from = linkedSignal(() => {
     const r = this.rule.value();
     return r?.on ? r.hiddenFrom : (this.personal.value()?.people.map((p) => p.userId) ?? []);

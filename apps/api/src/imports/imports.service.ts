@@ -116,11 +116,20 @@ export class ImportsService {
 
     const scope = await this.access.scope(m);
     const result = await this.db.tx(async (q) => {
-      const number = parsed.account ?? `plik-${kind}`;
-      const [found] = await q.query<{ id: number }>(
-        `SELECT id FROM broker_accounts WHERE household_id = $1 AND broker = 'XTB' AND number = $2`,
-        [m.householdId, number],
-      );
+      const byNumber = async (number: string) =>
+        (
+          await q.query<{ id: number }>(
+            `SELECT id FROM broker_accounts WHERE household_id = $1 AND broker = 'XTB' AND number = $2`,
+            [m.householdId, number],
+          )
+        )[0];
+      let number = parsed.account ?? `plik-${kind}`;
+      let found = await byNumber(number);
+      // A file without a number goes to the person's own fallback account; `plik-<kind>` predates households.
+      if (!parsed.account && !(found && scope.allows('broker', found.id, 'write'))) {
+        number = `plik-${kind}-${m.id}`;
+        found = await byNumber(number);
+      }
       if (found && !scope.allows('broker', found.id, 'write')) {
         throw new ForbiddenException('Ten rachunek prowadzi inna osoba w domu. Plik może wgrać tylko ona.');
       }

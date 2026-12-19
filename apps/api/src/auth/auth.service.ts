@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { detectTransfers } from '../bank/transfers.js';
 import { type Member, ROLES } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 
@@ -130,7 +131,8 @@ export class AuthService {
 
   /**
    * Own accounts and loans cascade from `users`; shared ones and the household's envelopes stay for
-   * the others. The last person takes the household with them. An owner who leaves hands it over.
+   * the others, whose transfers are matched again without the gone accounts. The last person takes the
+   * household with them. An owner who leaves hands it over.
    */
   async deleteAccount(user: User, password: string): Promise<void> {
     await this.verifyPassword(user.id, password);
@@ -144,9 +146,10 @@ export class AuthService {
       );
       if (!next) {
         await q.query('DELETE FROM households WHERE id = $1', [user.householdId]);
-      } else if (user.role === 'owner') {
-        await q.query(`UPDATE users SET role = 'owner' WHERE id = $1`, [next.id]);
+        return;
       }
+      if (user.role === 'owner') await q.query(`UPDATE users SET role = 'owner' WHERE id = $1`, [next.id]);
+      await detectTransfers(q, user.householdId, true);
     });
   }
 

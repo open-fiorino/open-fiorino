@@ -10,6 +10,7 @@ import {
   type Role,
   setLevel,
   share,
+  sql,
   upload,
   uploadBank,
   xtbFile,
@@ -456,12 +457,35 @@ test('leaving a household keeps shared data for the others and hands over the ho
   const jan = await person(browser, 'Jan', 'manager', ola.householdId);
   const o = ola.page.request;
   const own = await (
-    await uploadBank(o, mbankFile([['2026-12-01', 'Moje', '', -1]], '44 0000 0000 0000 0000 0000 0001'))
+    await uploadBank(
+      o,
+      mbankFile(
+        [
+          ['2026-12-02', 'Na wspólne', '', -50],
+          ['2026-12-01', 'Moje', '', -1],
+        ],
+        '44 0000 0000 0000 0000 0000 0001',
+      ),
+    )
   ).json();
   const shared = await (
-    await uploadBank(o, mbankFile([['2026-12-01', 'Wspólne', '', -2]], '44 0000 0000 0000 0000 0000 0002'))
+    await uploadBank(
+      o,
+      mbankFile(
+        [
+          ['2026-12-02', 'Od Oli', '', 50],
+          ['2026-12-01', 'Wspólne', '', -2],
+        ],
+        '44 0000 0000 0000 0000 0000 0002',
+      ),
+    )
   ).json();
   await share('bank', shared.accountId);
+  const inflow = async (r: typeof o) =>
+    (await (await r.get(`/api/bank/transactions?account=${shared.accountId}`)).json()).items.find(
+      (t: { amount: number }) => t.amount === 50,
+    );
+  expect((await inflow(o)).transfer).toBe(true);
   await o.post('/api/envelopes', {
     data: { month: '2026-12', name: 'Dom', group: 'fixed', plan: 1, categoryIds: [] },
   });
@@ -474,10 +498,36 @@ test('leaving a household keeps shared data for the others and hands over the ho
   const left = (await (await j.get('/api/bank/accounts')).json()).map((a: { id: number }) => a.id);
   expect(left).toEqual([shared.accountId]);
   expect(left).not.toContain(own.accountId);
-  expect((await (await j.get('/api/bank/transactions')).json()).total).toBe(1);
+  expect((await (await j.get('/api/bank/transactions')).json()).total).toBe(2);
+  expect((await inflow(j)).transfer).toBe(false);
   expect((await (await j.get('/api/envelopes?month=2026-12')).json()).envelopes).toHaveLength(1);
   expect((await (await j.get('/api/imports')).json()).total).toBe(1);
   expect((await j.delete(`/api/imports/${shared.id}`)).status()).toBe(204);
+  await ola.page.close();
+  await jan.page.close();
+});
+
+test('a brokerage file without a number goes to the account of the person who sends it', async ({
+  browser,
+}) => {
+  const ola = await person(browser, 'Ola', 'owner');
+  const jan = await person(browser, 'Jan', 'manager', ola.householdId);
+  const file = () => xtbFile([['Deposit', null, '2024-01-02T10:00:00', 100, 'Wpłata']], '');
+  const mine = await (await upload(ola.page.request, file())).json();
+  await sql(`UPDATE broker_accounts SET number = 'plik-regular' WHERE id = $1`, [mine.accountId]);
+  await setLevel(jan.id, 'broker', mine.accountId, 'hidden');
+
+  const again = await upload(ola.page.request, file());
+  expect(again.status()).toBe(201);
+  expect((await again.json()).accountId).toBe(mine.accountId);
+
+  const his = await upload(jan.page.request, file());
+  expect(his.status()).toBe(201);
+  const hisAccount = (await his.json()).accountId;
+  expect(hisAccount).not.toBe(mine.accountId);
+  expect((await upload(jan.page.request, file())).status()).toBe(201);
+  const portfolio = await (await jan.page.request.get('/api/investments/portfolio')).json();
+  expect(portfolio.accounts.map((a: { id: number }) => a.id)).toEqual([hisAccount]);
   await ola.page.close();
   await jan.page.close();
 });

@@ -34,7 +34,7 @@ interface Operation {
   id: number;
   time: string;
   type: string;
-  source: 'xtb' | 'manual' | 'mcp';
+  source: 'xtb' | 'manual' | 'mcp' | 'mail';
   quantity: number | null;
   price: number | null;
   amount: number;
@@ -115,6 +115,7 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
                 <option value="xtb">Plik XTB</option>
                 <option value="manual">Dodane ręcznie</option>
                 <option value="mcp">Dodane przez agenta</option>
+                <option value="mail">Z maila</option>
               </select>
             </ui-field>
             <ui-field label="Od"
@@ -168,7 +169,13 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
                       <td class="right actions">
                         @if (o.source !== 'xtb') {
                           <span class="row">
-                            <ui-pill>{{ o.source === 'mcp' ? 'przez agenta' : 'ręcznie' }}</ui-pill>
+                            <ui-pill>{{
+                              o.source === 'mcp'
+                                ? 'przez agenta'
+                                : o.source === 'mail'
+                                  ? 'z maila'
+                                  : 'ręcznie'
+                            }}</ui-pill>
                             @if (confirming() === o.id) {
                               <button uiButton="danger" [small]="true" type="button" (click)="remove(o.id)">
                                 Usuń

@@ -62,7 +62,7 @@ export const OPERATIONS: ListSpec = {
     account: filter.id('o.account_id'),
     instrument: filter.id('o.instrument_id'),
     type: filter.oneOf('o.type', OP_TYPES),
-    source: filter.oneOf('o.source', ['xtb', 'manual', 'mcp']),
+    source: filter.oneOf('o.source', ['xtb', 'manual', 'mcp', 'mail']),
     from: filter.dateFrom('o.time'),
     to: filter.dateTo('o.time'),
   },

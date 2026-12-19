@@ -49,23 +49,37 @@ import type { Holding } from './model';
                 }
               </th>
               <td class="right" data-label="Sztuki">{{ h.quantity | qty }}</td>
-              <td class="right" data-label="Średnia cena zakupu">{{ h.avgCost | money }}</td>
+              <td class="right" data-label="Średnia cena zakupu">
+                @if (h.quote; as q) {
+                  {{ q.avgCost | money: '' : q.currency }}
+                } @else {
+                  {{ h.avgCost | money }}
+                }
+              </td>
               <td class="right" data-label="Cena teraz">
                 <span
-                  >{{ h.price | money }}<span class="sub">{{ h.priceDate | day }}</span></span
+                  >{{ h.quote ? (h.quote.price | money: '' : h.quote.currency) : (h.price | money)
+                  }}<span class="sub">{{ h.priceDate | day }}</span></span
                 >
               </td>
               <td class="right" data-label="Wartość">
                 <span
-                  >{{ h.value | money }}<span class="sub">{{ h.share | pct }} portfela</span></span
+                  >{{ h.value | money }}
+                  @if (foreign(h); as q) {
+                    <span class="sub">{{ q.value | money: '' : q.currency }}</span>
+                  }
+                  <span class="sub">{{ h.share | pct }} portfela</span></span
                 >
               </td>
               <td class="right key">
                 @if (h.quantity > 0) {
                   <span [class.up]="h.profit > 0" [class.down]="h.profit < 0"
                     ><strong>{{ h.profit | money: 'sign' }}</strong
-                    ><span class="sub">{{ h.profitPct | pct: 'sign' }}</span></span
-                  >
+                    ><span class="sub">{{ h.profitPct | pct: 'sign' }}</span>
+                    @if (foreign(h); as q) {
+                      <span class="sub">{{ q.profit | money: 'sign' : q.currency }} w {{ q.currency }}</span>
+                    }
+                  </span>
                 } @else {
                   <span [class.up]="h.total > 0" [class.down]="h.total < 0"
                     ><strong>{{ h.total | money: 'sign' }}</strong
@@ -107,5 +121,6 @@ export class HoldingsTable {
   readonly fix = output<Holding>();
   protected readonly withSold = signal(false);
   protected readonly sold = computed(() => this.holdings().filter((h) => h.quantity === 0));
+  protected readonly foreign = (h: Holding) => (h.quote && h.quote.currency !== 'PLN' ? h.quote : null);
   protected readonly shown = computed(() => this.holdings().filter((h) => h.quantity > 0 || this.withSold()));
 }

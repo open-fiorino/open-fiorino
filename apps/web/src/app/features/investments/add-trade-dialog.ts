@@ -20,6 +20,8 @@ interface Outcome {
   rows: { status: 'added' | 'ready' | 'duplicate' | 'error'; message?: string }[];
 }
 
+const CURRENCIES = ['PLN', 'USD', 'EUR', 'GBP', 'CHF', 'DKK', 'SEK', 'NOK', 'CZK', 'HUF'];
+
 const TYPES = [
   { value: 'buy', label: 'Zakup' },
   { value: 'sell', label: 'Sprzedaż' },
@@ -104,10 +106,35 @@ const TYPES = [
               />
             </ui-field>
           }
+          @if (needsSymbol()) {
+            <ui-field label="Waluta ceny" hint="Puste pole: waluta rynku z symbolu">
+              <select uiInput name="currency" [(ngModel)]="priceCurrency">
+                <option value="">Waluta rynku</option>
+                @for (c of currencies; track c) {
+                  <option [value]="c">{{ c }}</option>
+                }
+              </select>
+            </ui-field>
+            <ui-field label="Kurs z chwili transakcji" [suffix]="rateUnit()" [hint]="rateHint()">
+              <input
+                uiInput
+                type="number"
+                name="fxRate"
+                min="0.00000001"
+                step="any"
+                inputmode="decimal"
+                [(ngModel)]="fxRate"
+              />
+            </ui-field>
+          }
           <ui-field
             label="Kwota razem"
             [suffix]="currency()"
-            [hint]="isTrade() ? 'Puste pole: policzymy po kursie NBP z tego dnia' : ''"
+            [hint]="
+              isTrade()
+                ? 'Puste pole: sztuki × cena po kursie z pola wyżej, a bez niego po kursie NBP z tego dnia'
+                : ''
+            "
           >
             <input
               uiInput
@@ -155,6 +182,9 @@ export class AddTradeDialog {
   protected readonly quantity = signal<number | null>(null);
   protected readonly price = signal<number | null>(null);
   protected readonly amount = signal<number | null>(null);
+  protected readonly priceCurrency = signal('');
+  protected readonly fxRate = signal<number | null>(null);
+  protected readonly currencies = CURRENCIES;
   protected readonly duplicate = signal(false);
 
   protected readonly isTrade = computed(() => this.type() === 'buy' || this.type() === 'sell');
@@ -163,6 +193,13 @@ export class AddTradeDialog {
   );
   protected readonly currency = computed(
     () => this.accounts().find((a) => a.id === this.accountId())?.currency ?? 'PLN',
+  );
+
+  protected readonly rateUnit = computed(() => `${this.currency()} za 1 ${this.priceCurrency() || 'jedn.'}`);
+  protected readonly rateHint = computed(() =>
+    this.isTrade()
+      ? 'Puste pole: wyliczymy go z kwoty, a bez kwoty weźmiemy średni kurs NBP z dnia transakcji'
+      : 'Puste pole: średni kurs NBP z dnia operacji',
   );
 
   private readonly query = signal('');
@@ -192,6 +229,8 @@ export class AddTradeDialog {
       this.quantity();
       this.price();
       this.amount();
+      this.priceCurrency();
+      this.fxRate();
       this.accountId();
       this.duplicate.set(false);
     });
@@ -213,6 +252,8 @@ export class AddTradeDialog {
             quantity: this.isTrade() ? (this.quantity() ?? undefined) : undefined,
             price: this.isTrade() ? (this.price() ?? undefined) : undefined,
             amount: this.amount() ?? undefined,
+            currency: this.priceCurrency() || undefined,
+            fxRate: this.fxRate() ?? undefined,
           },
         ],
       });
@@ -227,6 +268,7 @@ export class AddTradeDialog {
       this.quantity.set(null);
       this.price.set(null);
       this.amount.set(null);
+      this.fxRate.set(null);
       this.saved.emit();
     }
   }

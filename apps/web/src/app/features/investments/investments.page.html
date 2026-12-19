@@ -83,17 +83,25 @@
                   />Ze sprzedażą i dywidendami</label
                 >
               }
-              <label class="check" [class.off]="!p.inflation"
+              <label class="check" [class.off]="!realAllowed()"
                 ><input
                   type="checkbox"
-                  [checked]="realOn()"
-                  [disabled]="!p.inflation"
-                  [attr.aria-describedby]="p.inflation ? null : 'no-inflation'"
+                  [checked]="realOn() && realAllowed()"
+                  [disabled]="!realAllowed()"
+                  [attr.aria-describedby]="realAllowed() ? null : 'no-inflation'"
                   (change)="real.set(!real())"
                 />Po inflacji</label
               >
               @if (view() === 'profit') {
-                <ui-segmented label="Jednostka" [options]="units" [(value)]="unit" />
+                <ui-segmented label="Jednostka" [options]="units()" [(value)]="unit" />
+              }
+              @if (currencies().length > 1) {
+                <ui-segmented
+                  label="Waluta"
+                  [options]="currencies()"
+                  [value]="currency()"
+                  (valueChange)="go({ waluta: $event })"
+                />
               }
             </div>
           </div>
@@ -102,6 +110,8 @@
               Wynik po inflacji jest na razie niedostępny: brak wskaźnika cen z Eurostatu. Sprawdzamy go co
               kilka godzin.
             </p>
+          } @else if (currency() !== 'PLN') {
+            <p class="meta" id="no-inflation">Wynik po inflacji liczymy tylko w złotych.</p>
           }
           @if (zoom()) {
             <div class="row">
@@ -141,7 +151,7 @@
                   [values]="values()"
                   [reference]="costs()"
                   [markers]="markers()"
-                  [format]="plain"
+                  [format]="plain()"
                   [extra]="extra()"
                   [height]="340"
                 />
@@ -156,19 +166,37 @@
             <div class="stats">
               <ui-stat
                 label="Wartość dziś"
-                [note]="'kosztowały ' + plain(n.cost) + (s()?.real ? ' po inflacji' : '')"
-                >{{ n.value | money }}</ui-stat
+                [note]="'kosztowały ' + plain()(n.cost) + (s()?.real ? ' po inflacji' : '')"
+                >{{ n.value | money: '' : currency() }}</ui-stat
               >
               <ui-stat label="Wynik posiadanych akcji" [tone]="n.open < 0 ? 'down' : 'up'">{{
-                n.open | money: 'sign'
+                n.open | money: 'sign' : currency()
               }}</ui-stat>
+              @if (picked()?.quote; as q) {
+                @if (q.fromPrice !== null && q.fromFx !== null) {
+                  <ui-stat
+                    label="Wynik z ceny akcji"
+                    [note]="'w ' + q.currency + ', po dzisiejszym kursie'"
+                    [tone]="q.fromPrice < 0 ? 'down' : q.fromPrice > 0 ? 'up' : 'none'"
+                    >{{ q.fromPrice | money: 'sign' }}</ui-stat
+                  >
+                  <ui-stat
+                    label="Wpływ kursu walutowego"
+                    [note]="'razem ' + money(q.fromPrice + q.fromFx, { sign: true })"
+                    [tone]="q.fromFx < 0 ? 'down' : q.fromFx > 0 ? 'up' : 'none'"
+                    >{{ q.fromFx | money: 'sign' }}</ui-stat
+                  >
+                }
+              }
               <ui-stat
                 label="Wynik sprzedanych"
                 [tone]="n.realized < 0 ? 'down' : n.realized > 0 ? 'up' : 'none'"
-                >{{ n.realized | money: 'sign' }}</ui-stat
+                >{{ n.realized | money: 'sign' : currency() }}</ui-stat
               >
-              <ui-stat label="Dywidendy po podatku i opłatach">{{ n.income | money: 'sign' }}</ui-stat>
-              @if (instrument() === null && p.totals.yearly !== null && !s()?.real) {
+              <ui-stat label="Dywidendy po podatku i opłatach">{{
+                n.income | money: 'sign' : currency()
+              }}</ui-stat>
+              @if (instrument() === null && p.totals.yearly !== null && !s()?.real && currency() === 'PLN') {
                 <ui-stat label="Średnio rocznie" note="z uwzględnieniem dat zakupów">{{
                   p.totals.yearly | pct: 'sign'
                 }}</ui-stat>
@@ -184,6 +212,15 @@
             <p>
               <strong>Ceny</strong> to dzienne kursy zamknięcia z Yahoo Finance, przeliczone na złote po
               średnim kursie NBP z tego dnia. Splity są uwzględnione.
+            </p>
+            <p>
+              <strong>Waluta notowań.</strong> Jedną spółkę pokazujemy domyślnie w walucie, w której jest
+              notowana: koszt to liczba sztuk razy cena z transakcji, a wartość to liczba sztuk razy kurs
+              zamknięcia, bez przeliczania. Dywidendy i opłaty przeliczamy po kursie z ich dnia. Koszt w
+              złotych liczymy po kursie z chwili transakcji: wpisanym, wynikającym z kwoty zapłaconej na
+              rachunku, a bez nich po kursie NBP z dnia transakcji. Przy akcjach w obcej walucie wynik w
+              złotych dzielimy na wynik z ceny (wynik w walucie notowań razy dzisiejszy kurs NBP) i wpływ
+              kursu walutowego (reszta).
             </p>
             <p>
               <strong>Sprzedaż</strong> rozliczamy od najstarszych akcji (metoda FIFO), tak jak w PIT-38.
@@ -218,7 +255,11 @@
           heading="Okresy na plusie i na minusie"
           lead="Wahania krótsze niż 5 dni giełdowych dołączamy do sąsiedniego okresu."
         >
-          <app-periods-list [periods]="periods()" (show)="showPeriod($event, chart)" />
+          <app-periods-list
+            [periods]="periods()"
+            [currency]="currency()"
+            (show)="showPeriod($event, chart)"
+          />
         </ui-card>
       }
 
@@ -249,16 +290,25 @@
                 @for (y of years(); track y.year) {
                   <tr>
                     <th scope="row" class="lead">
-                      {{ y.year }}<span class="sub phone-only">wartość na koniec {{ y.value | money }}</span>
+                      {{ y.year
+                      }}<span class="sub phone-only"
+                        >wartość na koniec {{ y.value | money: '' : currency() }}</span
+                      >
                     </th>
                     <td class="right key">
                       <strong [class.up]="y.change > 0" [class.down]="y.change < 0">{{
-                        y.change | money: 'sign'
+                        y.change | money: 'sign' : currency()
                       }}</strong>
                     </td>
-                    <td class="right" data-label="Wynik od początku">{{ y.profit | money: 'sign' }}</td>
-                    <td class="right" data-label="Wartość na koniec">{{ y.value | money }}</td>
-                    <td class="right" data-label="Koszt posiadanych akcji">{{ y.cost | money }}</td>
+                    <td class="right" data-label="Wynik od początku">
+                      {{ y.profit | money: 'sign' : currency() }}
+                    </td>
+                    <td class="right" data-label="Wartość na koniec">
+                      {{ y.value | money: '' : currency() }}
+                    </td>
+                    <td class="right" data-label="Koszt posiadanych akcji">
+                      {{ y.cost | money: '' : currency() }}
+                    </td>
                   </tr>
                 }
               </tbody>

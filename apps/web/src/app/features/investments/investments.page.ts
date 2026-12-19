@@ -128,13 +128,13 @@ export class InvestmentsPage {
     { value: 'profit' as const, label: 'Zysk i strata' },
     { value: 'value' as const, label: 'Wartość i koszt' },
   ];
-  protected readonly units = [
-    { value: 'pln' as const, label: 'zł' },
+  protected readonly units = computed(() => [
+    { value: 'pln' as const, label: this.unitLabel(this.currency()) },
     { value: 'pct' as const, label: '%' },
-  ];
+  ]);
   protected readonly errorText = errorText;
 
-  private readonly url = urlState({ konto: '', walor: '', widok: 'profit', okres: 'all' });
+  private readonly url = urlState({ konto: '', walor: '', widok: 'profit', okres: 'all', waluta: '' });
   protected readonly account = computed(() => Number(this.url().konto) || null);
   protected readonly instrument = computed(() => Number(this.url().walor) || null);
   protected readonly view = computed(() => (this.url().widok === 'value' ? 'value' : 'profit'));
@@ -149,7 +149,9 @@ export class InvestmentsPage {
   protected readonly mode = computed<Mode>(() => (this.withClosed() ? 'total' : 'open'));
   protected readonly real = signal(false);
   protected readonly realOn = computed(() => this.real() && !!this.p()?.inflation);
+  protected readonly realAllowed = computed(() => !!this.p()?.inflation && this.currency() === 'PLN');
   protected readonly longMonth = longMonth;
+  protected readonly money = money;
 
   protected readonly adding = signal(false);
   protected readonly fixing = signal(false);
@@ -161,7 +163,12 @@ export class InvestmentsPage {
   }));
   protected readonly series = get<Series>(() => ({
     url: 'investments/series',
-    query: { account: this.account(), instrument: this.instrument(), real: this.realOn() ? 1 : null },
+    query: {
+      account: this.account(),
+      instrument: this.instrument(),
+      real: this.realOn() ? 1 : null,
+      currency: this.url().waluta || null,
+    },
   }));
 
   /** Last answers stay on screen while new ones load. */
@@ -173,6 +180,11 @@ export class InvestmentsPage {
     source: () => (this.series.hasValue() ? this.series.value() : undefined),
     computation: (now, before) => now ?? before?.value,
   });
+
+  protected readonly currency = computed(() => this.s()?.currency ?? 'PLN');
+  protected readonly currencies = computed(() =>
+    (this.s()?.currencies ?? []).map((c) => ({ value: c, label: this.unitLabel(c) })),
+  );
 
   protected readonly accounts = computed(() => {
     const list = this.p()?.accounts ?? [];
@@ -207,7 +219,7 @@ export class InvestmentsPage {
   protected readonly values = computed(() => this.cut(this.s()?.value ?? []));
   protected readonly costs = computed(() => this.cut(this.s()?.cost ?? []));
   protected readonly markers = computed(() =>
-    (this.s()?.trades ?? []).map((t) => markerOf(t, this.instrument() === null)),
+    (this.s()?.trades ?? []).map((t) => markerOf(t, this.instrument() === null, this.currency())),
   );
 
   protected readonly shortAxis = short;
@@ -229,12 +241,16 @@ export class InvestmentsPage {
       ...(kinds.has('sell') ? [{ kind: 'hollow' as const, label: 'Sprzedaż' }] : []),
     ];
   });
-  protected readonly plain = (x: number) => money(x, { digits: 0 });
-  protected readonly format = computed(() =>
-    this.unit() === 'pct'
+  protected readonly plain = computed(() => {
+    const currency = this.currency();
+    return (x: number) => money(x, { digits: 0, currency });
+  });
+  protected readonly format = computed(() => {
+    const currency = this.currency();
+    return this.unit() === 'pct'
       ? (x: number) => percent(x, { sign: true })
-      : (x: number) => money(x, { digits: 0, sign: true }),
-  );
+      : (x: number) => money(x, { digits: 0, sign: true, currency });
+  });
   protected readonly axis = computed(() =>
     this.unit() === 'pct' ? (x: number) => percent(x, { digits: 0 }) : undefined,
   );
@@ -242,15 +258,21 @@ export class InvestmentsPage {
     const s = this.s();
     const from = this.window()[0];
     if (!s) return null;
+    const currency = s.currency;
     return (i: number) => {
       const k = i + from;
       if (this.view() === 'value') {
         const p = profitAt(s, k, 'open');
-        return [{ label: p < 0 ? 'strata' : 'zysk', value: money(p, { digits: 0, sign: true }), tone: p }];
+        return [
+          { label: p < 0 ? 'strata' : 'zysk', value: money(p, { digits: 0, sign: true, currency }), tone: p },
+        ];
       }
       return [
-        { label: 'wartość', value: money(s.value[k], { digits: 0 }) },
-        { label: s.real ? 'koszt po inflacji' : 'koszt zakupu', value: money(s.cost[k], { digits: 0 }) },
+        { label: 'wartość', value: money(s.value[k], { digits: 0, currency }) },
+        {
+          label: s.real ? 'koszt po inflacji' : 'koszt zakupu',
+          value: money(s.cost[k], { digits: 0, currency }),
+        },
       ];
     };
   });
@@ -278,7 +300,7 @@ export class InvestmentsPage {
     const n = this.now();
     if (!n) return '';
     const who = this.picked()?.name;
-    const amount = money(Math.abs(n.total), { digits: 0 });
+    const amount = money(Math.abs(n.total), { digits: 0, currency: this.currency() });
     const sign = Math.abs(n.total) < 0.5 ? 'na zero' : `${amount} na ${n.total > 0 ? 'plusie' : 'minusie'}`;
     const text = this.s()?.real ? `${sign} po inflacji` : sign;
     return who ? `${who}: ${text}` : text.charAt(0).toUpperCase() + text.slice(1);
@@ -289,7 +311,7 @@ export class InvestmentsPage {
     const base = `${percent(n.share, { sign: true })} od ${day(n.since)}`;
     return n.inRange === null
       ? base
-      : `${base}; w wybranym okresie ${money(n.inRange, { digits: 0, sign: true })}`;
+      : `${base}; w wybranym okresie ${money(n.inRange, { digits: 0, sign: true, currency: this.currency() })}`;
   });
   protected readonly periods = computed(() => this.s()?.periods[this.mode()] ?? []);
   protected readonly years = computed(() => {
@@ -317,12 +339,12 @@ export class InvestmentsPage {
   }
 
   protected setAccount(id: number | null) {
-    this.go({ konto: String(id ?? ''), walor: '' });
+    this.go({ konto: String(id ?? ''), walor: '', waluta: '' });
     this.zoom.set(null);
   }
 
   protected setInstrument(id: number | null) {
-    this.go({ walor: String(id ?? '') });
+    this.go({ walor: String(id ?? ''), waluta: '' });
     this.zoom.set(null);
   }
 
@@ -335,6 +357,10 @@ export class InvestmentsPage {
     this.go({ widok: 'profit' });
     this.zoom.set(p);
     top.scrollIntoView({ block: 'start' });
+  }
+
+  protected unitLabel(c: string) {
+    return c === 'PLN' ? 'zł' : c;
   }
 
   protected fix(h: Holding) {

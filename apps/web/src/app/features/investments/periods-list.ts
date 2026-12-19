@@ -106,14 +106,16 @@ import { lasting, type Period } from './model';
 })
 export class PeriodsList {
   readonly periods = input.required<Period[]>();
+  readonly currency = input('PLN');
   readonly show = output<Period>();
 
-  protected readonly rows = computed(() =>
-    this.periods().map((p, i, all) => {
+  protected readonly rows = computed(() => {
+    const currency = this.currency();
+    return this.periods().map((p, i, all) => {
       const now = i === all.length - 1;
       const moves = [
         p.buys
-          ? `${plural(p.buys, 'zakup', 'zakupy', 'zakupów')} za ${money(p.buysAmount, { digits: 0 })}`
+          ? `${plural(p.buys, 'zakup', 'zakupy', 'zakupów')} za ${money(p.buysAmount, { digits: 0, currency })}`
           : '',
         p.sells ? plural(p.sells, 'sprzedaż', 'sprzedaże', 'sprzedaży') : '',
       ].filter(Boolean);
@@ -124,10 +126,10 @@ export class PeriodsList {
         days: (Date.parse(p.to) - Date.parse(p.from)) / 86_400_000 + 1,
         title: `${p.sign > 0 ? 'Na plusie' : 'Na minusie'} przez ${lasting(p.from, p.to)}`,
         dates: `${shortDay(p.from)} – ${now ? 'dziś' : shortDay(p.to)}`,
-        peak: `${p.sign > 0 ? 'najwięcej' : 'najgorzej'} ${money(p.peak, { digits: 0, sign: true })}, ${shortDay(p.peakDate)}`,
+        peak: `${p.sign > 0 ? 'najwięcej' : 'najgorzej'} ${money(p.peak, { digits: 0, sign: true, currency })}, ${shortDay(p.peakDate)}`,
         moves: moves.join(', '),
       };
-    }),
-  );
+    });
+  });
   protected readonly newest = computed(() => [...this.rows()].reverse());
 }

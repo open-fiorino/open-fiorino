@@ -38,6 +38,17 @@ export interface Holding {
   realized: number;
   income: number;
   total: number;
+  /** In the major unit of the quote currency; null while the currency is not known. */
+  quote: {
+    currency: string;
+    avgCost: number | null;
+    price: number;
+    value: number;
+    profit: number;
+    /** Parts of the PLN profit, only for shares quoted in another currency. */
+    fromPrice: number | null;
+    fromFx: number | null;
+  } | null;
 }
 
 export interface Portfolio {
@@ -88,6 +99,9 @@ export type Mode = 'total' | 'open';
 export interface Series {
   /** Cost, sales and dividends are in the money of each day. */
   real: boolean;
+  /** Currency of every amount below; `currencies` are the ones the reader may pick. */
+  currency: string;
+  currencies: string[];
   dates: string[];
   value: number[];
   cost: number[];
@@ -131,9 +145,9 @@ export function rangeStart(dates: string[], range: Range): number {
   return i < 0 ? 0 : i;
 }
 
-export function markerOf(t: Trade, withSymbol: boolean): ChartMarker {
-  const what = `${quantity(t.quantity)} szt.${withSymbol ? ` ${t.symbol}` : ''} za ${money(t.amount, { digits: 0 })}`;
-  const result = t.result === null ? '' : `, wynik ${money(t.result, { digits: 0, sign: true })}`;
+export function markerOf(t: Trade, withSymbol: boolean, currency = 'PLN'): ChartMarker {
+  const what = `${quantity(t.quantity)} szt.${withSymbol ? ` ${t.symbol}` : ''} za ${money(t.amount, { digits: 0, currency })}`;
+  const result = t.result === null ? '' : `, wynik ${money(t.result, { digits: 0, sign: true, currency })}`;
   return { date: t.date, kind: t.type, text: `${t.type === 'buy' ? 'Zakup' : 'Sprzedaż'}: ${what}${result}` };
 }
 

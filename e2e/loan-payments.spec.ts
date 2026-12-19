@@ -125,6 +125,58 @@ test('a person unpins the installment and pins it back', async ({ page }) => {
   });
 });
 
+/** The loan's installment of this month in the bills calendar, which shows only installments not yet paid. */
+const inBills = async (page: Page, id: number) => {
+  const day = new Date(Date.parse(dueDate()) - 86_400_000).toISOString().slice(0, 10);
+  const { events } = await (await page.request.get(`/api/bills?day=${day}`)).json();
+  return events.some(
+    (e: { kind: string; loanId: number; date: string }) =>
+      e.kind === 'loan' && e.loanId === id && e.date === dueDate(),
+  );
+};
+
+test('a debit 1.5% off the installment is the installment on the loan page and in bills', async ({
+  page,
+}) => {
+  await signUp(page);
+  const file = mbankFile([[dueDate(), 'SPLATA RATY', 'Bank Przykładowy', -2066.91]], undefined, 'rata.csv');
+  const { accountId } = await (await uploadBank(page.request, file)).json();
+  const { id } = await (
+    await page.request.post('/api/loans', { data: { ...LOAN, accountId, dueDay: dueDay() } })
+  ).json();
+  expect((await (await page.request.get(`/api/loans/${id}`)).json()).installment).toMatchObject({
+    state: 'paid',
+    pinned: false,
+  });
+  expect(await inBills(page, id)).toBe(false);
+});
+
+test('pinning and unpinning a debit outside the tolerance changes the loan page and bills alike', async ({
+  page,
+}) => {
+  await signUp(page);
+  const file = mbankFile([[dueDate(), 'Kawa', '', -12]], undefined, 'kawa.csv');
+  const { accountId } = await (await uploadBank(page.request, file)).json();
+  const { id } = await (
+    await page.request.post('/api/loans', { data: { ...LOAN, accountId, dueDay: dueDay() } })
+  ).json();
+  const coffee = (await (await page.request.get(`/api/bank/transactions?account=${accountId}`)).json())
+    .items[0] as { id: number };
+  const installment = async () => (await (await page.request.get(`/api/loans/${id}`)).json()).installment;
+  expect((await installment()).state).not.toBe('paid');
+  expect(await inBills(page, id)).toBe(true);
+
+  expect((await page.request.post(`/api/loans/${id}/payments`, { data: { txId: coffee.id } })).ok()).toBe(
+    true,
+  );
+  expect(await installment()).toMatchObject({ state: 'paid', pinned: true, tx: { id: coffee.id } });
+  expect(await inBills(page, id)).toBe(false);
+
+  expect((await page.request.delete(`/api/loans/${id}/payments/${coffee.id}`)).status()).toBe(204);
+  expect(await installment()).toMatchObject({ pinned: true, tx: null });
+  expect(await inBills(page, id)).toBe(true);
+});
+
 test('a loan without the new fields looks and counts as before', async ({ page }) => {
   await signUp(page);
   await uploadBank(page.request, statement());

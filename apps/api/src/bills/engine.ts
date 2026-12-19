@@ -24,8 +24,6 @@ export const AMOUNT_TOLERANCE = 0.35;
 const SAME_PRICE = 0.01;
 /** A charge this many days from a due date pays it. */
 const MATCH_DAYS = 7;
-/** A loan installment and a transaction this many days apart are the same payment. */
-const LOAN_DAYS = 5;
 /** At most this many other charges of the counterparty per gap of a series; more is everyday shopping. */
 const MAX_OTHERS = 2;
 /** Charges of one series are at least this many days apart; closer ones belong to another series. */
@@ -61,21 +59,6 @@ export interface Tx {
   /** Counterparty or description as written, for a name. */
   label: string;
   categoryId: number | null;
-}
-
-export interface LoanDue {
-  loanId: number;
-  date: string;
-  payment: number;
-}
-
-/** A transaction that pays a loan installment: its amount within 1% (at least 1 zł), a few days apart. */
-export function paysLoan(tx: Pick<Tx, 'date' | 'amount'>, due: LoanDue): boolean {
-  return (
-    tx.amount < 0 &&
-    Math.abs(grosze(-tx.amount) - grosze(due.payment)) <= Math.max(100, grosze(due.payment) / 100) &&
-    Math.abs(daysBetween(tx.date, due.date)) <= LOAN_DAYS
-  );
 }
 
 export interface Price {
@@ -154,15 +137,15 @@ export const ended = (last: string, cycle: Cycle, statementEnd: string) =>
 
 /**
  * Regular payments and incomes found in transactions: per account and counterparty, at least
- * `MIN_CHARGES` similar amounts in one cycle, still going where the statement ends. Loan installments
- * stay out, as the loan already brings them.
+ * `MIN_CHARGES` similar amounts in one cycle, still going where the statement ends. `loanTxs`, the
+ * transactions that paid a loan installment, stay out, as the loan already brings them.
  */
-export function detect(txs: Tx[], loans: LoanDue[]): Series[] {
+export function detect(txs: Tx[], loanTxs: ReadonlySet<number>): Series[] {
   const groups = new Map<string, Tx[]>();
   const ends = new Map<number, string>();
   for (const t of txs) {
     if (t.date > (ends.get(t.accountId) ?? '')) ends.set(t.accountId, t.date);
-    if (!t.key || t.amount === 0 || loans.some((l) => paysLoan(t, l))) continue;
+    if (!t.key || t.amount === 0 || loanTxs.has(t.id)) continue;
     const k = `${t.accountId}|${kindOf(t.amount)}|${t.key}`;
     const g = groups.get(k);
     if (g) g.push(t);

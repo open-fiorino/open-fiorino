@@ -10,7 +10,7 @@ import {
   seesPersonal,
   Writes,
 } from '../common/access.js';
-import { daysBetween, today } from '../common/dates.js';
+import { addDays, daysBetween, today } from '../common/dates.js';
 import { round } from '../common/money.js';
 import { Db } from '../db/db.service.js';
 import {
@@ -353,20 +353,30 @@ export class LoansService {
   }
 
   /** Installments from `from` to `to` of the loans seen at least by their balance, like the next one on the list. */
-  async installments(scope: Scope, from: string, to: string) {
-    return (await this.schedules(scope, 'balance')).flatMap((loan) =>
-      loan.rows
-        .filter((r) => r.date >= from && r.date <= to)
-        .map((r) => ({
-          loanId: loan.id,
-          name: loan.name,
-          bank: loan.bank,
-          date: r.date,
-          payment: r.payment,
-          principal: r.principal,
-          interest: r.interest,
-        })),
+  /** `debits` stand in for the loan's account when the member does not see one on the loan. */
+  async installments(scope: Scope, from: string, to: string, debits: Debit[] = []) {
+    const loans = await this.schedules(scope, 'balance');
+    const found = await Promise.all(
+      loans.map(async (loan) => {
+        const rows = loan.rows.filter((r) => {
+          const due = dueDate(r.date, loan.dueDay);
+          return due >= addDays(from, -40) && due <= addDays(to, 40);
+        });
+        return (await this.matched(scope, loan, rows, from, to, debits))
+          .filter((p) => p.due >= from && p.due <= to)
+          .map((p) => ({
+            loanId: loan.id,
+            name: loan.name,
+            bank: loan.bank,
+            date: p.due,
+            payment: p.row.payment,
+            principal: p.row.principal,
+            interest: p.row.interest,
+            txId: p.txId,
+          }));
+      }),
     );
+    return found.flat();
   }
 
   /** Schedules of the loans seen in full (or at least by `need`), built like on the loan's page. */
@@ -690,20 +700,35 @@ export class LoansService {
 
   /** Installments due within about a month of `around`, with the debits that paid them, as the member sees them. */
   private async paid(scope: Scope, loan: LoanRow, rows: Installment[], around: string): Promise<Paid[]> {
-    if (loan.accountId === null || !scope.allows('bank', loan.accountId, 'full')) return [];
     const near = rows.filter((r) => Math.abs(daysBetween(around, dueDate(r.date, loan.dueDay))) <= 40);
-    if (!near.length) return [];
+    return this.matched(scope, loan, near, around, around);
+  }
+
+  /** `rows` with the debits around `from`–`to` that paid them, as the member sees them. */
+  private async matched(
+    scope: Scope,
+    loan: LoanRow,
+    rows: Installment[],
+    from: string,
+    to: string,
+    fallback?: Debit[],
+  ): Promise<Paid[]> {
+    if (!rows.length) return [];
+    const own = loan.accountId !== null && scope.allows('bank', loan.accountId, 'full');
+    if (!own && !fallback) return [];
     const [debits, pins] = await Promise.all([
-      this.db.query<Debit>(
-        `SELECT t.id, t.date, t.amount FROM ${seenTx('$1')} t
-         WHERE t.account_id = $2 AND t.source <> 'personal' AND t.amount < 0
-           AND t.date BETWEEN $3::date - 50 AND $3::date + 50
-           AND NOT EXISTS (SELECT 1 FROM loan_payments p WHERE p.tx_id = t.id AND p.loan_id <> $4)`,
-        [scope.member.id, loan.accountId, around, loan.id],
-      ),
+      own
+        ? this.db.query<Debit>(
+            `SELECT t.id, t.date, t.amount FROM ${seenTx('$1')} t
+             WHERE t.account_id = $2 AND t.source <> 'personal' AND t.amount < 0
+               AND t.date BETWEEN $3::date - 50 AND $4::date + 50
+               AND NOT EXISTS (SELECT 1 FROM loan_payments p WHERE p.tx_id = t.id AND p.loan_id <> $5)`,
+            [scope.member.id, loan.accountId, from, to, loan.id],
+          )
+        : fallback!,
       this.pins(scope, loan.id),
     ]);
-    return match(near, loan.dueDay, debits, pins);
+    return match(rows, loan.dueDay, debits, pins);
   }
 
   /** Decisions on a loan's installments; a pin to a transaction the member does not see counts as none made. */

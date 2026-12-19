@@ -67,6 +67,22 @@ describe('match', () => {
     ]);
   });
 
+  it('takes a debit 1.5% off and a pinned one far outside the tolerance', () => {
+    const paid = match(
+      rows,
+      15,
+      [
+        { id: 1, date: '2026-11-15', amount: -2650 * 1.015 },
+        { id: 2, date: '2026-12-15', amount: -12 },
+      ],
+      [{ month: '2026-12-01', txId: 2 }],
+    );
+    expect(paid.map((p) => [p.txId, p.pinned])).toEqual([
+      [1, false],
+      [2, true],
+    ]);
+  });
+
   it('does not reuse a pinned debit for another month', () => {
     const paid = match(
       [row('2026-11-01'), row('2026-11-03')],

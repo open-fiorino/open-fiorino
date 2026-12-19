@@ -15,6 +15,7 @@ import {
 } from './engine.js';
 
 let id = 0;
+const none = new Set<number>();
 const tx = (
   date: string,
   amount: number,
@@ -72,8 +73,8 @@ describe('price', () => {
 
 describe('detect', () => {
   it('needs three similar charges', () => {
-    expect(detect([tx('2026-10-12', -60), tx('2026-11-12', -60)], [])).toEqual([]);
-    const [s] = detect([tx('2026-09-12', -60), tx('2026-10-12', -60), tx('2026-11-12', -60)], []);
+    expect(detect([tx('2026-10-12', -60), tx('2026-11-12', -60)], none)).toEqual([]);
+    const [s] = detect([tx('2026-09-12', -60), tx('2026-10-12', -60), tx('2026-11-12', -60)], none);
     expect(s).toMatchObject({
       kind: 'payment',
       cycle: 'monthly',
@@ -89,7 +90,7 @@ describe('detect', () => {
   it('accepts different amounts and estimates the next one', () => {
     const [s] = detect(
       [tx('2026-06-10', -340, 'tauron'), tx('2026-08-10', -362, 'tauron'), tx('2026-10-10', -355, 'tauron')],
-      [],
+      none,
     );
     expect(s).toMatchObject({ cycle: 'bimonthly', estimated: true, amount: 352.33, next: '2026-12-10' });
   });
@@ -102,7 +103,7 @@ describe('detect', () => {
         tx('2026-10-09', -149, 'silownia'),
         tx('2026-11-12', -149, 'silownia'),
       ],
-      [],
+      none,
     );
     expect(s).toMatchObject({ cycle: 'monthly', amount: 149, last: '2026-11-12', next: '2026-12-12' });
     expect(s.charges).toHaveLength(4);
@@ -118,7 +119,7 @@ describe('detect', () => {
         tx('2026-11-03', -4.99, 'apple com'),
         tx('2026-11-20', -49.99, 'apple com'),
       ],
-      [],
+      none,
     );
     expect(found.map((s) => [s.amount, s.previous, s.next])).toEqual([
       [4.99, null, '2026-12-03'],
@@ -130,38 +131,33 @@ describe('detect', () => {
     const days = ['09', '10', '11'].flatMap((m) => [`2026-${m}-03`, `2026-${m}-20`]);
     const found = detect(
       days.map((d) => tx(d, -29.99, 'spotify')),
-      [],
+      none,
     );
     expect(found.map((s) => s.next)).toEqual(['2026-12-03', '2026-12-20']);
   });
 
   it('drops a payment that has ended, once the statement goes past it', () => {
     const old = [tx('2026-06-05', -85, 'kurs'), tx('2026-07-05', -85, 'kurs'), tx('2026-08-05', -85, 'kurs')];
-    expect(detect(old, [])).toHaveLength(1);
-    expect(detect([...old, tx('2026-09-14', -20, 'zabka')], [])).toHaveLength(1);
-    expect(detect([...old, tx('2026-09-16', -20, 'zabka')], [])).toEqual([]);
+    expect(detect(old, none)).toHaveLength(1);
+    expect(detect([...old, tx('2026-09-14', -20, 'zabka')], none)).toHaveLength(1);
+    expect(detect([...old, tx('2026-09-16', -20, 'zabka')], none)).toEqual([]);
   });
 
   it('ignores everyday shopping at one shop', () => {
     const shop: Tx[] = [];
     for (let d = '2026-09-01'; d < '2026-12-01'; d = addDays(d, 4)) shop.push(tx(d, -100, 'biedronka'));
-    expect(detect(shop, [])).toEqual([]);
+    expect(detect(shop, none)).toEqual([]);
   });
 
   it('finds a regular income', () => {
     const pay = ['2026-09-10', '2026-10-09', '2026-11-10'].map((d) => tx(d, 12900, 'firma przyklad'));
-    expect(detect(pay, [])[0]).toMatchObject({ kind: 'income', amount: 12900, cycle: 'monthly' });
+    expect(detect(pay, none)[0]).toMatchObject({ kind: 'income', amount: 12900, cycle: 'monthly' });
   });
 
-  it('leaves out loan installments, which the loan already shows', () => {
+  it('leaves out the transactions that paid a loan installment', () => {
     const rata = ['2026-09-15', '2026-10-15', '2026-11-16'].map((d) => tx(d, -2650, 'rata kredytu'));
-    const loan = ['2026-09-15', '2026-10-15', '2026-11-15'].map((date) => ({
-      loanId: 1,
-      date,
-      payment: 2650.4,
-    }));
-    expect(detect(rata, [])).toHaveLength(1);
-    expect(detect(rata, loan)).toEqual([]);
+    expect(detect(rata, none)).toHaveLength(1);
+    expect(detect(rata, new Set(rata.map((t) => t.id)))).toEqual([]);
   });
 });
 

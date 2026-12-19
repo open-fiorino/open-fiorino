@@ -18,7 +18,6 @@ import {
   detect,
   type EnvelopeLeft,
   monthly,
-  paysLoan,
   type Planned,
   shortfalls,
   type Tx,
@@ -86,7 +85,7 @@ export class BillsService {
     const ids = scope.home();
     const from = addDays(day, 1);
     const to = addDays(day, 30);
-    const [rows, txRows, accounts, installments, months] = await Promise.all([
+    const [rows, txRows, accounts, months] = await Promise.all([
       this.db.query<BillRow>(
         `SELECT id, account_id AS "accountId", category_id AS "categoryId", status, kind, name, pattern,
                 amount, cycle, anchor
@@ -114,7 +113,7 @@ export class BillsService {
          FROM bank_accounts a WHERE a.id = ANY($1::bigint[])`,
         [ids, scope.member.id],
       ),
-      this.loans.installments(scope, addDays(day, -HISTORY_DAYS), to),
+
       Promise.all(
         [day.slice(0, 7), addMonths(day.slice(0, 7), 1)].map((x) => this.envelopes.month(scope, x)),
       ),
@@ -129,6 +128,7 @@ export class BillsService {
       label: t.counterparty || t.description,
       categoryId: t.categoryId,
     }));
+    const installments = await this.loans.installments(scope, addDays(day, -HISTORY_DAYS), to, txs);
     const account = new Map(accounts.map((a) => [a.id, a]));
     const categories = new Map(
       (
@@ -190,7 +190,7 @@ export class BillsService {
       }
     }
     for (const i of installments) {
-      if (i.date < from || txs.some((t) => paysLoan(t, i))) continue;
+      if (i.date < from || i.txId !== null) continue;
       events.push({
         date: i.date,
         kind: 'loan',
@@ -207,7 +207,7 @@ export class BillsService {
     }
     events.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
 
-    const proposals = detect(txs, installments)
+    const proposals = detect(txs, new Set(installments.flatMap((i) => (i.txId === null ? [] : [i.txId]))))
       .filter(
         (s) =>
           !rows.some((b) =>

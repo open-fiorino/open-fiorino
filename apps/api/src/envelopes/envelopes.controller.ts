@@ -14,6 +14,7 @@ import {
   Next,
   Start,
   Uncover,
+  UndoNext,
 } from './envelopes.service.js';
 
 @Controller('envelopes')
@@ -63,6 +64,11 @@ export class EnvelopesController {
   @Post('next')
   next(@CurrentUser() user: User, @ValidBody(Next) b: Next) {
     return this.envelopes.next(user, b);
+  }
+
+  @Post('next/undo')
+  undoNext(@CurrentUser() user: User, @ValidBody(UndoNext) b: UndoNext) {
+    return this.envelopes.undoNext(user, b);
   }
 
   @Post('copy')

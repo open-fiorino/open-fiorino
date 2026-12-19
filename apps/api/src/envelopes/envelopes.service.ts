@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import {
   Access,
@@ -24,8 +24,11 @@ import {
   nextMonth,
   overspend,
   propose,
+  type PlanChange,
+  type MonthRow,
   type Shift,
   summarize,
+  undoNext,
   unplanned,
 } from './engine.js';
 import { sumMoney } from '../common/money.js';
@@ -85,6 +88,7 @@ export const Next = z.object({
   plans: z.array(z.object({ id: z.number().int().positive(), plan })).max(100),
   rest: z.enum(['buffer', 'keep'], { error: 'Wybierz, co z resztą' }),
 });
+export const UndoNext = z.object({ id: z.number().int().positive() });
 export type NewEnvelope = z.infer<typeof NewEnvelope>;
 export type EnvelopePatch = z.infer<typeof EnvelopePatch>;
 export type Start = z.infer<typeof Start>;
@@ -93,6 +97,7 @@ export type Cover = z.infer<typeof Cover>;
 export type Uncover = z.infer<typeof Uncover>;
 export type Distribute = z.infer<typeof Distribute>;
 export type Next = z.infer<typeof Next>;
+export type UndoNext = z.infer<typeof UndoNext>;
 
 /** The person an envelope or jar is for must live in the same household; null is the whole household. */
 export async function forPerson(q: Queryable, householdId: number, userId: number | null) {
@@ -439,6 +444,7 @@ export class EnvelopesService {
         n.rest,
       );
       const m = addMonths(n.month, 1);
+      const before = await this.rowsOf(q, who.householdId, m);
       for (const r of out) {
         await q.query(
           `INSERT INTO envelope_plans (envelope_id, month, amount, carried) VALUES ($1, $2::date, $3, $4)
@@ -446,12 +452,80 @@ export class EnvelopesService {
           [r.id, `${m}-01`, r.amount, r.carried],
         );
       }
+      const changes: PlanChange[] = out.map((r) => ({
+        id: r.id,
+        before: before.get(r.id) ?? null,
+        after: { amount: r.amount, carried: r.carried },
+      }));
+      const [undo] = await q.query<{ id: number }>(
+        `INSERT INTO envelope_next_undo (household_id, month, changes) VALUES ($1, $2::date, $3::jsonb)
+         ON CONFLICT (household_id) DO UPDATE SET id = DEFAULT, month = excluded.month, changes = excluded.changes,
+           created_at = now()
+         RETURNING id`,
+        [who.householdId, `${m}-01`, JSON.stringify(changes)],
+      );
       return {
         month: m,
         plan: sum(out.filter((r) => r.id !== buffer.id)),
         buffer: out.find((r) => r.id === buffer.id)!.amount,
+        undo: undo.id,
       };
     });
+  }
+
+  /**
+   * "Cofnij" after "Plan na …": the month's plans and carried parts as they were, rows that were not there
+   * removed. When anyone changed one of them since then, nothing is put back.
+   */
+  @Writes()
+  undoNext(who: Member, u: UndoNext) {
+    return this.db.tx(async (q) => {
+      await q.query('SELECT id FROM envelopes WHERE household_id = $1 ORDER BY id FOR UPDATE', [
+        who.householdId,
+      ]);
+      const [saved] = await q.query<{ month: string; changes: PlanChange[] }>(
+        `SELECT to_char(month, 'YYYY-MM') AS month, changes FROM envelope_next_undo
+         WHERE id = $1 AND household_id = $2 FOR UPDATE`,
+        [u.id, who.householdId],
+      );
+      if (!saved) throw new NotFoundException('Tego planu nie da się już cofnąć.');
+      const r = undoNext(saved.changes, await this.rowsOf(q, who.householdId, saved.month));
+      if ('changed' in r) {
+        const names = await q.query<{ name: string }>(
+          'SELECT name FROM envelopes WHERE id = ANY($1::bigint[]) ORDER BY name',
+          [r.changed],
+        );
+        const which = names.length ? `: ${names.map((x) => x.name).join(', ')}` : '';
+        throw new ConflictException(
+          `Po ustawieniu planu ktoś zmienił koperty${which}. Cofnięcie niczego nie zmieniło, popraw plan ręcznie.`,
+        );
+      }
+      for (const { id, row } of r.restore) {
+        if (row) {
+          await q.query(
+            `UPDATE envelope_plans SET amount = $3, carried = $4 WHERE envelope_id = $1 AND month = $2::date`,
+            [id, `${saved.month}-01`, row.amount, row.carried],
+          );
+        } else {
+          await q.query('DELETE FROM envelope_plans WHERE envelope_id = $1 AND month = $2::date', [
+            id,
+            `${saved.month}-01`,
+          ]);
+        }
+      }
+      await q.query('DELETE FROM envelope_next_undo WHERE id = $1', [u.id]);
+      return { month: saved.month };
+    });
+  }
+
+  /** The rows of the household's envelopes in a month, by envelope. */
+  private async rowsOf(q: Queryable, householdId: number, m: string) {
+    const rows = await q.query<MonthRow & { id: number }>(
+      `SELECT p.envelope_id AS id, p.amount, p.carried FROM envelope_plans p JOIN envelopes e ON e.id = p.envelope_id
+       WHERE e.household_id = $1 AND p.month = $2::date`,
+      [householdId, `${m}-01`],
+    );
+    return new Map(rows.map((r) => [r.id, { amount: r.amount, carried: r.carried }]));
   }
 
   /**

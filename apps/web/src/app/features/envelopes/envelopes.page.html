@@ -10,7 +10,9 @@
   </ui-page-header>
 
   @if (message()) {
-    <ui-notice kind="success">{{ message() }}</ui-notice>
+    <ui-notice kind="success" [action]="nextUndo() ? 'Cofnij' : ''" [busy]="undoing()" (act)="undoNext()">{{
+      message()
+    }}</ui-notice>
   }
   @if (error()) {
     <ui-notice kind="error">{{ error() }}</ui-notice>
@@ -275,6 +277,6 @@
     [month]="month()"
     [envelopes]="data()?.envelopes ?? []"
     [buffer]="b"
-    (saved)="refresh($event)"
+    (saved)="planned($event)"
   />
 }

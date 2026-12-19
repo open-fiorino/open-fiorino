@@ -126,6 +126,9 @@ export class EnvelopesPage {
   protected readonly editing = signal(false);
   protected readonly editTarget = signal<EnvelopeView | null>(null);
   protected readonly copying = signal(false);
+  /** The last "Plan na …", while its message is shown. */
+  protected readonly nextUndo = signal<number | null>(null);
+  protected readonly undoing = signal(false);
 
   protected readonly level = level;
   protected readonly errorText = errorText;
@@ -148,6 +151,7 @@ export class EnvelopesPage {
   protected setMonth(m: string) {
     this.month.set(m);
     this.covered.set(null);
+    this.nextUndo.set(null);
     this.message.set('');
     this.error.set('');
   }
@@ -169,9 +173,30 @@ export class EnvelopesPage {
   }
 
   protected refresh(message: string) {
+    this.nextUndo.set(null);
     this.message.set(message);
     this.error.set('');
     this.view.reload();
+  }
+
+  protected planned(p: { text: string; undo: number }) {
+    this.refresh(p.text);
+    this.nextUndo.set(p.undo);
+  }
+
+  protected async undoNext() {
+    const id = this.nextUndo();
+    if (!id || this.undoing()) return;
+    this.undoing.set(true);
+    try {
+      await this.api.post('envelopes/next/undo', { id });
+      this.refresh(`Plan na ${this.nextLabel()} cofnięty. Jest taki jak wcześniej.`);
+    } catch (e) {
+      this.nextUndo.set(null);
+      this.message.set('');
+      this.error.set(errorText(e));
+    }
+    this.undoing.set(false);
   }
 
   protected async copy() {

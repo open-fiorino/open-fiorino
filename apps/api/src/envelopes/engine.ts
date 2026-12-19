@@ -180,6 +180,35 @@ export function nextMonth(
   return rows;
 }
 
+/** One envelope's row in a month: what is planned and the part carried from earlier months. */
+export interface MonthRow {
+  amount: number;
+  carried: number;
+}
+
+/** What "Plan na …" changed in one envelope; `before` null: the month had no row. */
+export interface PlanChange {
+  id: number;
+  before: MonthRow | null;
+  after: MonthRow;
+}
+
+const samePlan = (a: MonthRow | null | undefined, b: MonthRow) =>
+  !!a && grosze(a.amount) === grosze(b.amount) && grosze(a.carried) === grosze(b.carried);
+
+/**
+ * "Cofnij" after "Plan na …": the rows as they were, or the envelopes changed since then.
+ * Any change since then wins, so nothing is put back at all.
+ */
+export function undoNext(
+  changes: PlanChange[],
+  now: Map<number, MonthRow>,
+): { changed: number[] } | { restore: { id: number; row: MonthRow | null }[] } {
+  const changed = changes.filter((c) => !samePlan(now.get(c.id), c.after)).map((c) => c.id);
+  if (changed.length) return { changed };
+  return { restore: changes.map((c) => ({ id: c.id, row: c.before })) };
+}
+
 const FIXED = ['mieszkanie', 'rachunki', 'subskrypcje', 'czynsz', 'kredyt', 'ubezpieczenie', 'media'];
 const SEASONAL = ['prezenty', 'ubrania', 'wakacje', 'ferie', 'urlop', 'święta'];
 

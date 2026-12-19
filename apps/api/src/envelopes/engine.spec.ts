@@ -10,6 +10,7 @@ import {
   overspend,
   propose,
   summarize,
+  undoNext,
   unplanned,
 } from './engine.js';
 
@@ -227,5 +228,37 @@ describe('the next month', () => {
         rows.map((r) => ({ ...r, plan: r.amount })),
       ),
     ).toBe(0);
+  });
+});
+
+describe('undoNext', () => {
+  const changes = [
+    { id: 1, before: { amount: 500, carried: 0 }, after: { amount: 620.5, carried: 120.5 } },
+    { id: 9, before: null, after: { amount: 300, carried: 300 } },
+  ];
+
+  it('puts back the rows as they were, and removes the ones that were not there', () => {
+    const now = new Map([
+      [1, { amount: 620.5, carried: 120.5 }],
+      [9, { amount: 300, carried: 300 }],
+    ]);
+    expect(undoNext(changes, now)).toEqual({
+      restore: [
+        { id: 1, row: { amount: 500, carried: 0 } },
+        { id: 9, row: null },
+      ],
+    });
+  });
+
+  it('puts nothing back when someone changed a plan or the carried part since then', () => {
+    const now = new Map([
+      [1, { amount: 700, carried: 120.5 }],
+      [9, { amount: 300, carried: 0 }],
+    ]);
+    expect(undoNext(changes, now)).toEqual({ changed: [1, 9] });
+  });
+
+  it('treats a removed row as a change', () => {
+    expect(undoNext(changes, new Map([[1, { amount: 620.5, carried: 120.5 }]]))).toEqual({ changed: [9] });
   });
 });

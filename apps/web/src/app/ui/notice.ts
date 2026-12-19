@@ -1,17 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { Button } from './button';
 import { Icon, type IconName } from './icon';
 
-/** Message tied to a place on the page. */
+/** Message tied to a place on the page, optionally with one action such as "Cofnij". */
 @Component({
   selector: 'ui-notice',
-  imports: [Icon],
+  imports: [Button, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span class="mark"><ui-icon [name]="icon()" [size]="22" /></span>
-    <div><ng-content /></div>`,
+    <div><ng-content /></div>
+    @if (action(); as a) {
+      <button uiButton="secondary" [small]="true" type="button" [busy]="busy()" (click)="act.emit()">
+        {{ a }}
+      </button>
+    }`,
   host: { '[class]': 'kind()', '[attr.role]': 'kind() === "error" ? "alert" : "status"' },
   styles: `
     :host {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
       gap: 12px;
       padding: 12px 14px;
@@ -45,14 +52,22 @@ import { Icon, type IconName } from './icon';
       width: 0;
     }
     div {
-      flex: 1;
+      flex: 1 1 12rem;
       min-width: 0;
       overflow-wrap: anywhere;
+    }
+    button {
+      margin-left: auto;
+      align-self: center;
     }
   `,
 })
 export class Notice {
   readonly kind = input<'info' | 'success' | 'warning' | 'error'>('info');
+  /** Label of the button beside the message; none without it. */
+  readonly action = input<string>('');
+  readonly busy = input(false);
+  readonly act = output<void>();
   protected readonly icon = computed<IconName>(
     () =>
       ({ info: 'info', success: 'success', warning: 'warning', error: 'warning' })[this.kind()] as IconName,

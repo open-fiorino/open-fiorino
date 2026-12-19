@@ -106,7 +106,8 @@ export class NextMonth {
   readonly month = input.required<string>();
   readonly envelopes = input<EnvelopeView[]>([]);
   readonly buffer = input.required<BufferView>();
-  readonly saved = output<string>();
+  /** The message and the id that "Cofnij" needs. */
+  readonly saved = output<{ text: string; undo: number }>();
 
   protected readonly plans = signal<(number | null)[]>([]);
   protected readonly choice = signal<Rest>('keep');
@@ -157,8 +158,15 @@ export class NextMonth {
       plans: this.envelopes().map((e, i) => ({ id: e.id, plan: Number(this.plans()[i] ?? 0) })),
       rest: this.choice(),
     };
-    if (!(await this.form.run(() => this.api.post('envelopes/next', body)))) return;
+    let r: { undo: number } | undefined;
+    if (
+      !(await this.form.run(async () => (r = await this.api.post<{ undo: number }>('envelopes/next', body))))
+    )
+      return;
     this.open.set(false);
-    this.saved.emit(`Plan na ${this.nextLabel()} ustawiony: ${money(this.total())}.`);
+    this.saved.emit({
+      text: `Plan na ${this.nextLabel()} ustawiony: ${money(this.total())}.`,
+      undo: r!.undo,
+    });
   }
 }

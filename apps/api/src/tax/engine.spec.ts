@@ -403,3 +403,293 @@ describe('rules', () => {
     expect(rulesFor(1999)).toBeUndefined();
   });
 });
+
+describe('limits and boundaries of the 2026 rules', () => {
+  const rules = rulesFor(2026)!;
+  const run26 = (ops: TaxOp[], year = 2026, losses: LossEntry[] = []) =>
+    pit38(ops, noInstruments, none, year, losses, rules);
+  const lossThenGain = (sold: number) => [
+    op('buy', '2025-02-03', -10_000_000, { quantity: 10 }),
+    op('sell', '2025-09-01', sold, { quantity: 10 }),
+    op('buy', '2026-02-02', -1_000_000, { quantity: 10 }),
+    op('sell', '2026-05-04', 7_000_000, { quantity: 10 }),
+  ];
+
+  it('a loss of exactly the one-off limit is deducted whole in one year', () => {
+    const r = run26(lossThenGain(5_000_000));
+    expect(r.losses).toEqual([
+      expect.objectContaining({
+        year: 2025,
+        amount: 5_000_000,
+        left: 5_000_000,
+        limit: 5_000_000,
+        used: 5_000_000,
+      }),
+    ]);
+    expect(r.deduction).toBe(5_000_000);
+    expect(r.base).toBe(1_000_000);
+    expect(r.tax).toBe(190_000);
+    expect(r.taxDue).toBe(190_000);
+  });
+
+  it('one grosz above the one-off limit stays for the next year', () => {
+    const ops = lossThenGain(4_999_999.99);
+    const r = run26(ops);
+    expect(r.losses[0]).toMatchObject({ amount: 5_000_000.01, limit: 5_000_000, used: 5_000_000 });
+    expect(r.base).toBe(1_000_000);
+    const next = run26(
+      [
+        ...ops,
+        op('buy', '2027-02-01', -100, { quantity: 1 }),
+        op('sell', '2027-03-01', 200, { quantity: 1 }),
+      ],
+      2027,
+    );
+    expect(next.losses).toEqual([
+      {
+        year: 2025,
+        amount: 5_000_000.01,
+        deducted: 5_000_000,
+        left: 0.01,
+        limit: 0.01,
+        used: 0.01,
+        source: 'computed',
+        gap: null,
+      },
+    ]);
+    expect(next.income).toBe(100);
+    expect(next.base).toBe(100);
+  });
+
+  it('after the one-off use only half of the loss a year is left to take', () => {
+    const r = run26([
+      op('buy', '2024-02-01', -10_000_000, { quantity: 10 }),
+      op('sell', '2024-09-02', 2_000_000, { quantity: 10 }),
+      op('buy', '2025-02-03', -1_000_000, { quantity: 10 }),
+      op('sell', '2025-09-01', 5_500_000, { quantity: 10 }),
+      op('buy', '2026-02-02', -1_000_000, { quantity: 10 }),
+      op('sell', '2026-05-04', 11_000_000, { quantity: 10 }),
+    ]);
+    expect(r.losses).toEqual([
+      {
+        year: 2024,
+        amount: 8_000_000,
+        deducted: 4_500_000,
+        left: 3_500_000,
+        limit: 3_500_000,
+        used: 3_500_000,
+        source: 'computed',
+        gap: null,
+      },
+    ]);
+    expect(r.base).toBe(6_500_000);
+    expect(r.taxDue).toBe(1_235_000);
+  });
+
+  it('a loss five years back still counts, six years back does not', () => {
+    const r = run26([
+      op('buy', '2020-02-03', -1000, { quantity: 10 }),
+      op('sell', '2020-09-01', 900, { quantity: 10 }),
+      op('buy', '2021-02-01', -1000, { quantity: 10 }),
+      op('sell', '2021-09-01', 700, { quantity: 10 }),
+      op('buy', '2026-02-02', -1000, { quantity: 10 }),
+      op('sell', '2026-05-04', 2000, { quantity: 10 }),
+    ]);
+    expect(r.losses.map((l) => [l.year, l.used])).toEqual([[2021, 300]]);
+    expect(r.base).toBe(700);
+  });
+
+  it('a year of income skips typed losses and stops when nothing is left to deduct from', () => {
+    const r = run26(
+      [
+        op('buy', '2022-02-01', -1000, { quantity: 10 }),
+        op('sell', '2022-09-01', 500, { quantity: 10 }),
+        op('buy', '2023-02-01', -1000, { quantity: 10 }),
+        op('sell', '2023-09-01', 700, { quantity: 10 }),
+        op('buy', '2024-02-01', -1000, { quantity: 10 }),
+        op('sell', '2024-09-02', 1400, { quantity: 10 }),
+        op('buy', '2026-02-02', -1000, { quantity: 10 }),
+        op('sell', '2026-05-04', 3000, { quantity: 10 }),
+      ],
+      2026,
+      [{ year: 2021, amount: 1000, deducted: 200 }],
+    );
+    expect(r.losses.map((l) => [l.year, l.source, l.deducted, l.left, l.used])).toEqual([
+      [2021, 'manual', 200, 800, 800],
+      [2022, 'computed', 400, 100, 100],
+      [2023, 'computed', 0, 300, 300],
+    ]);
+    expect(r.deduction).toBe(1200);
+    expect(r.base).toBe(800);
+    expect(r.tax).toBe(152);
+  });
+
+  it.each([
+    [1002.49, 1002, 190.38, 190],
+    [1002.5, 1003, 190.57, 191],
+  ])('income %s rounds to base %s', (sold, base, tax, due) => {
+    const r = run26([
+      op('buy', '2026-02-02', -1000, { quantity: 1 }),
+      op('sell', '2026-05-04', 1000 + sold, { quantity: 1 }),
+    ]);
+    expect(r.income).toBe(sold);
+    expect(r.base).toBe(base);
+    expect(r.tax).toBe(tax);
+    expect(r.taxDue).toBe(due);
+  });
+
+  it('adds many sales of ten groszy to the grosz', () => {
+    const ops = [op('buy', '2026-01-05', -3, { quantity: 30 })];
+    for (let i = 0; i < 30; i++) ops.push(op('sell', '2026-02-02', 0.3, { quantity: 1 }));
+    const r = run26(ops);
+    expect(r.sales.every((s) => s.cost === 0.1 && s.result === 0.2)).toBe(true);
+    expect(r.revenue).toBe(9);
+    expect(r.cost).toBe(3);
+    expect(r.income).toBe(6);
+    expect(r.tax).toBe(1.14);
+    expect(r.taxDue).toBe(1);
+  });
+
+  it('nothing to count gives zeros', () => {
+    const r = run26([]);
+    expect(r).toMatchObject({
+      complete: true,
+      revenue: 0,
+      cost: 0,
+      income: 0,
+      loss: 0,
+      base: 0,
+      tax: 0,
+      total: 0,
+    });
+    expect(r.losses).toEqual([]);
+    expect(r.dividends).toMatchObject({ rows: [], gross: 0, due: 0, polish: 0 });
+  });
+});
+
+describe('year turn', () => {
+  it('a sale on 31 December belongs to that year, one on the first working day to the next', () => {
+    const usd = { currency: 'USD', symbol: 'AAPL.US', instrumentId: 2 };
+    const all = sales(
+      [
+        op('buy', '2026-06-01', -200, { ...usd, quantity: 2 }),
+        op('sell', '2026-12-31', 150, { ...usd, quantity: 1 }),
+        op('sell', '2027-01-04', 160, { ...usd, quantity: 1 }),
+      ],
+      noInstruments,
+      tables({ '2026-05-29': 4.0, '2026-12-30': 3.6, '2026-12-31': 3.5 }),
+    );
+    expect(all.get(2026)!.sales.map((s) => [s.date, s.rate, s.revenue, s.cost])).toEqual([
+      ['2026-12-31', { rate: 3.6, date: '2026-12-30' }, 540, 400],
+    ]);
+    expect(all.get(2027)!.sales.map((s) => [s.date, s.rate, s.revenue, s.cost])).toEqual([
+      ['2027-01-04', { rate: 3.5, date: '2026-12-31' }, 560, 400],
+    ]);
+  });
+
+  it('a dividend counts in the year of its date only', () => {
+    const pl = { symbol: 'KO.US', instrumentId: 4 };
+    const r = run([op('dividend', '2025-12-31', 100, pl), op('dividend', '2026-01-02', 200, pl)]);
+    expect(r.dividends.rows.map((x) => x.date)).toEqual(['2026-01-02']);
+    expect(r.dividends.gross).toBe(200);
+  });
+});
+
+describe('commissions', () => {
+  it('a commission booked at another hour of the trade day still belongs to the trade', () => {
+    const r = run([
+      op('buy', '2026-01-05', -1000, { quantity: 10, time: '2026-01-05T10:00:00' }),
+      op('fee', '2026-01-05', -4, { time: '2026-01-05T10:00:03' }),
+      op('sell', '2026-03-02', 1100, { quantity: 10 }),
+    ]);
+    expect(r.cost).toBe(1004);
+    expect(r.fees).toBe(4);
+  });
+
+  it('a commission without a trade on that day is left out', () => {
+    const r = run([
+      op('buy', '2026-01-05', -1000, { quantity: 10 }),
+      op('fee', '2026-01-06', -4),
+      op('fee', '2026-01-05', -4, { accountId: 2 }),
+      op('sell', '2026-03-02', 1100, { quantity: 10 }),
+    ]);
+    expect(r.cost).toBe(1000);
+    expect(r.income).toBe(100);
+  });
+
+  it('a trade without a quantity is skipped', () => {
+    const r = run([
+      op('buy', '2026-01-05', -1000, { quantity: 10 }),
+      op('buy', '2026-01-06', -999, { quantity: null }),
+      op('sell', '2026-03-02', 1100, { quantity: 10 }),
+    ]);
+    expect(r.complete).toBe(true);
+    expect(r.cost).toBe(1000);
+  });
+});
+
+describe('dividends', () => {
+  it('a foreign dividend without an NBP rate stops the result', () => {
+    const r = run([op('dividend', '2026-05-15', 10, { currency: 'USD', symbol: 'KO.US' })]);
+    expect(r.complete).toBe(false);
+    expect(r.missing).toEqual([
+      expect.objectContaining({
+        date: '2026-05-15',
+        symbol: 'KO.US',
+        text: expect.stringMatching(/do dywidendy/),
+      }),
+    ]);
+    expect(r.dividends.rows).toEqual([]);
+  });
+
+  it('a listing without a market suffix names itself as the unknown country', () => {
+    const r = run([
+      op('dividend', '2026-05-15', 100, { symbol: 'XYZ' }),
+      op('tax', '2026-05-15', -10, { symbol: 'XYZ' }),
+    ]);
+    expect(r.dividends.rows[0]).toMatchObject({ country: null, treatyRate: null, credit: 0, withheld: 10 });
+    expect(r.dividends.missingTreaty).toEqual(['XYZ']);
+    expect(r.dividends.due).toBe(19);
+  });
+
+  it('rows of one day go by symbol', () => {
+    const r = run([
+      op('dividend', '2026-05-15', 10, { symbol: 'MSFT.US', instrumentId: 6 }),
+      op('dividend', '2026-05-15', 10, { symbol: 'KO.US', instrumentId: 4 }),
+    ]);
+    expect(r.dividends.rows.map((x) => x.symbol)).toEqual(['KO.US', 'MSFT.US']);
+  });
+
+  it.each([
+    [15, 15, 4],
+    [15.01, 15, 4],
+    [14.99, 14.99, 4],
+  ])('withheld %s of 100 zł: credit %s, due %s', (withheld, credit, due) => {
+    const us = { symbol: 'KO.US', instrumentId: 4 };
+    const r = pit38(
+      [op('dividend', '2026-05-15', 100, us), op('tax', '2026-05-15', -withheld, us)],
+      noInstruments,
+      none,
+      2026,
+      [],
+      rulesFor(2026)!,
+    );
+    expect(r.dividends.tax).toBe(19);
+    expect(r.dividends.credit).toBe(credit);
+    expect(r.dividends.due).toBe(due);
+  });
+
+  it('credits of many small dividends never exceed the tax on their sum', () => {
+    const ops: TaxOp[] = [];
+    for (let i = 0; i < 10; i++) {
+      ops.push(op('dividend', '2026-05-15', 0.04, { symbol: `S${i}.US`, instrumentId: 200 + i }));
+      ops.push(op('tax', '2026-05-15', -0.01, { symbol: `S${i}.US`, instrumentId: 200 + i }));
+    }
+    const r = run(ops);
+    expect(r.dividends.rows.map((x) => x.credit)).toEqual(Array(10).fill(0.01));
+    expect(r.dividends.gross).toBe(0.4);
+    expect(r.dividends.tax).toBe(0.08);
+    expect(r.dividends.credit).toBe(0.08);
+    expect(r.dividends.due).toBe(0);
+  });
+});

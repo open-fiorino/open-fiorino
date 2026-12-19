@@ -24,6 +24,7 @@ describe('isin', () => {
     expect(pickFound(found('AAPL.DE', 'AAPL.US'), 'US')).toBe('AAPL.US');
     expect(pickFound(found('ALE.PL'), 'LU')).toBe('ALE.PL');
     expect(pickFound([], 'PL')).toBeNull();
+    expect(pickFound(found('AAPL.DE', 'AAPL.US'), null)).toBe('AAPL.DE');
   });
 });
 

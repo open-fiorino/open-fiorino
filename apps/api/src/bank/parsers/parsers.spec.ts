@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { fold } from './common.js';
+import { fold, parseDate } from './common.js';
+import { detectSep, splitCsv } from './csv.js';
+import { parseMt940 } from './mt940.js';
 import {
   type ColumnMapping,
   decodeText,
@@ -377,5 +379,371 @@ describe('helpers', () => {
       'Dane kontrahenta',
     ]);
     expect(previewGrid(utf8(SANTANDER), 2)[1][5]).toBe('5000,00');
+  });
+});
+
+const mapping = (over: Partial<ColumnMapping> = {}): ColumnMapping => ({
+  headerRows: 0,
+  date: 0,
+  amount: 1,
+  description: 2,
+  dateFormat: 'YMD',
+  decimal: ',',
+  ...over,
+});
+
+const failure = (run: () => unknown) => {
+  try {
+    run();
+  } catch (e) {
+    return e as StatementFormatError;
+  }
+  throw new Error('expected a StatementFormatError');
+};
+
+describe('parseAmount: edge cases', () => {
+  it('never returns a negative zero', () => {
+    expect(Object.is(parseAmount('-0,00'), 0)).toBe(true);
+    expect(Object.is(parseAmount('-0,001'), 0)).toBe(true);
+  });
+
+  it('reads thousands separators of every kind', () => {
+    expect(parseAmount('1 234,56')).toBe(1234.56);
+    expect(parseAmount('1 234,56')).toBe(1234.56);
+    expect(parseAmount("1'234.56")).toBe(1234.56);
+    expect(parseAmount('1,234,567')).toBe(1234567);
+    expect(parseAmount('1.234.567,89')).toBe(1234567.89);
+    expect(parseAmount('–12,30')).toBe(-12.3);
+  });
+
+  it('follows the given decimal mark over the guess', () => {
+    expect(parseAmount('1,234', '.')).toBe(1234);
+    expect(parseAmount('1,5', ',')).toBe(1.5);
+    expect(parseAmount('1.5', ',')).toBe(15);
+  });
+
+  it('reads a currency code on either side', () => {
+    expect(parseAmount('EUR 12,50')).toBe(12.5);
+    expect(parseAmount('-12,50 eur')).toBe(-12.5);
+  });
+
+  it('reads a bare decimal part and a trailing mark', () => {
+    expect(parseAmount(',5')).toBe(0.5);
+    expect(parseAmount('12,')).toBe(12);
+  });
+
+  it('rounds to the grosz without float noise', () => {
+    expect(parseAmount('0,30000000000000004')).toBe(0.3);
+    expect(parseAmount('2,675')).toBe(2.68);
+  });
+
+  it('rejects text that is not a number', () => {
+    expect(parseAmount('1-2')).toBeNull();
+    expect(parseAmount('--5')).toBeNull();
+    expect(parseAmount('12 zł')).toBeNull();
+    expect(parseAmount('(12,00)')).toBeNull();
+    expect(parseAmount('   ')).toBeNull();
+  });
+});
+
+describe('parseDate', () => {
+  it('reads both orders and pads single digits', () => {
+    expect(parseDate('2026-3-1')).toBe('2026-03-01');
+    expect(parseDate('1.3.2026')).toBe('2026-03-01');
+    expect(parseDate('2026/12/31 23:59')).toBe('2026-12-31');
+    expect(parseDate(' 01-01-2027 ')).toBe('2027-01-01');
+  });
+
+  it('keeps the calendar day across the DST changes', () => {
+    expect(parseDate('29.03.2026')).toBe('2026-03-29');
+    expect(parseDate('2026-10-25')).toBe('2026-10-25');
+  });
+
+  it('accepts a leap day only in a leap year', () => {
+    expect(parseDate('29.02.2028')).toBe('2028-02-29');
+    expect(parseDate('2026-02-29')).toBeNull();
+    expect(parseDate('31.04.2026')).toBeNull();
+    expect(parseDate('2026-13-01')).toBeNull();
+  });
+
+  it('sticks to the given order', () => {
+    expect(parseDate('01.03.2026', 'YMD')).toBeNull();
+    expect(parseDate('2026-03-01', 'DMY')).toBeNull();
+    expect(parseDate('2026-03-01', 'YMD')).toBe('2026-03-01');
+  });
+
+  it('rejects text that is not a date', () => {
+    expect(parseDate('')).toBeNull();
+    expect(parseDate('wczoraj')).toBeNull();
+    expect(parseDate('26-03-01')).toBeNull();
+  });
+});
+
+describe('splitCsv and detectSep', () => {
+  it('unescapes doubled quotes and keeps separators and newlines inside quotes', () => {
+    expect(splitCsv('"Sklep ""Przykład""";"a;b"\r\n"x\ny";2', ';')).toEqual([
+      ['Sklep "Przykład"', 'a;b'],
+      ['x\ny', '2'],
+    ]);
+  });
+
+  it('drops trailing empty cells but keeps one cell on a blank line', () => {
+    expect(splitCsv('a;b;;\n;;\n', ';')).toEqual([['a', 'b'], ['']]);
+    expect(splitCsv('', ';')).toEqual([]);
+  });
+
+  it('keeps a quote that is not at the start of a cell', () => {
+    expect(splitCsv('5" ekran;1', ';')).toEqual([['5" ekran', '1']]);
+  });
+
+  it('picks the separator of the widest typical row', () => {
+    expect(detectSep('a\tb\tc\n1\t2\t3\n')).toBe('\t');
+    expect(detectSep('a,b,c\n"1,5",2,3\n')).toBe(',');
+    expect(detectSep('Wyciąg\n\na;b;c\n1;2;3\n4;5;6\n')).toBe(';');
+  });
+
+  it('falls back to a semicolon for empty text', () => {
+    expect(detectSep('')).toBe(';');
+    expect(detectSep('\n\n')).toBe(';');
+  });
+});
+
+describe('parseMt940: edge cases', () => {
+  const mt = (...lines: string[]) => parseMt940([':20:ST1', ...lines, '-}'].join('\n'));
+
+  it('signs a debit closing balance and reads the currency', () => {
+    const s = mt(
+      ':25:/PL11114020040000300200000001',
+      ':60F:C261130EUR10,00',
+      ':61:261201D20,00NTRF',
+      ':62F:D261201EUR10,00',
+    );
+    expect(s.currency).toBe('EUR');
+    expect(s.closingBalance).toEqual({ amount: -10, date: '2026-12-01' });
+    expect(s.rows[0].amount).toBe(-20);
+  });
+
+  it('signs reversals against their original direction', () => {
+    const s = mt(
+      ':61:261201RC15,00NTRF',
+      ':61:261202RD7,50NTRF',
+      ':61:261203C0,10NTRF',
+      ':61:261204C0,20NTRF',
+    );
+    expect(amounts(s)).toEqual([-15, 7.5, 0.1, 0.2]);
+  });
+
+  it('dates entries over the year turn by their value date', () => {
+    const s = mt(':61:2612311231D1,00NTRF', ':61:2701020102C2,00NTRF');
+    expect(dates(s)).toEqual(['2026-12-31', '2027-01-02']);
+  });
+
+  it('defaults to PLN and no account when the header fields cannot be read', () => {
+    const s = mt(':25:brak', ':60F:?', ':61:261201C1,00NTRF', ':62F:?');
+    expect(s).toMatchObject({ account: null, currency: 'PLN', closingBalance: null });
+  });
+
+  it('keeps the first account and the first opening currency', () => {
+    const s = mt(
+      ':25:/PL11114020040000300200000001',
+      ':60M:C261130EUR1,00',
+      ':25:/PL22114020040000300200000002',
+      ':60F:C261130USD1,00',
+      ':61:261201C1,00NTRF',
+    );
+    expect(s).toMatchObject({ account: '11114020040000300200000001', currency: 'EUR' });
+  });
+
+  it('warns about entries it cannot read', () => {
+    const s = mt(':61:261201C1,00NTRF', ':61:26120XC1,00', ':61:261340C1,00NTRF');
+    expect(s.rows).toHaveLength(1);
+    expect(s.warnings).toEqual([
+      'Pominięto 2 wiersze, których nie da się odczytać. Sprawdź je w pliku i dopisz ręcznie.',
+    ]);
+  });
+
+  it('uses the ~00 text when there is no title and ignores details without an entry', () => {
+    const s = mt(':86:~20Osierocony', ':61:261201C1,00NTRF', ':86:~00PRZELEW~32Ola', ':28C:1', ':86:~20Inny');
+    expect(s.rows[0]).toMatchObject({ description: 'PRZELEW', counterparty: 'Ola', counterAccount: '' });
+  });
+
+  it('reads details marked with < or ^', () => {
+    expect(mt(':61:261201C1,00NTRF', ':86:<20Czynsz<27Ola').rows[0]).toMatchObject({
+      description: 'Czynsz',
+      counterparty: 'Ola',
+    });
+    expect(
+      mt(':61:261201C1,00NTRF', ':86:^20Czynsz^xx^38PL12345678901234567890123456').rows[0],
+    ).toMatchObject({
+      description: 'Czynsz',
+      counterAccount: '12345678901234567890123456',
+    });
+  });
+});
+
+describe('parseStatement: layout edge cases', () => {
+  const MBANK_HEAD = '#Data operacji;#Data księgowania;#Opis operacji;#Tytuł;#Nadawca/Odbiorca;#Kwota;';
+
+  it('reads mBank without preamble, account or balance columns', () => {
+    const s = parseStatement(
+      utf8(
+        `${MBANK_HEAD}\n2026-12-31;2027-01-02;OPŁATA;;;-0,10;\n2027-01-01;2027-01-02;OPŁATA;Noc;;-0,20;\n`,
+      ),
+    );
+    expect(s).toMatchObject({ account: null, currency: 'PLN', closingBalance: null });
+    expect(s.rows).toEqual([
+      {
+        date: '2026-12-31',
+        amount: -0.1,
+        description: 'OPŁATA',
+        counterparty: '',
+        counterAccount: '',
+        balance: null,
+      },
+      {
+        date: '2027-01-01',
+        amount: -0.2,
+        description: 'Noc',
+        counterparty: '',
+        counterAccount: '',
+        balance: null,
+      },
+    ]);
+  });
+
+  it('reads the mBank currency and keeps PLN for a value that is not a code', () => {
+    const eur = parseStatement(utf8(`#Waluta;\nEUR;\n${MBANK_HEAD}\n2026-12-01;;X;;;1,00;\n`));
+    expect(eur.currency).toBe('EUR');
+    const odd = parseStatement(utf8(`#Waluta;\nzłoty;\n${MBANK_HEAD}\n2026-12-01;;X;;;1,00;\n`));
+    expect(odd.currency).toBe('PLN');
+  });
+
+  const ING_HEAD =
+    'Data transakcji;Dane kontrahenta;Tytuł;Nr rachunku;Szczegóły;Kwota transakcji (waluta rachunku);Waluta';
+
+  it('reads ING details when the title is empty and the currency next to the amount', () => {
+    const s = parseStatement(utf8(`${ING_HEAD}\n2026-12-01;Ola;;;Wpłata gotówki;"1 000,00";EUR\n`));
+    expect(s).toMatchObject({ account: null, currency: 'EUR' });
+    expect(s.rows[0]).toMatchObject({ description: 'Wpłata gotówki', amount: 1000 });
+  });
+
+  it('treats ING rows without any valid date as no operations', () => {
+    const e = failure(() => parseStatement(utf8(`${ING_HEAD}\n2026-02-30;Ola;X;;;1,00;PLN\n`)));
+    expect(e).toBeInstanceOf(StatementFormatError);
+    expect(e.message).toBe('W pliku nie ma żadnych operacji.');
+  });
+
+  const PEKAO_HEAD =
+    'Data księgowania;Nadawca / Odbiorca;Rachunek źródłowy;Rachunek docelowy;Tytułem;Kwota operacji;Waluta;Typ operacji';
+
+  it('takes the Pekao account from the first readable row, outgoing or not', () => {
+    const s = parseStatement(
+      utf8(
+        `${PEKAO_HEAD}\n01.12.2026;Ola;11 1240 0000 0000 0000 0000 0001;98 7654 3210 9876 5432 1098 7654;;-20,00;EUR;OPŁATA\n02.12.2026;Ola;;;Zły;abc;EUR;X\n`,
+      ),
+    );
+    expect(s).toMatchObject({ account: '11124000000000000000000001', currency: 'EUR' });
+    expect(s.rows[0]).toMatchObject({
+      description: 'OPŁATA',
+      counterAccount: '98765432109876543210987654',
+    });
+    expect(s.warnings).toHaveLength(1);
+  });
+
+  it('skips Pekao rows with unreadable amounts when looking for the account', () => {
+    const s = parseStatement(
+      utf8(
+        `${PEKAO_HEAD}\n01.12.2026;Ola;;;Zły;?;PLN;X\n02.12.2026;Ola;12 3456 7890 1234 5678 9012 3456;11 1240 0000 0000 0000 0000 0001;Zwrot;5,00;PLN;X\n`,
+      ),
+    );
+    expect(s.account).toBe('11124000000000000000000001');
+    expect(s.rows[0].counterAccount).toBe('12345678901234567890123456');
+  });
+
+  it('gives no Pekao account when no amount can be read', () => {
+    const e = failure(() => parseStatement(utf8(`${PEKAO_HEAD}\n01.12.2026;Ola;;;Zły;?;PLN;X\n`)));
+    expect(e.message).toBe('W pliku nie ma żadnych operacji.');
+  });
+
+  const MILL_HEAD = 'Numer rachunku/karty,Data transakcji,Opis,Obciążenia,Uznania,Saldo,Waluta';
+
+  it('drops Millennium rows without amounts, warns about unreadable ones and skips footers', () => {
+    const s = parseStatement(
+      utf8(
+        `${MILL_HEAD}\nPL11116022020000000000000001,2026-12-01,Blokada,,,100.00,PLN\nPL11116022020000000000000001,2026-12-02,Zły,abc,,100.00,PLN\nPL11116022020000000000000001,2026-12-03,Zły,,x,100.00,PLN\nPL11116022020000000000000001,2026-12-04,Zwrot,-10.00,10.10,100.10,PLN\nSuma\n`,
+      ),
+    );
+    expect(s.rows).toHaveLength(1);
+    expect(s.rows[0]).toMatchObject({ amount: 0.1, balance: 100.1 });
+    expect(s.warnings).toEqual([
+      'Pominięto 2 wiersze, których nie da się odczytać. Sprawdź je w pliku i dopisz ręcznie.',
+    ]);
+  });
+
+  it('rejects a Millennium file with only the header', () => {
+    expect(failure(() => parseStatement(utf8(`${MILL_HEAD}\n`))).message).toBe(
+      'W pliku nie ma żadnych operacji.',
+    );
+  });
+
+  const SANT_INFO = '01-12-2026,\'12 1090 0000 0000 0000 0000 0001\',Konto,EUR,"0,00","0,00",2,';
+
+  it('reads the Santander booking date when the operation date is wrong and drops short rows', () => {
+    const s = parseStatement(
+      utf8(
+        `${SANT_INFO}\n31-12-2026,31-12-2026,A,,Ola,"-1,00","1,00",1,\n32-12-2026,02-01-2027,B,,Ola,"2,00","3,00",2,\n2 operacje\n`,
+      ),
+    );
+    expect(s.currency).toBe('EUR');
+    expect(dates(s)).toEqual(['2026-12-31', '2027-01-02']);
+    expect(s.warnings).toEqual([]);
+    expect(s.closingBalance).toEqual({ amount: 3, date: '2027-01-02' });
+  });
+
+  it('does not take a file with an account line and other dates for Santander', () => {
+    const e = failure(() =>
+      parseStatement(utf8(`${SANT_INFO}\n2026-12-31,2026-12-31,A,,Ola,"-1,00","1,00",1,\n`)),
+    );
+    expect(e.unknownLayout).toBe(true);
+    expect(failure(() => parseStatement(utf8(`${SANT_INFO}\n`))).unknownLayout).toBe(true);
+  });
+});
+
+describe('parseStatement: manual mapping edge cases', () => {
+  it('warns about rows with an amount but no date and counts them in Polish', () => {
+    const rows = [
+      '2026-12-05;1,00;A',
+      ';2,00;B',
+      'x;3,00;C',
+      '2026-12-01;4,00;D',
+      '2026-02-29;5,00;E',
+      ';;',
+      '2026-12-03;6,00;F',
+    ];
+    const s = parseStatement(utf8(rows.join('\n')), mapping());
+    expect(dates(s)).toEqual(['2026-12-01', '2026-12-03', '2026-12-05']);
+    expect(s.warnings).toEqual([
+      'Pominięto 3 wiersze, których nie da się odczytać. Sprawdź je w pliku i dopisz ręcznie.',
+    ]);
+  });
+
+  it('uses the many-form for five and more unreadable rows', () => {
+    const bad = Array.from({ length: 5 }, () => 'zły;1,00;X');
+    const s = parseStatement(utf8(['2026-12-01;1,00;A', ...bad].join('\n')), mapping());
+    expect(s.warnings[0]).toBe(
+      'Pominięto 5 wierszy, których nie da się odczytać. Sprawdź je w pliku i dopisz ręcznie.',
+    );
+  });
+
+  it('keeps the file order of same-day rows, newest-first files included', () => {
+    const asc = parseStatement(utf8('2026-12-01;1,00;A\n2026-12-01;2,00;B\n2026-12-02;3,00;C'), mapping());
+    expect(asc.rows.map((r) => r.description)).toEqual(['A', 'B', 'C']);
+    const desc = parseStatement(utf8('2026-12-02;3,00;C\n2026-12-01;2,00;B\n2026-12-01;1,00;A'), mapping());
+    expect(desc.rows.map((r) => r.description)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('adds amounts with a dot decimal and thousands commas exactly', () => {
+    const s = parseStatement(utf8('2026-12-01;"1,000.10"\n2026-12-01;0.20\n'), mapping({ decimal: '.' }));
+    expect(amounts(s)).toEqual([1000.1, 0.2]);
   });
 });

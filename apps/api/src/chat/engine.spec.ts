@@ -81,6 +81,33 @@ describe('converse', () => {
     expect(r.text).toContain('Nie mam narzędzia add_transactions');
   });
 
+  it('answers with the text parts only and gives up on an empty answer', async () => {
+    const mixed = await converse(
+      new Scripted([
+        [
+          { type: 'text', text: ' Zostało ' },
+          { type: 'tool_result', id: 'r', content: 'ignored' },
+          { type: 'text', text: '120 zł. ' },
+        ],
+      ]),
+      '',
+      [],
+      'Pytanie',
+      TOOLS,
+      runner({}),
+    );
+    expect(mixed).toEqual({ text: 'Zostało 120 zł.', sources: [], chart: null });
+    const empty = await converse(
+      new Scripted([[{ type: 'text', text: '  ' }]]),
+      '',
+      [],
+      'Pytanie',
+      TOOLS,
+      runner({}),
+    );
+    expect(empty.text).toBe(GAVE_UP);
+  });
+
   it('gives up after a few rounds of tool calls', async () => {
     const log: string[] = [];
     const r = await converse(new Scripted([]), '', [], 'Pytanie', TOOLS, runner({}, log));
@@ -157,6 +184,13 @@ describe('helpers', () => {
     expect(t.length).toBeLessThanOrEqual(60);
     expect(t.endsWith('…')).toBe(true);
     expect(t).not.toContain('popr');
+  });
+
+  it('cuts a long title mid-word when the last space comes too early', () => {
+    const word = 'Nadpłata'.repeat(8);
+    expect(titleOf(`Ile ${word}`)).toBe(`${`Ile ${word}`.slice(0, 59)}…`);
+    expect(titleOf('a'.repeat(60))).toBe('a'.repeat(60));
+    expect(titleOf('a'.repeat(61))).toBe(`${'a'.repeat(59)}…`);
   });
 
   it('clips text and keeps one entry per source', () => {

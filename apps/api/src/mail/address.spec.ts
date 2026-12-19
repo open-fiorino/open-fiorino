@@ -58,5 +58,18 @@ describe('internal addresses', () => {
       { host: '10.0.0.2', port: null },
     ]);
     expect(parseAllowList(undefined)).toEqual([]);
+    expect(parseAllowList('fd00::5, ,')).toEqual([{ host: 'fd00::5', port: null }]);
+  });
+
+  it('reads IPv6 written in full, with a zone or ending in ::', () => {
+    expect(isInternal('0:0:0:0:0:0:0:1')).toBe(true);
+    expect(isInternal('::')).toBe(true);
+    expect(isInternal('fe80::1%eth0')).toBe(true);
+    expect(isInternal('2001:4860:0:0:0:0:0:8888')).toBe(false);
+    expect(isInternal('2001:4860::')).toBe(false);
+  });
+
+  it('treats anything that is not an IP address as internal', () => {
+    for (const s of ['nas.local', '', '256.1.1.1', '::ffff:999.0.0.1']) expect(isInternal(s), s).toBe(true);
   });
 });

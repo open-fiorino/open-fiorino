@@ -6,6 +6,7 @@ import {
   lastSession,
   periods,
   priceLevel,
+  quoteOf,
   rateOf,
   valuate,
   xirr,
@@ -478,5 +479,247 @@ describe('single purchases', () => {
     const ins = instrument([['2024-01-01', 100]]);
     const [h] = valuate([op('buy', '2024-01-01', 1, 100, -100)], ins, pln, '2024-01-01').holdings;
     expect(lastSession(h, ins.get(1)!, pln)).toBeNull();
+  });
+});
+
+describe('edge cases', () => {
+  it('returns nothing without operations or when they all come after the end', () => {
+    const empty = { points: [], holdings: [], snapshots: [], trades: [], oversold: [] };
+    expect(valuate([], instrument([]), pln, '2024-01-01')).toEqual(empty);
+    expect(valuate([op('buy', '2024-02-01', 1, 10, -10)], instrument([]), pln, '2024-01-31')).toEqual(empty);
+  });
+
+  it('skips operations without shares and keeps a purchase without a price at its amount', () => {
+    const r = valuate(
+      [
+        op('buy', '2024-01-02', null, 10, -10),
+        op('sell', '2024-01-02', 0, 10, 10),
+        op('buy', '2024-01-02', 2, null, -30),
+      ],
+      instrument([]),
+      pln,
+      '2024-01-02',
+    );
+    expect(r.trades).toHaveLength(1);
+    expect(r.holdings[0]).toMatchObject({
+      quantity: 2,
+      cost: 30,
+      value: 30,
+      price: 15,
+      priceSource: 'traded',
+    });
+  });
+
+  it('values an instrument it knows nothing about at the traded price in either view', () => {
+    const ops = [{ ...op('buy', '2024-01-02', 4, 25, -100), instrumentId: 7 }];
+    for (const view of ['PLN', 'quote'] as const) {
+      const h = valuate(ops, new Map(), pln, '2024-01-03', undefined, view).holdings[0];
+      expect(h).toMatchObject({ instrumentId: 7, quantity: 4, cost: 100, value: 100, priceSource: 'traded' });
+    }
+  });
+
+  it('a dividend without shares or prices shows as income at a zero price', () => {
+    const r = valuate([op('dividend', '2024-01-02', null, null, 12.34)], instrument([]), pln, '2024-01-05');
+    expect(r.holdings).toEqual([
+      {
+        accountId: 1,
+        instrumentId: 1,
+        quantity: 0,
+        cost: 0,
+        lots: [],
+        value: 0,
+        realized: 0,
+        income: 12.34,
+        price: 0,
+        priceDate: '2024-01-05',
+        priceSource: 'traded',
+      },
+    ]);
+  });
+
+  it('a typed rate with no amount on the account still gives the sign of the trade', () => {
+    const fx = (c: string) => (c === 'USD' ? 4 : 1);
+    const entered = { priceCurrency: 'USD', fxRate: 4.5, fxSource: 'entered' as const };
+    const r = valuate(
+      [
+        { ...op('buy', '2024-01-02', 10, 10, 0), ...entered },
+        { ...op('sell', '2024-01-03', 5, 12, 0), ...entered },
+      ],
+      instrument([['2024-01-02', 10]], [], 'USD'),
+      fx,
+      '2024-01-03',
+    );
+    expect(r.trades.map((t) => t.amount)).toEqual([450, 270]);
+    expect(r.trades[1].result).toBeCloseTo(270 - 225, 9);
+  });
+
+  it('in the quote view a price in another currency goes through zloty', () => {
+    const fx = (c: string) => ({ USD: 4, EUR: 4.4 })[c] ?? 1;
+    const ops = [{ ...op('buy', '2024-01-02', 10, 10, -440), priceCurrency: 'EUR' }];
+    const h = valuate(ops, instrument([['2024-01-02', 11]], [], 'USD'), fx, '2024-01-02', undefined, 'quote')
+      .holdings[0];
+    expect(h.cost).toBeCloseTo(110, 9);
+    expect(h.value).toBeCloseTo(110, 9);
+  });
+
+  it('in the quote view a stated value stays in the account currency', () => {
+    const value: EngineOp = {
+      ...op('value', '2024-01-02', null, null, 100),
+      currency: 'EUR',
+      instrumentId: null,
+    };
+    const r = valuate([value], new Map(), () => 4.3, '2024-01-02', undefined, 'quote');
+    expect(r.points[0]).toMatchObject({ value: 100, cost: 100 });
+    expect(r.snapshots[0]).toMatchObject({ value: 100, first: 100 });
+  });
+
+  it('sells all of many small purchases without float leftovers', () => {
+    const r = valuate(
+      [
+        op('buy', '2024-01-02', 0.1, 1, -0.1),
+        op('buy', '2024-01-02', 0.2, 1, -0.2),
+        op('sell', '2024-01-03', 0.3, 1, 0.3),
+      ],
+      instrument([['2024-01-02', 1]]),
+      pln,
+      '2024-01-03',
+    );
+    expect(r.oversold).toEqual([]);
+    expect(r.holdings[0]).toMatchObject({ quantity: 0, cost: 0, value: 0 });
+    expect(r.trades[2].sold!.cost).toBeCloseTo(0.3, 12);
+    expect(Math.round(r.trades[2].result! * 100)).toBe(0);
+  });
+
+  it('adds a hundred dividends of one grosz to one zloty', () => {
+    const ops = [
+      op('buy', '2024-01-02', 1, 10, -10),
+      ...Array.from({ length: 100 }, () => op('dividend', '2024-01-03', null, null, 0.01)),
+    ];
+    const r = valuate(ops, instrument([['2024-01-02', 10]]), pln, '2024-01-03');
+    expect(Math.round(r.holdings[0].income * 100)).toBe(100);
+    expect(r.points.at(-1)!.income).toBeCloseTo(1, 12);
+  });
+
+  it('counts days across the year end and the clock change, skipping weekends without trades', () => {
+    const r = valuate(
+      [op('buy', '2026-03-27', 1, 10, -10)],
+      instrument([['2026-03-27', 10]]),
+      pln,
+      '2026-03-31',
+    );
+    expect(r.points.map((p) => p.date)).toEqual(['2026-03-27', '2026-03-30', '2026-03-31']);
+    const autumn = valuate([op('buy', '2026-10-23', 1, 10, -10)], instrument([]), pln, '2026-10-25');
+    expect(autumn.points.map((p) => p.date)).toEqual(['2026-10-23', '2026-10-25']);
+    const year = valuate([op('buy', '2026-12-31', 1, 10, -10)], instrument([]), pln, '2027-01-01');
+    expect(year.points.map((p) => p.date)).toEqual(['2026-12-31', '2027-01-01']);
+    const leap = valuate([op('buy', '2028-02-28', 1, 10, -10)], instrument([]), pln, '2028-03-01');
+    expect(leap.points.map((p) => p.date)).toEqual(['2028-02-28', '2028-02-29', '2028-03-01']);
+  });
+});
+
+describe('rateOf, quoteOf and fxSplit', () => {
+  it('without quantity or price the account cannot tell the rate', () => {
+    expect(rateOf({ quantity: null, price: 10, amount: -100 }, () => 4)).toEqual({ rate: 4, source: 'nbp' });
+    expect(rateOf({ quantity: 10, price: null, amount: -100, fxRate: 3.8 }, () => 4)).toEqual({
+      rate: 3.8,
+      source: 'nbp',
+    });
+  });
+
+  it('knows the quote currency only when the instrument has one', () => {
+    expect(quoteOf(undefined)).toBeNull();
+    expect(quoteOf({ currency: null })).toBeNull();
+    expect(quoteOf({ currency: 'GBp' })).toBe('GBP');
+  });
+
+  it('cannot split a result without a value', () => {
+    expect(fxSplit({ value: 0, cost: 100 }, { value: 25, cost: 25 })).toBeNull();
+    expect(fxSplit({ value: 100, cost: 100 }, { value: 0, cost: 25 })).toBeNull();
+  });
+});
+
+describe('periods: merging', () => {
+  const series = (...v: number[]) =>
+    v.map((pnl, i) => ({ date: `2024-01-${String(i + 1).padStart(2, '0')}`, pnl }));
+  const span = (p: ReturnType<typeof periods>) => p.map((x) => [x.from, x.to, x.sign]);
+
+  it('gives nothing for an empty series and one stretch for one sign', () => {
+    expect(periods([], [])).toEqual([]);
+    expect(span(periods(series(0, 0.004, 2, 1), []))).toEqual([['2024-01-01', '2024-01-04', 1]]);
+  });
+
+  it('keeps two short stretches when the older one has no neighbour to join', () => {
+    expect(span(periods(series(1, 1, -1), [], 5))).toEqual([
+      ['2024-01-01', '2024-01-02', 1],
+      ['2024-01-03', '2024-01-03', -1],
+    ]);
+  });
+
+  it('joins a short stretch in the middle with both neighbours', () => {
+    expect(span(periods(series(1, 1, 1, 1, 1, -1, -1, 1, 1, 1, 1, 1, -1), [], 3))).toEqual([
+      ['2024-01-01', '2024-01-12', 1],
+      ['2024-01-13', '2024-01-13', -1],
+    ]);
+  });
+
+  it('joins a short first stretch with the next one and counts trades inside', () => {
+    const trade = (date: string, type: 'buy' | 'sell', amount: number) =>
+      ({
+        id: 1,
+        date,
+        type,
+        accountId: 1,
+        instrumentId: 1,
+        quantity: 1,
+        amount,
+        result: null,
+        sold: null,
+      }) as const;
+    const p = periods(
+      series(-1, 1, 3, 2, 1, 1, -1, -2, -1, -1, -1),
+      [
+        trade('2024-01-01', 'buy', 100.1),
+        trade('2024-01-03', 'buy', 200.2),
+        trade('2024-01-04', 'sell', 50),
+        trade('2024-01-08', 'sell', 10),
+      ],
+      3,
+    );
+    expect(span(p)).toEqual([
+      ['2024-01-01', '2024-01-06', 1],
+      ['2024-01-07', '2024-01-11', -1],
+    ]);
+    expect(p[0]).toMatchObject({ peak: 3, peakDate: '2024-01-03', end: 1, buys: 2, sells: 1 });
+    expect(p[0].buysAmount).toBeCloseTo(300.3, 9);
+    expect(p[1]).toMatchObject({ peak: -2, peakDate: '2024-01-08', buys: 0, sells: 1 });
+  });
+});
+
+describe('xirr: no answer', () => {
+  it('for less than a quarter of a year', () => {
+    expect(
+      xirr([
+        { date: '2024-01-01', amount: -100 },
+        { date: '2024-03-01', amount: 110 },
+      ]),
+    ).toBeNull();
+  });
+
+  it('for a rate beyond what it searches', () => {
+    expect(
+      xirr([
+        { date: '2023-01-01', amount: -100 },
+        { date: '2024-01-01', amount: 1_000_000 },
+      ]),
+    ).toBeNull();
+  });
+
+  it('finds a loss across a leap year', () => {
+    expect(
+      xirr([
+        { date: '2027-12-31', amount: -100 },
+        { date: '2028-12-30', amount: 90 },
+      ]),
+    ).toBeCloseTo(-0.1, 5);
   });
 });

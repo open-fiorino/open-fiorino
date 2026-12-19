@@ -69,12 +69,12 @@ export const fold = (s: string | undefined) => {
 };
 
 export function normalizeAccount(raw: string): string {
-  const digits = (raw ?? '').replace(/^[\s'"/]*PL/i, '').replace(/\D/g, '');
+  const digits = raw.replace(/^[\s'"/]*PL/i, '').replace(/\D/g, '');
   return digits.length < 10 ? '' : digits;
 }
 
 export function parseAmount(raw: string, decimal?: ',' | '.'): number | null {
-  let s = (raw ?? '')
+  let s = raw
     .replace(/[\u2212\u2013]/g, '-')
     .replace(/[\s\u00a0\u202f']/g, '')
     .replace(/^[A-Z]{3}|[A-Z]{3}$/i, '');

@@ -180,9 +180,8 @@ export function parseHead(raw: Buffer): Omit<ParsedMail, 'attachments'> {
 
 /** The text inside the first `<…>` that is not empty. */
 function angled(s: string): string | undefined {
-  let close = -1;
   for (let open = s.indexOf('<'); open >= 0; open = s.indexOf('<', open + 1)) {
-    if (close <= open) close = s.indexOf('>', open + 1);
+    const close = s.indexOf('>', open + 1);
     if (close < 0) return undefined;
     if (close > open + 1) return s.slice(open + 1, close);
   }

@@ -7,7 +7,9 @@ import {
   claims,
   cycleOf,
   detect,
+  ended,
   monthly,
+  paysLoan,
   priceOf,
   shortfalls,
   type Tx,
@@ -264,5 +266,156 @@ describe('shortfalls', () => {
         { id: 2, name: 'Zdrowie', month: '2026-12', left: 100 },
       ]),
     ).toEqual([{ envelopeId: 1, name: 'Subskrypcje', date: '2026-12-27', short: 24.95 }]);
+  });
+});
+
+describe('edge cases', () => {
+  it('has no price without charges and rounds a half grosz up', () => {
+    expect(priceOf([])).toBeNull();
+    expect(priceOf([100, 120.01])).toEqual({ amount: 110.01, estimated: true, previous: null });
+    expect(priceOf([100, 120, 130.01])).toEqual({ amount: 116.67, estimated: true, previous: null });
+  });
+
+  it('rounds monthly averages to the grosz and sums small amounts exactly', () => {
+    expect(monthly(0.05, 'bimonthly')).toBe(0.03);
+    expect(monthly(0.01, 'yearly')).toBe(0);
+    expect(monthly(0, 'monthly')).toBe(0);
+    expect(yearly(0.1, 'monthly')).toBe(1.2);
+    expect(yearly(0.07, 'quarterly')).toBe(0.28);
+  });
+
+  it('matches a loan installment within 1 zł or 1% and five days', () => {
+    const due = { loanId: 1, date: '2026-12-31', payment: 50 };
+    expect(paysLoan({ date: '2027-01-05', amount: -51 }, due)).toBe(true);
+    expect(paysLoan({ date: '2027-01-05', amount: -51.01 }, due)).toBe(false);
+    expect(paysLoan({ date: '2027-01-06', amount: -50 }, due)).toBe(false);
+    expect(paysLoan({ date: '2026-12-31', amount: 50 }, due)).toBe(false);
+    expect(paysLoan({ date: '2026-12-31', amount: -2525 }, { ...due, payment: 2500 })).toBe(true);
+    expect(paysLoan({ date: '2026-12-31', amount: -2525.01 }, { ...due, payment: 2500 })).toBe(false);
+  });
+
+  it('ends a series a third of its cycle after the missing charge', () => {
+    expect(ended('2026-11-12', 'monthly', '2026-12-22')).toBe(false);
+    expect(ended('2026-11-12', 'monthly', '2026-12-23')).toBe(true);
+    expect(ended('2026-03-01', 'yearly', '2027-06-29')).toBe(false);
+    expect(ended('2026-03-01', 'yearly', '2027-06-30')).toBe(true);
+  });
+
+  it('finds nothing in no transactions and skips zero amounts and charges without words', () => {
+    expect(detect([], [])).toEqual([]);
+    expect(
+      detect(
+        ['2026-09-12', '2026-10-12', '2026-11-12'].map((d) => tx(d, 0)),
+        [],
+      ),
+    ).toEqual([]);
+    expect(
+      detect(
+        ['2026-09-12', '2026-10-12', '2026-11-12'].map((d) => tx(d, -60, '')),
+        [],
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps the series across the year end and the end of February', () => {
+    const [a] = detect(
+      ['2026-11-30', '2026-12-31', '2027-01-31'].map((d) => tx(d, -30, 'czynsz')),
+      [],
+    );
+    expect(a).toMatchObject({ cycle: 'monthly', last: '2027-01-31', next: '2027-02-28' });
+    const [b] = detect(
+      ['2027-11-30', '2027-12-31', '2028-01-31'].map((d) => tx(d, -30, 'czynsz')),
+      [],
+    );
+    expect(b.next).toBe('2028-02-29');
+  });
+
+  it('counts whole days across the clock changes in Warsaw', () => {
+    const [spring] = detect(
+      ['2026-02-27', '2026-03-29', '2026-04-28'].map((d) => tx(d, -15, 'kino')),
+      [],
+    );
+    expect(spring).toMatchObject({ cycle: 'monthly', next: '2026-05-28' });
+    const [autumn] = detect(
+      ['2026-09-25', '2026-10-25', '2026-11-25'].map((d) => tx(d, -15, 'kino')),
+      [],
+    );
+    expect(autumn).toMatchObject({ cycle: 'monthly', next: '2026-12-25' });
+    expect(cycleOf(24)).toBe('monthly');
+    expect(cycleOf(23)).toBeNull();
+    expect(cycleOf(38)).toBe('monthly');
+    expect(cycleOf(39)).toBeNull();
+  });
+
+  it('reads transactions in any order and a second charge on the same day', () => {
+    const txs = [tx('2026-11-12', -60), tx('2026-10-12', -60), tx('2026-10-12', -58), tx('2026-09-12', -60)];
+    const [s] = detect(txs, []);
+    expect(s.charges.map((c) => c.date)).toEqual(['2026-09-12', '2026-10-12', '2026-11-12']);
+    expect(s.charges.map((c) => c.id)).toEqual([txs[3].id, txs[1].id, txs[0].id]);
+  });
+
+  it('gives a charge to the series of the closest amount', () => {
+    const txs = ['09', '10', '11'].flatMap((m) => [
+      tx(`2026-${m}-01`, -100, 'bank'),
+      tx(`2026-${m}-10`, -110, 'bank'),
+    ]);
+    expect(detect(txs, []).map((s) => [s.amount, s.next])).toEqual([
+      [100, '2026-12-01'],
+      [110, '2026-12-10'],
+    ]);
+  });
+
+  it('names a series by its key without a label and orders the same day by name', () => {
+    const series = (key: string, label: string) =>
+      ['2026-09-12', '2026-10-12', '2026-11-12'].map((d) => ({ ...tx(d, -20, key), label }));
+    const found = detect([...series('zeta', '  '), ...series('alfa', 'Alfa Sp')], []);
+    expect(found.map((s) => s.name)).toEqual(['Alfa Sp', 'zeta']);
+  });
+
+  it('leaves a charge no bill claims and orders charges of one day', () => {
+    const a = bill({ id: 1, pattern: 'netflix' });
+    const b = bill({ id: 2, pattern: 'spotify', amount: 20 });
+    const t1 = tx('2026-12-12', -60, 'netflix');
+    const t2 = tx('2026-12-12', -20, 'spotify');
+    const t3 = tx('2026-12-12', -60, 'hbo');
+    const m = assign([a, b], [t2, t3, t1]);
+    expect(m.get(1)!.map((t) => t.id)).toEqual([t1.id]);
+    expect(m.get(2)!.map((t) => t.id)).toEqual([t2.id]);
+    expect(assign([], [t1]).size).toBe(0);
+  });
+
+  it('puts the next due date of a paid bill after the window', () => {
+    const s = billState(
+      bill({ anchor: '2026-03-01', cycle: 'yearly' }),
+      [tx('2026-03-02', -60)],
+      DAY,
+      addDays(DAY, 30),
+      DAY,
+    );
+    expect(s).toMatchObject({ due: [], next: '2027-03-02', lastCharge: '2026-03-02', missed: null });
+  });
+
+  it('keeps the end of February in a leap year for a bill added by hand', () => {
+    const s = billState(bill({ anchor: '2028-01-31' }), [], '2028-01-30', '2028-03-31', null);
+    expect(s.due).toEqual(['2028-01-31', '2028-02-29', '2028-03-31']);
+  });
+
+  it('sums many small payments in grosze', () => {
+    const tenths = [...Array(10)].map((_, i) => ({
+      date: `2026-12-${String(i + 10)}`,
+      envelopeId: 1,
+      amount: 0.1,
+    }));
+    expect(shortfalls(tenths, [{ id: 1, name: 'Drobne', month: '2026-12', left: 1 }])).toEqual([]);
+    expect(shortfalls(tenths, [{ id: 1, name: 'Drobne', month: '2026-12', left: 0.99 }])).toEqual([
+      { envelopeId: 1, name: 'Drobne', date: '2026-12-19', short: 0.01 },
+    ]);
+    const float = [
+      { date: '2026-12-30', envelopeId: 1, amount: 0.1 },
+      { date: '2026-12-31', envelopeId: 1, amount: 0.2 },
+    ];
+    expect(shortfalls(float, [{ id: 1, name: 'Drobne', month: '2026-12', left: 0.3 }])).toEqual([]);
+    expect(shortfalls([], [{ id: 1, name: 'Drobne', month: '2026-12', left: -5 }])).toEqual([]);
+    expect(shortfalls(float, [{ id: 1, name: 'Drobne', month: '2027-01', left: 0 }])).toEqual([]);
   });
 });

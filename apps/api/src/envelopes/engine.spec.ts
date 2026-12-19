@@ -262,3 +262,106 @@ describe('undoNext', () => {
     expect(undoNext(changes, new Map([[1, { amount: 620.5, carried: 120.5 }]]))).toEqual({ changed: [9] });
   });
 });
+
+describe('edge cases', () => {
+  it('moves months by more than a year both ways', () => {
+    expect(addMonths('2028-02', 12)).toBe('2029-02');
+    expect(addMonths('2026-01', -13)).toBe('2024-12');
+    expect(addMonths('2026-12', 0)).toBe('2026-12');
+  });
+
+  it('sums nothing to zero and many small amounts in grosze', () => {
+    expect(summarize([], 0).totals).toEqual({
+      plan: 0,
+      spent: 0,
+      left: 0,
+      unassigned: 0,
+      personal: 0,
+      expenses: 0,
+      over: 0,
+    });
+    const tiny = [...Array(100)].map((_, i) => ({ id: i, plan: 0.1, spent: 0.07 }));
+    expect(summarize(tiny, 0.1 + 0.2).totals).toMatchObject({ plan: 10, spent: 7, left: 3, expenses: 7.3 });
+  });
+
+  it('counts a refund as more left, not as over', () => {
+    expect(summarize([{ id: 1, plan: 100, spent: -20 }], 0).envelopes[0]).toMatchObject({
+      left: 120,
+      over: false,
+    });
+  });
+
+  it('moves exactly what is left to the grosz', () => {
+    expect(movePlan({ id: 1, plan: 0.3, spent: 0.1 }, { id: 2, plan: 0, spent: 0 }, 0.2)).toEqual({
+      from: 0.1,
+      to: 0.2,
+    });
+    expect(movePlan({ id: 1, plan: 10, spent: 0 }, { id: 2, plan: 0, spent: 0 }, -1)).toHaveProperty('error');
+    expect(movePlan({ id: 1, plan: 10, spent: 0 }, { id: 2, plan: 0, spent: 0 }, 0.004)).toHaveProperty(
+      'error',
+    );
+  });
+
+  it('skips nothing wanted and refuses a negative split', () => {
+    expect(
+      cover(
+        [
+          { id: 1, amount: 0 },
+          { id: 2, amount: -3 },
+          { id: 3, amount: 0.1 },
+        ],
+        0.1,
+      ),
+    ).toEqual([{ id: 3, amount: 0.1 }]);
+    expect(
+      distribute(100, [
+        { id: 1, amount: 50 },
+        { id: 2, amount: -10 },
+      ]),
+    ).toEqual({ error: 'Kwota nie może być ujemna.' });
+    expect(
+      distribute(0.3, [
+        { id: 1, amount: 0.1 },
+        { id: 2, amount: 0.2 },
+      ]),
+    ).toEqual({ total: 0.3, left: 0 });
+    expect(unplanned(0, [])).toBe(0);
+  });
+
+  it('keeps what is left in the envelopes without a Buffer', () => {
+    const { envelopes } = summarize(
+      [
+        { id: 1, plan: 100, spent: 60 },
+        { id: 2, plan: 50, spent: 80 },
+      ],
+      0,
+    );
+    const next = envelopes.map((e) => ({ ...e, next: e.plan }));
+    const rows = [
+      { id: 1, amount: 140, carried: 40 },
+      { id: 2, amount: 50, carried: 0 },
+    ];
+    expect(nextMonth(next, null, 'buffer')).toEqual(rows);
+    expect(nextMonth(next, null, 'keep')).toEqual(rows);
+    expect(nextMonth([], { id: 9, left: -20 }, 'buffer')).toEqual([{ id: 9, amount: 0, carried: 0 }]);
+  });
+
+  it('orders proposals of the same average by name and rounds a half grosz', () => {
+    expect(
+      propose(
+        [
+          { categoryId: 1, name: 'Zdrowie', spent: 30 },
+          { categoryId: 2, name: 'Apteka', spent: 30 },
+          { categoryId: 3, name: 'Zwroty', spent: -10 },
+        ],
+        3,
+      ).map((p) => [p.name, p.average, p.plan]),
+    ).toEqual([
+      ['Apteka', 10, 10],
+      ['Zdrowie', 10, 10],
+    ]);
+    expect(propose([{ categoryId: 1, name: 'Ferie', spent: 0.05 }], 2)).toEqual([
+      { categoryId: 1, name: 'Ferie', group: 'seasonal', average: 0.03, plan: 10 },
+    ]);
+  });
+});

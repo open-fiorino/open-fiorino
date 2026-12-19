@@ -241,3 +241,174 @@ describe('loanYears', () => {
     expect(l.loans[0]).toMatchObject({ balance: 120000, paidCount: 0 });
   });
 });
+
+describe('calendar edges', () => {
+  it('checkpoints know Feb 29 in 2028 and a year that has just turned', () => {
+    expect(checkpoints(2028, '2028-03-01')).toEqual(['2027-12-31', '2028-01-31', '2028-02-29', '2028-03-01']);
+    expect(checkpoints(2027, '2027-01-01')).toEqual(['2026-12-31', '2027-01-01']);
+    expect(checkpoints(2027, '2027-01-31')).toEqual(['2026-12-31', '2027-01-31']);
+  });
+
+  it.each([
+    ['2026-01-01', '2025-12-31'],
+    ['2026-03-30', '2026-03-29'],
+    ['2026-10-26', '2026-10-25'],
+    ['2028-03-01', '2028-02-29'],
+  ])('a first transaction on %s makes the balance known from %s', (date, since) => {
+    expect(knownSince(account({ balanceDate: '2028-06-30', days: [{ date, amount: 100 }] }))).toBe(since);
+  });
+
+  it('a balance read before the first transaction is known from its own day', () => {
+    const a = account({ balanceDate: '2026-01-31', days: [{ date: '2026-02-10', amount: 3000 }] });
+    expect(knownSince(a)).toBe('2026-01-31');
+    expect(balanceAt(a, '2026-02-10')).toBe(8000);
+    expect(balanceAt(a, '2025-12-31')).toBe(5000);
+  });
+
+  it('adds many grosze without float drift', () => {
+    const days = Array.from({ length: 300 }, (_, i) => ({ date: addDay(i), amount: 0.1 }));
+    const a = account({
+      balance: 0.3,
+      balanceDate: '2025-12-31',
+      days: [{ date: '2025-12-30', amount: 0.2 }, ...days],
+    });
+    expect(balanceAt(a, '2026-12-31')).toBe(30.3);
+    expect(balanceAt(a, '2025-12-29')).toBe(0.1);
+  });
+});
+
+const addDay = (i: number) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
+
+describe('netWorth with foreign accounts', () => {
+  it('a foreign account with a rate from January but a later first transaction counts from that transaction', () => {
+    const dates = checkpoints(2026, '2026-12-31');
+    const euro = account({
+      id: 3,
+      name: 'Konto EUR',
+      balance: 1000,
+      days: [{ date: '2026-03-14', amount: 100 }],
+      rates: Object.fromEntries(dates.map((d, i) => [d, i === 0 ? null : 4])),
+    });
+    const n = netWorth(2026, '2026-12-31', [euro], []);
+    expect(n.missing).toEqual([{ name: 'Konto EUR', since: '2026-03-13' }]);
+    expect(n.start).toBe('2026-03-31');
+    expect(n.points[3]).toEqual({ date: '2026-03-31', bank: 4000, investments: 0, total: 4000 });
+    expect(n.change).toBe(0);
+  });
+
+  it('a foreign account never rated leaves every total unknown', () => {
+    const dates = checkpoints(2026, '2026-12-31');
+    const euro = account({
+      id: 3,
+      name: 'Konto EUR',
+      rates: Object.fromEntries(dates.map((d) => [d, null])),
+    });
+    const n = netWorth(2026, '2026-12-31', [euro], []);
+    expect(n.points.every((p) => p.total === null && p.bank === null)).toBe(true);
+    expect(n).toMatchObject({ start: null, change: null, quarters: [] });
+  });
+
+  it('nothing at all is zero, known from the start', () => {
+    const n = netWorth(2026, '2026-12-31', [], []);
+    expect(n).toMatchObject({ start: '2025-12-31', missing: [], change: 0, saved: 0, gains: 0 });
+    expect(n.quarters).toHaveLength(5);
+  });
+});
+
+describe('flow of a finished year', () => {
+  it('counts all twelve months, empty ones as zero, and rounds the average half up', () => {
+    const f = flow(2025, '2026-03-01', '2024-01-01', [
+      { month: '2025-01', income: 0.1, expenses: 0.2 },
+      { month: '2025-02', income: 0.2, expenses: 0.1 },
+    ]);
+    expect(f.months).toHaveLength(12);
+    expect(f.months.every((m) => m.complete && !m.inProgress)).toBe(true);
+    expect(f.months[2]).toMatchObject({ income: 0, expenses: 0, saved: 0, share: null });
+    expect(f.months[0]).toMatchObject({ saved: -0.1, share: -1 });
+    expect(f.total).toEqual({ income: 0.3, expenses: 0.3, saved: 0, share: 0 });
+    expect(f.average).toMatchObject({
+      months: 12,
+      from: '2025-01',
+      to: '2025-12',
+      income: 0.03,
+      expenses: 0.03,
+    });
+    expect(f.best).toEqual({ month: '2025-02', saved: 0.1, income: 0.2, expenses: 0.1 });
+    expect(f.costliest).toEqual({ month: '2025-01', expenses: 0.2 });
+  });
+
+  it('a month ending on the last day is finished on that day', () => {
+    const f = flow(2026, '2026-01-31', '2026-01-01', [{ month: '2026-01', income: 100, expenses: 40 }]);
+    expect(f.months).toEqual([
+      {
+        month: '2026-01',
+        income: 100,
+        expenses: 40,
+        saved: 60,
+        share: 0.6,
+        inProgress: false,
+        complete: true,
+      },
+    ]);
+  });
+});
+
+describe('categories at the edges', () => {
+  it('a finished year has no current month', () => {
+    const c = categories(2025, '2026-02-01', '2024-01-01', [
+      { categoryId: 1, name: 'Jedzenie', month: '2025-12', expenses: 1200 },
+      { categoryId: 1, name: 'Jedzenie', month: '2024-12', expenses: 600 },
+    ]);
+    expect(c.months).toHaveLength(12);
+    expect(c.current).toBeNull();
+    expect(c.rows).toEqual([
+      { id: 1, name: 'Jedzenie', average: 100, previous: 50, change: 1, current: null },
+    ]);
+  });
+
+  it('only the month still going on: averages are zero and only the current amounts show', () => {
+    const c = categories(2026, '2026-01-15', '2026-01-10', [
+      { categoryId: 2, name: 'Żywność', month: '2026-01', expenses: 30 },
+      { categoryId: 3, name: 'Zdrowie', month: '2026-01', expenses: 20 },
+    ]);
+    expect(c.months).toEqual([]);
+    expect(c.earlier).toEqual([]);
+    expect(c.rows.map((r) => [r.name, r.average, r.previous, r.current])).toEqual([
+      ['Zdrowie', 0, null, 20],
+      ['Żywność', 0, null, 30],
+    ]);
+    expect(c.total).toMatchObject({ average: 0, current: 50 });
+  });
+});
+
+describe('loanYears at the year turn', () => {
+  const row = (n: number, date: string, interest: number, principal: number, balance: number) => ({
+    n,
+    date,
+    rate: 7,
+    payment: interest + principal,
+    interest,
+    principal,
+    overpayment: 0,
+    balance,
+  });
+
+  it('31 December and 1 January fall into different years', () => {
+    const rows = [row(1, '2026-12-31', 0.1, 0.2, 99.7), row(2, '2027-01-01', 0.2, 0.1, 99.6)];
+    const l = loanYears([{ id: 1, name: 'Pożyczka', amount: 100, rows }], '2027-01-01');
+    expect(l.years).toEqual([
+      { year: 2026, count: 1, paid: 0.3, interest: 0.1, principal: 0.2, overpayment: 0 },
+      { year: 2027, count: 1, paid: 0.3, interest: 0.2, principal: 0.1, overpayment: 0 },
+    ]);
+    expect(l.total).toEqual({ count: 2, paid: 0.6, interest: 0.3, principal: 0.3, overpayment: 0 });
+    expect(l.loans).toEqual([{ id: 1, name: 'Pożyczka', balance: 99.6, paidCount: 2 }]);
+  });
+
+  it('no loans give zeros', () => {
+    expect(loanYears([], '2026-12-31')).toEqual({
+      years: [],
+      total: { count: 0, paid: 0, interest: 0, principal: 0, overpayment: 0 },
+      loans: [],
+    });
+  });
+});

@@ -56,6 +56,8 @@ describe('classOf and regionOf', () => {
     expect(regionOf('VWCE.DE', 'fund', 'world')).toBe('world');
     expect(classOf('bond', null, 'EDO0534')).toBe('bond');
     expect(regionOf('EDO0534@2024-05-15', 'bond', null)).toBe('pl');
+    expect(regionOf('PKN', 'stock', null)).toBeNull();
+    expect(regionOf('ROR0127', 'bond', null)).toBeNull();
   });
 });
 
@@ -73,6 +75,16 @@ describe('cashOf', () => {
     expect(cashOf(ops.slice(1), false)).toBeNull();
     expect(cashOf(ops, true)).toBeNull();
     expect(cashOf([...ops, { type: 'buy', amount: -400 }], false)).toBeNull();
+  });
+  it('treats less than half a grosz below zero as nothing and ignores valuations', () => {
+    const cents = [
+      { type: 'deposit', amount: 0.1 },
+      { type: 'deposit', amount: 0.2 },
+      { type: 'value', amount: 500 },
+    ];
+    expect(cashOf([...cents, { type: 'buy', amount: -0.3 }], false)).toBeCloseTo(0, 9);
+    expect(cashOf([...cents, { type: 'buy', amount: -0.304 }], false)).toBe(0);
+    expect(cashOf([...cents, { type: 'buy', amount: -0.306 }], false)).toBeNull();
   });
 });
 

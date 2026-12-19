@@ -23,6 +23,11 @@ describe('limitState', () => {
   it('adds cents without float noise', () => {
     expect(limitState(0.1 + 0.2, 0.3)).toMatchObject({ left: 0, over: 0, share: 1 });
   });
+
+  it('has no share without a limit and rounds to the grosz', () => {
+    expect(limitState(100, 0)).toEqual({ limit: 0, paid: 100, left: 0, over: 100, share: 0 });
+    expect(limitState(0.004, 0.006)).toEqual({ limit: 0.01, paid: 0, left: 0.01, over: 0, share: 0 });
+  });
 });
 
 describe('paidOf', () => {

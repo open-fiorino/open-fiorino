@@ -48,6 +48,9 @@ describe('suggestPattern', () => {
     ['Przelew BLIK na telefon', '', 'telefon'],
     ['Czynsz 12/2026', 'Spółdzielnia Przykład', 'spoldzielnia przyklad'],
     ['Biedronka 1234 Kraków', '', 'biedronka'],
+    ['1234 Orlen 5678', '', 'orlen'],
+    ['Przelew 12/2026', '', 'przelew 12 2026'],
+    ['', '', ''],
   ])('%s / %s -> %s', (d, c, p) => expect(suggestPattern(d, c)).toBe(p));
 });
 
@@ -67,6 +70,16 @@ describe('categorize', () => {
     expect(categorize('Karta', 'Żabka Polska', rules)).toBe(40);
   });
   it('returns null when nothing matches', () => expect(categorize('Czynsz', '', rules)).toBeNull());
+
+  it('keeps the better rule found earlier', () => {
+    const reversed = [...rules].reverse();
+    expect(categorize('PAYPAL *STEAM', '', reversed)).toBe(20);
+    expect(categorize('Żabka', '', reversed)).toBe(40);
+  });
+
+  it('skips a rule whose pattern has no letters', () => {
+    expect(categorize('Zakupy - sklep', '', [{ id: 9, pattern: ' - ', categoryId: 90 }])).toBeNull();
+  });
 });
 
 describe('findTransfers', () => {
@@ -118,6 +131,34 @@ describe('findTransfers', () => {
     ]);
   });
 
+  it('pairs within 3 days across the year end and the clock-change days', () => {
+    const pairs = (rows: ReturnType<typeof tx>[]) =>
+      [...findTransfers(rows, own)].sort((a, b) => a[0] - b[0]);
+    expect(pairs([tx(1, 1, '2026-12-30', -500), tx(2, 2, '2027-01-02', 500)])).toEqual([
+      [1, 2],
+      [2, 1],
+    ]);
+    expect(pairs([tx(1, 1, '2026-12-30', -500), tx(2, 2, '2027-01-03', 500)])).toEqual([]);
+    expect(pairs([tx(1, 1, '2026-03-28', -0.3), tx(2, 2, '2026-03-31', 0.1 + 0.2)])).toEqual([
+      [1, 2],
+      [2, 1],
+    ]);
+    expect(pairs([tx(1, 1, '2026-10-24', -20), tx(2, 2, '2026-10-28', 20)])).toEqual([]);
+  });
+
+  it('pairs nothing without rows', () => expect(findTransfers([], own).size).toBe(0));
+
+  it('gives one inflow to the first of two equal outflows on one day', () => {
+    const found = findTransfers(
+      [tx(5, 1, '2026-12-31', -100), tx(4, 1, '2026-12-31', -100), tx(6, 2, '2027-01-01', 100)],
+      own,
+    );
+    expect([...found].sort((a, b) => a[0] - b[0])).toEqual([
+      [4, 2],
+      [6, 1],
+    ]);
+  });
+
   it('marks a row whose other side is an own account number', () => {
     expect([...findTransfers([tx(1, 1, '2026-12-01', -300, '22222222222222222222222222')], own)]).toEqual([
       [1, 2],
@@ -142,6 +183,12 @@ describe('findTransfers', () => {
           accounts({ id: 9, owner: 8 }),
         ),
       ]).toEqual([[1, 1]]);
+    });
+
+    it('does not mark a row sent to its own number kept by someone else too', () => {
+      const one = '11111111111111111111111111';
+      const all = [...own, { id: 9, number: one, owner: 8 }];
+      expect(findTransfers([tx(1, 1, '2026-12-01', -300, one)], all).size).toBe(0);
     });
 
     it('takes the oldest account when no owner matches', () => {
@@ -177,6 +224,22 @@ describe('splitError', () => {
         { categoryId: 2, amount: 0.2 },
       ]),
     ).toBeNull();
+  });
+
+  it('adds many small parts in grosze', () => {
+    const tenths = Array.from({ length: 10 }, (_, i) => ({ categoryId: i, amount: -0.1 }));
+    expect(splitError(-1, tenths)).toBeNull();
+    expect(splitError(-1.01, tenths)).toBe('Części są mniejsze od kwoty transakcji o 0,01 zł.');
+    expect(splitError(-0.99, tenths)).toBe('Części są większe od kwoty transakcji o 0,01 zł.');
+  });
+
+  it('refuses a part that rounds to zero grosze', () => {
+    expect(
+      splitError(10, [
+        { categoryId: 1, amount: 10 },
+        { categoryId: 2, amount: 0.004 },
+      ]),
+    ).toBe('Każda część wpływu to kwota większa od zera.');
   });
 
   it('says how much is missing or too much', () => {
@@ -249,6 +312,14 @@ describe('revealDay', () => {
     expect(revealDay('2028-02-28', 1)).toBe('2028-02-29');
   });
 
+  it('adds whole days over the clock-change days and keeps the day at zero', () => {
+    expect(revealDay('2026-03-28', 1)).toBe('2026-03-29');
+    expect(revealDay('2026-03-29', 1)).toBe('2026-03-30');
+    expect(revealDay('2026-10-24', 2)).toBe('2026-10-26');
+    expect(revealDay('2027-01-31', 29)).toBe('2027-03-01');
+    expect(revealDay('2026-12-31', 0)).toBe('2026-12-31');
+  });
+
   it('is null when shown only by hand', () => {
     expect(revealDay('2026-12-17', null)).toBeNull();
   });
@@ -274,5 +345,13 @@ describe('personalLines', () => {
       { userId: 9, amount: 50 },
     ];
     expect(personalLines(people, sums)[1]).toEqual({ userId: 3, name: 'Jan', amount: 0.3 });
+  });
+
+  it('adds a hundred grosze and refunds to the exact sum', () => {
+    const sums = [
+      ...Array.from({ length: 100 }, () => ({ userId: 2, amount: 0.01 })),
+      { userId: 2, amount: -0.3 },
+    ];
+    expect(personalLines(people, sums)[0]).toEqual({ userId: 2, name: 'Ola', amount: 0.7 });
   });
 });

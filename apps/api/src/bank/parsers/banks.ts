@@ -33,7 +33,7 @@ interface Layout {
     map: Map<string, number>,
   ) => Omit<Draft, 'date' | 'amount'> & { date: string; amount: string | number | null };
   decimal?: ',' | '.';
-  meta?: (ctx: Context) => { account?: string | null; currency?: string };
+  meta: (ctx: Context) => { account?: string | null; currency?: string };
 }
 
 const amountOrEmpty = (raw: string | number | null, decimal?: ',' | '.') =>
@@ -42,7 +42,7 @@ const balance = (raw: string, decimal?: ',' | '.') => (clean(raw) ? parseAmount(
 const account = (raw: string) => normalizeAccount(raw) || null;
 const afterLabel = (grid: string[][], header: number, label: string) => {
   const i = grid.slice(0, header).findIndex((r) => fold(r[0]) === label);
-  return i < 0 ? '' : clean(grid[i + 1]?.[0]);
+  return i < 0 ? '' : clean(grid[i + 1][0]);
 };
 
 const PKO_LABELS: Record<string, 'title' | 'name' | 'account' | 'place'> = {
@@ -61,7 +61,7 @@ const LAYOUTS: Layout[] = [
     sep: ';',
     columns: ['data operacji', 'data ksiegowania', 'opis operacji', 'tytul', 'nadawca/odbiorca', 'kwota'],
     row: (get) => ({
-      date: get('data operacji') || get('data ksiegowania'),
+      date: get('data operacji'),
       amount: get('kwota'),
       description: get('tytul') || get('opis operacji'),
       counterparty: get('nadawca/odbiorca'),
@@ -89,7 +89,7 @@ const LAYOUTS: Layout[] = [
       }
       const place = /Adres:\s*(.*?)\s*(Miasto:|Kraj:|$)/.exec(found.place ?? '')?.[1] ?? '';
       return {
-        date: get('data operacji') || get('data waluty'),
+        date: get('data operacji'),
         amount: get('kwota'),
         description: found.title || clean([get('typ transakcji'), ...rest].join(' ')),
         counterparty: found.name || place,
@@ -111,7 +111,7 @@ const LAYOUTS: Layout[] = [
       'kwota transakcji (waluta rachunku)',
     ],
     row: (get) => ({
-      date: get('data transakcji') || get('data ksiegowania'),
+      date: get('data transakcji'),
       amount: get('kwota transakcji (waluta rachunku)'),
       description: get('tytul') || get('szczegoly'),
       counterparty: get('dane kontrahenta'),
@@ -144,7 +144,7 @@ const LAYOUTS: Layout[] = [
     row: (get) => {
       const out = (parseAmount(get('kwota operacji')) ?? 0) < 0;
       return {
-        date: get('data ksiegowania') || get('data waluty'),
+        date: get('data ksiegowania'),
         amount: get('kwota operacji'),
         description: get('tytulem') || get('typ operacji'),
         counterparty: get('nadawca/odbiorca'),
@@ -153,16 +153,15 @@ const LAYOUTS: Layout[] = [
       };
     },
     meta: ({ grid, header, get }) => {
-      const first = grid
-        .slice(header + 1)
-        .map(get)
-        .find((g) => parseAmount(g('kwota operacji')) !== null);
-      if (!first) return {};
-      const out = (parseAmount(first('kwota operacji')) ?? 0) < 0;
-      return {
-        account: account(first(out ? 'rachunek zrodlowy' : 'rachunek docelowy')),
-        currency: first('waluta'),
-      };
+      for (const g of grid.slice(header + 1).map(get)) {
+        const amount = parseAmount(g('kwota operacji'));
+        if (amount === null) continue;
+        return {
+          account: account(g(amount < 0 ? 'rachunek zrodlowy' : 'rachunek docelowy')),
+          currency: g('waluta'),
+        };
+      }
+      return {};
     },
   },
   {
@@ -177,7 +176,7 @@ const LAYOUTS: Layout[] = [
       const d = parseAmount(debit, '.');
       const c = parseAmount(credit, '.');
       return {
-        date: get('data transakcji') || get('data rozliczenia'),
+        date: get('data transakcji'),
         amount:
           !debit && !credit
             ? ''
@@ -228,7 +227,7 @@ export function parseBankCsv(grids: (sep: Sep) => string[][]): Statement | null 
     if (header < 0) continue;
     const map = headerMap(grid[header]);
     const get = getter(map);
-    const dateCol = map.get(layout.columns[0]) ?? 0;
+    const dateCol = grid[header].findIndex((cell) => fold(cell) === layout.columns[0]);
     const drafts: Draft[] = grid
       .slice(header + 1)
       .filter((r) => looksLikeRow(r[dateCol] ?? ''))
@@ -236,7 +235,7 @@ export function parseBankCsv(grids: (sep: Sep) => string[][]): Statement | null 
         const d = layout.row(get(r), r, map);
         return { ...d, date: parseDate(d.date), amount: amountOrEmpty(d.amount, layout.decimal) };
       });
-    const meta = layout.meta?.({ grid, header, get }) ?? {};
+    const meta = layout.meta({ grid, header, get });
     const head: Head = {
       bank: layout.bank,
       bankName: layout.bankName,
@@ -252,10 +251,10 @@ export function parseBankCsv(grids: (sep: Sep) => string[][]): Statement | null 
 function parseSantander(grid: string[][]): Statement | null {
   const [info, ...data] = grid;
   if (!info || normalizeAccount(info[1] ?? '').length !== 26) return null;
-  const rows = data.filter((r) => looksLikeRow(r[0] ?? ''));
+  const rows = data.filter((r) => looksLikeRow(r[0]));
   if (!rows.length || !/^\d{2}-\d{2}-\d{4}$/.test(clean(rows[0][0]))) return null;
   const drafts: Draft[] = rows.map((r) => ({
-    date: parseDate(r[0] ?? '', 'DMY') ?? parseDate(r[1] ?? '', 'DMY'),
+    date: parseDate(r[0], 'DMY') ?? parseDate(r[1] ?? '', 'DMY'),
     amount: amountOrEmpty(r[5] ?? '', ','),
     description: clean(r[2]),
     counterparty: clean(r[4]),

@@ -283,3 +283,115 @@ describe('leaseStatus', () => {
     ).toBe('2026-02-28');
   });
 });
+
+describe('limits and edge cases', () => {
+  const zero = { revenue: 0, costs: 0, social: 0, labourFund: 0, health: 0 };
+  const scale = { tax: 'scale', lumpRate: null } as const;
+
+  it('takes Mały ZUS Plus from the full base without a base of its own', () => {
+    expect(socialOf(R, { zus: 'small_plus', zusBase: null, sickness: true }).total).toBe(1926.76);
+  });
+
+  it('adds the Labour Fund from a base exactly at the minimum wage', () => {
+    expect(socialOf(R, { zus: 'small_plus', zusBase: 4806, sickness: false }).labourFund).toBe(117.75);
+    expect(socialOf(R, { zus: 'small_plus', zusBase: 4805.99, sickness: false }).labourFund).toBe(0);
+  });
+
+  it('keeps 12% up to the threshold and 32% only above it', () => {
+    expect(yearTax(R, scale, { ...zero, revenue: 120_000 })).toBe(10_800);
+    expect(yearTax(R, scale, { ...zero, revenue: 120_000.01 })).toBe(10_800);
+    expect(yearTax(R, scale, { ...zero, revenue: 120_100 })).toBe(10_832);
+    expect(yearTax(R, scale, { ...zero, revenue: 30_000 })).toBe(0);
+    expect(yearTax(R, scale, { ...zero, revenue: 30_100 })).toBe(12);
+    expect(yearTax(R, scale, { ...zero, revenue: 1000, costs: 5000 })).toBe(0);
+  });
+
+  it('deducts health on the flat tax up to exactly the limit', () => {
+    const linear = { tax: 'linear', lumpRate: null } as const;
+    expect(yearTax(R, linear, { ...zero, revenue: 100_000, health: 14_100 })).toBe(16_321);
+    expect(yearTax(R, linear, { ...zero, revenue: 100_000, health: 14_100.01 })).toBe(16_321);
+    expect(yearTax(R, linear, { ...zero, revenue: 100_000, health: 14_000 })).toBe(16_340);
+    expect(yearTax(R, linear, { ...zero, revenue: 1000, health: 5000 })).toBe(0);
+  });
+
+  it('owes no lump sum without a rate or a positive base', () => {
+    expect(yearTax(R, { tax: 'lump', lumpRate: null }, { ...zero, revenue: 50_000 })).toBe(0);
+    expect(yearTax(R, { tax: 'lump', lumpRate: 12 }, { ...zero, revenue: 100, social: 500 })).toBe(0);
+  });
+
+  it('moves to the next lump sum health tier one grosz above its limit', () => {
+    expect(healthOf(R, 'lump', '2026-05', 0, 60_000)).toBe(498.35);
+    expect(healthOf(R, 'lump', '2026-05', 0, 60_000.01)).toBe(830.58);
+    expect(healthOf(R, 'lump', '2026-05', 0, 300_000)).toBe(830.58);
+    expect(healthOf(R, 'lump', '2026-05', 0, 300_000.01)).toBe(1495.04);
+    expect(healthOf(R, 'scale', '2026-02', 4806, 0)).toBe(432.54);
+    expect(healthOf(R, 'scale', '2026-02', 4806.12, 0)).toBe(432.55);
+  });
+
+  it('counts a month without money between months with money', () => {
+    const flows = [
+      { month: '2026-01', revenue: 20_000, costs: 0 },
+      { month: '2026-03', revenue: 20_000, costs: 0 },
+    ];
+    expect(settle(R, base, flows, '2026-02')).toMatchObject({ pit: 0, health: 432.54 });
+    expect(settle(R, base, flows, '2026-03')).toMatchObject({ pit: 1200, health: 1800 });
+  });
+
+  it('settles quarterly VAT of the fourth quarter in January, empty months as zero', () => {
+    const s = settle(
+      R,
+      { ...base, vat: 'quarterly' },
+      [{ month: '2026-10', revenue: 1230, costs: 0 }],
+      '2026-12',
+    );
+    expect(dueOf(s, 'vat')).toEqual({ kind: 'vat', date: '2027-01-25', amount: 230, period: '2026-Q4' });
+    expect(dueOf(s, 'zus')!.date).toBe('2027-01-20');
+  });
+
+  it('owes no VAT when costs exceed revenue and adds small amounts in grosze', () => {
+    const over = settle(
+      R,
+      { ...base, vat: 'monthly' },
+      [{ month: '2026-06', revenue: 123, costs: 246 }],
+      '2026-06',
+    );
+    expect(dueOf(over, 'vat')).toBeUndefined();
+    const flows = monthFlows([
+      { date: '2026-06-01', amount: 0.1, text: 'faktura a', payout: false },
+      { date: '2026-06-02', amount: 0.2, text: 'faktura b', payout: false },
+      { date: '2026-06-03', amount: 0, text: 'korekta', payout: false },
+      { date: '2026-06-04', amount: -0.1, text: 'oplata', payout: false },
+      { date: '2026-06-05', amount: -0.2, text: 'oplata', payout: false },
+      { date: '2026-06-06', amount: 50, text: 'zwrot zus', payout: false },
+      { date: '2026-06-07', amount: -23, text: 'przelew vat', payout: false },
+    ]).get('2026-06')!;
+    expect(flows).toMatchObject({ revenue: 50.3, costs: 0.3, payouts: 0 });
+    expect([...flows.paid]).toEqual(['vat']);
+  });
+
+  it('counts a month without costs as zero, also across the year end', () => {
+    const flows = new Map([['2026-11', { month: '2026-11', revenue: 0, costs: 1800 }]]);
+    expect(monthlyCosts(flows, '2027-01', 0)).toBe(600);
+    expect(monthlyCosts(new Map(), '2027-01', 1926.76)).toBe(1926.76);
+  });
+
+  it('covers payments exactly to the grosz and none from a negative balance', () => {
+    const dues = [
+      { date: '2027-01-20', amount: 0.1 },
+      { date: '2027-01-25', amount: 0.2 },
+    ];
+    expect(coverage(dues, 0.3).map((d) => d.covered)).toEqual([true, true]);
+    expect(coverage(dues, -1).map((d) => d.missing)).toEqual([0.1, 0.2]);
+    expect(coverage([], 100)).toEqual([]);
+    expect(safePayout(0, 0, 0)).toEqual({ buffer: 0, safe: 0 });
+  });
+
+  it('has no next installment once all are paid, and keeps 29 February in 2028', () => {
+    const s = leaseStatus({ firstDue: '2027-12-31', months: 3, installment: 0.1, buyout: 0 }, '2028-03-31');
+    expect(s).toMatchObject({ paid: 3, left: 0, rest: 0, next: null, end: '2028-02-29' });
+    expect(s.dates).toEqual(['2027-12-31', '2028-01-31', '2028-02-29']);
+    expect(
+      leaseStatus({ firstDue: '2027-12-31', months: 3, installment: 0.1, buyout: 0 }, '2027-12-30').rest,
+    ).toBe(0.3);
+  });
+});

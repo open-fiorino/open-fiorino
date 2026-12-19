@@ -29,6 +29,37 @@ describe('split', () => {
     expect(Math.round((s.plan.needs + s.plan.wants + s.plan.saved) * 100)).toBe(720001);
   });
 
+  it('adds small amounts in grosze and rounds half a grosz of the plan up', () => {
+    expect(
+      split(
+        0.3,
+        [
+          { kind: 'need', spent: 0.1 },
+          { kind: 'need', spent: 0.2 },
+          { kind: null, spent: 0.05 },
+        ],
+        { needs: 50, wants: 30 },
+      ),
+    ).toEqual({
+      income: 0.3,
+      needs: 0.3,
+      wants: 0.05,
+      saved: -0.05,
+      plan: { needs: 0.15, wants: 0.09, saved: 0.06 },
+    });
+    expect(split(0.05, [], { needs: 50, wants: 30 }).plan).toEqual({ needs: 0.03, wants: 0.02, saved: 0 });
+  });
+
+  it('is all zero without income or spending', () => {
+    expect(split(0, [], { needs: 50, wants: 30 })).toEqual({
+      income: 0,
+      needs: 0,
+      wants: 0,
+      saved: 0,
+      plan: { needs: 0, wants: 0, saved: 0 },
+    });
+  });
+
   it('saves a negative amount when spending is over the income', () => {
     expect(split(100, [{ kind: 'need', spent: 150 }], { needs: 70, wants: 20 }).saved).toBe(-50);
   });
@@ -58,6 +89,20 @@ describe('shares', () => {
     expect(s[3]).toMatchObject({ saved: -100, share: -0.05, inProgress: false });
     expect(s[4].share).toBeNull();
     expect(s[5]).toMatchObject({ saved: 750, share: 0.75, inProgress: true });
+  });
+});
+
+describe('shares across the year turn', () => {
+  it('counts months back over January and keeps a negative share', () => {
+    const rows = [
+      { month: '2026-12', income: 0.3, expenses: 0.1 },
+      { month: '2027-01', income: 100, expenses: 120 },
+    ];
+    expect(shares(rows, '2027-02', '2027-02', 3)).toEqual([
+      { month: '2026-12', income: 0.3, saved: 0.2, share: 0.667, inProgress: false },
+      { month: '2027-01', income: 100, saved: -20, share: -0.2, inProgress: false },
+      { month: '2027-02', income: 0, saved: 0, share: null, inProgress: true },
+    ]);
   });
 });
 
@@ -100,6 +145,25 @@ describe('jarStatus', () => {
     expect(jarStatus({ ...jar, initial: 2000 }, '2026-08-01').shouldBe).toBe(2000);
   });
 
+  it('counts the last day of a month as the whole month, also on Feb 29', () => {
+    const short = { ...jar, target: 1000, monthly: 100, start: '2026-12', due: '2027-01', saved: 0 };
+    expect(jarStatus(short, '2026-12-31')).toMatchObject({
+      shouldBe: 500,
+      finish: '2027-09',
+      late: 8,
+      needed: 500,
+    });
+    expect(jarStatus(short, '2027-01-01')).toMatchObject({
+      shouldBe: 516.13,
+      finish: '2027-10',
+      late: 9,
+      needed: 1000,
+      overdue: false,
+    });
+    const leap = { ...short, target: 2900, start: '2028-02', due: '2028-02' };
+    expect(jarStatus(leap, '2028-02-29')).toMatchObject({ shouldBe: 2900, finish: '2030-06', needed: 2900 });
+  });
+
   it('is done at the target and overdue after the due month', () => {
     expect(jarStatus({ ...jar, saved: 8000 }, '2026-12-01')).toMatchObject({ done: true, finish: null });
     const late = jarStatus(jar, '2027-08-01');
@@ -127,6 +191,18 @@ describe('52 weeks', () => {
     expect(week52('2027-01-04', true, [2], '2027-01-12')).toMatchObject({ amount: 510, done: true });
     expect(week52('2026-01-05', false, [], '2027-01-04').finished).toBe(true);
   });
+
+  it('turns the week at midnight across the clock-change days and the year end', () => {
+    expect(week52('2026-03-23', false, [], '2026-03-29').week).toBe(1);
+    expect(week52('2026-03-23', false, [], '2026-03-30').week).toBe(2);
+    expect(week52('2026-10-19', false, [], '2026-10-25').week).toBe(1);
+    expect(week52('2026-10-19', false, [], '2026-10-26').week).toBe(2);
+    expect(week52('2026-01-05', false, [], '2027-01-03')).toMatchObject({
+      week: 52,
+      amount: 520,
+      finished: false,
+    });
+  });
 });
 
 describe('payFirst', () => {
@@ -134,5 +210,17 @@ describe('payFirst', () => {
     expect(payFirst(7200.05, 15, 10, '2026-12-09', null)).toMatchObject({ amount: 1080, due: false });
     expect(payFirst(7200, 20, 10, '2026-12-10', '2026-11')).toMatchObject({ due: true, done: false });
     expect(payFirst(7200, 20, 31, '2026-11-30', '2026-11')).toMatchObject({ due: true, done: true });
+  });
+
+  it('moves a payday past the month end to the last day of February', () => {
+    expect(payFirst(0.05, 50, 31, '2027-02-28', null)).toEqual({
+      income: 0.05,
+      amount: 0.02,
+      due: true,
+      done: false,
+    });
+    expect(payFirst(0.05, 50, 31, '2028-02-28', null).due).toBe(false);
+    expect(payFirst(0.05, 50, 30, '2028-02-29', '2028-02')).toMatchObject({ due: true, done: true });
+    expect(payFirst(0, 20, 10, '2026-12-31', '2026-11')).toMatchObject({ amount: 0, done: false });
   });
 });

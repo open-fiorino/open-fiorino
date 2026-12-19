@@ -508,9 +508,8 @@ export function periods(series: { date: string; pnl: number }[], trades: Trade[]
     }
     const prev = runs[k - 1];
     const next = runs[k + 1];
-    if (prev && next) runs.splice(k - 1, 3, { a: prev.a, b: next.b, sign: prev.sign });
-    else if (next) runs.splice(k, 2, { a: runs[k].a, b: next.b, sign: next.sign });
-    else break;
+    if (prev) runs.splice(k - 1, 3, { a: prev.a, b: next.b, sign: prev.sign });
+    else runs.splice(k, 2, { a: runs[k].a, b: next.b, sign: next.sign });
   }
   return runs.map(({ a, b, sign }) => {
     let peak = a;

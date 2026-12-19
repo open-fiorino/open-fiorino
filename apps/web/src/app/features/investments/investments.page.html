@@ -176,7 +176,7 @@
                 @if (q.fromPrice !== null && q.fromFx !== null) {
                   <ui-stat
                     label="Wynik z ceny akcji"
-                    [note]="'w ' + q.currency + ', po dzisiejszym kursie'"
+                    [note]="'wynik w ' + q.currency + ' po dzisiejszym kursie'"
                     [tone]="q.fromPrice < 0 ? 'down' : q.fromPrice > 0 ? 'up' : 'none'"
                     >{{ q.fromPrice | money: 'sign' }}</ui-stat
                   >

@@ -115,7 +115,7 @@ const TYPES = [
                 }
               </select>
             </ui-field>
-            <ui-field label="Kurs z chwili transakcji" [suffix]="rateUnit()" [hint]="rateHint()">
+            <ui-field label="Kurs z transakcji" [hint]="rateHint()">
               <input
                 uiInput
                 type="number"
@@ -195,12 +195,12 @@ export class AddTradeDialog {
     () => this.accounts().find((a) => a.id === this.accountId())?.currency ?? 'PLN',
   );
 
-  protected readonly rateUnit = computed(() => `${this.currency()} za 1 ${this.priceCurrency() || 'jedn.'}`);
-  protected readonly rateHint = computed(() =>
-    this.isTrade()
-      ? 'Puste pole: wyliczymy go z kwoty, a bez kwoty weźmiemy średni kurs NBP z dnia transakcji'
-      : 'Puste pole: średni kurs NBP z dnia operacji',
-  );
+  protected readonly rateHint = computed(() => {
+    const unit = `${this.currency()} za 1 ${this.priceCurrency() || 'jednostkę waluty ceny'}`;
+    return this.isTrade()
+      ? `${unit}. Puste pole: wyliczymy go z kwoty, a bez kwoty weźmiemy średni kurs NBP z dnia transakcji`
+      : `${unit}. Puste pole: średni kurs NBP z dnia operacji`;
+  });
 
   private readonly query = signal('');
   protected readonly search = get<{ symbol: string; name: string; exchange: string }[]>(() =>

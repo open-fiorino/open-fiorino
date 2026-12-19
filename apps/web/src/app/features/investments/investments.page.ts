@@ -129,7 +129,7 @@ export class InvestmentsPage {
     { value: 'value' as const, label: 'Wartość i koszt' },
   ];
   protected readonly units = computed(() => [
-    { value: 'pln' as const, label: this.unitLabel(this.currency()) },
+    { value: 'pln' as const, label: this.currencies().length > 1 ? 'kwota' : 'zł' },
     { value: 'pct' as const, label: '%' },
   ]);
   protected readonly errorText = errorText;

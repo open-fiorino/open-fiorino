@@ -77,7 +77,7 @@ import type { Holding } from './model';
                     ><strong>{{ h.profit | money: 'sign' }}</strong
                     ><span class="sub">{{ h.profitPct | pct: 'sign' }}</span>
                     @if (foreign(h); as q) {
-                      <span class="sub">{{ q.profit | money: 'sign' : q.currency }} w {{ q.currency }}</span>
+                      <span class="sub">{{ q.profit | money: 'sign' : q.currency }}</span>
                     }
                   </span>
                 } @else {

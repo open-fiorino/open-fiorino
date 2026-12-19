@@ -193,13 +193,7 @@
               partName="wydatki"
               restName="odłożone"
             />
-            <ui-legend
-              [items]="[
-                { kind: 'outline', label: 'Wpływy' },
-                { kind: 'bar', label: 'Wydatki' },
-                { kind: 'hatched', label: 'Miesiąc w toku' },
-              ]"
-            />
+            <ui-legend [items]="flowLegend()" />
             <ui-table>
               <table>
                 <caption class="visually-hidden">

@@ -12,6 +12,7 @@ import {
   Empty,
   Icon,
   Legend,
+  type LegendItem,
   longMonth,
   money,
   MoneyPipe,
@@ -135,6 +136,11 @@ export class ReportsPage {
   );
 
   protected readonly flowBars = computed(() => flowBars(this.r()?.flow.months ?? []));
+  protected readonly flowLegend = computed<LegendItem[]>(() => [
+    { kind: 'outline', label: 'Wpływy' },
+    { kind: 'bar', label: 'Wydatki' },
+    ...(this.r()?.inProgress ? [{ kind: 'hatched' as const, label: 'Miesiąc w toku' }] : []),
+  ]);
   protected readonly shareBars = computed(() => shareBars(this.r()?.flow.months ?? []));
   protected readonly categoryRows = computed(() => categoryRows(this.r()?.categories.rows ?? []));
   protected readonly loanBars = computed(() => {

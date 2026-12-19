@@ -126,3 +126,23 @@ test('a piggy bank needs a goal, and the due month cannot be in the past', async
   });
   expect(noGoal.status()).toBe(400);
 });
+
+test('undo after a method change keeps the ticked weeks of the 52-week challenge', async ({ page }) => {
+  await signUp(page);
+  const on = await page.request.put('/api/savings', {
+    data: { week52: true, week52Start: '2026-12-07', week52Down: false },
+  });
+  expect(on.ok()).toBe(true);
+  for (const week of [1, 2]) {
+    expect((await page.request.post('/api/savings/week52', { data: { week, done: true } })).ok()).toBe(true);
+  }
+
+  await page.goto('/oszczedzanie?metoda=jars');
+  await page.getByRole('button', { name: 'Włącz dodatek' }).click();
+  await page.getByRole('button', { name: 'Cofnij' }).click();
+  await expect(page.getByText('Przywrócono poprzednie ustawienia.')).toBeVisible();
+
+  const methods = (await (await page.request.get('/api/savings')).json()).methods;
+  expect(methods.jars).toBe(false);
+  expect(methods.week52Done).toEqual([1, 2]);
+});

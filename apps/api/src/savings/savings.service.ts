@@ -174,7 +174,10 @@ export class SavingsService {
     const keys = (Object.keys(p) as (keyof MethodsPatch)[]).filter((k) => p[k] !== undefined);
     const cols = keys.map((k) => COLUMNS[k]);
     const values = keys.map((k) => p[k]);
-    if (p.week52Start !== undefined || p.week52Down !== undefined) {
+    if (
+      (p.week52Start !== undefined && p.week52Start !== now.week52Start) ||
+      (p.week52Down !== undefined && p.week52Down !== now.week52Down)
+    ) {
       cols.push('week52_done');
       values.push([] as never);
     }
@@ -240,7 +243,10 @@ export class SavingsService {
       addOns: { jars: methods.jars, payFirst: methods.payFirst, week52: methods.week52 },
       split: splitNow,
       jars: jars?.totals ?? null,
-      payFirst: pay && pay.due && !pay.done ? { ...pay, percent: methods.payFirstPercent, month: m } : null,
+      payFirst:
+        pay && pay.due && !pay.done && pay.amount > 0
+          ? { ...pay, percent: methods.payFirstPercent, month: m }
+          : null,
       week52: week && week.week !== null && !week.done ? week : null,
     };
   }

@@ -186,12 +186,14 @@ export class SavingsPage {
   protected async undo() {
     const p = this.previous();
     if (!p) return;
-    const { payFirstDone: _a, week52Done: _b, ...body } = p;
-    if (
-      await this.form.run(() =>
-        this.api.put('savings', body.week52Start ? body : { ...body, week52Start: undefined }),
-      )
-    ) {
+    const { payFirstDone: _a, week52Done: _b, week52Start, week52Down, ...rest } = p;
+    const now = this.methods();
+    const body = {
+      ...rest,
+      ...(week52Start && week52Start !== now?.week52Start ? { week52Start } : {}),
+      ...(week52Down !== now?.week52Down ? { week52Down } : {}),
+    };
+    if (await this.form.run(() => this.api.put('savings', body))) {
       this.previous.set(null);
       this.message.set('Przywrócono poprzednie ustawienia.');
       this.data.reload();

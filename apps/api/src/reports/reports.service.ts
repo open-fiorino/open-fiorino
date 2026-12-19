@@ -1,0 +1,314 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import { Access, type Member } from '../common/access.js';
+import { csv, plMoney } from '../common/csv.js';
+import { Db } from '../db/db.service.js';
+import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
+import { LoansService } from '../loans/loans.service.js';
+import {
+  type BankHistory,
+  type CategoryMonth,
+  categories,
+  flow,
+  loanYears,
+  type MonthSum,
+  netWorth,
+} from './engine.js';
+
+export const TABS = ['majatek', 'wplywy', 'kategorie', 'kredyty', 'rok'] as const;
+export type Tab = (typeof TABS)[number];
+
+const day = z.iso
+  .date('Podaj dzień jako RRRR-MM-DD')
+  .refine((d) => d >= '2000-01-01' && d <= '2100-12-31', 'Podaj dzień jako RRRR-MM-DD');
+export const ReportQuery = z.object({ day: day.optional() });
+export const CsvQuery = z.object({
+  day: day.optional(),
+  tab: z.enum(TABS, { error: 'Wybierz zakładkę raportu' }),
+});
+
+const today = () => new Date().toISOString().slice(0, 10);
+const MONTHS = [
+  'styczeń',
+  'luty',
+  'marzec',
+  'kwiecień',
+  'maj',
+  'czerwiec',
+  'lipiec',
+  'sierpień',
+  'wrzesień',
+  'październik',
+  'listopad',
+  'grudzień',
+];
+const monthName = (key: string) => `${MONTHS[Number(key.slice(5)) - 1]} ${key.slice(0, 4)}`;
+const pct = (x: number | null) =>
+  x === null ? '' : `${String(Math.round(x * 1000) / 10).replace('.', ',')}%`;
+const money = (x: number | null) => (x === null ? 'brak danych' : plMoney(x));
+
+export type Report = Awaited<ReturnType<ReportsService['report']>>;
+
+/** A year in numbers, from the same data and rules as Dashboard, Transactions, Investments and Loans. */
+@Injectable()
+export class ReportsService {
+  constructor(
+    private readonly db: Db,
+    private readonly access: Access,
+    private readonly investments: InvestmentsService,
+    private readonly loans: LoansService,
+  ) {}
+
+  async report(m: Member, year: number, asked = today()) {
+    if (year < 2000 || year > Number(asked.slice(0, 4))) {
+      throw new BadRequestException(`Wybierz rok od 2000 do ${asked.slice(0, 4)}.`);
+    }
+    const end = year < Number(asked.slice(0, 4)) ? `${year}-12-31` : asked;
+    const prevEnd = `${year - 1}-12-31`;
+    const scope = await this.access.scope(m);
+    const full = scope.ids('bank');
+    const balanceOnly =
+      scope.ids('bank', 'balance').length -
+      full.length +
+      scope.ids('broker', 'balance').length -
+      scope.ids('broker').length +
+      scope.ids('loan', 'balance').length -
+      scope.ids('loan').length;
+
+    const [accounts, days, first, months, cats, series, loans, years] = await Promise.all([
+      this.db.query<{
+        id: number;
+        name: string;
+        currency: string;
+        balance: number | null;
+        balanceDate: string | null;
+      }>(
+        `SELECT id, name, currency, balance, balance_date AS "balanceDate"
+         FROM bank_accounts WHERE id = ANY($1::bigint[]) ORDER BY id`,
+        [full],
+      ),
+      this.db.query<{ accountId: number; date: string; amount: number }>(
+        `SELECT account_id AS "accountId", date, sum(amount) AS amount FROM bank_tx
+         WHERE account_id = ANY($1::bigint[]) GROUP BY account_id, date ORDER BY date`,
+        [full],
+      ),
+      this.db.one<{ date: string | null }>(
+        'SELECT min(date) AS date FROM bank_tx WHERE account_id = ANY($1::bigint[])',
+        [full],
+      ),
+      this.db.query<MonthSum>(
+        `SELECT to_char(date, 'YYYY-MM') AS month,
+                coalesce(sum(amount) FILTER (WHERE NOT transfer AND amount > 0), 0) AS income,
+                coalesce(sum(-amount) FILTER (WHERE NOT transfer AND amount < 0), 0) AS expenses
+         FROM bank_tx WHERE account_id = ANY($1::bigint[]) AND date > $2 AND date <= $3 GROUP BY 1`,
+        [full, `${year - 2}-12-31`, end],
+      ),
+      this.db.query<CategoryMonth>(
+        `SELECT t.category_id AS "categoryId", coalesce(c.name, 'Bez kategorii') AS name,
+                to_char(t.date, 'YYYY-MM') AS month, sum(-t.amount) AS expenses
+         FROM bank_tx t LEFT JOIN categories c ON c.id = t.category_id
+         WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount < 0
+           AND t.date > $2 AND t.date <= $3
+         GROUP BY 1, 2, 3`,
+        [full, `${year - 2}-12-31`, end],
+      ),
+      this.investments.series(scope),
+      this.loans.schedules(scope),
+      this.years(full, scope.ids('broker'), scope.ids('loan'), asked),
+    ]);
+
+    const counted = accounts.filter((a) => a.currency === 'PLN' && a.balance !== null);
+    const history: BankHistory[] = counted.map((a) => ({
+      id: a.id,
+      name: a.name,
+      balance: a.balance!,
+      balanceDate: a.balanceDate!,
+      days: days.filter((d) => d.accountId === a.id),
+    }));
+    const points = series.dates.map((date, i) => ({
+      date,
+      value: series.value[i],
+      pnl: pnlOf(
+        {
+          date,
+          value: series.value[i],
+          cost: series.cost[i],
+          realized: series.realized[i],
+          income: series.income[i],
+          bought: series.bought[i],
+        },
+        'total',
+      ),
+    }));
+    const dataStart = first?.date ?? null;
+    const net = netWorth(year, end, history, points);
+    const cash = flow(year, end, dataStart, months);
+    const hasFlow = cash.months.some((x) => x.income !== null);
+    const before = flow(year - 1, prevEnd, dataStart, months);
+    const spending = categories(year, end, dataStart, cats);
+    const loan = loanYears(loans, end);
+    const thisYear = loan.years.find((y) => y.year === year) ?? null;
+
+    return {
+      year,
+      end,
+      inProgress: end < `${year}-12-31`,
+      years,
+      dataStart,
+      skipped: {
+        balanceOnly,
+        otherCurrency: accounts.filter((a) => a.currency !== 'PLN').length,
+        noBalance: accounts.filter((a) => a.currency === 'PLN' && a.balance === null).length,
+      },
+      net,
+      flow: cash,
+      categories: spending,
+      loans: { ...loan, year: thisYear },
+      summary: {
+        saved: hasFlow ? cash.total.saved : null,
+        share: hasFlow ? cash.total.share : null,
+        previousShare:
+          before.months.length === 12 && before.months.every((x) => x.complete) ? before.total.share : null,
+        best: cash.best,
+        costliest: cash.costliest,
+        typical: cash.average?.expenses ?? null,
+        change: net.change,
+        gains: net.gains,
+        interest: thisYear?.interest ?? null,
+      },
+    };
+  }
+
+  /** Years with any data seen in full, and the asked day's year; newest first. */
+  private async years(bank: number[], broker: number[], loans: number[], asked: string): Promise<number[]> {
+    const row = await this.db.one<{ first: number | null }>(
+      `SELECT extract(year FROM least(
+         (SELECT min(date) FROM bank_tx WHERE account_id = ANY($1::bigint[])),
+         (SELECT min(time)::date FROM broker_ops WHERE account_id = ANY($2::bigint[])),
+         (SELECT min(first_due) FROM loans WHERE id = ANY($3::bigint[]))))::int AS first`,
+      [bank, broker, loans],
+    );
+    const last = Number(asked.slice(0, 4));
+    const first = Math.max(2000, Math.min(row?.first ?? last, last));
+    return Array.from({ length: last - first + 1 }, (_, i) => last - i);
+  }
+
+  async csv(m: Member, year: number, tab: Tab, asked?: string): Promise<string> {
+    const r = await this.report(m, year, asked);
+    const head = [`Raport ${year}`, r.inProgress ? `stan na ${r.end}` : 'cały rok'];
+    const lines: (string | number)[][] = [head, []];
+    if (tab === 'majatek') {
+      lines.push([
+        'Koniec okresu',
+        'Gotówka i konta',
+        'Inwestycje',
+        'Razem',
+        'Zmiana',
+        'w tym odłożone',
+        'w tym zyski',
+      ]);
+      for (const q of r.net.quarters) {
+        const opt = (x: number | null) => (x === null ? '' : plMoney(x));
+        lines.push([
+          q.date,
+          plMoney(q.bank),
+          plMoney(q.investments),
+          plMoney(q.total),
+          opt(q.change),
+          opt(q.saved),
+          opt(q.gains),
+        ]);
+      }
+      if (r.net.change !== null) {
+        lines.push([
+          `Razem od ${r.net.start}`,
+          '',
+          '',
+          '',
+          plMoney(r.net.change),
+          plMoney(r.net.saved!),
+          plMoney(r.net.gains!),
+        ]);
+      }
+      lines.push([], ['Koniec miesiąca', 'Gotówka i konta', 'Inwestycje', 'Razem']);
+      for (const p of r.net.points)
+        lines.push([p.date, money(p.bank), plMoney(p.investments), money(p.total)]);
+    } else if (tab === 'wplywy') {
+      lines.push(['Miesiąc', 'Wpływy', 'Wydatki', 'Odłożone', 'Odłożona część wpływów', 'Uwagi']);
+      for (const x of r.flow.months) {
+        lines.push([
+          monthName(x.month),
+          money(x.income),
+          money(x.expenses),
+          money(x.saved),
+          pct(x.share),
+          x.inProgress ? 'miesiąc w toku' : '',
+        ]);
+      }
+      const t = r.flow.total;
+      lines.push(['Razem', plMoney(t.income), plMoney(t.expenses), plMoney(t.saved), pct(t.share), '']);
+      const a = r.flow.average;
+      if (a) {
+        lines.push([
+          `Średnio (${monthName(a.from)} – ${monthName(a.to)})`,
+          plMoney(a.income),
+          plMoney(a.expenses),
+          plMoney(a.saved),
+          pct(a.share),
+          '',
+        ]);
+      }
+    } else if (tab === 'kategorie') {
+      const c = r.categories;
+      lines.push(['Kategoria', 'Średnio w miesiącu', `Średnio ${year - 1}`, 'Zmiana', 'Miesiąc w toku']);
+      for (const x of [...c.rows, c.total]) {
+        lines.push([
+          x.name,
+          plMoney(x.average),
+          money(x.previous),
+          pct(x.change),
+          x.current === null ? '' : plMoney(x.current),
+        ]);
+      }
+    } else if (tab === 'kredyty') {
+      lines.push(['Rok', 'Liczba rat', 'Raty razem', 'Odsetki', 'Kapitał', 'Nadpłaty']);
+      for (const y of r.loans.years) {
+        lines.push([
+          y.year,
+          y.count,
+          plMoney(y.paid),
+          plMoney(y.interest),
+          plMoney(y.principal),
+          plMoney(y.overpayment),
+        ]);
+      }
+      const t = r.loans.total;
+      lines.push([
+        'Razem',
+        t.count,
+        plMoney(t.paid),
+        plMoney(t.interest),
+        plMoney(t.principal),
+        plMoney(t.overpayment),
+      ]);
+    } else {
+      const s = r.summary;
+      lines.push(
+        ['Pozycja', 'Wartość'],
+        ['Odłożone', money(s.saved)],
+        ['Odłożona część wpływów', pct(s.share)],
+        [`Odłożona część wpływów w ${year - 1}`, pct(s.previousShare)],
+        ['Najlepszy miesiąc', s.best ? `${monthName(s.best.month)}: ${plMoney(s.best.saved)}` : ''],
+        [
+          'Najdroższy miesiąc',
+          s.costliest ? `${monthName(s.costliest.month)}: ${plMoney(s.costliest.expenses)}` : '',
+        ],
+        ['Zwykle wydane w miesiącu', money(s.typical)],
+        ['Zmiana oszczędności i inwestycji', money(s.change)],
+        ['Zyski z inwestycji', money(s.gains)],
+        ['Odsetki od kredytów', money(s.interest)],
+      );
+    }
+    return csv(lines);
+  }
+}

@@ -120,6 +120,26 @@ export class LoansService {
     });
   }
 
+  /** Schedules of the loans seen in full, built like on the loan's page. */
+  async schedules(scope: Scope) {
+    const ids = scope.ids('loan', 'full');
+    const [loans, events] = await Promise.all([
+      this.db.query<LoanRow>(
+        `SELECT ${LOAN} FROM loans WHERE id = ANY($1::bigint[]) ORDER BY created_at, id`,
+        [ids],
+      ),
+      this.db.query<EventRow & { loanId: number }>(
+        `SELECT e.id, e.loan_id AS "loanId", e.type, e.date, e.amount, e.rate, e.effect
+         FROM loan_events e WHERE e.loan_id = ANY($1::bigint[])`,
+        [ids],
+      ),
+    ]);
+    return loans.map((loan) => ({
+      ...loan,
+      rows: schedule(loan, events.filter((e) => e.loanId === loan.id).map(toEvent)),
+    }));
+  }
+
   async create(m: Member, b: NewLoan) {
     return this.db.one<{ id: number }>(
       `INSERT INTO loans (household_id, user_id, name, bank, amount, first_due, months, rate, kind)

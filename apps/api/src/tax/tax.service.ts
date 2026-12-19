@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { Access, type Member } from '../common/access.js';
+import { csv, plMoney, plNum } from '../common/csv.js';
 import { Db } from '../db/db.service.js';
 import type { EngineInstrument } from '../investments/engine.js';
 import { majorOf, unitOf } from '../prices/price-sync.service.js';
@@ -172,7 +173,7 @@ export class TaxService {
         ]),
       );
     }
-    return '﻿' + lines.map((l) => l.map(cell).join(';')).join('\r\n') + '\r\n';
+    return csv(lines);
   }
 
   async savePit8c(userId: number, year: number, b: Pit8c) {
@@ -294,11 +295,3 @@ function fieldsOf(r: Pit38, numbers: Partial<Record<FieldKey, string>> | null): 
     .filter((k) => !k.startsWith('div') || r.dividends.rows.length)
     .map((key) => ({ key, label: FIELD_LABELS[key], field: numbers?.[key] ?? null, amount: values[key] }));
 }
-
-const plNum = (x: number) => String(Math.round(x * 1e6) / 1e6).replace('.', ',');
-const plMoney = (x: number) => x.toFixed(2).replace('.', ',');
-const cell = (v: string | number) => {
-  // A spreadsheet would run text that starts like a formula.
-  const s = typeof v === 'string' && /^[=+@\t\r-]/.test(v) && !/^-[\d,]+$/.test(v) ? `'${v}` : String(v);
-  return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};

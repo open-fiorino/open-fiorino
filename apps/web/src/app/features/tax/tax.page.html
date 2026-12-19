@@ -1,8 +1,37 @@
 <div class="stack">
   <ui-page-header
-    heading="PIT-38"
-    lead="Zeznanie o zyskach z giełdy: sprzedaż akcji i ETF oraz dywidendy z zagranicy."
-  >
+    heading="Podatki i konta z ulgą"
+    lead="Terminy, limity wpłat na IKE i IKZE, wpłaty na PPK i PIT-38."
+  />
+
+  <div class="stack no-print">
+    @if (reliefOptions().length > 1) {
+      <ui-segmented
+        label="Rok wpłat"
+        [options]="reliefOptions()"
+        [value]="reliefYear()"
+        (valueChange)="pickRelief($event)"
+      />
+    }
+    @if (relief.error(); as e) {
+      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+    }
+    @if (r(); as r) {
+      <app-relief-section [data]="r" (changed)="relief.reload()" />
+      <ui-details label="Skąd limity i zasady">
+        <ul class="rules">
+          @for (s of r.sources; track s.rule) {
+            <li>{{ s.rule }}. <a [href]="s.url" target="_blank" rel="noopener">Źródło</a></li>
+          }
+        </ul>
+      </ui-details>
+    } @else if (relief.isLoading()) {
+      <ui-card><ui-skeleton [lines]="3" [block]="140" /></ui-card>
+    }
+  </div>
+
+  <div class="pit-head">
+    <h2>PIT-38</h2>
     @if (d()?.complete) {
       <div class="row no-print">
         <a uiButton="secondary" [href]="'/api/tax/pit38/' + year() + '/csv'" download
@@ -11,7 +40,8 @@
         <button uiButton="secondary" type="button" (click)="print()"><ui-icon name="file" />Drukuj</button>
       </div>
     }
-  </ui-page-header>
+  </div>
+  <p class="meta pit-lead">Zeznanie o zyskach z giełdy: sprzedaż akcji i ETF oraz dywidendy z zagranicy.</p>
 
   @if (options().length > 1) {
     <ui-segmented

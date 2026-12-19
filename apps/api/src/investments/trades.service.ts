@@ -75,6 +75,10 @@ export const TradeInput = z.object({
       'Total in the account currency, always positive. When left out for buy/sell it is quantity x price at the NBP rate',
     ),
   comment: z.string().max(300).optional(),
+  payer: z
+    .enum(['self', 'employer', 'state'])
+    .optional()
+    .describe('PPK deposit only: paid by the person (self), the employer or the state'),
 });
 export type TradeInput = z.infer<typeof TradeInput>;
 
@@ -184,8 +188,8 @@ export class TradesService {
         const p = priced[r.index];
         const [row] = await q.query<{ id: number }>(
           `INSERT INTO broker_ops (account_id, instrument_id, source, external_id, type, time, quantity, price, amount,
-                                   comment, currency, fx_rate, fx_source)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+                                   comment, currency, fx_rate, fx_source, payer)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
           [
             account.id,
             i.symbol ? ids.get(cleanSymbol(i.symbol)) : null,
@@ -200,6 +204,7 @@ export class TradesService {
             p.priceCurrency,
             p.fxRate,
             p.fxSource,
+            i.type === 'deposit' ? (i.payer ?? null) : null,
           ],
         );
         r.id = row.id;

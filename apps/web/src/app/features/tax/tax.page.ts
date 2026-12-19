@@ -22,6 +22,8 @@ import {
 import { LossesCard } from './losses-card';
 import { COUNTRIES, defaultYear, type Pit38, type TaxYear } from './model';
 import { Pit8cCard } from './pit8c-card';
+import type { Relief } from './relief-model';
+import { ReliefSection } from './relief-section';
 import { SalesTable } from './sales-table';
 
 @Component({
@@ -38,6 +40,7 @@ import { SalesTable } from './sales-table';
     Notice,
     PageHeader,
     Pit8cCard,
+    ReliefSection,
     RouterLink,
     SalesTable,
     Segmented,
@@ -51,7 +54,7 @@ import { SalesTable } from './sales-table';
 })
 export class TaxPage {
   protected readonly years = get<TaxYear[]>(() => ({ url: 'tax/years' }));
-  private readonly view = urlState({ rok: '' });
+  private readonly view = urlState({ rok: '', limity: '' });
   protected readonly year = computed(() => {
     const years = this.years.value();
     if (!years) return null;
@@ -71,6 +74,13 @@ export class TaxPage {
   protected readonly unsupported = computed(() =>
     (this.years.value() ?? []).filter((y) => !y.supported).map((y) => y.year),
   );
+  private readonly thisYear = new Date().getFullYear();
+  protected readonly reliefYear = computed(() => Number(this.view().limity) || this.thisYear);
+  protected readonly relief = get<Relief>(() => ({ url: `tax/relief/${this.reliefYear()}` }));
+  protected readonly r = computed(() => (this.relief.hasValue() ? this.relief.value() : undefined));
+  protected readonly reliefOptions = computed<Option<number>[]>(() =>
+    (this.r()?.years ?? []).map((y) => ({ value: y, label: String(y) })),
+  );
   protected readonly errorText = errorText;
   protected readonly countries = COUNTRIES;
 
@@ -81,7 +91,11 @@ export class TaxPage {
   });
 
   protected pick(year: number) {
-    this.view.set({ rok: String(year) });
+    this.view.update((v) => ({ ...v, rok: String(year) }));
+  }
+
+  protected pickRelief(year: number) {
+    this.view.update((v) => ({ ...v, limity: year === this.thisYear ? '' : String(year) }));
   }
 
   protected reload() {

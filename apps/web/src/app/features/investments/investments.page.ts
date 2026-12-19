@@ -53,6 +53,7 @@ import {
 } from './model';
 import { PeriodsList } from './periods-list';
 import { PriceSourceDialog } from './price-source-dialog';
+import { ReliefBars } from '../tax/relief-bars';
 
 @Component({
   selector: 'app-investments-page',
@@ -77,6 +78,7 @@ import { PriceSourceDialog } from './price-source-dialog';
     PercentPipe,
     PeriodsList,
     PriceSourceDialog,
+    ReliefBars,
     RouterLink,
     Segmented,
     Skeleton,

@@ -3,13 +3,17 @@ import type { Response } from 'express';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ValidBody } from '../common/zod.js';
+import { ReliefPaid, ReliefService, ReliefSettings } from './relief.service.js';
 import { LossInput, Pit8c, TaxService } from './tax.service.js';
 
 const Year = new ParseIntPipe();
 
 @Controller('tax')
 export class TaxController {
-  constructor(private readonly tax: TaxService) {}
+  constructor(
+    private readonly tax: TaxService,
+    private readonly relief: ReliefService,
+  ) {}
 
   @Get('years')
   years(@CurrentUser() user: User) {
@@ -48,5 +52,31 @@ export class TaxController {
   @HttpCode(204)
   removeLoss(@CurrentUser() user: User, @Param('year', Year) year: number) {
     return this.tax.removeLoss(user.id, year);
+  }
+
+  @Get('relief/:year')
+  reliefYear(@CurrentUser() user: User, @Param('year', Year) year: number) {
+    return this.relief.year(user, year);
+  }
+
+  @Put('relief/:year/settings')
+  @HttpCode(204)
+  reliefSettings(
+    @CurrentUser() user: User,
+    @Param('year', Year) year: number,
+    @ValidBody(ReliefSettings) b: ReliefSettings,
+  ) {
+    return this.relief.saveSettings(user, year, b);
+  }
+
+  @Put('relief/:year/accounts/:id')
+  @HttpCode(204)
+  reliefPaid(
+    @CurrentUser() user: User,
+    @Param('year', Year) year: number,
+    @Param('id', Year) id: number,
+    @ValidBody(ReliefPaid) b: ReliefPaid,
+  ) {
+    return this.relief.savePaid(user, id, year, b);
   }
 }

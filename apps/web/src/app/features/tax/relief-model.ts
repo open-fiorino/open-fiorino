@@ -1,0 +1,138 @@
+import { money, type MeterPart } from '../../ui';
+
+export interface ReliefAccount {
+  id: number;
+  name: string;
+  broker: string;
+  counted: number;
+  stated: number | null;
+  paid: number;
+  canChange: boolean;
+}
+
+export interface Limit {
+  limit: number;
+  paid: number;
+  left: number;
+  over: number;
+  share: number;
+  accounts: ReliefAccount[];
+}
+
+export interface IkzeLimit extends Limit {
+  benefit: number;
+  fullBenefit: number;
+}
+
+export type Payer = 'self' | 'employer' | 'state';
+export type Split = Record<Payer, number>;
+
+export interface PpkAccount {
+  id: number;
+  name: string;
+  broker: string;
+  value: number | null;
+  year: Split;
+  total: Split;
+}
+
+export interface ReliefPerson {
+  id: number;
+  name: string;
+  tone: number;
+  me: boolean;
+  settings: { rate: number; business: boolean; saved: boolean };
+  ike: Limit | null;
+  ikze: IkzeLimit | null;
+  ppk: PpkAccount[];
+  oki: OkiAccount[];
+}
+
+export interface OkiAccount {
+  id: number;
+  name: string;
+  broker: string;
+  value: number;
+  /** Value above the tax-free threshold. */
+  above: number;
+}
+
+export interface Oki {
+  start: string;
+  investments: number;
+  savings: number;
+  /** Tax on the value above the threshold in the year shown; null when not set yet. */
+  rate: number | null;
+  url: string;
+}
+
+export interface Term {
+  date: string;
+  text: string;
+  days: number;
+}
+
+export interface Source {
+  rule: string;
+  url: string;
+}
+
+export interface Relief {
+  year: number;
+  years: number[];
+  today: string;
+  deadline: string;
+  terms: Term[];
+  limits: { ike: number; ikze: number; ikzeBusiness: number | null; rates: number[] };
+  ppk: { welcome: number; annual: number; url: string };
+  oki: Oki | null;
+  sources: Source[];
+  people: ReliefPerson[];
+}
+
+export const PAYER_NAMES: Record<Payer, string> = {
+  self: 'Wpłaty pracownika',
+  employer: 'Pracodawca',
+  state: 'Państwo',
+};
+
+const whole = (x: number) => money(x, { digits: x % 1 ? 2 : 0 });
+
+/** The bar of a limit: paid so far, then the planned deposit; red once it goes over. */
+export function bar(l: Pick<Limit, 'limit' | 'paid'>, plan = 0): MeterPart[] {
+  if (l.limit <= 0) return [];
+  const after = l.paid + plan;
+  if (after > l.limit) return [{ share: 1, tone: 'err' }];
+  const parts: MeterPart[] = [{ share: l.paid / l.limit, tone: 'dark' }];
+  if (plan > 0) parts.push({ share: plan / l.limit, tone: 'light' });
+  return parts;
+}
+
+/** What a limit says in words: left, used up or over, also after a planned deposit. */
+export function status(l: Pick<Limit, 'limit' | 'paid'>, plan = 0): { text: string; over: boolean } {
+  const after = Math.round((l.paid + plan) * 100) / 100;
+  if (after > l.limit) {
+    const text = `limit przekroczony o ${whole(after - l.limit)}`;
+    return { text: plan > 0 ? `Po wpłacie: ${text}` : `Uwaga: ${text}`, over: true };
+  }
+  if (after === l.limit)
+    return { text: plan > 0 ? 'Po wpłacie: limit wykorzystany' : 'Limit wykorzystany', over: false };
+  const left = whole(l.limit - after);
+  return { text: plan > 0 ? `Po wpłacie: zostanie ${left} limitu` : `Zostało ${left} limitu`, over: false };
+}
+
+/** Quick picks of a planned deposit: round amounts below what is left, and the rest of the limit. */
+export function planChoices(left: number): number[] {
+  if (left <= 0) return [];
+  const round = [1000, 2000, 5000].filter((x) => x < left);
+  return [...round.slice(0, 2), Math.round(left * 100) / 100];
+}
+
+/** "za 9 dni", "dziś", "minął 3 dni temu" */
+export function inDays(days: number): string {
+  if (days === 0) return 'dziś';
+  if (days === 1) return 'jutro';
+  if (days > 0) return `za ${days} dni`;
+  if (days === -1) return 'minął wczoraj';
+  return `minął ${-days} dni temu`;
+}

@@ -58,3 +58,18 @@ tr.total > * {
 .disclaimer {
   text-align: center;
 }
+.pit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 12px;
+}
+.pit-head h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.pit-lead {
+  margin-top: -8px;
+}

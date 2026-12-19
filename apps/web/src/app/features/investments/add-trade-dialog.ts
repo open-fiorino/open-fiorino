@@ -23,6 +23,12 @@ interface Outcome {
 
 const CURRENCIES = ['PLN', 'USD', 'EUR', 'GBP', 'CHF', 'DKK', 'SEK', 'NOK', 'CZK', 'HUF'];
 
+const PAYERS = [
+  { value: 'self', label: 'Pracownik (z pensji)' },
+  { value: 'employer', label: 'Pracodawca' },
+  { value: 'state', label: 'Państwo (dopłata)' },
+];
+
 const TYPES = [
   { value: 'buy', label: 'Zakup' },
   { value: 'sell', label: 'Sprzedaż' },
@@ -128,6 +134,15 @@ const TYPES = [
               />
             </ui-field>
           }
+          @if (isPpkDeposit()) {
+            <ui-field label="Kto wpłaca">
+              <select uiInput name="payer" [(ngModel)]="payer">
+                @for (p of payers; track p.value) {
+                  <option [value]="p.value">{{ p.label }}</option>
+                }
+              </select>
+            </ui-field>
+          }
           <ui-field
             [label]="type() === 'value' ? 'Wartość rachunku tego dnia' : 'Kwota razem'"
             [suffix]="currency()"
@@ -172,6 +187,8 @@ export class AddTradeDialog {
   readonly saved = output();
 
   protected readonly types = TYPES;
+  protected readonly payers = PAYERS;
+  protected readonly payer = signal('self');
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly accountId = signal(0);
   protected readonly accountName = signal('Rachunek maklerski');
@@ -190,6 +207,13 @@ export class AddTradeDialog {
   protected readonly currencies = CURRENCIES;
   protected readonly duplicate = signal(false);
 
+  protected readonly isPpkDeposit = computed(
+    () =>
+      this.type() === 'deposit' &&
+      (this.accountId()
+        ? this.accounts().find((a) => a.id === this.accountId())?.wrapper === 'ppk'
+        : this.wrapper() === 'ppk'),
+  );
   protected readonly isTrade = computed(() => this.type() === 'buy' || this.type() === 'sell');
   protected readonly needsSymbol = computed(
     () => this.isTrade() || ['dividend', 'tax'].includes(this.type()),
@@ -267,6 +291,7 @@ export class AddTradeDialog {
             amount: this.amount() ?? undefined,
             currency: this.priceCurrency() || undefined,
             fxRate: this.fxRate() ?? undefined,
+            payer: this.isPpkDeposit() ? this.payer() : undefined,
           },
         ],
       });

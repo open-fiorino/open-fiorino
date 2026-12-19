@@ -62,6 +62,10 @@ export class DashboardService {
     const valueOnly = portfolio.accounts
       .filter((a) => a.level === 'balance')
       .reduce((s, a) => s + Math.round(a.value * 100), 0);
+    // PPK is retirement money: it stays out of savings.
+    const ppk = portfolio.accounts
+      .filter((a) => a.wrapper === 'ppk')
+      .reduce((s, a) => s + Math.round(a.value * 100), 0);
     const noPrices = portfolio.holdings.filter(
       (h) => h.quantity > 0 && (h.priceSource === 'traded' || h.stale) && h.priceStatus !== 'pending',
     );
@@ -104,7 +108,7 @@ export class DashboardService {
         leftCount: l.leftCount,
         end: l.end,
       })),
-      savings: savings(accounts, ((totals ? Math.round(totals.value * 100) : 0) + valueOnly) / 100),
+      savings: savings(accounts, ((totals ? Math.round(totals.value * 100) : 0) + valueOnly - ppk) / 100),
       accounts: [
         ...accounts.map((a) => ({
           kind: 'bank' as const,

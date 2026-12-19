@@ -45,7 +45,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       bottom: 6%;
       left: 9%;
       border-radius: 5px;
-      background: linear-gradient(120deg, #c4602f, #f2a65a);
+      background: var(--money);
       box-shadow:
         inset 0 0 0 5px rgb(255 255 255 / 0),
         inset 0 0 0 6px rgb(255 255 255 / 0.4);

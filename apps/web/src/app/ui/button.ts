@@ -12,11 +12,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       align-items: center;
       justify-content: center;
       gap: 8px;
-      min-height: 44px;
-      padding: 0 20px;
+      min-height: 42px;
+      padding: 0 16px;
       border: 1px solid var(--action);
-      border-radius: 99px;
-      background: linear-gradient(135deg, #33285f, var(--action) 70%);
+      border-radius: 8px;
+      background: var(--action);
       color: #fff;
       font-size: 0.9375rem;
       font-weight: 500;
@@ -25,14 +25,14 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       white-space: nowrap;
     }
     :host:hover {
-      background: linear-gradient(135deg, #46387f, #2a2150 70%);
+      background: #3a372e;
     }
     :host:active {
       transform: scale(0.98);
     }
     :host(.small) {
       min-height: 36px;
-      padding: 0 16px;
+      padding: 0 12px;
     }
     :host(.v-secondary) {
       border-color: var(--line);
@@ -79,7 +79,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     :host(:disabled) {
       border-color: var(--sunk);
       background: var(--sunk);
-      color: #6b667c;
+      color: #706d64;
       cursor: not-allowed;
       transform: none;
     }

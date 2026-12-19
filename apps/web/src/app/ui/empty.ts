@@ -42,9 +42,9 @@ const ART: Partial<Record<IconName, ArtName>> = {
     .mark {
       display: inline-flex;
       padding: 14px;
-      border-radius: 18px;
-      background: var(--accent-grad);
-      color: #fff;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
     }
     p {
       max-width: 52ch;

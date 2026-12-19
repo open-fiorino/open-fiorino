@@ -80,11 +80,12 @@ export type ArtName = 'saving' | 'investing' | 'debts' | 'import' | 'home';
       overflow: visible;
     }
     .tint {
-      fill: var(--accent-soft);
+      fill: none;
     }
     .card {
       fill: var(--card);
-      filter: drop-shadow(0 8px 14px rgb(23 18 43 / 0.14));
+      stroke: color-mix(in srgb, var(--accent) 30%, var(--card));
+      stroke-width: 1.5;
     }
     .soft {
       fill: color-mix(in srgb, var(--accent-2) 38%, var(--card));

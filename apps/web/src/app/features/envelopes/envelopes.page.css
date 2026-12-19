@@ -31,7 +31,7 @@
   border-radius: 99px;
   background: var(--sunk);
   font-size: 0.875rem;
-  font-weight: 550;
+  font-weight: 500;
 }
 .dot.err {
   background: var(--err-soft);
@@ -77,14 +77,12 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
-  box-shadow: 0 1px 2px rgb(23 18 43 / 0.05);
   text-align: left;
   transition:
     transform 0.16s cubic-bezier(0.23, 1, 0.32, 1),
     box-shadow 0.2s ease;
 }
 .tile:hover {
-  box-shadow: 0 2px 10px rgb(23 18 43 / 0.08);
 }
 .tile:active {
   transform: scale(0.98);
@@ -104,7 +102,7 @@
   text-overflow: ellipsis;
 }
 .value {
-  font-weight: 550;
+  font-weight: 500;
   font-size: 1.25rem;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;

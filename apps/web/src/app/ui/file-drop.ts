@@ -49,8 +49,8 @@ import { Icon } from './icon';
       display: inline-flex;
       padding: 12px;
       border-radius: 12px;
-      background: var(--accent-grad);
-      color: #fff;
+      background: var(--accent-soft);
+      color: var(--accent);
     }
     div {
       flex: 1 1 220px;

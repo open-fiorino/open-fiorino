@@ -131,7 +131,7 @@ import { BrokerImport } from '../import/broker-import';
       align-items: center;
       gap: 10px;
       font-size: 1.5rem;
-      font-weight: 550;
+      font-weight: 500;
       letter-spacing: -0.03em;
     }
     h1 {
@@ -155,7 +155,7 @@ import { BrokerImport } from '../import/broker-import';
     .steps li.on {
       border-top-color: var(--accent);
       color: var(--text);
-      font-weight: 550;
+      font-weight: 500;
     }
     .sources {
       display: grid;
@@ -169,8 +169,8 @@ import { BrokerImport } from '../import/broker-import';
       gap: 6px;
       padding: 16px;
       border: 2px solid var(--line);
-      border-radius: 20px;
-      background: linear-gradient(170deg, var(--glow), transparent 70%), var(--card);
+      border-radius: 12px;
+      background: var(--card);
       color: var(--text);
       font: inherit;
       text-align: left;

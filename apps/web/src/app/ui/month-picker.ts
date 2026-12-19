@@ -34,7 +34,7 @@ export function addMonths(month: string, n: number): string {
       align-items: center;
       gap: 4px;
       padding: 4px;
-      border-radius: 99px;
+      border-radius: 8px;
       background: var(--sunk);
     }
     button {
@@ -44,7 +44,7 @@ export function addMonths(month: string, n: number): string {
       width: 40px;
       height: 40px;
       border: 0;
-      border-radius: 99px;
+      border-radius: 8px;
       background: none;
     }
     button:hover {
@@ -53,7 +53,7 @@ export function addMonths(month: string, n: number): string {
     span {
       min-width: 150px;
       padding: 0 14px;
-      border-radius: 99px;
+      border-radius: 8px;
       background: var(--card);
       font-weight: 500;
       line-height: 40px;

@@ -209,7 +209,6 @@ import { Search } from './search';
       display: grid;
       grid-template-columns: 248px minmax(0, 1fr);
       min-height: 100dvh;
-      background: radial-gradient(760px 320px at 100% 0, var(--glow), transparent) no-repeat;
     }
     .skip {
       position: absolute;
@@ -276,7 +275,7 @@ import { Search } from './search';
       gap: 10px;
       padding: 2px 10px 0;
       font-size: 1.375rem;
-      font-weight: 550;
+      font-weight: 500;
       text-decoration: none;
     }
     .group,
@@ -486,7 +485,7 @@ import { Search } from './search';
         border-radius: 24px;
         background: rgb(255 255 255 / 0.72);
         box-shadow:
-          0 8px 30px rgb(23 18 43 / 0.16),
+          0 8px 30px rgb(23 22 15 / 0.16),
           inset 0 1px 0 rgb(255 255 255 / 0.9);
         backdrop-filter: blur(18px) saturate(1.6);
       }
@@ -520,7 +519,7 @@ import { Search } from './search';
         background: var(--warn-soft);
         color: var(--warn);
         font-size: 0.6875rem;
-        font-weight: 550;
+        font-weight: 500;
         line-height: 18px;
         text-align: center;
       }

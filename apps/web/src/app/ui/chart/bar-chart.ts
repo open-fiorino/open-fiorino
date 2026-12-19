@@ -311,9 +311,9 @@ export interface Bar {
       max-width: 240px;
       margin-left: 18px;
       padding: 12px 14px;
-      border-radius: 14px;
+      border-radius: 8px;
       background: var(--night);
-      box-shadow: 0 12px 32px rgb(23 18 43 / 0.28);
+      box-shadow: 0 4px 16px rgb(23 22 15 / 0.16);
       color: #fff;
       font-size: 0.875rem;
       line-height: 1.4;
@@ -325,7 +325,7 @@ export interface Bar {
     }
     .tip .meta,
     .pair {
-      color: #c9c3df;
+      color: #cfccc2;
     }
     .pair strong {
       color: #fff;

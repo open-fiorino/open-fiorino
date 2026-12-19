@@ -45,7 +45,7 @@ export interface Option<T> {
       max-width: 100%;
       padding: 3px;
       overflow-x: auto;
-      border-radius: 99px;
+      border-radius: 9px;
       background: var(--sunk);
       scrollbar-width: none;
     }
@@ -73,7 +73,7 @@ export interface Option<T> {
       min-height: 36px;
       padding: 0 14px;
       border: 0;
-      border-radius: 99px;
+      border-radius: 7px;
       background: none;
       color: var(--text-2);
       font-size: 0.875rem;
@@ -87,7 +87,7 @@ export interface Option<T> {
     }
     button[aria-pressed='true'] {
       background: var(--card);
-      box-shadow: 0 1px 2px rgb(23 18 43 / 0.12);
+      box-shadow: 0 0 0 1px var(--line);
       color: var(--text);
       font-weight: 500;
     }

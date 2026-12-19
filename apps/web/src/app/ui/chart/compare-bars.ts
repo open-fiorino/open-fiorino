@@ -83,7 +83,7 @@ export interface CompareRow {
       position: absolute;
       inset: 0 auto 0 0;
       border-radius: 99px;
-      background: var(--accent-grad);
+      background: var(--accent);
     }
     .mark {
       position: absolute;

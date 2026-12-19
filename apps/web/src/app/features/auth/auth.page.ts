@@ -89,18 +89,14 @@ import { Actions, Button, Card, Field, Form, Segmented, UiInput } from '../../ui
     :host {
       display: block;
       min-height: 100dvh;
-      background:
-        radial-gradient(60% 60% at 95% 0, rgb(90 100 240 / 0.5), transparent 70%),
-        radial-gradient(50% 50% at 70% 105%, rgb(214 110 60 / 0.42), transparent 70%),
-        radial-gradient(45% 55% at 0 100%, rgb(170 60 140 / 0.4), transparent 70%), var(--night);
+      background: radial-gradient(var(--field) 1px, transparent 1px) 0 0 / 18px 18px var(--bg);
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
-      color: #fff;
       font-size: 1.75rem;
-      font-weight: 550;
+      font-weight: 500;
       letter-spacing: -0.03em;
     }
     form {

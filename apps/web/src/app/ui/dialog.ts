@@ -50,7 +50,7 @@ import { Icon } from './icon';
       border-radius: var(--radius);
       background: var(--card);
       color: var(--text);
-      box-shadow: 0 20px 60px rgb(23 18 43 / 0.25);
+      box-shadow: 0 12px 40px rgb(23 22 15 / 0.16);
     }
     dialog.side {
       width: min(480px, 100vw);
@@ -60,7 +60,7 @@ import { Icon } from './icon';
       border-radius: var(--radius) 0 0 var(--radius);
     }
     dialog::backdrop {
-      background: rgb(23 18 43 / 0.35);
+      background: rgb(23 22 15 / 0.35);
       backdrop-filter: blur(8px);
     }
     dialog.side .panel {

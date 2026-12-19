@@ -28,7 +28,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       border-radius: 99px;
       color: #fff;
       font-size: max(12px, calc(var(--size) * 0.42));
-      font-weight: 550;
+      font-weight: 500;
       line-height: 1;
     }
     :host(.shared) {

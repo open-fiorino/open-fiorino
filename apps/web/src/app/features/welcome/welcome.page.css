@@ -41,7 +41,7 @@ div[id] {
   align-items: center;
   gap: 10px;
   font-size: 1.375rem;
-  font-weight: 550;
+  font-weight: 500;
   letter-spacing: -0.03em;
   text-decoration: none;
 }
@@ -76,61 +76,56 @@ nav a:hover {
   }
 }
 
-/* Deep block with the light of the three pillars behind it. */
-.hero,
-.night,
-.cta {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 32px;
-  background:
-    radial-gradient(60% 70% at 92% 8%, rgb(90 100 240 / 0.55), transparent 70%),
-    radial-gradient(50% 60% at 62% 108%, rgb(214 110 60 / 0.5), transparent 70%),
-    radial-gradient(45% 60% at 8% 110%, rgb(170 60 140 / 0.45), transparent 70%), var(--night);
-  color: #fff;
-}
+/* The first screen: large plain type on paper and the app itself on a dotted sheet. */
 .hero {
   display: grid;
-  gap: 48px;
+  gap: 40px;
   align-items: center;
-  width: min(1400px, 100% - 24px);
+  width: min(1180px, 100%);
   margin: 0 auto;
-  padding: clamp(36px, 6vw, 84px) clamp(22px, 5vw, 80px);
+  padding: clamp(24px, 4vw, 56px) 20px clamp(40px, 6vw, 72px);
+}
+.night,
+.cta {
+  border-radius: 16px;
+  background: var(--night);
+  color: #fff;
 }
 h1 {
   font-size: clamp(2.75rem, 6.4vw, 5rem);
-  line-height: 0.98;
-  letter-spacing: -0.045em;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.05em;
 }
 .lead {
   max-width: 36ch;
-  margin-block: 22px 30px;
-  color: #d8d2ec;
+  margin-block: 22px 28px;
+  color: var(--text-2);
   font-size: 1.1875rem;
 }
 .bright {
   border-color: transparent;
-  background: linear-gradient(120deg, #ffb877, #f58a5c);
+  background: #f0a066;
   color: #2a1410;
 }
 .bright:hover {
-  background: linear-gradient(120deg, #ffc995, #fa9c73);
+  background: #f5b483;
 }
 .glass {
-  border-color: rgb(255 255 255 / 0.28);
-  background: rgb(255 255 255 / 0.1);
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--text);
 }
 .glass:hover {
-  background: rgb(255 255 255 / 0.18);
+  background: var(--sunk);
 }
 .promises {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
-  margin: 28px 0 0;
+  margin: 26px 0 0;
   padding: 0;
-  color: #d8d2ec;
+  color: var(--text-2);
   font-size: 0.9375rem;
   list-style: none;
 }
@@ -145,15 +140,19 @@ h1 {
   position: relative;
   display: grid;
   gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: radial-gradient(var(--field) 1px, transparent 1px) 0 0 / 16px 16px var(--sunk);
 }
 .float {
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 18px 20px;
-  border-radius: 22px;
-  background: linear-gradient(160deg, var(--accent-soft), transparent 60%), #fff;
-  box-shadow: 0 24px 60px -18px rgb(10 5 30 / 0.6);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
   color: var(--text);
 }
 .float .big {
@@ -178,7 +177,7 @@ h1 {
   width: calc(100% + 40px);
   height: 110px;
   margin: 0 -20px -18px;
-  border-radius: 0 0 22px 22px;
+  border-radius: 0 0 12px 12px;
 }
 .wave .stroke {
   fill: none;
@@ -201,53 +200,41 @@ h1 {
 }
 @media (min-width: 960px) {
   .hero {
-    grid-template-columns: 6fr 6fr;
-    gap: 64px;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 48px;
   }
   .scene {
-    height: 460px;
+    height: 500px;
   }
   .float {
     position: absolute;
-    animation: drift 9s ease-in-out infinite alternate;
   }
   .one {
-    top: 0;
-    left: 0;
+    top: 32px;
+    left: 32px;
     z-index: 1;
-    width: 216px;
+    width: 204px;
   }
   .two {
-    top: 96px;
-    right: 0;
-    width: calc(100% - 236px);
-    animation-delay: -4s;
+    top: 104px;
+    right: 32px;
+    width: calc(100% - 284px);
   }
   .three {
-    bottom: 0;
-    left: 40px;
+    bottom: 32px;
+    left: 32px;
     z-index: 2;
     width: 320px;
-    animation-delay: -7s;
-  }
-}
-@keyframes drift {
-  to {
-    transform: translateY(-12px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .float {
-    animation: none;
   }
 }
 
 .shot {
   margin: 0;
   overflow: hidden;
-  border-radius: 18px 18px 0 0;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
   background: var(--card);
-  box-shadow: 0 24px 60px -22px rgb(23 18 43 / 0.4);
 }
 .shot img {
   display: block;
@@ -260,6 +247,7 @@ h1 {
 .section-title {
   font-size: clamp(2rem, 4.4vw, 3.25rem);
   line-height: 1.02;
+  font-weight: 500;
   letter-spacing: -0.04em;
 }
 .pillars {
@@ -276,10 +264,9 @@ h1 {
   gap: 32px;
   overflow: hidden;
   padding: clamp(24px, 4vw, 52px) clamp(20px, 4vw, 52px) 0;
-  border-radius: 32px;
-  background:
-    radial-gradient(70% 90% at 100% 0, color-mix(in srgb, var(--accent-2) 55%, transparent), transparent 75%),
-    var(--accent-soft);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--sunk);
 }
 .copy {
   display: flex;
@@ -354,7 +341,7 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: #d8d2ec;
+  color: #cfccc2;
 }
 .facts strong {
   color: #fff;
@@ -387,7 +374,7 @@ h1 {
   flex-direction: column;
   gap: 22px;
   padding: clamp(22px, 3vw, 36px);
-  border-radius: 28px;
+  border-radius: 16px;
   background: var(--bg);
 }
 .list li {
@@ -408,7 +395,7 @@ h1 {
   width: 44px;
   height: 44px;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -463,10 +450,11 @@ details p {
   max-width: 16ch;
   font-size: clamp(2rem, 4.4vw, 3.25rem);
   line-height: 1.02;
+  font-weight: 500;
   letter-spacing: -0.04em;
 }
 .cta p {
-  color: #d8d2ec;
+  color: #cfccc2;
 }
 
 .foot {

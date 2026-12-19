@@ -94,8 +94,8 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
       flex: none;
       padding: 8px;
       border-radius: 10px;
-      background: var(--accent-grad);
-      color: #fff;
+      background: var(--accent-soft);
+      color: var(--accent);
     }
     .mark.off {
       background: var(--sunk);

@@ -464,7 +464,7 @@ import { ScheduleTable } from './schedule-table';
       background: color-mix(in srgb, var(--accent-2) 42%, #fff);
     }
     .principal {
-      background: var(--accent-grad);
+      background: var(--accent);
     }
     .terms {
       display: grid;

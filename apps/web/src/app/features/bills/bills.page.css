@@ -78,7 +78,7 @@
   height: 28px;
   border-radius: 99px;
   font-size: 0.875rem;
-  font-weight: 550;
+  font-weight: 500;
 }
 .dot.err {
   background: var(--err-soft);

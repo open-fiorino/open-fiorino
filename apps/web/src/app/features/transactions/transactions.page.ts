@@ -33,12 +33,14 @@ import {
   UiInput,
 } from '../../ui';
 import { AddTransactionDialog } from './add-transaction-dialog';
+import { AssignPanel } from './assign-panel';
 import { BankAccounts } from './bank-accounts';
+import { BulkBar } from './bulk-bar';
 import { type BankAccount, type Category, KINDS, type Rule, type Totals, type Transaction } from './model';
 import { RulesList } from './rules-list';
 import { TransactionDialog } from './transaction-dialog';
 
-const EMPTY = { from: '', to: '', account: '', category: '', min: '', max: '', kind: '' };
+const EMPTY = { from: '', to: '', account: '', category: '', min: '', max: '', kind: '', tag: '' };
 const NO_FILTER = new Set(['', 'none', 'envelope-none']);
 type FilterKey = keyof typeof EMPTY;
 
@@ -47,7 +49,9 @@ type FilterKey = keyof typeof EMPTY;
   imports: [
     AddTransactionDialog,
     Amount,
+    AssignPanel,
     BankAccounts,
+    BulkBar,
     Button,
     Card,
     DayPipe,
@@ -85,6 +89,28 @@ type FilterKey = keyof typeof EMPTY;
       flex-wrap: nowrap;
       justify-content: flex-end;
     }
+    .pick {
+      width: 44px;
+    }
+    .pick input {
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: var(--action);
+    }
+    .marks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+      margin-top: 4px;
+    }
+    .open {
+      max-width: 100%;
+      font: inherit;
+      font-weight: 600;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
   `,
 })
 export class TransactionsPage {
@@ -119,6 +145,12 @@ export class TransactionsPage {
   protected readonly adding = signal(false);
   protected readonly editing = signal(false);
   protected readonly selected = signal<Transaction | null>(null);
+  /** Raised for the "Przypisz" panel when transactions changed outside it. */
+  protected readonly version = signal(0);
+  protected readonly checked = linkedSignal<unknown, number[]>({
+    source: () => [this.query(), this.filters(), this.page()],
+    computation: () => [],
+  });
 
   private readonly params = computed(() => {
     const f = this.filters();
@@ -133,11 +165,13 @@ export class TransactionsPage {
       category: NO_FILTER.has(f.category) ? '' : f.category,
       uncategorized: f.category === 'none' ? true : '',
       noEnvelope: f.category === 'envelope-none' ? true : '',
+      tag: f.tag,
     };
   });
   protected readonly accounts = get<BankAccount[]>(() => ({ url: 'bank/accounts' }));
   protected readonly categories = get<Category[]>(() => ({ url: 'bank/categories' }));
   protected readonly rules = get<Rule[]>(() => ({ url: 'bank/rules' }));
+  protected readonly tags = get<string[]>(() => ({ url: 'bank/tags' }));
   protected readonly totals = get<Totals>(() => ({ url: 'bank/transactions/totals', query: this.params() }));
   protected readonly transactions = getPage<Transaction>(() => ({
     url: 'bank/transactions',
@@ -174,7 +208,33 @@ export class TransactionsPage {
     this.editing.set(true);
   }
 
-  protected refresh(message = '') {
+  protected isChecked = (id: number) => this.checked().includes(id);
+  protected allChecked = computed(() => {
+    const items = this.rows()?.items ?? [];
+    return items.length > 0 && items.every((t) => this.checked().includes(t.id));
+  });
+
+  protected check(id: number, on: boolean) {
+    this.checked.update((ids) => (on ? [...ids, id] : ids.filter((x) => x !== id)));
+  }
+
+  protected checkAll(on: boolean) {
+    this.checked.set(on ? (this.rows()?.items ?? []).map((t) => t.id) : []);
+  }
+
+  protected categoryText(t: Transaction) {
+    if (t.splits.length) return `Podział: ${t.splits.map((s) => s.category).join(', ')}`;
+    return t.category ?? 'Bez kategorii';
+  }
+
+  protected afterBulk(message: string) {
+    this.checked.set([]);
+    this.refresh(message);
+  }
+
+  protected refresh(message = '', fromPanel = false) {
+    if (!fromPanel) this.version.update((v) => v + 1);
+    this.tags.reload();
     this.message.set(message);
     this.transactions.reload();
     this.totals.reload();

@@ -33,6 +33,12 @@
     }
   }
 
+  <app-assign-panel
+    [categories]="categories.value() ?? []"
+    [version]="version()"
+    (changed)="refresh('', true)"
+  />
+
   <ui-card>
     @if (!blank()) {
       <ui-filter-bar
@@ -84,6 +90,14 @@
             [ngModel]="filters().max"
             (ngModelChange)="set('max', $event)"
         /></ui-field>
+        <ui-field label="Tag">
+          <select uiInput [ngModel]="filters().tag" (ngModelChange)="set('tag', $event)">
+            <option value="">Dowolny</option>
+            @for (t of tags.value() ?? []; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+        </ui-field>
         <ui-field label="Rodzaj">
           <select uiInput [ngModel]="filters().kind" (ngModelChange)="set('kind', $event)">
             <option value="">Wszystkie</option>
@@ -100,10 +114,27 @@
     }
     @if (rows(); as r) {
       @if (r.total) {
+        @if (checked().length) {
+          <app-bulk-bar
+            [ids]="checked()"
+            [categories]="categories.value() ?? []"
+            [tags]="tags.value() ?? []"
+            (done)="afterBulk($event)"
+            (cleared)="checked.set([])"
+          />
+        }
         <ui-table class="compact">
           <table>
             <thead>
               <tr>
+                <th scope="col" class="pick">
+                  <input
+                    type="checkbox"
+                    aria-label="Zaznacz wszystkie na tej stronie"
+                    [checked]="allChecked()"
+                    (change)="checkAll($any($event.target).checked)"
+                  />
+                </th>
                 <th scope="col">Transakcja</th>
                 <th scope="col">Data</th>
                 <th scope="col">Konto</th>
@@ -114,10 +145,39 @@
             <tbody>
               @for (t of r.items; track t.id) {
                 <tr>
+                  <td class="pick">
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="'Zaznacz: ' + (t.description || t.counterparty)"
+                      [checked]="isChecked(t.id)"
+                      (change)="check(t.id, $any($event.target).checked)"
+                    />
+                  </td>
                   <th scope="row" class="lead">
-                    {{ t.description || t.counterparty }}
+                    <button
+                      class="open"
+                      uiButton="link"
+                      type="button"
+                      [attr.aria-label]="'Szczegóły: ' + (t.description || t.counterparty)"
+                      (click)="open(t)"
+                    >
+                      {{ t.description || t.counterparty }}
+                    </button>
                     <span class="sub hide-phone">{{ t.description ? t.counterparty : '' }}</span>
                     <span class="sub phone-only">{{ t.date | day }} · {{ t.account }}</span>
+                    @if (t.duplicate || t.tags.length || t.note) {
+                      <span class="marks">
+                        @if (t.duplicate) {
+                          <ui-pill kind="warn">możliwy duplikat</ui-pill>
+                        }
+                        @for (tag of t.tags; track tag) {
+                          <ui-pill>{{ tag }}</ui-pill>
+                        }
+                        @if (t.note) {
+                          <span class="sub">{{ t.note }}</span>
+                        }
+                      </span>
+                    }
                   </th>
                   <td data-label="Data" class="nowrap">{{ t.date | day }}</td>
                   <td data-label="Konto">{{ t.account }}</td>
@@ -135,13 +195,11 @@
                         [small]="true"
                         type="button"
                         [attr.aria-label]="
-                          (t.category ?? 'Bez kategorii') +
-                          ', zmień kategorię: ' +
-                          (t.description || t.counterparty)
+                          categoryText(t) + ', zmień kategorię: ' + (t.description || t.counterparty)
                         "
                         (click)="open(t)"
                       >
-                        {{ t.category ?? 'Bez kategorii' }}
+                        {{ categoryText(t) }}
                       </button>
                     </span>
                   </td>

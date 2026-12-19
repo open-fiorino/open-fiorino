@@ -23,6 +23,8 @@ const READS = [
   'loans/preview?amount=1000&firstDue=2024-01-15&months=12&rate=5&kind=equal&name=x',
   'bank/transactions',
   'bank/transactions/totals',
+  'bank/transactions/proposals',
+  'bank/tags',
   'bank/accounts',
   'bank/categories',
   'bank/rules',
@@ -62,6 +64,14 @@ const READS = [
 test('nothing is readable without signing in', async ({ request }) => {
   for (const url of READS) expect((await request.get(`/api/${url}`)).status(), url).toBe(401);
   expect((await request.post('/api/mcp', { data: {} })).status()).toBe(401);
+  expect((await request.post('/api/bank/transactions/bulk', { data: { ids: [1], tag: 'x' } })).status()).toBe(
+    401,
+  );
+  expect(
+    (
+      await request.post('/api/bank/transactions/assign', { data: { items: [{ id: 1, categoryId: null }] } })
+    ).status(),
+  ).toBe(401);
   expect((await request.patch('/api/auth/me', { data: { name: 'x' } })).status()).toBe(401);
   expect((await request.post('/api/auth/password', { data: { current: 'x', password: 'y' } })).status()).toBe(
     401,
@@ -457,6 +467,97 @@ test('one user cannot see or change bank data of another', async ({ browser }) =
   await b.close();
 });
 
+test('one user cannot tag, split, assign or delete the transactions of another in one go', async ({
+  browser,
+}) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  await uploadBank(
+    a.request,
+    mbankFile([
+      ['2026-12-02', 'Kwiaciarnia Róża', '', -60],
+      ['2026-11-02', 'Kwiaciarnia Róża', '', -40],
+    ]),
+  );
+  await uploadBank(b.request, mbankFile([['2026-12-03', 'Kwiaciarnia Róża', '', -30]]));
+  const [aNew, aOld] = (await (await a.request.get('/api/bank/transactions')).json()).items;
+  const bTx = (await (await b.request.get('/api/bank/transactions')).json()).items[0];
+  const category = async (page: typeof a) =>
+    (await (await page.request.get('/api/bank/categories')).json()).find(
+      (c: { name: string }) => c.name === 'Prezenty',
+    ).id;
+  const aGifts = await category(a);
+  const bGifts = await category(b);
+  await a.request.patch(`/api/bank/transactions/${aOld.id}`, {
+    data: { categoryId: aGifts, note: 'Dla mamy', tags: ['Tajne'] },
+  });
+  const aBefore = await (await a.request.get('/api/bank/transactions')).json();
+
+  const bulk = (data: object) => b.request.post('/api/bank/transactions/bulk', { data });
+  for (const action of [
+    { tag: 'x' },
+    { categoryId: bGifts },
+    { categoryId: null },
+    { transfer: true },
+    { remove: true },
+  ]) {
+    expect((await bulk({ ids: [aNew.id], ...action })).status(), JSON.stringify(action)).toBe(404);
+    expect((await bulk({ ids: [bTx.id, aOld.id], ...action })).status(), JSON.stringify(action)).toBe(404);
+  }
+  expect((await bulk({ ids: [bTx.id], categoryId: aGifts })).status()).toBe(404);
+  const assign = (items: object[]) => b.request.post('/api/bank/transactions/assign', { data: { items } });
+  expect((await assign([{ id: aNew.id, categoryId: bGifts }])).status()).toBe(404);
+  expect(
+    (
+      await assign([
+        { id: bTx.id, categoryId: bGifts },
+        { id: aOld.id, categoryId: null },
+      ])
+    ).status(),
+  ).toBe(404);
+  expect((await assign([{ id: bTx.id, categoryId: aGifts }])).status()).toBe(404);
+  const patch = (id: number, data: object) => b.request.patch(`/api/bank/transactions/${id}`, { data });
+  for (const data of [
+    { note: 'x' },
+    { tags: ['x'] },
+    { notDuplicate: true },
+    { split: null },
+    {
+      split: [
+        { categoryId: bGifts, amount: -30 },
+        { categoryId: bGifts, amount: -30 },
+      ],
+    },
+  ]) {
+    expect((await patch(aNew.id, data)).status(), JSON.stringify(data)).toBe(404);
+  }
+  const stolen = [
+    { categoryId: aGifts, amount: -10 },
+    { categoryId: bGifts, amount: -20 },
+  ];
+  expect((await patch(bTx.id, { split: stolen })).status()).toBe(404);
+
+  const mine = (await (await b.request.get('/api/bank/transactions')).json()).items;
+  expect(mine).toHaveLength(1);
+  expect(mine[0]).toMatchObject({ categoryId: null, tags: [], note: '', splits: [], transfer: false });
+  expect(await (await a.request.get('/api/bank/transactions')).json()).toEqual(aBefore);
+  expect(await (await b.request.get('/api/bank/tags')).json()).toEqual([]);
+  expect((await (await b.request.get('/api/bank/transactions?tag=Tajne')).json()).total).toBe(0);
+  expect((await (await b.request.get('/api/bank/transactions?q=mamy')).json()).total).toBe(0);
+  const proposals = await (await b.request.get('/api/bank/transactions/proposals')).json();
+  expect(proposals).toMatchObject({ count: 1, amount: -30 });
+  expect(proposals.items.map((p: { id: number; categoryId: number | null }) => [p.id, p.categoryId])).toEqual(
+    [[bTx.id, null]],
+  );
+  const theirs = await (await a.request.get('/api/bank/transactions/proposals')).json();
+  expect(theirs.items.map((p: { id: number; categoryId: number }) => [p.id, p.categoryId])).toEqual([
+    [aNew.id, aGifts],
+  ]);
+  await a.close();
+  await b.close();
+});
+
 test('one user cannot see or change the envelopes of another', async ({ browser }) => {
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await signUp(a);
@@ -758,6 +859,8 @@ const WRITES: [method: 'post' | 'put' | 'patch' | 'delete', url: string][] = [
   ['post', 'bank/transactions'],
   ['patch', 'bank/transactions/1'],
   ['delete', 'bank/transactions/1'],
+  ['post', 'bank/transactions/bulk'],
+  ['post', 'bank/transactions/assign'],
   ['post', 'bank/categories'],
   ['delete', 'bank/rules/1'],
   ['post', 'bank/preview'],

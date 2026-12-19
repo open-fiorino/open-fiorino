@@ -10,13 +10,22 @@ import {
 import { Button } from './button';
 import { Icon } from './icon';
 
-/** Modal window; on phones a sheet from the bottom. Content exists only while it is open. */
+/**
+ * Modal window; `side` makes it a full-height panel at the right edge. On phones always a sheet from the bottom.
+ * Content exists only while it is open.
+ */
 @Component({
   selector: 'ui-dialog',
   imports: [Button, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #d (close)="open.set(false)" (click)="outside($event)" [attr.aria-label]="heading()">
+    <dialog
+      #d
+      [class.side]="side()"
+      (close)="open.set(false)"
+      (click)="outside($event)"
+      [attr.aria-label]="heading()"
+    >
       @if (open()) {
         <div class="panel">
           <header>
@@ -43,6 +52,13 @@ import { Icon } from './icon';
       color: var(--text);
       box-shadow: 0 20px 60px rgb(19 22 28 / 0.25);
     }
+    dialog.side {
+      width: min(480px, 100vw);
+      height: 100dvh;
+      max-height: 100dvh;
+      margin: 0 0 0 auto;
+      border-radius: var(--radius) 0 0 var(--radius);
+    }
     dialog::backdrop {
       background: rgb(19 22 28 / 0.45);
     }
@@ -62,10 +78,13 @@ import { Icon } from './icon';
       justify-content: space-between;
     }
     @media (max-width: 760px) {
-      dialog {
+      dialog,
+      dialog.side {
         --dialog-pad: 16px;
         width: 100%;
         max-width: 100%;
+        height: auto;
+        max-height: calc(100dvh - 48px);
         margin: auto 0 0;
         border-radius: var(--radius) var(--radius) 0 0;
       }
@@ -77,6 +96,7 @@ import { Icon } from './icon';
 })
 export class Dialog {
   readonly heading = input.required<string>();
+  readonly side = input(false);
   readonly open = model(false);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('d');
 

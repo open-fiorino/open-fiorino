@@ -41,6 +41,31 @@ export interface Transaction {
   pln: number | null;
   /** Suggested words for an "always like this" rule. */
   pattern: string;
+  note: string;
+  tags: string[];
+  /** Parts in their own categories; empty when the transaction is whole. */
+  splits: { categoryId: number; category: string; amount: number }[];
+  /** An earlier one of the same day and amount from another statement, until someone decides. */
+  duplicate: { id: number; description: string; file: string | null; source: 'file' | 'manual' } | null;
+}
+
+export interface Proposal {
+  id: number;
+  date: string;
+  amount: number;
+  description: string;
+  counterparty: string;
+  account: string;
+  currency: string;
+  pln: number | null;
+  categoryId: number | null;
+  category: string | null;
+}
+
+export interface Proposals {
+  count: number;
+  amount: number;
+  items: Proposal[];
 }
 
 export interface Totals {

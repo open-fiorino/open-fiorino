@@ -244,9 +244,21 @@ test('bank accounts and transactions follow the role and the level', async () =>
 
       const mark = await r.patch(`/api/bank/transactions/${a.row}`, { data: { transfer: false } });
       expect(mark.status(), at).toBe(writes(p, a) ? 200 : refusedRow(p, a));
-      expect((await r.delete(`/api/bank/transactions/${a.row}`)).status(), at).toBe(
-        WRITERS.includes(p.role) ? 404 : 403,
+      if (!writes(p, a))
+        expect((await r.delete(`/api/bank/transactions/${a.row}`)).status(), at).toBe(refusedRow(p, a));
+      const [{ category_id: categoryId }] = await sql<{ category_id: number | null }>(
+        'SELECT category_id FROM bank_tx WHERE id = $1',
+        [a.row],
       );
+      const bulk = await r.post('/api/bank/transactions/bulk', { data: { ids: [a.row], transfer: false } });
+      expect(bulk.status(), at).toBe(writes(p, a) ? 201 : refusedRow(p, a));
+      const assign = await r.post('/api/bank/transactions/assign', {
+        data: { items: [{ id: a.row, categoryId }] },
+      });
+      expect(assign.status(), at).toBe(writes(p, a) ? 201 : refusedRow(p, a));
+      const tags = await r.patch(`/api/bank/transactions/${a.row}`, { data: { tags: [] } });
+      expect(tags.status(), at).toBe(writes(p, a) ? 200 : refusedRow(p, a));
+      expect(await (await r.get('/api/bank/tags')).json(), at).toEqual([]);
 
       const into = await r.post('/api/bank/preview', {
         multipart: { file: mbankFile([['2026-12-02', 'X', '', -1]]), accountId: String(a.id) },

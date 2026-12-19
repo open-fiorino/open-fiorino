@@ -5,6 +5,7 @@ import { BankModule } from './bank/bank.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { DbModule } from './db/db.module.js';
 import { EnvelopesModule } from './envelopes/envelopes.module.js';
+import { FeedbackModule } from './feedback/feedback.module.js';
 import { HealthController } from './health.controller.js';
 import { ImportsModule } from './imports/imports.module.js';
 import { InvestmentsModule } from './investments/investments.module.js';
@@ -25,6 +26,7 @@ import { TaxModule } from './tax/tax.module.js';
     EnvelopesModule,
     DashboardModule,
     TaxModule,
+    FeedbackModule,
   ],
   controllers: [HealthController],
 })

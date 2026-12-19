@@ -168,3 +168,10 @@ export class Access {
     return new Scope(m, rows);
   }
 }
+
+/** SQL: person `user` (a column or `$n`) is the administrator, the first account on the server. */
+export const serverAdmin = (user: string) => `${user} = (SELECT min(id) FROM users)`;
+
+/** SQL: person `user` may see feedback `f`: public ones on the server, own ones, and all as administrator. */
+export const seesFeedback = (f: string, user: string) =>
+  `(${f}.public OR ${f}.user_id = ${user} OR ${serverAdmin(user)})`;

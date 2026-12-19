@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { z, type ZodType } from 'zod';
 import { Db } from '../db/db.service.js';
-import { Access, type Kind, type Member, type Need, Scope } from './access.js';
+import { Access, type Kind, type Member, type Need, Scope, seesFeedback } from './access.js';
 import { ValidQuery } from './zod.js';
 
 /** One query-string filter: how to read it and which SQL condition it becomes (`?` is the value). */
@@ -73,6 +73,8 @@ export interface ScopeSql {
   accounts(kind: Kind, column: string, need?: Need): string;
   /** Rows of the member as a person. */
   member(column: string): string;
+  /** Feedback (table alias) the member may read. */
+  feedback(alias: string): string;
 }
 
 const BASE = ['page', 'pageSize', 'sort', 'q'];
@@ -148,6 +150,7 @@ export class Lists {
         household: (c) => `${c} = ${bind(scope.householdId)}::bigint`,
         accounts: (kind, c, need) => `${c} = ANY(${bind(scope.ids(kind, need))}::bigint[])`,
         member: (c) => `${c} = ${bind(scope.member.id)}::bigint`,
+        feedback: (f) => seesFeedback(f, `${bind(scope.member.id)}::bigint`),
       })})`,
     ];
     for (const [name, value] of Object.entries(query.filters)) {

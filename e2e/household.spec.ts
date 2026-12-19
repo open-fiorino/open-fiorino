@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { type Browser, expect, type Page, test } from '@playwright/test';
+import { FakeImap } from '../apps/api/src/testing/imap-server';
+import { writeMail } from '../apps/api/src/testing/mail';
 import {
   joinHousehold,
   type Kind,
@@ -637,4 +639,38 @@ test('a tax return counts only the brokerage accounts the person owns alone', as
   }
   expect((await (await ola.page.request.get('/api/tax/pit38/2026')).json()).manualLosses).toHaveLength(1);
   for (const p of [ola, ...others]) await p.page.close();
+});
+
+test('a mailbox and PDF passwords are personal, also inside the household', async () => {
+  const imap = new FakeImap();
+  const port = await imap.start();
+  const ola = people.find((p) => p.name === 'Ola')!;
+  const box = {
+    host: '127.0.0.1',
+    port,
+    tls: false,
+    username: 'ola@example.com',
+    password: 'haslo-aplikacji',
+    folder: 'INBOX',
+    senders: ['bank.example'],
+  };
+  expect((await ola.page.request.put('/api/mail/mailbox', { data: box })).status()).toBe(200);
+  imap.add(writeMail({ from: 'news@bank.example', subject: 'Newsletter domowy' }));
+  expect((await ola.page.request.post('/api/mail/check')).status()).toBe(200);
+  const added = await ola.page.request.post('/api/mail/passwords', {
+    data: { name: 'Bank domowy', password: 'pdf-1' },
+  });
+  const { id } = await added.json();
+  for (const p of people.filter((x) => x !== ola)) {
+    const r = p.page.request;
+    expect((await (await r.get('/api/mail')).json()).mailbox, p.name).toBeNull();
+    expect((await (await r.get('/api/mail/messages')).json()).total, p.name).toBe(0);
+    expect(await (await r.get('/api/mail/passwords')).json(), p.name).toEqual([]);
+    expect((await r.delete(`/api/mail/passwords/${id}`)).status(), p.name).toBe(
+      p.role === 'viewer' || p.role === 'child' ? 403 : 404,
+    );
+  }
+  expect((await (await ola.page.request.get('/api/mail/messages')).json()).total).toBe(1);
+  await ola.page.request.delete('/api/mail/mailbox');
+  await imap.stop();
 });

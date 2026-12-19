@@ -175,3 +175,6 @@ export const serverAdmin = (user: string) => `${user} = (SELECT min(id) FROM use
 /** SQL: person `user` may see feedback `f`: public ones on the server, own ones, and all as administrator. */
 export const seesFeedback = (f: string, user: string) =>
   `(${f}.public OR ${f}.user_id = ${user} OR ${serverAdmin(user)})`;
+
+/** SQL: row with person column `column` belongs to person `user` alone, e.g. a chat; nobody else sees it. */
+export const personal = (column: string, user: string) => `${column} = ${user}`;

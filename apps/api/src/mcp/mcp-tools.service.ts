@@ -3,11 +3,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { User } from '../auth/auth.service.js';
 import { requireWrite } from '../common/access.js';
-import { listSchema } from '../common/list.js';
-import { InvestmentsService, OPERATIONS } from '../investments/investments.service.js';
 import { TradeInput, TradesService } from '../investments/trades.service.js';
+import { ReadTools } from './read-tools.js';
 
-const INSTRUCTIONS = `Bilans keeps a household's finances. These tools read the investment portfolio and add historical transactions, for example ones read from screenshots of a broker's app.
+const INSTRUCTIONS = `Bilans keeps a household's finances. These tools read bank transactions, envelopes, loans, yearly reports and the investment portfolio, and add historical brokerage transactions, for example ones read from screenshots of a broker's app.
 
 Adding transactions:
 1. list_accounts, and pick the account; create_account when there is none that fits.
@@ -31,7 +30,7 @@ const run = async (fn: () => Promise<unknown>) => {
 @Injectable()
 export class McpTools {
   constructor(
-    private readonly investments: InvestmentsService,
+    private readonly reads: ReadTools,
     private readonly trades: TradesService,
   ) {}
 
@@ -39,15 +38,13 @@ export class McpTools {
     const server = new McpServer({ name: 'bilans', version: '0.1.0' }, { instructions: INSTRUCTIONS });
     const read = { readOnlyHint: true, openWorldHint: false };
 
-    server.registerTool(
-      'list_accounts',
-      {
-        description:
-          'Brokerage accounts the user sees: id, name, currency, kind (regular, ike, ikze) and level (full, or balance: value only, no operations).',
-        annotations: read,
-      },
-      () => run(() => this.investments.accounts(user)),
-    );
+    for (const t of this.reads.all) {
+      server.registerTool(
+        t.name,
+        { description: t.description, inputSchema: t.input.shape, annotations: read },
+        (args) => run(async () => (await t.run(user, args as never)).data),
+      );
+    }
 
     server.registerTool(
       'create_account',
@@ -79,34 +76,6 @@ export class McpTools {
         annotations: { readOnlyHint: true, openWorldHint: true },
       },
       ({ query }) => run(() => this.trades.search(query)),
-    );
-
-    server.registerTool(
-      'get_portfolio',
-      {
-        description:
-          'What is held now, with cost, value and profit in PLN, plus totals. Optionally for one account.',
-        inputSchema: { accountId: z.number().int().positive().optional() },
-        annotations: read,
-      },
-      ({ accountId }) => run(() => this.investments.portfolio(user, accountId)),
-    );
-
-    server.registerTool(
-      'list_transactions',
-      {
-        description: 'Saved operations, newest first. Use it to check what is already there before adding.',
-        inputSchema: {
-          q: z.string().max(100).optional().describe('Symbol, company name or comment'),
-          account: z.number().int().positive().optional(),
-          from: z.iso.date().optional(),
-          to: z.iso.date().optional(),
-          page: z.number().int().min(1).default(1),
-          pageSize: z.number().int().min(1).max(200).default(50),
-        },
-        annotations: read,
-      },
-      (args) => run(async () => this.investments.operations(user, listSchema(OPERATIONS).parse(args))),
     );
 
     server.registerTool(

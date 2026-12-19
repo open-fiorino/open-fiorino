@@ -1,7 +1,17 @@
 import { Module } from '@nestjs/common';
+import { BankModule } from '../bank/bank.module.js';
+import { EnvelopesModule } from '../envelopes/envelopes.module.js';
 import { InvestmentsModule } from '../investments/investments.module.js';
+import { LoansModule } from '../loans/loans.module.js';
+import { ReportsModule } from '../reports/reports.module.js';
 import { McpController } from './mcp.controller.js';
 import { McpTools } from './mcp-tools.service.js';
+import { ReadTools } from './read-tools.js';
 
-@Module({ imports: [InvestmentsModule], controllers: [McpController], providers: [McpTools] })
+@Module({
+  imports: [InvestmentsModule, BankModule, EnvelopesModule, LoansModule, ReportsModule],
+  controllers: [McpController],
+  providers: [McpTools, ReadTools],
+  exports: [ReadTools],
+})
 export class McpModule {}

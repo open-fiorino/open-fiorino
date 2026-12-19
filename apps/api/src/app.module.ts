@@ -13,6 +13,7 @@ import { LoansModule } from './loans/loans.module.js';
 import { McpModule } from './mcp/mcp.module.js';
 import { TaxModule } from './tax/tax.module.js';
 import { ReportsModule } from './reports/reports.module.js';
+import { ChatModule } from './chat/chat.module.js';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { ReportsModule } from './reports/reports.module.js';
     TaxModule,
     FeedbackModule,
     ReportsModule,
+    ChatModule,
   ],
   controllers: [HealthController],
 })

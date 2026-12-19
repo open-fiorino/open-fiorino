@@ -1,0 +1,52 @@
+import { Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, Put, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { CurrentUser } from '../auth/auth.guard.js';
+import type { User } from '../auth/auth.service.js';
+import { ValidBody } from '../common/zod.js';
+import { LossInput, Pit8c, TaxService } from './tax.service.js';
+
+const Year = new ParseIntPipe();
+
+@Controller('tax')
+export class TaxController {
+  constructor(private readonly tax: TaxService) {}
+
+  @Get('years')
+  years(@CurrentUser() user: User) {
+    return this.tax.years(user.id);
+  }
+
+  @Get('pit38/:year')
+  pit38(@CurrentUser() user: User, @Param('year', Year) year: number) {
+    return this.tax.pit38(user.id, year);
+  }
+
+  @Get('pit38/:year/csv')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  csv(
+    @CurrentUser() user: User,
+    @Param('year', Year) year: number,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Content-Disposition', `attachment; filename="pit-38-${year}.csv"`);
+    return this.tax.csv(user.id, year);
+  }
+
+  @Put('pit38/:year/pit8c')
+  @HttpCode(204)
+  pit8c(@CurrentUser() user: User, @Param('year', Year) year: number, @ValidBody(Pit8c) b: Pit8c) {
+    return this.tax.savePit8c(user.id, year, b);
+  }
+
+  @Put('losses/:year')
+  @HttpCode(204)
+  loss(@CurrentUser() user: User, @Param('year', Year) year: number, @ValidBody(LossInput) b: LossInput) {
+    return this.tax.saveLoss(user.id, year, b);
+  }
+
+  @Delete('losses/:year')
+  @HttpCode(204)
+  removeLoss(@CurrentUser() user: User, @Param('year', Year) year: number) {
+    return this.tax.removeLoss(user.id, year);
+  }
+}

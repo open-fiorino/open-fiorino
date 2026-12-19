@@ -10,6 +10,7 @@ import { ImportsModule } from './imports/imports.module.js';
 import { InvestmentsModule } from './investments/investments.module.js';
 import { LoansModule } from './loans/loans.module.js';
 import { McpModule } from './mcp/mcp.module.js';
+import { TaxModule } from './tax/tax.module.js';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { McpModule } from './mcp/mcp.module.js';
     AccountModule,
     EnvelopesModule,
     DashboardModule,
+    TaxModule,
   ],
   controllers: [HealthController],
 })

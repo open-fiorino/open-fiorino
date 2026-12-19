@@ -1,6 +1,6 @@
 # Retirement accounts: IKE, IKZE, PPK and OKI
 
-The Taxes screen shows the dates of the year and the deposit limits of every person. A bar of this year's IKE and IKZE limits is also on Investments. Code: `apps/api/src/tax/relief.ts` (calculations), `relief-rules.ts` (limits with sources), `relief.service.ts`.
+The `/tax` screen shows the dates of the year and the deposit limits of every person. A bar of this year's IKE and IKZE limits is also on Investments. Code: `apps/api/src/tax/relief.ts` (calculations), `relief-rules.ts` (limits with sources), `relief.service.ts`.
 
 ## Limits
 

@@ -105,7 +105,7 @@ export function pitReminder(day: string, deadline: (taxYear: number) => string):
     from: addDays(end, -PIT_LEAD),
     until: end,
     feature: 'investing',
-    link: '/tax',
+    link: '/tax/pit-38',
     action: 'PIT-38',
   };
 }

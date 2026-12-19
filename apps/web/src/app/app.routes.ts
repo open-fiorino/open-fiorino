@@ -1,6 +1,6 @@
 import type { Routes } from '@angular/router';
 import { signedIn, visitor } from './core/auth';
-import { currentAddress } from './core/old-address';
+import { currentAddress, oldPitAddress } from './core/old-address';
 import { tr } from './core/i18n';
 
 export const routes: Routes = [
@@ -45,7 +45,13 @@ export const routes: Routes = [
       { path: 'operations', pathMatch: 'full', redirectTo: 'investments/operations' },
       {
         path: 'tax',
-        title: 'PIT-38',
+        title: tr('tax.heading'),
+        canActivate: [oldPitAddress],
+        loadComponent: () => import('./features/tax/relief.page').then((m) => m.ReliefPage),
+      },
+      {
+        path: 'tax/pit-38',
+        title: tr('shell.pit38'),
         loadComponent: () => import('./features/tax/tax.page').then((m) => m.TaxPage),
       },
       {

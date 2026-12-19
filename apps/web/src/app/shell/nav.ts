@@ -34,6 +34,10 @@ export const BILL_TABS = [
   { path: '/bills/regular', label: tr('common.regularPayments') },
   { path: '/bills/balance', label: tr('shell.balanceForecast') },
 ];
+export const TAX_TABS = [
+  { path: '/tax', label: tr('shell.limitsAndDates') },
+  { path: '/tax/pit-38', label: tr('shell.pit38') },
+];
 export const INVESTMENT_TABS = [
   { path: '/investments', label: tr('shell.overview') },
   { path: '/investments/assets', label: tr('shell.assets') },
@@ -104,7 +108,7 @@ export const NAV: NavGroup[] = [
         feature: 'investing',
         tabs: INVESTMENT_TABS,
       },
-      { path: '/tax', label: tr('shell.taxes'), icon: 'receipt', feature: 'tax' },
+      { path: '/tax', label: tr('shell.taxes'), icon: 'receipt', feature: 'tax', tabs: TAX_TABS },
     ],
   },
   {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
+import { TAX_TABS } from '../../shell/nav';
 import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
@@ -18,18 +19,18 @@ import {
   Segmented,
   Skeleton,
   Stat,
-  Table,
   Stats,
+  Table,
+  Tabs,
 } from '../../ui';
 import { LossesCard } from './losses-card';
 import { COUNTRIES, defaultYear, type Pit38, type TaxYear } from './model';
 import { Pit8cCard } from './pit8c-card';
-import type { Relief } from './relief-model';
-import { ReliefSection } from './relief-section';
 import { SalesTable } from './sales-table';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+/** PIT-38 of a chosen year: the tax, the fields of the form and every sale behind them. */
 @Component({
   selector: 'app-tax-page',
   imports: [
@@ -46,13 +47,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Notice,
     PageHeader,
     Pit8cCard,
-    ReliefSection,
     RouterLink,
     SalesTable,
     Segmented,
     Skeleton,
     Stat,
     Table,
+    Tabs,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tax.page.html',
@@ -60,7 +61,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 })
 export class TaxPage {
   protected readonly years = get<TaxYear[]>(() => ({ url: 'tax/years' }));
-  private readonly view = urlState({ year: '', limits: '' });
+  protected readonly tabs = TAX_TABS;
+  private readonly view = urlState({ year: '' });
   protected readonly year = computed(() => {
     const years = this.years.value();
     if (!years) return null;
@@ -80,13 +82,6 @@ export class TaxPage {
   protected readonly unsupported = computed(() =>
     (this.years.value() ?? []).filter((y) => !y.supported).map((y) => y.year),
   );
-  private readonly thisYear = new Date().getFullYear();
-  protected readonly reliefYear = computed(() => Number(this.view().limits) || this.thisYear);
-  protected readonly relief = get<Relief>(() => ({ url: `tax/relief/${this.reliefYear()}` }));
-  protected readonly r = computed(() => (this.relief.hasValue() ? this.relief.value() : undefined));
-  protected readonly reliefOptions = computed<Option<number>[]>(() =>
-    (this.r()?.years ?? []).map((y) => ({ value: y, label: String(y) })),
-  );
   protected readonly errorText = errorText;
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly countries = COUNTRIES;
@@ -101,11 +96,7 @@ export class TaxPage {
   });
 
   protected pick(year: number) {
-    this.view.update((v) => ({ ...v, year: String(year) }));
-  }
-
-  protected pickRelief(year: number) {
-    this.view.update((v) => ({ ...v, limits: year === this.thisYear ? '' : String(year) }));
+    this.view.set({ year: String(year) });
   }
 
   protected reload() {

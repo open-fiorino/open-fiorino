@@ -23,6 +23,7 @@ export const VIEWS = [
   '/investments/mix',
   '/investments/accounts',
   '/tax',
+  '/tax/pit-38',
   '/loans',
   '/loans/plan',
   '/loans/new',

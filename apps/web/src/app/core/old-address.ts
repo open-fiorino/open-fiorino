@@ -1,4 +1,5 @@
-import type { Params } from '@angular/router';
+import { inject } from '@angular/core';
+import { type CanActivateFn, type Params, Router } from '@angular/router';
 
 /** Addresses were Polish at first. Bookmarks, invitations and links in saved chats still lead there. */
 const PATHS: Record<string, string> = {
@@ -94,3 +95,9 @@ export function currentAddress(path: readonly string[], query: Params): string {
   ).toString();
   return `/${at.join('/')}${params ? `?${params}` : ''}`;
 }
+
+/** `/tax?year=2024` was the address of PIT-38 while both parts were one screen. */
+export const oldPitAddress: CanActivateFn = (route) => {
+  const { year, limits } = route.queryParams;
+  return year && !limits ? inject(Router).createUrlTree(['/tax/pit-38'], { queryParams: { year } }) : true;
+};

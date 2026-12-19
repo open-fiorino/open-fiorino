@@ -1,8 +1,8 @@
 # PIT-38
 
-The Taxes screen counts PIT-38 (the Polish return on capital gains) for a chosen year from operations on regular brokerage accounts. IKE, IKZE, OKI and PPK stay outside. Code: `apps/api/src/tax/engine.ts`, rules and field numbers: `apps/api/src/tax/rules.ts`.
+The `/tax/pit-38` screen counts PIT-38 (the Polish return on capital gains) for a chosen year from operations on regular brokerage accounts. IKE, IKZE, OKI and PPK stay outside. Code: `apps/api/src/tax/engine.ts`, rules and field numbers: `apps/api/src/tax/rules.ts`.
 
-Limits of retirement accounts and the dates of the year are on the same screen: [retirement-accounts.md](retirement-accounts.md).
+Limits of retirement accounts and the dates of the year are on the tab beside it, `/tax`: [retirement-accounts.md](retirement-accounts.md).
 
 It is a helping calculation, not tax advice. Everyone in the home has their own PIT-38: only their own accounts count, without shared ones.
 

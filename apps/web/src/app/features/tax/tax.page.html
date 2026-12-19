@@ -1,49 +1,15 @@
 <div class="stack">
-  <ui-page-header [heading]="'tax.heading' | transloco" [lead]="'tax.lead' | transloco" />
-
-  <div class="stack no-print">
-    @if (reliefOptions().length > 1) {
-      <ui-segmented
-        [label]="'tax.depositYear' | transloco"
-        [options]="reliefOptions()"
-        [value]="reliefYear()"
-        (valueChange)="pickRelief($event)"
-      />
-    }
-    @if (relief.error(); as e) {
-      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
-    }
-    @if (r(); as r) {
-      <app-relief-section [data]="r" (changed)="relief.reload()" />
-      <ui-details [label]="'tax.whereLimits' | transloco">
-        <ul class="rules">
-          @for (s of r.sources; track s.rule) {
-            <li>
-              {{ s.rule }}.
-              <a [href]="s.url" target="_blank" rel="noopener">{{ 'tax.source' | transloco }}</a>
-            </li>
-          }
-        </ul>
-      </ui-details>
-    } @else if (relief.isLoading()) {
-      <ui-card><ui-skeleton [lines]="3" [block]="140" /></ui-card>
-    }
-  </div>
-
-  <div class="pit-head">
-    <h2>{{ 'tax.pit38' | transloco }}</h2>
+  <ui-page-header [heading]="'tax.heading' | transloco" [lead]="'tax.pit38Lead' | transloco">
     @if (d()?.complete) {
-      <div class="row no-print">
-        <a uiButton="secondary" [href]="'/api/tax/pit38/' + year() + '/csv'" download
-          ><ui-icon name="import" />{{ 'tax.downloadCsv' | transloco }}</a
-        >
-        <button uiButton="secondary" type="button" (click)="print()">
-          <ui-icon name="file" />{{ 'tax.print' | transloco }}
-        </button>
-      </div>
+      <a class="no-print" uiButton="secondary" [href]="'/api/tax/pit38/' + year() + '/csv'" download
+        ><ui-icon name="import" />{{ 'tax.downloadCsv' | transloco }}</a
+      >
+      <button class="no-print" uiButton="secondary" type="button" (click)="print()">
+        <ui-icon name="file" />{{ 'tax.print' | transloco }}
+      </button>
     }
-  </div>
-  <p class="meta pit-lead">{{ 'tax.pit38Lead' | transloco }}</p>
+  </ui-page-header>
+  <ui-tabs class="no-print" [label]="'shell.taxes' | transloco" [tabs]="tabs" />
 
   @if (options().length > 1) {
     <ui-segmented

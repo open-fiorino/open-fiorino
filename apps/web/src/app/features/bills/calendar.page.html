@@ -1,0 +1,109 @@
+@if (store.data(); as d) {
+  <ui-card heading="Kalendarz płatności: 30 dni od jutra" [lead]="upcomingText()" [wash]="true">
+    <ui-segmented
+      uiCardActions
+      label="Widok"
+      [options]="views"
+      [value]="view()"
+      (valueChange)="setView($event)"
+    />
+    @if (view() === 'kalendarz') {
+      <app-payment-calendar [days]="days()" [(selected)]="selected" />
+      <ul class="legend" aria-label="Oznaczenia">
+        <li><span class="mark payment" aria-hidden="true"></span>Płatność</li>
+        <li><span class="mark price" aria-hidden="true"></span>Zmiana ceny</li>
+        <li><span class="mark income" aria-hidden="true"></span>Wpływ</li>
+      </ul>
+      @if (selectedDay(); as s) {
+        <section class="chosen" aria-live="polite" [attr.aria-label]="dayName(s.date)">
+          <h3>{{ dayName(s.date) }}</h3>
+          @if (s.events.length) {
+            <app-event-list class="events" [events]="s.events" />
+          } @else {
+            <p class="meta">Brak płatności.</p>
+          }
+        </section>
+      }
+    } @else {
+      @for (g of byDate(); track g.date) {
+        <section class="chosen" [attr.aria-label]="dayName(g.date)">
+          <h3>{{ dayName(g.date) }}</h3>
+          <app-event-list class="events" [events]="g.events" />
+        </section>
+      } @empty {
+        <p class="meta">W tych dniach nic nie zejdzie z kont.</p>
+      }
+    }
+  </ui-card>
+
+  @if (d.proposals.length) {
+    <ui-card
+      heading="Nowe stałe płatności z wyciągów"
+      [lead]="
+        store.canWrite()
+          ? 'Każda powtórzyła się co najmniej 3 razy. Zatwierdź ją albo odrzuć.'
+          : 'Każda powtórzyła się co najmniej 3 razy.'
+      "
+    >
+      <div class="proposals">
+        @for (p of d.proposals; track p.accountId + p.pattern + p.anchor + p.amount) {
+          @if (store.canWrite()) {
+            <app-bill-proposal [proposal]="p" (saved)="store.refresh($event)" />
+          } @else {
+            <p>
+              <strong>{{ p.name }}</strong> <span class="meta num">{{ p.amount | money }}</span>
+            </p>
+          }
+        }
+      </div>
+    </ui-card>
+  }
+
+  @if (d.warnings.prices.length || shortfalls().length) {
+    <ui-card heading="Warto sprawdzić">
+      <div class="lines">
+        @for (w of d.warnings.prices; track w.billId) {
+          <p class="line">
+            <span class="dot err" aria-hidden="true">!</span>
+            <span class="grow"
+              ><strong
+                >{{ w.name }} {{ w.amount > w.previous ? 'drożeje' : 'tanieje' }} z
+                {{ w.previous | money }} do {{ w.amount | money }}.</strong
+              >
+              <span class="meta"> Następna płatność {{ dayOfMonth(w.next) }}.</span></span
+            >
+          </p>
+        }
+        @for (w of shortfalls(); track w.envelopeId + w.date) {
+          @let c = covers()[w.envelopeId + w.date];
+          <p class="line">
+            <span class="dot" [class.err]="!c" [class.ok]="c" aria-hidden="true">{{ c ? '✓' : '!' }}</span>
+            <span class="grow"
+              ><strong
+                >{{ dayOfMonth(w.date) }} {{ c ? 'brakowało' : 'zabraknie' }} {{ w.short | money }} w kopercie
+                {{ w.name }}.</strong
+              >
+              @if (!d.buffer) {
+                <span class="meta"> Dołóż z innej koperty.</span>
+              }
+            </span>
+            @if (store.canWrite() && d.buffer; as buf) {
+              <app-buffer-cover
+                [month]="w.date.slice(0, 7)"
+                [left]="buf[w.date.slice(0, 7)] ?? 0"
+                [need]="w.short"
+                [envelopeId]="w.envelopeId"
+                [done]="c ?? null"
+                (doneChange)="setCover(w, $event)"
+                (changed)="store.overview.reload()"
+              />
+            }
+            @if (!c) {
+              <a uiButton="secondary" [small]="true" routerLink="/koperty">Otwórz koperty</a>
+            }
+          </p>
+        }
+      </div>
+    </ui-card>
+  }
+}

@@ -18,7 +18,9 @@ import {
   Skeleton,
   Stat,
   Stats,
+  Tabs,
 } from '../../ui';
+import { LOAN_TABS } from '../../shell/nav';
 import { type Lease, leaseLeft } from '../business/model';
 import type { LoanSummary } from './model';
 
@@ -45,6 +47,7 @@ interface BusinessLease extends Lease {
     RouterLink,
     Skeleton,
     Stat,
+    Tabs,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -54,13 +57,16 @@ interface BusinessLease extends Lease {
           <a uiButton routerLink="/kredyty/nowy"><ui-icon name="plus" />Dodaj kredyt</a>
         }
       </ui-page-header>
+      @if (loans.value()?.length) {
+        <ui-tabs label="Kredyty" [tabs]="tabs" />
+      }
 
       @if (loans.error(); as e) {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
       }
       @if (loans.hasValue()) {
         @for (l of loans.value(); track l.id) {
-          <ui-card [heading]="l.name" [lead]="l.bank" [wash]="true">
+          <ui-card [heading]="l.name" [lead]="l.bank" [wash]="$first">
             <a uiCardActions uiButton="secondary" [small]="true" [routerLink]="['/kredyty', l.id]"
               >Szczegóły<ui-icon name="right"
             /></a>
@@ -142,6 +148,7 @@ interface BusinessLease extends Lease {
 })
 export class LoansPage {
   protected readonly errorText = errorText;
+  protected readonly tabs = LOAN_TABS;
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly today = day(new Date().toISOString());
   protected readonly loans = get<LoanSummary[]>(() => ({ url: 'loans' }));

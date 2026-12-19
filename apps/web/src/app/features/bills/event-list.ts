@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { money, MoneyPipe } from '../../ui';
+import { dayOfMonth, money, MoneyPipe } from '../../ui';
 import { type CalendarEvent, EVENT_WORDS, signed } from './model';
 
 /** The payments and incomes of one day: shape, word, name, where from and the signed amount. */
@@ -84,11 +84,16 @@ import { type CalendarEvent, EVENT_WORDS, signed } from './model';
 })
 export class EventList {
   readonly events = input.required<CalendarEvent[]>();
+  /** Says the day of each one, when they are of many days. */
+  readonly dated = input(false);
   protected readonly words = EVENT_WORDS;
   protected readonly signed = signed;
 
   protected meta(e: CalendarEvent): string {
-    const parts = [e.account ? `${e.kind === 'income' ? 'na konto' : 'z konta'} ${e.account}` : ''];
+    const parts = [
+      this.dated() ? dayOfMonth(e.date) : '',
+      e.account ? `${e.kind === 'income' ? 'na konto' : 'z konta'} ${e.account}` : '',
+    ];
     if (e.previous !== null) parts.push(`wcześniej ${money(e.previous)}`);
     if (e.estimated) parts.push('kwota szacowana');
     if (e.kind === 'loan' && e.principal !== null && e.interest !== null)

@@ -10,6 +10,7 @@ import {
   NewEvent,
   NewLoan,
   PinPayment,
+  PayoffQuery,
   SimulationQuery,
 } from './loans.service.js';
 
@@ -35,6 +36,12 @@ export class LoansController {
   @Get('choices')
   choices(@CurrentUser() user: User) {
     return this.loans.choices(user);
+  }
+
+  /** Every loan together: when they end, and what some extra money a month would change. */
+  @Get('payoff')
+  payoff(@CurrentUser() user: User, @ValidQuery(PayoffQuery) q: z.infer<typeof PayoffQuery>) {
+    return this.loans.payoff(user, q.extra);
   }
 
   @Get('payment/:txId')

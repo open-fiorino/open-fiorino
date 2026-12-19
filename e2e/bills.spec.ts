@@ -201,7 +201,6 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
     .click();
   await expect(page.getByText('SILOWNIA KARNET nie wróci jako propozycja.')).toBeVisible();
   await expect(page.locator('app-bill-proposal')).toHaveCount(0);
-  await expect(page.locator('ui-table').getByRole('button', { name: 'NETFLIX.COM' })).toBeVisible();
 
   const days = page.getByRole('group', { name: 'Dni' });
   const chosen = days.locator('[aria-pressed=true]');
@@ -220,6 +219,9 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
   await page.getByRole('button', { name: 'Lista' }).click();
   await expect(page).toHaveURL(/widok=lista/);
   await expect(page.locator('.chosen app-event-list')).toContainText('NETFLIX.COM');
+
+  await page.getByRole('link', { name: 'Stałe płatności', exact: true }).click();
+  await expect(page.locator('ui-table').getByRole('button', { name: 'NETFLIX.COM' })).toBeVisible();
 });
 
 test('add a regular payment by hand and remove it', async ({ page }) => {
@@ -232,6 +234,7 @@ test('add a regular payment by hand and remove it', async ({ page }) => {
   await dialog.getByLabel('Następna płatność').fill(day(3));
   await dialog.getByRole('button', { name: 'Dodaj' }).click();
   await expect(page.getByText('Czynsz jest na liście stałych płatności.')).toBeVisible();
+  await page.getByRole('link', { name: 'Stałe płatności', exact: true }).click();
   await expect(page.getByText(/1.płatność, średnio 820,00.zł miesięcznie/)).toBeVisible();
 
   await page.locator('ui-table').getByRole('button', { name: 'Czynsz' }).click();

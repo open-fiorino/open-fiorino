@@ -43,7 +43,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     /* A longer lead breaks into lines sooner than it pushes the controls down. */
     header > div {
       flex: 1 1 0;
-      min-width: min(220px, 100%);
+      min-width: min(140px, 100%);
     }
     @media (max-width: 760px) {
       :host {

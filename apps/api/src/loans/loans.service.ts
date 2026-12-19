@@ -29,6 +29,7 @@ import {
   totals,
 } from './engine.js';
 import { type Debit, dueDate, match, monthOf, type Paid, type Pin, stateOf, thisMonth } from './payments.js';
+import { payoff } from './payoff.js';
 
 const isoDay = z.iso.date('Podaj datę');
 const money = z
@@ -177,6 +178,13 @@ export const SimulationQuery = z.object({
   from: isoDay.optional(),
 });
 
+export const PayoffQuery = z.object({
+  extra: z.coerce
+    .number({ error: 'Podaj kwotę' })
+    .min(0, 'Kwota nie może być ujemna')
+    .max(1e6, 'To za duża kwota')
+    .default(0),
+});
 export const AnnexQuery = z.object({
   cost: z.coerce
     .number({ error: 'Podaj koszt aneksu' })
@@ -377,6 +385,37 @@ export class LoansService {
       }),
     );
     return found.flat();
+  }
+
+  /** The loans together: as they go now, and with `extra` a month by the highest rate or the smallest balance. */
+  async payoff(m: Member, extra: number) {
+    const scope = await this.access.scope(m);
+    const day = today();
+    const loans = (await this.schedules(scope, 'balance')).map((l) => ({
+      loan: l,
+      now: status(l, l.rows, day),
+      left: l.rows.filter((r) => r.date > day),
+    }));
+    const open = loans.filter((l) => l.now.balance > 0 && l.left.length);
+    const debts = open.map(({ loan, now, left }) => ({
+      id: loan.id,
+      kind: loan.kind,
+      balance: now.balance,
+      rows: left,
+      fee: feeOf(loan),
+    }));
+    return {
+      loans: open.map(({ loan, now, left }) => ({
+        id: loan.id,
+        name: loan.name,
+        balance: now.balance,
+        rate: left[0]!.rate,
+        payment: left[0]!.payment,
+      })),
+      now: payoff(debts),
+      avalanche: payoff(debts, extra, 'avalanche'),
+      snowball: payoff(debts, extra, 'snowball'),
+    };
   }
 
   /** Schedules of the loans seen in full (or at least by `need`), built like on the loan's page. */

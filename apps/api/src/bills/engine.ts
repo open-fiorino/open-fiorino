@@ -309,3 +309,35 @@ export function shortfalls(planned: Planned[], envelopes: EnvelopeLeft[]): Short
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
+
+export interface ForecastDay {
+  date: string;
+  /** With the known payments and incomes only. */
+  planned: number;
+  /** Also with the usual everyday spending. */
+  likely: number;
+}
+
+/** Balance of the accounts at the end of each day, from the day before `from`. `moves` are signed, in PLN. */
+export function forecast(
+  start: number,
+  everyday: number,
+  from: string,
+  days: number,
+  moves: { date: string; amount: number }[],
+): ForecastDay[] {
+  const byDay = new Map<string, number>();
+  for (const m of moves) byDay.set(m.date, (byDay.get(m.date) ?? 0) + grosze(m.amount));
+  let planned = grosze(start);
+  const out: ForecastDay[] = [{ date: addDays(from, -1), planned: start, likely: start }];
+  for (let i = 0; i < days; i++) {
+    const date = addDays(from, i);
+    planned += byDay.get(date) ?? 0;
+    out.push({
+      date,
+      planned: fromGrosze(planned),
+      likely: fromGrosze(planned - Math.round(grosze(everyday) * (i + 1))),
+    });
+  }
+  return out;
+}

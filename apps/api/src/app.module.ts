@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AccountModule } from './account/account.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BankModule } from './bank/bank.module.js';
+import { BudgetModule } from './budget/budget.module.js';
 import { BillsModule } from './bills/bills.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { DbModule } from './db/db.module.js';
@@ -40,6 +41,7 @@ import { RemindersModule } from './reminders/reminders.module.js';
     ReportsModule,
     ChatModule,
     BillsModule,
+    BudgetModule,
     MailModule,
     SavingsModule,
     BusinessModule,

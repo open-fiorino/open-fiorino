@@ -1,0 +1,58 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink, RouterOutlet } from '@angular/router';
+import { errorText } from '../../core/api';
+import { Auth } from '../../core/auth';
+import { BUDGET_TABS } from '../../shell/nav';
+import { Button, Card, Empty, MonthPicker, Notice, PageHeader, Skeleton, Tabs } from '../../ui';
+import { BudgetStore } from './store';
+
+/** Frame of the budget: its month and tabs. */
+@Component({
+  selector: 'app-budget-section',
+  imports: [Button, Card, Empty, MonthPicker, Notice, PageHeader, RouterLink, RouterOutlet, Skeleton, Tabs],
+  providers: [BudgetStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="stack">
+      <ui-page-header heading="Budżet" lead="Ile wpłynęło, na co poszło i ile zostało.">
+        <ui-month-picker [value]="store.month()" (valueChange)="store.pick($event)" />
+      </ui-page-header>
+      <ui-tabs label="Budżet" [tabs]="tabs" [query]="store.scope()" />
+      @if (store.data.error(); as e) {
+        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      }
+      @if (store.b()) {
+        @if (blank()) {
+          <ui-card>
+            <ui-empty
+              icon="envelope"
+              heading="Zobacz, na co idą pieniądze"
+              text="Wgraj wyciąg z banku, a pokażemy wydatki dzień po dniu, kategorie i to, ile udało się odłożyć."
+            >
+              @if (canWrite()) {
+                <a uiButton routerLink="/import">Wgraj wyciąg</a>
+              }
+            </ui-empty>
+          </ui-card>
+        } @else {
+          <router-outlet />
+        }
+      } @else if (!store.data.error()) {
+        <ui-card><ui-skeleton [block]="320" /></ui-card>
+      }
+    </div>
+  `,
+  styles: `
+    router-outlet {
+      position: absolute;
+    }
+  `,
+})
+export class BudgetSection {
+  protected readonly store = inject(BudgetStore);
+  protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly errorText = errorText;
+  protected readonly tabs = BUDGET_TABS;
+  /** Not one transaction in the last year. */
+  protected readonly blank = computed(() => this.store.b()!.flow.every((f) => f.income === null));
+}

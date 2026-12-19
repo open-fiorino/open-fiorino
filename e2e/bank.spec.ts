@@ -142,6 +142,7 @@ test('cash spending by hand and a balance typed in for a day', async ({ page }) 
   await expect(page.getByRole('row', { name: /Lody/ })).toContainText('Gotówka');
   await expect(page.getByRole('row', { name: /Lody/ })).toContainText('−25,00');
 
+  await page.getByRole('link', { name: 'Konta', exact: true }).click();
   await page.getByRole('button', { name: 'Ustaw saldo: mBank …0001' }).click();
   await page.getByRole('dialog').getByLabel('Saldo', { exact: true }).fill('1000');
   await page.getByRole('dialog').getByLabel('Na dzień').fill('2026-11-30');
@@ -227,7 +228,7 @@ test('undoing the last of three statements brings back the balance of the one be
 }) => {
   await signUp(page);
   await uploadMonths(page);
-  await page.goto('/transakcje');
+  await page.goto('/transakcje/konta');
   const row = page.locator('app-bank-accounts').getByRole('row', { name: /mBank …0001/ });
   await expect(row).toContainText(/1\s?500,00/);
 
@@ -237,7 +238,7 @@ test('undoing the last of three statements brings back the balance of the one be
   await upload.getByRole('button', { name: 'Usuń 1 operacji' }).click();
   await expect(page.getByRole('row', { name: /grudzien\.csv/ })).toHaveCount(0);
 
-  await page.goto('/transakcje');
+  await page.goto('/transakcje/konta');
   await expect(row).toContainText(/1\s?200,00/);
   expect(await accountBalance(page)).toEqual({
     balance: 1200,

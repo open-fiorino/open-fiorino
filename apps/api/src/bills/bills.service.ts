@@ -1,8 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { normalizeText, suggestPattern } from '../bank/engine.js';
-import { Access, mayWrite, type Member, personalRow, seenTx, Writes } from '../common/access.js';
-import { addDays, today } from '../common/dates.js';
+import { BankService } from '../bank/bank.service.js';
+import { Access, mayWrite, type Member, personalRow, type Scope, seenTx, Writes } from '../common/access.js';
+import { addDays, daysBetween, today } from '../common/dates.js';
 import { sumMoney } from '../common/money.js';
 import { date } from '../common/zod.js';
 import { Db } from '../db/db.service.js';
@@ -17,6 +18,7 @@ import {
   CYCLES,
   detect,
   type EnvelopeLeft,
+  forecast,
   monthly,
   type Planned,
   shortfalls,
@@ -42,6 +44,8 @@ export const NewBill = z.object({
 });
 export type NewBill = z.infer<typeof NewBill>;
 
+/** Days the usual everyday spending is taken from. */
+const EVERYDAY_DAYS = 90;
 /** Enough history for three yearly charges. */
 const HISTORY_DAYS = 3 * 366 + 31;
 
@@ -59,6 +63,7 @@ export interface CalendarEvent {
   name: string;
   amount: number;
   account: string | null;
+  accountId: number | null;
   billId: number | null;
   loanId: number | null;
   estimated: boolean;
@@ -74,6 +79,7 @@ export class BillsService {
     private readonly access: Access,
     private readonly loans: LoansService,
     private readonly envelopes: EnvelopesService,
+    private readonly bank: BankService,
   ) {}
 
   /**
@@ -180,6 +186,7 @@ export class BillsService {
           name: b.name,
           amount: b.amount,
           account: b.account,
+          accountId: b.accountId,
           billId: b.id,
           loanId: null,
           estimated: b.estimated,
@@ -197,6 +204,7 @@ export class BillsService {
         name: i.name,
         amount: i.payment,
         account: i.bank || null,
+        accountId: null,
         billId: null,
         loanId: i.loanId,
         estimated: false,
@@ -252,6 +260,10 @@ export class BillsService {
       }
     }
 
+    const claimed = new Set([
+      ...[...charges.values()].flat().map((t) => t.id),
+      ...installments.flatMap((i) => (i.txId === null ? [] : [i.txId])),
+    ]);
     const payments = bills.filter((b) => b.kind === 'payment');
     const outgoing = events.filter((e) => e.kind !== 'income');
     return {
@@ -278,7 +290,48 @@ export class BillsService {
         upcoming: { count: outgoing.length, amount: sumMoney(outgoing.map((e) => e.amount)) },
         incoming: sumMoney(events.filter((e) => e.kind === 'income').map((e) => e.amount)),
       },
+      balance: await this.balance(
+        scope,
+        day,
+        events,
+        txs.filter((t) => !claimed.has(t.id)),
+      ),
       canChange: mayWrite(m),
+    };
+  }
+
+  /**
+   * Money on the household accounts over the next 30 days: with the known payments and incomes, and also with
+   * the usual everyday spending of the last 90 days. null when no balance is known.
+   */
+  private async balance(scope: Scope, day: string, events: CalendarEvent[], other: Tx[]) {
+    const accounts = (await this.bank.accounts(scope)).filter((a) => a.level === 'full' && !a.business);
+    const known = accounts.filter((a) => a.balance !== null && a.rate);
+    if (!known.length) return null;
+    const rate = new Map(known.map((a) => [a.id, a.rate!]));
+    const spent = other.filter((t) => t.amount < 0 && t.date > addDays(day, -EVERYDAY_DAYS) && t.date <= day);
+    const first = other.reduce((min, t) => (t.date < min ? t.date : min), day);
+    const span = Math.min(EVERYDAY_DAYS, daysBetween(first, day) + 1);
+    const everyday =
+      Math.round((spent.reduce((s, t) => s - t.amount * (rate.get(t.accountId) ?? 0), 0) / span) * 100) / 100;
+    const start = Math.round(known.reduce((s, a) => s + a.balance! * a.rate!, 0) * 100) / 100;
+    return {
+      start,
+      everyday,
+      skipped: accounts.length - known.length,
+      days: forecast(
+        start,
+        everyday,
+        addDays(day, 1),
+        30,
+        events.map((e) => ({
+          date: e.date,
+          amount:
+            (e.kind === 'income' ? 1 : -1) *
+            e.amount *
+            (e.accountId === null ? 1 : (rate.get(e.accountId) ?? 0)),
+        })),
+      ),
     };
   }
 

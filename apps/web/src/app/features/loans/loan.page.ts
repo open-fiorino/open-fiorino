@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { urlState } from '../../core/url-state';
 import { Api, errorText, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import {
@@ -27,6 +28,7 @@ import {
   plural,
   quantity,
   QuantityPipe,
+  Segmented,
   Skeleton,
   Stat,
   Table,
@@ -49,6 +51,14 @@ import {
 } from './model';
 import { OverpaymentCalculator } from './overpayment-calculator';
 import { ScheduleTable } from './schedule-table';
+
+type LoanView = '' | 'harmonogram' | 'nadplaty' | 'umowa';
+const VIEWS: { value: LoanView; label: string }[] = [
+  { value: '', label: 'Przegląd' },
+  { value: 'harmonogram', label: 'Harmonogram' },
+  { value: 'nadplaty', label: 'Nadpłaty' },
+  { value: 'umowa', label: 'Umowa' },
+];
 
 @Component({
   selector: 'app-loan-page',
@@ -75,6 +85,7 @@ import { ScheduleTable } from './schedule-table';
     QuantityPipe,
     RouterLink,
     ScheduleTable,
+    Segmented,
     Skeleton,
     Stat,
     Table,
@@ -100,330 +111,354 @@ import { ScheduleTable } from './schedule-table';
             </button>
           }
         </ui-page-header>
+        <ui-segmented
+          label="Widok"
+          [options]="views"
+          [value]="view()"
+          (valueChange)="state.set({ widok: $event })"
+        />
 
-        <ui-card [heading]="title()" [lead]="subtitle()" [wash]="true">
-          <ui-stats>
-            <ui-stat label="Do spłaty" [note]="'z pożyczonych ' + plain(d.loan.amount)">{{
-              d.status.balance | money
-            }}</ui-stat>
-            <ui-stat label="Raty" [note]="'zostało ' + left()"
-              >{{ d.status.paidCount }} z {{ d.schedule.length }}</ui-stat
-            >
-            @if (d.status.last; as last) {
-              <ui-stat label="Ostatnia rata" [note]="(last.payment | money) + ', rata ' + last.n">{{
-                last.date | day
-              }}</ui-stat>
-            }
-            <ui-stat label="Odsetki do końca" note="jeśli nic się nie zmieni">{{
-              d.status.interestLeft | money
-            }}</ui-stat>
-          </ui-stats>
-
-          @if (d.status.current; as c) {
-            <div class="split">
-              <p>
-                <strong>{{ c.date | day }}: {{ share(c.interest, c.payment) }} raty to odsetki</strong>
-              </p>
-              <div class="bar" aria-hidden="true">
-                <i class="interest" [style.flex-grow]="c.interest"></i>
-                <i class="principal" [style.flex-grow]="c.principal"></i>
-              </div>
+        @switch (view()) {
+          @case ('') {
+            <ui-card [heading]="title()" [lead]="subtitle()" [wash]="true">
               <ui-stats>
-                <ui-stat label="Odsetki"><span class="dot interest"></span>{{ c.interest | money }}</ui-stat>
-                <ui-stat label="Kapitał"
-                  ><span class="dot principal"></span>{{ c.principal | money }}</ui-stat
+                <ui-stat label="Do spłaty" [note]="'z pożyczonych ' + plain(d.loan.amount)">{{
+                  d.status.balance | money
+                }}</ui-stat>
+                <ui-stat label="Raty" [note]="'zostało ' + left()"
+                  >{{ d.status.paidCount }} z {{ d.schedule.length }}</ui-stat
                 >
-                <ui-stat label="Rata" [note]="'oprocentowanie ' + (c.rate | qty) + '%'">{{
-                  c.payment | money
+                @if (d.status.last; as last) {
+                  <ui-stat label="Ostatnia rata" [note]="(last.payment | money) + ', rata ' + last.n">{{
+                    last.date | day
+                  }}</ui-stat>
+                }
+                <ui-stat label="Odsetki do końca" note="jeśli nic się nie zmieni">{{
+                  d.status.interestLeft | money
                 }}</ui-stat>
               </ui-stats>
-            </div>
-          }
 
-          @if (d.installment; as p) {
-            <div class="due">
-              <p>
-                <ui-pill [kind]="states[p.state].kind">{{ states[p.state].label }}</ui-pill>
-                <span>{{ paymentText(p) }}</span>
-              </p>
-              <p class="meta">
-                {{ p.payment | money }}: kapitał {{ p.principal | money }}, odsetki {{ p.interest | money }}.
-                @if (p.tx; as t) {
-                  Z wyciągu: {{ -t.amount | money }}, {{ t.account }}.
-                }
-                @if (p.pinned) {
-                  Wskazane ręcznie.
-                }
-              </p>
-            </div>
-          }
-
-          <div class="paid">
-            <ui-stat label="Spłacony kapitał" [note]="paidNote()">{{
-              d.status.paidPrincipal | money
-            }}</ui-stat>
-            <ui-stat label="Zapłacone odsetki">{{ d.status.paidInterest | money }}</ui-stat>
-          </div>
-        </ui-card>
-
-        <ui-card heading="Odsetki i kapitał rok po roku" [lead]="crossing()">
-          <ui-bar-chart
-            label="Odsetki, kapitał i nadpłaty rok po roku"
-            valueName="razem"
-            [bars]="years()"
-            [format]="plain"
-            [height]="240"
-          />
-          <ui-legend [items]="yearLegend()" />
-        </ui-card>
-
-        <ui-card heading="Umowa">
-          <dl class="terms">
-            <div>
-              <dt>Oprocentowanie</dt>
-              <dd>
-                {{ rateText(d.loan) }}<span class="meta">{{ rateNote() }}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>Karencja</dt>
-              <dd>{{ d.loan.grace ? months(d.loan.grace) + ', raty tylko z odsetkami' : 'Brak' }}</dd>
-            </div>
-            <div>
-              <dt>Opłata za nadpłatę</dt>
-              <dd>{{ feeText() }}</dd>
-            </div>
-            @if (payerText(d.loan); as who) {
-              <div>
-                <dt>Kto spłaca</dt>
-                <dd>{{ who }}</dd>
-              </div>
-            }
-            @if (d.loan.accountName; as account) {
-              <div>
-                <dt>Konto raty</dt>
-                <dd>
-                  {{ account
-                  }}<span class="meta"
-                    >rata pobierana {{ d.loan.dueDay ?? dayOf(d.loan.firstDue) }}. dnia miesiąca</span
-                  >
-                </dd>
-              </div>
-            }
-            @if (d.loan.envelopeName; as envelope) {
-              <div>
-                <dt>Koperta raty</dt>
-                <dd>{{ envelope }}</dd>
-              </div>
-            }
-            @if (d.loan.homeValue; as home) {
-              <div>
-                <dt>Wartość mieszkania</dt>
-                <dd>
-                  {{ home | money
-                  }}<span class="meta">po odjęciu długu {{ plain(home - d.status.balance) }}</span>
-                </dd>
-              </div>
-            }
-          </dl>
-          @if (d.forecast; as f) {
-            <form [uiForm]="assume" (submitted)="saveForecast()" class="assume">
-              <p>
-                <strong>Założenie prognozy:</strong> od {{ f.from | day }}
-                {{ d.loan.indexName || 'wskaźnik' }} {{ d.loan.indexRate | qty }}% plus marża
-                {{ d.loan.margin | qty }}%, razem {{ f.rate | qty }}% rocznie.
-              </p>
-              @if (d.loan.canChange) {
-                <div class="row">
-                  <ui-field label="Wartość wskaźnika w prognozie" suffix="%">
-                    <input
-                      uiInput
-                      type="number"
-                      name="indexRate"
-                      min="-10"
-                      max="100"
-                      step="0.01"
-                      inputmode="decimal"
-                      required
-                      [(ngModel)]="indexRate"
-                    />
-                  </ui-field>
-                  <ui-actions
-                    ><button uiButton="secondary" [busy]="assume.busy()">Zmień prognozę</button></ui-actions
-                  >
+              @if (d.status.current; as c) {
+                <div class="split">
+                  <p>
+                    <strong>{{ c.date | day }}: {{ share(c.interest, c.payment) }} raty to odsetki</strong>
+                  </p>
+                  <div class="bar" aria-hidden="true">
+                    <i class="interest" [style.flex-grow]="c.interest"></i>
+                    <i class="principal" [style.flex-grow]="c.principal"></i>
+                  </div>
+                  <ui-stats>
+                    <ui-stat label="Odsetki"
+                      ><span class="dot interest"></span>{{ c.interest | money }}</ui-stat
+                    >
+                    <ui-stat label="Kapitał"
+                      ><span class="dot principal"></span>{{ c.principal | money }}</ui-stat
+                    >
+                    <ui-stat label="Rata" [note]="'oprocentowanie ' + (c.rate | qty) + '%'">{{
+                      c.payment | money
+                    }}</ui-stat>
+                  </ui-stats>
                 </div>
               }
-            </form>
+
+              @if (d.installment; as p) {
+                <div class="due">
+                  <p>
+                    <ui-pill [kind]="states[p.state].kind">{{ states[p.state].label }}</ui-pill>
+                    <span>{{ paymentText(p) }}</span>
+                  </p>
+                  <p class="meta">
+                    {{ p.payment | money }}: kapitał {{ p.principal | money }}, odsetki
+                    {{ p.interest | money }}.
+                    @if (p.tx; as t) {
+                      Z wyciągu: {{ -t.amount | money }}, {{ t.account }}.
+                    }
+                    @if (p.pinned) {
+                      Wskazane ręcznie.
+                    }
+                  </p>
+                </div>
+              }
+
+              <div class="paid">
+                <ui-stat label="Spłacony kapitał" [note]="paidNote()">{{
+                  d.status.paidPrincipal | money
+                }}</ui-stat>
+                <ui-stat label="Zapłacone odsetki">{{ d.status.paidInterest | money }}</ui-stat>
+              </div>
+            </ui-card>
+
+            <ui-card heading="Saldo kredytu" [lead]="chartLead()">
+              <ui-time-chart
+                label="Saldo kredytu miesiąc po miesiącu"
+                name="do spłaty"
+                [neutral]="true"
+                [dates]="dates()"
+                [values]="balance()"
+                [reference]="baseline()"
+                referenceName="bez nadpłat"
+                [markers]="markers()"
+                [forecastFrom]="d.today"
+                [format]="plain"
+                [height]="280"
+              />
+              <ui-legend [items]="legend()" />
+            </ui-card>
           }
-          @if (!d.loan.homeValue && d.loan.canChange) {
-            <p class="meta">
-              Wartość mieszkania możesz dopisać w
-              <a [routerLink]="['/kredyty', d.loan.id, 'edytuj']">edycji kredytu</a>. Nie doliczamy jej do
-              oszczędności.
-            </p>
-          } @else if (d.loan.homeValue) {
-            <p class="meta">Wartość mieszkania nie wchodzi do sumy oszczędności.</p>
+          @case ('harmonogram') {
+            <ui-card heading="Odsetki i kapitał rok po roku" [lead]="crossing()">
+              <ui-bar-chart
+                label="Odsetki, kapitał i nadpłaty rok po roku"
+                valueName="razem"
+                [bars]="years()"
+                [format]="plain"
+                [height]="240"
+              />
+              <ui-legend [items]="yearLegend()" />
+            </ui-card>
+
+            <ui-card
+              heading="Harmonogram rok po roku"
+              lead="Wybierz rok, żeby zobaczyć raty miesiąc po miesiącu."
+            >
+              <app-schedule-table [rows]="d.schedule" [today]="d.today" />
+              <ui-details label="Jak liczymy">
+                <p>
+                  Odsetki liczymy co miesiąc: saldo razy roczne oprocentowanie podzielone przez 12. Kwoty
+                  zaokrąglamy do grosza, a ostatnia rata wyrównuje różnice, więc kapitał sumuje się dokładnie
+                  do kwoty kredytu.
+                </p>
+                <p>
+                  Nowe oprocentowanie działa od pierwszej raty w dniu zmiany albo po nim; ratę przeliczamy na
+                  liczbę rat, która została. Nadpłata zmniejsza saldo zaraz po ostatniej racie przed jej datą.
+                </p>
+                <p>
+                  W karencji rata to same odsetki; kapitał spłacają raty po niej. Po okresie stałej stopy i od
+                  jutra przy oprocentowaniu zmiennym liczymy wskaźnik z założenia plus marżę. Saldo z banku
+                  zastępuje nasze wyliczenie od dnia, z którego jest.
+                </p>
+                <p>Bank może liczyć odsetki od dni, więc jego raty mogą się różnić o kilka złotych.</p>
+              </ui-details>
+            </ui-card>
           }
-        </ui-card>
-
-        <ui-card heading="Saldo kredytu" [lead]="chartLead()">
-          <ui-time-chart
-            label="Saldo kredytu miesiąc po miesiącu"
-            name="do spłaty"
-            [neutral]="true"
-            [dates]="dates()"
-            [values]="balance()"
-            [reference]="baseline()"
-            referenceName="bez nadpłat"
-            [markers]="markers()"
-            [forecastFrom]="d.today"
-            [format]="plain"
-            [height]="280"
-          />
-          <ui-legend [items]="legend()" />
-        </ui-card>
-
-        <ui-card
-          heading="Historia oprocentowania"
-          lead="Okresy z tą samą stopą, od pierwszej do ostatniej raty."
-        >
-          <ui-table>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Od</th>
-                  <th scope="col">Do</th>
-                  <th scope="col" class="right">Stopa</th>
-                  <th scope="col" class="right">Rata</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (p of periods(); track p.from) {
-                  <tr>
-                    <th scope="row" class="lead">
-                      {{ p.from | day }}
-                      @if (p.from > d.today) {
-                        <span class="sub">prognoza</span>
-                      } @else if (p.to > d.today) {
-                        <span class="sub">obecna stopa, dalej prognoza</span>
-                      }
-                    </th>
-                    <td data-label="Do">{{ p.to | day }}</td>
-                    <td class="right" data-label="Stopa">{{ p.rate | qty }}%</td>
-                    <td class="right" data-label="Rata">
-                      {{ p.min === p.max ? (p.min | money) : (p.min | money) + ' – ' + (p.max | money) }}
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </ui-table>
-        </ui-card>
-
-        <ui-card heading="Nadpłaty i zmiany oprocentowania">
-          @if (d.events.length) {
-            <ui-table>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Kiedy</th>
-                    <th scope="col">Co</th>
-                    <th scope="col" class="right">Kwota lub stopa</th>
-                    <th scope="col">Efekt</th>
-                    <th scope="col"><span class="visually-hidden">Akcje</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (e of d.events; track e.id) {
-                    <tr>
-                      <th scope="row" class="lead">{{ e.date | day }}</th>
-                      <td data-label="Co">{{ what(e) }}</td>
-                      <td class="right" data-label="Kwota lub stopa">
-                        {{ e.type === 'rate' ? (e.rate | qty) + '%' : (e.amount | money) }}
-                      </td>
-                      <td data-label="Efekt">{{ effect(e) }}</td>
-                      <td class="right actions">
-                        @if (d.loan.canChange) {
-                          <button
-                            uiButton="link"
-                            [small]="true"
-                            type="button"
-                            [attr.aria-label]="'Usuń: ' + what(e) + ' z ' + day(e.date)"
-                            (click)="removeEvent(e)"
-                          >
-                            <ui-icon name="trash" [size]="16" />Usuń
-                          </button>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </ui-table>
-          } @else {
-            <p class="meta">
-              Nic jeszcze nie zmieniało kredytu.{{
-                d.loan.canChange ? ' Zapisz nadpłatę albo nowe oprocentowanie.' : ''
-              }}
-            </p>
-          }
-        </ui-card>
-
-        @if (d.status.leftCount) {
-          <ui-card heading="Kalkulator nadpłaty" lead="Sprawdź, ile da nadpłata, zanim ją zlecisz w banku.">
-            <app-overpayment-calculator
-              [loanId]="d.loan.id"
-              [today]="d.today"
-              [rate]="(d.status.next ?? d.status.current)?.rate ?? d.loan.rate"
-              [forecast]="d.forecast?.rate ?? null"
-              [feePercent]="d.loan.feePercent"
-              [feeUntil]="d.loan.feeUntil"
-            />
-          </ui-card>
-          <ui-card
-            heading="Kalkulator aneksu"
-            lead="Sprawdź, czy nowa stała stopa z oferty banku zwróci koszt aneksu."
-          >
-            <app-annex-calculator [loanId]="d.loan.id" />
-          </ui-card>
-        }
-
-        <ui-card
-          heading="Harmonogram rok po roku"
-          lead="Wybierz rok, żeby zobaczyć raty miesiąc po miesiącu."
-        >
-          <app-schedule-table [rows]="d.schedule" [today]="d.today" />
-          <ui-details label="Jak liczymy">
-            <p>
-              Odsetki liczymy co miesiąc: saldo razy roczne oprocentowanie podzielone przez 12. Kwoty
-              zaokrąglamy do grosza, a ostatnia rata wyrównuje różnice, więc kapitał sumuje się dokładnie do
-              kwoty kredytu.
-            </p>
-            <p>
-              Nowe oprocentowanie działa od pierwszej raty w dniu zmiany albo po nim; ratę przeliczamy na
-              liczbę rat, która została. Nadpłata zmniejsza saldo zaraz po ostatniej racie przed jej datą.
-            </p>
-            <p>
-              W karencji rata to same odsetki; kapitał spłacają raty po niej. Po okresie stałej stopy i od
-              jutra przy oprocentowaniu zmiennym liczymy wskaźnik z założenia plus marżę. Saldo z banku
-              zastępuje nasze wyliczenie od dnia, z którego jest.
-            </p>
-            <p>Bank może liczyć odsetki od dni, więc jego raty mogą się różnić o kilka złotych.</p>
-          </ui-details>
-        </ui-card>
-
-        @if (d.loan.canChange) {
-          <div class="row">
-            @if (confirming()) {
-              <button uiButton="danger" type="button" (click)="remove()">Usuń kredyt i jego historię</button>
-              <button uiButton="secondary" type="button" (click)="confirming.set(false)">Anuluj</button>
-            } @else {
-              <button uiButton="link" type="button" (click)="confirming.set(true)">
-                <ui-icon name="trash" [size]="16" />Usuń kredyt
-              </button>
+          @case ('nadplaty') {
+            @if (d.status.leftCount) {
+              <ui-card
+                heading="Kalkulator nadpłaty"
+                lead="Sprawdź, ile da nadpłata, zanim ją zlecisz w banku."
+              >
+                <app-overpayment-calculator
+                  [loanId]="d.loan.id"
+                  [today]="d.today"
+                  [rate]="(d.status.next ?? d.status.current)?.rate ?? d.loan.rate"
+                  [forecast]="d.forecast?.rate ?? null"
+                  [feePercent]="d.loan.feePercent"
+                  [feeUntil]="d.loan.feeUntil"
+                />
+              </ui-card>
+              <ui-card
+                heading="Kalkulator aneksu"
+                lead="Sprawdź, czy nowa stała stopa z oferty banku zwróci koszt aneksu."
+              >
+                <app-annex-calculator [loanId]="d.loan.id" />
+              </ui-card>
             }
-          </div>
 
+            <ui-card heading="Nadpłaty i zmiany oprocentowania">
+              @if (d.events.length) {
+                <ui-table>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Kiedy</th>
+                        <th scope="col">Co</th>
+                        <th scope="col" class="right">Kwota lub stopa</th>
+                        <th scope="col">Efekt</th>
+                        <th scope="col"><span class="visually-hidden">Akcje</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (e of d.events; track e.id) {
+                        <tr>
+                          <th scope="row" class="lead">{{ e.date | day }}</th>
+                          <td data-label="Co">{{ what(e) }}</td>
+                          <td class="right" data-label="Kwota lub stopa">
+                            {{ e.type === 'rate' ? (e.rate | qty) + '%' : (e.amount | money) }}
+                          </td>
+                          <td data-label="Efekt">{{ effect(e) }}</td>
+                          <td class="right actions">
+                            @if (d.loan.canChange) {
+                              <button
+                                uiButton="link"
+                                [small]="true"
+                                type="button"
+                                [attr.aria-label]="'Usuń: ' + what(e) + ' z ' + day(e.date)"
+                                (click)="removeEvent(e)"
+                              >
+                                <ui-icon name="trash" [size]="16" />Usuń
+                              </button>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </ui-table>
+              } @else {
+                <p class="meta">
+                  Nic jeszcze nie zmieniało kredytu.{{
+                    d.loan.canChange ? ' Zapisz nadpłatę albo nowe oprocentowanie.' : ''
+                  }}
+                </p>
+              }
+            </ui-card>
+          }
+          @case ('umowa') {
+            <ui-card heading="Umowa">
+              <dl class="terms">
+                <div>
+                  <dt>Oprocentowanie</dt>
+                  <dd>
+                    {{ rateText(d.loan) }}<span class="meta">{{ rateNote() }}</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Karencja</dt>
+                  <dd>{{ d.loan.grace ? months(d.loan.grace) + ', raty tylko z odsetkami' : 'Brak' }}</dd>
+                </div>
+                <div>
+                  <dt>Opłata za nadpłatę</dt>
+                  <dd>{{ feeText() }}</dd>
+                </div>
+                @if (payerText(d.loan); as who) {
+                  <div>
+                    <dt>Kto spłaca</dt>
+                    <dd>{{ who }}</dd>
+                  </div>
+                }
+                @if (d.loan.accountName; as account) {
+                  <div>
+                    <dt>Konto raty</dt>
+                    <dd>
+                      {{ account
+                      }}<span class="meta"
+                        >rata pobierana {{ d.loan.dueDay ?? dayOf(d.loan.firstDue) }}. dnia miesiąca</span
+                      >
+                    </dd>
+                  </div>
+                }
+                @if (d.loan.envelopeName; as envelope) {
+                  <div>
+                    <dt>Koperta raty</dt>
+                    <dd>{{ envelope }}</dd>
+                  </div>
+                }
+                @if (d.loan.homeValue; as home) {
+                  <div>
+                    <dt>Wartość mieszkania</dt>
+                    <dd>
+                      {{ home | money
+                      }}<span class="meta">po odjęciu długu {{ plain(home - d.status.balance) }}</span>
+                    </dd>
+                  </div>
+                }
+              </dl>
+              @if (d.forecast; as f) {
+                <form [uiForm]="assume" (submitted)="saveForecast()" class="assume">
+                  <p>
+                    <strong>Założenie prognozy:</strong> od {{ f.from | day }}
+                    {{ d.loan.indexName || 'wskaźnik' }} {{ d.loan.indexRate | qty }}% plus marża
+                    {{ d.loan.margin | qty }}%, razem {{ f.rate | qty }}% rocznie.
+                  </p>
+                  @if (d.loan.canChange) {
+                    <div class="row">
+                      <ui-field label="Wartość wskaźnika w prognozie" suffix="%">
+                        <input
+                          uiInput
+                          type="number"
+                          name="indexRate"
+                          min="-10"
+                          max="100"
+                          step="0.01"
+                          inputmode="decimal"
+                          required
+                          [(ngModel)]="indexRate"
+                        />
+                      </ui-field>
+                      <ui-actions
+                        ><button uiButton="secondary" [busy]="assume.busy()">
+                          Zmień prognozę
+                        </button></ui-actions
+                      >
+                    </div>
+                  }
+                </form>
+              }
+              @if (!d.loan.homeValue && d.loan.canChange) {
+                <p class="meta">
+                  Wartość mieszkania możesz dopisać w
+                  <a [routerLink]="['/kredyty', d.loan.id, 'edytuj']">edycji kredytu</a>. Nie doliczamy jej do
+                  oszczędności.
+                </p>
+              } @else if (d.loan.homeValue) {
+                <p class="meta">Wartość mieszkania nie wchodzi do sumy oszczędności.</p>
+              }
+            </ui-card>
+
+            <ui-card
+              heading="Historia oprocentowania"
+              lead="Okresy z tą samą stopą, od pierwszej do ostatniej raty."
+            >
+              <ui-table>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Od</th>
+                      <th scope="col">Do</th>
+                      <th scope="col" class="right">Stopa</th>
+                      <th scope="col" class="right">Rata</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of periods(); track p.from) {
+                      <tr>
+                        <th scope="row" class="lead">
+                          {{ p.from | day }}
+                          @if (p.from > d.today) {
+                            <span class="sub">prognoza</span>
+                          } @else if (p.to > d.today) {
+                            <span class="sub">obecna stopa, dalej prognoza</span>
+                          }
+                        </th>
+                        <td data-label="Do">{{ p.to | day }}</td>
+                        <td class="right" data-label="Stopa">{{ p.rate | qty }}%</td>
+                        <td class="right" data-label="Rata">
+                          {{ p.min === p.max ? (p.min | money) : (p.min | money) + ' – ' + (p.max | money) }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </ui-table>
+            </ui-card>
+
+            @if (d.loan.canChange) {
+              <div class="row">
+                @if (confirming()) {
+                  <button uiButton="danger" type="button" (click)="remove()">
+                    Usuń kredyt i jego historię
+                  </button>
+                  <button uiButton="secondary" type="button" (click)="confirming.set(false)">Anuluj</button>
+                } @else {
+                  <button uiButton="link" type="button" (click)="confirming.set(true)">
+                    <ui-icon name="trash" [size]="16" />Usuń kredyt
+                  </button>
+                }
+              </div>
+            }
+          }
+        }
+        @if (d.loan.canChange) {
           <app-loan-event-dialog [loanId]="d.loan.id" [(open)]="adding" (saved)="data.reload()" />
         }
       } @else if (!data.error()) {
@@ -532,6 +567,9 @@ export class LoanPage {
   private readonly router = inject(Router);
   readonly id = input.required<string>();
 
+  protected readonly views = VIEWS;
+  protected readonly state = urlState<{ widok: LoanView }>({ widok: '' }, { push: ['widok'] });
+  protected readonly view = computed(() => VIEWS.find((v) => v.value === this.state().widok)?.value ?? '');
   protected readonly errorText = errorText;
   protected readonly day = day;
   protected readonly rateText = rateText;

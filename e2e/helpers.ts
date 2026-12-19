@@ -193,3 +193,7 @@ export async function apiToken(request: APIRequestContext, scope: 'read' | 'writ
   expect(r.ok()).toBe(true);
   return (await r.json()).token as string;
 }
+
+/** Opens one of the views of a loan. */
+export const loanView = (page: Page, name: 'Przegląd' | 'Harmonogram' | 'Nadpłaty' | 'Umowa') =>
+  page.getByRole('group', { name: 'Widok' }).getByRole('button', { name, exact: true }).click();

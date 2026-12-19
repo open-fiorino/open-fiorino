@@ -45,9 +45,9 @@ import {
   level,
   type MonthView,
   type Proposal,
-  thisMonth,
 } from './model';
 import { NextMonth } from './next-month';
+import { thisMonth } from '../../core/today';
 
 @Component({
   selector: 'app-envelopes-page',

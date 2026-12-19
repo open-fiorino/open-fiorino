@@ -7,6 +7,7 @@ import {
   claims,
   cycleOf,
   detect,
+  forecast,
   ended,
   monthly,
   priceOf,
@@ -406,5 +407,21 @@ describe('edge cases', () => {
     expect(shortfalls(float, [{ id: 1, name: 'Drobne', month: '2026-12', left: 0.3 }])).toEqual([]);
     expect(shortfalls([], [{ id: 1, name: 'Drobne', month: '2026-12', left: -5 }])).toEqual([]);
     expect(shortfalls(float, [{ id: 1, name: 'Drobne', month: '2027-01', left: 0 }])).toEqual([]);
+  });
+});
+
+describe('forecast', () => {
+  it('takes payments and everyday spending off the balance day by day', () => {
+    const days = forecast(100, 0.1, '2026-02-28', 3, [
+      { date: '2026-03-01', amount: -50.5 },
+      { date: '2026-03-01', amount: 200 },
+      { date: '2026-04-01', amount: 999 },
+    ]);
+    expect(days).toEqual([
+      { date: '2026-02-27', planned: 100, likely: 100 },
+      { date: '2026-02-28', planned: 100, likely: 99.9 },
+      { date: '2026-03-01', planned: 249.5, likely: 249.3 },
+      { date: '2026-03-02', planned: 249.5, likely: 249.2 },
+    ]);
   });
 });

@@ -57,6 +57,38 @@ export const routes: Routes = [
         loadComponent: () => import('./features/chat/chat.page').then((m) => m.ChatPage),
       },
       {
+        path: 'budzet',
+        loadComponent: () => import('./features/budget/section').then((m) => m.BudgetSection),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Budżet',
+            loadComponent: () => import('./features/budget/overview.page').then((m) => m.BudgetOverviewPage),
+          },
+          {
+            path: 'wydatki',
+            title: 'Wydatki',
+            loadComponent: () => import('./features/budget/spending.page').then((m) => m.SpendingPage),
+          },
+          {
+            path: 'przeplywy',
+            title: 'Przepływy',
+            loadComponent: () => import('./features/budget/flow.page').then((m) => m.FlowPage),
+          },
+        ],
+      },
+      {
+        path: 'transakcje/konta',
+        title: 'Konta bankowe',
+        loadComponent: () => import('./features/transactions/accounts.page').then((m) => m.BankAccountsPage),
+      },
+      {
+        path: 'transakcje/reguly',
+        title: 'Reguły kategorii',
+        loadComponent: () => import('./features/transactions/rules.page').then((m) => m.RulesPage),
+      },
+      {
         path: 'transakcje',
         title: 'Transakcje',
         loadComponent: () =>
@@ -70,7 +102,25 @@ export const routes: Routes = [
       {
         path: 'rachunki',
         title: 'Rachunki i płatności',
-        loadComponent: () => import('./features/bills/bills.page').then((m) => m.BillsPage),
+        loadComponent: () => import('./features/bills/section').then((m) => m.BillsSection),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Rachunki i płatności',
+            loadComponent: () => import('./features/bills/calendar.page').then((m) => m.CalendarPage),
+          },
+          {
+            path: 'stale',
+            title: 'Stałe płatności',
+            loadComponent: () => import('./features/bills/regular.page').then((m) => m.RegularPage),
+          },
+          {
+            path: 'saldo',
+            title: 'Prognoza salda',
+            loadComponent: () => import('./features/bills/balance.page').then((m) => m.BalancePage),
+          },
+        ],
       },
       {
         path: 'firmy',
@@ -86,6 +136,11 @@ export const routes: Routes = [
         path: 'kredyty',
         title: 'Kredyty',
         loadComponent: () => import('./features/loans/loans.page').then((m) => m.LoansPage),
+      },
+      {
+        path: 'kredyty/plan',
+        title: 'Plan spłaty',
+        loadComponent: () => import('./features/loans/payoff.page').then((m) => m.PayoffPage),
       },
       {
         path: 'kredyty/nowy',

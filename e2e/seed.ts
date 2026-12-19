@@ -7,7 +7,12 @@ export const LONG =
 /** Every view with everyday data. New views belong here (`ui-quality`, `roles`). */
 export const VIEWS = [
   '/pulpit',
+  '/budzet',
+  '/budzet/wydatki',
+  '/budzet/przeplywy',
   '/transakcje',
+  '/transakcje/konta',
+  '/transakcje/reguly',
   '/koperty',
   '/inwestycje',
   '/inwestycje/aktywa',
@@ -19,6 +24,7 @@ export const VIEWS = [
   '/inwestycje/rachunki',
   '/podatki',
   '/kredyty',
+  '/kredyty/plan',
   '/kredyty/nowy',
   '/import',
   '/ustawienia',
@@ -28,6 +34,8 @@ export const VIEWS = [
   '/zapytaj',
   '/zapytaj?widok=mcp',
   '/rachunki',
+  '/rachunki/stale',
+  '/rachunki/saldo',
   '/ustawienia/oszczedzanie',
   '/ustawienia/oszczedzanie?metoda=503020',
   '/ustawienia/inwestowanie',
@@ -205,6 +213,9 @@ export async function seed(page: Page): Promise<string[]> {
   const [bought] = (await (await page.request.get('/api/investments/operations?type=buy')).json()).items;
   return [
     `/kredyty/${loanId}`,
+    `/kredyty/${loanId}?widok=harmonogram`,
+    `/kredyty/${loanId}?widok=nadplaty`,
+    `/kredyty/${loanId}?widok=umowa`,
     `/kredyty/${loanId}/edytuj`,
     `/zapytaj?rozmowa=${(await chat.json()).threadId}`,
     `/domownicy?podglad=${kid.id}`,

@@ -28,6 +28,9 @@ import type { Rule } from './model';
   `,
   styles: `
     ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+      column-gap: 40px;
       margin: 0;
       padding: 0;
       list-style: none;

@@ -13,7 +13,26 @@ export interface NavItem {
   tabs?: { path: string; label: string }[];
 }
 
-/** Tabs of the investments section, the first at its own address. */
+/** Tabs of the sections, the first at the section's own address. */
+export const BUDGET_TABS = [
+  { path: '/budzet', label: 'Przegląd' },
+  { path: '/budzet/wydatki', label: 'Wydatki' },
+  { path: '/budzet/przeplywy', label: 'Przepływy' },
+];
+export const TRANSACTION_TABS = [
+  { path: '/transakcje', label: 'Lista' },
+  { path: '/transakcje/konta', label: 'Konta' },
+  { path: '/transakcje/reguly', label: 'Reguły' },
+];
+export const LOAN_TABS = [
+  { path: '/kredyty', label: 'Kredyty' },
+  { path: '/kredyty/plan', label: 'Plan spłaty' },
+];
+export const BILL_TABS = [
+  { path: '/rachunki', label: 'Kalendarz' },
+  { path: '/rachunki/stale', label: 'Stałe płatności' },
+  { path: '/rachunki/saldo', label: 'Prognoza salda' },
+];
 export const INVESTMENT_TABS = [
   { path: '/inwestycje', label: 'Przegląd' },
   { path: '/inwestycje/aktywa', label: 'Aktywa' },
@@ -56,8 +75,16 @@ export const NAV: NavGroup[] = [
     also: '/oszczedzanie',
     settings: { path: '/ustawienia/oszczedzanie', label: 'Ustawienia Oszczędzania', icon: 'settings' },
     items: [
+      { path: '/budzet', label: 'Budżet', icon: 'bars', feature: 'saving', tabs: BUDGET_TABS },
       { path: '/koperty', label: 'Koperty', icon: 'envelope', phone: true, feature: 'saving' },
-      { path: '/transakcje', label: 'Transakcje', icon: 'list', phone: true, feature: 'saving' },
+      {
+        path: '/transakcje',
+        label: 'Transakcje',
+        icon: 'list',
+        phone: true,
+        feature: 'saving',
+        tabs: TRANSACTION_TABS,
+      },
       { path: '/skarbonki', label: 'Skarbonki', icon: 'jar', feature: 'saving' },
     ],
   },
@@ -86,8 +113,8 @@ export const NAV: NavGroup[] = [
     feature: 'loans',
     settings: { path: '/ustawienia/zobowiazania', label: 'Ustawienia Zobowiązań', icon: 'settings' },
     items: [
-      { path: '/kredyty', label: 'Kredyty', icon: 'home', feature: 'loans' },
-      { path: '/rachunki', label: 'Rachunki', icon: 'receipt', feature: 'loans' },
+      { path: '/kredyty', label: 'Kredyty', icon: 'home', feature: 'loans', tabs: LOAN_TABS },
+      { path: '/rachunki', label: 'Rachunki', icon: 'receipt', feature: 'loans', tabs: BILL_TABS },
       { path: '/firmy', label: 'Firmy', icon: 'briefcase', feature: 'business' },
     ],
   },

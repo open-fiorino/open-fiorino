@@ -56,7 +56,11 @@ test('settings change the name and the household', async ({ page }) => {
   await page.getByLabel('Imię').press('Tab');
   await expect(page.getByText('Zapisane.')).toBeVisible();
   await page.getByLabel('Nazwa domu').fill('Mieszkanie');
-  await page.getByLabel('Nazwa domu').press('Tab');
+  // The reload would cut off a save still on its way.
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === 'PATCH' && r.ok()),
+    page.getByLabel('Nazwa domu').press('Tab'),
+  ]);
   await page.reload();
   await expect(page.getByLabel('Imię')).toHaveValue('Ala');
   await expect(page.getByLabel('Nazwa domu')).toHaveValue('Mieszkanie');

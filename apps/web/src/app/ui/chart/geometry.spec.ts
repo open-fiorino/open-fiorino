@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barDomain, between, nearest, ticks, timeTicks, donutArcs, treemap } from './geometry';
+import { barDomain, between, nearest, ticks, timeTicks, donutArcs, treemap, ribbons } from './geometry';
 
 describe('chart geometry', () => {
   it('splits the area where the lines cross', () => {
@@ -112,5 +112,20 @@ describe('treemap', () => {
   it('is empty without values', () => {
     expect(treemap([], 200, 100)).toEqual([]);
     expect(treemap([0], 200, 100)).toEqual([]);
+  });
+});
+
+describe('ribbons', () => {
+  it('meets inside without gaps and keeps room for labels outside', () => {
+    const { size, items } = ribbons([30, 0, 10], 40, 100, { slot: 40, gap: 10 });
+    expect(items).toEqual([
+      { index: 0, outer: [0, 75], inner: [0, 75] },
+      { index: 2, outer: [92.5, 117.5], inner: [75, 100] },
+    ]);
+    expect(size).toBe(125);
+  });
+  it('is empty without money', () => {
+    expect(ribbons([1], 0, 100)).toEqual({ size: 0, items: [] });
+    expect(ribbons([], 5, 100).items).toEqual([]);
   });
 });

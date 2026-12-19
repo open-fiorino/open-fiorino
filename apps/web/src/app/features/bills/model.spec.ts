@@ -1,6 +1,6 @@
 import { weekday } from '../../ui';
 import { describe, expect, it } from 'vitest';
-import { calendarDays, type CalendarEvent, monthSpans, moveDay, shortAmount } from './model';
+import { calendarDays, type CalendarEvent, monthSpans, moveDay, shortAmount, lowest } from './model';
 
 const plain = (s: string) => s.replace(/ /g, ' ');
 const event = (date: string, kind: CalendarEvent['kind'], amount: number): CalendarEvent => ({
@@ -59,5 +59,13 @@ describe('bills model', () => {
     expect(moveDay(10, 'Home', 30)).toBe(0);
     expect(moveDay(10, 'End', 30)).toBe(29);
     expect(moveDay(10, 'Enter', 30)).toBeNull();
+  });
+});
+
+describe('balance forecast', () => {
+  it('finds the first lowest day', () => {
+    const day = (date: string, likely: number) => ({ date, planned: 0, likely });
+    const days = [day('a', 5), day('b', 2), day('c', 2), day('d', 9)];
+    expect(lowest({ start: 5, everyday: 0, skipped: 0, days }).date).toBe('b');
   });
 });

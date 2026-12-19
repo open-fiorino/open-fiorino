@@ -91,8 +91,22 @@ export interface Overview {
     upcoming: { count: number; amount: number };
     incoming: number;
   };
+  balance: Balance | null;
   canChange: boolean;
 }
+
+/** Money on the household accounts over the next 30 days. */
+export interface Balance {
+  start: number;
+  /** Usual spending a day besides the regular payments. */
+  everyday: number;
+  /** Accounts left out, because their balance is not known. */
+  skipped: number;
+  days: { date: string; planned: number; likely: number }[];
+}
+
+/** The lowest point of the forecast. */
+export const lowest = (b: Balance) => b.days.reduce((min, d) => (d.likely < min.likely ? d : min));
 
 export interface Shortfall {
   envelopeId: number;

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { type Browser, expect, type Page, test } from '@playwright/test';
-import { apiToken, mbankFile, mcp, type Role, signUp, uploadBank } from './helpers';
+import { apiToken, mbankFile, mcp, type Role, signUp, uploadBank, loanView } from './helpers';
 import { seed, VIEWS } from './seed';
 
 /** Labels of actions that change household data; personal settings, feedback and the chat are allowed. */
@@ -112,10 +112,11 @@ test("a manager finds no change to another adult's own account or loan on any sc
   await jan.page.request.patch('/api/layout/features', { data: ALL_FEATURES });
 
   const own: Record<string, RegExp> = {
-    '/transakcje': /^Ustaw saldo: /,
+    '/transakcje/konta': /^Ustaw saldo: /,
     [more.find((v) => v.includes('operacja='))!]: /^Usuń operację$/,
     '/import': /^Cofnij$/,
-    [loan]: /^(Edytuj|Usuń kredyt)$/,
+    [loan]: /^Edytuj$/,
+    [more.find((v) => v.includes('widok=umowa'))!]: /^Usuń kredyt$/,
   };
   for (const [url, action] of Object.entries(own)) {
     await settle(page, url);
@@ -169,9 +170,10 @@ test('a manager changes their own loan and only looks at the loan of another adu
   await jan.page.goto(`/kredyty/${jans.id}`);
   await expect(jan.page.getByRole('heading', { name: 'Kredyt Jana' })).toBeVisible();
   await expect(jan.page.getByRole('link', { name: 'Edytuj' })).toBeVisible();
+  await loanView(jan.page, 'Umowa');
   await expect(jan.page.getByRole('button', { name: 'Usuń kredyt' })).toBeVisible();
 
-  await jan.page.goto(`/kredyty/${olas.id}`);
+  await jan.page.goto(`/kredyty/${olas.id}?widok=umowa`);
   await expect(jan.page.getByRole('heading', { name: 'Kredyt Oli' })).toBeVisible();
   await expect(jan.page.getByRole('link', { name: 'Edytuj' })).toHaveCount(0);
   await expect(jan.page.getByRole('button', { name: /Nadpłata|Usuń kredyt/ })).toHaveCount(0);

@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { type Browser, expect, type Page, test } from '@playwright/test';
-import { joinHousehold, mbankFile, noSidewaysScroll, setLevel, share, signUp, uploadBank } from './helpers';
+import {
+  joinHousehold,
+  mbankFile,
+  noSidewaysScroll,
+  setLevel,
+  share,
+  signUp,
+  uploadBank,
+  loanView,
+} from './helpers';
 
 /** 300 000 zł for 30 years at 7,2% in equal installments: 2 036,36 zł a month. */
 const LOAN = {
@@ -71,6 +80,7 @@ test('a loan with an account and a day recognises the installment and shows its 
   await expect(page.getByText('Zeszła', { exact: true })).toBeVisible();
   await expect(page.getByText(/Rata za \S+, pobrana/)).toBeVisible();
   await expect(page.getByText(/kapitał .+, odsetki .+ Z wyciągu: .+, Konto na raty/)).toBeVisible();
+  await loanView(page, 'Umowa');
   await expect(page.getByText(`rata pobierana ${dueDay()}. dnia miesiąca`)).toBeVisible();
   await expect(page.getByText('Wspólnie', { exact: true })).toBeVisible();
   await expect(page.getByText('Rata kredytu', { exact: true })).toBeVisible();
@@ -196,6 +206,9 @@ test('a loan without the new fields looks and counts as before', async ({ page }
   expect(row.payment).toBe(2036.36);
 
   await page.goto(`/kredyty/${id}`);
+  await expect(page.getByRole('heading', { name: /Dziś do spłaty/ })).toBeVisible();
+  await expect(page.getByText(/Rata za \S+,/)).toHaveCount(0);
+  await loanView(page, 'Umowa');
   await expect(page.getByRole('heading', { name: 'Umowa' })).toBeVisible();
   await expect(page.getByText('Kto spłaca')).toHaveCount(0);
   await expect(page.getByText('Konto raty')).toHaveCount(0);
@@ -231,7 +244,7 @@ test('a person without access to the installment account sees neither its name n
   );
   expect((await jan.page.request.post('/api/loans', { data: { ...LOAN, accountId } })).status()).toBe(404);
 
-  await jan.page.goto(`/kredyty/${id}`);
+  await jan.page.goto(`/kredyty/${id}?widok=umowa`);
   await expect(jan.page.getByRole('heading', { name: 'Umowa' })).toBeVisible();
   await expect(jan.page.getByText('Tajne konto Oli')).toHaveCount(0);
   await expect(jan.page.getByText('Konto raty')).toHaveCount(0);

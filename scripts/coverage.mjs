@@ -10,7 +10,7 @@ const GUARDED = [
   /^apps\/api\/src\/imports\/(sheets|adapters\/(common|mapped))\.ts$/,
   /^apps\/api\/src\/imports\/adapters\/[^/]+\/(?!index\.ts$)[^/]+\.ts$/,
   /^apps\/api\/src\/mail\/(mime|address)\.ts$/,
-  /^apps\/api\/src\/(bank\/balance|investments\/(bonds|mix)|loans\/payments|tax\/relief|prices\/isin|mcp\/months)\.ts$/,
+  /^apps\/api\/src\/(bank\/balance|investments\/(bonds|mix)|loans\/(payments|payoff)|tax\/relief|prices\/isin|mcp\/months)\.ts$/,
   /^apps\/web\/src\/app\/features\/[^/]+\/[a-z-]*model\.ts$/,
   /^apps\/web\/src\/app\/shell\/search-model\.ts$/,
   /^apps\/web\/src\/app\/ui\/(format|chart\/geometry)\.ts$/,

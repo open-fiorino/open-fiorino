@@ -188,3 +188,35 @@ export function treemap(values: number[], width: number, height: number): Tile[]
   }
   return out;
 }
+
+export interface Ribbon {
+  index: number;
+  /** Heights of the outer and the inner end, from the top. */
+  outer: [number, number];
+  inner: [number, number];
+}
+
+/**
+ * One side of a flow diagram. Inside, the values meet without gaps and fill `height` when they make up `total`,
+ * so both sides share one scale. Outside, each takes at least `slot`, so its label fits, with `gap` between.
+ */
+export function ribbons(
+  values: number[],
+  total: number,
+  height: number,
+  { slot = 0, gap = 0 } = {},
+): { size: number; items: Ribbon[] } {
+  let outer = 0;
+  let inner = 0;
+  const items: Ribbon[] = [];
+  values.forEach((v, index) => {
+    if (v <= 0 || total <= 0) return;
+    const h = (v / total) * height;
+    const room = Math.max(h, slot);
+    const top = outer + (items.length ? gap : 0) + (room - h) / 2;
+    items.push({ index, outer: [top, top + h], inner: [inner, inner + h] });
+    outer = top - (room - h) / 2 + room;
+    inner += h;
+  });
+  return { size: outer, items };
+}

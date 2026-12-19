@@ -7,6 +7,7 @@
       </button>
     }
   </ui-page-header>
+  <ui-tabs label="Transakcje" [tabs]="tabs" />
 
   @if (message()) {
     <ui-notice kind="success">{{ message() }}</ui-notice>
@@ -294,21 +295,6 @@
         </ul>
       </ui-card>
     }
-  }
-
-  @if (accounts.value()?.length) {
-    <app-bank-accounts [accounts]="accounts.value()!" (changed)="refresh('Saldo zapisane.')" />
-  }
-
-  @if (rules.value()?.length) {
-    <ui-card class="rules">
-      <ui-details label="Reguły kategorii">
-        <p class="meta">
-          Transakcja z tym słowem w opisie trafia do kategorii. Wybór ręczny ma pierwszeństwo.
-        </p>
-        <app-rules-list [rules]="rules.value()!" [editable]="canWrite()" (remove)="removeRule($event)" />
-      </ui-details>
-    </ui-card>
   }
 </div>
 

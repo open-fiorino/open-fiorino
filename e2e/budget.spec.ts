@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test';
+import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
+
+const now = new Date();
+/** Day `d` of the month `back` months ago. */
+const day = (d: number, back = 0) =>
+  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, d)).toISOString().slice(0, 10);
+
+test('the budget compares the month, its categories and flows @phone', async ({ page }) => {
+  await signUp(page);
+  await uploadBank(
+    page.request,
+    mbankFile([
+      [day(1, 2), 'BIEDRONKA 11', '', -300],
+      [day(1, 2), 'Wynagrodzenie', 'Firma Przykład', 1000],
+      [day(1, 1), 'BIEDRONKA 1234', '', -100],
+      [day(1, 1), 'Wynagrodzenie', 'Firma Przykład', 1000],
+      [day(1), 'BIEDRONKA 1234', '', -260],
+      [day(1), 'BIEDRONKA 77', '', -40],
+      [day(1), 'NETFLIX', '', -60],
+      [day(1), 'Wynagrodzenie', 'Firma Przykład', 1200],
+    ]),
+  );
+  const b = await (await page.request.get('/api/budget')).json();
+  expect(b).toMatchObject({ income: 1200, expenses: 360, saved: 840, usual: 200, usualMonths: 2 });
+  expect(b.spending.current).toHaveLength(now.getUTCDate());
+  expect(b.spending.current.at(-1)).toBe(360);
+  expect(b.spending.previous[0]).toBe(100);
+  expect(b.categories.find((c: { name: string }) => c.name === 'Jedzenie i zakupy')).toMatchObject({
+    amount: 300,
+    usual: 200,
+  });
+  expect(b.payees[0]).toMatchObject({ amount: 300, count: 2 });
+
+  await page.goto('/budzet');
+  await expect(page.getByRole('heading', { name: /^360 zł wydane w/ })).toBeVisible();
+  await expect(page.getByText(/^260\szł więcej niż we? \S+ o tej porze$/)).toBeVisible();
+  await expect(page.getByText('70% wpływów')).toBeVisible();
+  await noSidewaysScroll(page);
+
+  await page.getByRole('link', { name: 'Wydatki', exact: true }).click();
+  await expect(page.getByText(/Najbardziej ponad zwykłą kwotę: Jedzenie i zakupy, o 100\szł/)).toBeVisible();
+  await noSidewaysScroll(page);
+  await page.getByRole('link', { name: 'Jedzenie i zakupy' }).click();
+  await expect(page).toHaveURL(/\/transakcje\?category=\d+&kind=expense&from=/);
+  await expect(page.locator('ui-table').getByText('BIEDRONKA', { exact: false }).first()).toBeVisible();
+  await page.goBack();
+
+  await page.getByRole('link', { name: 'Przepływy', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '840 zł odłożone' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Skąd przyszły i na co poszły/ })).toContainText('Odłożone');
+  await noSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Poprzedni miesiąc' }).click();
+  await expect(page).toHaveURL(/\/budzet\/przeplywy\?miesiac=/);
+  await expect(page.getByRole('heading', { name: '900 zł odłożone' })).toBeVisible();
+});
+
+test('the balance forecast takes regular payments and everyday spending', async ({ page }) => {
+  await signUp(page);
+  const { accountId } = await (
+    await uploadBank(page.request, mbankFile([[day(1), 'Sklep', '', -90]]))
+  ).json();
+  await page.goto('/rachunki/saldo');
+  await page.request.patch(`/api/bank/accounts/${accountId}`, {
+    data: { balance: 1000, balanceDate: day(now.getUTCDate()) },
+  });
+  const soon = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+  await page.request.post('/api/bills', {
+    data: { name: 'Czynsz', kind: 'payment', amount: 1500, cycle: 'monthly', anchor: soon },
+  });
+  const { balance } = await (await page.request.get('/api/bills')).json();
+  expect(balance.start).toBe(1000);
+  expect(balance.everyday).toBeCloseTo(90 / now.getUTCDate(), 2);
+  expect(balance.days).toHaveLength(31);
+  expect(balance.days.at(-1).planned).toBe(-500);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /^Może zabraknąć/ })).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Prognoza salda na 30 dni' })).toBeVisible();
+});
+
+test('the payoff plan compares the orders and an extra amount @phone', async ({ page }) => {
+  await signUp(page);
+  const loan = (name: string, amount: number, rate: number) =>
+    page.request.post('/api/loans', {
+      data: {
+        name,
+        bank: '',
+        amount,
+        firstDue: day(28, 1),
+        months: 60,
+        rate,
+        kind: 'equal',
+        rateType: 'fixed',
+      },
+    });
+  expect((await loan('Samochód', 40_000, 14)).ok()).toBe(true);
+  expect((await loan('Pralka', 8_000, 6)).ok()).toBe(true);
+  const p = await (await page.request.get('/api/loans/payoff?extra=400')).json();
+  expect(p.avalanche.interest).toBeLessThan(p.snowball.interest);
+  expect(p.snowball.loans[0].id).toBe(p.loans.find((l: { name: string }) => l.name === 'Pralka').id);
+
+  await page.goto('/kredyty');
+  await page.getByRole('link', { name: 'Plan spłaty' }).click();
+  await expect(page.getByRole('heading', { name: /^Bez kredytów: / })).toBeVisible();
+  await expect(page.getByText(/wcześniej, .+ oszczędności/)).toBeVisible();
+  await noSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Najmniejszy najpierw' }).click();
+  await expect(page).toHaveURL(/kolejnosc=snowball/);
+  await expect(page.locator('ui-table').first().getByRole('row').nth(1)).toContainText('Pralka');
+  await page.getByLabel('Dodatkowo co miesiąc').fill('0');
+  await expect(page).toHaveURL(/kwota=0/);
+  await noSidewaysScroll(page);
+});

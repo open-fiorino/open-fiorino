@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Api, errorText, get, getPage, latest } from '../../core/api';
+import { errorText, get, getPage, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import {
   Amount,
@@ -27,11 +27,12 @@ import {
   Table,
   UiInput,
   Stats,
+  Tabs,
 } from '../../ui';
+import { TRANSACTION_TABS } from '../../shell/nav';
 import { today } from '../../core/today';
 import { AddTransactionDialog } from './add-transaction-dialog';
 import { AssignPanel } from './assign-panel';
-import { BankAccounts } from './bank-accounts';
 import { BulkBar } from './bulk-bar';
 import {
   type BankAccount,
@@ -39,11 +40,9 @@ import {
   hiddenLabel,
   KINDS,
   type Personal,
-  type Rule,
   type Totals,
   type Transaction,
 } from './model';
-import { RulesList } from './rules-list';
 import { TransactionDialog } from './transaction-dialog';
 import { debounce } from '../../core/debounce';
 import { urlState } from '../../core/url-state';
@@ -60,7 +59,6 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
     AddTransactionDialog,
     Amount,
     AssignPanel,
-    BankAccounts,
     BulkBar,
     Button,
     Card,
@@ -77,9 +75,9 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
     Pagination,
     Pill,
     RouterLink,
-    RulesList,
     Stat,
     Table,
+    Tabs,
     TransactionDialog,
     UiInput,
   ],
@@ -122,9 +120,9 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
   `,
 })
 export class TransactionsPage {
-  private readonly api = inject(Api);
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly errorText = errorText;
+  protected readonly tabs = TRANSACTION_TABS;
   protected readonly kinds = KINDS;
   protected readonly size = 50;
   /** Filters and search words, also from links such as spending without an envelope or the app-wide search. */
@@ -180,7 +178,6 @@ export class TransactionsPage {
     (this.accounts.value() ?? []).filter((a) => a.canChange),
   );
   protected readonly categories = get<Category[]>(() => ({ url: 'bank/categories' }));
-  protected readonly rules = get<Rule[]>(() => ({ url: 'bank/rules' }));
   protected readonly tags = get<string[]>(() => ({ url: 'bank/tags' }));
   protected readonly personal = get<Personal>(() => ({
     url: 'bank/personal',
@@ -251,16 +248,6 @@ export class TransactionsPage {
     this.transactions.reload();
     this.totals.reload();
     this.accounts.reload();
-    this.rules.reload();
     this.personal.reload();
-  }
-
-  protected async removeRule(id: number) {
-    try {
-      await this.api.delete(`bank/rules/${id}`);
-      this.refresh('Reguła usunięta.');
-    } catch (e) {
-      this.message.set(errorText(e));
-    }
   }
 }

@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { inviteExpiry, keepsOwner, levelChoices } from './engine.js';
+
+const owner = { id: 1, role: 'owner' as const, disabled: false };
+const manager = { id: 2, role: 'manager' as const, disabled: false };
+
+describe('keepsOwner', () => {
+  it('refuses to demote or revoke the last owner', () => {
+    expect(keepsOwner([owner, manager], 1, { role: 'manager' })).toBe(false);
+    expect(keepsOwner([owner, manager], 1, 'revoke')).toBe(false);
+  });
+
+  it('lets an owner step down once another owner exists', () => {
+    expect(keepsOwner([owner, { ...manager, role: 'owner' }], 1, { role: 'viewer' })).toBe(true);
+    expect(keepsOwner([owner, manager], 2, { role: 'owner' })).toBe(true);
+  });
+
+  it('does not count an owner without access', () => {
+    expect(keepsOwner([owner, { ...manager, role: 'owner', disabled: true }], 1, 'revoke')).toBe(false);
+  });
+
+  it('allows changes of other people', () => {
+    expect(keepsOwner([owner, manager], 2, 'revoke')).toBe(true);
+    expect(keepsOwner([owner, manager], 1, { role: 'owner' })).toBe(true);
+  });
+});
+
+describe('levelChoices', () => {
+  it('fixes the owner of the account and adults on shared accounts', () => {
+    expect(levelChoices({ id: 1, role: 'owner' }, 1)).toEqual([]);
+    expect(levelChoices({ id: 2, role: 'manager' }, null)).toEqual([]);
+  });
+
+  it('offers a child at most the balance', () => {
+    expect(levelChoices({ id: 3, role: 'child' }, null)).toEqual(['balance', 'hidden']);
+    expect(levelChoices({ id: 3, role: 'child' }, 1)).toEqual(['balance', 'hidden']);
+  });
+
+  it('offers adults every level on another person’s account', () => {
+    expect(levelChoices({ id: 2, role: 'viewer' }, 1)).toEqual(['full', 'balance', 'hidden']);
+  });
+});
+
+describe('inviteExpiry', () => {
+  it('ends seven days later', () => {
+    expect(inviteExpiry(new Date('2026-12-22T10:00:00Z'), 7).toISOString()).toBe('2026-12-29T10:00:00.000Z');
+  });
+});

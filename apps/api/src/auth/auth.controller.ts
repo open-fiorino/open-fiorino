@@ -42,6 +42,11 @@ const NewPassword = z.object({
   current: z.string().min(1, 'Podaj obecne hasło').max(200),
   password: z.string().min(8, 'Nowe hasło musi mieć co najmniej 8 znaków').max(200),
 });
+const Join = z.object({
+  token: z.string().min(1).max(200),
+  password: z.string().min(8, 'Hasło musi mieć co najmniej 8 znaków').max(200),
+  name: z.string().trim().min(1, 'Podaj imię').max(60),
+});
 const Confirm = z.object({ password: z.string().min(1, 'Podaj hasło').max(200) });
 const Token = z.object({ name: z.string().trim().min(1, 'Nazwij token').max(60) });
 
@@ -64,6 +69,23 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.start(await this.auth.register(b.email, b.password, b.name), req, res);
+  }
+
+  /** What an invitation link offers; also with sign-up closed. */
+  @Public()
+  @Get('invite/:token')
+  invitation(@Param('token') token: string) {
+    return this.auth.invitation(token);
+  }
+
+  @Public()
+  @Post('join')
+  async join(
+    @Req() req: Request,
+    @ValidBody(Join) b: z.infer<typeof Join>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.start(await this.auth.join(b.token, b.password, b.name), req, res);
   }
 
   @Public()

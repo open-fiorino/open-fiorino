@@ -1,16 +1,32 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { detectTransfers } from '../bank/transfers.js';
-import { type Member, ROLES } from '../common/access.js';
+import { type Member, ROLES, type Role, type Whose } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { deviceName } from './device.js';
 import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from './totp.js';
 
 const kdf = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
-const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 export const SESSION_DAYS = 30;
+export const INVITE_DAYS = 7;
+
+/** What the link of an invitation shows before the new person sets a password. */
+export interface Invitation {
+  household: string;
+  email: string;
+  role: Role;
+}
+
+const parseWhose = (w: string | null): Whose => (w === null || w === 'shared' ? w : Number(w));
 
 export interface User extends Member {
   email: string;
@@ -30,7 +46,8 @@ const LOCKED = 'Za dużo nieudanych prób. Spróbuj ponownie za minutę.';
 
 const FIELDS =
   'u.id, u.email, u.name, h.name AS household, u.household_id AS "householdId", u.role, u.totp_secret IS NOT NULL AS "twoFactor"';
-const USERS = 'users u JOIN households h ON h.id = u.household_id';
+const USERS = 'users u JOIN households h ON h.id = u.household_id AND u.disabled_at IS NULL';
+const OPEN_INVITE = 'i.used_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()';
 
 export async function hashPassword(pw: string): Promise<string> {
   const salt = randomBytes(16);
@@ -260,7 +277,7 @@ export class AuthService {
       await q.query('DELETE FROM users WHERE id = $1', [user.id]);
       const [next] = await q.query<{ id: number }>(
         `SELECT id FROM users WHERE household_id = $1
-         ORDER BY array_position($2::text[], role), id LIMIT 1`,
+         ORDER BY disabled_at IS NOT NULL, array_position($2::text[], role), id LIMIT 1`,
         [user.householdId, ROLES],
       );
       if (!next) {
@@ -314,12 +331,61 @@ export class AuthService {
     await this.db.query('DELETE FROM sessions WHERE token_hash = $1', [sha(token)]);
   }
 
-  userBySession(token: string): Promise<User | undefined> {
-    return this.db.one<User>(
-      `SELECT ${FIELDS} FROM sessions s JOIN ${USERS} ON u.id = s.user_id
+  async userBySession(token: string): Promise<User | undefined> {
+    const row = await this.db.one<User & { whose: string | null }>(
+      `SELECT ${FIELDS}, s.whose FROM sessions s JOIN ${USERS} ON u.id = s.user_id
        WHERE s.token_hash = $1 AND s.expires_at > now()`,
       [sha(token)],
     );
+    return row && { ...row, whose: parseWhose(row.whose) };
+  }
+
+  /** "Whose money" belongs to this device only, so another device keeps its own choice. */
+  async setWhose(token: string, whose: Whose): Promise<void> {
+    await this.db.query('UPDATE sessions SET whose = $2 WHERE token_hash = $1', [
+      sha(token),
+      whose === null ? null : String(whose),
+    ]);
+  }
+
+  /** An invitation still open: not used, not taken back and not expired. Anything else is unknown. */
+  async invitation(token: string): Promise<Invitation> {
+    const row = await this.db.one<Invitation>(
+      `SELECT h.name AS household, i.email, i.role FROM invites i JOIN households h ON h.id = i.household_id
+       WHERE i.token_hash = $1 AND ${OPEN_INVITE}`,
+      [sha(token)],
+    );
+    if (!row) throw new NotFoundException('To zaproszenie wygasło albo zostało już użyte. Poproś o nowe.');
+    return row;
+  }
+
+  /**
+   * Makes the invited person's account in the household; works with sign-up closed. The link works once:
+   * the row is locked and marked as used in the same transaction.
+   */
+  async join(token: string, password: string, name: string): Promise<User> {
+    const hash = await hashPassword(password);
+    return this.db.tx(async (q) => {
+      const [invite] = await q.query<{ id: number; householdId: number; email: string; role: Role }>(
+        `SELECT i.id, i.household_id AS "householdId", i.email, i.role FROM invites i
+         WHERE i.token_hash = $1 AND ${OPEN_INVITE} FOR UPDATE`,
+        [sha(token)],
+      );
+      if (!invite)
+        throw new NotFoundException('To zaproszenie wygasło albo zostało już użyte. Poproś o nowe.');
+      const [created] = await q.query<{ id: number }>(
+        `INSERT INTO users (email, name, password_hash, household_id, role) VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT DO NOTHING RETURNING id`,
+        [invite.email, name, hash, invite.householdId, invite.role],
+      );
+      if (!created) throw new ConflictException('Konto z tym adresem już istnieje. Zaloguj się.');
+      await q.query('UPDATE invites SET used_at = now(), used_by = $2 WHERE id = $1', [
+        invite.id,
+        created.id,
+      ]);
+      const [user] = await q.query<User>(`SELECT ${FIELDS} FROM ${USERS} WHERE u.id = $1`, [created.id]);
+      return user;
+    });
   }
 
   userByApiToken(token: string): Promise<User | undefined> {

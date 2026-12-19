@@ -19,6 +19,7 @@ import { MailModule } from './mail/mail.module.js';
 import { SavingsModule } from './savings/savings.module.js';
 import { BusinessModule } from './business/business.module.js';
 import { LayoutModule } from './layout/layout.module.js';
+import { HouseholdModule } from './household/household.module.js';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { LayoutModule } from './layout/layout.module.js';
     SavingsModule,
     BusinessModule,
     LayoutModule,
+    HouseholdModule,
   ],
   controllers: [HealthController],
 })

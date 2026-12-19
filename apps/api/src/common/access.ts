@@ -15,6 +15,16 @@ export interface Member {
   id: number;
   householdId: number;
   role: Role;
+  /** "Whose money" picked on this device: a person's id, `shared`, or the whole household when absent. */
+  whose?: Whose;
+}
+
+export type Whose = number | 'shared' | null;
+
+/** Whether "whose money" keeps an account of `owner` (null: shared) in lists and sums. */
+export function picked(whose: Whose | undefined, owner: number | null): boolean {
+  if (whose === undefined || whose === null) return true;
+  return whose === 'shared' ? owner === null : owner === whose;
 }
 
 /** Roles that may add and change data; the others only look. */
@@ -81,7 +91,10 @@ export interface BusinessRow {
 
 /** What one member may see and change in the household, read once per request. */
 export class Scope {
-  private readonly levels = new Map<string, { level: Level; write: boolean; own: boolean }>();
+  private readonly levels = new Map<
+    string,
+    { level: Level; write: boolean; own: boolean; picked: boolean }
+  >();
 
   /** Bank accounts of a business, wherever they are seen: outside the household budget for everyone. */
   private readonly businessAccounts = new Set<number>();
@@ -98,6 +111,7 @@ export class Scope {
           level,
           write: canChange(member, r.owner),
           own: r.owner === member.id,
+          picked: picked(member.whose, r.owner),
         });
       }
     }
@@ -110,6 +124,7 @@ export class Scope {
         level,
         write: canChange(member, b.owner) && (b.accountId === null || !!account?.write),
         own: b.owner === member.id,
+        picked: account?.picked ?? picked(member.whose, b.owner),
       });
     }
   }
@@ -135,12 +150,16 @@ export class Scope {
     return need === 'balance' || a.level === 'full';
   }
 
-  /** Ids of the accounts of a kind the member may use for `need`. */
+  /**
+   * Ids of the accounts of a kind the member may use for `need`. Reading lists and sums keeps only the
+   * accounts of "whose money"; one account asked for by its id is still seen through `level` and `need`.
+   */
   ids(kind: Kind, need: Need = 'full'): number[] {
     const out: number[] = [];
-    for (const [key] of this.levels) {
+    for (const [key, a] of this.levels) {
       const [k, id] = key.split(':');
-      if (k === kind && this.allows(kind, Number(id), need)) out.push(Number(id));
+      if (k === kind && (need === 'write' || a.picked) && this.allows(kind, Number(id), need))
+        out.push(Number(id));
     }
     return out;
   }
@@ -158,7 +177,7 @@ export class Scope {
   /** Ids of the accounts of a kind the member owns alone, e.g. for a personal tax return. */
   own(kind: Kind): number[] {
     return [...this.levels]
-      .filter(([key, a]) => a.own && key.startsWith(`${kind}:`))
+      .filter(([key, a]) => a.own && a.picked && key.startsWith(`${kind}:`))
       .map(([key]) => Number(key.split(':')[1]));
   }
 
@@ -209,6 +228,13 @@ export class Access {
     return new Scope(m, rows, businesses);
   }
 }
+
+/**
+ * SQL: an envelope or jar with person column `column` (null: the whole household) is seen by member `m`.
+ * A child sees only the ones made for them; everyone else sees them all.
+ */
+export const seesPersonal = (column: string, m: Member) =>
+  m.role === 'child' ? `${column} = ${Number(m.id)}` : 'true';
 
 /** SQL: person `user` (a column or `$n`) is the administrator, the first account on the server. */
 export const serverAdmin = (user: string) => `${user} = (SELECT min(id) FROM users)`;

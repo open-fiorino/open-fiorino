@@ -1,0 +1,214 @@
+<div class="stack">
+  <ui-page-header
+    heading="PIT-38"
+    lead="Zeznanie o zyskach z giełdy: sprzedaż akcji i ETF oraz dywidendy z zagranicy."
+  >
+    @if (d()?.complete) {
+      <div class="row no-print">
+        <a uiButton="secondary" [href]="'/api/tax/pit38/' + year() + '/csv'" download
+          ><ui-icon name="import" />Pobierz CSV</a
+        >
+        <button uiButton="secondary" type="button" (click)="print()"><ui-icon name="file" />Drukuj</button>
+      </div>
+    }
+  </ui-page-header>
+
+  @if (options().length > 1) {
+    <ui-segmented
+      class="no-print"
+      label="Rok podatkowy"
+      [options]="options()"
+      [value]="year()!"
+      (valueChange)="year.set($event)"
+    />
+  }
+  @if (years.error() || data.error(); as e) {
+    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  }
+
+  @if (d(); as d) {
+    @if (!d.complete) {
+      <ui-notice kind="warning">
+        <p>
+          <strong>Nie liczymy PIT-38 za {{ d.year }}, bo brakuje danych.</strong> Uzupełnij je, a wynik pokaże
+          się sam:
+        </p>
+        <ul class="missing">
+          @for (m of d.missing; track $index) {
+            <li>
+              @if (m.account) {
+                {{ m.date | day }}, {{ m.symbol }} ({{ m.account }}):
+              }
+              {{ m.text }}
+            </li>
+          }
+        </ul>
+        <a uiButton="link" routerLink="/import" class="no-print">Wgraj historię z XTB</a>
+      </ui-notice>
+    } @else {
+      <ui-card [heading]="'Podatek za ' + d.year" [lead]="lead()">
+        <div class="hero">
+          <span class="big num">{{ d.total | money }}</span>
+          <span class="meta">Zapłata i zeznanie do {{ d.deadline | day }}.</span>
+        </div>
+        <ol class="steps num" aria-label="Skąd ta kwota">
+          <li>
+            <span>Sprzedaż za</span><strong>{{ d.revenue | money }}</strong>
+          </li>
+          <li>
+            <span>− Zakup za (z prowizjami)</span><strong>{{ d.cost | money }}</strong>
+          </li>
+          @if (d.deduction) {
+            <li>
+              <span>− Straty z lat ubiegłych</span><strong>{{ d.deduction | money }}</strong>
+            </li>
+          }
+          <li>
+            <span>= Do opodatkowania (w pełnych złotych)</span><strong>{{ d.base | money }}</strong>
+          </li>
+          <li>
+            <span>× {{ d.ratePct }}% = podatek</span><strong>{{ d.taxDue | money }}</strong>
+          </li>
+          @if (d.dividends.rows.length) {
+            <li>
+              <span>+ Dopłata za dywidendy z zagranicy</span><strong>{{ d.dividends.due | money }}</strong>
+            </li>
+          }
+        </ol>
+        @if (d.loss) {
+          <p class="meta">
+            Strata w {{ d.year }}: {{ d.loss | money }}. Można ją odliczyć w kolejnych 5 latach.
+          </p>
+        }
+      </ui-card>
+
+      <ui-card
+        heading="Pola PIT-38"
+        [lead]="d.form ? 'Formularz ' + d.form : 'Numery pól nie są jeszcze znane.'"
+      >
+        <ui-table>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Pozycja</th>
+                <th scope="col">Pole</th>
+                <th scope="col" class="right">Kwota</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of d.fields; track f.key) {
+                <tr [class.total]="f.key === 'total'">
+                  <td>{{ f.label }}</td>
+                  <td class="nowrap">{{ f.field ?? '–' }}</td>
+                  <td class="right num nowrap" [attr.data-field]="f.key">{{ f.amount | money }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </ui-table>
+        <p class="meta">
+          Kwoty z XTB idą do wiersza „Przychody wykazane w części D informacji PIT-8C” i do sumy wiersza
+          „Razem”.
+        </p>
+      </ui-card>
+    }
+
+    <div class="split">
+      <app-losses-card [data]="d" (changed)="reload()" />
+      <app-pit8c-card [data]="d" (changed)="reload()" />
+    </div>
+
+    @if (d.dividends.rows.length || d.dividends.polish) {
+      <ui-card heading="Dywidendy z zagranicy">
+        @if (d.dividends.rows.length) {
+          <div class="stats">
+            <ui-stat label="Przed podatkiem">{{ d.dividends.gross | money }}</ui-stat>
+            <ui-stat label="Podatek w Polsce, 19%">{{ d.dividends.tax | money }}</ui-stat>
+            <ui-stat label="Odliczony podatek z zagranicy">{{ d.dividends.credit | money }}</ui-stat>
+            <ui-stat label="Do dopłaty">{{ d.dividends.due | money }}</ui-stat>
+          </div>
+          <ui-table>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Dzień</th>
+                  <th scope="col">Walor</th>
+                  <th scope="col" class="right">Przed podatkiem</th>
+                  <th scope="col" class="right">Pobrane za granicą</th>
+                  <th scope="col" class="right">Do odliczenia</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of d.dividends.rows; track $index) {
+                  <tr>
+                    <td class="nowrap">{{ r.date | day }}</td>
+                    <td>
+                      {{ r.symbol }}
+                      <span class="meta"
+                        >{{ country(r.country)
+                        }}{{ r.treatyRate === null ? '' : ', umowa ' + r.treatyRate * 100 + '%' }}</span
+                      >
+                    </td>
+                    <td class="right num nowrap">{{ r.gross | money }}</td>
+                    <td class="right num nowrap">{{ r.withheld | money }}</td>
+                    <td class="right num nowrap">{{ r.credit | money }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </ui-table>
+          <ui-details label="Jak liczymy dywidendy">
+            <p>
+              Podatek w Polsce to 19% dywidendy przed podatkiem. Odliczamy to, co pobrano za granicą, najwyżej
+              do stawki z umowy o unikaniu podwójnego opodatkowania. Nadwyżkę ponad umowę można odzyskać tylko
+              w kraju, który ją pobrał.
+            </p>
+          </ui-details>
+        }
+        @if (d.dividends.polish) {
+          <p class="meta">
+            Polskie dywidendy: {{ d.dividends.polish | money }}. Podatek pobrał już płatnik, więc nie trafiają
+            do PIT-38.
+          </p>
+        }
+      </ui-card>
+    }
+
+    <ui-card [heading]="'Sprzedaże w ' + d.year">
+      @if (d.sales.length) {
+        <app-sales-table [sales]="d.sales" [revenue]="d.revenue" [cost]="d.cost" />
+      } @else {
+        <ui-empty
+          heading="Brak sprzedaży"
+          [text]="'W ' + d.year + ' nic nie sprzedano na zwykłych rachunkach.'"
+        />
+      }
+    </ui-card>
+
+    <ui-card heading="Jak liczymy">
+      <ul class="rules">
+        @for (s of d.sources; track s.rule) {
+          <li>{{ s.rule }}. <a [href]="s.url" target="_blank" rel="noopener">Źródło</a></li>
+        }
+      </ul>
+      <ui-details label="Założenia">
+        <ul>
+          <li>Przychód i koszt rachunku w złotych to kwoty, które XTB rozliczyło w złotych.</li>
+          <li>Kwoty rachunku w walucie przeliczamy po kursie NBP z dnia roboczego przed transakcją.</li>
+          <li>
+            Prowizja zapisana osobno w historii należy do transakcji tego samego waloru z tego samego dnia.
+          </li>
+          <li>Stratę z lat ubiegłych odliczamy w największej dozwolonej kwocie, od najstarszej.</li>
+          <li>Sprzedaż na IKE i IKZE nie trafia do PIT-38.</li>
+        </ul>
+      </ui-details>
+    </ui-card>
+
+    <p class="meta disclaimer">{{ d.disclaimer }}</p>
+  } @else if (years.hasValue() && !options().length) {
+    <ui-empty
+      heading="Brak lat do policzenia"
+      [text]="'Nie mamy jeszcze sprawdzonych zasad PIT-38 za ' + unsupported().join(', ') + '.'"
+    />
+  }
+</div>

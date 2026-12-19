@@ -22,6 +22,7 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
     items: [
       { path: '/inwestycje', label: 'Inwestycje', icon: 'chart', phone: true },
       { path: '/operacje', label: 'Operacje', icon: 'list' },
+      { path: '/podatki', label: 'Podatki', icon: 'receipt' },
     ],
   },
   {

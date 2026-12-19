@@ -70,6 +70,9 @@ export class Api {
   patch<T>(url: string, body: unknown): Promise<T> {
     return firstValueFrom(this.http.patch<T>(`/api/${url}`, body));
   }
+  put<T = void>(url: string, body: unknown): Promise<T> {
+    return firstValueFrom(this.http.put<T>(`/api/${url}`, body));
+  }
   delete<T = void>(url: string): Promise<T> {
     return firstValueFrom(this.http.delete<T>(`/api/${url}`));
   }

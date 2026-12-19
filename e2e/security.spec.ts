@@ -23,6 +23,9 @@ const READS = [
   'envelopes/proposal?month=2026-12',
   'dashboard',
   'dashboard?day=2026-12-22',
+  'tax/years',
+  'tax/pit38/2026',
+  'tax/pit38/2026/csv',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -33,6 +36,10 @@ test('nothing is readable without signing in', async ({ request }) => {
     401,
   );
   expect((await request.post('/api/auth/delete', { data: { password: 'x' } })).status()).toBe(401);
+  expect((await request.put('/api/tax/losses/2024', { data: { amount: 1 } })).status()).toBe(401);
+  expect((await request.put('/api/tax/pit38/2026/pit8c', { data: { revenue: 1, cost: 1 } })).status()).toBe(
+    401,
+  );
 });
 
 test('the data download of one user holds nothing of another', async ({ browser }) => {
@@ -289,6 +296,35 @@ test('the dashboard of one user shows nothing of another', async ({ browser }) =
     todo: { uncategorized: 0, noEnvelope: 0, noPrices: [], oldStatements: [] },
   });
   expect((await b.request.get('/api/dashboard?day=jutro')).status()).toBe(400);
+  await a.close();
+  await b.close();
+});
+
+test('one user cannot see or change the tax data of another', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  await upload(
+    a.request,
+    xtbFile([
+      ['Stock purchase', 'AAA.PL', '2026-01-05T10:00:00', -100, 'OPEN BUY 1 @ 100'],
+      ['Stock sale', 'AAA.PL', '2026-02-02T10:00:00', 150, 'CLOSE BUY 1 @ 150'],
+    ]),
+  );
+  await a.request.put('/api/tax/losses/2024', { data: { amount: 500, deducted: 0 } });
+  await a.request.put('/api/tax/pit38/2026/pit8c', { data: { revenue: 150, cost: 100 } });
+
+  const theirs = await (await b.request.get('/api/tax/pit38/2026')).json();
+  expect(theirs.sales).toEqual([]);
+  expect(theirs.manualLosses).toEqual([]);
+  expect(theirs.pit8c).toBeNull();
+  expect((await (await b.request.get('/api/tax/years')).json()).map((y: { year: number }) => y.year)).toEqual(
+    [new Date().getUTCFullYear()],
+  );
+  expect((await b.request.delete('/api/tax/losses/2024')).status()).toBe(404);
+  const mine = await (await a.request.get('/api/tax/pit38/2026')).json();
+  expect(mine.manualLosses).toHaveLength(1);
+  expect(mine.pit8c.revenue).toBe(150);
   await a.close();
   await b.close();
 });

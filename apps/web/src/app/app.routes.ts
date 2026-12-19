@@ -35,6 +35,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/operations/operations.page').then((m) => m.OperationsPage),
       },
       {
+        path: 'podatki',
+        title: 'PIT-38',
+        loadComponent: () => import('./features/tax/tax.page').then((m) => m.TaxPage),
+      },
+      {
         path: 'transakcje',
         title: 'Transakcje',
         loadComponent: () =>

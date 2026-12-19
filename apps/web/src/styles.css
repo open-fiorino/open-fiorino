@@ -165,3 +165,18 @@ a:hover {
     transition: none !important;
   }
 }
+
+@media print {
+  nav,
+  .skip,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  body {
+    background: #fff;
+  }
+}

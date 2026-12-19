@@ -91,8 +91,9 @@ export class HouseholdPage {
     const id = this.previewId();
     return id && this.owner() ? { url: `household/members/${id}/preview` } : undefined;
   });
+  protected readonly shown = computed(() => (this.preview.hasValue() ? this.preview.value() : undefined));
   protected readonly groups = computed(() => {
-    const p = this.preview.value();
+    const p = this.shown();
     const of = (l: Level) => p?.accounts.filter((a) => a.level === l) ?? [];
     return [
       { level: 'full' as const, heading: 'W całości', items: of('full') },

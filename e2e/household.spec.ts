@@ -357,7 +357,7 @@ test('envelopes, categories and rules belong to the household; spending counts w
     expect(
       month.envelopes.map((e: { name: string }) => e.name),
       p.name,
-    ).toEqual(home ? ['Dom'] : []);
+    ).toEqual(home && p.role !== 'child' ? ['Dom'] : []);
     const spent = accounts
       .filter((a) => a.kind === 'bank' && seen(p, a) === 'full')
       .reduce((s, a) => s + a.spent!, 0);

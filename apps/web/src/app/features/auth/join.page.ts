@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { get } from '../../core/api';
@@ -22,7 +22,7 @@ interface Invitation {
     <main>
       <div class="brand"><img src="favicon.svg" width="40" height="40" alt="" /><span>Bilans</span></div>
       <ui-card>
-        @if (invitation.value(); as i) {
+        @if (shown(); as i) {
           <h1>Dołącz do domu „{{ i.household }}”</h1>
           <p class="meta">
             Rola: {{ roleNames[i.role] }}. Może: {{ roleCan[i.role].toLocaleLowerCase('pl') }}. Logujesz się
@@ -103,6 +103,7 @@ export class JoinPage {
   protected readonly invitation = get<Invitation>(() => ({
     url: `auth/invite/${encodeURIComponent(this.token())}`,
   }));
+  protected readonly shown = computed(() => (this.invitation.hasValue() ? this.invitation.value() : undefined));
   protected readonly name = signal('');
   protected readonly password = signal('');
 

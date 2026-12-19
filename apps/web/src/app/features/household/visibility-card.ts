@@ -35,11 +35,11 @@ import { type AccountLevels, KIND_NAMES, type Level, LEVEL_NAMES, type Visibilit
                     <span class="name">{{ a.name }}</span>
                     <span class="sub owner">
                       @if (ownerOf(a); as o) {
-                        <ui-avatar [name]="o.name" [tone]="o.tone" [size]="18" />{{
+                        <ui-avatar [name]="o.name" [tone]="o.tone" [size]="22" />{{
                           o.you ? 'Twoje' : o.name
                         }}
                       } @else {
-                        <ui-avatar name="W" tone="shared" [size]="18" />Wspólne
+                        <ui-avatar name="W" tone="shared" [size]="22" />Wspólne
                       }
                       · {{ kinds[a.kind] }}
                     </span>

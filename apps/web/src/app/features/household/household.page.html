@@ -65,9 +65,10 @@
                       [small]="true"
                       type="button"
                       [attr.aria-pressed]="previewId() === p.id"
+                      [attr.aria-label]="'Podgląd: tak widzi ' + p.name"
                       (click)="showPreview(p)"
                     >
-                      <ui-icon name="eye" />Tak widzi {{ p.name }}
+                      <ui-icon name="eye" />Podgląd
                     </button>
                     <button
                       uiButton="danger"
@@ -113,7 +114,7 @@
 
   @if (previewId() && owner()) {
     <ui-card
-      [heading]="'Tak widzi ' + (preview.value()?.person?.name ?? '…')"
+      [heading]="'Tak widzi ' + (shown()?.person?.name ?? '…')"
       lead="Tylko konta, które widzisz też Ty. Czego ta osoba nie pokazuje Tobie, tu się nie pojawia."
     >
       <button
@@ -125,7 +126,7 @@
       >
         Schowaj podgląd
       </button>
-      @if (preview.value(); as pv) {
+      @if (shown(); as pv) {
         <p class="total">
           Saldo kont, które widzi: <strong class="num">{{ pv.total | money }}</strong>
         </p>

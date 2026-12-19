@@ -148,7 +148,7 @@ test('balance only takes the transactions of an account away in the app and thro
   const client = await mcp(baseURL!, token);
   const search = async () => {
     const r = await client.callTool({ name: 'search_bank_transactions', arguments: { account } });
-    return JSON.parse((r.content as { text: string }[])[0].text).data.total;
+    return JSON.parse((r.content as { text: string }[])[0].text).total;
   };
   const listed = async () =>
     (await (await jan.page.request.get(`/api/bank/transactions?account=${account}`)).json()).total;

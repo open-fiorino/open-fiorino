@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export interface LegendItem {
-  kind: 'line' | 'dash' | 'above' | 'below' | 'filled' | 'hollow';
+  kind: 'line' | 'dash' | 'above' | 'below' | 'filled' | 'hollow' | 'bar' | 'outline' | 'hatched' | 'mark';
   label: string;
 }
 
@@ -55,6 +55,27 @@ export interface LegendItem {
     }
     .hollow {
       background: var(--card);
+    }
+    .bar,
+    .outline,
+    .hatched {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--text);
+    }
+    .outline {
+      border: 1.5px solid var(--control);
+      background: var(--card);
+    }
+    .hatched {
+      background: repeating-linear-gradient(135deg, var(--text) 0 2px, var(--context) 2px 5px);
+    }
+    .mark {
+      width: 4px;
+      height: 14px;
+      border-radius: 2px;
+      background: var(--context);
     }
   `,
 })

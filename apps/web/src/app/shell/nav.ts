@@ -30,6 +30,10 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
     items: [{ path: '/kredyty', label: 'Kredyty', icon: 'home' }],
   },
   {
+    heading: 'Cały dom',
+    items: [{ path: '/raporty', label: 'Raporty', icon: 'bars' }],
+  },
+  {
     heading: 'Dane',
     items: [
       { path: '/import', label: 'Import', icon: 'import' },

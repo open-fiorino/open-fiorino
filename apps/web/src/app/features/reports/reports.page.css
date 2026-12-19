@@ -1,0 +1,34 @@
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+}
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.big {
+  font-size: 2rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.stats,
+.pill {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 16px 18px;
+}
+.pill {
+  gap: 22px 18px;
+}
+tr.total > * {
+  font-weight: 600;
+  border-top: 1px solid var(--control);
+}
+@media print {
+  ui-card {
+    break-inside: avoid;
+  }
+}

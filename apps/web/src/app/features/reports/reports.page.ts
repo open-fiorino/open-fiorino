@@ -1,0 +1,154 @@
+import { ChangeDetectionStrategy, Component, computed, linkedSignal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { errorText, get } from '../../core/api';
+import { urlState } from '../../core/url-state';
+import {
+  BarChart,
+  Button,
+  Card,
+  CompareBars,
+  DayPipe,
+  Details,
+  Empty,
+  Icon,
+  Legend,
+  longMonth,
+  money,
+  MoneyPipe,
+  Notice,
+  type Option,
+  PageHeader,
+  percent,
+  PercentPipe,
+  plural,
+  Segmented,
+  Skeleton,
+  Stat,
+  Table,
+  TimeChart,
+} from '../../ui';
+import {
+  categoryRows,
+  dayMonth,
+  flowBars,
+  growthBars,
+  loanBars,
+  monthRange,
+  type Report,
+  shareBars,
+  skippedText,
+  type Tab,
+  TABS,
+} from './model';
+
+@Component({
+  selector: 'app-reports-page',
+  imports: [
+    BarChart,
+    Button,
+    Card,
+    CompareBars,
+    DayPipe,
+    Details,
+    Empty,
+    Icon,
+    Legend,
+    MoneyPipe,
+    Notice,
+    PageHeader,
+    PercentPipe,
+    RouterLink,
+    Segmented,
+    Skeleton,
+    Stat,
+    Table,
+    TimeChart,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './reports.page.html',
+  styleUrl: './reports.page.css',
+})
+export class ReportsPage {
+  private readonly today = new Date().toLocaleDateString('sv-SE');
+  private readonly view = urlState({ rok: '', widok: 'majatek' });
+  protected readonly tabs = TABS;
+  protected readonly year = computed(() => {
+    const asked = Number(this.view().rok);
+    const now = Number(this.today.slice(0, 4));
+    return Number.isInteger(asked) && asked >= 2000 && asked <= now ? asked : now;
+  });
+  protected readonly tab = computed<Tab>(() => {
+    const t = this.view().widok;
+    return TABS.some((o) => o.value === t) ? (t as Tab) : 'majatek';
+  });
+  protected readonly data = get<Report>(() => ({
+    url: `reports/${this.year()}`,
+    query: { day: this.today },
+  }));
+  protected readonly r = computed(() => (this.data.hasValue() ? this.data.value() : undefined));
+  private readonly years = linkedSignal<number[] | undefined, number[]>({
+    source: () => this.r()?.years,
+    computation: (now, before) => now ?? before?.value ?? [],
+  });
+  protected readonly yearOptions = computed<Option<number>[]>(() =>
+    this.years().map((y) => ({ value: y, label: String(y) })),
+  );
+  protected readonly csvUrl = computed(
+    () => `/api/reports/${this.year()}/csv?tab=${this.tab()}&day=${this.today}`,
+  );
+
+  protected readonly errorText = errorText;
+  protected readonly longMonth = longMonth;
+  protected readonly dayMonth = dayMonth;
+  protected readonly monthRange = monthRange;
+  protected readonly plural = plural;
+  protected readonly k = (x: number) => money(x / 1000, { digits: 0, currency: 'tys.' });
+  protected readonly zl = (x: number) => money(x, { digits: 0 });
+  protected readonly pct = (x: number) => percent(x, { digits: 0 });
+
+  protected readonly lead = computed(() => {
+    const r = this.r();
+    if (!r) return '';
+    return r.inProgress ? `Rok ${r.year}, stan na ${dayMonth(r.end)}` : `Cały rok ${r.year}`;
+  });
+  protected readonly skipped = computed(() => (this.r() ? skippedText(this.r()!.skipped) : ''));
+  /** Statements begin after the first day of the year. */
+  protected readonly lateStart = computed(() => {
+    const r = this.r();
+    return r?.dataStart && r.dataStart > `${r.year}-01-01` ? r.dataStart : null;
+  });
+
+  protected readonly netPoints = computed(() => {
+    const points = (this.r()?.net.points ?? []).filter((p) => p.total !== null);
+    return { dates: points.map((p) => p.date), values: points.map((p) => p.total!) };
+  });
+  protected readonly growth = computed(() => (this.r() ? growthBars(this.r()!.net, this.r()!.end) : []));
+  /** Income minus spending over the same days as the growth, when both start with the year. */
+  protected readonly flowGap = computed(() => {
+    const r = this.r();
+    if (!r || r.net.saved === null || r.net.start !== `${r.year - 1}-12-31` || this.lateStart()) return null;
+    const flow = r.flow.total.saved;
+    return { flow, gap: Math.round((r.net.saved - flow) * 100) / 100 };
+  });
+  protected readonly loanLeft = computed(
+    () => (this.r()?.loans.loans ?? []).reduce((s, l) => s + Math.round(l.balance * 100), 0) / 100,
+  );
+
+  protected readonly flowBars = computed(() => flowBars(this.r()?.flow.months ?? []));
+  protected readonly shareBars = computed(() => shareBars(this.r()?.flow.months ?? []));
+  protected readonly categoryRows = computed(() => categoryRows(this.r()?.categories.rows ?? []));
+  protected readonly loanBars = computed(() => {
+    const r = this.r();
+    return r ? loanBars(r.loans.years, r.year, r.inProgress) : [];
+  });
+
+  protected pickYear(year: number) {
+    this.view.update((v) => ({ ...v, rok: String(year) }));
+  }
+  protected pickTab(tab: Tab) {
+    this.view.update((v) => ({ ...v, widok: tab }));
+  }
+  protected print() {
+    window.print();
+  }
+}

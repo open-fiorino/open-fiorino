@@ -1,0 +1,509 @@
+<div class="stack">
+  <ui-page-header heading="Raporty" [lead]="lead()">
+    @if (r()) {
+      <div class="row no-print">
+        <a uiButton="secondary" [href]="csvUrl()" download><ui-icon name="import" />Pobierz CSV</a>
+        <button uiButton="secondary" type="button" (click)="print()"><ui-icon name="file" />Drukuj</button>
+      </div>
+    }
+  </ui-page-header>
+
+  <div class="controls no-print">
+    @if (yearOptions().length > 1) {
+      <ui-segmented label="Rok" [options]="yearOptions()" [value]="year()" (valueChange)="pickYear($event)" />
+    }
+    <ui-segmented label="Zakładka raportu" [options]="tabs" [value]="tab()" (valueChange)="pickTab($event)" />
+  </div>
+
+  @if (data.error(); as e) {
+    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  }
+
+  @if (r(); as r) {
+    @if (skipped()) {
+      <p class="meta">{{ skipped() }}</p>
+    }
+
+    @switch (tab()) {
+      @case ('majatek') {
+        <ui-card
+          heading="Oszczędności i inwestycje"
+          lead="Salda kont i wartość inwestycji na koniec każdego miesiąca"
+        >
+          @if (r.net.missing.length) {
+            <ui-notice kind="warning">
+              <p>
+                <strong>Brak danych z początku roku.</strong>
+                @for (m of r.net.missing; track m.name) {
+                  Saldo konta „{{ m.name }}” znamy od {{ m.since | day }}.
+                }
+                @if (r.net.start) {
+                  Wzrost liczymy od {{ r.net.start | day }}, a nie od zera.
+                } @else {
+                  W {{ r.year }} nie ma dnia ze znanym saldem wszystkich kont, więc wzrostu nie liczymy.
+                }
+              </p>
+            </ui-notice>
+          }
+          @if (r.net.change !== null) {
+            <div class="hero">
+              <strong class="big num">{{ r.net.change | money: 'sign' }}</strong>
+              <span class="meta"
+                >od {{ r.net.start | day }} do {{ r.end | day }}: z {{ r.net.quarters[0].total | money }} do
+                {{ r.net.quarters.at(-1)!.total | money }}</span
+              >
+            </div>
+          }
+          @if (netPoints().dates.length > 1) {
+            <ui-time-chart
+              label="Oszczędności i inwestycje na koniec każdego miesiąca"
+              name="Oszczędności i inwestycje"
+              [dates]="netPoints().dates"
+              [values]="netPoints().values"
+              [format]="zl"
+              [height]="240"
+              [neutral]="true"
+            />
+          }
+        </ui-card>
+
+        @if (r.net.change !== null) {
+          <ui-card heading="Skąd wzrost" lead="W tys. zł; słupki zaczynają się od zera">
+            <ui-bar-chart
+              label="Skąd wzrost oszczędności i inwestycji"
+              [bars]="growth()"
+              valueName="zł"
+              [format]="zl"
+              [height]="220"
+            />
+            <ui-table>
+              <table>
+                <caption class="visually-hidden">
+                  Oszczędności i inwestycje kwartał po kwartale
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Koniec okresu</th>
+                    <th scope="col" class="right">Gotówka i konta</th>
+                    <th scope="col" class="right">Inwestycje</th>
+                    <th scope="col" class="right">Razem</th>
+                    <th scope="col" class="right">Zmiana</th>
+                    <th scope="col" class="right">W tym odłożone</th>
+                    <th scope="col" class="right">W tym zyski</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (q of r.net.quarters; track q.date) {
+                    <tr>
+                      <th scope="row" class="lead nowrap">{{ q.date | day }}</th>
+                      <td class="right num nowrap" data-label="Gotówka i konta">{{ q.bank | money }}</td>
+                      <td class="right num nowrap" data-label="Inwestycje">{{ q.investments | money }}</td>
+                      <td class="right num nowrap" data-label="Razem">{{ q.total | money }}</td>
+                      <td class="right num nowrap" data-label="Zmiana">{{ q.change | money: 'sign' }}</td>
+                      <td class="right num nowrap" data-label="W tym odłożone">
+                        {{ q.saved | money: 'sign' }}
+                      </td>
+                      <td class="right num nowrap" data-label="W tym zyski">{{ q.gains | money: 'sign' }}</td>
+                    </tr>
+                  }
+                  <tr class="total" data-testid="growth-total">
+                    <th scope="row" class="lead">Razem</th>
+                    <td class="hide-phone"></td>
+                    <td class="hide-phone"></td>
+                    <td class="hide-phone"></td>
+                    <td class="right num nowrap" data-label="Zmiana">{{ r.net.change | money: 'sign' }}</td>
+                    <td class="right num nowrap" data-label="W tym odłożone">
+                      {{ r.net.saved | money: 'sign' }}
+                    </td>
+                    <td class="right num nowrap" data-label="W tym zyski">
+                      {{ r.net.gains | money: 'sign' }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </ui-table>
+            <p class="meta">
+              Kredytów tu nie odejmujemy.
+              @if (r.loans.loans.length) {
+                Do spłaty zostało {{ loanLeft() | money }}.
+                <a routerLink="/kredyty" class="no-print">Zobacz kredyty</a>
+              }
+            </p>
+            <ui-details label="Jak liczymy">
+              <p>
+                Oszczędności i inwestycje to salda kont w złotych i wartość inwestycji, tak jak na Pulpicie.
+                Saldo z dnia sprzed ostatniego wyciągu liczymy od znanego salda wstecz przez transakcje.
+              </p>
+              <p>
+                Zyski z inwestycji to zmiana wyniku z ekranu Inwestycje: wzrost cen, zakończone sprzedaże,
+                dywidendy i opłaty. Odłożone to cała reszta zmiany, więc obie części dają zmianę co do grosza.
+              </p>
+              @if (flowGap(); as g) {
+                <p>
+                  Wpływy minus wydatki z Transakcji: {{ g.flow | money: 'sign' }}.
+                  @if (g.gap) {
+                    Różnica {{ g.gap | money: 'sign' }} to przelewy na rachunek maklerski nieoznaczone jako
+                    przelew własny, gotówka czekająca na rachunku maklerskim albo przelewy na konta spoza
+                    raportu.
+                  }
+                </p>
+              }
+            </ui-details>
+          </ui-card>
+        }
+      }
+
+      @case ('wplywy') {
+        <ui-card heading="Wpływy i wydatki" [lead]="'Każdy miesiąc ' + r.year">
+          @if (lateStart(); as from) {
+            <ui-notice kind="warning">
+              <p>
+                <strong>Wyciągi zaczynają się {{ from | day }}.</strong> Miesięcy sprzed tej daty nie liczymy
+                jako zero, tylko jako brak danych.
+              </p>
+            </ui-notice>
+          }
+          @if (!r.dataStart) {
+            <ui-empty
+              icon="receipt"
+              heading="Brak wyciągów"
+              text="Wgraj wyciąg z banku, a pokażemy wpływy i wydatki."
+            >
+              <a uiButton="secondary" routerLink="/import" class="no-print">Wgraj wyciąg</a>
+            </ui-empty>
+          } @else {
+            <div class="stats">
+              <ui-stat label="Wpłynęło">{{ r.flow.total.income | money }}</ui-stat>
+              <ui-stat label="Wydane">{{ r.flow.total.expenses | money }}</ui-stat>
+              <ui-stat
+                label="Odłożone"
+                [note]="r.flow.total.share === null ? '' : (r.flow.total.share | pct) + ' wpływów'"
+                >{{ r.flow.total.saved | money: 'sign' }}</ui-stat
+              >
+              @if (r.flow.average; as a) {
+                <ui-stat label="Średnio wydane w miesiącu" [note]="monthRange(a.from, a.to)">{{
+                  a.expenses | money
+                }}</ui-stat>
+              }
+            </div>
+            <ui-bar-chart
+              [label]="'Wpływy i wydatki w każdym miesiącu ' + r.year"
+              [bars]="flowBars()"
+              valueName="wpływy"
+              partName="wydatki"
+              restName="odłożone"
+            />
+            <ui-legend
+              [items]="[
+                { kind: 'outline', label: 'Wpływy' },
+                { kind: 'bar', label: 'Wydatki' },
+                { kind: 'hatched', label: 'Miesiąc w toku' },
+              ]"
+            />
+            <ui-table>
+              <table>
+                <caption class="visually-hidden">
+                  Wpływy i wydatki w każdym miesiącu
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Miesiąc</th>
+                    <th scope="col" class="right">Wpływy</th>
+                    <th scope="col" class="right">Wydatki</th>
+                    <th scope="col" class="right">Odłożone</th>
+                    <th scope="col" class="right">Część wpływów</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (m of r.flow.months; track m.month) {
+                    <tr>
+                      <th scope="row" class="lead">
+                        {{ longMonth(m.month) }}
+                        @if (m.inProgress) {
+                          <span class="sub">w toku, do {{ dayMonth(r.end) }}</span>
+                        }
+                      </th>
+                      @if (m.income === null) {
+                        <td class="meta" colspan="4" data-label="Dane">brak danych</td>
+                      } @else {
+                        <td class="right num nowrap" data-label="Wpływy">{{ m.income | money }}</td>
+                        <td class="right num nowrap" data-label="Wydatki">{{ m.expenses | money }}</td>
+                        <td class="right num nowrap" data-label="Odłożone">{{ m.saved | money: 'sign' }}</td>
+                        <td class="right num nowrap" data-label="Część wpływów">{{ m.share | pct }}</td>
+                      }
+                    </tr>
+                  }
+                  <tr class="total">
+                    <th scope="row" class="lead">Razem</th>
+                    <td class="right num nowrap" data-label="Wpływy">{{ r.flow.total.income | money }}</td>
+                    <td class="right num nowrap" data-label="Wydatki">{{ r.flow.total.expenses | money }}</td>
+                    <td class="right num nowrap" data-label="Odłożone">
+                      {{ r.flow.total.saved | money: 'sign' }}
+                    </td>
+                    <td class="right num nowrap" data-label="Część wpływów">
+                      {{ r.flow.total.share | pct }}
+                    </td>
+                  </tr>
+                  @if (r.flow.average; as a) {
+                    <tr>
+                      <th scope="row" class="lead">
+                        Średnio w miesiącu<span class="sub">{{ monthRange(a.from, a.to) }}</span>
+                      </th>
+                      <td class="right num nowrap" data-label="Wpływy">{{ a.income | money }}</td>
+                      <td class="right num nowrap" data-label="Wydatki">{{ a.expenses | money }}</td>
+                      <td class="right num nowrap" data-label="Odłożone">{{ a.saved | money: 'sign' }}</td>
+                      <td class="right num nowrap" data-label="Część wpływów">{{ a.share | pct }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </ui-table>
+          }
+        </ui-card>
+
+        @if (r.dataStart) {
+          <ui-card heading="Odłożona część wpływów" lead="Wpływy minus wydatki, w procentach wpływów">
+            <ui-bar-chart
+              [label]="'Odłożona część wpływów w każdym miesiącu ' + r.year"
+              [bars]="shareBars()"
+              valueName="wpływów"
+              [format]="pct"
+              [axis]="pct"
+              [height]="180"
+            />
+            <ui-details label="Jak liczymy">
+              <p>
+                Wpływy i wydatki to te same kwoty co w Transakcjach. Przelewy między własnymi kontami nie są
+                ani wpływem, ani wydatkiem.
+              </p>
+              <p>Średnia bierze tylko zakończone miesiące, które wyciągi obejmują w całości.</p>
+            </ui-details>
+          </ui-card>
+        }
+      }
+
+      @case ('kategorie') {
+        @let c = r.categories;
+        <ui-card
+          heading="Kategorie"
+          [lead]="
+            c.months.length
+              ? 'Średnio w miesiącu, ' + monthRange(c.months[0], c.months.at(-1)!) + ' ' + r.year
+              : 'Wydatki według kategorii'
+          "
+        >
+          @if (!c.months.length) {
+            <ui-empty
+              icon="receipt"
+              heading="Brak zakończonych miesięcy"
+              [text]="'Średnie pokażemy, gdy wyciągi obejmą cały miesiąc ' + r.year + '.'"
+            />
+          } @else {
+            @if (!c.earlier.length) {
+              <ui-notice kind="warning">
+                <p>
+                  Wyciągi nie obejmują tych samych miesięcy {{ r.year - 1 }}, więc nie porównujemy z
+                  poprzednim rokiem.
+                </p>
+              </ui-notice>
+            }
+            <ui-compare-bars
+              [label]="'Średnie wydatki w miesiącu według kategorii, ' + r.year"
+              [rows]="categoryRows()"
+              [previousName]="'średnio ' + (r.year - 1)"
+              [format]="zl"
+            />
+            @if (c.earlier.length) {
+              <ui-legend
+                [items]="[
+                  { kind: 'bar', label: 'Średnio ' + r.year },
+                  { kind: 'mark', label: 'Średnio ' + (r.year - 1) },
+                ]"
+              />
+            }
+            <ui-table>
+              <table>
+                <caption class="visually-hidden">
+                  Średnie wydatki według kategorii
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Kategoria</th>
+                    @if (c.current) {
+                      <th scope="col" class="right">{{ longMonth(c.current) }}, do {{ dayMonth(r.end) }}</th>
+                    }
+                    <th scope="col" class="right">Średnio {{ r.year }}</th>
+                    <th scope="col" class="right">Średnio {{ r.year - 1 }}</th>
+                    <th scope="col" class="right">Zmiana</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (x of c.rows.concat([c.total]); track x.name) {
+                    <tr [class.total]="$last">
+                      <th scope="row" class="lead">{{ x.name }}</th>
+                      @if (c.current) {
+                        <td class="right num nowrap" [attr.data-label]="'Miesiąc w toku'">
+                          {{ x.current | money }}
+                        </td>
+                      }
+                      <td class="right num nowrap" [attr.data-label]="'Średnio ' + r.year">
+                        {{ x.average | money }}
+                      </td>
+                      <td class="right num nowrap" [attr.data-label]="'Średnio ' + (r.year - 1)">
+                        {{ x.previous === null ? 'brak danych' : (x.previous | money) }}
+                      </td>
+                      <td class="right num nowrap" data-label="Zmiana">{{ x.change | pct: 'sign' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </ui-table>
+            <ui-details label="Jak liczymy">
+              <p>
+                Wydatki z Transakcji bez przelewów własnych, podzielone przez liczbę zakończonych miesięcy.
+                Rok wcześniej liczymy z tych samych miesięcy, tylko gdy wyciągi obejmują je wszystkie.
+              </p>
+            </ui-details>
+          }
+        </ui-card>
+      }
+
+      @case ('kredyty') {
+        <ui-card heading="Kredyty rok po roku" lead="Raty zapłacone do końca okresu, ze wszystkich kredytów">
+          @if (!r.loans.years.length) {
+            <ui-empty
+              icon="home"
+              heading="Brak spłaconych rat"
+              text="Dodaj kredyt, a pokażemy odsetki i kapitał rok po roku."
+            >
+              <a uiButton="secondary" routerLink="/kredyty" class="no-print">Przejdź do kredytów</a>
+            </ui-empty>
+          } @else {
+            @if (r.loans.year; as y) {
+              <div class="stats">
+                <ui-stat [label]="'Raty w ' + r.year" [note]="plural(y.count, 'rata', 'raty', 'rat')">{{
+                  y.paid | money
+                }}</ui-stat>
+                <ui-stat label="Odsetki" [note]="((y.paid ? y.interest / y.paid : 0) | pct) + ' rat'">{{
+                  y.interest | money
+                }}</ui-stat>
+                <ui-stat label="Kapitał">{{ y.principal | money }}</ui-stat>
+                <ui-stat label="Nadpłaty">{{ y.overpayment | money }}</ui-stat>
+              </div>
+            }
+            <ui-bar-chart
+              label="Raty zapłacone w każdym roku"
+              [bars]="loanBars()"
+              valueName="raty"
+              partName="odsetki"
+              restName="kapitał"
+            />
+            <ui-legend
+              [items]="[
+                { kind: 'outline', label: 'Kapitał' },
+                { kind: 'bar', label: 'Odsetki' },
+              ]"
+            />
+            <ui-table>
+              <table>
+                <caption class="visually-hidden">
+                  Raty kredytów rok po roku
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Rok</th>
+                    <th scope="col" class="right">Liczba rat</th>
+                    <th scope="col" class="right">Raty razem</th>
+                    <th scope="col" class="right">Odsetki</th>
+                    <th scope="col" class="right">Kapitał</th>
+                    <th scope="col" class="right">Nadpłaty</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (y of r.loans.years; track y.year) {
+                    <tr [class.selected]="y.year === r.year">
+                      <th scope="row" class="lead">{{ y.year }}</th>
+                      <td class="right num" data-label="Liczba rat">{{ y.count }}</td>
+                      <td class="right num nowrap" data-label="Raty razem">{{ y.paid | money }}</td>
+                      <td class="right num nowrap" data-label="Odsetki">{{ y.interest | money }}</td>
+                      <td class="right num nowrap" data-label="Kapitał">{{ y.principal | money }}</td>
+                      <td class="right num nowrap" data-label="Nadpłaty">{{ y.overpayment | money }}</td>
+                    </tr>
+                  }
+                  <tr class="total">
+                    <th scope="row" class="lead">Razem</th>
+                    <td class="right num" data-label="Liczba rat">{{ r.loans.total.count }}</td>
+                    <td class="right num nowrap" data-label="Raty razem">{{ r.loans.total.paid | money }}</td>
+                    <td class="right num nowrap" data-label="Odsetki">
+                      {{ r.loans.total.interest | money }}
+                    </td>
+                    <td class="right num nowrap" data-label="Kapitał">
+                      {{ r.loans.total.principal | money }}
+                    </td>
+                    <td class="right num nowrap" data-label="Nadpłaty">
+                      {{ r.loans.total.overpayment | money }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </ui-table>
+            <ui-details label="Jak liczymy">
+              <p>
+                Raty z harmonogramu każdego kredytu, tak jak na ekranie Kredyty, do {{ r.end | day }}.
+                Nadpłata liczy się w roku raty, po której ją wpłacono.
+              </p>
+            </ui-details>
+          }
+        </ui-card>
+      }
+
+      @case ('rok') {
+        @let s = r.summary;
+        <ui-card [heading]="'Rok w pigułce ' + r.year" [lead]="lead()">
+          <div class="pill">
+            <ui-stat
+              label="Odłożone"
+              [note]="
+                s.share === null
+                  ? 'brak wyciągów'
+                  : (s.share | pct) +
+                    ' wpływów' +
+                    (s.previousShare === null ? '' : ', rok wcześniej ' + (s.previousShare | pct))
+              "
+              >{{ s.saved === null ? 'brak danych' : (s.saved | money: 'sign') }}</ui-stat
+            >
+            <ui-stat
+              label="Najlepszy miesiąc"
+              [note]="s.best ? 'odłożone ' + (s.best.saved | money: 'sign') : 'brak zakończonych miesięcy'"
+              >{{ s.best ? longMonth(s.best.month) : '–' }}</ui-stat
+            >
+            <ui-stat
+              label="Najdroższy miesiąc"
+              [note]="
+                s.costliest
+                  ? 'wydane ' + (s.costliest.expenses | money) + '; zwykle ' + (s.typical | money)
+                  : 'brak zakończonych miesięcy'
+              "
+              >{{ s.costliest ? longMonth(s.costliest.month) : '–' }}</ui-stat
+            >
+            <ui-stat
+              label="Oszczędności i inwestycje"
+              [note]="s.change === null ? 'brak danych z początku roku' : 'zmiana od ' + (r.net.start | day)"
+              >{{ s.change === null ? '–' : (s.change | money: 'sign') }}</ui-stat
+            >
+            <ui-stat
+              label="Zyski z inwestycji"
+              [note]="s.gains === null ? '' : 'zmiana wyniku z Inwestycji'"
+              >{{ s.gains === null ? '–' : (s.gains | money: 'sign') }}</ui-stat
+            >
+            <ui-stat label="Odsetki od kredytów" [note]="s.interest === null ? 'brak rat w tym roku' : ''">{{
+              s.interest === null ? '–' : (s.interest | money)
+            }}</ui-stat>
+          </div>
+        </ui-card>
+      }
+    }
+  } @else if (data.isLoading()) {
+    <ui-card><ui-skeleton [lines]="4" [block]="240" /></ui-card>
+  }
+</div>

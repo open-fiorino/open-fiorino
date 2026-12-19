@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { between, nearest, ticks, timeTicks } from './geometry';
+import { barDomain, between, nearest, ticks, timeTicks } from './geometry';
 
 describe('chart geometry', () => {
   it('splits the area where the lines cross', () => {
@@ -36,5 +36,15 @@ describe('chart geometry', () => {
 
   it('finds the nearest index', () => {
     expect([-5, 4, 6, 99].map((x) => nearest([0, 10, 20], x))).toEqual([0, 0, 1, 2]);
+  });
+
+  it('starts bars at zero and ends on round ticks', () => {
+    expect(barDomain([12900, 15900, 8000])).toEqual({
+      min: 0,
+      max: 20000,
+      ticks: [0, 5000, 10000, 15000, 20000],
+    });
+    expect(barDomain([-0.12, 0.38])).toEqual({ min: -0.2, max: 0.4, ticks: [-0.2, 0, 0.2, 0.4] });
+    expect(barDomain([])).toEqual({ min: 0, max: 1, ticks: [0] });
   });
 });

@@ -1,0 +1,341 @@
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { money, short } from '../format';
+import { barDomain } from './geometry';
+
+export interface Bar {
+  /** Under the bar, short: `sty`, `2025`. */
+  label: string;
+  /** In the readout, whole: `styczeń 2026`. */
+  name: string;
+  /** Null when there is no data: an empty slot, never a zero. */
+  value: number | null;
+  /** Lower part drawn dark inside an outlined bar, e.g. spending inside income. */
+  part?: number | null;
+  /** The bar floats from here, for the steps of a breakdown. */
+  base?: number;
+  /** Still going on: hatched. */
+  pending?: boolean;
+  tone?: 'ink' | 'soft' | 'muted';
+  /** Short text above the bar. */
+  text?: string;
+}
+
+/**
+ * Bars that start at zero, in columns of equal width. Pointer, touch and arrow keys move the readout.
+ * Give `part` to draw an outlined whole with a dark part inside; name both with `valueName` and `partName`.
+ */
+@Component({
+  selector: 'ui-bar-chart',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.many]': 'bars().length > 8' },
+  template: `
+    <div
+      class="plot"
+      role="slider"
+      tabindex="0"
+      [style.height.px]="height()"
+      [attr.aria-label]="label()"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="bars().length - 1"
+      [attr.aria-valuenow]="active() ?? bars().length - 1"
+      [attr.aria-valuetext]="spoken()"
+      (keydown)="key($event)"
+      (pointerleave)="hover.set(null)"
+      (blur)="hover.set(null)"
+    >
+      <div class="area">
+        @for (t of yTicks(); track t.value) {
+          <span class="tick" [class.zero]="t.value === 0" [style.top.%]="t.top" aria-hidden="true"
+            ><span>{{ t.label }}</span></span
+          >
+        }
+        <div class="cols" aria-hidden="true">
+          @for (s of shapes(); track $index) {
+            <div
+              class="col"
+              [class.on]="active() === $index"
+              (pointerenter)="hover.set($index)"
+              (pointerdown)="hover.set($index)"
+            >
+              @if (s.bar; as b) {
+                <span
+                  class="bar"
+                  [class]="'bar ' + s.tone"
+                  [class.outline]="s.part"
+                  [class.pending]="s.pending"
+                  [style.top.%]="b.top"
+                  [style.bottom.%]="b.bottom"
+                ></span>
+                @if (s.part; as p) {
+                  <span
+                    class="part"
+                    [class.pending]="s.pending"
+                    [style.top.%]="p.top"
+                    [style.bottom.%]="p.bottom"
+                  ></span>
+                }
+                @if (s.text) {
+                  <span class="text num" [style.bottom.%]="100 - b.top">{{ s.text }}</span>
+                }
+              } @else {
+                <span class="none" [style.top.%]="zero()"></span>
+              }
+            </div>
+          }
+        </div>
+        @if (tip(); as t) {
+          <div class="tip" [class.flip]="t.flip" [style.left.%]="t.left" aria-hidden="true">
+            <span class="meta">{{ t.name }}</span>
+            @for (r of t.rows; track r.label) {
+              <span class="pair"
+                ><strong class="num">{{ r.value }}</strong> {{ r.label }}</span
+              >
+            }
+          </div>
+        }
+      </div>
+    </div>
+    <div class="x" aria-hidden="true">
+      @for (b of bars(); track $index) {
+        <span [class.on]="active() === $index">{{ b.label }}</span>
+      }
+    </div>
+  `,
+  styles: `
+    :host {
+      display: block;
+      min-width: 0;
+      container-type: inline-size;
+      --gutter: 58px;
+    }
+    .plot {
+      position: relative;
+      border-radius: 8px;
+      touch-action: pan-y;
+    }
+    .area {
+      position: absolute;
+      inset: 22px 0 0 var(--gutter);
+    }
+    .tick {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px solid var(--sunk);
+    }
+    .tick.zero {
+      border-top-color: var(--control);
+      z-index: 1;
+    }
+    .tick span {
+      position: absolute;
+      right: calc(100% + 8px);
+      transform: translateY(-50%);
+      color: var(--text-2);
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .cols {
+      position: absolute;
+      inset: 0;
+      display: flex;
+    }
+    .col {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .col.on {
+      background: rgb(19 22 28 / 0.04);
+      border-radius: 6px 6px 0 0;
+    }
+    .bar,
+    .part,
+    .none {
+      position: absolute;
+      left: 50%;
+      width: min(44px, 72%);
+      transform: translateX(-50%);
+    }
+    .bar {
+      border-radius: 4px 4px 0 0;
+      background: var(--text);
+    }
+    .bar.soft {
+      background: var(--text-2);
+    }
+    .bar.muted {
+      background: var(--context);
+    }
+    .bar.outline {
+      border: 1.5px solid var(--control);
+      border-bottom: 0;
+      background: var(--card);
+    }
+    .bar.outline.pending {
+      border-style: dashed;
+    }
+    .part {
+      border-radius: 2px 2px 0 0;
+      background: var(--text);
+    }
+    .bar.pending:not(.outline),
+    .part.pending {
+      background: repeating-linear-gradient(135deg, var(--text) 0 2px, var(--context) 2px 5px);
+    }
+    .none {
+      height: 0;
+      border-top: 2px dashed var(--context);
+    }
+    .text {
+      position: absolute;
+      left: 0;
+      right: 0;
+      margin-bottom: 4px;
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .x {
+      display: flex;
+      margin: 6px 0 0 var(--gutter);
+    }
+    .x span {
+      flex: 1 1 0;
+      min-width: 0;
+      color: var(--text-2);
+      font-size: 0.8125rem;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .x span.on {
+      color: var(--text);
+      font-weight: 600;
+    }
+    @container (max-width: 560px) {
+      :host(.many) .x span:nth-child(even):not(.on) {
+        visibility: hidden;
+      }
+      :host(.many) .text {
+        display: none;
+      }
+    }
+    .tip {
+      position: absolute;
+      top: -14px;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      width: max-content;
+      max-width: 240px;
+      margin-left: 18px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      box-shadow: 0 6px 20px rgb(19 22 28 / 0.12);
+      font-size: 0.875rem;
+      line-height: 1.4;
+      pointer-events: none;
+    }
+    .tip.flip {
+      margin-left: -18px;
+      transform: translateX(-100%);
+    }
+    .pair {
+      color: var(--text-2);
+    }
+    .pair strong {
+      color: var(--text);
+    }
+  `,
+})
+export class BarChart {
+  readonly label = input.required<string>();
+  readonly bars = input.required<Bar[]>();
+  readonly height = input(240);
+  readonly format = input<(x: number) => string>((x) => money(x, { digits: 0 }));
+  readonly axis = input<(x: number) => string>(short);
+  readonly valueName = input('');
+  readonly partName = input('');
+  /** Name of the outlined rest above the part, e.g. "odłożone". */
+  readonly restName = input('');
+
+  protected readonly hover = signal<number | null>(null);
+  protected readonly active = computed(() => {
+    const h = this.hover();
+    return h === null ? null : Math.min(h, this.bars().length - 1);
+  });
+
+  private readonly domain = computed(() =>
+    barDomain(
+      this.bars().flatMap((b) =>
+        b.value === null ? [] : [b.base ?? 0, (b.base ?? 0) + b.value, ...(b.part == null ? [] : [b.part])],
+      ),
+    ),
+  );
+  private readonly y = computed(() => {
+    const { min, max } = this.domain();
+    return (v: number) => ((max - v) / (max - min)) * 100;
+  });
+  protected readonly zero = computed(() => this.y()(0));
+  protected readonly yTicks = computed(() =>
+    this.domain().ticks.map((value) => ({ value, top: this.y()(value), label: this.axis()(value) })),
+  );
+
+  protected readonly shapes = computed(() => {
+    const y = this.y();
+    const span = (a: number, b: number) => ({ top: y(Math.max(a, b)), bottom: 100 - y(Math.min(a, b)) });
+    return this.bars().map((b) => {
+      const from = b.base ?? 0;
+      return {
+        bar: b.value === null ? null : span(from, from + b.value),
+        part: b.value === null || b.part == null ? null : span(0, b.part),
+        tone: b.tone ?? 'ink',
+        pending: !!b.pending,
+        text: b.text ?? '',
+      };
+    });
+  });
+
+  private rows(b: Bar) {
+    const f = this.format();
+    if (b.value === null) return [{ label: '', value: 'brak danych' }];
+    if (b.part == null) return [{ label: this.valueName(), value: f(b.value) }];
+    return [
+      { label: this.valueName(), value: f(b.value) },
+      { label: this.partName(), value: f(b.part) },
+      ...(this.restName() ? [{ label: this.restName(), value: f(b.value - b.part) }] : []),
+    ];
+  }
+
+  protected readonly tip = computed(() => {
+    const i = this.active();
+    if (i === null) return null;
+    const b = this.bars()[i];
+    const left = ((i + 0.5) / this.bars().length) * 100;
+    return { left, flip: left > 50, name: b.name + (b.pending ? ', w toku' : ''), rows: this.rows(b) };
+  });
+
+  protected readonly spoken = computed(() => {
+    const i = this.active() ?? this.bars().length - 1;
+    const b = this.bars()[i];
+    if (!b) return '';
+    const rows = this.rows(b).map((r) => (r.label ? `${r.label} ${r.value}` : r.value));
+    return [b.name + (b.pending ? ', w toku' : ''), ...rows].join(', ');
+  });
+
+  protected key(e: KeyboardEvent) {
+    const n = this.bars().length;
+    const at = this.active() ?? n - 1;
+    const to: Record<string, number> = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: n - 1 };
+    if (e.key === 'Escape') this.hover.set(null);
+    if (to[e.key] === undefined) return;
+    e.preventDefault();
+    this.hover.set(Math.max(0, Math.min(n - 1, to[e.key])));
+  }
+}

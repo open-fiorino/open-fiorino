@@ -1,0 +1,112 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { money } from '../format';
+
+export interface CompareRow {
+  name: string;
+  value: number;
+  /** The same thing earlier; null when it is not known. */
+  previous: number | null;
+  /** Short text beside the value, e.g. the change. */
+  note?: string;
+}
+
+/** Horizontal bars from zero with a mark where each one stood before. Every number is also text. */
+@Component({
+  selector: 'ui-compare-bars',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ul [attr.aria-label]="label()">
+      @for (r of shown(); track r.name) {
+        <li>
+          <span class="name">{{ r.name }}</span>
+          <span class="value num"
+            >{{ format()(r.value) }}
+            @if (r.previous !== null) {
+              <span class="visually-hidden">, {{ previousName() }}: {{ format()(r.previous) }}</span>
+            }
+          </span>
+          @if (r.note) {
+            <span class="note num">{{ r.note }}</span>
+          }
+          <span class="track" aria-hidden="true">
+            <span class="bar" [style.width.%]="r.width"></span>
+            @if (r.mark !== null) {
+              <span class="mark" [style.left.%]="r.mark"></span>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  `,
+  styles: `
+    :host {
+      display: block;
+      min-width: 0;
+    }
+    ul {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: baseline;
+      gap: 4px 12px;
+    }
+    .name {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .value {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .note {
+      min-width: 4.5em;
+      color: var(--text-2);
+      font-size: 0.875rem;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .track {
+      position: relative;
+      grid-column: 1 / -1;
+      height: 12px;
+      border-radius: 0 4px 4px 0;
+      background: var(--sunk);
+    }
+    .bar {
+      position: absolute;
+      inset: 0 auto 0 0;
+      border-radius: 0 4px 4px 0;
+      background: var(--text);
+    }
+    .mark {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 4px;
+      margin-left: -2px;
+      border-radius: 2px;
+      background: var(--context);
+      box-shadow: 0 0 0 2px var(--card);
+    }
+  `,
+})
+export class CompareBars {
+  readonly label = input.required<string>();
+  readonly rows = input.required<CompareRow[]>();
+  readonly previousName = input('wcześniej');
+  readonly format = input<(x: number) => string>((x) => money(x, { digits: 0 }));
+
+  protected readonly shown = computed(() => {
+    const rows = this.rows();
+    const max = Math.max(1, ...rows.flatMap((r) => [r.value, r.previous ?? 0]));
+    const at = (x: number) => (Math.max(0, x) / max) * 100;
+    return rows.map((r) => ({ ...r, width: at(r.value), mark: r.previous === null ? null : at(r.previous) }));
+  });
+}

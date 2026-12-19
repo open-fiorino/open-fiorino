@@ -104,3 +104,20 @@ export function nearest(list: number[], t: number): number {
   }
   return lo > 0 && t - list[lo - 1] < list[lo] - t ? lo - 1 : lo;
 }
+
+/** Value range for bars: always holds zero and ends on round ticks. */
+export function barDomain(values: number[], count = 4): { min: number; max: number; ticks: number[] } {
+  const lo = Math.min(0, ...values);
+  const hi = Math.max(0, ...values);
+  if (lo === hi) return { min: 0, max: 1, ticks: [0] };
+  const rough = ticks(lo, hi, count);
+  const step = rough.length > 1 ? rough[1] - rough[0] : Math.abs(hi - lo);
+  const min = Math.floor(lo / step + 1e-9) * step;
+  const max = Math.ceil(hi / step - 1e-9) * step;
+  const out: number[] = [];
+  for (let i = 0; i <= Math.round((max - min) / step); i++) {
+    const v = min + i * step;
+    out.push(Math.abs(v) < step * 1e-6 ? 0 : Number(v.toPrecision(12)));
+  }
+  return { min, max, ticks: out };
+}

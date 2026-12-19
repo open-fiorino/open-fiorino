@@ -33,6 +33,7 @@ const ICONS = {
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   up: 'M6 15l6-6 6 6',
   lock: 'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',
+  bars: 'M5 20V11M12 20V4M19 20v-6M3 20h18',
 } as const;
 
 export type IconName = keyof typeof ICONS;

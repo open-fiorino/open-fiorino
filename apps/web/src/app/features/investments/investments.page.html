@@ -3,7 +3,7 @@
     <button uiButton="secondary" type="button" (click)="adding.set(true)">
       <ui-icon name="plus" />Dodaj transakcję
     </button>
-    <a uiButton routerLink="/import"><ui-icon name="import" />Wgraj plik XTB</a>
+    <a uiButton routerLink="/import"><ui-icon name="import" />Wgraj plik od maklera</a>
   </ui-page-header>
 
   @if (portfolio.error() || series.error(); as e) {
@@ -16,9 +16,9 @@
         <ui-empty
           icon="chart"
           heading="Zobacz, kiedy portfel zarabiał, a kiedy tracił"
-          text="Wgraj historię konta z xStation. Pobierzemy dawne ceny akcji i pokażemy wynik dzień po dniu, razem z każdym zakupem."
+          text="Wgraj historię rachunku od maklera albo dopisz transakcje ręcznie. Pobierzemy dawne ceny akcji i pokażemy wynik dzień po dniu, razem z każdym zakupem."
         >
-          <a uiButton routerLink="/import">Wgraj plik XTB</a>
+          <a uiButton routerLink="/import">Wgraj plik od maklera</a>
           <button uiButton="secondary" type="button" (click)="adding.set(true)">
             Dodaj transakcję ręcznie
           </button>
@@ -36,13 +36,31 @@
         </ui-notice>
       }
 
+      @if (allAccounts().length) {
+        <ui-card heading="Rachunki" lead="Wybierz rachunek, żeby zobaczyć tylko jego wynik.">
+          @if (account()) {
+            <button uiCardActions uiButton="link" type="button" (click)="setAccount(null)">
+              Wszystkie rachunki
+            </button>
+          }
+          <app-account-groups [accounts]="allAccounts()" [selected]="account()" (pick)="setAccount($event)" />
+        </ui-card>
+      }
+
+      @if (statedShown()) {
+        <ui-notice>
+          Rachunki takie jak PPK znamy tylko z wartości na dany dzień. Ich zmiana obejmuje wpłaty, więc w
+          wyniku liczymy ją jako koszt, nie jako zysk.
+        </ui-notice>
+      }
+
       <div class="scope">
-        @if (accounts().length > 2) {
+        @if (types().length > 2) {
           <ui-segmented
-            label="Rachunek"
-            [options]="accounts()"
-            [value]="account()"
-            (valueChange)="setAccount($event)"
+            label="Rodzaj rachunku"
+            [options]="types()"
+            [value]="type()"
+            (valueChange)="setType($event)"
           />
         }
         <ui-field label="Pokaż">
@@ -305,7 +323,7 @@
         }
       }
 
-      <app-dividends-card [account]="account()" />
+      <app-dividends-card [account]="account()" [accountType]="type()" />
 
       @if (years().length > 1) {
         <ui-card heading="Rok po roku">

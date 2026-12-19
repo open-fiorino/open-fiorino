@@ -4,13 +4,15 @@ import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ListParams, type ListQuery } from '../common/list.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
+import { ACCOUNT_TYPE_NAMES, ACCOUNT_TYPES, BROKER_IDS, BROKERS } from './brokers.js';
 import { InvestmentsService, OPERATIONS } from './investments.service.js';
 import { ASSET_CLASSES, REGIONS } from './mix.js';
 import { DIVIDENDS, MixService } from './mix.service.js';
 import { TradeInput, TradesService } from './trades.service.js';
 
 const id = z.coerce.number().int().positive().optional();
-const Scope = z.object({ account: id, instrument: id });
+const accountType = z.enum(ACCOUNT_TYPES);
+const Scope = z.object({ account: id, instrument: id, type: accountType.optional() });
 const SeriesScope = Scope.extend({
   real: z.enum(['0', '1']).optional(),
   currency: z
@@ -19,13 +21,18 @@ const SeriesScope = Scope.extend({
     .optional(),
 });
 const Search = z.object({ q: z.string().trim().min(2).max(60) });
-const wrapper = z.enum(['regular', 'ike', 'ikze']);
 const currency = z.enum(['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RON', 'CHF']);
 const accountName = z.string().trim().min(1, 'Podaj nazwę').max(60);
-const AccountPatch = z.object({ name: accountName, wrapper, currency }).partial();
-const NewAccount = z.object({
+const broker = z.enum(BROKER_IDS);
+const brokerName = z.string().trim().max(60).nullable();
+const AccountPatch = z
+  .object({ name: accountName, wrapper: accountType, currency, broker, brokerName })
+  .partial();
+export const NewAccount = z.object({
   name: accountName,
-  wrapper: wrapper.default('regular'),
+  broker: broker.default('other'),
+  brokerName: brokerName.optional(),
+  wrapper: accountType.default('regular'),
   currency: currency.default('PLN'),
 });
 const PriceSymbol = z.object({
@@ -35,7 +42,11 @@ const PriceSymbol = z.object({
     .regex(/^[A-Za-z0-9.^=-]{1,20}$/, 'Symbol może mieć litery, cyfry i znaki . - ^ =')
     .nullable(),
 });
-const DividendYear = z.object({ account: id, year: z.coerce.number().int().min(1990).max(2100).optional() });
+const DividendYear = z.object({
+  account: id,
+  type: accountType.optional(),
+  year: z.coerce.number().int().min(1990).max(2100).optional(),
+});
 const share = z.number().int('Podaj całe procenty').min(0, 'Od 0 do 100').max(100, 'Od 0 do 100');
 const Plan = z
   .object({ stock: share, fund: share, bond: share, cash: share })
@@ -68,7 +79,7 @@ export class InvestmentsController {
 
   @Get('mix')
   mix(@CurrentUser() user: User, @ValidQuery(Scope) q: z.infer<typeof Scope>) {
-    return this.mixes.mix(user, q.account);
+    return this.mixes.mix(user, q);
   }
 
   @Put('plan')
@@ -106,17 +117,17 @@ export class InvestmentsController {
 
   @Get('dividends/year')
   dividendYear(@CurrentUser() user: User, @ValidQuery(DividendYear) q: z.infer<typeof DividendYear>) {
-    return this.mixes.dividendYear(user, q.year, q.account);
+    return this.mixes.dividendYear(user, q.year, q);
   }
 
   @Get('portfolio')
   portfolio(@CurrentUser() user: User, @ValidQuery(Scope) q: z.infer<typeof Scope>) {
-    return this.investments.portfolio(user, q.account);
+    return this.investments.portfolio(user, q);
   }
 
   @Get('series')
   series(@CurrentUser() user: User, @ValidQuery(SeriesScope) q: z.infer<typeof SeriesScope>) {
-    return this.investments.series(user, q.account, q.instrument, q.real === '1', q.currency);
+    return this.investments.series(user, q, q.instrument, q.real === '1', q.currency);
   }
 
   @Get('operations')
@@ -138,6 +149,15 @@ export class InvestmentsController {
     return this.trades.remove(user, opId);
   }
 
+  /** The brokers and account types to choose from, so the screens hold no list of their own. */
+  @Get('brokers')
+  brokers() {
+    return {
+      brokers: BROKERS,
+      types: ACCOUNT_TYPES.map((value) => ({ value, label: ACCOUNT_TYPE_NAMES[value] })),
+    };
+  }
+
   @Get('search')
   search(@ValidQuery(Search) q: z.infer<typeof Search>) {
     return this.trades.search(q.q);
@@ -145,7 +165,7 @@ export class InvestmentsController {
 
   @Post('accounts')
   createAccount(@CurrentUser() user: User, @ValidBody(NewAccount) b: z.infer<typeof NewAccount>) {
-    return this.trades.createAccount(user, b.name, b.wrapper, b.currency);
+    return this.trades.createAccount(user, b);
   }
 
   @Patch('accounts/:id')

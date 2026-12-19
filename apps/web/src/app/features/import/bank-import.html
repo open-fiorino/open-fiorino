@@ -13,74 +13,7 @@
     <ui-notice kind="info">
       Nie rozpoznaję układu pliku {{ file()?.name }}. Wskaż, w której kolumnie jest data, kwota i opis.
     </ui-notice>
-    <ui-table class="grid">
-      <table>
-        <caption class="visually-hidden">
-          Początek pliku
-        </caption>
-        <tbody>
-          @for (row of g.slice(0, 6); track $index) {
-            <tr>
-              @for (c of row; track $index) {
-                <td>{{ c }}</td>
-              }
-            </tr>
-          }
-        </tbody>
-      </table>
-    </ui-table>
-    <div class="form-grid">
-      <ui-field label="Wiersze nagłówka" hint="Ile wierszy na górze pominąć">
-        <input
-          uiInput
-          type="number"
-          min="0"
-          max="50"
-          [ngModel]="mapping().headerRows"
-          (ngModelChange)="setMap('headerRows', $event)"
-        />
-      </ui-field>
-      <ui-field label="Kolumna z datą">
-        <select uiInput [ngModel]="mapping().date" (ngModelChange)="setMap('date', $event)">
-          @for (c of columns(); track c.index) {
-            <option [ngValue]="c.index">{{ c.label }}</option>
-          }
-        </select>
-      </ui-field>
-      <ui-field label="Kolumna z kwotą">
-        <select uiInput [ngModel]="mapping().amount" (ngModelChange)="setMap('amount', $event)">
-          @for (c of columns(); track c.index) {
-            <option [ngValue]="c.index">{{ c.label }}</option>
-          }
-        </select>
-      </ui-field>
-      <ui-field label="Kolumna z opisem">
-        <select uiInput [ngModel]="mapping().description" (ngModelChange)="setMap('description', $event)">
-          @for (c of columns(); track c.index) {
-            <option [ngValue]="c.index">{{ c.label }}</option>
-          }
-        </select>
-      </ui-field>
-      <ui-field label="Nadawca lub odbiorca">
-        <select
-          uiInput
-          [ngModel]="mapping().counterparty ?? null"
-          (ngModelChange)="setMap('counterparty', $event)"
-        >
-          <option [ngValue]="null">Brak</option>
-          @for (c of columns(); track c.index) {
-            <option [ngValue]="c.index">{{ c.label }}</option>
-          }
-        </select>
-      </ui-field>
-      <ui-field label="Saldo po transakcji">
-        <select uiInput [ngModel]="mapping().balance ?? null" (ngModelChange)="setMap('balance', $event)">
-          <option [ngValue]="null">Brak</option>
-          @for (c of columns(); track c.index) {
-            <option [ngValue]="c.index">{{ c.label }}</option>
-          }
-        </select>
-      </ui-field>
+    <app-column-map [grid]="g" [fields]="fields" [(mapping)]="mapping">
       <ui-field label="Format daty">
         <select uiInput [ngModel]="mapping().dateFormat" (ngModelChange)="setMap('dateFormat', $event)">
           <option value="YMD">RRRR-MM-DD</option>
@@ -93,7 +26,7 @@
           <option value=".">Kropka: −2650.00</option>
         </select>
       </ui-field>
-    </div>
+    </app-column-map>
     <div class="row">
       <button uiButton type="button" [busy]="busy()" (click)="applyMapping()">Pokaż podgląd</button>
       <button uiButton="link" type="button" (click)="cancel()">Anuluj</button>

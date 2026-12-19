@@ -1,10 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Access, type Level, type Member, type Scope } from '../common/access.js';
+import { Access, type Level, type Member, type Need, type Scope } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import { FxRates } from '../prices/fx.js';
 import { DEFAULT_BENCHMARK, majorOf, PriceSync, unitOf } from '../prices/price-sync.service.js';
 import { toYahoo } from '../prices/symbols.js';
+import { ACCOUNT_TYPES, type AccountType, brokerLabel, type BrokerId } from './brokers.js';
 import { market } from './mix.js';
 import {
   type EngineInstrument,
@@ -27,13 +28,25 @@ export interface Account {
   name: string;
   number: string;
   currency: string;
-  wrapper: 'regular' | 'ike' | 'ikze';
+  wrapper: AccountType;
+  broker: BrokerId;
+  /** Typed in for the broker "Inny". */
+  brokerName: string | null;
 }
 
 export interface AccountView extends Account {
+  brokerLabel: string;
   level: Level;
   canChange: boolean;
 }
+
+/** Which accounts a view covers: one account, all of one type, or all. */
+export interface AccountPick {
+  account?: number;
+  type?: AccountType;
+}
+
+const ACCOUNT_COLUMNS = 'id, name, number, currency, wrapper, broker, broker_name AS "brokerName"';
 
 export interface InstrumentRow extends EngineInstrument {
   symbol: string;
@@ -54,10 +67,11 @@ export const OP_TYPES = [
   'withdrawal',
   'cfd',
   'other',
+  'value',
 ] as const;
 
 export const OPERATIONS: ListSpec = {
-  select: `o.id, o.time, o.type, o.raw_type AS "rawType", o.source, o.quantity, o.price, o.amount, o.comment,
+  select: `o.id, o.time, o.type, o.raw_type AS "rawType", o.source, o.adapter, o.quantity, o.price, o.amount, o.comment,
            o.account_id AS "accountId", a.name AS account, a.currency, o.instrument_id AS "instrumentId", i.symbol, i.name`,
   from: `broker_ops o JOIN broker_accounts a ON a.id = o.account_id LEFT JOIN instruments i ON i.id = o.instrument_id`,
   scope: (s) => s.accounts('broker', 'o.account_id'),
@@ -67,9 +81,10 @@ export const OPERATIONS: ListSpec = {
   search: ['i.symbol', 'i.name', 'o.comment'],
   filters: {
     account: filter.id('o.account_id'),
+    accountType: filter.oneOf('a.wrapper', ACCOUNT_TYPES),
     instrument: filter.id('o.instrument_id'),
     type: filter.oneOf('o.type', OP_TYPES),
-    source: filter.oneOf('o.source', ['xtb', 'manual', 'mcp', 'mail']),
+    source: filter.oneOf('o.source', ['file', 'manual', 'mcp', 'mail']),
     from: filter.dateFrom('o.time'),
     to: filter.dateTo('o.time'),
   },
@@ -108,11 +123,12 @@ export class InvestmentsService {
   async accounts(m: Member | Scope): Promise<AccountView[]> {
     const scope = await this.scopeOf(m);
     const rows = await this.db.query<Account>(
-      'SELECT id, name, number, currency, wrapper FROM broker_accounts WHERE id = ANY($1::bigint[]) ORDER BY id',
+      `SELECT ${ACCOUNT_COLUMNS} FROM broker_accounts WHERE id = ANY($1::bigint[]) ORDER BY id`,
       [scope.ids('broker', 'balance')],
     );
     return rows.map((a) => ({
       ...a,
+      brokerLabel: brokerLabel(a.broker, a.brokerName),
       level: scope.level('broker', a.id),
       canChange: scope.allows('broker', a.id, 'write'),
     }));
@@ -122,17 +138,13 @@ export class InvestmentsService {
    * Holdings and totals come from accounts seen in full. An account seen by its value only adds its
    * value to the list of accounts, never its holdings or operations.
    */
-  async portfolio(m: Member | Scope, accountId?: number) {
+  async portfolio(m: Member | Scope, chosen: AccountPick = {}) {
     const scope = await this.scopeOf(m);
-    const one = scope.whole;
-    const pick = (need: 'full' | 'balance') =>
-      accountId === undefined
-        ? scope.ids('broker', need)
-        : one.ids('broker', need).filter((id) => id === accountId);
+    const accounts = await this.accounts(scope);
+    const pick = (need: 'full' | 'balance') => this.pick(scope, accounts, chosen, need);
     const full = pick('full');
     const valueOnly = pick('balance').filter((id) => !full.includes(id));
-    const [accounts, data, months, values] = await Promise.all([
-      this.accounts(scope),
+    const [data, months, values] = await Promise.all([
       this.load(full, {}),
       this.priceIndex(),
       valueOnly.length ? this.load(valueOnly, {}) : undefined,
@@ -183,16 +195,25 @@ export class InvestmentsService {
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pl'));
 
     const byAccount = new Map<number, number>();
-    for (const h of [...result.holdings, ...(values?.result.holdings ?? [])]) {
+    const snapshots = [...result.snapshots, ...(values?.result.snapshots ?? [])];
+    for (const h of [...result.holdings, ...(values?.result.holdings ?? []), ...snapshots]) {
       byAccount.set(h.accountId, (byAccount.get(h.accountId) ?? 0) + h.value);
     }
+    const stated = new Map(snapshots.map((s) => [s.accountId, s]));
     const other = (type: string) =>
       round(
         ops.filter((o) => o.type === type).reduce((s, o) => s + o.amount * data.fx(o.currency, o.date), 0),
       );
 
     return {
-      accounts: accounts.map((a) => ({ ...a, value: round(byAccount.get(a.id) ?? 0) })),
+      accounts: accounts.map((a) => {
+        const s = stated.get(a.id);
+        return {
+          ...a,
+          value: round(byAccount.get(a.id) ?? 0),
+          stated: s ? { date: s.date, since: s.firstDate, change: round(s.value - s.first) } : null,
+        };
+      }),
       holdings,
       totals: end && {
         value: round(end.value),
@@ -220,18 +241,20 @@ export class InvestmentsService {
    */
   async series(
     m: Member | Scope,
-    accountId?: number,
+    chosen: AccountPick = {},
     instrumentId?: number,
     real = false,
     currency?: string,
   ) {
-    const scope = accountId === undefined ? await this.scopeOf(m) : (await this.scopeOf(m)).whole;
-    const ids = scope.ids('broker').filter((id) => accountId === undefined || id === accountId);
+    const all = await this.scopeOf(m);
+    const scope = chosen.account === undefined ? all : all.whole;
+    const ids = this.pick(scope, await this.accounts(all), chosen, 'full');
     const data = await this.load(ids, { instrumentId });
     const { instruments } = data;
     const quotes = new Set([...instruments.values()].map(quoteOf));
     const [only] = quotes;
-    const currencies = quotes.size === 1 && only && only !== 'PLN' ? ['PLN', only] : ['PLN'];
+    const stated = data.ops.some((o) => o.type === 'value');
+    const currencies = quotes.size === 1 && only && only !== 'PLN' && !stated ? ['PLN', only] : ['PLN'];
     const fallback = instrumentId === undefined ? 'PLN' : currencies.at(-1)!;
     const shown = currency && currencies.includes(currency) ? currency : fallback;
     const months = real && shown === 'PLN' ? await this.priceIndex() : [];
@@ -316,13 +339,25 @@ export class InvestmentsService {
     return this.lists.page(OPERATIONS, m, query);
   }
 
-  async updateAccount(m: Member, id: number, patch: Partial<Pick<Account, 'name' | 'currency' | 'wrapper'>>) {
+  async updateAccount(
+    m: Member,
+    id: number,
+    patch: Partial<Pick<Account, 'name' | 'currency' | 'wrapper' | 'broker' | 'brokerName'>>,
+  ) {
     (await this.access.scope(m)).need('broker', id, 'write');
     const row = await this.db.one<Account>(
       `UPDATE broker_accounts SET name = coalesce($2, name), currency = coalesce($3, currency),
-              wrapper = coalesce($4, wrapper)
-       WHERE id = $1 RETURNING id, name, number, currency, wrapper`,
-      [id, patch.name ?? null, patch.currency ?? null, patch.wrapper ?? null],
+              wrapper = coalesce($4, wrapper), broker = coalesce($5, broker),
+              broker_name = CASE WHEN coalesce($5, broker) = 'other' THEN coalesce($6, broker_name) END
+       WHERE id = $1 RETURNING ${ACCOUNT_COLUMNS}`,
+      [
+        id,
+        patch.name ?? null,
+        patch.currency ?? null,
+        patch.wrapper ?? null,
+        patch.broker ?? null,
+        patch.brokerName ?? null,
+      ],
     );
     void this.sync.run();
     return row;
@@ -344,10 +379,11 @@ export class InvestmentsService {
   private yearly({ result, ops, fx }: Awaited<ReturnType<InvestmentsService['load']>>): number | null {
     const end = result.points.at(-1);
     if (!end) return null;
+    const held = end.value - result.snapshots.reduce((s, x) => s + x.value, 0);
     const flows = ops
       .filter((o) => o.instrumentId !== null && ['buy', 'sell', 'dividend', 'tax', 'fee'].includes(o.type))
       .map((o) => ({ date: o.date, amount: o.amount * fx(o.currency, o.date) }));
-    const r = xirr([...flows, { date: end.date, amount: end.value }]);
+    const r = xirr([...flows, { date: end.date, amount: held }]);
     return r === null ? null : round(r, 4);
   }
 
@@ -355,6 +391,17 @@ export class InvestmentsService {
     return this.db.query<{ month: string; value: number }>(
       'SELECT month, value FROM price_index ORDER BY month',
     );
+  }
+
+  /** Ids of the picked accounts seen at least at `need`; one account is looked up in the whole household. */
+  pick(scope: Scope, accounts: Account[], chosen: AccountPick, need: Need = 'full'): number[] {
+    const ids =
+      chosen.account === undefined
+        ? scope.ids('broker', need)
+        : scope.whole.ids('broker', need).filter((id) => id === chosen.account);
+    if (!chosen.type) return ids;
+    const typed = new Set(accounts.filter((a) => a.wrapper === chosen.type).map((a) => a.id));
+    return ids.filter((id) => typed.has(id));
   }
 
   private scopeOf(m: Member | Scope): Promise<Scope> | Scope {

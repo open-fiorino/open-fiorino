@@ -8,6 +8,7 @@ import { majorOf } from '../prices/currency.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { PriceSource } from '../prices/sources.js';
 import { cleanSymbol, marketCurrency, toYahoo } from '../prices/symbols.js';
+import type { AccountType, BrokerId } from './brokers.js';
 import { type FxSource, rateOf } from './engine.js';
 
 const day = z
@@ -24,9 +25,9 @@ const day = z
 
 export const TradeInput = z.object({
   type: z
-    .enum(['buy', 'sell', 'dividend', 'tax', 'fee', 'interest', 'deposit', 'withdrawal'])
+    .enum(['buy', 'sell', 'dividend', 'tax', 'fee', 'interest', 'deposit', 'withdrawal', 'value'])
     .describe(
-      'buy/sell of shares, dividend, tax (withheld from a dividend), fee, interest, deposit, withdrawal',
+      'buy/sell of shares, dividend, tax (withheld from a dividend), fee, interest, deposit, withdrawal; value: the whole account was worth `amount` that day (e.g. a PPK statement without transactions)',
     ),
   date: day.describe('Day of the operation, YYYY-MM-DD'),
   time: z
@@ -41,7 +42,7 @@ export const TradeInput = z.object({
     .max(30)
     .optional()
     .describe(
-      'XTB symbol with the market suffix, e.g. CDR.PL, AAPL.US, VWCE.DE. Needed for shares and dividends',
+      'Symbol with the market suffix, e.g. CDR.PL, AAPL.US, VWCE.DE, whatever the broker calls it. Needed for shares and dividends',
     ),
   quantity: z.number().positive('Liczba sztuk musi być większa od zera').max(1e12).optional(),
   price: z
@@ -96,6 +97,15 @@ interface Priced {
   fxSource: FxSource;
 }
 
+export interface NewAccount {
+  name: string;
+  broker?: BrokerId;
+  /** Only for the broker "other". */
+  brokerName?: string | null;
+  wrapper?: AccountType;
+  currency?: string;
+}
+
 const NEEDS_SYMBOL = new Set(['buy', 'sell', 'dividend', 'tax']);
 const OUTGOING = new Set(['buy', 'tax', 'fee', 'withdrawal']);
 
@@ -112,8 +122,9 @@ export class TradesService {
     return this.source.search(query);
   }
 
-  createAccount(m: Member, name: string, wrapper: string, currency: string) {
-    return this.insertAccount(this.db, m, { name, wrapper, currency });
+  createAccount(m: Member, a: NewAccount) {
+    requireWrite(m);
+    return this.insertAccount(this.db, m, a);
   }
 
   /**
@@ -122,7 +133,7 @@ export class TradesService {
    */
   async add(
     m: Member,
-    target: number | { name: string; wrapper: string; currency: string },
+    target: number | NewAccount,
     items: TradeInput[],
     opts: { source: 'manual' | 'mcp'; dryRun?: boolean; allowDuplicates?: boolean },
   ): Promise<{ saved: boolean; rows: TradeOutcome[] }> {
@@ -130,7 +141,7 @@ export class TradesService {
     else requireWrite(m);
     const account =
       typeof target === 'object'
-        ? { id: 0, currency: target.currency }
+        ? { id: 0, currency: target.currency ?? 'PLN' }
         : (await this.db.one<{ id: number; currency: string }>(
             'SELECT id, currency FROM broker_accounts WHERE id = $1',
             [target],
@@ -205,21 +216,34 @@ export class TradesService {
       [id],
     );
     (await this.access.scope(m)).needRow('broker', op?.accountId, 'write', 'Nie ma takiej operacji.');
-    if (op!.source === 'xtb') {
-      throw new BadRequestException('Ta operacja pochodzi z pliku XTB. Aby ją usunąć, cofnij wgranie pliku.');
+    if (op!.source === 'file') {
+      throw new BadRequestException(
+        'Ta operacja pochodzi z pliku od maklera. Aby ją usunąć, cofnij wgranie pliku.',
+      );
     }
     await this.db.query('DELETE FROM broker_ops WHERE id = $1', [id]);
   }
 
-  private async insertAccount(
-    q: Queryable,
-    m: Member,
-    a: { name: string; wrapper: string; currency: string },
-  ) {
-    const [row] = await q.query<{ id: number; name: string; wrapper: string; currency: string }>(
-      `INSERT INTO broker_accounts (household_id, user_id, broker, number, name, wrapper, currency)
-       VALUES ($1, $2, 'manual', $3, $4, $5, $6) RETURNING id, name, wrapper, currency`,
-      [m.householdId, m.id, randomUUID(), a.name, a.wrapper, a.currency],
+  private async insertAccount(q: Queryable, m: Member, a: NewAccount) {
+    const [row] = await q.query<{
+      id: number;
+      name: string;
+      broker: BrokerId;
+      wrapper: AccountType;
+      currency: string;
+    }>(
+      `INSERT INTO broker_accounts (household_id, user_id, broker, broker_name, number, name, wrapper, currency)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, name, broker, wrapper, currency`,
+      [
+        m.householdId,
+        m.id,
+        a.broker ?? 'other',
+        a.broker === 'other' || !a.broker ? a.brokerName?.trim() || null : null,
+        randomUUID(),
+        a.name,
+        a.wrapper ?? 'regular',
+        a.currency ?? 'PLN',
+      ],
     );
     return row;
   }
@@ -241,6 +265,7 @@ export class TradesService {
     currency: string,
     known: Map<string, string | null>,
   ): Promise<Priced> {
+    if (i.type === 'value' && i.symbol) throw new Error('Wartość całego rachunku podaj bez symbolu.');
     if (NEEDS_SYMBOL.has(i.type)) {
       if (!i.symbol) throw new Error('Podaj symbol waloru, na przykład CDR.PL.');
       if (!known.has(cleanSymbol(i.symbol))) {

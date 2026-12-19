@@ -115,6 +115,12 @@ test('an old database keeps every sum after moving to households', async () => {
   });
   expect(portfolio.accounts.map((a: { value: number }) => a.value)).toEqual([600, 550]);
   expect((await ola('investments/operations')).total).toBe(5);
+  expect(portfolio.accounts.map((a: { broker: string; wrapper: string }) => [a.broker, a.wrapper])).toEqual([
+    ['xtb', 'regular'],
+    ['other', 'ike'],
+  ]);
+  expect((await ola('investments/operations?source=file')).total).toBe(4);
+  expect((await ola('investments/portfolio?type=ike')).totals).toMatchObject({ value: 550, cost: 400 });
   expect((await ola('loans/1')).totals).toEqual({
     interest: 349416.82,
     overpayments: 10000,

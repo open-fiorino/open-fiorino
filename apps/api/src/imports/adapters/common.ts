@@ -29,7 +29,6 @@ export function parseTime(c: Cell | undefined): string | null {
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 19) !== out ? null : out;
 }
 
-
 /** Kind of a cash operation from its Polish or English name. */
 export function classify(raw: string, amount: number): OpType {
   const t = raw.toLowerCase();
@@ -70,9 +69,6 @@ export function symbolOf(label: string, isin?: string | null, currency?: string 
   const s = label.trim().toUpperCase().replace(/\s+/g, '');
   if (!s) return null;
   if (/\.[A-Z]{2,3}$/.test(s)) return s;
-  const market =
-    marketOfIsin(isin) ??
-    (currency && CURRENCY_MARKET[currency.trim().toUpperCase()]) ??
-    'PL';
+  const market = marketOfIsin(isin) ?? (currency && CURRENCY_MARKET[currency.trim().toUpperCase()]) ?? 'PL';
   return `${s}.${market}`;
 }

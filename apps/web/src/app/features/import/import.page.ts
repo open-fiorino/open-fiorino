@@ -3,7 +3,7 @@ import { Api, errorText, getPage } from '../../core/api';
 import { Button, Card, DayPipe, Notice, PageHeader, Pagination, Table } from '../../ui';
 import { BankImport } from './bank-import';
 import { MailImport } from './mail-import';
-import { XtbImport } from './xtb-import';
+import { BrokerImport } from './broker-import';
 
 interface Upload {
   id: number;
@@ -17,7 +17,18 @@ interface Upload {
 
 @Component({
   selector: 'app-import-page',
-  imports: [BankImport, Button, Card, DayPipe, MailImport, Notice, PageHeader, Pagination, Table, XtbImport],
+  imports: [
+    BankImport,
+    BrokerImport,
+    Button,
+    Card,
+    DayPipe,
+    MailImport,
+    Notice,
+    PageHeader,
+    Pagination,
+    Table,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -25,7 +36,7 @@ interface Upload {
         heading="Import"
         lead="Ten sam plik można wgrać wiele razy, operacje się nie zdublują."
       />
-      <app-xtb-import (imported)="uploads.reload()" />
+      <app-broker-import (imported)="uploads.reload()" />
 
       <app-bank-import (imported)="uploads.reload()" />
 

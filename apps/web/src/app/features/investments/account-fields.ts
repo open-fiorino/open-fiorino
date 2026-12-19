@@ -1,0 +1,64 @@
+import { ChangeDetectionStrategy, Component, computed, effect, model } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { get } from '../../core/api';
+import { Field, UiInput } from '../../ui';
+import { type Broker, type Wrapper, WRAPPERS } from './model';
+
+export const ACCOUNT_CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RON', 'CHF'];
+
+/** Broker, its own name for "Inny", kind and currency of a new brokerage account, inside a parent form. */
+@Component({
+  selector: 'app-account-fields',
+  imports: [Field, FormsModule, UiInput],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
+  template: `
+    <ui-field label="Makler">
+      <select uiInput name="broker" [(ngModel)]="broker">
+        @for (b of brokers(); track b.id) {
+          <option [value]="b.id">{{ b.name }}</option>
+        }
+      </select>
+    </ui-field>
+    @if (broker() === 'other') {
+      <ui-field label="Nazwa maklera" hint="Na przykład Saxo albo Revolut"
+        ><input uiInput name="brokerName" maxlength="60" [(ngModel)]="brokerName"
+      /></ui-field>
+    }
+    <ui-field label="Rodzaj rachunku">
+      <select uiInput name="wrapper" [(ngModel)]="wrapper">
+        @for (w of wrappers(); track w.value) {
+          <option [value]="w.value">{{ w.label }}</option>
+        }
+      </select>
+    </ui-field>
+    <ui-field label="Waluta rachunku">
+      <select uiInput name="currency" [(ngModel)]="currency">
+        @for (c of currencies; track c) {
+          <option>{{ c }}</option>
+        }
+      </select>
+    </ui-field>
+  `,
+})
+export class AccountFields {
+  readonly broker = model('other');
+  readonly brokerName = model('');
+  readonly wrapper = model<Wrapper>('regular');
+  readonly currency = model('PLN');
+
+  protected readonly currencies = ACCOUNT_CURRENCIES;
+  private readonly list = get<{ brokers: Broker[] }>(() => ({ url: 'investments/brokers' }));
+  protected readonly brokers = computed(() => (this.list.hasValue() ? this.list.value().brokers : []));
+  protected readonly wrappers = computed(() => {
+    const types = this.brokers().find((b) => b.id === this.broker())?.types;
+    return types ? WRAPPERS.filter((w) => types.includes(w.value)) : WRAPPERS;
+  });
+
+  constructor() {
+    effect(() => {
+      const offered = this.wrappers();
+      if (!offered.some((w) => w.value === this.wrapper())) this.wrapper.set('regular');
+    });
+  }
+}

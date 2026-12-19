@@ -5,7 +5,8 @@ import { Db } from '../db/db.service.js';
 import { majorOf, PriceSync } from '../prices/price-sync.service.js';
 import { fromYahoo } from '../prices/symbols.js';
 import { quoteOf } from './engine.js';
-import { InvestmentsService } from './investments.service.js';
+import { ACCOUNT_TYPES } from './brokers.js';
+import { type AccountPick, InvestmentsService } from './investments.service.js';
 import {
   ASSET_CLASSES,
   type AssetClass,
@@ -46,6 +47,7 @@ export const DIVIDENDS: ListSpec = {
   search: ['i.symbol', 'i.name'],
   filters: {
     account: filter.id('o.account_id'),
+    accountType: filter.oneOf('a.wrapper', ACCOUNT_TYPES),
     from: filter.dateFrom('o.time'),
     to: filter.dateTo('o.time'),
   },
@@ -68,12 +70,14 @@ export class MixService {
    * Classes, currencies and regions of what the accounts seen in full hold, plus their free cash when
    * the history allows it. Regions leave cash out: money on an account has no region.
    */
-  async mix(m: Member, accountId?: number) {
+  async mix(m: Member, chosen: AccountPick = {}) {
     const scope = await this.access.scope(m);
-    const ids = scope.ids('broker', 'full').filter((id) => accountId === undefined || id === accountId);
-    const [data, accounts, notes, plan, fund] = await Promise.all([
+    const accounts = await this.investments.accounts(scope);
+    const ids = this.investments
+      .pick(scope, accounts, chosen)
+      .filter((id) => scope.ids('broker').includes(id));
+    const [data, notes, plan, fund] = await Promise.all([
       this.investments.load(ids, {}),
-      this.investments.accounts(scope),
       this.db.query<{ id: number; assetClass: AssetClass | null; region: Region | null }>(
         `SELECT instrument_id AS id, asset_class AS "assetClass", region FROM instrument_notes
          WHERE household_id = $1`,
@@ -232,9 +236,11 @@ export class MixService {
   }
 
   /** Payouts and tax of one year month by month, in PLN at the NBP rate of each day. */
-  async dividendYear(m: Member, year: number | undefined, accountId?: number) {
+  async dividendYear(m: Member, year: number | undefined, chosen: AccountPick = {}) {
     const scope = await this.access.scope(m);
-    const ids = scope.ids('broker', 'full').filter((id) => accountId === undefined || id === accountId);
+    const ids = this.investments
+      .pick(scope, await this.investments.accounts(scope), chosen)
+      .filter((id) => scope.ids('broker').includes(id));
     const { ops, fx } = await this.investments.load(ids, {});
     const paid = ops.filter((o) => o.instrumentId !== null && (o.type === 'dividend' || o.type === 'tax'));
     const years = [

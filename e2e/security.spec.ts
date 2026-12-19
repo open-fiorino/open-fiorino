@@ -902,7 +902,7 @@ const WRITES: [method: 'post' | 'put' | 'patch' | 'delete', url: string][] = [
   ['delete', 'bank/rules/1'],
   ['post', 'bank/preview'],
   ['post', 'bank/import'],
-  ['post', 'imports/xtb'],
+  ['post', 'imports/broker'],
   ['delete', 'imports/1'],
   ['post', 'investments/accounts'],
   ['patch', 'investments/accounts/1'],

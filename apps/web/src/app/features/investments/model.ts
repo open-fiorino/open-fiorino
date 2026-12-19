@@ -1,12 +1,22 @@
 import type { ChartMarker, Option } from '../../ui';
 import { money, plural, quantity } from '../../ui';
 
-export type Wrapper = 'regular' | 'ike' | 'ikze';
+export type Wrapper = 'regular' | 'ike' | 'ikze' | 'oki' | 'ppk';
 export const WRAPPERS: Option<Wrapper>[] = [
   { value: 'regular', label: 'Zwykły rachunek' },
   { value: 'ike', label: 'IKE' },
   { value: 'ikze', label: 'IKZE' },
+  { value: 'oki', label: 'OKI' },
+  { value: 'ppk', label: 'PPK' },
 ];
+export const wrapperLabel = (w: Wrapper) => WRAPPERS.find((x) => x.value === w)?.label ?? w;
+
+/** From `investments/brokers`, the one list of brokers. */
+export interface Broker {
+  id: string;
+  name: string;
+  types: Wrapper[];
+}
 
 export interface Account {
   id: number;
@@ -14,7 +24,13 @@ export interface Account {
   number: string;
   currency: string;
   wrapper: Wrapper;
+  broker: string;
+  brokerName: string | null;
+  brokerLabel: string;
+  canChange: boolean;
   value: number;
+  /** Known only by values stated on some days (e.g. PPK): the change since the first one, contributions included. */
+  stated: { date: string; since: string; change: number } | null;
 }
 
 export interface Holding {

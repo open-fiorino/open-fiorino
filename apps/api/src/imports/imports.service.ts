@@ -7,12 +7,18 @@ import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { cleanSymbol } from '../prices/symbols.js';
 import { type AccountType, ACCOUNT_TYPE_NAMES, brokerOf } from '../investments/brokers.js';
-import { type BrokerAdapter, type BrokerFile, BrokerFormatError, type ParsedOp, RawFile } from './adapters/adapter.js';
+import {
+  type BrokerAdapter,
+  type BrokerFile,
+  BrokerFormatError,
+  type ParsedOp,
+  RawFile,
+} from './adapters/adapter.js';
 import { adapterById, ADAPTERS, detect } from './adapters/index.js';
 import { type BrokerMapping, brokerGrid, parseMapped } from './adapters/mapped.js';
 
 export const IMPORTS: ListSpec = {
-  select: `i.id, i.kind, i.filename, i.rows_new AS "rowsNew", i.rows_dup AS "rowsDup",
+  select: `i.id, i.kind, i.adapter, i.filename, i.rows_new AS "rowsNew", i.rows_dup AS "rowsDup",
            i.date_from AS "dateFrom", i.date_to AS "dateTo", i.warnings, i.created_at AS "createdAt"`,
   from: 'imports i',
   scope: (s) =>
@@ -149,7 +155,11 @@ export class ImportsService {
         const found = picked ? [{ adapter: picked, score: 1 }] : detect(file);
         if (!found.length) return this.question(file, 'mapping');
         if (found.length > 1 && found[1].score >= found[0].score - 0.1) {
-          return this.question(file, 'adapter', found.map((f) => f.adapter));
+          return this.question(
+            file,
+            'adapter',
+            found.map((f) => f.adapter),
+          );
         }
         adapter = found[0].adapter;
         parsed = adapter.read(file);
@@ -216,7 +226,15 @@ export class ImportsService {
     const result = await this.db.tx(async (q) => {
       const account = o.accountId
         ? await this.chosenAccount(q, scope, o.accountId, wrapper)
-        : await this.accountOf(q, m, scope, parsed, o.broker, kind, wrapper !== undefined || parsed.wrapper !== null);
+        : await this.accountOf(
+            q,
+            m,
+            scope,
+            parsed,
+            o.broker,
+            kind,
+            wrapper !== undefined || parsed.wrapper !== null,
+          );
       if (account.currency !== parsed.currency && !parsed.currencyGuessed) {
         warnings.push(
           `Rachunek ma walutę ${account.currency}, a plik podaje ${parsed.currency}. Sprawdź ją przy rachunku.`,

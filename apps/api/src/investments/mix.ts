@@ -86,7 +86,7 @@ export function regionOf(symbol: string, assetClass: AssetClass, note: Region | 
  */
 export function cashOf(ops: { type: string; amount: number }[], oversold: boolean): number | null {
   if (oversold || !ops.some((o) => o.type === 'deposit')) return null;
-  const sum = ops.reduce((s, o) => s + o.amount, 0);
+  const sum = ops.reduce((s, o) => s + (o.type === 'value' ? 0 : o.amount), 0);
   return sum < -0.005 ? null : Math.max(0, sum);
 }
 

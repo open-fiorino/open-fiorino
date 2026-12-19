@@ -367,3 +367,39 @@ describe('quote currency', () => {
     expect(valuate(filled, prices, fx, '2024-03-01')).toEqual(valuate(plain, prices, fx, '2024-03-01'));
   });
 });
+
+describe('stated values', () => {
+  const ppk = (date: string, amount: number): EngineOp => ({
+    ...op('value', date, null, null, amount),
+    accountId: 2,
+    instrumentId: null,
+  });
+
+  it('shows the change of a value-only account and takes no profit from it', () => {
+    const r = valuate([ppk('2024-01-02', 1000), ppk('2024-01-04', 1250)], new Map(), pln, '2024-01-05');
+    expect(r.points.map((p) => [p.date, p.value])).toEqual([
+      ['2024-01-02', 1000],
+      ['2024-01-03', 1000],
+      ['2024-01-04', 1250],
+      ['2024-01-05', 1250],
+    ]);
+    expect(pnl(r).every((p) => p.pnl === 0)).toBe(true);
+    expect(r.snapshots).toEqual([
+      { accountId: 2, date: '2024-01-04', value: 1250, first: 1000, firstDate: '2024-01-02' },
+    ]);
+  });
+
+  it('adds the stated value to shares on other accounts without touching their result', () => {
+    const r = valuate(
+      [op('buy', '2024-01-02', 10, 100, -1000), ppk('2024-01-03', 500)],
+      instrument([
+        ['2024-01-02', 100],
+        ['2024-01-03', 110],
+      ]),
+      pln,
+      '2024-01-03',
+    );
+    expect(r.points.at(-1)).toMatchObject({ value: 1600, cost: 1500 });
+    expect(pnl(r).at(-1)!.pnl).toBe(100);
+  });
+});

@@ -18,6 +18,7 @@ import {
   UiInput,
 } from '../../ui';
 import type { BankAccount } from '../transactions/model';
+import { type ColumnField, ColumnMap } from './column-map';
 
 interface Mapping {
   headerRows: number;
@@ -70,6 +71,7 @@ const SHOWN = 8;
   imports: [
     Button,
     Card,
+    ColumnMap,
     DayPipe,
     Details,
     Field,
@@ -89,12 +91,6 @@ const SHOWN = 8;
     .narrow {
       max-width: 380px;
     }
-    .grid td {
-      max-width: 160px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
   `,
 })
 export class BankImport {
@@ -113,15 +109,13 @@ export class BankImport {
     const p = this.preview();
     return p?.needsMapping ? p.grid : null;
   });
-  protected readonly columns = computed(() => {
-    const g = this.grid() ?? [];
-    const width = Math.max(0, ...g.map((r) => r.length));
-    const head = g[this.mapping().headerRows - 1] ?? g[0] ?? [];
-    return Array.from({ length: width }, (_, i) => ({
-      index: i,
-      label: `Kolumna ${i + 1}${head[i] ? `: ${head[i].slice(0, 30)}` : ''}`,
-    }));
-  });
+  protected readonly fields: ColumnField<keyof Mapping>[] = [
+    { key: 'date', label: 'Kolumna z datą' },
+    { key: 'amount', label: 'Kolumna z kwotą' },
+    { key: 'description', label: 'Kolumna z opisem' },
+    { key: 'counterparty', label: 'Nadawca lub odbiorca', optional: true },
+    { key: 'balance', label: 'Saldo po transakcji', optional: true },
+  ];
   protected readonly mapping = signal<Mapping>({
     headerRows: 1,
     date: 0,

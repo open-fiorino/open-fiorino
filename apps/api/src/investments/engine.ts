@@ -143,9 +143,20 @@ export interface Trade {
   result: number | null;
 }
 
+/** Last value stated for an account without trades (e.g. PPK), in the view's currency. */
+export interface Snapshot {
+  accountId: number;
+  date: string;
+  value: number;
+  /** Value at the first statement: the change since then includes contributions, so it is no profit. */
+  first: number;
+  firstDate: string;
+}
+
 export interface EngineResult {
   points: Point[];
   holdings: Holding[];
+  snapshots: Snapshot[];
   trades: Trade[];
   /** Instruments sold in a larger number than ever bought: the history is incomplete. */
   oversold: number[];
@@ -211,7 +222,9 @@ export function valuate(
       a.id - b.id,
   );
   const relevant = sorted.filter(
-    (o) => o.instrumentId !== null && (o.type === 'buy' || o.type === 'sell' || INCOME.has(o.type)),
+    (o) =>
+      o.type === 'value' ||
+      (o.instrumentId !== null && (o.type === 'buy' || o.type === 'sell' || INCOME.has(o.type))),
   );
   const positions = new Map<string, Position>();
   const quotes = new Map<number, (day: string) => { date: string; close: number } | undefined>();
@@ -219,7 +232,10 @@ export function valuate(
   const trades: Trade[] = [];
   const points: Point[] = [];
   const oversold = new Set<number>();
-  if (!relevant.length || relevant[0].date > to) return { points, holdings: [], trades, oversold: [] };
+  const stated = new Map<number, { date: string; amount: number; currency: string; first?: Snapshot }>();
+  if (!relevant.length || relevant[0].date > to) {
+    return { points, holdings: [], snapshots: [], trades, oversold: [] };
+  }
 
   let realizedBase = 0;
   let incomeBase = 0;
@@ -241,7 +257,23 @@ export function valuate(
     return (inAccount / rate) * unitOf(priced);
   };
 
+  /** A stated value in the view's currency on `day`; the account's own currency in the quote view. */
+  const statedOn = (s: { amount: number; currency: string }, day: string) =>
+    view === 'PLN' ? s.amount * fx(s.currency, day) : s.amount;
+
   const apply = (o: EngineOp) => {
+    if (o.type === 'value') {
+      const before = stated.get(o.accountId);
+      const first = before?.first ?? {
+        accountId: o.accountId,
+        date: o.date,
+        value: 0,
+        first: statedOn(o, o.date),
+        firstDate: o.date,
+      };
+      stated.set(o.accountId, { date: o.date, amount: o.amount, currency: o.currency, first });
+      return;
+    }
     const instrumentId = o.instrumentId!;
     const key = `${o.accountId}|${instrumentId}`;
     let p = positions.get(key);
@@ -347,10 +379,13 @@ export function valuate(
       base += p.base;
     }
     const now = level(day);
+    let statedValue = 0;
+    for (const s of stated.values()) statedValue += statedOn(s, day);
     points.push({
       date: day,
-      value,
-      cost: base * now,
+      value: value + statedValue,
+      // A stated value is its own cost: without trades nothing tells contributions from profit.
+      cost: base * now + statedValue,
       realized: realizedBase * now,
       income: incomeBase * now,
       bought: boughtBase * now,
@@ -373,7 +408,12 @@ export function valuate(
       priceSource: q.source,
     };
   });
-  return { points, holdings, trades, oversold: [...oversold] };
+  const snapshots = [...stated.values()].map((s): Snapshot => ({
+    ...s.first!,
+    date: s.date,
+    value: statedOn(s, to),
+  }));
+  return { points, holdings, snapshots, trades, oversold: [...oversold] };
 }
 
 export interface Period {

@@ -2,16 +2,7 @@ import type { AccountType, BrokerId } from '../../investments/brokers.js';
 import { readSheets, type Sheets } from '../sheets.js';
 
 export type OpType =
-  | 'buy'
-  | 'sell'
-  | 'dividend'
-  | 'tax'
-  | 'fee'
-  | 'interest'
-  | 'deposit'
-  | 'withdrawal'
-  | 'cfd'
-  | 'other';
+  'buy' | 'sell' | 'dividend' | 'tax' | 'fee' | 'interest' | 'deposit' | 'withdrawal' | 'cfd' | 'other';
 
 export interface ParsedOp {
   /** Stable for the same row of the same account, so a second upload adds nothing. */

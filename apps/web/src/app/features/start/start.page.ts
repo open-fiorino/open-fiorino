@@ -7,7 +7,7 @@ import { Auth, type User } from '../../core/auth';
 import { type FeatureId, Features, PILLARS } from '../../core/features';
 import { Actions, Button, Card, Field, Form, Icon, UiInput } from '../../ui';
 import { BankImport } from '../import/bank-import';
-import { XtbImport } from '../import/xtb-import';
+import { BrokerImport } from '../import/broker-import';
 
 /**
  * First run after sign-up: the household's name, the pillars to use, then the first file of the first pillar.
@@ -18,6 +18,7 @@ import { XtbImport } from '../import/xtb-import';
   imports: [
     Actions,
     BankImport,
+    BrokerImport,
     Button,
     Card,
     Field,
@@ -26,7 +27,6 @@ import { XtbImport } from '../import/xtb-import';
     Icon,
     RouterLink,
     UiInput,
-    XtbImport,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -82,7 +82,7 @@ import { XtbImport } from '../import/xtb-import';
       } @else {
         <div class="stack">
           @if (first() === 'investing') {
-            <app-xtb-import [chartLink]="false" (imported)="$event && go('/inwestycje')" />
+            <app-broker-import [chartLink]="false" (imported)="$event && go('/inwestycje')" />
           } @else {
             <app-bank-import (imported)="go('/transakcje')" />
           }

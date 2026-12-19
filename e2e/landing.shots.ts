@@ -36,7 +36,7 @@ async function seed(page: Page): Promise<number> {
   });
   expect(r.ok()).toBe(true);
   await page.request.patch('/api/auth/me', { data: { household: 'Dom Oli' } });
-  const xtb = await page.request.post('/api/imports/xtb', {
+  const xtb = await page.request.post('/api/imports/broker', {
     multipart: {
       file: {
         name: 'xtb-sample.xlsx',

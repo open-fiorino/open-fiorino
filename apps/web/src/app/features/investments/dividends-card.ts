@@ -146,6 +146,7 @@ const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', '
 })
 export class DividendsCard {
   readonly account = input<number | null>(null);
+  readonly accountType = input<string | null>(null);
   protected readonly errorText = errorText;
   protected readonly size = 10;
   protected readonly url = urlState({ rok: '' });
@@ -153,14 +154,14 @@ export class DividendsCard {
 
   protected readonly year = get<DividendYear>(() => ({
     url: 'investments/dividends/year',
-    query: { account: this.account(), year: this.url().rok || null },
+    query: { account: this.account(), type: this.accountType(), year: this.url().rok || null },
   }));
   protected readonly summary = linkedSignal<DividendYear | undefined, DividendYear | undefined>({
     source: () => (this.year.hasValue() ? this.year.value() : undefined),
     computation: (now, before) => now ?? before?.value,
   });
   protected readonly page = linkedSignal<unknown, number>({
-    source: () => [this.summary()?.year, this.account()],
+    source: () => [this.summary()?.year, this.account(), this.accountType()],
     computation: () => 1,
   });
   protected readonly list = getPage<Dividend>(() => {
@@ -170,6 +171,7 @@ export class DividendsCard {
           url: 'investments/dividends',
           query: {
             account: this.account(),
+            accountType: this.accountType(),
             from: `${y}-01-01`,
             to: `${y}-12-31`,
             page: this.page(),

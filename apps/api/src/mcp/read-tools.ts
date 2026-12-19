@@ -4,6 +4,7 @@ import type { User } from '../auth/auth.service.js';
 import { BankService, TRANSACTIONS } from '../bank/bank.service.js';
 import { listSchema } from '../common/list.js';
 import { EnvelopesService, MonthQuery } from '../envelopes/envelopes.service.js';
+import { ACCOUNT_TYPES } from '../investments/brokers.js';
 import { InvestmentsService, OPERATIONS } from '../investments/investments.service.js';
 import { AnnexQuery, LoansService, SimulationQuery } from '../loans/loans.service.js';
 import { ReportsService } from '../reports/reports.service.js';
@@ -59,7 +60,7 @@ export class ReadTools {
     this.all = [
       tool(
         'list_accounts',
-        'Brokerage accounts the user sees: id, name, currency, kind (regular, ike, ikze) and level (full, or balance: value only, no operations).',
+        'Brokerage accounts the user sees: id, name, broker and brokerLabel, currency, wrapper (account type: regular, ike, ikze, oki, ppk) and level (full, or balance: value only, no operations).',
         z.object({}),
         async (user) => ({
           data: await investments.accounts(user),
@@ -68,10 +69,13 @@ export class ReadTools {
       ),
       tool(
         'get_portfolio',
-        'What is held now, with cost, value and profit in PLN, plus totals. `quote` holds the same in the quote currency and, for foreign shares, the PLN profit split into the part from the price and from the exchange rate. Optionally for one account.',
-        z.object({ accountId: z.number().int().positive().optional() }),
-        async (user, { accountId }) => ({
-          data: await investments.portfolio(user, accountId),
+        'What is held now, with cost, value and profit in PLN, plus totals. `quote` holds the same in the quote currency and, for foreign shares, the PLN profit split into the part from the price and from the exchange rate. Accounts known only by a stated value (e.g. PPK) carry `stated` with the change since the first statement, which includes contributions. Optionally for one account or one account type.',
+        z.object({
+          accountId: z.number().int().positive().optional(),
+          type: z.enum(ACCOUNT_TYPES).optional().describe('Only accounts of this type'),
+        }),
+        async (user, { accountId, type }) => ({
+          data: await investments.portfolio(user, { account: accountId, type }),
           source: { label: 'Portfel', link: '/inwestycje' },
         }),
       ),

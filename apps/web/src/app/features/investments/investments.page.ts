@@ -28,6 +28,7 @@ import {
   TimeChart,
   UiInput,
 } from '../../ui';
+import { AccountGroups } from './account-groups';
 import { AddTradeDialog } from './add-trade-dialog';
 import { DividendsCard } from './dividends-card';
 import { MixCards } from './mix-cards';
@@ -47,6 +48,8 @@ import {
   RANGES,
   rangeStart,
   type Series,
+  type Wrapper,
+  WRAPPERS,
 } from './model';
 import { PeriodsList } from './periods-list';
 import { PriceSourceDialog } from './price-source-dialog';
@@ -54,6 +57,7 @@ import { PriceSourceDialog } from './price-source-dialog';
 @Component({
   selector: 'app-investments-page',
   imports: [
+    AccountGroups,
     AddTradeDialog,
     BenchmarkDialog,
     Button,
@@ -141,8 +145,18 @@ export class InvestmentsPage {
   ]);
   protected readonly errorText = errorText;
 
-  private readonly url = urlState({ konto: '', walor: '', widok: 'profit', okres: 'all', waluta: '' });
+  private readonly url = urlState({
+    konto: '',
+    typ: '',
+    walor: '',
+    widok: 'profit',
+    okres: 'all',
+    waluta: '',
+  });
   protected readonly account = computed(() => Number(this.url().konto) || null);
+  protected readonly type = computed(
+    () => WRAPPERS.find((w) => w.value === this.url().typ && !this.account())?.value ?? null,
+  );
   protected readonly instrument = computed(() => Number(this.url().walor) || null);
   protected readonly view = computed(() => (this.url().widok === 'value' ? 'value' : 'profit'));
   protected readonly unit = signal<'pln' | 'pct'>('pln');
@@ -167,19 +181,27 @@ export class InvestmentsPage {
 
   protected readonly portfolio = get<Portfolio>(() => ({
     url: 'investments/portfolio',
-    query: { account: this.account() },
+    query: { account: this.account(), type: this.type() },
   }));
+  /** Every account with its value, for the list of accounts while the page shows only some. */
+  private readonly whole = get<Portfolio>(() =>
+    this.account() || this.type() ? { url: 'investments/portfolio' } : undefined,
+  );
   protected readonly series = get<Series>(() => ({
     url: 'investments/series',
     query: {
       account: this.account(),
+      type: this.type(),
       instrument: this.instrument(),
       real: this.realOn() ? 1 : null,
       currency: this.url().waluta || null,
     },
   }));
 
-  protected readonly mixes = get<Mix>(() => ({ url: 'investments/mix', query: { account: this.account() } }));
+  protected readonly mixes = get<Mix>(() => ({
+    url: 'investments/mix',
+    query: { account: this.account(), type: this.type() },
+  }));
 
   /** Last answers stay on screen while new ones load. */
   protected readonly p = linkedSignal<Portfolio | undefined, Portfolio | undefined>({
@@ -200,11 +222,25 @@ export class InvestmentsPage {
     (this.s()?.currencies ?? []).map((c) => ({ value: c, label: this.unitLabel(c) })),
   );
 
-  protected readonly accounts = computed(() => {
-    const list = this.p()?.accounts ?? [];
+  protected readonly allAccounts = computed(() =>
+    (this.account() || this.type()) && this.whole.hasValue()
+      ? this.whole.value().accounts
+      : (this.p()?.accounts ?? []),
+  );
+  protected readonly statedShown = computed(() =>
+    this.allAccounts().some(
+      (a) =>
+        a.stated && (this.account() ? a.id === this.account() : !this.type() || a.wrapper === this.type()),
+    ),
+  );
+  protected readonly types = computed(() => {
+    const present = new Set(this.allAccounts().map((a) => a.wrapper));
     return [
-      { value: null as number | null, label: 'Wszystkie rachunki' },
-      ...list.map((a) => ({ value: a.id as number | null, label: a.name })),
+      { value: null as Wrapper | null, label: 'Wszystkie' },
+      ...WRAPPERS.filter((w) => present.has(w.value)).map((w) => ({
+        value: w.value as Wrapper | null,
+        label: w.label === 'Zwykły rachunek' ? 'Zwykłe' : w.label,
+      })),
     ];
   });
   protected readonly picked = computed(() =>
@@ -361,6 +397,7 @@ export class InvestmentsPage {
 
   protected reload() {
     this.portfolio.reload();
+    this.whole.reload();
     this.series.reload();
     this.mixes.reload();
   }
@@ -370,7 +407,12 @@ export class InvestmentsPage {
   }
 
   protected setAccount(id: number | null) {
-    this.go({ konto: String(id ?? ''), walor: '', waluta: '' });
+    this.go({ konto: String(id ?? ''), typ: '', walor: '', waluta: '' });
+    this.zoom.set(null);
+  }
+
+  protected setType(type: Wrapper | null) {
+    this.go({ typ: type ?? '', konto: '', walor: '', waluta: '' });
     this.zoom.set(null);
   }
 

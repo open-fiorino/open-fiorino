@@ -5,6 +5,7 @@ import type { User } from '../auth/auth.service.js';
 import { BankService } from '../bank/bank.service.js';
 import { requireWrite } from '../common/access.js';
 import { EnvelopesService, Move } from '../envelopes/envelopes.service.js';
+import { ACCOUNT_TYPES, BROKER_IDS, BROKERS } from '../investments/brokers.js';
 import { TradeInput, TradesService } from '../investments/trades.service.js';
 import { LoansService } from '../loans/loans.service.js';
 import { ReadTools } from './read-tools.js';
@@ -14,10 +15,12 @@ const INSTRUCTIONS = `Bilans keeps a household's finances. These tools read bank
 Every tool that writes starts with dryRun: true, which checks everything and saves nothing. Show the user the result and send the same call with dryRun: false only after they agree.
 
 Adding transactions:
-1. list_accounts, and pick the account; create_account when there is none that fits.
+1. list_accounts, and pick the account; create_account when there is none that fits. Any broker works the same way.
 2. find_instrument for every share you are not sure of. Symbols carry the market: CDR.PL, AAPL.US, VWCE.DE.
 3. add_transactions with dryRun: true. Show the user the rows and anything you could not read with certainty.
 4. After the user agrees, send the same rows with dryRun: false.
+
+A PPK or another account known only by its value: add_transactions with type "value" and the amount the account was worth that day.
 
 Never guess a date, quantity or price that is not visible; ask. Prices are per share in the quote currency, amounts in the account currency. Rows marked "duplicate" are already saved and get skipped.`;
 
@@ -85,18 +88,26 @@ export class McpTools {
           'Creates a brokerage account to put transactions on. Use only when no existing account fits.',
         inputSchema: {
           name: z.string().trim().min(1).max(60),
+          broker: z
+            .enum(BROKER_IDS)
+            .default('other')
+            .describe(`Who keeps the account: ${BROKERS.map((b) => `${b.id} (${b.name})`).join(', ')}`),
+          brokerName: z
+            .string()
+            .trim()
+            .max(60)
+            .optional()
+            .describe('Name of the broker when broker is other'),
           wrapper: z
-            .enum(['regular', 'ike', 'ikze'])
+            .enum(ACCOUNT_TYPES)
             .default('regular')
-            .describe('IKE and IKZE are Polish retirement accounts'),
+            .describe(
+              'regular, or a Polish retirement account: ike, ikze, oki, ppk. Only regular accounts go to PIT-38',
+            ),
           currency: z.enum(['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RON', 'CHF']).default('PLN'),
         },
       },
-      (a) =>
-        run(async () => {
-          requireWrite(user);
-          return this.trades.createAccount(user, a.name, a.wrapper, a.currency);
-        }),
+      (a) => run(() => this.trades.createAccount(user, a)),
     );
 
     server.registerTool(

@@ -87,7 +87,7 @@ export function xtbFile(
 }
 
 export const upload = (request: APIRequestContext, file: ReturnType<typeof xtbFile>) =>
-  request.post('/api/imports/xtb', { multipart: { file } });
+  request.post('/api/imports/broker', { multipart: { file } });
 
 export async function noSidewaysScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

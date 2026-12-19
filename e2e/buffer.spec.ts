@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
+import { joinHousehold, mbankFile, noSidewaysScroll, signUp, sql, uploadBank } from './helpers';
 
 /** December: 7 200 zł income; Transport is 20 zł and Restauracje 26,50 zł over plan. */
 const ROWS: Parameters<typeof mbankFile>[0] = [
@@ -26,6 +26,7 @@ interface Month {
   totals: { plan: number; left: number; over: number };
   buffer: { id: number; plan: number; left: number; deficit: number } | null;
   inflow: { income: number; free: number } | null;
+  hasPlan: boolean;
 }
 
 const month = async (page: Page, m = '2026-12'): Promise<Month> =>
@@ -198,4 +199,91 @@ test('with 50/30/20 the Buffer does not show', async ({ page }) => {
   expect(m.envelopes.map((e) => e.name)).not.toContain('Bufor');
   const r = await page.request.post('/api/envelopes/cover', { data: { month: '2026-12' } });
   expect(r.status()).toBe(400);
+});
+
+async function janRows(page: Page) {
+  const dec = await month(page);
+  const ids = [...dec.envelopes.map((e) => e.id), dec.buffer!.id];
+  return sql<{ id: number; amount: number; carried: number }>(
+    `SELECT envelope_id::int AS id, amount::float AS amount, carried::float AS carried FROM envelope_plans
+     WHERE month = '2027-01-01' AND envelope_id = ANY($1::bigint[]) ORDER BY 1`,
+    [ids],
+  );
+}
+
+test('undo the plan of the next month from the keyboard, also when there was no plan @phone', async ({
+  page,
+}) => {
+  await start(page);
+  expect(await janRows(page)).toEqual([]);
+
+  await page.goto('/koperty?month=2026-12');
+  await page.getByRole('button', { name: 'Plan na styczeń 2027' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Plan na styczeń 2027: Transport').fill('260');
+  await dialog.getByText('Trafia do Bufora').click();
+  await dialog.getByRole('button', { name: 'Ustaw plan na styczeń 2027' }).click();
+  const notice = page.getByRole('status').filter({ hasText: 'Plan na styczeń 2027 ustawiony' });
+  await expect(notice).toBeVisible();
+  expect((await janRows(page)).length).toBeGreaterThan(0);
+  await noSidewaysScroll(page);
+
+  await notice.getByRole('button', { name: 'Cofnij' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Plan na styczeń 2027 cofnięty. Jest taki jak wcześniej.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cofnij' })).toHaveCount(0);
+  expect(await janRows(page)).toEqual([]);
+  expect((await month(page, '2027-01')).hasPlan).toBe(false);
+});
+
+test('undo puts back the earlier plan and the decision about the rest', async ({ page }) => {
+  await start(page);
+  const dec = await month(page);
+  const plans = dec.envelopes.map((e) => ({ id: e.id, plan: e.plan }));
+  await page.request.post('/api/envelopes/next', { data: { month: '2026-12', plans, rest: 'keep' } });
+  const before = await janRows(page);
+  const view = await month(page, '2027-01');
+
+  const changed = plans.map((p) => ({ ...p, plan: p.plan + 15 }));
+  const next = await page.request.post('/api/envelopes/next', {
+    data: { month: '2026-12', plans: changed, rest: 'buffer' },
+  });
+  const { undo } = await next.json();
+  expect(await janRows(page)).not.toEqual(before);
+
+  const r = await page.request.post('/api/envelopes/next/undo', { data: { id: undo } });
+  expect(r.ok()).toBe(true);
+  expect(await janRows(page)).toEqual(before);
+  expect(await month(page, '2027-01')).toEqual(view);
+  expect((await page.request.post('/api/envelopes/next/undo', { data: { id: undo } })).status()).toBe(404);
+});
+
+test('undo keeps a change another person made after the plan was set', async ({ browser }) => {
+  const [ola, jan] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await start(ola);
+  const { householdId } = await (await ola.request.get('/api/auth/me')).json();
+  await signUp(jan);
+  await joinHousehold(jan, householdId, 'manager');
+
+  const dec = await month(ola);
+  const plans = dec.envelopes.map((e) => ({ id: e.id, plan: e.plan }));
+  const { undo } = await (
+    await ola.request.post('/api/envelopes/next', { data: { month: '2026-12', plans, rest: 'keep' } })
+  ).json();
+  const transport = dec.envelopes.find((e) => e.name === 'Transport')!;
+  const edit = await jan.request.patch(`/api/envelopes/${transport.id}`, {
+    data: { month: '2027-01', plan: 999 },
+  });
+  expect(edit.ok()).toBe(true);
+  const set = await janRows(ola);
+
+  const r = await ola.request.post('/api/envelopes/next/undo', { data: { id: undo } });
+  expect(r.status()).toBe(409);
+  expect((await r.json()).message).toBe(
+    'Po ustawieniu planu ktoś zmienił koperty: Transport. Cofnięcie niczego nie zmieniło, popraw plan ręcznie.',
+  );
+  expect(await janRows(ola)).toEqual(set);
+  expect(set.find((x) => x.id === transport.id)!.amount).toBe(999);
+  await ola.close();
+  await jan.close();
 });

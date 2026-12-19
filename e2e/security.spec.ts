@@ -631,6 +631,16 @@ test('one user cannot see or change the envelopes of another', async ({ browser 
     ),
   ).toEqual([100, 100]);
   expect((await (await a.request.get('/api/envelopes?month=2027-01')).json()).hasPlan).toBe(false);
+
+  await a.request.post('/api/envelopes', {
+    data: { month: '2026-12', name: 'Bufor', group: 'daily', plan: 50, buffer: true },
+  });
+  const planned = await a.request.post('/api/envelopes/next', {
+    data: { month: '2026-12', plans: [{ id: mine.id, plan: 70 }], rest: 'keep' },
+  });
+  const { undo } = await planned.json();
+  expect((await b.request.post('/api/envelopes/next/undo', { data: { id: undo } })).status()).toBe(404);
+  expect((await (await a.request.get('/api/envelopes?month=2027-01')).json()).hasPlan).toBe(true);
   await a.close();
   await b.close();
 });

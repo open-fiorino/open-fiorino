@@ -68,5 +68,5 @@ test('an amount without an NBP rate stays visible and is named, not counted as z
   const lunch = page.getByRole('row', { name: /Obiad w Pradze/ });
   await expect(lunch).toContainText('−300,00 CZK');
   await expect(lunch).toContainText('bez kursu NBP');
-  await expect(page.getByRole('status').filter({ hasText: 'Bez kursu NBP: 1 transakcja' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'bez kursu NBP (1)' })).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { MoneyPipe, plural } from './format';
+import { MoneyPipe } from './format';
 import { Pill } from './pill';
 
 /** An amount in its own currency; in another currency than zloty also in zloty, or a mark that the rate is missing. */
@@ -39,4 +39,4 @@ export class Amount {
 
 /** Why some amounts are missing from a sum in zloty. */
 export const noRateText = (n: number) =>
-  `Bez kursu NBP: ${plural(n, 'transakcja', 'transakcje', 'transakcji')}. Nie liczymy ich w sumach w złotych, dopóki kurs się nie pobierze.`;
+  `Sumy w złotych pomijają transakcje bez kursu NBP (${n}), dopóki kurs się nie pobierze.`;

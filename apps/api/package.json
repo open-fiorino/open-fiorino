@@ -33,6 +33,7 @@
     "@types/multer": "^2.0.0",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.11.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "tsx": "^4.20.0",

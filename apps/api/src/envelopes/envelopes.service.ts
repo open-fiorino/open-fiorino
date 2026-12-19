@@ -134,8 +134,8 @@ export class EnvelopesService {
     const first = addMonths(m, -3);
     const last = addMonths(m, -1);
     const spending = await this.db.query<{ categoryId: number; name: string; spent: number }>(
-      `SELECT c.id AS "categoryId", c.name, coalesce(sum(-pln(t)), 0) AS spent
-       FROM bank_tx t JOIN categories c ON c.id = t.category_id
+      `SELECT c.id AS "categoryId", c.name, coalesce(sum(-t.pln), 0) AS spent
+       FROM bank_tx_parts t JOIN categories c ON c.id = t.category_id
        WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING}
          AND NOT EXISTS (SELECT 1 FROM envelope_categories ec WHERE ec.category_id = c.id)
        GROUP BY c.id, c.name`,
@@ -252,9 +252,9 @@ export class EnvelopesService {
   /** Spending of a period by envelope from home accounts seen in full; `null` is spending outside every envelope. */
   private async spending(q: Queryable, scope: Scope, from: string, to: string) {
     const rows = await q.query<{ envelopeId: number | null; spent: number; count: number; noRate: number }>(
-      `SELECT ec.envelope_id AS "envelopeId", coalesce(sum(-pln(t)), 0) AS spent, count(*) AS count,
-              count(*) FILTER (WHERE pln(t) IS NULL) AS "noRate"
-       FROM bank_tx t LEFT JOIN envelope_categories ec ON ec.category_id = t.category_id
+      `SELECT ec.envelope_id AS "envelopeId", coalesce(sum(-t.pln), 0) AS spent, count(DISTINCT t.tx_id) AS count,
+              count(DISTINCT t.tx_id) FILTER (WHERE t.pln IS NULL) AS "noRate"
+       FROM bank_tx_parts t LEFT JOIN envelope_categories ec ON ec.category_id = t.category_id
        WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} GROUP BY ec.envelope_id`,
       [scope.home(), from, to],
     );

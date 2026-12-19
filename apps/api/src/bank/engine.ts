@@ -204,3 +204,73 @@ export function findTransfers(rows: TransferCandidate[], ownNumbers: Map<number,
   }
   return out;
 }
+
+export interface SplitPart {
+  categoryId: number;
+  amount: number;
+}
+
+const cents = (x: number) => Math.round(x * 100);
+
+/** Why parts cannot split `amount`: at least two, each with its sign, summing to it to the grosz; null when they can. */
+export function splitError(amount: number, parts: SplitPart[]): string | null {
+  if (parts.length < 2) return 'Podział ma co najmniej dwie części.';
+  if (parts.some((p) => cents(p.amount) === 0 || Math.sign(p.amount) !== Math.sign(amount)))
+    return amount < 0
+      ? 'Każda część wydatku to kwota mniejsza od zera.'
+      : 'Każda część wpływu to kwota większa od zera.';
+  const rest = cents(amount) - parts.reduce((s, p) => s + cents(p.amount), 0);
+  if (rest === 0) return null;
+  const left = (Math.abs(rest) / 100).toFixed(2).replace('.', ',');
+  return Math.sign(rest) === Math.sign(amount)
+    ? `Części są mniejsze od kwoty transakcji o ${left} zł.`
+    : `Części są większe od kwoty transakcji o ${left} zł.`;
+}
+
+/** Tags as written, trimmed, without repeats that differ only in letter case. */
+export function cleanTags(tags: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of tags) {
+    const tag = raw.trim().replace(/\s+/g, ' ');
+    const key = tag.toLowerCase();
+    if (!tag || seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+  }
+  return out;
+}
+
+export interface Categorized {
+  description: string;
+  counterparty: string;
+  categoryId: number;
+  date: string;
+}
+
+/**
+ * A category for a transaction nobody categorized: the one used most often for transactions with the same
+ * telling words (then the same first word); between equal counts, the one used last. Null without history.
+ */
+export function proposeCategory(
+  tx: { description: string; counterparty: string },
+  history: Categorized[],
+): number | null {
+  const key = suggestPattern(tx.description, tx.counterparty);
+  const first = key.split(' ')[0];
+  const keys = history.map((h) => suggestPattern(h.description, h.counterparty));
+  for (const match of [(k: string) => k === key, (k: string) => !!first && k.split(' ')[0] === first]) {
+    const votes = new Map<number, { n: number; last: string }>();
+    history.forEach((h, i) => {
+      if (!match(keys[i])) return;
+      const v = votes.get(h.categoryId) ?? { n: 0, last: '' };
+      votes.set(h.categoryId, { n: v.n + 1, last: h.date > v.last ? h.date : v.last });
+    });
+    let best: [number, { n: number; last: string }] | null = null;
+    for (const e of votes) {
+      if (!best || e[1].n > best[1].n || (e[1].n === best[1].n && e[1].last > best[1].last)) best = e;
+    }
+    if (best) return best[0];
+  }
+  return null;
+}

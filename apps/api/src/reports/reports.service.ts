@@ -108,8 +108,8 @@ export class ReportsService {
       ),
       this.db.query<CategoryMonth>(
         `SELECT t.category_id AS "categoryId", coalesce(c.name, 'Bez kategorii') AS name,
-                to_char(t.date, 'YYYY-MM') AS month, coalesce(sum(-pln(t)), 0) AS expenses
-         FROM bank_tx t LEFT JOIN categories c ON c.id = t.category_id
+                to_char(t.date, 'YYYY-MM') AS month, coalesce(sum(-t.pln), 0) AS expenses
+         FROM bank_tx_parts t LEFT JOIN categories c ON c.id = t.category_id
          WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount < 0
            AND t.date > $2 AND t.date <= $3
          GROUP BY 1, 2, 3`,

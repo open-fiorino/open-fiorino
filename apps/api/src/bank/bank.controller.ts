@@ -17,7 +17,7 @@ import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ListParams, type ListQuery } from '../common/list.js';
 import { ValidBody } from '../common/zod.js';
-import { BankService, TRANSACTIONS } from './bank.service.js';
+import { BankService, TAG_LENGTH, TRANSACTIONS } from './bank.service.js';
 
 const day = z.iso.date('Podaj datę jako RRRR-MM-DD');
 const id = z.coerce.number().int().positive();
@@ -61,10 +61,33 @@ const NewTransaction = z.object({
   description: z.string().trim().min(1, 'Opisz transakcję').max(200),
   categoryId: z.number().int().positive().nullable().optional(),
 });
+const categoryId = z.number().int().positive();
+const tag = z.string().trim().min(1, 'Wpisz tag').max(TAG_LENGTH, `Tag ma najwyżej ${TAG_LENGTH} znaków`);
+const ids = z.array(id).min(1, 'Zaznacz transakcje').max(500);
 const TransactionPatch = z.object({
-  categoryId: z.number().int().positive().nullable().optional(),
+  categoryId: categoryId.nullable().optional(),
   rule: z.string().trim().max(60).optional(),
   transfer: z.boolean().optional(),
+  note: z.string().trim().max(500, 'Notatka ma najwyżej 500 znaków').optional(),
+  tags: z.array(tag).max(10, 'Najwyżej 10 tagów').optional(),
+  split: z
+    .array(z.object({ categoryId: z.number({ error: 'Wybierz kategorię' }).int().positive(), amount: money }))
+    .max(20)
+    .nullable()
+    .optional(),
+  notDuplicate: z.literal(true).optional(),
+});
+const Bulk = z.union([
+  z.object({ ids, categoryId: categoryId.nullable() }),
+  z.object({ ids, tag }),
+  z.object({ ids, transfer: z.boolean() }),
+  z.object({ ids, remove: z.literal(true) }),
+]);
+const Assign = z.object({
+  items: z
+    .array(z.object({ id, categoryId: categoryId.nullable() }))
+    .min(1)
+    .max(500),
 });
 const NewCategory = z.object({ name: z.string().trim().min(1, 'Podaj nazwę').max(40) });
 
@@ -86,6 +109,27 @@ export class BankController {
   @Get('transactions/totals')
   totals(@CurrentUser() user: User, @ListParams(TRANSACTIONS) query: ListQuery) {
     return this.bank.totals(user, query);
+  }
+
+  @Get('transactions/proposals')
+  proposals(@CurrentUser() user: User) {
+    return this.bank.proposals(user);
+  }
+
+  @Post('transactions/bulk')
+  bulk(@CurrentUser() user: User, @ValidBody(Bulk) b: z.infer<typeof Bulk>) {
+    const { ids: chosen, ...action } = b;
+    return this.bank.bulk(user, chosen, action);
+  }
+
+  @Post('transactions/assign')
+  assign(@CurrentUser() user: User, @ValidBody(Assign) b: z.infer<typeof Assign>) {
+    return this.bank.assign(user, b.items);
+  }
+
+  @Get('tags')
+  tags(@CurrentUser() user: User) {
+    return this.bank.tags(user);
   }
 
   @Post('transactions')

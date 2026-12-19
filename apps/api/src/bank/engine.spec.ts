@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { categorize, findTransfers, normalizeText, suggestPattern, withOccurrence } from './engine.js';
+import {
+  categorize,
+  cleanTags,
+  findTransfers,
+  normalizeText,
+  proposeCategory,
+  splitError,
+  suggestPattern,
+  withOccurrence,
+} from './engine.js';
 
 const row = (description: string, amount = -10, date = '2026-12-01') => ({
   date,
@@ -106,5 +115,84 @@ describe('findTransfers', () => {
       1,
     ]);
     expect(findTransfers([tx(1, 1, '2026-12-01', -300, '11111111111111111111111111')], own).size).toBe(0);
+  });
+});
+
+describe('splitError', () => {
+  it('accepts parts that sum to the amount to the grosz', () => {
+    expect(
+      splitError(-150, [
+        { categoryId: 1, amount: -100.1 },
+        { categoryId: 2, amount: -49.9 },
+      ]),
+    ).toBeNull();
+    expect(
+      splitError(0.3, [
+        { categoryId: 1, amount: 0.1 },
+        { categoryId: 2, amount: 0.2 },
+      ]),
+    ).toBeNull();
+  });
+
+  it('says how much is missing or too much', () => {
+    const one = { categoryId: 1, amount: -100 };
+    expect(splitError(-150, [one, { categoryId: 2, amount: -40 }])).toBe(
+      'Części są mniejsze od kwoty transakcji o 10,00 zł.',
+    );
+    expect(splitError(-150, [one, { categoryId: 2, amount: -60.5 }])).toBe(
+      'Części są większe od kwoty transakcji o 10,50 zł.',
+    );
+  });
+
+  it('needs two parts with the sign of the transaction', () => {
+    expect(splitError(-150, [{ categoryId: 1, amount: -150 }])).toMatch(/dwie/);
+    expect(
+      splitError(-150, [
+        { categoryId: 1, amount: -160 },
+        { categoryId: 2, amount: 10 },
+      ]),
+    ).toMatch(/mniejsza od zera/);
+    expect(
+      splitError(50, [
+        { categoryId: 1, amount: 50 },
+        { categoryId: 2, amount: 0 },
+      ]),
+    ).toMatch(/większa od zera/);
+  });
+});
+
+describe('cleanTags', () => {
+  it('trims and drops empty tags and repeats in another letter case', () => {
+    expect(cleanTags([' święta ', 'Święta', '', 'do  zwrotu', 'stałe'])).toEqual([
+      'święta',
+      'do zwrotu',
+      'stałe',
+    ]);
+  });
+});
+
+describe('proposeCategory', () => {
+  const h = (description: string, categoryId: number, date = '2026-11-01') => ({
+    description,
+    counterparty: '',
+    categoryId,
+    date,
+  });
+
+  it('takes the category used most often for the same words', () => {
+    const history = [h('SUMUP *KAWIARNIA 12', 2), h('SUMUP *KAWIARNIA 77', 2), h('SUMUP *KAWIARNIA 1', 3)];
+    expect(proposeCategory({ description: 'SUMUP *KAWIARNIA 99', counterparty: '' }, history)).toBe(2);
+  });
+
+  it('settles a tie by the latest use, then falls back to the first word', () => {
+    const tie = [h('Teatr Roma bilety', 4, '2026-10-01'), h('Teatr Roma bilety', 5, '2026-11-01')];
+    expect(proposeCategory({ description: 'Teatr Roma bilety', counterparty: '' }, tie)).toBe(5);
+    expect(proposeCategory({ description: 'Teatr Nowy', counterparty: '' }, tie)).toBe(5);
+  });
+
+  it('proposes nothing without history', () => {
+    expect(
+      proposeCategory({ description: 'PAYPAL *STEAM', counterparty: '' }, [h('Biedronka', 1)]),
+    ).toBeNull();
   });
 });

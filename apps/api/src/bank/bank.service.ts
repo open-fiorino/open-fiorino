@@ -4,12 +4,17 @@ import { Access, type Level, type Member, requireWrite, type Scope } from '../co
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
+import { z } from 'zod';
 import {
   categorize,
+  cleanTags,
   DEFAULT_CATEGORIES,
   DEFAULT_RULES,
   normalizeText,
+  proposeCategory,
   type Rule,
+  splitError,
+  type SplitPart,
   suggestPattern,
   withOccurrence,
 } from './engine.js';
@@ -22,26 +27,43 @@ import {
 } from './parsers/index.js';
 import { detectTransfers } from './transfers.js';
 
+const UNSPLIT = 'NOT EXISTS (SELECT 1 FROM bank_tx_splits s WHERE s.tx_id = t.id)';
+export const TAG_LENGTH = 30;
+
 const KIND = `CASE WHEN t.transfer THEN 'transfer' WHEN t.amount < 0 THEN 'expense' ELSE 'income' END`;
 
 export const TRANSACTIONS: ListSpec = {
   select: `t.id, t.date, t.amount, t.description, t.counterparty, t.source, t.transfer,
            t.transfer_by AS "transferBy", t.category_id AS "categoryId", c.name AS category,
            t.category_by AS "categoryBy", t.account_id AS "accountId", a.name AS account, a.currency,
-           pln(t) AS pln`,
+           pln(t) AS pln, t.note, t.tags,
+           (SELECT coalesce(json_agg(json_build_object('categoryId', s.category_id, 'category', sc.name,
+                   'amount', s.amount) ORDER BY s.id), '[]')
+            FROM bank_tx_splits s JOIN categories sc ON sc.id = s.category_id WHERE s.tx_id = t.id) AS splits,
+           CASE WHEN NOT t.not_duplicate THEN
+             (SELECT json_build_object('id', d.id, 'description', d.description, 'file', i.filename,
+                     'source', d.source)
+              FROM bank_tx d LEFT JOIN imports i ON i.id = d.import_id
+              WHERE d.account_id = t.account_id AND d.date = t.date AND d.amount = t.amount AND d.id < t.id
+                AND d.import_id IS DISTINCT FROM t.import_id ORDER BY d.id LIMIT 1) END AS duplicate`,
   from: `bank_tx t JOIN bank_accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id`,
   scope: (s) => s.accounts('bank', 't.account_id'),
   key: 't.id',
   sort: { date: 't.date', amount: 't.amount' },
   defaultSort: '-date',
-  search: ['t.description', 't.counterparty', 'c.name'],
+  search: ['t.description', 't.counterparty', 'c.name', 't.note', "array_to_string(t.tags, ' ')"],
   filters: {
     account: filter.id('t.account_id'),
-    category: filter.id('t.category_id'),
-    uncategorized: filter.flag('t.category_id IS NULL'),
+    category: {
+      schema: z.coerce.number().int().positive(),
+      sql: '?::bigint IN (SELECT p.category_id FROM bank_tx_parts p WHERE p.tx_id = t.id)',
+    },
+    uncategorized: filter.flag(`t.category_id IS NULL AND ${UNSPLIT}`),
     noEnvelope: filter.flag(
-      'NOT EXISTS (SELECT 1 FROM envelope_categories ec WHERE ec.category_id = t.category_id)',
+      `EXISTS (SELECT 1 FROM bank_tx_parts p WHERE p.tx_id = t.id
+         AND NOT EXISTS (SELECT 1 FROM envelope_categories ec WHERE ec.category_id = p.category_id))`,
     ),
+    tag: { schema: z.string().trim().min(1).max(TAG_LENGTH), sql: '?::text = ANY(t.tags)' },
     kind: filter.oneOf(KIND, ['expense', 'income', 'transfer']),
     from: filter.dateFrom('t.date'),
     to: filter.dateTo('t.date'),
@@ -57,6 +79,19 @@ const TOTALS = `coalesce(sum(-pln(t)) FILTER (WHERE NOT t.transfer AND t.amount 
   count(*) FILTER (WHERE NOT t.transfer AND pln(t) IS NULL) AS "noRate"`;
 
 const PREVIEW_ROWS = 100;
+const PROPOSALS = 20;
+
+export type BulkAction =
+  { categoryId: number | null } | { tag: string } | { transfer: boolean } | { remove: true };
+export interface TransactionPatch {
+  categoryId?: number | null;
+  rule?: string;
+  transfer?: boolean;
+  note?: string;
+  tags?: string[];
+  split?: SplitPart[] | null;
+  notDuplicate?: boolean;
+}
 const NOT_YOURS = 'Konto z tego wyciągu prowadzi inna osoba w domu. Wyciąg może wgrać tylko ona.';
 
 export interface Upload {
@@ -223,7 +258,9 @@ export class BankService {
     const account = await this.matchAccount(this.db, scope, statement, rows, accountId);
     const existing = account
       ? await this.db.query<{ fingerprint: string; occurrence: number }>(
-          `SELECT fingerprint, occurrence FROM bank_tx WHERE account_id = $1 AND fingerprint = ANY($2::text[])`,
+          `SELECT fingerprint, occurrence FROM bank_tx WHERE account_id = $1 AND fingerprint = ANY($2::text[])
+           UNION ALL
+           SELECT fingerprint, occurrence FROM bank_tx_removed WHERE account_id = $1 AND fingerprint = ANY($2::text[])`,
           [account.id, rows.map((r) => r.fingerprint)],
         )
       : [];
@@ -295,6 +332,8 @@ export class BankService {
                 x.description, x.counterparty, x."counterAccount"
          FROM jsonb_to_recordset($3::jsonb) AS x(fingerprint text, occurrence int, date date, amount numeric,
                 description text, counterparty text, "counterAccount" text)
+         WHERE NOT EXISTS (SELECT 1 FROM bank_tx_removed r WHERE r.account_id = $1
+                             AND r.fingerprint = x.fingerprint AND r.occurrence = x.occurrence)
          ON CONFLICT DO NOTHING RETURNING id`,
         [account.id, imp.id, JSON.stringify(rows)],
       );
@@ -378,29 +417,134 @@ export class BankService {
   }
 
   async remove(m: Member, id: number): Promise<void> {
+    await this.bulk(m, [id], { remove: true });
+  }
+
+  /** One change for many transactions at once; all of them must be the member's to change. */
+  async bulk(m: Member, ids: number[], action: BulkAction): Promise<{ changed: number }> {
     const scope = await this.access.scope(m);
-    await this.db.tx(async (q) => {
-      const [tx] = await q.query<{ accountId: number }>(
-        `SELECT account_id AS "accountId" FROM bank_tx WHERE id = $1 AND source = 'manual'`,
-        [id],
+    return this.db.tx(async (q) => {
+      await this.writable(q, scope, ids);
+      if ('categoryId' in action) {
+        return {
+          changed: await this.setCategories(
+            q,
+            m.householdId,
+            ids.map((id) => ({ id, categoryId: action.categoryId })),
+          ),
+        };
+      }
+      if ('tag' in action) {
+        const rows = await q.query(
+          `UPDATE bank_tx SET tags = tags || $2::text WHERE id = ANY($1::bigint[])
+             AND NOT EXISTS (SELECT 1 FROM unnest(tags) x WHERE lower(x) = lower($2)) RETURNING id`,
+          [ids, action.tag.trim()],
+        );
+        return { changed: rows.length };
+      }
+      if ('transfer' in action) {
+        const rows = await q.query(
+          `UPDATE bank_tx SET transfer = $2, transfer_by = 'user' WHERE id = ANY($1::bigint[]) RETURNING id`,
+          [ids, action.transfer],
+        );
+        return { changed: rows.length };
+      }
+      await q.query(
+        `INSERT INTO bank_tx_removed (account_id, fingerprint, occurrence)
+         SELECT account_id, fingerprint, occurrence FROM bank_tx WHERE id = ANY($1::bigint[]) AND source = 'file'
+         ON CONFLICT DO NOTHING`,
+        [ids],
       );
-      scope.needRow('bank', tx?.accountId, 'write', 'Nie ma takiej transakcji dodanej ręcznie.');
-      await q.query('DELETE FROM bank_tx WHERE id = $1', [id]);
+      const rows = await q.query('DELETE FROM bank_tx WHERE id = ANY($1::bigint[]) RETURNING id', [ids]);
       await detectTransfers(q, m.householdId, true);
+      return { changed: rows.length };
     });
   }
 
-  /** Category by hand, optionally as a rule for similar ones; or marking an own transfer. */
-  async update(
-    m: Member,
-    id: number,
-    patch: { categoryId?: number | null; rule?: string; transfer?: boolean },
-    dryRun = false,
-  ): Promise<{ changed: number }> {
+  /** Categories picked per transaction, e.g. accepted proposals or taking them back. */
+  async assign(m: Member, items: { id: number; categoryId: number | null }[]): Promise<{ changed: number }> {
     const scope = await this.access.scope(m);
     return this.db.tx(async (q) => {
-      const [tx] = await q.query<{ accountId: number; description: string; counterparty: string }>(
-        'SELECT account_id AS "accountId", description, counterparty FROM bank_tx WHERE id = $1 FOR UPDATE',
+      await this.writable(
+        q,
+        scope,
+        items.map((i) => i.id),
+      );
+      return { changed: await this.setCategories(q, m.householdId, items) };
+    });
+  }
+
+  /** Transactions the member may change that have no category, newest first, with a proposal from history. */
+  async proposals(m: Member) {
+    const scope = await this.access.scope(m);
+    const open = await this.db.query<{
+      id: number;
+      date: string;
+      amount: number;
+      description: string;
+      counterparty: string;
+      account: string;
+      currency: string;
+      pln: number | null;
+    }>(
+      `SELECT t.id, t.date, t.amount, t.description, t.counterparty, a.name AS account, a.currency, pln(t) AS pln
+       FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
+       WHERE t.account_id = ANY($1::bigint[]) AND t.category_id IS NULL AND NOT t.transfer AND ${UNSPLIT}
+       ORDER BY t.date DESC, t.id DESC`,
+      [scope.ids('bank', 'write')],
+    );
+    const history = await this.db.query<{
+      description: string;
+      counterparty: string;
+      categoryId: number;
+      date: string;
+    }>(
+      `SELECT t.description, t.counterparty, t.category_id AS "categoryId", t.date FROM bank_tx t
+       WHERE t.account_id = ANY($1::bigint[]) AND t.category_id IS NOT NULL`,
+      [scope.ids('bank')],
+    );
+    const names = new Map(
+      (
+        await this.db.query<{ id: number; name: string }>(
+          'SELECT id, name FROM categories WHERE household_id = $1',
+          [m.householdId],
+        )
+      ).map((c) => [c.id, c.name]),
+    );
+    return {
+      count: open.length,
+      amount: open.reduce((sum, t) => sum + (t.pln ?? 0), 0),
+      items: open.slice(0, PROPOSALS).map((t) => {
+        const categoryId = proposeCategory(t, history);
+        return { ...t, categoryId, category: categoryId ? (names.get(categoryId) ?? null) : null };
+      }),
+    };
+  }
+
+  /** Tags used on transactions the member sees in full. */
+  async tags(m: Member): Promise<string[]> {
+    const scope = await this.access.scope(m);
+    const rows = await this.db.query<{ tag: string }>(
+      `SELECT DISTINCT unnest(tags) AS tag FROM bank_tx WHERE account_id = ANY($1::bigint[]) ORDER BY 1`,
+      [scope.ids('bank')],
+    );
+    return rows.map((r) => r.tag);
+  }
+
+  /**
+   * Category by hand, optionally as a rule for similar ones; a split into parts; marking an own transfer;
+   * the note, the tags and "not a duplicate".
+   */
+  async update(m: Member, id: number, patch: TransactionPatch, dryRun = false): Promise<{ changed: number }> {
+    const scope = await this.access.scope(m);
+    return this.db.tx(async (q) => {
+      const [tx] = await q.query<{
+        accountId: number;
+        description: string;
+        counterparty: string;
+        amount: number;
+      }>(
+        'SELECT account_id AS "accountId", description, counterparty, amount FROM bank_tx WHERE id = $1 FOR UPDATE',
         [id],
       );
       scope.needRow('bank', tx?.accountId, 'write', 'Nie ma takiej transakcji.');
@@ -410,7 +554,17 @@ export class BankService {
           patch.transfer,
         ]);
       }
+      await q.query(
+        `UPDATE bank_tx SET note = coalesce($2, note), tags = coalesce($3, tags),
+           not_duplicate = coalesce($4, not_duplicate) WHERE id = $1`,
+        [id, patch.note ?? null, patch.tags ? cleanTags(patch.tags) : null, patch.notDuplicate ?? null],
+      );
+      if (patch.split !== undefined) {
+        await this.split(q, m.householdId, id, tx!.amount, patch.split);
+        return { changed: 0 };
+      }
       if (patch.categoryId === undefined) return { changed: 0 };
+      await q.query('DELETE FROM bank_tx_splits WHERE tx_id = $1', [id]);
       if (patch.categoryId !== null) await this.ownCategory(q, m.householdId, patch.categoryId);
       const rule = patch.rule === undefined ? '' : normalizeText(patch.rule);
       if (patch.rule !== undefined) {
@@ -436,6 +590,57 @@ export class BankService {
         : 0;
       return { changed };
     }, dryRun);
+  }
+
+  /** Parts in different categories instead of one category; `null` takes the split back. */
+  private async split(
+    q: Queryable,
+    householdId: number,
+    id: number,
+    amount: number,
+    parts: SplitPart[] | null,
+  ) {
+    await q.query('DELETE FROM bank_tx_splits WHERE tx_id = $1', [id]);
+    if (!parts) {
+      await q.query('UPDATE bank_tx SET category_by = NULL WHERE id = $1 AND category_id IS NULL', [id]);
+      await this.recategorize(q, householdId, [id]);
+      return;
+    }
+    const error = splitError(amount, parts);
+    if (error) throw new BadRequestException(error);
+    for (const c of new Set(parts.map((p) => p.categoryId))) await this.ownCategory(q, householdId, c);
+    await q.query(
+      `INSERT INTO bank_tx_splits (tx_id, category_id, amount)
+       SELECT $1, c, a FROM unnest($2::bigint[], $3::numeric[]) WITH ORDINALITY AS x(c, a, n) ORDER BY n`,
+      [id, parts.map((p) => p.categoryId), parts.map((p) => p.amount)],
+    );
+    await q.query(`UPDATE bank_tx SET category_id = NULL, category_by = 'user' WHERE id = $1`, [id]);
+  }
+
+  private async writable(q: Queryable, scope: Scope, ids: number[]) {
+    const rows = await q.query<{ id: number; accountId: number }>(
+      'SELECT id, account_id AS "accountId" FROM bank_tx WHERE id = ANY($1::bigint[]) FOR UPDATE',
+      [ids],
+    );
+    const accounts = new Map(rows.map((r) => [r.id, r.accountId]));
+    for (const id of ids) scope.needRow('bank', accounts.get(id), 'write', 'Nie ma takiej transakcji.');
+  }
+
+  private async setCategories(
+    q: Queryable,
+    householdId: number,
+    items: { id: number; categoryId: number | null }[],
+  ) {
+    for (const c of new Set(items.map((i) => i.categoryId)))
+      if (c !== null) await this.ownCategory(q, householdId, c);
+    const ids = items.map((i) => i.id);
+    await q.query('DELETE FROM bank_tx_splits WHERE tx_id = ANY($1::bigint[])', [ids]);
+    const rows = await q.query(
+      `UPDATE bank_tx t SET category_id = x.c, category_by = CASE WHEN x.c IS NULL THEN NULL ELSE 'user' END
+       FROM unnest($1::bigint[], $2::bigint[]) AS x(id, c) WHERE t.id = x.id RETURNING t.id`,
+      [ids, items.map((i) => i.categoryId)],
+    );
+    return rows.length;
   }
 
   private scopeOf(m: Member | Scope): Promise<Scope> | Scope {

@@ -49,7 +49,7 @@
                 </th>
                 <td class="extra">{{ b.account ?? ('bills.noAccount' | transloco) }}</td>
                 <td [attr.data-label]="'bills.next' | transloco" class="num nowrap">{{ b.next | day }}</td>
-                <td class="right num nowrap" data-label="Kwota">
+                <td class="right num nowrap" [attr.data-label]="'common.amount' | transloco">
                   {{ b.estimated ? ('bills.approx' | transloco) : '' }}{{ b.amount | money }}
                 </td>
                 <td class="right key nowrap">
@@ -57,7 +57,9 @@
                     (b.kind === 'income' ? b.monthly : -b.monthly) | money: 'sign'
                   }}</strong>
                 </td>
-                <td data-label="W roku" class="right num nowrap">{{ b.yearly | money }}</td>
+                <td [attr.data-label]="'bills.perYear' | transloco" class="right num nowrap">
+                  {{ b.yearly | money }}
+                </td>
               </tr>
             }
           </tbody>

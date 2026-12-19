@@ -48,6 +48,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       flex: 1 1 0;
       min-width: min(140px, 100%);
     }
+    /* Beside a wide control: the title takes a whole line sooner than it breaks into three. */
+    :host(.wide-title) header > div {
+      min-width: min(240px, 100%);
+    }
     @media (max-width: 760px) {
       :host {
         padding: 16px;

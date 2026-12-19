@@ -101,7 +101,7 @@ import { tr } from '../../core/i18n';
             [dates]="chart().dates"
             [values]="chart().plan"
             [compare]="chart().now"
-            compareName="same raty"
+            [compareName]="'loans.onlyInstallmentsInline' | transloco"
             [format]="whole"
             [height]="280"
           />
@@ -165,12 +165,16 @@ import { tr } from '../../core/i18n';
                               }
                       }}</span>
                     </th>
-                    <td class="right" data-label="Oprocentowanie">{{ l.rate | qty }}%</td>
-                    <td class="right" data-label="Rata">{{ l.payment | money }}</td>
+                    <td class="right" [attr.data-label]="'loans.rate' | transloco">{{ l.rate | qty }}%</td>
+                    <td class="right" [attr.data-label]="'loans.installment' | transloco">
+                      {{ l.payment | money }}
+                    </td>
                     <td class="right" [attr.data-label]="'loans.leftToPay' | transloco">
                       {{ l.balance | money }}
                     </td>
-                    <td class="right nowrap" data-label="Same raty">{{ l.now }}</td>
+                    <td class="right nowrap" [attr.data-label]="'loans.onlyInstallments' | transloco">
+                      {{ l.now }}
+                    </td>
                     <td class="right key nowrap">
                       <strong>{{ l.end }}</strong>
                     </td>
@@ -200,8 +204,10 @@ import { tr } from '../../core/i18n';
                         {{ c.name
                         }}<span class="sub phone-only">{{ 'loans.endAt' | transloco: { end: c.end } }}</span>
                       </th>
-                      <td class="right nowrap" data-label="Koniec">{{ c.end }}</td>
-                      <td class="right" data-label="Odsetki i prowizje">{{ c.cost | money }}</td>
+                      <td class="right nowrap" [attr.data-label]="'loans.end' | transloco">{{ c.end }}</td>
+                      <td class="right" [attr.data-label]="'loans.interestAndFees' | transloco">
+                        {{ c.cost | money }}
+                      </td>
                       <td class="right key nowrap">
                         <strong [class.up]="c.saved > 0">{{ c.saved | money }}</strong>
                       </td>

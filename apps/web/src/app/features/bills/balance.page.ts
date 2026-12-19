@@ -52,11 +52,12 @@ const BIG = 5;
           [compare]="planned()"
           [compareName]="'bills.regularOnly' | transloco"
           [format]="whole"
+          [neutral]="true"
           [height]="280"
         />
         <ui-legend
           [items]="[
-            { kind: 'above', label: ('bills.withEveryday' | transloco) },
+            { kind: 'line', label: ('bills.withEveryday' | transloco) },
             { kind: 'dash', label: ('bills.onlyRegular' | transloco) },
           ]"
         />

@@ -102,7 +102,7 @@
               [format]="zl"
               [height]="220"
             />
-            <ui-table>
+            <ui-table class="compact">
               <table>
                 <caption class="visually-hidden">
                   {{
@@ -123,17 +123,32 @@
                 <tbody>
                   @for (q of r.net.quarters; track q.date) {
                     <tr>
-                      <th scope="row" class="lead nowrap">{{ q.date | day }}</th>
+                      <th scope="row" class="lead nowrap">
+                        {{ q.date | day }}
+                        @if (q.change !== null) {
+                          <span class="sub phone-only">{{
+                            'reports.changeOf' | transloco: { change: (q.change | money: 'sign') }
+                          }}</span>
+                        }
+                      </th>
                       <td class="right num nowrap" [attr.data-label]="'reports.cash' | transloco">
                         {{ q.bank | money }}
                       </td>
-                      <td class="right num nowrap" data-label="Inwestycje">{{ q.investments | money }}</td>
-                      <td class="right num nowrap" data-label="Razem">{{ q.total | money }}</td>
-                      <td class="right num nowrap" data-label="Zmiana">{{ q.change | money: 'sign' }}</td>
+                      <td class="right num nowrap" [attr.data-label]="'common.investments' | transloco">
+                        {{ q.investments | money }}
+                      </td>
+                      <td class="right num nowrap key" [attr.data-label]="'common.total' | transloco">
+                        {{ q.total | money }}
+                      </td>
+                      <td class="right num nowrap" [attr.data-label]="'reports.change' | transloco">
+                        {{ q.change | money: 'sign' }}
+                      </td>
                       <td class="right num nowrap" [attr.data-label]="'reports.ofWhichSaved' | transloco">
                         {{ q.saved | money: 'sign' }}
                       </td>
-                      <td class="right num nowrap" data-label="W tym zyski">{{ q.gains | money: 'sign' }}</td>
+                      <td class="right num nowrap" [attr.data-label]="'reports.ofWhichGains' | transloco">
+                        {{ q.gains | money: 'sign' }}
+                      </td>
                     </tr>
                   }
                   <tr class="total" data-testid="growth-total">
@@ -141,11 +156,13 @@
                     <td class="hide-phone"></td>
                     <td class="hide-phone"></td>
                     <td class="hide-phone"></td>
-                    <td class="right num nowrap" data-label="Zmiana">{{ r.net.change | money: 'sign' }}</td>
+                    <td class="right num nowrap key" [attr.data-label]="'reports.change' | transloco">
+                      {{ r.net.change | money: 'sign' }}
+                    </td>
                     <td class="right num nowrap" [attr.data-label]="'reports.ofWhichSaved' | transloco">
                       {{ r.net.saved | money: 'sign' }}
                     </td>
-                    <td class="right num nowrap" data-label="W tym zyski">
+                    <td class="right num nowrap" [attr.data-label]="'reports.ofWhichGains' | transloco">
                       {{ r.net.gains | money: 'sign' }}
                     </td>
                   </tr>
@@ -231,11 +248,11 @@
               [label]="'reports.flowChart' | transloco: { year: r.year }"
               [bars]="flowBars()"
               [valueName]="'common.incomeInline' | transloco"
-              partName="wydatki"
+              [partName]="'common.spendingInline' | transloco"
               [restName]="'reports.savedInline' | transloco"
             />
             <ui-legend [items]="flowLegend()" />
-            <ui-table>
+            <ui-table class="compact">
               <table>
                 <caption class="visually-hidden">
                   {{
@@ -256,6 +273,16 @@
                     <tr>
                       <th scope="row" class="lead">
                         {{ longMonth(m.month) }}
+                        @if (m.income !== null) {
+                          <span class="sub phone-only">{{
+                            'reports.flowLine'
+                              | transloco
+                                : {
+                                    income: (m.income | money: '' : 'PLN' : 0),
+                                    spending: (m.expenses | money: '' : 'PLN' : 0),
+                                  }
+                          }}</span>
+                        }
                         @if (m.inProgress) {
                           <span class="sub">{{
                             'reports.inProgressTo' | transloco: { end: dayMonth(r.end) }
@@ -263,13 +290,17 @@
                         }
                       </th>
                       @if (m.income === null) {
-                        <td class="meta" colspan="4" data-label="Dane">{{ 'common.noData' | transloco }}</td>
+                        <td class="meta key" colspan="4" [attr.data-label]="'common.data' | transloco">
+                          {{ 'common.noData' | transloco }}
+                        </td>
                       } @else {
                         <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
                           {{ m.income | money }}
                         </td>
-                        <td class="right num nowrap" data-label="Wydatki">{{ m.expenses | money }}</td>
-                        <td class="right num nowrap" [attr.data-label]="'common.saved' | transloco">
+                        <td class="right num nowrap" [attr.data-label]="'common.spending' | transloco">
+                          {{ m.expenses | money }}
+                        </td>
+                        <td class="right num nowrap key" [attr.data-label]="'common.saved' | transloco">
                           {{ m.saved | money: 'sign' }}
                         </td>
                         <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
@@ -279,12 +310,24 @@
                     </tr>
                   }
                   <tr class="total">
-                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                    <th scope="row" class="lead">
+                      {{ 'common.total' | transloco
+                      }}<span class="sub phone-only">{{
+                        'reports.flowLine'
+                          | transloco
+                            : {
+                                income: (r.flow.total.income | money: '' : 'PLN' : 0),
+                                spending: (r.flow.total.expenses | money: '' : 'PLN' : 0),
+                              }
+                      }}</span>
+                    </th>
                     <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
                       {{ r.flow.total.income | money }}
                     </td>
-                    <td class="right num nowrap" data-label="Wydatki">{{ r.flow.total.expenses | money }}</td>
-                    <td class="right num nowrap" [attr.data-label]="'common.saved' | transloco">
+                    <td class="right num nowrap" [attr.data-label]="'common.spending' | transloco">
+                      {{ r.flow.total.expenses | money }}
+                    </td>
+                    <td class="right num nowrap key" [attr.data-label]="'common.saved' | transloco">
                       {{ r.flow.total.saved | money: 'sign' }}
                     </td>
                     <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
@@ -295,13 +338,23 @@
                     <tr>
                       <th scope="row" class="lead">
                         {{ 'reports.monthlyAverage' | transloco
-                        }}<span class="sub">{{ monthRange(a.from, a.to) }}</span>
+                        }}<span class="sub">{{ monthRange(a.from, a.to) }}</span
+                        ><span class="sub phone-only">{{
+                          'reports.flowLine'
+                            | transloco
+                              : {
+                                  income: (a.income | money: '' : 'PLN' : 0),
+                                  spending: (a.expenses | money: '' : 'PLN' : 0),
+                                }
+                        }}</span>
                       </th>
                       <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
                         {{ a.income | money }}
                       </td>
-                      <td class="right num nowrap" data-label="Wydatki">{{ a.expenses | money }}</td>
-                      <td class="right num nowrap" [attr.data-label]="'common.saved' | transloco">
+                      <td class="right num nowrap" [attr.data-label]="'common.spending' | transloco">
+                        {{ a.expenses | money }}
+                      </td>
+                      <td class="right num nowrap key" [attr.data-label]="'common.saved' | transloco">
                         {{ a.saved | money: 'sign' }}
                       </td>
                       <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
@@ -357,7 +410,7 @@
                   @for (x of splitRows(); track x.name) {
                     <tr>
                       <th scope="row" class="lead">{{ x.name }}</th>
-                      <td class="right num" data-label="Plan">
+                      <td class="right num" [attr.data-label]="'common.plan' | transloco">
                         {{ x.planShare | pct }} · {{ x.plan | money }}
                       </td>
                       <td class="right num" [attr.data-label]="r.year">
@@ -376,7 +429,7 @@
                         needs: (s.needs | money),
                         wants: (s.wants | money),
                         saved: (s.saved | money),
-                        income: (s.income | money),
+                        income: (s.income | money: '' : 'PLN' : 0),
                       }
               }}
             </p>
@@ -423,7 +476,7 @@
                 ]"
               />
             }
-            <ui-table>
+            <ui-table class="compact">
               <table>
                 <caption class="visually-hidden">
                   {{
@@ -453,7 +506,14 @@
                 <tbody>
                   @for (x of c.rows.concat([c.total]); track x.name) {
                     <tr [class.total]="$last">
-                      <th scope="row" class="lead">{{ x.name }}</th>
+                      <th scope="row" class="lead">
+                        {{ x.name }}
+                        @if (x.previous !== null) {
+                          <span class="sub phone-only">{{
+                            'reports.yearBeforeLine' | transloco: { previous: (x.previous | money) }
+                          }}</span>
+                        }
+                      </th>
                       @if (c.current) {
                         <td
                           class="right num nowrap"
@@ -463,7 +523,7 @@
                         </td>
                       }
                       <td
-                        class="right num nowrap"
+                        class="right num nowrap key"
                         [attr.data-label]="'reports.averageIn' | transloco: { year: r.year }"
                       >
                         {{ x.average | money }}
@@ -474,7 +534,9 @@
                       >
                         {{ x.previous === null ? ('common.noData' | transloco) : (x.previous | money) }}
                       </td>
-                      <td class="right num nowrap" data-label="Zmiana">{{ x.change | pct: 'sign' }}</td>
+                      <td class="right num nowrap" [attr.data-label]="'reports.change' | transloco">
+                        {{ x.change | pct: 'sign' }}
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -529,8 +591,8 @@
             <ui-bar-chart
               [label]="'reports.installmentsChart' | transloco"
               [bars]="loanBars()"
-              valueName="raty"
-              partName="odsetki"
+              [valueName]="'reports.installmentsInline' | transloco"
+              [partName]="'common.interestInline' | transloco"
               [restName]="'reports.principalInline' | transloco"
             />
             <ui-legend
@@ -539,7 +601,7 @@
                 { kind: 'bar', label: ('common.interest' | transloco) },
               ]"
             />
-            <ui-table>
+            <ui-table class="compact">
               <table>
                 <caption class="visually-hidden">
                   {{
@@ -559,10 +621,24 @@
                 <tbody>
                   @for (y of r.loans.years; track y.year) {
                     <tr [class.selected]="y.year === r.year">
-                      <th scope="row" class="lead">{{ y.year }}</th>
-                      <td class="right num" data-label="Liczba rat">{{ y.count }}</td>
-                      <td class="right num nowrap" data-label="Raty razem">{{ y.paid | money }}</td>
-                      <td class="right num nowrap" data-label="Odsetki">{{ y.interest | money }}</td>
+                      <th scope="row" class="lead">
+                        {{ y.year
+                        }}<span class="sub phone-only">{{
+                          'reports.interestLine' | transloco: { interest: (y.interest | money) }
+                        }}</span>
+                      </th>
+                      <td class="right num" [attr.data-label]="'common.installmentCount' | transloco">
+                        {{ y.count }}
+                      </td>
+                      <td
+                        class="right num nowrap key"
+                        [attr.data-label]="'reports.installmentsTotal' | transloco"
+                      >
+                        {{ y.paid | money }}
+                      </td>
+                      <td class="right num nowrap" [attr.data-label]="'common.interest' | transloco">
+                        {{ y.interest | money }}
+                      </td>
                       <td class="right num nowrap" [attr.data-label]="'reports.principal' | transloco">
                         {{ y.principal | money }}
                       </td>
@@ -572,10 +648,22 @@
                     </tr>
                   }
                   <tr class="total">
-                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
-                    <td class="right num" data-label="Liczba rat">{{ r.loans.total.count }}</td>
-                    <td class="right num nowrap" data-label="Raty razem">{{ r.loans.total.paid | money }}</td>
-                    <td class="right num nowrap" data-label="Odsetki">
+                    <th scope="row" class="lead">
+                      {{ 'common.total' | transloco
+                      }}<span class="sub phone-only">{{
+                        'reports.interestLine' | transloco: { interest: (r.loans.total.interest | money) }
+                      }}</span>
+                    </th>
+                    <td class="right num" [attr.data-label]="'common.installmentCount' | transloco">
+                      {{ r.loans.total.count }}
+                    </td>
+                    <td
+                      class="right num nowrap key"
+                      [attr.data-label]="'reports.installmentsTotal' | transloco"
+                    >
+                      {{ r.loans.total.paid | money }}
+                    </td>
+                    <td class="right num nowrap" [attr.data-label]="'common.interest' | transloco">
                       {{ r.loans.total.interest | money }}
                     </td>
                     <td class="right num nowrap" [attr.data-label]="'reports.principal' | transloco">

@@ -258,7 +258,7 @@
                         <tr>
                           <th scope="row" class="lead">{{ longMonth(m.month) }}</th>
                           @if (m.revenue === null) {
-                            <td class="meta" colspan="2" data-label="Dane">
+                            <td class="meta" colspan="2" [attr.data-label]="'common.data' | transloco">
                               {{ 'common.noData' | transloco }}
                             </td>
                           } @else {

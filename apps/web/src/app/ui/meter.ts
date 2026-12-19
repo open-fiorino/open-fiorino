@@ -56,7 +56,7 @@ export interface MeterPart {
       background: var(--money);
     }
     .warn {
-      background: var(--warn);
+      background: var(--caution);
     }
     .err {
       background: var(--err);

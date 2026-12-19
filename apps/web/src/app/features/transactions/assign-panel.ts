@@ -75,7 +75,7 @@ const many = (n: number) => plural(n, 'common.transactionCount');
             }
           </div>
           <ul>
-            @for (t of p.items; track t.id) {
+            @for (t of whole() ? p.items : p.items.slice(0, 5); track t.id) {
               <li>
                 <div class="what">
                   <strong>{{ t.description || t.counterparty }}</strong>
@@ -136,7 +136,11 @@ const many = (n: number) => plural(n, 'common.transactionCount');
               </li>
             }
           </ul>
-          @if (p.count > p.items.length) {
+          @if (!whole() && p.items.length > 5) {
+            <button uiButton="link" class="rest" type="button" (click)="whole.set(true)">
+              {{ 'transactions.showMore' | transloco: { count: p.items.length - 5 } }}
+            </button>
+          } @else if (p.count > p.items.length) {
             <p class="meta">
               {{ 'transactions.shownNewest' | transloco: { length: p.items.length, count: p.count } }}
             </p>
@@ -146,6 +150,9 @@ const many = (n: number) => plural(n, 'common.transactionCount');
     }
   `,
   styles: `
+    .rest {
+      align-self: flex-start;
+    }
     h2 {
       font-size: var(--type-l);
     }
@@ -199,6 +206,8 @@ export class AssignPanel {
 
   protected readonly proposals = get<Proposals>(() => ({ url: 'bank/transactions/proposals' }));
   protected readonly expanded = signal(true);
+  /** A few come first, so the list of transactions below is not far away. */
+  protected readonly whole = signal(false);
   protected readonly done = signal<Record<number, Done>>({});
   protected readonly bulk = signal<number[] | null>(null);
   protected readonly error = signal('');

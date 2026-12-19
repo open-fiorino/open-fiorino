@@ -49,7 +49,9 @@ import { tr } from '../../core/i18n';
                       <td class="right nowrap" [attr.data-label]="'budget.share' | transloco">
                         {{ part(c, b.expenses) }}
                       </td>
-                      <td class="right nowrap" data-label="Zwykle">{{ c.usual | money }}</td>
+                      <td class="right nowrap" [attr.data-label]="'budget.usual' | transloco">
+                        {{ c.usual | money }}
+                      </td>
                       <td class="right nowrap" [attr.data-label]="'budget.difference' | transloco">
                         {{ difference(c) }}
                       </td>
@@ -83,7 +85,9 @@ import { tr } from '../../core/i18n';
                         >
                         <span class="sub phone-only">{{ times(p.count) }}</span>
                       </th>
-                      <td class="right" data-label="Transakcje">{{ p.count }}</td>
+                      <td class="right" [attr.data-label]="'common.transactions' | transloco">
+                        {{ p.count }}
+                      </td>
                       <td class="right key nowrap">
                         <strong>{{ p.amount | money }}</strong>
                       </td>

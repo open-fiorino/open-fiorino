@@ -42,7 +42,7 @@ interface Session {
                       <ui-pill kind="ok">{{ 'settings.thisDevice' | transloco }}</ui-pill>
                     }
                   </th>
-                  <td data-label="Zalogowano">{{ when(s.createdAt) }}</td>
+                  <td [attr.data-label]="'settings.signedInAt' | transloco">{{ when(s.createdAt) }}</td>
                   <td class="right">
                     <button
                       uiButton="secondary"

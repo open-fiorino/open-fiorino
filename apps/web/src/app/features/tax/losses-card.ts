@@ -63,11 +63,15 @@ import { TranslocoPipe } from '@jsverse/transloco';
                       l.source === 'manual' ? ('tax.typed' | transloco) : ('tax.counted' | transloco)
                     }}</ui-pill>
                   </td>
-                  <td class="right num nowrap" data-label="Strata">{{ l.amount | money }}</td>
+                  <td class="right num nowrap" [attr.data-label]="'tax.loss' | transloco">
+                    {{ l.amount | money }}
+                  </td>
                   <td class="right num nowrap" [attr.data-label]="'tax.left' | transloco">
                     {{ l.left | money }}
                   </td>
-                  <td class="right num nowrap" data-label="Odliczamy">{{ l.used | money }}</td>
+                  <td class="right num nowrap" [attr.data-label]="'tax.deducted' | transloco">
+                    {{ l.used | money }}
+                  </td>
                   <td class="right no-print">
                     @if (l.source === 'manual' && canWrite()) {
                       <button
@@ -115,7 +119,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
             <ui-field
               [label]="'tax.deductedSoFar' | transloco"
               [suffix]="'common.currency' | transloco"
-              hint="W zeznaniach za lata przed {{ data().year }}"
+              [hint]="'tax.returnsBefore' | transloco: { year: data().year }"
             >
               <input
                 uiInput

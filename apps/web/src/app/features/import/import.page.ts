@@ -77,9 +77,11 @@ interface Upload {
                 @for (u of uploads.value().items; track u.id) {
                   <tr>
                     <th scope="row" class="lead">{{ u.filename }}</th>
-                    <td data-label="Wgrany">{{ u.createdAt | day }}</td>
-                    <td data-label="Zakres">{{ u.dateFrom | day }} – {{ u.dateTo | day }}</td>
-                    <td class="right" data-label="Nowe">{{ u.rowsNew }}</td>
+                    <td [attr.data-label]="'import.uploadedAt' | transloco">{{ u.createdAt | day }}</td>
+                    <td [attr.data-label]="'import.range' | transloco">
+                      {{ u.dateFrom | day }} – {{ u.dateTo | day }}
+                    </td>
+                    <td class="right" [attr.data-label]="'import.new' | transloco">{{ u.rowsNew }}</td>
                     <td class="right" [attr.data-label]="'import.duplicates' | transloco">{{ u.rowsDup }}</td>
                     @if (canWrite()) {
                       <td class="right">

@@ -64,7 +64,7 @@ import { tr } from '../../core/i18n';
                   }
                   <span class="sub">{{ detail(a) }}</span>
                 </th>
-                <td class="right" data-label="Saldo">
+                <td class="right" [attr.data-label]="'transactions.balance' | transloco">
                   <strong>{{ a.balance | money: '' : a.currency }}</strong>
                 </td>
                 <td [attr.data-label]="'transactions.balanceSource' | transloco">{{ source(a) }}</td>

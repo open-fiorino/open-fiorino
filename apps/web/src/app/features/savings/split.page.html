@@ -72,7 +72,9 @@
             @for (r of rows(); track r.name) {
               <tr>
                 <th scope="row" class="lead">{{ r.name }}</th>
-                <td class="right num" data-label="Plan">{{ r.planShare | pct }} · {{ r.plan | money }}</td>
+                <td class="right num" [attr.data-label]="'common.plan' | transloco">
+                  {{ r.planShare | pct }} · {{ r.plan | money }}
+                </td>
                 <td class="right num" [attr.data-label]="monthLabel()">
                   {{ r.share | pct }} · {{ r.actual | money }}
                 </td>

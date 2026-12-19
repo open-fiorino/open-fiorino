@@ -189,8 +189,12 @@ import { tr } from '../../core/i18n';
                             : { quantity: (l.quantity | qty), price: (l.price | money: '' : d.currency) }
                       }}</span>
                     </th>
-                    <td class="right" data-label="Sztuki">{{ l.quantity | qty }}</td>
-                    <td class="right" data-label="Cena zakupu">{{ l.price | money: '' : d.currency }}</td>
+                    <td class="right" [attr.data-label]="'investments.quantityShort' | transloco">
+                      {{ l.quantity | qty }}
+                    </td>
+                    <td class="right" [attr.data-label]="'investments.buyPrice' | transloco">
+                      {{ l.price | money: '' : d.currency }}
+                    </td>
                     <td class="right extra">{{ l.cost | money: '' : d.currency }}</td>
                     <td class="right" [attr.data-label]="'investments.worthToday' | transloco">
                       {{ l.value | money: '' : d.currency }}
@@ -200,7 +204,7 @@ import { tr } from '../../core/i18n';
                     </td>
                     <td
                       class="right nowrap"
-                      data-label="Zysk %"
+                      [attr.data-label]="'investments.gainPercent' | transloco"
                       [class.up]="l.result > 0"
                       [class.down]="l.result < 0"
                     >

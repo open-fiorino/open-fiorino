@@ -53,10 +53,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
                   </span>
                 </span>
               </th>
-              <td data-label="Data" class="nowrap">{{ o.time | day }}</td>
+              <td [attr.data-label]="'common.date' | transloco" class="nowrap">{{ o.time | day }}</td>
               @if (!brief()) {
-                <td class="right" data-label="Sztuki">{{ o.quantity | qty }}</td>
-                <td class="right" data-label="Cena">
+                <td class="right" [attr.data-label]="'investments.quantityShort' | transloco">
+                  {{ o.quantity | qty }}
+                </td>
+                <td class="right" [attr.data-label]="'investments.price' | transloco">
                   {{ o.shown.price === null ? '–' : (o.shown.price | money: '' : o.shown.priceCurrency) }}
                 </td>
                 <td class="extra">{{ o.account }}</td>

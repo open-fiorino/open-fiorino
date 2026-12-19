@@ -107,14 +107,18 @@ import { TranslocoPipe } from '@jsverse/transloco';
                               : { date: (d.date | day), tax: (d.tax | money: '' : d.currency), rate: rate(d) }
                         }}</span>
                       </th>
-                      <td data-label="Data" class="nowrap hide-phone">{{ d.date | day }}</td>
+                      <td [attr.data-label]="'common.date' | transloco" class="nowrap hide-phone">
+                        {{ d.date | day }}
+                      </td>
                       <td class="right key nowrap">
                         <strong>{{ d.gross | money: '' : d.currency }}</strong>
                       </td>
-                      <td class="right nowrap" data-label="Pobrany podatek">
+                      <td class="right nowrap" [attr.data-label]="'investments.withheld' | transloco">
                         {{ d.tax | money: '' : d.currency }}
                       </td>
-                      <td class="right" data-label="Stawka">{{ rate(d) }}</td>
+                      <td class="right" [attr.data-label]="'investments.taxRate' | transloco">
+                        {{ rate(d) }}
+                      </td>
                     </tr>
                   }
                 </tbody>

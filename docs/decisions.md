@@ -1,0 +1,88 @@
+# Decisions
+
+Choices that could have gone another way, and where to change them. Rules described in the other documents are not repeated here.
+
+## Confirmed
+
+- Past prices come from a free source, today Yahoo Finance. Stooq blocks automatic download. Another source is a new `PriceSource` class.
+- The basic version covers investments, bank transactions, envelopes, the dashboard and loans.
+
+## Open
+
+- The name "Bilans" and the licence (there is no `LICENSE` file yet).
+
+## Investments
+
+| Decision | Where |
+|---|---|
+| Investments show PLN by default; the switch is remembered on the device, not on the account | `features/investments/store.ts` |
+| The last session is the change since the previous quote of each share; shares bought on that day count from their cost | `investments/engine.ts`, `lastSession` |
+| A name with ETF, UCITS or "fund" is a fund when the source gives no class; the rest are shares | `investments/mix.ts`, `classOf` |
+| The plan of the portfolio, the market fund, and classes and regions of shares are shared by the home | `portfolio_plans`, `instrument_notes` |
+| Withheld tax belongs to a dividend of the same company on the same day | `DIVIDENDS` in `mix.service.ts` |
+| A portfolio with accounts known by value is shown only in PLN; the mix and the yearly average leave such accounts out | `investments.service.ts`, `mix.ts` |
+| The value of an account holds until the next one; days between are not interpolated | `investments/engine.ts` |
+| A file no adapter knows is read by the chosen columns, in PLN | `imports/adapters/mapped.ts` |
+| A broker file without an account number goes to a stand-in account of whoever uploads it | `imports.service.ts` |
+
+## Bank and envelopes
+
+| Decision | Where |
+|---|---|
+| "Always so" does not change a category chosen by hand for one transaction | `bank/bank.service.ts` |
+| A statement with the number of someone else's visible account is refused, instead of making a second account; the number of a hidden one is treated as unknown, so two people may have an account with the same number | `bank.service.ts` |
+| The rule that hides new purchases does not work back | `bank/privacy.service.ts`, `hideByRule` |
+| A hidden purchase that is split is hidden as a whole | `seen_tx_parts` |
+| A category proposal is the most frequent category of transactions with the same words, then with the same first word | `bank/engine.ts` |
+| "Undo" after planning the next month: any change of these envelopes in between blocks the whole undo | `envelopes/engine.ts`, `undoNext` |
+
+## Loans
+
+| Decision | Where |
+|---|---|
+| Interest by month (balance × rate ÷ 12), not by days | `loans/engine.ts` |
+| An overpayment is recorded after it is paid; the calculator counts a future one | `loans.service.ts` |
+| A variable loan without recorded changes counts past installments at the assumed index too | `loans.service.ts` |
+| A loan seen as "balance only" shows the balance and the nearest installment, without schedule, changes and calculators | `loans.service.ts` |
+
+## Taxes and businesses
+
+| Decision | Where |
+|---|---|
+| An account in PLN settles a sale in PLN, so amounts from the account are taken without an NBP rate | `tax/engine.ts` |
+| More than half of a loss deducted so far means the one-time deduction up to 5 million zł was used | `tax/engine.ts` |
+| Dividends from France are not counted, because the treaty rate was not confirmed | `tax/rules.ts` |
+| Revenue from a Polish broker goes to the PIT-8C row (items 20 and 21) | `tax/rules.ts` |
+| Shared brokerage accounts are outside PIT-38: how the home splits their result is unknown | `tax/tax.service.ts` |
+| OKI shows today's value against the threshold, without tax on the average value | `tax/relief.service.ts` |
+| Dates of businesses are on Businesses, not among the bills of the home | `bills/bills.service.ts` |
+
+## Household and accounts
+
+| Decision | Where |
+|---|---|
+| An adult without a level set sees someone else's account in full, a child not at all | `common/access.ts` |
+| A child and a viewer change nothing, their own accounts included | `common/access.ts` |
+| Only the owner of the home invites, changes roles and withdraws access | `household.controller.ts` |
+| An invitation is for a new address; someone with an account in another home does not move by a link | `household.service.ts` |
+| Changing a role to a child needs no password; changing a child's role does | `household.service.ts` |
+| Pillars and the dashboard layout belong to a person, not the home | `layout/` |
+| New data of a pillar that is off means more rows than when it was turned off or put aside | `layout/engine.ts` |
+| Changing the password signs out other devices but leaves MCP tokens | `auth.service.ts` |
+| The TOTP key is not encrypted, so that two-step sign-in works without `BILANS_SECRET_KEY` | `auth.service.ts` |
+| The JSON export is a copy to look at; reading it back is not planned | `account/` |
+
+## Chat, mail and the rest
+
+| Decision | Where |
+|---|---|
+| Every role may ask the chat, a child included: they see only their own data | `chat/chat.controller.ts` |
+| Consent to the chat is one for a person, not for a conversation | `chat/chat.service.ts` |
+| A question from the search is asked at once when the person has agreed, otherwise only filled in | `features/chat/chat.page.ts` |
+| A dry run over MCP does the change in a database transaction and rolls it back | `db.service.ts` |
+| An empty list of senders refuses everything; a domain covers its subdomains | `mail/engine.ts` |
+| A mailbox is checked only when its owner's role may write | `mail/mail.service.ts` |
+| Trades from a PDF give way to the same trades from a broker file | `imports.service.ts` |
+| A reminder is always put off to tomorrow, without a choice of the day | `reminders/reminders.service.ts` |
+| The welcome page shows at `/` only to visitors and only with open sign-up | `core/auth.ts` |
+| Pictures on the welcome page show an invented account at real prices, taken by `npm run shots` | `e2e/landing.shots.ts` |

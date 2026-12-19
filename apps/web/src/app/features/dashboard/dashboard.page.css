@@ -23,7 +23,7 @@
 }
 .pillar .more {
   align-self: flex-end;
-  margin-top: auto;
+  margin-block: auto -10px;
 }
 .hero {
   display: flex;

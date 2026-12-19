@@ -43,7 +43,7 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
         </ui-donut>
         <ui-compare-bars
           [label]="'investments.mixTitle' | transloco"
-          previousName="plan"
+          [previousName]="'investments.planInline' | transloco"
           [rows]="classes()"
           [format]="share"
         />

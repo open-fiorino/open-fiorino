@@ -22,7 +22,7 @@
         <div class="toast">
           <span>{{ 'savings.addonOffText' | transloco }}</span>
           @if (canWrite()) {
-            <button uiButton [small]="true" type="button" [busy]="act.busy()" (click)="enable()">
+            <button uiButton="secondary" [small]="true" type="button" [busy]="act.busy()" (click)="enable()">
               {{ 'savings.turnOnAddon' | transloco }}
             </button>
           }

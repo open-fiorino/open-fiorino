@@ -37,8 +37,10 @@ import { tr } from '../../core/i18n';
         {{ 'bills.nextAround' | transloco: { next: (p.next | day) } }}
       </p>
       <ui-actions>
-        <button uiButton [small]="true" [busy]="form.busy()">{{ 'bills.accept' | transloco }}</button>
-        <button uiButton="secondary" [small]="true" type="button" (click)="decide('rejected')">
+        <button uiButton="secondary" [small]="true" [busy]="form.busy()">
+          {{ 'bills.accept' | transloco }}
+        </button>
+        <button uiButton="link" [small]="true" type="button" (click)="decide('rejected')">
           {{ 'bills.reject' | transloco }}
         </button>
       </ui-actions>

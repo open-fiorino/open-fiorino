@@ -77,7 +77,7 @@ const RATE_SOURCES = {
           <ui-time-chart
             [label]="'investments.priceAround' | transloco"
             [name]="'investments.priceInline' | transloco"
-            referenceName="cena z transakcji"
+            [referenceName]="'investments.tradePriceInline' | transloco"
             [neutral]="true"
             [dates]="dates()"
             [values]="closes()"

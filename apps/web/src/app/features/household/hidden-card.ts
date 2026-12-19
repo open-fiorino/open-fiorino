@@ -229,7 +229,9 @@ const REVEAL = [
             </ui-field>
           </fieldset>
           <ui-actions
-            ><button uiButton [busy]="ruleForm.busy()">{{ 'common.save' | transloco }}</button></ui-actions
+            ><button uiButton="secondary" [busy]="ruleForm.busy()">
+              {{ 'common.save' | transloco }}
+            </button></ui-actions
           >
         </form>
       </ui-card>

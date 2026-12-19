@@ -188,7 +188,7 @@
                 @for (r of d.dividends.rows; track $index) {
                   <tr>
                     <td class="nowrap lead">{{ r.date | day }}</td>
-                    <td data-label="Walor">
+                    <td [attr.data-label]="'tax.asset' | transloco">
                       {{ r.symbol }}
                       <span class="meta"
                         >{{ country(r.country)
@@ -199,11 +199,15 @@
                         }}</span
                       >
                     </td>
-                    <td class="right num nowrap" data-label="Przed podatkiem">{{ r.gross | money }}</td>
+                    <td class="right num nowrap" [attr.data-label]="'tax.beforeTax' | transloco">
+                      {{ r.gross | money }}
+                    </td>
                     <td class="right num nowrap" [attr.data-label]="'tax.withheldAbroad' | transloco">
                       {{ r.withheld | money }}
                     </td>
-                    <td class="right num nowrap" data-label="Do odliczenia">{{ r.credit | money }}</td>
+                    <td class="right num nowrap" [attr.data-label]="'tax.deductible' | transloco">
+                      {{ r.credit | money }}
+                    </td>
                   </tr>
                 }
               </tbody>

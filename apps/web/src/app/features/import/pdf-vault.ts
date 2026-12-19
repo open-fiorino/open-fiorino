@@ -73,8 +73,10 @@ interface PdfPassword {
                 @for (p of list; track p.id) {
                   <tr>
                     <th scope="row" class="lead">{{ p.name }}</th>
-                    <td data-label="Nadawca">{{ p.sender || ('import.any' | transloco) }}</td>
-                    <td data-label="Zmienione">{{ p.updatedAt | day }}</td>
+                    <td [attr.data-label]="'import.sender' | transloco">
+                      {{ p.sender || ('import.any' | transloco) }}
+                    </td>
+                    <td [attr.data-label]="'import.changedAt' | transloco">{{ p.updatedAt | day }}</td>
                     <td class="right">
                       <span class="row">
                         <button

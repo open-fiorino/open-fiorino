@@ -66,7 +66,7 @@ async function seed(page: Page): Promise<number> {
 }
 
 /** Playwright writes PNG or JPEG; the browser's own encoder makes a much smaller WebP. */
-async function save(page: Page, name: string, png: Buffer) {
+async function save(page: Page, name: string, png: Buffer, dir = OUT) {
   const webp = await page.evaluate(
     async (src) => {
       const img = new Image();
@@ -80,7 +80,7 @@ async function save(page: Page, name: string, png: Buffer) {
     },
     `data:image/png;base64,${png.toString('base64')}`,
   );
-  writeFileSync(`${OUT}/${name}.webp`, Buffer.from(webp, 'base64'));
+  writeFileSync(`${dir}/${name}.webp`, Buffer.from(webp, 'base64'));
 }
 
 async function open(page: Page, url: string) {
@@ -92,7 +92,12 @@ async function open(page: Page, url: string) {
 test('pictures for the welcome page', async ({ page }) => {
   test.setTimeout(120_000);
   const loan = await seed(page);
-  await page.waitForTimeout(3000);
+  // Past prices come from the real source.
+  await expect
+    .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing, {
+      timeout: 90_000,
+    })
+    .toBe(false);
 
   await open(page, '/dashboard');
   await save(page, 'dashboard', await page.screenshot());
@@ -101,24 +106,22 @@ test('pictures for the welcome page', async ({ page }) => {
   await save(page, 'envelopes', await page.locator('main').screenshot());
 
   await open(page, '/investments');
-  await save(
-    page,
-    'investments',
-    await page
-      .locator('main ui-card', { has: page.locator('ui-time-chart') })
-      .first()
-      .screenshot(),
-  );
+  const chart = await page
+    .locator('main ui-card', { has: page.locator('ui-time-chart') })
+    .first()
+    .screenshot();
+  await save(page, 'investments', chart);
+  await save(page, 'chart', chart, 'docs');
 
   await open(page, `/loans/${loan}`);
   const top = await page.locator('main').boundingBox();
-  const chart = await page.locator('main ui-card').nth(1).boundingBox();
+  const balance = await page.locator('main ui-card').nth(1).boundingBox();
   await save(
     page,
     'loan',
     await page.screenshot({
       fullPage: true,
-      clip: { x: top!.x, y: top!.y, width: top!.width, height: chart!.y + chart!.height - top!.y + 24 },
+      clip: { x: top!.x, y: top!.y, width: top!.width, height: balance!.y + balance!.height - top!.y + 24 },
     }),
   );
 });

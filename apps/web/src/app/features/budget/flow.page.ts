@@ -44,7 +44,7 @@ import { tr } from '../../core/i18n';
       <ui-card [heading]="'budget.monthByMonth' | transloco">
         <ui-bar-chart
           [label]="'budget.last12Months' | transloco"
-          valueName="wydatki"
+          [valueName]="'common.spendingInline' | transloco"
           [previousName]="'common.incomeInline' | transloco"
           [bars]="bars()"
           [height]="240"
@@ -78,7 +78,9 @@ import { tr } from '../../core/i18n';
                   <td class="right" [attr.data-label]="'common.income' | transloco">
                     {{ f.income | money }}
                   </td>
-                  <td class="right" data-label="Wydatki">{{ f.expenses | money }}</td>
+                  <td class="right" [attr.data-label]="'common.spending' | transloco">
+                    {{ f.expenses | money }}
+                  </td>
                   <td class="right key nowrap">
                     <strong [class.up]="f.saved! > 0" [class.down]="f.saved! < 0">{{
                       f.saved | money: 'sign'

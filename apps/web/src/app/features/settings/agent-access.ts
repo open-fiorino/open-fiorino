@@ -62,7 +62,9 @@ interface Token {
         /></ui-field>
         <ui-segmented [label]="'settings.tokenScope' | transloco" [options]="scopes" [(value)]="scope" />
         <ui-actions
-          ><button uiButton [busy]="form.busy()">{{ 'settings.createToken' | transloco }}</button></ui-actions
+          ><button uiButton="secondary" [busy]="form.busy()">
+            {{ 'settings.createToken' | transloco }}
+          </button></ui-actions
         >
       </form>
       @if (fresh(); as t) {
@@ -96,14 +98,14 @@ interface Token {
               @for (t of tokens.value(); track t.id) {
                 <tr>
                   <th scope="row" class="lead">{{ t.name }}</th>
-                  <td data-label="Zakres">
+                  <td [attr.data-label]="'settings.scope' | transloco">
                     {{
                       t.scope === 'read'
                         ? ('settings.readOnlyInline' | transloco)
                         : ('settings.readWriteInline' | transloco)
                     }}
                   </td>
-                  <td data-label="Utworzony">{{ t.createdAt | day }}</td>
+                  <td [attr.data-label]="'settings.createdAt' | transloco">{{ t.createdAt | day }}</td>
                   <td [attr.data-label]="'settings.lastUsed' | transloco">
                     {{ t.lastUsedAt ? (t.lastUsedAt | day) : ('settings.notYet' | transloco) }}
                   </td>

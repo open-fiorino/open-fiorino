@@ -101,7 +101,7 @@ import { tr } from '../../core/i18n';
             }}</a>
             <ui-compare-bars
               [label]="'budget.topCategories' | transloco"
-              previousName="zwykle"
+              [previousName]="'budget.usualInline' | transloco"
               [rows]="categories()"
             />
           </ui-card>

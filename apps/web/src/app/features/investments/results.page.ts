@@ -50,6 +50,7 @@ const ROWS = 5;
     }
     @if (s(); as s) {
       <ui-card
+        class="wide-title"
         [heading]="'investments.monthByMonthOf' | transloco: { year: year() }"
         [lead]="monthsLead()"
         data-testid="months"
@@ -124,7 +125,7 @@ const ROWS = 5;
                   <td class="right" [attr.data-label]="'investments.valueAtEnd' | transloco">
                     {{ y.value | money: '' : s.currency }}
                   </td>
-                  <td class="right" data-label="Koszt posiadanych akcji">
+                  <td class="right" [attr.data-label]="'investments.costOfHeldShares' | transloco">
                     {{ y.cost | money: '' : s.currency }}
                   </td>
                 </tr>

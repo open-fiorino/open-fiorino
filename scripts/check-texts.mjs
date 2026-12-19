@@ -16,6 +16,10 @@ const APPS = [
 const POLISH_DATA =
   /old-address\.ts$|\/ui\/format\.ts$|\/testing\/|\/parsers\/|\/adapters\/|(bank|envelopes|savings)\/engine\.ts$|tax\/relief\.ts$|investments\/brokers\.ts$|fake-model\.ts$/;
 
+/** An attribute people read, typed in a template; Polish without its own letters shows up here. */
+const TYPED =
+  /\s(data-label|label|heading|lead|hint|placeholder|aria-label|(value|part|rest|compare|previous|reference)Name)="[A-Za-z]/;
+
 const problems = [];
 for (const { dir, texts } of APPS) {
   const known = Object.keys(JSON.parse(readFileSync(texts, 'utf8')));
@@ -35,7 +39,8 @@ for (const { dir, texts } of APPS) {
     if (!POLISH_DATA.test(file))
       text.split('\n').forEach((line, i) => {
         const bare = line.replace(/\/\/.*|\/\*.*|^\s*\*.*|<!--.*/, '');
-        if (/[ąćęłńóśźż]/i.test(bare)) problems.push(`${file}:${i + 1}: put this text in ${texts}`);
+        if (/[ąćęłńóśźż]/i.test(bare) || TYPED.test(bare))
+          problems.push(`${file}:${i + 1}: put this text in ${texts}`);
       });
   }
   for (const key of known)

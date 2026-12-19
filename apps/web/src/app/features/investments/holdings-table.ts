@@ -84,12 +84,14 @@ import { TranslocoPipe } from '@jsverse/transloco';
                   </span>
                 }
               </th>
-              <td class="right" data-label="Sztuki">{{ h.quantity | qty }}</td>
+              <td class="right" [attr.data-label]="'investments.quantityShort' | transloco">
+                {{ h.quantity | qty }}
+              </td>
               <td class="right nowrap extra">{{ h.shown.avgCost | money: '' : h.shown.currency }}</td>
               <td class="right nowrap extra">{{ h.shown.price | money: '' : h.shown.currency }}</td>
               <td
                 class="right nowrap"
-                data-label="Sesja"
+                [attr.data-label]="'investments.session' | transloco"
                 [class.up]="h.shown.day! > 0"
                 [class.down]="h.shown.day! < 0"
               >
@@ -104,7 +106,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
               @let gain = h.quantity > 0 ? h.shown.profit : h.shown.total;
               <td
                 class="right nowrap"
-                data-label="Zysk lub strata"
+                [attr.data-label]="'investments.gain' | transloco"
                 [class.up]="gain > 0"
                 [class.down]="gain < 0"
               >

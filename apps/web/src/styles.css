@@ -23,6 +23,8 @@
   --up: #16a05d;
   --ok-soft: #e0f5e6;
   --warn: #8d5e00;
+  /* Fills of a warning; text keeps --warn for its contrast. */
+  --caution: #f0a81e;
   --warn-soft: #fbedd1;
   --err: #ba1d27;
   --err-soft: #fde7e4;

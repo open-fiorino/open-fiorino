@@ -134,7 +134,9 @@ import { tr } from '../../core/i18n';
       } @else {
         <form [uiForm]="form" (submitted)="start()">
           <ui-actions
-            ><button uiButton [busy]="form.busy()">{{ 'settings.turnOn' | transloco }}</button></ui-actions
+            ><button uiButton="secondary" [busy]="form.busy()">
+              {{ 'settings.turnOn' | transloco }}
+            </button></ui-actions
           >
         </form>
       }

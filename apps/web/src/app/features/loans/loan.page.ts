@@ -244,7 +244,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
             <ui-card [heading]="'loans.yearlyChart' | transloco" [lead]="crossing()">
               <ui-bar-chart
                 [label]="'loans.yearlyChartOverpaid' | transloco"
-                valueName="razem"
+                [valueName]="'loans.totalInline' | transloco"
                 [bars]="years()"
                 [format]="plain"
                 [height]="240"
@@ -310,11 +310,11 @@ const VIEWS: { value: LoanView; label: string }[] = [
                       @for (e of d.events; track e.id) {
                         <tr>
                           <th scope="row" class="lead">{{ e.date | day }}</th>
-                          <td data-label="Co">{{ what(e) }}</td>
-                          <td class="right" data-label="Kwota lub stopa">
+                          <td [attr.data-label]="'loans.what' | transloco">{{ what(e) }}</td>
+                          <td class="right" [attr.data-label]="'loans.amountOrRate' | transloco">
                             {{ e.type === 'rate' ? (e.rate | qty) + '%' : (e.amount | money) }}
                           </td>
-                          <td data-label="Efekt">{{ effect(e) }}</td>
+                          <td [attr.data-label]="'loans.effect' | transloco">{{ effect(e) }}</td>
                           <td class="right actions">
                             @if (d.loan.canChange) {
                               <button
@@ -477,9 +477,11 @@ const VIEWS: { value: LoanView; label: string }[] = [
                             <span class="sub">{{ 'loans.currentRateForecast' | transloco }}</span>
                           }
                         </th>
-                        <td data-label="Do">{{ p.to | day }}</td>
-                        <td class="right" data-label="Stopa">{{ p.rate | qty }}%</td>
-                        <td class="right" data-label="Rata">
+                        <td [attr.data-label]="'common.to' | transloco">{{ p.to | day }}</td>
+                        <td class="right" [attr.data-label]="'loans.rateShort' | transloco">
+                          {{ p.rate | qty }}%
+                        </td>
+                        <td class="right" [attr.data-label]="'loans.installment' | transloco">
                           {{ p.min === p.max ? (p.min | money) : (p.min | money) + ' – ' + (p.max | money) }}
                         </td>
                       </tr>

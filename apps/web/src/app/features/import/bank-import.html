@@ -88,8 +88,10 @@
                   >{{ r.date | day }}{{ r.category ? ' · ' + r.category : '' }}</span
                 >
               </th>
-              <td data-label="Data" class="nowrap">{{ r.date | day }}</td>
-              <td data-label="Kategoria">{{ r.category ?? ('import.noCategory' | transloco) }}</td>
+              <td [attr.data-label]="'common.date' | transloco" class="nowrap">{{ r.date | day }}</td>
+              <td [attr.data-label]="'common.category' | transloco">
+                {{ r.category ?? ('import.noCategory' | transloco) }}
+              </td>
               <td class="right key nowrap">{{ r.amount | money: 'sign' : p.currency }}</td>
             </tr>
           }

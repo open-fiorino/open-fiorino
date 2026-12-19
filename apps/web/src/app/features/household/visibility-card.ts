@@ -51,7 +51,7 @@ import { tr } from '../../core/i18n';
                       · {{ kinds[a.kind] }}
                     </span>
                   </th>
-                  <td class="right" data-label="Saldo">
+                  <td class="right" [attr.data-label]="'household.balance' | transloco">
                     @if (a.balance === null && a.kind !== 'bank') {
                       <span class="meta nowrap">{{
                         a.kind === 'loan'

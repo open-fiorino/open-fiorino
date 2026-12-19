@@ -105,10 +105,16 @@ import { tr } from '../../core/i18n';
                       {{ x.boughtFrom === x.boughtTo ? '' : ('investments.since' | transloco)
                       }}{{ x.boughtFrom | day }}
                     </td>
-                    <td data-label="Sprzedane" class="nowrap">{{ x.date | day }}</td>
-                    <td class="right" data-label="Sztuki">{{ x.quantity | qty }}</td>
-                    <td class="right nowrap" data-label="Koszt">{{ x.cost | money: '' : x.currency }}</td>
-                    <td class="right nowrap" data-label="Sprzedane za">
+                    <td [attr.data-label]="'investments.sold' | transloco" class="nowrap">
+                      {{ x.date | day }}
+                    </td>
+                    <td class="right" [attr.data-label]="'investments.quantityShort' | transloco">
+                      {{ x.quantity | qty }}
+                    </td>
+                    <td class="right nowrap" [attr.data-label]="'investments.cost' | transloco">
+                      {{ x.cost | money: '' : x.currency }}
+                    </td>
+                    <td class="right nowrap" [attr.data-label]="'investments.soldFor' | transloco">
                       {{ x.amount | money: '' : x.currency }}
                     </td>
                     <td class="right key nowrap" [class.up]="x.result > 0" [class.down]="x.result < 0">
@@ -116,7 +122,7 @@ import { tr } from '../../core/i18n';
                     </td>
                     <td
                       class="right nowrap"
-                      data-label="Zysk %"
+                      [attr.data-label]="'investments.gainPercent' | transloco"
                       [class.up]="x.result > 0"
                       [class.down]="x.result < 0"
                     >

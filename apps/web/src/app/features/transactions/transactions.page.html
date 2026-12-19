@@ -220,10 +220,10 @@
                       </span>
                     }
                   </th>
-                  <td data-label="Data" class="nowrap">
+                  <td [attr.data-label]="'common.date' | transloco" class="nowrap">
                     {{ t.personal ? longMonth(t.date) : (t.date | day) }}
                   </td>
-                  <td data-label="Konto">{{ t.account }}</td>
+                  <td [attr.data-label]="'common.account' | transloco">{{ t.account }}</td>
                   <td class="right key nowrap">
                     <ui-amount [amount]="t.amount" [currency]="t.currency" [pln]="t.pln" />
                   </td>

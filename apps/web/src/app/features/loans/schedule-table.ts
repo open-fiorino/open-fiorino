@@ -38,11 +38,15 @@ import { TranslocoPipe } from '@jsverse/transloco';
                     | transloco: { payment: (y.payment | money), interest: (y.interest | money) }
                 }}</span>
               </th>
-              <td class="right" data-label="Raty">{{ y.payment | money }}</td>
+              <td class="right" [attr.data-label]="'loans.installments' | transloco">
+                {{ y.payment | money }}
+              </td>
               <td class="right" [attr.data-label]="'loans.principal' | transloco">
                 {{ y.principal | money }}
               </td>
-              <td class="right" data-label="Odsetki">{{ y.interest | money }}</td>
+              <td class="right" [attr.data-label]="'common.interest' | transloco">
+                {{ y.interest | money }}
+              </td>
               <td class="right" [attr.data-label]="'loans.overpayments' | transloco">
                 {{ y.overpayment ? (y.overpayment | money) : '–' }}
               </td>
@@ -66,11 +70,15 @@ import { TranslocoPipe } from '@jsverse/transloco';
                             }
                     }}</span>
                   </th>
-                  <td class="right" data-label="Rata">{{ m.payment | money }}</td>
+                  <td class="right" [attr.data-label]="'loans.installment' | transloco">
+                    {{ m.payment | money }}
+                  </td>
                   <td class="right" [attr.data-label]="'loans.principal' | transloco">
                     {{ m.principal | money }}
                   </td>
-                  <td class="right" data-label="Odsetki">{{ m.interest | money }}</td>
+                  <td class="right" [attr.data-label]="'common.interest' | transloco">
+                    {{ m.interest | money }}
+                  </td>
                   <td class="right" [attr.data-label]="'loans.overpayment' | transloco">
                     {{ m.overpayment ? (m.overpayment | money) : '–' }}
                   </td>

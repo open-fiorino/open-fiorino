@@ -55,10 +55,12 @@ import { tr } from '../../core/i18n';
               <td class="right num nowrap" [attr.data-label]="'tax.revenue' | transloco">
                 {{ s.revenue | money }}
               </td>
-              <td class="right num nowrap" data-label="Koszt">{{ s.cost | money }}</td>
+              <td class="right num nowrap" [attr.data-label]="'tax.cost' | transloco">
+                {{ s.cost | money }}
+              </td>
               <td
                 class="right num nowrap"
-                data-label="Wynik"
+                [attr.data-label]="'tax.result' | transloco"
                 [class.up]="s.result > 0"
                 [class.down]="s.result < 0"
               >
@@ -73,8 +75,12 @@ import { tr } from '../../core/i18n';
             <td class="right num nowrap" [attr.data-label]="'tax.revenue' | transloco" data-sum="revenue">
               {{ revenue() | money }}
             </td>
-            <td class="right num nowrap" data-label="Koszt" data-sum="cost">{{ cost() | money }}</td>
-            <td class="right num nowrap" data-label="Wynik">{{ revenue() - cost() | money: 'sign' }}</td>
+            <td class="right num nowrap" [attr.data-label]="'tax.cost' | transloco" data-sum="cost">
+              {{ cost() | money }}
+            </td>
+            <td class="right num nowrap" [attr.data-label]="'tax.result' | transloco">
+              {{ revenue() - cost() | money: 'sign' }}
+            </td>
           </tr>
         </tfoot>
       </table>

@@ -13,6 +13,7 @@ const series: Series = {
   bought: [100, 100, 100, 100],
   trades: [],
   periods: { total: [], open: [] },
+  market: null,
 };
 
 describe('investment model', () => {

@@ -127,7 +127,7 @@
           <table>
             <thead>
               <tr>
-                <th scope="col" class="pick">
+                <th scope="col" class="select">
                   <input
                     type="checkbox"
                     aria-label="Zaznacz wszystkie na tej stronie"
@@ -145,7 +145,7 @@
             <tbody>
               @for (t of r.items; track t.id) {
                 <tr>
-                  <td class="pick">
+                  <td class="select">
                     <input
                       type="checkbox"
                       [attr.aria-label]="'Zaznacz: ' + (t.description || t.counterparty)"

@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
  * Look of data tables. On phones each row becomes a card; give cells `data-label` to name them there
  * and `class="lead"` to the cell that serves as the card's title.
  *
+ * A first cell `class="select"` holds a row checkbox; it stays beside the title on phones.
  * Long lists use `<ui-table class="compact">`: a phone then shows only the `lead` cell and the `key` cell
  * side by side. What the hidden cells said goes into `<span class="sub phone-only">` inside `lead`.
  */
@@ -62,6 +63,15 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     }
     ui-table .phone-only {
       display: none;
+    }
+    ui-table .select {
+      width: 44px;
+    }
+    ui-table .select input {
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: var(--action);
     }
     @media (max-width: 760px) {
       ui-table .phone-only {
@@ -137,6 +147,18 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       }
       ui-table.compact .actions:empty {
         display: none;
+      }
+      ui-table.compact tbody tr:has(> .select) {
+        grid-template-columns: 32px minmax(0, 1fr) auto;
+      }
+      ui-table.compact tbody td.select {
+        display: block;
+        width: auto;
+        padding-top: 2px;
+        align-self: start;
+      }
+      ui-table.compact tr:has(> .select) .actions {
+        grid-column: 2 / -1;
       }
     }
   `,

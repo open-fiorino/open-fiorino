@@ -89,15 +89,6 @@ type FilterKey = keyof typeof EMPTY;
       flex-wrap: nowrap;
       justify-content: flex-end;
     }
-    .pick {
-      width: 44px;
-    }
-    .pick input {
-      width: 20px;
-      height: 20px;
-      margin: 0;
-      accent-color: var(--action);
-    }
     .marks {
       display: flex;
       flex-wrap: wrap;

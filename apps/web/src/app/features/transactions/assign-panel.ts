@@ -132,7 +132,7 @@ const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
     }
     li {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 15rem);
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 22rem);
       gap: 8px 16px;
       align-items: center;
       padding: 10px 0;

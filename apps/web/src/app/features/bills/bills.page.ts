@@ -95,7 +95,7 @@ export class BillsPage {
   });
   protected readonly billsText = computed(() => {
     const t = this.data()?.totals;
-    if (!t?.payments) return 'Na liście są tylko wpływy.';
+    if (!t?.payments) return this.data()?.bills.length ? 'Na liście są tylko wpływy.' : '';
     return `${plural(t.payments, 'płatność', 'płatności', 'płatności')}, średnio ${money(t.monthly)} miesięcznie`;
   });
 

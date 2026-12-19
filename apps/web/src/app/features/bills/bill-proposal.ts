@@ -18,7 +18,9 @@ import { cycleLabel, type Proposal } from './model';
         @if (p.kind === 'income') {
           <ui-pill kind="ok">wpływ</ui-pill>
         }
-        <strong class="amount num">{{ p.amount | money: (p.kind === 'income' ? 'sign' : '') }}</strong>
+        <strong class="amount num"
+          >{{ p.estimated ? 'ok. ' : '' }}{{ p.amount | money: (p.kind === 'income' ? 'sign' : '') }}</strong
+        >
       </div>
       <p class="meta">
         {{ p.account }}{{ p.category ? ', ' + p.category : '' }}. Ostatnio:

@@ -1,4 +1,5 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -58,6 +59,7 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
       min-width: 0;
     }
     .scroller {
+      position: relative;
       margin: 0 -6px;
       padding: 0 6px 6px;
       overflow-x: auto;
@@ -173,6 +175,21 @@ export class PaymentCalendar {
 
   protected readonly spans = computed(() => monthSpans(this.days()));
   protected readonly short = shortAmount;
+
+  constructor() {
+    // The chosen day may lie beyond the edge of a narrow screen.
+    afterRenderEffect(() => {
+      const date = this.selected();
+      this.days();
+      const scroller = this.host.querySelector<HTMLElement>('.scroller');
+      const day = this.host.querySelector<HTMLElement>(`[data-date="${date}"]`);
+      if (!scroller || !day) return;
+      const seen =
+        day.offsetLeft >= scroller.scrollLeft &&
+        day.offsetLeft + day.offsetWidth <= scroller.scrollLeft + scroller.clientWidth;
+      if (!seen) scroller.scrollLeft = day.offsetLeft - (scroller.clientWidth - day.offsetWidth) / 2;
+    });
+  }
 
   protected key(e: KeyboardEvent) {
     const days = this.days();

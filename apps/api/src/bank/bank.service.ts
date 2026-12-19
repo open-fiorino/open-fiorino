@@ -6,10 +6,10 @@ import {
   type Level,
   type Member,
   personalRow,
-  requireWrite,
   type Scope,
   seenTransfer,
   seenTx,
+  Writes,
 } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
@@ -221,6 +221,7 @@ export class BankService {
     });
   }
 
+  @Writes()
   async createAccount(m: Member, name: string, currency: string) {
     return this.db.one(
       `INSERT INTO bank_accounts (household_id, user_id, name, currency) VALUES ($1, $2, $3, $4)
@@ -229,6 +230,7 @@ export class BankService {
     );
   }
 
+  @Writes()
   async updateAccount(
     m: Member,
     accountId: number,
@@ -256,6 +258,7 @@ export class BankService {
     ]);
   }
 
+  @Writes()
   async createCategory(m: Member, name: string) {
     await this.db.tx((q) => this.setup(q, m.householdId));
     const row = await this.db.one(
@@ -274,6 +277,7 @@ export class BankService {
     );
   }
 
+  @Writes()
   async removeRule(m: Member, id: number): Promise<void> {
     await this.db.tx(async (q) => {
       const [row] = await q.query(
@@ -337,6 +341,7 @@ export class BankService {
     };
   }
 
+  @Writes()
   async import(m: Member, file: Upload, target: Target, mapping?: ColumnMapping) {
     const statement = this.read(file, mapping);
     if (!statement) throw new BadRequestException('Nie rozpoznaję układu tego pliku. Wskaż kolumny ręcznie.');
@@ -421,6 +426,7 @@ export class BankService {
     return result;
   }
 
+  @Writes()
   async add(
     m: Member,
     item: {
@@ -432,7 +438,6 @@ export class BankService {
     },
     dryRun = false,
   ) {
-    requireWrite(m);
     const scope = await this.access.scope(m);
     if (item.accountId) scope.need('bank', item.accountId, 'write');
     const result = await this.db.tx(async (q) => {
@@ -465,11 +470,13 @@ export class BankService {
     return result;
   }
 
+  @Writes()
   async remove(m: Member, id: number): Promise<void> {
     await this.bulk(m, [id], { remove: true });
   }
 
   /** One change for many transactions at once; all of them must be the member's to change. */
+  @Writes()
   async bulk(m: Member, ids: number[], action: BulkAction): Promise<{ changed: number }> {
     const scope = await this.access.scope(m);
     return this.db.tx(async (q) => {
@@ -512,6 +519,7 @@ export class BankService {
   }
 
   /** Categories picked per transaction, e.g. accepted proposals or taking them back. */
+  @Writes()
   async assign(m: Member, items: { id: number; categoryId: number | null }[]): Promise<{ changed: number }> {
     const scope = await this.access.scope(m);
     return this.db.tx(async (q) => {
@@ -596,6 +604,7 @@ export class BankService {
    * Category by hand, optionally as a rule for similar ones; a split into parts; marking an own transfer;
    * the note, the tags and "not a duplicate".
    */
+  @Writes()
   async update(m: Member, id: number, patch: TransactionPatch, dryRun = false): Promise<{ changed: number }> {
     const scope = await this.access.scope(m);
     return this.db.tx(async (q) => {

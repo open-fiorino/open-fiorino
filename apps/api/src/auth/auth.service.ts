@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -8,8 +9,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { detectTransfers } from '../bank/transfers.js';
-import { lookOnly, type Member, ROLES, type Role, type Whose } from '../common/access.js';
+import { lookOnly, type Member, type Role, type Whose } from '../common/access.js';
 import { Db } from '../db/db.service.js';
+import { type MemberRow, onLeave } from '../household/engine.js';
 import { deviceName } from './device.js';
 import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from './totp.js';
 
@@ -273,23 +275,25 @@ export class AuthService {
   /**
    * Own accounts and loans cascade from `users`; shared ones and the household's envelopes stay for
    * the others, whose transfers are matched again without the gone accounts. The last person takes the
-   * household with them. An owner who leaves hands it over.
+   * household with them. An owner who leaves hands it to a `successor` with access.
    */
-  async deleteAccount(user: User, password: string): Promise<void> {
+  async deleteAccount(user: User, password: string, successor?: number): Promise<void> {
     await this.verifyPassword(user.id, password);
     await this.db.tx(async (q) => {
       await q.query('SELECT 1 FROM households WHERE id = $1 FOR UPDATE', [user.householdId]);
-      await q.query('DELETE FROM users WHERE id = $1', [user.id]);
-      const [next] = await q.query<{ id: number }>(
-        `SELECT id FROM users WHERE household_id = $1
-         ORDER BY disabled_at IS NOT NULL, array_position($2::text[], role), id LIMIT 1`,
-        [user.householdId, ROLES],
+      const members = await q.query<MemberRow>(
+        'SELECT id, role, disabled_at IS NOT NULL AS disabled FROM users WHERE household_id = $1',
+        [user.householdId],
       );
-      if (!next) {
+      const next = onLeave(members, user.id, successor);
+      if ('error' in next)
+        throw new BadRequestException({ message: next.error, fields: { successor: next.error } });
+      if ('owner' in next) await q.query(`UPDATE users SET role = 'owner' WHERE id = $1`, [next.owner]);
+      await q.query('DELETE FROM users WHERE id = $1', [user.id]);
+      if ('household' in next && next.household === 'goes') {
         await q.query('DELETE FROM households WHERE id = $1', [user.householdId]);
         return;
       }
-      if (user.role === 'owner') await q.query(`UPDATE users SET role = 'owner' WHERE id = $1`, [next.id]);
       await detectTransfers(q, user.householdId, true);
     });
   }

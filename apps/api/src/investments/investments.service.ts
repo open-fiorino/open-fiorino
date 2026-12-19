@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Access, type Level, type Member, type Need, type Scope } from '../common/access.js';
+import { Access, type Level, type Member, type Need, type Scope, Writes } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import { FxRates } from '../prices/fx.js';
@@ -343,6 +343,7 @@ export class InvestmentsService {
     return this.lists.page(OPERATIONS, m, query);
   }
 
+  @Writes()
   async updateAccount(
     m: Member,
     id: number,
@@ -368,6 +369,7 @@ export class InvestmentsService {
   }
 
   /** Points an instrument at another symbol of the price source; null goes back to the automatic one. */
+  @Writes()
   async setPriceSymbol(m: Member, id: number, yahooSymbol: string | null) {
     const scope = await this.access.scope(m);
     const rows = await this.db.query(

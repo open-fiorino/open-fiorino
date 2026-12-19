@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { BankService } from '../bank/bank.service.js';
-import { type Member, mayWrite, personal } from '../common/access.js';
+import { mayWrite, type Member, personal, Writes } from '../common/access.js';
 import { Lists, type ListQuery, type ListSpec, filter } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import { ImportsService } from '../imports/imports.service.js';
@@ -166,6 +166,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
   }
 
   /** Logs in and opens the folder read-only; nothing is saved. */
+  @Writes()
   async test(m: Member, input: z.infer<typeof Login>) {
     const folder = await this.open(await this.loginFor(m, input), input.folder);
     const messages = folder.exists;
@@ -173,6 +174,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     return { messages };
   }
 
+  @Writes()
   async save(m: Member, input: z.infer<typeof Mailbox>) {
     this.secrets.need();
     const login = await this.loginFor(m, input);
@@ -202,6 +204,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     return (await this.status(m)).mailbox;
   }
 
+  @Writes()
   async remove(m: Member): Promise<void> {
     await this.db.query(`DELETE FROM mailboxes WHERE ${personal('user_id', '$1')}`, [m.id]);
   }
@@ -211,6 +214,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
   }
 
   /** Checks the person's mailbox now; a check already running is awaited instead. */
+  @Writes()
   async check(m: Member) {
     this.secrets.need();
     const [box] = await this.db.query<Box>(
@@ -235,6 +239,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     );
   }
 
+  @Writes()
   async addPassword(m: Member, input: z.infer<typeof NewPassword>) {
     const sealed = this.secrets.seal(input.password);
     const [row] = await this.db.query<{ id: number }>(
@@ -251,6 +256,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     return row;
   }
 
+  @Writes()
   async updatePassword(m: Member, id: number, input: z.infer<typeof PasswordPatch>) {
     const sealed = input.password ? this.secrets.seal(input.password) : null;
     const rows = await this.db
@@ -272,6 +278,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     if (sealed) void this.retryLater(m);
   }
 
+  @Writes()
   async removePassword(m: Member, id: number): Promise<void> {
     const rows = await this.db.query(
       `DELETE FROM pdf_passwords WHERE id = $1 AND ${personal('user_id', '$2')} RETURNING id`,

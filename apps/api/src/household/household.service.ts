@@ -1,17 +1,19 @@
 import { randomBytes } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { INVITE_DAYS, sha, type User } from '../auth/auth.service.js';
+import { AuthService, INVITE_DAYS, sha, type User } from '../auth/auth.service.js';
 import {
   Access,
   type Account,
   type Level,
   levelOf,
   type Member,
+  requireAdult,
   type Role,
   ROLES,
   seesPersonal,
   type Whose,
+  Writes,
 } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { inviteExpiry, keepsOwner, levelChoices, type MemberRow } from './engine.js';
@@ -24,7 +26,10 @@ export const NewInvite = z.object({
   role: z.enum(['manager', 'viewer', 'child'], 'Wybierz rolę'),
 });
 export type NewInvite = z.infer<typeof NewInvite>;
-export const RoleChange = z.object({ role: z.enum(ROLES, 'Wybierz rolę') });
+export const RoleChange = z.object({
+  role: z.enum(ROLES, 'Wybierz rolę'),
+  password: z.string().max(200).optional(),
+});
 export const Visibility = z.object({
   kind: z.enum(KINDS),
   id: z.number().int().positive(),
@@ -76,6 +81,7 @@ export class HouseholdService {
   constructor(
     private readonly db: Db,
     private readonly access: Access,
+    private readonly auth: AuthService,
   ) {}
 
   /** People of the household, the open invitations for its owner, and the person's own default. */
@@ -115,6 +121,7 @@ export class HouseholdService {
   }
 
   /** The plain token is returned once, inside the link; only its hash is stored. */
+  @Writes('owner')
   async invite(user: User, b: NewInvite): Promise<{ id: number; token: string; expiresAt: Date }> {
     const taken = await this.db.one('SELECT 1 FROM users WHERE lower(email) = lower($1)', [b.email]);
     if (taken) throw new ConflictException('Ta osoba ma już konto w Bilansie. Zaproś inny adres.');
@@ -128,6 +135,7 @@ export class HouseholdService {
     return { id: row!.id, token, expiresAt };
   }
 
+  @Writes('owner')
   async revokeInvite(user: User, id: number): Promise<void> {
     const row = await this.db.one(
       `UPDATE invites SET revoked_at = now() WHERE id = $1 AND household_id = $2 AND used_at IS NULL
@@ -137,11 +145,31 @@ export class HouseholdService {
     if (!row) throw new NotFoundException('Nie ma takiego zaproszenia.');
   }
 
-  /** A new role works on the next request of every device, because the role is read each time. */
-  async setRole(user: User, id: number, role: Role): Promise<void> {
+  /**
+   * A new role works on the next request of every device, because the role is read each time. A child
+   * grows up only with the owner's password; their levels then become the owners' defaults (a trigger).
+   */
+  @Writes('owner')
+  async setRole(user: User, id: number, role: Role, password?: string): Promise<void> {
+    const person = await this.db.one<{ role: Role }>(
+      'SELECT role FROM users WHERE id = $1 AND household_id = $2',
+      [id, user.householdId],
+    );
+    if (!person) throw new NotFoundException('Nie ma takiej osoby w domu.');
+    if (person.role === 'child' && role !== 'child') {
+      if (!password)
+        throw new BadRequestException({
+          message: 'Podaj swoje hasło, aby zmienić rolę dziecka.',
+          fields: { password: 'Podaj hasło' },
+        });
+      await this.auth.verifyPassword(user.id, password);
+    }
     await this.db.tx(async (q) => {
       const members = await this.lockMembers(q, user.householdId);
-      if (!members.some((m) => m.id === id)) throw new NotFoundException('Nie ma takiej osoby w domu.');
+      const now = members.find((m) => m.id === id);
+      if (!now) throw new NotFoundException('Nie ma takiej osoby w domu.');
+      if (now.role !== person.role)
+        throw new ConflictException('Rola tej osoby właśnie się zmieniła. Spróbuj jeszcze raz.');
       if (!keepsOwner(members, id, { role }))
         throw new ConflictException('Dom musi mieć właściciela. Najpierw nadaj tę rolę komuś innemu.');
       await q.query('UPDATE users SET role = $2 WHERE id = $1', [id, role]);
@@ -149,6 +177,7 @@ export class HouseholdService {
   }
 
   /** Ends every session and token of the person at once; their data stays in the household. */
+  @Writes('owner')
   async revoke(user: User, id: number): Promise<void> {
     if (id === user.id) throw new BadRequestException('Nie możesz odebrać dostępu sobie.');
     await this.db.tx(async (q) => {
@@ -162,6 +191,7 @@ export class HouseholdService {
     });
   }
 
+  @Writes('owner')
   async restore(user: User, id: number): Promise<void> {
     const row = await this.db.one(
       'UPDATE users SET disabled_at = NULL WHERE id = $1 AND household_id = $2 RETURNING id',
@@ -175,6 +205,7 @@ export class HouseholdService {
    * may change it. Only the owner of an account sets it; shared ones every writer of the household.
    */
   async visibility(user: User) {
+    requireAdult(user);
     const scope = await this.access.scope({ ...user, whose: null });
     const [people, accounts, chosen] = await Promise.all([
       this.people(user),
@@ -207,6 +238,7 @@ export class HouseholdService {
     };
   }
 
+  @Writes()
   async setVisibility(user: User, b: Visibility): Promise<void> {
     const scope = await this.access.scope({ ...user, whose: null });
     scope.need(b.kind, b.id, 'write');

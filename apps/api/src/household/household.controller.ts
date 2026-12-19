@@ -14,7 +14,7 @@ import type { Request } from 'express';
 import type { z } from 'zod';
 import { CurrentUser, sessionToken } from '../auth/auth.guard.js';
 import { AuthService, type User } from '../auth/auth.service.js';
-import { EVERYONE, Roles } from '../common/access.js';
+import { ADULTS, EVERYONE, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
 import {
   Defaults,
@@ -58,7 +58,7 @@ export class HouseholdController {
     @Param('id', ParseIntPipe) id: number,
     @ValidBody(RoleChange) b: z.infer<typeof RoleChange>,
   ) {
-    return this.household.setRole(user, id, b.role);
+    return this.household.setRole(user, id, b.role, b.password);
   }
 
   @Post('members/:id/revoke')
@@ -82,6 +82,7 @@ export class HouseholdController {
   }
 
   @Get('visibility')
+  @Roles(...ADULTS)
   visibility(@CurrentUser() user: User) {
     return this.household.visibility(user);
   }

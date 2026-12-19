@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, type Scope } from '../common/access.js';
+import { Access, type Member, type Scope, Writes } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { brokerLabel } from '../investments/brokers.js';
 import { InvestmentsService } from '../investments/investments.service.js';
@@ -241,6 +241,7 @@ export class ReliefService {
   }
 
   /** The person's own rate and business: they decide the IKZE deduction and limit only for them. */
+  @Writes()
   async saveSettings(m: Member, year: number, b: ReliefSettings) {
     if (!reliefFor(year)) throw new NotFoundException(`Nie mamy sprawdzonych limitów za ${year}.`);
     await this.db.query(
@@ -251,6 +252,7 @@ export class ReliefService {
   }
 
   /** Deposits of a year typed in for an account; `null` goes back to the ones counted from operations. */
+  @Writes()
   async savePaid(m: Member, accountId: number, year: number, b: ReliefPaid) {
     (await this.access.scope(m)).need('broker', accountId, 'write');
     if (!reliefFor(year)) throw new NotFoundException(`Nie mamy sprawdzonych limitów za ${year}.`);

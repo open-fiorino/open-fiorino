@@ -39,19 +39,19 @@ export class TaxController {
   @Put('pit38/:year/pit8c')
   @HttpCode(204)
   pit8c(@CurrentUser() user: User, @Param('year', Year) year: number, @ValidBody(Pit8c) b: Pit8c) {
-    return this.tax.savePit8c(user.id, year, b);
+    return this.tax.savePit8c(user, year, b);
   }
 
   @Put('losses/:year')
   @HttpCode(204)
   loss(@CurrentUser() user: User, @Param('year', Year) year: number, @ValidBody(LossInput) b: LossInput) {
-    return this.tax.saveLoss(user.id, year, b);
+    return this.tax.saveLoss(user, year, b);
   }
 
   @Delete('losses/:year')
   @HttpCode(204)
   removeLoss(@CurrentUser() user: User, @Param('year', Year) year: number) {
-    return this.tax.removeLoss(user.id, year);
+    return this.tax.removeLoss(user, year);
   }
 
   @Get('relief/:year')

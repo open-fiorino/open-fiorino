@@ -3,15 +3,7 @@ import { z } from 'zod';
 import { findTransfers, normalizeText } from '../bank/engine.js';
 import { BankService } from '../bank/bank.service.js';
 import { detectTransfers } from '../bank/transfers.js';
-import {
-  Access,
-  type Level,
-  type Member,
-  mayWrite,
-  requireWrite,
-  type Scope,
-  seenTx,
-} from '../common/access.js';
+import { Access, type Level, mayWrite, type Member, type Scope, seenTx, Writes } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { addMonths, monthRange } from '../envelopes/engine.js';
 import {
@@ -224,8 +216,8 @@ export class BusinessService {
     };
   }
 
+  @Writes()
   async create(m: Member, body: BusinessBody) {
-    requireWrite(m);
     const scope = await this.access.scope(m);
     if (body.accountId !== null) scope.need('bank', body.accountId, 'write');
     return this.db.tx(async (q) => {
@@ -235,6 +227,7 @@ export class BusinessService {
     });
   }
 
+  @Writes()
   async update(m: Member, id: number, body: BusinessBody) {
     const scope = await this.access.scope(m);
     scope.need('business', id, 'write');
@@ -246,6 +239,7 @@ export class BusinessService {
     });
   }
 
+  @Writes()
   async remove(m: Member, id: number): Promise<void> {
     (await this.access.scope(m)).need('business', id, 'write');
     await this.db.tx(async (q) => {
@@ -254,6 +248,7 @@ export class BusinessService {
     });
   }
 
+  @Writes()
   async addLease(m: Member, id: number, l: NewLease) {
     (await this.access.scope(m)).need('business', id, 'write');
     return this.db.one<{ id: number }>(
@@ -263,6 +258,7 @@ export class BusinessService {
     );
   }
 
+  @Writes()
   async removeLease(m: Member, id: number, leaseId: number): Promise<void> {
     (await this.access.scope(m)).need('business', id, 'write');
     const gone = await this.db.query('DELETE FROM leases WHERE id = $1 AND business_id = $2 RETURNING id', [

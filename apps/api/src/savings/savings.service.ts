@@ -1,6 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, type Scope, seenParts, seenTx, seesPersonal } from '../common/access.js';
+import {
+  Access,
+  type Member,
+  type Scope,
+  seenParts,
+  seenTx,
+  seesPersonal,
+  Writes,
+} from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { addMonths, monthRange } from '../envelopes/engine.js';
 import { EnvelopesService, forPerson } from '../envelopes/envelopes.service.js';
@@ -161,6 +169,7 @@ export class SavingsService {
   }
 
   /** Changes only what is sent. Switching the budget deletes nothing: envelopes and their plans stay. */
+  @Writes()
   async update(who: Member, p: MethodsPatch): Promise<Methods> {
     const now = await this.methods(who.householdId);
     if ((p.needs ?? now.needs) + (p.wants ?? now.wants) > 100) {
@@ -295,6 +304,7 @@ export class SavingsService {
     return { from, to, ratio: { needs: ratio.needs, wants: ratio.wants }, ...split(income, cats, ratio) };
   }
 
+  @Writes()
   async setKind(who: Member, categoryId: number, kind: Kind): Promise<void> {
     const [row] = await this.db.query(
       `INSERT INTO category_kinds (category_id, kind)
@@ -376,6 +386,7 @@ export class SavingsService {
     };
   }
 
+  @Writes()
   async createJar(who: Member, j: NewJar) {
     const start = (j.day ?? today()).slice(0, 7);
     if (j.due < start) {
@@ -395,6 +406,7 @@ export class SavingsService {
     return { id: row.id };
   }
 
+  @Writes()
   async updateJar(who: Member, id: number, p: JarPatch): Promise<void> {
     await this.db.tx(async (q) => {
       const jar = await this.own(q, who.householdId, id);
@@ -418,6 +430,7 @@ export class SavingsService {
     });
   }
 
+  @Writes()
   async removeJar(who: Member, id: number): Promise<void> {
     const [row] = await this.db.query('DELETE FROM jars WHERE id = $1 AND household_id = $2 RETURNING id', [
       id,
@@ -427,6 +440,7 @@ export class SavingsService {
   }
 
   /** A deposit (positive) or a withdrawal (negative); the jar never goes below zero. */
+  @Writes()
   async deposit(who: Member, id: number, d: Deposit): Promise<void> {
     await this.db.tx(async (q) => {
       const jar = await this.own(q, who.householdId, id);
@@ -444,6 +458,7 @@ export class SavingsService {
     });
   }
 
+  @Writes()
   async payFirstDone(who: Member, m: string, done: boolean): Promise<void> {
     await this.update(who, {});
     await this.db.query(
@@ -453,6 +468,7 @@ export class SavingsService {
     );
   }
 
+  @Writes()
   async weekDone(who: Member, week: number, done: boolean): Promise<void> {
     await this.update(who, {});
     await this.db.query(

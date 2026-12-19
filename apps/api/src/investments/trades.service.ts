@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, requireWrite } from '../common/access.js';
+import { Access, type Member, Writes } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { upsertInstruments } from '../imports/imports.service.js';
 import { majorOf } from '../prices/currency.js';
@@ -168,8 +168,8 @@ export class TradesService {
     return this.source.search(query);
   }
 
+  @Writes()
   createAccount(m: Member, a: NewAccount) {
-    requireWrite(m);
     return this.insertAccount(this.db, m, a);
   }
 
@@ -177,6 +177,7 @@ export class TradesService {
    * Adds operations typed in or read by an agent. Nothing is saved when any row is wrong, so a batch can
    * be corrected and sent again. A row already present that day is skipped unless `allowDuplicates`.
    */
+  @Writes()
   async add(
     m: Member,
     target: number | NewAccount,
@@ -184,7 +185,6 @@ export class TradesService {
     opts: { source: 'manual' | 'mcp'; dryRun?: boolean; allowDuplicates?: boolean },
   ): Promise<{ saved: boolean; rows: TradeOutcome[] }> {
     if (typeof target === 'number') (await this.access.scope(m)).need('broker', target, 'write');
-    else requireWrite(m);
     const account =
       typeof target === 'object'
         ? { id: 0, currency: target.currency ?? 'PLN' }
@@ -268,6 +268,7 @@ export class TradesService {
     return { saved: true, rows };
   }
 
+  @Writes()
   async remove(m: Member, id: number): Promise<void> {
     const op = await this.db.one<{ source: string; accountId: number }>(
       'SELECT source, account_id AS "accountId" FROM broker_ops WHERE id = $1',

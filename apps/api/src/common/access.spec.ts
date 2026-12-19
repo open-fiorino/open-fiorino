@@ -1,6 +1,16 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { canChange, levelOf, lookOnly, type Member, type Role, rolesFor, Scope } from './access.js';
+import {
+  canChange,
+  levelOf,
+  lookOnly,
+  type Member,
+  requireAdult,
+  type Role,
+  rolesFor,
+  Scope,
+  Writes,
+} from './access.js';
 
 const as = (role: Role, id = 1): Member => ({ id, householdId: 10, role });
 
@@ -176,5 +186,45 @@ describe('Scope with whose money', () => {
   it('is already whole without a pick', () => {
     const s = new Scope(as('manager'), rows);
     expect(s.whole).toBe(s);
+  });
+});
+
+describe('Writes', () => {
+  class Service {
+    calls = 0;
+    @Writes()
+    async change(_m: Member, value: number) {
+      this.calls += value;
+    }
+    @Writes('owner')
+    async household(_m: Member) {
+      this.calls += 1;
+    }
+  }
+
+  it('lets the writers through and refuses whoever only looks, from any caller', async () => {
+    const s = new Service();
+    await s.change(as('owner'), 1);
+    await s.change(as('manager'), 2);
+    expect(s.calls).toBe(3);
+    for (const role of ['viewer', 'child'] as const) {
+      await expect(s.change(as(role), 5)).rejects.toThrow(ForbiddenException);
+    }
+    expect(s.calls).toBe(3);
+  });
+
+  it('narrows to the roles given', async () => {
+    const s = new Service();
+    await expect(s.household(as('manager'))).rejects.toThrow('To zmienia tylko właściciel domu.');
+    await s.household(as('owner'));
+    expect(s.calls).toBe(1);
+  });
+});
+
+describe('requireAdult', () => {
+  it('lets adults through and stops a child', () => {
+    for (const role of ['owner', 'manager', 'viewer'] as const)
+      expect(() => requireAdult(as(role))).not.toThrow();
+    expect(() => requireAdult(as('child'))).toThrow(ForbiddenException);
   });
 });

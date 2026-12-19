@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Access, type Member } from '../common/access.js';
+import { Access, type Member, Writes } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import { majorOf, PriceSync } from '../prices/price-sync.service.js';
@@ -177,6 +177,7 @@ export class MixService {
   }
 
   /** null clears the plan. */
+  @Writes()
   async setPlan(m: Member, plan: Plan | null) {
     await this.db.query(
       `INSERT INTO portfolio_plans (household_id, stock, fund, bond, cash) VALUES ($1, $2, $3, $4, $5)
@@ -187,6 +188,7 @@ export class MixService {
   }
 
   /** A Yahoo Finance symbol; null goes back to the default fund. Prices come in the background. */
+  @Writes()
   async setBenchmark(m: Member, yahooSymbol: string | null) {
     let id: number | null = null;
     if (yahooSymbol) {
@@ -216,6 +218,7 @@ export class MixService {
   }
 
   /** Class and region typed in for an instrument the household holds or held; null fields fall back. */
+  @Writes()
   async setNote(
     m: Member,
     instrumentId: number,

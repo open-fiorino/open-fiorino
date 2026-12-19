@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, requireWrite, type Scope, seenParts, seesPersonal } from '../common/access.js';
+import { Access, type Member, type Scope, seenParts, seesPersonal, Writes } from '../common/access.js';
 import { personalLines } from '../bank/engine.js';
 import { householdOthers } from '../bank/privacy.service.js';
 import { Db, type Queryable } from '../db/db.service.js';
@@ -155,11 +155,13 @@ export class EnvelopesService {
     return { from: first, to: last, items: propose(spending, 3) };
   }
 
+  @Writes()
   create(who: Member, e: NewEnvelope) {
     return this.db.tx((q) => this.insert(q, who.householdId, e));
   }
 
   /** Accepts the proposal: one envelope per picked category. */
+  @Writes()
   start(who: Member, s: Start) {
     return this.db.tx(async (q) => {
       for (const i of s.items) {
@@ -176,6 +178,7 @@ export class EnvelopesService {
     });
   }
 
+  @Writes()
   update(who: Member, id: number, p: EnvelopePatch): Promise<void> {
     return this.db.tx(async (q) => {
       await this.own(q, who.householdId, id);
@@ -197,6 +200,7 @@ export class EnvelopesService {
     });
   }
 
+  @Writes()
   async remove(who: Member, id: number): Promise<void> {
     const [row] = await this.db.query(
       'DELETE FROM envelopes WHERE id = $1 AND household_id = $2 RETURNING id',
@@ -206,8 +210,8 @@ export class EnvelopesService {
   }
 
   /** "Dołóż z …": plan goes from one envelope to another, the month total stays the same. */
+  @Writes()
   async move(who: Member, m: Move, dryRun = false) {
-    requireWrite(who);
     const scope = await this.access.scope(who);
     return this.db.tx(async (q) => {
       const { from, to } = monthRange(m.month);
@@ -235,6 +239,7 @@ export class EnvelopesService {
   }
 
   /** The previous month's plan, envelope by envelope. */
+  @Writes()
   async copy(who: Member, m: string) {
     const rows = await this.db.query(
       `INSERT INTO envelope_plans (envelope_id, month, amount)

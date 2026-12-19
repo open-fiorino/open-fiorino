@@ -47,8 +47,35 @@ export function lookOnly(role: Role): Role {
   return WRITERS.includes(role) ? 'viewer' : role;
 }
 
+const LOOK_ONLY = 'Twoja rola w domu pozwala tylko oglądać.';
+const OWNER_ONLY = 'To zmienia tylko właściciel domu.';
+
 export function requireWrite(m: Member): void {
-  if (!mayWrite(m)) throw new ForbiddenException('Twoja rola w domu pozwala tylko oglądać.');
+  if (!mayWrite(m)) throw new ForbiddenException(LOOK_ONLY);
+}
+
+/** Roles that are not children: they get the visibility table and other adults' settings. */
+export const ADULTS: readonly Role[] = ['owner', 'manager', 'viewer'];
+
+export function requireAdult(m: Member): void {
+  if (!ADULTS.includes(m.role)) throw new ForbiddenException('Tę część widzą tylko dorośli w domu.');
+}
+
+/**
+ * A service method that changes household data, whoever calls it: a route, an MCP tool or the chat.
+ * Its first argument is the member; one who only looks gets 403. `roles` narrows it, e.g. to `owner`.
+ */
+export function Writes(...roles: Role[]): MethodDecorator {
+  return (_target, _key, descriptor: PropertyDescriptor) => {
+    const run = descriptor.value as (m: Member, ...rest: unknown[]) => unknown;
+    descriptor.value = function (this: unknown, m: Member, ...rest: unknown[]) {
+      if (roles.length > 0 && !roles.includes(m.role)) {
+        return Promise.reject(new ForbiddenException(OWNER_ONLY));
+      }
+      if (!mayWrite(m)) return Promise.reject(new ForbiddenException(LOOK_ONLY));
+      return run.call(this, m, ...rest);
+    };
+  };
 }
 
 /**
@@ -199,9 +226,7 @@ export class Scope {
     if (this.allows(kind, id, need)) return;
     if (need === 'write' && this.level(kind, id) !== 'hidden') {
       throw new ForbiddenException(
-        mayWrite(this.member)
-          ? 'To konto zmienia tylko jego właściciel.'
-          : 'Twoja rola w domu pozwala tylko oglądać.',
+        mayWrite(this.member) ? 'To konto zmienia tylko jego właściciel.' : LOOK_ONLY,
       );
     }
     throw new NotFoundException(MISSING[kind]);

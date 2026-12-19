@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { restoreBalance } from '../bank/balance.js';
 import { detectTransfers } from '../bank/transfers.js';
-import { Access, type Member, type Scope } from '../common/access.js';
+import { Access, type Member, type Scope, Writes } from '../common/access.js';
 import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
@@ -107,6 +107,7 @@ export class ImportsService {
   }
 
   /** Takes back one upload together with every operation it brought. */
+  @Writes()
   async undo(m: Member, id: number): Promise<void> {
     const scope = await this.access.scope(m);
     await this.db.tx(async (q) => {
@@ -147,6 +148,7 @@ export class ImportsService {
    * Reads a brokerage file with the adapter that recognises it, or asks: which adapter, when two fit
    * equally; which columns, when none does.
    */
+  @Writes()
   async importFile(
     m: Member,
     upload: { name: string; data: Uint8Array },

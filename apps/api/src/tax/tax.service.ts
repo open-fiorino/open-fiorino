@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member } from '../common/access.js';
+import { Access, type Member, Writes } from '../common/access.js';
 import { csv, plMoney, plNum } from '../common/csv.js';
 import { Db } from '../db/db.service.js';
 import type { EngineInstrument } from '../investments/engine.js';
@@ -178,28 +178,31 @@ export class TaxService {
     return csv(lines);
   }
 
-  async savePit8c(userId: number, year: number, b: Pit8c) {
+  @Writes()
+  async savePit8c(m: Member, year: number, b: Pit8c) {
     checkYear(year);
     await this.db.query(
       `INSERT INTO tax_years (user_id, year, pit8c_revenue, pit8c_cost) VALUES ($1, $2, $3, $4)
        ON CONFLICT (user_id, year) DO UPDATE SET pit8c_revenue = $3, pit8c_cost = $4`,
-      [userId, year, b.revenue, b.cost],
+      [m.id, year, b.revenue, b.cost],
     );
   }
 
-  async saveLoss(userId: number, year: number, b: LossInput) {
+  @Writes()
+  async saveLoss(m: Member, year: number, b: LossInput) {
     checkYear(year);
     await this.db.query(
       `INSERT INTO tax_losses (user_id, year, amount, deducted) VALUES ($1, $2, $3, $4)
        ON CONFLICT (user_id, year) DO UPDATE SET amount = $3, deducted = $4`,
-      [userId, year, b.amount, b.deducted],
+      [m.id, year, b.amount, b.deducted],
     );
   }
 
-  async removeLoss(userId: number, year: number) {
+  @Writes()
+  async removeLoss(m: Member, year: number) {
     const rows = await this.db.query(
       'DELETE FROM tax_losses WHERE user_id = $1 AND year = $2 RETURNING year',
-      [userId, year],
+      [m.id, year],
     );
     if (!rows.length) throw new NotFoundException('Nie ma wpisanej straty z tego roku.');
   }

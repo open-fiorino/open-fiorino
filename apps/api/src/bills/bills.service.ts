@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { normalizeText, suggestPattern } from '../bank/engine.js';
-import { Access, type Member, mayWrite, personalRow, seenTx } from '../common/access.js';
+import { Access, mayWrite, type Member, personalRow, seenTx, Writes } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { addMonths } from '../envelopes/engine.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
@@ -283,6 +283,7 @@ export class BillsService {
   }
 
   /** A bill added by hand, an accepted proposal or a rejected one, which is then not proposed again. */
+  @Writes()
   async create(m: Member, b: NewBill) {
     const scope = await this.access.scope(m);
     if (b.accountId !== null) scope.need('bank', b.accountId, 'full');
@@ -318,6 +319,7 @@ export class BillsService {
     );
   }
 
+  @Writes()
   async remove(m: Member, id: number): Promise<void> {
     const scope = await this.access.scope(m);
     const gone = await this.db.query(

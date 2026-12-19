@@ -48,6 +48,7 @@ const Join = z.object({
   name: z.string().trim().min(1, 'Podaj imię').max(60),
 });
 const Confirm = z.object({ password: z.string().min(1, 'Podaj hasło').max(200) });
+const Leave = Confirm.extend({ successor: z.number().int().positive().optional() });
 const Token = z.object({
   name: z.string().trim().min(1, 'Nazwij token').max(60),
   scope: z.enum(TOKEN_SCOPES).default('write'),
@@ -139,10 +140,10 @@ export class AuthController {
   @HttpCode(204)
   async deleteAccount(
     @CurrentUser() user: User,
-    @ValidBody(Confirm) b: z.infer<typeof Confirm>,
+    @ValidBody(Leave) b: z.infer<typeof Leave>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.auth.deleteAccount(user, b.password);
+    await this.auth.deleteAccount(user, b.password, b.successor);
     res.clearCookie(COOKIE, { path: '/' });
   }
 

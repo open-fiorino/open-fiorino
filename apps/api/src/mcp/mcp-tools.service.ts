@@ -2,6 +2,7 @@ import { HttpException, Injectable } from '@nestjs/common';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { User } from '../auth/auth.service.js';
+import { mayWrite } from '../common/access.js';
 import { BankService } from '../bank/bank.service.js';
 import { EnvelopesService, Move } from '../envelopes/envelopes.service.js';
 import { ACCOUNT_TYPES, BROKER_IDS, BROKERS } from '../investments/brokers.js';
@@ -48,7 +49,10 @@ export class McpTools {
     private readonly loans: LoansService,
   ) {}
 
-  /** A read-only token gets no tool that writes; its role cannot write either (see `lookOnly`). */
+  /**
+   * A read-only token or a role that only looks gets no tool that writes; the services refuse such a
+   * member anyway (`Writes`).
+   */
   serverFor(user: User): McpServer {
     const server = new McpServer({ name: 'bilans', version: '0.1.0' }, { instructions: INSTRUCTIONS });
     const read = { readOnlyHint: true, openWorldHint: false };
@@ -72,7 +76,7 @@ export class McpTools {
       ({ query }) => run(() => this.trades.search(query)),
     );
 
-    if (user.tokenScope !== 'read') this.writes(server, user);
+    if (user.tokenScope !== 'read' && mayWrite(user)) this.writes(server, user);
     return server;
   }
 

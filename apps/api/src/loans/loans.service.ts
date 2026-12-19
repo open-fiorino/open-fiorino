@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Level, type Member, type Need, type Scope } from '../common/access.js';
+import { Access, type Level, type Member, type Need, type Scope, Writes } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import {
   annex,
@@ -340,6 +340,7 @@ export class LoansService {
     }));
   }
 
+  @Writes()
   async create(m: Member, b: NewLoan) {
     return this.db.one<{ id: number }>(
       `INSERT INTO loans (household_id, user_id, ${COLUMNS.join(', ')})
@@ -349,6 +350,7 @@ export class LoansService {
   }
 
   /** Changes the contract; overpayments, rate changes and bank balances stay. */
+  @Writes()
   async update(m: Member, id: number, b: NewLoan): Promise<void> {
     (await this.access.scope(m)).needRow('loan', id, 'write', 'Nie ma takiego kredytu.');
     await this.db.query(
@@ -393,12 +395,14 @@ export class LoansService {
     };
   }
 
+  @Writes()
   async remove(m: Member, id: number): Promise<void> {
     (await this.access.scope(m)).need('loan', id, 'write');
     await this.db.query('DELETE FROM loans WHERE id = $1', [id]);
   }
 
   /** Records a change; `dryRun` only checks it. Either way says how the loan looks with it. */
+  @Writes()
   async addEvent(m: Member, id: number, e: NewEvent, dryRun = false) {
     const { loan, events } = await this.load(m, id, 'write');
     if (e.type === 'balance') {
@@ -436,6 +440,7 @@ export class LoansService {
     return { id: saved!.id, after };
   }
 
+  @Writes()
   async removeEvent(m: Member, id: number, eventId: number): Promise<void> {
     (await this.access.scope(m)).needRow('loan', id, 'write', 'Nie ma takiej zmiany.');
     const gone = await this.db.query('DELETE FROM loan_events WHERE id = $1 AND loan_id = $2 RETURNING id', [

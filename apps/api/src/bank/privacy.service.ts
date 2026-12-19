@@ -8,6 +8,7 @@ import {
   type Role,
   type Scope,
   seenTx,
+  Writes,
 } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { personalLines, revealDay } from './engine.js';
@@ -45,6 +46,7 @@ export class PrivacyService {
   ) {}
 
   /** Who does not see a purchase and until when; an empty list shows it to everyone again. */
+  @Writes()
   async set(m: Member, txId: number, p: Privacy): Promise<void> {
     const scope = await this.access.scope(m);
     const today = new Date().toISOString().slice(0, 10);
@@ -123,6 +125,7 @@ export class PrivacyService {
     return { on: false, categoryId: gifts?.id ?? null, hiddenFrom: [], days: null };
   }
 
+  @Writes()
   async setRule(m: Member, r: HideRule): Promise<void> {
     if (!r.on) {
       await this.db.query('DELETE FROM hide_rules WHERE user_id = $1', [m.id]);

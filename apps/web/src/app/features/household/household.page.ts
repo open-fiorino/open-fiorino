@@ -110,6 +110,7 @@ export class HouseholdPage {
   protected readonly defaultLevel = linkedSignal<Level>(() => this.overview.value()?.defaultLevel ?? 'full');
 
   protected sees(p: Person): string {
+    if (p.disabled) return 'Nic, nie ma dostępu';
     const v = this.visibility.value();
     return v ? seesLine(v.accounts, p.id) : '';
   }
@@ -125,11 +126,13 @@ export class HouseholdPage {
     if (this.previewId()) this.preview.reload();
   }
 
-  protected async setRole(p: Person, role: Role) {
-    await this.act(
+  protected async setRole(p: Person, select: HTMLSelectElement) {
+    const role = select.value as Role;
+    const ok = await this.act(
       () => this.api.patch(`household/members/${p.id}`, { role }),
       `${p.name}: ${ROLE_NAMES[role]}.`,
     );
+    if (!ok) select.value = p.role;
   }
 
   protected async revoke() {
@@ -160,13 +163,16 @@ export class HouseholdPage {
     this.state.set({ podglad: this.previewId() === p.id ? '' : String(p.id) });
   }
 
-  private async act(work: () => Promise<unknown>, done: string) {
+  private async act(work: () => Promise<unknown>, done: string): Promise<boolean> {
+    let ok = true;
     try {
       await work();
       this.message.set({ kind: 'success', text: done });
     } catch (e) {
+      ok = false;
       this.message.set({ kind: 'error', text: errorText(e) });
     }
     this.reloadAll();
+    return ok;
   }
 }

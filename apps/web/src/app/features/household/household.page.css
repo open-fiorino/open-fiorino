@@ -86,12 +86,12 @@ dd {
 .groups h3 {
   font-size: 1rem;
 }
-.row {
+.entry {
   display: flex;
   justify-content: space-between;
   gap: 12px;
 }
-.row > :first-child {
+.entry > :first-child {
   min-width: 0;
   overflow-wrap: anywhere;
 }

@@ -51,7 +51,7 @@
                   <select
                     uiInput
                     [attr.aria-label]="'Rola: ' + p.name"
-                    (change)="setRole(p, $any($event.target).value)"
+                    (change)="setRole(p, $any($event.target))"
                   >
                     @for (r of roles; track r.value) {
                       <option [value]="r.value" [selected]="r.value === p.role">{{ r.label }}</option>
@@ -135,7 +135,7 @@
             <section>
               <h3>{{ g.heading }}</h3>
               @for (a of g.items; track a.kind + a.id) {
-                <p class="row">
+                <p class="entry">
                   <span>{{ a.name }}</span>
                   @if (a.balance !== null) {
                     <span class="num">{{ a.balance | money: '' : a.currency ?? 'PLN' }}</span>
@@ -149,12 +149,12 @@
           <section>
             <h3>Koperty i skarbonki</h3>
             @for (e of pv.envelopes; track e) {
-              <p class="row">
+              <p class="entry">
                 <span>{{ e }}</span><span class="meta">koperta</span>
               </p>
             }
             @for (j of pv.jars; track j) {
-              <p class="row">
+              <p class="entry">
                 <span>{{ j }}</span><span class="meta">skarbonka</span>
               </p>
             }

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { errorText, get, getPage, latest } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import {
-  Amount,
   type Bar,
   BarChart,
   Card,
@@ -29,7 +28,6 @@ import { InvestmentsStore } from './store';
   selector: 'app-dividends-card',
   imports: [
     Stats,
-    Amount,
     BarChart,
     Card,
     DayPipe,
@@ -47,7 +45,7 @@ import { InvestmentsStore } from './store';
   template: `
     @if (summary(); as y) {
       @if (y.years.length) {
-        <ui-card [heading]="'Dywidendy ' + y.year" lead="Kwoty w złotych po kursie NBP z dnia wypłaty.">
+        <ui-card [heading]="'Dywidendy ' + y.year" lead="Po kursie NBP z dnia wypłaty.">
           @if (y.years.length > 1) {
             <ui-segmented
               uiCardActions
@@ -58,9 +56,9 @@ import { InvestmentsStore } from './store';
             />
           }
           <ui-stats>
-            <ui-stat label="Przed podatkiem">{{ y.gross | money }}</ui-stat>
-            <ui-stat label="Podatek pobrany przy wypłacie">{{ y.tax | money }}</ui-stat>
-            <ui-stat label="Na rachunek">{{ y.net | money }}</ui-stat>
+            <ui-stat label="Przed podatkiem">{{ y.gross | money: '' : y.currency }}</ui-stat>
+            <ui-stat label="Podatek pobrany przy wypłacie">{{ y.tax | money: '' : y.currency }}</ui-stat>
+            <ui-stat label="Na rachunek">{{ y.net | money: '' : y.currency }}</ui-stat>
           </ui-stats>
           <ui-bar-chart
             [label]="'Dywidendy przed podatkiem w ' + y.year + ', miesiąc po miesiącu'"
@@ -99,21 +97,11 @@ import { InvestmentsStore } from './store';
                         >
                       </th>
                       <td data-label="Data" class="nowrap hide-phone">{{ d.date | day }}</td>
-                      <td class="right key">
-                        <ui-amount
-                          [amount]="d.gross"
-                          [currency]="d.currency"
-                          [pln]="d.rate === null ? null : d.gross * d.rate"
-                          [sign]="false"
-                        />
+                      <td class="right key nowrap">
+                        <strong>{{ d.gross | money: '' : d.currency }}</strong>
                       </td>
-                      <td class="right" data-label="Pobrany podatek">
-                        <ui-amount
-                          [amount]="d.tax"
-                          [currency]="d.currency"
-                          [pln]="d.rate === null ? null : d.tax * d.rate"
-                          [sign]="false"
-                        />
+                      <td class="right nowrap" data-label="Pobrany podatek">
+                        {{ d.tax | money: '' : d.currency }}
                       </td>
                       <td class="right" data-label="Stawka">{{ rate(d) }}</td>
                     </tr>
@@ -162,13 +150,18 @@ export class DividendsCard {
   protected readonly errorText = errorText;
   protected readonly size = 10;
   protected readonly url = urlState({ rok: '' });
-  protected readonly whole = (x: number) => money(x, { digits: 0 });
+  protected readonly whole = (x: number) => money(x, { digits: 0, currency: this.summary()?.currency });
 
   protected readonly year = get<DividendYear>(() => {
     this.version();
     return {
       url: 'investments/dividends/year',
-      query: { account: this.account(), type: this.accountType(), year: this.url().rok || null },
+      query: {
+        account: this.account(),
+        type: this.accountType(),
+        money: this.store.money(),
+        year: this.url().rok || null,
+      },
     };
   });
   protected readonly summary = latest(this.year);
@@ -185,6 +178,7 @@ export class DividendsCard {
           query: {
             account: this.account(),
             accountType: this.accountType(),
+            money: this.store.money(),
             from: `${y}-01-01`,
             to: `${y}-12-31`,
             page: this.page(),

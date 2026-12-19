@@ -96,13 +96,13 @@ export class ResultChart {
     { value: 'value' as const, label: 'Wartość i koszt' },
   ];
   protected readonly units = computed(() => [
-    { value: 'pln' as const, label: this.currencies().length > 1 ? 'kwota' : 'zł' },
+    { value: 'pln' as const, label: this.currency() === 'PLN' ? 'zł' : this.currency() },
     { value: 'pct' as const, label: '%' },
   ]);
   protected readonly errorText = errorText;
   protected readonly canWrite = inject(Auth).canWrite;
 
-  private readonly url = urlState({ widok: 'profit', okres: 'all', waluta: '', od: '', do: '' });
+  private readonly url = urlState({ widok: 'profit', okres: 'all', od: '', do: '' });
   protected readonly view = computed(() => (this.url().widok === 'value' ? 'value' : 'profit'));
   protected readonly unit = signal<'pln' | 'pct'>('pln');
   protected readonly range = computed(() => RANGES.find((r) => r.value === this.url().okres)?.value ?? 'all');
@@ -137,7 +137,7 @@ export class ResultChart {
         type: this.store.type(),
         instrument: this.instrument(),
         real: this.realOn() ? 1 : null,
-        currency: this.url().waluta || null,
+        money: this.store.money(),
       },
     };
   });
@@ -145,18 +145,24 @@ export class ResultChart {
   protected readonly s = latest(this.series);
 
   protected readonly currency = computed(() => this.s()?.currency ?? 'PLN');
-  protected readonly currencies = computed(() =>
-    (this.s()?.currencies ?? []).map((c) => ({ value: c, label: this.unitLabel(c) })),
-  );
-
   protected readonly picked = computed(() =>
     this.store.p()?.holdings.find((h) => h.instrumentId === this.instrument()),
   );
-  protected readonly lastDay = computed(() =>
-    this.instrument() === null ? this.store.p()?.totals?.day : this.picked()?.day,
+  protected readonly lastDay = computed(() => {
+    const h = this.picked();
+    if (h) {
+      const { day, dayPct, currency } = h.shown;
+      return h.day && day !== null ? { date: h.day.date, change: day, pct: dayPct, currency } : null;
+    }
+    const day = this.instrument() === null ? this.store.p()?.totals?.day : null;
+    return day ? { ...day, currency: this.store.unit() } : null;
+  });
+  /** What came from the price and what from the exchange rate; nothing to split in the share's own currency. */
+  protected readonly parts = computed(() =>
+    this.store.money() === 'original' ? null : this.picked()?.quote,
   );
   protected readonly yearly = computed(() =>
-    this.instrument() === null && !this.s()?.real && this.currency() === 'PLN'
+    this.instrument() === null && !this.s()?.real && this.currency() === this.store.unit()
       ? this.store.p()?.totals?.yearly
       : null,
   );
@@ -346,9 +352,5 @@ export class ResultChart {
   }
   protected unzoom() {
     this.go({ od: '', do: '' });
-  }
-
-  protected unitLabel(c: string) {
-    return c === 'PLN' ? 'zł' : c;
   }
 }

@@ -57,22 +57,23 @@ import { InvestmentsStore } from './store';
             <ui-stat
               label="Wynik"
               [tone]="s.totals.result < 0 ? 'down' : s.totals.result > 0 ? 'up' : 'none'"
-              >{{ s.totals.result | money: 'sign' }}</ui-stat
+              >{{ s.totals.result | money: 'sign' : s.totals.currency }}</ui-stat
             >
-            <ui-stat label="Sprzedane za">{{ s.totals.amount | money }}</ui-stat>
-            <ui-stat label="Kosztowały">{{ s.totals.cost | money }}</ui-stat>
+            <ui-stat label="Sprzedane za">{{ s.totals.amount | money: '' : s.totals.currency }}</ui-stat>
+            <ui-stat label="Kosztowały">{{ s.totals.cost | money: '' : s.totals.currency }}</ui-stat>
           </ui-stats>
           <ui-table class="compact clickable">
             <table>
               <thead>
                 <tr>
                   <th scope="col">Walor</th>
-                  <th scope="col">Kupione</th>
+                  <th scope="col" class="extra">Kupione</th>
                   <th scope="col">Sprzedane</th>
                   <th scope="col" class="right">Sztuki</th>
                   <th scope="col" class="right">Koszt</th>
                   <th scope="col" class="right">Sprzedane za</th>
                   <th scope="col" class="right">Zysk lub strata</th>
+                  <th scope="col" class="right">Zysk %</th>
                 </tr>
               </thead>
               <tbody>
@@ -84,37 +85,29 @@ import { InvestmentsStore } from './store';
                       </button>
                       <span class="sub">{{ x.symbol }} · {{ x.account }}</span>
                       <span class="sub phone-only"
-                        >{{ x.date | day }}, {{ x.quantity | qty }} szt. za {{ x.amount | money }}</span
+                        >{{ x.date | day }}, {{ x.quantity | qty }} szt. za
+                        {{ x.amount | money: '' : x.currency }}</span
                       >
                     </th>
-                    <td data-label="Kupione">
-                      {{ x.boughtFrom | day }}
-                      @if (x.boughtTo !== x.boughtFrom) {
-                        <span class="sub">do {{ x.boughtTo | day }}</span>
-                      }
+                    <td class="nowrap extra">
+                      {{ x.boughtFrom === x.boughtTo ? '' : 'od ' }}{{ x.boughtFrom | day }}
                     </td>
                     <td data-label="Sprzedane" class="nowrap">{{ x.date | day }}</td>
                     <td class="right" data-label="Sztuki">{{ x.quantity | qty }}</td>
-                    <td class="right" data-label="Koszt">
-                      {{ x.cost | money }}
-                      @if (x.quote; as q) {
-                        <span class="sub">{{ q.cost | money: '' : q.currency }}</span>
-                      }
+                    <td class="right nowrap" data-label="Koszt">{{ x.cost | money: '' : x.currency }}</td>
+                    <td class="right nowrap" data-label="Sprzedane za">
+                      {{ x.amount | money: '' : x.currency }}
                     </td>
-                    <td class="right" data-label="Sprzedane za">
-                      {{ x.amount | money }}
-                      @if (x.quote; as q) {
-                        <span class="sub">{{ q.amount | money: '' : q.currency }}</span>
-                      }
+                    <td class="right key nowrap" [class.up]="x.result > 0" [class.down]="x.result < 0">
+                      <strong>{{ x.result | money: 'sign' : x.currency }}</strong>
                     </td>
-                    <td class="right key">
-                      <span [class.up]="x.result > 0" [class.down]="x.result < 0"
-                        ><strong>{{ x.result | money: 'sign' }}</strong
-                        ><span class="sub">{{ x.resultPct | pct: 'sign' }}</span>
-                        @if (x.quote; as q) {
-                          <span class="sub">{{ q.result | money: 'sign' : q.currency }}</span>
-                        }
-                      </span>
+                    <td
+                      class="right nowrap"
+                      data-label="Zysk %"
+                      [class.up]="x.result > 0"
+                      [class.down]="x.result < 0"
+                    >
+                      {{ x.resultPct | pct: 'sign' }}
                     </td>
                   </tr>
                 }
@@ -154,6 +147,7 @@ export class SalesCard {
       query: {
         account: this.account(),
         type: this.accountType(),
+        money: this.store.money(),
         year: this.url().sprzedane || null,
       },
     };

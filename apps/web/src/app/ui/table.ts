@@ -6,6 +6,8 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
  *
  * A first cell `class="select"` holds a row checkbox; it stays beside the title on phones.
  * `class="clickable"` makes a whole row the target of the `class="open"` button or link inside it.
+ * `class="extra"` marks columns that give way in a narrow table; their numbers are on the row's own screen.
+ * One number in a cell: a second currency or a percentage is a column of its own, not a second line.
  * Long lists use `<ui-table class="compact">`: a phone then shows only the `lead` cell and the `key` cell
  * side by side. What the hidden cells said goes into `<span class="sub phone-only">` inside `lead`.
  */
@@ -16,6 +18,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
   template: '<ng-content />',
   styles: `
     ui-table {
+      container-type: inline-size;
       display: block;
       overflow-x: auto;
     }
@@ -96,6 +99,11 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     ui-table.clickable tbody :is(a, button):not(.open) {
       position: relative;
       z-index: 1;
+    }
+    @container (max-width: 860px) {
+      ui-table table .extra {
+        display: none;
+      }
     }
     ui-table .phone-only {
       display: none;

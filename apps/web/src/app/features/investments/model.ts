@@ -70,6 +70,18 @@ export interface Holding {
   total: number;
   /** null without two fresh quotes to compare. */
   day: DayChange | null;
+  /** The numbers of its row, all in one currency. */
+  shown: {
+    currency: string;
+    avgCost: number | null;
+    price: number;
+    value: number;
+    profit: number;
+    profitPct: number | null;
+    total: number;
+    day: number | null;
+    dayPct: number | null;
+  };
   /** In the major unit of the quote currency; null while the currency is not known. */
   quote: {
     currency: string;
@@ -83,14 +95,23 @@ export interface Holding {
   } | null;
 }
 
-/** What the last session with a quote changed, in PLN. */
+/** `original`: each share in the currency it is quoted in, sums in zloty. */
+export type Money = 'original' | 'PLN' | 'USD' | 'EUR';
+export const MONEY: { value: Money; label: string }[] = [
+  { value: 'original', label: 'Oryginalna' },
+  { value: 'PLN', label: 'PLN' },
+  { value: 'USD', label: 'USD' },
+  { value: 'EUR', label: 'EUR' },
+];
+
+/** What the last session with a quote changed. */
 export interface DayChange {
   date: string;
   change: number;
   pct: number | null;
 }
 
-/** One finished sale; `quote` holds the same in the quote currency of a foreign share. */
+/** One finished sale, in the currency the reader picked. */
 export interface Sale {
   id: number;
   instrumentId: number;
@@ -106,16 +127,18 @@ export interface Sale {
   amount: number;
   result: number;
   resultPct: number | null;
-  quote: { currency: string; cost: number; amount: number; result: number } | null;
+  currency: string;
 }
 
 export interface Sales {
   years: number[];
   items: Sale[];
-  totals: { cost: number; amount: number; result: number };
+  totals: { currency: string; cost: number; amount: number; result: number };
 }
 
 export interface Portfolio {
+  /** Of the totals, the accounts and everything outside `shown` and `quote`. */
+  currency: string;
   accounts: Account[];
   holdings: Holding[];
   totals?: {
@@ -167,9 +190,8 @@ export type Mode = 'total' | 'open';
 export interface Series {
   /** Cost, sales and dividends are in the money of each day. */
   real: boolean;
-  /** Currency of every amount below; `currencies` are the ones the reader may pick. */
+  /** Currency of every amount below. */
   currency: string;
-  currencies: string[];
   dates: string[];
   value: number[];
   cost: number[];
@@ -220,6 +242,7 @@ export interface MixInstrument {
 }
 
 export interface Mix {
+  currency: string;
   total: number;
   plan: Record<AssetClass, number> | null;
   classes: {
@@ -238,6 +261,7 @@ export interface Mix {
 }
 
 export interface DividendYear {
+  currency: string;
   year: number;
   years: number[];
   months: { gross: number; tax: number }[];
@@ -253,7 +277,7 @@ export interface Dividend {
   name: string;
   account: string;
   currency: string;
-  /** In the account currency. */
+  /** In `currency`: the picked one, or the account's. */
   gross: number;
   tax: number;
   /** PLN per unit of the account currency on that day; null while no NBP rate is stored. */
@@ -400,20 +424,20 @@ export interface Operation {
   symbol: string | null;
   name: string | null;
   canChange: boolean;
-  /** In PLN: of a purchase until today, of a sale at its day; null for anything else. */
-  outcome: { result: number; pct: number | null } | null;
+  /** Amount and price of one share in the picked currency, or as booked. */
+  shown: { amount: number; currency: string; price: number | null; priceCurrency: string };
+  /** Of a purchase until today, of a sale at its day; null for anything else. */
+  outcome: { result: number; pct: number | null; currency: string } | null;
 }
 
 /** One operation with what became of it; from `investments/operations/:id`. */
 export interface OperationDetail extends Omit<Operation, 'outcome'> {
   date: string;
   days: number;
-  amountPln: number;
-  /** Currency of `price`, then the one the quotes below are in. */
-  priceCurrency: string;
-  quoteCurrency: string;
-  /** What one of today's shares cost or brought, in the currency of the quotes. */
-  quotePrice: number | null;
+  /** Currency of the results and prices below. */
+  resultCurrency: string;
+  /** What one of today's shares cost or brought. */
+  sharePrice: number | null;
   rate: { rate: number; source: 'entered' | 'account' | 'nbp'; from: string; to: string } | null;
   prices: { date: string; close: number }[];
   purchase: {
@@ -435,7 +459,7 @@ export interface OperationDetail extends Omit<Operation, 'outcome'> {
     difference: number;
     lots: { id: number; date: string; quantity: number; cost: number; result: number }[];
   } | null;
-  payout: { tax: number; net: number; count: number; total: number } | null;
+  payout: { tax: number; net: number; count: number; total: number; totalCurrency: string } | null;
 }
 
 /** One share; from `investments/instruments/:id`. */
@@ -443,7 +467,7 @@ export interface Position {
   id: number;
   symbol: string;
   name: string;
-  /** The quote currency; prices are in it, costs and values in PLN. */
+  /** Of every price, cost and value below. */
   currency: string;
   prices: { date: string; close: number }[];
   trades: Omit<Trade, 'symbol'>[];

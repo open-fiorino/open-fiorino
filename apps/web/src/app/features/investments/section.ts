@@ -5,11 +5,12 @@ import { filter, map } from 'rxjs';
 import { errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { INVESTMENT_TABS } from '../../shell/nav';
-import { Button, Card, day, Empty, Icon, Notice, PageHeader, Skeleton, Tabs } from '../../ui';
+import { Button, Card, day, Empty, Icon, Notice, PageHeader, Segmented, Skeleton, Tabs } from '../../ui';
 import { AccountSelect } from './account-select';
 import { AddTradeDialog } from './add-trade-dialog';
 import { OperationPanel } from './operation-panel';
 import { PriceSourceDialog } from './price-source-dialog';
+import { MONEY } from './model';
 import { InvestmentsStore } from './store';
 
 /** Frame of the section: its title, tabs and picked accounts, and the windows any of its screens may open. */
@@ -28,6 +29,7 @@ import { InvestmentsStore } from './store';
     PriceSourceDialog,
     RouterLink,
     RouterOutlet,
+    Segmented,
     Skeleton,
     Tabs,
   ],
@@ -44,12 +46,20 @@ import { InvestmentsStore } from './store';
         }
       </ui-page-header>
 
-      <div class="bar">
-        <ui-tabs label="Inwestycje" [tabs]="tabs" [query]="store.scope()" />
-        @if (store.accounts().length > 1) {
-          <app-account-select />
-        }
-      </div>
+      <ui-tabs label="Inwestycje" [tabs]="tabs" [query]="store.scope()" />
+      @if (store.p()?.totals) {
+        <div class="bar">
+          @if (store.accounts().length > 1) {
+            <app-account-select />
+          }
+          <ui-segmented
+            label="Waluta"
+            [options]="currencies"
+            [value]="store.money()"
+            (valueChange)="store.pickMoney($event)"
+          />
+        </div>
+      }
 
       @if (store.portfolio.error(); as e) {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
@@ -111,18 +121,18 @@ import { InvestmentsStore } from './store';
       position: absolute;
     }
     .bar {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: end;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
       gap: 12px 24px;
     }
-    @media (max-width: 1000px) {
-      /* An empty element, but the column would give it a gap. */
-      router-outlet {
-        position: absolute;
-      }
-      .bar {
-        grid-template-columns: minmax(0, 1fr);
+    .bar ui-segmented:only-child {
+      margin-left: auto;
+    }
+    @media (max-width: 760px) {
+      .bar > * {
+        flex: 1 1 100%;
       }
     }
   `,
@@ -132,6 +142,7 @@ export class InvestmentsSection {
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly errorText = errorText;
   protected readonly tabs = INVESTMENT_TABS;
+  protected readonly currencies = MONEY;
   protected readonly today = day(new Date().toISOString());
 
   private readonly router = inject(Router);

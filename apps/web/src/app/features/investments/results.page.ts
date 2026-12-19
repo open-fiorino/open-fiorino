@@ -89,16 +89,23 @@ const ROWS = 5;
               @for (y of years(); track y.year) {
                 <tr>
                   <th scope="row" class="lead">
-                    {{ y.year }}<span class="sub phone-only">wartość na koniec {{ y.value | money }}</span>
+                    {{ y.year
+                    }}<span class="sub phone-only"
+                      >wartość na koniec {{ y.value | money: '' : s.currency }}</span
+                    >
                   </th>
                   <td class="right key">
                     <strong [class.up]="y.change > 0" [class.down]="y.change < 0">{{
-                      y.change | money: 'sign'
+                      y.change | money: 'sign' : s.currency
                     }}</strong>
                   </td>
-                  <td class="right" data-label="Wynik od początku">{{ y.profit | money: 'sign' }}</td>
-                  <td class="right" data-label="Wartość na koniec">{{ y.value | money }}</td>
-                  <td class="right" data-label="Koszt posiadanych akcji">{{ y.cost | money }}</td>
+                  <td class="right" data-label="Wynik od początku">
+                    {{ y.profit | money: 'sign' : s.currency }}
+                  </td>
+                  <td class="right" data-label="Wartość na koniec">{{ y.value | money: '' : s.currency }}</td>
+                  <td class="right" data-label="Koszt posiadanych akcji">
+                    {{ y.cost | money: '' : s.currency }}
+                  </td>
                 </tr>
               }
             </tbody>
@@ -111,7 +118,7 @@ const ROWS = 5;
           heading="Okresy na plusie i na minusie"
           lead="Wahania krótsze niż 5 dni giełdowych dołączamy do sąsiedniego okresu."
         >
-          <app-periods-list [periods]="s.periods.total" (show)="show($event)" />
+          <app-periods-list [periods]="s.periods.total" [currency]="s.currency" (show)="show($event)" />
         </ui-card>
       }
     } @else if (!series.error()) {
@@ -133,13 +140,14 @@ export class ResultsPage {
   protected readonly store = inject(InvestmentsStore);
   private readonly router = inject(Router);
   protected readonly errorText = errorText;
-  protected readonly signed = (x: number) => money(x, { digits: 0, sign: true });
+  protected readonly signed = (x: number) =>
+    money(x, { digits: 0, sign: true, currency: this.s()?.currency });
 
   protected readonly series = get<Series>(() => {
     this.store.version();
     return {
       url: 'investments/series',
-      query: { account: this.store.account(), type: this.store.type() },
+      query: { account: this.store.account(), type: this.store.type(), money: this.store.money() },
     };
   });
   protected readonly s = latest(this.series);
@@ -201,7 +209,7 @@ const line = (h: Holding): AssetLine => ({
   id: h.instrumentId,
   name: h.name,
   note: h.quantity > 0 ? `${percent(h.share)} portfela` : 'sprzedane',
-  value: money(h.total, { sign: true }),
+  value: money(h.shown.total, { sign: true, currency: h.shown.currency }),
   change: '',
   tone: h.total,
 });

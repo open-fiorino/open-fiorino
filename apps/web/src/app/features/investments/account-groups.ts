@@ -38,7 +38,7 @@ const GROUP_NAMES: Record<Wrapper, string> = {
               <ui-pill>{{ label(a.wrapper) }}</ui-pill>
             </span>
             <span class="num">
-              {{ a.value | money: '' }}
+              {{ a.value | money: '' : currency() }}
               @if (a.stated; as s) {
                 <span class="meta">{{ change(s.change) }} od {{ s.since | day }}, z wpłatami</span>
               }
@@ -48,7 +48,7 @@ const GROUP_NAMES: Record<Wrapper, string> = {
       </section>
     }
     <div class="total num">
-      <span>Razem</span><span>{{ total() | money: '' }}</span>
+      <span>Razem</span><span>{{ total() | money: '' : currency() }}</span>
     </div>
   `,
   styles: `
@@ -121,6 +121,7 @@ const GROUP_NAMES: Record<Wrapper, string> = {
 export class AccountGroups {
   readonly accounts = input.required<Account[]>();
   readonly selected = input<number | null>(null);
+  readonly currency = input('PLN');
   readonly pick = output<number>();
 
   protected readonly label = wrapperLabel;
@@ -137,6 +138,6 @@ export class AccountGroups {
   );
   protected readonly total = computed(() => this.accounts().reduce((s, a) => s + a.value, 0));
   protected change(x: number) {
-    return Math.abs(x) < 0.005 ? 'bez zmian' : money(x, { sign: true });
+    return Math.abs(x) < 0.005 ? 'bez zmian' : money(x, { sign: true, currency: this.currency() });
   }
 }

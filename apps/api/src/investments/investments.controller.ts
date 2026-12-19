@@ -5,7 +5,7 @@ import type { User } from '../auth/auth.service.js';
 import { ListParams, type ListQuery } from '../common/list.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import { ACCOUNT_TYPE_NAMES, ACCOUNT_TYPES, BROKER_IDS, BROKERS } from './brokers.js';
-import { InvestmentsService, OPERATIONS } from './investments.service.js';
+import { InvestmentsService, MONEY, OPERATIONS } from './investments.service.js';
 import { ASSET_CLASSES, REGIONS } from './mix.js';
 import { DIVIDENDS, MixService } from './mix.service.js';
 import { PositionsService } from './positions.service.js';
@@ -13,14 +13,12 @@ import { TradeInput, TradesService } from './trades.service.js';
 
 const id = z.coerce.number().int().positive().optional();
 const accountType = z.enum(ACCOUNT_TYPES);
-const Scope = z.object({ account: id, instrument: id, type: accountType.optional() });
+const money = z.enum(MONEY).optional();
+const Scope = z.object({ account: id, instrument: id, type: accountType.optional(), money });
+const Shown = z.object({ money });
 const SalesScope = Scope.extend({ year: z.coerce.number().int().min(1990).max(2100).optional() });
 const SeriesScope = Scope.extend({
   real: z.enum(['0', '1']).optional(),
-  currency: z
-    .string()
-    .regex(/^[A-Z]{3}$/)
-    .optional(),
 });
 const Search = z.object({ q: z.string().trim().min(2).max(60) });
 const currency = z.enum(['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RON', 'CHF']);
@@ -47,6 +45,7 @@ const PriceSymbol = z.object({
 const DividendYear = z.object({
   account: id,
   type: accountType.optional(),
+  money,
   year: z.coerce.number().int().min(1990).max(2100).optional(),
 });
 const share = z.number().int('Podaj całe procenty').min(0, 'Od 0 do 100').max(100, 'Od 0 do 100');
@@ -135,7 +134,7 @@ export class InvestmentsController {
 
   @Get('series')
   series(@CurrentUser() user: User, @ValidQuery(SeriesScope) q: z.infer<typeof SeriesScope>) {
-    return this.investments.series(user, q, q.instrument, q.real === '1', q.currency);
+    return this.investments.series(user, q, q.instrument, q.real === '1');
   }
 
   @Get('operations')
@@ -145,8 +144,12 @@ export class InvestmentsController {
 
   /** One operation with what became of it. */
   @Get('operations/:id')
-  operation(@CurrentUser() user: User, @Param('id', ParseIntPipe) opId: number) {
-    return this.positions.operation(user, opId);
+  operation(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) opId: number,
+    @ValidQuery(Shown) q: z.infer<typeof Shown>,
+  ) {
+    return this.positions.operation(user, opId, q.money);
   }
 
   /** One share: its quotes, what each purchase still held is worth and what it paid. */

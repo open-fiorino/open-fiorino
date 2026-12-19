@@ -7,7 +7,7 @@ import { PriceSync } from '../prices/price-sync.service.js';
 import { fromYahoo } from '../prices/symbols.js';
 import { quoteOf } from './engine.js';
 import { ACCOUNT_TYPES } from './brokers.js';
-import { type AccountPick, InvestmentsService } from './investments.service.js';
+import { type AccountPick, InvestmentsService, MONEY, type Money } from './investments.service.js';
 import {
   ASSET_CLASSES,
   type AssetClass,
@@ -51,11 +51,22 @@ export const DIVIDENDS: ListSpec = {
   filters: {
     account: filter.id('o.account_id'),
     accountType: filter.oneOf('a.wrapper', ACCOUNT_TYPES),
+    money: filter.option(MONEY),
     instrument: filter.id('o.instrument_id'),
     from: filter.dateFrom('o.time'),
     to: filter.dateTo('o.time'),
   },
 };
+
+export interface DividendRow {
+  id: number;
+  date: string;
+  currency: string;
+  gross: number;
+  tax: number;
+  /** PLN per unit of the account currency; null while not known. */
+  rate: number | null;
+}
 
 @Injectable()
 export class MixService {
@@ -78,7 +89,7 @@ export class MixService {
       .pick(scope, accounts, chosen)
       .filter((id) => scope.ids('broker').includes(id));
     const [data, notes, plan, fund] = await Promise.all([
-      this.investments.load(ids, {}),
+      this.investments.load(ids, { money: chosen.money }),
       this.db.query<{ id: number; assetClass: AssetClass | null; region: Region | null }>(
         `SELECT instrument_id AS id, asset_class AS "assetClass", region FROM instrument_notes
          WHERE household_id = $1`,
@@ -146,6 +157,7 @@ export class MixService {
     const total = [...sums.values()].reduce((s, v) => s + v, 0);
 
     return {
+      currency: data.currency,
       total: round(total),
       plan,
       classes: [...sums].map(([key, value], i) => ({
@@ -245,7 +257,7 @@ export class MixService {
     const ids = this.investments
       .pick(scope, await this.investments.accounts(scope), chosen)
       .filter((id) => scope.ids('broker').includes(id));
-    const { ops, fx } = await this.investments.load(ids, {});
+    const { ops, fx, currency } = await this.investments.load(ids, { money: chosen.money });
     const paid = ops.filter((o) => o.instrumentId !== null && (o.type === 'dividend' || o.type === 'tax'));
     const years = [
       ...new Set(paid.filter((o) => o.type === 'dividend').map((o) => Number(o.date.slice(0, 4)))),
@@ -262,6 +274,7 @@ export class MixService {
     const gross = months.reduce((s, x) => s + x.gross, 0);
     const tax = months.reduce((s, x) => s + x.tax, 0);
     return {
+      currency,
       year: shown,
       years,
       months: months.map((x) => ({ gross: round(x.gross), tax: round(x.tax) })),
@@ -271,7 +284,20 @@ export class MixService {
     };
   }
 
-  dividends(m: Member, query: ListQuery) {
-    return this.lists.page(DIVIDENDS, m, query);
+  /** Payouts in the picked currency, by default the one of the account; without a rate always that one. */
+  async dividends(m: Member, query: ListQuery) {
+    const page = await this.lists.page<DividendRow>(DIVIDENDS, m, query);
+    const money = (query.filters.money ?? 'original') as Money;
+    if (money === 'original' || !page.items.length) return page;
+    const first = page.items.reduce((d, x) => (x.date < d ? x.date : d), page.items[0].date);
+    const { fx, currency } = await this.investments.fxInto(money, [], first);
+    return {
+      ...page,
+      items: page.items.map((d) => {
+        if (d.rate === null) return d;
+        const rate = d.rate * fx('PLN', d.date);
+        return { ...d, currency, gross: round(d.gross * rate), tax: round(d.tax * rate) };
+      }),
+    };
   }
 }

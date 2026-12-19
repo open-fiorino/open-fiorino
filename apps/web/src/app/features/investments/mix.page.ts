@@ -34,7 +34,10 @@ export class MixPage {
   protected readonly errorText = errorText;
   protected readonly mixes = get<Mix>(() => {
     this.store.version();
-    return { url: 'investments/mix', query: { account: this.store.account(), type: this.store.type() } };
+    return {
+      url: 'investments/mix',
+      query: { account: this.store.account(), type: this.store.type(), money: this.store.money() },
+    };
   });
   protected readonly mix = latest(this.mixes);
 }

@@ -79,12 +79,10 @@ import { InvestmentsStore } from './store';
           </div>
           @if (h(); as h) {
             <div class="price">
-              <strong class="num">{{
-                h.quote ? (h.quote.price | money: '' : h.quote.currency) : (h.price | money)
-              }}</strong>
+              <strong class="num">{{ h.shown.price | money: '' : h.shown.currency }}</strong>
               <span class="meta">
-                @if (h.day; as s) {
-                  <span [class.up]="s.change > 0" [class.down]="s.change < 0">{{ s.pct | pct: 'sign' }}</span>
+                @if (h.shown.dayPct; as p) {
+                  <span [class.up]="p > 0" [class.down]="p < 0">{{ p | pct: 'sign' }}</span>
                 }
                 {{ h.priceDate | day }}
               </span>
@@ -97,15 +95,18 @@ import { InvestmentsStore } from './store';
               <ui-stat label="Masz" [note]="(h.share | pct) + ' portfela'"
                 >{{ h.quantity | qty }} szt.</ui-stat
               >
-              <ui-stat label="Warte dziś" [note]="'kosztowały ' + whole(h.cost)">{{
-                h.value | money
+              <ui-stat label="Warte dziś" [note]="'kosztowały ' + whole(h.shown.value - h.shown.profit)">{{
+                h.shown.value | money: '' : h.shown.currency
               }}</ui-stat>
               <ui-stat label="Średnia cena zakupu">{{
-                h.quote ? (h.quote.avgCost | money: '' : h.quote.currency) : (h.avgCost | money)
+                h.shown.avgCost | money: '' : h.shown.currency
               }}</ui-stat>
-              <ui-stat label="Zysk lub strata" [note]="h.profitPct | pct: 'sign'" [tone]="tone(h.profit)">{{
-                h.profit | money: 'sign'
-              }}</ui-stat>
+              <ui-stat
+                label="Zysk lub strata"
+                [note]="h.shown.profitPct | pct: 'sign'"
+                [tone]="tone(h.shown.profit)"
+                >{{ h.shown.profit | money: 'sign' : h.shown.currency }}</ui-stat
+              >
             </ui-stats>
           } @else {
             <p><ui-pill>Sprzedane</ui-pill></p>
@@ -150,9 +151,10 @@ import { InvestmentsStore } from './store';
                   <th scope="col">Kupione</th>
                   <th scope="col" class="right">Sztuki</th>
                   <th scope="col" class="right">Cena zakupu</th>
-                  <th scope="col" class="right">Koszt</th>
+                  <th scope="col" class="right extra">Koszt</th>
                   <th scope="col" class="right">Warte dziś</th>
                   <th scope="col" class="right">Zysk lub strata</th>
+                  <th scope="col" class="right">Zysk %</th>
                 </tr>
               </thead>
               <tbody>
@@ -173,13 +175,18 @@ import { InvestmentsStore } from './store';
                     </th>
                     <td class="right" data-label="Sztuki">{{ l.quantity | qty }}</td>
                     <td class="right" data-label="Cena zakupu">{{ l.price | money: '' : d.currency }}</td>
-                    <td class="right" data-label="Koszt">{{ l.cost | money }}</td>
-                    <td class="right" data-label="Warte dziś">{{ l.value | money }}</td>
-                    <td class="right key">
-                      <span [class.up]="l.result > 0" [class.down]="l.result < 0"
-                        ><strong>{{ l.result | money: 'sign' }}</strong
-                        ><span class="sub">{{ l.resultPct | pct: 'sign' }}</span></span
-                      >
+                    <td class="right extra">{{ l.cost | money: '' : d.currency }}</td>
+                    <td class="right" data-label="Warte dziś">{{ l.value | money: '' : d.currency }}</td>
+                    <td class="right key nowrap" [class.up]="l.result > 0" [class.down]="l.result < 0">
+                      <strong>{{ l.result | money: 'sign' : d.currency }}</strong>
+                    </td>
+                    <td
+                      class="right nowrap"
+                      data-label="Zysk %"
+                      [class.up]="l.result > 0"
+                      [class.down]="l.result < 0"
+                    >
+                      {{ l.resultPct | pct: 'sign' }}
                     </td>
                   </tr>
                 }
@@ -232,14 +239,15 @@ export class AssetPage {
   protected readonly instrument = computed(() => Number(this.id()));
   protected readonly errorText = errorText;
   protected readonly tone = toneOf;
-  protected readonly whole = (x: number) => money(x, { digits: 0 });
+  protected readonly whole = (x: number) =>
+    money(x, { digits: 0, currency: this.h()?.shown.currency ?? 'PLN' });
   protected readonly days = (n: number) => (n ? plural(n, 'dzień', 'dni', 'dni') : 'dziś');
 
   protected readonly data = get<Position>(() => {
     this.store.version();
     return {
       url: `investments/instruments/${this.instrument()}`,
-      query: { account: this.store.account(), type: this.store.type() },
+      query: { account: this.store.account(), type: this.store.type(), money: this.store.money() },
     };
   });
   protected readonly d = latest(this.data);
@@ -265,11 +273,11 @@ export class AssetPage {
   protected readonly dates = computed(() => this.prices().map((p) => p.date));
   protected readonly closes = computed(() => this.prices().map((p) => p.close));
   protected readonly average = computed(() => {
-    const paid = this.h()?.quote?.avgCost;
+    const paid = this.h()?.shown.avgCost;
     return paid ? this.prices().map(() => paid) : null;
   });
   protected readonly markers = computed(() =>
-    (this.d()?.trades ?? []).map((t) => markerOf({ ...t, symbol: '' }, false)),
+    (this.d()?.trades ?? []).map((t) => markerOf({ ...t, symbol: '' }, false, this.d()!.currency)),
   );
   protected readonly legend = computed(() => [
     { kind: 'line' as const, label: 'Cena zamknięcia' },
@@ -317,6 +325,7 @@ export class AssetPage {
         instrument: this.instrument(),
         account: this.store.account(),
         accountType: this.store.type(),
+        money: this.store.money(),
         page: this.page(),
         pageSize: this.size,
       },

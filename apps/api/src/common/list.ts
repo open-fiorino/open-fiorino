@@ -23,6 +23,11 @@ export const filter = {
     schema: list(z.enum(values)),
     sql: `${column} = ANY(?::text[])`,
   }),
+  /** Changes only how the rows are shown; the service reads it from `query.filters`. */
+  option: (values: readonly [string, ...string[]]): Filter => ({
+    schema: z.enum(values),
+    sql: '?::text IS NOT NULL',
+  }),
   dateFrom: (column: string): Filter => ({ schema: isoDate, sql: `${column}::date >= ?::date` }),
   dateTo: (column: string): Filter => ({ schema: isoDate, sql: `${column}::date <= ?::date` }),
   min: (column: string): Filter => ({ schema: z.coerce.number(), sql: `${column} >= ?::numeric` }),

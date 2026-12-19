@@ -131,10 +131,12 @@ export class MixCards {
   protected readonly slices = computed(() =>
     this.mix().classes.map((c) => ({ name: CLASS_NAMES[c.key], share: c.share })),
   );
-  protected readonly total = computed(() => money(this.mix().total, { digits: 0 }));
+  protected readonly total = computed(() =>
+    money(this.mix().total, { digits: 0, currency: this.mix().currency }),
+  );
   protected readonly classLead = computed(() => {
     const m = this.mix();
-    const total = money(m.total, { digits: 0 });
+    const total = money(m.total, { digits: 0, currency: m.currency });
     if (!m.plan)
       return this.canWrite() ? `Razem ${total}. Ustal plan, żeby zobaczyć odchylenia.` : `Razem ${total}.`;
     const worst = [...m.classes].sort((a, b) => Math.abs(b.deviation ?? 0) - Math.abs(a.deviation ?? 0))[0];
@@ -159,7 +161,7 @@ export class MixCards {
     if (!foreign) return 'Cały portfel w złotych.';
     const name = CURRENCY_NAMES[foreign.key] ?? foreign.key;
     const one = CURRENCY_ONE[foreign.key] ?? `kurs ${foreign.key}`;
-    return `${share(foreign.share)} portfela w ${name}. Gdy ${one} zmieni się o 1%, portfel zmieni się o ok. ${money(foreign.value / 100, { digits: 0 })}.`;
+    return `${share(foreign.share)} portfela w ${name}. Gdy ${one} zmieni się o 1%, portfel zmieni się o ok. ${money(foreign.value / 100, { digits: 0, currency: m.currency })}.`;
   });
   protected readonly unknownCash = computed(() =>
     this.mix()

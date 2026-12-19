@@ -2,7 +2,19 @@ import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { type Params, Router } from '@angular/router';
 import { get, latest } from '../../core/api';
-import { type Holding, type Portfolio, type Wrapper, WRAPPERS } from './model';
+import { type Holding, type Money, MONEY, type Portfolio, type Wrapper, WRAPPERS } from './model';
+
+const KEY = 'bilans.inwestycje.waluta';
+
+/** The currency picked on this device; without storage zloty. */
+function remembered(): Money {
+  try {
+    const saved = localStorage.getItem(KEY);
+    return MONEY.find((m) => m.value === saved)?.value ?? 'PLN';
+  } catch {
+    return 'PLN';
+  }
+}
 
 /**
  * What every screen of the section shares: the accounts picked, their portfolio, the operation open in the
@@ -24,6 +36,11 @@ export class InvestmentsStore {
     ...(this.type() ? { typ: this.type() } : {}),
   }));
 
+  /** One currency for every number of the section. */
+  readonly money = signal<Money>(remembered());
+  /** What sums are in; the server falls back to zloty while it has no rates. */
+  readonly unit = computed(() => this.p()?.currency ?? 'PLN');
+
   readonly adding = signal(false);
   readonly fixing = signal<Holding | null>(null);
   /** Goes up when something was saved; reads that watch it load again. */
@@ -31,12 +48,17 @@ export class InvestmentsStore {
 
   readonly portfolio = get<Portfolio>(() => {
     this.version();
-    return { url: 'investments/portfolio', query: { account: this.account(), type: this.type() } };
+    return {
+      url: 'investments/portfolio',
+      query: { account: this.account(), type: this.type(), money: this.money() },
+    };
   });
   /** Every account, while the screens show only some of them. */
   private readonly whole = get<Portfolio>(() => {
     this.version();
-    return this.account() || this.type() ? { url: 'investments/portfolio' } : undefined;
+    return this.account() || this.type()
+      ? { url: 'investments/portfolio', query: { money: this.money() } }
+      : undefined;
   });
   /** Last answers stay on screen while new ones load. */
   readonly p = latest(this.portfolio);
@@ -59,6 +81,14 @@ export class InvestmentsStore {
     this.version.update((n) => n + 1);
   }
 
+  pickMoney(money: Money) {
+    this.money.set(money);
+    try {
+      localStorage.setItem(KEY, money);
+    } catch {
+      // Only for this visit then.
+    }
+  }
   pickAccount(id: number | null) {
     this.go({ konto: id ? String(id) : null, typ: null });
   }

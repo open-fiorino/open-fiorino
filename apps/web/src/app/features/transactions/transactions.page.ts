@@ -190,6 +190,9 @@ export class TransactionsPage {
   }));
   protected readonly rows = latest(this.transactions);
 
+  /** A column in zloty only when some amounts are not. */
+  protected readonly foreign = computed(() => (this.rows()?.items ?? []).some((t) => t.currency !== 'PLN'));
+
   /** Nothing saved yet, as opposed to nothing found. */
   protected readonly blank = computed(() => this.rows()?.total === 0 && !this.active() && !this.query());
 

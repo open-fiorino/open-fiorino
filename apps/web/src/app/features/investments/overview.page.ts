@@ -65,31 +65,36 @@ export class OverviewPage {
   protected readonly largest = computed(() =>
     this.held()
       .slice(0, ROWS)
-      .map((h) => line(h, `${percent(h.share)} portfela`, h.profit, h.profitPct)),
+      .map((h) => line(h, `${percent(h.share)} portfela`, h.shown.profitPct)),
   );
   protected readonly movers = computed(() =>
     this.held()
-      .filter((h) => h.day?.pct)
-      .sort((a, b) => Math.abs(b.day!.pct!) - Math.abs(a.day!.pct!))
+      .filter((h) => h.shown.dayPct)
+      .sort((a, b) => Math.abs(b.shown.dayPct!) - Math.abs(a.shown.dayPct!))
       .slice(0, ROWS)
-      .map((h) => line(h, h.symbol, h.day!.change, h.day!.pct)),
+      .map((h) => line(h, h.symbol, h.shown.dayPct)),
   );
 
   private readonly list = getPage<Operation>(() => {
     this.store.version();
     return {
       url: 'investments/operations',
-      query: { account: this.store.account(), accountType: this.store.type(), pageSize: ROWS },
+      query: {
+        account: this.store.account(),
+        accountType: this.store.type(),
+        money: this.store.money(),
+        pageSize: ROWS,
+      },
     };
   });
   protected readonly operations = latest(this.list);
 }
 
-const line = (h: Holding, note: string, change: number, pct: number | null): AssetLine => ({
+const line = (h: Holding, note: string, pct: number | null): AssetLine => ({
   id: h.instrumentId,
   name: h.name,
   note,
-  value: money(h.value),
-  change: `${money(change, { sign: true })}${pct === null ? '' : ` (${percent(pct, { sign: true })})`}`,
-  tone: change,
+  value: money(h.shown.value, { currency: h.shown.currency }),
+  change: pct === null ? '' : percent(pct, { sign: true }),
+  tone: pct ?? 0,
 });

@@ -28,12 +28,10 @@ import { InvestmentsStore } from './store';
   styles: `
     select {
       width: 240px;
-      margin-bottom: 6px;
     }
-    @media (max-width: 1000px) {
+    @media (max-width: 760px) {
       select {
         width: 100%;
-        margin: 0;
       }
     }
   `,

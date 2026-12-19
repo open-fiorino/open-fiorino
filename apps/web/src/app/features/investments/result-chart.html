@@ -80,14 +80,6 @@
         @if (view() === 'profit') {
           <ui-segmented label="Jednostka" [options]="units()" [(value)]="unit" />
         }
-        @if (currencies().length > 1) {
-          <ui-segmented
-            label="Waluta"
-            [options]="currencies()"
-            [value]="currency()"
-            (valueChange)="go({ waluta: $event })"
-          />
-        }
         @if (view() === 'profit') {
           <label class="check"
             ><input type="checkbox" [checked]="withClosed()" (change)="withClosed.set(!withClosed())" />Ze
@@ -155,25 +147,25 @@
           label="Ostatnia sesja"
           [note]="(d.pct | pct: 'sign') + ', ' + (d.date | day)"
           [tone]="d.change < 0 ? 'down' : d.change > 0 ? 'up' : 'none'"
-          >{{ d.change | money: 'sign' }}</ui-stat
+          >{{ d.change | money: 'sign' : d.currency }}</ui-stat
         >
       }
       <ui-stat label="Wynik posiadanych akcji" [tone]="n.open < 0 ? 'down' : 'up'">{{
         n.open | money: 'sign' : currency()
       }}</ui-stat>
-      @if (picked()?.quote; as q) {
+      @if (parts(); as q) {
         @if (q.fromPrice !== null && q.fromFx !== null) {
           <ui-stat
             label="Wynik z ceny akcji"
             [note]="'wynik w ' + q.currency + ' po dzisiejszym kursie'"
             [tone]="q.fromPrice < 0 ? 'down' : q.fromPrice > 0 ? 'up' : 'none'"
-            >{{ q.fromPrice | money: 'sign' }}</ui-stat
+            >{{ q.fromPrice | money: 'sign' : store.unit() }}</ui-stat
           >
           <ui-stat
             label="Wpływ kursu walutowego"
-            [note]="'razem ' + money(q.fromPrice + q.fromFx, { sign: true })"
+            [note]="'razem ' + money(q.fromPrice + q.fromFx, { sign: true, currency: store.unit() })"
             [tone]="q.fromFx < 0 ? 'down' : q.fromFx > 0 ? 'up' : 'none'"
-            >{{ q.fromFx | money: 'sign' }}</ui-stat
+            >{{ q.fromFx | money: 'sign' : store.unit() }}</ui-stat
           >
         }
       }
@@ -191,7 +183,9 @@
         }}</ui-stat>
         <ui-stat
           [label]="'Rynek, ' + c.symbol"
-          [note]="'Twój portfel: ' + money(c.diff, { sign: true, digits: 0 }) + ' wobec rynku'"
+          [note]="
+            'Twój portfel: ' + money(c.diff, { sign: true, digits: 0, currency: currency() }) + ' wobec rynku'
+          "
           [tone]="c.rate < 0 ? 'down' : 'up'"
           >{{ c.rate | pct: 'sign' }}</ui-stat
         >
@@ -212,12 +206,10 @@
       kursie NBP z tego dnia. Splity są uwzględnione.
     </p>
     <p>
-      <strong>Waluta notowań.</strong> Jedną spółkę pokazujemy domyślnie w walucie, w której jest notowana:
-      koszt to liczba sztuk razy cena z transakcji, a wartość to liczba sztuk razy kurs zamknięcia, bez
-      przeliczania. Dywidendy i opłaty przeliczamy po kursie z ich dnia. Koszt w złotych liczymy po kursie z
-      chwili transakcji: wpisanym, wynikającym z kwoty zapłaconej na rachunku, a bez nich po kursie NBP z dnia
-      transakcji. Przy akcjach w obcej walucie wynik w złotych dzielimy na wynik z ceny (wynik w walucie
-      notowań razy dzisiejszy kurs NBP) i wpływ kursu walutowego (reszta).
+      <strong>Waluta.</strong> Przełącznik u góry pokazuje wszystkie kwoty w jednej walucie. „Oryginalna” to
+      waluta notowań każdego waloru, a sumy są wtedy w złotych. W PLN, USD i EUR każdy zakup, sprzedaż i
+      dywidendę przeliczamy po kursie NBP z ich dnia, a wartość po kursie z danego dnia, więc wynik zawiera
+      zmianę kursu.
     </p>
     <p>
       <strong>Sprzedaż</strong> rozliczamy od najstarszych akcji (metoda FIFO), tak jak w PIT-38. Podatku od
@@ -250,8 +242,8 @@
     @if (instrument() === null && store.p()?.totals; as t) {
       @if (t.interest || t.cfd) {
         <p>
-          Poza wykresem: odsetki od wolnych środków {{ t.interest | money: 'sign' }}, wynik CFD
-          {{ t.cfd | money: 'sign' }}.
+          Poza wykresem: odsetki od wolnych środków {{ t.interest | money: 'sign' : store.unit() }}, wynik CFD
+          {{ t.cfd | money: 'sign' : store.unit() }}.
         </p>
       }
     }

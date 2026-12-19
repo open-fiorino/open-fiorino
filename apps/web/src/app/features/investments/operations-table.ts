@@ -18,10 +18,11 @@ import { InvestmentsStore } from './store';
             @if (!brief()) {
               <th scope="col" class="right">Sztuki</th>
               <th scope="col" class="right">Cena</th>
-              <th scope="col">Rachunek</th>
+              <th scope="col" class="extra">Rachunek</th>
             }
             <th scope="col" class="right">Kwota</th>
             <th scope="col" class="right">Wynik</th>
+            <th scope="col" class="right">Wynik %</th>
           </tr>
         </thead>
         <tbody>
@@ -50,23 +51,25 @@ import { InvestmentsStore } from './store';
               <td data-label="Data" class="nowrap">{{ o.time | day }}</td>
               @if (!brief()) {
                 <td class="right" data-label="Sztuki">{{ o.quantity | qty }}</td>
-                <td class="right" data-label="Cena">{{ o.price | qty }}</td>
-                <td data-label="Rachunek">{{ o.account }}</td>
+                <td class="right" data-label="Cena">
+                  {{ o.shown.price === null ? '–' : (o.shown.price | money: '' : o.shown.priceCurrency) }}
+                </td>
+                <td class="extra">{{ o.account }}</td>
               }
               <td class="right key nowrap">
-                <strong>{{ o.amount | money: 'sign' : o.currency }}</strong>
-                @if (o.outcome; as r) {
-                  <span class="sub phone-only" [class.up]="r.result > 0" [class.down]="r.result < 0"
-                    >wynik {{ r.pct | pct: 'sign' }}</span
+                <strong>{{ o.shown.amount | money: 'sign' : o.shown.currency }}</strong>
+                @if (o.outcome; as made) {
+                  <span class="sub phone-only" [class.up]="made.result > 0" [class.down]="made.result < 0"
+                    >wynik {{ made.pct | pct: 'sign' }}</span
                   >
                 }
               </td>
-              <td class="right nowrap" data-label="Wynik">
-                @if (o.outcome; as r) {
-                  <span [class.up]="r.result > 0" [class.down]="r.result < 0"
-                    >{{ r.result | money: 'sign' }}<span class="sub">{{ r.pct | pct: 'sign' }}</span></span
-                  >
-                }
+              @let r = o.outcome;
+              <td class="right nowrap" [class.up]="r && r.result > 0" [class.down]="r && r.result < 0">
+                {{ r ? (r.result | money: 'sign' : r.currency) : '' }}
+              </td>
+              <td class="right nowrap" [class.up]="r && r.result > 0" [class.down]="r && r.result < 0">
+                {{ r ? (r.pct | pct: 'sign') : '' }}
               </td>
             </tr>
           }

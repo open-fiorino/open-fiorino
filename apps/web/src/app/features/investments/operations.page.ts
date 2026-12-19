@@ -123,6 +123,7 @@ export class OperationsPage {
         ...this.filters(),
         account: this.store.account(),
         accountType: this.store.type(),
+        money: this.store.money(),
         page: this.page(),
         pageSize: this.size,
       },

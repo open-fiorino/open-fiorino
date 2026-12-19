@@ -2,18 +2,14 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MoneyPipe } from './format';
 import { Pill } from './pill';
 
-/** An amount in its own currency; in another currency than zloty also in zloty, or a mark that the rate is missing. */
+/** An amount in its own currency, with a mark when its rate to zloty is missing. The zloty go elsewhere: one number in a cell. */
 @Component({
   selector: 'ui-amount',
   imports: [MoneyPipe, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<strong class="num">{{ amount() | money: (sign() ? 'sign' : '') : currency() }}</strong>
-    @if (currency() !== 'PLN') {
-      @if (pln() !== null) {
-        <span class="pln num">{{ pln() | money: (sign() ? 'sign' : '') }}</span>
-      } @else {
-        <ui-pill kind="warn">bez kursu NBP</ui-pill>
-      }
+    @if (currency() !== 'PLN' && pln() === null) {
+      <ui-pill kind="warn">bez kursu NBP</ui-pill>
     }`,
   styles: `
     :host {
@@ -22,10 +18,6 @@ import { Pill } from './pill';
       align-items: flex-end;
       gap: 2px;
       white-space: nowrap;
-    }
-    .pln {
-      color: var(--text-2);
-      font-size: var(--type-s);
     }
   `,
 })

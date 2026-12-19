@@ -46,7 +46,10 @@ test('spending in euro counts in zloty at the NBP rate of its day, a weekend at 
   await expect(page.locator('ui-stat', { hasText: 'Wydatki' })).toContainText('−340,00 zł');
   const museum = page.getByRole('row', { name: /Muzeum w Wiedniu/ });
   await expect(museum).toContainText('−50,00 EUR');
-  await expect(museum).toContainText('−200,00 zł');
+  // One number in a cell: zloty are a column of their own while there is room for it.
+  const zloty = museum.getByRole('cell', { name: '−200,00 zł', includeHidden: true });
+  if (page.viewportSize()!.width > 1000) await expect(zloty).toBeVisible();
+  else await expect(zloty).toBeHidden();
   await expect(page.getByText(/po kursie NBP z dnia transakcji/)).toBeVisible();
   await noSidewaysScroll(page);
 });

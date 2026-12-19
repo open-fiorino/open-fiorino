@@ -23,6 +23,7 @@ import { InvestmentsStore } from './store';
         <app-account-groups
           [accounts]="store.accounts()"
           [selected]="store.account()"
+          [currency]="store.unit()"
           (pick)="open($event)"
         />
       } @else {

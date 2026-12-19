@@ -54,7 +54,7 @@ const RATE_SOURCES = { entered: 'wpisany ręcznie', account: 'z kwoty na rachunk
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
       } @else if (o(); as o) {
         <div class="head">
-          <strong class="big num">{{ o.amount | money: 'sign' : o.currency }}</strong>
+          <strong class="big num">{{ o.shown.amount | money: 'sign' : o.shown.currency }}</strong>
           <span class="meta">{{ o.time | day }} · {{ o.account }}</span>
         </div>
 
@@ -86,9 +86,9 @@ const RATE_SOURCES = { entered: 'wpisany ręcznie', account: 'z kwoty na rachunk
             <dt>Sztuki</dt>
             <dd>{{ o.quantity | qty }}</dd>
           }
-          @if (o.price !== null) {
+          @if (o.shown.price !== null) {
             <dt>Cena za sztukę</dt>
-            <dd>{{ o.price | money: '' : o.priceCurrency }}</dd>
+            <dd>{{ o.shown.price | money: '' : o.shown.priceCurrency }}</dd>
           }
           @if (o.rate; as r) {
             <dt>Kurs waluty</dt>
@@ -97,45 +97,45 @@ const RATE_SOURCES = { entered: 'wpisany ręcznie', account: 'z kwoty na rachunk
               <span class="meta">{{ rateSources[r.source] }}</span>
             </dd>
           }
-          @if (o.currency !== 'PLN') {
-            <dt>W złotych</dt>
-            <dd>{{ o.amountPln | money: 'sign' }}</dd>
+          @if (o.currency !== o.shown.currency) {
+            <dt>Na rachunku</dt>
+            <dd>{{ o.amount | money: 'sign' : o.currency }}</dd>
           }
           @if (o.purchase; as p) {
             <dt>Cena teraz</dt>
             <dd>
-              {{ p.price | money: '' : o.quoteCurrency }}
+              {{ p.price | money: '' : o.resultCurrency }}
               <span class="meta">{{ p.priceDate | day }}</span>
             </dd>
             @if (p.quantity) {
               <dt>Warte dziś</dt>
-              <dd>{{ p.value | money }}</dd>
+              <dd>{{ p.value | money: '' : o.resultCurrency }}</dd>
             }
             @if (p.sold) {
               <dt>Już sprzedane</dt>
               <dd>
                 {{ p.sold | qty }} szt.
-                <span class="meta">wynik {{ p.soldResult | money: 'sign' }}</span>
+                <span class="meta">wynik {{ p.soldResult | money: 'sign' : o.resultCurrency }}</span>
               </dd>
             }
           }
           @if (o.sale; as s) {
             <dt>Kosztowały</dt>
-            <dd>{{ s.cost | money }}</dd>
+            <dd>{{ s.cost | money: '' : o.resultCurrency }}</dd>
             <dt>Dziś byłyby warte</dt>
             <dd>
-              {{ s.now | money }}
+              {{ s.now | money: '' : o.resultCurrency }}
               <span class="meta">{{ afterSale(s.difference) }}</span>
             </dd>
           }
           @if (o.payout; as d) {
             <dt>Pobrany podatek</dt>
-            <dd>{{ d.tax | money: '' : o.currency }}</dd>
+            <dd>{{ d.tax | money: '' : o.shown.currency }}</dd>
             <dt>Na rachunek</dt>
-            <dd>{{ d.net | money: '' : o.currency }}</dd>
+            <dd>{{ d.net | money: '' : o.shown.currency }}</dd>
             <dt>Wszystkie wypłaty tej spółki</dt>
             <dd>
-              {{ d.total | money }}
+              {{ d.total | money: '' : d.totalCurrency }}
               <span class="meta">{{ payouts(d.count) }}, przed podatkiem</span>
             </dd>
           }
@@ -156,9 +156,11 @@ const RATE_SOURCES = { entered: 'wpisany ręcznie', account: 'z kwoty na rachunk
                   <button uiButton="link" type="button" (click)="store.openOperation(l.id)">
                     {{ l.date | day }}
                   </button>
-                  <span class="meta">{{ l.quantity | qty }} szt. za {{ l.cost | money }}</span>
+                  <span class="meta"
+                    >{{ l.quantity | qty }} szt. za {{ l.cost | money: '' : o.resultCurrency }}</span
+                  >
                   <span class="num" [class.up]="l.result > 0" [class.down]="l.result < 0">{{
-                    l.result | money: 'sign'
+                    l.result | money: 'sign' : o.resultCurrency
                   }}</span>
                 </li>
               }
@@ -266,7 +268,9 @@ export class OperationPanel {
   protected readonly data = get<OperationDetail>(() => {
     this.store.version();
     const id = this.store.operation();
-    return id === null ? undefined : { url: `investments/operations/${id}` };
+    return id === null
+      ? undefined
+      : { url: `investments/operations/${id}`, query: { money: this.store.money() } };
   });
   protected readonly o = computed(() => (this.data.hasValue() ? this.data.value() : undefined));
   protected readonly heading = computed(() => {
@@ -280,7 +284,7 @@ export class OperationPanel {
     const r = o?.purchase ?? o?.sale;
     if (!o || !r) return null;
     const share = r.resultPct === null ? '' : ` · ${percent(r.resultPct, { sign: true })}`;
-    const text = money(r.result, { sign: true }) + share;
+    const text = money(r.result, { sign: true, currency: o.resultCurrency }) + share;
     if (o.sale) {
       const first = o.sale.lots[0]?.date;
       return {
@@ -306,7 +310,7 @@ export class OperationPanel {
   /** The price of the trade as a level. */
   protected readonly paid = computed(() => {
     const o = this.o();
-    const price = o?.quotePrice;
+    const price = o?.sharePrice;
     return o && price ? o.prices.map(() => price) : null;
   });
   protected readonly markers = computed(() => {
@@ -317,7 +321,7 @@ export class OperationPanel {
     ];
   });
   protected readonly price = computed(() => {
-    const currency = this.o()?.quoteCurrency ?? 'PLN';
+    const currency = this.o()?.resultCurrency ?? 'PLN';
     return (x: number) => money(x, { currency });
   });
 
@@ -325,7 +329,7 @@ export class OperationPanel {
   protected payouts = (n: number) => plural(n, 'wypłata', 'wypłaty', 'wypłat');
   protected afterSale(x: number) {
     if (Math.abs(x) < 0.5) return 'tyle samo co w dniu sprzedaży';
-    return `${money(Math.abs(x), { digits: 0 })} ${x > 0 ? 'więcej' : 'mniej'} niż dostane`;
+    return `${money(Math.abs(x), { digits: 0, currency: this.o()?.resultCurrency })} ${x > 0 ? 'więcej' : 'mniej'} niż dostane`;
   }
 
   protected async remove(o: OperationDetail) {

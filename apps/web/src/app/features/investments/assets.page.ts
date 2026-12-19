@@ -4,6 +4,7 @@ import { get, latest } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import {
   Card,
+  day,
   Field,
   type MapItem,
   money,
@@ -20,9 +21,13 @@ import { InvestmentsStore } from './store';
 
 const SORTS: { value: string; label: string; by: (a: Holding, b: Holding) => number }[] = [
   { value: 'wartosc', label: 'Wartość', by: (a, b) => b.value - a.value },
-  { value: 'sesja', label: 'Ostatnia sesja', by: (a, b) => (b.day?.pct ?? -9) - (a.day?.pct ?? -9) },
+  { value: 'sesja', label: 'Ostatnia sesja', by: (a, b) => (b.shown.dayPct ?? -9) - (a.shown.dayPct ?? -9) },
   { value: 'wynik', label: 'Zysk lub strata', by: (a, b) => b.profit - a.profit },
-  { value: 'procent', label: 'Zysk w procentach', by: (a, b) => (b.profitPct ?? -9) - (a.profitPct ?? -9) },
+  {
+    value: 'procent',
+    label: 'Zysk w procentach',
+    by: (a, b) => (b.shown.profitPct ?? -9) - (a.shown.profitPct ?? -9),
+  },
   { value: 'nazwa', label: 'Nazwa', by: (a, b) => a.name.localeCompare(b.name, 'pl') },
 ];
 
@@ -35,14 +40,14 @@ const SORTS: { value: string; label: string; by: (a: Holding, b: Holding) => num
   template: `
     <ui-card [wash]="true">
       <ui-stats>
-        <ui-stat label="Razem" [note]="count()">{{ total() | money }}</ui-stat>
+        <ui-stat label="Razem" [note]="count()">{{ total() | money: '' : store.unit() }}</ui-stat>
         @for (c of classes(); track c.key) {
-          <ui-stat [label]="c.label" [note]="c.note">{{ c.value | money }}</ui-stat>
+          <ui-stat [label]="c.label" [note]="c.note">{{ c.value | money: '' : store.unit() }}</ui-stat>
         }
       </ui-stats>
     </ui-card>
 
-    <ui-card heading="Co jest w portfelu">
+    <ui-card heading="Co jest w portfelu" [lead]="priced()">
       <ui-segmented
         uiCardActions
         label="Widok"
@@ -129,7 +134,10 @@ export class AssetsPage {
 
   private readonly mixes = get<Mix>(() => {
     this.store.version();
-    return { url: 'investments/mix', query: { account: this.store.account(), type: this.store.type() } };
+    return {
+      url: 'investments/mix',
+      query: { account: this.store.account(), type: this.store.type(), money: this.store.money() },
+    };
   });
   private readonly mix = latest(this.mixes);
   private readonly classOf = computed(
@@ -141,6 +149,13 @@ export class AssetsPage {
     () => this.mix()?.total ?? this.held().reduce((s, h) => s + h.value, 0),
   );
   protected readonly count = computed(() => `${this.held().length} w portfelu`);
+  protected readonly priced = computed(() => {
+    const last = this.held().reduce(
+      (d, h) => (h.priceSource === 'market' && h.priceDate > d ? h.priceDate : d),
+      '',
+    );
+    return last ? `Ceny z ${day(last)}` : '';
+  });
   protected readonly classes = computed(() =>
     (this.mix()?.classes ?? [])
       .filter((c) => c.value > 0)
@@ -170,9 +185,9 @@ export class AssetsPage {
       .map((h) => ({
         id: h.instrumentId,
         label: ticker(h.symbol),
-        name: `${h.name}, ${money(h.value, { digits: 0 })}`,
+        name: `${h.name}, ${money(h.value, { digits: 0, currency: this.store.unit() })}`,
         value: h.value,
-        change: this.color() === 'sesja' ? (h.day?.pct ?? null) : h.profitPct,
+        change: this.color() === 'sesja' ? h.shown.dayPct : h.shown.profitPct,
         path: `/inwestycje/aktywa/${h.instrumentId}`,
       })),
   );

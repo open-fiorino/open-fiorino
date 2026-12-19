@@ -15,8 +15,9 @@
           <thead>
             <tr>
               <th scope="col">Płatność</th>
-              <th scope="col">Konto</th>
+              <th scope="col" class="extra">Konto</th>
               <th scope="col">Następna</th>
+              <th scope="col" class="right">Kwota</th>
               <th scope="col" class="right">Miesięcznie</th>
               <th scope="col" class="right">W roku</th>
             </tr>
@@ -41,14 +42,12 @@
                     }
                   </span>
                   <span class="sub phone-only">następna {{ b.next | day }}</span>
-                  @if (b.estimated) {
-                    <span class="sub">kwota szacowana, ok. {{ b.amount | money }} za raz</span>
-                  } @else if (b.cycle !== 'monthly') {
-                    <span class="sub">{{ b.amount | money }} za raz</span>
-                  }
                 </th>
-                <td data-label="Konto">{{ b.account ?? 'bez konta' }}</td>
+                <td class="extra">{{ b.account ?? 'bez konta' }}</td>
                 <td data-label="Następna" class="num nowrap">{{ b.next | day }}</td>
+                <td class="right num nowrap" data-label="Kwota">
+                  {{ b.estimated ? 'ok. ' : '' }}{{ b.amount | money }}
+                </td>
                 <td class="right key nowrap">
                   <strong class="num" [class.up]="b.kind === 'income'">{{
                     (b.kind === 'income' ? b.monthly : -b.monthly) | money: 'sign'

@@ -27,7 +27,7 @@ import {
   xirr,
   type Trade,
 } from './engine.js';
-import { DAY_MS, today } from '../common/dates.js';
+import { addDays, DAY_MS, today } from '../common/dates.js';
 import { round } from '../common/money.js';
 
 export interface Account {
@@ -51,7 +51,13 @@ export interface AccountView extends Account {
 export interface AccountPick {
   account?: number;
   type?: AccountType;
+  /** What the amounts are shown in; without it zloty. */
+  money?: Money;
 }
+
+/** `original`: each share in the currency it is quoted in, sums in zloty. */
+export const MONEY = ['original', 'PLN', 'USD', 'EUR'] as const;
+export type Money = (typeof MONEY)[number];
 
 const ACCOUNT_COLUMNS = 'id, name, number, currency, wrapper, broker, broker_name AS "brokerName"';
 
@@ -78,7 +84,7 @@ const OP_TYPES = [
 ] as const;
 
 export const OPERATION_COLUMNS = `o.id, o.time, o.type, o.raw_type AS "rawType", o.source, o.adapter, o.quantity, o.price, o.amount, o.comment,
-           o.account_id AS "accountId", a.name AS account, a.currency, o.instrument_id AS "instrumentId", i.symbol, i.name`;
+           o.account_id AS "accountId", a.name AS account, a.currency, o.currency AS "priceCurrency", o.instrument_id AS "instrumentId", i.symbol, i.name`;
 export const OPERATION_TABLES = `broker_ops o JOIN broker_accounts a ON a.id = o.account_id
   LEFT JOIN instruments i ON i.id = o.instrument_id`;
 
@@ -93,6 +99,7 @@ export const OPERATIONS: ListSpec = {
   filters: {
     account: filter.id('o.account_id'),
     accountType: filter.oneOf('a.wrapper', ACCOUNT_TYPES),
+    money: filter.option(MONEY),
     instrument: filter.id('o.instrument_id'),
     type: filter.oneOf('o.type', OP_TYPES),
     source: filter.oneOf('o.source', ['file', 'manual', 'mcp', 'mail']),
@@ -117,6 +124,28 @@ export function byInstrument(holdings: EngineResult['holdings']) {
   return out;
 }
 const STALE_DAYS = 10;
+/** NBP has no table on free days, so rates a few days old are still the current ones. */
+const FX_FRESH_DAYS = 5;
+
+/** One holding in one currency, for one row of a table. */
+const shownOf = (
+  h: EngineResult['holdings'][number],
+  session: { change: number; before: number } | null,
+  currency: string,
+) => {
+  const profit = h.value - h.cost;
+  return {
+    currency,
+    avgCost: h.quantity ? round(h.cost / h.quantity, 4) : null,
+    price: round(h.price, 4),
+    value: round(h.value),
+    profit: round(profit),
+    profitPct: h.cost > 0 ? round(profit / h.cost, 4) : null,
+    total: round(profit + h.realized + h.income),
+    day: session && round(session.change),
+    dayPct: session && session.before > 0 ? round(session.change / session.before, 4) : null,
+  };
+};
 
 export const pnlOf = (p: Point, mode: 'total' | 'open') =>
   mode === 'open' ? p.value - p.cost : p.value - p.cost + p.realized + p.income;
@@ -170,9 +199,9 @@ export class InvestmentsService {
     const full = pick('full');
     const valueOnly = pick('balance').filter((id) => !full.includes(id));
     const [data, months, values] = await Promise.all([
-      this.load(full, {}),
+      this.load(full, chosen),
       this.priceIndex(),
-      valueOnly.length ? this.load(valueOnly, {}) : undefined,
+      valueOnly.length ? this.load(valueOnly, chosen) : undefined,
     ]);
     const { result, instruments, ops } = data;
     const end = result.points.at(-1);
@@ -190,6 +219,8 @@ export class InvestmentsService {
         const currency = quoteOf(i);
         const stale = h.quantity > 0 && Date.parse(today()) - Date.parse(h.priceDate) > STALE_DAYS * DAY_MS;
         const session = stale || h.priceSource === 'traded' ? null : lastSession(h, i, data.fx);
+        const own = chosen.money === 'original' && currency ? { h: q, fx: unitOf, currency } : null;
+        const near = own && session ? lastSession(q, i, (c) => unitOf(c)) : session;
         const split = currency && currency !== 'PLN' && h.quantity > 0 ? fxSplit(h, q) : null;
         return {
           instrumentId: h.instrumentId,
@@ -219,6 +250,8 @@ export class InvestmentsService {
           realized: round(h.realized),
           income: round(h.income),
           total: round(profit + h.realized + h.income),
+          /** The numbers of one row in one currency, the way the reader picked. */
+          shown: shownOf(own?.h ?? h, near, own?.currency ?? data.currency),
           quote: currency && {
             currency,
             avgCost: q.quantity ? round(q.cost / q.quantity, 4) : null,
@@ -249,6 +282,8 @@ export class InvestmentsService {
       );
 
     return {
+      /** Currency of the totals and of every amount outside `shown` and `quote`. */
+      currency: data.currency,
       accounts: accounts.map((a) => {
         const s = stated.get(a.id);
         return {
@@ -297,16 +332,18 @@ export class InvestmentsService {
     const accounts = await this.accounts(scope);
     const data = await this.load(this.pick(scope, accounts, chosen, 'full'), {
       instrumentId: chosen.instrument,
+      money: chosen.money,
     });
-    const quoted = new Map(data.run('quote').trades.map((t) => [t.id, t]));
+    const quoted =
+      chosen.money === 'original' ? new Map(data.run('quote').trades.map((t) => [t.id, t])) : null;
     const names = new Map(accounts.map((a) => [a.id, a.name]));
     const all = data.result.trades.filter((t) => t.sold !== null).reverse();
     const shown = all.filter((t) => chosen.year === undefined || Number(t.date.slice(0, 4)) === chosen.year);
     const items = shown.map((t) => {
       const i = data.instruments.get(t.instrumentId)!;
-      const q = quoted.get(t.id)!;
-      const currency = quoteOf(i);
-      const { cost, from, to } = t.sold!;
+      const quote = quoted && quoteOf(i);
+      const s = quote ? quoted.get(t.id)! : t;
+      const { cost, from, to } = s.sold!;
       return {
         id: t.id,
         instrumentId: t.instrumentId,
@@ -317,14 +354,11 @@ export class InvestmentsService {
         boughtFrom: from,
         boughtTo: to,
         quantity: round(t.quantity, 6),
+        currency: quote || data.currency,
         cost: round(cost),
-        amount: round(t.amount),
-        result: round(t.result!),
-        resultPct: cost > 0 ? round(t.result! / cost, 4) : null,
-        quote:
-          currency && currency !== 'PLN'
-            ? { currency, cost: round(q.sold!.cost), amount: round(q.amount), result: round(q.result!) }
-            : null,
+        amount: round(s.amount),
+        result: round(s.result!),
+        resultPct: cost > 0 ? round(s.result! / cost, 4) : null,
       };
     });
     const sum = (of: (t: Trade) => number) => round(shown.reduce((s, t) => s + of(t), 0));
@@ -332,6 +366,7 @@ export class InvestmentsService {
       years: [...new Set(all.map((t) => Number(t.date.slice(0, 4))))],
       items,
       totals: {
+        currency: data.currency,
         cost: sum((t) => t.sold!.cost),
         amount: sum((t) => t.amount),
         result: sum((t) => t.result!),
@@ -341,30 +376,22 @@ export class InvestmentsService {
 
   /**
    * `real`: money moved to the prices of each day; ignored while there is no price index or the money
-   * is not in PLN. `currency`: PLN, or the quote currency when every instrument shown shares it. One
-   * instrument starts in its quote currency, the portfolio in PLN.
+   * is not in PLN. `money: 'original'` is the quote currency when every instrument shown shares it, else PLN.
    */
-  async series(
-    m: Member | Scope,
-    chosen: AccountPick = {},
-    instrumentId?: number,
-    real = false,
-    currency?: string,
-  ) {
+  async series(m: Member | Scope, chosen: AccountPick = {}, instrumentId?: number, real = false) {
     const all = await this.scopeOf(m);
     const scope = chosen.account === undefined ? all : all.whole;
     const ids = this.pick(scope, await this.accounts(all), chosen, 'full');
-    const data = await this.load(ids, { instrumentId });
+    const data = await this.load(ids, { instrumentId, money: chosen.money });
     const { instruments } = data;
     const quotes = new Set([...instruments.values()].map(quoteOf));
     const [only] = quotes;
     const stated = data.ops.some((o) => o.type === 'value');
-    const currencies = quotes.size === 1 && only && only !== 'PLN' && !stated ? ['PLN', only] : ['PLN'];
-    const fallback = instrumentId === undefined ? 'PLN' : currencies.at(-1)!;
-    const shown = currency && currencies.includes(currency) ? currency : fallback;
+    const own = chosen.money === 'original' && quotes.size === 1 && only && !stated ? only : null;
+    const shown = own ?? data.currency;
     const months = real && shown === 'PLN' ? await this.priceIndex() : [];
     const level = months.length ? priceLevel(months) : undefined;
-    const result = data.run(shown === 'PLN' ? 'PLN' : 'quote', level);
+    const result = data.run(own ? 'quote' : 'PLN', level);
     const p = result.points;
     const story = (mode: 'total' | 'open') =>
       periods(
@@ -374,7 +401,6 @@ export class InvestmentsService {
     return {
       real: level !== undefined,
       currency: shown,
-      currencies,
       dates: p.map((x) => x.date),
       value: p.map((x) => round(x.value)),
       cost: p.map((x) => round(x.cost)),
@@ -394,7 +420,10 @@ export class InvestmentsService {
       })),
       periods: { total: story('total'), open: story('open') },
       estimated: unquoted(data.ops, instruments),
-      market: shown === 'PLN' && !level ? await this.marketLine(scope.householdId, result, p) : null,
+      market:
+        shown === data.currency && !level
+          ? await this.marketLine(scope.householdId, result, p, data.currency)
+          : null,
     };
   }
 
@@ -422,7 +451,7 @@ export class InvestmentsService {
    * The market fund: its price in PLN on every day, null before its first quote, and the result of the same
    * purchases put into it. `values` is null while it has no price for the day of the first purchase.
    */
-  private async marketLine(householdId: number, result: EngineResult, points: Point[]) {
+  private async marketLine(householdId: number, result: EngineResult, points: Point[], into: string) {
     const fund = await this.benchmark(householdId);
     if (!fund || !result.trades.length) return null;
     const currency = fund.currency;
@@ -431,20 +460,21 @@ export class InvestmentsService {
         'SELECT date::text, close FROM prices WHERE instrument_id = $1 ORDER BY date',
         [fund.id],
       ),
-      this.fx(currency ? [currency] : []),
+      this.fx([currency ?? 'PLN', into]),
     ]);
+    const rate = (day: string) => fx(currency!, day) / fx(into, day);
     const line = currency
       ? market(
           result.trades,
           prices,
-          (day) => fx(currency, day),
+          rate,
           points.map((x) => x.date),
         )
       : null;
     const index = currency
       ? indexOn(
           prices,
-          (day) => fx(currency, day),
+          rate,
           points.map((x) => x.date),
         )
       : null;
@@ -453,11 +483,17 @@ export class InvestmentsService {
 
   async operations(m: Member | Scope, query: ListQuery) {
     const scope = await this.scopeOf(m);
-    const page = await this.lists.page<{ id: number; type: string; accountId: number }>(
-      OPERATIONS,
-      scope,
-      query,
-    );
+    const page = await this.lists.page<{
+      id: number;
+      time: string;
+      type: string;
+      price: number | null;
+      amount: number;
+      currency: string;
+      priceCurrency: string | null;
+      accountId: number;
+      instrumentId: number | null;
+    }>(OPERATIONS, scope, query);
     return {
       ...page,
       items: page.items.map((o) => ({ ...o, canChange: scope.allows('broker', o.accountId, 'write') })),
@@ -541,8 +577,10 @@ export class InvestmentsService {
   /** Operations, instruments and their valuation for the given accounts, computed on demand. */
   async load(
     accountIds: number[],
-    f: { instrumentId?: number },
+    f: { instrumentId?: number; money?: Money },
   ): Promise<{
+    /** What amounts are in, except in the `quote` view. */
+    currency: string;
     result: EngineResult;
     run: (view: View, level?: PriceLevel) => EngineResult;
     instruments: Map<number, InstrumentRow>;
@@ -589,7 +627,9 @@ export class InvestmentsService {
     for (const p of prices) {
       instruments.get(p.id)!.prices = p.dates.map((date, i) => ({ date, close: p.closes[i] }));
     }
-    const fx = await this.fx([...ops.map((o) => o.currency), ...rows.map((r) => r.currency ?? 'PLN')]);
+    const wanted = f.money && f.money !== 'original' ? f.money : 'PLN';
+    const currencies = [...ops.map((o) => o.currency), ...rows.map((r) => r.currency ?? 'PLN')];
+    const { fx, currency } = await this.fxInto(wanted, currencies, ops[0]?.date);
     const to = today();
     let nextId = -1;
     for (const i of instruments.values()) {
@@ -605,6 +645,7 @@ export class InvestmentsService {
     const run = (view: View, level?: PriceLevel) => valuate(ops, instruments, fx, to, level, view);
     let pln: EngineResult | undefined;
     return {
+      currency,
       get result() {
         return (pln ??= run('PLN'));
       },
@@ -613,6 +654,22 @@ export class InvestmentsService {
       ops,
       fx,
     };
+  }
+
+  /** Rates into the wanted currency; zloty when its NBP rates cannot be had, never a made-up one. */
+  async fxInto(wanted: string, currencies: string[], from = today()) {
+    const pln = async () => ({ fx: await this.fx(currencies), currency: 'PLN' });
+    if (wanted === 'PLN') return pln();
+    const table = async () => (await this.rates.tables([wanted])).get(wanted);
+    let t = await table();
+    // Rates of a currency nobody holds are fetched when first asked for, then only once they get old.
+    if (!t || t.dates[0]! > from || t.dates.at(-1)! < addDays(today(), -FX_FRESH_DAYS)) {
+      await this.sync.ensureFx(wanted, from).catch(() => undefined);
+      t = await table();
+    }
+    if (!t?.dates.length) return pln();
+    const fx = await this.fx([...currencies, wanted]);
+    return { fx: ((c, day) => fx(c, day) / fx(wanted, day)) as Fx, currency: wanted };
   }
 
   private async fx(currencies: string[]): Promise<Fx> {

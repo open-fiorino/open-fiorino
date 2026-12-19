@@ -156,6 +156,9 @@
                 <th scope="col">Data</th>
                 <th scope="col">Konto</th>
                 <th scope="col" class="right">Kwota</th>
+                @if (foreign()) {
+                  <th scope="col" class="right extra">W złotych</th>
+                }
                 <th scope="col" class="right">Kategoria</th>
               </tr>
             </thead>
@@ -214,6 +217,9 @@
                   <td class="right key nowrap">
                     <ui-amount [amount]="t.amount" [currency]="t.currency" [pln]="t.pln" />
                   </td>
+                  @if (foreign()) {
+                    <td class="right nowrap extra">{{ t.pln | money: 'sign' }}</td>
+                  }
                   <td class="actions">
                     <span class="row">
                       @if (t.transfer) {

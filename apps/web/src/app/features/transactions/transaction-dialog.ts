@@ -218,6 +218,10 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
           }
           <ui-details label="Dane z banku">
             <dl uiFacts>
+              @if (t.currency !== 'PLN' && t.pln !== null) {
+                <dt>W złotych</dt>
+                <dd>{{ t.pln | money: 'sign' }}</dd>
+              }
               <dt>Opis w banku</dt>
               <dd>{{ t.description || '—' }}</dd>
               @if (t.counterparty) {

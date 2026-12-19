@@ -13,7 +13,6 @@ import {
 const series: Series = {
   real: false,
   currency: 'PLN',
-  currencies: ['PLN'],
   dates: ['2024-06-28', '2024-12-31', '2025-01-02', '2025-06-30'],
   value: [100, 90, 150, 60],
   cost: [100, 100, 100, 50],

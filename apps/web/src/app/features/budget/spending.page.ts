@@ -25,6 +25,7 @@ import { BudgetStore } from './store';
                   <tr>
                     <th scope="col">Kategoria</th>
                     <th scope="col" class="right">Wydane</th>
+                    <th scope="col" class="right">Udział</th>
                     <th scope="col" class="right">Zwykle</th>
                     <th scope="col" class="right">Różnica</th>
                   </tr>
@@ -34,7 +35,6 @@ import { BudgetStore } from './store';
                     <tr>
                       <th scope="row" class="lead">
                         <a class="open" routerLink="/transakcje" [queryParams]="link(c)">{{ c.name }}</a>
-                        <span class="sub">{{ part(c, b.expenses) }} wydatków</span>
                       </th>
                       <td class="right key nowrap">
                         <strong>{{ c.amount | money }}</strong>
@@ -42,6 +42,7 @@ import { BudgetStore } from './store';
                           <span class="sub phone-only">zwykle {{ whole(c.usual) }}</span>
                         }
                       </td>
+                      <td class="right nowrap" data-label="Udział">{{ part(c, b.expenses) }}</td>
                       <td class="right nowrap" data-label="Zwykle">{{ c.usual | money }}</td>
                       <td class="right nowrap" data-label="Różnica">{{ difference(c) }}</td>
                     </tr>

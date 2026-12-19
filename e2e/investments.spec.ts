@@ -179,37 +179,51 @@ const FOREIGN: Parameters<typeof xtbFile>[0] = [
   ['Stock purchase', 'AAPL.US', '2024-01-02T16:00:00', -3800, 'OPEN BUY 10 @ 100.00'],
 ];
 
-test('one company in its quote currency, the switch stays in the address @phone', async ({ page }) => {
+test('one currency for the whole section, remembered on the device @phone', async ({ page }) => {
   await signUp(page);
   expect((await upload(page.request, xtbFile(FOREIGN))).ok()).toBe(true);
-  await expect
-    .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
-    .toBe(false);
-  const [h] = (await (await page.request.get('/api/investments/portfolio')).json()).holdings;
+  const portfolio = async (money = '') =>
+    (await page.request.get(`/api/investments/portfolio${money && `?money=${money}`}`)).json();
+  await expect.poll(async () => (await portfolio()).syncing).toBe(false);
+  const [h] = (await portfolio()).holdings;
   expect(h.quote).toMatchObject({ currency: 'USD', avgCost: 100 });
   // The file paid 3.80 zł for a dollar, the test rate of NBP is 4.00 zł: 10 x 100 USD x 0.20 zł.
   expect(h.quote.fromFx).toBeCloseTo(200, 1);
   expect(h.quote.fromPrice + h.quote.fromFx).toBeCloseTo(h.profit, 1);
+  expect(h.shown).toMatchObject({ currency: 'PLN', value: h.value, profit: h.profit });
+
+  const own = (await portfolio('original')).holdings[0].shown;
+  expect(own).toMatchObject({ currency: 'USD', avgCost: 100, value: h.quote.value });
+  // In dollars the cost is what the zloty paid were worth at the NBP rate of that day.
+  const usd = await portfolio('USD');
+  expect(usd.currency).toBe('USD');
+  expect(usd.totals.cost).toBeCloseTo(3800 / 4, 2);
+  expect(usd.totals.value).toBeCloseTo(h.quote.value, 1);
+  // Nobody holds euro here: its rates come when first asked for.
+  expect((await portfolio('EUR')).totals.cost).toBeCloseTo(3800 / 4, 2);
+
+  await page.goto('/inwestycje/aktywa');
+  const currency = page.getByRole('group', { name: 'Waluta' });
+  const row = page.locator('app-holdings-table tbody tr').first();
+  await expect(currency.getByRole('button', { name: 'PLN' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(row).toContainText('zł');
+  await expect(row).not.toContainText('USD');
+  await currency.getByRole('button', { name: 'Oryginalna' }).click();
+  await expect(row).toContainText('USD');
+  await expect(row).not.toContainText('zł');
+  await noSidewaysScroll(page);
 
   await page.goto(`/inwestycje?walor=${h.instrumentId}`);
   // The old address of one share leads to its screen.
   await expect(page).toHaveURL(new RegExp(`/inwestycje/aktywa/${h.instrumentId}$`));
+  await expect(currency.getByRole('button', { name: 'Oryginalna' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Twój wynik' }).click();
-  await page.getByRole('button', { name: 'Opcje wykresu' }).click();
-  const currency = page.getByRole('group', { name: 'Waluta' });
-  await expect(currency.getByRole('button', { name: 'USD' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('heading', { name: /USD na (plusie|minusie)/ })).toBeVisible();
+  await expect(page.getByText('Wpływ kursu walutowego', { exact: true })).toHaveCount(0);
+  await currency.getByRole('button', { name: 'PLN' }).click();
+  await expect(page.getByRole('heading', { name: /zł na (plusie|minusie)/ })).toBeVisible();
   await expect(page.getByText('Wpływ kursu walutowego', { exact: true })).toBeVisible();
   await expect(page.getByText('+200,00 zł').first()).toBeVisible();
-  await noSidewaysScroll(page);
-
-  await currency.getByRole('button', { name: 'zł' }).click();
-  await expect(page).toHaveURL(/waluta=PLN/);
-  await expect(page.getByRole('heading', { name: /zł na (plusie|minusie)/ })).toBeVisible();
-  await page.reload();
-  await page.getByRole('button', { name: 'Twój wynik' }).click();
-  await page.getByRole('button', { name: 'Opcje wykresu' }).click();
-  await expect(currency.getByRole('button', { name: 'zł' })).toHaveAttribute('aria-pressed', 'true');
   await noSidewaysScroll(page);
 });
 
@@ -254,7 +268,7 @@ test('a sale with profit is listed also when the share was bought again @phone',
     .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
     .toBe(false);
   await page.goto('/inwestycje/aktywa');
-  await expect(page.getByRole('row', { name: /AAA/ })).toContainText('ze sprzedaży +216,00');
+  await expect(page.getByRole('row', { name: /AAA/ })).toBeVisible();
   await page.goto('/inwestycje/wyniki');
   const card = page.getByTestId('sales');
   await expect(card.getByRole('row').filter({ hasText: 'AAA' })).toHaveCount(2);
@@ -276,7 +290,7 @@ test('each purchase and sale has a close look with what came of it @phone', asyn
   const ops = (await (await page.request.get('/api/investments/operations')).json()).items;
   const sale = ops.find((o: { type: string }) => o.type === 'sell');
   // Five of the ten bought in 2020 for 100 went for 130.
-  expect(sale.outcome).toEqual({ result: 150, pct: 0.3 });
+  expect(sale.outcome).toEqual({ result: 150, pct: 0.3, currency: 'PLN' });
   const first = ops.find(
     (o: { time: string; type: string }) => o.type === 'buy' && o.time.startsWith('2020'),
   );

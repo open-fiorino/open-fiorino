@@ -24,7 +24,6 @@ function series(days: Day[]): Series {
   return {
     real: days.some((d) => d.level),
     currency: 'PLN',
-    currencies: ['PLN'],
     dates: days.map((_, i) => `2026-01-${String(i + 1).padStart(2, '0')}`),
     value: days.map((d) => d.value),
     cost: rows.map((r) => r.bought),

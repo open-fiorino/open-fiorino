@@ -97,13 +97,17 @@ test('the list, its search and the duplicate hint show the number only to the pe
     json(p.page.request, `/api/bank/transactions?account=${shared}&pageSize=100${q}`);
   expect(names(await list(ola))).toBe(true);
   expect(names(await list(jan))).toBe(false);
-  const copy = (await list(jan)).items.find((t: { description: string }) => t.description === 'Przelew własny');
+  const copy = (await list(jan)).items.find(
+    (t: { description: string }) => t.description === 'Przelew własny',
+  );
   expect(copy.duplicate.description).toBe('Na oszczędności');
 
   for (const q of [DIGITS, '3002 0000 6802', DIGITS.slice(-8)]) {
     expect((await list(ola, `&q=${encodeURIComponent(q)}`)).total, q).toBeGreaterThan(0);
     expect((await list(jan, `&q=${encodeURIComponent(q)}`)).total, q).toBe(0);
-    expect((await json(ola.page.request, `/api/search?q=${encodeURIComponent(q)}`)).transactions).not.toEqual([]);
+    expect((await json(ola.page.request, `/api/search?q=${encodeURIComponent(q)}`)).transactions).not.toEqual(
+      [],
+    );
     expect((await json(jan.page.request, `/api/search?q=${encodeURIComponent(q)}`)).transactions).toEqual([]);
   }
 });

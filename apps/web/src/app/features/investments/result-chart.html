@@ -11,7 +11,7 @@
   />
   @if (zoom()) {
     <div class="row">
-      <span class="meta">Przybliżony jeden okres z listy.</span>
+      <span class="meta">Przybliżony jeden okres z listy. Linia pokazuje wynik od początku.</span>
       <button uiButton="link" [small]="true" type="button" (click)="unzoom()">Pokaż całość</button>
     </div>
   }
@@ -125,11 +125,11 @@
     @if (marketNote(); as mk) {
       <div class="row">
         <span class="meta">
-          @if (mk.values) {
-            Rynek: {{ mk.symbol }}, czyli te same zakupy w tych samych dniach w fundusz akcji z całego świata.
+          @if (mk.shown) {
+            Rynek: {{ mk.symbol }}, czyli te same pieniądze w tych samych dniach w fundusz akcji z całego
+            świata.
           } @else {
-            Rynek: {{ mk.symbol }}. Porównanie pojawi się, gdy będą notowania tego funduszu z dnia pierwszego
-            zakupu.
+            Rynek: {{ mk.symbol }}. Porównanie pojawi się, gdy będą notowania tego funduszu z początku okresu.
           }
         </span>
         @if (canWrite()) {
@@ -177,22 +177,27 @@
           >
         }
       }
-      <ui-stat label="Wynik sprzedanych" [tone]="n.realized < 0 ? 'down' : n.realized > 0 ? 'up' : 'none'">{{
-        n.realized | money: 'sign' : currency()
-      }}</ui-stat>
-      <ui-stat label="Dywidendy po podatku i opłatach">{{ n.income | money: 'sign' : currency() }}</ui-stat>
-      @if (market() && marketNow(); as mk) {
+      @if (n.whole) {
         <ui-stat
-          [label]="'Te same zakupy w ' + mk.symbol"
-          [note]="'portfel wobec rynku ' + money(mk.diff, { sign: true, digits: 0 })"
-          [tone]="mk.value < 0 ? 'down' : mk.value > 0 ? 'up' : 'none'"
-          >{{ mk.value | money: 'sign' }}</ui-stat
+          label="Wynik sprzedanych"
+          [tone]="n.realized < 0 ? 'down' : n.realized > 0 ? 'up' : 'none'"
+          >{{ n.realized | money: 'sign' : currency() }}</ui-stat
+        >
+        <ui-stat label="Dywidendy po podatku i opłatach">{{ n.income | money: 'sign' : currency() }}</ui-stat>
+      }
+      @if (compared(); as c) {
+        <ui-stat label="Twoje wybory" note="bez wpływu wpłat" [tone]="c.own < 0 ? 'down' : 'up'">{{
+          c.own | pct: 'sign'
+        }}</ui-stat>
+        <ui-stat
+          [label]="'Rynek, ' + c.symbol"
+          [note]="'Twój portfel: ' + money(c.diff, { sign: true, digits: 0 }) + ' wobec rynku'"
+          [tone]="c.rate < 0 ? 'down' : 'up'"
+          >{{ c.rate | pct: 'sign' }}</ui-stat
         >
       }
-      @if (yearly(); as rate) {
-        <ui-stat label="Średnio rocznie" note="z uwzględnieniem dat zakupów">{{
-          rate | pct: 'sign'
-        }}</ui-stat>
+      @if (n.whole && yearly(); as rate) {
+        <ui-stat label="Średnio rocznie" note="z uwzględnieniem dat wpłat">{{ rate | pct: 'sign' }}</ui-stat>
       }
     </ui-stats>
   }
@@ -219,8 +224,18 @@
       zysków nie odejmujemy.
     </p>
     <p>
-      <strong>Procent</strong> to wynik podzielony przez sumę wszystkich zakupów do tego dnia, a dla samych
-      posiadanych akcji przez ich koszt.
+      <strong>Procent</strong> to wynik wybranego okresu podzielony przez własne pieniądze, które wtedy
+      pracowały: wartość na początku okresu i to, co doszło później. Pieniądze ze sprzedaży wydane na kolejne
+      zakupy liczą się raz. Dla samych posiadanych akcji dzielimy przez ich koszt.
+    </p>
+    <p>
+      <strong>Średnio rocznie</strong> to stopa ważona pieniądzem (XIRR), od pełnego roku. Uwzględnia, jak
+      długo pracowała każda wpłata, więc może być wyższa niż procent od początku, gdy większość pieniędzy
+      doszła niedawno.
+    </p>
+    <p>
+      <strong>Porównanie z rynkiem</strong> pokazuje stopę ważoną czasem (TWR). Wielkość i daty wpłat jej nie
+      zmieniają, więc mówi, czy wybór akcji był lepszy niż fundusz.
     </p>
     <p>
       <strong>Po inflacji</strong> każdy zakup, sprzedaż i dywidendę przeliczamy z cen miesiąca, w którym się

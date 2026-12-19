@@ -158,6 +158,7 @@ export class ReportsService {
           realized: series.realized[i],
           income: series.income[i],
           bought: series.bought[i],
+          stated: series.stated[i],
         },
         'total',
       ),

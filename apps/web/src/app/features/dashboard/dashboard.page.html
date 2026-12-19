@@ -264,10 +264,13 @@
                   <span class="meta">wartość dziś</span>
                 </div>
                 <ui-stats>
-                  <ui-stat label="Wynik od początku" [tone]="i.total < 0 ? 'down' : 'up'">{{
-                    signed(i.total)
-                  }}</ui-stat>
-                  <ui-stat label="Zakupy razem">{{ plain(i.bought) }}</ui-stat>
+                  <ui-stat
+                    label="Wynik od początku"
+                    [note]="i.share | pct: 'sign'"
+                    [tone]="i.total < 0 ? 'down' : 'up'"
+                    >{{ signed(i.total) }}</ui-stat
+                  >
+                  <ui-stat label="Własne pieniądze">{{ plain(i.own) }}</ui-stat>
                 </ui-stats>
                 @if (i.chart && i.chart.dates.length > 1) {
                   <div class="stack tight">

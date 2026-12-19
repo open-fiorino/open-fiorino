@@ -4,6 +4,7 @@ import {
   type EngineOp,
   fxSplit,
   lastSession,
+  ownMoney,
   periods,
   priceLevel,
   quoteOf,
@@ -846,5 +847,51 @@ describe('cases found by breaking the engine', () => {
       ['2024-02-01', '2024-02-10', 1],
     ]);
     expect(span(periods(series(-1, 1, 1, 1, 1, 1, 1), [], 5))).toEqual([['2024-02-01', '2024-02-07', 1]]);
+  });
+});
+
+describe('against textbooks', () => {
+  const flows = (...amounts: number[]) => amounts.map((amount, i) => ({ date: `${2021 + i}-01-01`, amount }));
+
+  it('money-weighted return of two CFA preparation examples', () => {
+    // analystprep.com: 10 000 in, 5 000 a year later, 25 000 at the end: 35.08%.
+    expect(xirr(flows(-10_000, -5_000, 25_000))).toBeCloseTo(0.3508, 4);
+    // One share at 85, another at 87 less a dividend of 4, both sold at 90 with 8 of dividends: 7.71%.
+    expect(xirr(flows(-85, -83, 188))).toBeCloseTo(0.0771, 4);
+  });
+
+  it('gives no yearly rate for less than a year', () => {
+    expect(
+      xirr([
+        { date: '2026-01-01', amount: -100 },
+        { date: '2026-12-01', amount: 110 },
+      ]),
+    ).toBeNull();
+  });
+
+  it('price and currency parts add up to (1 + price change)(1 + currency change) - 1', () => {
+    // analystprep.com: 101 to 99.6 USD, 1.29 to 1.31 USD for one unit of the home currency: -2.892%.
+    const [before, after] = [1 / 1.29, 1 / 1.31];
+    const cost = 101 * before;
+    const s = fxSplit({ value: 99.6 * after, cost }, { value: 99.6, cost: 101 })!;
+    expect((s.price + s.fx) / cost).toBeCloseTo(-0.02892, 4);
+  });
+
+  it('counts money that goes from one share into the next only once', () => {
+    const r = valuate(
+      [
+        op('buy', '2024-01-01', 10, 100, -1000),
+        op('sell', '2024-01-03', 10, 100, 1000),
+        op('buy', '2024-01-04', 10, 100, -1000),
+      ],
+      instrument([
+        ['2024-01-01', 100],
+        ['2024-01-05', 110],
+      ]),
+      pln,
+      '2024-01-05',
+    );
+    expect(ownMoney(r.points)).toBe(1000);
+    expect(r.points.at(-1)).toMatchObject({ value: 1100, bought: 2000 });
   });
 });

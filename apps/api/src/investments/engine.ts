@@ -116,6 +116,8 @@ export interface Point {
   income: number;
   /** Money spent on purchases so far. */
   bought: number;
+  /** The part of `value` and `cost` known only as a stated value (e.g. PPK), so with no result of its own. */
+  stated: number;
 }
 
 /** Shares of one purchase, or the part of them still held or sold at once. `id` is the purchase. */
@@ -426,6 +428,7 @@ export function valuate(
       realized: realizedBase * now,
       income: incomeBase * now,
       bought: boughtBase * now,
+      stated: statedValue,
     });
   }
 
@@ -530,12 +533,21 @@ export function periods(series: { date: string; pnl: number }[], trades: Trade[]
   });
 }
 
-/** Yearly rate at which the flows (money out negative) sum to zero; null when there is no such rate. */
+/**
+ * The most own money that was in the portfolio at once, so far: money from sales and dividends that went
+ * into the next purchase is not counted again. The base of every percentage of the whole result.
+ */
+export function ownMoney(points: Point[]): number {
+  return points.reduce((max, p) => Math.max(max, p.cost - p.stated - p.realized - p.income), 0);
+}
+
+/** Yearly rate at which the flows (money out negative) sum to zero; null when there is no such rate or for
+ * less than a year, where a yearly rate would only be a guess (GIPS: such returns are not annualized). */
 export function xirr(flows: { date: string; amount: number }[]): number | null {
   if (!flows.some((f) => f.amount > 0) || !flows.some((f) => f.amount < 0)) return null;
   const t0 = Math.min(...flows.map((f) => Date.parse(f.date)));
   const at = flows.map((f) => ({ years: (Date.parse(f.date) - t0) / (365 * 86_400_000), amount: f.amount }));
-  if (Math.max(...at.map((f) => f.years)) < 0.25) return null;
+  if (Math.max(...at.map((f) => f.years)) < 1) return null;
   const npv = (rate: number) => at.reduce((s, f) => s + f.amount / (1 + rate) ** f.years, 0);
   let lo = -0.99;
   let hi = 10;

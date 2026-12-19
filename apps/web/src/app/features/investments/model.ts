@@ -126,6 +126,9 @@ export interface Portfolio {
     income: number;
     total: number;
     bought: number;
+    /** The most own money in the portfolio at once and the result against it. */
+    own: number;
+    share: number | null;
     yearly: number | null;
     interest: number;
     cfd: number;
@@ -173,12 +176,16 @@ export interface Series {
   realized: number[];
   income: number[];
   bought: number[];
+  /** The part of value and cost of accounts known only by a stated value (e.g. PPK). */
+  stated: number[];
+  /** Price level of each day; null without inflation. */
+  level: number[] | null;
   trades: Trade[];
   periods: Record<Mode, Period[]>;
   /** Shares without quotes for a part of the time: their value then is an estimate between trades. */
   estimated: string[];
   /** The same purchases in the market fund; null where it does not apply (after inflation, other currency). */
-  market: { symbol: string; name: string; values: number[] | null } | null;
+  market: { symbol: string; name: string; values: number[] | null; index: (number | null)[] | null } | null;
 }
 
 export type AssetClass = 'stock' | 'fund' | 'bond' | 'cash';
@@ -256,11 +263,8 @@ export interface Dividend {
 export const profitAt = (s: Series, i: number, mode: Mode) =>
   s.value[i] - s.cost[i] + (mode === 'total' ? s.realized[i] + s.income[i] : 0);
 
-/** Profit against the money it was made with: all purchases so far, or the cost of what is still held. */
-export function profitShareAt(s: Series, i: number, mode: Mode): number {
-  const base = mode === 'total' ? s.bought[i] : s.cost[i];
-  return base > 0 ? profitAt(s, i, mode) / base : 0;
-}
+/** Profit of what is still held against its cost. */
+export const openShareAt = (s: Series, i: number) => (s.cost[i] > 0 ? profitAt(s, i, 'open') / s.cost[i] : 0);
 
 export type Range = '7d' | '1m' | '6m' | 'ytd' | '1y' | '5y' | 'all';
 export const RANGES: Option<Range>[] = [

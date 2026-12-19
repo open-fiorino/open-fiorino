@@ -8,7 +8,7 @@ import { DEFAULT_BENCHMARK, PriceSync } from '../prices/price-sync.service.js';
 import { toYahoo } from '../prices/symbols.js';
 import { ACCOUNT_TYPES, type AccountType, brokerLabel, type BrokerId } from './brokers.js';
 import { bondInfo, bondOps, bondPrices, parseBondSymbol } from './bonds.js';
-import { market } from './mix.js';
+import { indexOn, market } from './mix.js';
 import {
   type EngineInstrument,
   type EngineOp,
@@ -16,6 +16,7 @@ import {
   type Fx,
   fxSplit,
   lastSession,
+  ownMoney,
   periods,
   type Point,
   type PriceLevel,
@@ -175,6 +176,7 @@ export class InvestmentsService {
     ]);
     const { result, instruments, ops } = data;
     const end = result.points.at(-1);
+    const own = ownMoney(result.points);
     const quoted = byInstrument(data.run('quote').holdings);
 
     const changeable = new Set(
@@ -264,6 +266,9 @@ export class InvestmentsService {
         income: round(end.income),
         total: round(pnlOf(end, 'total')),
         bought: round(end.bought),
+        /** Own money put in and the result against it. */
+        own: round(own),
+        share: own > 0 ? round(pnlOf(end, 'total') / own, 4) : null,
         yearly: this.yearly(data),
         interest: other('interest'),
         cfd: other('cfd'),
@@ -376,6 +381,9 @@ export class InvestmentsService {
       realized: p.map((x) => round(x.realized)),
       income: p.map((x) => round(x.income)),
       bought: p.map((x) => round(x.bought)),
+      stated: p.map((x) => round(x.stated)),
+      /** Price level of each day; null when the money is not moved for inflation. */
+      level: level ? p.map((x) => level(x.date)) : null,
       trades: result.trades.map((t) => ({
         date: t.date,
         type: t.type,
@@ -411,8 +419,8 @@ export class InvestmentsService {
   }
 
   /**
-   * Result of the same purchases put into the market fund, per point. `values` is null while the fund
-   * has no price for the day of the first purchase (or no prices yet).
+   * The market fund: its price in PLN on every day, null before its first quote, and the result of the same
+   * purchases put into it. `values` is null while it has no price for the day of the first purchase.
    */
   private async marketLine(householdId: number, result: EngineResult, points: Point[]) {
     const fund = await this.benchmark(householdId);
@@ -433,7 +441,14 @@ export class InvestmentsService {
           points.map((x) => x.date),
         )
       : null;
-    return { symbol: fund.shown, name: fund.name, values: line && line.map((x) => round(x)) };
+    const index = currency
+      ? indexOn(
+          prices,
+          (day) => fx(currency, day),
+          points.map((x) => x.date),
+        )
+      : null;
+    return { symbol: fund.shown, name: fund.name, values: line && line.map((x) => round(x)), index };
   }
 
   async operations(m: Member | Scope, query: ListQuery) {

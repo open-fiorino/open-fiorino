@@ -3,8 +3,8 @@ import {
   byYear,
   lasting,
   markerOf,
+  openShareAt,
   profitAt,
-  profitShareAt,
   rangeStart,
   wrapperLabel,
   type Series,
@@ -20,6 +20,8 @@ const series: Series = {
   realized: [0, 0, 0, 25],
   income: [0, 5, 5, 5],
   bought: [100, 100, 100, 100],
+  stated: [0, 0, 0, 0],
+  level: null,
   trades: [],
   periods: { total: [], open: [] },
   market: null,
@@ -30,8 +32,7 @@ describe('investment model', () => {
   it('counts the result with and without closed trades', () => {
     expect(profitAt(series, 3, 'total')).toBe(40);
     expect(profitAt(series, 3, 'open')).toBe(10);
-    expect(profitShareAt(series, 3, 'total')).toBe(0.4);
-    expect(profitShareAt(series, 3, 'open')).toBe(0.2);
+    expect(openShareAt(series, 3)).toBe(0.2);
   });
   it('finds the start of a range', () => {
     expect(rangeStart(series.dates, 'all')).toBe(0);
@@ -49,9 +50,7 @@ describe('investment model', () => {
     expect(lasting('2020-01-01', '2024-04-01')).toBe('4 lata i 3 miesiące');
   });
   it('gives no share of profit without money put in', () => {
-    const empty = { ...series, bought: [0, 0, 0, 0], cost: [0, 0, 0, 0] };
-    expect(profitShareAt(empty, 3, 'total')).toBe(0);
-    expect(profitShareAt(empty, 3, 'open')).toBe(0);
+    expect(openShareAt({ ...series, cost: [0, 0, 0, 0] }, 3)).toBe(0);
   });
 
   it('starts every range at the first date on or after its edge', () => {

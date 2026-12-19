@@ -26,7 +26,8 @@ import {
   TimeChart,
 } from '../../ui';
 import { BenchmarkDialog } from './mix-dialogs';
-import { markerOf, type Mode, profitAt, profitShareAt, RANGES, rangeStart, type Series } from './model';
+import { markerOf, type Mode, openShareAt, profitAt, RANGES, rangeStart, type Series } from './model';
+import { marketResult, rangeResult, shareOf, timeWeighted } from './returns';
 import { InvestmentsStore } from './store';
 
 /** Profit and loss day by day, or the value against the cost, with every purchase and sale. */
@@ -116,7 +117,7 @@ export class ResultChart {
   /** Off at first: the second line makes the result harder to read. */
   protected readonly withMarket = signal(false);
   protected readonly marketAllowed = computed(
-    () => !!this.s()?.market?.values && this.view() === 'profit' && this.mode() === 'total',
+    () => !!this.marketRun() && this.view() === 'profit' && this.mode() === 'total',
   );
   protected readonly mode = computed<Mode>(() => (this.withClosed() ? 'total' : 'open'));
   protected readonly real = signal(false);
@@ -173,32 +174,62 @@ export class ResultChart {
   private readonly cut = <T>(list: T[]) => list.slice(this.window()[0], this.window()[1]);
 
   protected readonly dates = computed(() => this.cut(this.s()?.dates ?? []));
-  protected readonly profit = computed(() => {
+  /** The stretch the title, the line and the percentage are about; a period from the list keeps the whole. */
+  private readonly run = computed(() => {
     const s = this.s();
-    if (!s) return [];
-    const at = this.unit() === 'pct' ? profitShareAt : profitAt;
-    return this.cut(s.dates.map((_, i) => at(s, i, this.mode())));
+    if (!s?.dates.length) return null;
+    const from = this.zoom() ? 0 : this.window()[0]!;
+    return { s, from, ...rangeResult(s, from) };
+  });
+  protected readonly profit = computed(() => {
+    const run = this.run();
+    if (!run) return [];
+    const { s, from, gain, capital } = run;
+    const pct = this.unit() === 'pct';
+    const line =
+      this.mode() === 'total'
+        ? gain.map((x, i) => (pct ? shareOf(x, capital[i]!) : x))
+        : s.dates.slice(from).map((_, i) => (pct ? openShareAt(s, i + from) : profitAt(s, i + from, 'open')));
+    return line.slice(this.window()[0]! - from, this.window()[1]! - from);
   });
   protected readonly values = computed(() => this.cut(this.s()?.value ?? []));
+  private readonly marketRun = computed(() => {
+    const run = this.run();
+    return run && marketResult(run.s, run.from);
+  });
   /** The market line, only where it compares like with like: the whole result in zloty. */
   protected readonly market = computed(() => {
-    const s = this.s();
-    const line = s?.market?.values;
-    if (!s || !line || !this.withMarket() || this.view() !== 'profit' || this.mode() !== 'total') return null;
+    const run = this.run();
+    const market = this.marketRun();
+    if (!run || !market || !this.withMarket() || this.view() !== 'profit' || this.mode() !== 'total')
+      return null;
     const pct = this.unit() === 'pct';
-    return this.cut(line.map((x, i) => (pct ? (s.bought[i] > 0 ? x / s.bought[i] : 0) : x)));
+    return market.gain
+      .map((x, i) => (pct ? shareOf(x, run.capital[i]!) : x))
+      .slice(this.window()[0]! - run.from, this.window()[1]! - run.from);
   });
   /** What the market line is, while it shows, or why there is none yet. */
   protected readonly marketNote = computed(() => {
     const m = this.s()?.market;
-    return m && (this.market() || !m.values) ? m : null;
+    return m
+      ? this.market()
+        ? { ...m, shown: true }
+        : this.marketRun()
+          ? null
+          : { ...m, shown: false }
+      : null;
   });
-  protected readonly marketNow = computed(() => {
-    const s = this.s();
-    const line = s?.market?.values;
-    if (!s?.market || !line?.length) return null;
-    const i = line.length - 1;
-    return { symbol: s.market.symbol, value: line[i], diff: profitAt(s, i, 'total') - line[i] };
+  /** Beside the market line: both by the method that payments do not move. */
+  protected readonly compared = computed(() => {
+    const run = this.run();
+    const market = this.marketRun();
+    if (!run || !market || !this.market()) return null;
+    return {
+      symbol: run.s.market!.symbol,
+      own: timeWeighted(run.s, run.from),
+      rate: market.rate,
+      diff: run.gain.at(-1)! - market.gain.at(-1)!,
+    };
   });
   protected readonly costs = computed(() => this.cut(this.s()?.cost ?? []));
   protected readonly markers = computed(() =>
@@ -260,39 +291,55 @@ export class ResultChart {
   });
 
   protected readonly now = computed(() => {
-    const s = this.s();
-    if (!s?.dates.length) return null;
+    const run = this.run();
+    if (!run) return null;
+    const { s, from } = run;
     const i = s.dates.length - 1;
-    const total = profitAt(s, i, this.mode());
-    const [from, to] = this.window();
-    const start = from > 0 ? profitAt(s, from, this.mode()) : 0;
+    const total = this.mode() === 'total';
+    const z = this.zoom();
+    if (z && total) {
+      const start = Math.max(0, s.dates.findIndex((d) => d >= z.from) - 1);
+      const after = s.dates.findIndex((d) => d > z.to);
+      const part = rangeResult(s, start, after < 0 ? s.dates.length : after);
+      return {
+        ...this.state(s, i),
+        gain: part.gain.at(-1)!,
+        share: shareOf(part.gain.at(-1)!, part.capital.at(-1)!),
+        capital: part.capital.at(-1)!,
+        since: z.from,
+        until: z.to,
+        whole: false,
+      };
+    }
     return {
-      total,
-      share: profitShareAt(s, i, this.mode()),
-      value: s.value[i],
-      cost: s.cost[i],
-      open: s.value[i] - s.cost[i],
-      realized: s.realized[i],
-      income: s.income[i],
-      since: s.dates[0],
-      inRange: from > 0 && !this.zoom() ? profitAt(s, to - 1, this.mode()) - start : null,
+      gain: total ? run.gain.at(-1)! : profitAt(s, i, 'open'),
+      share: total ? shareOf(run.gain.at(-1)!, run.capital.at(-1)!) : openShareAt(s, i),
+      capital: total ? run.capital.at(-1)! : s.cost[i]!,
+      since: total ? s.dates[from]! : s.dates[0]!,
+      until: null,
+      whole: from === 0 || !total,
+      ...this.state(s, i),
     };
+  });
+  private state = (s: Series, i: number) => ({
+    value: s.value[i]!,
+    cost: s.cost[i]!,
+    open: s.value[i]! - s.cost[i]!,
+    realized: s.realized[i]!,
+    income: s.income[i]!,
   });
   protected readonly title = computed(() => {
     const n = this.now();
     if (!n) return '';
-    const amount = money(Math.abs(n.total), { digits: 0, currency: this.currency() });
-    const sign = Math.abs(n.total) < 0.5 ? 'na zero' : `${amount} na ${n.total > 0 ? 'plusie' : 'minusie'}`;
-    const text = this.s()?.real ? `${sign} po inflacji` : sign;
-    return capital(text);
+    const amount = money(Math.abs(n.gain), { digits: 0, currency: this.currency() });
+    const sign = Math.abs(n.gain) < 0.5 ? 'na zero' : `${amount} na ${n.gain > 0 ? 'plusie' : 'minusie'}`;
+    return capital(this.s()?.real ? `${sign} po inflacji` : sign);
   });
   protected readonly lead = computed(() => {
     const n = this.now();
     if (!n) return '';
-    const base = `${percent(n.share, { sign: true })} od ${day(n.since)}`;
-    return n.inRange === null
-      ? base
-      : `${base}; w wybranym okresie ${money(n.inRange, { digits: 0, sign: true, currency: this.currency() })}`;
+    const base = this.mode() === 'total' ? 'własnych pieniędzy' : 'kosztu posiadanych akcji';
+    return `${percent(n.share, { sign: true })} z ${this.plain()(n.capital)} ${base}, od ${day(n.since)}${n.until ? ` do ${day(n.until)}` : ''}`;
   });
   protected go(change: Partial<ReturnType<typeof this.url>>) {
     this.url.update((u) => ({ ...u, ...change }));

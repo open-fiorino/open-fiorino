@@ -96,6 +96,19 @@ export function cashOf(ops: { type: string; amount: number }[], oversold: boolea
 export const deviation = (share: number, target: number | null) =>
   target === null ? null : Math.round((share * 100 - target) * 10) / 10;
 
+/** Price of the fund in PLN on every day: the last close so far; null before the first one. */
+export function indexOn(
+  prices: { date: string; close: number }[],
+  rate: (date: string) => number,
+  dates: string[],
+): (number | null)[] {
+  let p = -1;
+  return dates.map((day) => {
+    while (p + 1 < prices.length && prices[p + 1].date <= day) p++;
+    return p < 0 ? null : prices[p].close * rate(day);
+  });
+}
+
 export interface MarketTrade {
   date: string;
   type: 'buy' | 'sell';

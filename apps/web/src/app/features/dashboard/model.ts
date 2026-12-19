@@ -39,7 +39,9 @@ export interface Dashboard {
   investments: {
     value: number;
     total: number;
-    bought: number;
+    /** The most own money in the portfolio at once and the result against it. */
+    own: number;
+    share: number | null;
     since: string;
     syncing: boolean;
     chart: { dates: string[]; values: number[] } | null;

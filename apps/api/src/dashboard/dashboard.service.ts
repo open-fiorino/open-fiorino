@@ -86,7 +86,8 @@ export class DashboardService {
         ? {
             value: totals.value,
             total: totals.total,
-            bought: totals.bought,
+            own: totals.own,
+            share: totals.share,
             since: totals.since,
             syncing: portfolio.syncing,
             chart,
@@ -142,6 +143,7 @@ export class DashboardService {
         realized: s.realized[i],
         income: s.income[i],
         bought: s.bought[i],
+        stated: s.stated[i],
       };
       return round2(pnlOf(point, 'total'));
     });

@@ -97,7 +97,8 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/auth/tokens/:id': personal({ ids: { id: 'api_tokens' } }),
 
   'GET /api/imports': at('accounts'),
-  'GET /api/imports/adapters': at('none'),
+  'GET /api/imports/sources': at('none'),
+  'POST /api/imports/recognise': at('none'),
   'POST /api/imports/broker': at('accounts'),
   'DELETE /api/imports/:id': at('accounts', { ids: { id: 'imports' } }),
 
@@ -153,7 +154,6 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/bank/categories': at('household'),
   'GET /api/bank/rules': at('household'),
   'DELETE /api/bank/rules/:id': at('household', { ids: { id: 'category_rules' } }),
-  'GET /api/bank/sources': at('none'),
   'POST /api/bank/preview': at('accounts'),
   'POST /api/bank/import': at('accounts'),
   'PUT /api/bank/transactions/:id/privacy': at('accounts', {

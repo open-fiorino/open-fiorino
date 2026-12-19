@@ -56,17 +56,3 @@ export function parseIntegrated(buf: Uint8Array): Statement | null {
     ],
   );
 }
-
-/** Banks with integrations and their files, for the import screen. */
-export const bankSources = () =>
-  INTEGRATIONS.filter((i) => i.kinds.some((k) => k.target !== 'broker')).map((i) => ({
-    id: i.id,
-    broker: '',
-    name: i.texts.name,
-    kinds: i.kinds.map((k) => ({
-      id: k.id,
-      ...i.texts.kinds[k.id]!,
-      accept: k.accept.join(','),
-      verified: k.verified,
-    })),
-  }));

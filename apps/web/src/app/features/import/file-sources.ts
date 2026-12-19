@@ -13,8 +13,8 @@ import type { FileSource } from './broker-model';
       @for (s of sources(); track s.id) {
         <button type="button" (click)="pick.emit(s.id)">
           <span class="mark" aria-hidden="true">
-            @if (s.id === plain()) {
-              <ui-icon name="file" [size]="20" />
+            @if (s.icon; as icon) {
+              <ui-icon [name]="icon" [size]="20" />
             } @else {
               {{ initials(s.name) }}
             }
@@ -27,7 +27,7 @@ import type { FileSource } from './broker-model';
   styles: `
     .tiles {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(145px, 100%), 1fr));
       gap: 12px;
     }
     .tiles button {
@@ -65,8 +65,6 @@ import type { FileSource } from './broker-model';
 })
 export class SourceTiles {
   readonly sources = input.required<FileSource[]>();
-  /** Id of the tile that stands for any other file. */
-  readonly plain = input('');
   readonly pick = output<string>();
 
   protected initials(name: string) {
@@ -89,7 +87,7 @@ export class SourceTiles {
         <ui-icon name="left" [size]="16" />{{ 'import.allSources' | transloco }}
       </button>
       <div class="kinds">
-        @for (k of source().kinds; track k.id) {
+        @for (k of source().kinds; track k.name) {
           <section [attr.aria-label]="k.name">
             <h3>
               {{ k.name }}
@@ -112,7 +110,7 @@ export class SourceTiles {
               [accept]="k.accept"
               [multiple]="true"
               [busy]="busy()"
-              (files)="files.emit({ files: $event, kind: k.id })"
+              (files)="files.emit({ files: $event, kind: k.id, target: k.target })"
             />
           </section>
         }
@@ -153,6 +151,6 @@ export class SourceTiles {
 export class FileSteps {
   readonly source = input.required<FileSource>();
   readonly busy = input(false);
-  readonly files = output<{ files: File[]; kind: string }>();
+  readonly files = output<{ files: File[]; kind: string; target: FileSource['kinds'][number]['target'] }>();
   readonly back = output();
 }

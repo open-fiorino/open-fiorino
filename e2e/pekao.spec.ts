@@ -16,7 +16,7 @@ const LOAN = {
 const json = async (page: Page, url: string) => (await page.request.get(`/api/${url}`)).json();
 
 async function openPekao(page: Page) {
-  await page.goto('/import?from=bank');
+  await page.goto('/import');
   await page.getByRole('button', { name: 'Pekao', exact: true }).click();
 }
 async function dropAccount(page: Page) {

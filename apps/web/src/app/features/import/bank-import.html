@@ -1,29 +1,34 @@
-@if (source(); as s) {
-  @if (!preview()) {
-    <app-file-steps [source]="s" [busy]="busy()" (files)="pick($event.files)" (back)="picked.set(null)" />
+@for (r of results(); track $index) {
+  <ui-notice kind="success"
+    ><strong>{{ r.file }}</strong
+    ><br />{{ summary(r) }}
+    @if (links()) {
+      <a routerLink="/transactions">{{ 'import.seeTransactions' | transloco }}</a>
+    }
+  </ui-notice>
+  @for (w of r.warnings; track w) {
+    <ui-notice kind="warning">{{ w }}</ui-notice>
   }
 }
-@if (!source() || preview() || error() || result()) {
+@for (f of failed(); track $index) {
+  <ui-notice kind="error"
+    ><strong>{{ f.file }}</strong
+    ><br />{{ f.error }}</ui-notice
+  >
+}
+@if (active()) {
   <ui-card [heading]="(loan() ? 'import.loanHistory' : 'import.bankStatement') | transloco">
-    @if (!preview() && !source()) {
-      @if (sources().length) {
-        <app-source-tiles [sources]="sources()" (pick)="picked.set($event)" />
-      }
-      <ui-file-drop
-        [heading]="'import.dropStatement' | transloco"
-        [hint]="'import.bankFormats' | transloco"
-        accept=".csv,.txt,.sta,.mt940,.940"
-        [busy]="busy()"
-        (files)="pick($event)"
-      />
+    @if (!preview() && busy()) {
+      <p class="meta" role="status">{{ 'import.readingFile' | transloco }}</p>
+      <ui-skeleton [block]="160" />
     }
 
     @if (loan(); as h) {
       <app-loan-file
         [file]="file()?.name ?? ''"
         [history]="h"
-        (cancelled)="cancel()"
-        (saved)="imported.emit()"
+        (cancelled)="next()"
+        (saved)="imported.emit('loan')"
       />
     }
 
@@ -49,7 +54,7 @@
         <button uiButton type="button" [busy]="busy()" (click)="applyMapping()">
           {{ 'import.showPreview' | transloco }}
         </button>
-        <button uiButton="link" type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
+        <button uiButton="link" type="button" (click)="next()">{{ 'common.cancel' | transloco }}</button>
       </div>
     }
 
@@ -142,24 +147,12 @@
               : ('import.saveNew' | transloco: { count: p.count - p.duplicates })
           }}
         </button>
-        <button uiButton="link" type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
+        <button uiButton="link" type="button" (click)="next()">{{ 'common.cancel' | transloco }}</button>
       </div>
     }
 
     @if (error()) {
       <ui-notice kind="error">{{ error() }}</ui-notice>
-    }
-
-    @if (result(); as r) {
-      <ui-notice kind="success">{{ summary(r) }}</ui-notice>
-      @for (w of r.warnings; track w) {
-        <ui-notice kind="warning">{{ w }}</ui-notice>
-      }
-      <div>
-        <a uiButton routerLink="/transactions"
-          ><ui-icon name="receipt" />{{ 'import.seeTransactions' | transloco }}</a
-        >
-      </div>
     }
 
     <ui-details [label]="'import.whereStatement' | transloco">

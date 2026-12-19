@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
@@ -8,20 +8,17 @@ import {
   DayPipe,
   Details,
   Field,
-  FileDrop,
-  Icon,
   MoneyPipe,
   Notice,
   Pill,
   plural,
+  Skeleton,
   Table,
   UiInput,
 } from '../../ui';
 import type { BankAccount } from '../transactions/model';
 import { type ColumnField, ColumnMap } from './column-map';
 import type { History } from '../loans/read-history';
-import type { FileSource } from './broker-model';
-import { FileSteps, SourceTiles } from './file-sources';
 import { LoanFile } from './loan-file';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -63,6 +60,7 @@ type Preview =
     };
 type Ready = Extract<Preview, { count: number }>;
 interface Result {
+  file: string;
   accountName: string;
   rowsNew: number;
   rowsDup: number;
@@ -83,12 +81,9 @@ const SHOWN = 8;
     DayPipe,
     Details,
     Field,
-    FileDrop,
-    FileSteps,
+    Skeleton,
     FormsModule,
     LoanFile,
-    SourceTiles,
-    Icon,
     MoneyPipe,
     Notice,
     Pill,
@@ -106,7 +101,13 @@ const SHOWN = 8;
 })
 export class BankImport {
   private readonly api = inject(Api);
-  readonly imported = output();
+  readonly links = input(true);
+  /** After all files are done, when at least one was saved. */
+  readonly imported = output<'bank' | 'loan'>();
+  /** A file is being read or waits for an answer. */
+  readonly active = computed(() => !!this.file());
+  private queue: File[] = [];
+  private ok = false;
 
   protected readonly file = signal<File | null>(null);
   protected readonly preview = signal<Preview | null>(null);
@@ -120,10 +121,6 @@ export class BankImport {
     const p = this.preview();
     return p && 'loan' in p ? p.loan : null;
   });
-  private readonly list = get<FileSource[]>(() => ({ url: 'bank/sources' }));
-  protected readonly sources = computed(() => this.list.value() ?? []);
-  protected readonly picked = signal<string | null>(null);
-  protected readonly source = computed(() => this.sources().find((s) => s.id === this.picked()));
   protected readonly grid = computed(() => {
     const p = this.preview();
     return p?.needsMapping ? p.grid : null;
@@ -147,17 +144,30 @@ export class BankImport {
   protected readonly writable = computed(() => (this.accounts.value() ?? []).filter((a) => a.canChange));
   protected readonly accountId = signal<number | null>(null);
   protected readonly accountName = signal('');
-  protected readonly busy = signal(false);
+  readonly busy = signal(false);
   protected readonly error = signal('');
-  protected readonly result = signal<Result | null>(null);
+  protected readonly results = signal<Result[]>([]);
+  protected readonly failed = signal<{ file: string; error: string }[]>([]);
   protected readonly shown = computed(() => this.ready()?.rows.slice(0, SHOWN) ?? []);
   private usedMapping: Mapping | undefined;
 
-  protected async pick(files: File[]) {
-    this.file.set(files[0] ?? null);
-    this.result.set(null);
+  /** Takes statements one after another. */
+  async send(files: File[]) {
+    this.results.set([]);
+    this.failed.set([]);
+    this.ok = false;
+    this.queue = [...files];
+    await this.next();
+  }
+
+  /** The next file of the drop, or the end. */
+  protected async next() {
+    this.preview.set(null);
+    this.error.set('');
     this.usedMapping = undefined;
-    await this.load();
+    this.file.set(this.queue.shift() ?? null);
+    if (this.file()) await this.load();
+    else if (this.ok) this.imported.emit('bank');
   }
 
   protected async applyMapping() {
@@ -184,21 +194,15 @@ export class BankImport {
       if (this.accountId()) fields['accountId'] = String(this.accountId());
       else if (this.accountName().trim()) fields['accountName'] = this.accountName().trim();
       if (this.usedMapping) fields['mapping'] = JSON.stringify(this.usedMapping);
-      this.result.set(await this.api.upload<Result>('bank/import', file, fields));
-      this.preview.set(null);
-      this.file.set(null);
+      const result = await this.api.upload<Omit<Result, 'file'>>('bank/import', file, fields);
+      this.results.update((r) => [...r, { ...result, file: file.name }]);
+      this.ok = true;
       this.accounts.reload();
-      this.imported.emit();
+      await this.next();
     } catch (e) {
       this.error.set(errorText(e));
     }
     this.busy.set(false);
-  }
-
-  protected cancel() {
-    this.preview.set(null);
-    this.file.set(null);
-    this.error.set('');
   }
 
   protected summary(r: Result): string {
@@ -227,8 +231,14 @@ export class BankImport {
         this.accountName.set(`${p.bankName}${this.last4(p)}`);
       }
     } catch (e) {
-      this.error.set(errorText(e));
+      if (this.preview()) this.error.set(errorText(e));
+      else {
+        // Nothing to answer about a file that cannot be read.
+        this.failed.update((f) => [...f, { file: file.name, error: errorText(e) }]);
+        this.file.set(null);
+      }
     }
     this.busy.set(false);
+    if (!this.file()) await this.next();
   }
 }

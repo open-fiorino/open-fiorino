@@ -15,7 +15,7 @@ const DECEMBER: Parameters<typeof mbankFile>[0] = [
 test('upload a statement, set a category for similar ones, all by keyboard @phone', async ({ page }) => {
   await signUp(page);
   await page.goto('/import?from=bank');
-  await page.locator('app-bank-import input[type=file]').setInputFiles(mbankFile(DECEMBER));
+  await page.locator('app-source-import input[type=file]').setInputFiles(mbankFile(DECEMBER));
   await expect(page.getByText(/mBank …0001.*6\soperacji, nowych 6/)).toBeVisible();
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Zapisz 6 nowych' }).click();
@@ -114,8 +114,9 @@ test('an unknown CSV is read after pointing at its columns', async ({ page }) =>
   await page.goto('/import?from=bank');
   const csv = 'Dzień;Ile;Co\n05.12.2026;-45,10;Kino Przykład\n06.12.2026;120,00;Zwrot od Oli\n';
   await page
-    .locator('app-bank-import input[type=file]')
+    .locator('app-source-import input[type=file]')
     .setInputFiles({ name: 'inny.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.getByRole('button', { name: 'Wyciąg z banku' }).click();
   await expect(page.getByText('Nie rozpoznaję układu pliku inny.csv')).toBeVisible();
   await page.getByLabel('Kolumna z datą').selectOption({ label: 'Kolumna 1: Dzień' });
   await page.getByLabel('Kolumna z kwotą').selectOption({ label: 'Kolumna 2: Ile' });
@@ -161,7 +162,7 @@ test('a file without an account number goes to the same account the second time'
   await signUp(page);
   await page.goto('/import?from=bank');
   const file = { name: 'pko.csv', mimeType: 'text/csv', buffer: Buffer.from(PKO) };
-  const drop = page.locator('app-bank-import input[type=file]');
+  const drop = page.locator('app-source-import input[type=file]');
   await drop.setInputFiles(file);
   const account = page.getByLabel('Konto', { exact: true });
   await expect(account.locator('option:checked')).toHaveText('Nowe konto…');

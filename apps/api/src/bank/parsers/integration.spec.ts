@@ -1,6 +1,6 @@
 import { INTEGRATIONS } from '@bilans/integrations';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bankSources, parseIntegrated } from './integration.js';
+import { parseIntegrated } from './integration.js';
 
 const HEAD =
   'Data księgowania;Nadawca / Odbiorca;Rachunek źródłowy;Rachunek docelowy;Tytułem;Kwota operacji;Waluta;Typ operacji';
@@ -46,10 +46,5 @@ describe('statements read by integrations', () => {
     });
     parse.mockReturnValue(parsed(NaN));
     expect(() => read(text)).toThrow('integration');
-  });
-  it('lists banks with their files for the import screen', () => {
-    expect(bankSources().map((s) => [s.id, s.kinds.map((k) => k.id)])).toEqual([
-      ['pekao', ['account', 'loan']],
-    ]);
   });
 });

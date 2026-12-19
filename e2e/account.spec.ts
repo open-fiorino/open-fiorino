@@ -37,7 +37,7 @@ test('every step of the first run can be skipped', async ({ page }) => {
   await page.goto('/start');
   await page.getByRole('button', { name: /Oszczędzanie/ }).click();
   await page.getByRole('button', { name: 'Dalej' }).click();
-  await expect(page.getByRole('heading', { name: 'Wyciąg z banku' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Skąd masz plik?' })).toBeVisible();
   await page.getByRole('link', { name: 'Pomiń' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 

@@ -7,7 +7,6 @@ import { Auth } from '../../core/auth';
 import { INVESTMENT_TABS } from '../../shell/nav';
 import { sectionTitle } from '../../shell/section-title';
 import { Button, Card, day, Empty, Icon, Notice, PageHeader, Segmented, Skeleton, Tabs } from '../../ui';
-import { ConfirmKinds } from '../import/confirm-kinds';
 import { AccountSelect } from './account-select';
 import { AddTradeDialog } from './add-trade-dialog';
 import { OperationPanel } from './operation-panel';
@@ -26,7 +25,6 @@ import { tr } from '../../core/i18n';
     AddTradeDialog,
     Button,
     Card,
-    ConfirmKinds,
     Empty,
     Icon,
     Notice,
@@ -69,8 +67,11 @@ import { tr } from '../../core/i18n';
         </div>
       }
 
-      @if (unsure().length) {
-        <app-confirm-kinds [accounts]="unsure()" (saved)="store.reload()" />
+      @if (unsure()) {
+        <ui-notice>
+          {{ 'investments.kindsUnknown' | transloco: { names: unsure() } }}
+          <a routerLink="/settings/investing" fragment="rachunki">{{ 'investments.setKinds' | transloco }}</a>
+        </ui-notice>
       }
       @if (store.portfolio.error(); as e) {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
@@ -153,8 +154,12 @@ export class InvestmentsSection {
   protected readonly tabs = INVESTMENT_TABS;
   protected readonly title = sectionTitle(tr('common.investments'), INVESTMENT_TABS);
   protected readonly currencies = MONEY;
+  /** Names of accounts whose kind nobody set yet; they count as regular ones. */
   protected readonly unsure = computed(() =>
-    (this.store.p()?.accounts ?? []).filter((a) => !a.kindConfirmed && a.canChange),
+    (this.store.p()?.accounts ?? [])
+      .filter((a) => !a.kindConfirmed && a.canChange)
+      .map((a) => a.name)
+      .join(', '),
   );
   protected readonly today = day(new Date().toISOString());
 

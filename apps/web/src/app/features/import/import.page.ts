@@ -1,26 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { Api, errorText, get, getPage } from '../../core/api';
+import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from '@angular/core';
+import { Api, errorText, getPage } from '../../core/api';
 import { Auth } from '../../core/auth';
-import { Features } from '../../core/features';
-import { tr } from '../../core/i18n';
-import { urlState } from '../../core/url-state';
-import type { Portfolio } from '../investments/model';
-import {
-  SortHead,
-  Sort,
-  Button,
-  Card,
-  DayPipe,
-  Notice,
-  PageHeader,
-  Pagination,
-  Segmented,
-  Table,
-} from '../../ui';
-import { BankImport } from './bank-import';
-import { MailImport } from './mail-import';
-import { ConfirmKinds } from './confirm-kinds';
-import { BrokerImport } from './broker-import';
+import { SortHead, Sort, Button, Card, DayPipe, Notice, PageHeader, Pagination, Table } from '../../ui';
+import { SourceImport } from './source-import';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 interface Upload {
@@ -38,18 +20,14 @@ interface Upload {
   selector: 'app-import-page',
   imports: [
     TranslocoPipe,
-    BankImport,
-    BrokerImport,
-    ConfirmKinds,
     Button,
     Card,
     DayPipe,
-    MailImport,
     Notice,
     PageHeader,
     Pagination,
-    Segmented,
     SortHead,
+    SourceImport,
     Table,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,26 +38,7 @@ interface Upload {
         [lead]="canWrite() ? ('import.lead' | transloco) : ('import.uploadsLead' | transloco)"
       />
       @if (canWrite()) {
-        <ui-segmented
-          [label]="'import.whereFrom' | transloco"
-          [options]="ways"
-          [value]="way()"
-          (valueChange)="state.set({ from: $event })"
-        />
-        @switch (way()) {
-          @case ('broker') {
-            @if (unsure().length) {
-              <app-confirm-kinds [accounts]="unsure()" (saved)="portfolio.reload()" />
-            }
-            <app-broker-import (imported)="uploads.reload(); portfolio.reload()" />
-          }
-          @case ('bank') {
-            <app-bank-import (imported)="uploads.reload()" />
-          }
-          @case ('mail') {
-            <app-mail-import (imported)="uploads.reload()" />
-          }
-        }
+        <app-source-import (imported)="uploads.reload()" />
       } @else if (uploads.hasValue() && !uploads.value().total) {
         <ui-card
           ><p class="meta">{{ 'import.noUploads' | transloco }}</p></ui-card
@@ -151,27 +110,6 @@ export class ImportPage {
   protected readonly sort = new Sort('-createdAt');
   private readonly api = inject(Api);
   protected readonly canWrite = inject(Auth).canWrite;
-  protected readonly ways = [
-    { value: 'broker', label: tr('import.fromBroker') },
-    { value: 'bank', label: tr('import.fromBank') },
-    { value: 'mail', label: tr('import.fromMail') },
-  ];
-  private readonly features = inject(Features);
-  protected readonly state = urlState({ from: '' });
-  /** What the household uses comes first: files of a broker, or of a bank when it does not invest. */
-  protected readonly way = computed(() => {
-    const from = this.state().from;
-    if (this.ways.some((w) => w.value === from)) return from;
-    // Not known yet: nothing is offered, so a file never lands on a screen about to change.
-    if (!this.features.layout()) return '';
-    return this.features.on('investing') ? 'broker' : 'bank';
-  });
-  protected readonly portfolio = get<Portfolio>(() =>
-    this.canWrite() && this.features.on('investing') ? { url: 'investments/portfolio' } : undefined,
-  );
-  protected readonly unsure = computed(() =>
-    (this.portfolio.value()?.accounts ?? []).filter((a) => !a.kindConfirmed && a.canChange),
-  );
   protected readonly error = signal('');
   protected readonly confirming = signal<number | null>(null);
   protected readonly page = linkedSignal<unknown, number>({

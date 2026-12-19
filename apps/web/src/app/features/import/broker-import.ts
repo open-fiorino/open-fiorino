@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Api, errorText, get } from '../../core/api';
+import { Api, errorText } from '../../core/api';
 import { tr } from '../../core/i18n';
-import { Card, DayPipe, FileDrop, Notice, plural, Skeleton } from '../../ui';
+import { Card, DayPipe, Notice, plural, Skeleton } from '../../ui';
 import { BrokerReview } from './broker-review';
-import type { FileSource, ImportPreview, ImportResult, Mapping, Question } from './broker-model';
-import { FileSteps, SourceTiles } from './file-sources';
+import type { ImportPreview, ImportResult, Mapping, Question } from './broker-model';
 import { BrokerQuestion } from './broker-question';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -23,27 +22,10 @@ interface Outcome {
   error?: string;
 }
 
-const OTHER = 'other';
-
-/**
- * Account history from a broker, step by step: whose file it is, where to get it, whose account, and what will
- * be saved. A file dropped at once is recognised; when none knows it, the person points at the columns.
- */
+/** Account history from a broker: whose account it is, of what kind, and what will be saved; then what was. */
 @Component({
   selector: 'app-broker-import',
-  imports: [
-    TranslocoPipe,
-    BrokerQuestion,
-    BrokerReview,
-    Card,
-    DayPipe,
-    FileDrop,
-    FileSteps,
-    SourceTiles,
-    Notice,
-    RouterLink,
-    Skeleton,
-  ],
+  imports: [TranslocoPipe, BrokerQuestion, BrokerReview, Card, DayPipe, Notice, RouterLink, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
@@ -101,25 +83,6 @@ const OTHER = 'other';
           <ui-skeleton [block]="160" />
         </ui-card>
       }
-    } @else if (source(); as s) {
-      <app-file-steps
-        [source]="s"
-        [busy]="busy()"
-        (files)="send($event.files, $event.kind)"
-        (back)="picked.set(null)"
-      />
-    } @else {
-      <ui-card [heading]="'import.whereFrom' | transloco" [lead]="'import.whereFromLead' | transloco">
-        <app-source-tiles [sources]="[...sources(), other]" [plain]="other.id" (pick)="picked.set($event)" />
-        <ui-file-drop
-          [heading]="'import.dropAny' | transloco"
-          [hint]="'import.dropAnyHint' | transloco"
-          [accept]="accept()"
-          [multiple]="true"
-          [busy]="busy()"
-          (files)="send($event)"
-        />
-      </ui-card>
     }
   `,
 })
@@ -130,34 +93,9 @@ export class BrokerImport {
   /** After all files are done; true when at least one of them was saved. */
   readonly imported = output<boolean>();
 
-  private readonly list = get<FileSource[]>(() => ({ url: 'imports/adapters' }));
-  protected readonly sources = computed(() => this.list.value() ?? []);
-  /** Any file with a table: the person points at its columns. */
-  protected readonly other: FileSource = {
-    id: OTHER,
-    broker: OTHER,
-    name: tr('import.otherFile'),
-    kinds: [
-      {
-        id: '',
-        name: tr('import.otherKind'),
-        brings: tr('import.otherBrings'),
-        steps: [tr('import.otherStep1'), tr('import.otherStep2'), tr('import.otherStep3')],
-        accept: '.csv,.xlsx',
-        verified: true,
-      },
-    ],
-  };
-  protected readonly picked = signal<string | null>(null);
-  protected readonly source = computed(() =>
-    this.picked() === OTHER ? this.other : this.sources().find((s) => s.id === this.picked()),
-  );
-  protected readonly accept = computed(() => {
-    const types = this.sources().flatMap((s) => s.kinds.flatMap((k) => k.accept.split(',')));
-    return [...new Set([...types, '.csv', '.xlsx'])].join(',');
-  });
-
-  protected readonly busy = signal(false);
+  /** A file is being read or waits for an answer. */
+  readonly active = computed(() => !!this.current());
+  readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly current = signal<Current | null>(null);
   protected readonly outcomes = signal<Outcome[]>([]);
@@ -169,7 +107,8 @@ export class BrokerImport {
     return r.rowsDup ? tr('import.addedAndSkipped', { added, rowsDup: r.rowsDup }) : added;
   }
 
-  protected async send(files: File[], adapter?: string) {
+  /** Takes files, of a known kind or to be recognised. */
+  async send(files: File[], adapter?: string) {
     this.outcomes.set([]);
     this.ok = false;
     this.queue = files.map((file) => ({ file, adapter: adapter || undefined }));

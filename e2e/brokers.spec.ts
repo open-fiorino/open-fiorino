@@ -117,6 +117,8 @@ test('an unknown brokerage file asks for its columns', async ({ page }) => {
       mimeType: 'text/csv',
       buffer: Buffer.from('Dzień;Co;Ile PLN\n2024-01-02;Wpłata;500\n2024-02-01;Wypłata;-100\n'),
     });
+  await expect(page.getByRole('heading', { name: 'Co to za plik?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Historia od maklera' }).click();
   await expect(page.getByText('Nie rozpoznaję układu tego pliku. Wskaż kolumny ręcznie.')).toBeVisible();
   await page.getByLabel('Kolumna z datą').selectOption({ index: 0 });
   await page.getByLabel('Rodzaj operacji').selectOption({ index: 1 });
@@ -155,8 +157,7 @@ test('a broker shows where to get its files, the preview saves nothing and the k
   const review = page.getByTestId('broker-review');
   await expect(review).toContainText(/Nowe: 8\soperacji/);
   const save = review.getByRole('button', { name: /^Zapisz 8 nowych/ });
-  await expect(save).toBeDisabled();
-  await expect(review.getByText('Najpierw wybierz rodzaj rachunku.')).toBeVisible();
+  await expect(review.getByText(/Możesz pominąć i ustawić później/)).toBeVisible();
   await noSidewaysScroll(page);
   // Reading changed nothing.
   expect((await (await page.request.get('/api/imports')).json()).total).toBe(0);
@@ -205,10 +206,47 @@ test('a file of another broker is named, an account nobody described asks for it
   await expect(page.getByText('wygląda na „Bossa (DM BOŚ): Historia finansowa”')).toBeVisible();
 
   await page.request.post('/api/imports/broker', { multipart: { file: example('financial') } });
+  // Import asks nothing about accounts from before; Investments say it in one line.
+  await page.goto('/import');
+  await expect(page.getByText('Skąd masz plik?')).toBeVisible();
+  await expect(page.getByText(/Rodzaj rachunku nie jest ustawiony/)).toHaveCount(0);
   await page.goto('/investments');
-  const ask = page.getByTestId('confirm-kind');
-  await expect(ask).toContainText('Jaki to rachunek: Bossa (DM BOŚ)?');
-  await ask.getByRole('button', { name: /^IKZE/ }).click();
-  await expect(ask).toHaveCount(0);
+  await expect(page.getByText(/Rodzaj rachunku nie jest ustawiony: Bossa/)).toBeVisible();
+  await page.getByRole('link', { name: 'Ustaw rodzaj' }).click();
+  await expect(page).toHaveURL(/settings\/investing/);
+  const kind = page.locator('#rachunki .account').getByLabel('Rodzaj');
+  await expect(kind.locator('option:checked')).toHaveText('Wybierz rodzaj');
+  await kind.selectOption({ label: 'IKZE' });
+  await expect(page.getByText('Zapisane.')).toBeVisible();
   expect((await portfolio(page)).accounts).toMatchObject([{ wrapper: 'ikze', kindConfirmed: true }]);
+});
+
+test('the kind of an account can wait, a statement of a bank dropped among brokers finds its way @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/import');
+  const steps = page.getByRole('list', { name: 'Kroki importu' });
+  await expect(steps.locator('[aria-current]')).toHaveText(/Bank lub makler/);
+  await page.getByRole('button', { name: 'XTB' }).click();
+  await expect(steps.locator('[aria-current]')).toHaveText(/Plik/);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Skąd masz plik?' })).toBeVisible();
+
+  await page.locator('app-source-import input[type=file]').last().setInputFiles(example('financial'));
+  await expect(steps.locator('[aria-current]')).toHaveText(/Konto/);
+  await noSidewaysScroll(page);
+  await page
+    .getByTestId('broker-review')
+    .getByRole('button', { name: /^Zapisz 8 nowych/ })
+    .click();
+  await expect(page.getByText(/Dodane: 8\soperacji/)).toBeVisible();
+  expect((await portfolio(page)).accounts).toMatchObject([{ wrapper: 'regular', kindConfirmed: false }]);
+
+  await page
+    .locator('app-source-import input[type=file]')
+    .last()
+    .setInputFiles('integrations/pekao/examples/account.csv');
+  await page.getByRole('button', { name: 'Zapisz 10 nowych' }).click();
+  await expect(page.getByText(/Dodane: 10\stransakcji/)).toBeVisible();
 });

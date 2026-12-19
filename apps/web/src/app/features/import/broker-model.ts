@@ -1,13 +1,17 @@
+import type { IconName } from '../../ui';
 import type { OperationType, Wrapper } from '../investments/model';
 
-/** A broker with the kinds of files the app reads; from `imports/adapters`. */
+/** A bank or a broker with the kinds of files the app reads; from `imports/sources`. */
 export interface FileSource {
   id: string;
-  broker: string;
   name: string;
+  /** In place of the first letters of the name. */
+  icon?: IconName;
   kinds: {
     /** Sent back as `adapter`. */
     id: string;
+    /** Where the file goes. */
+    target: 'broker' | 'bank' | 'loan';
     name: string;
     brings: string;
     steps: string[];

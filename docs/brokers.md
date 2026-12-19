@@ -19,6 +19,10 @@ Without a file any account is kept by hand (Investments, "Add a transaction") or
 - PIT-38 takes only regular accounts.
 - A PPK may have only its value on a day (operation `value`), without trades: [calculations.md](calculations.md#accounts-known-only-by-value-ppk).
 
+## The import screen
+
+One list of banks and brokers (`GET /api/imports/sources`), then three steps: whose file it is, how to get it and where to drop it, whose account it goes to. A file dropped at once is recognised (`POST /api/imports/recognise`); when neither a bank nor a broker of ours writes it, the person says which it is and points at the columns.
+
 ## How the import picks an adapter
 
 1. Every adapter scores the file (`detect`): 0 is not its format, 1 surely is.
@@ -38,7 +42,7 @@ Their files are read by integrations: [integrations/bossa](../integrations/bossa
 
 1. `POST /api/imports/broker` with `preview=true` reads the file and counts what it would add; nothing stays in the database.
 2. The person picks the account: one already at this broker or a new one. A file with a known account number picks it by itself.
-3. The kind of the account (regular, IKE, IKZE…) is asked once and remembered (`kind_confirmed`), because no file says it. Accounts from before that question wait for an answer on Import and Investments.
+3. The kind of the account (regular, IKE, IKZE…) is asked once and remembered (`kind_confirmed`), because no file says it. It can be skipped: the account then counts as a regular one, Investments say so in one line and the kind is set in Settings → Investing.
 
 ## ISIN → quote symbol
 

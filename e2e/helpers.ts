@@ -204,9 +204,8 @@ export async function importBrokerFile(
   file: Parameters<ReturnType<Page['locator']>['setInputFiles']>[0],
   kind = 'Zwykły rachunek',
 ) {
-  await page.locator('app-broker-import input[type=file]').last().setInputFiles(file);
+  await page.locator('app-source-import input[type=file]').last().setInputFiles(file);
   const review = page.getByTestId('broker-review');
-  await expect(review.getByRole('button', { name: /^Zapisz/ })).toBeDisabled();
   await review.getByRole('button', { name: new RegExp(`^${kind}`) }).click();
   await review.getByRole('button', { name: /^Zapisz/ }).click();
 }

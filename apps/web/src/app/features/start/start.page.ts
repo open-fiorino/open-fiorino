@@ -6,8 +6,7 @@ import { Submit } from '../../core/submit';
 import { Auth, type User } from '../../core/auth';
 import { type FeatureId, Features, PILLARS } from '../../core/features';
 import { Actions, Art, Button, Card, Field, Form, Icon, UiInput } from '../../ui';
-import { BankImport } from '../import/bank-import';
-import { BrokerImport } from '../import/broker-import';
+import { type Brought, SourceImport } from '../import/source-import';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /**
@@ -20,8 +19,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
     TranslocoPipe,
     Actions,
     Art,
-    BankImport,
-    BrokerImport,
     Button,
     Card,
     Field,
@@ -29,6 +26,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     FormsModule,
     Icon,
     RouterLink,
+    SourceImport,
     UiInput,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,11 +97,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         </form>
       } @else {
         <div class="stack">
-          @if (first() === 'investing') {
-            <app-broker-import [chartLink]="false" (imported)="$event && go('/investments')" />
-          } @else {
-            <app-bank-import (imported)="go('/transactions')" />
-          }
+          <app-source-import [links]="false" (imported)="go(seen[$event])" />
           <ui-actions>
             <button uiButton="secondary" type="button" (click)="step.set(1)">
               <ui-icon name="left" />{{ 'start.back' | transloco }}
@@ -231,6 +225,12 @@ export class StartPage {
   /** The first chosen pillar, in the order of the list: its first import comes next. */
   protected readonly first = computed(() => PILLARS.find((p) => this.chosen().includes(p.id))?.id);
   protected readonly step = signal<1 | 2>(1);
+  /** Where the first file shows. */
+  protected readonly seen: Record<Brought, string> = {
+    broker: '/investments',
+    bank: '/transactions',
+    loan: '/loans',
+  };
   protected readonly form = new Submit();
 
   protected async next() {

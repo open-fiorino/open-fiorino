@@ -130,7 +130,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         <ui-notice kind="error">{{ error() }}</ui-notice>
       }
       <ui-actions>
-        <button uiButton type="button" [busy]="busy()" [disabled]="!ready()" (click)="save()">
+        <button uiButton type="button" [busy]="busy()" (click)="save()">
           {{
             p.rowsNew ? ('import.saveNew' | transloco: { count: p.rowsNew }) : ('import.allThere' | transloco)
           }}
@@ -138,9 +138,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
         <button uiButton="link" type="button" (click)="cancelled.emit()">
           {{ 'common.cancel' | transloco }}
         </button>
-        @if (!ready()) {
-          <span class="meta">{{ 'import.kindFirst' | transloco }}</span>
-        }
       </ui-actions>
     </ui-card>
   `,
@@ -198,7 +195,6 @@ export class BrokerReview {
     const a = this.chosen();
     return a?.confirmed && !this.changing() ? a.wrapper : null;
   });
-  protected readonly ready = computed(() => !!(this.remembered() ?? this.kind()));
   protected readonly lead = computed(() => {
     const p = this.preview();
     const range = tr('import.fileRange', { from: day(p.dateFrom), to: day(p.dateTo) });

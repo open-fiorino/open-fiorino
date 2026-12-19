@@ -42,7 +42,14 @@ import { tr } from '../../core/i18n';
             /></ui-field>
           }
           <ui-field [label]="'common.kind' | transloco">
-            <select uiInput [ngModel]="a.wrapper" (ngModelChange)="save(a, 'wrapper', $event)">
+            <select
+              uiInput
+              [ngModel]="a.kindConfirmed ? a.wrapper : ''"
+              (ngModelChange)="save(a, 'wrapper', $event)"
+            >
+              @if (!a.kindConfirmed) {
+                <option value="" disabled>{{ 'settings.pickKind' | transloco }}</option>
+              }
               @for (w of wrappers; track w.value) {
                 <option [value]="w.value">{{ w.label }}</option>
               }

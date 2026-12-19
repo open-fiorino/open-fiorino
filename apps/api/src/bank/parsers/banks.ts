@@ -161,6 +161,12 @@ const LAYOUTS: Layout[] = [
   },
 ];
 
+/** Banks whose statements are read here, without an integration of their own. */
+export const PLAIN_BANKS = [
+  ...LAYOUTS.map((l) => ({ id: l.bank, name: l.bankName })),
+  { id: 'santander', name: 'Santander' },
+];
+
 const looksLikeRow = (dateCell: string) => /^\s*\d/.test(dateCell);
 
 function headerMap(row: string[]): Map<string, number> {

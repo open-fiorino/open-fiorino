@@ -106,7 +106,7 @@ test('mail from the bank and the broker lands in Bilans @phone', async ({ page }
   const port = await imap.start();
   fillInbox(imap);
   await signUp(page);
-  await page.goto('/import?from=mail');
+  await page.goto('/import?source=mail');
   await connect(page, port);
 
   const list = page.locator('app-mail-messages');
@@ -171,7 +171,7 @@ test('a PDF that unpacks past the limit is refused and the next mail still lands
   expect((await page.request.put('/api/mail/mailbox', { data: box })).status()).toBe(200);
   expect((await page.request.post('/api/mail/check')).status()).toBe(200);
 
-  await page.goto('/import?from=mail');
+  await page.goto('/import?source=mail');
   await expect(row(page, 'bombą')).toContainText('Błąd');
   await expect(row(page, 'bombą')).toContainText('bomba.pdf: PDF zajmuje przy czytaniu ponad 256 MB pamięci');
   await expect(row(page, '19.12.2026')).toContainText('Dopisano');
@@ -236,7 +236,7 @@ test('the mailbox form cannot reach the server network unless the administrator 
   }
   expect((await (await page.request.get('/api/mail')).json()).mailbox).toBeNull();
 
-  await page.goto('/import?from=mail');
+  await page.goto('/import?source=mail');
   const form = page.locator('app-mail-box');
   await form.getByLabel('Serwer IMAP').fill('10.0.0.1');
   await form.getByLabel('Login').fill(LOGIN.username);

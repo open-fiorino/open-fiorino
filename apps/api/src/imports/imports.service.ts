@@ -295,22 +295,6 @@ export class ImportsService {
     });
   }
 
-  /** Lists the formats the import reads, for the import screen. */
-  adapters() {
-    const groups = new Map<string, { id: string; broker: string; name: string; kinds: unknown[] }>();
-    for (const a of ADAPTERS) {
-      const group = groups.get(a.integration) ?? {
-        id: a.integration,
-        broker: a.broker,
-        name: brokerOf(a.broker).name,
-        kinds: [],
-      };
-      group.kinds.push({ ...a.kind, id: a.id, verified: a.verified, accept: a.accept });
-      groups.set(a.integration, group);
-    }
-    return [...groups.values()];
-  }
-
   /**
    * Reads a brokerage file with the adapter that recognises it, or asks: which adapter, when two fit
    * equally; which columns, when none does.

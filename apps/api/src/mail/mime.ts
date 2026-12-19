@@ -39,11 +39,10 @@ function qp(text: string, header: boolean): Buffer {
 export function decodeWords(value: string): string {
   return value
     .replace(/(=\?[^?]+\?[BbQq]\?[^?]*\?=)\s+(?==\?)/g, '$1')
-    .replace(/=\?([^?*]+)(?:\*[^?]*)?\?([BbQq])\?([^?]*)\?=/g, (_, charset: string, enc: string, text: string) =>
-      decodeCharset(
-        enc.toUpperCase() === 'B' ? Buffer.from(text, 'base64') : qp(text, true),
-        charset,
-      ),
+    .replace(
+      /=\?([^?*]+)(?:\*[^?]*)?\?([BbQq])\?([^?]*)\?=/g,
+      (_, charset: string, enc: string, text: string) =>
+        decodeCharset(enc.toUpperCase() === 'B' ? Buffer.from(text, 'base64') : qp(text, true), charset),
     );
 }
 
@@ -78,14 +77,15 @@ export function parseParams(header: string): { value: string; params: Map<string
   for (const [key, list] of parts) {
     const first = list.find(Boolean);
     const charset = first?.encoded ? /^([^']*)'[^']*'/.exec(first.text)?.[1] || 'utf-8' : 'utf-8';
-    const bytes = list
-      .filter(Boolean)
-      .map((p, i) => {
-        const text = i === 0 && p.encoded ? p.text.replace(/^[^']*'[^']*'/, '') : p.text;
-        return p.encoded
-          ? Buffer.from(text.replace(/%([0-9A-Fa-f]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16))), 'latin1')
-          : Buffer.from(text, 'latin1');
-      });
+    const bytes = list.filter(Boolean).map((p, i) => {
+      const text = i === 0 && p.encoded ? p.text.replace(/^[^']*'[^']*'/, '') : p.text;
+      return p.encoded
+        ? Buffer.from(
+            text.replace(/%([0-9A-Fa-f]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16))),
+            'latin1',
+          )
+        : Buffer.from(text, 'latin1');
+    });
     params.set(key, decodeCharset(Buffer.concat(bytes), charset));
   }
   return { value: value.trim().toLowerCase(), params };
@@ -116,7 +116,9 @@ function walk(raw: Buffer, out: Attachment[], depth: number) {
     if (!boundary) return;
     const text = body.toString('latin1');
     const marker = `--${boundary}`;
-    const chunks = text.split(new RegExp(`(?:^|\\r?\\n)${marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:--)?[ \\t]*(?:\\r?\\n|$)`));
+    const chunks = text.split(
+      new RegExp(`(?:^|\\r?\\n)${marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:--)?[ \\t]*(?:\\r?\\n|$)`),
+    );
     for (const chunk of chunks.slice(1)) {
       if (chunk.trim()) walk(Buffer.from(chunk, 'latin1'), out, depth + 1);
     }

@@ -65,11 +65,15 @@ export async function resolveTarget(
   allow: { host: string; port: number | null }[],
   resolve: Resolver = dnsResolver,
 ): Promise<{ address: string; internal: boolean }> {
-  const name = host.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  const name = host
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '');
   const addresses = isIP(name) ? [name] : await resolve(name);
   if (!addresses.length) throw new BlockedAddressError('Nie znam takiego serwera poczty. Sprawdź adres.');
   const internal = addresses.some(isInternal);
-  const allowed = (a: string) => allow.some((e) => (e.host === name || e.host === a) && (e.port ?? port) === port);
+  const allowed = (a: string) =>
+    allow.some((e) => (e.host === name || e.host === a) && (e.port ?? port) === port);
   if (internal && !addresses.every(allowed)) {
     throw new BlockedAddressError(
       'Ten adres prowadzi do sieci wewnętrznej serwera. Administrator może go dopuścić w ustawieniu MAIL_ALLOW_INTERNAL.',

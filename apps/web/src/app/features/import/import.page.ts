@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Api, errorText, getPage } from '../../core/api';
 import { Button, Card, DayPipe, Notice, PageHeader, Pagination, Table } from '../../ui';
 import { BankImport } from './bank-import';
+import { MailImport } from './mail-import';
 import { XtbImport } from './xtb-import';
 
 interface Upload {
@@ -16,7 +17,7 @@ interface Upload {
 
 @Component({
   selector: 'app-import-page',
-  imports: [BankImport, Button, Card, DayPipe, Notice, PageHeader, Pagination, Table, XtbImport],
+  imports: [BankImport, Button, Card, DayPipe, MailImport, Notice, PageHeader, Pagination, Table, XtbImport],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -27,6 +28,8 @@ interface Upload {
       <app-xtb-import (imported)="uploads.reload()" />
 
       <app-bank-import (imported)="uploads.reload()" />
+
+      <app-mail-import (imported)="uploads.reload()" />
 
       @if (uploads.hasValue() && uploads.value().total) {
         <ui-card heading="Wgrane pliki">

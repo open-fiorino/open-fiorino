@@ -60,14 +60,15 @@ function quote(s: string): string | null {
 
 /** Reads one response at a time; a line ending in `{n}` is followed by n bytes of a literal. */
 class Reader {
-  private buf = Buffer.alloc(0);
+  private buf: Buffer = Buffer.alloc(0);
   private waiting: ((r: Response | Error) => void) | null = null;
   private queue: Response[] = [];
   private failure: Error | null = null;
 
   push(chunk: Buffer) {
     this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
-    if (this.buf.length > MAX_RESPONSE) return this.fail(new MailError('Serwer poczty przysłał za dużo danych.'));
+    if (this.buf.length > MAX_RESPONSE)
+      return this.fail(new MailError('Serwer poczty przysłał za dużo danych.'));
     for (let r = this.take(); r; r = this.take()) this.queue.push(r);
     this.deliver();
   }
@@ -130,7 +131,10 @@ class ImapFolder implements MailFolder {
   async run(parts: (string | Buffer)[]): Promise<Response[]> {
     const tag = `A${++this.tag}`;
     const untagged: Response[] = [];
-    const timer = setTimeout(() => this.reader.fail(new MailError('Serwer poczty nie odpowiada.')), COMMAND_MS);
+    const timer = setTimeout(
+      () => this.reader.fail(new MailError('Serwer poczty nie odpowiada.')),
+      COMMAND_MS,
+    );
     try {
       this.socket.write(`${tag} `);
       for (const part of parts) {
@@ -183,7 +187,14 @@ class ImapFolder implements MailFolder {
     const untagged = await this.run([`UID SEARCH ${query}`]);
     const uids = untagged
       .filter((r) => /^\* SEARCH/i.test(r.text))
-      .flatMap((r) => r.text.replace(/^\* SEARCH/i, '').trim().split(/\s+/).filter(Boolean).map(Number));
+      .flatMap((r) =>
+        r.text
+          .replace(/^\* SEARCH/i, '')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .map(Number),
+      );
     return [...new Set(uids)].filter((u) => u > after).sort((a, b) => a - b);
   }
 
@@ -196,13 +207,17 @@ class ImapFolder implements MailFolder {
       const uid = /\bUID (\d+)/i.exec(r.text);
       if (!/^\* \d+ FETCH/i.test(r.text) || !uid) return [];
       const size = /RFC822\.SIZE (\d+)/i.exec(r.text);
-      return [{ uid: Number(uid[1]), size: size ? Number(size[1]) : 0, header: r.literals[0] ?? Buffer.alloc(0) }];
+      return [
+        { uid: Number(uid[1]), size: size ? Number(size[1]) : 0, header: r.literals[0] ?? Buffer.alloc(0) },
+      ];
     });
   }
 
   async body(uid: number): Promise<Buffer | null> {
     const untagged = await this.run([`UID FETCH ${uid} (UID BODY.PEEK[])`]);
-    const r = untagged.find((x) => /^\* \d+ FETCH/i.test(x.text) && new RegExp(`\\bUID ${uid}\\b`).test(x.text));
+    const r = untagged.find(
+      (x) => /^\* \d+ FETCH/i.test(x.text) && new RegExp(`\\bUID ${uid}\\b`).test(x.text),
+    );
     return r?.literals[0] ?? null;
   }
 

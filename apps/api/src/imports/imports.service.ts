@@ -6,7 +6,7 @@ import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { cleanSymbol } from '../prices/symbols.js';
 import { readSheets } from './sheets.js';
-import { parseXtb, type ParsedOp, XtbFormatError } from './xtb/xtb-parser.js';
+import { parseXtb, type ParsedOp, type XtbFile, XtbFormatError } from './xtb/xtb-parser.js';
 
 export const IMPORTS: ListSpec = {
   select: `i.id, i.kind, i.filename, i.rows_new AS "rowsNew", i.rows_dup AS "rowsDup",
@@ -111,6 +111,20 @@ export class ImportsService {
           : 'Nie mogę odczytać tego pliku. Wgraj eksport z xStation (.xlsx lub .csv).',
       );
     }
+    return this.importParsed(m, file.name, parsed, wrapper, 'xtb');
+  }
+
+  /**
+   * Saves operations already read from a file or a mail. `mail` ones never replace typed-in trades;
+   * an XTB history file replaces them later anyway.
+   */
+  async importParsed(
+    m: Member,
+    filename: string,
+    parsed: XtbFile,
+    wrapper: Wrapper | undefined,
+    source: 'xtb' | 'mail',
+  ): Promise<ImportResult> {
     const kind = wrapper ?? parsed.wrapper ?? 'regular';
     const warnings = [...parsed.warnings];
 
@@ -158,10 +172,10 @@ export class ImportsService {
       const [imp] = await q.query<{ id: number }>(
         `INSERT INTO imports (household_id, user_id, broker_account_id, kind, filename, date_from, date_to)
          VALUES ($1, $2, $3, 'xtb', $4, $5, $6) RETURNING id`,
-        [m.householdId, m.id, account.id, file.name.slice(0, 200), dates[0], dates.at(-1)],
+        [m.householdId, m.id, account.id, filename.slice(0, 200), dates[0], dates.at(-1)],
       );
-      const added = await this.insertOps(q, account.id, imp.id, parsed.ops);
-      const replacedManual = await this.dropManualTwins(q, account.id, imp.id);
+      const added = await this.insertOps(q, account.id, imp.id, parsed.ops, source);
+      const replacedManual = source === 'xtb' ? await this.dropManualTwins(q, account.id, imp.id) : 0;
       if (replacedManual) {
         warnings.push(`Ręcznie dodane transakcje (${replacedManual}) były też w pliku. Zostały te z pliku.`);
       }
@@ -195,6 +209,7 @@ export class ImportsService {
     accountId: number,
     importId: number,
     ops: ParsedOp[],
+    source: 'xtb' | 'mail',
   ): Promise<string[]> {
     const withSymbol = ops.filter((o) => o.symbol).map((o) => ({ symbol: o.symbol!, name: o.name }));
     const ids = await upsertInstruments(q, withSymbol);
@@ -202,12 +217,12 @@ export class ImportsService {
     const added = await q.query<{ type: string }>(
       `INSERT INTO broker_ops (account_id, import_id, source, instrument_id, external_id, type, raw_type,
                                time, quantity, price, amount, comment)
-       SELECT $1, $2, 'xtb', x.instrument, x."externalId", x.type, x."rawType",
+       SELECT $1, $2, $4, x.instrument, x."externalId", x.type, x."rawType",
               x.time, x.quantity, x.price, x.amount, x.comment
        FROM jsonb_to_recordset($3::jsonb) AS x(instrument bigint, "externalId" text, type text, "rawType" text,
               time timestamp, quantity numeric, price numeric, amount numeric, comment text)
        ON CONFLICT DO NOTHING RETURNING type`,
-      [accountId, importId, JSON.stringify(rows)],
+      [accountId, importId, JSON.stringify(rows), source],
     );
     return added.map((r) => r.type);
   }

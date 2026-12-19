@@ -48,6 +48,8 @@ export class ExportService {
 
 function hideSecrets(row: Record<string, unknown>) {
   return Object.fromEntries(
-    Object.entries(row).filter(([k]) => !k.endsWith('_hash') && k !== 'user_id' && k !== 'household_id'),
+    Object.entries(row).filter(
+      ([k]) => !k.endsWith('_hash') && !k.endsWith('_secret') && k !== 'user_id' && k !== 'household_id',
+    ),
   );
 }

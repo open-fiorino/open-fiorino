@@ -42,7 +42,8 @@ export class SecretBox {
     return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8');
   }
 
-  private need(): Buffer {
+  /** The key, or the error that tells the person to ask the administrator for one. */
+  need(): Buffer {
     if (!this.key) throw new ServiceUnavailableException(NO_KEY);
     return this.key;
   }

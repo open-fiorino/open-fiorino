@@ -426,7 +426,6 @@ export function parseFlex(report: FlexReport): BrokerFile {
     account: [...accounts][0] ?? null,
     currency,
     currencyGuessed: !info,
-    wrapper: null,
     ops: ops.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0)),
     warnings,
   };

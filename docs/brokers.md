@@ -26,22 +26,19 @@ Without a file any account is kept by hand (Investments, "Add a transaction") or
 3. When none fits, the app shows the start of the file (up to 15 rows and 12 columns) and asks for columns: date, kind, amount, and optionally share, quantity, price and comment. The kind is told by Polish words. The currency is PLN.
 4. CSV is read as UTF-8, and when it is not, as Windows-1250.
 
-## Bossa
+## Bossa and XTB
 
-> Both histories were checked on real files. The financial history alone is enough; the securities history adds the time of trades and tells commission from accrued interest of bonds.
+Their files are read by integrations: [integrations/bossa](../integrations/bossa/README.md), [integrations/xtb](../integrations/xtb/README.md). What an integration is: [integrations.md](integrations.md).
 
-- Export: Portfel → Historia finansowa (all flows) or Historia papierów (trades), option "Eksportuj do CSV".
-- CSV `;`, Windows-1250, decimal comma, date `DD.MM.YYYY` or `YYYY-MM-DD`.
-- Securities history: `data;papier;isin;ilość;-;cena;wartość;prowizja;po prowizji` (sometimes also `waluta`); the column `-` has `K` or `S`.
-- Financial history: `data;tytuł operacji;szczegóły;kwota`, the newest first, days without hours. A trade is one netted amount with `NAME (ISIN) 10 x 50.00 PLN nr …` in the details: what is above shares times price is the commission. For a listed bond that difference also holds accrued interest, so the amount stays whole. Dividends, interest and redemptions have only a name in the title, sometimes a longer one than in trades; the one similar name of the file or the account is taken.
-- A layout with `papier;isin;ilość;cena` columns in the financial history is read too (from public descriptions).
-- Both files on one account, in any order: a trade with the same day, security, quantity and price is saved once, and the row with the time wins (`imports/settle.ts`).
-- The header row is found by names, not by number. A column of the share (`papier`, `walor`) or exactly the four columns of the financial history are required, so a bank statement does not look like a Bossa file.
+- Both Bossa histories go to one account, in any order: a trade with the same day, security, quantity and price is saved once, and the row with the time wins (`imports/settle.ts`).
 - Commission is always a separate `fee` operation. The trade keeps its gross amount.
-- Symbol: from the shared ISIN table (below), for example `ORLEN` with `PLPKN0000018` → `PKN.PL`. Without a match, `papier` with the market suffix of the ISIN country, and a hint to fix the price source.
-- Price currency: from the file when it has it, otherwise the quote currency of the market.
-- Identifier: the order number, without it a fingerprint of the row with a running number. A second upload adds nothing.
-- When amounts have no sign, the direction follows from the kind of operation.
+- A redemption of bonds is one amount: the nominal value of the bonds held, and the rest is the last interest.
+
+## Before a file is saved
+
+1. `POST /api/imports/broker` with `preview=true` reads the file and counts what it would add; nothing stays in the database.
+2. The person picks the account: one already at this broker or a new one. A file with a known account number picks it by itself.
+3. The kind of the account (regular, IKE, IKZE…) is asked once and remembered (`kind_confirmed`), because no file says it. Accounts from before that question wait for an answer on Import and Investments.
 
 ## ISIN → quote symbol
 
@@ -70,14 +67,6 @@ An adapter that knows only the name of a security also gives `isin`. The import 
 - Splits (`FS`, `RS` and descriptions with `SPLIT`) are not operations: the app takes them from quotes. A warning lists them. Other corporate actions are left out with a warning.
 - Identifier: `trade:<tradeID>` for a trade and its commission, `cash:<transactionID>` for flows. A second upload of the same report, XML or CSV, adds nothing.
 
-## Adding an adapter
+## Adding a broker
 
-1. A folder `apps/api/src/imports/adapters/<broker>/` with an `index.ts` that exports a `BrokerAdapter` (`adapters/adapter.ts`):
-   - `id`, `broker` (from `brokers.ts`), `name`, `hint` (where to get the file), `accept`, `verified` (`false` until the layout is checked on a real file);
-   - `detect(file)`: a score 0–1, never throws; 0 for files of other brokers and bank statements;
-   - `read(file)`: a `BrokerFile` with operations, or a `BrokerFormatError` with a sentence that says what to do (texts in `i18n/pl.json`).
-2. Helpers from `adapters/common.ts`: `parseNumber`, `parseTime`, `classify`, `rowIds`, `symbolOf`. `fileRows` from `adapters/mapped.ts` reads CSV in Windows-1250.
-3. Rules: a symbol with the market suffix (`CDR.PL`), a signed amount in the account currency, a stable `externalId`, commission as a separate `fee`.
-4. An invented sample in `samples/<broker>-sample.*`, without real people or account numbers.
-5. Tests `<broker>.spec.ts` beside the adapter: purchase, sale, dividend, commission, the same identifiers on a second read, Polish letters, `detect` for its own file and 0 for files of the others.
-6. An entry in `ADAPTERS` in `adapters/index.ts`.
+See [integrations.md](integrations.md#adding-one).

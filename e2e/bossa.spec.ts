@@ -5,7 +5,7 @@ import { noSidewaysScroll, signUp } from './helpers';
 const sample = (name: string) => ({
   name: `${name}.csv`,
   mimeType: 'text/csv',
-  buffer: readFileSync(`samples/bossa-${name}-sample.csv`),
+  buffer: readFileSync(`integrations/bossa/examples/${name}.csv`),
 });
 
 const send = async (page: Page, name: string) => {

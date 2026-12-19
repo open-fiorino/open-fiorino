@@ -1,0 +1,15 @@
+{
+  "name": "XTB",
+  "kinds": {
+    "cash": {
+      "name": "Historia rachunku z xStation",
+      "brings": "Wszystkie operacje: transakcje, wpłaty, dywidendy, odsetki i podatki.",
+      "steps": [
+        "Otwórz xStation na komputerze i wejdź w Historia.",
+        "Wybierz zakres od początku konta.",
+        "Kliknij Eksport do Excela. Potrzebny jest arkusz „Cash Operations”.",
+        "Masz kilka rachunków, na przykład IKE? Wyeksportuj osobny plik dla każdego."
+      ]
+    }
+  }
+}

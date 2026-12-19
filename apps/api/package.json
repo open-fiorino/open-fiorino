@@ -12,6 +12,7 @@
     "sample": "node --import tsx scripts/make-sample.ts"
   },
   "dependencies": {
+    "@bilans/integrations": "0.1.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",

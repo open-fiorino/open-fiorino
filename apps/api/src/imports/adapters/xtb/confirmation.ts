@@ -94,5 +94,5 @@ export function parseXtbConfirmation(text: string): BrokerFile | null {
     comment: tr('imports.pdfComment', { order }),
   };
   const account = field('account')?.replace(/\s/g, '') || null;
-  return { account, currency, currencyGuessed: false, wrapper: null, ops: [op], warnings: [] };
+  return { account, currency, currencyGuessed: false, ops: [op], warnings: [] };
 }

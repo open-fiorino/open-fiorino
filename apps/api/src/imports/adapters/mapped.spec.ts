@@ -45,7 +45,7 @@ describe('brokerGrid', () => {
 describe('parseMapped', () => {
   it('reads the columns the person pointed at', () => {
     const f = parseMapped(new RawFile('a.csv', new TextEncoder().encode(CSV)), MAPPING);
-    expect(f).toMatchObject({ account: null, currency: 'PLN', currencyGuessed: true, wrapper: null });
+    expect(f).toMatchObject({ account: null, currency: 'PLN', currencyGuessed: true });
     expect(f.ops.map((o) => [o.type, o.symbol, o.quantity, o.price, o.amount, o.comment])).toEqual([
       ['buy', 'PKN.PL', 10, 62.5, -625, 'pierwszy'],
       ['dividend', 'PKN.PL', null, null, 12.3, ''],

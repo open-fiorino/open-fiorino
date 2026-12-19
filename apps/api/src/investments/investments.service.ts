@@ -41,6 +41,8 @@ export interface Account {
   broker: BrokerId;
   /** Typed in for the broker "Inny". */
   brokerName: string | null;
+  /** False: nobody picked its kind yet, the app only took it for a regular one. */
+  kindConfirmed: boolean;
 }
 
 export interface AccountView extends Account {
@@ -61,7 +63,8 @@ export interface AccountPick {
 export const MONEY = ['original', 'PLN', 'USD', 'EUR'] as const;
 export type Money = (typeof MONEY)[number];
 
-const ACCOUNT_COLUMNS = 'id, name, number, currency, wrapper, broker, broker_name AS "brokerName"';
+const ACCOUNT_COLUMNS =
+  'id, name, number, currency, wrapper, kind_confirmed AS "kindConfirmed", broker, broker_name AS "brokerName"';
 
 export interface InstrumentRow extends EngineInstrument {
   symbol: string;
@@ -587,7 +590,7 @@ export class InvestmentsService {
     (await this.access.scope(m)).need('broker', id, 'write');
     const row = await this.db.one<Account>(
       `UPDATE broker_accounts SET name = coalesce($2, name), currency = coalesce($3, currency),
-              wrapper = coalesce($4, wrapper), broker = coalesce($5, broker),
+              wrapper = coalesce($4, wrapper), kind_confirmed = kind_confirmed OR $4 IS NOT NULL, broker = coalesce($5, broker),
               broker_name = CASE WHEN coalesce($5, broker) = 'other' THEN coalesce($6, broker_name) END
        WHERE id = $1 RETURNING ${ACCOUNT_COLUMNS}`,
       [

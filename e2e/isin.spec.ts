@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { signUp, upload, xtbFile } from './helpers';
+import { importBrokerFile, signUp, upload, xtbFile } from './helpers';
 
 const SAMPLE = {
   name: 'bossa-sample.csv',
   mimeType: 'text/csv',
-  buffer: readFileSync('samples/bossa-sample.csv'),
+  buffer: readFileSync('integrations/bossa/examples/financial-columns.csv'),
 };
 
 /** A Bossa cash history with one purchase; no ISIN column when `isin` is null. */
@@ -36,7 +36,7 @@ test('a Bossa file with a name and an ISIN gets the ticker with prices, shared w
 }) => {
   await signUp(page);
   await page.goto('/import');
-  await page.locator('input[type=file]').first().setInputFiles(SAMPLE);
+  await importBrokerFile(page, SAMPLE);
   await expect(page.getByText(/Dodane: 7\soperacji/)).toBeVisible();
   expect(
     (

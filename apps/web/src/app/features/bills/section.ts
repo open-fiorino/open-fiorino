@@ -56,7 +56,9 @@ import { tr } from '../../core/i18n';
               [text]="store.canWrite() ? ('bills.noneText' | transloco) : ''"
             >
               @if (store.canWrite()) {
-                <a uiButton="secondary" routerLink="/import">{{ 'common.uploadStatement' | transloco }}</a>
+                <a uiButton="secondary" routerLink="/import" [queryParams]="{ from: 'bank' }">{{
+                  'common.uploadStatement' | transloco
+                }}</a>
                 <button uiButton type="button" (click)="store.adding.set(true)">
                   {{ 'bills.addBill' | transloco }}
                 </button>

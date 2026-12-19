@@ -4,10 +4,21 @@ import { tr } from '../../../i18n/texts.js';
 
 export const ibkr: BrokerAdapter = {
   id: 'ibkr',
+  integration: 'ibkr',
   broker: 'ibkr',
   name: tr('imports.ibkrName'),
+  kind: {
+    id: 'flex',
+    name: tr('imports.ibkrKind'),
+    brings: tr('imports.ibkrBrings'),
+    steps: [
+      tr('imports.ibkrStep1'),
+      tr('imports.ibkrStep2'),
+      tr('imports.ibkrStep3'),
+      tr('imports.ibkrStep4'),
+    ],
+  },
   verified: false,
-  hint: tr('imports.ibkrHow'),
   accept: '.xml,.csv',
   detect(file) {
     try {

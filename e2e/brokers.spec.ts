@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { apiToken, mcp, signUp } from './helpers';
+import { noSidewaysScroll, apiToken, mcp, signUp, importBrokerFile } from './helpers';
 
 const BOSSA = {
   name: 'bossa-sample.csv',
   mimeType: 'text/csv',
-  buffer: readFileSync('samples/bossa-sample.csv'),
+  buffer: readFileSync('integrations/bossa/examples/financial-columns.csv'),
 };
 
 const portfolio = async (page: Page, query = '') =>
@@ -93,7 +93,7 @@ test('a PPK with two stated values shows the change and no profit from contribut
 test('a Bossa file is recognised by itself and a second upload adds nothing', async ({ page }) => {
   await signUp(page);
   await page.goto('/import');
-  await page.locator('input[type=file]').first().setInputFiles(BOSSA);
+  await importBrokerFile(page, BOSSA);
   await expect(page.getByText(/Dodane: 7\soperacji/)).toBeVisible();
 
   const again = await (await page.request.post('/api/imports/broker', { multipart: { file: BOSSA } })).json();
@@ -121,11 +121,94 @@ test('an unknown brokerage file asks for its columns', async ({ page }) => {
   await page.getByLabel('Kolumna z datą').selectOption({ index: 0 });
   await page.getByLabel('Rodzaj operacji').selectOption({ index: 1 });
   await page.getByLabel('Kolumna z kwotą').selectOption({ index: 2 });
-  await page.getByRole('button', { name: 'Wgraj plik' }).click();
+  await page.getByRole('button', { name: 'Pokaż podgląd' }).click();
+  const review = page.getByTestId('broker-review');
+  await review.getByRole('button', { name: /^Zwykły rachunek/ }).click();
+  await review.getByRole('button', { name: /^Zapisz/ }).click();
   await expect(page.getByText(/Dodane: 2\soperacje/)).toBeVisible();
   const ops = await (await page.request.get('/api/investments/operations')).json();
   expect(ops.items.map((o: { type: string; amount: number }) => [o.type, o.amount])).toEqual([
     ['withdrawal', -100],
     ['deposit', 500],
   ]);
+});
+
+const example = (kind: string) => ({
+  name: `${kind}.csv`,
+  mimeType: 'text/csv',
+  buffer: readFileSync(`integrations/bossa/examples/${kind}.csv`),
+});
+
+test('a broker shows where to get its files, the preview saves nothing and the kind is asked once @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/import');
+  await noSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Bossa (DM BOŚ)' }).click();
+  const financial = page.getByRole('region', { name: 'Historia finansowa' });
+  await expect(financial.getByRole('listitem')).toHaveCount(3);
+  await expect(financial).toContainText('Wystarczy sam ten plik.');
+  await noSidewaysScroll(page);
+  await financial.locator('input[type=file]').setInputFiles(example('financial'));
+
+  const review = page.getByTestId('broker-review');
+  await expect(review).toContainText(/Nowe: 8\soperacji/);
+  const save = review.getByRole('button', { name: /^Zapisz 8 nowych/ });
+  await expect(save).toBeDisabled();
+  await expect(review.getByText('Najpierw wybierz rodzaj rachunku.')).toBeVisible();
+  await noSidewaysScroll(page);
+  // Reading changed nothing.
+  expect((await (await page.request.get('/api/imports')).json()).total).toBe(0);
+  expect((await portfolio(page)).accounts).toEqual([]);
+
+  await review.getByRole('button', { name: /^IKE / }).click();
+  await save.click();
+  await expect(page.getByText(/Dodane: 8\soperacji/)).toBeVisible();
+  expect((await portfolio(page)).accounts).toMatchObject([
+    { broker: 'bossa', wrapper: 'ike', kindConfirmed: true },
+  ]);
+
+  // The other history lands on the same account and nobody asks about its kind again.
+  await page
+    .getByRole('region', { name: 'Historia papierów' })
+    .locator('input[type=file]')
+    .setInputFiles(example('securities'));
+  await expect(review.getByText('Rodzaj rachunku:')).toBeVisible();
+  await expect(review.getByRole('button', { name: /^IKE / })).toHaveCount(0);
+  await review.getByRole('button', { name: /^(Zapisz|Wszystko)/ }).click();
+  await expect(page.getByText(/rachunek Bossa/)).toBeVisible();
+  expect((await portfolio(page)).accounts).toHaveLength(1);
+
+  // A new account may be of the same kind.
+  await page
+    .getByRole('region', { name: 'Historia finansowa' })
+    .locator('input[type=file]')
+    .setInputFiles(example('financial'));
+  await expect(review).toContainText(/już były: 8/);
+  await review.getByRole('button', { name: /^Nowy rachunek/ }).click();
+  await expect(review).toContainText(/Nowe: 8\soperacji/);
+  await review.getByRole('button', { name: /^IKE / }).click();
+  await review.getByRole('button', { name: /^Zapisz 8 nowych/ }).click();
+  await expect(page.getByText(/Dodane: 8\soperacji/)).toBeVisible();
+  expect((await portfolio(page)).accounts).toHaveLength(2);
+});
+
+test('a file of another broker is named, an account nobody described asks for its kind', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/import');
+  await page.getByRole('button', { name: 'XTB' }).click();
+  await page
+    .getByRole('region', { name: 'Historia rachunku z xStation' })
+    .locator('input[type=file]')
+    .setInputFiles(example('financial'));
+  await expect(page.getByText('wygląda na „Bossa (DM BOŚ): Historia finansowa”')).toBeVisible();
+
+  await page.request.post('/api/imports/broker', { multipart: { file: example('financial') } });
+  await page.goto('/investments');
+  const ask = page.getByTestId('confirm-kind');
+  await expect(ask).toContainText('Jaki to rachunek: Bossa (DM BOŚ)?');
+  await ask.getByRole('button', { name: /^IKZE/ }).click();
+  await expect(ask).toHaveCount(0);
+  expect((await portfolio(page)).accounts).toMatchObject([{ wrapper: 'ikze', kindConfirmed: true }]);
 });

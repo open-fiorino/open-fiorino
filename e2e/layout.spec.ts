@@ -24,7 +24,7 @@ test('a new person who picks only investing sees just its screens @phone', async
   await page.getByRole('button', { name: /Inwestowanie/ }).click();
   await expect(page.getByRole('button', { name: /Inwestowanie/ })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Dalej' }).click();
-  await expect(page.getByRole('heading', { name: 'Historia rachunku od maklera' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Skąd masz plik?' })).toBeVisible();
   await page.getByRole('link', { name: 'Pomiń' }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);

@@ -1,0 +1,59 @@
+{
+  "account": {
+    "number": null,
+    "currency": "PLN"
+  },
+  "assets": {
+    "PL0000000022": {
+      "name": "FOREST",
+      "isin": "PL0000000022"
+    },
+    "PL0000000014": {
+      "name": "ABC0626",
+      "isin": "PL0000000014"
+    }
+  },
+  "operations": [
+    {
+      "type": "buy",
+      "date": "2026-03-02T11:15:44",
+      "changes": [
+        {
+          "asset": "PL0000000022",
+          "amount": 10
+        },
+        {
+          "currency": "PLN",
+          "amount": -505
+        }
+      ],
+      "price": 50,
+      "priceCurrency": "PLN",
+      "fee": 5,
+      "ref": "row:2026-03-02T11:15:44|K|FOREST|10|-500||0",
+      "source": "2",
+      "label": "K"
+    },
+    {
+      "type": "buy",
+      "date": "2026-03-02T09:00:12",
+      "changes": [
+        {
+          "asset": "PL0000000014",
+          "amount": 10
+        },
+        {
+          "currency": "PLN",
+          "amount": -1025.3
+        }
+      ],
+      "price": 101,
+      "fee": 5,
+      "ref": "row:2026-03-02T09:00:12|K|ABC0626|10|-1020.3||0",
+      "source": "3",
+      "label": "K"
+    }
+  ],
+  "balances": [],
+  "unrecognized": []
+}

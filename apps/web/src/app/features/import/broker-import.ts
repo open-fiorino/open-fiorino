@@ -1,237 +1,225 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
-import { Submit } from '../../core/submit';
-import {
-  Actions,
-  Button,
-  Card,
-  Choices,
-  DayPipe,
-  Details,
-  Field,
-  FileDrop,
-  Form,
-  Icon,
-  Notice,
-  type Option,
-  Pill,
-  plural,
-  UiInput,
-} from '../../ui';
-import { type Portfolio, WRAPPERS } from '../investments/model';
-import { type ColumnField, ColumnMap } from './column-map';
-import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
+import { Button, Card, DayPipe, FileDrop, Icon, Notice, Pill, plural } from '../../ui';
+import { BrokerReview } from './broker-review';
+import type { FileSource, ImportPreview, ImportResult, Mapping, Question } from './broker-model';
+import { BrokerQuestion } from './broker-question';
+import { TranslocoPipe } from '@jsverse/transloco';
 
-interface Adapter {
-  id: string;
-  broker: string;
-  name: string;
-  verified: boolean;
-  hint: string;
-  accept: string;
-}
-interface Result {
-  needs?: undefined;
-  accountName: string;
-  rowsNew: number;
-  rowsDup: number;
-  dateFrom: string;
-  dateTo: string;
-  warnings: string[];
-}
-interface Question {
-  needs: 'adapter' | 'mapping';
-  message: string;
-  candidates: { id: string; name: string }[];
-  grid: string[][];
-}
-interface Mapping {
-  headerRows: number;
-  date: number;
-  type: number;
-  amount: number;
-  symbol?: number;
-  quantity?: number;
-  price?: number;
-  comment?: number;
+/** One file on its way: what was sent with it and what came back. */
+interface Current {
+  file: File;
+  adapter?: string;
+  mapping?: Mapping;
+  question?: Question;
+  preview?: ImportPreview;
 }
 interface Outcome {
   file: string;
-  result?: Result;
+  result?: ImportResult;
   error?: string;
 }
 
-const START: Mapping = { headerRows: 1, date: 0, type: 1, amount: 2 };
+const OTHER = 'other';
 
 /**
- * Account history from any broker: drop files, the format is recognised; when it is not sure, the person
- * picks the format or points at the columns, and the same file goes again.
+ * Account history from a broker, step by step: whose file it is, where to get it, whose account, and what will
+ * be saved. A file dropped at once is recognised; when none knows it, the person points at the columns.
  */
 @Component({
   selector: 'app-broker-import',
   imports: [
     TranslocoPipe,
-    Actions,
+    BrokerQuestion,
+    BrokerReview,
     Button,
     Card,
-    Choices,
-    ColumnMap,
     DayPipe,
-    Details,
-    Field,
     FileDrop,
-    Form,
-    FormsModule,
     Icon,
     Notice,
     Pill,
     RouterLink,
-    UiInput,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'stack' },
   template: `
-    <ui-card [heading]="'import.brokerHistory' | transloco">
-      @if (asked(); as a) {
-        <form [uiForm]="answer" (submitted)="resend()">
-          <ui-notice kind="info">
-            <strong>{{ a.file.name }}</strong><br />
-            {{ a.question.message }}
-            @if (a.question.needs === 'mapping') {
-              {{ 'import.mappingHint' | transloco }}
-            }
-          </ui-notice>
-          @if (a.question.needs === 'adapter') {
-            <ui-choices
-              [label]="'import.fileFormat' | transloco"
-              [options]="candidates()"
-              [(value)]="adapter"
-            />
-          } @else {
-            <app-column-map [grid]="a.question.grid" [fields]="fields" [(mapping)]="mapping">
-              <ui-field [label]="'import.accountLabel' | transloco" [hint]="'import.accountHint' | transloco">
-                <select uiInput name="accountId" [(ngModel)]="accountId">
-                  <option [ngValue]="null">{{ 'import.newAccountFromFile' | transloco }}</option>
-                  @for (acc of accounts(); track acc.id) {
-                    <option [ngValue]="acc.id">{{ acc.name }}</option>
+    @for (o of outcomes(); track $index) {
+      @if (o.result; as r) {
+        <ui-notice kind="success">
+          <strong>{{ o.file }}</strong><br />
+          {{
+            'import.brokerResult'
+              | transloco
+                : {
+                    summary: summary(r),
+                    dateFrom: (r.dateFrom | day),
+                    dateTo: (r.dateTo | day),
+                    accountName: r.accountName,
                   }
-                </select>
-              </ui-field>
-            </app-column-map>
+          }}
+          @if (chartLink()) {
+            <a routerLink="/investments">{{ 'import.seeChart' | transloco }}</a>
           }
-          <ui-actions>
-            <button uiButton [busy]="answer.busy()">{{ 'import.uploadFile' | transloco }}</button>
-            <button uiButton="link" type="button" (click)="skip()">
-              {{ 'import.skipFile' | transloco }}
-            </button>
-          </ui-actions>
-        </form>
+        </ui-notice>
+        @for (w of r.warnings; track w) {
+          <ui-notice kind="warning">{{ w }}</ui-notice>
+        }
       } @else {
+        <ui-notice kind="error"
+          ><strong>{{ o.file }}</strong
+          ><br />{{ o.error }}</ui-notice
+        >
+      }
+    }
+
+    @if (current(); as c) {
+      @if (c.preview; as p) {
+        <app-broker-review
+          [file]="c.file.name"
+          [preview]="p"
+          [busy]="busy()"
+          [error]="error()"
+          (recount)="read($event)"
+          (saved)="save($event)"
+          (cancelled)="next()"
+        />
+      } @else if (c.question; as q) {
+        <app-broker-question
+          [file]="c.file.name"
+          [question]="q"
+          [busy]="busy()"
+          [error]="error()"
+          (answered)="answer($event)"
+          (cancelled)="next()"
+        />
+      }
+    } @else if (source(); as s) {
+      <ui-card [heading]="s.name">
+        <button uiCardActions uiButton="link" type="button" (click)="picked.set(null)">
+          <ui-icon name="left" [size]="16" />{{ 'import.allSources' | transloco }}
+        </button>
+        <div class="kinds">
+          @for (k of s.kinds; track k.id) {
+            <section [attr.aria-label]="k.name">
+              <h3>
+                {{ k.name }}
+                @if (!k.verified) {
+                  <ui-pill kind="warn">{{ 'import.inTesting' | transloco }}</ui-pill>
+                }
+              </h3>
+              <p class="meta">{{ k.brings }}</p>
+              <ol>
+                @for (step of k.steps; track step) {
+                  <li>{{ step }}</li>
+                }
+              </ol>
+              @if (!k.verified) {
+                <p class="meta">{{ 'import.testingText' | transloco }}</p>
+              }
+              <ui-file-drop
+                [heading]="'import.dropHere' | transloco"
+                [hint]="k.hint ?? ''"
+                [accept]="k.accept"
+                [multiple]="true"
+                [busy]="busy()"
+                (files)="send($event, k.id)"
+              />
+            </section>
+          }
+        </div>
+      </ui-card>
+    } @else {
+      <ui-card [heading]="'import.whereFrom' | transloco" [lead]="'import.whereFromLead' | transloco">
+        <div class="tiles" role="group" [attr.aria-label]="'import.whereFrom' | transloco">
+          @for (s of sources(); track s.id) {
+            <button type="button" (click)="picked.set(s.id)">
+              <span class="mark" aria-hidden="true">{{ initials(s.name) }}</span>
+              <strong>{{ s.name }}</strong>
+            </button>
+          }
+          <button type="button" (click)="picked.set(other.id)">
+            <span class="mark" aria-hidden="true"><ui-icon name="file" [size]="20" /></span>
+            <strong>{{ other.name }}</strong>
+          </button>
+        </div>
         <ui-file-drop
-          [heading]="'import.dropFile' | transloco"
-          [hint]="'import.brokerFormats' | transloco"
+          [heading]="'import.dropAny' | transloco"
+          [hint]="'import.dropAnyHint' | transloco"
           [accept]="accept()"
           [multiple]="true"
           [busy]="busy()"
           (files)="send($event)"
         />
-        <ui-field
-          class="narrow"
-          [label]="'import.accountKind' | transloco"
-          [hint]="'import.accountKindHint' | transloco"
-        >
-          <select uiInput [(ngModel)]="wrapper">
-            <option value="">{{ 'import.detectFromFile' | transloco }}</option>
-            @for (w of wrappers; track w.value) {
-              <option [value]="w.value">{{ w.label }}</option>
-            }
-          </select>
-        </ui-field>
-      }
-      @for (o of outcomes(); track $index) {
-        @if (o.result; as r) {
-          <ui-notice kind="success">
-            <strong>{{ o.file }}</strong><br />
-            {{
-              'import.brokerResult'
-                | transloco
-                  : {
-                      summary: summary(r),
-                      dateFrom: (r.dateFrom | day),
-                      dateTo: (r.dateTo | day),
-                      accountName: r.accountName,
-                    }
-            }}
-          </ui-notice>
-          @for (w of r.warnings; track w) {
-            <ui-notice kind="warning">{{ w }}</ui-notice>
-          }
-        } @else {
-          <ui-notice kind="error"
-            ><strong>{{ o.file }}</strong
-            ><br />{{ o.error }}</ui-notice
-          >
-        }
-      }
-      @if (done() && chartLink()) {
-        <div>
-          <a uiButton routerLink="/investments"
-            ><ui-icon name="chart" />{{ 'import.seeChart' | transloco }}</a
-          >
-        </div>
-      }
-      @if (adapters.value(); as list) {
-        <div class="formats">
-          <p class="meta">{{ 'import.knownFiles' | transloco }}</p>
-          <ul>
-            @for (f of list; track f.id) {
-              <li>
-                <strong>{{ f.name }}</strong>&ngsp;
-                @if (!f.verified) {
-                  <ui-pill kind="warn">{{ 'import.inTesting' | transloco }}</ui-pill>
-                }
-                <span class="meta">{{ f.hint }}</span>
-              </li>
-            }
-          </ul>
-          <p class="meta">
-            {{ 'import.manualIn' | transloco }}
-            <a routerLink="/investments">{{ 'import.investmentsLink' | transloco }}</a>
-            {{ 'import.manualOut' | transloco }}
-          </p>
-        </div>
-      }
-      <ui-details [label]="'import.whereFile' | transloco">
-        <p>
-          {{ 'import.whereFileText' | transloco }}
-        </p>
-        <p>
-          {{ 'import.testingText' | transloco }}
-        </p>
-        <p>
-          {{ 'import.noFilesText' | transloco }}
-        </p>
-      </ui-details>
-    </ui-card>
+      </ui-card>
+    }
   `,
   styles: `
-    .narrow {
-      max-width: 380px;
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+      gap: 12px;
     }
-    .formats p {
+    .tiles button {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 64px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      text-align: left;
+    }
+    .tiles button:hover {
+      border-color: var(--control);
+      background: var(--bg);
+    }
+    .mark {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-s);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: var(--type-s);
+      font-weight: 500;
+    }
+    strong {
+      font-weight: 500;
+    }
+    .kinds {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+      gap: 24px;
+    }
+    section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    section ui-file-drop {
+      margin-top: auto;
+    }
+    h3,
+    p {
       margin: 0;
     }
-    ul {
+    h3 {
+      font-size: var(--type-base);
+    }
+    ol {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      margin: 8px 0;
+      margin: 0;
       padding-left: 20px;
-    }
-    li .meta {
-      display: block;
     }
   `,
 })
@@ -239,116 +227,130 @@ export class BrokerImport {
   private readonly api = inject(Api);
   /** Shows "Zobacz wykres" after a successful upload. */
   readonly chartLink = input(true);
-  /** After all files are sent; true when at least one of them was read. */
+  /** After all files are done; true when at least one of them was saved. */
   readonly imported = output<boolean>();
 
-  protected readonly wrappers = WRAPPERS;
-  protected readonly wrapper = signal('');
-  protected readonly adapters = get<Adapter[]>(() => ({ url: 'imports/adapters' }));
+  private readonly list = get<FileSource[]>(() => ({ url: 'imports/adapters' }));
+  protected readonly sources = computed(() => this.list.value() ?? []);
+  /** Any file with a table: the person points at its columns. */
+  protected readonly other: FileSource = {
+    id: OTHER,
+    broker: OTHER,
+    name: tr('import.otherFile'),
+    kinds: [
+      {
+        id: '',
+        name: tr('import.otherKind'),
+        brings: tr('import.otherBrings'),
+        steps: [tr('import.otherStep1'), tr('import.otherStep2'), tr('import.otherStep3')],
+        accept: '.csv,.xlsx',
+        verified: true,
+      },
+    ],
+  };
+  protected readonly picked = signal<string | null>(null);
+  protected readonly source = computed(() =>
+    this.picked() === OTHER ? this.other : this.sources().find((s) => s.id === this.picked()),
+  );
   protected readonly accept = computed(() => {
-    const types = (this.adapters.value() ?? []).flatMap((a) => a.accept.split(','));
-    return [...new Set([...types, '.csv', '.xlsx'].map((t) => t.trim()).filter(Boolean))].join(',');
+    const types = this.sources().flatMap((s) => s.kinds.flatMap((k) => k.accept.split(',')));
+    return [...new Set([...types, '.csv', '.xlsx'])].join(',');
   });
+
   protected readonly busy = signal(false);
+  protected readonly error = signal('');
+  protected readonly current = signal<Current | null>(null);
   protected readonly outcomes = signal<Outcome[]>([]);
-  protected readonly done = signal(false);
-
-  protected readonly asked = signal<{ file: File; question: Question } | null>(null);
-  protected readonly answer = new Submit();
-  protected readonly candidates = computed<Option<string>[]>(() => {
-    const names = new Map((this.adapters.value() ?? []).map((a) => [a.id, a.hint]));
-    return (this.asked()?.question.candidates ?? []).map((c) => ({
-      value: c.id,
-      label: c.name,
-      note: names.get(c.id),
-    }));
-  });
-  protected readonly adapter = signal('');
-  protected readonly fields: ColumnField<keyof Mapping>[] = [
-    { key: 'date', label: tr('import.dateColumn') },
-    { key: 'type', label: tr('import.operationKind'), hint: tr('import.operationKindHint') },
-    { key: 'amount', label: tr('import.amountColumn') },
-    { key: 'symbol', label: tr('import.symbol'), optional: true },
-    { key: 'quantity', label: tr('import.quantity'), optional: true },
-    { key: 'price', label: tr('import.price'), optional: true },
-    { key: 'comment', label: tr('import.comment'), optional: true },
-  ];
-  protected readonly mapping = signal<Mapping>(START);
-  protected readonly portfolio = get<Portfolio>(() =>
-    this.asked()?.question.needs === 'mapping' ? { url: 'investments/portfolio' } : undefined,
-  );
-  protected readonly accounts = computed(() =>
-    (this.portfolio.value()?.accounts ?? []).filter((a) => a.canChange),
-  );
-  protected readonly accountId = signal<number | null>(null);
-
-  private queue: File[] = [];
+  private queue: { file: File; adapter?: string }[] = [];
   private ok = false;
 
-  protected async send(files: File[]) {
-    this.outcomes.set([]);
-    this.done.set(false);
-    this.queue = [...files];
-    this.ok = false;
-    await this.drain();
+  protected initials(name: string) {
+    const words = name
+      .replace(/\(.*\)/, '')
+      .split(/\s+/)
+      .filter(Boolean);
+    return (words.length > 1 ? words.map((w) => w[0]).join('') : name).slice(0, 3);
   }
 
-  protected async resend() {
-    const a = this.asked();
-    if (!a) return;
-    const fields: Record<string, string> = {};
-    if (a.question.needs === 'adapter') fields['adapter'] = this.adapter();
-    else {
-      fields['mapping'] = JSON.stringify(this.mapping());
-      if (this.accountId()) fields['accountId'] = String(this.accountId());
-    }
-    let answer: Result | Question | undefined;
-    if (!(await this.answer.run(async () => (answer = await this.upload(a.file, fields))))) return;
-    if (answer) this.take(a.file, answer);
-    if (!this.asked()) await this.drain();
-  }
-
-  protected async skip() {
-    this.asked.set(null);
-    await this.drain();
-  }
-
-  protected summary(r: Result): string {
+  protected summary(r: ImportResult): string {
     const added = tr('import.addedOperations', { count: plural(r.rowsNew, 'import.operationCount') });
     return r.rowsDup ? tr('import.addedAndSkipped', { added, rowsDup: r.rowsDup }) : added;
   }
 
-  private async drain() {
+  protected async send(files: File[], adapter?: string) {
+    this.outcomes.set([]);
+    this.ok = false;
+    this.queue = files.map((file) => ({ file, adapter: adapter || undefined }));
+    await this.next();
+  }
+
+  /** The next file of the drop, or the end. */
+  protected async next() {
+    const item = this.queue.shift();
+    this.error.set('');
+    this.current.set(item ?? null);
+    if (item) await this.read({});
+    else if (this.ok) this.imported.emit(true);
+  }
+
+  /** Reads the file and counts what it would add; nothing is saved. */
+  protected async read(fields: Record<string, string>) {
+    const c = this.current();
+    if (!c) return;
     this.busy.set(true);
-    let file: File | undefined;
-    while (!this.asked() && (file = this.queue.shift())) {
-      try {
-        this.take(file, await this.upload(file));
-      } catch (e) {
-        this.outcomes.update((o) => [...o, { file: file!.name, error: errorText(e) }]);
-      }
+    this.error.set('');
+    try {
+      const answer = await this.api.upload<ImportPreview | Question>(
+        'imports/broker',
+        c.file,
+        this.fields(c, { ...fields, preview: 'true' }),
+      );
+      this.current.set(
+        answer.needs
+          ? { ...c, preview: undefined, question: answer }
+          : { ...c, question: undefined, preview: answer },
+      );
+    } catch (e) {
+      this.fail(c, e);
     }
     this.busy.set(false);
-    if (!this.asked()) this.imported.emit(this.ok);
+    if (!this.current()) await this.next();
   }
 
-  private take(file: File, answer: Result | Question) {
-    if (answer.needs) {
-      this.answer.reset();
-      this.adapter.set(answer.candidates[0]?.id ?? '');
-      this.mapping.set(START);
-      this.accountId.set(null);
-      this.asked.set({ file, question: answer });
-      return;
+  protected async answer(a: { adapter?: string; mapping?: Mapping }) {
+    this.current.update((c) => c && { ...c, ...a });
+    await this.read({});
+  }
+
+  protected async save(fields: Record<string, string>) {
+    const c = this.current();
+    if (!c) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const result = await this.api.upload<ImportResult>('imports/broker', c.file, this.fields(c, fields));
+      this.ok = true;
+      this.outcomes.update((o) => [...o, { file: c.file.name, result }]);
+      this.busy.set(false);
+      await this.next();
+    } catch (e) {
+      this.error.set(errorText(e));
+      this.busy.set(false);
     }
-    this.asked.set(null);
-    this.ok = true;
-    this.done.set(true);
-    this.outcomes.update((o) => [...o, { file: file.name, result: answer }]);
   }
 
-  private upload(file: File, fields: Record<string, string> = {}) {
-    if (this.wrapper()) fields['wrapper'] = this.wrapper();
-    return this.api.upload<Result | Question>('imports/broker', file, fields);
+  private fields(c: Current, more: Record<string, string>) {
+    return {
+      ...(c.adapter ? { adapter: c.adapter } : {}),
+      ...(c.mapping ? { mapping: JSON.stringify(c.mapping) } : {}),
+      ...more,
+    };
+  }
+
+  /** A file that cannot be read steps aside; a mistake in an answer leaves it to be corrected. */
+  private fail(c: Current, e: unknown) {
+    if (c.question || c.preview) return this.error.set(errorText(e));
+    this.outcomes.update((o) => [...o, { file: c.file.name, error: errorText(e) }]);
+    this.current.set(null);
   }
 }

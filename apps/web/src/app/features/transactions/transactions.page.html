@@ -1,7 +1,7 @@
 <div class="stack">
   <ui-page-header [heading]="'transactions.heading' | transloco" [lead]="'transactions.lead' | transloco">
     @if (canWrite()) {
-      <a uiButton="secondary" routerLink="/import"
+      <a uiButton="secondary" routerLink="/import" [queryParams]="{ from: 'bank' }"
         ><ui-icon name="import" />{{ 'common.uploadStatement' | transloco }}</a
       >
       <button uiButton type="button" (click)="adding.set(true)">
@@ -297,7 +297,9 @@
               [heading]="'transactions.empty' | transloco"
               [text]="'transactions.emptyText' | transloco"
             >
-              <a uiButton routerLink="/import">{{ 'common.uploadStatement' | transloco }}</a>
+              <a uiButton routerLink="/import" [queryParams]="{ from: 'bank' }">{{
+                'common.uploadStatement' | transloco
+              }}</a>
               <button uiButton="secondary" type="button" (click)="adding.set(true)">
                 {{ 'transactions.addCash' | transloco }}
               </button>

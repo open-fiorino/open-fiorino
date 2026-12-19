@@ -1,0 +1,116 @@
+{
+  "account": {
+    "number": null,
+    "currency": "PLN"
+  },
+  "assets": {
+    "PL0000000014": {
+      "name": "ABC0626",
+      "isin": "PL0000000014"
+    },
+    "PL0000000022": {
+      "name": "FOREST",
+      "isin": "PL0000000022"
+    }
+  },
+  "operations": [
+    {
+      "type": "redemption",
+      "date": "2026-06-22",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 1020.5
+        }
+      ],
+      "ref": "day:row:2026-06-22|Wykup obligacji ABC0626||1020.5|0",
+      "source": "2",
+      "label": "Wykup obligacji ABC0626",
+      "about": "PL0000000014"
+    },
+    {
+      "type": "dividend",
+      "date": "2026-06-10",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 20
+        }
+      ],
+      "ref": "day:row:2026-06-10|Wypłata dywidendy brutto FORESTX||20|0",
+      "source": "3",
+      "label": "Wypłata dywidendy brutto FORESTX",
+      "about": "PL0000000022"
+    },
+    {
+      "type": "interest",
+      "date": "2026-03-20",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 21.1
+        }
+      ],
+      "ref": "day:row:2026-03-20|Wypłata odsetek z tytułu obligacji ABC0626||21.1|0",
+      "source": "4",
+      "label": "Wypłata odsetek z tytułu obligacji ABC0626",
+      "about": "PL0000000014"
+    },
+    {
+      "type": "buy",
+      "date": "2026-03-02",
+      "changes": [
+        {
+          "asset": "PL0000000022",
+          "amount": 10
+        },
+        {
+          "currency": "PLN",
+          "amount": -505
+        }
+      ],
+      "ref": "day:row:2026-03-02|Rozliczenie transakcji kupna:|FOREST (PL0000000022) 10 x 50.00 PLN nr 000000000002|-505|0",
+      "source": "5",
+      "label": "Rozliczenie transakcji kupna",
+      "description": "FOREST (PL0000000022) 10 x 50.00 PLN nr 000000000002",
+      "price": 50,
+      "priceCurrency": "PLN",
+      "fee": 5
+    },
+    {
+      "type": "buy",
+      "date": "2026-03-02",
+      "changes": [
+        {
+          "asset": "PL0000000014",
+          "amount": 10
+        },
+        {
+          "currency": "PLN",
+          "amount": -1025.3
+        }
+      ],
+      "ref": "day:row:2026-03-02|Rozliczenie transakcji kupna:|ABC0626 (PL0000000014) 10 x 101.00 PLN nr 000000000001|-1025.3|0",
+      "source": "6",
+      "label": "Rozliczenie transakcji kupna",
+      "description": "ABC0626 (PL0000000014) 10 x 101.00 PLN nr 000000000001",
+      "price": 101,
+      "priceCurrency": "PLN"
+    },
+    {
+      "type": "deposit",
+      "date": "2026-03-01",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 2000
+        }
+      ],
+      "ref": "day:row:2026-03-01|Przelew do DM BOŚ||2000|0",
+      "source": "7",
+      "label": "Przelew do DM BOŚ"
+    }
+  ],
+  "balances": [],
+  "unrecognized": []
+}

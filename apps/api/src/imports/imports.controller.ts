@@ -34,6 +34,8 @@ const Upload = z.object({
   wrapper: z.enum(ACCOUNT_TYPES).optional(),
   accountId: z.coerce.number().int().positive().optional(),
   mapping: jsonField(Mapping).optional(),
+  newAccount: z.stringbool().optional(),
+  preview: z.stringbool().optional(),
 });
 
 @Controller('imports')

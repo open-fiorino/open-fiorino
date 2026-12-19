@@ -87,7 +87,7 @@ export function xtbFile(
 }
 
 export const upload = (request: APIRequestContext, file: ReturnType<typeof xtbFile>) =>
-  request.post('/api/imports/broker', { multipart: { file } });
+  request.post('/api/imports/broker', { multipart: { file, wrapper: 'regular' } });
 
 export async function noSidewaysScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -197,3 +197,16 @@ export async function apiToken(request: APIRequestContext, scope: 'read' | 'writ
 /** Opens one of the views of a loan. */
 export const loanView = (page: Page, name: 'Przegląd' | 'Harmonogram' | 'Nadpłaty' | 'Umowa') =>
   page.getByRole('group', { name: 'Widok' }).getByRole('button', { name, exact: true }).click();
+
+/** Drops a brokerage file on the Import screen and saves it as an account of the given kind. */
+export async function importBrokerFile(
+  page: Page,
+  file: Parameters<ReturnType<Page['locator']>['setInputFiles']>[0],
+  kind = 'Zwykły rachunek',
+) {
+  await page.locator('app-broker-import input[type=file]').last().setInputFiles(file);
+  const review = page.getByTestId('broker-review');
+  await expect(review.getByRole('button', { name: /^Zapisz/ })).toBeDisabled();
+  await review.getByRole('button', { name: new RegExp(`^${kind}`) }).click();
+  await review.getByRole('button', { name: /^Zapisz/ }).click();
+}

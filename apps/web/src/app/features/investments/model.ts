@@ -28,6 +28,8 @@ export interface Account {
   broker: string;
   brokerName: string | null;
   brokerLabel: string;
+  /** False: nobody picked the kind, the app took it for a regular one. */
+  kindConfirmed: boolean;
   canChange: boolean;
   value: number;
   /** Known only by values stated on some days (e.g. PPK): the change since the first one, contributions included. */

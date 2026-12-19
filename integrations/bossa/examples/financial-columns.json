@@ -1,0 +1,123 @@
+{
+  "account": {
+    "number": "00-00-123456",
+    "currency": "PLN"
+  },
+  "assets": {
+    "PLPKN0000018": {
+      "name": "ORLEN",
+      "isin": "PLPKN0000018"
+    }
+  },
+  "operations": [
+    {
+      "type": "deposit",
+      "date": "2026-01-02",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 10000
+        }
+      ],
+      "ref": "row:2026-01-02T00:00:00|Wpłata środków|||10000||0",
+      "source": "5",
+      "label": "Wpłata środków"
+    },
+    {
+      "type": "buy",
+      "date": "2026-01-05",
+      "changes": [
+        {
+          "asset": "PLPKN0000018",
+          "amount": 20
+        },
+        {
+          "currency": "PLN",
+          "amount": -1250
+        }
+      ],
+      "price": 62.5,
+      "priceCurrency": "PLN",
+      "ref": "row:2026-01-05T00:00:00|Kupno|ORLEN|20|-1250||0",
+      "source": "6",
+      "label": "Kupno"
+    },
+    {
+      "type": "fee",
+      "date": "2026-01-05",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -4.88
+        }
+      ],
+      "about": "PLPKN0000018",
+      "ref": "row:2026-01-05T00:00:00|Prowizja od transakcji kupna|ORLEN||-4.88||0",
+      "source": "7",
+      "label": "Prowizja od transakcji kupna"
+    },
+    {
+      "type": "sell",
+      "date": "2026-03-20",
+      "changes": [
+        {
+          "asset": "PLPKN0000018",
+          "amount": -10
+        },
+        {
+          "currency": "PLN",
+          "amount": 700
+        }
+      ],
+      "price": 70,
+      "priceCurrency": "PLN",
+      "ref": "row:2026-03-20T00:00:00|Sprzedaż|ORLEN|10|700||0",
+      "source": "8",
+      "label": "Sprzedaż"
+    },
+    {
+      "type": "fee",
+      "date": "2026-03-20",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -3
+        }
+      ],
+      "about": "PLPKN0000018",
+      "ref": "row:2026-03-20T00:00:00|Prowizja od transakcji sprzedaży|ORLEN||-3||0",
+      "source": "9",
+      "label": "Prowizja od transakcji sprzedaży"
+    },
+    {
+      "type": "dividend",
+      "date": "2026-07-15",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 42
+        }
+      ],
+      "about": "PLPKN0000018",
+      "ref": "row:2026-07-15T00:00:00|Dywidenda|ORLEN||42||0",
+      "source": "10",
+      "label": "Dywidenda"
+    },
+    {
+      "type": "tax",
+      "date": "2026-07-15",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -7.98
+        }
+      ],
+      "about": "PLPKN0000018",
+      "ref": "row:2026-07-15T00:00:00|Podatek od dywidendy|ORLEN||-7.98||0",
+      "source": "11",
+      "label": "Podatek od dywidendy"
+    }
+  ],
+  "balances": [],
+  "unrecognized": []
+}

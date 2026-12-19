@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { noSidewaysScroll, signUp, upload, xtbFile } from './helpers';
+import { noSidewaysScroll, signUp, upload, xtbFile, importBrokerFile } from './helpers';
 
 const HISTORY: Parameters<typeof xtbFile>[0] = [
   ['Deposit', null, '2020-01-02T08:00:00', 5000, 'Blik'],
@@ -23,7 +23,7 @@ test('from sign-up to the chart of an XTB file in three screens @phone', async (
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Dalej' }).click();
 
-  await page.locator('input[type=file]').first().setInputFiles(xtbFile(HISTORY));
+  await importBrokerFile(page, xtbFile(HISTORY));
   await expect(page).toHaveURL(/\/investments$/);
   const chart = page.getByRole('slider', { name: 'Zysk i strata dzień po dniu' });
   await expect(chart).toBeVisible();

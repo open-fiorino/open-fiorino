@@ -8,6 +8,9 @@ import {
   rangeStart,
   wrapperLabel,
   type Series,
+  flowOf,
+  operationIcon,
+  operationName,
 } from './model';
 
 const series: Series = {
@@ -104,6 +107,17 @@ describe('investment model', () => {
     expect(markerOf(sell, false, 'USD').text).toBe(
       'Sprzedaż: 1,5\u00a0szt. za 1\u00a0234\u00a0USD, wynik −21\u00a0USD',
     );
+  });
+
+  it('tells a redemption from a sale and a deposit from a withdrawal', () => {
+    expect(operationName({ type: 'sell', redemption: true })).toBe('Wykup');
+    expect(operationIcon({ type: 'sell', redemption: true })).toBe('success');
+    expect([operationIcon({ type: 'buy' }), operationIcon({ type: 'sell' })]).toEqual(['plus', 'minus']);
+    expect(flowOf({ date: '2026-03-02', amount: 500 })).toMatchObject({ kind: 'in', amount: 500 });
+    expect(flowOf({ date: '2026-03-02', amount: -500 }, 'USD')).toMatchObject({
+      kind: 'out',
+      currency: 'USD',
+    });
   });
 
   it('names wrappers and falls back to the raw value', () => {

@@ -2,21 +2,7 @@ import { round2 } from '../common/money.js';
 import { nominalOf } from '../prices/catalyst.js';
 import type { ParsedOp } from './adapters/adapter.js';
 
-/**
- * The security a short label means, e.g. `FORESTX` for `FOREST`: the same name, else the only one
- * that begins it or that it begins. Null when none or several fit.
- */
-export function sameSecurity<T extends { name: string }>(label: string, known: T[]): T | null {
-  const key = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const l = key(label);
-  const exact = known.find((k) => key(k.name) === l);
-  if (exact) return exact;
-  const near = known.filter((k) => {
-    const n = key(k.name);
-    return Math.min(n.length, l.length) >= 4 && (n.startsWith(l) || l.startsWith(n));
-  });
-  return near.length === 1 ? near[0] : null;
-}
+export { sameSecurity } from '@bilans/integrations';
 
 /** A trade already saved on the account. */
 export interface SavedTrade {
@@ -28,9 +14,6 @@ export interface SavedTrade {
   price: number;
   dayOnly: boolean;
 }
-
-/** Marks the ids of rows that carry only a day, so a later upload can tell them. */
-export const DAY_ID = 'day:';
 
 /**
  * Pairs the trades of two exports of one broker, one with times and one with days only. Each saved

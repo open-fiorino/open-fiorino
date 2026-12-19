@@ -3,8 +3,9 @@ import { strFromU8, unzipSync } from 'fflate';
 import { parse as parseHtml } from 'node-html-parser';
 import { tr } from '../i18n/texts.js';
 
-export type Cell = string | number | null;
-export type Sheets = Record<string, Cell[][]>;
+import type { Cell, Sheets } from '@bilans/integrations';
+
+export type { Cell, Sheets };
 
 const MAX_UNZIPPED = 20 * 1024 * 1024;
 const MAX_SHEETS = 50;

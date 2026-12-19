@@ -1,5 +1,5 @@
 /**
- * Writes samples/xtb-sample.xlsx: an invented account in the layout of an xStation export,
+ * Writes integrations/xtb/examples/cash.xlsx: an invented account in the layout of an xStation export,
  * with trades at real market prices. Needs the internet. Run: npm run sample -w api
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -107,10 +107,10 @@ for (const [date, symbol, name, gross, tax] of DIVIDENDS) {
 }
 
 rows.sort((a, b) => b.at.localeCompare(a.at));
-const out = new URL('../../../samples/', import.meta.url);
+const out = new URL('../../../integrations/xtb/examples/', import.meta.url);
 mkdirSync(out, { recursive: true });
 writeFileSync(
-  new URL('xtb-sample.xlsx', out),
+  new URL('cash.xlsx', out),
   writeXlsx({
     'Closed Positions': [['Account number', 'DEMO0001'], ['Closed Positions']],
     'Cash Operations': [
@@ -129,4 +129,4 @@ writeFileSync(
     ],
   }),
 );
-console.log(`samples/xtb-sample.xlsx: ${rows.length} rows`);
+console.log(`integrations/xtb/examples/cash.xlsx: ${rows.length} rows`);

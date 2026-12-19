@@ -41,7 +41,7 @@ async function seed(page: Page): Promise<number> {
       file: {
         name: 'xtb-sample.xlsx',
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        buffer: readFileSync('samples/xtb-sample.xlsx'),
+        buffer: readFileSync('integrations/xtb/examples/cash.xlsx'),
       },
     },
   });

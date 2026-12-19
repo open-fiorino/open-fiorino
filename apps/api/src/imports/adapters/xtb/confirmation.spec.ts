@@ -16,7 +16,7 @@ describe('parseXtbConfirmation', () => {
   it('reads the documented layout', async () => {
     const r = await readPdf(writePdf(CONFIRMATION), []);
     const parsed = parseXtbConfirmation(r.kind === 'text' ? r.text : '');
-    expect(parsed).toMatchObject({ account: '1000001', currency: 'PLN', wrapper: null });
+    expect(parsed).toMatchObject({ account: '1000001', currency: 'PLN' });
     expect(parsed?.ops).toEqual([
       {
         externalId: 'pdf-555001',
@@ -63,7 +63,6 @@ describe('parseXtbConfirmation', () => {
       account: null,
       currency: 'USD',
       currencyGuessed: false,
-      wrapper: null,
       warnings: [],
       ops: [
         expect.objectContaining({

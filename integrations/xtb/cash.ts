@@ -1,14 +1,31 @@
-import { round2 } from '../../../common/money.js';
-import type { Cell, Sheets } from '../../sheets.js';
-import { BrokerFormatError, type BrokerFile, type OpType, type ParsedOp } from '../adapter.js';
-import { parseNumber, parseTime } from '../common.js';
-import { tr } from '../../../i18n/texts.js';
+import {
+  type Asset,
+  type Balance,
+  type Cell,
+  type Operation,
+  type OperationType,
+  type Parsed,
+  parseNumber,
+  parseTime,
+  type ReadFile,
+  round2,
+  type Sheets,
+} from '../kit/index.js';
 
-export { parseNumber, parseTime };
-
-export type XtbFile = BrokerFile;
-
-export class XtbFormatError extends BrokerFormatError {}
+/** One row before it becomes an operation. */
+interface Row {
+  ref: string;
+  source: string;
+  type: OperationType;
+  label: string;
+  time: string;
+  symbol: string | null;
+  name: string | null;
+  quantity: number | null;
+  price: number | null;
+  amount: number;
+  comment: string;
+}
 
 const COLUMNS: Record<string, string[]> = {
   id: ['id', 'identyfikator', 'nr operacji'],
@@ -48,7 +65,7 @@ export function parseTrade(
 
 const isCloseTrade = (t: string) => /close trade|profit\/loss|zamknięcie pozycji/.test(t);
 
-function classify(raw: string, amount: number, comment: string): OpType {
+function classify(raw: string, amount: number, comment: string): OperationType {
   const t = raw.toLowerCase();
   if (/purchase|zakup|kupno|compra/.test(t)) return 'buy';
   if (/\bsale\b|\bsell\b|sprzeda|vende|venda/.test(t)) return 'sell';
@@ -64,6 +81,9 @@ function classify(raw: string, amount: number, comment: string): OpType {
 }
 
 interface Table {
+  sheet: string;
+  /** Rows above the first one, the header included. */
+  above: number;
   rows: Cell[][];
   col: Record<string, number>;
 }
@@ -81,7 +101,8 @@ export function findCashTable(sheets: Sheets): Table | null {
           if (col[key] === undefined && aliases.includes(norm(c))) col[key] = i;
         }
       });
-      if (REQUIRED.every((k) => col[k] !== undefined)) return { rows: rows.slice(h + 1), col };
+      if (REQUIRED.every((k) => col[k] !== undefined))
+        return { sheet: name, above: h + 1, rows: rows.slice(h + 1), col };
     }
   }
   return null;
@@ -103,7 +124,7 @@ function labelled(sheets: Sheets, label: RegExp, accept: RegExp): string | null 
 }
 
 /** Account currency from the ratio between money paid and the quoted value. */
-function guessCurrency(ops: ParsedOp[]): string | null {
+function guessCurrency(ops: Row[]): string | null {
   const ratio = (suffix: string) => {
     const r = ops
       .filter((o) => o.type === 'buy' && o.symbol?.endsWith(suffix) && o.quantity && o.price)
@@ -125,12 +146,12 @@ function guessCurrency(ops: ParsedOp[]): string | null {
  * `close trade` row holds the result. Other exports put the whole proceeds into the sale row.
  * The variant whose exchange rate is closer to the one paid at purchase wins, for the file as a whole.
  */
-function mergeCloseTrades(ops: ParsedOp[]): ParsedOp[] {
-  const closes = new Map<string, ParsedOp[]>();
+function mergeCloseTrades(ops: Row[]): Row[] {
+  const closes = new Map<string, Row[]>();
   const bought = new Map<string, { value: number; amount: number }>();
-  const key = (o: ParsedOp) => `${o.symbol}|${o.time}`;
+  const key = (o: Row) => `${o.symbol}|${o.time}`;
   for (const o of ops) {
-    if (o.type === 'cfd' && o.symbol && isCloseTrade(o.rawType.toLowerCase())) {
+    if (o.type === 'cfd' && o.symbol && isCloseTrade(o.label.toLowerCase())) {
       closes.set(key(o), [...(closes.get(key(o)) ?? []), o]);
     }
     if (o.type === 'buy' && o.symbol && o.price) {
@@ -140,7 +161,7 @@ function mergeCloseTrades(ops: ParsedOp[]): ParsedOp[] {
       bought.set(o.symbol, b);
     }
   }
-  const pairs: [ParsedOp, ParsedOp][] = [];
+  const pairs: [Row, Row][] = [];
   for (const o of ops) {
     if (o.type !== 'sell') continue;
     const profit = closes.get(key(o))?.shift();
@@ -157,7 +178,7 @@ function mergeCloseTrades(ops: ParsedOp[]): ParsedOp[] {
     alone += Math.abs(Math.log(Math.max(sale.amount, 0.01) / value)) * value;
     summed += Math.abs(Math.log(Math.max(sale.amount + profit.amount, 0.01) / value)) * value;
   }
-  const drop = new Set<ParsedOp>();
+  const drop = new Set<Row>();
   for (const [sale, profit] of pairs) {
     if (summed <= alone) sale.amount = round2(sale.amount + profit.amount);
     drop.add(profit);
@@ -165,8 +186,8 @@ function mergeCloseTrades(ops: ParsedOp[]): ParsedOp[] {
   return ops.filter((o) => !drop.has(o));
 }
 
-/** Tickers whose shares counted from the operations differ from the file's own list of open positions. */
-function differentPositions(sheets: Sheets, ops: ParsedOp[]): string[] {
+/** The file's own list of open positions: how many units of each ticker are held at its end. */
+function openPositions(sheets: Sheets): Balance[] {
   const rows =
     Object.entries(sheets).find(([name]) => /open positions|otwarte pozycje/i.test(name))?.[1] ?? [];
   const head = rows.findIndex((r) => r.some((c) => norm(c) === 'instrument/position'));
@@ -175,44 +196,40 @@ function differentPositions(sheets: Sheets, ops: ParsedOp[]): string[] {
     rows[head].findIndex((c) => norm(c) === k),
   );
   if (Math.min(symbol, category, volume) < 0) return [];
-  const left = new Map<string, number>();
-  const add = (k: string, n: number) => left.set(k, (left.get(k) ?? 0) + n);
+  const held = new Map<string, number>();
   // Only the row that sums an instrument up has a category; its positions follow without one.
   for (const r of rows.slice(head + 1)) {
-    if (/^(stock|etf)$/.test(norm(r[category])))
-      add(String(r[symbol]).trim().toUpperCase(), -parseNumber(r[volume]));
+    if (!/^(stock|etf)$/.test(norm(r[category]))) continue;
+    const key = String(r[symbol]).trim().toUpperCase();
+    held.set(key, (held.get(key) ?? 0) + parseNumber(r[volume]));
   }
-  for (const o of ops) if (o.symbol && o.quantity) add(o.symbol, o.type === 'buy' ? o.quantity : -o.quantity);
-  return [...left].filter(([, n]) => Math.abs(n) > 1e-4).map(([k]) => k);
+  return [...held].map(([asset, amount]) => ({ date: null, asset, amount }));
 }
 
-export function parseXtb(sheets: Sheets, filename = ''): XtbFile {
+/** The `Cash Operations` sheet of an xStation export, or the older CSV and HTML with the same columns. */
+export function readCash({ name: filename, sheets }: ReadFile): Parsed {
   const table = findCashTable(sheets);
-  if (!table) {
-    throw new XtbFormatError(tr('imports.xtbNotFound'));
-  }
-  const get = (r: Cell[], k: string) => (table.col[k] === undefined ? undefined : r[table.col[k]]);
-  const warnings: string[] = [];
-  const unread: string[] = [];
-  const unknown = new Map<string, number>();
-  const products = new Set<string>();
+  const unrecognized: Parsed['unrecognized'] = [];
   const seen = new Map<string, number>();
-  let ops: ParsedOp[] = [];
+  let rows: Row[] = [];
+  const get = (r: Cell[], k: string) => (table?.col[k] === undefined ? undefined : r[table.col[k]]);
 
-  for (const r of table.rows) {
-    const rawType = String(get(r, 'type') ?? '').trim();
+  for (const [i, r] of (table?.rows ?? []).entries()) {
+    const line = String(table!.above + i + 1);
+    const source = Object.keys(sheets).length > 1 ? `${table!.sheet}!${line}` : line;
+    const label = String(get(r, 'type') ?? '').trim();
     const comment = String(get(r, 'comment') ?? '').trim();
     const time = parseTime(get(r, 'time'));
     const amount = parseNumber(get(r, 'amount'));
     if (!time) {
       // A table that ends (totals, the next section) has rows without a date.
-      if (rawType && !/^(total|razem|suma)/i.test(rawType) && Number.isFinite(amount) && get(r, 'time')) {
-        unread.push(rawType);
+      if (label && !/^(total|razem|suma)/i.test(label) && Number.isFinite(amount) && get(r, 'time')) {
+        unrecognized.push({ source, text: label });
       }
       continue;
     }
     if (!Number.isFinite(amount)) {
-      unread.push(rawType);
+      unrecognized.push({ source, text: label });
       continue;
     }
     const symbol =
@@ -220,76 +237,73 @@ export function parseXtb(sheets: Sheets, filename = ''): XtbFile {
         .trim()
         .toUpperCase() || null;
     const trade = symbol ? parseTrade(comment) : null;
-    let type = classify(rawType, amount, comment);
+    let type = classify(label, amount, comment);
     if (type === 'buy' || type === 'sell' || (type === 'other' && trade)) {
       if (!trade) {
-        unread.push(`${rawType}: ${comment}`);
+        unrecognized.push({ source, text: `${label}: ${comment}` });
         continue;
       }
       type = trade.side;
     }
-    if (type === 'other') unknown.set(rawType, (unknown.get(rawType) ?? 0) + 1);
-    products.add(norm(get(r, 'product')));
-
     const id = get(r, 'id');
-    let externalId = id === null || id === undefined || id === '' ? '' : String(id).trim();
-    if (!externalId) {
+    let ref = id === null || id === undefined || id === '' ? '' : String(id).trim();
+    if (!ref) {
       const base = `${time}|${symbol ?? ''}|${amount}|${comment}`;
       const n = seen.get(base) ?? 0;
       seen.set(base, n + 1);
-      externalId = `row:${base}|${n}`;
+      ref = `row:${base}|${n}`;
     }
-    ops.push({
-      externalId,
+    const moved = type === 'buy' || type === 'sell';
+    rows.push({
+      ref,
+      source,
       type,
-      rawType,
+      label,
       time,
       symbol,
       name: String(get(r, 'name') ?? '').trim() || null,
-      quantity: type === 'buy' || type === 'sell' ? trade!.quantity : null,
-      price: type === 'buy' || type === 'sell' ? trade!.price : null,
+      quantity: moved ? trade!.quantity : null,
+      price: moved ? trade!.price : null,
       amount: round2(amount),
       comment,
     });
   }
-  if (!ops.length) throw new XtbFormatError(tr('imports.xtbEmpty'));
 
-  ops = mergeCloseTrades(ops).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
-
-  if (unread.length) {
-    warnings.push(tr('imports.unreadRows', { count: unread.length, example: unread[0].slice(0, 80) }));
+  rows = mergeCloseTrades(rows);
+  const inName = /(?:^|[_\W])(PLN|EUR|USD|GBP|CZK|HUF|RON)(?=[_\W]|$)/i.exec(filename)?.[1].toUpperCase();
+  const currency = labelled(sheets, /^(currency|waluta)$/, CURRENCIES) ?? inName ?? guessCurrency(rows);
+  const assets: Record<string, Asset> = {};
+  for (const r of rows) {
+    if (r.symbol && !assets[r.symbol]?.name) assets[r.symbol] = { name: r.name, symbol: r.symbol };
   }
-  const different = differentPositions(sheets, ops);
-  if (different.length) {
-    warnings.push(
-      tr('imports.positionsDiffer', {
-        names: different.slice(0, 5).join(', '),
-        more: different.length > 5 ? tr('imports.andOthers') : '',
-      }),
-    );
-  }
-  for (const [t, n] of unknown) warnings.push(tr('imports.unknownKind', { kind: t, n }));
-
-  const nameCurrency = /(?:^|[_\W])(PLN|EUR|USD|GBP|CZK|HUF|RON)(?=[_\W]|$)/i
-    .exec(filename)?.[1]
-    .toUpperCase();
-  const known = labelled(sheets, /^(currency|waluta)$/, CURRENCIES) ?? nameCurrency ?? guessCurrency(ops);
-  if (!known) warnings.push(tr('imports.currencyAssumed'));
-
-  const hint = `${filename.replace(/_/g, ' ')} ${[...products].join(' ')} ${ops.map((o) => (o.type === 'deposit' ? o.rawType : '')).join(' ')}`;
   return {
-    account:
-      labelled(
-        sheets,
-        /^(account number|account|numer rachunku|numer konta|rachunek)$/,
-        /^(?=.*\d)[A-Z0-9-]{4,20}$/i,
-      ) ??
-      /(?:^|\D)(\d{6,10})(?=\D|$)/.exec(filename)?.[1] ??
-      null,
-    currency: known ?? 'PLN',
-    currencyGuessed: !known,
-    wrapper: /\bIKZE\b/i.test(hint) ? 'ikze' : /\bIKE\b/i.test(hint) ? 'ike' : null,
-    ops,
-    warnings,
+    account: {
+      number:
+        labelled(
+          sheets,
+          /^(account number|account|numer rachunku|numer konta|rachunek)$/,
+          /^(?=.*\d)[A-Z0-9-]{4,20}$/i,
+        ) ??
+        /(?:^|\D)(\d{6,10})(?=\D|$)/.exec(filename)?.[1] ??
+        null,
+      currency,
+    },
+    assets,
+    operations: rows.map((r): Operation => ({
+      type: r.type,
+      date: r.time,
+      changes: [
+        ...(r.quantity ? [{ asset: r.symbol!, amount: r.type === 'buy' ? r.quantity : -r.quantity }] : []),
+        { currency: currency ?? 'PLN', amount: r.amount },
+      ],
+      ...(r.symbol && !r.quantity ? { about: r.symbol } : {}),
+      ...(r.price === null ? {} : { price: r.price }),
+      ref: r.ref,
+      source: r.source,
+      label: r.label,
+      ...(r.comment ? { description: r.comment } : {}),
+    })),
+    balances: openPositions(sheets),
+    unrecognized,
   };
 }

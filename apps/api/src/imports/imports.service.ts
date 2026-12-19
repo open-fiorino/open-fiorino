@@ -17,9 +17,9 @@ import {
   type ParsedOp,
   RawFile,
 } from './adapters/adapter.js';
-import { adapterById, ADAPTERS, detect } from './adapters/index.js';
+import { adaptersById, ADAPTERS, detect } from './adapters/index.js';
 import { type BrokerMapping, brokerGrid, parseMapped } from './adapters/mapped.js';
-import { DAY_ID, pairTrades, redeem, sameSecurity, type SavedTrade } from './settle.js';
+import { pairTrades, redeem, sameSecurity, type SavedTrade } from './settle.js';
 import { problem, tr } from '../i18n/texts.js';
 
 export const IMPORTS: ListSpec = {
@@ -49,8 +49,12 @@ export interface BrokerUpload {
   wrapper?: AccountType;
   /** Columns pointed at by the person for a file no adapter reads. */
   mapping?: BrokerMapping;
-  /** Where operations of a file without an account number go; left out: the person's own fallback. */
+  /** Where the operations go; left out: the account with the number in the file, else the person's own fallback. */
   accountId?: number;
+  /** A new account, also when the person has one of the same kind. */
+  newAccount?: boolean;
+  /** Reads and counts everything, saves nothing. */
+  preview?: boolean;
 }
 
 /** The file was not saved: the person has to pick the adapter or point at the columns. */
@@ -75,6 +79,33 @@ export interface ImportResult {
   counts: Record<string, number>;
   warnings: string[];
 }
+
+/** What an upload would do, shown before it is saved. */
+export interface ImportPreview extends ImportResult {
+  preview: true;
+  /** Of the file: `Historia finansowa`. */
+  kindName: string;
+  /** The account the file belongs to by its number, or the only one at this broker; null: a new one. */
+  match: number | null;
+  /** Accounts at this broker the person may add to. */
+  accounts: { id: number; name: string; wrapper: AccountType; confirmed: boolean }[];
+  /** Newest first. */
+  rows: Pick<ParsedOp, 'time' | 'type' | 'redemption' | 'name' | 'quantity' | 'amount'>[];
+  /** Operations in the file, of which `rows` are the newest. */
+  count: number;
+  currency: string;
+  broker: string;
+  unrecognized: { source: string; text: string }[];
+  unrecognizedCount: number;
+}
+
+/** Carries the counts out of a transaction that must leave nothing behind. */
+class Preview extends Error {
+  constructor(readonly result: ImportResult) {
+    super('preview');
+  }
+}
+const PREVIEW_ROWS = 8;
 
 /** Creates missing instruments and returns symbol -> id. */
 export async function upsertInstruments(
@@ -170,12 +201,12 @@ async function joinExports(q: Queryable, accountId: number, ops: ParsedOp[]) {
   const days = trades.map((o) => o.time.slice(0, 10)).sort();
   const saved = await q.query<SavedTrade>(
     `SELECT o.external_id AS "externalId", i.symbol, o.type, o.time::date::text AS day,
-            o.quantity::float8 AS quantity, o.price::float8 AS price, o.external_id LIKE $4 AS "dayOnly"
+            o.quantity::float8 AS quantity, o.price::float8 AS price, o.time::time = '00:00' AS "dayOnly"
      FROM broker_ops o JOIN instruments i ON i.id = o.instrument_id
      WHERE o.account_id = $1 AND o.source = 'file' AND o.type IN ('buy', 'sell') AND o.price IS NOT NULL
        AND o.time::date BETWEEN $2 AND $3
      ORDER BY o.time, o.id`,
-    [accountId, days[0], days.at(-1), `${DAY_ID}%`],
+    [accountId, days[0], days.at(-1)],
   );
   const clean = ops.map((o) => (o.symbol ? { ...o, symbol: cleanSymbol(o.symbol) } : o));
   const { skip, replace } = pairTrades(clean, saved);
@@ -200,6 +231,16 @@ async function heldBefore(q: Queryable, accountId: number, o: ParsedOp) {
     [accountId, cleanSymbol(o.symbol!), o.time.slice(0, 10), o.externalId],
   );
   return row;
+}
+
+/** Where an upload goes and what it is. */
+export interface ImportTarget {
+  wrapper?: AccountType;
+  accountId?: number;
+  newAccount?: boolean;
+  adapter: string;
+  broker: string;
+  source: 'file' | 'mail';
 }
 
 @Injectable()
@@ -256,14 +297,18 @@ export class ImportsService {
 
   /** Lists the formats the import reads, for the import screen. */
   adapters() {
-    return ADAPTERS.map((a) => ({
-      id: a.id,
-      broker: a.broker,
-      name: a.name,
-      verified: a.verified,
-      hint: a.hint,
-      accept: a.accept,
-    }));
+    const groups = new Map<string, { id: string; broker: string; name: string; kinds: unknown[] }>();
+    for (const a of ADAPTERS) {
+      const group = groups.get(a.integration) ?? {
+        id: a.integration,
+        broker: a.broker,
+        name: brokerOf(a.broker).name,
+        kinds: [],
+      };
+      group.kinds.push({ ...a.kind, id: a.id, verified: a.verified, accept: a.accept });
+      groups.set(a.integration, group);
+    }
+    return [...groups.values()];
   }
 
   /**
@@ -275,16 +320,17 @@ export class ImportsService {
     m: Member,
     upload: { name: string; data: Uint8Array },
     opts: BrokerUpload = {},
-  ): Promise<ImportResult | ImportQuestion> {
+  ): Promise<ImportResult | ImportPreview | ImportQuestion> {
     const file = new RawFile(upload.name, upload.data);
     let adapter: BrokerAdapter | undefined;
     let parsed: BrokerFile;
     try {
       if (opts.mapping) parsed = parseMapped(file, opts.mapping);
       else {
-        const picked = opts.adapter ? adapterById(opts.adapter) : undefined;
-        if (opts.adapter && !picked) throw new BrokerFormatError(tr('imports.unknownFormat'));
-        const found = picked ? [{ adapter: picked, score: 1 }] : detect(file);
+        const among = opts.adapter ? adaptersById(opts.adapter) : ADAPTERS;
+        if (!among.length) throw new BrokerFormatError(tr('imports.unknownFormat'));
+        const found = detect(file, among);
+        if (!found.length && opts.adapter) throw new BrokerFormatError(this.notOf(file, among));
         if (!found.length) return this.question(file, 'mapping');
         if (found.length > 1 && found[1].score >= found[0].score - 0.1) {
           return this.question(
@@ -299,13 +345,80 @@ export class ImportsService {
     } catch (e) {
       throw new BadRequestException(e instanceof BrokerFormatError ? e.message : tr('imports.unreadable'));
     }
-    return this.importParsed(m, upload.name, parsed, {
+    const target = {
       wrapper: opts.wrapper,
       accountId: opts.accountId,
-      adapter: adapter?.id ?? 'mapped',
+      newAccount: opts.newAccount,
+      adapter: adapter?.integration ?? 'mapped',
       broker: adapter?.broker ?? 'other',
-      source: 'file',
-    });
+      source: 'file' as const,
+    };
+    return opts.preview
+      ? this.preview(m, upload.name, parsed, { ...target, kindName: adapter?.kind.name ?? '' })
+      : this.importParsed(m, upload.name, parsed, target);
+  }
+
+  /** A file of another broker than the one picked, named when it is known. */
+  private notOf(file: RawFile, among: readonly BrokerAdapter[]): string {
+    const other = detect(file)[0]?.adapter;
+    const name = brokerOf(among[0].broker).name;
+    return other
+      ? tr('imports.otherBroker', { name, other: other.name })
+      : tr('imports.notThisFile', { name: among[0].name, steps: among[0].kind.steps.join(' ') });
+  }
+
+  private async preview(
+    m: Member,
+    filename: string,
+    parsed: BrokerFile,
+    o: ImportTarget & { kindName: string },
+  ): Promise<ImportPreview> {
+    const scope = await this.access.scope(m);
+    const accounts = await this.db.query<ImportPreview['accounts'][number] & { number: string }>(
+      `SELECT id, name, number, wrapper, kind_confirmed AS confirmed FROM broker_accounts
+       WHERE id = ANY($1::bigint[]) AND broker = $2 ORDER BY id`,
+      [scope.ids('broker', 'write'), o.broker],
+    );
+    const byNumber = parsed.account ? accounts.find((a) => a.number === parsed.account) : undefined;
+    // Without a number in the file the only account at the broker is the likely one; the person may change it.
+    const match = byNumber ?? (!parsed.account && accounts.length === 1 ? accounts[0] : undefined);
+    const accountId = o.newAccount ? undefined : (o.accountId ?? match?.id);
+    let result: ImportResult | undefined;
+    try {
+      await this.importParsed(m, filename, parsed, {
+        ...o,
+        accountId,
+        newAccount: !accountId,
+        preview: true,
+      });
+    } catch (e) {
+      if (!(e instanceof Preview)) throw e;
+      result = e.result;
+    }
+    const unread = parsed.unrecognized ?? [];
+    return {
+      ...result!,
+      preview: true,
+      kindName: o.kindName,
+      match: match?.id ?? null,
+      accounts: accounts.map(({ id, name, wrapper, confirmed }) => ({ id, name, wrapper, confirmed })),
+      currency: parsed.currency,
+      broker: o.broker,
+      rows: parsed.ops
+        .slice(-PREVIEW_ROWS)
+        .reverse()
+        .map(({ time, type, redemption, name, quantity, amount }) => ({
+          time,
+          type,
+          redemption,
+          name,
+          quantity,
+          amount,
+        })),
+      count: parsed.ops.length,
+      unrecognized: unread.slice(0, 20),
+      unrecognizedCount: unread.length,
+    };
   }
 
   private question(
@@ -335,16 +448,10 @@ export class ImportsService {
     m: Member,
     filename: string,
     parsed: BrokerFile,
-    o: {
-      wrapper?: AccountType;
-      accountId?: number;
-      adapter: string;
-      broker: string;
-      source: 'file' | 'mail';
-    },
+    o: ImportTarget & { preview?: boolean },
   ): Promise<ImportResult> {
     const { wrapper, source } = o;
-    const kind = wrapper ?? parsed.wrapper ?? 'regular';
+    const kind = wrapper ?? 'regular';
     const warnings = [...parsed.warnings];
 
     const scope = await this.access.scope(m);
@@ -358,15 +465,7 @@ export class ImportsService {
     const result = await this.db.tx(async (q) => {
       const account = o.accountId
         ? await this.chosenAccount(q, scope, o.accountId, wrapper)
-        : await this.accountOf(
-            q,
-            m,
-            scope,
-            parsed,
-            o.broker,
-            kind,
-            wrapper !== undefined || parsed.wrapper !== null,
-          );
+        : await this.accountOf(q, m, scope, parsed, o.broker, kind, wrapper !== undefined, !!o.newAccount);
       if (account.currency !== parsed.currency && !parsed.currencyGuessed) {
         warnings.push(tr('imports.wrongCurrency', { currency: account.currency, inFile: parsed.currency }));
       }
@@ -412,7 +511,7 @@ export class ImportsService {
       ]);
       const counts: Record<string, number> = {};
       for (const t of added) counts[t] = (counts[t] ?? 0) + 1;
-      return {
+      const done: ImportResult = {
         id: imp.id,
         adapter: o.adapter,
         accountId: account.id,
@@ -425,6 +524,8 @@ export class ImportsService {
         counts,
         warnings,
       };
+      if (o.preview) throw new Preview(done);
+      return done;
     });
     void this.sync.run();
     return result;
@@ -442,6 +543,7 @@ export class ImportsService {
     broker: string,
     kind: AccountType,
     kindKnown: boolean,
+    fresh: boolean,
   ) {
     // An account hidden from the member answers like a number the household does not know.
     const byNumber = async (number: string) => {
@@ -460,12 +562,17 @@ export class ImportsService {
       number = `plik-${kind}-${m.id}`;
       found = await byNumber(number);
     }
+    if (fresh && !parsed.account && found) {
+      number = `plik-${kind}-${m.id}-${Date.now()}`;
+      found = undefined;
+    }
     if (found && !scope.allows('broker', found.id, 'write')) {
       throw new ForbiddenException(problem('imports.notYourAccount'));
     }
     if (found) {
       const [account] = await q.query<{ id: number; name: string; currency: string }>(
-        `UPDATE broker_accounts SET wrapper = CASE WHEN $3 THEN $2 ELSE wrapper END WHERE id = $1
+        `UPDATE broker_accounts SET wrapper = CASE WHEN $3 THEN $2 ELSE wrapper END,
+                kind_confirmed = kind_confirmed OR $3 WHERE id = $1
          RETURNING id, name, currency`,
         [found.id, kind, kindKnown],
       );
@@ -475,9 +582,9 @@ export class ImportsService {
       kind === 'regular' ? '' : ` ${ACCOUNT_TYPE_NAMES[kind]}`
     }${parsed.currency === 'PLN' ? '' : ` ${parsed.currency}`}`;
     const [account] = await q.query<{ id: number; name: string; currency: string }>(
-      `INSERT INTO broker_accounts (household_id, user_id, broker, number, name, currency, wrapper)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, currency`,
-      [m.householdId, m.id, broker, number, name, parsed.currency, kind],
+      `INSERT INTO broker_accounts (household_id, user_id, broker, number, name, currency, wrapper, kind_confirmed)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, name, currency`,
+      [m.householdId, m.id, broker, number, name, parsed.currency, kind, kindKnown],
     );
     return account;
   }
@@ -486,7 +593,8 @@ export class ImportsService {
   private async chosenAccount(q: Queryable, scope: Scope, id: number, wrapper?: AccountType) {
     scope.need('broker', id, 'write');
     const [account] = await q.query<{ id: number; name: string; currency: string }>(
-      `UPDATE broker_accounts SET wrapper = coalesce($2, wrapper) WHERE id = $1 RETURNING id, name, currency`,
+      `UPDATE broker_accounts SET wrapper = coalesce($2, wrapper), kind_confirmed = kind_confirmed OR $2 IS NOT NULL
+       WHERE id = $1 RETURNING id, name, currency`,
       [id, wrapper ?? null],
     );
     return account;

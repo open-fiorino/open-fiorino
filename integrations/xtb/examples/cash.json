@@ -1,0 +1,623 @@
+{
+  "account": {
+    "number": "DEMO0001",
+    "currency": "PLN"
+  },
+  "assets": {
+    "VWCE.DE": {
+      "name": "Vanguard FTSE All-World",
+      "symbol": "VWCE.DE"
+    },
+    "PKO.PL": {
+      "name": "PKO BP",
+      "symbol": "PKO.PL"
+    },
+    "NVDA.US": {
+      "name": "NVIDIA",
+      "symbol": "NVDA.US"
+    },
+    "KGH.PL": {
+      "name": "KGHM",
+      "symbol": "KGH.PL"
+    },
+    "CDR.PL": {
+      "name": "CD Projekt",
+      "symbol": "CDR.PL"
+    },
+    "AAPL.US": {
+      "name": "Apple",
+      "symbol": "AAPL.US"
+    }
+  },
+  "operations": [
+    {
+      "type": "buy",
+      "date": "2025-04-08T10:15:00",
+      "changes": [
+        {
+          "asset": "VWCE.DE",
+          "amount": 25
+        },
+        {
+          "currency": "PLN",
+          "amount": -12447.9
+        }
+      ],
+      "price": 115.94,
+      "ref": "100000028",
+      "source": "Cash Operations!6",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 25 @ 115.9400"
+    },
+    {
+      "type": "deposit",
+      "date": "2025-04-08T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 12500
+        }
+      ],
+      "ref": "100000027",
+      "source": "Cash Operations!7",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "dividend",
+      "date": "2024-08-21T12:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 388.5
+        }
+      ],
+      "about": "PKO.PL",
+      "ref": "100000035",
+      "source": "Cash Operations!8",
+      "label": "Dividend",
+      "description": "PKO.PL PLN / SHR"
+    },
+    {
+      "type": "tax",
+      "date": "2024-08-21T12:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -73.82
+        }
+      ],
+      "about": "PKO.PL",
+      "ref": "100000036",
+      "source": "Cash Operations!9",
+      "label": "Withholding tax",
+      "description": "PKO.PL PLN WHT 19%"
+    },
+    {
+      "type": "buy",
+      "date": "2024-08-07T10:15:00",
+      "changes": [
+        {
+          "asset": "VWCE.DE",
+          "amount": 20
+        },
+        {
+          "currency": "PLN",
+          "amount": -10142.13
+        }
+      ],
+      "price": 117.5,
+      "ref": "100000026",
+      "source": "Cash Operations!10",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 20 @ 117.5000"
+    },
+    {
+      "type": "deposit",
+      "date": "2024-08-07T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 10200
+        }
+      ],
+      "ref": "100000025",
+      "source": "Cash Operations!11",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "dividend",
+      "date": "2023-08-22T12:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 192
+        }
+      ],
+      "about": "PKO.PL",
+      "ref": "100000033",
+      "source": "Cash Operations!12",
+      "label": "Dividend",
+      "description": "PKO.PL PLN / SHR"
+    },
+    {
+      "type": "tax",
+      "date": "2023-08-22T12:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -36.48
+        }
+      ],
+      "about": "PKO.PL",
+      "ref": "100000034",
+      "source": "Cash Operations!13",
+      "label": "Withholding tax",
+      "description": "PKO.PL PLN WHT 19%"
+    },
+    {
+      "type": "buy",
+      "date": "2023-05-04T10:15:00",
+      "changes": [
+        {
+          "asset": "NVDA.US",
+          "amount": 5
+        },
+        {
+          "currency": "PLN",
+          "amount": -5725.59
+        }
+      ],
+      "price": 275.62,
+      "ref": "100000024",
+      "source": "Cash Operations!14",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 5 @ 275.6200"
+    },
+    {
+      "type": "deposit",
+      "date": "2023-05-04T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 5800
+        }
+      ],
+      "ref": "100000023",
+      "source": "Cash Operations!15",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "buy",
+      "date": "2022-10-12T10:15:00",
+      "changes": [
+        {
+          "asset": "PKO.PL",
+          "amount": 150
+        },
+        {
+          "currency": "PLN",
+          "amount": -3315
+        }
+      ],
+      "price": 22.1,
+      "ref": "100000022",
+      "source": "Cash Operations!16",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 150 @ 22.10"
+    },
+    {
+      "type": "deposit",
+      "date": "2022-10-12T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 3400
+        }
+      ],
+      "ref": "100000021",
+      "source": "Cash Operations!17",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "buy",
+      "date": "2022-06-15T10:15:00",
+      "changes": [
+        {
+          "asset": "VWCE.DE",
+          "amount": 25
+        },
+        {
+          "currency": "PLN",
+          "amount": -10632.04
+        }
+      ],
+      "price": 91.18,
+      "ref": "100000020",
+      "source": "Cash Operations!18",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 25 @ 91.1800"
+    },
+    {
+      "type": "deposit",
+      "date": "2022-06-15T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 10700
+        }
+      ],
+      "ref": "100000019",
+      "source": "Cash Operations!19",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "sell",
+      "date": "2021-04-12T10:15:00",
+      "changes": [
+        {
+          "asset": "KGH.PL",
+          "amount": -60
+        },
+        {
+          "currency": "PLN",
+          "amount": 11178
+        }
+      ],
+      "price": 186.3,
+      "ref": "100000018",
+      "source": "Cash Operations!20",
+      "label": "Stock sell",
+      "description": "CLOSE BUY 60 @ 186.30"
+    },
+    {
+      "type": "buy",
+      "date": "2021-01-14T10:15:00",
+      "changes": [
+        {
+          "asset": "CDR.PL",
+          "amount": 30
+        },
+        {
+          "currency": "PLN",
+          "amount": -7950
+        }
+      ],
+      "price": 265,
+      "ref": "100000017",
+      "source": "Cash Operations!21",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 30 @ 265.00"
+    },
+    {
+      "type": "deposit",
+      "date": "2021-01-14T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 8000
+        }
+      ],
+      "ref": "100000016",
+      "source": "Cash Operations!22",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "sell",
+      "date": "2020-08-05T10:15:00",
+      "changes": [
+        {
+          "asset": "CDR.PL",
+          "amount": -60
+        },
+        {
+          "currency": "PLN",
+          "amount": 24600
+        }
+      ],
+      "price": 410,
+      "ref": "100000015",
+      "source": "Cash Operations!23",
+      "label": "Stock sell",
+      "description": "CLOSE BUY 60 @ 410.00"
+    },
+    {
+      "type": "buy",
+      "date": "2020-03-18T10:15:00",
+      "changes": [
+        {
+          "asset": "VWCE.DE",
+          "amount": 40
+        },
+        {
+          "currency": "PLN",
+          "amount": -10068.8
+        }
+      ],
+      "price": 56.18,
+      "ref": "100000014",
+      "source": "Cash Operations!24",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 40 @ 56.1800"
+    },
+    {
+      "type": "deposit",
+      "date": "2020-03-18T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 10100
+        }
+      ],
+      "ref": "100000013",
+      "source": "Cash Operations!25",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "buy",
+      "date": "2020-03-16T10:15:00",
+      "changes": [
+        {
+          "asset": "KGH.PL",
+          "amount": 50
+        },
+        {
+          "currency": "PLN",
+          "amount": -2577
+        }
+      ],
+      "price": 51.54,
+      "ref": "100000012",
+      "source": "Cash Operations!26",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 50 @ 51.54"
+    },
+    {
+      "type": "deposit",
+      "date": "2020-03-16T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 2600
+        }
+      ],
+      "ref": "100000011",
+      "source": "Cash Operations!27",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "buy",
+      "date": "2018-11-20T10:15:00",
+      "changes": [
+        {
+          "asset": "AAPL.US",
+          "amount": 6
+        },
+        {
+          "currency": "PLN",
+          "amount": -4024.53
+        }
+      ],
+      "price": 176.98,
+      "ref": "100000010",
+      "source": "Cash Operations!28",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 6 @ 176.9800"
+    },
+    {
+      "type": "deposit",
+      "date": "2018-11-20T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 4100
+        }
+      ],
+      "ref": "100000009",
+      "source": "Cash Operations!29",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "buy",
+      "date": "2018-02-06T10:15:00",
+      "changes": [
+        {
+          "asset": "CDR.PL",
+          "amount": 20
+        },
+        {
+          "currency": "PLN",
+          "amount": -2120
+        }
+      ],
+      "price": 106,
+      "ref": "100000008",
+      "source": "Cash Operations!30",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 20 @ 106.00"
+    },
+    {
+      "type": "deposit",
+      "date": "2018-02-06T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 2200
+        }
+      ],
+      "ref": "100000007",
+      "source": "Cash Operations!31",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "dividend",
+      "date": "2017-08-17T12:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 35
+        }
+      ],
+      "about": "KGH.PL",
+      "ref": "100000031",
+      "source": "Cash Operations!32",
+      "label": "Dividend",
+      "description": "KGH.PL PLN / SHR"
+    },
+    {
+      "type": "tax",
+      "date": "2017-08-17T12:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -6.65
+        }
+      ],
+      "about": "KGH.PL",
+      "ref": "100000032",
+      "source": "Cash Operations!33",
+      "label": "Withholding tax",
+      "description": "KGH.PL PLN WHT 19%"
+    },
+    {
+      "type": "buy",
+      "date": "2016-06-08T10:15:00",
+      "changes": [
+        {
+          "asset": "CDR.PL",
+          "amount": 120
+        },
+        {
+          "currency": "PLN",
+          "amount": -3288
+        }
+      ],
+      "price": 27.4,
+      "ref": "100000006",
+      "source": "Cash Operations!34",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 120 @ 27.40"
+    },
+    {
+      "type": "deposit",
+      "date": "2016-06-08T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 3300
+        }
+      ],
+      "ref": "100000005",
+      "source": "Cash Operations!35",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "buy",
+      "date": "2016-01-20T10:15:00",
+      "changes": [
+        {
+          "asset": "KGH.PL",
+          "amount": 40
+        },
+        {
+          "currency": "PLN",
+          "amount": -2091.6
+        }
+      ],
+      "price": 52.29,
+      "ref": "100000004",
+      "source": "Cash Operations!36",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 40 @ 52.29"
+    },
+    {
+      "type": "deposit",
+      "date": "2016-01-20T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 2100
+        }
+      ],
+      "ref": "100000003",
+      "source": "Cash Operations!37",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    },
+    {
+      "type": "dividend",
+      "date": "2015-07-09T12:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 120
+        }
+      ],
+      "about": "KGH.PL",
+      "ref": "100000029",
+      "source": "Cash Operations!38",
+      "label": "Dividend",
+      "description": "KGH.PL PLN / SHR"
+    },
+    {
+      "type": "tax",
+      "date": "2015-07-09T12:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -22.8
+        }
+      ],
+      "about": "KGH.PL",
+      "ref": "100000030",
+      "source": "Cash Operations!39",
+      "label": "Withholding tax",
+      "description": "KGH.PL PLN WHT 19%"
+    },
+    {
+      "type": "buy",
+      "date": "2015-03-10T10:15:00",
+      "changes": [
+        {
+          "asset": "KGH.PL",
+          "amount": 30
+        },
+        {
+          "currency": "PLN",
+          "amount": -3450
+        }
+      ],
+      "price": 115,
+      "ref": "100000002",
+      "source": "Cash Operations!40",
+      "label": "Stock purchase",
+      "description": "OPEN BUY 30 @ 115.00"
+    },
+    {
+      "type": "deposit",
+      "date": "2015-03-10T09:00:00",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 3500
+        }
+      ],
+      "ref": "100000001",
+      "source": "Cash Operations!41",
+      "label": "Deposit",
+      "description": "Wpłata przykładowa"
+    }
+  ],
+  "balances": [],
+  "unrecognized": []
+}

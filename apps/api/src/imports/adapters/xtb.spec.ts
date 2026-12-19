@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { serial, writeXlsx } from '../../../testing/xlsx.js';
-import { type Cell, readSheets, type Sheets } from '../../sheets.js';
-import { parseNumber, parseTime, parseTrade, parseXtb, XtbFormatError } from './xtb-parser.js';
+import { serial, writeXlsx } from '../../testing/xlsx.js';
+import { INTEGRATIONS } from '@bilans/integrations';
+import { type Cell, readSheets, type Sheets } from '../sheets.js';
+import { parseNumber, parseTime } from './common.js';
+import { toBrokerFile } from './integration.js';
+
+const cash = INTEGRATIONS.find((i) => i.id === 'xtb')!.kinds[0];
+const parseXtb = (sheets: Sheets, name = '') => toBrokerFile(cash.parse({ name, sheets }));
 
 const HEAD = [
   'Type',
@@ -129,7 +134,7 @@ describe('parseXtb', () => {
       ${row('11', 'Stock purchase', '29/09/2025 15:31:21', 'OPEN BUY 1 @ 34.48', 'INTC.US', '-125.96')}${row('', 'Total', '', '', '', '0.75')}</table></html>`;
     const mhtml = `MIME-Version: 1.0\r\nContent-Type: multipart/related;\r\n\tboundary="b1"\r\n\r\n--b1\r\nContent-Type: text/html;\r\nContent-Transfer-Encoding: base64\r\n\r\n${Buffer.from(html).toString('base64')}\r\n--b1--`;
     const r = parseXtb(readSheets(Buffer.from(mhtml)), 'statement.mhtml');
-    expect(r).toMatchObject({ account: '12345678', currency: 'PLN', wrapper: 'ike' });
+    expect(r).toMatchObject({ account: '12345678', currency: 'PLN' });
     expect(r.ops.map((o) => o.type)).toEqual(['deposit', 'buy']);
   });
 
@@ -197,15 +202,8 @@ describe('parseXtb', () => {
     expect(r.warnings.join()).toContain('garbled');
   });
 
-  it('recognises IKZE from the product or file name', () => {
-    const rows = [buy('1', 'CDR.PL', '2025-01-02T10:00:00', '1', 100, -100)];
-    expect(parseXtb(workbook(rows, 'IKZE')).wrapper).toBe('ikze');
-    expect(parseXtb(workbook(rows), 'IKE_123.xlsx').wrapper).toBe('ike');
-    expect(parseXtb(workbook(rows), 'bike.xlsx').wrapper).toBeNull();
-  });
-
   it('refuses a file without cash operations', () => {
-    expect(() => parseXtb({ a: [['x', 'y']] })).toThrow(XtbFormatError);
+    expect(parseXtb({ a: [['x', 'y']] }).ops).toEqual([]);
   });
 });
 
@@ -220,23 +218,6 @@ describe('cells', () => {
     expect(parseTime('2025-09-29 15:31')).toBe('2025-09-29T15:31:00');
     expect(parseTime(serial('2025-09-29T15:31:21'))).toBe('2025-09-29T15:31:21');
     expect(parseTime('31.02.2025')).toBeNull();
-  });
-  it('takes the executed part of an order', () => {
-    expect(parseTrade('OPEN BUY 0.2301/2.2301 @ 10.485')).toEqual({
-      side: 'buy',
-      quantity: 0.2301,
-      price: 10.485,
-    });
-  });
-
-  it('reads the ticker inside the trade comment', () => {
-    expect(parseTrade('OPEN BUY AAA.PL 2 @ 89.00')).toEqual({ side: 'buy', quantity: 2, price: 89 });
-    expect(parseTrade('CLOSE BUY 11B.PL 3/7.5 @ 181.20')).toEqual({
-      side: 'sell',
-      quantity: 3,
-      price: 181.2,
-    });
-    expect(parseTrade('OPEN BUY BBB.US 0.0871 @ 111.31')?.quantity).toBe(0.0871);
   });
 
   it('compares the shares with the open positions of the file', () => {
@@ -327,10 +308,8 @@ describe('parseXtb edge cases', () => {
     expect(parseXtb(cash(rows), 'pln.xlsx').ops.map((o) => o.externalId)).toEqual(ids);
   });
 
-  it('refuses the right layout with no operations in it', () => {
-    expect(() => parseXtb(cash([['Total', null, null, null, null, 0]]))).toThrow(
-      /nie zawiera żadnych operacji/,
-    );
+  it('gives nothing back for the right layout with no operations in it', () => {
+    expect(parseXtb(cash([['Total', null, null, null, null, 0]])).ops).toEqual([]);
   });
 
   it('guesses the account currency from what the shares cost', () => {
@@ -417,18 +396,5 @@ describe('parseXtb edge cases', () => {
     expect(warning[0]).not.toContain('AAA.PL');
     const noVolume = head.map((h) => (h === 'Volume' ? 'Size' : h));
     expect(parseXtb(cash(rows, open(noVolume)), 'pln.xlsx').warnings).toEqual([]);
-  });
-});
-
-describe('parseTrade', () => {
-  it('refuses comments that are not a trade or have no shares', () => {
-    expect(parseTrade('OPEN BUY 0 @ 10')).toBeNull();
-    expect(parseTrade('OPEN BUY . @ 10')).toBeNull();
-    expect(parseTrade('Profit of position #1')).toBeNull();
-    expect(parseTrade('close sell 1,000.5 @ 1,234.50')).toEqual({
-      side: 'sell',
-      quantity: 1000.5,
-      price: 1234.5,
-    });
   });
 });

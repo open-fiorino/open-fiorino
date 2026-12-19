@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { serial, writeXlsx } from '../../../testing/xlsx.js';
-import { BrokerFormatError, RawFile } from '../adapter.js';
-import { xtb } from '../xtb/index.js';
-import { parseBossa } from './bossa-parser.js';
-import { bossa } from './index.js';
+import { serial, writeXlsx } from '../../testing/xlsx.js';
+import { BrokerFormatError, RawFile } from './adapter.js';
+import { adaptersById, detect } from './index.js';
+
+/** The kind of file that fits best, as the import picks it. */
+const best = (f: RawFile) => detect(f, adaptersById('bossa'))[0]?.adapter ?? adaptersById('bossa')[0];
+const bossa = {
+  detect: (f: RawFile) => detect(f, adaptersById('bossa'))[0]?.score ?? 0,
+  read: (f: RawFile) => best(f).read(f),
+};
+const xtb = adaptersById('xtb')[0];
 
 const PL = 'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ';
 const CP1250 = [
@@ -35,7 +41,7 @@ const file = (text: string, name = 'historia.csv') => new RawFile(name, cp1250(t
 describe('bossa', () => {
   it('reads the cash history with its own commission rows', () => {
     const f = bossa.read(file(FINANCE));
-    expect(f).toMatchObject({ account: '00-00-123456', currency: 'PLN', wrapper: null, warnings: [] });
+    expect(f).toMatchObject({ account: '00-00-123456', currency: 'PLN', warnings: [] });
     expect(f.ops.map((o) => [o.type, o.symbol, o.amount])).toEqual([
       ['deposit', null, 10000],
       ['buy', 'ORLEN.PL', -1250],
@@ -283,16 +289,6 @@ Saldo końcowe;;;1 000,00
     expect(() => bossa.read(file('data;tytuł operacji;papier;kwota\n;;;\n'))).toThrow(/nie zawiera żadnych/);
   });
 
-  it('recognises IKE and IKZE from the file name or the lines above the table', () => {
-    const table = 'data;tytuł operacji;papier;kwota\n05.01.2026;Wpłata;;100\n';
-    expect(bossa.read(file(table, 'bossa_IKZE.csv'))).toMatchObject({ wrapper: 'ikze', account: null });
-    expect(bossa.read(file(`Rachunek IKE: 00-00-654321\n${table}`))).toMatchObject({
-      wrapper: 'ike',
-      account: '00-00-654321',
-    });
-    expect(bossa.read(file(table, 'bike.csv')).wrapper).toBeNull();
-  });
-
   it('takes the account number, not a date of the period, from the lines above the table', () => {
     const top = 'Historia finansowa za okres 01-01-2026 - 31-12-2026;\nRachunek:;00-00-123456;\n';
     const f = bossa.read(file(`${top}data;tytuł operacji;papier;kwota\n05.01.2026;Wpłata;;100\n`));
@@ -322,7 +318,7 @@ Saldo końcowe;;;1 000,00
       [serial('2026-10-25T23:59:59'), null, 'Wpłata', null, 100],
       [null, null, null, null, null],
     ];
-    expect(parseBossa(rows).ops).toMatchObject([
+    expect(bossa.read(new RawFile('bossa.xlsx', writeXlsx({ Historia: rows }))).ops).toMatchObject([
       { type: 'deposit', time: '2026-10-25T23:59:59', amount: 100, symbol: null, isin: null },
     ]);
   });

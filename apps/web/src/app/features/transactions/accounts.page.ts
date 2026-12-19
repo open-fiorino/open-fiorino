@@ -37,7 +37,9 @@ import { tr } from '../../core/i18n';
             [text]="'transactions.noAccountsText' | transloco"
           >
             @if (canWrite()) {
-              <a uiButton routerLink="/import">{{ 'common.uploadStatement' | transloco }}</a>
+              <a uiButton routerLink="/import" [queryParams]="{ from: 'bank' }">{{
+                'common.uploadStatement' | transloco
+              }}</a>
             }
           </ui-empty>
         </ui-card>

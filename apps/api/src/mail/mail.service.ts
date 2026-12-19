@@ -31,7 +31,7 @@ import {
 } from './engine.js';
 import { MailError, type MailFolder, MailSource } from './imap.js';
 import { type Attachment, parseHead, parseMail } from './mime.js';
-import { ADAPTERS } from '../imports/adapters/index.js';
+import { CONFIRMATIONS } from '../imports/adapters/index.js';
 import { readPdf } from './pdf.js';
 import { Secrets } from './secrets.js';
 import { addDays, today } from '../common/dates.js';
@@ -495,13 +495,13 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
         return out('failed', tr('mail.pdfRefused', { name: f.name, limit }));
       }
       const text = pdf.kind === 'text' ? pdf.text : '';
-      for (const adapter of ADAPTERS) {
-        const parsed = text ? adapter.confirmation?.(text) : null;
+      for (const known of CONFIRMATIONS) {
+        const parsed = text ? known.read(text) : null;
         if (!parsed) continue;
         return saved(
           await this.imports.importParsed(m, f.name, parsed, {
-            adapter: adapter.id,
-            broker: adapter.broker,
+            adapter: known.adapter,
+            broker: known.broker,
             source: 'mail',
           }),
         );

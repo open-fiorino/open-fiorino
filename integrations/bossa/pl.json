@@ -1,0 +1,23 @@
+{
+  "name": "Bossa (DM BOŚ)",
+  "kinds": {
+    "financial": {
+      "name": "Historia finansowa",
+      "brings": "Wszystko: transakcje, wpłaty, dywidendy, odsetki i wykup obligacji. Wystarczy sam ten plik.",
+      "steps": [
+        "Zaloguj się na bossa.pl i wybierz Portfel → Historia finansowa.",
+        "Ustaw zakres od otwarcia rachunku.",
+        "Zaznacz „Eksportuj do CSV” i kliknij Wykonaj."
+      ]
+    },
+    "securities": {
+      "name": "Historia papierów",
+      "brings": "Same transakcje, za to z godziną i dokładną prowizją. Dodatek do historii finansowej, nic się nie zdubluje.",
+      "steps": [
+        "Zaloguj się na bossa.pl i wybierz Portfel → Historia papierów.",
+        "Ustaw zakres od otwarcia rachunku.",
+        "Zaznacz „Eksportuj do CSV” i kliknij Wykonaj."
+      ]
+    }
+  }
+}

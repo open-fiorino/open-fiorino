@@ -3,23 +3,25 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
+    "integrations",
     "apps/*"
   ],
   "scripts": {
     "db": "docker compose -f compose.dev.yml up -d --wait",
-    "build": "npm run build -w web && npm run build -w api",
+    "build": "npm run build:integrations && npm run build -w web && npm run build -w api",
     "start": "npm run start -w api",
     "local": "npm run db && npm run build && npm start",
-    "dev": "npm run db && concurrently -k -n api,web \"npm:dev -w api\" \"npm:start -w web\"",
-    "test": "npm run test -w api && npm run test -w web",
-    "lint": "npm run lint -w api && oxlint --deny-warnings apps/web/src e2e && node scripts/check-rules.mjs && node scripts/check-texts.mjs && prettier --check .",
+    "dev": "npm run db && npm run build:integrations && concurrently -k -n api,web \"npm:dev -w api\" \"npm:start -w web\"",
+    "test": "npm run test -w @bilans/integrations && npm run build:integrations && npm run test -w api && npm run test -w web",
+    "lint": "npm run build:integrations && npm run lint -w api && oxlint --deny-warnings apps/web/src e2e integrations && node scripts/check-rules.mjs && node scripts/check-texts.mjs && prettier --check .",
     "format": "prettier --write .",
     "e2e": "playwright test",
     "shots": "playwright test --config playwright.shots.config.ts",
     "check": "npm run check:fast && npm run db && npm run e2e",
     "check:fast": "npm run lint && npm test && npm run build",
     "coverage": "node scripts/coverage.mjs",
-    "mutate": "node scripts/mutate.mjs"
+    "mutate": "node scripts/mutate.mjs",
+    "build:integrations": "npm run build -w @bilans/integrations"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -1,4 +1,5 @@
-import type { AccountType, BrokerId } from '../../investments/brokers.js';
+import type { BrokerId } from '../../investments/brokers.js';
+import type { Unrecognized } from '@bilans/integrations';
 import { readSheets, type Sheets } from '../sheets.js';
 
 export type OpType =
@@ -38,9 +39,10 @@ export interface BrokerFile {
   account: string | null;
   currency: string;
   currencyGuessed: boolean;
-  wrapper: AccountType | null;
   ops: ParsedOp[];
   warnings: string[];
+  /** Rows nobody understood, for the preview. */
+  unrecognized?: Unrecognized[];
 }
 
 /** A file the adapter recognised but could not read; the message says what to do. */
@@ -76,25 +78,34 @@ export class RawFile {
   }
 }
 
+/** What a kind of file is and how to get it, for the import screen. */
+export interface KindInfo {
+  id: string;
+  name: string;
+  /** What it brings, in one sentence. */
+  brings: string;
+  steps: string[];
+}
+
 /**
- * One file format of one broker. Saving, duplicates, undo and prices are shared; an adapter only
- * turns a file into operations. How to add one: docs/brokers.md.
+ * One kind of file of one broker. Saving, duplicates, undo and prices are shared; an adapter only
+ * turns a file into operations. Most come from `integrations/`; how to add one: docs/integrations.md.
  */
 export interface BrokerAdapter {
+  /** `bossa:financial`. */
   id: string;
+  /** `bossa`: saved with the operations and shared by the kinds of one broker. */
+  integration: string;
   broker: BrokerId;
-  /** Shown in the app, e.g. "Historia rachunku (CSV)". */
+  /** With the broker, to tell files apart: "Bossa (DM BOŚ): Historia finansowa". */
   name: string;
+  kind: KindInfo;
   /** False while the layout comes from public descriptions, not from a real file. */
   verified: boolean;
-  /** Where to get the file, one or two sentences for the import screen. */
-  hint: string;
   /** File types offered in the picker, e.g. `.xlsx,.csv`. */
   accept: string;
   /** 0: not this format; 1: certainly this format. Must not throw. */
   detect(file: RawFile): number;
   /** Throws `BrokerFormatError` with a sentence for the user when the file cannot be read. */
   read(file: RawFile): BrokerFile;
-  /** Trade confirmation from a PDF text, when the broker sends them by mail; null: not this layout. */
-  confirmation?(text: string): BrokerFile | null;
 }

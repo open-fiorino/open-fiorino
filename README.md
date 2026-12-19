@@ -43,7 +43,7 @@ docker compose up -d
 
 Open <http://localhost:4400> and create an account. The first account closes sign-up, so nobody else can join; you invite your household with a link from the Household screen. After signing up you name your home, pick what to start with and upload the first file. Every step can be skipped.
 
-Just looking? Upload `samples/xtb-sample.xlsx` on the Import screen: invented trades at real prices.
+Just looking? Upload `integrations/xtb/examples/cash.xlsx` on the Import screen: invented trades at real prices.
 
 ### NAS and home network
 

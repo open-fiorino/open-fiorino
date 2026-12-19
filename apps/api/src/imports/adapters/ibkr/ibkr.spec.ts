@@ -3,13 +3,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { serial, writeXlsx } from '../../../testing/xlsx.js';
 import { BrokerFormatError, RawFile } from '../adapter.js';
-import { bossa } from '../bossa/index.js';
 import { detect } from '../index.js';
-import { xtb } from '../xtb/index.js';
+import { adaptersById } from '../index.js';
 import { flexTime } from './ibkr-parser.js';
 import { ibkr } from './index.js';
 
-const SAMPLES = join(import.meta.dirname, '../../../../../../samples');
+const ROOT = join(import.meta.dirname, '../../../../../..');
+const SAMPLES = join(ROOT, 'samples');
+const example = (path: string) => new RawFile(path, readFileSync(join(ROOT, 'integrations', path)));
 const sample = (name: string) => new RawFile(name, readFileSync(join(SAMPLES, name)));
 const XML = sample('ibkr-sample.xml');
 const CSV = sample('ibkr-sample.csv');
@@ -21,7 +22,7 @@ const statement = (body: string, account = 'U0000000') =>
 describe('ibkr', () => {
   it('reads trades, commissions and cash in the base currency', () => {
     const f = ibkr.read(XML);
-    expect(f).toMatchObject({ account: 'U0000000', currency: 'PLN', currencyGuessed: false, wrapper: null });
+    expect(f).toMatchObject({ account: 'U0000000', currency: 'PLN', currencyGuessed: false });
     expect(f.ops.map((o) => [o.type, o.symbol, o.quantity, o.price, o.amount])).toEqual([
       ['deposit', null, null, null, 10000],
       ['fee', null, null, null, -8],
@@ -186,14 +187,14 @@ describe('ibkr', () => {
     );
     expect(ibkr.detect(XML)).toBe(1);
     expect(ibkr.detect(CSV)).toBe(0.95);
-    expect(ibkr.detect(sample('bossa-sample.csv'))).toBe(0);
-    expect(ibkr.detect(sample('xtb-sample.xlsx'))).toBe(0);
+    expect(ibkr.detect(example('bossa/examples/financial-columns.csv'))).toBe(0);
+    expect(ibkr.detect(example('xtb/examples/cash.xlsx'))).toBe(0);
     expect(ibkr.detect(new RawFile('xtb.xlsx', xlsx))).toBe(0);
     expect(ibkr.detect(bank)).toBe(0);
     expect(ibkr.detect(new RawFile('x.pdf', Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0xff])))).toBe(0);
     for (const own of [XML, CSV]) {
-      expect(xtb.detect(own)).toBe(0);
-      expect(bossa.detect(own)).toBe(0);
+      for (const other of [...adaptersById('xtb'), ...adaptersById('bossa')])
+        expect(other.detect(own)).toBe(0);
       expect(detect(own).map((d) => d.adapter.id)).toEqual(['ibkr']);
     }
   });

@@ -7,7 +7,7 @@ const BRANCHES = 95;
 const GUARDED = [
   /^apps\/api\/src\/[^/]+\/engine\.ts$/,
   /^apps\/api\/src\/bank\/parsers\/(?!index\.ts$)[^/]+\.ts$/,
-  /^apps\/api\/src\/imports\/(sheets|adapters\/(common|mapped))\.ts$/,
+  /^apps\/api\/src\/imports\/(sheets|settle|adapters\/(common|integration|mapped))\.ts$/,
   /^apps\/api\/src\/imports\/adapters\/[^/]+\/(?!index\.ts$)[^/]+\.ts$/,
   /^apps\/api\/src\/mail\/(mime|address)\.ts$/,
   /^apps\/api\/src\/(bank\/balance|investments\/(bonds|mix)|loans\/(payments|payoff)|tax\/relief|prices\/isin|mcp\/months)\.ts$/,

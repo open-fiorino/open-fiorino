@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { signUp } from './helpers';
+import { signUp, importBrokerFile } from './helpers';
 
 /** Interest of one bond bought on the first day of sale, copied from the MF tables. */
 const TABLES: { series: string; from: string; interest: number[] }[] = JSON.parse(
@@ -116,7 +116,7 @@ test('an Interactive Brokers report is recognised by itself and a second upload 
 }) => {
   await signUp(page);
   await page.goto('/import');
-  await page.locator('input[type=file]').first().setInputFiles(IBKR_XML);
+  await importBrokerFile(page, IBKR_XML);
   await expect(page.getByText(/rachunek Interactive Brokers\./)).toBeVisible();
 
   const first = (await (await page.request.get('/api/imports')).json()).items[0];

@@ -52,7 +52,7 @@ const RULES = [
   },
 ];
 
-const files = ['apps', 'e2e', 'scripts'].flatMap((dir) =>
+const files = ['apps', 'e2e', 'integrations', 'scripts'].flatMap((dir) =>
   readdirSync(dir, { recursive: true })
     .map((f) => join(dir, String(f)))
     .filter((f) => /\.(ts|html|css|mjs)$/.test(f) && !/(^|\/)(node_modules|dist)\//.test(f)),

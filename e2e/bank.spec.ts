@@ -14,7 +14,7 @@ const DECEMBER: Parameters<typeof mbankFile>[0] = [
 
 test('upload a statement, set a category for similar ones, all by keyboard @phone', async ({ page }) => {
   await signUp(page);
-  await page.goto('/import');
+  await page.goto('/import?from=bank');
   await page.locator('app-bank-import input[type=file]').setInputFiles(mbankFile(DECEMBER));
   await expect(page.getByText(/mBank …0001.*6\soperacji, nowych 6/)).toBeVisible();
   await noSidewaysScroll(page);
@@ -111,7 +111,7 @@ test('a pair of own transfers is not counted as spending', async ({ page }) => {
 
 test('an unknown CSV is read after pointing at its columns', async ({ page }) => {
   await signUp(page);
-  await page.goto('/import');
+  await page.goto('/import?from=bank');
   const csv = 'Dzień;Ile;Co\n05.12.2026;-45,10;Kino Przykład\n06.12.2026;120,00;Zwrot od Oli\n';
   await page
     .locator('app-bank-import input[type=file]')
@@ -159,7 +159,7 @@ const PKO = `"Data operacji","Data waluty","Typ transakcji","Kwota","Waluta","Sa
 
 test('a file without an account number goes to the same account the second time', async ({ page }) => {
   await signUp(page);
-  await page.goto('/import');
+  await page.goto('/import?from=bank');
   const file = { name: 'pko.csv', mimeType: 'text/csv', buffer: Buffer.from(PKO) };
   const drop = page.locator('app-bank-import input[type=file]');
   await drop.setInputFiles(file);
@@ -232,7 +232,7 @@ test('undoing the last of three statements brings back the balance of the one be
   const row = page.locator('app-bank-accounts').getByRole('row', { name: /mBank …0001/ });
   await expect(row).toContainText(/1\s?500,00/);
 
-  await page.goto('/import');
+  await page.goto('/import?from=bank');
   const upload = page.getByRole('row', { name: /grudzien\.csv/ });
   await upload.getByRole('button', { name: 'Cofnij' }).click();
   await upload.getByRole('button', { name: 'Usuń 1 operacji' }).click();

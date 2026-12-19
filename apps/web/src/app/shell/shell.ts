@@ -414,6 +414,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       text-decoration: none;
     }
     .side .group a {
+      scroll-margin: 16px;
       min-height: 40px;
     }
     @media (max-height: 960px) and (pointer: fine) {

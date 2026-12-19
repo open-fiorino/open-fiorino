@@ -38,7 +38,9 @@
               [heading]="'envelopes.noneYet' | transloco"
               [text]="'envelopes.noneYetText' | transloco"
             >
-              <a uiButton="secondary" routerLink="/import">{{ 'common.uploadStatement' | transloco }}</a>
+              <a uiButton="secondary" routerLink="/import" [queryParams]="{ from: 'bank' }">{{
+                'common.uploadStatement' | transloco
+              }}</a>
               <button uiButton type="button" (click)="add()">{{ 'envelopes.add' | transloco }}</button>
             </ui-empty>
           </ui-card>

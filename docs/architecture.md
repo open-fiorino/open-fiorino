@@ -18,7 +18,7 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 | `account` | download of the data a person sees in full, as JSON |
 | `common` | checking of data (`zod.ts`), shared lists (`list.ts`), the access rule (`access.ts`), safe log lines (`log.ts`) |
 | `i18n` | texts the server sends to people (`pl.json`, `texts.ts`) |
-| `imports` | reading of sheets (`sheets.ts`), adapters of broker files (`adapters/`, see [brokers.md](brokers.md)), saving without duplicates |
+| `imports` | reading of sheets (`sheets.ts`), files of brokers through `integrations/` ([integrations.md](integrations.md)), preview, saving without duplicates |
 | `prices` | prices, splits and rates fetched in the background every few hours; the inflation index once a day |
 | `investments` | the valuation engine (`engine.ts`), portfolio, operations, trades by hand; mix, plan, dividends and market (`mix.ts`, `mix.service.ts`); a close look at one operation or share with the result of each purchase (`positions.service.ts`); treasury bonds (`bonds.ts`, `bond-rates.ts`) |
 | `loans` | schedule (`engine.ts`), overpayments, variable rates, grace period, bank balance, calculators, payoff plan (`payoff.ts`) |

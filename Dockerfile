@@ -1,15 +1,18 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY integrations/package.json integrations/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN npm ci
+COPY integrations integrations
 COPY apps apps
 RUN npm run build
 
 FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY integrations/package.json integrations/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN npm ci --omit=dev -w api && npm cache clean --force
@@ -21,6 +24,8 @@ RUN apk upgrade --no-cache \
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4400 NODE_OPTIONS=--max-old-space-size=256
 COPY --from=deps /app/node_modules node_modules
+COPY --from=build /app/integrations/package.json integrations/
+COPY --from=build /app/integrations/dist integrations/dist
 COPY --from=build /app/apps/api/package.json apps/api/
 COPY --from=build /app/apps/api/dist apps/api/dist
 COPY apps/api/migrations apps/api/migrations

@@ -86,5 +86,5 @@ export function parseMapped(file: RawFile, m: BrokerMapping): BrokerFile {
   const warnings = unread.length
     ? [tr('imports.mappedSkipped', { count: unread.length, example: unread[0] })]
     : [];
-  return { account: null, currency: 'PLN', currencyGuessed: true, wrapper: null, ops, warnings };
+  return { account: null, currency: 'PLN', currencyGuessed: true, ops, warnings };
 }

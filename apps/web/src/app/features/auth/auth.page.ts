@@ -168,9 +168,9 @@ export class AuthPage {
   private readonly router = inject(Router);
   protected readonly form = new Submit();
   /** Address to go back to, from the query string. */
-  readonly dalej = input<string>();
+  readonly next = input<string>();
   /** `nowe` opens the form on a new account, as the welcome page links it. */
-  readonly konto = input<string>();
+  readonly account = input<string>();
   protected readonly kinds = [
     { value: 'login' as const, label: 'Mam konto' },
     { value: 'register' as const, label: 'Nowe konto' },
@@ -180,7 +180,7 @@ export class AuthPage {
   protected readonly kind = linkedSignal<'login' | 'register'>(() =>
     this.signup.hasValue() &&
     this.signup.value().open &&
-    (this.signup.value().first || this.konto() === 'nowe')
+    (this.signup.value().first || this.account() === 'new')
       ? 'register'
       : 'login',
   );
@@ -204,7 +204,7 @@ export class AuthPage {
       this.askCode.set(true);
       return;
     }
-    const next = this.dalej();
+    const next = this.next();
     const back = next?.startsWith('/') && !next.startsWith('//') ? next : '/';
     await this.router.navigateByUrl(this.register() ? '/start' : back);
   }

@@ -26,7 +26,7 @@ test('a new person who picks only investing sees just its screens @phone', async
   await expect(page.getByRole('heading', { name: 'Historia rachunku od maklera' })).toBeVisible();
   await page.getByRole('link', { name: 'Pomiń' }).click();
 
-  await expect(page).toHaveURL(/\/pulpit$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole('heading', { name: 'Inwestycje u maklera' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Wydatki z banku' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Kredyt', exact: true })).toHaveCount(0);
@@ -40,7 +40,7 @@ test('data of a switched off pillar proposes switching it on', async ({ page }) 
   await page.request.patch('/api/layout/features', {
     data: { saving: false, investing: true, loans: false },
   });
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   await expect(page.getByTestId('feature-proposal')).toHaveCount(0);
 
   await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
@@ -69,17 +69,17 @@ test('"not now" waits for more data, and a switched off screen still opens by it
     kind: 'equal',
   };
   await page.request.post('/api/loans', { data: loan });
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   await page.getByTestId('feature-proposal').getByRole('button', { name: 'Nie teraz' }).click();
   await expect(page.getByTestId('feature-proposal')).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId('loans')).toHaveCount(0);
   await expect(page.getByTestId('feature-proposal')).toHaveCount(0);
   await page.request.post('/api/loans', { data: { ...loan, name: 'Auto' } });
-  await page.goto('/transakcje');
+  await page.goto('/transactions');
   await expect(page.getByTestId('feature-proposal')).toContainText('„Zobowiązania”');
 
-  await page.goto('/raporty');
+  await page.goto('/reports');
   const off = page.getByTestId('feature-off');
   await expect(off).toContainText('Dodatek „Raporty” jest wyłączony');
   await expect(page.getByRole('heading', { name: 'Raporty', level: 1 })).toBeVisible();
@@ -98,7 +98,7 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
     page.request,
     xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]),
   );
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   await expect(page.getByTestId('investments')).toBeVisible();
   expect((await menu(page)).sort()).toEqual(
     ['Domownicy', 'Feedback', 'Import', 'Inwestycje', 'Pulpit', 'Ustawienia'].sort(),
@@ -107,7 +107,7 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
 
 test('settings switch pillars and add-ons and keep one pillar on', async ({ page }) => {
   await signUp(page);
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   const card = page.locator('#filary');
   await card.getByRole('checkbox', { name: /^Zobowiązania/ }).uncheck();
   await expect(card.getByText('Zobowiązania: wyłączone. Dane zostają, wrócą po włączeniu.')).toBeVisible();
@@ -122,7 +122,7 @@ test('settings switch pillars and add-ons and keep one pillar on', async ({ page
 
 test('each pillar has its settings behind the gear beside its name @phone', async ({ page }) => {
   await signUp(page);
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const open = async (name: string) => {
     const more = page.getByRole('button', { name: 'Więcej', exact: true });
@@ -147,14 +147,14 @@ test('each pillar has its settings behind the gear beside its name @phone', asyn
   await expect(page.getByRole('group', { name: 'Przypominaj, gdy' }).getByRole('checkbox')).toHaveCount(3);
 
   // Old address of the saving methods.
-  await page.goto('/oszczedzanie?metoda=503020');
-  await expect(page).toHaveURL(/\/ustawienia\/oszczedzanie\?metoda=503020/);
+  await page.goto('/savings?method=503020');
+  await expect(page).toHaveURL(/\/settings\/savings\?method=503020/);
 });
 
 test('a switched off pillar takes its screens and add-ons out of the menu', async ({ page }) => {
   await signUp(page);
   await page.request.patch('/api/layout/features', { data: { business: true } });
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
   await expect(nav.getByRole('link', { name: 'Firmy' })).toBeVisible();
   await page.request.patch('/api/layout/features', { data: { loans: false } });
@@ -166,7 +166,7 @@ test('a switched off pillar takes its screens and add-ons out of the menu', asyn
   await page.request.post('/api/bills', {
     data: { name: 'Prąd', amount: 120.5, cycle: 'monthly', anchor: '2026-12-23', accountId: null },
   });
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   await expect(page.getByTestId('feature-proposal')).toContainText('„Zobowiązania”');
 });
 
@@ -174,7 +174,7 @@ test('the dashboard layout follows the person to another device', async ({ page,
   const email = `${randomUUID()}@example.com`;
   await page.request.post('/api/auth/register', { data: { email, password: 'correct-horse', name: 'Ola' } });
   await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   await page.getByRole('button', { name: 'Dostosuj' }).click();
   const arrange = page.getByTestId('arrange');
   await arrange.getByRole('checkbox', { name: 'Konta' }).uncheck();
@@ -186,7 +186,7 @@ test('the dashboard layout follows the person to another device', async ({ page,
 
   const other = await browser.newPage();
   await other.request.post('/api/auth/login', { data: { email, password: 'correct-horse' } });
-  await other.goto('/pulpit');
+  await other.goto('/dashboard');
   await expect.poll(() => order(other)).toEqual(mine);
   await other.close();
 
@@ -200,7 +200,7 @@ test('the dashboard layout follows the person to another device', async ({ page,
 test('cards move from the keyboard and each move is read out', async ({ page }) => {
   await signUp(page);
   await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
-  await page.goto('/pulpit?dostosuj=1');
+  await page.goto('/dashboard?customize=1');
   const arrange = page.getByTestId('arrange');
   const down = arrange.getByRole('button', { name: 'Przesuń niżej: Do wydania' });
   await down.focus();

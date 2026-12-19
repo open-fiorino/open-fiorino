@@ -188,7 +188,7 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
     ...monthly('SILOWNIA KARNET', '', [day(9, -3), day(9, -2), day(9, -1)], -149),
   ];
   expect((await uploadBank(page.request, mbankFile(rows))).ok()).toBe(true);
-  await page.goto('/rachunki');
+  await page.goto('/bills');
   await expect(page.getByRole('heading', { name: 'Rachunki i płatności' })).toBeVisible();
 
   const proposal = page.locator('app-bill-proposal').filter({ hasText: 'NETFLIX.COM' });
@@ -217,7 +217,7 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
   await noSidewaysScroll(page);
 
   await page.getByRole('button', { name: 'Lista' }).click();
-  await expect(page).toHaveURL(/widok=lista/);
+  await expect(page).toHaveURL(/view=list/);
   await expect(page.locator('.chosen app-event-list')).toContainText('NETFLIX.COM');
 
   await page.getByRole('link', { name: 'Stałe płatności', exact: true }).click();
@@ -226,7 +226,7 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
 
 test('add a regular payment by hand and remove it', async ({ page }) => {
   await signUp(page);
-  await page.goto('/rachunki');
+  await page.goto('/bills');
   await page.getByRole('button', { name: 'Dodaj stały rachunek' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nazwa').fill('Czynsz');

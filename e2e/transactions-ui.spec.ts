@@ -26,7 +26,7 @@ test('selected transactions get a category, a tag and are removed, all by keyboa
   page,
 }) => {
   await setUp(page);
-  await page.goto('/transakcje?from=2026-12-01');
+  await page.goto('/transactions?from=2026-12-01');
   const blik = page.getByRole('checkbox', { name: 'Zaznacz: Przelew BLIK na telefon' });
   await blik.focus();
   await page.keyboard.press('Space');
@@ -74,7 +74,7 @@ test('a split in the side panel adds up to the amount and the envelopes count it
       data: { month: '2026-12', name, group: 'daily', plan: 500, categoryIds: [cat(c)] },
     });
   }
-  await page.goto('/transakcje');
+  await page.goto('/transactions');
   await page.getByRole('button', { name: 'Szczegóły: BIEDRONKA 1234 KRAKOW' }).click();
   const panel = page.getByRole('dialog', { name: 'Transakcja' });
   await panel.getByRole('button', { name: 'Podziel' }).click();
@@ -103,7 +103,7 @@ test('a split in the side panel adds up to the amount and the envelopes count it
 
 test('proposals from similar transactions are taken all at once and taken back', async ({ page }) => {
   await setUp(page);
-  await page.goto('/transakcje');
+  await page.goto('/transactions');
   await expect(page.getByRole('heading', { name: '3 transakcje bez kategorii' })).toBeVisible();
   await page.getByRole('button', { name: 'Przyjmij Rozrywka: Teatr Roma bilety' }).click();
   await expect(page.getByRole('heading', { name: '2 transakcje bez kategorii' })).toBeVisible();

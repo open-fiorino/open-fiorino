@@ -57,7 +57,7 @@ import {
       <div class="stack">
         <ui-notice>Twoja rola w domu pozwala tylko oglądać, więc kredytu nie da się tu zapisać.</ui-notice>
         <ui-actions>
-          <a uiButton="secondary" [routerLink]="id() ? ['/kredyty', id()] : '/kredyty'">Wróć do kredytów</a>
+          <a uiButton="secondary" [routerLink]="id() ? ['/loans', id()] : '/loans'">Wróć do kredytów</a>
         </ui-actions>
       </div>
     } @else if (saved.error(); as e) {
@@ -65,7 +65,7 @@ import {
     } @else if (saved.hasValue() && saved.value()?.loan?.canChange === false) {
       <div class="stack">
         <ui-notice>Ten kredyt zmienia tylko osoba, która go dodała. Możesz go oglądać.</ui-notice>
-        <ui-actions><a uiButton="secondary" [routerLink]="['/kredyty', id()]">Wróć do kredytu</a></ui-actions>
+        <ui-actions><a uiButton="secondary" [routerLink]="['/loans', id()]">Wróć do kredytu</a></ui-actions>
       </div>
     } @else if (id() && !filled()) {
       <ui-card><ui-skeleton [block]="260" /></ui-card>
@@ -344,7 +344,7 @@ import {
 
         <ui-actions
           ><button uiButton [busy]="form.busy()">{{ id() ? 'Zapisz zmiany' : 'Zapisz kredyt' }}</button>
-          <a uiButton="secondary" [routerLink]="id() ? ['/kredyty', id()] : '/kredyty'">Anuluj</a>
+          <a uiButton="secondary" [routerLink]="id() ? ['/loans', id()] : '/loans'">Anuluj</a>
         </ui-actions>
       </form>
     }
@@ -508,7 +508,7 @@ export class LoanFormPage {
     await this.form.run(async () => {
       if (id) await this.api.put(`loans/${id}`, this.body());
       const target = id ?? (await this.api.post<{ id: number }>('loans', this.body())).id;
-      await this.router.navigate(['/kredyty', target]);
+      await this.router.navigate(['/loans', target]);
     });
   }
 }

@@ -22,7 +22,7 @@ const runner =
     log.push(name);
     return {
       content: JSON.stringify(data),
-      source: { label: 'Transakcje z banku', link: '/transakcje', count: 1 },
+      source: { label: 'Transakcje z banku', link: '/transactions', count: 1 },
     };
   };
 
@@ -53,7 +53,7 @@ describe('converse', () => {
     expect(log).toEqual(['search_bank_transactions']);
     expect(r.text).toContain('Wydatki: 42,50 zł');
     expect(r.text).toContain('Biedronka');
-    expect(r.sources).toEqual([{ label: 'Transakcje z banku', link: '/transakcje', count: 1 }]);
+    expect(r.sources).toEqual([{ label: 'Transakcje z banku', link: '/transactions', count: 1 }]);
   });
 
   it('keeps the month sums a tool gave, not anything the model wrote', async () => {
@@ -196,7 +196,7 @@ describe('helpers', () => {
   it('clips text and keeps one entry per source', () => {
     expect(clip('abcdef', 4)).toBe('abc…');
     expect(clip('abc', 4)).toBe('abc');
-    const s = { label: 'Kredyty', link: '/kredyty' };
-    expect(mergeSources([s, { ...s }, { label: 'Koperty', link: '/koperty' }])).toHaveLength(2);
+    const s = { label: 'Kredyty', link: '/loans' };
+    expect(mergeSources([s, { ...s }, { label: 'Koperty', link: '/envelopes' }])).toHaveLength(2);
   });
 });

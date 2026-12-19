@@ -135,7 +135,7 @@ test('mail from the bank and the broker lands in Bilans @phone', async ({ page }
   expect(ops.items.map((o: { quantity: number }) => o.quantity).sort()).toEqual([12, 3]);
   const fromMail = await (await page.request.get('/api/investments/operations?source=mail')).json();
   expect(fromMail.total).toBe(2);
-  await page.goto('/inwestycje/operacje');
+  await page.goto('/investments/operations');
   await expect(page.getByText('Z maila').first()).toBeVisible();
   const tx = await (await page.request.get('/api/bank/transactions')).json();
   expect(tx.total).toBe(2);

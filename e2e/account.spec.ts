@@ -32,26 +32,26 @@ test('every step of the first run can be skipped', async ({ page }) => {
   await newAccount(page);
   await page.goto('/start');
   await page.getByRole('link', { name: 'Pomiń' }).click();
-  await expect(page).toHaveURL(/\/pulpit$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/start');
   await page.getByRole('button', { name: /Oszczędzanie/ }).click();
   await page.getByRole('button', { name: 'Dalej' }).click();
   await expect(page.getByRole('heading', { name: 'Wyciąg z banku' })).toBeVisible();
   await page.getByRole('link', { name: 'Pomiń' }).click();
-  await expect(page).toHaveURL(/\/pulpit$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/start');
   await page.getByLabel('Nazwa domu').fill('Dom nad rzeką');
   await page.getByRole('button', { name: /Kredyty/ }).click();
   await page.getByRole('button', { name: 'Dalej' }).click();
-  await expect(page).toHaveURL(/\/kredyty\/nowy$/);
+  await expect(page).toHaveURL(/\/loans\/new$/);
   await expect(page.getByText('Dom nad rzeką').first()).toBeVisible();
 });
 
 test('settings change the name and the household', async ({ page }) => {
   await newAccount(page);
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   await page.getByLabel('Imię').fill('Ala');
   await page.getByLabel('Imię').press('Tab');
   await expect(page.getByText('Zapisane.')).toBeVisible();
@@ -68,7 +68,7 @@ test('settings change the name and the household', async ({ page }) => {
 
 test('a new category shows in settings', async ({ page }) => {
   await signUp(page);
-  await page.goto('/ustawienia/oszczedzanie');
+  await page.goto('/settings/savings');
   await page.getByLabel('Nowa kategoria').fill('Zwierzęta');
   await page.getByRole('button', { name: 'Dodaj kategorię' }).click();
   await expect(page.getByText('Kategoria dodana.')).toBeVisible();
@@ -81,7 +81,7 @@ test('changing the password ends the other sessions', async ({ page, browser }) 
   await other.request.post('/api/auth/login', { data: { email, password: PASSWORD } });
   expect((await other.request.get('/api/auth/me')).status()).toBe(200);
 
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   await page.getByLabel('Obecne hasło').fill('wrong-password');
   await page.getByLabel('Nowe hasło').fill('battery-staple');
   await page.getByRole('button', { name: 'Zmień hasło' }).click();
@@ -106,7 +106,7 @@ test('the data download holds everything of the user and no secrets', async ({ p
   await upload(page.request, FILE);
   await uploadBank(page.request, mbankFile([['2024-02-01', 'Zakupy', 'Sklep', -20]]));
   await page.request.post('/api/auth/tokens', { data: { name: 'Agent' } });
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('link', { name: 'Pobierz JSON' }).click(),
@@ -137,7 +137,7 @@ test('deleting the account needs the password and removes only that user @phone'
   });
   expect(await rowsOf(me.householdId)).toEqual({ users: 1, ops: 1, tx: 1, loans: 1 });
 
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   await page.getByRole('button', { name: 'Usuń konto…' }).click();
   await page.getByRole('dialog').getByLabel('Hasło').fill('wrong-password');
   await page.getByRole('button', { name: 'Usuń konto na zawsze' }).click();
@@ -146,7 +146,7 @@ test('deleting the account needs the password and removes only that user @phone'
 
   await page.getByRole('dialog').getByLabel('Hasło').fill(PASSWORD);
   await page.getByRole('button', { name: 'Usuń konto na zawsze' }).click();
-  await expect(page).toHaveURL(/logowanie/);
+  await expect(page).toHaveURL(/sign-in/);
   expect(await rowsOf(me.householdId)).toEqual({ users: 0, ops: 0, tx: 0, loans: 0 });
   expect(await rowsOf(keep.householdId)).toEqual({ users: 1, ops: 1, tx: 0, loans: 0 });
   expect((await other.request.get('/api/auth/me')).status()).toBe(200);

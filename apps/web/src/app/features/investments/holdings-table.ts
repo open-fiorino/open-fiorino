@@ -31,7 +31,7 @@ import { InvestmentsStore } from './store';
               <th scope="row" class="lead">
                 <a
                   class="open"
-                  [routerLink]="['/inwestycje/aktywa', h.instrumentId]"
+                  [routerLink]="['/investments/assets', h.instrumentId]"
                   [queryParams]="store.scope()"
                   >{{ h.name }}</a
                 >

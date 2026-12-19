@@ -2,7 +2,7 @@
   <ui-page-header heading="Zapytaj Bilans" lead="Pytaj zwykłymi słowami. Liczby liczy aplikacja." />
   <ui-segmented label="Gdzie rozmawiasz" [options]="views" [value]="view()" (valueChange)="setView($event)" />
 
-  @if (view() === 'czat') {
+  @if (view() === 'chat') {
     @if (status.value(); as s) {
       @if (!s.enabled) {
         <ui-card>
@@ -199,7 +199,7 @@
         koperty, kredyty, raporty i portfel.
       </p>
       <ol>
-        <li>W <a routerLink="/ustawienia">Ustawieniach</a> utwórz token dla agenta.</li>
+        <li>W <a routerLink="/settings">Ustawieniach</a> utwórz token dla agenta.</li>
         <li>
           W Claude Code wklej polecenie z Ustawień. W innym programie podaj adres <code>{{ mcpUrl }}</code> i
           nagłówek <code>Authorization: Bearer</code> z tokenem.
@@ -207,7 +207,7 @@
         <li>Zapytaj agenta, na przykład: „Ile wydaliśmy na jedzenie w listopadzie?”.</li>
       </ol>
       <ui-actions>
-        <a uiButton routerLink="/ustawienia"><ui-icon name="key" />Utwórz token</a>
+        <a uiButton routerLink="/settings"><ui-icon name="key" />Utwórz token</a>
       </ui-actions>
       <ui-details label="Czym to się różni od czatu w Bilansie">
         <p>

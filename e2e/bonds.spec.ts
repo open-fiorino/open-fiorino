@@ -44,7 +44,7 @@ async function bondAccount(page: Page): Promise<number> {
 test('EDO bought by hand is valued day by day as in the Ministry tables @phone', async ({ page }) => {
   await signUp(page);
   await bondAccount(page);
-  await page.goto('/inwestycje/aktywa');
+  await page.goto('/investments/assets');
   await page.getByRole('button', { name: 'Dodaj transakcję' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Rodzaj').selectOption({ label: 'Zakup obligacji skarbowych (EDO, COI)' });

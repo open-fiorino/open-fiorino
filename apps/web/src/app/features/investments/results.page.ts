@@ -42,7 +42,7 @@ const ROWS = 5;
             label="Rok"
             [options]="yearOptions()"
             [value]="year()"
-            (valueChange)="url.set({ rok: $event })"
+            (valueChange)="url.set({ year: $event })"
           />
         }
         <ui-bar-chart
@@ -151,14 +151,14 @@ export class ResultsPage {
     return s ? byYear(s, 'total') : [];
   });
 
-  protected readonly url = urlState({ rok: '' });
+  protected readonly url = urlState({ year: '' });
   protected readonly yearOptions = computed(() =>
     this.years()
       .map((y) => ({ value: y.year, label: y.year }))
       .reverse(),
   );
   protected readonly year = computed(
-    () => this.years().find((y) => y.year === this.url().rok)?.year ?? this.years()[0]?.year ?? '',
+    () => this.years().find((y) => y.year === this.url().year)?.year ?? this.years()[0]?.year ?? '',
   );
   protected readonly months = computed<Bar[]>(() => {
     const s = this.s();
@@ -194,8 +194,8 @@ export class ResultsPage {
 
   /** The stretch up close on the chart of the overview. */
   protected show(p: Period) {
-    void this.router.navigate(['/inwestycje'], {
-      queryParams: { ...this.store.scope(), od: p.from, do: p.to },
+    void this.router.navigate(['/investments'], {
+      queryParams: { ...this.store.scope(), from: p.from, to: p.to },
     });
   }
 }

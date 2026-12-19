@@ -14,7 +14,7 @@ test('agree, ask, see how it was counted, come back to the conversation and dele
       [`${month}-01`, 'BIEDRONKA 1234', '', -80],
     ]),
   );
-  await page.goto('/zapytaj');
+  await page.goto('/ask');
   await expect(page.getByRole('heading', { name: 'Zanim zapytasz' })).toBeVisible();
   await expect(page.getByText('odbiorca: Anthropic')).toBeVisible();
   await page.getByRole('button', { name: 'Zgadzam się, zaczynam' }).click();
@@ -41,7 +41,7 @@ test('agree, ask, see how it was counted, come back to the conversation and dele
   await threads.getByRole('button', { name: /Ile wydaliśmy na restauracje/ }).click();
   await expect(answer).toContainText('Wydatki: 120,50 zł');
   await answer.getByRole('link', { name: 'Transakcje z banku' }).click();
-  await expect(page).toHaveURL(/\/transakcje/);
+  await expect(page).toHaveURL(/\/transactions/);
   await page.goBack();
 
   await page.getByRole('button', { name: 'Usuń rozmowę' }).click();
@@ -63,7 +63,7 @@ test('an answer about months shows the bars and the table of the app numbers @ph
     ]),
   );
   await page.request.post('/api/chat/consent');
-  await page.goto('/zapytaj');
+  await page.goto('/ask');
   await page
     .getByLabel('Twoje pytanie')
     .fill(`Ile wydaliśmy na restauracje miesięcznie w ${year} na tle ${year - 1}?`);
@@ -92,7 +92,7 @@ test('a year not started yet gets an answer without a chart', async ({ page }) =
   await signUp(page);
   await uploadBank(page.request, mbankFile([[`${month}-02`, 'Restauracja Przykład', '', -120.5]]));
   await page.request.post('/api/chat/consent');
-  await page.goto('/zapytaj');
+  await page.goto('/ask');
   await page.getByLabel('Twoje pytanie').fill(`Ile wydamy na restauracje miesięcznie w ${next}?`);
   await page.getByRole('button', { name: 'Zapytaj', exact: true }).click();
   const answer = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
@@ -110,7 +110,7 @@ test('a question about an overpayment uses the loan calculator and links to the 
   expect(created.ok()).toBe(true);
   const [loan] = await (await page.request.get('/api/loans')).json();
   await page.request.post('/api/chat/consent');
-  await page.goto('/zapytaj');
+  await page.goto('/ask');
   await page.getByLabel('Twoje pytanie').fill('Czy opłaca się nadpłacić kredyt 10 000 zł?');
   await page.getByRole('button', { name: 'Zapytaj', exact: true }).click();
   const answer = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
@@ -118,7 +118,7 @@ test('a question about an overpayment uses the loan calculator and links to the 
   await answer.getByText('Jak to policzono').click();
   await expect(answer.getByRole('link', { name: 'Kredyt', exact: true })).toHaveAttribute(
     'href',
-    `/kredyty/${loan.id}`,
+    `/loans/${loan.id}`,
   );
 });
 
@@ -158,9 +158,9 @@ test('the chat asks for consent and keeps to the daily limit and the question le
   expect((await limited.json()).message).toContain('Na dziś to już 30 pytań');
 
   await page.request.delete('/api/chat/consent');
-  await page.goto('/zapytaj');
+  await page.goto('/ask');
   await expect(page.getByRole('heading', { name: 'Zanim zapytasz' })).toBeVisible();
   await page.getByRole('button', { name: 'Wolę własnego agenta' }).click();
   await expect(page.getByRole('heading', { name: 'Połącz własnego agenta AI' })).toBeVisible();
-  await expect(page).toHaveURL(/widok=mcp/);
+  await expect(page).toHaveURL(/view=mcp/);
 });

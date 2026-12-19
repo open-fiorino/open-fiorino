@@ -242,14 +242,14 @@ test('a possible duplicate stays out of every sum until decided and the screens 
   expect(before.flow.months.find((m: { month: string }) => m.month === '2026-12').expenses).toBe(80);
   expect(before.skipped.duplicates).toBe(1);
 
-  await page.goto('/transakcje?from=2026-12-01&to=2026-12-31');
+  await page.goto('/transactions?from=2026-12-01&to=2026-12-31');
   await expect(page.getByText('Sumy pomijają możliwe duplikaty (1)')).toBeVisible();
   await expect(page.locator('ui-stat', { hasText: 'Wydatki' })).toContainText('−80,00 zł');
   const food = await categoryOf(r, 'Jedzenie i zakupy');
   await r.post('/api/envelopes', {
     data: { month: '2026-12', name: 'Jedzenie', group: 'daily', plan: 500, categoryIds: [food] },
   });
-  await page.goto('/koperty?month=2026-12');
+  await page.goto('/envelopes?month=2026-12');
   await expect(page.getByText('Sumy pomijają możliwe duplikaty (1)')).toBeVisible();
 
   expect((await patch(r, copy.id, { notDuplicate: true })).ok()).toBe(true);

@@ -32,7 +32,7 @@ test('the budget compares the month, its categories and flows @phone', async ({ 
   });
   expect(b.payees[0]).toMatchObject({ amount: 300, count: 2 });
 
-  await page.goto('/budzet');
+  await page.goto('/budget');
   await expect(page.getByRole('heading', { name: /^360 zł wydane w/ })).toBeVisible();
   await expect(page.getByText(/^260\szł więcej niż we? \S+ o tej porze$/)).toBeVisible();
   await expect(page.getByText('70% wpływów')).toBeVisible();
@@ -42,7 +42,7 @@ test('the budget compares the month, its categories and flows @phone', async ({ 
   await expect(page.getByText(/Najbardziej ponad zwykłą kwotę: Jedzenie i zakupy, o 100\szł/)).toBeVisible();
   await noSidewaysScroll(page);
   await page.getByRole('link', { name: 'Jedzenie i zakupy' }).click();
-  await expect(page).toHaveURL(/\/transakcje\?category=\d+&kind=expense&from=/);
+  await expect(page).toHaveURL(/\/transactions\?category=\d+&kind=expense&from=/);
   await expect(page.locator('ui-table').getByText('BIEDRONKA', { exact: false }).first()).toBeVisible();
   await page.goBack();
 
@@ -51,7 +51,7 @@ test('the budget compares the month, its categories and flows @phone', async ({ 
   await expect(page.getByRole('img', { name: /Skąd przyszły i na co poszły/ })).toContainText('Odłożone');
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Poprzedni miesiąc' }).click();
-  await expect(page).toHaveURL(/\/budzet\/przeplywy\?miesiac=/);
+  await expect(page).toHaveURL(/\/budget\/flow\?month=/);
   await expect(page.getByRole('heading', { name: '900 zł odłożone' })).toBeVisible();
 });
 
@@ -60,7 +60,7 @@ test('the balance forecast takes regular payments and everyday spending', async 
   const { accountId } = await (
     await uploadBank(page.request, mbankFile([[day(1), 'Sklep', '', -90]]))
   ).json();
-  await page.goto('/rachunki/saldo');
+  await page.goto('/bills/balance');
   await page.request.patch(`/api/bank/accounts/${accountId}`, {
     data: { balance: 1000, balanceDate: day(now.getUTCDate()) },
   });
@@ -100,15 +100,15 @@ test('the payoff plan compares the orders and an extra amount @phone', async ({ 
   expect(p.avalanche.interest).toBeLessThan(p.snowball.interest);
   expect(p.snowball.loans[0].id).toBe(p.loans.find((l: { name: string }) => l.name === 'Pralka').id);
 
-  await page.goto('/kredyty');
+  await page.goto('/loans');
   await page.getByRole('link', { name: 'Plan spłaty' }).click();
   await expect(page.getByRole('heading', { name: /^Bez kredytów: / })).toBeVisible();
   await expect(page.getByText(/wcześniej, .+ oszczędności/)).toBeVisible();
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Najmniejszy najpierw' }).click();
-  await expect(page).toHaveURL(/kolejnosc=snowball/);
+  await expect(page).toHaveURL(/order=snowball/);
   await expect(page.locator('ui-table').first().getByRole('row').nth(1)).toContainText('Pralka');
   await page.getByLabel('Dodatkowo co miesiąc').fill('0');
-  await expect(page).toHaveURL(/kwota=0/);
+  await expect(page).toHaveURL(/amount=0/);
   await noSidewaysScroll(page);
 });

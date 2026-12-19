@@ -49,7 +49,7 @@ interface Answer {
         <section class="loan" aria-labelledby="tx-loan">
           <h3 id="tx-loan">Rata kredytu</h3>
           <p>
-            <a [routerLink]="['/kredyty', p.loanId]">{{ p.name }}</a>, rata {{ p.n }} za {{ monthName(p.due)
+            <a [routerLink]="['/loans', p.loanId]">{{ p.name }}</a>, rata {{ p.n }} za {{ monthName(p.due)
             }}{{ p.pinned ? ', wskazana ręcznie' : '' }}
           </p>
           <dl uiFacts>

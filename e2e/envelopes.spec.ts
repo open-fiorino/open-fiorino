@@ -37,7 +37,7 @@ const expenses = async (page: Page, query = DECEMBER) =>
 
 test('start from the proposal, cover an overspend from another envelope @phone', async ({ page }) => {
   await start(page);
-  await page.goto('/koperty?month=2026-12');
+  await page.goto('/envelopes?month=2026-12');
 
   const proposal = page.getByRole('heading', { name: 'Propozycja kopert' });
   await expect(proposal).toBeVisible();
@@ -82,7 +82,7 @@ test('spending in envelopes and without one adds up to the month in Transakcje',
   expect(m.unassigned).toEqual({ amount: 213.99, count: 2 });
   expect(await expenses(page, `${DECEMBER}&noEnvelope=true`)).toBe(213.99);
 
-  await page.goto('/koperty?month=2026-12');
+  await page.goto('/envelopes?month=2026-12');
   await page.getByRole('link', { name: 'Zobacz transakcje' }).click();
   await expect(page.getByRole('heading', { name: 'Transakcje', level: 1 })).toBeVisible();
   await expect(page.getByLabel('Kategoria', { exact: true })).toHaveValue('envelope-none');
@@ -125,7 +125,7 @@ test('a category belongs to one envelope at most', async ({ page }) => {
   expect(second.status()).toBe(400);
   expect((await second.json()).message).toContain('jest już w kopercie „Jedzenie”');
 
-  await page.goto('/koperty?month=2026-12');
+  await page.goto('/envelopes?month=2026-12');
   await page.getByRole('button', { name: 'Nowa koperta' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('checkbox', { name: 'Transport' })).toBeVisible();
@@ -146,7 +146,7 @@ test('the previous plan is copied with one click, months can be browsed', async 
   const proposal = await (await page.request.get('/api/envelopes/proposal?month=2026-12')).json();
   await page.request.post('/api/envelopes/start', { data: { month: '2026-12', items: proposal.items } });
 
-  await page.goto('/koperty?month=2026-12');
+  await page.goto('/envelopes?month=2026-12');
   await expect(page.getByText('grudzień 2026', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Następny miesiąc' }).click();
   await expect(page.getByText('styczeń 2027', { exact: true })).toBeVisible();

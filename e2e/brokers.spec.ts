@@ -16,7 +16,7 @@ test('an IKZE at ING Makler kept by hand and by an agent gets a chart and its gr
   baseURL,
 }) => {
   await signUp(page);
-  await page.goto('/ustawienia/inwestowanie');
+  await page.goto('/settings/investing');
   const form = page.locator('form', { has: page.getByRole('heading', { name: 'Nowy rachunek' }) });
   await form.getByLabel('Nazwa rachunku').fill('Emerytura');
   await form.getByLabel('Makler', { exact: true }).selectOption({ label: 'ING Makler' });
@@ -39,7 +39,7 @@ test('an IKZE at ING Makler kept by hand and by an agent gets a chart and its gr
   });
   expect(added.data.saved).toBe(true);
 
-  await page.goto('/inwestycje');
+  await page.goto('/investments');
   await page.getByRole('button', { name: 'Dodaj transakcję' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Rachunek').selectOption({ label: 'Emerytura · ING Makler (PLN)' });
@@ -84,7 +84,7 @@ test('a PPK with two stated values shows the change and no profit from contribut
   });
   expect(p.totals).toMatchObject({ value: 1250, total: 0 });
 
-  await page.goto('/inwestycje/rachunki');
+  await page.goto('/investments/accounts');
   const group = page.getByRole('region', { name: /PPK/ });
   await expect(group).toContainText('+250,00 zł od 31 sty 2025, z wpłatami');
   await expect(page.getByText('Ich zmiana obejmuje wpłaty')).toBeVisible();

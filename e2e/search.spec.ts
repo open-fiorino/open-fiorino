@@ -56,7 +56,7 @@ test('find a transaction, walk the results with the keyboard and open the filter
   page,
 }) => {
   await seed(page);
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   const box = await openSearch(page);
   await box.fill('kino');
 
@@ -79,7 +79,7 @@ test('find a transaction, walk the results with the keyboard and open the filter
   await box.press('ArrowUp');
   await box.press('Enter');
 
-  await expect(page).toHaveURL(new RegExp(`/transakcje\\?q=kino&from=${month}-02&to=${month}-02`));
+  await expect(page).toHaveURL(new RegExp(`/transactions\\?q=kino&from=${month}-02&to=${month}-02`));
   await expect(page.getByLabel('Szukaj transakcji')).toHaveValue('kino');
   await expect(page.getByRole('button', { name: 'Szczegóły: Kino Luna bilety' })).toBeVisible();
   await expect(page.getByText('BIEDRONKA 1234')).toHaveCount(0);
@@ -87,7 +87,7 @@ test('find a transaction, walk the results with the keyboard and open the filter
 
 test('screens, instruments, envelopes and loans open on their own screens', async ({ page }) => {
   const loan = await seed(page);
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
 
   let box = await openSearch(page);
   await box.fill('oszczedz');
@@ -95,39 +95,39 @@ test('screens, instruments, envelopes and loans open on their own screens', asyn
     'Ustawienia Oszczędzania',
   ]);
   await box.press('Enter');
-  await expect(page).toHaveURL(/\/ustawienia\/oszczedzanie$/);
+  await expect(page).toHaveURL(/\/settings\/savings$/);
 
   box = await openSearch(page);
   await box.fill('AAA');
   await page.getByRole('group', { name: 'Walory' }).getByRole('option').first().click();
-  await expect(page).toHaveURL(/\/inwestycje\/aktywa\/\d+$/);
+  await expect(page).toHaveURL(/\/investments\/assets\/\d+$/);
 
   box = await openSearch(page);
   await box.fill('wyjścia');
   await page.getByRole('option', { name: /Kino i wyjścia/ }).click();
-  await expect(page).toHaveURL(/\/koperty\?koperta=\d+/);
+  await expect(page).toHaveURL(/\/envelopes\?envelope=\d+/);
   await expect(page.getByRole('dialog', { name: 'Kino i wyjścia' })).toBeVisible();
   await page.keyboard.press('Escape');
 
   box = await openSearch(page);
   await box.fill('mieszkanie');
   await page.getByRole('option', { name: /Kredyt na mieszkanie/ }).click();
-  await expect(page).toHaveURL(new RegExp(`/kredyty/${loan}$`));
+  await expect(page).toHaveURL(new RegExp(`/loans/${loan}$`));
 });
 
 test('the last result asks the chat, only while it is on', async ({ page }) => {
   await seed(page);
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   let box = await openSearch(page);
   await box.fill('Ile wydaliśmy na kino?');
   const ask = page.getByRole('option').last();
   await expect(ask).toHaveText(/Zapytaj: „Ile wydaliśmy na kino\?”/);
   await ask.click();
-  await expect(page).toHaveURL(/\/zapytaj(\?rozmowa=\d+)?$/);
+  await expect(page).toHaveURL(/\/ask(\?thread=\d+)?$/);
   await expect(page.getByRole('article', { name: 'Odpowiedź Bilansu' })).toBeVisible();
 
   await page.request.patch('/api/layout/features', { data: { chat: false } });
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   box = await openSearch(page);
   await box.fill('Ile wydaliśmy na kino?');
   await expect(page.getByRole('group', { name: 'Zapytaj Bilans' })).toHaveCount(0);

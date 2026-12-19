@@ -32,25 +32,25 @@ test('switch to 50/30/20 and back, envelopes come back unchanged @phone', async 
   const before = await envelopes(page);
   expect(before.envelopes.length).toBeGreaterThan(0);
 
-  await page.goto('/ustawienia/oszczedzanie?metoda=503020');
+  await page.goto('/settings/savings?method=503020');
   await expect(page.getByTestId('preview')).toBeVisible();
   await page.getByTestId('preview').getByRole('button', { name: 'Włącz', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Tak, włącz 50/30/20' }).click();
   await expect(page.getByLabel('Teraz włączone')).toContainText('Budżet: 50/30/20');
   await noSidewaysScroll(page);
 
-  await page.goto('/oszczedzanie/50-30-20?month=2026-12');
+  await page.goto('/savings/50-30-20?month=2026-12');
   await expect(page.getByTestId('sum')).toContainText(/wpływy 7\s200,00\szł/);
   await noSidewaysScroll(page);
   expect((await dashboard(page)).methods.budget).toBe('503020');
 
-  await page.goto('/ustawienia/oszczedzanie?metoda=envelopes');
+  await page.goto('/settings/savings?method=envelopes');
   await page.getByTestId('preview').getByRole('button', { name: 'Włącz', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Tak, włącz Koperty' }).click();
   await expect(page.getByLabel('Teraz włączone')).toContainText('Budżet: Koperty');
 
   expect(await envelopes(page)).toEqual(before);
-  await page.goto('/koperty?month=2026-12');
+  await page.goto('/envelopes?month=2026-12');
   await expect(page.getByRole('button', { name: /^Jedzenie i zakupy/ })).toBeVisible();
 });
 
@@ -104,11 +104,11 @@ test('money in piggy banks is not counted again as left to spend', async ({ page
   expect(d.methods.jars).toMatchObject({ count: 1, saved: 700, target: 6000 });
   expect(await envelopes(page)).toEqual(month);
 
-  await page.goto(`/pulpit?day=${DAY}`);
+  await page.goto(`/dashboard?day=${DAY}`);
   await expect(page.getByTestId('jars')).toContainText(/700,00\szł/);
   await expect(page.getByTestId('budget')).toContainText('Skarbonki (700,00');
 
-  await page.goto('/skarbonki');
+  await page.goto('/savings/jars');
   const row = page.getByTestId('jar-Wakacje');
   await expect(row).toContainText(/700,00\szł/);
   await expect(row).toContainText('Dziś powinno być');
@@ -137,7 +137,7 @@ test('undo after a method change keeps the ticked weeks of the 52-week challenge
     expect((await page.request.post('/api/savings/week52', { data: { week, done: true } })).ok()).toBe(true);
   }
 
-  await page.goto('/ustawienia/oszczedzanie?metoda=jars');
+  await page.goto('/settings/savings?method=jars');
   await page.getByRole('button', { name: 'Włącz dodatek' }).click();
   await page.getByRole('button', { name: 'Cofnij' }).click();
   await expect(page.getByText('Przywrócono poprzednie ustawienia.')).toBeVisible();

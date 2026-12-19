@@ -81,7 +81,7 @@ export function groups(
           id: `t-${t.id}`,
           label: t.description || t.counterparty || 'Bez opisu',
           meta: `${day(t.date)} · ${money(t.amount, { sign: true, currency: t.currency })} · ${t.account}`,
-          path: '/transakcje',
+          path: '/transactions',
           query: { q: text, from: t.date, to: t.date },
         })),
       },
@@ -93,7 +93,7 @@ export function groups(
           id: `i-${i.id}`,
           label: i.name,
           meta: i.symbol,
-          path: `/inwestycje/aktywa/${i.id}`,
+          path: `/investments/assets/${i.id}`,
         })),
       },
       {
@@ -104,8 +104,8 @@ export function groups(
           id: `e-${e.id}`,
           label: e.name,
           meta: '',
-          path: '/koperty',
-          query: { koperta: String(e.id) },
+          path: '/envelopes',
+          query: { envelope: String(e.id) },
         })),
       },
       {
@@ -116,7 +116,7 @@ export function groups(
           id: `l-${l.id}`,
           label: l.name,
           meta: '',
-          path: `/kredyty/${l.id}`,
+          path: `/loans/${l.id}`,
         })),
       },
     );
@@ -125,9 +125,7 @@ export function groups(
     out.push({
       id: 'chat',
       heading: 'Zapytaj Bilans',
-      hits: [
-        { id: 'ask', label: `Zapytaj: „${text}”`, meta: '', path: '/zapytaj', query: { pytanie: text } },
-      ],
+      hits: [{ id: 'ask', label: `Zapytaj: „${text}”`, meta: '', path: '/ask', query: { question: text } }],
     });
   }
   return out.filter((g) => g.hits.length && (!g.feature || on(g.feature)));

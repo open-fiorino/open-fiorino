@@ -34,8 +34,6 @@ describe('seesLine', () => {
 
 describe('inviteLink', () => {
   it('puts the token into the invitation path', () => {
-    expect(inviteLink('https://bilans.example.com', 'abc')).toBe(
-      'https://bilans.example.com/zaproszenie/abc',
-    );
+    expect(inviteLink('https://bilans.example.com', 'abc')).toBe('https://bilans.example.com/invite/abc');
   });
 });

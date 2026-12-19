@@ -20,10 +20,10 @@ import { calendarDays, type Shortfall } from './model';
 import { PaymentCalendar } from './payment-calendar';
 import { BillsStore } from './store';
 
-type View = 'kalendarz' | 'lista';
+type View = 'calendar' | 'list';
 const VIEWS: Option<View>[] = [
-  { value: 'kalendarz', label: 'Kalendarz' },
-  { value: 'lista', label: 'Lista' },
+  { value: 'calendar', label: 'Kalendarz' },
+  { value: 'list', label: 'Lista' },
 ];
 
 /** What leaves the accounts in the next 30 days, payments found on statements and what needs a look. */
@@ -47,9 +47,9 @@ const VIEWS: Option<View>[] = [
 })
 export class CalendarPage {
   protected readonly store = inject(BillsStore);
-  private readonly state = urlState({ widok: 'kalendarz' });
+  private readonly state = urlState({ view: 'calendar' });
   protected readonly views = VIEWS;
-  protected readonly view = computed<View>(() => (this.state().widok === 'lista' ? 'lista' : 'kalendarz'));
+  protected readonly view = computed<View>(() => (this.state().view === 'list' ? 'list' : 'calendar'));
 
   protected readonly days = computed(() => {
     const d = this.store.data();
@@ -77,7 +77,7 @@ export class CalendarPage {
   protected readonly dayOfMonth = dayOfMonth;
 
   protected setView(v: View) {
-    this.state.set({ widok: v });
+    this.state.set({ view: v });
   }
 
   protected setCover(w: Shortfall, c: Covered | null) {

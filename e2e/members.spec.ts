@@ -55,7 +55,7 @@ test('an invitation link works once, runs out and can be taken back', async ({ b
   expect(late.status()).toBe(404);
 
   const fresh = await invite(page, 'child');
-  await page.goto(`/zaproszenie/${fresh.token}`);
+  await page.goto(`/invite/${fresh.token}`);
   await expect(page.getByRole('heading', { name: /Dołącz do domu/ })).toBeVisible();
   const expiry = await sql<{ days: number }>(
     `SELECT round(extract(epoch FROM expires_at - created_at) / 86400) AS days FROM invites WHERE id = $1`,
@@ -93,7 +93,7 @@ test('taking access away ends the sessions and tokens of that person at once @ph
     .token;
   expect((await second.request.get('/api/auth/me')).status()).toBe(200);
 
-  await page.goto('/domownicy');
+  await page.goto('/household');
   await page.getByRole('button', { name: 'Odbierz dostęp' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Odbierz dostęp' }).click();
   await expect(page.getByText('Ewa nie ma już dostępu.')).toBeVisible();
@@ -160,7 +160,7 @@ test('balance only takes the transactions of an account away in the app and thro
   });
   expect(jansOwn.status()).toBe(403);
 
-  await page.goto('/domownicy');
+  await page.goto('/household');
   const cell = page.getByRole('combobox', { name: /Jan widzi/ });
   await cell.selectOption('balance');
   await expect
@@ -234,7 +234,7 @@ test('the preview shows what a person sees without what they hide from the owner
   expect(preview.accounts).toHaveLength(1);
   expect(preview.accounts[0].level).toBe('full');
 
-  await page.goto(`/domownicy?podglad=${jan.id}`);
+  await page.goto(`/household?preview=${jan.id}`);
   await expect(page.getByRole('heading', { name: 'Tak widzi Jan' })).toBeVisible();
   await jan.page.close();
 });
@@ -257,7 +257,7 @@ test('whose money narrows every list to one person or the shared accounts', asyn
     (await (await page.request.get('/api/bank/accounts')).json()).map((a: { id: number }) => a.id).sort();
   expect(await ids()).toEqual([mine, his].sort());
 
-  await page.goto('/transakcje');
+  await page.goto('/transactions');
   await page.getByText('Czyje pieniądze').first().click();
   await page.getByRole('button', { name: /^Jan/ }).first().click();
   await expect(page.locator('app-whose summary').first()).toContainText('Jan');
@@ -348,14 +348,14 @@ test('the invitation page lets a new person in @phone', async ({ browser, page }
   await signUp(page);
   const { token, email } = await invite(page, 'viewer');
   const guest = await browser.newPage({ viewport: page.viewportSize() ?? undefined });
-  await guest.goto(`/zaproszenie/${token}`);
+  await guest.goto(`/invite/${token}`);
   await guest.getByLabel('Imię').fill('Ewa');
   await guest.getByLabel('Hasło').fill('correct-horse');
   await guest.getByRole('button', { name: 'Dołącz' }).click();
-  await expect(guest).toHaveURL(/\/pulpit/);
+  await expect(guest).toHaveURL(/\/dashboard/);
   await noSidewaysScroll(guest);
   expect((await (await guest.request.get('/api/auth/me')).json()).email).toBe(email);
-  await guest.goto(`/zaproszenie/${token}`);
+  await guest.goto(`/invite/${token}`);
   await expect(guest.getByRole('heading', { name: 'Ten link już nie działa' })).toBeVisible();
   await guest.close();
 });

@@ -31,7 +31,7 @@
     </p>
 
     @switch (tab()) {
-      @case ('majatek') {
+      @case ('wealth') {
         <ui-card
           heading="Oszczędności i inwestycje"
           lead="Salda kont i wartość inwestycji na koniec każdego miesiąca"
@@ -132,7 +132,7 @@
               Kredytów tu nie odejmujemy.
               @if (r.loans.loans.length) {
                 Do spłaty zostało {{ loanLeft() | money }}.
-                <a routerLink="/kredyty" class="no-print">Zobacz kredyty</a>
+                <a routerLink="/loans" class="no-print">Zobacz kredyty</a>
               }
             </p>
             <ui-details label="Jak liczymy">
@@ -159,7 +159,7 @@
         }
       }
 
-      @case ('wplywy') {
+      @case ('flow') {
         <ui-card heading="Wpływy i wydatki" [lead]="'Każdy miesiąc ' + r.year">
           @if (lateStart(); as from) {
             <ui-notice kind="warning">
@@ -327,7 +327,7 @@
         }
       }
 
-      @case ('kategorie') {
+      @case ('categories') {
         @let c = r.categories;
         <ui-card
           heading="Kategorie"
@@ -413,7 +413,7 @@
         </ui-card>
       }
 
-      @case ('kredyty') {
+      @case ('loans') {
         <ui-card heading="Kredyty rok po roku" lead="Raty zapłacone do końca okresu, ze wszystkich kredytów">
           @if (!r.loans.years.length) {
             <ui-empty
@@ -426,7 +426,7 @@
               "
             >
               @if (canWrite()) {
-                <a uiButton="secondary" routerLink="/kredyty" class="no-print">Przejdź do kredytów</a>
+                <a uiButton="secondary" routerLink="/loans" class="no-print">Przejdź do kredytów</a>
               }
             </ui-empty>
           } @else {
@@ -508,7 +508,7 @@
         </ui-card>
       }
 
-      @case ('rok') {
+      @case ('year') {
         @let s = r.summary;
         <ui-card [heading]="'Rok w pigułce ' + r.year" [lead]="lead()">
           <div class="pill">

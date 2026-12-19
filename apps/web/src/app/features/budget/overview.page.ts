@@ -86,7 +86,7 @@ import { BudgetStore } from './store';
       <div class="pair">
         @if (categories().length) {
           <ui-card heading="Na co poszło">
-            <a uiCardActions uiButton="link" routerLink="/budzet/wydatki" [queryParams]="store.scope()"
+            <a uiCardActions uiButton="link" routerLink="/budget/spending" [queryParams]="store.scope()"
               >Wszystkie wydatki</a
             >
             <ui-compare-bars label="Największe kategorie" previousName="zwykle" [rows]="categories()" />
@@ -94,7 +94,7 @@ import { BudgetStore } from './store';
         }
         @if (coming(); as c) {
           <ui-card heading="Najbliższe płatności" [lead]="c.text">
-            <a uiCardActions uiButton="link" routerLink="/rachunki">Kalendarz</a>
+            <a uiCardActions uiButton="link" routerLink="/bills">Kalendarz</a>
             <app-event-list [events]="c.events" [dated]="true" />
           </ui-card>
         }

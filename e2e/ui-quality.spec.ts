@@ -123,17 +123,17 @@ test('the welcome page for visitors holds at every width without accessibility v
 }) => {
   test.setTimeout(60_000);
   const found: string[] = [];
-  await page.goto('/witaj');
+  await page.goto('/welcome');
   await page.waitForLoadState('networkidle');
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(60);
-    for (const f of await page.evaluate(flaws)) found.push(`/witaj @${width}: ${f}`);
+    for (const f of await page.evaluate(flaws)) found.push(`/welcome @${width}: ${f}`);
     if (width !== 390 && width !== 1280) continue;
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
       .analyze();
-    for (const v of violations) found.push(`/witaj @${width}: ${v.id} ${v.nodes[0]?.target.join(' ')}`);
+    for (const v of violations) found.push(`/welcome @${width}: ${v.id} ${v.nodes[0]?.target.join(' ')}`);
   }
   expect(found.join('\n')).toBe('');
 });
@@ -148,7 +148,7 @@ test('the app-wide search holds with long names and has no accessibility violati
   const found: string[] = [];
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/pulpit');
+    await page.goto('/dashboard');
     if (width < 960) {
       await page.getByRole('button', { name: 'Więcej' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Szukaj albo zapytaj' }).click();
@@ -174,7 +174,7 @@ test('a sheet on a phone is as tall as its content, and removing a jar asks firs
     data: { name: 'Wakacje', target: 8000, monthly: 500, due: '2030-07', initial: 100 },
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/skarbonki');
+  await page.goto('/savings/jars');
   await page.getByRole('button', { name: 'Odłóż albo wyjmij' }).click();
   const sheet = (await page.locator('dialog[open]').boundingBox())!;
   const panel = (await page.locator('dialog[open] .panel').boundingBox())!;
@@ -212,7 +212,7 @@ test('a loan installment in the transaction panel holds with long names', async 
   await page.request.post('/api/bank/transactions', {
     data: { accountId: account.id, date: installment.due, amount: -installment.payment, description: LONG },
   });
-  await page.goto('/transakcje');
+  await page.goto('/transactions');
   await page.getByRole('button', { name: `Szczegóły: ${LONG}` }).click();
   const panel = page.getByRole('dialog', { name: 'Transakcja' });
   await expect(panel.getByRole('heading', { name: 'Rata kredytu' })).toBeVisible();
@@ -239,7 +239,7 @@ test('the profile and feedback stay in view on a low screen, a dialog keeps its 
 }) => {
   await signUp(page);
   await page.setViewportSize({ width: 1200, height: 480 });
-  await page.goto('/koperty');
+  await page.goto('/envelopes');
   const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
   for (const part of [
     side.getByRole('link', { name: 'Feedback' }),

@@ -68,7 +68,7 @@ test('a person who only looks finds no action that writes on any screen', async 
     },
   });
 
-  for (const url of ['/transakcje', '/koperty', '/kredyty']) {
+  for (const url of ['/transactions', '/envelopes', '/loans']) {
     await settle(page, url);
     expect(await writeActions(page), `the owner writes on ${url}`).not.toEqual([]);
   }
@@ -112,11 +112,11 @@ test("a manager finds no change to another adult's own account or loan on any sc
   await jan.page.request.patch('/api/layout/features', { data: ALL_FEATURES });
 
   const own: Record<string, RegExp> = {
-    '/transakcje/konta': /^Ustaw saldo: /,
-    [more.find((v) => v.includes('operacja='))!]: /^Usuń operację$/,
+    '/transactions/accounts': /^Ustaw saldo: /,
+    [more.find((v) => v.includes('operation='))!]: /^Usuń operację$/,
     '/import': /^Cofnij$/,
     [loan]: /^Edytuj$/,
-    [more.find((v) => v.includes('widok=umowa'))!]: /^Usuń kredyt$/,
+    [more.find((v) => v.includes('view=terms'))!]: /^Usuń kredyt$/,
   };
   for (const [url, action] of Object.entries(own)) {
     await settle(page, url);
@@ -167,22 +167,22 @@ test('a manager changes their own loan and only looks at the loan of another adu
     ['Kredyt Jana', true],
   ]);
 
-  await jan.page.goto(`/kredyty/${jans.id}`);
+  await jan.page.goto(`/loans/${jans.id}`);
   await expect(jan.page.getByRole('heading', { name: 'Kredyt Jana' })).toBeVisible();
   await expect(jan.page.getByRole('link', { name: 'Edytuj' })).toBeVisible();
   await loanView(jan.page, 'Umowa');
   await expect(jan.page.getByRole('button', { name: 'Usuń kredyt' })).toBeVisible();
 
-  await jan.page.goto(`/kredyty/${olas.id}?widok=umowa`);
+  await jan.page.goto(`/loans/${olas.id}?view=terms`);
   await expect(jan.page.getByRole('heading', { name: 'Kredyt Oli' })).toBeVisible();
   await expect(jan.page.getByRole('link', { name: 'Edytuj' })).toHaveCount(0);
   await expect(jan.page.getByRole('button', { name: /Nadpłata|Usuń kredyt/ })).toHaveCount(0);
 
-  await jan.page.goto(`/kredyty/${olas.id}/edytuj`);
+  await jan.page.goto(`/loans/${olas.id}/edit`);
   await expect(jan.page.getByText('Ten kredyt zmienia tylko osoba, która go dodała.')).toBeVisible();
   await expect(jan.page.getByRole('button', { name: /Zapisz/ })).toHaveCount(0);
   await jan.page.getByRole('link', { name: 'Wróć do kredytu' }).click();
-  await expect(jan.page).toHaveURL(new RegExp(`/kredyty/${olas.id}$`));
+  await expect(jan.page).toHaveURL(new RegExp(`/loans/${olas.id}$`));
   expect((await jan.page.request.delete(`/api/loans/${olas.id}`)).status()).toBe(403);
   await jan.page.close();
 });
@@ -201,7 +201,7 @@ test('only the owner changes the role of a child, with the password', async ({ b
   expect((await promote(page, { role: 'viewer', password: 'wrong-horse' })).status()).toBe(403);
   expect((await (await kuba.page.request.get('/api/auth/me')).json()).role).toBe('child');
 
-  await page.goto('/domownicy');
+  await page.goto('/household');
   await page.getByLabel('Rola: Kuba').selectOption({ label: 'Tylko podgląd' });
   const dialog = page.getByRole('dialog', { name: /Zmienić rolę dziecka: Kuba/ });
   await dialog.getByLabel('Twoje hasło').fill('correct-horse');
@@ -268,7 +268,7 @@ test('the household goes only to a successor with access whom the owner names', 
   expect((await leave({ successor: jan.id })).status()).toBe(400);
   expect((await (await page.request.get('/api/auth/me')).json()).role).toBe('owner');
 
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   await page.getByRole('button', { name: 'Usuń konto…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Na pewno usunąć konto?' });
   const heir = dialog.getByLabel('Kto przejmie dom');
@@ -276,7 +276,7 @@ test('the household goes only to a successor with access whom the owner names', 
   await heir.selectOption({ label: 'Ewa' });
   await dialog.getByLabel('Hasło').fill('correct-horse');
   await dialog.getByRole('button', { name: 'Usuń konto na zawsze' }).click();
-  await expect(page).toHaveURL(/logowanie/);
+  await expect(page).toHaveURL(/sign-in/);
   expect((await (await ewa.page.request.get('/api/auth/me')).json()).role).toBe('owner');
   await jan.page.close();
   await ewa.page.close();
@@ -289,9 +289,9 @@ test('only adults get the table of who sees which account @phone', async ({ brow
   expect((await ewa.page.request.get('/api/household/visibility')).status()).toBe(200);
   expect((await kuba.page.request.get('/api/household/visibility')).status()).toBe(403);
 
-  await ewa.page.goto('/domownicy');
+  await ewa.page.goto('/household');
   await expect(ewa.page.getByRole('heading', { name: 'Kto widzi które konto' })).toBeVisible();
-  await kuba.page.goto('/domownicy');
+  await kuba.page.goto('/household');
   await expect(kuba.page.getByRole('heading', { name: /Domownicy i prywatność/ })).toBeVisible();
   await expect(kuba.page.getByRole('heading', { name: 'Nowe konta domyślnie' })).toBeVisible();
   await expect(kuba.page.getByRole('heading', { name: 'Kto widzi które konto' })).toHaveCount(0);

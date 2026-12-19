@@ -58,7 +58,7 @@ interface Invitation {
             heading="Ten link już nie działa"
             text="Zaproszenie wygasło, zostało użyte albo cofnięte. Poproś właściciela domu o nowe."
           />
-          <a class="meta" href="/logowanie">Masz już konto? Zaloguj się</a>
+          <a class="meta" href="/sign-in">Masz już konto? Zaloguj się</a>
         } @else {
           <ui-skeleton [lines]="4" />
         }

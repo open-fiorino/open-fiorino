@@ -78,12 +78,12 @@ import {
 })
 export class BusinessPage {
   protected readonly list = get<BusinessList>(() => ({ url: 'businesses' }));
-  private readonly state = urlState({ firma: '' });
+  private readonly state = urlState({ business: '' });
 
   protected readonly businesses = computed(() => this.list.value()?.businesses ?? []);
   protected readonly selected = computed<Business | undefined>(() => {
     const all = this.businesses();
-    return all.find((b) => String(b.id) === this.state().firma) ?? all[0];
+    return all.find((b) => String(b.id) === this.state().business) ?? all[0];
   });
   protected readonly choices = computed<Option<number>[]>(() =>
     this.businesses().map((b) => ({ value: b.id, label: b.name, note: `${b.owner}, ${taxLabel(b)}` })),
@@ -145,7 +145,7 @@ export class BusinessPage {
 
   protected choose(id: number) {
     this.message.set('');
-    this.state.set({ firma: String(id) });
+    this.state.set({ business: String(id) });
   }
 
   protected refresh(message: string) {
@@ -155,12 +155,12 @@ export class BusinessPage {
   }
 
   protected added(e: { id: number; message: string }) {
-    this.state.set({ firma: String(e.id) });
+    this.state.set({ business: String(e.id) });
     this.refresh(e.message);
   }
 
   protected removed(message: string) {
-    this.state.set({ firma: '' });
+    this.state.set({ business: '' });
     this.refresh(message);
   }
 }

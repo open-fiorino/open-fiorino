@@ -20,7 +20,7 @@ import {
 
 const COUNTED = `NOT t.transfer AND NOT ${maybeDuplicate('t.id', '$4')}`;
 
-export const TABS = ['majatek', 'wplywy', 'kategorie', 'kredyty', 'rok'] as const;
+export const TABS = ['wealth', 'flow', 'categories', 'loans', 'year'] as const;
 export type Tab = (typeof TABS)[number];
 
 const day = z.iso
@@ -238,7 +238,7 @@ export class ReportsService {
     const r = await this.report(m, year, asked);
     const head = [`Raport ${year}`, r.inProgress ? `stan na ${r.end}` : 'cały rok'];
     const lines: (string | number)[][] = [head, []];
-    if (tab === 'majatek') {
+    if (tab === 'wealth') {
       lines.push([
         'Koniec okresu',
         'Gotówka i konta',
@@ -274,7 +274,7 @@ export class ReportsService {
       lines.push([], ['Koniec miesiąca', 'Gotówka i konta', 'Inwestycje', 'Razem']);
       for (const p of r.net.points)
         lines.push([p.date, money(p.bank), plMoney(p.investments), money(p.total)]);
-    } else if (tab === 'wplywy') {
+    } else if (tab === 'flow') {
       lines.push(['Miesiąc', 'Wpływy', 'Wydatki', 'Odłożone', 'Odłożona część wpływów', 'Uwagi']);
       for (const x of r.flow.months) {
         lines.push([
@@ -299,7 +299,7 @@ export class ReportsService {
           '',
         ]);
       }
-    } else if (tab === 'kategorie') {
+    } else if (tab === 'categories') {
       const c = r.categories;
       lines.push(['Kategoria', 'Średnio w miesiącu', `Średnio ${year - 1}`, 'Zmiana', 'Miesiąc w toku']);
       for (const x of [...c.rows, c.total]) {
@@ -311,7 +311,7 @@ export class ReportsService {
           x.current === null ? '' : plMoney(x.current),
         ]);
       }
-    } else if (tab === 'kredyty') {
+    } else if (tab === 'loans') {
       lines.push(['Rok', 'Liczba rat', 'Raty razem', 'Odsetki', 'Kapitał', 'Nadpłaty']);
       for (const y of r.loans.years) {
         lines.push([

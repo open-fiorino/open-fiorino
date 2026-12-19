@@ -25,7 +25,7 @@ async function enable(request: APIRequestContext) {
 
 test('two-step sign-in from settings to the next login @phone', async ({ page }) => {
   const { email } = await newAccount(page.request);
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   const card = page.locator('app-two-factor-card');
   await card.getByRole('button', { name: 'Włącz' }).click();
   await expect(card.getByRole('img', { name: 'Kod QR z kluczem do aplikacji' })).toBeVisible();
@@ -45,7 +45,7 @@ test('two-step sign-in from settings to the next login @phone', async ({ page })
   await expect(card.getByText('Włączone', { exact: true })).toBeVisible();
 
   await page.request.post('/api/auth/logout');
-  await page.goto('/logowanie');
+  await page.goto('/sign-in');
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Hasło').fill(PASSWORD);
   await page.getByRole('button', { name: 'Zaloguj się' }).click();
@@ -54,9 +54,9 @@ test('two-step sign-in from settings to the next login @phone', async ({ page })
   await expect(page.getByText(/Nieprawidłowy kod/)).toBeVisible();
   await page.getByLabel('Kod z aplikacji').fill(code(secret, 1));
   await page.getByRole('button', { name: 'Zaloguj się' }).click();
-  await expect(page).toHaveURL(/\/pulpit$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   await card.getByLabel('Hasło').fill(PASSWORD);
   await card.getByLabel('Kod z aplikacji').fill(recovery);
   await card.getByRole('button', { name: 'Wyłącz' }).click();
@@ -157,7 +157,7 @@ test('the device list signs out one device or all of them', async ({ page, brows
   const laptop = await browser.newPage();
   await laptop.request.post('/api/auth/login', { data: { email, password: PASSWORD } });
 
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   const card = page.locator('app-sessions-card');
   await expect(card.getByRole('row')).toHaveCount(4);
   await expect(card.getByRole('row').nth(1)).toContainText('To urządzenie');
@@ -167,7 +167,7 @@ test('the device list signs out one device or all of them', async ({ page, brows
   expect((await laptop.request.get('/api/auth/me')).status()).toBe(200);
 
   await card.getByRole('button', { name: 'Wyloguj wszędzie' }).click();
-  await expect(page).toHaveURL(/\/logowanie/);
+  await expect(page).toHaveURL(/\/sign-in/);
   expect((await laptop.request.get('/api/auth/me')).status()).toBe(401);
   expect((await page.request.get('/api/auth/me')).status()).toBe(401);
   await phone.close();
@@ -178,7 +178,7 @@ test('the e-mail changes only with the password', async ({ page }) => {
   await newAccount(page.request);
   const taken = await newAccountElsewhere(page);
   const next = `${randomUUID()}@example.com`;
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   const card = page.locator('app-email-card');
   await card.getByLabel('Nowy adres e-mail').fill(next);
   await card.getByLabel('Hasło').fill('wrong-password');

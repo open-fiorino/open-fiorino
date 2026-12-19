@@ -54,7 +54,7 @@ interface BusinessLease extends Lease {
     <div class="stack">
       <ui-page-header heading="Kredyty" [lead]="'Stan na ' + today">
         @if (canWrite()) {
-          <a uiButton routerLink="/kredyty/nowy"><ui-icon name="plus" />Dodaj kredyt</a>
+          <a uiButton routerLink="/loans/new"><ui-icon name="plus" />Dodaj kredyt</a>
         }
       </ui-page-header>
       @if (loans.value()?.length) {
@@ -67,7 +67,7 @@ interface BusinessLease extends Lease {
       @if (loans.hasValue()) {
         @for (l of loans.value(); track l.id) {
           <ui-card [heading]="l.name" [lead]="l.bank">
-            <a uiCardActions uiButton="secondary" [small]="true" [routerLink]="['/kredyty', l.id]"
+            <a uiCardActions uiButton="secondary" [small]="true" [routerLink]="['/loans', l.id]"
               >Szczegóły<ui-icon name="right"
             /></a>
             <ui-stats>
@@ -93,7 +93,7 @@ interface BusinessLease extends Lease {
                 "
               >
                 @if (canWrite()) {
-                  <a uiButton routerLink="/kredyty/nowy">Dodaj kredyt</a>
+                  <a uiButton routerLink="/loans/new">Dodaj kredyt</a>
                 }
               </ui-empty>
             </ui-card>
@@ -108,8 +108,8 @@ interface BusinessLease extends Lease {
                 <a
                   uiButton="secondary"
                   [small]="true"
-                  routerLink="/firmy"
-                  [queryParams]="{ firma: l.businessId }"
+                  routerLink="/businesses"
+                  [queryParams]="{ business: l.businessId }"
                   >Szczegóły<ui-icon name="right"
                 /></a>
               </span>

@@ -102,14 +102,14 @@ export class ResultChart {
   protected readonly errorText = errorText;
   protected readonly canWrite = inject(Auth).canWrite;
 
-  private readonly url = urlState({ widok: 'profit', okres: 'all', od: '', do: '' });
-  protected readonly view = computed(() => (this.url().widok === 'value' ? 'value' : 'profit'));
+  private readonly url = urlState({ view: 'profit', range: 'all', from: '', to: '' });
+  protected readonly view = computed(() => (this.url().view === 'value' ? 'value' : 'profit'));
   protected readonly unit = signal<'pln' | 'pct'>('pln');
-  protected readonly range = computed(() => RANGES.find((r) => r.value === this.url().okres)?.value ?? 'all');
+  protected readonly range = computed(() => RANGES.find((r) => r.value === this.url().range)?.value ?? 'all');
   /** A stretch picked from the list of periods; wins over `range` until the range changes. */
   protected readonly zoom = computed(() => {
-    const { od, do: to } = this.url();
-    return od && to ? { from: od, to } : null;
+    const { from, to } = this.url();
+    return from && to ? { from, to } : null;
   });
   /** Less used choices stay folded, so the chart comes with two switches. */
   protected readonly tuning = signal(false);
@@ -351,6 +351,6 @@ export class ResultChart {
     this.url.update((u) => ({ ...u, ...change }));
   }
   protected unzoom() {
-    this.go({ od: '', do: '' });
+    this.go({ from: '', to: '' });
   }
 }

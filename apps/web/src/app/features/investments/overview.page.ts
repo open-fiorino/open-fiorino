@@ -22,7 +22,7 @@ const ROWS = 5;
     <div class="pair">
       @if (largest().length) {
         <ui-card heading="Największe pozycje">
-          <a uiCardActions uiButton="link" routerLink="/inwestycje/aktywa" [queryParams]="store.scope()"
+          <a uiCardActions uiButton="link" routerLink="/investments/assets" [queryParams]="store.scope()"
             >Wszystkie aktywa</a
           >
           <app-asset-list [lines]="largest()" />
@@ -39,7 +39,7 @@ const ROWS = 5;
     @if (operations()?.items; as rows) {
       @if (rows.length) {
         <ui-card heading="Ostatnie operacje">
-          <a uiCardActions uiButton="link" routerLink="/inwestycje/operacje" [queryParams]="store.scope()"
+          <a uiCardActions uiButton="link" routerLink="/investments/operations" [queryParams]="store.scope()"
             >Wszystkie operacje</a
           >
           <app-operations-table [rows]="rows" [brief]="true" />

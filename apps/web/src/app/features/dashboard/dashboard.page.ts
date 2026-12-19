@@ -80,7 +80,7 @@ const STARTS: {
     title: 'Kredyt',
     text: 'Ile zostało do spłaty i co da nadpłata.',
     action: 'Dodaj kredyt',
-    link: '/kredyty/nowy',
+    link: '/loans/new',
     feature: 'loans',
   },
 ];
@@ -139,11 +139,11 @@ export class DashboardPage {
     const d = this.d();
     return d ? todos(d).filter((t) => featuresOf(t.link).every((f) => this.features.on(f))) : [];
   });
-  private readonly view = urlState({ dostosuj: '' });
-  protected readonly customizing = computed(() => this.view().dostosuj === '1');
+  private readonly view = urlState({ customize: '' });
+  protected readonly customizing = computed(() => this.view().customize === '1');
   private readonly customizeButton = viewChild('customizeButton', { read: ElementRef });
   protected customize(on: boolean) {
-    this.view.set({ dostosuj: on ? '1' : '' });
+    this.view.set({ customize: on ? '1' : '' });
   }
   protected closeCustomize() {
     this.customize(false);

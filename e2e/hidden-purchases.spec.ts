@@ -99,7 +99,7 @@ test('a hidden purchase reaches nobody it is hidden from, on any route or in MCP
     `/api/envelopes/proposal?month=${prev}`,
     `/api/dashboard?day=${day(28)}`,
     `/api/reports/${year}?day=${day(28)}`,
-    ...['majatek', 'wplywy', 'kategorie', 'rok'].map(
+    ...['wealth', 'flow', 'categories', 'year'].map(
       (tab) => `/api/reports/${year}/csv?tab=${tab}&day=${day(28)}`,
     ),
     `/api/bills?day=${day(28)}`,
@@ -318,7 +318,7 @@ test('new purchases of a chosen category hide by themselves', async ({ browser }
     },
   });
   expect((await json(h.jan.page.request, '/api/bank/transactions?q=drugi')).total).toBe(0);
-  await h.ola.page.goto('/domownicy');
+  await h.ola.page.goto('/household');
   await expect(h.ola.page.getByLabel('Odkryj', { exact: true })).toHaveValue('');
   expect((await later.json()).id).toBeGreaterThan(id);
   await ola.put('/api/bank/hide-rule', { data: { on: false } });
@@ -355,7 +355,7 @@ test('Ola hides a gift in the transaction panel and Jan sees only her monthly su
   const h = await household(browser);
   const viewport = test.info().project.use.viewport;
   if (viewport) for (const p of [h.ola.page, h.jan.page]) await p.setViewportSize(viewport);
-  const month = `/transakcje?from=${day(1)}&to=${day(28)}`;
+  const month = `/transactions?from=${day(1)}&to=${day(28)}`;
 
   const ola = h.ola.page;
   await ola.goto(month);

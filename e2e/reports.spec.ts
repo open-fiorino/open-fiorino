@@ -143,7 +143,7 @@ test('a statement that starts late is said so, not counted as zero', async ({ pa
   expect(r.flow.months[0].income).toBeNull();
   expect(r.flow.months[2]).toMatchObject({ income: 5000, complete: false });
 
-  await page.goto(`/raporty?rok=${last}`);
+  await page.goto(`/reports?year=${last}`);
   await expect(page.getByText('Brak danych z początku roku.')).toBeVisible();
   await expect(page.getByText(`Wzrost liczymy od 31 mar ${last}, a nie od zera.`)).toBeVisible();
   await page.getByRole('button', { name: 'Wpływy i wydatki' }).click();
@@ -153,7 +153,7 @@ test('a statement that starts late is said so, not counted as zero', async ({ pa
 
 test('every tab tells its year, with charts readable by keyboard on a phone @phone', async ({ page }) => {
   await seed(page);
-  await page.goto('/raporty');
+  await page.goto('/reports');
   await expect(page.getByRole('heading', { name: 'Raporty', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Skąd wzrost' })).toBeVisible();
   await expect(page.getByTestId('growth-total')).toBeVisible();
@@ -163,12 +163,12 @@ test('every tab tells its year, with charts readable by keyboard on a phone @pho
     .getByRole('group', { name: 'Rok' })
     .getByRole('button', { name: String(last) })
     .click();
-  await expect(page).toHaveURL(new RegExp(`rok=${last}`));
+  await expect(page).toHaveURL(new RegExp(`year=${last}`));
   await expect(page.getByText(`Cały rok ${last}`)).toBeVisible();
 
   const tabs = page.getByRole('group', { name: 'Zakładka raportu' });
   await tabs.getByRole('button', { name: 'Wpływy i wydatki' }).click();
-  await expect(page).toHaveURL(/widok=wplywy/);
+  await expect(page).toHaveURL(/view=flow/);
   const chart = page.getByRole('slider', { name: `Wpływy i wydatki w każdym miesiącu ${last}` });
   await chart.focus();
   await page.keyboard.press('Home');
@@ -200,13 +200,13 @@ test('every tab tells its year, with charts readable by keyboard on a phone @pho
 test('each tab downloads as CSV with the numbers shown', async ({ page }) => {
   await seed(page);
   const r = await report(page, last);
-  for (const tab of ['majatek', 'wplywy', 'kategorie', 'kredyty', 'rok']) {
+  for (const tab of ['wealth', 'flow', 'categories', 'loans', 'year']) {
     const res = await page.request.get(`/api/reports/${last}/csv?tab=${tab}&day=${today}`);
     expect(res.status(), tab).toBe(200);
-    expect(res.headers()['content-disposition']).toContain(`raport-${last}-${tab}.csv`);
+    expect(res.headers()['content-disposition']).toContain(`report-${last}-${tab}.csv`);
     const text = await res.text();
-    if (tab === 'wplywy') expect(text).toContain(r.flow.total.expenses.toFixed(2).replace('.', ','));
-    if (tab === 'majatek') expect(text).toContain(r.net.change.toFixed(2).replace('.', ','));
+    if (tab === 'flow') expect(text).toContain(r.flow.total.expenses.toFixed(2).replace('.', ','));
+    if (tab === 'wealth') expect(text).toContain(r.net.change.toFixed(2).replace('.', ','));
   }
   expect((await page.request.get(`/api/reports/${last}/csv?tab=inne`)).status()).toBe(400);
   expect((await page.request.get(`/api/reports/${thisYear + 1}`)).status()).toBe(400);

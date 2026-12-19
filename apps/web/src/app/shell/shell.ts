@@ -29,7 +29,7 @@ import { Search } from './search';
   host: { '(document:keydown)': 'shortcut($event)', '[attr.data-pillar]': 'pillar()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="skip" href="#tresc" (click)="$event.preventDefault(); main.focus()">Przejdź do treści</a>
+    <a class="skip" href="#content" (click)="$event.preventDefault(); main.focus()">Przejdź do treści</a>
     <nav class="side" aria-label="Główna nawigacja">
       <a class="brand" routerLink="/"
         ><img src="favicon.svg" width="32" height="32" alt="" /><span
@@ -69,7 +69,7 @@ import { Search } from './search';
               <a
                 [routerLink]="i.path"
                 routerLinkActive="on"
-                [routerLinkActiveOptions]="i.path === '/ustawienia' ? exact : inside"
+                [routerLinkActiveOptions]="i.path === '/settings' ? exact : inside"
                 ariaCurrentWhenActive="page"
               >
                 @if (!g.pillar) {
@@ -111,7 +111,7 @@ import { Search } from './search';
         </div>
       </div>
     </nav>
-    <main #main id="tresc" tabindex="-1" [attr.data-pillar]="pillar()">
+    <main #main id="content" tabindex="-1" [attr.data-pillar]="pillar()">
       <div class="top">
         <button type="button" class="find" aria-keyshortcuts="Control+K Meta+K" (click)="searching.set(true)">
           <ui-icon name="search" /><span>Szukaj albo zapytaj…</span><kbd>{{ keys }}</kbd>
@@ -149,7 +149,7 @@ import { Search } from './search';
       @for (i of bar(); track i.path) {
         <a [routerLink]="i.path" routerLinkActive="on" ariaCurrentWhenActive="page"
           ><ui-icon [name]="i.icon" [size]="22" /><span>{{ i.label }}</span>
-          @if (i.path === '/pulpit' && dueCount()) {
+          @if (i.path === '/dashboard' && dueCount()) {
             <span class="dot" data-testid="bar-reminders"
               ><span aria-hidden="true">{{ dueCount() }}</span
               ><span class="visually-hidden">{{ remindersText(dueCount()) }}</span></span
@@ -583,9 +583,9 @@ export class Shell {
   protected readonly dueIn = computed(() => {
     const counts = new Map<string, number>();
     for (const r of this.reminders.state()?.due ?? []) {
-      const path = r.link ?? '/pulpit';
+      const path = r.link ?? '/dashboard';
       const group = NAV.find((g) => g.items.some((i) => at(path, i.path)));
-      const key = group?.heading ?? group?.items[0]?.path ?? '/pulpit';
+      const key = group?.heading ?? group?.items[0]?.path ?? '/dashboard';
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
     return counts;

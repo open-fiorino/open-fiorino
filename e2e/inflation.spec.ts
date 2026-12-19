@@ -26,7 +26,7 @@ async function ready(page: Page) {
 
 test('the result after inflation follows the account and the period @phone', async ({ page }) => {
   await ready(page);
-  await page.goto('/inwestycje');
+  await page.goto('/investments');
   await expect(page.getByRole('slider', { name: 'Zysk i strata dzień po dniu' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Opcje wykresu' }).click();
@@ -37,7 +37,7 @@ test('the result after inflation follows the account and the period @phone', asy
   await page.getByRole('group', { name: 'Okres' }).getByRole('button', { name: 'Rok', exact: true }).click();
   await expect(page.getByRole('slider', { name: /po inflacji/ })).toBeVisible();
   await page.getByLabel('Rachunki').selectOption({ index: 1 });
-  await expect(page).toHaveURL(/konto=|typ=/);
+  await expect(page).toHaveURL(/account=|wrapper=/);
   await expect(page.getByRole('heading', { name: /po inflacji$/ })).toBeVisible();
 
   await page.getByText('Jak liczymy').first().click();
@@ -64,7 +64,7 @@ test('without data from Eurostat the switch is off and the chart still works', a
     const res = await route.fetch();
     await route.fulfill({ response: res, json: { ...(await res.json()), inflation: null } });
   });
-  await page.goto('/inwestycje');
+  await page.goto('/investments');
   await page.getByRole('button', { name: 'Opcje wykresu' }).click();
   await expect(page.getByLabel('Po inflacji')).toBeDisabled();
   await expect(page.getByText('Wynik po inflacji jest na razie niedostępny')).toBeVisible();

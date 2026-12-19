@@ -20,7 +20,7 @@ import { type CalendarEvent, EVENT_WORDS, signed } from './model';
               <span class="meta sub">{{ m }}</span>
             }
             @if (e.kind === 'loan') {
-              <a class="sub" [routerLink]="['/kredyty', e.loanId]">Kredyt</a>
+              <a class="sub" [routerLink]="['/loans', e.loanId]">Kredyt</a>
             }
           </span>
           <strong class="num amount" [class.up]="e.kind === 'income'">{{ signed(e) | money: 'sign' }}</strong>

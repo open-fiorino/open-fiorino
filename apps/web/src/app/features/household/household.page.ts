@@ -79,7 +79,7 @@ export class HouseholdPage {
   private readonly api = inject(Api);
   private readonly auth = inject(Auth);
   private readonly invite = viewChild.required(InviteDialog);
-  protected readonly state = urlState({ podglad: '' });
+  protected readonly state = urlState({ preview: '' });
   protected readonly overview = get<Overview>(() => ({ url: 'household' }));
   protected readonly adult = this.auth.adult;
   protected readonly visibility = get<Visibility>(() =>
@@ -103,7 +103,7 @@ export class HouseholdPage {
   protected readonly password = signal('');
   protected readonly growForm = new Submit();
 
-  protected readonly previewId = computed(() => Number(this.state().podglad) || null);
+  protected readonly previewId = computed(() => Number(this.state().preview) || null);
   protected readonly preview = get<Preview>(() => {
     const id = this.previewId();
     return id && this.owner() ? { url: `household/members/${id}/preview` } : undefined;
@@ -185,7 +185,7 @@ export class HouseholdPage {
     if (!p) return;
     this.confirm.set(false);
     await this.act(() => this.api.post(`household/members/${p.id}/revoke`), `${p.name} nie ma już dostępu.`);
-    if (this.previewId() === p.id) this.state.set({ podglad: '' });
+    if (this.previewId() === p.id) this.state.set({ preview: '' });
   }
 
   protected async restore(p: Person) {
@@ -205,7 +205,7 @@ export class HouseholdPage {
   }
 
   protected showPreview(p: Person) {
-    this.state.set({ podglad: this.previewId() === p.id ? '' : String(p.id) });
+    this.state.set({ preview: this.previewId() === p.id ? '' : String(p.id) });
   }
 
   private async act(work: () => Promise<unknown>, done: string): Promise<boolean> {

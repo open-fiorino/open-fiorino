@@ -65,19 +65,19 @@ const big = (page: Page, card: string) => page.getByTestId(card).locator('.big')
 test('a new account gets a dashboard that says what to do first @phone', async ({ page }) => {
   await signUp(page);
   await page.goto('/');
-  await expect(page).toHaveURL(/\/pulpit$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole('heading', { name: /^Dzień dobry/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Od czego zaczniemy?' })).toBeVisible();
   await expect(page.getByText('Wszystko zrobione')).toBeHidden();
   await noSidewaysScroll(page);
 
   await page.getByRole('link', { name: 'Dodaj kredyt' }).click();
-  await expect(page).toHaveURL(/\/kredyty\/nowy$/);
+  await expect(page).toHaveURL(/\/loans\/new$/);
 });
 
 test('every number on the dashboard matches the screen it leads to @phone', async ({ page }) => {
   await seed(page);
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
 
   const budget = page.getByTestId('budget');
   await expect(big(page, 'budget')).toHaveText(/^700,00\szł$/);
@@ -98,20 +98,20 @@ test('every number on the dashboard matches the screen it leads to @phone', asyn
   await budget.getByRole('link', { name: 'Koperty' }).click();
   await expect(page.locator('ui-stat', { hasText: 'Zostało' })).toContainText('700,00');
 
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   await todo.getByRole('link', { name: 'Przypisz' }).click();
   await expect(page.locator('ui-stat', { hasText: 'Transakcje' }).locator('strong')).toHaveText('2');
 
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   await todo.getByRole('link', { name: 'Zobacz' }).click();
   await expect(page.locator('ui-stat', { hasText: 'Transakcje' }).locator('strong')).toHaveText('3');
   await expect(page.locator('ui-stat', { hasText: 'Wydatki' })).toContainText('314,00');
 
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   await page.getByTestId('loans').getByRole('link', { name: 'Kredyty' }).click();
   await expect(page.locator('ui-stat', { hasText: 'Do spłaty' })).toContainText(debt);
 
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   await page.getByTestId('investments').getByRole('link', { name: 'Inwestycje' }).click();
   await expect(page.locator('ui-stat', { hasText: 'Wartość dziś' })).toContainText(value);
 });
@@ -132,7 +132,7 @@ test('a short card leaves no hole: the next one starts right under it', async ({
   await signUp(page);
   await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   await expect(page.locator('.cards.packed')).toBeVisible();
   const gaps = () =>
     page.locator('.cards > ui-card').evaluateAll((cards) => {
@@ -166,10 +166,10 @@ test('to-dos count only what the person may fix: not another adult’s own accou
   expect(await dashboard(owner)).toMatchObject({ uncategorized: 1, noPrices: ['BRAK.PL'] });
   expect(await dashboard(manager)).toMatchObject({ uncategorized: 0, noPrices: [] });
 
-  await owner.goto('/pulpit');
+  await owner.goto('/dashboard');
   await expect(owner.getByTestId('todo').getByText(/1\swydatek bez kategorii/)).toBeVisible();
   await expect(owner.getByTestId('todo').getByText('Bez aktualnych cen: BRAK.PL')).toBeVisible();
-  await manager.goto('/pulpit');
+  await manager.goto('/dashboard');
   await expect(manager.getByTestId('recent').getByRole('listitem')).toHaveCount(1);
   await expect(manager.getByText(/bez kategorii|Bez aktualnych cen/)).toHaveCount(0);
   await owner.close();

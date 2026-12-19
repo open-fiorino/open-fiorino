@@ -84,7 +84,7 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
                 label="Kolejność spłaty"
                 [options]="orders"
                 [value]="order()"
-                (valueChange)="set({ kolejnosc: $event })"
+                (valueChange)="set({ order: $event })"
               />
             }
           </div>
@@ -150,7 +150,7 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
                 @for (l of rows(); track l.id) {
                   <tr>
                     <th scope="row" class="lead">
-                      <a class="open" [routerLink]="['/kredyty', l.id]">{{ l.name }}</a>
+                      <a class="open" [routerLink]="['/loans', l.id]">{{ l.name }}</a>
                       <span class="sub phone-only"
                         >{{ l.balance | money }}, {{ l.rate | qty }}%, rata {{ l.payment | money }}</span
                       >
@@ -202,7 +202,7 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
       } @else {
         <ui-card>
           <ui-empty icon="home" heading="Nie ma czego spłacać" text="Plan pojawi się, gdy dodasz kredyt.">
-            <a uiButton="secondary" routerLink="/kredyty">Zobacz kredyty</a>
+            <a uiButton="secondary" routerLink="/loans">Zobacz kredyty</a>
           </ui-empty>
         </ui-card>
       }
@@ -235,14 +235,14 @@ export class PayoffPage {
   protected readonly ending = ending;
   protected readonly whole = (x: number) => money(x, { digits: 0 });
 
-  private readonly state = urlState({ kwota: '500', kolejnosc: 'avalanche' });
-  protected readonly typed = signal(this.state().kwota);
+  private readonly state = urlState({ amount: '500', order: 'avalanche' });
+  protected readonly typed = signal(this.state().amount);
   private readonly extra = computed(() => {
-    const x = Number(this.state().kwota);
+    const x = Number(this.state().amount);
     return Number.isFinite(x) ? Math.min(1e6, Math.max(0, x)) : 0;
   });
   protected readonly order = computed<Order>(() =>
-    this.state().kolejnosc === 'snowball' ? 'snowball' : 'avalanche',
+    this.state().order === 'snowball' ? 'snowball' : 'avalanche',
   );
   protected readonly orderText = computed(() => ORDERS.find((o) => o.value === this.order())!.text);
 
@@ -287,10 +287,10 @@ export class PayoffPage {
   });
 
   constructor() {
-    debounce(this.typed, { set: (kwota) => this.set({ kwota: kwota || '0' }) });
+    debounce(this.typed, { set: (kwota) => this.set({ amount: kwota || '0' }) });
   }
 
-  protected set(change: Partial<{ kwota: string; kolejnosc: string }>) {
+  protected set(change: Partial<{ amount: string; order: string }>) {
     this.state.update((s) => ({ ...s, ...change }));
   }
 }

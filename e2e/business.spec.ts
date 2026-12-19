@@ -208,7 +208,7 @@ test('other people see a business as they see its account', async ({ browser }) 
 test('a business is added on its page and shows the safe payout and the lease @phone', async ({ page }) => {
   await signUp(page);
   await accounts(page);
-  await page.goto('/firmy');
+  await page.goto('/businesses');
   await page.getByRole('button', { name: 'Dodaj firmę' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nazwa firmy').fill('JDG Oli');
@@ -253,7 +253,7 @@ test('a lease shows on the loans list marked as a business one, outside the hous
     },
   });
 
-  await page.goto('/kredyty');
+  await page.goto('/loans');
   await expect(page.getByRole('heading', { name: 'Leasing firm' })).toBeVisible();
   const card = page.locator('ui-card', { has: page.getByRole('heading', { name: 'Samochód dostawczy' }) });
   await expect(card.locator('ui-pill')).toHaveText('firma');
@@ -261,7 +261,7 @@ test('a lease shows on the loans list marked as a business one, outside the hous
   await expect(card).toContainText('nie budżet domu');
   await expect(page.getByText('Zobacz, ile zostało do spłaty')).toHaveCount(0);
   await card.getByRole('link', { name: 'Szczegóły' }).click();
-  await expect(page).toHaveURL(new RegExp(`/firmy\\?firma=${id}`));
+  await expect(page).toHaveURL(new RegExp(`/businesses\\?business=${id}`));
 
   expect(await (await page.request.get('/api/loans')).json()).toEqual([]);
   const dashboard = await (await page.request.get(`/api/dashboard?day=${DAY}`)).json();

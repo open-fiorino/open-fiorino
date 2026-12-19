@@ -105,7 +105,7 @@ export function todos(d: Dashboard): Todo[] {
     list.push({
       text: `${expenses(t.uncategorized)} bez kategorii`,
       action: 'Przypisz',
-      link: '/transakcje',
+      link: '/transactions',
       query: { category: 'none', kind: 'expense' },
       write: true,
     });
@@ -114,7 +114,7 @@ export function todos(d: Dashboard): Todo[] {
     list.push({
       text: `${expenses(t.noEnvelope)} poza kopertami w tym miesiącu`,
       action: 'Zobacz',
-      link: '/transakcje',
+      link: '/transactions',
       query: { from: d.budget.from, to: d.budget.to, kind: 'expense', category: 'envelope-none' },
       write: false,
     });
@@ -123,7 +123,7 @@ export function todos(d: Dashboard): Todo[] {
     list.push({
       text: `Bez aktualnych cen: ${t.noPrices.join(', ')}`,
       action: 'Popraw',
-      link: '/inwestycje',
+      link: '/investments',
       write: true,
     });
   }

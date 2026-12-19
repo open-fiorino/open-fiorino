@@ -154,5 +154,5 @@ export class InvestmentsSection {
     { initialValue: this.router.url },
   );
   /** Screens that have something to show before the first purchase: deposits, accounts and limits. */
-  protected readonly standalone = computed(() => /^\/inwestycje\/(operacje|rachunki)/.test(this.url()));
+  protected readonly standalone = computed(() => /^\/investments\/(operations|accounts)/.test(this.url()));
 }

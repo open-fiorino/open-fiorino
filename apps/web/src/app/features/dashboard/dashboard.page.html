@@ -64,7 +64,7 @@
           <ui-pill>{{ n }}</ui-pill>
         }
         @if (canWrite()) {
-          <a uiButton="link" [small]="true" routerLink="/ustawienia/oszczedzanie">Zmień</a>
+          <a uiButton="link" [small]="true" routerLink="/settings/savings">Zmień</a>
         }
       </p>
     }
@@ -127,7 +127,7 @@
                     }
                   </ui-empty>
                 }
-                <a class="more" uiButton="link" routerLink="/oszczedzanie/50-30-20"
+                <a class="more" uiButton="link" routerLink="/savings/50-30-20"
                   >50/30/20<ui-icon name="arrow"
                 /></a>
               </ui-card>
@@ -147,7 +147,7 @@
                     text="Koperty pokażą, ile jeszcze można wydać w tym miesiącu i czy wydatki nie idą za szybko."
                   >
                     @if (canWrite()) {
-                      <a uiButton="secondary" routerLink="/koperty">Przejdź do kopert</a>
+                      <a uiButton="secondary" routerLink="/envelopes">Przejdź do kopert</a>
                     }
                   </ui-empty>
                 } @else if (!b.hasPlan) {
@@ -161,7 +161,7 @@
                     "
                   >
                     @if (canWrite()) {
-                      <a uiButton="secondary" routerLink="/koperty">Ustaw plan</a>
+                      <a uiButton="secondary" routerLink="/envelopes">Ustaw plan</a>
                     }
                   </ui-empty>
                 } @else {
@@ -243,7 +243,7 @@
                   </ui-details>
                 }
                 @if (b.envelopes) {
-                  <a class="more" uiButton="link" routerLink="/koperty">Koperty<ui-icon name="arrow" /></a>
+                  <a class="more" uiButton="link" routerLink="/envelopes">Koperty<ui-icon name="arrow" /></a>
                 }
               </ui-card>
             }
@@ -299,7 +299,7 @@
                 </ui-empty>
               }
               @if (d.investments) {
-                <a class="more" uiButton="link" routerLink="/inwestycje"
+                <a class="more" uiButton="link" routerLink="/investments"
                   >Inwestycje<ui-icon name="arrow"
                 /></a>
               }
@@ -316,7 +316,7 @@
                   <div class="stack tight loan">
                     <div class="row between">
                       <strong
-                        ><a [routerLink]="['/kredyty', l.id]">{{ l.name }}</a
+                        ><a [routerLink]="['/loans', l.id]">{{ l.name }}</a
                         >{{ d.loans.length > 1 ? ': ' + (l.balance | money) : '' }}</strong
                       >
                       @if (l.leftCount) {
@@ -357,12 +357,12 @@
                   "
                 >
                   @if (canWrite()) {
-                    <a uiButton="secondary" routerLink="/kredyty/nowy">Dodaj kredyt</a>
+                    <a uiButton="secondary" routerLink="/loans/new">Dodaj kredyt</a>
                   }
                 </ui-empty>
               }
               @if (d.loans.length) {
-                <a class="more" uiButton="link" routerLink="/kredyty">Kredyty<ui-icon name="arrow" /></a>
+                <a class="more" uiButton="link" routerLink="/loans">Kredyty<ui-icon name="arrow" /></a>
               }
             </ui-card>
           }
@@ -390,7 +390,7 @@
                   <p class="meta" data-testid="jars">
                     w tym w skarbonkach <strong class="num">{{ j.saved | money }}</strong> z
                     {{ j.target | money }}
-                    <a uiButton="link" [small]="true" routerLink="/skarbonki">Skarbonki</a>
+                    <a uiButton="link" [small]="true" routerLink="/savings/jars">Skarbonki</a>
                   </p>
                 }
                 <ui-details label="Co tu liczymy">
@@ -425,7 +425,7 @@
           }
           @case ('recent') {
             <ui-card heading="Ostatnio" data-testid="recent">
-              <a uiCardActions uiButton="link" [small]="true" routerLink="/transakcje">Wszystkie</a>
+              <a uiCardActions uiButton="link" [small]="true" routerLink="/transactions">Wszystkie</a>
               @if (d.recent.length) {
                 <ul class="lines">
                   @for (t of d.recent; track t.id) {
@@ -529,7 +529,7 @@
             <ui-card heading="Konta" data-testid="accounts">
               <ng-container uiCardActions>
                 @if (d.accounts.length) {
-                  <a uiButton="link" [small]="true" routerLink="/transakcje">{{
+                  <a uiButton="link" [small]="true" routerLink="/transactions">{{
                     canWrite() ? 'Zarządzaj' : 'Transakcje'
                   }}</a>
                 }

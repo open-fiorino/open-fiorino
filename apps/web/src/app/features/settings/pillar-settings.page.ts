@@ -13,17 +13,17 @@ const PAGES = {
   saving: {
     heading: 'Ustawienia Oszczędzania',
     lead: 'Metoda budżetu, dodatki, kategorie i powiadomienia.',
-    link: { label: 'Koperty', path: '/koperty' },
+    link: { label: 'Koperty', path: '/envelopes' },
   },
   investing: {
     heading: 'Ustawienia Inwestowania',
     lead: 'Rachunki maklerskie, dodatki i powiadomienia.',
-    link: { label: 'Inwestycje', path: '/inwestycje' },
+    link: { label: 'Inwestycje', path: '/investments' },
   },
   loans: {
     heading: 'Ustawienia Zobowiązań',
     lead: 'Dodatki i powiadomienia o ratach i rachunkach. Warunki kredytu zmienisz na jego stronie.',
-    link: { label: 'Kredyty', path: '/kredyty' },
+    link: { label: 'Kredyty', path: '/loans' },
   },
 } as const;
 

@@ -57,11 +57,11 @@ import { SalesTable } from './sales-table';
 })
 export class TaxPage {
   protected readonly years = get<TaxYear[]>(() => ({ url: 'tax/years' }));
-  private readonly view = urlState({ rok: '', limity: '' });
+  private readonly view = urlState({ year: '', limits: '' });
   protected readonly year = computed(() => {
     const years = this.years.value();
     if (!years) return null;
-    const asked = Number(this.view().rok);
+    const asked = Number(this.view().year);
     return years.some((y) => y.supported && y.year === asked) ? asked : defaultYear(years);
   });
   protected readonly data = get<Pit38>(() => {
@@ -78,7 +78,7 @@ export class TaxPage {
     (this.years.value() ?? []).filter((y) => !y.supported).map((y) => y.year),
   );
   private readonly thisYear = new Date().getFullYear();
-  protected readonly reliefYear = computed(() => Number(this.view().limity) || this.thisYear);
+  protected readonly reliefYear = computed(() => Number(this.view().limits) || this.thisYear);
   protected readonly relief = get<Relief>(() => ({ url: `tax/relief/${this.reliefYear()}` }));
   protected readonly r = computed(() => (this.relief.hasValue() ? this.relief.value() : undefined));
   protected readonly reliefOptions = computed<Option<number>[]>(() =>
@@ -95,11 +95,11 @@ export class TaxPage {
   });
 
   protected pick(year: number) {
-    this.view.update((v) => ({ ...v, rok: String(year) }));
+    this.view.update((v) => ({ ...v, year: String(year) }));
   }
 
   protected pickRelief(year: number) {
-    this.view.update((v) => ({ ...v, limity: year === this.thisYear ? '' : String(year) }));
+    this.view.update((v) => ({ ...v, limits: year === this.thisYear ? '' : String(year) }));
   }
 
   protected reload() {

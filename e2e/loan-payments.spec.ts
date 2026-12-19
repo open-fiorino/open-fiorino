@@ -63,7 +63,7 @@ test('a loan with an account and a day recognises the installment and shows its 
     data: { month: today().slice(0, 7), name: 'Rata kredytu', group: 'fixed', plan: 2100, categoryIds: [] },
   });
 
-  await page.goto('/kredyty/nowy');
+  await page.goto('/loans/new');
   await page.getByLabel('Nazwa').fill(LOAN.name);
   await page.getByLabel('Kwota kredytu').fill(String(LOAN.amount));
   await page.getByLabel('Data pierwszej raty').fill(LOAN.firstDue);
@@ -86,7 +86,7 @@ test('a loan with an account and a day recognises the installment and shows its 
   await expect(page.getByText('Rata kredytu', { exact: true })).toBeVisible();
   await noSidewaysScroll(page);
 
-  await page.goto('/transakcje');
+  await page.goto('/transactions');
   await page.getByRole('button', { name: 'Szczegóły: SPLATA RATY KREDYTU HIPOT.' }).click();
   const dialog = page.getByRole('dialog', { name: 'Transakcja' });
   await expect(dialog.getByRole('heading', { name: 'Rata kredytu' })).toBeVisible();
@@ -120,7 +120,7 @@ test('a person unpins the installment and pins it back', async ({ page }) => {
   expect(unpinned.state).not.toBe('paid');
   expect((await (await page.request.get(`/api/loans/payment/${tx.id}`)).json()).payment).toBeNull();
 
-  await page.goto('/transakcje');
+  await page.goto('/transactions');
   await page.getByRole('button', { name: 'Szczegóły: Kawa' }).click();
   const dialog = page.getByRole('dialog', { name: 'Transakcja' });
   await dialog.getByText('To rata kredytu?').click();
@@ -205,7 +205,7 @@ test('a loan without the new fields looks and counts as before', async ({ page }
   const [row] = await (await page.request.get('/api/loans')).json();
   expect(row.payment).toBe(2036.36);
 
-  await page.goto(`/kredyty/${id}`);
+  await page.goto(`/loans/${id}`);
   await expect(page.getByRole('heading', { name: /Dziś do spłaty/ })).toBeVisible();
   await expect(page.getByText(/Rata za \S+,/)).toHaveCount(0);
   await loanView(page, 'Umowa');
@@ -244,7 +244,7 @@ test('a person without access to the installment account sees neither its name n
   );
   expect((await jan.page.request.post('/api/loans', { data: { ...LOAN, accountId } })).status()).toBe(404);
 
-  await jan.page.goto(`/kredyty/${id}?widok=umowa`);
+  await jan.page.goto(`/loans/${id}?view=terms`);
   await expect(jan.page.getByRole('heading', { name: 'Umowa' })).toBeVisible();
   await expect(jan.page.getByText('Tajne konto Oli')).toHaveCount(0);
   await expect(jan.page.getByText('Konto raty')).toHaveCount(0);

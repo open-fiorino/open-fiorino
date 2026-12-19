@@ -33,7 +33,7 @@ async function connect(
   baseURL: string,
   scope: 'Tylko odczyt' | 'Odczyt i zapis' = 'Odczyt i zapis',
 ) {
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   await page.getByLabel('Nazwa tokenu').fill('Test');
   await page.getByRole('group', { name: 'Zakres tokenu' }).getByRole('button', { name: scope }).click();
   await page.getByRole('button', { name: 'Utwórz token' }).click();
@@ -76,7 +76,7 @@ test('an agent adds historical trades and they reach the chart', async ({ page, 
   expect(again.rows.map((r: { status: string }) => r.status)).toEqual(['duplicate', 'duplicate']);
   expect((await call('list_transactions')).data.total).toBe(2);
 
-  await page.goto('/inwestycje');
+  await page.goto('/investments');
   await expect(page.getByRole('slider', { name: /Zysk i strata/ })).toBeVisible();
   await call('delete_transaction', { id: saved.rows[0].id });
   expect((await call('list_transactions')).data.total).toBe(1);

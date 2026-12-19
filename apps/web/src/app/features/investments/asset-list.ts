@@ -21,7 +21,7 @@ export interface AssetLine {
     <ul>
       @for (l of lines(); track l.id) {
         <li>
-          <a [routerLink]="['/inwestycje/aktywa', l.id]" [queryParams]="store.scope()">
+          <a [routerLink]="['/investments/assets', l.id]" [queryParams]="store.scope()">
             <span class="who"
               ><span class="name">{{ l.name }}</span
               ><span class="meta">{{ l.note }}</span></span

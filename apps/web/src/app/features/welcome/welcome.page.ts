@@ -17,34 +17,34 @@ interface Pillar {
 
 const PILLARS: Pillar[] = [
   {
-    id: 'oszczedzanie',
+    id: 'savings',
     accent: 'saving',
     name: 'Oszczędzanie',
     title: 'Koperty pokazują, ile jeszcze możecie wydać',
     text: 'Plan na miesiąc po kategoriach. Wydatki z wyciągu same trafiają do kopert, a przekroczenie widać od razu. Na start Bilans proponuje plan ze średniej z trzech miesięcy.',
-    image: 'koperty',
+    image: 'envelopes',
     width: 1032,
     height: 1004,
     alt: 'Ekran Koperty z przykładowymi danymi: plan, wydane i koperty stałe oraz codzienne.',
   },
   {
-    id: 'inwestowanie',
+    id: 'investing',
     accent: 'investing',
     name: 'Inwestowanie',
     title: 'Dzień po dniu: kiedy portfel był na plusie, a kiedy na minusie',
     text: 'Historia rachunku od maklera razem z każdym zakupem i sprzedażą. Ceny akcji i kursy NBP pobierają się same. Wynik dla całego portfela, rachunku (także IKE, IKZE, OKI i PPK) albo jednej spółki, również po inflacji. PIT-38 za wybrany rok.',
-    image: 'inwestycje',
+    image: 'investments',
     width: 960,
     height: 733,
     alt: 'Wykres zysku i straty portfela z przykładowymi danymi, z zaznaczonymi zakupami i sprzedażami.',
   },
   {
-    id: 'kredyty',
+    id: 'debts',
     accent: 'debts',
     name: 'Zobowiązania',
     title: 'Saldo, rata i harmonogram rok po roku',
     text: 'Nadpłaty i zmiany oprocentowania zostają w historii kredytu. Kalkulator pokazuje, co da nadpłata, zanim zlecicie ją w banku.',
-    image: 'kredyt',
+    image: 'loan',
     width: 1032,
     height: 1102,
     alt: 'Ekran kredytu z przykładowymi danymi: do spłaty, podział raty na kapitał i odsetki, wykres salda.',
@@ -145,11 +145,11 @@ export class WelcomePage {
   protected readonly safety = SAFETY;
   protected readonly imports = IMPORTS;
   protected readonly questions = QUESTIONS;
-  protected readonly register = { konto: 'nowe' };
+  protected readonly register = { account: 'new' };
 
   /** In-page links scroll and move focus themselves: a router navigation on the hash would reset the scroll. */
   protected jump(e: MouseEvent) {
-    const link = (e.target as Element).closest('a[href^="/witaj#"]');
+    const link = (e.target as Element).closest('a[href^="/welcome#"]');
     if (!link || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const id = link.getAttribute('href')!.split('#')[1];
     const target = document.getElementById(id);
@@ -159,6 +159,6 @@ export class WelcomePage {
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
     });
     target.focus({ preventScroll: true });
-    this.location.replaceState(`/witaj#${id}`);
+    this.location.replaceState(`/welcome#${id}`);
   }
 }

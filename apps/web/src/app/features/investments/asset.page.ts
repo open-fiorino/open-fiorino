@@ -64,7 +64,7 @@ import { InvestmentsStore } from './store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <a uiButton="link" routerLink="/inwestycje/aktywa" [queryParams]="store.scope()" class="back"
+    <a uiButton="link" routerLink="/investments/assets" [queryParams]="store.scope()" class="back"
       ><ui-icon name="left" />Aktywa</a
     >
     @if (data.error(); as e) {

@@ -10,7 +10,7 @@ export function pickTool(question: string): { name: string; input: Record<string
   if (q.includes('kredyt')) return { name: 'list_loans', input: {} };
   if (q.includes('raport')) return { name: 'get_yearly_report', input: {} };
   if (/portfel|inwest|spółk/.test(q)) return { name: 'get_portfolio', input: {} };
-  if (/saldo|konta|kont\b/.test(q)) return { name: 'list_bank_accounts', input: {} };
+  if (/balance|konta|kont\b/.test(q)) return { name: 'list_bank_accounts', input: {} };
   if (/miesięcznie|po miesiącach|na tle/.test(q)) {
     const word = /\bna ([\p{L}]{3,})/u.exec(q.replace(/na tle/g, ''))?.[1];
     const years = (q.match(/\b20\d\d\b/g) ?? []).map(Number);

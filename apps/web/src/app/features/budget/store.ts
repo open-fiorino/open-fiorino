@@ -12,18 +12,18 @@ export class BudgetStore {
   private readonly router = inject(Router);
   private readonly params = toSignal(this.router.routerState.root.queryParamMap, { requireSync: true });
   readonly month = computed(() => {
-    const m = this.params().get('miesiac') ?? '';
+    const m = this.params().get('month') ?? '';
     return isMonth(m) ? m : thisMonth();
   });
   /** For links to the other screens of the section. */
-  readonly scope = computed(() => (this.month() === thisMonth() ? {} : { miesiac: this.month() }));
+  readonly scope = computed(() => (this.month() === thisMonth() ? {} : { month: this.month() }));
   readonly data = get<Budget>(() => ({ url: 'budget', query: { month: this.month() } }));
   readonly b = latest(this.data);
 
   pick(month: string) {
     const url = this.router.parseUrl(this.router.url);
-    const { miesiac: _, ...rest } = url.queryParams;
-    url.queryParams = month === thisMonth() ? rest : { ...rest, miesiac: month };
+    const { month: _, ...rest } = url.queryParams;
+    url.queryParams = month === thisMonth() ? rest : { ...rest, month: month };
     void this.router.navigateByUrl(url);
   }
 }

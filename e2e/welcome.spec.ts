@@ -4,7 +4,7 @@ import { noSidewaysScroll, signUp } from './helpers';
 
 test('a visitor lands on the welcome page and starts a new account @phone', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveURL(/\/witaj$/);
+  await expect(page).toHaveURL(/\/welcome$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Odkładacie, inwestujecie, spłacacie.');
   for (const img of await page.locator('main img').all()) {
     await img.scrollIntoViewIfNeeded();
@@ -12,13 +12,13 @@ test('a visitor lands on the welcome page and starts a new account @phone', asyn
   }
   await noSidewaysScroll(page);
   await page.getByRole('link', { name: 'Załóż konto' }).first().click();
-  await expect(page).toHaveURL(/\/logowanie\?konto=nowe$/);
+  await expect(page).toHaveURL(/\/sign-in\?account=new$/);
   await expect(page.getByRole('heading', { name: 'Załóż konto' })).toBeVisible();
   await expect(page.getByLabel('Imię')).toBeVisible();
 });
 
 test('the welcome page works from the keyboard', async ({ page }) => {
-  await page.goto('/witaj');
+  await page.goto('/welcome');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Przejdź do treści' })).toBeFocused();
@@ -29,7 +29,7 @@ test('the welcome page works from the keyboard', async ({ page }) => {
     .getByRole('link', { name: 'Pytania' })
     .focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/witaj#pytania$/);
+  await expect(page).toHaveURL(/\/welcome#questions$/);
   await expect(page.getByRole('heading', { name: 'Pytania' })).toBeInViewport();
   await page.keyboard.press('Tab');
   const question = page.locator('summary', { hasText: 'Czy muszę podać hasło do banku?' });
@@ -41,16 +41,16 @@ test('the welcome page works from the keyboard', async ({ page }) => {
 test('with sign-up closed a visitor goes straight to signing in', async ({ page }) => {
   await page.route('**/api/auth/signup', (r) => r.fulfill({ json: { open: false, first: false } }));
   await page.goto('/');
-  await expect(page).toHaveURL(/\/logowanie$/);
-  await page.goto('/witaj');
-  await expect(page).toHaveURL(/\/logowanie$/);
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.goto('/welcome');
+  await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole('heading', { name: 'Zaloguj się' })).toBeVisible();
 });
 
 test('with sign-up closed the sign-in page never offers a new account', async ({ page }) => {
   for (const signup of [
-    { open: false, first: true, url: '/logowanie' },
-    { open: false, first: false, url: '/logowanie?konto=nowe' },
+    { open: false, first: true, url: '/sign-in' },
+    { open: false, first: false, url: '/sign-in?account=new' },
   ]) {
     await page.route('**/api/auth/signup', (r) =>
       r.fulfill({ json: { open: signup.open, first: signup.first } }),
@@ -71,16 +71,16 @@ test('a signed-in user skips the welcome page and never loads its code', async (
   const loaded: string[] = [];
   page.on('request', (r) => loaded.push(new URL(r.url()).pathname));
   await signUp(page);
-  await page.goto('/witaj');
-  await expect(page).toHaveURL(/\/pulpit$/);
-  for (const view of ['/inwestycje', '/koperty', '/kredyty', '/ustawienia']) {
+  await page.goto('/welcome');
+  await expect(page).toHaveURL(/\/dashboard$/);
+  for (const view of ['/investments', '/envelopes', '/loans', '/settings']) {
     await page.goto(view);
     await page.waitForLoadState('networkidle');
   }
-  expect(loaded.filter((p) => p.endsWith(`/${chunk}`) || p.startsWith('/welcome/'))).toEqual([]);
+  expect(loaded.filter((p) => p.endsWith(`/${chunk}`) || p.startsWith('/pictures/'))).toEqual([]);
 });
 
 test('a link to a section of the welcome page opens at that section', async ({ page }) => {
-  await page.goto('/witaj#bezpieczenstwo');
+  await page.goto('/welcome#security');
   await expect(page.getByRole('heading', { name: 'Bezpieczeństwo' })).toBeInViewport();
 });

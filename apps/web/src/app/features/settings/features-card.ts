@@ -6,9 +6,9 @@ import { Button, Card, Check, Icon, Notice } from '../../ui';
 
 /** The accent and the settings of each pillar. */
 const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: string }>> = {
-  saving: { accent: 'saving', settings: '/ustawienia/oszczedzanie', of: 'Oszczędzania' },
-  investing: { accent: 'investing', settings: '/ustawienia/inwestowanie', of: 'Inwestowania' },
-  loans: { accent: 'debts', settings: '/ustawienia/zobowiazania', of: 'Zobowiązań' },
+  saving: { accent: 'saving', settings: '/settings/savings', of: 'Oszczędzania' },
+  investing: { accent: 'investing', settings: '/settings/investing', of: 'Inwestowania' },
+  loans: { accent: 'debts', settings: '/settings/debts', of: 'Zobowiązań' },
 };
 
 /** Switches the pillars and the add-ons that serve all of them; the rest is in the settings of each pillar. */

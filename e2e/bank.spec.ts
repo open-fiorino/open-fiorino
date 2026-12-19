@@ -98,7 +98,7 @@ test('a pair of own transfers is not counted as spending', async ({ page }) => {
   const totals = async () => (await page.request.get('/api/bank/transactions/totals')).json();
   expect(await totals()).toMatchObject({ expenses: 100, income: 0, count: 3, transfers: 2 });
 
-  await page.goto('/transakcje');
+  await page.goto('/transactions');
   await expect(page.getByText('Przelewy między własnymi kontami (2) nie liczą się')).toBeVisible();
   await expect(page.getByRole('row', { name: /Przelew na oszczędności/ })).toContainText('przelew własny');
 
@@ -132,7 +132,7 @@ test('an unknown CSV is read after pointing at its columns', async ({ page }) =>
 test('cash spending by hand and a balance typed in for a day', async ({ page }) => {
   await signUp(page);
   await uploadBank(page.request, mbankFile([['2026-12-01', 'Sklep Przykład', '', -100]]));
-  await page.goto('/transakcje');
+  await page.goto('/transactions');
   await page.getByRole('button', { name: 'Dodaj transakcję' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Kwota').fill('25');
@@ -228,7 +228,7 @@ test('undoing the last of three statements brings back the balance of the one be
 }) => {
   await signUp(page);
   await uploadMonths(page);
-  await page.goto('/transakcje/konta');
+  await page.goto('/transactions/accounts');
   const row = page.locator('app-bank-accounts').getByRole('row', { name: /mBank …0001/ });
   await expect(row).toContainText(/1\s?500,00/);
 
@@ -238,7 +238,7 @@ test('undoing the last of three statements brings back the balance of the one be
   await upload.getByRole('button', { name: 'Usuń 1 operacji' }).click();
   await expect(page.getByRole('row', { name: /grudzien\.csv/ })).toHaveCount(0);
 
-  await page.goto('/transakcje/konta');
+  await page.goto('/transactions/accounts');
   await expect(row).toContainText(/1\s?200,00/);
   expect(await accountBalance(page)).toEqual({
     balance: 1200,

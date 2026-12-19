@@ -79,9 +79,9 @@ export class SavingMethods {
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly day = today();
   protected readonly data = get<Overview>(() => ({ url: 'savings', query: { day: this.day } }));
-  protected readonly state = urlState({ metoda: 'envelopes' });
+  protected readonly state = urlState({ method: 'envelopes' });
   protected readonly sel = computed<MethodId>(() =>
-    IDS.includes(this.state().metoda) ? (this.state().metoda as MethodId) : 'envelopes',
+    IDS.includes(this.state().method) ? (this.state().method as MethodId) : 'envelopes',
   );
   protected readonly info = computed(() => METHODS.find((m) => m.id === this.sel())!);
   protected readonly budgets = BUDGETS;
@@ -114,7 +114,7 @@ export class SavingMethods {
   protected readonly selOn = computed(() => this.isOn(this.sel()));
 
   protected pick(id: MethodId) {
-    this.state.update((s) => ({ ...s, metoda: id }));
+    this.state.update((s) => ({ ...s, method: id }));
   }
 
   protected readonly percents: Option<number>[] = [10, 15, 20, 25].map((p) => ({ value: p, label: `${p}%` }));

@@ -49,8 +49,8 @@ import { InvestmentsStore } from './store';
               uiCardActions
               label="Rok sprzedaży"
               [options]="years()"
-              [value]="url().sprzedane"
-              (valueChange)="url.set({ sprzedane: $event })"
+              [value]="url().sold"
+              (valueChange)="url.set({ sold: $event })"
             />
           }
           <ui-stats>
@@ -138,7 +138,7 @@ export class SalesCard {
   readonly version = input(0);
   protected readonly errorText = errorText;
   protected readonly size = 10;
-  protected readonly url = urlState({ sprzedane: '' });
+  protected readonly url = urlState({ sold: '' });
 
   protected readonly list = get<Sales>(() => {
     this.version();
@@ -148,7 +148,7 @@ export class SalesCard {
         account: this.account(),
         type: this.accountType(),
         money: this.store.money(),
-        year: this.url().sprzedane || null,
+        year: this.url().sold || null,
       },
     };
   });
@@ -161,7 +161,7 @@ export class SalesCard {
     { value: '', label: 'Wszystkie' },
   ]);
   protected readonly page = linkedSignal<unknown, number>({
-    source: () => [this.url().sprzedane, this.account(), this.accountType()],
+    source: () => [this.url().sold, this.account(), this.accountType()],
     computation: () => 1,
   });
   protected readonly shown = computed(() =>

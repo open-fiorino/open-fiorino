@@ -55,7 +55,7 @@ test('shares add up to 100% and a fund without a region shows as unknown', async
   expect(cash.target).toBe(60);
   expect(cash.deviation).toBeCloseTo(cash.share * 100 - 60, 1);
 
-  await page.goto('/inwestycje/sklad');
+  await page.goto('/investments/mix');
   const regions = page.getByRole('list', { name: 'Regiony' });
   await expect(regions.getByText('nieznany')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Skład portfela' }).getByText('Gotówka')).toBeVisible();
@@ -87,11 +87,11 @@ test('dividends month by month and every payout with its tax @phone', async ({ p
   expect(list.total).toBe(1);
   expect(list.items[0]).toMatchObject({ symbol: 'AAA.PL', gross: 50, tax: 9.5, rate: 1 });
 
-  await page.goto('/inwestycje/dywidendy');
+  await page.goto('/investments/dividends');
   const card = page.locator('ui-card').filter({ has: page.getByRole('heading', { name: /^Dywidendy/ }) });
   await expect(card.getByText(/19%/).filter({ visible: true }).first()).toBeVisible();
   await card.getByRole('button', { name: '2024' }).click();
-  await expect(page).toHaveURL(/rok=2024/);
+  await expect(page).toHaveURL(/year=2024/);
   await expect(
     card
       .getByText(/9,50\szł/)
@@ -134,7 +134,7 @@ test('the market fund can be changed and set back', async ({ page }) => {
   await signUp(page);
   expect((await upload(page.request, xtbFile(HISTORY))).ok()).toBe(true);
   await settled(page);
-  await page.goto('/inwestycje');
+  await page.goto('/investments');
   await page.getByRole('button', { name: 'Opcje wykresu' }).click();
   await page.getByLabel('Porównaj z rynkiem').check();
   await expect(page.getByText(/Rynek: VWCE\.DE/).first()).toBeVisible();

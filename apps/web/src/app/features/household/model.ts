@@ -112,4 +112,4 @@ export function seesLine(accounts: AccountLevels[], personId: number): string {
 }
 
 /** The link that lets the invited person in; only the server knows its hash. */
-export const inviteLink = (origin: string, token: string) => `${origin}/zaproszenie/${token}`;
+export const inviteLink = (origin: string, token: string) => `${origin}/invite/${token}`;

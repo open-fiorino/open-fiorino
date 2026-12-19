@@ -25,7 +25,7 @@ const RATE_SOURCES = { entered: 'wpisany ręcznie', account: 'z kwoty na rachunk
 
 /**
  * The close look at one operation in the side panel: what it was, what came of it and, for a purchase or a
- * sale, how the price went since. Opens from the address (`?operacja=12`) over any screen of the section.
+ * sale, how the price went since. Opens from the address (`?operation=12`) over any screen of the section.
  */
 @Component({
   selector: 'app-operation-panel',
@@ -175,7 +175,7 @@ const RATE_SOURCES = { entered: 'wpisany ręcznie', account: 'z kwoty na rachunk
           @if (o.instrumentId) {
             <a
               uiButton="secondary"
-              [routerLink]="['/inwestycje/aktywa', o.instrumentId]"
+              [routerLink]="['/investments/assets', o.instrumentId]"
               [queryParams]="store.scope()"
               >Zobacz {{ o.symbol }}</a
             >

@@ -18,7 +18,7 @@ interface Row {
   template: `
     @if (rows().length) {
       <ui-card [heading]="'Limity IKE i IKZE ' + year">
-        <a uiCardActions routerLink="/podatki">Podatki i limity</a>
+        <a uiCardActions routerLink="/tax">Podatki i limity</a>
         <ul>
           @for (r of rows(); track r.key) {
             <li [attr.data-testid]="'bar-' + r.key">

@@ -84,7 +84,7 @@ export function ikeReminder(day: string, hasAccount: boolean): Reminder | null {
     from: addDays(end, -IKE_LEAD),
     until: end,
     feature: 'investing',
-    link: '/podatki',
+    link: '/tax',
     action: 'Limity',
   };
 }
@@ -100,7 +100,7 @@ export function pitReminder(day: string, deadline: (taxYear: number) => string):
     from: addDays(end, -PIT_LEAD),
     until: end,
     feature: 'investing',
-    link: '/podatki',
+    link: '/tax',
     action: 'PIT-38',
   };
 }
@@ -127,7 +127,7 @@ export function paymentReminders(events: Payment[], day: string): Reminder[] {
         from: addDays(e.date, -PAYMENT_LEAD),
         until: e.date,
         feature: 'loans' as const,
-        link: loan ? '/kredyty' : '/rachunki',
+        link: loan ? '/loans' : '/bills',
         action: 'Zobacz',
       };
     });
@@ -167,7 +167,7 @@ export function envelopeReminders(
       from: `${month}-01`,
       until: monthEnd(y!, m!),
       feature: 'saving' as const,
-      link: '/koperty',
+      link: '/envelopes',
       action: 'Dołóż',
     }));
 }
@@ -184,7 +184,7 @@ export function rateReminders(
     from: addDays(l.fixedUntil, -RATE_LEAD),
     until: l.fixedUntil,
     feature: 'loans' as const,
-    link: `/kredyty/${l.id}`,
+    link: `/loans/${l.id}`,
     action: 'Zobacz',
   }));
 }

@@ -45,9 +45,9 @@ import {
   usageText,
 } from './model';
 
-type View = 'czat' | 'mcp';
+type View = 'chat' | 'mcp';
 const VIEWS: Option<View>[] = [
-  { value: 'czat', label: 'Czat w Bilansie' },
+  { value: 'chat', label: 'Czat w Bilansie' },
   { value: 'mcp', label: 'Połącz własnego agenta' },
 ];
 
@@ -81,8 +81,8 @@ export class ChatPage {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly here = inject(ActivatedRoute);
-  /** `?pytanie=…` from the app-wide search: asked at once when the chat is ready, otherwise only filled in. */
-  readonly asked = input<string>(undefined, { alias: 'pytanie' });
+  /** `?question=…` from the app-wide search: asked at once when the chat is ready, otherwise only filled in. */
+  readonly asked = input<string>(undefined, { alias: 'question' });
   protected readonly views = VIEWS;
   protected readonly prompts = PROMPTS;
   protected readonly paragraphs = paragraphs;
@@ -93,9 +93,9 @@ export class ChatPage {
   protected readonly mcpUrl = `${location.origin}/api/mcp`;
   protected readonly size = 8;
 
-  protected readonly state = urlState({ widok: 'czat', rozmowa: '' });
-  protected readonly view = computed(() => this.state().widok as View);
-  protected readonly threadId = computed(() => Number(this.state().rozmowa) || null);
+  protected readonly state = urlState({ view: 'chat', thread: '' });
+  protected readonly view = computed(() => this.state().view as View);
+  protected readonly threadId = computed(() => Number(this.state().thread) || null);
 
   protected readonly status = get<Status>(() => ({ url: 'chat' }));
   protected readonly ready = computed(() => {
@@ -135,7 +135,7 @@ export class ChatPage {
         this.question.set(text);
         void this.router.navigate([], {
           relativeTo: this.here,
-          queryParams: { pytanie: null },
+          queryParams: { question: null },
           queryParamsHandling: 'merge',
           replaceUrl: true,
         });
@@ -144,14 +144,14 @@ export class ChatPage {
     });
   }
 
-  protected setView(widok: View) {
-    this.state.update((s) => ({ ...s, widok }));
+  protected setView(view: View) {
+    this.state.update((s) => ({ ...s, view }));
   }
 
   protected open(id: number | null) {
     this.confirming.set(false);
     this.form.reset();
-    this.state.update((s) => ({ ...s, widok: 'czat', rozmowa: id ? String(id) : '' }));
+    this.state.update((s) => ({ ...s, view: 'chat', thread: id ? String(id) : '' }));
   }
 
   protected async agree() {
@@ -195,7 +195,7 @@ export class ChatPage {
     this.announced.set(`Odpowiedź: ${paragraphs(answer.messages[1].text)[0] ?? ''}`);
     this.messages.update((m) => [...m, ...answer!.messages]);
     if (answer.threadId !== this.threadId()) {
-      this.state.update((s) => ({ ...s, rozmowa: String(answer!.threadId) }));
+      this.state.update((s) => ({ ...s, thread: String(answer!.threadId) }));
       this.page.set(1);
     }
     this.threads.reload();

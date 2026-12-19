@@ -79,16 +79,16 @@ import { enabled, ratioName } from '../savings/model';
 export class ReportsPage {
   protected readonly canWrite = inject(Auth).canWrite;
   private readonly today = today();
-  private readonly view = urlState({ rok: '', widok: 'majatek' });
+  private readonly view = urlState({ year: '', view: 'wealth' });
   protected readonly tabs = TABS;
   protected readonly year = computed(() => {
-    const asked = Number(this.view().rok);
+    const asked = Number(this.view().year);
     const now = Number(this.today.slice(0, 4));
     return Number.isInteger(asked) && asked >= 2000 && asked <= now ? asked : now;
   });
   protected readonly tab = computed<Tab>(() => {
-    const t = this.view().widok;
-    return TABS.some((o) => o.value === t) ? (t as Tab) : 'majatek';
+    const t = this.view().view;
+    return TABS.some((o) => o.value === t) ? (t as Tab) : 'wealth';
   });
   protected readonly data = get<Report>(() => ({
     url: `reports/${this.year()}`,
@@ -186,10 +186,10 @@ export class ReportsPage {
   });
 
   protected pickYear(year: number) {
-    this.view.update((v) => ({ ...v, rok: String(year) }));
+    this.view.update((v) => ({ ...v, year: String(year) }));
   }
   protected pickTab(tab: Tab) {
-    this.view.update((v) => ({ ...v, widok: tab }));
+    this.view.update((v) => ({ ...v, view: tab }));
   }
   protected print() {
     window.print();

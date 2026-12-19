@@ -58,7 +58,7 @@ const BIG = 5;
         @if (b.skipped) {
           <p class="meta">
             {{ accounts(b.skipped) }} bez znanego salda. Możesz je wpisać w
-            <a routerLink="/transakcje/konta">Kontach</a>.
+            <a routerLink="/transactions/accounts">Kontach</a>.
           </p>
         }
         <ui-details label="Jak liczymy">
@@ -80,7 +80,7 @@ const BIG = 5;
           heading="Nie znamy jeszcze salda kont"
           text="Wpisz saldo konta z dowolnego dnia albo wgraj wyciąg, który je zawiera, a policzymy, na co wystarczy."
         >
-          <a uiButton="secondary" routerLink="/transakcje/konta">Zobacz konta</a>
+          <a uiButton="secondary" routerLink="/transactions/accounts">Zobacz konta</a>
         </ui-empty>
       </ui-card>
     }

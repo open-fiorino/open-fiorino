@@ -34,7 +34,7 @@ import { BudgetStore } from './store';
                   @for (c of b.categories; track c.id) {
                     <tr>
                       <th scope="row" class="lead">
-                        <a class="open" routerLink="/transakcje" [queryParams]="link(c)">{{ c.name }}</a>
+                        <a class="open" routerLink="/transactions" [queryParams]="link(c)">{{ c.name }}</a>
                       </th>
                       <td class="right key nowrap">
                         <strong>{{ c.amount | money }}</strong>
@@ -69,7 +69,7 @@ import { BudgetStore } from './store';
                       <th scope="row" class="lead">
                         <a
                           class="open"
-                          routerLink="/transakcje"
+                          routerLink="/transactions"
                           [queryParams]="{ q: p.name, from: from(), to: to() }"
                           >{{ p.name }}</a
                         >

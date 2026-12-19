@@ -30,7 +30,7 @@ test('IKE and IKZE limits with a planned deposit and the dates of the year @phon
   ]);
   await reliefAccount(page.request, 'ikze', [{ type: 'deposit', date: '2026-03-02', amount: 2_000 }]);
 
-  await page.goto('/podatki');
+  await page.goto('/tax');
   await expect(page.getByRole('heading', { name: 'Terminy 2026' })).toBeVisible();
   await expect(page.getByTestId('term').first()).toContainText('Ostatni dzień wpłat na IKE i IKZE');
 
@@ -60,7 +60,7 @@ test('IKE and IKZE limits with a planned deposit and the dates of the year @phon
   await expect(ike).toContainText(/9\s999,00\s*zł/);
   await expect(ike).toContainText(/wpłacone z 26\s019,00\s*zł/);
 
-  await page.goto('/inwestycje/rachunki');
+  await page.goto('/investments/accounts');
   const bars = page.locator('app-relief-bars');
   await expect(bars.getByRole('heading', { name: 'Limity IKE i IKZE 2026' })).toBeVisible();
   await expect(bars).toContainText(/Zostało 4\s260\s*zł limitu do 31 grudnia/);
@@ -87,7 +87,7 @@ test('every year from 2020 has its limit and a source', async ({ page }) => {
   }
   expect((await page.request.get('/api/tax/relief/2019')).status()).toBe(404);
 
-  await page.goto('/podatki?limity=2020');
+  await page.goto('/tax?limits=2020');
   await page.getByText('Skąd limity i zasady').click();
   await expect(page.getByRole('link', { name: 'Źródło' }).first()).toHaveAttribute('href', /gov\.pl/);
   await expect(page.getByText(/Limit wpłat na IKE w 2020: 15\s681 zł/)).toBeVisible();
@@ -100,7 +100,7 @@ test('going over the limit is said in words and in red; typed-in deposits replac
   const id = await reliefAccount(page.request, 'ike', [
     { type: 'deposit', date: '2026-02-01', amount: 30_000 },
   ]);
-  await page.goto('/podatki');
+  await page.goto('/tax');
   const ike = page.locator('app-limit-card[kind="ike"]');
   await expect(ike.getByText('Limit przekroczony', { exact: true })).toBeVisible();
   const status = ike.getByTestId('limit-status');
@@ -141,7 +141,7 @@ test('PPK shows deposits by payer and stays out of savings', async ({ page }) =>
     total: { self: 100, employer: 175, state: 250 },
   });
 
-  await page.goto('/podatki');
+  await page.goto('/tax');
   const card = page.getByTestId(`ppk-${id}`);
   await expect(card.getByRole('row', { name: /Pracodawca/ })).toContainText(/175,00\s*zł/);
   await expect(card.getByRole('row', { name: /Państwo/ })).toContainText(/250,00\s*zł/);
@@ -160,7 +160,7 @@ test('OKI starts in 2027: a date in 2026, a threshold from 2027', async ({ page 
   const r = await relief(page, 2027);
   expect(r.oki).toMatchObject({ investments: 100_000, savings: 25_000, rate: 0.0085 });
   expect(r.people[0].oki[0]).toMatchObject({ id, value: 120_000, above: 20_000 });
-  await page.goto('/podatki?limity=2027');
+  await page.goto('/tax?limits=2027');
   await expect(page.getByTestId(`oki-${id}`)).toContainText(/Ponad próg o 20\s000,00\s*zł/);
 });
 
@@ -190,7 +190,7 @@ test('deposits of another person follow the access to their account', async ({ b
   ).toBe(404);
 
   await setLevel(janId, 'broker', olaIke, 'full');
-  await jan.goto('/podatki');
+  await jan.goto('/tax');
   await expect(jan.getByRole('region', { name: 'Konta z ulgą: Ola' })).toContainText(/1\s000,00\s*zł/);
   expect(
     (await jan.request.put(`/api/tax/relief/2026/accounts/${olaIke}`, { data: { amount: 5 } })).status(),

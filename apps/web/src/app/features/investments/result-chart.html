@@ -7,7 +7,7 @@
     label="Okres"
     [options]="ranges()"
     [value]="range()"
-    (valueChange)="go({ okres: $event, od: '', do: '' })"
+    (valueChange)="go({ range: $event, from: '', to: '' })"
   />
   @if (zoom()) {
     <div class="row">
@@ -63,7 +63,7 @@
         label="Rodzaj wykresu"
         [options]="views"
         [value]="view()"
-        (valueChange)="go({ widok: $event })"
+        (valueChange)="go({ view: $event })"
       />
       <button
         uiButton="secondary"

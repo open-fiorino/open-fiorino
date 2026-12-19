@@ -4,9 +4,9 @@ import { type Found, groups, screens } from './search-model';
 import type { NavItem } from './nav';
 
 const ITEMS: NavItem[] = [
-  { path: '/pulpit', label: 'Pulpit', icon: 'dashboard' },
-  { path: '/oszczedzanie', label: 'Oszczędzanie', icon: 'scale' },
-  { path: '/kredyty', label: 'Kredyty', icon: 'home' },
+  { path: '/dashboard', label: 'Pulpit', icon: 'dashboard' },
+  { path: '/savings', label: 'Oszczędzanie', icon: 'scale' },
+  { path: '/loans', label: 'Kredyty', icon: 'home' },
 ];
 
 const FOUND: Found = {
@@ -39,7 +39,7 @@ describe('screens', () => {
     expect(screens('', ITEMS)).toHaveLength(3);
   });
   it('matches without Polish marks', () => {
-    expect(screens('oszczedz', ITEMS).map((i) => i.path)).toEqual(['/oszczedzanie']);
+    expect(screens('oszczedz', ITEMS).map((i) => i.path)).toEqual(['/savings']);
   });
 });
 
@@ -47,7 +47,7 @@ describe('groups', () => {
   it('keeps the order and puts the question last', () => {
     const g = groups('kino', ITEMS, FOUND, ALL);
     expect(g.map((x) => x.id)).toEqual(['transactions', 'instruments', 'envelopes', 'loans', 'chat']);
-    expect(g.at(-1)!.hits[0]).toMatchObject({ path: '/zapytaj', query: { pytanie: 'kino' } });
+    expect(g.at(-1)!.hits[0]).toMatchObject({ path: '/ask', query: { question: 'kino' } });
   });
 
   it('opens the transaction list filtered by the words and the day', () => {
@@ -57,9 +57,9 @@ describe('groups', () => {
 
   it('leads to the right screens', () => {
     const hits = groups('kino', ITEMS, FOUND, ALL).flatMap((g) => g.hits);
-    expect(hits.map((h) => [h.path, h.query])).toContainEqual(['/inwestycje/aktywa/2', undefined]);
-    expect(hits.map((h) => [h.path, h.query])).toContainEqual(['/koperty', { koperta: '3' }]);
-    expect(hits.map((h) => h.path)).toContain('/kredyty/4');
+    expect(hits.map((h) => [h.path, h.query])).toContainEqual(['/investments/assets/2', undefined]);
+    expect(hits.map((h) => [h.path, h.query])).toContainEqual(['/envelopes', { envelope: '3' }]);
+    expect(hits.map((h) => h.path)).toContain('/loans/4');
   });
 
   it('leaves out the question without the chat and the groups of a pillar that is off', () => {

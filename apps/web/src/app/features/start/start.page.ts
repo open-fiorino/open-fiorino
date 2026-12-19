@@ -96,9 +96,9 @@ import { BrokerImport } from '../import/broker-import';
       } @else {
         <div class="stack">
           @if (first() === 'investing') {
-            <app-broker-import [chartLink]="false" (imported)="$event && go('/inwestycje')" />
+            <app-broker-import [chartLink]="false" (imported)="$event && go('/investments')" />
           } @else {
-            <app-bank-import (imported)="go('/transakcje')" />
+            <app-bank-import (imported)="go('/transactions')" />
           }
           <ui-actions>
             <button uiButton="secondary" type="button" (click)="step.set(1)">
@@ -244,7 +244,7 @@ export class StartPage {
     }
     const first = this.first();
     if (!this.canWrite()) await this.go('/');
-    else if (first === 'loans') await this.go('/kredyty/nowy');
+    else if (first === 'loans') await this.go('/loans/new');
     else if (first) this.step.set(2);
     else await this.go('/');
   }

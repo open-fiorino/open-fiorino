@@ -65,7 +65,7 @@ export class ReadTools {
     const operations = listSchema(OPERATIONS);
     const transactions = listSchema(TRANSACTIONS);
     const loanId = z.number().int().positive();
-    const loanSource = (id: number) => ({ label: 'Kredyt', link: `/kredyty/${id}` });
+    const loanSource = (id: number) => ({ label: 'Kredyt', link: `/loans/${id}` });
     this.all = [
       tool(
         'list_accounts',
@@ -73,7 +73,7 @@ export class ReadTools {
         z.object({}),
         async (user) => ({
           data: await investments.accounts(user),
-          source: { label: 'Rachunki maklerskie', link: '/inwestycje' },
+          source: { label: 'Rachunki maklerskie', link: '/investments' },
         }),
       ),
       tool(
@@ -85,7 +85,7 @@ export class ReadTools {
         }),
         async (user, { accountId, type }) => ({
           data: await investments.portfolio(user, { account: accountId, type }),
-          source: { label: 'Portfel', link: '/inwestycje' },
+          source: { label: 'Portfel', link: '/investments' },
         }),
       ),
       tool(
@@ -105,7 +105,7 @@ export class ReadTools {
             data: page,
             source: {
               label: 'Operacje na rachunkach maklerskich',
-              link: '/inwestycje/operacje',
+              link: '/investments/operations',
               from: args.from,
               to: args.to,
               count: page.total,
@@ -119,7 +119,7 @@ export class ReadTools {
         z.object({}),
         async (user) => ({
           data: await bank.accounts(user),
-          source: { label: 'Konta bankowe', link: '/transakcje' },
+          source: { label: 'Konta bankowe', link: '/transactions' },
         }),
       ),
       tool(
@@ -144,7 +144,7 @@ export class ReadTools {
             data: { ...page, totals },
             source: {
               label: 'Transakcje z banku',
-              link: '/transakcje',
+              link: '/transactions',
               from: args.from,
               to: args.to,
               count: page.total,
@@ -172,7 +172,7 @@ export class ReadTools {
             chart: monthChart(sums, query.q),
             source: {
               label: 'Transakcje z banku',
-              link: '/transakcje',
+              link: '/transactions',
               from: `${y}-01-01`,
               to: sums.through ?? `${y}-12-31`,
               count: sums.transactions,
@@ -191,7 +191,7 @@ export class ReadTools {
             data,
             source: {
               label: 'Koperty',
-              link: '/koperty',
+              link: '/envelopes',
               from: data.from,
               to: data.to,
               count: data.envelopes.reduce((s, e) => s + e.count, 0) + data.unassigned.count,
@@ -203,7 +203,7 @@ export class ReadTools {
         'list_loans',
         'Loans the user sees: balance left, next payment split into principal and interest, payments left, who repays it, the installment account and envelope.',
         z.object({}),
-        async (user) => ({ data: await loans.list(user), source: { label: 'Kredyty', link: '/kredyty' } }),
+        async (user) => ({ data: await loans.list(user), source: { label: 'Kredyty', link: '/loans' } }),
       ),
       tool(
         'get_loan',
@@ -250,7 +250,7 @@ export class ReadTools {
             data: await reports.report(user, y),
             source: {
               label: `Raport roczny ${y}`,
-              link: `/raporty?rok=${y}`,
+              link: `/reports?year=${y}`,
               from: `${y}-01-01`,
               to: `${y}-12-31`,
             },
@@ -266,7 +266,7 @@ export class ReadTools {
         z.object({}),
         async (user) => ({
           data: await bank.categories(user),
-          source: { label: 'Kategorie', link: '/ustawienia' },
+          source: { label: 'Kategorie', link: '/settings' },
         }),
       ),
     ];

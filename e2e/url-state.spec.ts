@@ -18,7 +18,7 @@ const historyLength = (page: Page) => page.evaluate(() => history.length);
 
 test('a refresh keeps the transaction filters and the search words @phone', async ({ page }) => {
   await start(page);
-  await page.goto('/transakcje');
+  await page.goto('/transactions');
   await expect(page.getByRole('row', { name: /Wynagrodzenie/ })).toHaveCount(2);
 
   await page.getByRole('button', { name: /Zaawansowane filtry/ }).click();
@@ -44,7 +44,7 @@ test('a refresh keeps the transaction filters and the search words @phone', asyn
 
 test('typing a phrase adds at most one history entry', async ({ page }) => {
   await start(page);
-  await page.goto('/transakcje');
+  await page.goto('/transactions');
   await expect(page.getByRole('row', { name: /Wynagrodzenie/ })).toHaveCount(2);
   const before = await historyLength(page);
 
@@ -56,8 +56,8 @@ test('typing a phrase adds at most one history entry', async ({ page }) => {
 });
 
 for (const [name, path] of [
-  ['Koperty', '/koperty'],
-  ['50/30/20', '/oszczedzanie/50-30-20'],
+  ['Koperty', '/envelopes'],
+  ['50/30/20', '/savings/50-30-20'],
 ] as const) {
   test(`back returns to the previous month on ${name}`, async ({ page }) => {
     await start(page);
@@ -85,7 +85,7 @@ for (const [name, path] of [
 
 test('back to filters opens the filter panel again', async ({ page }) => {
   await start(page);
-  await page.goto('/transakcje?kind=expense');
+  await page.goto('/transactions?kind=expense');
   await expect(page.getByLabel('Rodzaj')).toHaveValue('expense');
   await page.getByRole('button', { name: 'Wyczyść filtry' }).first().click();
   await expect(page).not.toHaveURL(/kind=/);

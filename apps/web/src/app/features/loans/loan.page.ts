@@ -52,12 +52,12 @@ import {
 import { OverpaymentCalculator } from './overpayment-calculator';
 import { ScheduleTable } from './schedule-table';
 
-type LoanView = '' | 'harmonogram' | 'nadplaty' | 'umowa';
+type LoanView = '' | 'schedule' | 'overpayments' | 'terms';
 const VIEWS: { value: LoanView; label: string }[] = [
   { value: '', label: 'Przegląd' },
-  { value: 'harmonogram', label: 'Harmonogram' },
-  { value: 'nadplaty', label: 'Nadpłaty' },
-  { value: 'umowa', label: 'Umowa' },
+  { value: 'schedule', label: 'Harmonogram' },
+  { value: 'overpayments', label: 'Nadpłaty' },
+  { value: 'terms', label: 'Umowa' },
 ];
 
 @Component({
@@ -95,7 +95,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <a uiButton="link" routerLink="/kredyty" class="back"><ui-icon name="left" />Kredyty</a>
+      <a uiButton="link" routerLink="/loans" class="back"><ui-icon name="left" />Kredyty</a>
       @if (data.error(); as e) {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
       }
@@ -105,7 +105,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
       @if (d(); as d) {
         <ui-page-header [heading]="d.loan.name" [lead]="lead()">
           @if (d.loan.canChange) {
-            <a uiButton="secondary" [routerLink]="['/kredyty', d.loan.id, 'edytuj']">Edytuj</a>
+            <a uiButton="secondary" [routerLink]="['/loans', d.loan.id, 'edit']">Edytuj</a>
             <button uiButton type="button" (click)="adding.set(true)">
               <ui-icon name="plus" />Nadpłata lub zmiana stopy
             </button>
@@ -115,7 +115,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
           label="Widok"
           [options]="views"
           [value]="view()"
-          (valueChange)="state.set({ widok: $event })"
+          (valueChange)="state.set({ view: $event })"
         />
 
         @switch (view()) {
@@ -205,7 +205,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
               <ui-legend [items]="legend()" />
             </ui-card>
           }
-          @case ('harmonogram') {
+          @case ('schedule') {
             <ui-card heading="Odsetki i kapitał rok po roku" [lead]="crossing()">
               <ui-bar-chart
                 label="Odsetki, kapitał i nadpłaty rok po roku"
@@ -241,7 +241,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
               </ui-details>
             </ui-card>
           }
-          @case ('nadplaty') {
+          @case ('overpayments') {
             @if (d.status.leftCount) {
               <ui-card
                 heading="Kalkulator nadpłaty"
@@ -313,7 +313,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
               }
             </ui-card>
           }
-          @case ('umowa') {
+          @case ('terms') {
             <ui-card heading="Umowa">
               <dl class="terms">
                 <div>
@@ -397,7 +397,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
               @if (!d.loan.homeValue && d.loan.canChange) {
                 <p class="meta">
                   Wartość mieszkania możesz dopisać w
-                  <a [routerLink]="['/kredyty', d.loan.id, 'edytuj']">edycji kredytu</a>. Nie doliczamy jej do
+                  <a [routerLink]="['/loans', d.loan.id, 'edit']">edycji kredytu</a>. Nie doliczamy jej do
                   oszczędności.
                 </p>
               } @else if (d.loan.homeValue) {
@@ -568,8 +568,8 @@ export class LoanPage {
   readonly id = input.required<string>();
 
   protected readonly views = VIEWS;
-  protected readonly state = urlState<{ widok: LoanView }>({ widok: '' }, { push: ['widok'] });
-  protected readonly view = computed(() => VIEWS.find((v) => v.value === this.state().widok)?.value ?? '');
+  protected readonly state = urlState<{ view: LoanView }>({ view: '' }, { push: ['view'] });
+  protected readonly view = computed(() => VIEWS.find((v) => v.value === this.state().view)?.value ?? '');
   protected readonly errorText = errorText;
   protected readonly day = day;
   protected readonly rateText = rateText;
@@ -745,7 +745,7 @@ export class LoanPage {
     this.error.set('');
     try {
       await this.api.delete(`loans/${this.id()}`);
-      await this.router.navigate(['/kredyty']);
+      await this.router.navigate(['/loans']);
     } catch (x) {
       this.error.set(errorText(x));
     }

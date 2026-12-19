@@ -93,14 +93,14 @@ describe('paymentReminders', () => {
         from: '2026-12-21',
         until: '2026-12-24',
         feature: 'loans',
-        link: '/rachunki',
+        link: '/bills',
       }),
       expect.objectContaining({
         key: 'loan:7:2026-12-25',
         kind: 'loan',
         text: 'Rata kredytu Dom: 2345,67 zł, 25 grudnia',
         feature: 'loans',
-        link: '/kredyty',
+        link: '/loans',
       }),
     ]);
   });
@@ -152,7 +152,7 @@ describe('rateReminders', () => {
       key: 'rate:4:2027-03-01',
       from: '2026-12-31',
       until: '2027-03-01',
-      link: '/kredyty/4',
+      link: '/loans/4',
       text: 'Kredyt Dom: stałe oprocentowanie do 1 marca 2027',
     });
   });

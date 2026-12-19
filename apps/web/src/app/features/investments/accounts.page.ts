@@ -43,6 +43,6 @@ export class AccountsPage {
   protected readonly stated = computed(() => this.store.accounts().some((a) => a.stated));
 
   protected open(id: number) {
-    void this.router.navigate(['/inwestycje'], { queryParams: { konto: id } });
+    void this.router.navigate(['/investments'], { queryParams: { account: id } });
   }
 }

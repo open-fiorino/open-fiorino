@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { mbankFile, uploadBank } from './helpers';
 
-const OUT = 'apps/web/public/welcome';
+const OUT = 'apps/web/public/pictures';
 
 const day = (monthsBack: number, d: number) => {
   const t = new Date();
@@ -94,28 +94,28 @@ test('pictures for the welcome page', async ({ page }) => {
   const loan = await seed(page);
   await page.waitForTimeout(3000);
 
-  await open(page, '/pulpit');
-  await save(page, 'pulpit', await page.screenshot());
+  await open(page, '/dashboard');
+  await save(page, 'dashboard', await page.screenshot());
 
-  await open(page, '/koperty');
-  await save(page, 'koperty', await page.locator('main').screenshot());
+  await open(page, '/envelopes');
+  await save(page, 'envelopes', await page.locator('main').screenshot());
 
-  await open(page, '/inwestycje');
+  await open(page, '/investments');
   await save(
     page,
-    'inwestycje',
+    'investments',
     await page
       .locator('main ui-card', { has: page.locator('ui-time-chart') })
       .first()
       .screenshot(),
   );
 
-  await open(page, `/kredyty/${loan}`);
+  await open(page, `/loans/${loan}`);
   const top = await page.locator('main').boundingBox();
   const chart = await page.locator('main ui-card').nth(1).boundingBox();
   await save(
     page,
-    'kredyt',
+    'loan',
     await page.screenshot({
       fullPage: true,
       clip: { x: top!.x, y: top!.y, width: top!.width, height: chart!.y + chart!.height - top!.y + 24 },

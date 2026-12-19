@@ -29,7 +29,7 @@ export class ReportsController {
     @ValidQuery(CsvQuery) q: z.infer<typeof CsvQuery>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    res.setHeader('Content-Disposition', `attachment; filename="raport-${year}-${q.tab}.csv"`);
+    res.setHeader('Content-Disposition', `attachment; filename="report-${year}-${q.tab}.csv"`);
     return this.reports.csv(user, year, q.tab, q.day);
   }
 }

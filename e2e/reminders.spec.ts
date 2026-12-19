@@ -23,7 +23,7 @@ const ikeAccount = (page: Page) =>
 test('a reminder shows on its day and can be put off or closed @phone', async ({ page, isMobile }) => {
   await signUp(page);
   await at(page);
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   const card = page.locator('#przypomnienia');
   for (const [title, day] of [
     ['Zapłacić za przedszkole', DAY],
@@ -36,7 +36,7 @@ test('a reminder shows on its day and can be put off or closed @phone', async ({
     await expect(card.getByTestId('own-reminders')).toContainText(title);
   }
 
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   const list = page.getByTestId('reminders');
   await expect(list.getByRole('listitem')).toHaveCount(2);
   await expect(list).toContainText('Zapłacić za przedszkole');
@@ -89,9 +89,9 @@ test('reminders made from data come on their days and each kind can be switched 
 test('each pillar has its own reminder options, kept after a reload', async ({ page }) => {
   await signUp(page);
   const options = page.getByRole('group', { name: 'Przypominaj, gdy' });
-  await page.goto('/ustawienia/oszczedzanie');
+  await page.goto('/settings/savings');
   await expect(options.getByRole('checkbox')).toHaveCount(2);
-  await page.goto('/ustawienia/zobowiazania');
+  await page.goto('/settings/debts');
   await options.getByLabel(/zbliża się rata kredytu/).uncheck();
   await expect(page.getByText('Nie przypomnimy, gdy zbliża się rata kredytu.')).toBeVisible();
   await page.reload();
@@ -115,7 +115,7 @@ test('a switched off pillar gives no reminders', async ({ page }) => {
   expect(await kinds()).toEqual(['ike', 'own']);
 
   await at(page, '2026-12-21');
-  await page.goto('/pulpit');
+  await page.goto('/dashboard');
   const list = page.getByTestId('reminders');
   await expect(list).toContainText('wpłaty na IKE i IKZE');
   await expect(list).not.toContainText('Prąd');
@@ -126,7 +126,7 @@ test('a tax date offers a reminder a few days ahead and takes it back', async ({
   await signUp(page);
   await page.request.patch('/api/layout/features', { data: { tax: true } });
   await at(page);
-  await page.goto('/podatki');
+  await page.goto('/tax');
   const term = page.getByTestId('term').filter({ hasText: 'Ostatni dzień wpłat na IKE i IKZE' });
   await term.getByRole('button', { name: /Przypomnij 28 gru/ }).click();
   await expect(term.getByTestId('term-reminder')).toContainText('Przypomnimy 28 gru 2026');
@@ -141,14 +141,14 @@ test('a tax date offers a reminder a few days ahead and takes it back', async ({
 
 test('the help finds questions without Polish letters and says when nothing matches', async ({ page }) => {
   await signUp(page);
-  await page.goto('/ustawienia');
+  await page.goto('/settings');
   const help = page.locator('#pomoc');
   const search = help.getByLabel('Szukaj w pomocy');
   await search.fill('haslo pdf');
   await expect(help.getByTestId('help').locator('details')).toHaveCount(1);
   await help.getByText('Gdzie wpisać hasło do PDF z potwierdzeniem?').click();
   await expect(help.getByText('Sejf haseł do PDF', { exact: false })).toBeVisible();
-  await expect(page).toHaveURL(/pytanie=haslo/);
+  await expect(page).toHaveURL(/question=haslo/);
 
   await search.fill('kryptowaluty');
   await expect(help.getByRole('status')).toContainText('Brak wyników dla „kryptowaluty”');

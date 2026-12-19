@@ -84,7 +84,7 @@ export class Auth {
     this.user.set(null);
     this.features.forget();
     this.reminders.forget();
-    void this.router.navigate(['/logowanie']);
+    void this.router.navigate(['/sign-in']);
   }
 }
 
@@ -94,8 +94,8 @@ export const signedIn: CanActivateFn = async (_, state) => {
   if (await auth.check()) return true;
   // The redirect from `/` to the dashboard runs before guards, so ask where the navigation started.
   const home = [state.url, router.currentNavigation()?.initialUrl.toString()].includes('/');
-  if (home && (await auth.signupOpen())) return router.createUrlTree(['/witaj']);
-  return router.createUrlTree(['/logowanie'], { queryParams: home ? {} : { dalej: state.url } });
+  if (home && (await auth.signupOpen())) return router.createUrlTree(['/welcome']);
+  return router.createUrlTree(['/sign-in'], { queryParams: home ? {} : { next: state.url } });
 };
 
 /** The welcome page is for visitors who can still create an account. */
@@ -103,7 +103,7 @@ export const visitor: CanActivateFn = async () => {
   const router = inject(Router);
   const auth = inject(Auth);
   if (await auth.check()) return router.createUrlTree(['/']);
-  return (await auth.signupOpen()) || router.createUrlTree(['/logowanie']);
+  return (await auth.signupOpen()) || router.createUrlTree(['/sign-in']);
 };
 
 /** A session that ended elsewhere sends the user back to the login view. */

@@ -7,7 +7,7 @@
       [value]="view()"
       (valueChange)="setView($event)"
     />
-    @if (view() === 'kalendarz') {
+    @if (view() === 'calendar') {
       <app-payment-calendar [days]="days()" [(selected)]="selected" />
       <ul class="legend" aria-label="Oznaczenia">
         <li><span class="mark payment" aria-hidden="true"></span>Płatność</li>
@@ -99,7 +99,7 @@
               />
             }
             @if (!c) {
-              <a uiButton="secondary" [small]="true" routerLink="/koperty">Otwórz koperty</a>
+              <a uiButton="secondary" [small]="true" routerLink="/envelopes">Otwórz koperty</a>
             }
           </p>
         }

@@ -27,7 +27,7 @@ describe('chat model', () => {
   });
 
   it('describes the period and the count of a source', () => {
-    const s = { label: 'Transakcje z banku', link: '/transakcje' };
+    const s = { label: 'Transakcje z banku', link: '/transactions' };
     expect(period(s)).toBe('stan na dziś');
     expect(sourceText(s)).toBe('stan na dziś');
     expect(sourceText({ ...s, count: 2 })).toBe('cały okres · 2\u00a0transakcje');

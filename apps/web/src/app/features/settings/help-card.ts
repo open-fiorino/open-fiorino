@@ -14,7 +14,7 @@ import { HELP, searchHelp } from './help';
     <ui-card heading="Pomoc" id="pomoc">
       <ng-container uiCardActions>
         @if (features.on('chat')) {
-          <a routerLink="/zapytaj">Zapytaj Bilans</a>
+          <a routerLink="/ask">Zapytaj Bilans</a>
         }
       </ng-container>
       <ui-field label="Szukaj w pomocy">
@@ -23,9 +23,9 @@ import { HELP, searchHelp } from './help';
           type="search"
           placeholder="np. hasło do PDF"
           autocomplete="off"
-          [value]="view().pytanie"
+          [value]="view().question"
           #query
-          (input)="view.set({ pytanie: query.value })"
+          (input)="view.set({ question: query.value })"
         />
       </ui-field>
       @if (found().length) {
@@ -41,9 +41,9 @@ import { HELP, searchHelp } from './help';
         </div>
       } @else {
         <p class="none" role="status">
-          <strong>Brak wyników dla „{{ view().pytanie.trim() }}”.</strong>
+          <strong>Brak wyników dla „{{ view().question.trim() }}”.</strong>
           @if (features.on('chat')) {
-            Zapytaj o to w <a routerLink="/zapytaj">Zapytaj Bilans</a>.
+            Zapytaj o to w <a routerLink="/ask">Zapytaj Bilans</a>.
           } @else {
             Zadaj pytanie w <a routerLink="/feedback">Feedback</a>.
           }
@@ -101,6 +101,6 @@ import { HELP, searchHelp } from './help';
 })
 export class HelpCard {
   protected readonly features = inject(Features);
-  protected readonly view = urlState({ pytanie: '' });
-  protected readonly found = computed(() => searchHelp(HELP, this.view().pytanie));
+  protected readonly view = urlState({ question: '' });
+  protected readonly found = computed(() => searchHelp(HELP, this.view().question));
 }

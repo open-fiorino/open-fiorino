@@ -11,14 +11,14 @@ import {
   shortMonth,
 } from '../../ui';
 
-export type Tab = 'wplywy' | 'kategorie' | 'majatek' | 'kredyty' | 'rok';
+export type Tab = 'flow' | 'categories' | 'wealth' | 'loans' | 'year';
 
 export const TABS: Option<Tab>[] = [
-  { value: 'wplywy', label: 'Wpływy i wydatki' },
-  { value: 'kategorie', label: 'Kategorie' },
-  { value: 'majatek', label: 'Majątek' },
-  { value: 'kredyty', label: 'Kredyty' },
-  { value: 'rok', label: 'Rok w pigułce' },
+  { value: 'flow', label: 'Wpływy i wydatki' },
+  { value: 'categories', label: 'Kategorie' },
+  { value: 'wealth', label: 'Majątek' },
+  { value: 'loans', label: 'Kredyty' },
+  { value: 'year', label: 'Rok w pigułce' },
 ];
 
 export interface NetPoint {

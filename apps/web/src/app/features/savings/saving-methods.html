@@ -133,7 +133,7 @@
               } @else {
                 <p class="meta">Nie ma jeszcze kopert. Koperty zaproponujemy ze średnich wydatków.</p>
               }
-              <a uiButton="secondary" routerLink="/koperty">Otwórz Koperty<ui-icon name="arrow" /></a>
+              <a uiButton="secondary" routerLink="/envelopes">Otwórz Koperty<ui-icon name="arrow" /></a>
             }
             @case ('503020') {
               @let s = d.split;
@@ -157,7 +157,7 @@
               <p class="meta">
                 Podział {{ ratioName(d.methods) }} liczony od wpływów: {{ s.income | money }}.
               </p>
-              <a uiButton="secondary" routerLink="/oszczedzanie/50-30-20"
+              <a uiButton="secondary" routerLink="/savings/50-30-20"
                 >Otwórz podgląd 50/30/20<ui-icon name="arrow"
               /></a>
             }
@@ -178,7 +178,7 @@
                   Nie ma jeszcze skarbonek.{{ canWrite() ? ' Dodasz je po włączeniu.' : '' }}
                 </p>
               }
-              <a uiButton="secondary" routerLink="/skarbonki">Otwórz Skarbonki<ui-icon name="arrow" /></a>
+              <a uiButton="secondary" routerLink="/savings/jars">Otwórz Skarbonki<ui-icon name="arrow" /></a>
             }
             @case ('payFirst') {
               <form [uiForm]="form" (submitted)="save()" class="stack tight">

@@ -10,7 +10,7 @@ const HISTORY: Parameters<typeof xtbFile>[0] = [
 
 test('from sign-up to the chart of an XTB file in three screens @phone', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveURL(/\/witaj$/);
+  await expect(page).toHaveURL(/\/welcome$/);
   await page.getByRole('link', { name: 'Załóż konto' }).first().click();
   await page.getByLabel('Imię').fill('Ola');
   await page.getByLabel('E-mail').fill(`ola-${Date.now()}-${Math.random()}@example.com`);
@@ -24,7 +24,7 @@ test('from sign-up to the chart of an XTB file in three screens @phone', async (
   await page.getByRole('button', { name: 'Dalej' }).click();
 
   await page.locator('input[type=file]').first().setInputFiles(xtbFile(HISTORY));
-  await expect(page).toHaveURL(/\/inwestycje$/);
+  await expect(page).toHaveURL(/\/investments$/);
   const chart = page.getByRole('slider', { name: 'Zysk i strata dzień po dniu' });
   await expect(chart).toBeVisible();
   await noSidewaysScroll(page);
@@ -35,13 +35,13 @@ test('from sign-up to the chart of an XTB file in three screens @phone', async (
   await chart.press('PageUp');
   await expect(chart).toHaveAttribute('aria-valuetext', /1 cze 2021.*Zakup: 10/);
 
-  await page.goto('/inwestycje/wyniki');
+  await page.goto('/investments/results');
   await expect(page.getByText(/Na minusie przez/).first()).toBeVisible();
   await page
     .getByRole('button', { name: /Pokaż na wykresie/ })
     .last()
     .click();
-  await expect(page).toHaveURL(/\/inwestycje\?od=2020-01-02&do=/);
+  await expect(page).toHaveURL(/\/investments\?from=2020-01-02&to=/);
   await expect(page.getByText('Przybliżony jeden okres z listy.')).toBeVisible();
 });
 
@@ -92,7 +92,7 @@ test('a broken XTB file explains itself', async ({ page }) => {
 
 test('add a trade by hand, a repeated one needs a confirmation @phone', async ({ page }) => {
   await signUp(page);
-  await page.goto('/inwestycje');
+  await page.goto('/investments');
   const add = async () => {
     await page.getByLabel('Data').fill('2023-03-01');
     await page.getByLabel('Symbol waloru').fill('BBB.PL');
@@ -133,7 +133,7 @@ test('shares without quotes are marked and valued at the last trade', async ({ p
     page.request,
     xtbFile([['Stock purchase', 'BRAK.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 2 @ 50']]),
   );
-  await page.goto('/inwestycje/aktywa');
+  await page.goto('/investments/assets');
   await expect(page.getByText('bez notowań')).toBeVisible();
   const p = await (await page.request.get('/api/investments/portfolio')).json();
   expect(p.holdings[0]).toMatchObject({ value: 100, priceSource: 'traded' });
@@ -162,7 +162,7 @@ test('a trade saved while an older answer is on its way shows up', async ({ page
     }
     await route.fulfill({ response }).catch(() => {});
   });
-  await page.goto('/inwestycje');
+  await page.goto('/investments');
   await page.getByRole('button', { name: 'Dodaj transakcję ręcznie' }).click();
   await page.getByLabel('Data').fill('2023-03-01');
   await page.getByLabel('Symbol waloru').fill('CCC.PL');
@@ -202,7 +202,7 @@ test('one currency for the whole section, remembered on the device @phone', asyn
   // Nobody holds euro here: its rates come when first asked for.
   expect((await portfolio('EUR')).totals.cost).toBeCloseTo(3800 / 4, 2);
 
-  await page.goto('/inwestycje/aktywa');
+  await page.goto('/investments/assets');
   const currency = page.getByRole('group', { name: 'Waluta' });
   const row = page.locator('app-holdings-table tbody tr').first();
   await expect(currency.getByRole('button', { name: 'PLN' })).toHaveAttribute('aria-pressed', 'true');
@@ -213,9 +213,9 @@ test('one currency for the whole section, remembered on the device @phone', asyn
   await expect(row).not.toContainText('zł');
   await noSidewaysScroll(page);
 
-  await page.goto(`/inwestycje?walor=${h.instrumentId}`);
+  await page.goto(`/investments?asset=${h.instrumentId}`);
   // The old address of one share leads to its screen.
-  await expect(page).toHaveURL(new RegExp(`/inwestycje/aktywa/${h.instrumentId}$`));
+  await expect(page).toHaveURL(new RegExp(`/investments/assets/${h.instrumentId}$`));
   await expect(currency.getByRole('button', { name: 'Oryginalna' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Twój wynik' }).click();
   await expect(page.getByRole('heading', { name: /USD na (plusie|minusie)/ })).toBeVisible();
@@ -267,9 +267,9 @@ test('a sale with profit is listed also when the share was bought again @phone',
   await expect
     .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
     .toBe(false);
-  await page.goto('/inwestycje/aktywa');
+  await page.goto('/investments/assets');
   await expect(page.getByRole('row', { name: /AAA/ })).toBeVisible();
-  await page.goto('/inwestycje/wyniki');
+  await page.goto('/investments/results');
   const card = page.getByTestId('sales');
   await expect(card.getByRole('row').filter({ hasText: 'AAA' })).toHaveCount(2);
   await expect(card).toContainText('+266,00');
@@ -277,7 +277,7 @@ test('a sale with profit is listed also when the share was bought again @phone',
 
   await card.getByRole('button', { name: '2025', exact: true }).click();
   await expect(card.getByRole('row').filter({ hasText: 'AAA' })).toHaveCount(1);
-  await expect(page).toHaveURL(/sprzedane=2025/);
+  await expect(page).toHaveURL(/sold=2025/);
   await noSidewaysScroll(page);
 });
 
@@ -298,18 +298,18 @@ test('each purchase and sale has a close look with what came of it @phone', asyn
   expect(look.purchase).toMatchObject({ quantity: 5, sold: 5, soldResult: 150 });
   expect(look.purchase.result).toBeCloseTo(look.purchase.value - 500 + 150, 1);
 
-  await page.goto('/inwestycje/operacje');
+  await page.goto('/investments/operations');
   await page.getByRole('button', { name: /^Sprzedaż: AAA/ }).click();
   const panel = page.getByRole('dialog', { name: /^Sprzedaż: AAA/ });
   await expect(panel).toContainText('+150,00 zł · +30,0%');
-  await expect(page).toHaveURL(/operacja=\d+/);
+  await expect(page).toHaveURL(/operation=\d+/);
   await noSidewaysScroll(page);
   await panel.getByRole('button', { name: '2 sty 2020' }).click();
   await expect(page.getByRole('dialog', { name: /^Zakup: AAA/ })).toContainText('Wynik tego zakupu do dziś');
   await page.goBack();
   await expect(panel).toBeVisible();
   await panel.getByRole('link', { name: 'Zobacz AAA.PL' }).click();
-  await expect(page).toHaveURL(/\/inwestycje\/aktywa\/\d+$/);
+  await expect(page).toHaveURL(/\/investments\/assets\/\d+$/);
   await expect(page.getByTestId('lots').getByRole('row')).toHaveCount(3);
   await noSidewaysScroll(page);
 
@@ -333,7 +333,7 @@ test('assets as a sorted list and as a map', async ({ page }) => {
   await expect
     .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
     .toBe(false);
-  await page.goto('/inwestycje/aktywa');
+  await page.goto('/investments/assets');
   const rows = page.locator('app-holdings-table tbody tr');
   await expect(rows.first()).toContainText('ETFW');
   await page.getByLabel('Kolejność').selectOption({ label: 'Nazwa' });
@@ -341,9 +341,9 @@ test('assets as a sorted list and as a map', async ({ page }) => {
   await page.getByRole('button', { name: 'Fundusze' }).click();
   await expect(rows).toHaveCount(1);
   await page.getByRole('button', { name: 'Mapa' }).click();
-  await expect(page).toHaveURL(/widok=mapa/);
+  await expect(page).toHaveURL(/view=map/);
   await page.getByRole('list', { name: 'Mapa portfela' }).getByRole('link', { name: /ETFW/ }).click();
-  await expect(page).toHaveURL(/\/inwestycje\/aktywa\/\d+$/);
+  await expect(page).toHaveURL(/\/investments\/assets\/\d+$/);
 });
 
 test('a choice kept in the address leaves the page where it was, a new screen starts at its top', async ({
@@ -352,14 +352,14 @@ test('a choice kept in the address leaves the page where it was, a new screen st
   await signUp(page);
   await upload(page.request, xtbFile(HISTORY));
   await page.setViewportSize({ width: 1120, height: 500 });
-  await page.goto('/inwestycje');
+  await page.goto('/investments');
   const year = page.getByRole('group', { name: 'Okres' }).getByRole('button', { name: 'Rok', exact: true });
   const whole = page.getByRole('group', { name: 'Okres' }).getByRole('button', { name: 'Całość' });
   const top = async () => (await whole.boundingBox())!.y;
   const before = await top();
   await page.evaluate(() => scrollTo(0, 120));
   await year.click();
-  await expect(page).toHaveURL(/okres=1y/);
+  await expect(page).toHaveURL(/range=1y/);
   await expect(page.getByText(/własnych pieniędzy, od/)).toBeVisible();
   expect(await page.evaluate(() => scrollY)).toBe(120);
   // The longer text under the amount does not push the ranges into a new line.
@@ -383,7 +383,7 @@ test('the percentage counts money put into the next purchase once', async ({ pag
       ['Stock sell', 'BRAKB.PL', '2025-03-04T10:00:00', 1100, 'CLOSE BUY 10 @ 110.00'],
     ]),
   );
-  await page.goto('/inwestycje');
+  await page.goto('/investments');
   await expect(page.getByRole('heading', { name: '100 zł na plusie' })).toBeVisible();
   await expect(page.getByText('+10,0% z 1 000 zł własnych pieniędzy')).toBeVisible();
   const { totals } = await (await page.request.get('/api/investments/portfolio')).json();

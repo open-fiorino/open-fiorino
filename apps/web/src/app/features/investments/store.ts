@@ -4,7 +4,7 @@ import { type Params, Router } from '@angular/router';
 import { get, latest } from '../../core/api';
 import { type Holding, type Money, MONEY, type Portfolio, type Wrapper, WRAPPERS } from './model';
 
-const KEY = 'bilans.inwestycje.waluta';
+const KEY = 'bilans.investments.currency';
 
 /** The currency picked on this device; without storage zloty. */
 function remembered(): Money {
@@ -25,15 +25,15 @@ export class InvestmentsStore {
   private readonly router = inject(Router);
   private readonly params = toSignal(this.router.routerState.root.queryParamMap, { requireSync: true });
 
-  readonly account = computed(() => Number(this.params().get('konto')) || null);
+  readonly account = computed(() => Number(this.params().get('account')) || null);
   readonly type = computed(
-    () => WRAPPERS.find((w) => w.value === this.params().get('typ') && !this.account())?.value ?? null,
+    () => WRAPPERS.find((w) => w.value === this.params().get('wrapper') && !this.account())?.value ?? null,
   );
-  readonly operation = computed(() => Number(this.params().get('operacja')) || null);
+  readonly operation = computed(() => Number(this.params().get('operation')) || null);
   /** The picks alone, for links to the other screens of the section. */
   readonly scope = computed<Params>(() => ({
-    ...(this.account() ? { konto: this.account() } : {}),
-    ...(this.type() ? { typ: this.type() } : {}),
+    ...(this.account() ? { account: this.account() } : {}),
+    ...(this.type() ? { wrapper: this.type() } : {}),
   }));
 
   /** One currency for every number of the section. */
@@ -90,14 +90,14 @@ export class InvestmentsStore {
     }
   }
   pickAccount(id: number | null) {
-    this.go({ konto: id ? String(id) : null, typ: null });
+    this.go({ account: id ? String(id) : null, wrapper: null });
   }
   pickType(type: Wrapper) {
-    this.go({ typ: type, konto: null });
+    this.go({ wrapper: type, account: null });
   }
   /** Opens in the side panel over the current screen; the back button closes it. */
   openOperation(id: number | null) {
-    this.go({ operacja: id ? String(id) : null }, id === null);
+    this.go({ operation: id ? String(id) : null }, id === null);
   }
 
   private go(change: Record<string, string | null>, replaceUrl = true) {

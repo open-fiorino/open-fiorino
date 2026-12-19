@@ -28,7 +28,7 @@ async function addLoan(page: Page): Promise<number> {
 
 test('add a loan, read the schedule and record an overpayment @phone', async ({ page }) => {
   await signUp(page);
-  await page.goto('/kredyty');
+  await page.goto('/loans');
   await page.getByRole('main').getByRole('link', { name: 'Dodaj kredyt' }).first().click();
 
   await page.getByLabel('Nazwa').fill('Mieszkanie');
@@ -59,7 +59,7 @@ test('add a loan, read the schedule and record an overpayment @phone', async ({ 
   await loanView(page, 'Przegląd');
   await expect(page.getByText(/Nadpłaty skracają kredyt o \d+\srat/)).toBeVisible();
   await loanView(page, 'Nadpłaty');
-  await expect(page).toHaveURL(/widok=nadplaty/);
+  await expect(page).toHaveURL(/view=overpayments/);
   await expect(page.getByText('Nadpłata, krótszy okres', { exact: true })).toBeVisible();
   await noSidewaysScroll(page);
 });
@@ -90,7 +90,7 @@ test('interest year by year, rate history and what each overpayment saved @phone
     data: { type: 'overpayment', date: '2024-10-20', amount: 30000, effect: 'shorter' },
   });
 
-  await page.goto(`/kredyty/${id}?widok=harmonogram`);
+  await page.goto(`/loans/${id}?view=schedule`);
   const years = page.getByRole('slider', { name: 'Odsetki, kapitał i nadpłaty rok po roku' });
   await expect(years).toBeVisible();
   await years.focus();
@@ -133,7 +133,7 @@ test('the calculator does not change the saved loan @phone', async ({ page }) =>
   const id = await addLoan(page);
   const before = await (await page.request.get(`/api/loans/${id}`)).json();
 
-  await page.goto(`/kredyty/${id}?widok=nadplaty`);
+  await page.goto(`/loans/${id}?view=overpayments`);
   await page.getByLabel('Kwota nadpłaty').fill('500');
   await page.getByRole('button', { name: 'Co miesiąc' }).click();
   await page.getByRole('button', { name: 'Policz' }).click();
@@ -171,7 +171,7 @@ test('a future overpayment is refused with a hint', async ({ page }) => {
 
 test('an empty form explains what is missing', async ({ page }) => {
   await signUp(page);
-  await page.goto('/kredyty/nowy');
+  await page.goto('/loans/new');
   await page.getByRole('button', { name: 'Zapisz kredyt' }).click();
   await expect(page.getByLabel('Nazwa')).toBeFocused();
   await expect(page.getByLabel('Nazwa')).toHaveAccessibleDescription('Uzupełnij to pole');
@@ -198,7 +198,7 @@ test('editing a loan keeps its changes and the form preview matches the saved lo
   await page.request.post(`/api/loans/${id}/events`, {
     data: { type: 'overpayment', date: '2025-03-01', amount: 20000, effect: 'shorter' },
   });
-  await page.goto(`/kredyty/${id}`);
+  await page.goto(`/loans/${id}`);
   await page.getByRole('link', { name: 'Edytuj' }).click();
   await expect(page.getByLabel('Nazwa')).toHaveValue('Mieszkanie');
 
@@ -240,7 +240,7 @@ test('a periodic rate switches to index plus margin and the forecast can change'
   expect(at('2025-07-15').rate).toBe(6.07);
   expect(d.forecast).toEqual({ rate: 6.07, from: d.today });
 
-  await page.goto(`/kredyty/${id}?widok=umowa`);
+  await page.goto(`/loans/${id}?view=terms`);
   await page.getByLabel('Wartość wskaźnika w prognozie').fill('5');
   await page.getByRole('button', { name: 'Zmień prognozę' }).click();
   await expect(page.getByText(/razem 7,1% rocznie/)).toBeVisible();
@@ -290,7 +290,7 @@ test('the annex calculator says when an annex does not pay', async ({ page }) =>
   const better = await (await page.request.get(`/api/loans/${id}/annex?cost=1000&rate=6&months=60`)).json();
   expect(better.verdict).toBe('pays');
 
-  await page.goto(`/kredyty/${id}?widok=nadplaty`);
+  await page.goto(`/loans/${id}?view=overpayments`);
   await page.getByLabel('Koszt aneksu').fill('2000');
   await page.getByLabel('Nowa stała stopa').fill('7.5');
   await page.getByRole('button', { name: 'Sprawdź aneks' }).click();

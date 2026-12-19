@@ -20,15 +20,19 @@ import { type AssetClass, CLASS_NAMES, type Holding, type Mix, ticker } from './
 import { InvestmentsStore } from './store';
 
 const SORTS: { value: string; label: string; by: (a: Holding, b: Holding) => number }[] = [
-  { value: 'wartosc', label: 'Wartość', by: (a, b) => b.value - a.value },
-  { value: 'sesja', label: 'Ostatnia sesja', by: (a, b) => (b.shown.dayPct ?? -9) - (a.shown.dayPct ?? -9) },
-  { value: 'wynik', label: 'Zysk lub strata', by: (a, b) => b.profit - a.profit },
+  { value: 'value', label: 'Wartość', by: (a, b) => b.value - a.value },
   {
-    value: 'procent',
+    value: 'session',
+    label: 'Ostatnia sesja',
+    by: (a, b) => (b.shown.dayPct ?? -9) - (a.shown.dayPct ?? -9),
+  },
+  { value: 'result', label: 'Zysk lub strata', by: (a, b) => b.profit - a.profit },
+  {
+    value: 'percent',
     label: 'Zysk w procentach',
     by: (a, b) => (b.shown.profitPct ?? -9) - (a.shown.profitPct ?? -9),
   },
-  { value: 'nazwa', label: 'Nazwa', by: (a, b) => a.name.localeCompare(b.name, 'pl') },
+  { value: 'name', label: 'Nazwa', by: (a, b) => a.name.localeCompare(b.name, 'pl') },
 ];
 
 /** Everything owned now, as a list or as a map of sizes and changes, with the free cash. */
@@ -53,7 +57,7 @@ const SORTS: { value: string; label: string; by: (a: Holding, b: Holding) => num
         label="Widok"
         [options]="views"
         [value]="view()"
-        (valueChange)="go({ widok: $event })"
+        (valueChange)="go({ view: $event })"
       />
       <div class="controls">
         @if (filters().length > 2) {
@@ -61,12 +65,12 @@ const SORTS: { value: string; label: string; by: (a: Holding, b: Holding) => num
             label="Rodzaj"
             [options]="filters()"
             [value]="kind()"
-            (valueChange)="go({ rodzaj: $event })"
+            (valueChange)="go({ kind: $event })"
           />
         }
-        @if (view() === 'lista') {
+        @if (view() === 'list') {
           <ui-field label="Kolejność">
-            <select uiInput [ngModel]="sort().value" (ngModelChange)="go({ kolejnosc: $event })">
+            <select uiInput [ngModel]="sort().value" (ngModelChange)="go({ order: $event })">
               @for (s of sorts; track s.value) {
                 <option [value]="s.value">{{ s.label }}</option>
               }
@@ -77,17 +81,17 @@ const SORTS: { value: string; label: string; by: (a: Holding, b: Holding) => num
             label="Kolor"
             [options]="colors"
             [value]="color()"
-            (valueChange)="go({ kolor: $event })"
+            (valueChange)="go({ color: $event })"
           />
         }
       </div>
-      @if (view() === 'lista') {
+      @if (view() === 'list') {
         <app-holdings-table [holdings]="shown()" (fix)="store.fixing.set($event)" />
       } @else {
         <ui-treemap
           label="Mapa portfela"
           [items]="map()"
-          [full]="color() === 'sesja' ? 0.03 : 0.3"
+          [full]="color() === 'session' ? 0.03 : 0.3"
           [query]="store.scope()"
         />
         <p class="meta">
@@ -119,18 +123,18 @@ export class AssetsPage {
   protected readonly store = inject(InvestmentsStore);
   protected readonly sorts = SORTS;
   protected readonly views = [
-    { value: 'lista' as const, label: 'Lista' },
-    { value: 'mapa' as const, label: 'Mapa' },
+    { value: 'list' as const, label: 'Lista' },
+    { value: 'map' as const, label: 'Mapa' },
   ];
   protected readonly colors = [
-    { value: 'sesja' as const, label: 'Ostatnia sesja' },
-    { value: 'wynik' as const, label: 'Od zakupu' },
+    { value: 'session' as const, label: 'Ostatnia sesja' },
+    { value: 'result' as const, label: 'Od zakupu' },
   ];
-  private readonly url = urlState({ widok: 'lista', rodzaj: '', kolejnosc: 'wartosc', kolor: 'sesja' });
-  protected readonly view = computed(() => (this.url().widok === 'mapa' ? 'mapa' : 'lista'));
-  protected readonly color = computed(() => (this.url().kolor === 'wynik' ? 'wynik' : 'sesja'));
-  protected readonly sort = computed(() => SORTS.find((s) => s.value === this.url().kolejnosc) ?? SORTS[0]!);
-  protected readonly kind = computed(() => this.url().rodzaj);
+  private readonly url = urlState({ view: 'list', kind: '', order: 'value', color: 'session' });
+  protected readonly view = computed(() => (this.url().view === 'map' ? 'map' : 'list'));
+  protected readonly color = computed(() => (this.url().color === 'result' ? 'result' : 'session'));
+  protected readonly sort = computed(() => SORTS.find((s) => s.value === this.url().order) ?? SORTS[0]!);
+  protected readonly kind = computed(() => this.url().kind);
 
   private readonly mixes = get<Mix>(() => {
     this.store.version();
@@ -187,8 +191,8 @@ export class AssetsPage {
         label: ticker(h.symbol),
         name: `${h.name}, ${money(h.value, { digits: 0, currency: this.store.unit() })}`,
         value: h.value,
-        change: this.color() === 'sesja' ? h.shown.dayPct : h.shown.profitPct,
-        path: `/inwestycje/aktywa/${h.instrumentId}`,
+        change: this.color() === 'session' ? h.shown.dayPct : h.shown.profitPct,
+        path: `/investments/assets/${h.instrumentId}`,
       })),
   );
 

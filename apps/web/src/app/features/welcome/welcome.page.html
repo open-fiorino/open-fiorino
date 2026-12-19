@@ -1,23 +1,23 @@
-<a class="skip" href="/witaj#tresc">Przejdź do treści</a>
+<a class="skip" href="/welcome#content">Przejdź do treści</a>
 <header class="top wrap">
-  <a class="brand" routerLink="/witaj" aria-label="Bilans, początek strony">
+  <a class="brand" routerLink="/welcome" aria-label="Bilans, początek strony">
     <img src="favicon.svg" width="32" height="32" alt="" /><span>Bilans</span>
   </a>
   <nav aria-label="Na tej stronie">
     @for (p of pillars; track p.id) {
-      <a [href]="'/witaj#' + p.id">{{ p.name }}</a>
+      <a [href]="'/welcome#' + p.id">{{ p.name }}</a>
     }
-    <a href="/witaj#dom">Dla domu</a>
-    <a href="/witaj#bezpieczenstwo">Bezpieczeństwo</a>
-    <a href="/witaj#pytania">Pytania</a>
+    <a href="/welcome#home">Dla domu</a>
+    <a href="/welcome#security">Bezpieczeństwo</a>
+    <a href="/welcome#questions">Pytania</a>
   </nav>
   <div class="row enter">
-    <a uiButton="link" [small]="true" routerLink="/logowanie">Zaloguj się</a>
-    <a uiButton [small]="true" routerLink="/logowanie" [queryParams]="register">Załóż konto</a>
+    <a uiButton="link" [small]="true" routerLink="/sign-in">Zaloguj się</a>
+    <a uiButton [small]="true" routerLink="/sign-in" [queryParams]="register">Załóż konto</a>
   </div>
 </header>
 
-<main id="tresc" tabindex="-1">
+<main id="content" tabindex="-1">
   <section class="hero">
     <div class="pitch">
       <h1>Odkładacie, inwestujecie, spłacacie.</h1>
@@ -26,8 +26,8 @@
         banku.
       </p>
       <div class="row">
-        <a uiButton routerLink="/logowanie" [queryParams]="register">Załóż konto</a>
-        <a uiButton class="glass" href="/witaj#oszczedzanie">Zobacz, co potrafi</a>
+        <a uiButton routerLink="/sign-in" [queryParams]="register">Załóż konto</a>
+        <a uiButton class="glass" href="/welcome#savings">Zobacz, co potrafi</a>
       </div>
       <ul class="promises">
         @for (p of promises; track p) {
@@ -82,8 +82,8 @@
     </div>
   </section>
 
-  <section class="pillars wrap" aria-labelledby="filary">
-    <h2 id="filary" class="section-title">Trzy filary, ta sama waga</h2>
+  <section class="pillars wrap" aria-labelledby="pillars-title">
+    <h2 id="pillars-title" class="section-title">Trzy filary, ta sama waga</h2>
     @for (p of pillars; track p.id) {
       <article class="pillar" [id]="p.id" [attr.data-pillar]="p.accent" tabindex="-1">
         <div class="copy">
@@ -93,7 +93,7 @@
         </div>
         <figure class="shot">
           <img
-            [src]="'welcome/' + p.image + '.webp'"
+            [src]="'pictures/' + p.image + '.webp'"
             [width]="p.width"
             [height]="p.height"
             loading="lazy"
@@ -104,8 +104,8 @@
     }
   </section>
 
-  <section id="dom" class="night" tabindex="-1" aria-labelledby="dom-tytul">
-    <h2 id="dom-tytul" class="section-title">Jeden dom, każdy pokazuje tyle, ile chce</h2>
+  <section id="home" class="night" tabindex="-1" aria-labelledby="home-title">
+    <h2 id="home-title" class="section-title">Jeden dom, każdy pokazuje tyle, ile chce</h2>
     <ul class="facts">
       @for (f of home; track f.title) {
         <li>
@@ -118,7 +118,7 @@
   </section>
 
   <section class="wrap duo">
-    <div id="bezpieczenstwo" class="panel" tabindex="-1">
+    <div id="security" class="panel" tabindex="-1">
       <h2>Bezpieczeństwo</h2>
       <ul class="list">
         @for (s of safety; track s.title) {
@@ -145,9 +145,9 @@
     </div>
   </section>
 
-  <section id="pytania" class="band" tabindex="-1" aria-labelledby="pytania-tytul">
+  <section id="questions" class="band" tabindex="-1" aria-labelledby="questions-title">
     <div class="wrap split">
-      <h2 id="pytania-tytul" class="section-title">Pytania</h2>
+      <h2 id="questions-title" class="section-title">Pytania</h2>
       <div class="faq">
         @for (f of questions; track f.q) {
           <details>
@@ -164,8 +164,8 @@
       <h2>Zacznijcie od jednego wyciągu</h2>
       <p>Po rejestracji Bilans prowadzi do pierwszego importu. Każdy krok można pominąć.</p>
       <div class="row">
-        <a uiButton routerLink="/logowanie" [queryParams]="register">Załóż konto</a>
-        <a uiButton class="glass" routerLink="/logowanie">Mam już konto</a>
+        <a uiButton routerLink="/sign-in" [queryParams]="register">Załóż konto</a>
+        <a uiButton class="glass" routerLink="/sign-in">Mam już konto</a>
       </div>
     </div>
   </section>

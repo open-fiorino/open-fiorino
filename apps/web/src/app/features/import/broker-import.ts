@@ -157,7 +157,7 @@ const START: Mapping = { headerRows: 1, date: 0, type: 1, amount: 2 };
       }
       @if (done() && chartLink()) {
         <div>
-          <a uiButton routerLink="/inwestycje"><ui-icon name="chart" />Zobacz wykres</a>
+          <a uiButton routerLink="/investments"><ui-icon name="chart" />Zobacz wykres</a>
         </div>
       }
       @if (adapters.value(); as list) {
@@ -176,7 +176,7 @@ const START: Mapping = { headerRows: 1, date: 0, type: 1, amount: 2 };
           </ul>
           <p class="meta">
             Rachunek u innego maklera prowadzisz ręcznie w
-            <a routerLink="/inwestycje">Inwestycjach</a> albo przez agenta (MCP) połączonego w Ustawieniach.
+            <a routerLink="/investments">Inwestycjach</a> albo przez agenta (MCP) połączonego w Ustawieniach.
             Plik w innym układzie też wgrasz: wskażesz kolumny.
           </p>
         </div>

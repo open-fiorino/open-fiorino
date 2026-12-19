@@ -1,0 +1,25 @@
+import { currentAddress } from './old-address';
+
+describe('currentAddress', () => {
+  it('leads an old address to the same screen', () => {
+    expect(currentAddress(['inwestycje', 'aktywa', '12'], { konto: '3' })).toBe(
+      '/investments/assets/12?account=3',
+    );
+    expect(currentAddress(['inwestycje', 'rachunki'], {})).toBe('/investments/accounts');
+    expect(currentAddress(['rachunki', 'saldo'], {})).toBe('/bills/balance');
+    expect(currentAddress(['skarbonki'], {})).toBe('/savings/jars');
+    expect(currentAddress(['zaproszenie', 'a/b'], {})).toBe('/invite/a%2Fb');
+  });
+
+  it('renames parameters and their values, and leaves what people typed', () => {
+    expect(currentAddress(['kredyty', '4'], { widok: 'harmonogram' })).toBe('/loans/4?view=schedule');
+    expect(currentAddress(['zapytaj'], { pytanie: 'ile na kino?' })).toBe('/ask?question=ile+na+kino%3F');
+    expect(currentAddress(['transakcje'], { q: 'mapa' })).toBe('/transactions?q=mapa');
+  });
+
+  it('sends anything else to the start, never outside', () => {
+    expect(currentAddress(['nothing'], {})).toBe('/');
+    expect(currentAddress(['constructor'], {})).toBe('/');
+    expect(currentAddress([], {})).toBe('/');
+  });
+});

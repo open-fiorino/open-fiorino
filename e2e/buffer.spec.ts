@@ -54,7 +54,7 @@ test('cover the overspend from the Buffer and undo it @phone', async ({ page }) 
   await page.request.post('/api/envelopes/start', { data: { month: '2026-12', items: proposal.items } });
   const before = await month(page);
 
-  await page.goto('/koperty?month=2026-12');
+  await page.goto('/envelopes?month=2026-12');
   await page.getByRole('button', { name: 'Nowa koperta' }).click();
   const form = page.getByRole('dialog');
   await form.getByLabel('Nazwa').fill('Bufor');
@@ -181,7 +181,7 @@ test('a household without a Buffer sees no change', async ({ page }) => {
   const m = await month(page);
   expect(m.buffer).toBeNull();
   expect(m.inflow).toBeNull();
-  await page.goto('/koperty?month=2026-12');
+  await page.goto('/envelopes?month=2026-12');
   await expect(page.getByText(/2\skoperty ponad plan/)).toBeVisible();
   await expect(page.getByText(/Bufor/)).toHaveCount(0);
   await expect(page.getByText(/wpływów bez koperty/)).toHaveCount(0);
@@ -217,7 +217,7 @@ test('undo the plan of the next month from the keyboard, also when there was no 
   await start(page);
   expect(await janRows(page)).toEqual([]);
 
-  await page.goto('/koperty?month=2026-12');
+  await page.goto('/envelopes?month=2026-12');
   await page.getByRole('button', { name: 'Plan na styczeń 2027' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Plan na styczeń 2027: Transport').fill('260');
@@ -290,7 +290,7 @@ test('undo keeps a change another person made after the plan was set', async ({ 
 
 test('back to another month drops the cover notice and its undo', async ({ page }) => {
   await start(page);
-  await page.goto('/koperty?month=2026-11');
+  await page.goto('/envelopes?month=2026-11');
   const picker = page.getByRole('group', { name: 'Wybierz miesiąc' });
   await expect(picker).toContainText('listopad 2026');
   await picker.getByRole('button', { name: 'Następny miesiąc' }).click();

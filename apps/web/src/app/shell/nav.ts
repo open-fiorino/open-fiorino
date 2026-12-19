@@ -15,32 +15,32 @@ export interface NavItem {
 
 /** Tabs of the sections, the first at the section's own address. */
 export const BUDGET_TABS = [
-  { path: '/budzet', label: 'Przegląd' },
-  { path: '/budzet/wydatki', label: 'Wydatki' },
-  { path: '/budzet/przeplywy', label: 'Przepływy' },
+  { path: '/budget', label: 'Przegląd' },
+  { path: '/budget/spending', label: 'Wydatki' },
+  { path: '/budget/flow', label: 'Przepływy' },
 ];
 export const TRANSACTION_TABS = [
-  { path: '/transakcje', label: 'Lista' },
-  { path: '/transakcje/konta', label: 'Konta' },
-  { path: '/transakcje/reguly', label: 'Reguły' },
+  { path: '/transactions', label: 'Lista' },
+  { path: '/transactions/accounts', label: 'Konta' },
+  { path: '/transactions/rules', label: 'Reguły' },
 ];
 export const LOAN_TABS = [
-  { path: '/kredyty', label: 'Kredyty' },
-  { path: '/kredyty/plan', label: 'Plan spłaty' },
+  { path: '/loans', label: 'Kredyty' },
+  { path: '/loans/plan', label: 'Plan spłaty' },
 ];
 export const BILL_TABS = [
-  { path: '/rachunki', label: 'Kalendarz' },
-  { path: '/rachunki/stale', label: 'Stałe płatności' },
-  { path: '/rachunki/saldo', label: 'Prognoza salda' },
+  { path: '/bills', label: 'Kalendarz' },
+  { path: '/bills/regular', label: 'Stałe płatności' },
+  { path: '/bills/balance', label: 'Prognoza salda' },
 ];
 export const INVESTMENT_TABS = [
-  { path: '/inwestycje', label: 'Przegląd' },
-  { path: '/inwestycje/aktywa', label: 'Aktywa' },
-  { path: '/inwestycje/operacje', label: 'Operacje' },
-  { path: '/inwestycje/wyniki', label: 'Wyniki' },
-  { path: '/inwestycje/dywidendy', label: 'Dywidendy' },
-  { path: '/inwestycje/sklad', label: 'Skład' },
-  { path: '/inwestycje/rachunki', label: 'Rachunki' },
+  { path: '/investments', label: 'Przegląd' },
+  { path: '/investments/assets', label: 'Aktywa' },
+  { path: '/investments/operations', label: 'Operacje' },
+  { path: '/investments/results', label: 'Wyniki' },
+  { path: '/investments/dividends', label: 'Dywidendy' },
+  { path: '/investments/mix', label: 'Skład' },
+  { path: '/investments/accounts', label: 'Rachunki' },
 ];
 
 /** Accents of the pillars in `styles.css`. */
@@ -62,9 +62,9 @@ export interface NavGroup {
 export const NAV: NavGroup[] = [
   {
     items: [
-      { path: '/pulpit', label: 'Pulpit', icon: 'dashboard', phone: true },
-      { path: '/raporty', label: 'Raporty', icon: 'bars', feature: 'reports' },
-      { path: '/zapytaj', label: 'Zapytaj Bilans', icon: 'chat', feature: 'chat' },
+      { path: '/dashboard', label: 'Pulpit', icon: 'dashboard', phone: true },
+      { path: '/reports', label: 'Raporty', icon: 'bars', feature: 'reports' },
+      { path: '/ask', label: 'Zapytaj Bilans', icon: 'chat', feature: 'chat' },
     ],
   },
   {
@@ -72,20 +72,20 @@ export const NAV: NavGroup[] = [
     icon: 'envelope',
     pillar: 'saving',
     feature: 'saving',
-    also: '/oszczedzanie',
-    settings: { path: '/ustawienia/oszczedzanie', label: 'Ustawienia Oszczędzania', icon: 'settings' },
+    also: '/savings',
+    settings: { path: '/settings/savings', label: 'Ustawienia Oszczędzania', icon: 'settings' },
     items: [
-      { path: '/budzet', label: 'Budżet', icon: 'bars', feature: 'saving', tabs: BUDGET_TABS },
-      { path: '/koperty', label: 'Koperty', icon: 'envelope', phone: true, feature: 'saving' },
+      { path: '/budget', label: 'Budżet', icon: 'bars', feature: 'saving', tabs: BUDGET_TABS },
+      { path: '/envelopes', label: 'Koperty', icon: 'envelope', phone: true, feature: 'saving' },
       {
-        path: '/transakcje',
+        path: '/transactions',
         label: 'Transakcje',
         icon: 'list',
         phone: true,
         feature: 'saving',
         tabs: TRANSACTION_TABS,
       },
-      { path: '/skarbonki', label: 'Skarbonki', icon: 'jar', feature: 'saving' },
+      { path: '/savings/jars', label: 'Skarbonki', icon: 'jar', feature: 'saving' },
     ],
   },
   {
@@ -93,17 +93,17 @@ export const NAV: NavGroup[] = [
     icon: 'chart',
     pillar: 'investing',
     feature: 'investing',
-    settings: { path: '/ustawienia/inwestowanie', label: 'Ustawienia Inwestowania', icon: 'settings' },
+    settings: { path: '/settings/investing', label: 'Ustawienia Inwestowania', icon: 'settings' },
     items: [
       {
-        path: '/inwestycje',
+        path: '/investments',
         label: 'Inwestycje',
         icon: 'chart',
         phone: true,
         feature: 'investing',
         tabs: INVESTMENT_TABS,
       },
-      { path: '/podatki', label: 'Podatki', icon: 'receipt', feature: 'tax' },
+      { path: '/tax', label: 'Podatki', icon: 'receipt', feature: 'tax' },
     ],
   },
   {
@@ -111,18 +111,18 @@ export const NAV: NavGroup[] = [
     icon: 'home',
     pillar: 'debts',
     feature: 'loans',
-    settings: { path: '/ustawienia/zobowiazania', label: 'Ustawienia Zobowiązań', icon: 'settings' },
+    settings: { path: '/settings/debts', label: 'Ustawienia Zobowiązań', icon: 'settings' },
     items: [
-      { path: '/kredyty', label: 'Kredyty', icon: 'home', feature: 'loans', tabs: LOAN_TABS },
-      { path: '/rachunki', label: 'Rachunki', icon: 'receipt', feature: 'loans', tabs: BILL_TABS },
-      { path: '/firmy', label: 'Firmy', icon: 'briefcase', feature: 'business' },
+      { path: '/loans', label: 'Kredyty', icon: 'home', feature: 'loans', tabs: LOAN_TABS },
+      { path: '/bills', label: 'Rachunki', icon: 'receipt', feature: 'loans', tabs: BILL_TABS },
+      { path: '/businesses', label: 'Firmy', icon: 'briefcase', feature: 'business' },
     ],
   },
   {
     items: [
       { path: '/import', label: 'Import', icon: 'import' },
-      { path: '/domownicy', label: 'Domownicy', icon: 'users' },
-      { path: '/ustawienia', label: 'Ustawienia', icon: 'settings' },
+      { path: '/household', label: 'Domownicy', icon: 'users' },
+      { path: '/settings', label: 'Ustawienia', icon: 'settings' },
     ],
   },
 ];
@@ -141,7 +141,7 @@ const groupOf = (url: string) =>
 /** The accent of the screen at `url`. */
 export const pillarOf = (url: string) => groupOf(url)?.pillar ?? null;
 
-/** The features the screen at `url` needs, the pillar first: `/firmy` needs Zobowiązania and Firmy. */
+/** The features the screen at `url` needs, the pillar first: `/businesses` needs Zobowiązania and Firmy. */
 export function featuresOf(url: string): FeatureId[] {
   const group = groupOf(url);
   const own = group?.items.find((i) => at(url, i.path))?.feature;

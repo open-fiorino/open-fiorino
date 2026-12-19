@@ -50,7 +50,7 @@ test('a Bossa file with a name and an ISIN gets the ticker with prices, shared w
   const [h, ...rest] = await holdings(page);
   expect(rest).toEqual([]);
   expect(h).toMatchObject({ symbol: 'PKN.PL', priceSource: 'market', quantity: 20 });
-  await page.goto('/inwestycje/aktywa');
+  await page.goto('/investments/assets');
   const table = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Walor' }) });
   const row = table.getByRole('row', { name: /ORLEN/ });
   await expect(row).toBeVisible();

@@ -42,7 +42,7 @@ test('spending in euro counts in zloty at the NBP rate of its day, a weekend at 
   const december = report.flow.months.find((m: { month: string }) => m.month === '2026-12');
   expect(december).toMatchObject({ income: 80, expenses: 340 });
 
-  await page.goto(`/transakcje?from=${FRIDAY}&to=${SATURDAY}`);
+  await page.goto(`/transactions?from=${FRIDAY}&to=${SATURDAY}`);
   await expect(page.locator('ui-stat', { hasText: 'Wydatki' })).toContainText('−340,00 zł');
   const museum = page.getByRole('row', { name: /Muzeum w Wiedniu/ });
   await expect(museum).toContainText('−50,00 EUR');
@@ -67,7 +67,7 @@ test('an amount without an NBP rate stays visible and is named, not counted as z
   const report = await (await page.request.get('/api/reports/2026')).json();
   expect(report.skipped.noRate).toBe(1);
 
-  await page.goto(`/transakcje?from=${FRIDAY}&to=${SATURDAY}`);
+  await page.goto(`/transactions?from=${FRIDAY}&to=${SATURDAY}`);
   const lunch = page.getByRole('row', { name: /Obiad w Pradze/ });
   await expect(lunch).toContainText('−300,00 CZK');
   await expect(lunch).toContainText('bez kursu NBP');
@@ -91,7 +91,7 @@ test('net worth in the report counts a euro account at the NBP rate of the month
   const r = await report();
   expect(r.skipped).toMatchObject({ otherCurrency: 1, noBalance: 0 });
 
-  await page.goto('/raporty?rok=2026');
+  await page.goto('/reports?year=2026');
   await expect(
     page.getByText(/konta w innej walucie bez kursu NBP w sumie oszczędności \(1\)/),
   ).toBeVisible();

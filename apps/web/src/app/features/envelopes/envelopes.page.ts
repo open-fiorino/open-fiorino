@@ -79,8 +79,8 @@ import { thisMonth } from '../../core/today';
 export class EnvelopesPage {
   private readonly api = inject(Api);
   protected readonly canWrite = inject(Auth).canWrite;
-  /** `?koperta=3` from a link opens that envelope once the month is loaded. */
-  readonly linked = input<string>(undefined, { alias: 'koperta' });
+  /** `?envelope=3` from a link opens that envelope once the month is loaded. */
+  readonly linked = input<string>(undefined, { alias: 'envelope' });
 
   /** `?month=2026-12`; the back button returns to the month shown before. */
   private readonly state = urlState({ month: thisMonth() }, { push: ['month'] });

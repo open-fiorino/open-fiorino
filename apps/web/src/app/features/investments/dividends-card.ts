@@ -52,7 +52,7 @@ import { InvestmentsStore } from './store';
               label="Rok"
               [options]="years()"
               [value]="y.year"
-              (valueChange)="url.set({ rok: '' + $event })"
+              (valueChange)="url.set({ year: '' + $event })"
             />
           }
           <ui-stats>
@@ -149,7 +149,7 @@ export class DividendsCard {
   readonly version = input(0);
   protected readonly errorText = errorText;
   protected readonly size = 10;
-  protected readonly url = urlState({ rok: '' });
+  protected readonly url = urlState({ year: '' });
   protected readonly whole = (x: number) => money(x, { digits: 0, currency: this.summary()?.currency });
 
   protected readonly year = get<DividendYear>(() => {
@@ -160,7 +160,7 @@ export class DividendsCard {
         account: this.account(),
         type: this.accountType(),
         money: this.store.money(),
-        year: this.url().rok || null,
+        year: this.url().year || null,
       },
     };
   });

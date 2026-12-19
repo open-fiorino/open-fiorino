@@ -53,6 +53,10 @@ Editing the contract keeps overpayments, rate changes and bank balances and coun
 
 Installments dated up to today count as paid. The balance is the state after the last of them and its overpayment.
 
+## Removing a loan
+
+The loan goes with its overpayments, rate changes, links and the bank's list; transactions stay. For a day the person who removed it can bring it back whole (`removed_loans`), without links to what is gone by then.
+
 ## Who repays, account and envelope
 
 All fields are optional. Code of the matching: `apps/api/src/loans/payments.ts`.
@@ -70,7 +74,7 @@ All fields are optional. Code of the matching: `apps/api/src/loans/payments.ts`.
 
 Code: `apps/web/src/app/features/loans/model.ts`, `overpaymentEffect` in `engine.ts`.
 
-- **Chart by year**: a bar for each year of the schedule, from the bottom principal, overpayments and interest. The sums of bars equal the sums of the schedule. A year with an installment after today is hatched.
+- **Chart by year**: a bar for each year of the schedule, from the bottom principal, overpayments and interest. The sums of bars equal the sums of the schedule. A year with an installment after today is paler.
 - **More principal than interest**: the first installment from which the principal stays larger to the end.
 - **Rate history**: consecutive installments with the same rate are one period, with its lowest and highest installment.
 - **Effect of an overpayment**: the schedule with all changes minus the schedule without this one.

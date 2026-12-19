@@ -13,7 +13,7 @@ import {
 } from '../common/access.js';
 import { addDays, daysBetween, today } from '../common/dates.js';
 import { round, sumMoney } from '../common/money.js';
-import { Db } from '../db/db.service.js';
+import { Db, type Queryable } from '../db/db.service.js';
 import {
   addMonths,
   annex,
@@ -66,6 +66,18 @@ const rate = z
 const effect = z.enum(['shorter', 'lower'], { error: tr('loans.pickEffect') });
 
 const optional = <T extends z.ZodType>(t: T) => t.nullish().transform((v) => v ?? null);
+
+const Installments = z
+  .array(
+    z.object({
+      date: isoDay,
+      payment: money,
+      principal: z.number().min(-1e9).max(1e9).nullable(),
+      balance: z.number().min(0).max(1e9),
+    }),
+  )
+  .max(1200);
+export const BankInstallments = z.object({ installments: Installments });
 
 const LoanFields = z.object({
   name: z
@@ -148,6 +160,8 @@ const LoanFields = z.object({
       .max(31, tr('loans.dayOfMonthRange')),
   ),
   envelopeId: optional(z.number().int().positive()),
+  /** The bank's own list, saved together with the loan; without it the kept one stays. */
+  installments: Installments.optional(),
 });
 
 const loanRules = (b: z.infer<typeof LoanFields>, ctx: z.RefinementCtx) => {
@@ -248,19 +262,6 @@ export const PinPayment = z.object({
 });
 export type PinPayment = z.infer<typeof PinPayment>;
 
-export const BankInstallments = z.object({
-  installments: z
-    .array(
-      z.object({
-        date: isoDay,
-        payment: money,
-        principal: z.number().min(-1e9).max(1e9).nullable(),
-        balance: z.number().min(0).max(1e9),
-      }),
-    )
-    .max(1200),
-});
-
 export const SimulationQuery = z.object({
   amount: z.coerce.number().pipe(money),
   monthly: z
@@ -338,6 +339,8 @@ const LOAN = `id, name, bank, amount, first_due AS "firstDue", months, rate, kin
   fee_percent AS "feePercent", fee_until AS "feeUntil", home_value AS "homeValue",
   CASE WHEN payer_joint THEN to_jsonb('joint'::text) ELSE to_jsonb(payer_id) END AS payer,
   account_id AS "accountId", due_day AS "dueDay", envelope_id AS "envelopeId"`;
+/** Tables whose rows go and come back with a loan. */
+const PARTS = ['loan_events', 'loan_history', 'loan_payments', 'account_access'];
 const COLUMNS = [
   'name',
   'bank',
@@ -585,21 +588,23 @@ export class LoansService {
   @Writes()
   async keepHistory(m: Member, id: number, rows: BankInstallment[]): Promise<void> {
     (await this.access.scope(m)).needRow('loan', id, 'write', tr('loans.noLoan'));
-    await this.db.tx(async (q) => {
-      await q.query('DELETE FROM loan_history WHERE loan_id = $1', [id]);
-      await q.query(
-        `INSERT INTO loan_history (loan_id, date, payment, principal, balance)
-         SELECT $1, * FROM unnest($2::date[], $3::numeric[], $4::numeric[], $5::numeric[])
-         ON CONFLICT DO NOTHING`,
-        [
-          id,
-          rows.map((r) => r.date),
-          rows.map((r) => r.payment),
-          rows.map((r) => r.principal),
-          rows.map((r) => r.balance),
-        ],
-      );
-    });
+    await this.db.tx((q) => this.saveHistory(q, id, rows));
+  }
+
+  private async saveHistory(q: Queryable, id: number, rows: BankInstallment[]) {
+    await q.query('DELETE FROM loan_history WHERE loan_id = $1', [id]);
+    await q.query(
+      `INSERT INTO loan_history (loan_id, date, payment, principal, balance)
+       SELECT $1, * FROM unnest($2::date[], $3::numeric[], $4::numeric[], $5::numeric[])
+       ON CONFLICT DO NOTHING`,
+      [
+        id,
+        rows.map((r) => r.date),
+        rows.map((r) => r.payment),
+        rows.map((r) => r.principal),
+        rows.map((r) => r.balance),
+      ],
+    );
   }
 
   private kept(loanId: number): Promise<BankInstallment[]> {
@@ -632,11 +637,15 @@ export class LoansService {
   @Writes()
   async create(m: Member, b: NewLoan) {
     await this.checkLinks(await this.access.scope(m), b, null);
-    return this.db.one<{ id: number }>(
-      `INSERT INTO loans (household_id, user_id, ${COLUMNS.join(', ')})
+    return this.db.tx(async (q) => {
+      const [loan] = await q.query<{ id: number }>(
+        `INSERT INTO loans (household_id, user_id, ${COLUMNS.join(', ')})
        VALUES ($1, $2, ${COLUMNS.map((_, i) => `$${i + 3}`).join(', ')}) RETURNING id`,
-      [m.householdId, m.id, ...values(b)],
-    );
+        [m.householdId, m.id, ...values(b)],
+      );
+      if (b.installments) await this.saveHistory(q, loan!.id, b.installments);
+      return loan!;
+    });
   }
 
   /** Changes the contract; overpayments, rate changes and bank balances stay. */
@@ -649,10 +658,13 @@ export class LoansService {
       [id],
     );
     b = await this.checkLinks(scope, b, saved?.accountId ?? null);
-    await this.db.query(
-      `UPDATE loans SET ${COLUMNS.map((c, i) => `${c} = $${i + 2}`).join(', ')} WHERE id = $1`,
-      [id, ...values(b)],
-    );
+    await this.db.tx(async (q) => {
+      await q.query(
+        `UPDATE loans SET ${COLUMNS.map((c, i) => `${c} = $${i + 2}`).join(', ')} WHERE id = $1`,
+        [id, ...values(b)],
+      );
+      if (b.installments) await this.saveHistory(q, id, b.installments);
+    });
   }
 
   /** What the form would save: for a new loan, or for a saved one together with its changes. */
@@ -705,10 +717,61 @@ export class LoansService {
     };
   }
 
+  /** Kept for a day with everything that hung on it; transactions stay and only lose their installment. */
   @Writes()
   async remove(m: Member, id: number): Promise<void> {
     (await this.access.scope(m)).need('loan', id, 'write');
-    await this.db.query('DELETE FROM loans WHERE id = $1', [id]);
+    await this.db.tx(async (q) => {
+      await q.query(`DELETE FROM removed_loans WHERE created_at < now() - interval '1 day'`);
+      const rows = PARTS.map(
+        (t) => `'${t}', (SELECT coalesce(jsonb_agg(to_jsonb(x)), '[]') FROM ${t} x WHERE x.loan_id = l.id)`,
+      );
+      await q.query(
+        `INSERT INTO removed_loans (id, household_id, user_id, loan, rows)
+         SELECT l.id, l.household_id, $2, to_jsonb(l), jsonb_build_object(${rows.join(', ')})
+         FROM loans l WHERE l.id = $1`,
+        [id, m.id],
+      );
+      await q.query('DELETE FROM loans WHERE id = $1', [id]);
+    });
+  }
+
+  /** Brings back a loan the member removed within a day, without links to what is gone by now. */
+  @Writes()
+  async restore(m: Member, id: number): Promise<void> {
+    await this.db.tx(async (q) => {
+      const [gone] = await q.query<{ loan: Record<string, unknown>; rows: Record<string, unknown[]> }>(
+        `DELETE FROM removed_loans WHERE id = $1 AND user_id = $2 AND household_id = $3
+         AND created_at > now() - interval '1 day' RETURNING loan, rows`,
+        [id, m.id, m.householdId],
+      );
+      if (!gone) throw new NotFoundException(problem('loans.noLoan'));
+      const there = async (table: string, value: unknown) =>
+        value === null || (await q.query(`SELECT 1 FROM ${table} WHERE id = $1`, [value])).length
+          ? value
+          : null;
+      const loan = {
+        ...gone.loan,
+        account_id: await there('bank_accounts', gone.loan['account_id'] ?? null),
+        envelope_id: await there('envelopes', gone.loan['envelope_id'] ?? null),
+        payer_id: await there('users', gone.loan['payer_id'] ?? null),
+        user_id: await there('users', gone.loan['user_id'] ?? null),
+      };
+      const put = (table: string, rows: unknown[], only = 'true') =>
+        q.query(
+          `INSERT INTO ${table} OVERRIDING SYSTEM VALUE
+           SELECT * FROM jsonb_populate_recordset(NULL::${table}, $1::jsonb) r WHERE ${only}`,
+          [JSON.stringify(rows)],
+        );
+      await put('loans', [loan]);
+      const still: Record<string, string> = {
+        // A transaction may be gone, or pinned to another loan meanwhile.
+        loan_payments: `r.tx_id IS NULL OR (EXISTS (SELECT 1 FROM bank_tx t WHERE t.id = r.tx_id)
+          AND NOT EXISTS (SELECT 1 FROM loan_payments p WHERE p.tx_id = r.tx_id))`,
+        account_access: 'EXISTS (SELECT 1 FROM users u WHERE u.id = r.user_id)',
+      };
+      for (const t of PARTS) await put(t, gone.rows[t] ?? [], still[t]);
+    });
   }
 
   /** Records a change; `dryRun` only checks it. Either way says how the loan looks with it. */

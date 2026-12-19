@@ -220,3 +220,17 @@ export function ribbons(
   });
   return { size: outer, items };
 }
+
+/**
+ * Which labels under `count` columns of `column` pixels fit when the widest takes `label`: every one, or every
+ * second, third, fifth, tenth… and always the first and the last. One too close to the last gives way to it.
+ */
+export function labelsThatFit(count: number, column: number, label: number, gap = 12): Set<number> {
+  const need = label + gap;
+  const step = [1, 2, 3, 5, 10, 20, 25, 50].find((n) => n * column >= need) ?? count;
+  const last = count - 1;
+  const out = new Set<number>();
+  for (let i = 0; i < count; i += step) if (i === 0 || (last - i) * column >= need || i === last) out.add(i);
+  if (count) out.add(last);
+  return out;
+}

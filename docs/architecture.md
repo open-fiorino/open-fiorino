@@ -91,3 +91,5 @@ In code:
 - The export follows foreign keys with `ON DELETE CASCADE` from the person, the household, and the accounts and loans seen in full, so a new table gets into the file by itself. A row goes in when all its parents do. It leaves out sessions, backup codes and the columns `*_hash`, `*_secret`, `user_id` and `household_id`. The id of an account or loan hidden from the person is empty in every table.
 - Five wrong passwords in a row block checking for a minute, as with signing in.
 - Two-step sign-in, backup codes, devices and the change of address: [sign-in.md](sign-in.md).
+- A form that adds something sends an `Idempotency-Key`; routes marked `@Once()` (`apps/api/src/common/once.ts`) add it once and repeat the first answer for a day. New routes that add something get the mark, unless they answer with a secret.
+- A page opened before a new version is out finds its next screens gone: `core/new-version.ts` opens the address again from the server.

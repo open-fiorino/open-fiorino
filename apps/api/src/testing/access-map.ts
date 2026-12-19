@@ -185,6 +185,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/loans/:id': at('accounts', { ids: { id: 'loans' } }),
   'PUT /api/loans/:id': at('accounts', { ids: { id: 'loans' }, body: LOAN }),
   'DELETE /api/loans/:id': at('accounts', { ids: { id: 'loans' } }),
+  'POST /api/loans/:id/restore': at('accounts', { ids: { id: 'loans' } }),
   'PUT /api/loans/:id/history': at('accounts', { ids: { id: 'loans' }, body: { installments: [] } }),
   'POST /api/loans/:id/events': at('accounts', {
     ids: { id: 'loans' },

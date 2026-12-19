@@ -55,6 +55,7 @@ import {
 import { OverpaymentCalculator } from './overpayment-calculator';
 import { BankCompare } from './bank-compare';
 import { ScheduleTable } from './schedule-table';
+import { RemoveLoan } from './remove-loan';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -92,6 +93,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
     PageHeader,
     Pill,
     QuantityPipe,
+    RemoveLoan,
     RouterLink,
     ScheduleTable,
     Segmented,
@@ -121,6 +123,15 @@ const VIEWS: { value: LoanView; label: string }[] = [
             }}</a>
             <button uiButton type="button" (click)="adding.set(true)">
               <ui-icon name="plus" />{{ 'loans.addEvent' | transloco }}
+            </button>
+            <button
+              uiButton="icon"
+              type="button"
+              [title]="'loans.removeLoan' | transloco"
+              [attr.aria-label]="'loans.removeLoan' | transloco"
+              (click)="removing.set(true)"
+            >
+              <ui-icon name="trash" />
             </button>
           }
         </ui-page-header>
@@ -543,27 +554,11 @@ const VIEWS: { value: LoanView; label: string }[] = [
                 </table>
               </ui-table>
             </ui-card>
-
-            @if (d.loan.canChange) {
-              <div class="row">
-                @if (confirming()) {
-                  <button uiButton="danger" type="button" (click)="remove()">
-                    {{ 'loans.confirmRemoveLoan' | transloco }}
-                  </button>
-                  <button uiButton="secondary" type="button" (click)="confirming.set(false)">
-                    {{ 'common.cancel' | transloco }}
-                  </button>
-                } @else {
-                  <button uiButton="link" type="button" (click)="confirming.set(true)">
-                    <ui-icon name="trash" [size]="16" />{{ 'loans.removeLoan' | transloco }}
-                  </button>
-                }
-              </div>
-            }
           }
         }
         @if (d.loan.canChange) {
           <app-loan-event-dialog [loanId]="d.loan.id" [(open)]="adding" (saved)="data.reload()" />
+          <app-remove-loan [loan]="d.loan" [(open)]="removing" (removed)="router.navigate(['/loans'])" />
         }
       } @else if (!data.error()) {
         <ui-card><ui-skeleton [block]="260" /></ui-card>
@@ -670,7 +665,7 @@ export class LoanPage {
   protected readonly eventSort = new Sort('date');
   protected readonly rateSort = new Sort('from');
   private readonly api = inject(Api);
-  private readonly router = inject(Router);
+  protected readonly router = inject(Router);
   readonly id = input.required<string>();
 
   protected readonly views = VIEWS;
@@ -689,7 +684,7 @@ export class LoanPage {
   protected readonly indexRate = signal<number | null>(null);
   protected readonly plain = (x: number) => money(x, { digits: 0 });
   protected readonly adding = signal(false);
-  protected readonly confirming = signal(false);
+  protected readonly removing = signal(false);
   protected readonly error = signal('');
 
   protected readonly data = get<LoanDetails>(() => ({ url: `loans/${this.id()}` }));
@@ -865,16 +860,6 @@ export class LoanPage {
     try {
       await this.api.delete(`loans/${this.id()}/events/${e.id}`);
       this.data.reload();
-    } catch (x) {
-      this.error.set(errorText(x));
-    }
-  }
-
-  protected async remove() {
-    this.error.set('');
-    try {
-      await this.api.delete(`loans/${this.id()}`);
-      await this.router.navigate(['/loans']);
     } catch (x) {
       this.error.set(errorText(x));
     }

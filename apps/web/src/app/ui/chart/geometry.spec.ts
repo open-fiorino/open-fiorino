@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { barDomain, between, nearest, ticks, timeTicks, donutArcs, treemap, ribbons } from './geometry';
+import {
+  barDomain,
+  between,
+  labelsThatFit,
+  nearest,
+  ticks,
+  timeTicks,
+  donutArcs,
+  treemap,
+  ribbons,
+} from './geometry';
 
 describe('chart geometry', () => {
   it('splits the area where the lines cross', () => {
@@ -127,5 +137,22 @@ describe('ribbons', () => {
   it('is empty without money', () => {
     expect(ribbons([1], 0, 100)).toEqual({ size: 0, items: [] });
     expect(ribbons([], 5, 100).items).toEqual([]);
+  });
+});
+
+describe('labelsThatFit', () => {
+  const list = (...a: Parameters<typeof labelsThatFit>) => [...labelsThatFit(...a)];
+  it('keeps every label with room for all', () => {
+    expect(list(3, 60, 30)).toEqual([0, 1, 2]);
+  });
+  it('thins them out evenly, with the first and the last always there', () => {
+    expect(list(31, 24, 30)).toEqual([...Array.from({ length: 15 }, (_, i) => i * 2), 30]);
+    expect(list(31, 10, 30)).toEqual([0, 5, 10, 15, 20, 25, 30]);
+    expect(list(33, 10, 30)).toEqual([0, 5, 10, 15, 20, 25, 32]);
+  });
+  it('leaves two at most without any room, and none without columns', () => {
+    expect(list(400, 0.2, 30)).toEqual([0, 399]);
+    expect(list(1, 60, 30)).toEqual([0]);
+    expect(list(0, 60, 30)).toEqual([]);
   });
 });

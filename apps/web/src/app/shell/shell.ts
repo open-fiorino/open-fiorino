@@ -66,18 +66,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
                   <ui-icon [name]="g.icon" />
                 }
                 <strong>{{ g.heading }}</strong>
-                @if (dueIn().get(g.heading); as due) {
-                  <button
-                    type="button"
-                    class="bell"
-                    data-testid="menu-reminders"
-                    [title]="textsOf(due)"
-                    [attr.aria-label]="remindersText(due.length) + ': ' + textsOf(due)"
-                    (click)="openDue(due)"
-                  >
-                    <ui-icon name="bell" [size]="16" />{{ due.length }}
-                  </button>
-                }
                 @if (g.settings; as s) {
                   <a
                     class="gear"
@@ -693,13 +681,12 @@ export class Shell {
   ]);
   protected readonly reminders = inject(Reminders);
   private readonly unseen = computed(() => (this.reminders.state()?.due ?? []).filter((r) => !r.seen));
-  /** Reminders not opened yet by menu heading (or by the screen, in the group without one). */
+  /** Reminders not opened yet by the menu entry they are about; those without one in the menu, by the dashboard. */
   protected readonly dueIn = computed(() => {
     const lists = new Map<string, DueReminder[]>();
+    const entries = this.nav().flatMap((g) => entriesOf(g.items).map((i) => ({ ...i, tabs: undefined })));
     for (const r of this.unseen()) {
-      const path = r.link ?? '/dashboard';
-      const group = NAV.find((g) => g.items.some((i) => at(path, i.path)));
-      const key = group?.heading ?? group?.items[0]?.path ?? '/dashboard';
+      const key = (r.link && currentOf(r.link, entries)) || '/dashboard';
       lists.set(key, [...(lists.get(key) ?? []), r]);
     }
     return lists;

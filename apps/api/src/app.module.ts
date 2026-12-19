@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AccountModule } from './account/account.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BankModule } from './bank/bank.module.js';
 import { BudgetModule } from './budget/budget.module.js';
 import { BillsModule } from './bills/bills.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
+import { OnceInterceptor } from './common/once.js';
 import { DbModule } from './db/db.module.js';
 import { EnvelopesModule } from './envelopes/envelopes.module.js';
 import { FeedbackModule } from './feedback/feedback.module.js';
@@ -51,5 +53,6 @@ import { RemindersModule } from './reminders/reminders.module.js';
     RemindersModule,
   ],
   controllers: [HealthController],
+  providers: [{ provide: APP_INTERCEPTOR, useClass: OnceInterceptor }],
 })
 export class AppModule {}

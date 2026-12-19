@@ -7,7 +7,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { type FeatureId, Features } from '../../core/features';
@@ -104,7 +103,6 @@ const STARTS: {
     Icon,
     Meter,
     MoneyPipe,
-    NgTemplateOutlet,
     Notice,
     Packed,
     PageHeader,
@@ -224,17 +222,18 @@ export class DashboardPage {
 
   protected readonly reminders = inject(Reminders);
   protected readonly due = computed(() => this.reminders.state()?.due ?? []);
-  protected readonly todoCount = computed(() => this.todos().length + this.due().length);
+  protected readonly todoCount = computed(() => this.todos().length);
+  protected readonly remindError = signal('');
   /** `key:snooze` or `key:close` while it is being saved. */
   protected readonly acting = signal('');
   protected readonly covered = signal<Covered | null>(null);
   protected async remind(r: DueReminder, what: 'snooze' | 'close') {
     this.acting.set(`${r.key}:${what}`);
-    this.markError.set('');
+    this.remindError.set('');
     try {
       await (what === 'snooze' ? this.reminders.snooze(r.key) : this.reminders.close(r.key));
     } catch (e) {
-      this.markError.set(errorText(e));
+      this.remindError.set(errorText(e));
     }
     this.acting.set('');
   }

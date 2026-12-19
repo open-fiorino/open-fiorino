@@ -5,9 +5,12 @@ import {
   TitleStrategy,
   withComponentInputBinding,
   withInMemoryScrolling,
+  withNavigationErrorHandler,
+  withRouterConfig,
 } from '@angular/router';
 import { routes } from './app.routes';
 import { sessionInterceptor } from './core/auth';
+import { openNewVersion } from './core/new-version';
 import { provideTexts } from './core/i18n';
 import { provideScroll } from './core/scroll';
 import { AppTitle } from './core/title';
@@ -15,7 +18,13 @@ import { AppTitle } from './core/title';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling()),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      withInMemoryScrolling(),
+      withNavigationErrorHandler(openNewVersion),
+      withRouterConfig({ resolveNavigationPromiseOnError: true }),
+    ),
     provideScroll(),
     provideTexts(),
     provideHttpClient(withFetch(), withInterceptors([sessionInterceptor])),

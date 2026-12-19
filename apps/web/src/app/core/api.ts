@@ -8,6 +8,7 @@ import {
 import { inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { tr } from './i18n';
+import { requestKeys } from './request-keys';
 
 export interface Page<T> {
   items: T[];
@@ -74,7 +75,14 @@ export class Api {
     );
   }
   post<T>(url: string, body: unknown = {}): Promise<T> {
-    return firstValueFrom(this.http.post<T>(`/api/${url}`, body));
+    // A file goes without a key: imports recognise what they already have.
+    if (body instanceof FormData) return firstValueFrom(this.http.post<T>(`/api/${url}`, body));
+    const request = `${url} ${JSON.stringify(body)}`;
+    const headers = { 'Idempotency-Key': requestKeys.of(request) };
+    return firstValueFrom(this.http.post<T>(`/api/${url}`, body, { headers })).then((answer) => {
+      requestKeys.answered(request);
+      return answer;
+    });
   }
   patch<T>(url: string, body: unknown): Promise<T> {
     return firstValueFrom(this.http.patch<T>(`/api/${url}`, body));

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ListParams, type ListQuery } from '../common/list.js';
+import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import { ACCOUNT_TYPE_NAMES, ACCOUNT_TYPES, BROKER_IDS, BROKERS } from './brokers.js';
 import { InvestmentsService, MONEY, OPERATIONS } from './investments.service.js';
@@ -179,6 +180,7 @@ export class InvestmentsController {
   }
 
   @Post('operations')
+  @Once()
   add(@CurrentUser() user: User, @ValidBody(NewTrades) b: z.infer<typeof NewTrades>) {
     return this.trades.add(user, b.accountId ?? b.newAccount!, b.items, {
       source: 'manual',
@@ -207,6 +209,7 @@ export class InvestmentsController {
   }
 
   @Post('accounts')
+  @Once()
   createAccount(@CurrentUser() user: User, @ValidBody(NewAccount) b: z.infer<typeof NewAccount>) {
     return this.trades.createAccount(user, b);
   }

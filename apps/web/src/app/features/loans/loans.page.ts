@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
 import { Auth } from '../../core/auth';
@@ -23,6 +23,7 @@ import {
 import { LOAN_TABS } from '../../shell/nav';
 import { type Lease, leaseLeft } from '../business/model';
 import type { LoanSummary } from './model';
+import { RemovedLoanNotice, RemoveLoan } from './remove-loan';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -47,6 +48,8 @@ interface BusinessLease extends Lease {
     PageHeader,
     PercentPipe,
     Pill,
+    RemovedLoanNotice,
+    RemoveLoan,
     RouterLink,
     Skeleton,
     Stat,
@@ -67,15 +70,29 @@ interface BusinessLease extends Lease {
         <ui-tabs [label]="'loans.heading' | transloco" [tabs]="tabs" />
       }
 
+      <app-removed-loan (restored)="loans.reload()" />
       @if (loans.error(); as e) {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
       }
       @if (loans.hasValue()) {
         @for (l of loans.value(); track l.id) {
           <ui-card [heading]="l.name" [lead]="l.bank">
-            <a uiCardActions uiButton="secondary" [small]="true" [routerLink]="['/loans', l.id]"
-              >{{ 'loans.details' | transloco }}<ui-icon name="right"
-            /></a>
+            <span class="tools" uiCardActions>
+              @if (l.canChange) {
+                <button
+                  uiButton="icon"
+                  type="button"
+                  [title]="'loans.removeLoan' | transloco"
+                  [attr.aria-label]="'loans.removeNamed' | transloco: { name: l.name }"
+                  (click)="picked.set(l); removing.set(true)"
+                >
+                  <ui-icon name="trash" />
+                </button>
+              }
+              <a uiButton="secondary" [small]="true" [routerLink]="['/loans', l.id]"
+                >{{ 'loans.details' | transloco }}<ui-icon name="right"
+              /></a>
+            </span>
             <ui-stats>
               <ui-stat
                 [label]="'loans.leftToPay' | transloco"
@@ -145,6 +162,9 @@ interface BusinessLease extends Lease {
       } @else if (!loans.error()) {
         <ui-card><ui-skeleton [block]="260" /></ui-card>
       }
+      @if (picked(); as l) {
+        <app-remove-loan [loan]="l" [(open)]="removing" (removed)="loans.reload()" />
+      }
     </div>
   `,
   styles: `
@@ -164,6 +184,8 @@ interface BusinessLease extends Lease {
 })
 export class LoansPage {
   protected readonly errorText = errorText;
+  protected readonly picked = signal<LoanSummary | null>(null);
+  protected readonly removing = signal(false);
   protected readonly tabs = LOAN_TABS;
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly today = day(new Date().toISOString());

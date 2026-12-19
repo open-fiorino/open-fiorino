@@ -2,6 +2,7 @@ import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post } from '@n
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import { BillsQuery, BillsService, NewBill } from './bills.service.js';
 
@@ -15,6 +16,7 @@ export class BillsController {
   }
 
   @Post()
+  @Once()
   create(@CurrentUser() user: User, @ValidBody(NewBill) b: NewBill) {
     return this.bills.create(user, b);
   }

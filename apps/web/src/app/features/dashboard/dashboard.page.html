@@ -22,15 +22,51 @@
     <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
   }
 
-  @if (fresh()) {
-    @if (due().length) {
-      <ui-card [heading]="'dashboard.reminders' | transloco" data-testid="todo">
-        @if (markError()) {
-          <ui-notice kind="error">{{ markError() }}</ui-notice>
+  @if (d() && due().length) {
+    <ui-card [heading]="'dashboard.reminders' | transloco" data-testid="due">
+      @if (remindError()) {
+        <ui-notice kind="error">{{ remindError() }}</ui-notice>
+      }
+      <ul class="lines" [attr.aria-label]="'dashboard.reminders' | transloco" data-testid="reminders">
+        @for (r of due(); track r.key) {
+          <li class="reminder">
+            <span class="grow">
+              <span class="what"
+                ><ui-icon name="bell" [size]="18" /><span class="txt">{{ r.text }}</span></span
+              >
+            </span>
+            <span class="acts">
+              @if (r.link) {
+                <a uiButton="secondary" [small]="true" [routerLink]="r.link">{{ r.action }}</a>
+              }
+              <button
+                uiButton="link"
+                [small]="true"
+                type="button"
+                [busy]="acting() === r.key + ':snooze'"
+                [attr.aria-label]="'dashboard.snoozeItem' | transloco: { text: r.text }"
+                (click)="remind(r, 'snooze')"
+              >
+                {{ 'dashboard.snooze' | transloco }}
+              </button>
+              <button
+                uiButton="link"
+                [small]="true"
+                type="button"
+                [busy]="acting() === r.key + ':close'"
+                [attr.aria-label]="'dashboard.closeItem' | transloco: { text: r.text }"
+                (click)="remind(r, 'close')"
+              >
+                {{ 'dashboard.close' | transloco }}
+              </button>
+            </span>
+          </li>
         }
-        <ng-container [ngTemplateOutlet]="reminderList" />
-      </ui-card>
-    }
+      </ul>
+    </ui-card>
+  }
+
+  @if (fresh()) {
     @if (canWrite()) {
       <ui-card
         [heading]="'dashboard.whereToStart' | transloco"
@@ -546,7 +582,6 @@
               @if (markError()) {
                 <ui-notice kind="error">{{ markError() }}</ui-notice>
               }
-              <ng-container [ngTemplateOutlet]="reminderList" />
               @if (d.methods.payFirst || d.methods.week52) {
                 <ul class="lines" [attr.aria-label]="'dashboard.savingReminders' | transloco">
                   @if (d.methods.payFirst; as p) {
@@ -610,7 +645,7 @@
                     </li>
                   }
                 </ul>
-              } @else if (!d.methods.payFirst && !d.methods.week52 && !due().length) {
+              } @else if (!d.methods.payFirst && !d.methods.week52) {
                 <p class="done"><ui-icon name="success" />{{ 'dashboard.allDone' | transloco }}</p>
               }
             </ui-card>
@@ -672,44 +707,3 @@
     <ui-card><ui-skeleton [lines]="3" [block]="220" /></ui-card>
   }
 </div>
-
-<ng-template #reminderList>
-  @if (due().length) {
-    <ul class="lines" [attr.aria-label]="'dashboard.reminders' | transloco" data-testid="reminders">
-      @for (r of due(); track r.key) {
-        <li class="reminder">
-          <span class="grow">
-            <span class="what"
-              ><ui-icon name="bell" [size]="18" /><span class="txt">{{ r.text }}</span></span
-            >
-          </span>
-          <span class="acts">
-            @if (r.link) {
-              <a uiButton="secondary" [small]="true" [routerLink]="r.link">{{ r.action }}</a>
-            }
-            <button
-              uiButton="link"
-              [small]="true"
-              type="button"
-              [busy]="acting() === r.key + ':snooze'"
-              [attr.aria-label]="'dashboard.snoozeItem' | transloco: { text: r.text }"
-              (click)="remind(r, 'snooze')"
-            >
-              {{ 'dashboard.snooze' | transloco }}
-            </button>
-            <button
-              uiButton="link"
-              [small]="true"
-              type="button"
-              [busy]="acting() === r.key + ':close'"
-              [attr.aria-label]="'dashboard.closeItem' | transloco: { text: r.text }"
-              (click)="remind(r, 'close')"
-            >
-              {{ 'dashboard.close' | transloco }}
-            </button>
-          </span>
-        </li>
-      }
-    </ul>
-  }
-</ng-template>

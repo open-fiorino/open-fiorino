@@ -2,6 +2,7 @@ import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Pu
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import {
   DayQuery,
@@ -63,6 +64,7 @@ export class SavingsController {
   }
 
   @Post('jars')
+  @Once()
   createJar(@CurrentUser() user: User, @ValidBody(NewJar) b: NewJar) {
     return this.savings.createJar(user, b);
   }
@@ -84,6 +86,7 @@ export class SavingsController {
   }
 
   @Post('jars/:id/deposits')
+  @Once()
   @HttpCode(204)
   deposit(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number, @ValidBody(Deposit) b: Deposit) {
     return this.savings.deposit(user, id, b);

@@ -14,6 +14,7 @@ import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { fileOf, upload } from '../common/upload.js';
+import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import {
   AnnexQuery,
@@ -37,6 +38,7 @@ export class LoansController {
   }
 
   @Post()
+  @Once()
   create(@CurrentUser() user: User, @ValidBody(NewLoan) b: NewLoan) {
     return this.loans.create(user, b);
   }
@@ -101,6 +103,12 @@ export class LoansController {
     return this.loans.remove(user, id);
   }
 
+  @Post(':id/restore')
+  @HttpCode(204)
+  restore(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    return this.loans.restore(user, id);
+  }
+
   /** Keeps the installments of the bank's list, so transactions are matched with what really went through. */
   @Put(':id/history')
   @HttpCode(204)
@@ -113,6 +121,7 @@ export class LoansController {
   }
 
   @Post(':id/events')
+  @Once()
   addEvent(
     @CurrentUser() user: User,
     @Param('id', ParseIntPipe) id: number,

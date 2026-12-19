@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import type { WritableSignal } from '@angular/core';
 import { FormState } from '../ui';
 import { errorText } from './api';
+import { tr } from './i18n';
+import { requestKeys } from './request-keys';
 
 /** State of a form that sends something: `if (await this.form.run(() => api.post(…))) …`. */
 export class Submit extends FormState {
@@ -10,13 +12,16 @@ export class Submit extends FormState {
     if (this.busy()) return false;
     this.reset();
     this.busy.set(true);
+    requestKeys.begin();
     try {
       await work();
+      requestKeys.end(true);
       return true;
     } catch (e) {
+      const saved = requestKeys.end(false);
       const fields = e instanceof HttpErrorResponse && e.status === 400 ? (e.error?.fields ?? {}) : {};
       this.fail(
-        errorText(e),
+        saved && !(e instanceof HttpErrorResponse) ? tr('core.savedThenFailed') : errorText(e),
         // `items.0.date` from a list of one is the field `date`.
         Object.fromEntries(Object.entries<string>(fields).map(([k, v]) => [k.replace(/^.*\./, ''), v])),
       );

@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { EVERYONE, Roles } from '../common/access.js';
+import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import {
   Close,
@@ -25,6 +26,7 @@ export class RemindersController {
   }
 
   @Post()
+  @Once()
   @Roles(...EVERYONE)
   create(@CurrentUser() user: User, @ValidBody(NewReminder) b: NewReminder) {
     return this.reminders.create(user, b);

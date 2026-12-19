@@ -117,6 +117,7 @@ test("a manager finds no change to another adult's own account or loan on any sc
     '/import': /^Cofnij$/,
     [loan]: /^Edytuj$/,
     [more.find((v) => v.includes('view=terms'))!]: /^Usuń kredyt$/,
+    '/loans': /^Usuń kredyt .+/,
   };
   for (const [url, action] of Object.entries(own)) {
     await settle(page, url);

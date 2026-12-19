@@ -126,6 +126,7 @@
   "common.noPerson": "Nie ma takiej osoby w domu.",
   "common.ownerOnly": "To zmienia tylko właściciel domu.",
   "common.pickFile": "Wybierz plik do wgrania.",
+  "common.stillSaving": "Poprzedni zapis jeszcze trwa. Poczekaj chwilę.",
   "common.viewerOnly": "Twoja rola w domu pozwala tylko oglądać.",
   "common.wrongColumns": "Nieprawidłowe kolumny",
   "common.wrongData": "Nieprawidłowe dane",

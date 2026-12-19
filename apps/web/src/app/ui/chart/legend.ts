@@ -119,8 +119,7 @@ export interface LegendItem {
       background: var(--accent-2);
     }
     .faded {
-      background: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.6) 3px 6px)
-        var(--accent);
+      background: color-mix(in srgb, var(--accent) 48%, #fff);
     }
     .hatched {
       background: repeating-linear-gradient(135deg, var(--accent) 0 3px, var(--accent-2) 3px 6px);

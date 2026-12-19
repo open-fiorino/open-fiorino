@@ -1,7 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { money, short } from '../format';
 import { Readout, type ReadoutData } from './readout';
-import { barDomain } from './geometry';
+import { barDomain, labelsThatFit } from './geometry';
 import { tr } from '../../core/i18n';
 
 export interface Segment {
@@ -30,11 +40,15 @@ export interface Bar {
   text?: string;
   /** Parts drawn one on another from the bottom; `value` is their sum. */
   stack?: Segment[];
-  /** Not there yet, e.g. a forecast: striped in its own colours. Say it in `name` too. */
+  /** Not there yet, e.g. a forecast: paler in its own colours. Say it in `name` too. */
   faded?: boolean;
   /** The same thing a year (or a period) before, drawn as a muted bar beside it; name it `previousName`. */
   previous?: number | null;
 }
+
+/** Room for the values beside the plot, `--gutter`, and a letter of a label, in pixels. */
+const GUTTER = 58;
+const LETTER = 8;
 
 /**
  * Bars that start at zero, in columns of equal width. Pointer, touch and arrow keys move the readout.
@@ -48,7 +62,6 @@ export interface Bar {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.many]': 'bars().length > 8',
-    '[class.crowded]': 'crowded()',
     '[class.twin]': 'twin()',
   },
   template: `
@@ -135,9 +148,11 @@ export interface Bar {
     </div>
     <div class="x" aria-hidden="true">
       @for (b of bars(); track $index) {
-        <span [class.on]="active() === $index"
-          ><span>{{ b.label }}</span></span
-        >
+        <span [class.on]="active() === $index">
+          @if (labelled().has($index)) {
+            <span>{{ b.label }}</span>
+          }
+        </span>
       }
     </div>
   `,
@@ -210,7 +225,7 @@ export interface Bar {
       border-radius: var(--radius-xs) var(--radius-xs) 0 0;
     }
     .bar.faded {
-      background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.6) 3px 6px);
+      background: color-mix(in srgb, var(--accent) 48%, #fff);
     }
     .bar.up {
       background: var(--up);
@@ -224,6 +239,12 @@ export interface Bar {
     }
     .bar.muted {
       background: color-mix(in srgb, var(--accent-2) 42%, #fff);
+    }
+    .bar.soft.faded {
+      background: color-mix(in srgb, var(--accent-2) 60%, #fff);
+    }
+    .bar.muted.faded {
+      background: color-mix(in srgb, var(--accent-2) 18%, #fff);
     }
     .bar.outline {
       border: 1px solid color-mix(in srgb, var(--accent) 30%, #fff);
@@ -285,7 +306,6 @@ export interface Bar {
     }
     .x > span.on {
       color: var(--text);
-      font-weight: 500;
     }
     @container (max-width: 380px) {
       .text {
@@ -294,20 +314,8 @@ export interface Bar {
       }
     }
     @container (max-width: 560px) {
-      :host(.many) .x > span:nth-child(even):not(.on) {
-        visibility: hidden;
-      }
       :host(.many) .text {
         display: none;
-      }
-    }
-    @container (max-width: 860px) {
-      :host(.crowded) .x > span:not(:nth-child(4n + 1)):not(.on) {
-        visibility: hidden;
-      }
-      :host(.crowded) .x > span.on ~ span,
-      :host(.crowded) .x > span:has(~ span.on) {
-        visibility: hidden;
       }
     }
     .tip {
@@ -342,10 +350,13 @@ export class BarChart {
   readonly restName = input('');
   readonly previousName = input(tr('ui.earlier'));
 
-  /** Many long labels, like years: only every fourth fits. */
-  protected readonly crowded = computed(
-    () => this.bars().length > 16 && this.bars().some((b) => b.label.length > 3),
-  );
+  private readonly width = signal(0);
+  /** The labels under the bars that fit side by side; the others are told by the readout. */
+  protected readonly labelled = computed(() => {
+    const bars = this.bars();
+    const longest = Math.max(0, ...bars.map((b) => b.label.length));
+    return labelsThatFit(bars.length, (this.width() - GUTTER) / (bars.length || 1), longest * LETTER);
+  });
   protected readonly twin = computed(() => this.bars().some((b) => b.previous !== undefined));
 
   protected readonly hover = signal<number | null>(null);
@@ -393,6 +404,16 @@ export class BarChart {
       };
     });
   });
+
+  constructor() {
+    const el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroy = inject(DestroyRef);
+    afterNextRender(() => {
+      const watch = new ResizeObserver(([e]) => this.width.set(e!.contentRect.width));
+      watch.observe(el);
+      destroy.onDestroy(() => watch.disconnect());
+    });
+  }
 
   private rows(b: Bar) {
     const f = this.format();

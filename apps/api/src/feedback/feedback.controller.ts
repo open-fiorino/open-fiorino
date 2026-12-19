@@ -4,6 +4,7 @@ import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { EVERYONE, Roles } from '../common/access.js';
 import { ListParams, type ListQuery } from '../common/list.js';
+import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import { Answer, FEEDBACK, FeedbackService, NewFeedback, SimilarQuery } from './feedback.service.js';
 
@@ -27,6 +28,7 @@ export class FeedbackController {
   }
 
   @Post()
+  @Once()
   @Roles(...EVERYONE)
   create(@CurrentUser() user: User, @ValidBody(NewFeedback) b: NewFeedback) {
     return this.feedback.create(user.id, b);

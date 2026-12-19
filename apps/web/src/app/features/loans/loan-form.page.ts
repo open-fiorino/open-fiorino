@@ -12,6 +12,7 @@ import {
   DayPipe,
   Field,
   Form,
+  Icon,
   money,
   MoneyPipe,
   Notice,
@@ -45,6 +46,7 @@ import {
   span,
   today,
 } from './model';
+import { RemoveLoan } from './remove-loan';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -62,10 +64,12 @@ import { tr } from '../../core/i18n';
     Field,
     Form,
     FormsModule,
+    Icon,
     MoneyPipe,
     Notice,
     PageHeader,
     PayoutsField,
+    RemoveLoan,
     RouterLink,
     Segmented,
     Skeleton,
@@ -472,8 +476,16 @@ import { tr } from '../../core/i18n';
           <a uiButton="secondary" [routerLink]="id() ? ['/loans', id()] : '/loans'">{{
             'common.cancel' | transloco
           }}</a>
+          @if (saved.value()?.loan; as l) {
+            <button uiButton="link" type="button" (click)="removing.set(true)">
+              <ui-icon name="trash" [size]="16" />{{ 'loans.removeLoan' | transloco }}
+            </button>
+          }
         </ui-actions>
       </form>
+      @if (saved.value()?.loan; as l) {
+        <app-remove-loan [loan]="l" [(open)]="removing" (removed)="router.navigate(['/loans'])" />
+      }
     }
   `,
   styles: `
@@ -509,7 +521,7 @@ import { tr } from '../../core/i18n';
 })
 export class LoanFormPage {
   private readonly api = inject(Api);
-  private readonly router = inject(Router);
+  protected readonly router = inject(Router);
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly form = new Submit();
   /** Set when editing a saved loan. */
@@ -573,6 +585,7 @@ export class LoanFormPage {
   protected readonly dueDay = signal<number | null>(null);
   protected readonly envelopeId = signal<number | null>(null);
   protected readonly filled = signal(false);
+  protected readonly removing = signal(false);
 
   protected readonly choices = get<LoanChoices>(() =>
     this.canWrite() ? { url: 'loans/choices' } : undefined,
@@ -734,9 +747,9 @@ export class LoanFormPage {
   protected async save() {
     const id = this.id();
     await this.form.run(async () => {
-      if (id) await this.api.put(`loans/${id}`, this.body());
-      const target = id ?? (await this.api.post<{ id: number }>('loans', this.body())).id;
-      if (this.history.length) await this.api.put(`loans/${target}/history`, { installments: this.history });
+      const body = this.history.length ? { ...this.body(), installments: this.history } : this.body();
+      if (id) await this.api.put(`loans/${id}`, body);
+      const target = id ?? (await this.api.post<{ id: number }>('loans', body)).id;
       await this.router.navigate(['/loans', target]);
     });
   }

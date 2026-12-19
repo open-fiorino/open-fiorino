@@ -2,6 +2,7 @@ import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put } fro
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import { BusinessBody, BusinessService, DayQuery, NewLease } from './business.service.js';
 
@@ -15,6 +16,7 @@ export class BusinessController {
   }
 
   @Post()
+  @Once()
   create(@CurrentUser() user: User, @ValidBody(BusinessBody) b: BusinessBody) {
     return this.businesses.create(user, b);
   }
@@ -49,6 +51,7 @@ export class BusinessController {
   }
 
   @Post(':id/leases')
+  @Once()
   addLease(
     @CurrentUser() user: User,
     @Param('id', ParseIntPipe) id: number,

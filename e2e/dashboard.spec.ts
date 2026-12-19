@@ -91,7 +91,7 @@ test('every number on the dashboard matches the screen it leads to @phone', asyn
   const todo = page.getByTestId('todo');
   await expect(todo.getByText(/2\swydatki bez kategorii/)).toBeVisible();
   await expect(todo.getByText(/3\swydatki poza kopertami/)).toBeVisible();
-  await expect(todo.getByText(/Wyciąg z konta .*0002 kończy się/)).toBeVisible();
+  await expect(page.getByTestId('due').getByText(/Wyciąg z konta .*0002 kończy się/)).toBeVisible();
   await expect(page.getByTestId('recent').getByRole('listitem')).toHaveCount(5);
   await expect(page.getByTestId('accounts').getByRole('listitem')).toHaveCount(3);
 

@@ -31,8 +31,8 @@ const EXCEPT: Record<string, (alias: string) => string> = {
 };
 /** Described in the export's header, not as tables. */
 const HEADER = new Set(['users', 'households']);
-/** Sign-in sessions and recovery codes only make sense on this server. */
-const SKIP = new Set(['sessions', 'recovery_codes']);
+/** Sign-in sessions, recovery codes, answers kept for repeated requests and what can still be undone only make sense on this server. */
+const SKIP = new Set(['sessions', 'recovery_codes', 'request_answers', 'removed_loans']);
 
 /**
  * Which rows of which table belong in a person's export: the roots, then every table that cascades

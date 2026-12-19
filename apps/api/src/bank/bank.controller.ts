@@ -10,6 +10,7 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
+import { Once } from '../common/once.js';
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
@@ -133,6 +134,7 @@ export class BankController {
   }
 
   @Post('transactions')
+  @Once()
   add(@CurrentUser() user: User, @ValidBody(NewTransaction) b: z.infer<typeof NewTransaction>) {
     return this.bank.add(user, b);
   }
@@ -158,6 +160,7 @@ export class BankController {
   }
 
   @Post('accounts')
+  @Once()
   createAccount(@CurrentUser() user: User, @ValidBody(NewAccount) b: z.infer<typeof NewAccount>) {
     return this.bank.createAccount(user, b.name, b.currency);
   }
@@ -178,6 +181,7 @@ export class BankController {
   }
 
   @Post('categories')
+  @Once()
   createCategory(@CurrentUser() user: User, @ValidBody(NewCategory) b: z.infer<typeof NewCategory>) {
     return this.bank.createCategory(user, b.name);
   }

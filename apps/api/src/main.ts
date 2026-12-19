@@ -45,6 +45,8 @@ if (existsSync(WEB)) {
     },
   });
   app.use((req: Request, res: Response, next: NextFunction) => {
+    // A file of an older bundle is gone: say so instead of answering with the page.
+    if (/\.(js|css|map|woff2?|svg|png|ico)$/.test(req.path)) return void res.sendStatus(404);
     if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
     res.sendFile('index.html', { root: WEB });
   });

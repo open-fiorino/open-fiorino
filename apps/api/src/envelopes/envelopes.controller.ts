@@ -2,6 +2,7 @@ import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post } f
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import {
   Cover,
@@ -32,6 +33,7 @@ export class EnvelopesController {
   }
 
   @Post()
+  @Once()
   create(@CurrentUser() user: User, @ValidBody(NewEnvelope) b: NewEnvelope) {
     return this.envelopes.create(user, b);
   }
@@ -42,11 +44,13 @@ export class EnvelopesController {
   }
 
   @Post('move')
+  @Once()
   move(@CurrentUser() user: User, @ValidBody(Move) b: Move) {
     return this.envelopes.move(user, b);
   }
 
   @Post('cover')
+  @Once()
   cover(@CurrentUser() user: User, @ValidBody(Cover) b: Cover) {
     return this.envelopes.cover(user, b);
   }
@@ -57,6 +61,7 @@ export class EnvelopesController {
   }
 
   @Post('distribute')
+  @Once()
   distribute(@CurrentUser() user: User, @ValidBody(Distribute) b: Distribute) {
     return this.envelopes.distribute(user, b);
   }

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { noSidewaysScroll, signUp, loanView } from './helpers';
+import { loanView, mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
 
 const money = (x: number) =>
   new Intl.NumberFormat('pl-PL', {
@@ -364,4 +364,102 @@ test('a loan paid out in tranches, with an insurance added to it, agrees with th
   await page.getByRole('link', { name: 'Edytuj' }).click();
   await expect(page.getByLabel('Ostatnia rata')).toHaveValue('2036-01-10');
   await expect(page.getByRole('group', { name: 'Wypłata 3' }).getByLabel('Kwota')).toHaveValue('50000');
+});
+
+test('a removed loan can be brought back with all it had, and its transactions stay @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  const { accountId } = await (
+    await uploadBank(
+      page.request,
+      mbankFile(
+        [['2026-02-16', 'SPLATA KREDYTU', '', -2036.36]],
+        '11 1140 2004 0000 3002 0000 7003',
+        'rata.csv',
+      ),
+    )
+  ).json();
+  const { id } = await (
+    await page.request.post('/api/loans', {
+      data: {
+        ...LOAN,
+        accountId,
+        installments: [{ date: '2026-02-16', payment: 2036.36, principal: 300, balance: 290000 }],
+      },
+    })
+  ).json();
+  await page.request.post(`/api/loans/${id}/events`, {
+    data: { type: 'overpayment', date: '2025-03-01', amount: 20000, effect: 'shorter' },
+  });
+  const url = `/api/bank/transactions?account=${accountId}`;
+  const [tx] = (await (await page.request.get(url)).json()).items;
+  expect((await page.request.post(`/api/loans/${id}/payments`, { data: { txId: tx.id } })).status()).toBe(
+    204,
+  );
+  const before = await (await page.request.get(`/api/loans/${id}`)).json();
+  expect(before.links).toMatchObject({ linked: 1 });
+
+  await page.goto(`/loans/${id}`);
+  await page.getByRole('button', { name: 'Usuń kredyt' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Usunąć kredyt Mieszkanie?' });
+  await expect(dialog.getByText(/Transakcje na kontach zostaną/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Anuluj' }).click();
+  await page.goto('/loans');
+  await page.getByRole('button', { name: 'Usuń kredyt Mieszkanie' }).click();
+  await dialog.getByRole('button', { name: 'Usuń kredyt' }).click();
+  await expect(page.getByText(/Kredyt Mieszkanie usunięty/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mieszkanie' })).toHaveCount(0);
+  expect((await page.request.get(`/api/loans/${id}`)).status()).toBe(404);
+  expect((await (await page.request.get(url)).json()).items).toHaveLength(1);
+  await noSidewaysScroll(page);
+
+  await page.getByRole('button', { name: 'Cofnij' }).click();
+  await expect(page.getByRole('heading', { name: 'Mieszkanie' })).toBeVisible();
+  expect(await (await page.request.get(`/api/loans/${id}`)).json()).toEqual(before);
+  expect((await page.request.post(`/api/loans/${id}/restore`)).status()).toBe(404);
+});
+
+test('the same loan sent twice is added once, also when the next screen is gone', async ({ page }) => {
+  await signUp(page);
+  const headers = { 'Idempotency-Key': 'e2e-key-0123456789abcdef' };
+  const send = () => page.request.post('/api/loans', { data: LOAN, headers });
+  const [a, b] = [await send(), await send()];
+  expect(await a.json()).toEqual(await b.json());
+  expect(await (await page.request.get('/api/loans')).json()).toHaveLength(1);
+  const { id } = await a.json();
+  await page.request.delete(`/api/loans/${id}`);
+  // A new bundle on the server: the screen after saving is not there any more until the page opens anew.
+  expect((await page.request.get('/chunk-OLDBUILD.js')).status()).toBe(404);
+
+  await page.goto('/loans/new');
+  await page.getByLabel('Nazwa').fill('Mieszkanie');
+  await page.getByLabel('Kwota kredytu').fill('300000');
+  await page.getByLabel('Data pierwszej raty').fill('2024-01-15');
+  await page.getByLabel('Ostatnia rata').fill('2053-12-15');
+  await page.getByLabel('Oprocentowanie').fill('7.2');
+  await expect(page.getByText('2 036,36 zł')).toBeVisible();
+  let lost = 0;
+  await page.route(/chunk-.*\.js$/, (r) => (lost++ ? r.continue() : r.fulfill({ status: 404, body: '' })));
+  await page.getByRole('button', { name: 'Zapisz kredyt' }).click();
+  await expect(page.getByRole('heading', { name: /Dziś do spłaty/ })).toBeVisible();
+  expect(lost).toBeGreaterThan(0);
+  expect(await (await page.request.get('/api/loans')).json()).toHaveLength(1);
+});
+
+test('years under the bars of a long loan never touch @phone', async ({ page }) => {
+  await signUp(page);
+  const id = await addLoan(page);
+  await page.goto(`/loans/${id}?view=schedule`);
+  const labels = page.locator('ui-bar-chart .x > span > span');
+  for (const width of [390, 800, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(labels.first()).toHaveText('2024');
+    await expect(labels.last()).toHaveText('2053');
+    await expect(async () => {
+      const boxes = await labels.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+      expect(boxes.length).toBeGreaterThan(2);
+      for (let i = 1; i < boxes.length; i++) expect(boxes[i].left - boxes[i - 1].right).toBeGreaterThan(6);
+    }).toPass();
+  }
 });

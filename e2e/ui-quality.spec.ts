@@ -25,6 +25,7 @@ const VIEWS = [
   '/oszczedzanie/50-30-20',
   '/skarbonki',
   '/firmy',
+  '/pulpit?dostosuj=1',
 ];
 const WIDTHS = [360, 390, 768, 1024, 1280, 1680];
 const LONG = 'Przedsiębiorstwo Handlowo-Usługowe Konstantynopolitańczykowianeczka i Wspólnicy sp. z o.o.';

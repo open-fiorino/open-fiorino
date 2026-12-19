@@ -35,7 +35,7 @@ test('every step of the first run can be skipped', async ({ page }) => {
   await expect(page).toHaveURL(/\/pulpit$/);
 
   await page.goto('/start');
-  await page.getByRole('radio', { name: /Wyciąg z banku/ }).click();
+  await page.getByRole('button', { name: /Oszczędzanie/ }).click();
   await page.getByRole('button', { name: 'Dalej' }).click();
   await expect(page.getByRole('heading', { name: 'Wyciąg z banku' })).toBeVisible();
   await page.getByRole('link', { name: 'Pomiń' }).click();
@@ -43,7 +43,7 @@ test('every step of the first run can be skipped', async ({ page }) => {
 
   await page.goto('/start');
   await page.getByLabel('Nazwa domu').fill('Dom nad rzeką');
-  await page.getByRole('radio', { name: /Kredyt/ }).click();
+  await page.getByRole('button', { name: /Kredyty/ }).click();
   await page.getByRole('button', { name: 'Dalej' }).click();
   await expect(page).toHaveURL(/\/kredyty\/nowy$/);
   await expect(page.getByText('Dom nad rzeką').first()).toBeVisible();

@@ -1,9 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { type FeatureId, Features } from '../../core/features';
 import { featureOf } from '../../shell/nav';
 import { Api, errorText, get } from '../../core/api';
+import { urlState } from '../../core/url-state';
 import { enabled, ratioName } from '../savings/model';
 import {
   type IconName,
@@ -109,7 +118,16 @@ export class DashboardPage {
     const d = this.d();
     return d ? todos(d).filter((t) => this.features.on(featureOf(t.link))) : [];
   });
-  protected readonly customizing = signal(false);
+  private readonly view = urlState({ dostosuj: '' });
+  protected readonly customizing = computed(() => this.view().dostosuj === '1');
+  private readonly customizeButton = viewChild('customizeButton', { read: ElementRef });
+  protected customize(on: boolean) {
+    this.view.set({ dostosuj: on ? '1' : '' });
+  }
+  protected closeCustomize() {
+    this.customize(false);
+    (this.customizeButton()?.nativeElement as HTMLElement | undefined)?.focus();
+  }
   /** The cards to show, in the person's order, without those of switched off pillars. */
   protected readonly shownCards = computed(() =>
     arrange(CARDS, this.features.layout()?.dashboard ?? null)

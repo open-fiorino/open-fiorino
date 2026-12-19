@@ -13,6 +13,12 @@ export type Dashboard = z.infer<typeof Dashboard>;
 export const FeaturesPatch = z.partialRecord(z.enum(FEATURES), z.boolean());
 export const FeatureParam = z.enum(FEATURES);
 
+interface Row {
+  features: Choices;
+  dashboard: Dashboard | null;
+  fromData: boolean;
+}
+
 /** Which pillars and add-ons a person uses and how the dashboard is laid out; personal, kept per account. */
 @Injectable()
 export class LayoutService {
@@ -23,22 +29,22 @@ export class LayoutService {
 
   async get(m: Member) {
     const [row, counts] = await Promise.all([this.row(m), this.counts(m)]);
-    return { features: resolve(row.features, counts), dashboard: row.dashboard };
+    return { features: resolve(row.features, counts, row.fromData), dashboard: row.dashboard };
   }
 
   async setFeatures(m: Member, patch: Partial<Record<FeatureId, boolean>>) {
     const [row, counts] = await Promise.all([this.row(m), this.counts(m)]);
-    const next = choose(row.features, counts, patch);
+    const next = choose(row.features, counts, patch, row.fromData);
     if (!next) throw new BadRequestException('Zostaw włączony przynajmniej jeden filar.');
     await this.save(m, 'features', next);
-    return { features: resolve(next, counts), dashboard: row.dashboard };
+    return { features: resolve(next, counts, row.fromData), dashboard: row.dashboard };
   }
 
   async later(m: Member, id: FeatureId) {
     const [row, counts] = await Promise.all([this.row(m), this.counts(m)]);
     const next = later(row.features, counts, id);
     await this.save(m, 'features', next);
-    return { features: resolve(next, counts), dashboard: row.dashboard };
+    return { features: resolve(next, counts, row.fromData), dashboard: row.dashboard };
   }
 
   async setDashboard(m: Member, dashboard: Dashboard | null) {
@@ -46,12 +52,12 @@ export class LayoutService {
     return this.get(m);
   }
 
-  private async row(m: Member): Promise<{ features: Choices; dashboard: Dashboard | null }> {
+  private async row(m: Member): Promise<Row> {
     return (
-      (await this.db.one<{ features: Choices; dashboard: Dashboard | null }>(
-        'SELECT features, dashboard FROM user_layout WHERE user_id = $1',
+      (await this.db.one<Row>(
+        'SELECT features, dashboard, from_data AS "fromData" FROM user_layout WHERE user_id = $1',
         [m.id],
-      )) ?? { features: {}, dashboard: null }
+      )) ?? { features: {}, dashboard: null, fromData: false }
     );
   }
 

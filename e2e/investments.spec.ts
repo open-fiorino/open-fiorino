@@ -19,7 +19,7 @@ test('from sign-up to the chart of an XTB file in three screens @phone', async (
 
   await expect(page).toHaveURL(/\/start$/);
   await page.getByLabel('Nazwa domu').fill('Dom Oli');
-  await page.getByRole('radio', { name: /Inwestycje z XTB/ }).click();
+  await page.getByRole('button', { name: /Inwestowanie/ }).click();
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Dalej' }).click();
 

@@ -2,10 +2,11 @@
   <ui-page-header [heading]="greeting()" [lead]="date">
     @if (d() && !fresh()) {
       <button
+        #customizeButton
         uiButton="secondary"
         type="button"
         [attr.aria-expanded]="customizing()"
-        (click)="customizing.set(!customizing())"
+        (click)="customize(!customizing())"
       >
         <ui-icon name="edit" />Dostosuj
       </button>
@@ -46,7 +47,7 @@
       </p>
     }
     @if (customizing()) {
-      <app-dashboard-arrange (done)="customizing.set(false)" />
+      <app-dashboard-arrange (done)="closeCustomize()" />
     }
     <div class="cards">
       @for (c of shownCards(); track c) {

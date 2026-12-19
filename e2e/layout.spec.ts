@@ -1,0 +1,172 @@
+import { randomUUID } from 'node:crypto';
+import { expect, type Page, test } from '@playwright/test';
+import { mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
+
+/** Names in the main menu: the side menu on a computer, the bar and "Więcej" on a phone. */
+async function menu(page: Page): Promise<string[]> {
+  const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  if (await side.isVisible()) return (await side.getByRole('link').allInnerTexts()).slice(1);
+  const bar = await page.getByRole('navigation', { name: 'Nawigacja' }).getByRole('link').allInnerTexts();
+  await page.getByRole('button', { name: 'Więcej' }).click();
+  await expect(page.getByRole('dialog').getByRole('link').first()).toBeVisible();
+  const more = await page.getByRole('dialog').getByRole('link').allInnerTexts();
+  await page.keyboard.press('Escape');
+  return [...bar, ...more].map((t) => t.trim());
+}
+
+const order = (page: Page) =>
+  page.locator('.cards > ui-card').evaluateAll((cards) => cards.map((c) => c.getAttribute('data-testid')));
+
+test('a new person who picks only investing sees just its screens @phone', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/start');
+  await page.getByRole('button', { name: /Inwestowanie/ }).click();
+  await expect(page.getByRole('button', { name: /Inwestowanie/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Dalej' }).click();
+  await expect(page.getByRole('heading', { name: /XTB/ }).first()).toBeVisible();
+  await page.getByRole('link', { name: 'Pomiń' }).click();
+
+  await expect(page).toHaveURL(/\/pulpit$/);
+  await expect(page.getByRole('heading', { name: 'Inwestycje z XTB' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Wydatki z banku' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Kredyt', exact: true })).toHaveCount(0);
+  expect((await menu(page)).sort()).toEqual(
+    ['Import', 'Inwestycje', 'Operacje', 'Pulpit', 'Ustawienia'].sort(),
+  );
+});
+
+test('data of a switched off pillar proposes switching it on', async ({ page }) => {
+  await signUp(page);
+  await page.request.patch('/api/layout/features', {
+    data: { saving: false, investing: true, loans: false },
+  });
+  await page.goto('/pulpit');
+  await expect(page.getByTestId('feature-proposal')).toHaveCount(0);
+
+  await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
+  await page.goto('/import');
+  const proposal = page.getByTestId('feature-proposal');
+  await expect(proposal).toContainText('„Oszczędzanie”');
+  await proposal.getByRole('button', { name: 'Włącz Oszczędzanie' }).click();
+  await expect(proposal).toHaveCount(0);
+  await expect(
+    page.getByRole('navigation', { name: 'Główna nawigacja' }).getByRole('link', { name: 'Transakcje' }),
+  ).toBeVisible();
+});
+
+test('"not now" waits for more data, and a switched off screen still opens by its address', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { saving: true, loans: false } });
+  const loan = {
+    name: 'Hipoteka',
+    bank: 'Bank',
+    amount: 100000,
+    firstDue: '2025-01-15',
+    months: 120,
+    rate: 7,
+    kind: 'equal',
+  };
+  await page.request.post('/api/loans', { data: loan });
+  await page.goto('/pulpit');
+  await page.getByTestId('feature-proposal').getByRole('button', { name: 'Nie teraz' }).click();
+  await expect(page.getByTestId('feature-proposal')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('loans')).toHaveCount(0);
+  await expect(page.getByTestId('feature-proposal')).toHaveCount(0);
+  await page.request.post('/api/loans', { data: { ...loan, name: 'Auto' } });
+  await page.goto('/transakcje');
+  await expect(page.getByTestId('feature-proposal')).toContainText('„Kredyty”');
+
+  await page.goto('/raporty');
+  const off = page.getByTestId('feature-off');
+  await expect(off).toContainText('Dodatek „Raporty” jest wyłączony');
+  await expect(page.getByRole('heading', { name: 'Raporty', level: 1 })).toBeVisible();
+  await off.getByRole('button', { name: 'Włącz Raporty' }).click();
+  await expect(off).toHaveCount(0);
+  await expect(
+    page.getByRole('navigation', { name: 'Główna nawigacja' }).getByRole('link', { name: 'Raporty' }),
+  ).toBeVisible();
+});
+
+test('an account from before pillars keeps on what it has data for', async ({ page }) => {
+  await signUp(page);
+  const me = await (await page.request.get('/api/auth/me')).json();
+  await sql('INSERT INTO user_layout (user_id, from_data) VALUES ($1, true)', [me.id]);
+  await upload(
+    page.request,
+    xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]),
+  );
+  await page.goto('/pulpit');
+  await expect(page.getByTestId('investments')).toBeVisible();
+  expect((await menu(page)).sort()).toEqual(
+    ['Import', 'Inwestycje', 'Operacje', 'Pulpit', 'Ustawienia'].sort(),
+  );
+});
+
+test('settings switch pillars and add-ons and keep one pillar on', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/ustawienia');
+  const card = page.locator('#filary');
+  await card.getByRole('checkbox', { name: /Kredyty/ }).uncheck();
+  await expect(card.getByText('Kredyty: wyłączone. Dane zostają, wrócą po włączeniu.')).toBeVisible();
+  await card.getByRole('checkbox', { name: /Oszczędzanie/ }).uncheck();
+  await expect(card.getByRole('checkbox', { name: /Inwestowanie/ })).toBeDisabled();
+  await card.getByRole('checkbox', { name: /Zapytaj Bilans/ }).check();
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await expect(nav.getByRole('link', { name: 'Zapytaj Bilans' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Kredyty' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Transakcje' })).toHaveCount(0);
+});
+
+test('the dashboard layout follows the person to another device', async ({ page, browser }) => {
+  const email = `${randomUUID()}@example.com`;
+  await page.request.post('/api/auth/register', { data: { email, password: 'correct-horse', name: 'Ola' } });
+  await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
+  await page.goto('/pulpit');
+  await page.getByRole('button', { name: 'Dostosuj' }).click();
+  const arrange = page.getByTestId('arrange');
+  await arrange.getByRole('checkbox', { name: 'Konta' }).uncheck();
+  await arrange.getByRole('button', { name: 'Przesuń wyżej: Kredyty' }).click();
+  await arrange.getByRole('button', { name: 'Przesuń wyżej: Kredyty' }).click();
+  await arrange.getByRole('button', { name: 'Gotowe' }).click();
+  const mine = ['loans', 'budget', 'investments', 'savings', 'recent', 'todo'];
+  await expect.poll(() => order(page)).toEqual(mine);
+
+  const other = await browser.newPage();
+  await other.request.post('/api/auth/login', { data: { email, password: 'correct-horse' } });
+  await other.goto('/pulpit');
+  await expect.poll(() => order(other)).toEqual(mine);
+  await other.close();
+
+  await page.getByRole('button', { name: 'Dostosuj' }).click();
+  await page.getByRole('button', { name: 'Przywróć układ domyślny' }).click();
+  await expect
+    .poll(() => order(page))
+    .toEqual(['budget', 'investments', 'loans', 'savings', 'recent', 'todo', 'accounts']);
+});
+
+test('cards move from the keyboard and each move is read out', async ({ page }) => {
+  await signUp(page);
+  await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
+  await page.goto('/pulpit?dostosuj=1');
+  const arrange = page.getByTestId('arrange');
+  const down = arrange.getByRole('button', { name: 'Przesuń niżej: Do wydania' });
+  await down.focus();
+  await page.keyboard.press('Enter');
+  await expect(down).toBeFocused();
+  await expect(arrange.locator('[aria-live]')).toHaveText('Do wydania: miejsce 2 z 7.');
+  await page.keyboard.press('Space');
+  await expect(arrange.locator('[aria-live]')).toHaveText('Do wydania: miejsce 3 z 7.');
+  await expect(down).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(arrange.getByRole('button', { name: 'Przesuń wyżej: Do wydania' })).toBeFocused();
+  await expect
+    .poll(() => order(page))
+    .toEqual(['investments', 'loans', 'budget', 'savings', 'recent', 'todo', 'accounts']);
+  await page.reload();
+  await expect
+    .poll(() => order(page))
+    .toEqual(['investments', 'loans', 'budget', 'savings', 'recent', 'todo', 'accounts']);
+});

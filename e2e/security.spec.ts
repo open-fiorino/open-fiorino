@@ -49,6 +49,7 @@ const READS = [
   'businesses',
   'businesses/1',
   'businesses/1?day=2026-12-22',
+  'layout',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -78,6 +79,12 @@ test('nothing is readable without signing in', async ({ request }) => {
   expect((await request.delete('/api/businesses/1')).status()).toBe(401);
   expect((await request.post('/api/businesses/1/leases', { data: {} })).status()).toBe(401);
   expect((await request.delete('/api/businesses/1/leases/1')).status()).toBe(401);
+  expect((await request.patch('/api/layout/features', { data: { saving: true } })).status()).toBe(401);
+  expect((await request.post('/api/layout/features/saving/later')).status()).toBe(401);
+  expect((await request.put('/api/layout/dashboard', { data: { order: [], hidden: [] } })).status()).toBe(
+    401,
+  );
+  expect((await request.delete('/api/layout/dashboard')).status()).toBe(401);
 });
 
 test('the mailbox and PDF passwords of one user stay theirs', async ({ browser }) => {
@@ -673,4 +680,33 @@ test('a viewer and a child of a household can change nothing in it', async ({ br
     await page.close();
   }
   await owner.close();
+});
+
+test('pillars and the dashboard layout are personal, also inside one household', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const home = (await (await a.request.get('/api/auth/me')).json()).householdId;
+  await joinHousehold(b, home, 'viewer');
+  const chosen = await a.request.patch('/api/layout/features', {
+    data: { saving: false, investing: true, loans: false },
+  });
+  expect(chosen.status()).toBe(200);
+  const order = { order: ['loans', 'todo'], hidden: ['todo'] };
+  expect((await a.request.put('/api/layout/dashboard', { data: order })).status()).toBe(200);
+
+  const theirs = await (await b.request.get('/api/layout')).json();
+  expect(theirs.dashboard).toBeNull();
+  expect(theirs.features.saving.on).toBe(true);
+  expect((await b.request.patch('/api/layout/features', { data: { reports: true } })).status()).toBe(200);
+  const mine = await (await a.request.get('/api/layout')).json();
+  expect(mine.dashboard).toEqual(order);
+  expect(mine.features.saving.on).toBe(false);
+  expect(mine.features.reports.on).toBe(false);
+
+  const wrong = await a.request.put('/api/layout/dashboard', { data: { order: ['<b>'], hidden: [] } });
+  expect(wrong.status()).toBe(400);
+  expect((await a.request.post('/api/layout/features/nope/later')).status()).toBe(404);
+  await a.close();
+  await b.close();
 });

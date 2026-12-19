@@ -20,7 +20,7 @@ test('agree, ask, see how it was counted, come back to the conversation and dele
   await page.getByRole('button', { name: 'Zgadzam się, zaczynam' }).click();
 
   await page.getByLabel('Twoje pytanie').fill('Ile wydaliśmy na restauracje?');
-  await page.getByRole('button', { name: 'Zapytaj' }).click();
+  await page.getByRole('button', { name: 'Zapytaj', exact: true }).click();
   const answer = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
   await expect(answer).toContainText('Wydatki: 120,50 zł');
   await expect(answer).toContainText('Transakcji: 1.');

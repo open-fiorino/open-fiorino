@@ -21,8 +21,17 @@ describe('resolve', () => {
     expect(on(resolve({}, none))).toEqual(['saving', 'investing', 'loans']);
   });
 
-  it('keeps on what an existing account has data for', () => {
-    expect(on(resolve({}, { ...none, investing: 12, business: 1, chat: 2 }))).toEqual([
+  it('shows the three pillars to a new account that skipped the start, whatever its data', () => {
+    expect(on(resolve({}, { ...none, investing: 12, tax: 1 }))).toEqual([
+      'saving',
+      'investing',
+      'loans',
+      'tax',
+    ]);
+  });
+
+  it('keeps on what an account from before pillars has data for', () => {
+    expect(on(resolve({}, { ...none, investing: 12, business: 1, chat: 2 }, true))).toEqual([
       'investing',
       'business',
       'chat',
@@ -44,7 +53,8 @@ describe('resolve', () => {
   });
 
   it('never leaves a person without a pillar', () => {
-    expect(on(resolve({ saving: { on: false, seen: 0 } }, none))).toEqual(['investing', 'loans']);
+    expect(on(resolve({ saving: { on: false, seen: 0 } }, none, true))).toEqual(['investing', 'loans']);
+    expect(on(resolve({}, none, true))).toEqual(['saving', 'investing', 'loans']);
   });
 });
 

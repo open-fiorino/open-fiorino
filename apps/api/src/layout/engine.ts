@@ -18,14 +18,15 @@ export interface FeatureState {
 }
 
 /**
- * What a person sees. A choice wins. Without one a feature is on when it has data; pillars are all on
- * while none has data, so a new account that skipped the start shows the three of them.
+ * What a person sees. A choice wins. Without one an add-on is on when it has data, and so is a pillar of an
+ * account from before pillars (`fromData`); a new account that skipped the start shows all three pillars.
  */
-export function resolve(choices: Choices, counts: Counts): Record<FeatureId, FeatureState> {
+export function resolve(choices: Choices, counts: Counts, fromData = false): Record<FeatureId, FeatureState> {
   const out = {} as Record<FeatureId, FeatureState>;
   for (const id of FEATURES) {
     const c = choices[id];
-    const on = c ? c.on : counts[id] > 0;
+    const pillar = (PILLARS as readonly string[]).includes(id);
+    const on = c ? c.on : pillar && !fromData ? true : counts[id] > 0;
     out[id] = { on, propose: !!c && !c.on && counts[id] > c.seen };
   }
   if (!PILLARS.some((id) => out[id].on)) {
@@ -40,13 +41,14 @@ export function choose(
   choices: Choices,
   counts: Counts,
   patch: Partial<Record<FeatureId, boolean>>,
+  fromData = false,
 ): Choices | null {
   const next: Choices = { ...choices };
   for (const id of FEATURES) {
     const on = patch[id];
     if (on !== undefined) next[id] = { on, seen: counts[id] };
   }
-  const state = resolve(next, counts);
+  const state = resolve(next, counts, fromData);
   return PILLARS.some((id) => next[id]?.on !== false && state[id].on) ? next : null;
 }
 

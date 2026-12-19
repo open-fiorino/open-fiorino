@@ -53,6 +53,7 @@ interface Token {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card
+      id="agent"
       heading="Agent AI (MCP)"
       lead="Połącz Claude albo innego agenta. Odpowie na pytania o Twoje finanse, a z zapisem dopisze transakcje, kategorie, nadpłaty i przesunięcia między kopertami."
     >

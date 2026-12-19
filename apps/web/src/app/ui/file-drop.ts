@@ -49,8 +49,8 @@ import { Icon } from './icon';
       display: inline-flex;
       padding: 12px;
       border-radius: 12px;
-      background: var(--money-soft);
-      color: var(--money-text);
+      background: var(--accent-grad);
+      color: #fff;
     }
     div {
       flex: 1 1 220px;

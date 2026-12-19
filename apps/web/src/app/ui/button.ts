@@ -16,7 +16,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       padding: 0 18px;
       border: 1px solid var(--action);
       border-radius: 12px;
-      background: var(--action);
+      background: linear-gradient(135deg, var(--action), #3a4170);
       color: #fff;
       font-size: 0.9375rem;
       font-weight: 600;

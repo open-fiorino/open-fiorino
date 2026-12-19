@@ -43,10 +43,8 @@ import { HELP, searchHelp } from './help';
           <strong>Brak wyników dla „{{ view().pytanie.trim() }}”.</strong>
           @if (features.on('chat')) {
             Zapytaj o to w <a routerLink="/zapytaj">Zapytaj Bilans</a>.
-          } @else if (features.on('feedback')) {
-            Zadaj pytanie w <a routerLink="/feedback">Feedback</a>.
           } @else {
-            Spróbuj innego słowa.
+            Zadaj pytanie w <a routerLink="/feedback">Feedback</a>.
           }
         </p>
       }

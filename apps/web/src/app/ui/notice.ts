@@ -6,13 +6,13 @@ import { Icon, type IconName } from './icon';
   selector: 'ui-notice',
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ui-icon [name]="icon()" [size]="22" />
+  template: `<span class="mark"><ui-icon [name]="icon()" [size]="22" /></span>
     <div><ng-content /></div>`,
   host: { '[class]': 'kind()', '[attr.role]': 'kind() === "error" ? "alert" : "status"' },
   styles: `
     :host {
       display: flex;
-      align-items: flex-start;
+      align-items: baseline;
       gap: 12px;
       padding: 12px 14px;
       border-radius: 12px;
@@ -33,8 +33,16 @@ import { Icon, type IconName } from './icon';
       background: var(--err-soft);
       --mark: var(--err);
     }
-    ui-icon {
+    /* An empty character gives the icon the baseline of the first line, also beside a button. */
+    .mark {
+      display: inline-flex;
+      align-items: center;
+      height: 1lh;
       color: var(--mark);
+    }
+    .mark::before {
+      content: '\\200b';
+      width: 0;
     }
     div {
       flex: 1;

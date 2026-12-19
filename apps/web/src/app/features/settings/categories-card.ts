@@ -12,7 +12,7 @@ import { RulesList } from '../transactions/rules-list';
   imports: [Actions, Button, Card, Details, Field, Form, FormsModule, Pill, RulesList, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Kategorie i reguły" lead="Dotyczą transakcji z banku.">
+    <ui-card id="kategorie" heading="Kategorie i reguły" lead="Dotyczą transakcji z banku.">
       <div class="pills">
         @for (c of categories.value() ?? []; track c.id) {
           <ui-pill>{{ c.name }}</ui-pill>

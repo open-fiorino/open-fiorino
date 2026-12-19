@@ -35,7 +35,7 @@ export const HELP: Question[] = [
   },
   {
     q: 'Jak działają przypomnienia?',
-    a: 'Pokazują się w swoim dniu w karcie „Do zrobienia” na Pulpicie i jako liczba przy nazwie działu w menu. Każde można odłożyć na jutro albo zamknąć. Bilans nie wysyła maili ani powiadomień. Rodzaje i własne przypomnienia ustawisz wyżej, w części Przypomnienia.',
+    a: 'Pokazują się w swoim dniu w karcie „Do zrobienia” na Pulpicie i jako liczba przy nazwie działu w menu. Każde można odłożyć na jutro albo zamknąć. Bilans nie wysyła maili ani powiadomień. To, o czym przypominamy, wybierasz wyżej przy każdym filarze, a własne dopisujesz w części Własne przypomnienia.',
   },
   {
     q: 'Dlaczego nie widzę przypomnienia o IKE albo racie kredytu?',

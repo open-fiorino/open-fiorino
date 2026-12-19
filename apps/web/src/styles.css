@@ -30,8 +30,28 @@
   --person-4: #2f7a3c;
   --household: #13161c;
   --shared: #484d58;
+  /* Accents of the three pillars; a screen or a card picks one with `data-pillar`. */
+  --accent: #1f2635;
+  --accent-grad: linear-gradient(135deg, #4045c6, #93307c 55%, #e08a4a);
+  --glow: rgb(240 160 85 / 0.16);
   --radius: 16px;
   --gap: 18px;
+}
+
+[data-pillar='saving'] {
+  --accent: #b84f28;
+  --glow: rgb(240 140 70 / 0.16);
+  --accent-grad: linear-gradient(120deg, #c2562d, #f0a055);
+}
+[data-pillar='investing'] {
+  --accent: #4045c6;
+  --glow: rgb(90 100 240 / 0.13);
+  --accent-grad: linear-gradient(120deg, #3b3fc4, #7c8cf8);
+}
+[data-pillar='debts'] {
+  --accent: #93307c;
+  --glow: rgb(200 70 140 / 0.12);
+  --accent-grad: linear-gradient(120deg, #8e2c78, #e06f9f);
 }
 
 *,
@@ -210,4 +230,12 @@ a:hover {
   body {
     background: #fff;
   }
+}
+
+/* The buttons of a side panel stay at its bottom also when the form is short. */
+dialog.side .panel > form {
+  flex: 1;
+}
+dialog.side .panel > form > ui-actions {
+  margin-top: auto;
 }

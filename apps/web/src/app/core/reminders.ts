@@ -1,29 +1,42 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Api } from './api';
+import type { FeatureId } from './features';
 
-export type ReminderKind = 'own' | 'ike' | 'pit' | 'payment' | 'statement';
+export type ReminderKind = 'own' | 'ike' | 'pit' | 'payment' | 'statement' | 'envelope' | 'loan' | 'rate';
 
-export const REMINDER_KINDS: { id: ReminderKind; label: string; text: string }[] = [
-  { id: 'own', label: 'Własne przypomnienia', text: 'W dniu, który wybierzesz.' },
+/** Reminders made from data, each a sub-option of its pillar in the settings: "Przypominaj, gdy…". */
+export const REMINDER_KINDS: { id: ReminderKind; feature: FeatureId; label: string; text: string }[] = [
+  {
+    id: 'envelope',
+    feature: 'saving',
+    label: 'koperta przekroczy plan',
+    text: 'Do końca miesiąca albo do dołożenia z innej koperty.',
+  },
+  { id: 'payment', feature: 'saving', label: 'zbliża się stała płatność', text: '3 dni wcześniej.' },
+  {
+    id: 'statement',
+    feature: 'saving',
+    label: 'wyciąg z konta jest stary',
+    text: 'Gdy najnowszy ma ponad 30 dni.',
+  },
   {
     id: 'ike',
-    label: 'Limity IKE i IKZE',
-    text: '2 tygodnie przed końcem roku, gdy masz IKE albo IKZE. Filar Inwestowanie.',
+    feature: 'investing',
+    label: 'kończy się czas na wpłaty na IKE i IKZE',
+    text: '2 tygodnie przed końcem roku, gdy masz takie konto.',
   },
   {
     id: 'pit',
-    label: 'Zeznanie roczne (PIT)',
-    text: '2 tygodnie przed terminem złożenia zeznania. Filar Inwestowanie.',
+    feature: 'investing',
+    label: 'zbliża się termin zeznania rocznego (PIT)',
+    text: '2 tygodnie wcześniej.',
   },
+  { id: 'loan', feature: 'loans', label: 'zbliża się rata kredytu', text: '3 dni wcześniej.' },
   {
-    id: 'payment',
-    label: 'Płatności i raty',
-    text: '3 dni przed stałą płatnością (Oszczędzanie) albo ratą kredytu (Kredyty).',
-  },
-  {
-    id: 'statement',
-    label: 'Stare wyciągi',
-    text: 'Gdy najnowszy wyciąg z konta ma ponad 30 dni. Filar Oszczędzanie.',
+    id: 'rate',
+    feature: 'loans',
+    label: 'kończy się okres stałego oprocentowania',
+    text: '60 dni wcześniej, żeby zdążyć zapytać bank o nową stopę.',
   },
 ];
 
@@ -92,7 +105,13 @@ export class Reminders {
     await this.load(true);
   }
 
-  async setOff(off: ReminderKind[]): Promise<void> {
+  /** Switches one kind on or off. */
+  async turn(kind: ReminderKind, on: boolean): Promise<void> {
+    const off = this.state()?.off ?? [];
+    await this.setOff(on ? off.filter((k) => k !== kind) : [...off, kind]);
+  }
+
+  private async setOff(off: ReminderKind[]): Promise<void> {
     await this.api.put('reminders/kinds', { off });
     await this.load(true);
   }

@@ -29,6 +29,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       border-radius: var(--radius);
       background: var(--card);
     }
+    /* A card of a pillar outside its screen: a soft glow of its accent in the corner. */
+    :host([data-pillar]) {
+      background: radial-gradient(80% 60% at 100% 0, var(--glow), transparent), var(--card);
+    }
     header {
       display: flex;
       flex-wrap: wrap;

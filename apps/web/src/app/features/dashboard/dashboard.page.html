@@ -80,6 +80,7 @@
                 heading="50/30/20"
                 [lead]="longMonth(d.budget.month)"
                 class="pillar"
+                data-pillar="saving"
                 data-testid="budget"
               >
                 @if (s.income > 0) {
@@ -135,6 +136,7 @@
                 heading="Do wydania"
                 [lead]="longMonth(d.budget.month)"
                 class="pillar"
+                data-pillar="saving"
                 data-testid="budget"
               >
                 @let b = d.budget;
@@ -229,7 +231,7 @@
             }
           }
           @case ('investments') {
-            <ui-card heading="Inwestycje" class="pillar" data-testid="investments">
+            <ui-card heading="Inwestycje" class="pillar" data-pillar="investing" data-testid="investments">
               @if (d.investments; as i) {
                 <div class="hero">
                   <strong class="big num">{{ i.value | money }}</strong>
@@ -277,7 +279,7 @@
             </ui-card>
           }
           @case ('loans') {
-            <ui-card heading="Kredyty" class="pillar" data-testid="loans">
+            <ui-card heading="Kredyty" class="pillar" data-pillar="debts" data-testid="loans">
               @if (d.loans.length) {
                 <div class="hero">
                   <strong class="big num">{{ debt() | money }}</strong>

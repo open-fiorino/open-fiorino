@@ -47,7 +47,7 @@ export interface MeterPart {
       height: 100%;
     }
     .dark {
-      background: var(--action);
+      background: var(--accent-grad);
     }
     .light {
       background: var(--field);

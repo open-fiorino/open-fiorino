@@ -12,7 +12,7 @@ import { type Account, type Broker, type Portfolio, type Wrapper, WRAPPERS } fro
   imports: [AccountFields, Actions, Button, Card, Field, Form, FormsModule, Notice, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Rachunki maklerskie" lead="Zmiany zapisują się od razu.">
+    <ui-card id="rachunki" heading="Rachunki maklerskie" lead="Zmiany zapisują się od razu.">
       @for (a of mine(); track a.id) {
         <div class="form-grid account">
           <ui-field label="Nazwa"

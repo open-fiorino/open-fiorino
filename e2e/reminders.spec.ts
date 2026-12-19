@@ -86,6 +86,25 @@ test('reminders made from data come on their days and each kind can be switched 
   expect((await due(page, '2027-04-20')).map((r) => r.kind)).toEqual(['pit']);
 });
 
+test('each pillar has its own reminder options, kept after a reload', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/ustawienia');
+  const saving = page.getByRole('group', { name: 'Oszczędzanie: przypominaj, gdy' });
+  const loans = page.getByRole('group', { name: 'Kredyty: przypominaj, gdy' });
+  await expect(saving.getByRole('checkbox')).toHaveCount(3);
+  await loans.getByLabel(/zbliża się rata kredytu/).uncheck();
+  await expect(page.getByText('Nie przypomnimy, gdy zbliża się rata kredytu.')).toBeVisible();
+  await page.reload();
+  await expect(loans.getByLabel(/zbliża się rata kredytu/)).not.toBeChecked();
+  await expect(saving.getByLabel(/zbliża się stała płatność/)).toBeChecked();
+
+  await page
+    .getByTestId('feature-loans')
+    .getByRole('checkbox', { name: /^Kredyty/ })
+    .uncheck();
+  await expect(loans).toBeHidden();
+});
+
 test('a switched off pillar gives no reminders', async ({ page }) => {
   await signUp(page);
   await ikeAccount(page);

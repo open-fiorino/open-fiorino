@@ -2,8 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import type { IconName } from '../ui';
 import { Api } from './api';
 
-export type FeatureId =
-  'saving' | 'investing' | 'loans' | 'reports' | 'tax' | 'business' | 'chat' | 'feedback';
+export type FeatureId = 'saving' | 'investing' | 'loans' | 'reports' | 'tax' | 'business' | 'chat';
 
 /**
  * One description of every pillar and add-on, read by the menu, the start, the settings and the dashboard.
@@ -67,13 +66,6 @@ export const FEATURES: Feature[] = [
     label: 'Zapytaj Bilans',
     text: 'Pytania o własne liczby zadawane zwykłymi słowami.',
     icon: 'chat',
-  },
-  {
-    id: 'feedback',
-    kind: 'addon',
-    label: 'Feedback',
-    text: 'Zgłoszenia i głosy na zmiany w aplikacji.',
-    icon: 'help',
   },
 ];
 

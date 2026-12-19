@@ -7,7 +7,7 @@ import { Auth } from '../core/auth';
 import { feature, Features, type FeatureId } from '../core/features';
 import { Reminders } from '../core/reminders';
 import { Button, Dialog, Icon, Notice, Pill, plural } from '../ui';
-import { featureOf, NAV } from './nav';
+import { at, featureOf, FEEDBACK, NAV, pillarOf } from './nav';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
 
@@ -25,56 +25,69 @@ import { Search } from './search';
     WhoseMenu,
     Search,
   ],
-  host: { '(document:keydown)': 'shortcut($event)' },
+  host: { '(document:keydown)': 'shortcut($event)', '[attr.data-pillar]': 'pillar()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="skip" href="#tresc" (click)="$event.preventDefault(); main.focus()">Przejdź do treści</a>
     <nav class="side" aria-label="Główna nawigacja">
-      <a class="brand" routerLink="/"><img src="favicon.svg" width="30" height="30" alt="" />Bilans</a>
+      <a class="brand" routerLink="/"
+        ><img src="favicon.svg" width="32" height="32" alt="" /><span
+          >Bilans<small [title]="user()?.household ?? ''">{{ user()?.household }}</small></span
+        ></a
+      >
       <app-whose />
-      @for (g of nav(); track g.heading) {
+      <div class="groups">
+        @for (g of nav(); track g.items[0].path) {
+          <div class="group" [attr.data-pillar]="g.pillar">
+            @if (g.heading) {
+              <span class="heading"
+                >{{ g.heading }}
+                @if (dueIn().get(g.heading); as n) {
+                  <ui-pill kind="warn" data-testid="menu-reminders"
+                    ><span aria-hidden="true">{{ n }}</span
+                    ><span class="visually-hidden">{{ remindersText(n) }}</span></ui-pill
+                  >
+                }
+              </span>
+            }
+            @for (i of g.items; track i.path) {
+              <a [routerLink]="i.path" routerLinkActive="on" ariaCurrentWhenActive="page"
+                ><span class="ico"><ui-icon [name]="i.icon" /></span>{{ i.label }}
+                @if (dueIn().get(i.path); as n) {
+                  <ui-pill kind="warn" data-testid="menu-reminders"
+                    ><span aria-hidden="true">{{ n }}</span
+                    ><span class="visually-hidden">{{ remindersText(n) }}</span></ui-pill
+                  >
+                }
+              </a>
+            }
+          </div>
+        }
+      </div>
+      <div class="foot">
         <div class="group">
-          @if (g.heading) {
-            <span class="heading"
-              >{{ g.heading }}
-              @if (dueIn().get(g.heading); as n) {
-                <ui-pill kind="warn" data-testid="menu-reminders"
-                  ><span aria-hidden="true">{{ n }}</span
-                  ><span class="visually-hidden">{{ remindersText(n) }}</span></ui-pill
-                >
-              }
-            </span>
-          }
-          @for (i of g.items; track i.path) {
-            <a [routerLink]="i.path" routerLinkActive="on" ariaCurrentWhenActive="page"
-              ><ui-icon [name]="i.icon" />{{ i.label }}
-              @if (dueIn().get(i.path); as n) {
-                <ui-pill kind="warn" data-testid="menu-reminders"
-                  ><span aria-hidden="true">{{ n }}</span
-                  ><span class="visually-hidden">{{ remindersText(n) }}</span></ui-pill
-                >
-              }
-            </a>
-          }
+          <a [routerLink]="feedback.path" routerLinkActive="on" ariaCurrentWhenActive="page"
+            ><span class="ico"><ui-icon [name]="feedback.icon" /></span>{{ feedback.label }}</a
+          >
         </div>
-      }
-      <div class="user">
-        <span
-          ><strong>{{ user()?.name }}</strong
-          ><span class="meta" [title]="user()?.household ?? ''">{{ user()?.household }}</span></span
-        >
-        <button
-          uiButton="icon"
-          type="button"
-          aria-label="Wyloguj się"
-          title="Wyloguj się"
-          (click)="auth.logout()"
-        >
-          <ui-icon name="logout" />
-        </button>
+        <div class="user">
+          <span
+            ><strong>{{ user()?.name }}</strong
+            ><span class="meta" [title]="user()?.email ?? ''">{{ user()?.email }}</span></span
+          >
+          <button
+            uiButton="icon"
+            type="button"
+            aria-label="Wyloguj się"
+            title="Wyloguj się"
+            (click)="auth.logout()"
+          >
+            <ui-icon name="logout" />
+          </button>
+        </div>
       </div>
     </nav>
-    <main #main id="tresc" tabindex="-1">
+    <main #main id="tresc" tabindex="-1" [attr.data-pillar]="pillar()">
       <div class="top">
         <button type="button" class="find" aria-keyshortcuts="Control+K Meta+K" (click)="searching.set(true)">
           <ui-icon name="search" /><span>Szukaj albo zapytaj…</span><kbd>{{ keys }}</kbd>
@@ -130,21 +143,38 @@ import { Search } from './search';
         <button type="button" (click)="more.set(false); searching.set(true)">
           <ui-icon name="search" />Szukaj albo zapytaj
         </button>
-        @for (i of rest(); track i.path) {
-          <a [routerLink]="i.path" (click)="more.set(false)"><ui-icon [name]="i.icon" />{{ i.label }}</a>
-        }
+      </div>
+      @for (g of rest(); track g.items[0].path) {
+        <div class="sheet" [attr.data-pillar]="g.pillar">
+          @if (g.heading) {
+            <span class="heading">{{ g.heading }}</span>
+          }
+          <div class="tiles">
+            @for (i of g.items; track i.path) {
+              <a [routerLink]="i.path" (click)="more.set(false)"
+                ><span class="ico"><ui-icon [name]="i.icon" /></span>{{ i.label }}</a
+              >
+            }
+          </div>
+        </div>
+      }
+      <div class="sheet sheet-foot">
+        <a [routerLink]="feedback.path" (click)="more.set(false)"
+          ><ui-icon [name]="feedback.icon" />{{ feedback.label }}</a
+        >
         <button type="button" (click)="more.set(false); auth.logout()">
-          <ui-icon name="logout" />Wyloguj się
+          <ui-icon name="logout" />Wyloguj się <span class="meta mail">{{ user()?.email }}</span>
         </button>
       </div>
     </ui-dialog>
-    <app-search [(open)]="searching" [screens]="all()" />
+    <app-search [(open)]="searching" [screens]="screens()" />
   `,
   styles: `
     :host {
       display: grid;
       grid-template-columns: 248px minmax(0, 1fr);
       min-height: 100dvh;
+      background: radial-gradient(900px 420px at 100% 0, var(--glow), transparent) no-repeat;
     }
     .skip {
       position: absolute;
@@ -164,9 +194,46 @@ import { Search } from './search';
       flex-direction: column;
       gap: 14px;
       height: 100dvh;
-      padding: 22px 16px;
-      overflow-y: auto;
+      padding: 22px 0 0;
       border-right: 1px solid var(--line);
+    }
+    .side > .brand,
+    .side > app-whose {
+      margin: 0 16px;
+    }
+    .brand > span {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.15;
+    }
+    .brand small {
+      overflow: hidden;
+      color: var(--text-2);
+      font-size: 0.8125rem;
+      font-weight: 400;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* The logo above and the profile below stay; only the menu between them scrolls. */
+    .groups {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: inherit;
+      min-height: 0;
+      padding: 2px 16px 12px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    .foot {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 16px 14px;
+      border-top: 1px solid var(--line);
     }
     .brand {
       display: flex;
@@ -183,6 +250,13 @@ import { Search } from './search';
       flex-direction: column;
       gap: 2px;
     }
+    .heading::before {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 4px;
+      background: var(--accent-grad);
+    }
     .heading {
       display: flex;
       align-items: center;
@@ -197,11 +271,11 @@ import { Search } from './search';
     .sheet button {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 10px;
       min-height: 44px;
-      padding: 0 14px;
+      padding: 0 10px;
       border: 0;
-      border-radius: 10px;
+      border-radius: 12px;
       background: none;
       color: var(--text-2);
       text-decoration: none;
@@ -212,7 +286,7 @@ import { Search } from './search';
     @media (max-height: 960px) and (pointer: fine) {
       .side {
         gap: 10px;
-        padding-block: 16px;
+        padding-top: 16px;
       }
       .side .group a {
         min-height: 34px;
@@ -230,6 +304,19 @@ import { Search } from './search';
     .group a ui-pill {
       margin-left: auto;
     }
+    .ico {
+      display: inline-flex;
+      flex: none;
+      padding: 5px;
+      border-radius: 9px;
+    }
+    [data-pillar] .ico {
+      color: var(--accent);
+    }
+    .group a.on .ico {
+      background: var(--accent-grad);
+      color: #fff;
+    }
     .group a.on {
       background: var(--card);
       box-shadow: 0 0 0 1px var(--line);
@@ -240,8 +327,8 @@ import { Search } from './search';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-top: auto;
-      padding: 0 4px 0 12px;
+      gap: 8px;
+      padding: 0 0 0 12px;
     }
     .user button {
       flex: none;
@@ -256,6 +343,27 @@ import { Search } from './search';
       flex-direction: column;
       min-width: 0;
       line-height: 1.3;
+    }
+    .sheet-foot {
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .sheet .heading {
+      padding-left: 10px;
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .sheet-foot button {
+      white-space: nowrap;
+    }
+    .mail {
+      min-width: 0;
+      margin-left: auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     main {
       width: 100%;
@@ -369,8 +477,11 @@ import { Search } from './search';
         line-height: 18px;
         text-align: center;
       }
+      .bar > .on ui-icon {
+        color: var(--accent);
+      }
       .bar > .on {
-        background: rgb(19 22 28 / 0.08);
+        background: color-mix(in srgb, var(--accent) 12%, transparent);
         color: var(--text);
         font-weight: 600;
       }
@@ -397,19 +508,22 @@ export class Shell {
     ),
     { initialValue: this.router.url },
   );
+  protected readonly feedback = FEEDBACK;
+  protected readonly pillar = computed(() => pillarOf(this.url()));
   protected readonly nav = computed(() =>
     NAV.map((g) => ({ ...g, items: g.items.filter((i) => this.features.on(i.feature)) })).filter(
       (g) => g.items.length,
     ),
   );
   protected readonly all = computed(() => this.nav().flatMap((g) => g.items));
+  protected readonly screens = computed(() => [...this.all(), FEEDBACK]);
   protected readonly reminders = inject(Reminders);
   /** Today's reminders by menu heading (or by the screen, in the group without one). */
   protected readonly dueIn = computed(() => {
     const counts = new Map<string, number>();
     for (const r of this.reminders.state()?.due ?? []) {
       const path = r.link ?? '/pulpit';
-      const group = NAV.find((g) => g.items.some((i) => path === i.path || path.startsWith(`${i.path}/`)));
+      const group = NAV.find((g) => g.items.some((i) => at(path, i.path)));
       const key = group?.heading ?? group?.items[0]?.path ?? '/pulpit';
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
@@ -433,7 +547,12 @@ export class Shell {
       .filter((i) => i.phone)
       .slice(0, 4),
   );
-  protected readonly rest = computed(() => this.all().filter((i) => !this.bar().includes(i)));
+  /** The menu without what the bar already shows. */
+  protected readonly rest = computed(() =>
+    this.nav()
+      .map((g) => ({ ...g, items: g.items.filter((i) => !this.bar().includes(i)) }))
+      .filter((g) => g.items.length),
+  );
 
   constructor() {
     void this.reminders.load(true);

@@ -1,39 +1,23 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { errorText } from '../../core/api';
-import { localDay, REMINDER_KINDS, type ReminderKind, Reminders } from '../../core/reminders';
+import { localDay, Reminders } from '../../core/reminders';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Check, DayPipe, Field, Form, Icon, Notice, UiInput } from '../../ui';
+import { Actions, Button, Card, DayPipe, Field, Form, Icon, Notice, UiInput } from '../../ui';
 
-/** Which kinds of reminders show, and the person's own ones. */
+/** The person's own reminders; those made from data are options of the pillars. */
 @Component({
   selector: 'app-reminders-card',
-  imports: [Actions, Button, Card, Check, DayPipe, Field, Form, FormsModule, Icon, Notice, UiInput],
+  imports: [Actions, Button, Card, DayPipe, Field, Form, FormsModule, Icon, Notice, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card
-      heading="Przypomnienia"
-      lead="Pokazują się w „Do zrobienia” na Pulpicie i przy nazwie działu w menu, tylko dla włączonych filarów. Bez maili i powiadomień."
+      heading="Własne przypomnienia"
+      lead="Pokażą się w wybranym dniu w „Do zrobienia” na Pulpicie. O płatnościach, ratach i terminach przypominamy sami, według opcji filarów."
       id="przypomnienia"
     >
       @if (reminders.state(); as s) {
-        <section aria-labelledby="kinds-h">
-          <h3 id="kinds-h">Rodzaje</h3>
-          @for (k of kinds; track k.id + epoch()) {
-            <ui-check
-              [label]="k.label"
-              [hint]="k.text"
-              [checked]="!s.off.includes(k.id)"
-              (checkedChange)="toggle(k.id, $event)"
-            />
-          }
-          @if (message(); as m) {
-            <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>
-          }
-        </section>
-
-        <section aria-labelledby="own-h">
-          <h3 id="own-h">Własne</h3>
+        <section>
           <form [uiForm]="form" (submitted)="add()">
             <div class="form-grid">
               <ui-field label="O czym przypomnieć"
@@ -69,6 +53,9 @@ import { Actions, Button, Card, Check, DayPipe, Field, Form, Icon, Notice, UiInp
             </ul>
           } @else {
             <p class="meta">Nie masz jeszcze własnych przypomnień.</p>
+          }
+          @if (message(); as m) {
+            <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>
           }
         </section>
       }
@@ -115,28 +102,13 @@ import { Actions, Button, Card, Check, DayPipe, Field, Form, Icon, Notice, UiInp
 })
 export class RemindersCard {
   protected readonly reminders = inject(Reminders);
-  protected readonly kinds = REMINDER_KINDS;
   protected readonly form = new Submit();
   protected readonly title = signal('');
   protected readonly day = signal(localDay(1));
   protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
-  /** Bumped after a failed switch, so the boxes show the stored state again. */
-  protected readonly epoch = signal(0);
-  private readonly off = computed(() => this.reminders.state()?.off ?? []);
 
   constructor() {
     void this.reminders.load(true);
-  }
-
-  protected async toggle(id: ReminderKind, on: boolean) {
-    const label = REMINDER_KINDS.find((k) => k.id === id)!.label;
-    try {
-      await this.reminders.setOff(on ? this.off().filter((k) => k !== id) : [...this.off(), id]);
-      this.message.set({ kind: 'success', text: `${label}: ${on ? 'włączone' : 'wyłączone'}.` });
-    } catch (e) {
-      this.epoch.update((n) => n + 1);
-      this.message.set({ kind: 'error', text: errorText(e) });
-    }
   }
 
   protected async add() {

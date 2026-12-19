@@ -233,3 +233,23 @@ test('a loan installment in the transaction panel holds with long names', async 
   const { violations } = await new AxeBuilder({ page }).include('app-tx-installment').analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
 });
+
+test('the profile and feedback stay in view on a low screen, a dialog keeps its title and buttons', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.setViewportSize({ width: 1200, height: 480 });
+  await page.goto('/koperty');
+  const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  for (const part of [
+    side.getByRole('link', { name: 'Feedback' }),
+    side.getByRole('button', { name: 'Wyloguj się' }),
+  ])
+    await expect(part).toBeInViewport({ ratio: 1 });
+
+  await page.getByRole('button', { name: 'Nowa koperta' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.evaluate((d) => d.scrollTo(0, 80));
+  await expect(dialog.getByRole('heading', { name: 'Nowa koperta' })).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole('button', { name: 'Dodaj kopertę' })).toBeInViewport({ ratio: 1 });
+});

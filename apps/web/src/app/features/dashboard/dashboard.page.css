@@ -42,7 +42,7 @@
   border-radius: 3px;
 }
 .legend .dark {
-  background: var(--action);
+  background: var(--accent);
 }
 .legend .light {
   background: var(--field);

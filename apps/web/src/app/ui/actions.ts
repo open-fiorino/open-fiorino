@@ -15,7 +15,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     :host-context(dialog) {
       position: sticky;
       bottom: 0;
-      z-index: 1;
+      z-index: 2;
       margin: 0 calc(-1 * var(--dialog-pad)) calc(-1 * var(--dialog-pad));
       padding: 14px var(--dialog-pad) calc(14px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--line);

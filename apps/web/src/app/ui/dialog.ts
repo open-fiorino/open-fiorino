@@ -60,22 +60,36 @@ import { Icon } from './icon';
       border-radius: var(--radius) 0 0 var(--radius);
     }
     dialog::backdrop {
-      background: rgb(19 22 28 / 0.45);
+      background: rgb(19 22 28 / 0.35);
+      backdrop-filter: blur(8px);
+    }
+    dialog.side .panel {
+      min-height: 100%;
     }
     .panel {
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
       gap: 18px;
-      padding: 22px var(--dialog-pad) var(--dialog-pad);
+      padding: 0 var(--dialog-pad) var(--dialog-pad);
     }
     header h2 {
       min-width: 0;
       overflow-wrap: anywhere;
     }
+    /* Stays in view while the content scrolls, like the buttons in ui-actions. */
     header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
+      margin: 0 calc(-1 * var(--dialog-pad));
+      padding: 14px calc(var(--dialog-pad) - 8px) 12px var(--dialog-pad);
+      border-bottom: 1px solid var(--line);
+      background: var(--card);
     }
     @media (max-width: 760px) {
       dialog,
@@ -89,7 +103,7 @@ import { Icon } from './icon';
         border-radius: var(--radius) var(--radius) 0 0;
       }
       .panel {
-        padding: 16px var(--dialog-pad) var(--dialog-pad);
+        padding: 0 var(--dialog-pad) var(--dialog-pad);
       }
     }
   `,

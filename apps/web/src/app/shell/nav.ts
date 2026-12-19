@@ -11,20 +11,37 @@ export interface NavItem {
   feature?: FeatureId;
 }
 
-export const NAV: { heading?: string; items: NavItem[] }[] = [
-  { items: [{ path: '/pulpit', label: 'Pulpit', icon: 'dashboard', phone: true }] },
+export type Pillar = 'saving' | 'investing' | 'debts';
+
+export interface NavGroup {
+  heading?: string;
+  /** Gives the group and its screens their accent. */
+  pillar?: Pillar;
+  items: NavItem[];
+}
+
+/** Overview, the three pillars, then what serves all of them. Feedback and the profile are always below. */
+export const NAV: NavGroup[] = [
   {
-    heading: 'Budżet',
     items: [
-      { path: '/transakcje', label: 'Transakcje', icon: 'receipt', phone: true, feature: 'saving' },
+      { path: '/pulpit', label: 'Pulpit', icon: 'dashboard', phone: true },
+      { path: '/raporty', label: 'Raporty', icon: 'bars', feature: 'reports' },
+      { path: '/zapytaj', label: 'Zapytaj Bilans', icon: 'chat', feature: 'chat' },
+    ],
+  },
+  {
+    heading: 'Oszczędzanie',
+    pillar: 'saving',
+    items: [
       { path: '/koperty', label: 'Koperty', icon: 'envelope', phone: true, feature: 'saving' },
-      { path: '/rachunki', label: 'Rachunki', icon: 'receipt', feature: 'saving' },
-      { path: '/oszczedzanie', label: 'Oszczędzanie', icon: 'scale', feature: 'saving' },
+      { path: '/transakcje', label: 'Transakcje', icon: 'list', phone: true, feature: 'saving' },
       { path: '/skarbonki', label: 'Skarbonki', icon: 'jar', feature: 'saving' },
+      { path: '/oszczedzanie', label: 'Metody oszczędzania', icon: 'scale', feature: 'saving' },
     ],
   },
   {
     heading: 'Inwestowanie',
+    pillar: 'investing',
     items: [
       { path: '/inwestycje', label: 'Inwestycje', icon: 'chart', phone: true, feature: 'investing' },
       { path: '/operacje', label: 'Operacje', icon: 'list', feature: 'investing' },
@@ -33,29 +50,34 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
   },
   {
     heading: 'Zobowiązania',
-    items: [{ path: '/kredyty', label: 'Kredyty', icon: 'home', feature: 'loans' }],
-  },
-  {
-    heading: 'Cały dom',
+    pillar: 'debts',
     items: [
-      { path: '/raporty', label: 'Raporty', icon: 'bars', feature: 'reports' },
-      { path: '/zapytaj', label: 'Zapytaj Bilans', icon: 'chat', feature: 'chat' },
+      { path: '/kredyty', label: 'Kredyty', icon: 'home', feature: 'loans' },
+      { path: '/rachunki', label: 'Rachunki', icon: 'receipt', feature: 'saving' },
       { path: '/firmy', label: 'Firmy', icon: 'briefcase', feature: 'business' },
     ],
   },
   {
-    heading: 'Dane',
     items: [
       { path: '/import', label: 'Import', icon: 'import' },
       { path: '/domownicy', label: 'Domownicy', icon: 'users' },
       { path: '/ustawienia', label: 'Ustawienia', icon: 'settings' },
-      { path: '/feedback', label: 'Feedback', icon: 'help', feature: 'feedback' },
     ],
   },
 ];
 
+export const FEEDBACK: NavItem = { path: '/feedback', label: 'Feedback', icon: 'help' };
+
+export const at = (url: string, path: string) => {
+  const here = url.split(/[?#]/)[0] ?? '';
+  return here === path || here.startsWith(`${path}/`);
+};
+
+/** The accent of the screen at `url`. */
+export const pillarOf = (url: string) =>
+  NAV.find((g) => g.items.some((i) => at(url, i.path)))?.pillar ?? null;
+
 /** The pillar or add-on of the screen at `url`, e.g. `/kredyty/3` belongs to Kredyty. */
 export function featureOf(url: string): FeatureId | undefined {
-  const path = url.split(/[?#]/)[0] ?? '';
-  return NAV.flatMap((g) => g.items).find((i) => path === i.path || path.startsWith(`${i.path}/`))?.feature;
+  return NAV.flatMap((g) => g.items).find((i) => at(url, i.path))?.feature;
 }

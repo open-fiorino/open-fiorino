@@ -27,7 +27,8 @@ import { Icon, type IconName } from './icon';
       display: inline-flex;
       padding: 14px;
       border-radius: 14px;
-      background: var(--sunk);
+      background: var(--accent-grad);
+      color: #fff;
     }
     p {
       max-width: 52ch;

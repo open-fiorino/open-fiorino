@@ -378,7 +378,7 @@ export class ImportsService {
     }
     const name = `${broker === 'other' ? 'Rachunek z pliku' : brokerOf(broker).name}${
       kind === 'regular' ? '' : ` ${ACCOUNT_TYPE_NAMES[kind]}`
-    }`;
+    }${parsed.currency === 'PLN' ? '' : ` ${parsed.currency}`}`;
     const [account] = await q.query<{ id: number; name: string; currency: string }>(
       `INSERT INTO broker_accounts (household_id, user_id, broker, number, name, currency, wrapper)
        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, currency`,

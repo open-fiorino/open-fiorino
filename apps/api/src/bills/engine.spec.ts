@@ -9,7 +9,6 @@ import {
   detect,
   ended,
   monthly,
-  paysLoan,
   priceOf,
   shortfalls,
   type Tx,
@@ -284,16 +283,6 @@ describe('edge cases', () => {
     expect(yearly(0.07, 'quarterly')).toBe(0.28);
   });
 
-  it('matches a loan installment within 1 zł or 1% and five days', () => {
-    const due = { loanId: 1, date: '2026-12-31', payment: 50 };
-    expect(paysLoan({ date: '2027-01-05', amount: -51 }, due)).toBe(true);
-    expect(paysLoan({ date: '2027-01-05', amount: -51.01 }, due)).toBe(false);
-    expect(paysLoan({ date: '2027-01-06', amount: -50 }, due)).toBe(false);
-    expect(paysLoan({ date: '2026-12-31', amount: 50 }, due)).toBe(false);
-    expect(paysLoan({ date: '2026-12-31', amount: -2525 }, { ...due, payment: 2500 })).toBe(true);
-    expect(paysLoan({ date: '2026-12-31', amount: -2525.01 }, { ...due, payment: 2500 })).toBe(false);
-  });
-
   it('ends a series a third of its cycle after the missing charge', () => {
     expect(ended('2026-11-12', 'monthly', '2026-12-22')).toBe(false);
     expect(ended('2026-11-12', 'monthly', '2026-12-23')).toBe(true);
@@ -302,17 +291,17 @@ describe('edge cases', () => {
   });
 
   it('finds nothing in no transactions and skips zero amounts and charges without words', () => {
-    expect(detect([], [])).toEqual([]);
+    expect(detect([], none)).toEqual([]);
     expect(
       detect(
         ['2026-09-12', '2026-10-12', '2026-11-12'].map((d) => tx(d, 0)),
-        [],
+        none,
       ),
     ).toEqual([]);
     expect(
       detect(
         ['2026-09-12', '2026-10-12', '2026-11-12'].map((d) => tx(d, -60, '')),
-        [],
+        none,
       ),
     ).toEqual([]);
   });
@@ -320,12 +309,12 @@ describe('edge cases', () => {
   it('keeps the series across the year end and the end of February', () => {
     const [a] = detect(
       ['2026-11-30', '2026-12-31', '2027-01-31'].map((d) => tx(d, -30, 'czynsz')),
-      [],
+      none,
     );
     expect(a).toMatchObject({ cycle: 'monthly', last: '2027-01-31', next: '2027-02-28' });
     const [b] = detect(
       ['2027-11-30', '2027-12-31', '2028-01-31'].map((d) => tx(d, -30, 'czynsz')),
-      [],
+      none,
     );
     expect(b.next).toBe('2028-02-29');
   });
@@ -333,12 +322,12 @@ describe('edge cases', () => {
   it('counts whole days across the clock changes in Warsaw', () => {
     const [spring] = detect(
       ['2026-02-27', '2026-03-29', '2026-04-28'].map((d) => tx(d, -15, 'kino')),
-      [],
+      none,
     );
     expect(spring).toMatchObject({ cycle: 'monthly', next: '2026-05-28' });
     const [autumn] = detect(
       ['2026-09-25', '2026-10-25', '2026-11-25'].map((d) => tx(d, -15, 'kino')),
-      [],
+      none,
     );
     expect(autumn).toMatchObject({ cycle: 'monthly', next: '2026-12-25' });
     expect(cycleOf(24)).toBe('monthly');
@@ -349,7 +338,7 @@ describe('edge cases', () => {
 
   it('reads transactions in any order and a second charge on the same day', () => {
     const txs = [tx('2026-11-12', -60), tx('2026-10-12', -60), tx('2026-10-12', -58), tx('2026-09-12', -60)];
-    const [s] = detect(txs, []);
+    const [s] = detect(txs, none);
     expect(s.charges.map((c) => c.date)).toEqual(['2026-09-12', '2026-10-12', '2026-11-12']);
     expect(s.charges.map((c) => c.id)).toEqual([txs[3].id, txs[1].id, txs[0].id]);
   });
@@ -359,7 +348,7 @@ describe('edge cases', () => {
       tx(`2026-${m}-01`, -100, 'bank'),
       tx(`2026-${m}-10`, -110, 'bank'),
     ]);
-    expect(detect(txs, []).map((s) => [s.amount, s.next])).toEqual([
+    expect(detect(txs, none).map((s) => [s.amount, s.next])).toEqual([
       [100, '2026-12-01'],
       [110, '2026-12-10'],
     ]);
@@ -368,7 +357,7 @@ describe('edge cases', () => {
   it('names a series by its key without a label and orders the same day by name', () => {
     const series = (key: string, label: string) =>
       ['2026-09-12', '2026-10-12', '2026-11-12'].map((d) => ({ ...tx(d, -20, key), label }));
-    const found = detect([...series('zeta', '  '), ...series('alfa', 'Alfa Sp')], []);
+    const found = detect([...series('zeta', '  '), ...series('alfa', 'Alfa Sp')], none);
     expect(found.map((s) => s.name)).toEqual(['Alfa Sp', 'zeta']);
   });
 

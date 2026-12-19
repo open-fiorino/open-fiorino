@@ -91,6 +91,7 @@ describe('investment model', () => {
     expect(markerOf(buy, true)).toEqual({
       date: '2026-03-02',
       kind: 'buy',
+      amount: 1234.4,
       text: 'Zakup: 1,5\u00a0szt. ABC za 1\u00a0234\u00a0zł',
     });
     const sell = { ...buy, type: 'sell' as const, result: -20.6 };

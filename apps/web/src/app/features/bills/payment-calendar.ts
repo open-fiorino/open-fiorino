@@ -34,11 +34,11 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
             class="day"
             [class.weekend]="d.weekend"
             [attr.aria-pressed]="d.date === selected()"
-            [attr.aria-label]="d.label"
             [attr.data-date]="d.date"
             [tabIndex]="d.date === selected() ? 0 : -1"
             (click)="selected.set(d.date)"
           >
+            <span class="visually-hidden">{{ d.label }}</span>
             <span class="wd" aria-hidden="true">{{ d.week }}</span>
             <span class="n" aria-hidden="true">{{ d.n }}</span>
             <span class="mark-box" aria-hidden="true"
@@ -81,6 +81,7 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
       margin-left: 6px;
     }
     .day {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;

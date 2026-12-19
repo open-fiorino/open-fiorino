@@ -19,6 +19,7 @@ const VIEWS = [
   '/raporty',
   '/zapytaj',
   '/zapytaj?widok=mcp',
+  '/rachunki',
 ];
 const WIDTHS = [360, 390, 768, 1024, 1280, 1680];
 const LONG = 'Przedsiębiorstwo Handlowo-Usługowe Konstantynopolitańczykowianeczka i Wspólnicy sp. z o.o.';
@@ -62,6 +63,15 @@ async function seed(page: Page): Promise<string[]> {
   for (const pub of [true, false]) {
     await page.request.post('/api/feedback', {
       data: { kind: 'idea', title: LONG.slice(0, 120), body: LONG, public: pub },
+    });
+  }
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  for (const [kind, amount] of [
+    ['payment', 123456.78],
+    ['income', 219200],
+  ] as const) {
+    await page.request.post('/api/bills', {
+      data: { name: LONG.slice(0, 60), kind, amount, cycle: 'quarterly', anchor: tomorrow },
     });
   }
   const loan = await page.request.post('/api/loans', {

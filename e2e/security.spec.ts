@@ -34,6 +34,8 @@ const READS = [
   'chat',
   'chat/threads',
   'chat/threads/1',
+  'bills',
+  'bills?day=2026-12-22',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -54,6 +56,8 @@ test('nothing is readable without signing in', async ({ request }) => {
   expect((await request.post('/api/chat/ask', { data: { question: 'Ile?' } })).status()).toBe(401);
   expect((await request.post('/api/chat/consent')).status()).toBe(401);
   expect((await request.delete('/api/chat/threads/1')).status()).toBe(401);
+  expect((await request.post('/api/bills', { data: {} })).status()).toBe(401);
+  expect((await request.delete('/api/bills/1')).status()).toBe(401);
 });
 
 test('conversations with the chat stay private to the person who asked', async ({ browser }) => {
@@ -74,6 +78,34 @@ test('conversations with the chat stay private to the person who asked', async (
   expect(asked.status()).toBe(404);
   expect((await (await b.request.get('/api/chat/threads')).json()).total).toBe(0);
   expect((await (await a.request.get(`/api/chat/threads/${threadId}`)).json()).messages).toHaveLength(2);
+  await a.close();
+  await b.close();
+});
+
+test('regular payments of one user stay with that user', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const rows: [string, string, string, number][] = ['2026-09-12', '2026-10-12', '2026-11-12'].map((d) => [
+    d,
+    'NETFLIX.COM',
+    '',
+    -60,
+  ]);
+  const account = (await (await uploadBank(a.request, mbankFile(rows))).json()).accountId;
+  const mine = await (
+    await a.request.post('/api/bills', {
+      data: { name: 'Netflix', amount: 60, cycle: 'monthly', anchor: '2026-12-12', accountId: account },
+    })
+  ).json();
+  const theirs = await (await b.request.get('/api/bills?day=2026-12-01')).json();
+  expect(theirs.bills).toEqual([]);
+  expect(theirs.proposals).toEqual([]);
+  expect(theirs.events).toEqual([]);
+  const steal = { name: 'x', amount: 1, cycle: 'monthly', anchor: '2026-12-12', accountId: account };
+  expect((await b.request.post('/api/bills', { data: steal })).status()).toBe(404);
+  expect((await b.request.delete(`/api/bills/${mine.id}`)).status()).toBe(404);
+  expect((await (await a.request.get('/api/bills?day=2026-12-01')).json()).bills).toHaveLength(1);
   await a.close();
   await b.close();
 });

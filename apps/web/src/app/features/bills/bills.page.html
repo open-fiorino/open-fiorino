@@ -152,7 +152,7 @@
                       }
                     </th>
                     <td data-label="Konto">{{ b.account ?? 'bez konta' }}</td>
-                    <td data-label="Następna" class="num">{{ b.next | day }}</td>
+                    <td data-label="Następna" class="num nowrap">{{ b.next | day }}</td>
                     <td data-label="Miesięcznie" class="right">
                       <strong class="num" [class.up]="b.kind === 'income'">{{
                         (b.kind === 'income' ? b.monthly : -b.monthly) | money: 'sign'
@@ -168,7 +168,7 @@
         }
 
         <ui-details label="Jak liczymy">
-          <dl class="how num">
+          <dl class="how">
             <dt>Średnio miesięcznie</dt>
             <dd>{{ d.totals.monthly | money }}</dd>
             <dt>Razem w roku</dt>

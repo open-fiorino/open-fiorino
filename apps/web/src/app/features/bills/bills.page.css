@@ -107,6 +107,8 @@ th .name {
 }
 .how dd {
   margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   font-weight: 600;
   text-align: right;
 }

@@ -371,6 +371,46 @@ test('envelopes, categories and rules belong to the household; spending counts w
   }
 });
 
+test('regular payments follow the account they are paid from', async () => {
+  const [ola, jan] = people;
+  const bill = (name: string, accountId: number | null) => ({
+    name,
+    amount: 10,
+    cycle: 'monthly',
+    anchor: '2027-01-10',
+    accountId,
+  });
+  const made: { name: string; account: Account | null; id: number }[] = [];
+  for (const a of accounts.filter((x) => x.kind === 'bank')) {
+    const owner = a.owner === jan.id ? jan : ola;
+    const r = await owner.page.request.post('/api/bills', { data: bill(`Płatność ${a.label}`, a.id) });
+    expect(r.status(), a.label).toBe(201);
+    made.push({ name: `Płatność ${a.label}`, account: a, id: (await r.json()).id });
+  }
+  const home = await ola.page.request.post('/api/bills', { data: bill('Płatność domu', null) });
+  made.push({ name: 'Płatność domu', account: null, id: (await home.json()).id });
+
+  for (const p of people) {
+    const r = p.page.request;
+    const inHome = p.householdId === ola.householdId;
+    const visible = made.filter((b) => (b.account ? seen(p, b.account) === 'full' : inHome));
+    const names = (await (await r.get('/api/bills')).json()).bills.map((b: { name: string }) => b.name);
+    expect(names.sort(), p.name).toEqual(visible.map((b) => b.name).sort());
+    for (const a of accounts.filter((x) => x.kind === 'bank')) {
+      const tried = await r.post('/api/bills', { data: bill(`Próba ${p.name}`, a.id) });
+      expect(tried.status(), `${p.name} ${a.label}`).toBe(
+        !WRITERS.includes(p.role) ? 403 : seen(p, a) === 'full' ? 201 : 404,
+      );
+      if (tried.ok()) expect((await r.delete(`/api/bills/${(await tried.json()).id}`)).status()).toBe(204);
+    }
+    for (const b of made.filter((x) => !visible.includes(x)))
+      expect((await r.delete(`/api/bills/${b.id}`)).status(), `${p.name} ${b.name}`).toBe(
+        WRITERS.includes(p.role) ? 404 : 403,
+      );
+  }
+  await sql('DELETE FROM bills WHERE household_id = $1', [ola.householdId]);
+});
+
 test('the dashboard and the data download show what the person sees', async () => {
   for (const p of people) {
     const r = p.page.request;

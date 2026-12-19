@@ -31,7 +31,7 @@ test('from the XTB history to the PIT-38 fields @phone', async ({ page }) => {
   await expect(field('taxDue')).toHaveText(/48,00\s*zł/);
   await expect(field('divDue')).toHaveText(/2,00\s*zł/);
   await expect(field('total')).toHaveText(/50,00\s*zł/);
-  await expect(page.getByText('D · poz. 35')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Podatek należny/ })).toContainText('D · poz. 35');
 
   const sales = page.locator('app-sales-table');
   await expect(sales.getByRole('row')).toHaveCount(3);

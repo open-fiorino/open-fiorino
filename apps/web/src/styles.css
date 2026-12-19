@@ -167,6 +167,9 @@ a:hover {
 }
 
 @media print {
+  app-shell {
+    display: block !important;
+  }
   nav,
   .skip,
   .no-print {

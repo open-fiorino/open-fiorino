@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../../core/api';
 import { Button, Card, Details, Field, Icon, MoneyPipe, Notice, Pill, Table, UiInput } from '../../ui';
@@ -26,13 +35,13 @@ import type { Pit38 } from './model';
             <tbody>
               @for (l of data().losses; track l.year) {
                 <tr>
-                  <td>
+                  <td class="lead">
                     {{ l.year }}
                     <ui-pill>{{ l.source === 'manual' ? 'wpisana' : 'policzona' }}</ui-pill>
                   </td>
-                  <td class="right num nowrap">{{ l.amount | money }}</td>
-                  <td class="right num nowrap">{{ l.left | money }}</td>
-                  <td class="right num nowrap">{{ l.used | money }}</td>
+                  <td class="right num nowrap" data-label="Strata">{{ l.amount | money }}</td>
+                  <td class="right num nowrap" data-label="Zostało">{{ l.left | money }}</td>
+                  <td class="right num nowrap" data-label="Odliczamy">{{ l.used | money }}</td>
                   <td class="right no-print">
                     @if (l.source === 'manual') {
                       <button
@@ -110,14 +119,14 @@ export class LossesCard {
   readonly changed = output();
   private readonly api = inject(Api);
   protected readonly lossYears = computed(() => [1, 2, 3, 4, 5].map((n) => this.data().year - n));
-  protected readonly lossYear = signal<number | null>(null);
+  protected readonly lossYear = linkedSignal(() => this.lossYears()[0]);
   protected readonly amount = signal<number | null>(null);
   protected readonly deducted = signal<number | null>(null);
   protected readonly error = signal('');
   protected readonly busy = signal(false);
 
   protected async save() {
-    const year = this.lossYear() ?? this.lossYears()[0];
+    const year = this.lossYear();
     this.error.set('');
     this.busy.set(true);
     try {

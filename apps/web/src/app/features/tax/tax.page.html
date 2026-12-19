@@ -86,7 +86,7 @@
         heading="Pola PIT-38"
         [lead]="d.form ? 'Formularz ' + d.form : 'Numery pól nie są jeszcze znane.'"
       >
-        <ui-table>
+        <ui-table class="compact">
           <table>
             <thead>
               <tr>
@@ -98,9 +98,11 @@
             <tbody>
               @for (f of d.fields; track f.key) {
                 <tr [class.total]="f.key === 'total'">
-                  <td>{{ f.label }}</td>
+                  <th scope="row" class="lead">
+                    {{ f.label }}<span class="sub phone-only">{{ f.field ?? '' }}</span>
+                  </th>
                   <td class="nowrap">{{ f.field ?? '–' }}</td>
-                  <td class="right num nowrap" [attr.data-field]="f.key">{{ f.amount | money }}</td>
+                  <td class="right num nowrap key" [attr.data-field]="f.key">{{ f.amount | money }}</td>
                 </tr>
               }
             </tbody>
@@ -141,17 +143,17 @@
               <tbody>
                 @for (r of d.dividends.rows; track $index) {
                   <tr>
-                    <td class="nowrap">{{ r.date | day }}</td>
-                    <td>
+                    <td class="nowrap lead">{{ r.date | day }}</td>
+                    <td data-label="Walor">
                       {{ r.symbol }}
                       <span class="meta"
                         >{{ country(r.country)
                         }}{{ r.treatyRate === null ? '' : ', umowa ' + r.treatyRate * 100 + '%' }}</span
                       >
                     </td>
-                    <td class="right num nowrap">{{ r.gross | money }}</td>
-                    <td class="right num nowrap">{{ r.withheld | money }}</td>
-                    <td class="right num nowrap">{{ r.credit | money }}</td>
+                    <td class="right num nowrap" data-label="Przed podatkiem">{{ r.gross | money }}</td>
+                    <td class="right num nowrap" data-label="Pobrane za granicą">{{ r.withheld | money }}</td>
+                    <td class="right num nowrap" data-label="Do odliczenia">{{ r.credit | money }}</td>
                   </tr>
                 }
               </tbody>

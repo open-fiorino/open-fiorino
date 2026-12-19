@@ -1,0 +1,98 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { money, MoneyPipe } from '../../ui';
+import { type CalendarEvent, EVENT_WORDS, signed } from './model';
+
+/** The payments and incomes of one day: shape, word, name, where from and the signed amount. */
+@Component({
+  selector: 'app-event-list',
+  imports: [MoneyPipe, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ul>
+      @for (e of events(); track $index) {
+        <li>
+          <span class="mark {{ e.kind }}" aria-hidden="true"></span>
+          <span class="grow">
+            <strong class="name">{{ e.name }}</strong>
+            <span class="meta"> · {{ words[e.kind] }}</span>
+            @if (meta(e); as m) {
+              <span class="meta sub">{{ m }}</span>
+            }
+            @if (e.kind === 'loan') {
+              <a class="sub" [routerLink]="['/kredyty', e.loanId]">Kredyt</a>
+            }
+          </span>
+          <strong class="num amount" [class.up]="e.kind === 'income'">{{ signed(e) | money: 'sign' }}</strong>
+        </li>
+      }
+    </ul>
+  `,
+  styles: `
+    ul {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .mark {
+      position: relative;
+      top: 1px;
+      display: inline-block;
+      flex: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 99px;
+      background: var(--text);
+    }
+    .mark.price {
+      width: 10px;
+      height: 10px;
+      margin: 1px;
+      border-radius: 1px;
+      background: var(--err);
+      transform: rotate(45deg);
+    }
+    .mark.income {
+      width: 13px;
+      border-radius: 0;
+      background: var(--ok);
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+    .grow {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .name {
+      overflow-wrap: anywhere;
+    }
+    .sub {
+      display: block;
+      font-size: 0.875rem;
+    }
+    .amount {
+      white-space: nowrap;
+    }
+  `,
+})
+export class EventList {
+  readonly events = input.required<CalendarEvent[]>();
+  protected readonly words = EVENT_WORDS;
+  protected readonly signed = signed;
+
+  protected meta(e: CalendarEvent): string {
+    const parts = [e.account ? `${e.kind === 'income' ? 'na konto' : 'z konta'} ${e.account}` : ''];
+    if (e.previous !== null) parts.push(`wcześniej ${money(e.previous)}`);
+    if (e.estimated) parts.push('kwota szacowana');
+    if (e.kind === 'loan' && e.principal !== null && e.interest !== null)
+      parts.push(`w racie kapitał ${money(e.principal)}, odsetki ${money(e.interest)}`);
+    return parts.filter(Boolean).join(', ');
+  }
+}

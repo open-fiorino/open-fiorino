@@ -15,6 +15,7 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
     items: [
       { path: '/transakcje', label: 'Transakcje', icon: 'receipt', phone: true },
       { path: '/koperty', label: 'Koperty', icon: 'envelope', phone: true },
+      { path: '/rachunki', label: 'Rachunki', icon: 'receipt' },
     ],
   },
   {

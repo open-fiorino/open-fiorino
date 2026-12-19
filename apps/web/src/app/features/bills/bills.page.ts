@@ -1,0 +1,125 @@
+import { ChangeDetectionStrategy, Component, computed, linkedSignal, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { errorText, get } from '../../core/api';
+import { urlState } from '../../core/url-state';
+import {
+  Button,
+  Card,
+  DayPipe,
+  Details,
+  Empty,
+  Icon,
+  money,
+  MoneyPipe,
+  Notice,
+  type Option,
+  PageHeader,
+  Pill,
+  plural,
+  Segmented,
+  Skeleton,
+  Table,
+} from '../../ui';
+import { BillDialog } from './bill-dialog';
+import { BillForm } from './bill-form';
+import { BillProposal } from './bill-proposal';
+import { type BillView, calendarDays, cycleLabel, dayName, dayOfMonth, type Overview } from './model';
+import { EventList } from './event-list';
+import { PaymentCalendar } from './payment-calendar';
+
+type View = 'kalendarz' | 'lista';
+const VIEWS: Option<View>[] = [
+  { value: 'kalendarz', label: 'Kalendarz' },
+  { value: 'lista', label: 'Lista' },
+];
+
+@Component({
+  selector: 'app-bills-page',
+  imports: [
+    BillDialog,
+    BillForm,
+    BillProposal,
+    Button,
+    Card,
+    DayPipe,
+    Details,
+    Empty,
+    EventList,
+    Icon,
+    MoneyPipe,
+    Notice,
+    PageHeader,
+    PaymentCalendar,
+    Pill,
+    RouterLink,
+    Segmented,
+    Skeleton,
+    Table,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './bills.page.html',
+  styleUrl: './bills.page.css',
+})
+export class BillsPage {
+  protected readonly overview = get<Overview>(() => ({ url: 'bills' }));
+  protected readonly accounts = get<{ id: number; name: string; level: string }[]>(() => ({
+    url: 'bank/accounts',
+  }));
+  protected readonly categories = get<{ id: number; name: string }[]>(() => ({ url: 'bank/categories' }));
+
+  private readonly state = urlState({ widok: 'kalendarz' });
+  protected readonly views = VIEWS;
+  protected readonly view = computed<View>(() => (this.state().widok === 'lista' ? 'lista' : 'kalendarz'));
+
+  protected readonly data = computed(() => (this.overview.hasValue() ? this.overview.value() : undefined));
+  protected readonly days = computed(() => {
+    const d = this.data();
+    return d ? calendarDays(d.from, d.to, d.events) : [];
+  });
+  protected readonly selected = linkedSignal(
+    () => this.days().find((d) => d.events.length)?.date ?? this.days()[0]?.date ?? '',
+  );
+  protected readonly selectedDay = computed(() => this.days().find((d) => d.date === this.selected()));
+  protected readonly byDate = computed(() => this.days().filter((d) => d.events.length));
+  protected readonly empty = computed(() => {
+    const d = this.data();
+    return !!d && !d.bills.length && !d.proposals.length && !d.events.length;
+  });
+  protected readonly fullAccounts = computed(() =>
+    (this.accounts.value() ?? []).filter((a) => a.level === 'full'),
+  );
+  protected readonly upcomingText = computed(() => {
+    const u = this.data()?.totals.upcoming;
+    if (!u?.count) return 'W ciągu 30 dni od jutra nic nie zejdzie z kont.';
+    return `Zejdzie ${money(u.amount)} w ${plural(u.count, 'płatności', 'płatnościach', 'płatnościach')}`;
+  });
+  protected readonly billsText = computed(() => {
+    const t = this.data()?.totals;
+    if (!t?.payments) return 'Na liście są tylko wpływy.';
+    return `${plural(t.payments, 'płatność', 'płatności', 'płatności')}, średnio ${money(t.monthly)} miesięcznie`;
+  });
+
+  protected readonly message = signal('');
+  protected readonly adding = signal(false);
+  protected readonly details = signal(false);
+  protected readonly chosen = signal<BillView | null>(null);
+
+  protected readonly errorText = errorText;
+  protected readonly dayName = dayName;
+  protected readonly dayOfMonth = dayOfMonth;
+  protected readonly cycle = (b: BillView) => cycleLabel(b.cycle).toLowerCase();
+
+  protected setView(v: View) {
+    this.state.set({ widok: v });
+  }
+
+  protected open(b: BillView) {
+    this.chosen.set(b);
+    this.details.set(true);
+  }
+
+  protected refresh(message: string) {
+    this.message.set(message);
+    this.overview.reload();
+  }
+}

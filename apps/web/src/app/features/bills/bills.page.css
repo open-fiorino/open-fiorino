@@ -1,0 +1,121 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  list-style: none;
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mark {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 99px;
+  background: var(--text);
+}
+.mark.price {
+  width: 10px;
+  height: 10px;
+  margin: 1px;
+  border-radius: 1px;
+  background: var(--err);
+  transform: rotate(45deg);
+}
+.mark.income {
+  width: 13px;
+  border-radius: 0;
+  background: var(--ok);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.chosen h3 {
+  flex: 0 0 200px;
+  font-size: 1rem;
+}
+.chosen h3::first-letter {
+  text-transform: uppercase;
+}
+.events {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+.lines {
+  border-top: 1px solid var(--line);
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.line .grow {
+  flex: 1 1 220px;
+}
+.dot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 99px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.dot.err {
+  background: var(--err-soft);
+  color: var(--err);
+}
+.proposals {
+  border-top: 1px solid var(--line);
+}
+.pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+th .name {
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+}
+.how {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 4px 24px;
+  margin: 0 0 12px;
+}
+.how dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+@media (max-width: 760px) {
+  .chosen h3 {
+    flex-basis: 100%;
+  }
+  .pills {
+    display: flex;
+    margin: 4px 0 0;
+  }
+}

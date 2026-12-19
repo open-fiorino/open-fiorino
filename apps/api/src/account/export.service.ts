@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Access, type Member } from '../common/access.js';
+import { Access, type Member, txJson } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { asSeen, bindParams, exportPlan, type Link } from './plan.js';
 
@@ -39,7 +39,8 @@ export class ExportService {
     const seen = new Set(scope.ids('bank', 'balance'));
     const tables: Record<string, unknown[]> = {};
     for (const { table, where } of exportPlan(links)) {
-      const q = bindParams(`SELECT to_jsonb(t) AS row FROM ${table} t WHERE ${where}`, values);
+      const row = table === 'bank_tx' ? txJson('t', '{user}') : 'to_jsonb(t)';
+      const q = bindParams(`SELECT ${row} AS row FROM ${table} t WHERE ${where}`, values);
       const rows = await this.db.query<{ row: Record<string, unknown> }>(q.sql, q.params);
       tables[table] = rows.map((r) => hideSecrets(table === 'bank_tx' ? asSeen(r.row, seen) : r.row));
     }

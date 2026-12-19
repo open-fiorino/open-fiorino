@@ -8,6 +8,7 @@ import {
   type Role,
   type Scope,
   seenTx,
+  withoutNumbers,
   Writes,
 } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
@@ -79,7 +80,8 @@ export class PrivacyService {
   /** Purchases the member hid that are still hidden, newest first. */
   mine(m: Member) {
     return this.db.query(
-      `SELECT t.id, t.date, t.amount, t.description, a.name AS account, a.currency, min(h.until) AS until,
+      `SELECT t.id, t.date, t.amount, ${withoutNumbers('t.description', '$1')} AS description, a.name AS account,
+              a.currency, min(h.until) AS until,
               json_agg(json_build_object('id', u.id, 'name', u.name) ORDER BY u.name) AS "from"
        FROM tx_hidden h JOIN bank_tx t ON t.id = h.tx_id JOIN bank_accounts a ON a.id = t.account_id
        JOIN users u ON u.id = h.user_id

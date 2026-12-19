@@ -10,6 +10,7 @@ import {
   type Scope,
   seenTransfer,
   seenTx,
+  withoutNumbers,
   Writes,
 } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
@@ -59,7 +60,7 @@ export const TRANSACTIONS: ListSpec = {
                    'amount', s.amount) ORDER BY s.id), '[]')
             FROM bank_tx_splits s JOIN categories sc ON sc.id = s.category_id WHERE s.tx_id = t.id) AS splits,
            CASE WHEN NOT t.not_duplicate THEN
-             (SELECT json_build_object('id', d.id, 'description', d.description, 'file', i.filename,
+             (SELECT json_build_object('id', d.id, 'description', ${withoutNumbers('d.description', 'viewer.id')}, 'file', i.filename,
                      'source', d.source)
               FROM bank_tx d LEFT JOIN imports i ON i.id = d.import_id
               WHERE d.account_id = t.account_id AND d.date = t.date AND d.amount = t.amount AND d.id < t.id
@@ -559,9 +560,9 @@ export class BankService {
       pln: number | null;
     }>(
       `SELECT t.id, t.date, t.amount, t.description, t.counterparty, a.name AS account, a.currency, pln(t) AS pln
-       FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
-       WHERE t.account_id = ANY($1::bigint[]) AND t.category_id IS NULL AND NOT ${seenTransfer('t', '$2')} AND ${UNSPLIT}
-         AND NOT ${hiddenFrom('t.id', '$2')}
+       FROM ${seenTx('$2')} t JOIN bank_accounts a ON a.id = t.account_id
+       WHERE t.account_id = ANY($1::bigint[]) AND t.category_id IS NULL AND NOT t.transfer AND ${UNSPLIT}
+         AND NOT ${personalRow('t')}
        ORDER BY t.date DESC, t.id DESC`,
       [scope.ids('bank', 'write'), m.id],
     );
@@ -571,8 +572,8 @@ export class BankService {
       categoryId: number;
       date: string;
     }>(
-      `SELECT t.description, t.counterparty, t.category_id AS "categoryId", t.date FROM bank_tx t
-       WHERE t.account_id = ANY($1::bigint[]) AND t.category_id IS NOT NULL AND NOT ${hiddenFrom('t.id', '$2')}`,
+      `SELECT t.description, t.counterparty, t.category_id AS "categoryId", t.date FROM ${seenTx('$2')} t
+       WHERE t.account_id = ANY($1::bigint[]) AND t.category_id IS NOT NULL AND NOT ${personalRow('t')}`,
       [scope.ids('bank'), m.id],
     );
     const names = new Map(

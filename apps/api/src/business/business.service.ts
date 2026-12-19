@@ -356,8 +356,8 @@ export class BusinessService {
         counterAccount: string;
       }>(
         `SELECT id, account_id AS "accountId", date, amount, description, counterparty,
-                counter_account AS "counterAccount"
-         FROM ${seenTx('$4')} WHERE account_id = $1 AND date BETWEEN $2 AND $3 ORDER BY date, id`,
+                coalesce((SELECT r.counter_account FROM bank_tx r WHERE r.id = t.id), '') AS "counterAccount"
+         FROM ${seenTx('$4')} t WHERE account_id = $1 AND date BETWEEN $2 AND $3 ORDER BY date, id`,
         [accountId, from, to, viewer],
       ),
       this.db.query<{ id: number; number: string; owner: number | null }>(
@@ -373,8 +373,9 @@ export class BusinessService {
       amount: number;
       counterAccount: string;
     }>(
-      `SELECT id, account_id AS "accountId", date, amount, counter_account AS "counterAccount"
-       FROM ${seenTx('$4')} WHERE account_id = ANY($1::bigint[]) AND amount > 0 AND date BETWEEN $2 AND $3`,
+      `SELECT id, account_id AS "accountId", date, amount,
+              coalesce((SELECT r.counter_account FROM bank_tx r WHERE r.id = t.id), '') AS "counterAccount"
+       FROM ${seenTx('$4')} t WHERE account_id = ANY($1::bigint[]) AND amount > 0 AND date BETWEEN $2 AND $3`,
       [home.map((a) => a.id), from, to, viewer],
     );
     const own = rows.filter((r) => r.amount < 0);

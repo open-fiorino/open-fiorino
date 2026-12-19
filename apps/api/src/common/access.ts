@@ -291,6 +291,14 @@ export const personal = (column: string, user: string) => `${column} = ${user}`;
  */
 export const seenTx = (viewer: string) => `seen_tx(${viewer}::bigint)`;
 
+/** SQL: text `txt` without the numbers of bank accounts hidden from person `viewer`, for text read past `seenTx`. */
+export const withoutNumbers = (txt: string, viewer: string) =>
+  `without_numbers(${txt}, hidden_numbers(${viewer}::bigint))`;
+
+/** SQL: row `t` of `bank_tx` as JSON for person `viewer`, without the numbers of accounts hidden from them. */
+export const txJson = (t: string, viewer: string) =>
+  `to_jsonb(${t}) || tx_without_numbers(${t}, (SELECT hidden_numbers(${viewer}::bigint)))`;
+
 /** SQL: row `t` of `seenTx` sums purchases hidden from the viewer; it has no category and cannot be changed. */
 export const personalRow = (t: string) => `${t}.source = 'personal'`;
 

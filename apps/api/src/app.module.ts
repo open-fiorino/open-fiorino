@@ -20,6 +20,7 @@ import { SavingsModule } from './savings/savings.module.js';
 import { BusinessModule } from './business/business.module.js';
 import { LayoutModule } from './layout/layout.module.js';
 import { HouseholdModule } from './household/household.module.js';
+import { SearchModule } from './search/search.module.js';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { HouseholdModule } from './household/household.module.js';
     BusinessModule,
     LayoutModule,
     HouseholdModule,
+    SearchModule,
   ],
   controllers: [HealthController],
 })

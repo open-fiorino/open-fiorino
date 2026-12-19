@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bar, inDays, planChoices, status } from './relief-model';
+import { bar, inDays, planChoices, remindDay, status } from './relief-model';
 
 const plain = (s: string) => s.replace(/\s/g, ' ');
 
@@ -36,5 +36,12 @@ describe('relief limit', () => {
     expect(inDays(9)).toBe('za 9 dni');
     expect(inDays(0)).toBe('dziś');
     expect(inDays(-3)).toBe('minął 3 dni temu');
+  });
+});
+
+describe('remindDay', () => {
+  it('reminds three days before a tax date, but not before today', () => {
+    expect(remindDay('2026-12-31', '2026-12-22')).toBe('2026-12-28');
+    expect(remindDay('2026-12-31', '2026-12-30')).toBe('2026-12-30');
   });
 });

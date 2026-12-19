@@ -1,5 +1,5 @@
 import type { DashboardLayout, FeatureId } from '../../core/features';
-import { day, longMonth, plural } from '../../ui';
+import { longMonth, plural } from '../../ui';
 import type { Budget, JarTotals, PayFirst, SplitTotals, Week52 } from '../savings/model';
 
 export interface Dashboard {
@@ -76,7 +76,6 @@ export interface Dashboard {
     uncategorized: number;
     noEnvelope: number;
     noPrices: string[];
-    oldStatements: { id: number; name: string; lastDate: string; days: number }[];
   };
 }
 
@@ -114,13 +113,6 @@ export function todos(d: Dashboard): Todo[] {
       text: `Bez aktualnych cen: ${t.noPrices.join(', ')}`,
       action: 'Popraw',
       link: '/inwestycje',
-    });
-  }
-  for (const a of t.oldStatements) {
-    list.push({
-      text: `Wyciąg z konta ${a.name} kończy się ${day(a.lastDate)}`,
-      action: 'Wgraj nowy',
-      link: '/import',
     });
   }
   return list;

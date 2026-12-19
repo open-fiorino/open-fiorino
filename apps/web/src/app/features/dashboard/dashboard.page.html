@@ -356,12 +356,48 @@
           @case ('todo') {
             <ui-card heading="Do zrobienia" data-testid="todo">
               <ng-container uiCardActions>
-                @if (todos().length) {
-                  <ui-pill kind="warn">{{ todos().length }}</ui-pill>
+                @if (todoCount()) {
+                  <ui-pill kind="warn">{{ todoCount() }}</ui-pill>
                 }
               </ng-container>
               @if (markError()) {
                 <ui-notice kind="error">{{ markError() }}</ui-notice>
+              }
+              @if (due().length) {
+                <ul class="lines" aria-label="Przypomnienia" data-testid="reminders">
+                  @for (r of due(); track r.key) {
+                    <li class="reminder">
+                      <span class="grow">
+                        <span class="what"><ui-icon name="bell" [size]="18" />{{ r.text }}</span>
+                      </span>
+                      <span class="acts">
+                        @if (r.link) {
+                          <a uiButton="secondary" [small]="true" [routerLink]="r.link">{{ r.action }}</a>
+                        }
+                        <button
+                          uiButton="link"
+                          [small]="true"
+                          type="button"
+                          [busy]="acting() === r.key + ':snooze'"
+                          [attr.aria-label]="'Odłóż na jutro: ' + r.text"
+                          (click)="remind(r, 'snooze')"
+                        >
+                          Odłóż na jutro
+                        </button>
+                        <button
+                          uiButton="link"
+                          [small]="true"
+                          type="button"
+                          [busy]="acting() === r.key + ':close'"
+                          [attr.aria-label]="'Zamknij: ' + r.text"
+                          (click)="remind(r, 'close')"
+                        >
+                          Zamknij
+                        </button>
+                      </span>
+                    </li>
+                  }
+                </ul>
               }
               @if (d.methods.payFirst || d.methods.week52) {
                 <ul class="lines" aria-label="Przypomnienia o odkładaniu">
@@ -412,7 +448,7 @@
                     </li>
                   }
                 </ul>
-              } @else if (!d.methods.payFirst && !d.methods.week52) {
+              } @else if (!d.methods.payFirst && !d.methods.week52 && !due().length) {
                 <p class="done"><ui-icon name="success" />Wszystko zrobione</p>
               }
             </ui-card>

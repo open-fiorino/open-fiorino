@@ -121,3 +121,23 @@ section h3 {
   gap: 6px 8px;
   margin-top: calc(var(--gap) * -0.5);
 }
+
+.lines li.reminder {
+  flex-wrap: wrap;
+}
+.what {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.what ui-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}

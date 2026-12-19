@@ -5,14 +5,26 @@ import { filter, map, tap } from 'rxjs';
 import { errorText } from '../core/api';
 import { Auth } from '../core/auth';
 import { feature, Features, type FeatureId } from '../core/features';
-import { Button, Dialog, Icon, Notice } from '../ui';
+import { Reminders } from '../core/reminders';
+import { Button, Dialog, Icon, Notice, Pill, plural } from '../ui';
 import { featureOf, NAV } from './nav';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button, Dialog, Notice, WhoseMenu, Search],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    Icon,
+    Button,
+    Dialog,
+    Notice,
+    Pill,
+    WhoseMenu,
+    Search,
+  ],
   host: { '(document:keydown)': 'shortcut($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -23,12 +35,26 @@ import { Search } from './search';
       @for (g of nav(); track g.heading) {
         <div class="group">
           @if (g.heading) {
-            <span class="heading">{{ g.heading }}</span>
+            <span class="heading"
+              >{{ g.heading }}
+              @if (dueIn().get(g.heading); as n) {
+                <ui-pill kind="warn" data-testid="menu-reminders"
+                  ><span aria-hidden="true">{{ n }}</span
+                  ><span class="visually-hidden">{{ remindersText(n) }}</span></ui-pill
+                >
+              }
+            </span>
           }
           @for (i of g.items; track i.path) {
             <a [routerLink]="i.path" routerLinkActive="on" ariaCurrentWhenActive="page"
-              ><ui-icon [name]="i.icon" />{{ i.label }}</a
-            >
+              ><ui-icon [name]="i.icon" />{{ i.label }}
+              @if (dueIn().get(i.path); as n) {
+                <ui-pill kind="warn" data-testid="menu-reminders"
+                  ><span aria-hidden="true">{{ n }}</span
+                  ><span class="visually-hidden">{{ remindersText(n) }}</span></ui-pill
+                >
+              }
+            </a>
           }
         </div>
       }
@@ -85,8 +111,14 @@ import { Search } from './search';
     <nav class="bar" aria-label="Nawigacja">
       @for (i of bar(); track i.path) {
         <a [routerLink]="i.path" routerLinkActive="on" ariaCurrentWhenActive="page"
-          ><ui-icon [name]="i.icon" [size]="22" /><span>{{ i.label }}</span></a
-        >
+          ><ui-icon [name]="i.icon" [size]="22" /><span>{{ i.label }}</span>
+          @if (i.path === '/pulpit' && dueCount()) {
+            <span class="dot" data-testid="bar-reminders"
+              ><span aria-hidden="true">{{ dueCount() }}</span
+              ><span class="visually-hidden">{{ remindersText(dueCount()) }}</span></span
+            >
+          }
+        </a>
       }
       <button type="button" (click)="more.set(true)">
         <ui-icon name="more" [size]="22" /><span>Więcej</span>
@@ -152,6 +184,9 @@ import { Search } from './search';
       gap: 2px;
     }
     .heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       padding: 0 12px 6px;
       color: var(--text-2);
       font-size: 0.875rem;
@@ -176,6 +211,9 @@ import { Search } from './search';
     .sheet button:hover {
       background: var(--sunk);
       color: var(--text);
+    }
+    .group a ui-pill {
+      margin-left: auto;
     }
     .group a.on {
       background: var(--card);
@@ -299,6 +337,23 @@ import { Search } from './search';
         font-size: 0.75rem;
         text-decoration: none;
       }
+      .bar > a {
+        position: relative;
+      }
+      .dot {
+        position: absolute;
+        top: 2px;
+        left: calc(50% + 6px);
+        min-width: 18px;
+        padding: 0 5px;
+        border-radius: 99px;
+        background: var(--warn-soft);
+        color: var(--warn);
+        font-size: 0.6875rem;
+        font-weight: 700;
+        line-height: 18px;
+        text-align: center;
+      }
       .bar > .on {
         background: rgb(19 22 28 / 0.08);
         color: var(--text);
@@ -319,7 +374,10 @@ export class Shell {
   private readonly url = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
-      tap(() => void this.features.load()),
+      tap(() => {
+        void this.features.load();
+        void this.reminders.load();
+      }),
       map((e) => e.urlAfterRedirects),
     ),
     { initialValue: this.router.url },
@@ -330,6 +388,22 @@ export class Shell {
     ),
   );
   protected readonly all = computed(() => this.nav().flatMap((g) => g.items));
+  protected readonly reminders = inject(Reminders);
+  /** Today's reminders by menu heading (or by the screen, in the group without one). */
+  protected readonly dueIn = computed(() => {
+    const counts = new Map<string, number>();
+    for (const r of this.reminders.state()?.due ?? []) {
+      const path = r.link ?? '/pulpit';
+      const group = NAV.find((g) => g.items.some((i) => path === i.path || path.startsWith(`${i.path}/`)));
+      const key = group?.heading ?? group?.items[0]?.path ?? '/pulpit';
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  });
+  protected readonly dueCount = computed(() => this.reminders.state()?.due.length ?? 0);
+  protected remindersText(n: number) {
+    return plural(n, 'przypomnienie', 'przypomnienia', 'przypomnień');
+  }
   /** A screen opened by its address while its pillar or add-on is off: it still works and offers to switch on. */
   protected readonly offHere = computed(() => {
     const id = featureOf(this.url());
@@ -345,6 +419,10 @@ export class Shell {
       .slice(0, 4),
   );
   protected readonly rest = computed(() => this.all().filter((i) => !this.bar().includes(i)));
+
+  constructor() {
+    void this.reminders.load(true);
+  }
 
   protected shortcut(e: KeyboardEvent) {
     if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {

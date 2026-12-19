@@ -4,6 +4,7 @@ import { type CanActivateFn, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { Api } from './api';
 import { Features } from './features';
+import { Reminders } from './reminders';
 
 export type Role = 'owner' | 'manager' | 'viewer' | 'child';
 
@@ -23,6 +24,7 @@ export class Auth {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly features = inject(Features);
+  private readonly reminders = inject(Reminders);
   readonly user = signal<User | null>(null);
   private checked?: Promise<User | null>;
   private signup?: Promise<boolean>;
@@ -74,6 +76,7 @@ export class Auth {
     this.checked = Promise.resolve(null);
     this.user.set(null);
     this.features.forget();
+    this.reminders.forget();
     void this.router.navigate(['/logowanie']);
   }
 }

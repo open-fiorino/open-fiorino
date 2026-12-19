@@ -136,3 +136,12 @@ export function inDays(days: number): string {
   if (days === -1) return 'minął wczoraj';
   return `minął ${-days} dni temu`;
 }
+
+/** Days before a tax date for the reminder asked for beside it. */
+export const REMIND_LEAD = 3;
+
+/** The day of the reminder of a tax date: a few days ahead, but never before today. */
+export function remindDay(date: string, today: string): string {
+  const d = new Date(Date.parse(date) - REMIND_LEAD * 86_400_000).toISOString().slice(0, 10);
+  return d < today ? today : d;
+}

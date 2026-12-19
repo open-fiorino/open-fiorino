@@ -6,8 +6,10 @@ import { CategoriesCard } from './categories-card';
 import { DataCard } from './data-card';
 import { EmailCard } from './email-card';
 import { FeaturesCard } from './features-card';
+import { HelpCard } from './help-card';
 import { PasswordCard } from './password-card';
 import { ProfileCard } from './profile-card';
+import { RemindersCard } from './reminders-card';
 import { SessionsCard } from './sessions-card';
 import { TwoFactorCard } from './two-factor-card';
 
@@ -25,6 +27,8 @@ import { TwoFactorCard } from './two-factor-card';
     EmailCard,
     TwoFactorCard,
     SessionsCard,
+    RemindersCard,
+    HelpCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -32,6 +36,7 @@ import { TwoFactorCard } from './two-factor-card';
       <ui-page-header heading="Ustawienia" />
       <app-profile-card />
       <app-features-card />
+      <app-reminders-card />
       <app-email-card />
       <app-password-card />
       <app-two-factor-card />
@@ -40,6 +45,7 @@ import { TwoFactorCard } from './two-factor-card';
       <app-accounts-card />
       <app-agent-access />
       <app-data-card />
+      <app-help-card />
     </div>
   `,
 })

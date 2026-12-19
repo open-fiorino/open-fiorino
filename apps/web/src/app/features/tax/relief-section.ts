@@ -1,12 +1,27 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { Avatar, Card, DayPipe, Details, Meter, type MeterPart, MoneyPipe, Pill } from '../../ui';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { errorText } from '../../core/api';
+import { Reminders } from '../../core/reminders';
+import {
+  Avatar,
+  Button,
+  Card,
+  DayPipe,
+  Details,
+  Icon,
+  Meter,
+  type MeterPart,
+  MoneyPipe,
+  Notice,
+  Pill,
+  shortDay,
+} from '../../ui';
 import { LimitCard } from './limit-card';
-import { inDays, PAYER_NAMES, type Payer, type Relief } from './relief-model';
+import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } from './relief-model';
 
 /** Tax dates of the year and the IKE, IKZE and PPK of each person the viewer may see. */
 @Component({
   selector: 'app-relief-section',
-  imports: [Avatar, Card, DayPipe, Details, LimitCard, Meter, MoneyPipe, Pill],
+  imports: [Avatar, Button, Card, DayPipe, Details, Icon, LimitCard, Meter, MoneyPipe, Notice, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="'Terminy ' + data().year">
@@ -22,9 +37,40 @@ import { inDays, PAYER_NAMES, type Payer, type Relief } from './relief-model';
               }
             </span>
             <span>{{ t.text }}</span>
+            @if (t.days >= 0) {
+              @if (reminderOf(t.date); as r) {
+                <span class="remind" data-testid="term-reminder">
+                  <ui-pill kind="ok">Przypomnimy {{ r.day | day }}</ui-pill>
+                  <button
+                    uiButton="link"
+                    [small]="true"
+                    type="button"
+                    [attr.aria-label]="'Cofnij przypomnienie: ' + t.text"
+                    (click)="undo(r.id)"
+                  >
+                    Cofnij
+                  </button>
+                </span>
+              } @else {
+                <span class="remind">
+                  <button
+                    uiButton="secondary"
+                    [small]="true"
+                    type="button"
+                    [busy]="saving() === t.date"
+                    (click)="remind(t)"
+                  >
+                    <ui-icon name="bell" [size]="16" />Przypomnij {{ remindDay(t.date, data().today) | day }}
+                  </button>
+                </span>
+              }
+            }
           </li>
         }
       </ol>
+      @if (remindError()) {
+        <ui-notice kind="error">{{ remindError() }}</ui-notice>
+      }
     </ui-card>
 
     @for (p of data().people; track p.id) {
@@ -154,6 +200,13 @@ import { inDays, PAYER_NAMES, type Payer, type Relief } from './relief-model';
       border-top-color: var(--line);
       color: var(--text-2);
     }
+    .remind {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      margin-top: 4px;
+    }
     .when {
       display: flex;
       flex-wrap: wrap;
@@ -228,6 +281,43 @@ export class ReliefSection {
     const o = this.data().oki;
     return !!o && this.data().year >= Number(o.start.slice(0, 4));
   });
+
+  private readonly reminders = inject(Reminders);
+  protected readonly remindDay = remindDay;
+  protected readonly saving = signal('');
+  protected readonly remindError = signal('');
+
+  constructor() {
+    void this.reminders.load();
+  }
+
+  protected reminderOf(date: string) {
+    return this.reminders.state()?.own.find((r) => r.source === `term:${date}`);
+  }
+
+  protected async remind(t: Term) {
+    this.saving.set(t.date);
+    this.remindError.set('');
+    try {
+      await this.reminders.create({
+        title: `${t.text}: ${shortDay(t.date)}`,
+        day: remindDay(t.date, this.data().today),
+        source: `term:${t.date}`,
+      });
+    } catch (e) {
+      this.remindError.set(errorText(e));
+    }
+    this.saving.set('');
+  }
+
+  protected async undo(id: number) {
+    this.remindError.set('');
+    try {
+      await this.reminders.remove(id);
+    } catch (e) {
+      this.remindError.set(errorText(e));
+    }
+  }
 
   protected okiBar(value: number, threshold: number): MeterPart[] {
     return value > threshold ? [{ share: 1, tone: 'err' }] : [{ share: value / threshold, tone: 'dark' }];

@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { type FeatureId, Features } from '../../core/features';
 import { featureOf } from '../../shell/nav';
+import { type DueReminder, Reminders } from '../../core/reminders';
 import { Api, errorText, get } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import { enabled, ratioName } from '../savings/model';
@@ -200,6 +201,22 @@ export class DashboardPage {
       this.markError.set(errorText(e));
     }
     this.marking.set('');
+  }
+
+  protected readonly reminders = inject(Reminders);
+  protected readonly due = computed(() => this.reminders.state()?.due ?? []);
+  protected readonly todoCount = computed(() => this.todos().length + this.due().length);
+  /** `key:snooze` or `key:close` while it is being saved. */
+  protected readonly acting = signal('');
+  protected async remind(r: DueReminder, what: 'snooze' | 'close') {
+    this.acting.set(`${r.key}:${what}`);
+    this.markError.set('');
+    try {
+      await (what === 'snooze' ? this.reminders.snooze(r.key) : this.reminders.close(r.key));
+    } catch (e) {
+      this.markError.set(errorText(e));
+    }
+    this.acting.set('');
   }
 
   protected readonly longMonth = longMonth;

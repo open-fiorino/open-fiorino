@@ -237,7 +237,7 @@ test('a possible duplicate stays out of every sum until decided and the screens 
   const envelopes = async () => (await r.get('/api/envelopes?month=2026-12')).json();
   const report = async () => (await r.get('/api/reports/2026?day=2026-12-22')).json();
   expect(await totals()).toMatchObject({ expenses: 80, income: 5000, count: 3, duplicates: 1 });
-  expect(await envelopes()).toMatchObject({ totals: { spent: 80 }, duplicates: 1 });
+  expect(await envelopes()).toMatchObject({ unassigned: { amount: 80 }, duplicates: 1 });
   const before = await report();
   expect(before.flow.months.find((m: { month: string }) => m.month === '2026-12').expenses).toBe(80);
   expect(before.skipped.duplicates).toBe(1);
@@ -245,12 +245,16 @@ test('a possible duplicate stays out of every sum until decided and the screens 
   await page.goto('/transakcje?from=2026-12-01&to=2026-12-31');
   await expect(page.getByText('Sumy pomijają możliwe duplikaty (1)')).toBeVisible();
   await expect(page.locator('ui-stat', { hasText: 'Wydatki' })).toContainText('−80,00 zł');
+  const food = await categoryOf(r, 'Jedzenie i zakupy');
+  await r.post('/api/envelopes', {
+    data: { month: '2026-12', name: 'Jedzenie', group: 'daily', plan: 500, categoryIds: [food] },
+  });
   await page.goto('/koperty?month=2026-12');
   await expect(page.getByText('Sumy pomijają możliwe duplikaty (1)')).toBeVisible();
 
   expect((await patch(r, copy.id, { notDuplicate: true })).ok()).toBe(true);
   expect(await totals()).toMatchObject({ expenses: 160, duplicates: 0 });
-  expect(await envelopes()).toMatchObject({ totals: { spent: 160 }, duplicates: 0 });
+  expect(await envelopes()).toMatchObject({ unassigned: { amount: 160 }, duplicates: 0 });
   expect((await report()).skipped.duplicates).toBe(0);
 });
 

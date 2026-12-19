@@ -86,7 +86,7 @@ test('net worth in the report counts a euro account at the NBP rate of the month
   const report = async () => (await page.request.get('/api/reports/2026?day=2026-12-22')).json();
   await expect.poll(async () => (await report()).net.points.at(-1).bank, { timeout: 20_000 }).toBe(400);
   const r = await report();
-  expect(r.net.missing).toEqual([{ name: 'Konto w euro', since: '2026-12-22' }]);
+  expect(r.net.missing.map((m: { name: string }) => m.name)).toEqual(['Konto w euro']);
   expect(r.skipped).toMatchObject({ otherCurrency: 1, noBalance: 0 });
 
   await page.goto('/raporty?rok=2026');

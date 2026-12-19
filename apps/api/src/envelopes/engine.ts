@@ -1,5 +1,6 @@
 import { monthEnd } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
+import { tr } from '../i18n/texts.js';
 
 export const GROUPS = ['fixed', 'daily', 'seasonal'] as const;
 export type Group = (typeof GROUPS)[number];
@@ -80,18 +81,17 @@ export function movePlan(
   amount: number,
   limit: 'left' | 'plan' = 'left',
 ): { from: number; to: number } | { error: string } {
-  if (from.id === to.id) return { error: 'Wybierz inną kopertę.' };
+  if (from.id === to.id) return { error: tr('envelopes.pickOtherEnvelope') };
   const a = grosze(amount);
-  if (a <= 0) return { error: 'Podaj kwotę większą od zera.' };
+  if (a <= 0) return { error: tr('envelopes.amountAboveZeroDot') };
   if (limit === 'plan') {
-    if (a > grosze(from.plan))
-      return { error: 'Tego ruchu nie da się już cofnąć: plan koperty się zmienił.' };
+    if (a > grosze(from.plan)) return { error: tr('envelopes.undoTooLate') };
   } else {
     const free = grosze(from.plan) - grosze(from.spent);
     if (a > free) {
       return free > 0
-        ? { error: `W tej kopercie zostało tylko ${PLN.format(free / 100)} zł.` }
-        : { error: 'W tej kopercie nic nie zostało.' };
+        ? { error: tr('envelopes.onlyLeft', { free: PLN.format(free / 100) }) }
+        : { error: tr('envelopes.nothingLeft') };
     }
   }
   return { from: fromGrosze(grosze(from.plan) - a), to: fromGrosze(grosze(to.plan) + a) };
@@ -144,13 +144,13 @@ export function distribute(
   items: Shift[],
 ): { total: number; left: number } | { error: string } {
   const amounts = items.map((i) => grosze(i.amount));
-  if (amounts.some((a) => a < 0)) return { error: 'Kwota nie może być ujemna.' };
+  if (amounts.some((a) => a < 0)) return { error: tr('envelopes.amountNegativeDot') };
   const total = amounts.reduce((s, a) => s + a, 0);
-  if (total <= 0) return { error: 'Wpisz kwotę przy co najmniej jednej kopercie.' };
+  if (total <= 0) return { error: tr('envelopes.giveSomeAmount') };
   if (total > grosze(free)) {
     return grosze(free) > 0
-      ? { error: `Bez koperty jest tylko ${PLN.format(free)} zł.` }
-      : { error: 'Wszystkie wpływy są już w kopertach.' };
+      ? { error: tr('envelopes.onlyFree', { free: PLN.format(free) }) }
+      : { error: tr('envelopes.allAssigned') };
   }
   return { total: fromGrosze(total), left: fromGrosze(grosze(free) - total) };
 }

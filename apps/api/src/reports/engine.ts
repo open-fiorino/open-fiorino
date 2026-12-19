@@ -2,6 +2,7 @@
 import { addDays, monthEnd } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 import type { Installment } from '../loans/engine.js';
+import { tr } from '../i18n/texts.js';
 
 const ratio = (a: number, b: number) => (b === 0 ? null : Math.round((a / b) * 10_000) / 10_000);
 
@@ -375,7 +376,7 @@ export function categories(year: number, end: string, dataStart: string | null, 
     rows: list,
     total: row({
       id: null,
-      name: 'Razem',
+      name: tr('reports.total'),
       now: sum((c) => c.now),
       before: sum((c) => c.before),
       current: sum((c) => c.current),

@@ -2,10 +2,10 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import { readFileSync } from 'node:fs';
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { logLine } from '../common/log.js';
+import { tr } from '../i18n/texts.js';
 
 const MIN_KEY_LENGTH = 32;
-const NO_KEY =
-  'Na serwerze nie ustawiono klucza BILANS_SECRET_KEY, więc skrzynka i sejf haseł są wyłączone. Poproś administratora o jego ustawienie.';
+const NO_KEY = tr('mail.keyMissing');
 
 /** Reads the key from `BILANS_SECRET_KEY` or the file named by `BILANS_SECRET_KEY_FILE`. */
 export function keyFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {

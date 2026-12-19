@@ -6,6 +6,7 @@ import { toYahoo } from './symbols.js';
 import { majorOf } from './currency.js';
 import { addDays, today } from '../common/dates.js';
 import { logLine } from '../common/log.js';
+import { tr } from '../i18n/texts.js';
 
 const HOURS = 3_600_000;
 
@@ -197,7 +198,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
       'SELECT rate FROM fx_rates WHERE currency = $1 AND date <= $2 ORDER BY date DESC LIMIT 1',
       [currency, date],
     );
-    if (!row) throw new Error(`Brak kursu NBP dla ${currency} na dzień ${date}.`);
+    if (!row) throw new Error(tr('prices.noNbpRate', { currency, date }));
     return row.rate;
   }
 }

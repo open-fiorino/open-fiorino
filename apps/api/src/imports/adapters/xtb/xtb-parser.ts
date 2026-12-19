@@ -2,6 +2,7 @@ import { round2 } from '../../../common/money.js';
 import type { Cell, Sheets } from '../../sheets.js';
 import { BrokerFormatError, type BrokerFile, type OpType, type ParsedOp } from '../adapter.js';
 import { parseNumber, parseTime } from '../common.js';
+import { tr } from '../../../i18n/texts.js';
 
 export { parseNumber, parseTime };
 
@@ -188,9 +189,7 @@ function differentPositions(sheets: Sheets, ops: ParsedOp[]): string[] {
 export function parseXtb(sheets: Sheets, filename = ''): XtbFile {
   const table = findCashTable(sheets);
   if (!table) {
-    throw new XtbFormatError(
-      'Nie znalazłem w pliku operacji gotówkowych („Cash Operations”). W xStation wybierz Historia, a potem eksport do Excela całej historii konta.',
-    );
+    throw new XtbFormatError(tr('imports.xtbNotFound'));
   }
   const get = (r: Cell[], k: string) => (table.col[k] === undefined ? undefined : r[table.col[k]]);
   const warnings: string[] = [];
@@ -253,27 +252,29 @@ export function parseXtb(sheets: Sheets, filename = ''): XtbFile {
       comment,
     });
   }
-  if (!ops.length) throw new XtbFormatError('Plik ma właściwy układ, ale nie zawiera żadnych operacji.');
+  if (!ops.length) throw new XtbFormatError(tr('imports.xtbEmpty'));
 
   ops = mergeCloseTrades(ops).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
 
   if (unread.length) {
-    warnings.push(`Nie udało się odczytać wierszy: ${unread.length} (np. „${unread[0].slice(0, 80)}”).`);
+    warnings.push(tr('imports.unreadRows', { count: unread.length, example: unread[0].slice(0, 80) }));
   }
   const different = differentPositions(sheets, ops);
   if (different.length) {
     warnings.push(
-      `Liczba sztuk nie zgadza się z otwartymi pozycjami w pliku: ${different.slice(0, 5).join(', ')}${different.length > 5 ? ' i inne' : ''}. Wyeksportuj historię od początku konta.`,
+      tr('imports.positionsDiffer', {
+        names: different.slice(0, 5).join(', '),
+        more: different.length > 5 ? tr('imports.andOthers') : '',
+      }),
     );
   }
-  for (const [t, n] of unknown)
-    warnings.push(`Nieznany rodzaj operacji „${t}” (${n}). Zapisałem ją bez wpływu na wynik akcji.`);
+  for (const [t, n] of unknown) warnings.push(tr('imports.unknownKind', { kind: t, n }));
 
   const nameCurrency = /(?:^|[_\W])(PLN|EUR|USD|GBP|CZK|HUF|RON)(?=[_\W]|$)/i
     .exec(filename)?.[1]
     .toUpperCase();
   const known = labelled(sheets, /^(currency|waluta)$/, CURRENCIES) ?? nameCurrency ?? guessCurrency(ops);
-  if (!known) warnings.push('Plik nie podaje waluty rachunku. Przyjąłem złote; zmienisz to przy rachunku.');
+  if (!known) warnings.push(tr('imports.currencyAssumed'));
 
   const hint = `${filename.replace(/_/g, ' ')} ${[...products].join(' ')} ${ops.map((o) => (o.type === 'deposit' ? o.rawType : '')).join(' ')}`;
   return {

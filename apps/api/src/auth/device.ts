@@ -1,3 +1,5 @@
+import { tr } from '../i18n/texts.js';
+
 const BROWSERS: [RegExp, string][] = [
   [/Edg(e|A|iOS)?\//, 'Edge'],
   [/OPR\/|Opera/, 'Opera'],
@@ -23,5 +25,5 @@ export function deviceName(userAgent: string | null | undefined): string {
   const browser = BROWSERS.find(([re]) => re.test(ua))?.[1];
   const system = SYSTEMS.find(([re]) => re.test(ua))?.[1];
   if (browser && system) return `${browser}, ${system}`;
-  return browser ?? system ?? 'Nieznane urządzenie';
+  return browser ?? system ?? tr('auth.unknownDevice');
 }

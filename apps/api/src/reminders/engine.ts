@@ -1,5 +1,6 @@
 import { addDays, monthEnd } from '../common/dates.js';
 import type { FeatureId } from '../layout/engine.js';
+import { tr } from '../i18n/texts.js';
 
 export const KINDS = ['own', 'ike', 'pit', 'payment', 'statement', 'envelope', 'loan', 'rate'] as const;
 export type ReminderKind = (typeof KINDS)[number];
@@ -70,7 +71,11 @@ export function dayText(iso: string, day: string): string {
 }
 
 const zl = (x: number) =>
-  `${new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(x))} zł`;
+  tr('reminders.zloty', {
+    amount: new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+      Math.abs(x),
+    ),
+  });
 
 /** The last days for IKE and IKZE deposits of `day`'s year, for someone who has such an account. */
 export function ikeReminder(day: string, hasAccount: boolean): Reminder | null {
@@ -80,12 +85,12 @@ export function ikeReminder(day: string, hasAccount: boolean): Reminder | null {
   return {
     key: `ike:${year}`,
     kind: 'ike',
-    text: `Do ${dayText(end, day)} wpłaty na IKE i IKZE za ${year}`,
+    text: tr('reminders.relief', { end: dayText(end, day), year }),
     from: addDays(end, -IKE_LEAD),
     until: end,
     feature: 'investing',
     link: '/tax',
-    action: 'Limity',
+    action: tr('reminders.limits'),
   };
 }
 
@@ -96,7 +101,7 @@ export function pitReminder(day: string, deadline: (taxYear: number) => string):
   return {
     key: `pit:${taxYear}`,
     kind: 'pit',
-    text: `Zeznanie roczne i podatek za ${taxYear} do ${dayText(end, day)}`,
+    text: tr('reminders.taxReturn', { taxYear, end: dayText(end, day) }),
     from: addDays(end, -PIT_LEAD),
     until: end,
     feature: 'investing',
@@ -123,12 +128,12 @@ export function paymentReminders(events: Payment[], day: string): Reminder[] {
       return {
         key: loan ? `loan:${e.loanId}:${e.date}` : `bill:${e.billId}:${e.date}`,
         kind: loan ? ('loan' as const) : ('payment' as const),
-        text: `${loan ? 'Rata kredytu' : 'Płatność'} ${e.name}: ${zl(e.amount)}, ${dayText(e.date, day)}`,
+        text: `${loan ? tr('reminders.loanInstallment') : tr('reminders.payment')} ${e.name}: ${zl(e.amount)}, ${dayText(e.date, day)}`,
         from: addDays(e.date, -PAYMENT_LEAD),
         until: e.date,
         feature: 'loans' as const,
         link: loan ? '/loans' : '/bills',
-        action: 'Zobacz',
+        action: tr('reminders.see'),
       };
     });
 }
@@ -142,12 +147,12 @@ export function statementReminders(
   return accounts.map((a) => ({
     key: `statement:${a.id}:${a.lastDate}`,
     kind: 'statement' as const,
-    text: `Wyciąg z konta ${a.name} kończy się ${dayText(a.lastDate, day)}`,
+    text: tr('reminders.statement', { name: a.name, lastDate: dayText(a.lastDate, day) }),
     from: addDays(a.lastDate, maxDays + 1),
     until: null,
     feature: 'saving' as const,
     link: '/import',
-    action: 'Wgraj nowy',
+    action: tr('reminders.uploadNew'),
   }));
 }
 
@@ -163,12 +168,12 @@ export function envelopeReminders(
     .map((e) => ({
       key: `envelope:${e.id}:${month}`,
       kind: 'envelope' as const,
-      text: `Koperta ${e.name}: ${zl(e.left)} ponad plan`,
+      text: tr('reminders.envelopeOver', { name: e.name, left: zl(e.left) }),
       from: `${month}-01`,
       until: monthEnd(y!, m!),
       feature: 'saving' as const,
       link: '/envelopes',
-      action: 'Dołóż',
+      action: tr('reminders.topUp'),
     }));
 }
 
@@ -180,12 +185,12 @@ export function rateReminders(
   return loans.map((l) => ({
     key: `rate:${l.id}:${l.fixedUntil}`,
     kind: 'rate' as const,
-    text: `Kredyt ${l.name}: stałe oprocentowanie do ${dayText(l.fixedUntil, day)}`,
+    text: tr('reminders.fixedRateEnds', { name: l.name, fixedUntil: dayText(l.fixedUntil, day) }),
     from: addDays(l.fixedUntil, -RATE_LEAD),
     until: l.fixedUntil,
     feature: 'loans' as const,
     link: `/loans/${l.id}`,
-    action: 'Zobacz',
+    action: tr('reminders.see'),
   }));
 }
 

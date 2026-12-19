@@ -1,3 +1,5 @@
+import { tr } from '../i18n/texts.js';
+
 /**
  * Tax and ZUS rules of a sole trader per year, each with the official page it was read from.
  * A year missing here gets no reserve: the page says the rates are not confirmed yet.
@@ -76,29 +78,28 @@ export const RULES: Record<number, BusinessRules> = {
     vat: 0.23,
     due: { zus: 20, pit: 20, vat: 25 },
     sources: [
-      { rule: 'Składki społeczne: podstawy 5 652 zł i 1 441,80 zł, stawki i kwoty na 2026', url: ZUS_RATES },
+      { rule: tr('business.ruleZusBases'), url: ZUS_RATES },
       {
-        rule: 'Bez Funduszu Pracy przy składkach preferencyjnych; Mały ZUS Plus od 30% do 60%; termin 20.',
+        rule: tr('business.rulePreferential'),
         url: ZUS_FIRMS,
       },
       {
-        rule: 'Zdrowotna: 9% na skali, 4,9% na liniowym, progi ryczałtu, limit 14 100 zł, 50% na ryczałcie',
+        rule: tr('business.ruleHealth'),
         url: HEALTH,
       },
-      { rule: 'Najniższa zdrowotna 432,54 zł od lutego, 314,96 zł za styczeń 2026', url: ZUS_RATES },
+      { rule: tr('business.ruleHealthMinimum'), url: ZUS_RATES },
       {
-        rule: 'Odliczenie składek społecznych od dochodu albo od przychodu na ryczałcie; FP tylko w kosztach',
+        rule: tr('business.ruleDeductions'),
         url: DEDUCTIONS,
       },
       {
-        rule: 'Skala 12% i 32% powyżej 120 000 zł, kwota zmniejszająca 3 600 zł, liniowy 19%, stawki ryczałtu',
+        rule: tr('business.ruleScale'),
         url: PIT_RATES,
       },
-      { rule: 'Zaliczka na podatek do 20. dnia za poprzedni miesiąc', url: PIT_DUE },
-      { rule: 'VAT 23%, do 25. dnia po miesiącu albo po kwartale', url: VAT },
+      { rule: tr('business.ruleAdvance'), url: PIT_DUE },
+      { rule: tr('business.ruleVat'), url: VAT },
     ],
   },
 };
 
-export const DISCLAIMER =
-  'To szacunek do odkładania pieniędzy z danych w aplikacji, a nie deklaracja ani księgowość. Kwoty ustala księgowa.';
+export const DISCLAIMER = tr('business.disclaimer');

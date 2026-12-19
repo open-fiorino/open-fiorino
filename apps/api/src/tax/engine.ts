@@ -5,6 +5,7 @@
  */
 import { type EngineInstrument, splitFactor } from '../investments/engine.js';
 import type { YearRules } from './rules.js';
+import { tr } from '../i18n/texts.js';
 
 export interface TaxOp {
   id: number;
@@ -205,7 +206,7 @@ export function sales(
       date: f.date,
       account: f.account,
       symbol: f.symbol,
-      text: `Brak kursu NBP ${f.currency} sprzed ${f.date} do prowizji.`,
+      text: tr('tax.noRateForFee', { currency: f.currency, date: f.date }),
     });
   }
 
@@ -224,7 +225,7 @@ export function sales(
         date: o.date,
         account: o.account,
         symbol: o.symbol,
-        text: `Brak kursu NBP ${o.currency} sprzed ${o.date}.`,
+        text: tr('tax.noRateBefore', { currency: o.currency, date: o.date }),
       });
     }
     if (o.type === 'buy') {
@@ -277,8 +278,8 @@ export function sales(
         symbol: o.symbol,
         text:
           left > quantity * 1e-4
-            ? `Sprzedaż ${fmtQty(quantity)} szt. bez zakupu ${fmtQty(left)} szt. Wgraj starszą historię rachunku.`
-            : 'Wcześniejsza sprzedaż tego waloru nie ma zakupu, więc kolejka FIFO jest niepewna.',
+            ? tr('tax.saleWithoutBuy', { quantity: fmtQty(quantity), left: fmtQty(left) })
+            : tr('tax.fifoUncertain'),
       });
     }
     for (const d of unknownFrom) {
@@ -286,7 +287,7 @@ export function sales(
         date: o.date,
         account: o.account,
         symbol: o.symbol,
-        text: `Brak kursu NBP do zakupu z ${d}, z którego pochodzi ta sprzedaż.`,
+        text: tr('tax.noRateForBuy', { date: d }),
       });
     }
     const revenue = round2(v.value);
@@ -404,7 +405,7 @@ export function dividends(
           date: o.date,
           account: o.account,
           symbol: o.symbol,
-          text: `Brak kursu NBP ${o.currency} sprzed ${o.date} do dywidendy.`,
+          text: tr('tax.noRateForDividend', { currency: o.currency, date: o.date }),
         });
         continue;
       }
@@ -482,7 +483,7 @@ export function pit38(
       date: `${year}-12-31`,
       account: '',
       symbol: c,
-      text: `Nie znamy stawki z umowy o unikaniu podwójnego opodatkowania dla kraju ${c}.`,
+      text: tr('tax.noTreatyRate', { country: c }),
     });
   }
   const revenue = sum(mine.sales.map((s) => s.revenue));
@@ -497,7 +498,7 @@ export function pit38(
         date: `${l.gap}-12-31`,
         account: '',
         symbol: '',
-        text: `Nie da się policzyć roku ${l.gap}, więc nie wiadomo, ile straty z ${l.year} wtedy odliczono. Wpisz tę stratę ręcznie.`,
+        text: tr('tax.yearUncountable', { gap: l.gap, year: l.year }),
       });
     }
   }

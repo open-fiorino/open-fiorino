@@ -2,6 +2,7 @@ import { round2 } from '../../../common/money.js';
 import { readCsv } from '../../sheets.js';
 import { BrokerFormatError, type BrokerFile, type OpType, type ParsedOp } from '../adapter.js';
 import { classify, parseNumber, rowIds, symbolOf } from '../common.js';
+import { tr } from '../../../i18n/texts.js';
 
 type Kind = 'account' | 'trade' | 'cash' | 'corporate';
 
@@ -76,9 +77,7 @@ export function readFlexXml(text: string): FlexReport {
   const failed = errorMessage(text);
   if (failed !== null || !/<FlexQueryResponse\b/.test(text)) {
     const message = failed !== null ? decode(failed).trim() : 'brak raportu';
-    throw new BrokerFormatError(
-      `Interactive Brokers zwrócił komunikat zamiast raportu („${message}”). W Client Portal otwórz Performance & Reports → Flex Queries, uruchom zapytanie jeszcze raz i wgraj pobrany plik XML lub CSV.`,
-    );
+    throw new BrokerFormatError(tr('imports.ibkrMessage', { message }));
   }
   const records: FlexRecord[] = [];
   const statements: string[] = [];
@@ -242,9 +241,7 @@ export function parseFlex(report: FlexReport): BrokerFile {
   const { records } = report;
   const accounts = new Set([...report.statements, ...records.map((r) => r.f.accountid).filter(Boolean)]);
   if (accounts.size > 1) {
-    throw new BrokerFormatError(
-      `Raport obejmuje kilka rachunków (${[...accounts].join(', ')}). Utwórz w Interactive Brokers osobny Flex Query dla każdego rachunku i wgraj pliki po kolei.`,
-    );
+    throw new BrokerFormatError(tr('imports.ibkrSeveralAccounts', { accounts: [...accounts].join(', ') }));
   }
   if (!report.sections) {
     throw new BrokerFormatError(
@@ -402,35 +399,27 @@ export function parseFlex(report: FlexReport): BrokerFile {
   }
 
   if (!ops.length) {
-    throw new BrokerFormatError(
-      'Raport Flex Query nie zawiera żadnych operacji. Sprawdź okres raportu (Period) i to, czy w sekcji Trades zaznaczone są Executions, i wgraj nowy plik.',
-    );
+    throw new BrokerFormatError(tr('imports.ibkrEmpty'));
   }
 
   const warnings: string[] = [];
   if (unread.length) {
-    warnings.push(
-      `Nie udało się odczytać wierszy: ${unread.length} (np. „${unread[0].slice(0, 80)}”). Ustaw w Flex Query format daty yyyyMMdd.`,
-    );
+    warnings.push(tr('imports.unreadRowsDates', { count: unread.length, example: unread[0].slice(0, 80) }));
   }
   if (skipped.size) {
     const list = [...skipped].map(([c, n]) => `${c === 'CASH' ? 'przewalutowania' : c} (${n})`).join(', ');
-    warnings.push(
-      `Pominąłem transakcje, których aplikacja nie liczy (liczy akcje, ETF-y i fundusze): ${list}. Prowizje od przewalutowań zapisałem jako opłaty.`,
-    );
+    warnings.push(tr('imports.ibkrNotCounted', { list }));
   }
   if (splits.size) {
-    warnings.push(
-      `Podziały akcji nie są zapisane jako operacje, bo aplikacja bierze je z notowań i sama przelicza liczbę akcji: ${[...splits].join(', ')}.`,
-    );
+    warnings.push(tr('imports.ibkrSplits', { names: [...splits].join(', ') }));
   }
   if (actions.length) {
     warnings.push(
-      `Pominąłem inne zdarzenia korporacyjne: ${actions.length} (np. „${actions[0].slice(0, 80)}”). Sprawdź liczbę akcji tych walorów i w razie potrzeby dodaj operację ręcznie.`,
+      tr('imports.ibkrCorporateActions', { count: actions.length, example: actions[0].slice(0, 80) }),
     );
   }
   for (const [t, n] of unknown) {
-    warnings.push(`Nieznany rodzaj operacji „${t}” (${n}). Zapisałem ją bez wpływu na wynik akcji.`);
+    warnings.push(tr('imports.unknownKind', { kind: t, n }));
   }
 
   return {

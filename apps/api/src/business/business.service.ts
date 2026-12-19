@@ -24,6 +24,7 @@ import { DISCLAIMER, RULES } from './rules.js';
 import { today } from '../common/dates.js';
 import { sumMoney } from '../common/money.js';
 import { date } from '../common/zod.js';
+import { problem, tr } from '../i18n/texts.js';
 
 const LUMP_RATES = [...new Set(Object.values(RULES).flatMap((r) => r.lumpRates))];
 
@@ -31,21 +32,25 @@ export const DayQuery = z.object({ day: date.optional() });
 
 export const BusinessBody = z
   .object({
-    name: z.string({ error: 'Podaj nazwę' }).trim().min(1, 'Podaj nazwę').max(60, 'Najwyżej 60 znaków'),
+    name: z
+      .string({ error: tr('common.giveName') })
+      .trim()
+      .min(1, tr('common.giveName'))
+      .max(60, tr('business.max60')),
     accountId: z.number().int().positive().nullable().default(null),
-    tax: z.enum(TAX_FORMS, { error: 'Wybierz formę opodatkowania' }),
+    tax: z.enum(TAX_FORMS, { error: tr('business.pickTaxForm') }),
     lumpRate: z.number().nullable().default(null),
-    zus: z.enum(ZUS_KINDS, { error: 'Wybierz składki ZUS' }),
-    zusBase: z.number().positive('Podaj podstawę większą od zera').max(1e6).nullable().default(null),
+    zus: z.enum(ZUS_KINDS, { error: tr('business.pickZus') }),
+    zusBase: z.number().positive(tr('business.baseAboveZero')).max(1e6).nullable().default(null),
     sickness: z.boolean().default(true),
-    vat: z.enum(VAT_KINDS, { error: 'Wybierz rozliczenie VAT' }),
+    vat: z.enum(VAT_KINDS, { error: tr('business.pickVat') }),
   })
   .superRefine((b, ctx) => {
     if (b.tax === 'lump' && (b.lumpRate === null || !LUMP_RATES.includes(b.lumpRate))) {
-      ctx.addIssue({ code: 'custom', path: ['lumpRate'], message: 'Wybierz stawkę ryczałtu' });
+      ctx.addIssue({ code: 'custom', path: ['lumpRate'], message: tr('business.pickLumpRate') });
     }
     if (b.zus === 'small_plus' && b.zusBase === null) {
-      ctx.addIssue({ code: 'custom', path: ['zusBase'], message: 'Podaj podstawę z deklaracji ZUS' });
+      ctx.addIssue({ code: 'custom', path: ['zusBase'], message: tr('business.giveZusBase') });
     }
   })
   .transform((b) => ({
@@ -56,19 +61,23 @@ export const BusinessBody = z
 export type BusinessBody = z.infer<typeof BusinessBody>;
 
 export const NewLease = z.object({
-  name: z.string({ error: 'Podaj nazwę' }).trim().min(1, 'Podaj nazwę').max(60, 'Najwyżej 60 znaków'),
-  lessor: z.string().trim().max(60, 'Najwyżej 60 znaków').default(''),
+  name: z
+    .string({ error: tr('common.giveName') })
+    .trim()
+    .min(1, tr('common.giveName'))
+    .max(60, tr('business.max60')),
+  lessor: z.string().trim().max(60, tr('business.max60')).default(''),
   firstDue: date,
   months: z
-    .number({ error: 'Podaj liczbę rat' })
-    .int('Liczba rat musi być całkowita')
-    .min(1, 'Podaj liczbę rat')
-    .max(120, 'Najwyżej 120 rat'),
+    .number({ error: tr('business.giveInstallmentCount') })
+    .int(tr('business.installmentCountWhole'))
+    .min(1, tr('business.giveInstallmentCount'))
+    .max(120, tr('business.max120Installments')),
   installment: z
-    .number({ error: 'Podaj ratę' })
-    .positive('Podaj ratę większą od zera')
-    .max(1e7, 'To za duża kwota'),
-  buyout: z.number().min(0, 'Wykup nie może być ujemny').max(1e8, 'To za duża kwota').default(0),
+    .number({ error: tr('business.giveInstallment') })
+    .positive(tr('business.installmentAboveZero'))
+    .max(1e7, tr('common.amountTooLarge')),
+  buyout: z.number().min(0, tr('business.buyoutNegative')).max(1e8, tr('common.amountTooLarge')).default(0),
 });
 export type NewLease = z.infer<typeof NewLease>;
 
@@ -282,7 +291,7 @@ export class BusinessService {
       leaseId,
       id,
     ]);
-    if (!gone.length) throw new NotFoundException('Nie ma takiego leasingu.');
+    if (!gone.length) throw new NotFoundException(problem('business.noLease'));
   }
 
   private view(scope: Scope, b: BusinessRow & { account?: string | null }) {
@@ -313,8 +322,8 @@ export class BusinessService {
       );
       if (taken) {
         throw new BadRequestException({
-          message: 'To konto należy już do innej firmy. Wybierz inne.',
-          fields: { accountId: 'To konto należy już do innej firmy' },
+          message: tr('business.accountTakenPick'),
+          fields: { accountId: tr('business.accountTaken') },
         });
       }
     }

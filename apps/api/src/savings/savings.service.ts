@@ -28,51 +28,76 @@ import {
   week52,
   WEEKS,
 } from './engine.js';
+import { problem, tr } from '../i18n/texts.js';
 
 const money = (what: string) =>
   z
-    .number({ error: `Podaj ${what}` })
-    .positive(`Podaj ${what} większą od zera`)
-    .max(1e9, 'To za duża kwota');
-const percent = z.number({ error: 'Podaj procent' }).int('Podaj pełny procent').min(0).max(100);
+    .number({ error: tr('savings.give', { what }) })
+    .positive(tr('savings.giveAboveZero', { what }))
+    .max(1e9, tr('common.amountTooLarge'));
+const percent = z
+  .number({ error: tr('savings.givePercent') })
+  .int(tr('savings.wholePercent'))
+  .min(0)
+  .max(100);
 
 export const DayQuery = z.object({ day: day.optional() });
 export const SplitQuery = z.object({ month, day: day.optional() });
 export const MethodsPatch = z
   .object({
-    budget: z.enum(BUDGETS, { error: 'Wybierz metodę budżetu' }),
+    budget: z.enum(BUDGETS, { error: tr('savings.pickBudget') }),
     needs: percent,
     wants: percent,
     jars: z.boolean(),
     payFirst: z.boolean(),
-    payFirstPercent: z.number({ error: 'Podaj procent' }).int('Podaj pełny procent').min(1).max(90),
-    payFirstDay: z.number({ error: 'Podaj dzień' }).int('Podaj dzień miesiąca').min(1).max(31),
+    payFirstPercent: z
+      .number({ error: tr('savings.givePercent') })
+      .int(tr('savings.wholePercent'))
+      .min(1)
+      .max(90),
+    payFirstDay: z
+      .number({ error: tr('savings.giveDay') })
+      .int(tr('savings.giveDayOfMonth'))
+      .min(1)
+      .max(31),
     week52: z.boolean(),
     week52Start: day,
     week52Down: z.boolean(),
   })
   .partial();
-export const KindBody = z.object({ kind: z.enum(KINDS, { error: 'Wybierz potrzebę albo zachciankę' }) });
+export const KindBody = z.object({ kind: z.enum(KINDS, { error: tr('savings.pickNeedOrWant') }) });
 const jarFields = {
-  name: z.string({ error: 'Podaj nazwę' }).trim().min(1, 'Podaj nazwę').max(40, 'Najwyżej 40 znaków'),
+  name: z
+    .string({ error: tr('common.giveName') })
+    .trim()
+    .min(1, tr('common.giveName'))
+    .max(40, tr('savings.max40')),
   target: money('cel'),
-  monthly: money('kwotę'),
+  monthly: money(tr('savings.amountWord')),
   due: month,
-  userId: z.number({ error: 'Wybierz osobę' }).int().positive().nullable(),
+  userId: z
+    .number({ error: tr('savings.pickPerson') })
+    .int()
+    .positive()
+    .nullable(),
 };
 export const NewJar = z.object({
   ...jarFields,
   userId: jarFields.userId.default(null),
-  initial: z.number({ error: 'Podaj kwotę' }).min(0, 'Kwota nie może być ujemna').max(1e9).default(0),
+  initial: z
+    .number({ error: tr('common.giveAmount') })
+    .min(0, tr('common.amountNegative'))
+    .max(1e9)
+    .default(0),
   day: day.optional(),
 });
 export const JarPatch = z.object(jarFields).partial();
 export const Deposit = z.object({
   amount: z
-    .number({ error: 'Podaj kwotę' })
+    .number({ error: tr('common.giveAmount') })
     .min(-1e9)
-    .max(1e9, 'To za duża kwota')
-    .refine((a) => a !== 0, 'Podaj kwotę inną niż zero'),
+    .max(1e9, tr('common.amountTooLarge'))
+    .refine((a) => a !== 0, tr('savings.amountNotZero')),
   date: day,
 });
 export const PayFirstDone = z.object({ month, done: z.boolean() });
@@ -170,14 +195,14 @@ export class SavingsService {
     const now = await this.methods(who.householdId);
     if ((p.needs ?? now.needs) + (p.wants ?? now.wants) > 100) {
       throw new BadRequestException({
-        message: 'Potrzeby i zachcianki razem mogą mieć najwyżej 100%.',
-        fields: { wants: 'Potrzeby i zachcianki razem najwyżej 100%' },
+        message: tr('savings.splitOver100Dot'),
+        fields: { wants: tr('savings.splitOver100') },
       });
     }
     if (p.week52 && !p.week52Start && !now.week52Start) {
       throw new BadRequestException({
-        message: 'Podaj dzień startu wyzwania.',
-        fields: { week52Start: 'Podaj dzień' },
+        message: tr('savings.giveWeeksStart'),
+        fields: { week52Start: tr('savings.giveDay') },
       });
     }
     const keys = (Object.keys(p) as (keyof MethodsPatch)[]).filter((k) => p[k] !== undefined);
@@ -308,7 +333,7 @@ export class SavingsService {
        ON CONFLICT (category_id) DO UPDATE SET kind = excluded.kind RETURNING category_id`,
       [categoryId, who.householdId, kind],
     );
-    if (!row) throw new NotFoundException('Nie ma takiej kategorii.');
+    if (!row) throw new NotFoundException(problem('common.noCategory'));
   }
 
   /** The household's categories with the spending of the period and the kind; spending without one last. */
@@ -332,7 +357,7 @@ export class SavingsService {
     );
     return rows.map((r) => ({
       id: r.id,
-      name: r.name ?? 'Bez kategorii',
+      name: r.name ?? tr('savings.withoutCategory'),
       kind: r.id === null ? ('want' as const) : (r.kind ?? guessKind(r.name ?? '')),
       guessed: r.id !== null && r.kind === null,
       spent: r.spent,
@@ -387,8 +412,8 @@ export class SavingsService {
     const start = (j.day ?? today()).slice(0, 7);
     if (j.due < start) {
       throw new BadRequestException({
-        message: 'Termin nie może być wcześniej niż ten miesiąc.',
-        fields: { due: 'Wybierz późniejszy miesiąc' },
+        message: tr('savings.dueInPastDot'),
+        fields: { due: tr('savings.pickLaterMonth') },
       });
     }
     await forPerson(this.db, who.householdId, j.userId);
@@ -408,8 +433,8 @@ export class SavingsService {
       const jar = await this.own(q, who.householdId, id);
       if (p.due && p.due < jar.start) {
         throw new BadRequestException({
-          message: 'Termin nie może być przed założeniem skarbonki.',
-          fields: { due: 'Wybierz późniejszy miesiąc' },
+          message: tr('savings.dueBeforeStart'),
+          fields: { due: tr('savings.pickLaterMonth') },
         });
       }
       await this.unique(() =>
@@ -432,7 +457,7 @@ export class SavingsService {
       id,
       who.householdId,
     ]);
-    if (!row) throw new NotFoundException('Nie ma takiej skarbonki.');
+    if (!row) throw new NotFoundException(problem('savings.noJar'));
   }
 
   /** A deposit (positive) or a withdrawal (negative); the jar never goes below zero. */
@@ -442,8 +467,8 @@ export class SavingsService {
       const jar = await this.own(q, who.householdId, id);
       if (Math.round((jar.saved + d.amount) * 100) < 0) {
         throw new BadRequestException({
-          message: 'W skarbonce nie ma tyle pieniędzy. Wpisz mniejszą kwotę.',
-          fields: { amount: 'Za dużo' },
+          message: tr('savings.notEnoughDot'),
+          fields: { amount: tr('savings.notEnough') },
         });
       }
       await q.query('INSERT INTO jar_deposits (jar_id, date, amount) VALUES ($1, $2::date, $3)', [
@@ -482,7 +507,7 @@ export class SavingsService {
        FROM jars j WHERE j.id = $1 AND j.household_id = $2 FOR UPDATE`,
       [id, householdId],
     );
-    if (!row) throw new NotFoundException('Nie ma takiej skarbonki.');
+    if (!row) throw new NotFoundException(problem('savings.noJar'));
     return row;
   }
 
@@ -492,8 +517,8 @@ export class SavingsService {
     } catch (e) {
       if ((e as { constraint?: string }).constraint === 'jars_household_id_name_key') {
         throw new BadRequestException({
-          message: 'Skarbonka o tej nazwie już jest. Wybierz inną nazwę.',
-          fields: { name: 'Ta nazwa jest zajęta' },
+          message: tr('savings.nameTakenDot'),
+          fields: { name: tr('savings.nameTaken') },
         });
       }
       throw e;

@@ -29,6 +29,7 @@ import {
 } from './engine.js';
 import { addDays, DAY_MS, today } from '../common/dates.js';
 import { round } from '../common/money.js';
+import { problem } from '../i18n/texts.js';
 
 export interface Account {
   id: number;
@@ -535,7 +536,7 @@ export class InvestmentsService {
        RETURNING id`,
       [id, scope.ids('broker', 'write'), yahooSymbol],
     );
-    if (!rows.length) throw new NotFoundException('Nie masz takiego waloru.');
+    if (!rows.length) throw new NotFoundException(problem('investments.noAsset'));
     void this.sync.run();
   }
 

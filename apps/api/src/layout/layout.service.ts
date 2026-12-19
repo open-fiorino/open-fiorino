@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Access, type Member } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { type Choices, choose, type Counts, FEATURES, type FeatureId, later, resolve } from './engine.js';
+import { problem } from '../i18n/texts.js';
 
 const Card = z.string().regex(/^[a-z0-9-]{1,40}$/);
 export const Dashboard = z.object({
@@ -35,7 +36,7 @@ export class LayoutService {
   async setFeatures(m: Member, patch: Partial<Record<FeatureId, boolean>>) {
     const [row, counts] = await Promise.all([this.row(m), this.counts(m)]);
     const next = choose(row.features, counts, patch, row.fromData);
-    if (!next) throw new BadRequestException('Zostaw włączony przynajmniej jeden filar.');
+    if (!next) throw new BadRequestException(problem('layout.keepOnePillar'));
     await this.save(m, 'features', next);
     return { features: resolve(next, counts, row.fromData), dashboard: row.dashboard };
   }

@@ -24,10 +24,11 @@ import {
   type ReminderKind,
   statementReminders,
 } from './engine.js';
+import { problem, tr } from '../i18n/texts.js';
 
 export const RemindersQuery = z.object({ day: day.optional() });
 export const NewReminder = z.object({
-  title: z.string().trim().min(1, 'Napisz, o czym przypomnieć').max(120, 'Najwyżej 120 znaków'),
+  title: z.string().trim().min(1, tr('reminders.giveText')).max(120, tr('reminders.max120')),
   day: day,
   source: z
     .string()
@@ -35,7 +36,7 @@ export const NewReminder = z.object({
     .optional(),
 });
 export type NewReminder = z.infer<typeof NewReminder>;
-const Key = z.string().regex(/^[a-z]+(:[0-9a-z-]+){1,2}$/, 'Nie ma takiego przypomnienia.');
+const Key = z.string().regex(/^[a-z]+(:[0-9a-z-]+){1,2}$/, tr('reminders.noReminder'));
 export const Snooze = z.object({ key: Key, day: day });
 export const Close = z.object({ key: Key });
 export const Kinds = z.object({ off: z.array(z.enum(KINDS)).max(KINDS.length) });
@@ -102,7 +103,7 @@ export class RemindersService {
       `DELETE FROM reminders WHERE id = $2 AND ${personal('user_id', '$1')} RETURNING id`,
       [m.id, id],
     );
-    if (!gone.length) throw new NotFoundException('Nie ma takiego przypomnienia.');
+    if (!gone.length) throw new NotFoundException(problem('reminders.noReminder'));
   }
 
   /** Puts a reminder off until the day after `day`. */
@@ -114,7 +115,7 @@ export class RemindersService {
         `UPDATE reminders SET day = $3 WHERE id = $2 AND ${personal('user_id', '$1')} RETURNING id`,
         [m.id, id, next],
       );
-      if (!moved.length) throw new NotFoundException('Nie ma takiego przypomnienia.');
+      if (!moved.length) throw new NotFoundException(problem('reminders.noReminder'));
       return { until: next };
     }
     await this.db.query(

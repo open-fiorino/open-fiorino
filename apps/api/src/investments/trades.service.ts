@@ -13,15 +13,16 @@ import { BOND_NOMINAL, bondSeries, bondSymbol, parseBondSymbol } from './bonds.j
 import { type FxSource, rateOf } from './engine.js';
 import { today } from '../common/dates.js';
 import { round2 } from '../common/money.js';
+import { problem, tr } from '../i18n/texts.js';
 
 const day = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Podaj datę jako RRRR-MM-DD')
+  .regex(/^\d{4}-\d{2}-\d{2}$/, tr('common.dateFormat'))
   .refine(
     (d) => !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d),
-    'Nie ma takiego dnia',
+    tr('investments.noSuchDay'),
   )
-  .refine((d) => d >= '1991-04-16' && d <= today(), 'Data musi być z przeszłości');
+  .refine((d) => d >= '1991-04-16' && d <= today(), tr('investments.dateInPast'));
 
 export const TradeInput = z.object({
   type: z
@@ -32,7 +33,7 @@ export const TradeInput = z.object({
   date: day.describe('Day of the operation, YYYY-MM-DD'),
   time: z
     .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, 'Podaj godzinę jako GG:MM')
+    .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, tr('investments.timeFormat'))
     .optional()
     .describe('Time HH:MM if known'),
   symbol: z
@@ -44,10 +45,10 @@ export const TradeInput = z.object({
     .describe(
       'Symbol with the market suffix, e.g. CDR.PL, AAPL.US, VWCE.DE, whatever the broker calls it. Needed for shares and dividends. A treasury bond purchase gives the series, e.g. EDO0534 (price defaults to 100); a bond sale gives the series with its day of purchase, e.g. EDO0534@2024-05-15',
     ),
-  quantity: z.number().positive('Liczba sztuk musi być większa od zera').max(1e12).optional(),
+  quantity: z.number().positive(tr('investments.quantityAboveZero')).max(1e12).optional(),
   price: z
     .number()
-    .positive('Cena musi być większa od zera')
+    .positive(tr('investments.priceAboveZero'))
     .max(1e12)
     .optional()
     .describe('Price of one share in its quote currency'),
@@ -55,12 +56,12 @@ export const TradeInput = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z]{3}$/, 'Podaj walutę trzema literami, na przykład USD')
+    .regex(/^[A-Z]{3}$/, tr('investments.giveCurrency'))
     .optional()
     .describe('Currency of the price and of fxRate, e.g. USD. Left out: the quote currency of the market'),
   fxRate: z
     .number()
-    .positive('Kurs musi być większy od zera')
+    .positive(tr('investments.rateAboveZero'))
     .max(1e6)
     .optional()
     .describe(
@@ -68,7 +69,7 @@ export const TradeInput = z.object({
     ),
   amount: z
     .number()
-    .positive('Kwota musi być większa od zera')
+    .positive(tr('investments.amountAboveZero'))
     .max(1e12)
     .optional()
     .describe(
@@ -122,27 +123,29 @@ function asBond(i: TradeInput, accountCurrency: string): TradeInput {
   const series = i.symbol ? bondSeries(i.symbol) : null;
   const held = i.symbol ? parseBondSymbol(i.symbol) : null;
   if (!series && !held) return i;
-  if (accountCurrency !== 'PLN') throw new Error('Obligacje skarbowe zapisz na rachunku w złotych.');
+  if (accountCurrency !== 'PLN') throw new Error(tr('investments.bondsInZloty'));
   if (series) {
     if (i.type !== 'buy') {
       throw new Error(
-        `Przy wykupie podaj też dzień zakupu, na przykład ${series.series}@${series.firstDay}.`,
+        tr('investments.bondSaleNeedsDay', { series: series.series, firstDay: series.firstDay }),
       );
     }
     if (i.date < series.firstDay || i.date > series.lastDay) {
       throw new Error(
-        `Obligacje ${series.series} sprzedawano od ${plDay(series.firstDay)} do ${plDay(series.lastDay)}. Sprawdź serię albo datę zakupu.`,
+        tr('investments.bondSaleDates', {
+          series: series.series,
+          firstDay: plDay(series.firstDay),
+          lastDay: plDay(series.lastDay),
+        }),
       );
     }
   }
   if (held && i.type === 'buy' && i.date !== held.purchase) {
-    throw new Error(
-      `Obligacje ${i.symbol} kupiono ${plDay(held.purchase)}. Dokupienie zapisz jako nowy zakup serii.`,
-    );
+    throw new Error(tr('investments.bondOtherDay', { symbol: i.symbol, purchase: plDay(held.purchase) }));
   }
   const quantity = i.quantity;
   if ((i.type === 'buy' || i.type === 'sell') && quantity !== undefined && !Number.isInteger(quantity)) {
-    throw new Error('Obligacje kupuje się w całych sztukach.');
+    throw new Error(tr('investments.bondsWhole'));
   }
   return {
     ...i,
@@ -217,7 +220,7 @@ export class TradesService {
           currency: account.currency,
           fxRate: p.fxRate,
           fxSource: p.fxSource,
-          ...(dup && { message: 'Taka operacja z tego dnia już jest na rachunku.' }),
+          ...(dup && { message: tr('investments.duplicate') }),
         });
       } catch (e) {
         rows.push({ index, status: 'error', message: (e as Error).message });
@@ -273,11 +276,9 @@ export class TradesService {
       'SELECT source, account_id AS "accountId" FROM broker_ops WHERE id = $1',
       [id],
     );
-    (await this.access.scope(m)).needRow('broker', op?.accountId, 'write', 'Nie ma takiej operacji.');
+    (await this.access.scope(m)).needRow('broker', op?.accountId, 'write', tr('investments.noOperation'));
     if (op!.source === 'file') {
-      throw new BadRequestException(
-        'Ta operacja pochodzi z pliku od maklera. Aby ją usunąć, cofnij wgranie pliku.',
-      );
+      throw new BadRequestException(problem('investments.fromFile'));
     }
     await this.db.query('DELETE FROM broker_ops WHERE id = $1', [id]);
   }
@@ -324,28 +325,25 @@ export class TradesService {
     currency: string,
     known: Map<string, string | null>,
   ): Promise<Priced> {
-    if (i.type === 'value' && i.symbol) throw new Error('Wartość całego rachunku podaj bez symbolu.');
+    if (i.type === 'value' && i.symbol) throw new Error(tr('investments.valueWithoutSymbol'));
     if (NEEDS_SYMBOL.has(i.type)) {
-      if (!i.symbol) throw new Error('Podaj symbol waloru, na przykład CDR.PL.');
+      if (!i.symbol) throw new Error(tr('investments.giveSymbol'));
       if (!known.has(cleanSymbol(i.symbol))) {
-        throw new Error(
-          `Nie znam rynku w symbolu „${i.symbol}”. Dodaj końcówkę rynku, na przykład .PL, .US albo .DE.`,
-        );
+        throw new Error(tr('investments.unknownMarket', { symbol: i.symbol }));
       }
     }
     const trade = i.type === 'buy' || i.type === 'sell';
-    if (trade && (!i.quantity || !i.price)) throw new Error('Podaj liczbę sztuk i cenę jednej sztuki.');
+    if (trade && (!i.quantity || !i.price)) throw new Error(tr('investments.giveQuantityAndPrice'));
     const listed = i.symbol ? known.get(cleanSymbol(i.symbol)) : null;
     const quote = i.currency ?? (listed && /^[A-Z]{3}$/.test(listed) ? listed : null);
-    if (i.fxRate && !quote)
-      throw new Error('Podaj walutę, w której jest cena, żeby było wiadomo, czego dotyczy kurs.');
+    if (i.fxRate && !quote) throw new Error(tr('investments.giveRateCurrency'));
     if (i.fxRate && quote && majorOf(quote) === currency) {
-      throw new Error(`Cena i rachunek są w ${currency}. Zostaw kurs pusty.`);
+      throw new Error(tr('investments.sameCurrency', { currency }));
     }
     const typed = i.amount ? round2(i.amount) : null;
     const same = !quote || majorOf(quote) === currency;
     if (!trade) {
-      if (!typed) throw new Error('Podaj kwotę.');
+      if (!typed) throw new Error(tr('investments.giveAmount'));
       return {
         amount: typed,
         priceCurrency: quote,
@@ -355,9 +353,7 @@ export class TradesService {
     }
     if (!quote) {
       if (typed) return { amount: typed, priceCurrency: null, fxRate: null, fxSource: 'nbp' };
-      throw new Error(
-        'Na tym rynku waluta notowań bywa różna. Podaj walutę ceny albo łączną kwotę w walucie rachunku.',
-      );
+      throw new Error(tr('investments.quoteCurrencyVaries'));
     }
     const nbp = same
       ? 1

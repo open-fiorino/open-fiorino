@@ -17,27 +17,28 @@ import {
 } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { inviteExpiry, keepsOwner, levelChoices, type MemberRow } from './engine.js';
+import { problem, tr } from '../i18n/texts.js';
 
 const LEVELS = ['full', 'balance', 'hidden'] as const;
 const KINDS = ['bank', 'broker', 'loan'] as const;
 
 export const NewInvite = z.object({
-  email: z.email('Podaj poprawny adres e-mail').max(200),
-  role: z.enum(['manager', 'viewer', 'child'], 'Wybierz rolę'),
+  email: z.email(tr('household.validEmail')).max(200),
+  role: z.enum(['manager', 'viewer', 'child'], tr('household.pickRole')),
 });
 export type NewInvite = z.infer<typeof NewInvite>;
 export const RoleChange = z.object({
-  role: z.enum(ROLES, 'Wybierz rolę'),
+  role: z.enum(ROLES, tr('household.pickRole')),
   password: z.string().max(200).optional(),
 });
 export const Visibility = z.object({
   kind: z.enum(KINDS),
   id: z.number().int().positive(),
   userId: z.number().int().positive(),
-  level: z.enum(LEVELS, 'Wybierz, co ta osoba widzi'),
+  level: z.enum(LEVELS, tr('household.pickLevel')),
 });
 export type Visibility = z.infer<typeof Visibility>;
-export const Defaults = z.object({ defaultLevel: z.enum(LEVELS, 'Wybierz domyślną widoczność') });
+export const Defaults = z.object({ defaultLevel: z.enum(LEVELS, tr('household.pickDefaultLevel')) });
 export const WhoseBody = z.object({
   whose: z.union([z.literal('all'), z.literal('shared'), z.number().int().positive()]),
 });
@@ -124,7 +125,7 @@ export class HouseholdService {
   @Writes('owner')
   async invite(user: User, b: NewInvite): Promise<{ id: number; token: string; expiresAt: Date }> {
     const taken = await this.db.one('SELECT 1 FROM users WHERE lower(email) = lower($1)', [b.email]);
-    if (taken) throw new ConflictException('Ta osoba ma już konto w Bilansie. Zaproś inny adres.');
+    if (taken) throw new ConflictException(problem('household.alreadyHasAccount'));
     const token = randomBytes(24).toString('base64url');
     const expiresAt = inviteExpiry(new Date(), INVITE_DAYS);
     const row = await this.db.first<{ id: number }>(
@@ -142,7 +143,7 @@ export class HouseholdService {
        AND revoked_at IS NULL RETURNING id`,
       [id, user.householdId],
     );
-    if (!row) throw new NotFoundException('Nie ma takiego zaproszenia.');
+    if (!row) throw new NotFoundException(problem('household.noInvite'));
   }
 
   /**
@@ -155,23 +156,21 @@ export class HouseholdService {
       'SELECT role FROM users WHERE id = $1 AND household_id = $2',
       [id, user.householdId],
     );
-    if (!person) throw new NotFoundException('Nie ma takiej osoby w domu.');
+    if (!person) throw new NotFoundException(problem('common.noPerson'));
     if (person.role === 'child' && role !== 'child') {
       if (!password)
         throw new BadRequestException({
-          message: 'Podaj swoje hasło, aby zmienić rolę dziecka.',
-          fields: { password: 'Podaj hasło' },
+          message: tr('household.passwordForChildRole'),
+          fields: { password: tr('household.givePassword') },
         });
       await this.auth.verifyPassword(user.id, password);
     }
     await this.db.tx(async (q) => {
       const members = await this.lockMembers(q, user.householdId);
       const now = members.find((m) => m.id === id);
-      if (!now) throw new NotFoundException('Nie ma takiej osoby w domu.');
-      if (now.role !== person.role)
-        throw new ConflictException('Rola tej osoby właśnie się zmieniła. Spróbuj jeszcze raz.');
-      if (!keepsOwner(members, id, { role }))
-        throw new ConflictException('Dom musi mieć właściciela. Najpierw nadaj tę rolę komuś innemu.');
+      if (!now) throw new NotFoundException(problem('common.noPerson'));
+      if (now.role !== person.role) throw new ConflictException(problem('household.roleJustChanged'));
+      if (!keepsOwner(members, id, { role })) throw new ConflictException(problem('household.ownerNeeded'));
       await q.query('UPDATE users SET role = $2 WHERE id = $1', [id, role]);
     });
   }
@@ -179,12 +178,11 @@ export class HouseholdService {
   /** Ends every session and token of the person at once; their data stays in the household. */
   @Writes('owner')
   async revoke(user: User, id: number): Promise<void> {
-    if (id === user.id) throw new BadRequestException('Nie możesz odebrać dostępu sobie.');
+    if (id === user.id) throw new BadRequestException(problem('household.notYourself'));
     await this.db.tx(async (q) => {
       const members = await this.lockMembers(q, user.householdId);
-      if (!members.some((m) => m.id === id)) throw new NotFoundException('Nie ma takiej osoby w domu.');
-      if (!keepsOwner(members, id, 'revoke'))
-        throw new ConflictException('Dom musi mieć właściciela. Najpierw nadaj tę rolę komuś innemu.');
+      if (!members.some((m) => m.id === id)) throw new NotFoundException(problem('common.noPerson'));
+      if (!keepsOwner(members, id, 'revoke')) throw new ConflictException(problem('household.ownerNeeded'));
       await q.query('UPDATE users SET disabled_at = coalesce(disabled_at, now()) WHERE id = $1', [id]);
       await q.query('DELETE FROM sessions WHERE user_id = $1', [id]);
       await q.query('DELETE FROM api_tokens WHERE user_id = $1', [id]);
@@ -197,7 +195,7 @@ export class HouseholdService {
       'UPDATE users SET disabled_at = NULL WHERE id = $1 AND household_id = $2 RETURNING id',
       [id, user.householdId],
     );
-    if (!row) throw new NotFoundException('Nie ma takiej osoby w domu.');
+    if (!row) throw new NotFoundException(problem('common.noPerson'));
   }
 
   /**
@@ -253,9 +251,9 @@ export class HouseholdService {
         [b.userId, user.householdId],
       ),
     ]);
-    if (!person) throw new NotFoundException('Nie ma takiej osoby w domu.');
+    if (!person) throw new NotFoundException(problem('common.noPerson'));
     if (!levelChoices(person, account.owner).includes(b.level))
-      throw new BadRequestException('Tej osobie nie można ustawić takiej widoczności tego konta.');
+      throw new BadRequestException(problem('household.levelNotAllowed'));
     await this.db.tx(async (q) => {
       await q.query(`DELETE FROM account_access WHERE user_id = $1 AND ${COLUMN[b.kind]} = $2`, [
         b.userId,
@@ -281,7 +279,7 @@ export class HouseholdService {
       whose,
       user.householdId,
     ]);
-    if (!row) throw new NotFoundException('Nie ma takiej osoby w domu.');
+    if (!row) throw new NotFoundException(problem('common.noPerson'));
     return whose;
   }
 
@@ -294,7 +292,7 @@ export class HouseholdService {
       `SELECT id, name, household_id AS "householdId", role FROM users WHERE id = $1 AND household_id = $2`,
       [id, user.householdId],
     );
-    if (!person) throw new NotFoundException('Nie ma takiej osoby w domu.');
+    if (!person) throw new NotFoundException(problem('common.noPerson'));
     const [mine, theirs, accounts] = await Promise.all([
       this.access.scope({ ...user, whose: null }),
       this.access.scope(person),

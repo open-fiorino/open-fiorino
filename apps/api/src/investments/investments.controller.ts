@@ -10,6 +10,7 @@ import { ASSET_CLASSES, REGIONS } from './mix.js';
 import { DIVIDENDS, MixService } from './mix.service.js';
 import { PositionsService } from './positions.service.js';
 import { TradeInput, TradesService } from './trades.service.js';
+import { tr } from '../i18n/texts.js';
 
 const id = z.coerce.number().int().positive().optional();
 const accountType = z.enum(ACCOUNT_TYPES);
@@ -22,7 +23,7 @@ const SeriesScope = Scope.extend({
 });
 const Search = z.object({ q: z.string().trim().min(2).max(60) });
 const currency = z.enum(['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RON', 'CHF']);
-const accountName = z.string().trim().min(1, 'Podaj nazwę').max(60);
+const accountName = z.string().trim().min(1, tr('common.giveName')).max(60);
 const broker = z.enum(BROKER_IDS);
 const brokerName = z.string().trim().max(60).nullable();
 const AccountPatch = z
@@ -39,7 +40,7 @@ const PriceSymbol = z.object({
   yahooSymbol: z
     .string()
     .trim()
-    .regex(/^[A-Za-z0-9.^=-]{1,20}$/, 'Symbol może mieć litery, cyfry i znaki . - ^ =')
+    .regex(/^[A-Za-z0-9.^=-]{1,20}$/, tr('investments.symbolCharacters'))
     .nullable(),
 });
 const DividendYear = z.object({
@@ -48,11 +49,15 @@ const DividendYear = z.object({
   money,
   year: z.coerce.number().int().min(1990).max(2100).optional(),
 });
-const share = z.number().int('Podaj całe procenty').min(0, 'Od 0 do 100').max(100, 'Od 0 do 100');
+const share = z
+  .number()
+  .int(tr('investments.wholePercent'))
+  .min(0, tr('investments.percentRange'))
+  .max(100, tr('investments.percentRange'));
 const Plan = z
   .object({ stock: share, fund: share, bond: share, cash: share })
   .refine((p) => p.stock + p.fund + p.bond + p.cash === 100, {
-    message: 'Udziały muszą dać razem 100%',
+    message: tr('investments.sharesSum'),
     path: ['stock'],
   });
 const Benchmark = z.object({ yahooSymbol: PriceSymbol.shape.yahooSymbol });
@@ -68,7 +73,10 @@ const NewTrades = z
     items: z.array(TradeInput).min(1).max(200),
     allowDuplicates: z.boolean().default(false),
   })
-  .refine((b) => !b.accountId !== !b.newAccount, { message: 'Wybierz rachunek', path: ['account'] });
+  .refine((b) => !b.accountId !== !b.newAccount, {
+    message: tr('investments.pickAccount'),
+    path: ['account'],
+  });
 
 @Controller('investments')
 export class InvestmentsController {

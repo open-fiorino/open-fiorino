@@ -5,6 +5,7 @@ import type { User } from '../auth/auth.service.js';
 import { EVERYONE, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
 import { Dashboard, FeatureParam, FeaturesPatch, LayoutService } from './layout.service.js';
+import { problem } from '../i18n/texts.js';
 
 @Controller('layout')
 export class LayoutController {
@@ -25,7 +26,7 @@ export class LayoutController {
   @Roles(...EVERYONE)
   later(@CurrentUser() user: User, @Param('id') id: string) {
     const f = FeatureParam.safeParse(id);
-    if (!f.success) throw new NotFoundException('Nie ma takiego filaru ani dodatku.');
+    if (!f.success) throw new NotFoundException(problem('layout.noFeature'));
     return this.layout.later(user, f.data);
   }
 

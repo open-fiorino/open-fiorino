@@ -17,6 +17,7 @@ import {
   type MonthSum,
   netWorth,
 } from './engine.js';
+import { problem, tr } from '../i18n/texts.js';
 
 const COUNTED = `NOT t.transfer AND NOT ${maybeDuplicate('t.id', '$4')}`;
 
@@ -24,32 +25,19 @@ export const TABS = ['wealth', 'flow', 'categories', 'loans', 'year'] as const;
 export type Tab = (typeof TABS)[number];
 
 const day = z.iso
-  .date('Podaj dzień jako RRRR-MM-DD')
-  .refine((d) => d >= '2000-01-01' && d <= '2100-12-31', 'Podaj dzień jako RRRR-MM-DD');
+  .date(tr('reports.dayFormat'))
+  .refine((d) => d >= '2000-01-01' && d <= '2100-12-31', tr('reports.dayFormat'));
 export const ReportQuery = z.object({ day: day.optional() });
 export const CsvQuery = z.object({
   day: day.optional(),
-  tab: z.enum(TABS, { error: 'Wybierz zakładkę raportu' }),
+  tab: z.enum(TABS, { error: tr('reports.pickTab') }),
 });
 
-const MONTHS = [
-  'styczeń',
-  'luty',
-  'marzec',
-  'kwiecień',
-  'maj',
-  'czerwiec',
-  'lipiec',
-  'sierpień',
-  'wrzesień',
-  'październik',
-  'listopad',
-  'grudzień',
-];
-const monthName = (key: string) => `${MONTHS[Number(key.slice(5)) - 1]} ${key.slice(0, 4)}`;
+const MONTH = new Intl.DateTimeFormat('pl', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const monthName = (key: string) => MONTH.format(new Date(`${key}-01T00:00:00Z`));
 const pct = (x: number | null) =>
   x === null ? '' : `${String(Math.round(x * 1000) / 10).replace('.', ',')}%`;
-const money = (x: number | null) => (x === null ? 'brak danych' : plMoney(x));
+const money = (x: number | null) => (x === null ? tr('reports.noData') : plMoney(x));
 
 export type Report = Awaited<ReturnType<ReportsService['report']>>;
 
@@ -66,7 +54,7 @@ export class ReportsService {
 
   async report(m: Member, year: number, asked = today()) {
     if (year < 2000 || year > Number(asked.slice(0, 4))) {
-      throw new BadRequestException(`Wybierz rok od 2000 do ${asked.slice(0, 4)}.`);
+      throw new BadRequestException(problem('reports.pickYear', { last: asked.slice(0, 4) }));
     }
     const end = year < Number(asked.slice(0, 4)) ? `${year}-12-31` : asked;
     const prevEnd = `${year - 1}-12-31`;
@@ -236,17 +224,20 @@ export class ReportsService {
 
   async csv(m: Member, year: number, tab: Tab, asked?: string): Promise<string> {
     const r = await this.report(m, year, asked);
-    const head = [`Raport ${year}`, r.inProgress ? `stan na ${r.end}` : 'cały rok'];
+    const head = [
+      tr('reports.title', { year }),
+      r.inProgress ? tr('reports.asOf', { end: r.end }) : tr('reports.wholeYear'),
+    ];
     const lines: (string | number)[][] = [head, []];
     if (tab === 'wealth') {
       lines.push([
-        'Koniec okresu',
-        'Gotówka i konta',
-        'Inwestycje',
-        'Razem',
-        'Zmiana',
-        'w tym odłożone',
-        'w tym zyski',
+        tr('reports.periodEnd'),
+        tr('reports.cash'),
+        tr('reports.investments'),
+        tr('reports.total'),
+        tr('reports.change'),
+        tr('reports.ofWhichSaved'),
+        tr('reports.ofWhichGains'),
       ]);
       for (const q of r.net.quarters) {
         const opt = (x: number | null) => (x === null ? '' : plMoney(x));
@@ -262,7 +253,7 @@ export class ReportsService {
       }
       if (r.net.change !== null) {
         lines.push([
-          `Razem od ${r.net.start}`,
+          tr('reports.totalSince', { start: r.net.start }),
           '',
           '',
           '',
@@ -271,11 +262,21 @@ export class ReportsService {
           plMoney(r.net.gains!),
         ]);
       }
-      lines.push([], ['Koniec miesiąca', 'Gotówka i konta', 'Inwestycje', 'Razem']);
+      lines.push(
+        [],
+        [tr('reports.monthEnd'), tr('reports.cash'), tr('reports.investments'), tr('reports.total')],
+      );
       for (const p of r.net.points)
         lines.push([p.date, money(p.bank), plMoney(p.investments), money(p.total)]);
     } else if (tab === 'flow') {
-      lines.push(['Miesiąc', 'Wpływy', 'Wydatki', 'Odłożone', 'Odłożona część wpływów', 'Uwagi']);
+      lines.push([
+        tr('reports.month'),
+        tr('reports.income'),
+        tr('reports.spending'),
+        tr('reports.saved'),
+        tr('reports.savedShare'),
+        tr('reports.notes'),
+      ]);
       for (const x of r.flow.months) {
         lines.push([
           monthName(x.month),
@@ -283,15 +284,22 @@ export class ReportsService {
           money(x.expenses),
           money(x.saved),
           pct(x.share),
-          x.inProgress ? 'miesiąc w toku' : '',
+          x.inProgress ? tr('reports.monthInProgressInline') : '',
         ]);
       }
       const t = r.flow.total;
-      lines.push(['Razem', plMoney(t.income), plMoney(t.expenses), plMoney(t.saved), pct(t.share), '']);
+      lines.push([
+        tr('reports.total'),
+        plMoney(t.income),
+        plMoney(t.expenses),
+        plMoney(t.saved),
+        pct(t.share),
+        '',
+      ]);
       const a = r.flow.average;
       if (a) {
         lines.push([
-          `Średnio (${monthName(a.from)} – ${monthName(a.to)})`,
+          tr('reports.averageOf', { from: monthName(a.from), to: monthName(a.to) }),
           plMoney(a.income),
           plMoney(a.expenses),
           plMoney(a.saved),
@@ -301,7 +309,13 @@ export class ReportsService {
       }
     } else if (tab === 'categories') {
       const c = r.categories;
-      lines.push(['Kategoria', 'Średnio w miesiącu', `Średnio ${year - 1}`, 'Zmiana', 'Miesiąc w toku']);
+      lines.push([
+        tr('reports.category'),
+        tr('reports.averageMonthly'),
+        tr('reports.averageIn', { year: year - 1 }),
+        tr('reports.change'),
+        tr('reports.monthInProgress'),
+      ]);
       for (const x of [...c.rows, c.total]) {
         lines.push([
           x.name,
@@ -312,7 +326,14 @@ export class ReportsService {
         ]);
       }
     } else if (tab === 'loans') {
-      lines.push(['Rok', 'Liczba rat', 'Raty razem', 'Odsetki', 'Kapitał', 'Nadpłaty']);
+      lines.push([
+        tr('reports.year'),
+        tr('reports.installmentCount'),
+        tr('reports.installmentsTotal'),
+        tr('reports.interest'),
+        tr('reports.principal'),
+        tr('reports.overpayments'),
+      ]);
       for (const y of r.loans.years) {
         lines.push([
           y.year,
@@ -325,7 +346,7 @@ export class ReportsService {
       }
       const t = r.loans.total;
       lines.push([
-        'Razem',
+        tr('reports.total'),
         t.count,
         plMoney(t.paid),
         plMoney(t.interest),
@@ -335,19 +356,19 @@ export class ReportsService {
     } else {
       const s = r.summary;
       lines.push(
-        ['Pozycja', 'Wartość'],
-        ['Odłożone', money(s.saved)],
-        ['Odłożona część wpływów', pct(s.share)],
-        [`Odłożona część wpływów w ${year - 1}`, pct(s.previousShare)],
-        ['Najlepszy miesiąc', s.best ? `${monthName(s.best.month)}: ${plMoney(s.best.saved)}` : ''],
+        [tr('reports.item'), tr('reports.value')],
+        [tr('reports.saved'), money(s.saved)],
+        [tr('reports.savedShare'), pct(s.share)],
+        [tr('reports.savedShareIn', { year: year - 1 }), pct(s.previousShare)],
+        [tr('reports.bestMonth'), s.best ? `${monthName(s.best.month)}: ${plMoney(s.best.saved)}` : ''],
         [
-          'Najdroższy miesiąc',
+          tr('reports.costliestMonth'),
           s.costliest ? `${monthName(s.costliest.month)}: ${plMoney(s.costliest.expenses)}` : '',
         ],
-        ['Zwykle wydane w miesiącu', money(s.typical)],
-        ['Zmiana oszczędności i inwestycji', money(s.change)],
-        ['Zyski z inwestycji', money(s.gains)],
-        ['Odsetki od kredytów', money(s.interest)],
+        [tr('reports.usuallySpent'), money(s.typical)],
+        [tr('reports.wealthChange'), money(s.change)],
+        [tr('reports.investmentGains'), money(s.gains)],
+        [tr('reports.loanInterest'), money(s.interest)],
       );
     }
     return csv(lines);

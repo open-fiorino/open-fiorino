@@ -10,20 +10,21 @@ import { majorOf, unitOf } from '../prices/currency.js';
 import { FxRates, lastTable } from '../prices/fx.js';
 import { type LossEntry, type Pit38, pit38, type RateBefore, type TaxOp } from './engine.js';
 import { DISCLAIMER, FIELD_LABELS, type FieldKey, RULES, rulesFor } from './rules.js';
+import { problem, tr } from '../i18n/texts.js';
 
-const amount = z.number().min(0, 'Kwota nie może być ujemna').max(1e11, 'Za duża kwota');
+const amount = z.number().min(0, tr('common.amountNegative')).max(1e11, tr('tax.amountTooLarge'));
 export const Pit8c = z.object({ revenue: amount.nullable(), cost: amount.nullable() });
 export type Pit8c = z.infer<typeof Pit8c>;
 export const LossInput = z
-  .object({ amount: amount.positive('Podaj stratę większą od zera'), deducted: amount.default(0) })
+  .object({ amount: amount.positive(tr('tax.lossAboveZero')), deducted: amount.default(0) })
   .refine((l) => l.deducted <= l.amount, {
-    message: 'Odliczone nie może być większe niż strata',
+    message: tr('tax.deductedTooLarge'),
     path: ['deducted'],
   });
 export type LossInput = z.infer<typeof LossInput>;
 
 const checkYear = (year: number) => {
-  if (year < 2000 || year > 2100) throw new BadRequestException('Podaj rok od 2000 do 2100.');
+  if (year < 2000 || year > 2100) throw new BadRequestException(problem('tax.yearRange'));
 };
 
 @Injectable()
@@ -58,7 +59,7 @@ export class TaxService {
     const rules = rulesFor(year);
     if (!rules) {
       throw new NotFoundException(
-        `Nie mamy jeszcze sprawdzonych zasad PIT-38 za ${year}. Wybierz rok ${RULES.map((r) => r.year).join(', ')}.`,
+        problem('tax.rulesUnchecked', { year, years: RULES.map((r) => r.year).join(', ') }),
       );
     }
     const [{ ops, instruments, rateBefore }, saved, manual] = await Promise.all([
@@ -95,28 +96,28 @@ export class TaxService {
 
   async csv(m: Member, year: number): Promise<string> {
     const r = await this.pit38(m, year);
-    if (!r.complete) throw new BadRequestException('Uzupełnij historię, zanim pobierzesz zestawienie.');
+    if (!r.complete) throw new BadRequestException(problem('tax.completeHistory'));
     const lines: (string | number)[][] = [
-      [`PIT-38 za ${year}`],
+      [tr('tax.pit38For', { year })],
       [r.disclaimer],
       [],
-      ['Pozycja', 'Pole', 'Kwota'],
+      [tr('tax.item'), tr('tax.field'), tr('tax.amount')],
       ...r.fields.map((f) => [f.label, f.field ?? '', plMoney(f.amount)]),
       [],
       [
-        'Data sprzedaży',
-        'Rachunek',
-        'Walor',
-        'Ilość',
-        'Kwota na rachunku',
-        'Waluta',
-        'Kurs NBP',
-        'Z dnia',
-        'Przychód',
-        'Koszt',
-        'W tym prowizje',
-        'Wynik',
-        'Zakupy (data, ilość, kwota, kurs)',
+        tr('tax.saleDate'),
+        tr('tax.account'),
+        tr('tax.asset'),
+        tr('tax.quantity'),
+        tr('tax.accountAmount'),
+        tr('tax.currency'),
+        tr('tax.nbpRate'),
+        tr('tax.rateDay'),
+        tr('tax.revenue'),
+        tr('tax.cost'),
+        tr('tax.ofWhichFees'),
+        tr('tax.result'),
+        tr('tax.buysColumn'),
       ],
       ...r.sales.map((s) => [
         s.date,
@@ -132,14 +133,19 @@ export class TaxService {
         plMoney(s.fees),
         plMoney(s.result),
         s.bought
-          .map(
-            (b) =>
-              `${b.date} ${plNum(b.quantity)} szt. ${plMoney(b.amount)} ${b.currency}${b.rate ? ` × ${plNum(b.rate.rate)}` : ''}`,
+          .map((b) =>
+            tr('tax.buyCell', {
+              date: b.date,
+              quantity: plNum(b.quantity),
+              amount: plMoney(b.amount),
+              currency: b.currency,
+              rate: b.rate ? tr('tax.buyCellRate', { rate: plNum(b.rate.rate) }) : '',
+            }),
           )
           .join('; '),
       ]),
       [
-        'Razem',
+        tr('tax.total'),
         '',
         '',
         '',
@@ -158,13 +164,13 @@ export class TaxService {
       lines.push(
         [],
         [
-          'Data dywidendy',
-          'Walor',
-          'Kraj',
-          'Przed podatkiem',
-          'Pobrane u źródła',
-          'Stawka z umowy',
-          'Do odliczenia',
+          tr('tax.dividendDate'),
+          tr('tax.asset'),
+          tr('tax.country'),
+          tr('tax.beforeTax'),
+          tr('tax.withheld'),
+          tr('tax.treatyRate'),
+          tr('tax.deductible'),
         ],
         ...r.dividends.rows.map((d) => [
           d.date,
@@ -206,7 +212,7 @@ export class TaxService {
       'DELETE FROM tax_losses WHERE user_id = $1 AND year = $2 RETURNING year',
       [m.id, year],
     );
-    if (!rows.length) throw new NotFoundException('Nie ma wpisanej straty z tego roku.');
+    if (!rows.length) throw new NotFoundException(problem('tax.noLoss'));
   }
 
   /**

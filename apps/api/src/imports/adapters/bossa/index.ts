@@ -1,13 +1,14 @@
 import type { BrokerAdapter } from '../adapter.js';
 import { fileRows } from '../mapped.js';
 import { findBossaTable, parseBossa } from './bossa-parser.js';
+import { tr } from '../../../i18n/texts.js';
 
 export const bossa: BrokerAdapter = {
   id: 'bossa',
   broker: 'bossa',
-  name: 'Historia rachunku z Bossy (DM BOŚ)',
+  name: tr('imports.bossaName'),
   verified: false,
-  hint: 'Na bossa.pl zaloguj się do rachunku i wybierz Portfel → Historia finansowa. Ustaw zakres od otwarcia rachunku, zaznacz „Eksportuj do CSV” i kliknij Wykonaj. Sam eksport z Historii papierów ma tylko transakcje, bez dywidend i wpłat.',
+  hint: tr('imports.bossaHow'),
   accept: '.csv',
   detect(file) {
     try {

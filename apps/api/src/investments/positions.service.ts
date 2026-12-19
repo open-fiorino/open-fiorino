@@ -15,6 +15,7 @@ import {
   OPERATION_COLUMNS,
   OPERATION_TABLES,
 } from './investments.service.js';
+import { problem } from '../i18n/texts.js';
 
 interface OperationRow {
   id: number;
@@ -115,7 +116,7 @@ export class PositionsService {
       money: chosen.money,
     });
     const i = data.instruments.get(id);
-    if (!i) throw new NotFoundException('Nie masz takiego waloru.');
+    if (!i) throw new NotFoundException(problem('investments.noAsset'));
     const names = new Map(accounts.map((a) => [a.id, a.name]));
     const { result, currency, prices } = viewOf(data, i, chosen.money);
     const first = data.result.trades[0]?.date ?? today();
@@ -208,7 +209,7 @@ export class PositionsService {
        FROM ${OPERATION_TABLES} WHERE o.id = $1 AND o.account_id = ANY($2::bigint[])`,
       [id, scope.whole.ids('broker', 'full')],
     );
-    if (!op) throw new NotFoundException('Nie ma takiej operacji.');
+    if (!op) throw new NotFoundException(problem('investments.noOperation'));
     const data = await this.investments.load([op.accountId], { instrumentId: op.instrumentId ?? 0, money });
     const i = op.instrumentId === null ? undefined : data.instruments.get(op.instrumentId);
     const { result, currency, prices } = viewOf(data, i, money);

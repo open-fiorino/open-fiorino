@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { grosze } from '../common/money.js';
+import { tr } from '../i18n/texts.js';
 
 export const DEFAULT_CATEGORIES = [
   'Jedzenie i zakupy',
@@ -231,17 +232,15 @@ export interface SplitPart {
 
 /** Why parts cannot split `amount`: at least two, each with its sign, summing to it to the grosz; null when they can. */
 export function splitError(amount: number, parts: SplitPart[]): string | null {
-  if (parts.length < 2) return 'Podział ma co najmniej dwie części.';
+  if (parts.length < 2) return tr('bank.splitTwoParts');
   if (parts.some((p) => grosze(p.amount) === 0 || Math.sign(p.amount) !== Math.sign(amount)))
-    return amount < 0
-      ? 'Każda część wydatku to kwota mniejsza od zera.'
-      : 'Każda część wpływu to kwota większa od zera.';
+    return amount < 0 ? tr('bank.splitExpenseSign') : tr('bank.splitIncomeSign');
   const rest = grosze(amount) - parts.reduce((s, p) => s + grosze(p.amount), 0);
   if (rest === 0) return null;
   const left = (Math.abs(rest) / 100).toFixed(2).replace('.', ',');
   return Math.sign(rest) === Math.sign(amount)
-    ? `Części są mniejsze od kwoty transakcji o ${left} zł.`
-    : `Części są większe od kwoty transakcji o ${left} zł.`;
+    ? tr('bank.splitTooSmall', { left })
+    : tr('bank.splitTooLarge', { left });
 }
 
 /** Tags as written, trimmed, without repeats that differ only in letter case. */

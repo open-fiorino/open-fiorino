@@ -1,6 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 import { strFromU8, unzipSync } from 'fflate';
 import { parse as parseHtml } from 'node-html-parser';
+import { tr } from '../i18n/texts.js';
 
 export type Cell = string | number | null;
 export type Sheets = Record<string, Cell[][]>;
@@ -53,9 +54,7 @@ export function readXlsx(buf: Uint8Array): Sheets {
       }
       total += f.originalSize;
       if (total > MAX_UNZIPPED) {
-        throw new Error(
-          'Plik jest za duży po rozpakowaniu. Wyeksportuj krótszy okres i wgraj każdą część osobno.',
-        );
+        throw new Error(tr('imports.unpackedTooLarge'));
       }
       return true;
     },
@@ -70,9 +69,7 @@ export function readXlsx(buf: Uint8Array): Sheets {
   );
   const list = arr<Record<string, string>>(doc('xl/workbook.xml')?.workbook?.sheets?.sheet);
   if (list.length > MAX_SHEETS) {
-    throw new Error(
-      'Plik ma za dużo arkuszy. Zostaw w nim tylko arkusz z historią rachunku i wgraj go ponownie.',
-    );
+    throw new Error(tr('imports.tooManySheets'));
   }
   const out: Sheets = {};
   const read = new Set<string>();
@@ -84,7 +81,7 @@ export function readXlsx(buf: Uint8Array): Sheets {
     const sheetRows = arr<{ c?: XlsxCell | XlsxCell[] }>(doc(target)?.worksheet?.sheetData?.row);
     rowCount += sheetRows.length;
     if (rowCount > MAX_ROWS) {
-      throw new Error('Plik ma za dużo wierszy. Wyeksportuj krótszy okres i wgraj każdą część osobno.');
+      throw new Error(tr('imports.tooManyRows'));
     }
     const rows: Cell[][] = [];
     for (const r of sheetRows) {
@@ -105,9 +102,7 @@ export function readXlsx(buf: Uint8Array): Sheets {
                   : Number(v);
         if (i >= MAX_COLUMNS) {
           if (value === null) continue;
-          throw new Error(
-            'Arkusz ma za dużo kolumn. Zostaw w pliku tylko tabelę z historią rachunku i wgraj go ponownie.',
-          );
+          throw new Error(tr('imports.tooManyColumns'));
         }
         while (row.length < i) row.push(null);
         row[i] = value;
@@ -189,7 +184,7 @@ function readHtml(buf: Uint8Array): Cell[][] {
 export function readSheets(buf: Uint8Array): Sheets {
   if (buf[0] === 0x50 && buf[1] === 0x4b) return readXlsx(buf);
   if (buf[0] === 0xd0 && buf[1] === 0xcf) {
-    throw new Error('To stary format .xls. Zapisz plik jako .xlsx i wgraj ponownie.');
+    throw new Error(tr('imports.oldXls'));
   }
   const head = Buffer.from(buf.subarray(0, 4000)).toString('latin1');
   if (/mime-version|<html|<table|<!doctype html/i.test(head)) return { html: readHtml(buf) };

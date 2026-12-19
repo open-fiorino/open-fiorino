@@ -1,12 +1,13 @@
 import type { BrokerAdapter } from '../adapter.js';
 import { csvRows, isFlexCsvHeader, isFlexXml, parseFlex, readFlexCsv, readFlexXml } from './ibkr-parser.js';
+import { tr } from '../../../i18n/texts.js';
 
 export const ibkr: BrokerAdapter = {
   id: 'ibkr',
   broker: 'ibkr',
-  name: 'Raport Flex Query z Interactive Brokers (XML lub CSV)',
+  name: tr('imports.ibkrName'),
   verified: false,
-  hint: 'W Client Portal wybierz Performance & Reports → Flex Queries i utwórz Activity Flex Query z sekcjami Account Information, Trades (Executions), Cash Transactions i Corporate Actions. Ustaw okres od otwarcia rachunku, format XML albo CSV i datę yyyyMMdd, uruchom zapytanie i wgraj pobrany plik.',
+  hint: tr('imports.ibkrHow'),
   accept: '.xml,.csv',
   detect(file) {
     try {

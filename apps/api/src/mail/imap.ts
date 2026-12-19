@@ -1,5 +1,6 @@
 import { connect as netConnect, type Socket } from 'node:net';
 import { connect as tlsConnect } from 'node:tls';
+import { tr } from '../i18n/texts.js';
 
 export interface MailboxLogin {
   host: string;
@@ -67,8 +68,7 @@ class Reader {
 
   push(chunk: Buffer) {
     this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
-    if (this.buf.length > MAX_RESPONSE)
-      return this.fail(new MailError('Serwer poczty przysłał za dużo danych.'));
+    if (this.buf.length > MAX_RESPONSE) return this.fail(new MailError(tr('mail.tooMuchData')));
     for (let r = this.take(); r; r = this.take()) this.queue.push(r);
     this.deliver();
   }
@@ -131,10 +131,7 @@ class ImapFolder implements MailFolder {
   async run(parts: (string | Buffer)[]): Promise<Response[]> {
     const tag = `A${++this.tag}`;
     const untagged: Response[] = [];
-    const timer = setTimeout(
-      () => this.reader.fail(new MailError('Serwer poczty nie odpowiada.')),
-      COMMAND_MS,
-    );
+    const timer = setTimeout(() => this.reader.fail(new MailError(tr('mail.serverSilent'))), COMMAND_MS);
     try {
       this.socket.write(`${tag} `);
       for (const part of parts) {
@@ -167,7 +164,7 @@ class ImapFolder implements MailFolder {
 
   private refusal(text: string): string {
     const said = text.replace(/^\S+ (NO|BAD) /i, '').slice(0, 200);
-    return `Serwer poczty odmówił: ${said}`;
+    return tr('mail.serverRefusedWith', { said });
   }
 
   async examine(folder: string) {
@@ -239,7 +236,7 @@ export class ImapSource extends MailSource {
     const socket = await new Promise<Socket>((resolve, reject) => {
       const timer = setTimeout(() => {
         s.destroy();
-        reject(new MailError('Nie mogę połączyć się z serwerem poczty. Sprawdź adres i port.'));
+        reject(new MailError(tr('mail.cannotConnect')));
       }, CONNECT_MS);
       const done = () => {
         clearTimeout(timer);
@@ -252,20 +249,18 @@ export class ImapSource extends MailSource {
         clearTimeout(timer);
         reject(
           new MailError(
-            /CERT|SSL|TLS/i.test(e.code ?? e.message)
-              ? 'Serwer poczty ma nieprawidłowy certyfikat albo nie obsługuje szyfrowania na tym porcie.'
-              : 'Nie mogę połączyć się z serwerem poczty. Sprawdź adres i port.',
+            /CERT|SSL|TLS/i.test(e.code ?? e.message) ? tr('mail.badCertificate') : tr('mail.cannotConnect'),
           ),
         );
       });
     });
     socket.on('data', (c: Buffer) => reader.push(c));
-    socket.on('error', () => reader.fail(new MailError('Połączenie z serwerem poczty zostało przerwane.')));
-    socket.on('close', () => reader.fail(new MailError('Serwer poczty zakończył połączenie.')));
+    socket.on('error', () => reader.fail(new MailError(tr('mail.connectionLost'))));
+    socket.on('close', () => reader.fail(new MailError(tr('mail.connectionClosed'))));
     const f = new ImapFolder(socket, reader);
     try {
       const greeting = await reader.next();
-      if (!/^\* (OK|PREAUTH)/i.test(greeting.text)) throw new MailError('To nie jest serwer IMAP.');
+      if (!/^\* (OK|PREAUTH)/i.test(greeting.text)) throw new MailError(tr('mail.notImap'));
       const user = quote(login.username) ?? Buffer.from(login.username, 'utf8');
       const pass = quote(login.password) ?? Buffer.from(login.password, 'utf8');
       try {
@@ -275,8 +270,8 @@ export class ImapSource extends MailSource {
             : ['LOGIN ', user, ' ', pass],
         );
       } catch (e) {
-        if (e instanceof MailError && e.message.startsWith('Serwer poczty odmówił')) {
-          throw new MailError('Serwer poczty nie przyjął loginu albo hasła.');
+        if (e instanceof MailError && e.message.startsWith(tr('mail.serverRefused'))) {
+          throw new MailError(tr('mail.wrongLogin'));
         }
         throw e;
       }

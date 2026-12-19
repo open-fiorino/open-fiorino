@@ -36,6 +36,7 @@ import { readPdf } from './pdf.js';
 import { Secrets } from './secrets.js';
 import { addDays, today } from '../common/dates.js';
 import { logLine } from '../common/log.js';
+import { problem, tr } from '../i18n/texts.js';
 
 const STATUSES = [
   'imported',
@@ -65,7 +66,7 @@ const host = z
   .toLowerCase()
   .min(1)
   .max(253)
-  .regex(/^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)$/, 'Podaj sam adres serwera, np. imap.example.com');
+  .regex(/^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)$/, tr('mail.giveServer'));
 const senders = z
   .array(
     z
@@ -73,11 +74,11 @@ const senders = z
       .trim()
       .toLowerCase()
       .max(200)
-      .regex(/^@?[^\s@]*@?[a-z0-9.-]+\.[a-z]{2,}$/, 'Podaj adres albo domenę, np. xtb.com'),
+      .regex(/^@?[^\s@]*@?[a-z0-9.-]+\.[a-z]{2,}$/, tr('mail.giveSender')),
   )
   .max(50)
   .transform(normalizeSenders)
-  .refine((l) => l.length > 0, 'Podaj co najmniej jednego nadawcę, np. xtb.com');
+  .refine((l) => l.length > 0, tr('mail.giveSenders'));
 
 export const Login = z.object({
   host,
@@ -89,9 +90,9 @@ export const Login = z.object({
 });
 export const Mailbox = Login.extend({ senders });
 export const NewPassword = z.object({
-  name: z.string().trim().min(1, 'Podaj nazwę, np. XTB').max(60),
+  name: z.string().trim().min(1, tr('mail.givePasswordName')).max(60),
   sender: z.string().trim().toLowerCase().max(200).default(''),
-  password: z.string().min(1, 'Wpisz hasło').max(500),
+  password: z.string().min(1, tr('mail.givePassword')).max(500),
 });
 export const PasswordPatch = NewPassword.partial();
 
@@ -221,7 +222,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
       `SELECT ${BOX} FROM mailboxes b WHERE ${personal('b.user_id', '$1')}`,
       [m.id],
     );
-    if (!box) throw new NotFoundException('Najpierw podłącz skrzynkę.');
+    if (!box) throw new NotFoundException(problem('mail.connectFirst'));
     const result = await this.run(box, m);
     const [after] = await this.db.query<{ lastError: string | null }>(
       'SELECT last_error AS "lastError" FROM mailboxes WHERE id = $1',
@@ -249,8 +250,8 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     );
     if (!row)
       throw new BadRequestException({
-        message: 'Hasło o tej nazwie już jest.',
-        fields: { name: 'Hasło o tej nazwie już jest.' },
+        message: tr('mail.passwordNameTaken'),
+        fields: { name: tr('mail.passwordNameTaken') },
       });
     void this.retryLater(m);
     return row;
@@ -269,12 +270,12 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
       .catch((e: { code?: string }) => {
         if (e.code === '23505')
           throw new BadRequestException({
-            message: 'Hasło o tej nazwie już jest.',
-            fields: { name: 'Hasło o tej nazwie już jest.' },
+            message: tr('mail.passwordNameTaken'),
+            fields: { name: tr('mail.passwordNameTaken') },
           });
         throw e;
       });
-    if (!rows.length) throw new NotFoundException('Nie ma takiego hasła.');
+    if (!rows.length) throw new NotFoundException(problem('mail.noPassword'));
     if (sealed) void this.retryLater(m);
   }
 
@@ -284,7 +285,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
       `DELETE FROM pdf_passwords WHERE id = $1 AND ${personal('user_id', '$2')} RETURNING id`,
       [id, m.id],
     );
-    if (!rows.length) throw new NotFoundException('Nie ma takiego hasła.');
+    if (!rows.length) throw new NotFoundException(problem('mail.noPassword'));
   }
 
   /** Every mailbox, one after another; for the timer. */
@@ -324,7 +325,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     let imported = 0;
     try {
       if (!mayWrite(m)) {
-        throw new MailError('Twoja rola w domu pozwala tylko oglądać, więc skrzynka nie jest sprawdzana.');
+        throw new MailError(tr('mail.viewerNotChecked'));
       }
       const password = this.openSecret(box.secret);
       folder = await this.open(await this.target(box, password), box.folder);
@@ -387,7 +388,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
       );
     } catch (e) {
       const known = e instanceof MailError || e instanceof HttpException;
-      const said = known ? e.message : 'Nie udało się sprawdzić skrzynki. Spróbuj później.';
+      const said = known ? e.message : tr('mail.checkFailed');
       if (!known) this.log.error(logLine`mailbox ${box.id}: ${e instanceof Error ? e.name : 'error'}`);
       await this.db.query('UPDATE mailboxes SET checked_at = now(), last_error = $2 WHERE id = $1', [
         box.id,
@@ -420,11 +421,10 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
          AND status IN ('imported', 'duplicate')`,
         [box.id, messageId],
       );
-      if (twin)
-        return { status: 'duplicate', reason: 'Ten sam mail już był odebrany, pominięty.', attachments: [] };
+      if (twin) return { status: 'duplicate', reason: tr('mail.alreadyReceived'), attachments: [] };
     }
     const raw = await folder.body(uid);
-    if (!raw) return { status: 'failed', reason: 'Serwer poczty nie oddał treści maila.', attachments: [] };
+    if (!raw) return { status: 'failed', reason: tr('mail.noBody'), attachments: [] };
     if (raw.length > LIMITS.maxMessageBytes)
       return { status: 'rejected', reason: screenHead(sender, raw.length, box.senders)!, attachments: [] };
     const mail = parseMail(raw);
@@ -474,10 +474,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
             return await brokerFile();
           } catch (e2) {
             if (!(e2 instanceof BadRequestException)) throw e2;
-            return out(
-              'unrecognized',
-              `${f.name}: nie rozpoznaję układu. Wgraj plik ręcznie i wskaż kolumny.`,
-            );
+            return out('unrecognized', tr('mail.layoutUnknown', { name: f.name }));
           }
         }
       }
@@ -486,16 +483,16 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
         return out(
           'password',
           pdf.tried
-            ? `${f.name}: żadne hasło z sejfu nie pasuje. Mail poczeka na właściwe.`
-            : `${f.name}: PDF z hasłem, a w sejfie nie ma hasła dla tego nadawcy. Mail poczeka.`,
+            ? tr('mail.noPasswordFits', { name: f.name })
+            : tr('mail.noPasswordForSender', { name: f.name }),
         );
       }
       if (pdf.kind === 'too-big' || pdf.kind === 'too-slow') {
         const limit =
           pdf.kind === 'too-big'
-            ? `zajmuje przy czytaniu ponad ${LIMITS.pdfMemoryBytes / 1024 / 1024} MB pamięci`
-            : `czyta się dłużej niż ${LIMITS.pdfReadMs / 1000} s`;
-        return out('failed', `${f.name}: PDF ${limit}, więc go nie czytamy. Dopisz operacje ręcznie.`);
+            ? tr('mail.pdfMemory', { size: LIMITS.pdfMemoryBytes / 1024 / 1024 })
+            : tr('mail.pdfTime', { seconds: LIMITS.pdfReadMs / 1000 });
+        return out('failed', tr('mail.pdfRefused', { name: f.name, limit }));
       }
       const text = pdf.kind === 'text' ? pdf.text : '';
       for (const adapter of ADAPTERS) {
@@ -509,12 +506,12 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
           }),
         );
       }
-      return out('unrecognized', `${f.name}: nie rozpoznaję tego PDF, nic nie dopisano.`);
+      return out('unrecognized', tr('mail.pdfUnknown', { name: f.name }));
     } catch (e) {
       if (e instanceof HttpException || e instanceof MailError)
         return out('failed', `${f.name}: ${e.message}`);
       this.log.error(logLine`attachment: ${e instanceof Error ? e.name : 'error'}`);
-      return out('failed', `${f.name}: nie udało się zapisać. Wgraj plik ręcznie.`);
+      return out('failed', tr('mail.notSaved', { name: f.name }));
     }
   }
 
@@ -535,9 +532,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     try {
       return this.secrets.open(sealed);
     } catch {
-      throw new MailError(
-        'Zapisane hasło nie daje się odczytać, bo zmienił się klucz serwera. Wpisz je ponownie.',
-      );
+      throw new MailError(tr('mail.secretUnreadable'));
     }
   }
 
@@ -551,8 +546,8 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
       );
       if (!box)
         throw new BadRequestException({
-          message: 'Wpisz hasło do skrzynki.',
-          fields: { password: 'Wpisz hasło do skrzynki.' },
+          message: tr('mail.giveMailboxPassword'),
+          fields: { password: tr('mail.giveMailboxPassword') },
         });
       try {
         password = this.openSecret(box.secret);
@@ -571,8 +566,8 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
       if (e instanceof BlockedAddressError)
         throw new BadRequestException({ message: e.message, fields: { host: e.message } });
       throw new BadRequestException({
-        message: 'Nie znam takiego serwera poczty. Sprawdź adres.',
-        fields: { host: 'Nie znam takiego serwera poczty. Sprawdź adres.' },
+        message: tr('mail.unknownServer'),
+        fields: { host: tr('mail.unknownServer') },
       });
     }
   }

@@ -33,16 +33,28 @@ import {
 } from './engine.js';
 import { sumMoney } from '../common/money.js';
 import { month } from '../common/zod.js';
+import { problem, tr } from '../i18n/texts.js';
 
-const name = z.string({ error: 'Podaj nazwę' }).trim().min(1, 'Podaj nazwę').max(40, 'Najwyżej 40 znaków');
-const group = z.enum(GROUPS, { error: 'Wybierz grupę' });
+const name = z
+  .string({ error: tr('common.giveName') })
+  .trim()
+  .min(1, tr('common.giveName'))
+  .max(40, tr('envelopes.max40'));
+const group = z.enum(GROUPS, { error: tr('envelopes.pickGroup') });
 const plan = z
-  .number({ error: 'Podaj plan' })
-  .min(0, 'Plan nie może być ujemny')
-  .max(1e9, 'To za duża kwota');
+  .number({ error: tr('envelopes.givePlan') })
+  .min(0, tr('envelopes.planNegative'))
+  .max(1e9, tr('common.amountTooLarge'));
 const ids = z.array(z.number().int().positive()).max(100);
-const userId = z.number({ error: 'Wybierz osobę' }).int().positive().nullable();
-const amount = z.number({ error: 'Podaj kwotę' }).positive('Podaj kwotę większą od zera').max(1e9);
+const userId = z
+  .number({ error: tr('envelopes.pickPerson') })
+  .int()
+  .positive()
+  .nullable();
+const amount = z
+  .number({ error: tr('common.giveAmount') })
+  .positive(tr('envelopes.amountAboveZero'))
+  .max(1e9);
 const shifts = z.array(z.object({ id: z.number().int().positive(), amount })).max(100);
 
 export const MonthQuery = z.object({ month });
@@ -58,19 +70,25 @@ export const NewEnvelope = z.object({
 export const EnvelopePatch = z
   .object({ name, group, categoryIds: ids, plan, month, userId, buffer: z.boolean() })
   .partial()
-  .refine((p) => p.plan === undefined || p.month !== undefined, 'Podaj miesiąc planu');
+  .refine((p) => p.plan === undefined || p.month !== undefined, tr('envelopes.givePlanMonth'));
 export const Start = z.object({
   month,
   items: z
     .array(z.object({ categoryId: z.number().int().positive(), name, group, plan }))
-    .min(1, 'Wybierz co najmniej jedną kopertę')
+    .min(1, tr('envelopes.pickSomeEnvelope'))
     .max(50),
 });
 export const Move = z.object({
   month,
-  from: z.number({ error: 'Wybierz kopertę' }).int().positive(),
+  from: z
+    .number({ error: tr('envelopes.pickEnvelope') })
+    .int()
+    .positive(),
   to: z.number().int().positive(),
-  amount: z.number({ error: 'Podaj kwotę' }).positive('Podaj kwotę większą od zera').max(1e9),
+  amount: z
+    .number({ error: tr('common.giveAmount') })
+    .positive(tr('envelopes.amountAboveZero'))
+    .max(1e9),
 });
 export const Cover = z.object({
   month,
@@ -78,7 +96,7 @@ export const Cover = z.object({
   id: z.number().int().positive().optional(),
   amount: amount.optional(),
 });
-export const Uncover = z.object({ month, moves: shifts.min(1, 'Nie ma czego cofnąć') });
+export const Uncover = z.object({ month, moves: shifts.min(1, tr('envelopes.nothingToUndo')) });
 export const Distribute = z.object({
   month,
   items: z.array(z.object({ id: z.number().int().positive(), amount: z.number().min(0).max(1e9) })).max(100),
@@ -86,7 +104,7 @@ export const Distribute = z.object({
 export const Next = z.object({
   month,
   plans: z.array(z.object({ id: z.number().int().positive(), plan })).max(100),
-  rest: z.enum(['buffer', 'keep'], { error: 'Wybierz, co z resztą' }),
+  rest: z.enum(['buffer', 'keep'], { error: tr('envelopes.pickRest') }),
 });
 export const UndoNext = z.object({ id: z.number().int().positive() });
 export type NewEnvelope = z.infer<typeof NewEnvelope>;
@@ -106,7 +124,7 @@ export async function forPerson(q: Queryable, householdId: number, userId: numbe
     userId,
     householdId,
   ]);
-  if (!row) throw new NotFoundException('Nie ma takiej osoby w domu.');
+  if (!row) throw new NotFoundException(problem('common.noPerson'));
 }
 
 const SPENDING = `NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AND $3::date`;
@@ -328,7 +346,7 @@ export class EnvelopesService {
       'DELETE FROM envelopes WHERE id = $1 AND household_id = $2 RETURNING id',
       [id, who.householdId],
     );
-    if (!row) throw new NotFoundException('Nie ma takiej koperty.');
+    if (!row) throw new NotFoundException(problem('envelopes.noEnvelope'));
   }
 
   /** "Dołóż z …": plan goes from one envelope to another, the month total stays the same. */
@@ -339,7 +357,7 @@ export class EnvelopesService {
       const rows = await this.plans(q, scope, m.month);
       const source = rows.find((r) => r.id === m.from);
       const target = rows.find((r) => r.id === m.to);
-      if (!source || !target) throw new NotFoundException('Nie ma takiej koperty.');
+      if (!source || !target) throw new NotFoundException(problem('envelopes.noEnvelope'));
       const r = movePlan(source, target, m.amount);
       if ('error' in r) throw new BadRequestException(r.error);
       await this.setPlan(q, source.id, m.month, r.from);
@@ -361,15 +379,15 @@ export class EnvelopesService {
       let wanted: Shift[];
       if (c.id !== undefined) {
         const target = rows.find((r) => r.id === c.id && !r.buffer);
-        if (!target) throw new NotFoundException('Nie ma takiej koperty.');
+        if (!target) throw new NotFoundException(problem('envelopes.noEnvelope'));
         wanted = [{ id: target.id, amount: c.amount ?? Math.max(0, -target.left) }];
       } else {
         wanted = overspend(rows.filter((r) => !r.buffer));
       }
       if (!wanted.some((w) => w.amount > 0))
-        throw new BadRequestException('Żadna koperta nie jest ponad plan.');
+        throw new BadRequestException(problem('envelopes.nothingOverPlan'));
       const moves = cover(wanted, buffer.left);
-      if (!moves.length) throw new BadRequestException('Bufor jest pusty.');
+      if (!moves.length) throw new BadRequestException(problem('envelopes.bufferEmpty'));
       let from = buffer;
       for (const m of moves) {
         const target = rows.find((r) => r.id === m.id)!;
@@ -393,7 +411,7 @@ export class EnvelopesService {
       let to = buffer;
       for (const m of u.moves) {
         const source = rows.find((r) => r.id === m.id && !r.buffer);
-        if (!source) throw new NotFoundException('Nie ma takiej koperty.');
+        if (!source) throw new NotFoundException(problem('envelopes.noEnvelope'));
         const r = movePlan(source, to, m.amount, 'plan');
         if ('error' in r) throw new BadRequestException(r.error);
         await this.setPlan(q, source.id, u.month, r.from);
@@ -415,7 +433,7 @@ export class EnvelopesService {
       const free = unplanned(await this.income(q, scope, from, to), rows);
       const items = d.items.filter((i) => i.amount > 0);
       const targets = items.map((i) => rows.find((x) => x.id === i.id));
-      if (targets.some((t) => !t)) throw new NotFoundException('Nie ma takiej koperty.');
+      if (targets.some((t) => !t)) throw new NotFoundException(problem('envelopes.noEnvelope'));
       const r = distribute(free, items);
       if ('error' in r) throw new BadRequestException(r.error);
       for (const [n, i] of items.entries()) {
@@ -437,7 +455,7 @@ export class EnvelopesService {
       const buffer = await this.bufferOf(q, who.householdId, rows);
       const plan = new Map(n.plans.map((p) => [p.id, p.plan]));
       if (n.plans.some((p) => !rows.some((r) => r.id === p.id && !r.buffer)))
-        throw new NotFoundException('Nie ma takiej koperty.');
+        throw new NotFoundException(problem('envelopes.noEnvelope'));
       const out = nextMonth(
         rows.filter((r) => !r.buffer).map((r) => ({ ...r, next: plan.get(r.id) ?? r.plan })),
         buffer,
@@ -488,7 +506,7 @@ export class EnvelopesService {
          WHERE id = $1 AND household_id = $2 FOR UPDATE`,
         [u.id, who.householdId],
       );
-      if (!saved) throw new NotFoundException('Tego planu nie da się już cofnąć.');
+      if (!saved) throw new NotFoundException(problem('envelopes.planUndoTooLate'));
       const r = undoNext(saved.changes, await this.rowsOf(q, who.householdId, saved.month));
       if ('changed' in r) {
         const names = await q.query<{ name: string }>(
@@ -496,9 +514,7 @@ export class EnvelopesService {
           [r.changed],
         );
         const which = names.length ? `: ${names.map((x) => x.name).join(', ')}` : '';
-        throw new ConflictException(
-          `Po ustawieniu planu ktoś zmienił koperty${which}. Cofnięcie niczego nie zmieniło, popraw plan ręcznie.`,
-        );
+        throw new ConflictException(problem('envelopes.planChangedSince', { which }));
       }
       for (const { id, row } of r.restore) {
         if (row) {
@@ -556,9 +572,9 @@ export class EnvelopesService {
   /** The Buffer among the month's plans; it works only with the envelopes method. */
   private async bufferOf<T extends { buffer: boolean }>(q: Queryable, householdId: number, rows: T[]) {
     const b = rows.find((r) => r.buffer);
-    if (!b) throw new BadRequestException('Nie ma Bufora. Utwórz kopertę i zaznacz, że to Bufor.');
+    if (!b) throw new BadRequestException(problem('envelopes.noBuffer'));
     if ((await this.budget(q, householdId)) !== 'envelopes')
-      throw new BadRequestException('Bufor działa tylko z metodą „Koperty”.');
+      throw new BadRequestException(problem('envelopes.bufferOnlyWithEnvelopes'));
     return b;
   }
 
@@ -572,7 +588,7 @@ export class EnvelopesService {
        ON CONFLICT (envelope_id, month) DO UPDATE SET amount = excluded.amount RETURNING envelope_id`,
       [who.householdId, `${m}-01`, `${addMonths(m, -1)}-01`],
     );
-    if (!rows.length) throw new BadRequestException('W poprzednim miesiącu nie ma planu do skopiowania.');
+    if (!rows.length) throw new BadRequestException(problem('envelopes.noPreviousPlan'));
     return { copied: rows.length };
   }
 
@@ -626,11 +642,11 @@ export class EnvelopesService {
        WHERE c.household_id = $1 AND c.id = ANY($2::bigint[])`,
       [householdId, wanted],
     );
-    if (found.length !== wanted.length) throw new NotFoundException('Nie ma takiej kategorii.');
+    if (found.length !== wanted.length) throw new NotFoundException(problem('common.noCategory'));
     const taken = found.find((c) => c.envelopeId !== null && c.envelopeId !== id);
     if (taken) {
       throw new BadRequestException(
-        `Kategoria „${taken.name}” jest już w kopercie „${taken.envelope}”. Najpierw ją stamtąd usuń.`,
+        problem('envelopes.categoryTaken', { name: taken.name, envelope: taken.envelope }),
       );
     }
     await q.query('DELETE FROM envelope_categories WHERE envelope_id = $1', [id]);
@@ -657,8 +673,7 @@ export class EnvelopesService {
       `SELECT 1 FROM envelopes e JOIN envelope_categories ec ON ec.envelope_id = e.id WHERE e.id = $1 AND e.buffer`,
       [id],
     );
-    if (row)
-      throw new BadRequestException('Bufor nie ma kategorii. Odznacz kategorie albo wybierz inną kopertę.');
+    if (row) throw new BadRequestException(problem('envelopes.bufferNoCategories'));
   }
 
   private async own(q: Queryable, householdId: number, id: number) {
@@ -666,7 +681,7 @@ export class EnvelopesService {
       id,
       householdId,
     ]);
-    if (!row) throw new NotFoundException('Nie ma takiej koperty.');
+    if (!row) throw new NotFoundException(problem('envelopes.noEnvelope'));
   }
 
   private async unique<T>(run: () => Promise<T>): Promise<T> {
@@ -674,9 +689,9 @@ export class EnvelopesService {
       return await run();
     } catch (e) {
       if ((e as { constraint?: string }).constraint === 'envelopes_household_id_name_key')
-        throw new BadRequestException('Koperta o tej nazwie już jest. Wybierz inną nazwę.');
+        throw new BadRequestException(problem('envelopes.nameTaken'));
       if ((e as { constraint?: string }).constraint === 'envelopes_one_buffer')
-        throw new BadRequestException('W domu jest już Bufor. Może być tylko jeden.');
+        throw new BadRequestException(problem('envelopes.oneBuffer'));
       throw e;
     }
   }

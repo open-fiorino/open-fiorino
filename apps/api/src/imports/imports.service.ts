@@ -19,6 +19,7 @@ import {
 } from './adapters/adapter.js';
 import { adapterById, ADAPTERS, detect } from './adapters/index.js';
 import { type BrokerMapping, brokerGrid, parseMapped } from './adapters/mapped.js';
+import { problem, tr } from '../i18n/texts.js';
 
 export const IMPORTS: ListSpec = {
   select: `i.id, i.kind, i.adapter, i.filename, i.rows_new AS "rowsNew", i.rows_dup AS "rowsDup",
@@ -175,7 +176,7 @@ export class ImportsService {
          FROM imports WHERE id = $1 AND household_id = $2 FOR UPDATE`,
         [id, m.householdId],
       );
-      const missing = 'Nie ma takiego wgrania.';
+      const missing = tr('imports.noImport');
       if (row?.bank) scope.needRow('bank', row.bank, 'write', missing);
       else if (row?.broker) scope.needRow('broker', row.broker, 'write', missing);
       else if (!row || !scope.mine(row.userId)) throw new NotFoundException(missing);
@@ -215,7 +216,7 @@ export class ImportsService {
       if (opts.mapping) parsed = parseMapped(file, opts.mapping);
       else {
         const picked = opts.adapter ? adapterById(opts.adapter) : undefined;
-        if (opts.adapter && !picked) throw new BrokerFormatError('Nie znam takiego formatu pliku.');
+        if (opts.adapter && !picked) throw new BrokerFormatError(tr('imports.unknownFormat'));
         const found = picked ? [{ adapter: picked, score: 1 }] : detect(file);
         if (!found.length) return this.question(file, 'mapping');
         if (found.length > 1 && found[1].score >= found[0].score - 0.1) {
@@ -229,11 +230,7 @@ export class ImportsService {
         parsed = adapter.read(file);
       }
     } catch (e) {
-      throw new BadRequestException(
-        e instanceof BrokerFormatError
-          ? e.message
-          : 'Nie mogę odczytać tego pliku. Wgraj eksport historii rachunku od maklera (.xlsx lub .csv).',
-      );
+      throw new BadRequestException(e instanceof BrokerFormatError ? e.message : tr('imports.unreadable'));
     }
     return this.importParsed(m, upload.name, parsed, {
       wrapper: opts.wrapper,
@@ -257,10 +254,7 @@ export class ImportsService {
     }
     return {
       needs,
-      message:
-        needs === 'adapter'
-          ? 'Ten plik pasuje do kilku formatów. Wybierz, od którego maklera pochodzi.'
-          : 'Nie rozpoznaję układu tego pliku. Wskaż kolumny ręcznie.',
+      message: needs === 'adapter' ? tr('imports.severalFormats') : tr('imports.layoutUnknown'),
       candidates: candidates.map((a) => ({ id: a.id, name: a.name })),
       grid,
     };
@@ -305,9 +299,7 @@ export class ImportsService {
             wrapper !== undefined || parsed.wrapper !== null,
           );
       if (account.currency !== parsed.currency && !parsed.currencyGuessed) {
-        warnings.push(
-          `Rachunek ma walutę ${account.currency}, a plik podaje ${parsed.currency}. Sprawdź ją przy rachunku.`,
-        );
+        warnings.push(tr('imports.wrongCurrency', { currency: account.currency, inFile: parsed.currency }));
       }
       const dates = parsed.ops.map((o) => o.time.slice(0, 10));
       const [imp] = await q.query<{ id: number }>(
@@ -320,7 +312,7 @@ export class ImportsService {
       await moveToTickers(q, account.id, moved);
       const replacedManual = source === 'file' ? await this.dropManualTwins(q, account.id, imp.id) : 0;
       if (replacedManual) {
-        warnings.push(`Ręcznie dodane transakcje (${replacedManual}) były też w pliku. Zostały te z pliku.`);
+        warnings.push(tr('imports.manualReplaced', { count: replacedManual }));
       }
       await q.query('UPDATE imports SET rows_new = $2, rows_dup = $3, warnings = $4 WHERE id = $1', [
         imp.id,
@@ -379,7 +371,7 @@ export class ImportsService {
       found = await byNumber(number);
     }
     if (found && !scope.allows('broker', found.id, 'write')) {
-      throw new ForbiddenException('Ten rachunek prowadzi inna osoba w domu. Plik może wgrać tylko ona.');
+      throw new ForbiddenException(problem('imports.notYourAccount'));
     }
     if (found) {
       const [account] = await q.query<{ id: number; name: string; currency: string }>(
@@ -389,7 +381,7 @@ export class ImportsService {
       );
       return account;
     }
-    const name = `${broker === 'other' ? 'Rachunek z pliku' : brokerOf(broker).name}${
+    const name = `${broker === 'other' ? tr('imports.accountFromFile') : brokerOf(broker).name}${
       kind === 'regular' ? '' : ` ${ACCOUNT_TYPE_NAMES[kind]}`
     }${parsed.currency === 'PLN' ? '' : ` ${parsed.currency}`}`;
     const [account] = await q.query<{ id: number; name: string; currency: string }>(

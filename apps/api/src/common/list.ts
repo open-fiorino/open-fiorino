@@ -3,6 +3,7 @@ import { z, type ZodType } from 'zod';
 import { Db } from '../db/db.service.js';
 import { Access, type Kind, type Member, type Need, Scope, seenTx, seesFeedback } from './access.js';
 import { ValidQuery } from './zod.js';
+import { tr } from '../i18n/texts.js';
 
 /** One query-string filter: how to read it and which SQL condition it becomes (`?` is the value). */
 export interface Filter {
@@ -10,7 +11,7 @@ export interface Filter {
   sql: string;
 }
 
-const isoDate = z.iso.date('Podaj datę jako RRRR-MM-DD');
+const isoDate = z.iso.date(tr('common.dateFormat'));
 const list = (item: ZodType) =>
   z.preprocess((v) => (typeof v === 'string' ? v.split(',').filter(Boolean) : v), z.array(item).max(100));
 

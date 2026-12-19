@@ -5,8 +5,11 @@ import { Access, seesPersonal } from '../common/access.js';
 import { type ListSpec, Lists } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import { TRANSACTIONS } from '../bank/bank.service.js';
+import { tr } from '../i18n/texts.js';
 
-export const SearchQuery = z.object({ q: z.string().trim().min(2, 'Wpisz co najmniej 2 znaki').max(100) });
+export const SearchQuery = z.object({
+  q: z.string().trim().min(2, tr('search.atLeastTwoCharacters')).max(100),
+});
 
 /** Hits of one kind; the screen behind the link lists the rest. */
 export const LIMIT = 5;

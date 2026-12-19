@@ -2,6 +2,7 @@ import { round2 } from '../../common/money.js';
 import { type Cell, readCsv } from '../sheets.js';
 import { BrokerFormatError, type BrokerFile, type ParsedOp, type RawFile } from './adapter.js';
 import { classify, parseNumber, parseTime, rowIds, symbolOf } from './common.js';
+import { tr } from '../../i18n/texts.js';
 
 /** Columns the person pointed at, 0-based; rows above `headerRows` are skipped. */
 export interface BrokerMapping {
@@ -80,12 +81,10 @@ export function parseMapped(file: RawFile, m: BrokerMapping): BrokerFile {
     });
   }
   if (!ops.length) {
-    throw new BrokerFormatError(
-      'We wskazanych kolumnach nie ma żadnej operacji z datą i kwotą. Sprawdź, czy kolumny i liczba wierszy nagłówka się zgadzają.',
-    );
+    throw new BrokerFormatError(tr('imports.mappedNothing'));
   }
   const warnings = unread.length
-    ? [`Pominąłem wiersze bez daty lub kwoty: ${unread.length} (np. „${unread[0]}”).`]
+    ? [tr('imports.mappedSkipped', { count: unread.length, example: unread[0] })]
     : [];
   return { account: null, currency: 'PLN', currencyGuessed: true, wrapper: null, ops, warnings };
 }

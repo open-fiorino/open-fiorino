@@ -3,6 +3,7 @@
  * from (checked 22 December 2026). A year missing here shows no limit.
  */
 import type { Source } from './rules.js';
+import { tr } from '../i18n/texts.js';
 
 export interface ReliefYear {
   year: number;
@@ -35,9 +36,13 @@ const year = (
   ike: { limit: ike, url: ikeUrl },
   ikze: { limit: ikze, business, url: ikzeUrl },
   sources: [
-    { rule: `Limit wpłat na IKE w ${y}: ${pl(ike)} zł (obwieszczenie w Monitorze Polskim)`, url: ikeUrl },
+    { rule: tr('tax.ruleIkeLimit', { year: y, limit: pl(ike) }), url: ikeUrl },
     {
-      rule: `Limit wpłat na IKZE w ${y}: ${pl(ikze)} zł${business === null ? '' : `, przy działalności gospodarczej ${pl(business)} zł`}`,
+      rule: tr('tax.ruleIkzeLimit', {
+        year: y,
+        limit: pl(ikze),
+        more: business === null ? '' : tr('tax.ruleIkzeBusiness', { limit: pl(business) }),
+      }),
       url: ikzeUrl,
     },
   ],
@@ -64,21 +69,21 @@ export const reliefFor = (y: number): ReliefYear | undefined => RELIEF[y];
 /** Rules that hold every year, shown under the limits. */
 export const RELIEF_SOURCES: Source[] = [
   {
-    rule: 'Wpłaty na IKE i IKZE liczą się w roku kalendarzowym, nadwyżkę ponad limit instytucja zwraca; przeniesienie z innego konta nie jest wpłatą (art. 13 i 13a ustawy o IKE i IKZE)',
+    rule: tr('tax.ruleCalendarYear'),
     url: ACT,
   },
   {
-    rule: 'Wpłaty na IKZE odlicza się od dochodu w zeznaniu rocznym: skala art. 26 ust. 1 pkt 2b, podatek liniowy art. 30c ust. 2 pkt 3 ustawy o PIT',
+    rule: tr('tax.ruleIkzeDeduction'),
     url: PIT,
   },
-  { rule: 'Odliczenie IKZE na ryczałcie i formularze', url: IKZE_RELIEF },
+  { rule: tr('tax.ruleIkzeForms'), url: IKZE_RELIEF },
   {
-    rule: 'Zeznanie roczne i zapłata podatku do 30 kwietnia następnego roku (art. 45 ust. 1, 1a i 4 ustawy o PIT)',
+    rule: tr('tax.ruleReturnDue'),
     url: PIT,
   },
-  { rule: 'PIT-8C od maklera do końca lutego', url: PIT_8C },
+  { rule: tr('tax.rulePit8cDue'), url: PIT_8C },
   {
-    rule: 'PPK: dopłata powitalna 250 zł i roczna 240 zł, wpłaty pracownika i pracodawcy (art. 26, 27, 31 i 32 ustawy o PPK)',
+    rule: tr('tax.rulePpk'),
     url: PPK_ACT,
   },
 ];

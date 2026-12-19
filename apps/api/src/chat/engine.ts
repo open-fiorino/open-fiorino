@@ -1,6 +1,7 @@
 import type { Chart } from '../mcp/months.js';
 import type { Source } from '../mcp/read-tools.js';
 import type { ChatModel, Part, ToolSpec, Turn } from './model.js';
+import { tr } from '../i18n/texts.js';
 
 export const LIMITS = {
   /** Characters of one question. */
@@ -22,8 +23,7 @@ export const LIMITS = {
 export type ToolRun = { content: string; source?: Source; chart?: Chart; error?: boolean };
 export type Runner = (name: string, input: Record<string, unknown>) => Promise<ToolRun>;
 
-export const GAVE_UP =
-  'Nie udało się odpowiedzieć w kilku krokach. Zadaj węższe pytanie, na przykład o jeden miesiąc.';
+export const GAVE_UP = tr('chat.tooManySteps');
 const NO_TOOL = (name: string) =>
   JSON.stringify({ error: `There is no tool ${name}. The chat can only read data, never change it.` });
 

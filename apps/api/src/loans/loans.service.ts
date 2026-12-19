@@ -30,71 +30,77 @@ import {
 } from './engine.js';
 import { type Debit, dueDate, match, monthOf, type Paid, type Pin, stateOf, thisMonth } from './payments.js';
 import { payoff } from './payoff.js';
+import { problem, tr } from '../i18n/texts.js';
 
-const isoDay = z.iso.date('Podaj datę');
+const isoDay = z.iso.date(tr('loans.giveDate'));
 const money = z
-  .number({ error: 'Podaj kwotę' })
-  .positive('Kwota musi być większa od zera')
-  .max(1e9, 'To za duża kwota');
+  .number({ error: tr('common.giveAmount') })
+  .positive(tr('loans.amountAboveZero'))
+  .max(1e9, tr('common.amountTooLarge'));
 const rate = z
-  .number({ error: 'Podaj oprocentowanie' })
-  .min(0, 'Oprocentowanie nie może być ujemne')
-  .max(100, 'Podaj oprocentowanie w procentach');
-const effect = z.enum(['shorter', 'lower'], { error: 'Wybierz skutek nadpłaty' });
+  .number({ error: tr('loans.giveRate') })
+  .min(0, tr('loans.rateNegative'))
+  .max(100, tr('loans.ratePercent'));
+const effect = z.enum(['shorter', 'lower'], { error: tr('loans.pickEffect') });
 
 const optional = <T extends z.ZodType>(t: T) => t.nullish().transform((v) => v ?? null);
 
 const LoanFields = z.object({
-  name: z.string({ error: 'Podaj nazwę' }).trim().min(1, 'Podaj nazwę').max(60),
+  name: z
+    .string({ error: tr('common.giveName') })
+    .trim()
+    .min(1, tr('common.giveName'))
+    .max(60),
   bank: z.string().trim().max(60).default(''),
   amount: money,
-  firstDue: isoDay.refine((d) => d >= '1990-01-01' && d <= '2100-12-31', 'Podaj datę pierwszej raty'),
+  firstDue: isoDay.refine((d) => d >= '1990-01-01' && d <= '2100-12-31', tr('loans.giveFirstDue')),
   months: z
-    .number({ error: 'Podaj liczbę rat' })
-    .int('Liczba rat musi być całkowita')
-    .min(1, 'Podaj liczbę rat')
-    .max(600, 'Najwyżej 600 rat'),
+    .number({ error: tr('loans.giveInstallmentCount') })
+    .int(tr('loans.installmentCountWhole'))
+    .min(1, tr('loans.giveInstallmentCount'))
+    .max(600, tr('loans.max600Installments')),
   rate: optional(rate),
-  kind: z.enum(['equal', 'decreasing'], { error: 'Wybierz rodzaj rat' }),
-  rateType: z
-    .enum(['fixed', 'periodic', 'variable'], { error: 'Wybierz rodzaj oprocentowania' })
-    .default('fixed'),
+  kind: z.enum(['equal', 'decreasing'], { error: tr('loans.pickInstallmentKind') }),
+  rateType: z.enum(['fixed', 'periodic', 'variable'], { error: tr('loans.pickRateType') }).default('fixed'),
   fixedUntil: optional(isoDay),
   indexName: z.string().trim().max(30).default(''),
   indexRate: optional(
     z
-      .number({ error: 'Podaj wartość wskaźnika' })
-      .min(-10, 'Podaj wskaźnik w procentach')
-      .max(100, 'Podaj wskaźnik w procentach'),
+      .number({ error: tr('loans.giveIndex') })
+      .min(-10, tr('loans.indexPercent'))
+      .max(100, tr('loans.indexPercent')),
   ),
   margin: optional(
     z
-      .number({ error: 'Podaj marżę' })
-      .min(0, 'Marża nie może być ujemna')
-      .max(100, 'Podaj marżę w procentach'),
+      .number({ error: tr('loans.giveMargin') })
+      .min(0, tr('loans.marginNegative'))
+      .max(100, tr('loans.marginPercent')),
   ),
   grace: z
-    .number({ error: 'Podaj liczbę miesięcy' })
-    .int('Liczba miesięcy musi być całkowita')
-    .min(0, 'Karencja nie może być ujemna')
+    .number({ error: tr('loans.giveMonths') })
+    .int(tr('loans.monthsWhole'))
+    .min(0, tr('loans.graceNegative'))
     .max(599)
     .default(0),
   feePercent: optional(
-    z.number({ error: 'Podaj opłatę' }).min(0, 'Opłata nie może być ujemna').max(10, 'Najwyżej 10%'),
+    z
+      .number({ error: tr('loans.giveFee') })
+      .min(0, tr('loans.feeNegative'))
+      .max(10, tr('loans.max10Percent')),
   ),
   feeUntil: optional(isoDay),
   homeValue: optional(money),
   payer: z
-    .union([z.number().int().positive(), z.literal('joint')], { error: 'Wybierz, kto spłaca' })
+    .union([z.number().int().positive(), z.literal('joint')], { error: tr('loans.pickPayer') })
     .nullish()
     .transform((v) => v ?? null),
   accountId: optional(z.number().int().positive()),
   dueDay: optional(
     z
-      .number({ error: 'Podaj dzień miesiąca' })
-      .int('Podaj dzień od 1 do 31')
-      .min(1, 'Podaj dzień od 1 do 31')
-      .max(31, 'Podaj dzień od 1 do 31'),
+      .number({ error: tr('loans.giveDayOfMonth') })
+      .int(tr('loans.dayOfMonthRange'))
+      .min(1, tr('loans.dayOfMonthRange'))
+      .max(31, tr('loans.dayOfMonthRange')),
   ),
   envelopeId: optional(z.number().int().positive()),
 });
@@ -103,20 +109,16 @@ const loanRules = (b: z.infer<typeof LoanFields>, ctx: z.RefinementCtx) => {
   const need = (ok: boolean, path: string, message: string) => {
     if (!ok) ctx.addIssue({ code: 'custom', path: [path], message });
   };
-  need(b.rateType === 'variable' || b.rate !== null, 'rate', 'Podaj oprocentowanie');
+  need(b.rateType === 'variable' || b.rate !== null, 'rate', tr('loans.giveRate'));
   if (b.rateType !== 'fixed') {
-    need(b.indexRate !== null, 'indexRate', 'Podaj wartość wskaźnika');
-    need(b.margin !== null, 'margin', 'Podaj marżę banku');
+    need(b.indexRate !== null, 'indexRate', tr('loans.giveIndex'));
+    need(b.margin !== null, 'margin', tr('loans.giveBankMargin'));
   }
   if (b.rateType === 'periodic') {
-    need(b.fixedUntil !== null, 'fixedUntil', 'Podaj, do kiedy stopa jest stała');
-    need(
-      !b.fixedUntil || b.fixedUntil >= b.firstDue,
-      'fixedUntil',
-      'Stała stopa kończy się przed pierwszą ratą',
-    );
+    need(b.fixedUntil !== null, 'fixedUntil', tr('loans.giveFixedUntil'));
+    need(!b.fixedUntil || b.fixedUntil >= b.firstDue, 'fixedUntil', tr('loans.fixedEndsEarly'));
   }
-  need(b.grace < b.months, 'grace', 'Karencja musi być krótsza niż cały kredyt');
+  need(b.grace < b.months, 'grace', tr('loans.graceTooLong'));
 };
 
 /** Without a fixed period the rate is the index plus the margin from the start. */
@@ -165,7 +167,12 @@ export const NewEvent = z.discriminatedUnion('type', [
 ]);
 export type NewEvent = z.infer<typeof NewEvent>;
 
-export const PinPayment = z.object({ txId: z.number({ error: 'Wybierz transakcję' }).int().positive() });
+export const PinPayment = z.object({
+  txId: z
+    .number({ error: tr('loans.pickTransaction') })
+    .int()
+    .positive(),
+});
 export type PinPayment = z.infer<typeof PinPayment>;
 
 export const SimulationQuery = z.object({
@@ -180,22 +187,22 @@ export const SimulationQuery = z.object({
 
 export const PayoffQuery = z.object({
   extra: z.coerce
-    .number({ error: 'Podaj kwotę' })
-    .min(0, 'Kwota nie może być ujemna')
-    .max(1e6, 'To za duża kwota')
+    .number({ error: tr('common.giveAmount') })
+    .min(0, tr('common.amountNegative'))
+    .max(1e6, tr('common.amountTooLarge'))
     .default(0),
 });
 export const AnnexQuery = z.object({
   cost: z.coerce
-    .number({ error: 'Podaj koszt aneksu' })
-    .min(0, 'Koszt nie może być ujemny')
-    .max(1e7, 'To za duża kwota'),
+    .number({ error: tr('loans.giveAnnexCost') })
+    .min(0, tr('loans.costNegative'))
+    .max(1e7, tr('common.amountTooLarge')),
   rate: z.coerce.number().pipe(rate),
   months: z.coerce
-    .number({ error: 'Podaj liczbę miesięcy' })
-    .int('Liczba miesięcy musi być całkowita')
-    .min(1, 'Podaj liczbę miesięcy')
-    .max(600, 'Najwyżej 600 miesięcy'),
+    .number({ error: tr('loans.giveMonths') })
+    .int(tr('loans.monthsWhole'))
+    .min(1, tr('loans.giveMonths'))
+    .max(600, tr('loans.max600Months')),
 });
 
 export interface LoanRow {
@@ -460,7 +467,7 @@ export class LoansService {
   @Writes()
   async update(m: Member, id: number, b: NewLoan): Promise<void> {
     const scope = await this.access.scope(m);
-    scope.needRow('loan', id, 'write', 'Nie ma takiego kredytu.');
+    scope.needRow('loan', id, 'write', tr('loans.noLoan'));
     const saved = await this.db.one<{ accountId: number | null }>(
       'SELECT account_id AS "accountId" FROM loans WHERE id = $1',
       [id],
@@ -528,20 +535,19 @@ export class LoansService {
   async addEvent(m: Member, id: number, e: NewEvent, dryRun = false) {
     const { loan, events } = await this.load(m, id, 'write');
     if (e.type === 'balance') {
-      if (e.date < loan.firstDue)
-        throw new BadRequestException('Podaj saldo z dnia pierwszej raty albo późniejsze.');
-      if (e.date > today()) throw new BadRequestException('Podaj saldo, które bank już pokazuje.');
+      if (e.date < loan.firstDue) throw new BadRequestException(problem('loans.balanceTooEarly'));
+      if (e.date > today()) throw new BadRequestException(problem('loans.balanceInFuture'));
     }
     if (e.type === 'overpayment') {
       const rows = schedule(loan, eventsOf(loan, events, today()));
       if (e.date < loan.firstDue) {
-        throw new BadRequestException('Nadpłata przed pierwszą ratą zmienia kwotę kredytu. Popraw kwotę.');
+        throw new BadRequestException(problem('loans.overpaymentTooEarly'));
       }
       if (e.date > today()) {
-        throw new BadRequestException('Zapisz nadpłatę po jej wpłacie. Przyszłą policz w kalkulatorze.');
+        throw new BadRequestException(problem('loans.overpaymentInFuture'));
       }
       if (rows.length && e.date >= rows[rows.length - 1].date) {
-        throw new BadRequestException('Tego dnia kredyt był już spłacony.');
+        throw new BadRequestException(problem('loans.alreadyPaidOff'));
       }
     }
     const row: Omit<EventRow, 'id'> = {
@@ -564,12 +570,12 @@ export class LoansService {
 
   @Writes()
   async removeEvent(m: Member, id: number, eventId: number): Promise<void> {
-    (await this.access.scope(m)).needRow('loan', id, 'write', 'Nie ma takiej zmiany.');
+    (await this.access.scope(m)).needRow('loan', id, 'write', tr('loans.noChange'));
     const gone = await this.db.query('DELETE FROM loan_events WHERE id = $1 AND loan_id = $2 RETURNING id', [
       eventId,
       id,
     ]);
-    if (!gone.length) throw new NotFoundException('Nie ma takiej zmiany.');
+    if (!gone.length) throw new NotFoundException(problem('loans.noChange'));
   }
 
   async simulate(m: Member, id: number, s: Omit<Simulation, 'from'> & { from?: string }) {
@@ -583,7 +589,7 @@ export class LoansService {
     const { loan, events } = await this.load(m, id, 'full');
     const day = today();
     const r = annex(loan, eventsOf(loan, events, day), { ...a, from: day });
-    if (!r) throw new BadRequestException('Kredyt jest już spłacony, nie ma czego zmieniać.');
+    if (!r) throw new BadRequestException(problem('loans.nothingToChange'));
     return r;
   }
 
@@ -635,13 +641,13 @@ export class LoansService {
     const scope = await this.access.scope(m);
     const { loan, events } = await this.load(scope, id, 'write');
     const tx = await this.debit(scope, txId);
-    if (tx.amount >= 0) throw new BadRequestException('Ratą może być tylko wydatek.');
+    if (tx.amount >= 0) throw new BadRequestException(problem('loans.onlyExpense'));
     const rows = schedule(loan, eventsOf(loan, events, today()));
     const near = rows
       .map((r) => dueDate(r.date, loan.dueDay))
       .sort((a, b) => Math.abs(daysBetween(tx.date, a)) - Math.abs(daysBetween(tx.date, b)))[0];
     if (!near || Math.abs(daysBetween(tx.date, near)) > 31)
-      throw new BadRequestException('Kredyt nie ma raty blisko daty tej transakcji.');
+      throw new BadRequestException(problem('loans.noInstallmentNear'));
     await this.db.tx(async (q) => {
       await q.query('DELETE FROM loan_payments WHERE tx_id = $1', [txId]);
       await q.query(
@@ -656,9 +662,9 @@ export class LoansService {
   @Writes()
   async unpin(m: Member, id: number, txId: number): Promise<void> {
     const scope = await this.access.scope(m);
-    scope.needRow('loan', id, 'write', 'Nie ma takiego kredytu.');
+    scope.needRow('loan', id, 'write', tr('loans.noLoan'));
     const found = await this.find(scope, await this.debit(scope, txId), id);
-    if (!found) throw new NotFoundException('Ta transakcja nie jest ratą tego kredytu.');
+    if (!found) throw new NotFoundException(problem('loans.notInstallment'));
     await this.db.query(
       `INSERT INTO loan_payments (loan_id, month, tx_id) VALUES ($1, $2, NULL)
        ON CONFLICT (loan_id, month) DO UPDATE SET tx_id = NULL`,
@@ -673,7 +679,7 @@ export class LoansService {
         b.payer,
         scope.householdId,
       ]);
-      if (!person) throw new BadRequestException('Wybierz osobę z domu, która spłaca kredyt.');
+      if (!person) throw new BadRequestException(problem('loans.pickHouseholdPayer'));
     }
     if (b.accountId === null && saved !== null && scope.level('bank', saved) === 'hidden') {
       b = { ...b, accountId: saved };
@@ -685,7 +691,7 @@ export class LoansService {
         `SELECT 1 FROM envelopes e WHERE e.id = $1 AND e.household_id = $2 AND ${seesPersonal('e.user_id', scope.member)}`,
         [b.envelopeId, scope.householdId],
       );
-      if (!envelope) throw new NotFoundException('Nie ma takiej koperty.');
+      if (!envelope) throw new NotFoundException(problem('loans.noEnvelope'));
     }
     return b;
   }
@@ -733,7 +739,7 @@ export class LoansService {
       [txId, scope.member.id],
     );
     if (!tx || !scope.allows('bank', tx.accountId, 'full'))
-      throw new NotFoundException('Nie ma takiej transakcji.');
+      throw new NotFoundException(problem('loans.noTransaction'));
     return tx;
   }
 
@@ -850,7 +856,7 @@ export class LoansService {
     need: Exclude<Need, 'balance'>,
   ): Promise<{ loan: LoanTerms & LoanRow; events: EventRow[] }> {
     const scope = 'member' in m ? m : await this.access.scope(m);
-    scope.needRow('loan', id, need, 'Nie ma takiego kredytu.');
+    scope.needRow('loan', id, need, tr('loans.noLoan'));
     const loan = await this.db.first<LoanRow>(`SELECT ${LOAN} FROM loans WHERE id = $1`, [id]);
     const events = await this.db.query<EventRow>(
       'SELECT id, type, date, amount, rate, effect FROM loan_events WHERE loan_id = $1 ORDER BY date, id',

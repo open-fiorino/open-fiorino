@@ -21,6 +21,7 @@ import {
 } from './mix.js';
 import { today } from '../common/dates.js';
 import { round } from '../common/money.js';
+import { problem } from '../i18n/texts.js';
 
 export type Plan = Record<AssetClass, number>;
 
@@ -242,7 +243,7 @@ export class MixService {
       'SELECT 1 FROM broker_ops WHERE instrument_id = $1 AND account_id = ANY($2::bigint[]) LIMIT 1',
       [instrumentId, scope.ids('broker', 'full')],
     );
-    if (!known) throw new NotFoundException('Nie masz takiego waloru.');
+    if (!known) throw new NotFoundException(problem('investments.noAsset'));
     await this.db.query(
       `INSERT INTO instrument_notes (household_id, instrument_id, asset_class, region) VALUES ($1, $2, $3, $4)
        ON CONFLICT (household_id, instrument_id) DO UPDATE

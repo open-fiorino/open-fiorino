@@ -199,7 +199,7 @@ export class McpTools {
       'move_envelope_plan',
       {
         description:
-          'Moves plan from one envelope to another in a month ("Dołóż z …"). The month total stays; the source gives at most what it has left.',
+          'Moves plan from one envelope to another in a month. The month total stays; the source gives at most what it has left.',
         inputSchema: { ...Move.shape, dryRun },
         annotations: changes,
       },

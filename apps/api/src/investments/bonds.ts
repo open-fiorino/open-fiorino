@@ -1,14 +1,25 @@
 import type { EngineOp } from './engine.js';
 import { BOND_RATES } from './bond-rates.js';
 import { addDays, daysBetween, monthEnd } from '../common/dates.js';
+import { tr } from '../i18n/texts.js';
 
 /**
  * Polish retail treasury bonds valued the way the Ministry of Finance interest tables do. Pure: no
  * database, no clock. How it works and its limits: docs/bonds.md.
  */
 const BOND_TYPES = {
-  EDO: { years: 10, capitalized: true, label: '10-letnie, kapitalizacja roczna', margin: 'inflacja + marża' },
-  COI: { years: 4, capitalized: false, label: '4-letnie, odsetki co rok', margin: 'inflacja + marża' },
+  EDO: {
+    years: 10,
+    capitalized: true,
+    label: tr('investments.bondEdo'),
+    margin: tr('investments.bondEdoRate'),
+  },
+  COI: {
+    years: 4,
+    capitalized: false,
+    label: tr('investments.bondCoi'),
+    margin: tr('investments.bondEdoRate'),
+  },
 } as const;
 export type BondType = keyof typeof BOND_TYPES;
 
@@ -162,7 +173,7 @@ const plDate = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4
 
 /** Name shown for a holding, e.g. "EDO0534, zakup 15.05.2024". */
 export const bondName = (b: { series: BondSeries; purchase: string }) =>
-  `${b.series.series}, zakup ${plDate(b.purchase)}`;
+  tr('investments.bondName', { series: b.series.series, purchase: plDate(b.purchase) });
 
 /**
  * Interest paid out and the redemption of one bond holding, as operations of the accounts that held

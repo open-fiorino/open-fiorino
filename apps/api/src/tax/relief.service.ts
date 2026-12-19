@@ -18,12 +18,13 @@ import { OKI, PPK, RELIEF, RELIEF_SOURCES, reliefFor } from './relief-rules.js';
 import { rulesFor } from './rules.js';
 import { today } from '../common/dates.js';
 import { grosze } from '../common/money.js';
+import { problem, tr } from '../i18n/texts.js';
 
 export const ReliefSettings = z.object({
   rate: z.union(
     IKZE_RATES.map((r) => z.literal(r)) as [z.ZodLiteral<12>, z.ZodLiteral<19>, z.ZodLiteral<32>],
     {
-      error: 'Wybierz stawkę 12%, 19% albo 32%',
+      error: tr('tax.pickRate'),
     },
   ),
   business: z.boolean(),
@@ -31,7 +32,7 @@ export const ReliefSettings = z.object({
 export type ReliefSettings = z.infer<typeof ReliefSettings>;
 
 export const ReliefPaid = z.object({
-  amount: z.number().min(0, 'Kwota nie może być ujemna').max(1e9, 'Za duża kwota').nullable(),
+  amount: z.number().min(0, tr('common.amountNegative')).max(1e9, tr('tax.amountTooLarge')).nullable(),
 });
 export type ReliefPaid = z.infer<typeof ReliefPaid>;
 
@@ -68,7 +69,11 @@ export class ReliefService {
     const rules = reliefFor(year);
     if (!rules) {
       throw new NotFoundException(
-        `Nie mamy sprawdzonych limitów za ${year}. Wybierz rok od ${Math.min(...this.years())} do ${Math.max(...this.years())}.`,
+        problem('tax.noLimitsPick', {
+          year,
+          first: Math.min(...this.years()),
+          last: Math.max(...this.years()),
+        }),
       );
     }
     const scope = await this.access.scope(m);
@@ -224,7 +229,11 @@ export class ReliefService {
         ...(OKI
           ? [
               {
-                rule: `OKI od ${OKI.start.split('-').reverse().join('.')}: bez podatku od wartości do ${OKI.investments.toLocaleString('pl-PL')} zł (oszczędności do ${OKI.savings.toLocaleString('pl-PL')} zł), ponad próg podatek od wartości (art. 26 i 43 ustawy o OKI)`,
+                rule: tr('tax.ruleOki', {
+                  start: OKI.start.split('-').reverse().join('.'),
+                  investments: OKI.investments.toLocaleString('pl-PL'),
+                  savings: OKI.savings.toLocaleString('pl-PL'),
+                }),
                 url: OKI.url,
               },
             ]
@@ -243,7 +252,7 @@ export class ReliefService {
   /** The person's own rate and business: they decide the IKZE deduction and limit only for them. */
   @Writes()
   async saveSettings(m: Member, year: number, b: ReliefSettings) {
-    if (!reliefFor(year)) throw new NotFoundException(`Nie mamy sprawdzonych limitów za ${year}.`);
+    if (!reliefFor(year)) throw new NotFoundException(problem('tax.noLimits', { year }));
     await this.db.query(
       `INSERT INTO tax_years (user_id, year, ikze_rate, ikze_business) VALUES ($1, $2, $3, $4)
        ON CONFLICT (user_id, year) DO UPDATE SET ikze_rate = $3, ikze_business = $4`,
@@ -255,7 +264,7 @@ export class ReliefService {
   @Writes()
   async savePaid(m: Member, accountId: number, year: number, b: ReliefPaid) {
     (await this.access.scope(m)).need('broker', accountId, 'write');
-    if (!reliefFor(year)) throw new NotFoundException(`Nie mamy sprawdzonych limitów za ${year}.`);
+    if (!reliefFor(year)) throw new NotFoundException(problem('tax.noLimits', { year }));
     if (b.amount === null) {
       await this.db.query('DELETE FROM relief_paid WHERE account_id = $1 AND year = $2', [accountId, year]);
       return;
@@ -264,7 +273,7 @@ export class ReliefService {
       accountId,
     ]);
     if (row?.wrapper !== 'ike' && row?.wrapper !== 'ikze') {
-      throw new BadRequestException('Wpłaty wpisuje się tylko dla rachunku IKE albo IKZE.');
+      throw new BadRequestException(problem('tax.depositsOnlyRelief'));
     }
     await this.db.query(
       `INSERT INTO relief_paid (account_id, year, amount) VALUES ($1, $2, $3)

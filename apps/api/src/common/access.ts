@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException, SetMetadata } from '@nestjs/common';
 import { Db } from '../db/db.service.js';
+import { problem, tr } from '../i18n/texts.js';
 
 export const ROLES = ['owner', 'manager', 'viewer', 'child'] as const;
 export type Role = (typeof ROLES)[number];
@@ -47,14 +48,14 @@ export function lookOnly(role: Role): Role {
   return WRITERS.includes(role) ? 'viewer' : role;
 }
 
-const LOOK_ONLY = 'Twoja rola w domu pozwala tylko oglądać.';
-const OWNER_ONLY = 'To zmienia tylko właściciel domu.';
+const LOOK_ONLY = tr('common.viewerOnly');
+const OWNER_ONLY = tr('common.ownerOnly');
 
 /** Roles that are not children: they get the visibility table and other adults' settings. */
 export const ADULTS: readonly Role[] = ['owner', 'manager', 'viewer'];
 
 export function requireAdult(m: Member): void {
-  if (!ADULTS.includes(m.role)) throw new ForbiddenException('Tę część widzą tylko dorośli w domu.');
+  if (!ADULTS.includes(m.role)) throw new ForbiddenException(problem('common.adultsOnly'));
 }
 
 /**
@@ -97,10 +98,10 @@ const COLUMN: Record<Account, string> = {
   loan: 'loan_id',
 };
 const MISSING: Record<Kind, string> = {
-  bank: 'Nie ma takiego konta.',
-  broker: 'Nie ma takiego rachunku.',
-  loan: 'Nie ma takiego kredytu.',
-  business: 'Nie ma takiej firmy.',
+  bank: tr('common.noAccount'),
+  broker: tr('common.noBrokerAccount'),
+  loan: tr('common.noLoan'),
+  business: tr('common.noBusiness'),
 };
 
 interface Row {
@@ -231,9 +232,7 @@ export class Scope {
   need(kind: Kind, id: number, need: Need): void {
     if (this.allows(kind, id, need)) return;
     if (need === 'write' && this.level(kind, id) !== 'hidden') {
-      throw new ForbiddenException(
-        mayWrite(this.member) ? 'To konto zmienia tylko jego właściciel.' : LOOK_ONLY,
-      );
+      throw new ForbiddenException(mayWrite(this.member) ? tr('common.accountOwnerOnly') : LOOK_ONLY);
     }
     throw new NotFoundException(MISSING[kind]);
   }

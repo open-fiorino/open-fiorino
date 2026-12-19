@@ -25,21 +25,26 @@ import {
   type Tx,
   yearly,
 } from './engine.js';
+import { problem, tr } from '../i18n/texts.js';
 
 export const BillsQuery = z.object({ day: date.optional() });
 
 export const NewBill = z.object({
-  name: z.string({ error: 'Podaj nazwę' }).trim().min(1, 'Podaj nazwę').max(60, 'Najwyżej 60 znaków'),
-  kind: z.enum(['payment', 'income'], { error: 'Wybierz rodzaj' }).default('payment'),
+  name: z
+    .string({ error: tr('common.giveName') })
+    .trim()
+    .min(1, tr('common.giveName'))
+    .max(60, tr('bills.max60')),
+  kind: z.enum(['payment', 'income'], { error: tr('bills.pickKind') }).default('payment'),
   amount: z
-    .number({ error: 'Podaj kwotę' })
-    .positive('Podaj kwotę większą od zera')
-    .max(1e9, 'To za duża kwota'),
-  cycle: z.enum(CYCLES, { error: 'Wybierz, jak często' }),
+    .number({ error: tr('common.giveAmount') })
+    .positive(tr('bills.amountAboveZero'))
+    .max(1e9, tr('common.amountTooLarge')),
+  cycle: z.enum(CYCLES, { error: tr('bills.pickHowOften') }),
   anchor: date,
   accountId: z.number().int().positive().nullable().default(null),
   categoryId: z.number().int().positive().nullable().default(null),
-  pattern: z.string().trim().max(60, 'Najwyżej 60 znaków').default(''),
+  pattern: z.string().trim().max(60, tr('bills.max60')).default(''),
   status: z.enum(['active', 'rejected']).default('active'),
 });
 export type NewBill = z.infer<typeof NewBill>;
@@ -345,13 +350,13 @@ export class BillsService {
         b.categoryId,
         m.householdId,
       ]);
-      if (!c) throw new NotFoundException('Nie ma takiej kategorii.');
+      if (!c) throw new NotFoundException(problem('common.noCategory'));
     }
     const pattern = normalizeText(b.pattern || b.name);
     if (!pattern) {
       throw new BadRequestException({
-        message: 'Podaj słowa z opisu na wyciągu, po których rozpoznamy płatność.',
-        fields: { pattern: 'Podaj słowa z opisu' },
+        message: tr('bills.givePatternDot'),
+        fields: { pattern: tr('bills.givePattern') },
       });
     }
     return this.db.one<{ id: number }>(
@@ -380,6 +385,6 @@ export class BillsService {
          AND (account_id IS NULL OR account_id = ANY($3::bigint[])) RETURNING id`,
       [id, m.householdId, scope.whole.ids('bank')],
     );
-    if (!gone.length) throw new NotFoundException('Nie ma takiej płatności.');
+    if (!gone.length) throw new NotFoundException(problem('bills.noPayment'));
   }
 }

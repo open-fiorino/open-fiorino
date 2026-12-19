@@ -1,4 +1,5 @@
 import { round2 } from '../common/money.js';
+import { tr } from '../i18n/texts.js';
 
 /** Expenses and income of one month, as the bank list sums them. */
 export interface MonthRow {
@@ -71,9 +72,9 @@ export function monthSums(
 /** The chart saved with an answer: what was counted, this year and the year before when known; none before the year starts. */
 export function monthChart(s: MonthSums, words?: string): Chart | undefined {
   if (s.months.every((m) => m.value === null)) return undefined;
-  const what = s.kind === 'expense' ? 'Wydatki' : 'Wpływy';
+  const what = s.kind === 'expense' ? tr('mcp.sourceSpending') : tr('mcp.sourceIncome');
   return {
-    title: `${what} miesięcznie${words ? `: „${words}”` : ''}`,
+    title: tr('mcp.sourceMonthly', { what, words: words ? `: „${words}”` : '' }),
     months: s.months.map((m) => m.month),
     series: [
       { name: String(s.year), values: s.months.map((m) => m.value) },

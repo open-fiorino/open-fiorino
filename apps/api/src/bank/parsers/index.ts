@@ -2,6 +2,7 @@ import { parseBankCsv, parseMapped } from './banks.js';
 import { type ColumnMapping, type Statement, StatementFormatError } from './common.js';
 import { detectSep, type Sep, splitCsv } from './csv.js';
 import { isMt940, parseMt940 } from './mt940.js';
+import { tr } from '../../i18n/texts.js';
 
 export {
   type BankId,
@@ -30,7 +31,7 @@ export function previewGrid(buf: Uint8Array, rows = 12): string[][] {
 
 export function parseStatement(buf: Uint8Array, mapping?: ColumnMapping): Statement {
   const text = decodeText(buf);
-  if (!text.trim()) throw new StatementFormatError('W pliku nie ma żadnych operacji.');
+  if (!text.trim()) throw new StatementFormatError(tr('bank.noOperations'));
   if (mapping) return parseMapped(splitCsv(text, detectSep(text)), mapping);
   if (isMt940(text)) return parseMt940(text);
   const cache = new Map<Sep, string[][]>();
@@ -40,7 +41,6 @@ export function parseStatement(buf: Uint8Array, mapping?: ColumnMapping): Statem
     return grid;
   };
   const found = parseBankCsv(grids);
-  if (!found)
-    throw new StatementFormatError('Nie rozpoznaję układu tego pliku. Wskaż kolumny ręcznie.', true);
+  if (!found) throw new StatementFormatError(tr('bank.layoutUnknown'), true);
   return found;
 }

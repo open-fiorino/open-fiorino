@@ -5,9 +5,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const APPS = [{ dir: 'apps/web/src', texts: 'apps/web/src/i18n/pl.json' }];
-/** Polish that is not a text of the app: words banks and brokers write, and addresses from before. */
-const POLISH_DATA = /old-address\.ts$|\/ui\/format\.ts$/;
+const APPS = [
+  { dir: 'apps/web/src', texts: 'apps/web/src/i18n/pl.json' },
+  { dir: 'apps/api/src', texts: 'apps/api/src/i18n/pl.json' },
+];
+/**
+ * Polish that is data, not a text of the app: words that banks, brokers and people write in their files, names
+ * of the first categories, the model that stands in for a real one in tests, and addresses from before.
+ */
+const POLISH_DATA =
+  /old-address\.ts$|\/ui\/format\.ts$|\/testing\/|\/parsers\/|\/adapters\/|(bank|envelopes|savings)\/engine\.ts$|tax\/relief\.ts$|investments\/brokers\.ts$|fake-model\.ts$/;
 
 const problems = [];
 for (const { dir, texts } of APPS) {
@@ -22,7 +29,7 @@ for (const { dir, texts } of APPS) {
   for (const { file, text } of code) {
     for (const [, key] of text.matchAll(/['"`]([a-z]\w*(?:\.\w+)+)['"`]/g))
       if (namespaces.has(key.split('.')[0])) used.add(key);
-    for (const [, key] of text.matchAll(/(?:\btr\(|\{\{ )'([^']+)'(?=[,)]| \| transloco)/g))
+    for (const [, key] of text.matchAll(/(?:\b(?:tr|problem)\(|\{\{ )'([^']+)'(?=[,)]| \| transloco)/g))
       if (!known.includes(key) && !known.includes(`${key}.many`))
         problems.push(`${file}: no text for ${key}`);
     if (!POLISH_DATA.test(file))

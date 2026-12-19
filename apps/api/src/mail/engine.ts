@@ -1,11 +1,6 @@
-const MB = 1024 * 1024;
+import { plural, tr } from '../i18n/texts.js';
 
-/** `1 operację`, `3 operacje`, `5 operacji`. */
-export function plural(n: number, one: string, few: string, many: string): string {
-  const tens = n % 100;
-  const word = n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (tens < 12 || tens > 14) ? few : many;
-  return `${n} ${word}`;
-}
+const MB = 1024 * 1024;
 
 export const LIMITS = {
   maxMessageBytes: 25 * MB,
@@ -65,9 +60,9 @@ export const senderAllowed = (sender: string, allowed: string[]) =>
 
 /** Why a message is refused before its body is fetched, or null. */
 export function screenHead(sender: string, size: number, allowed: string[]): string | null {
-  if (!senderAllowed(sender, allowed)) return 'Nadawca spoza listy dozwolonych. Mail nie został otwarty.';
+  if (!senderAllowed(sender, allowed)) return tr('mail.senderNotAllowed');
   if (size > LIMITS.maxMessageBytes) {
-    return `Mail ma więcej niż ${LIMITS.maxMessageBytes / MB} MB. Wgraj załącznik ręcznie.`;
+    return tr('mail.messageTooLarge', { max: LIMITS.maxMessageBytes / MB });
   }
   return null;
 }
@@ -75,10 +70,10 @@ export function screenHead(sender: string, size: number, allowed: string[]): str
 /** Why the files of a message are refused as a whole, or null. */
 export function screenFiles(files: { name: string; size: number }[]): string | null {
   if (files.length > LIMITS.maxAttachments) {
-    return `Mail ma ${files.length} plików, a odbieramy najwyżej ${LIMITS.maxAttachments}. Wgraj je ręcznie.`;
+    return tr('mail.tooManyFiles', { count: files.length, max: LIMITS.maxAttachments });
   }
   const big = files.find((f) => f.size > LIMITS.maxAttachmentBytes);
-  if (big) return `Plik ${big.name} ma więcej niż ${LIMITS.maxAttachmentBytes / MB} MB. Wgraj go ręcznie.`;
+  if (big) return tr('mail.fileTooLarge', { name: big.name, max: LIMITS.maxAttachmentBytes / MB });
   return null;
 }
 
@@ -89,7 +84,7 @@ export function summarize(files: FileOutcome[], ignored: number): { status: Mess
   if (!files.length) {
     return {
       status: 'skipped',
-      reason: ignored ? 'Bez plików CSV, MT940, XLSX ani PDF, pominięty.' : 'Bez załączników, pominięty.',
+      reason: ignored ? tr('mail.noUsableFiles') : tr('mail.noAttachments'),
     };
   }
   const status = ORDER.find((s) => files.some((f) => f.status === s))!;
@@ -97,7 +92,7 @@ export function summarize(files: FileOutcome[], ignored: number): { status: Mess
 }
 
 export function importedDetail(name: string, added: number, dup: number): FileOutcome['detail'] {
-  if (!added) return `${name}: wszystkie operacje już były.`;
-  const text = `${name}: dopisano ${plural(added, 'operację', 'operacje', 'operacji')}.`;
-  return dup ? `${text.slice(0, -1)}, ${dup} już było.` : text;
+  if (!added) return tr('mail.allDuplicates', { name });
+  const text = tr('mail.addedOperations', { name, count: plural(added, 'mail.operationCount') });
+  return dup ? tr('mail.withDuplicates', { text: text.slice(0, -1), count: dup }) : text;
 }

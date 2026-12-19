@@ -19,11 +19,12 @@ import {
   running,
   usualMonths,
 } from './engine.js';
+import { tr } from '../i18n/texts.js';
 
 export const BudgetQuery = z.object({
   month: z
     .string()
-    .regex(/^20\d{2}-(0[1-9]|1[0-2])$/, 'Podaj miesiąc jako RRRR-MM')
+    .regex(/^20\d{2}-(0[1-9]|1[0-2])$/, tr('common.monthFormat'))
     .optional(),
 });
 
@@ -130,7 +131,7 @@ export class BudgetService {
     );
     return byPayee(
       rows.map((r) => ({
-        name: r.counterparty || r.description || 'Bez opisu',
+        name: r.counterparty || r.description || tr('budget.noDescription'),
         key: suggestPattern(r.description, r.counterparty),
         amount: r.amount,
       })),

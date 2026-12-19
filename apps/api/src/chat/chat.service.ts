@@ -20,13 +20,14 @@ import { ReadTools, type Source } from '../mcp/read-tools.js';
 import { clip, converse, LIMITS, type Runner, titleOf } from './engine.js';
 import { ChatModel, ModelError, type ToolSpec, type Turn } from './model.js';
 import { logLine } from '../common/log.js';
+import { problem, tr } from '../i18n/texts.js';
 
 export const Question = z.object({
   question: z
-    .string({ error: 'Wpisz pytanie' })
+    .string({ error: tr('chat.askSomething') })
     .trim()
-    .min(3, 'Wpisz pytanie')
-    .max(LIMITS.question, `Pytanie może mieć najwyżej ${LIMITS.question} znaków`),
+    .min(3, tr('chat.askSomething'))
+    .max(LIMITS.question, tr('chat.questionTooLong', { question: LIMITS.question })),
   threadId: z.number().int().positive().optional(),
 });
 export type Question = z.infer<typeof Question>;
@@ -123,7 +124,7 @@ export class ChatService {
       `SELECT id, title FROM chat_threads WHERE id = $1 AND ${personal('user_id', '$2')}`,
       [id, user.id],
     );
-    if (!thread) throw new NotFoundException('Nie ma takiej rozmowy.');
+    if (!thread) throw new NotFoundException(problem('chat.noThread'));
     const messages = await this.db.query<Message>(
       `SELECT ${MESSAGE} FROM chat_messages WHERE thread_id = $1 ORDER BY id`,
       [id],
@@ -136,19 +137,16 @@ export class ChatService {
       `DELETE FROM chat_threads WHERE id = $1 AND ${personal('user_id', '$2')} RETURNING id`,
       [id, user.id],
     );
-    if (!row) throw new NotFoundException('Nie ma takiej rozmowy.');
+    if (!row) throw new NotFoundException(problem('chat.noThread'));
   }
 
   async ask(user: User, q: Question) {
     const model = this.model;
     if (!model) {
-      throw new ServiceUnavailableException(
-        'Czat jest wyłączony na tym serwerze. Połącz własnego agenta przez MCP albo poproś administratora o klucz.',
-      );
+      throw new ServiceUnavailableException(problem('chat.disabled'));
     }
     const before = await this.status(user);
-    if (!before.consent)
-      throw new ForbiddenException('Najpierw przeczytaj, co wychodzi na zewnątrz, i zgódź się.');
+    if (!before.consent) throw new ForbiddenException(problem('chat.consentFirst'));
     const thread = q.threadId ? await this.thread(user, q.threadId) : null;
     const counted = await this.db.one(
       `INSERT INTO chat_usage (user_id, day, questions) VALUES ($1, current_date, 1)
@@ -158,7 +156,7 @@ export class ChatService {
     );
     if (!counted) {
       throw new HttpException(
-        `Na dziś to już ${this.settings.perDay} pytań. Wróć jutro albo połącz własnego agenta przez MCP.`,
+        problem('chat.dailyLimit', { perDay: this.settings.perDay }),
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
@@ -174,7 +172,7 @@ export class ChatService {
     } catch (e) {
       if (!(e instanceof ModelError)) throw e;
       Logger.warn(logLine`${e}`, 'Chat');
-      throw new BadGatewayException('Model językowy nie odpowiada. Spróbuj za chwilę.');
+      throw new BadGatewayException(problem('chat.modelSilent'));
     }
 
     return this.db.tx(async (tx) => {
@@ -187,7 +185,7 @@ export class ChatService {
             'INSERT INTO chat_threads (user_id, title) VALUES ($1, $2) RETURNING id',
             [user.id, titleOf(q.question)],
           );
-      if (!t) throw new NotFoundException('Nie ma takiej rozmowy.');
+      if (!t) throw new NotFoundException(problem('chat.noThread'));
       const messages = await tx.query<Message>(
         `INSERT INTO chat_messages (thread_id, role, text, sources, chart)
          VALUES ($1, 'user', $2, '[]', NULL), ($1, 'assistant', $3, $4::jsonb, $5::jsonb) RETURNING ${MESSAGE}`,

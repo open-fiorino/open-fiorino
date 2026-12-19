@@ -1,5 +1,6 @@
 import { daysBetween, monthEnd } from '../common/dates.js';
 import { grosze, round2 } from '../common/money.js';
+import { tr } from '../i18n/texts.js';
 
 /** Accounts with a tax relief: what was paid in a year against the limit, the IKZE deduction, PPK payers. */
 
@@ -84,12 +85,11 @@ export interface Term {
 /** Tax dates of a year in order, counted from `today`. `oki`: the day OKI starts, when the act is in force. */
 export function terms(year: number, today: string, pitDeadline: string, oki: string | null = null): Term[] {
   const list: Omit<Term, 'days'>[] = [
-    { date: `${year}-12-31`, text: `Ostatni dzień wpłat na IKE i IKZE za ${year}` },
-    { date: monthEnd(year + 1, 2), text: `Makler przysyła PIT-8C za ${year}` },
-    { date: pitDeadline, text: `Zeznania roczne (PIT-36, PIT-37, PIT-38) i zapłata podatku za ${year}` },
+    { date: `${year}-12-31`, text: tr('tax.termDeposits', { year }) },
+    { date: monthEnd(year + 1, 2), text: tr('tax.termPit8c', { year }) },
+    { date: pitDeadline, text: tr('tax.termReturn', { year }) },
   ];
-  if (oki && oki.startsWith(String(year + 1)))
-    list.push({ date: oki, text: 'Rusza Osobiste Konto Inwestycyjne' });
+  if (oki && oki.startsWith(String(year + 1))) list.push({ date: oki, text: tr('tax.termOki') });
   return list
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((t) => ({ ...t, days: daysBetween(today, t.date) }));

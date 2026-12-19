@@ -16,41 +16,42 @@ import { EVERYONE, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
 import { COOKIE, CurrentUser, Public, sessionToken } from './auth.guard.js';
 import { AuthService, SESSION_DAYS, TOKEN_SCOPES, type User } from './auth.service.js';
+import { tr } from '../i18n/texts.js';
 
 const Login = z.object({
-  email: z.email('Podaj poprawny adres e-mail').max(200),
-  password: z.string().min(1, 'Podaj hasło').max(200),
+  email: z.email(tr('auth.validEmail')).max(200),
+  password: z.string().min(1, tr('auth.givePassword')).max(200),
 });
 const SignIn = Login.extend({ code: z.string().trim().max(20).optional() });
-const Code = z.object({ code: z.string().trim().min(1, 'Wpisz kod z aplikacji').max(20) });
-const Disable = Code.extend({ password: z.string().min(1, 'Podaj hasło').max(200) });
+const Code = z.object({ code: z.string().trim().min(1, tr('auth.giveCode')).max(20) });
+const Disable = Code.extend({ password: z.string().min(1, tr('auth.givePassword')).max(200) });
 const Email = z.object({
-  email: z.email('Podaj poprawny adres e-mail').max(200),
-  password: z.string().min(1, 'Podaj hasło').max(200),
+  email: z.email(tr('auth.validEmail')).max(200),
+  password: z.string().min(1, tr('auth.givePassword')).max(200),
 });
 const Register = Login.extend({
-  password: z.string().min(8, 'Hasło musi mieć co najmniej 8 znaków').max(200),
-  name: z.string().trim().min(1, 'Podaj imię').max(60),
+  password: z.string().min(8, tr('auth.passwordTooShort')).max(200),
+  name: z.string().trim().min(1, tr('auth.giveFirstName')).max(60),
 });
 const Profile = z
   .object({
-    name: z.string().trim().min(1, 'Podaj imię').max(60),
-    household: z.string().trim().min(1, 'Podaj nazwę domu').max(60),
+    name: z.string().trim().min(1, tr('auth.giveFirstName')).max(60),
+    household: z.string().trim().min(1, tr('auth.giveHouseholdName')).max(60),
   })
   .partial();
 const NewPassword = z.object({
-  current: z.string().min(1, 'Podaj obecne hasło').max(200),
-  password: z.string().min(8, 'Nowe hasło musi mieć co najmniej 8 znaków').max(200),
+  current: z.string().min(1, tr('auth.giveCurrentPassword')).max(200),
+  password: z.string().min(8, tr('auth.newPasswordTooShort')).max(200),
 });
 const Join = z.object({
   token: z.string().min(1).max(200),
-  password: z.string().min(8, 'Hasło musi mieć co najmniej 8 znaków').max(200),
-  name: z.string().trim().min(1, 'Podaj imię').max(60),
+  password: z.string().min(8, tr('auth.passwordTooShort')).max(200),
+  name: z.string().trim().min(1, tr('auth.giveFirstName')).max(60),
 });
-const Confirm = z.object({ password: z.string().min(1, 'Podaj hasło').max(200) });
+const Confirm = z.object({ password: z.string().min(1, tr('auth.givePassword')).max(200) });
 const Leave = Confirm.extend({ successor: z.number().int().positive().optional() });
 const Token = z.object({
-  name: z.string().trim().min(1, 'Nazwij token').max(60),
+  name: z.string().trim().min(1, tr('auth.nameToken')).max(60),
   scope: z.enum(TOKEN_SCOPES).default('write'),
 });
 

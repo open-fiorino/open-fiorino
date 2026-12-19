@@ -14,30 +14,36 @@ import {
 import { today } from '../common/dates.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { personalLines, revealDay } from './engine.js';
+import { problem, tr } from '../i18n/texts.js';
 
-const day = z.iso.date('Podaj datę jako RRRR-MM-DD');
+const day = z.iso.date(tr('common.dateFormat'));
 const people = z.array(z.number().int().positive()).max(50);
 
 export const Privacy = z.object({ hiddenFrom: people, until: day.nullable().default(null) });
 export type Privacy = z.infer<typeof Privacy>;
 export const HideRule = z.object({
   on: z.boolean(),
-  categoryId: z.number({ error: 'Wybierz kategorię' }).int().positive().nullable().default(null),
+  categoryId: z
+    .number({ error: tr('bank.pickCategory') })
+    .int()
+    .positive()
+    .nullable()
+    .default(null),
   hiddenFrom: people.default([]),
   days: z
     .number()
     .int()
-    .min(1, 'Podaj co najmniej 1 dzień')
-    .max(366, 'Najwyżej 366 dni')
+    .min(1, tr('bank.atLeastOneDay'))
+    .max(366, tr('bank.atMostYear'))
     .nullable()
     .default(null),
 });
 export type HideRule = z.infer<typeof HideRule>;
 export const PersonalQuery = z.object({
-  month: z.string().regex(/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/, 'Podaj miesiąc jako RRRR-MM'),
+  month: z.string().regex(/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/, tr('common.monthFormat')),
 });
 
-const NOT_HIDDEN_BY_YOU = 'Kto widzi ten zakup, zmienia tylko osoba, która go ukryła.';
+const NOT_HIDDEN_BY_YOU = tr('bank.onlyHiderChanges');
 
 /** Purchases hidden from chosen people of the household, and the rule that hides new ones by category. */
 @Injectable()
@@ -53,7 +59,7 @@ export class PrivacyService {
     const scope = await this.access.scope(m);
     const day = today();
     if (p.hiddenFrom.length && p.until !== null && p.until <= day)
-      throw new BadRequestException('Wybierz dzień odkrycia późniejszy niż dziś.');
+      throw new BadRequestException(problem('bank.revealLater'));
     await this.db.tx(async (q) => {
       const [tx] = await q.query<{ accountId: number; amount: number; by: number | null }>(
         `SELECT t.account_id AS "accountId", t.amount,
@@ -62,13 +68,13 @@ export class PrivacyService {
          FROM bank_tx t WHERE t.id = $1 AND NOT ${hiddenFrom('t.id', '$2')} FOR UPDATE OF t`,
         [txId, m.id],
       );
-      scope.needRow('bank', tx?.accountId, 'write', 'Nie ma takiej transakcji.');
+      scope.needRow('bank', tx?.accountId, 'write', tr('bank.noTransaction'));
       if (tx!.by !== null && Number(tx!.by) !== m.id) throw new ForbiddenException(NOT_HIDDEN_BY_YOU);
       if (p.hiddenFrom.length && Number(tx!.amount) >= 0)
-        throw new BadRequestException('Ukryć można tylko wydatek.');
+        throw new BadRequestException(problem('bank.onlyExpenseHidden'));
       const others = await this.others(q, m);
       const unknown = p.hiddenFrom.find((id) => !others.some((o) => o.id === id));
-      if (unknown !== undefined) throw new NotFoundException('Nie ma takiej osoby w domu.');
+      if (unknown !== undefined) throw new NotFoundException(problem('common.noPerson'));
       await q.query('DELETE FROM tx_hidden WHERE tx_id = $1', [txId]);
       await q.query(
         `INSERT INTO tx_hidden (tx_id, user_id, hidden_by, until)
@@ -134,17 +140,17 @@ export class PrivacyService {
       await this.db.query('DELETE FROM hide_rules WHERE user_id = $1', [m.id]);
       return;
     }
-    if (r.categoryId === null) throw new BadRequestException('Wybierz kategorię.');
-    if (!r.hiddenFrom.length) throw new BadRequestException('Wybierz, przed kim ukrywać.');
+    if (r.categoryId === null) throw new BadRequestException(problem('bank.pickCategoryDot'));
+    if (!r.hiddenFrom.length) throw new BadRequestException(problem('bank.pickFromWhom'));
     await this.db.tx(async (q) => {
       const [c] = await q.query('SELECT 1 FROM categories WHERE id = $1 AND household_id = $2', [
         r.categoryId,
         m.householdId,
       ]);
-      if (!c) throw new NotFoundException('Nie ma takiej kategorii.');
+      if (!c) throw new NotFoundException(problem('common.noCategory'));
       const others = await this.others(q, m);
       if (r.hiddenFrom.some((id) => !others.some((o) => o.id === id)))
-        throw new NotFoundException('Nie ma takiej osoby w domu.');
+        throw new NotFoundException(problem('common.noPerson'));
       await q.query(
         `INSERT INTO hide_rules (user_id, category_id, hidden_from, days) VALUES ($1, $2, $3, $4)
          ON CONFLICT (user_id) DO UPDATE SET category_id = excluded.category_id,

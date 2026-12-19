@@ -1,3 +1,5 @@
+import { tr } from '../i18n/texts.js';
+
 /**
  * PIT-38 rules per tax year, each with the official source it was read from.
  * A year missing here is not counted; a form without confirmed field numbers shows amounts only.
@@ -17,18 +19,18 @@ export type FieldKey =
   | 'total';
 
 export const FIELD_LABELS: Record<FieldKey, string> = {
-  revenue: 'Przychód ze sprzedaży',
-  cost: 'Koszty uzyskania przychodu',
-  income: 'Dochód',
-  loss: 'Strata',
-  deduction: 'Straty z lat ubiegłych',
-  base: 'Podstawa opodatkowania',
-  tax: 'Podatek',
-  taxDue: 'Podatek należny',
-  divTax: 'Dywidendy zagraniczne: podatek 19%',
-  divCredit: 'Podatek zapłacony za granicą',
-  divDue: 'Dywidendy zagraniczne: do zapłaty',
-  total: 'Podatek do zapłaty',
+  revenue: tr('tax.fieldRevenue'),
+  cost: tr('tax.fieldCosts'),
+  income: tr('tax.fieldIncome'),
+  loss: tr('tax.fieldLoss'),
+  deduction: tr('tax.fieldPastLosses'),
+  base: tr('tax.fieldBase'),
+  tax: tr('tax.fieldTax'),
+  taxDue: tr('tax.fieldTaxDue'),
+  divTax: tr('tax.fieldDividendTax'),
+  divCredit: tr('tax.fieldForeignTax'),
+  divDue: tr('tax.fieldDividendDue'),
+  total: tr('tax.fieldToPay'),
 };
 
 export interface Source {
@@ -58,8 +60,7 @@ export interface YearRules {
   sources: Source[];
 }
 
-export const DISCLAIMER =
-  'To wyliczenie pomocnicze z danych w aplikacji, a nie doradztwo podatkowe. Za zeznanie odpowiada podatnik.';
+export const DISCLAIMER = tr('tax.disclaimer');
 
 const PIT = 'https://api.sejm.gov.pl/eli/acts/DU/2026/592/text.pdf';
 const ORDYNACJA = 'https://api.sejm.gov.pl/eli/acts/DU/2026/622/text.pdf';
@@ -76,27 +77,27 @@ const TREATY: Record<string, Treaty> = {
 
 const SOURCES: Source[] = [
   {
-    rule: 'Podatek 19% od dochodu ze sprzedaży papierów wartościowych (art. 30b ust. 1 ustawy o PIT)',
+    rule: tr('tax.ruleSaleTax'),
     url: PIT,
   },
   {
-    rule: 'Kurs średni NBP z ostatniego dnia roboczego przed przychodem lub kosztem (art. 11a ust. 1–3)',
+    rule: tr('tax.ruleNbp'),
     url: PIT,
   },
   {
-    rule: 'Najpierw sprzedają się najwcześniej kupione, osobno na każdym rachunku (art. 24 ust. 10)',
+    rule: tr('tax.ruleFifo'),
     url: PIT,
   },
-  { rule: 'Strata: przez 5 lat, do 50% rocznie albo raz do 5 000 000 zł (art. 9 ust. 3)', url: PIT },
+  { rule: tr('tax.ruleLoss'), url: PIT },
   {
-    rule: 'Dywidendy z zagranicy: 19% minus podatek zapłacony za granicą, najwyżej 19% (art. 30a ust. 1 pkt 4 i ust. 9)',
+    rule: tr('tax.ruleDividends'),
     url: PIT,
   },
-  { rule: 'Zeznanie i zapłata do 30 kwietnia następnego roku (art. 45 ust. 1, 1a i 4)', url: PIT },
-  { rule: 'Zaokrąglanie do pełnych złotych (Ordynacja podatkowa art. 63 § 1)', url: ORDYNACJA },
-  { rule: 'Wzory formularza PIT-38 i numery pól', url: FORMS },
+  { rule: tr('tax.rulePayment'), url: PIT },
+  { rule: tr('tax.ruleRounding'), url: ORDYNACJA },
+  { rule: tr('tax.ruleForm'), url: FORMS },
   {
-    rule: 'Umowy o unikaniu podwójnego opodatkowania',
+    rule: tr('tax.ruleTreaties'),
     url: 'https://podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania',
   },
 ];

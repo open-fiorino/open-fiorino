@@ -11,6 +11,7 @@ import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { type Role, rolesFor } from '../common/access.js';
 import { AuthService, type User } from './auth.service.js';
+import { problem } from '../i18n/texts.js';
 
 export const COOKIE = 'bilans_session';
 
@@ -59,7 +60,7 @@ export class AuthGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
     const mode = this.reflector.getAllAndOverride<string>('auth', [ctx.getHandler(), ctx.getClass()]);
-    if (!sameOrigin(req)) throw new ForbiddenException('Żądanie z innej strony zostało odrzucone.');
+    if (!sameOrigin(req)) throw new ForbiddenException(problem('auth.foreignOrigin'));
     if (mode === 'public') return true;
 
     let user: User | undefined;
@@ -70,10 +71,10 @@ export class AuthGuard implements CanActivate {
       const token = sessionToken(req);
       user = token ? await this.auth.userBySession(token) : undefined;
     }
-    if (!user) throw new UnauthorizedException('Zaloguj się, aby kontynuować.');
+    if (!user) throw new UnauthorizedException(problem('auth.signInFirst'));
     const declared = this.reflector.getAllAndOverride<Role[]>('roles', [ctx.getHandler(), ctx.getClass()]);
     if (!rolesFor(req.method, declared).includes(user.role)) {
-      throw new ForbiddenException('Twoja rola w domu pozwala tylko oglądać.');
+      throw new ForbiddenException(problem('auth.viewerOnly'));
     }
     req.user = user;
     return true;

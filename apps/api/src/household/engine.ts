@@ -1,4 +1,5 @@
 import type { Level, Role } from '../common/access.js';
+import { tr } from '../i18n/texts.js';
 
 export interface MemberRow {
   id: number;
@@ -46,10 +47,9 @@ export function onLeave(members: MemberRow[], leaving: number, successor?: numbe
   const active = others.filter((m) => !m.disabled);
   if (!active.length)
     return {
-      error:
-        'Nikt inny w domu nie ma dostępu. Na ekranie Domownicy przywróć dostęp osobie, która przejmie dom.',
+      error: tr('household.nobodyElse'),
     };
-  if (successor === undefined) return { error: 'Wskaż osobę, która przejmie dom.' };
-  if (!active.some((m) => m.id === successor)) return { error: 'Dom może przejąć tylko osoba z dostępem.' };
+  if (successor === undefined) return { error: tr('household.pickSuccessor') };
+  if (!active.some((m) => m.id === successor)) return { error: tr('household.successorNeedsAccess') };
   return { owner: successor };
 }

@@ -1,6 +1,7 @@
 import { round2 } from '../../../common/money.js';
 import type { BrokerFile, ParsedOp } from '../adapter.js';
 import { parseTime } from '../common.js';
+import { tr } from '../../../i18n/texts.js';
 
 /** Lower case, without Polish letters and accents, single spaces: what labels are matched on. */
 function plain(s: string): string {
@@ -83,14 +84,14 @@ export function parseXtbConfirmation(text: string): BrokerFile | null {
   const op: ParsedOp = {
     externalId: `pdf-${order}`,
     type,
-    rawType: type === 'buy' ? 'PDF: kupno' : 'PDF: sprzedaż',
+    rawType: type === 'buy' ? 'PDF: kupno' : tr('imports.pdfSale'),
     time,
     symbol,
     name: null,
     quantity,
     price,
     amount: round2(amount),
-    comment: `Potwierdzenie z maila, zlecenie ${order}`,
+    comment: tr('imports.pdfComment', { order }),
   };
   const account = field('account')?.replace(/\s/g, '') || null;
   return { account, currency, currencyGuessed: false, wrapper: null, ops: [op], warnings: [] };

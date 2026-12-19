@@ -15,6 +15,7 @@ import { type MemberRow, onLeave } from '../household/engine.js';
 import { Attempts } from './attempts.js';
 import { deviceName } from './device.js';
 import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from './totp.js';
+import { problem, tr } from '../i18n/texts.js';
 
 const kdf = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -50,7 +51,7 @@ export interface Session {
   current: boolean;
 }
 
-const LOCKED = 'Za dużo nieudanych prób. Spróbuj ponownie za minutę.';
+const LOCKED = tr('auth.tooManyTries');
 
 const FIELDS =
   'u.id, u.email, u.name, h.name AS household, u.household_id AS "householdId", u.role, u.totp_secret IS NOT NULL AS "twoFactor"';
@@ -83,7 +84,7 @@ export class AuthService {
 
   async register(email: string, password: string, name: string): Promise<User> {
     if (!(await this.signup()).open) {
-      throw new ForbiddenException('Zakładanie nowych kont jest wyłączone na tym serwerze.');
+      throw new ForbiddenException(problem('auth.signupClosed'));
     }
     const hash = await hashPassword(password);
     return this.db.tx(async (q) => {
@@ -94,7 +95,7 @@ export class AuthService {
          SELECT ${FIELDS} FROM u JOIN h ON h.id = u.household_id`,
         [email, name, hash],
       );
-      if (!user) throw new ConflictException('Konto z tym adresem już istnieje. Zaloguj się.');
+      if (!user) throw new ConflictException(problem('auth.accountExists'));
       return user;
     });
   }
@@ -108,7 +109,7 @@ export class AuthService {
       [key],
     );
     const ok = await checkPassword(password, row?.password_hash ?? (await this.dummy));
-    if (!row || !ok) throw new UnauthorizedException('Nieprawidłowy e-mail lub hasło.');
+    if (!row || !ok) throw new UnauthorizedException(problem('auth.wrongCredentials'));
     this.attempts.succeeded(key);
     const { password_hash: _, ...user } = row;
     if (!user.twoFactor) return user;
@@ -129,7 +130,7 @@ export class AuthService {
     const key = `code:${userId}`;
     if (!this.attempts.take(key)) throw new Fail(LOCKED);
     if (!(await this.useCode(userId, code))) {
-      throw new Fail('Nieprawidłowy kod. Wpisz kod, który aplikacja pokazuje teraz, albo kod zapasowy.');
+      throw new Fail(tr('auth.wrongCode'));
     }
     this.attempts.succeeded(key);
   }
@@ -156,7 +157,7 @@ export class AuthService {
 
   /** A new secret waits until a code from the app confirms it; it is only ever shown here. */
   async startTwoFactor(user: User): Promise<{ secret: string; uri: string }> {
-    if (user.twoFactor) throw new ConflictException('Dwuetapowe logowanie jest już włączone.');
+    if (user.twoFactor) throw new ConflictException(problem('auth.twoFactorAlreadyOn'));
     const secret = newSecret();
     await this.db.query('UPDATE users SET totp_pending_secret = $2 WHERE id = $1', [user.id, secret]);
     return { secret, uri: otpauthUri(secret, user.email) };
@@ -170,13 +171,11 @@ export class AuthService {
       'SELECT totp_pending_secret AS pending, totp_secret IS NOT NULL AS enabled FROM users WHERE id = $1',
       [userId],
     );
-    if (row?.enabled) throw new ConflictException('Dwuetapowe logowanie jest już włączone.');
-    if (!row?.pending) throw new ConflictException('Zacznij od nowa: kliknij „Włącz” i zeskanuj kod QR.');
+    if (row?.enabled) throw new ConflictException(problem('auth.twoFactorAlreadyOn'));
+    if (!row?.pending) throw new ConflictException(problem('auth.startOver'));
     const step = matchStep(row.pending, code.trim(), Date.now(), null);
     if (step === null) {
-      throw new ForbiddenException(
-        'Nieprawidłowy kod. Sprawdź, czy zegar telefonu jest ustawiony, i wpisz nowy kod.',
-      );
+      throw new ForbiddenException(problem('auth.wrongCodeClock'));
     }
     this.attempts.succeeded(key);
     const codes = recoveryCodes();
@@ -213,7 +212,7 @@ export class AuthService {
       email,
       userId,
     ]);
-    if (taken) throw new ConflictException('Ten adres ma już inne konto. Podaj inny.');
+    if (taken) throw new ConflictException(problem('auth.emailTaken'));
     await this.db.query('UPDATE users SET email = $2 WHERE id = $1', [userId, email]);
     return this.db.one<User>(`SELECT ${FIELDS} FROM ${USERS} WHERE u.id = $1`, [userId]);
   }
@@ -227,7 +226,7 @@ export class AuthService {
       [userId],
     );
     if (!row || !(await checkPassword(password, row.password_hash))) {
-      throw new ForbiddenException('Nieprawidłowe hasło.');
+      throw new ForbiddenException(problem('auth.wrongPassword'));
     }
     this.attempts.succeeded(key);
   }
@@ -235,7 +234,7 @@ export class AuthService {
   /** The household's name is the owner's to change. */
   async updateProfile(user: User, patch: { name?: string; household?: string }): Promise<User | undefined> {
     if (patch.household !== undefined && user.role !== 'owner') {
-      throw new ForbiddenException('Nazwę domu zmienia jego właściciel.');
+      throw new ForbiddenException(problem('auth.onlyOwnerRenames'));
     }
     return this.db.tx(async (q) => {
       await q.query('UPDATE users SET name = coalesce($2, name) WHERE id = $1', [
@@ -353,7 +352,7 @@ export class AuthService {
        WHERE i.token_hash = $1 AND ${OPEN_INVITE}`,
       [sha(token)],
     );
-    if (!row) throw new NotFoundException('To zaproszenie wygasło albo zostało już użyte. Poproś o nowe.');
+    if (!row) throw new NotFoundException(problem('auth.inviteExpired'));
     return row;
   }
 
@@ -369,14 +368,13 @@ export class AuthService {
          WHERE i.token_hash = $1 AND ${OPEN_INVITE} FOR UPDATE`,
         [sha(token)],
       );
-      if (!invite)
-        throw new NotFoundException('To zaproszenie wygasło albo zostało już użyte. Poproś o nowe.');
+      if (!invite) throw new NotFoundException(problem('auth.inviteExpired'));
       const [created] = await q.query<{ id: number }>(
         `INSERT INTO users (email, name, password_hash, household_id, role) VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT DO NOTHING RETURNING id`,
         [invite.email, name, hash, invite.householdId, invite.role],
       );
-      if (!created) throw new ConflictException('Konto z tym adresem już istnieje. Zaloguj się.');
+      if (!created) throw new ConflictException(problem('auth.accountExists'));
       await q.query('UPDATE invites SET used_at = now(), used_by = $2 WHERE id = $1', [
         invite.id,
         created.id,

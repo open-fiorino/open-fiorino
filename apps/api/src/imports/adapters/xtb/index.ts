@@ -1,13 +1,14 @@
 import type { BrokerAdapter } from '../adapter.js';
 import { parseXtbConfirmation } from './confirmation.js';
 import { findCashTable, parseXtb } from './xtb-parser.js';
+import { tr } from '../../../i18n/texts.js';
 
 export const xtb: BrokerAdapter = {
   id: 'xtb',
   broker: 'xtb',
-  name: 'Historia rachunku z xStation (XTB)',
+  name: tr('imports.xtbName'),
   verified: true,
-  hint: 'W xStation na komputerze otwórz Historia, wybierz zakres od początku konta i kliknij Eksport do Excela. Potrzebny jest arkusz operacji gotówkowych („Cash Operations”). Dla IKE i IKZE wyeksportuj osobne pliki.',
+  hint: tr('imports.xtbHow'),
   accept: '.xlsx,.csv,.mhtml,.mht,.html,.htm',
   detect(file) {
     let sheets;

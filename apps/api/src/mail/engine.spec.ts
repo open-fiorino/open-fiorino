@@ -4,7 +4,6 @@ import {
   importedDetail,
   LIMITS,
   normalizeSenders,
-  plural,
   screenFiles,
   screenHead,
   senderAllowed,
@@ -76,7 +75,5 @@ describe('files', () => {
     expect(importedDetail('a.csv', 0, 3)).toBe('a.csv: wszystkie operacje już były.');
     expect(importedDetail('a.csv', 1, 0)).toBe('a.csv: dopisano 1 operację.');
     expect(importedDetail('a.csv', 3, 2)).toBe('a.csv: dopisano 3 operacje, 2 już było.');
-    expect(plural(12, 'a', 'b', 'c')).toBe('12 c');
-    expect(plural(22, 'a', 'b', 'c')).toBe('22 b');
   });
 });

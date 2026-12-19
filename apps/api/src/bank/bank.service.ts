@@ -39,6 +39,7 @@ import {
 } from './parsers/index.js';
 import { PrivacyService } from './privacy.service.js';
 import { detectTransfers } from './transfers.js';
+import { problem, tr } from '../i18n/texts.js';
 
 const UNSPLIT = 'NOT EXISTS (SELECT 1 FROM bank_tx_splits s WHERE s.tx_id = t.id)';
 export const TAG_LENGTH = 30;
@@ -118,7 +119,7 @@ export interface TransactionPatch {
   split?: SplitPart[] | null;
   notDuplicate?: boolean;
 }
-const NOT_YOURS = 'Konto z tego wyciągu prowadzi inna osoba w domu. Wyciąg może wgrać tylko ona.';
+const NOT_YOURS = tr('bank.notYourStatement');
 
 export interface Upload {
   name: string;
@@ -280,7 +281,7 @@ export class BankService {
       `INSERT INTO categories (household_id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id, name`,
       [m.householdId, name],
     );
-    if (!row) throw new BadRequestException('Taka kategoria już jest.');
+    if (!row) throw new BadRequestException(problem('bank.categoryExists'));
     return row;
   }
 
@@ -299,7 +300,7 @@ export class BankService {
         'DELETE FROM category_rules WHERE id = $1 AND household_id = $2 RETURNING id',
         [id, m.householdId],
       );
-      if (!row) throw new NotFoundException('Nie ma takiej reguły.');
+      if (!row) throw new NotFoundException(problem('bank.noRule'));
       await this.recategorize(q, m.householdId);
     });
   }
@@ -359,7 +360,7 @@ export class BankService {
   @Writes()
   async import(m: Member, file: Upload, target: Target, mapping?: ColumnMapping) {
     const statement = this.read(file, mapping);
-    if (!statement) throw new BadRequestException('Nie rozpoznaję układu tego pliku. Wskaż kolumny ręcznie.');
+    if (!statement) throw new BadRequestException(problem('bank.layoutUnknown'));
     const rows = withOccurrence(statement.rows);
     const scope = await this.access.scope(m);
     const result = await this.db.tx(async (q) => {
@@ -633,7 +634,7 @@ export class BankService {
          WHERE id = $1 AND NOT ${hiddenFrom('id', '$2')} FOR UPDATE`,
         [id, m.id],
       );
-      scope.needRow('bank', tx?.accountId, 'write', 'Nie ma takiej transakcji.');
+      scope.needRow('bank', tx?.accountId, 'write', tr('bank.noTransaction'));
       if (patch.transfer !== undefined) {
         await q.query(
           `UPDATE bank_tx SET transfer = $2, transfer_by = 'user', transfer_account_id = NULL WHERE id = $1`,
@@ -655,10 +656,8 @@ export class BankService {
       if (patch.categoryId !== null) await this.ownCategory(q, m.householdId, patch.categoryId);
       const rule = patch.rule === undefined ? '' : normalizeText(patch.rule);
       if (patch.rule !== undefined) {
-        if (!rule)
-          throw new BadRequestException('Wpisz słowo z opisu, po którym rozpoznać podobne transakcje.');
-        if (patch.categoryId === null)
-          throw new BadRequestException('Wybierz kategorię, aby zapisać regułę.');
+        if (!rule) throw new BadRequestException(problem('bank.giveRuleWord'));
+        if (patch.categoryId === null) throw new BadRequestException(problem('bank.pickRuleCategory'));
         await q.query(
           `INSERT INTO category_rules (household_id, pattern, category_id) VALUES ($1, $2, $3)
            ON CONFLICT (household_id, pattern) DO UPDATE SET category_id = excluded.category_id, created_at = now()`,
@@ -715,7 +714,7 @@ export class BankService {
       [ids, viewer],
     );
     const accounts = new Map(rows.map((r) => [r.id, r.accountId]));
-    for (const id of ids) scope.needRow('bank', accounts.get(id), 'write', 'Nie ma takiej transakcji.');
+    for (const id of ids) scope.needRow('bank', accounts.get(id), 'write', tr('bank.noTransaction'));
   }
 
   private async setCategories(
@@ -747,7 +746,7 @@ export class BankService {
         if (e.unknownLayout && !mapping) return null;
         throw new BadRequestException(e.message);
       }
-      throw new BadRequestException('Nie mogę odczytać tego pliku. Wgraj wyciąg CSV albo MT940.');
+      throw new BadRequestException(problem('bank.unreadable'));
     }
   }
 
@@ -793,9 +792,7 @@ export class BankService {
 
   private numberMismatch(account: Account | undefined, s: Statement): string[] {
     if (!account?.number || !s.account || account.number === s.account) return [];
-    return [
-      `Plik jest z konta …${s.account.slice(-4)}, a wybrane konto ma numer …${account.number.slice(-4)}. Sprawdź, czy to dobre konto.`,
-    ];
+    return [tr('bank.wrongAccount', { account: s.account.slice(-4), number: account.number.slice(-4) })];
   }
 
   private async resolveAccount(
@@ -833,8 +830,8 @@ export class BankService {
     );
     if (a) return a.id;
     const [created] = await q.query<{ id: number }>(
-      `INSERT INTO bank_accounts (household_id, user_id, name, cash) VALUES ($1, $2, 'Gotówka', true) RETURNING id`,
-      [scope.householdId, scope.member.id],
+      `INSERT INTO bank_accounts (household_id, user_id, name, cash) VALUES ($1, $2, $3, true) RETURNING id`,
+      [scope.householdId, scope.member.id, tr('bank.cashAccount')],
     );
     return created.id;
   }
@@ -844,7 +841,7 @@ export class BankService {
       id,
       householdId,
     ]);
-    if (!c) throw new NotFoundException('Nie ma takiej kategorii.');
+    if (!c) throw new NotFoundException(problem('common.noCategory'));
   }
 
   /** Once per household, the first time it works with bank data: default categories and rules. */

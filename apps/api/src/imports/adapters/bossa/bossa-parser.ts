@@ -2,6 +2,7 @@ import { round2 } from '../../../common/money.js';
 import type { Cell } from '../../sheets.js';
 import { BrokerFormatError, type BrokerFile, type OpType, type ParsedOp } from '../adapter.js';
 import { classify, parseNumber, parseTime, rowIds, symbolOf } from '../common.js';
+import { tr } from '../../../i18n/texts.js';
 
 /** Header names after `fold`: lower case, no Polish letters, no `#` or trailing colon. */
 const COLUMNS = {
@@ -107,9 +108,7 @@ function accountOf(lines: Cell[][]): string | null {
 export function parseBossa(rows: Cell[][], filename = ''): BrokerFile {
   const table = findBossaTable(rows);
   if (!table) {
-    throw new BrokerFormatError(
-      'Nie znalazłem w pliku historii operacji z Bossy. W serwisie bossa.pl wybierz Portfel → Historia finansowa, zaznacz „Eksportuj do CSV” i wgraj ten plik.',
-    );
+    throw new BrokerFormatError(tr('imports.bossaNotFound'));
   }
   const { col } = table;
   const get = (r: Cell[], k: Column) => (col[k] === undefined ? undefined : r[col[k]]);
@@ -207,20 +206,17 @@ export function parseBossa(rows: Cell[][], filename = ''): BrokerFile {
       });
     }
   }
-  if (!ops.length)
-    throw new BrokerFormatError('Plik z Bossy ma właściwy układ, ale nie zawiera żadnych operacji.');
+  if (!ops.length) throw new BrokerFormatError(tr('imports.bossaEmpty'));
 
   const warnings: string[] = [];
   if (unread.length) {
-    warnings.push(`Nie udało się odczytać wierszy: ${unread.length} (np. „${unread[0].slice(0, 80)}”).`);
+    warnings.push(tr('imports.unreadRows', { count: unread.length, example: unread[0].slice(0, 80) }));
   }
   for (const [t, n] of unknown) {
-    warnings.push(`Nieznany rodzaj operacji „${t}” (${n}). Zapisałem ją bez wpływu na wynik akcji.`);
+    warnings.push(tr('imports.unknownKind', { kind: t, n }));
   }
   if (foreign.size) {
-    warnings.push(
-      `Część operacji jest w walucie ${[...foreign].join(', ')}. Kwoty zapisałem tak, jak są w pliku.`,
-    );
+    warnings.push(tr('imports.foreignCurrency', { currencies: [...foreign].join(', ') }));
   }
   const top = `${filename.replace(/_/g, ' ')} ${rows
     .slice(0, table.header)

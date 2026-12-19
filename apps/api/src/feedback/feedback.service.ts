@@ -4,13 +4,14 @@ import { type Member, seesFeedback, serverAdmin } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import { HOURLY_LIMIT, likePatterns, stems } from './engine.js';
+import { problem, tr } from '../i18n/texts.js';
 
 export const KINDS = ['idea', 'bug', 'question'] as const;
 export const STATUSES = ['new', 'planned', 'doing', 'done'] as const;
 
 export const NewFeedback = z.object({
   kind: z.enum(KINDS),
-  title: z.string().trim().min(5, 'Opisz to w kilku słowach').max(120),
+  title: z.string().trim().min(5, tr('feedback.describe')).max(120),
   body: z.string().trim().max(2000).default(''),
   public: z.boolean(),
 });
@@ -19,7 +20,7 @@ export type NewFeedback = z.infer<typeof NewFeedback>;
 export const Answer = z
   .object({ status: z.enum(STATUSES), reply: z.string().trim().max(2000) })
   .partial()
-  .refine((a) => a.status !== undefined || a.reply !== undefined, 'Podaj status albo odpowiedź');
+  .refine((a) => a.status !== undefined || a.reply !== undefined, tr('feedback.giveStatusOrReply'));
 export type Answer = z.infer<typeof Answer>;
 
 export const SimilarQuery = z.object({ title: z.string().max(120).default('') });
@@ -109,7 +110,7 @@ export class FeedbackService {
       );
       if (n >= HOURLY_LIMIT) {
         throw new HttpException(
-          `Możesz wysłać najwyżej ${HOURLY_LIMIT} zgłoszeń na godzinę. Spróbuj ponownie później.`,
+          problem('feedback.hourlyLimit', { max: HOURLY_LIMIT }),
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }
@@ -124,7 +125,7 @@ export class FeedbackService {
 
   async vote(userId: number, id: number, on: boolean): Promise<Item> {
     const item = await this.item(userId, id);
-    if (!item.public) throw new ForbiddenException('Na prywatne zgłoszenia się nie głosuje.');
+    if (!item.public) throw new ForbiddenException(problem('feedback.noVotesOnPrivate'));
     await this.db.query(
       on
         ? 'INSERT INTO feedback_votes (feedback_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING'
@@ -136,7 +137,7 @@ export class FeedbackService {
 
   async answer(userId: number, id: number, a: Answer): Promise<Item> {
     if (!(await this.summary(userId)).admin) {
-      throw new ForbiddenException('Odpowiada tylko administrator, czyli pierwsze konto na tym serwerze.');
+      throw new ForbiddenException(problem('feedback.onlyAdminReplies'));
     }
     await this.item(userId, id);
     await this.db.query(
@@ -151,7 +152,7 @@ export class FeedbackService {
       `SELECT ${ITEM} FROM ${FROM} WHERE f.id = $2 AND ${seesFeedback('f', '$1')}`,
       [userId, id],
     );
-    if (!row) throw new NotFoundException('Nie ma takiego zgłoszenia.');
+    if (!row) throw new NotFoundException(problem('feedback.noItem'));
     return row;
   }
 }

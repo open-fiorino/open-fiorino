@@ -1,5 +1,6 @@
 import { round2 } from '../../common/money.js';
-import { plural } from '../../mail/engine.js';
+import { plural } from '../../i18n/texts.js';
+import { tr } from '../../i18n/texts.js';
 
 export type BankId = 'mbank' | 'pko' | 'ing' | 'santander' | 'pekao' | 'millennium' | 'mt940' | 'custom';
 
@@ -106,9 +107,7 @@ export function parseDate(raw: string, format?: 'YMD' | 'DMY'): string | null {
 }
 
 const skipped = (n: number) =>
-  n === 1
-    ? 'Pominięto 1 wiersz, którego nie da się odczytać. Sprawdź go w pliku i dopisz ręcznie.'
-    : `Pominięto ${plural(n, 'wiersz', 'wiersze', 'wierszy')}, których nie da się odczytać. Sprawdź je w pliku i dopisz ręcznie.`;
+  n === 1 ? tr('bank.skippedOne') : tr('bank.skippedRows', { count: plural(n, 'bank.rowCount') });
 
 export function finish(
   head: Pick<Statement, 'bank' | 'bankName' | 'format' | 'account' | 'currency'>,
@@ -122,7 +121,7 @@ export function finish(
     if (d.date === null || d.amount === null) bad++;
     else rows.push({ ...d, date: d.date, amount: d.amount });
   }
-  if (!rows.length) throw new StatementFormatError('W pliku nie ma żadnych operacji.');
+  if (!rows.length) throw new StatementFormatError(tr('bank.noOperations'));
   if (rows[0].date > rows[rows.length - 1].date) rows.reverse();
   rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const withBalance = rows.filter((r) => r.balance !== null).at(-1);

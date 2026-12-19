@@ -81,7 +81,9 @@ export class FakeModel extends ChatModel {
         },
       ];
     }
-    const text = results
+    const text = turns
+      .flatMap((t) => t.parts)
+      .filter((p) => p.type === 'tool_result')
       .map((r) => {
         const call = calls.find((c) => c.id === r.id)!;
         if (r.error && !tools.some((t) => t.name === call.name))

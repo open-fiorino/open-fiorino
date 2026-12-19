@@ -135,3 +135,6 @@ code {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.side button[uiButton='link'] {
+  align-self: flex-start;
+}

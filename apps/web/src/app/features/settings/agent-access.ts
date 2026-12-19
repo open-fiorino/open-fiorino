@@ -76,8 +76,8 @@ interface Token {
           są, pominie. Każdą dodaną w ten sposób możesz usunąć w Operacjach.
         </p>
         <p>
-          Token daje dostęp do odczytu portfela i dodawania transakcji. Nie pozwala usuwać operacji z plików
-          ani zmieniać hasła.
+          Token daje dostęp do odczytu danych, które widzisz (transakcje, koperty, kredyty, raporty, portfel),
+          i do dodawania transakcji maklerskich. Nie pozwala usuwać operacji z plików ani zmieniać hasła.
         </p>
       </ui-details>
     </ui-card>

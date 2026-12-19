@@ -127,3 +127,22 @@ test('savings add zloty balances and investments; the sum of the api agrees', as
   expect(d.savings.total).toBeCloseTo(bank + portfolio.totals.value, 2);
   expect(d.todo).toMatchObject({ uncategorized: 2, noEnvelope: 3, noPrices: [] });
 });
+
+test('a short card leaves no hole: the next one starts right under it', async ({ page }) => {
+  await signUp(page);
+  await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/pulpit');
+  await expect(page.locator('.cards.packed')).toBeVisible();
+  const gaps = () =>
+    page.locator('.cards > ui-card').evaluateAll((cards) => {
+      const boxes = cards.map((c) => c.getBoundingClientRect());
+      return boxes.flatMap((b) => {
+        const above = boxes.filter((a) => a.left === b.left && a.bottom <= b.top);
+        return above.length ? [Math.round(b.top - Math.max(...above.map((a) => a.bottom)))] : [];
+      });
+    });
+  await expect.poll(async () => (await gaps()).every((g) => g >= 20 && g <= 22)).toBe(true);
+  await page.getByText('Co tu liczymy').click();
+  await expect.poll(async () => (await gaps()).every((g) => g >= 20 && g <= 22)).toBe(true);
+});

@@ -13,9 +13,13 @@
   grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   gap: var(--gap);
 }
-/* The three pillars are equally tall; the other cards end where their content ends. */
-.cards > :not(.pillar) {
+/* Rows of a pixel: every card takes as many as it is tall, with the gap below it (`uiPacked`). */
+.cards > * {
   align-self: start;
+}
+.cards.packed {
+  grid-auto-rows: 1px;
+  row-gap: 0;
 }
 .pillar .more {
   align-self: flex-end;

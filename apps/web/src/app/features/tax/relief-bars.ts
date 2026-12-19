@@ -29,7 +29,7 @@ interface Row {
                 >
               </div>
               <ui-meter [parts]="parts(r.limit)" />
-              <span class="num" [class.over]="r.limit.over > 0">{{ text(r.limit) }}</span>
+              <span [class.over]="r.limit.over > 0">{{ text(r.limit) }}</span>
             </li>
           }
         </ul>

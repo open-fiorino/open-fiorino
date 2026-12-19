@@ -54,8 +54,8 @@ const LONG = {
       @if (limit(); as l) {
         @if (l.accounts.length) {
           <div class="head">
-            <p class="num paid">
-              <strong>{{ l.paid | money }}</strong>
+            <p class="paid">
+              <strong class="num nowrap">{{ l.paid | money }}</strong>
               <span class="meta">wpłacone z {{ l.limit | money }}</span>
             </p>
             @if (l.over) {
@@ -65,11 +65,12 @@ const LONG = {
             }
           </div>
           <ui-meter [parts]="bars()" />
-          <p class="num" [class.over]="now().over" data-testid="limit-status">{{ now().text }}</p>
+          <p [class.over]="now().over" data-testid="limit-status">{{ now().text }}</p>
           @if (ikze(); as z) {
-            <p class="num">
-              Wpłacone obniży podatek o <strong>{{ z.benefit | money }}</strong>, pełna wpłata o
-              <strong>{{ z.fullBenefit | money }}</strong> (stawka {{ person().settings.rate }}%).
+            <p>
+              Wpłacone obniży podatek o <strong class="num nowrap">{{ z.benefit | money }}</strong>, pełna
+              wpłata o <strong class="num nowrap">{{ z.fullBenefit | money }}</strong> (stawka
+              {{ person().settings.rate }}%).
             </p>
           }
           @if (choices().length) {
@@ -93,7 +94,7 @@ const LONG = {
                 (valueChange)="plan.set($event)"
               />
               @if (plan() > 0) {
-                <p class="num" [class.over]="after().over" aria-live="polite" data-testid="plan-status">
+                <p [class.over]="after().over" aria-live="polite" data-testid="plan-status">
                   {{ after().text }}
                 </p>
               }
@@ -103,7 +104,7 @@ const LONG = {
             @for (a of l.accounts; track a.id) {
               <li>
                 <span>
-                  {{ a.name }} · {{ a.broker }}: <strong class="num">{{ a.paid | money }}</strong>
+                  {{ a.name }} · {{ a.broker }}: <strong class="num nowrap">{{ a.paid | money }}</strong>
                   <span class="meta">{{ origin(a) }}</span>
                 </span>
                 @if (a.canChange) {
@@ -113,10 +114,11 @@ const LONG = {
             }
           </ul>
         } @else {
-          <p class="num">
-            Limit wpłat w {{ year() }}: <strong>{{ l.limit | money }}</strong>.
+          <p>
+            Limit wpłat w {{ year() }}: <strong class="num nowrap">{{ l.limit | money }}</strong>.
             @if (ikze(); as z) {
-              Pełna wpłata obniżyłaby podatek o <strong>{{ z.fullBenefit | money }}</strong> (stawka
+              Pełna wpłata obniżyłaby podatek o
+              <strong class="num nowrap">{{ z.fullBenefit | money }}</strong> (stawka
               {{ person().settings.rate }}%).
             }
           </p>

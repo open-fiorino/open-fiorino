@@ -59,6 +59,12 @@ async function seed(page: Page): Promise<string[]> {
     page.request,
     xtbFile([['Stock purchase', 'AAA.PL', '2023-01-02T10:00:00', -1000, 'OPEN BUY 10 @ 100.00']], '2000002'),
   );
+  await page.request.post('/api/investments/operations', {
+    data: {
+      newAccount: { name: LONG.slice(0, 60), broker: 'other', wrapper: 'ike' },
+      items: [{ type: 'deposit', date: `${month}-01`, amount: 123456.78 }],
+    },
+  });
   const categories: { id: number; name: string }[] = await (
     await page.request.get('/api/bank/categories')
   ).json();

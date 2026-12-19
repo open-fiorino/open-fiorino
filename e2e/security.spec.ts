@@ -42,6 +42,7 @@ const READS = [
   'tax/years',
   'tax/pit38/2026',
   'tax/pit38/2026/csv',
+  'tax/relief/2026',
   'feedback',
   'feedback/summary',
   'feedback/similar?title=kredyt',
@@ -102,6 +103,10 @@ test('nothing is readable without signing in', async ({ request }) => {
   expect((await request.put('/api/tax/pit38/2026/pit8c', { data: { revenue: 1, cost: 1 } })).status()).toBe(
     401,
   );
+  expect(
+    (await request.put('/api/tax/relief/2026/settings', { data: { rate: 12, business: false } })).status(),
+  ).toBe(401);
+  expect((await request.put('/api/tax/relief/2026/accounts/1', { data: { amount: 1 } })).status()).toBe(401);
   expect((await request.post('/api/feedback', { data: {} })).status()).toBe(401);
   expect((await request.put('/api/feedback/1/vote')).status()).toBe(401);
   expect((await request.patch('/api/feedback/1', { data: { reply: 'x' } })).status()).toBe(401);
@@ -1010,6 +1015,33 @@ test('pillars and the dashboard layout are personal, also inside one household',
   const wrong = await a.request.put('/api/layout/dashboard', { data: { order: ['<b>'], hidden: [] } });
   expect(wrong.status()).toBe(400);
   expect((await a.request.post('/api/layout/features/nope/later')).status()).toBe(404);
+  await a.close();
+  await b.close();
+});
+
+test('IKE deposits and limit settings of one household stay out of another', async ({ browser }) => {
+  const a = await browser.newPage();
+  const b = await browser.newPage();
+  await signUp(a);
+  await signUp(b);
+  await a.request.post('/api/investments/operations', {
+    data: {
+      newAccount: { name: 'IKE Oli', broker: 'other', wrapper: 'ike' },
+      items: [{ type: 'deposit', date: '2026-01-10', amount: 1000 }],
+    },
+  });
+  const ike = (await (await a.request.get('/api/investments/portfolio')).json()).accounts[0].id;
+  await a.request.put('/api/tax/relief/2026/settings', { data: { rate: 32, business: true } });
+
+  const theirs = await (await b.request.get('/api/tax/relief/2026')).json();
+  expect(theirs.people).toHaveLength(1);
+  expect(theirs.people[0].ike.accounts).toEqual([]);
+  expect(theirs.people[0].settings).toMatchObject({ rate: 12, business: false, saved: false });
+  expect(
+    (await b.request.put(`/api/tax/relief/2026/accounts/${ike}`, { data: { amount: 5 } })).status(),
+  ).toBe(404);
+  const mine = await (await a.request.get('/api/tax/relief/2026')).json();
+  expect(mine.people[0].ike.accounts[0].stated).toBeNull();
   await a.close();
   await b.close();
 });

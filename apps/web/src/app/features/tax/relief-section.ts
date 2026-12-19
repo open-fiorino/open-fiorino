@@ -50,8 +50,9 @@ import { inDays, PAYER_NAMES, type Payer, type Relief } from './relief-model';
           @for (a of p.ppk; track a.id) {
             <ui-card [heading]="'PPK · ' + a.name" [attr.data-testid]="'ppk-' + a.id">
               @if (a.value !== null) {
-                <p class="num value">
-                  <strong>{{ a.value | money }}</strong> <span class="meta">wartość dziś</span>
+                <p class="value">
+                  <strong class="num nowrap">{{ a.value | money }}</strong>
+                  <span class="meta">wartość dziś</span>
                 </p>
               }
               <table class="split">
@@ -89,11 +90,12 @@ import { inDays, PAYER_NAMES, type Payer, type Relief } from './relief-model';
           @if (data().oki; as o) {
             @for (a of p.oki; track a.id) {
               <ui-card [heading]="'OKI · ' + a.name" [attr.data-testid]="'oki-' + a.id">
-                <p class="num value">
-                  <strong>{{ a.value | money }}</strong> <span class="meta">wartość dziś</span>
+                <p class="value">
+                  <strong class="num nowrap">{{ a.value | money }}</strong>
+                  <span class="meta">wartość dziś</span>
                 </p>
                 <ui-meter [parts]="okiBar(a.value, o.investments)" />
-                <p class="num" [class.over]="a.above > 0">
+                <p [class.over]="a.above > 0">
                   @if (a.above > 0) {
                     Ponad próg o {{ a.above | money }}: od nadwyżki podatek od wartości{{
                       o.rate ? ', ' + pct(o.rate) + ' w ' + data().year : ''

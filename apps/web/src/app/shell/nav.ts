@@ -14,14 +14,14 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
     heading: 'Budżet',
     items: [
       { path: '/transakcje', label: 'Transakcje', icon: 'receipt', phone: true },
-      { path: '/koperty', label: 'Koperty', icon: 'envelope' },
+      { path: '/koperty', label: 'Koperty', icon: 'envelope', phone: true },
     ],
   },
   {
     heading: 'Inwestowanie',
     items: [
       { path: '/inwestycje', label: 'Inwestycje', icon: 'chart', phone: true },
-      { path: '/operacje', label: 'Operacje', icon: 'list', phone: true },
+      { path: '/operacje', label: 'Operacje', icon: 'list' },
     ],
   },
   {
@@ -31,8 +31,8 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
   {
     heading: 'Dane',
     items: [
-      { path: '/import', label: 'Import', icon: 'import', phone: true },
-      { path: '/ustawienia', label: 'Ustawienia', icon: 'settings', phone: true },
+      { path: '/import', label: 'Import', icon: 'import' },
+      { path: '/ustawienia', label: 'Ustawienia', icon: 'settings' },
     ],
   },
 ];

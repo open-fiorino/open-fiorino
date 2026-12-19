@@ -329,7 +329,7 @@ export class TimeChart {
   );
   protected readonly xTicks = computed(() => {
     const t = this.times();
-    return timeTicks(t[0], t[t.length - 1], Math.max(2, Math.floor((this.width() - this.left()) / 90)))
+    return timeTicks(t[0], t[t.length - 1], Math.max(3, Math.floor((this.width() - this.left()) / 80)))
       .map((k) => ({ ...k, x: this.x()(k.t) }))
       .filter((k) => k.x > this.left() + 12 && k.x < this.width() - 14);
   });

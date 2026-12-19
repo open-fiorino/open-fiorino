@@ -29,7 +29,7 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
       width: 20px;
       height: 20px;
       margin: 1px 0 0;
-      accent-color: var(--focus);
+      accent-color: var(--action);
     }
     small {
       display: block;

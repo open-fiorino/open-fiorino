@@ -304,7 +304,7 @@ export class HiddenCard {
       : undefined,
   );
   protected readonly candidates = computed(() =>
-    (this.found.hasValue() ? this.found.value().items : []).filter((t) => !t.personal && !t.privacy),
+    (this.found.hasValue() ? this.found.value().items : []).filter((t) => t.canChange && !t.privacy),
   );
 
   protected readonly editing = signal<number | null>(null);

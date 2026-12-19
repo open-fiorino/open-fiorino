@@ -80,7 +80,7 @@
               <p class="wide meta">
                 Dziś powinno być <span class="num nowrap">{{ j.shouldBe | money }}</span> (kreska na pasku).
               </p>
-              @if (canWrite()) {
+              @if (j.canChange) {
                 <span class="wide row">
                   <button uiButton="secondary" [small]="true" type="button" (click)="deposit(j)">
                     Odłóż albo wyjmij

@@ -84,7 +84,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
                 {{ d.file ? 'w wyciągu „' + d.file + '”' : 'wpisana ręcznie' }} jako „{{ d.description }}”.
                 Dopóki jest na liście, liczy się dwa razy.
               </p>
-              @if (canWrite()) {
+              @if (canChange()) {
                 <div class="row">
                   <button uiButton="secondary" [small]="true" type="button" (click)="remove(t, true)">
                     Usuń duplikat
@@ -97,7 +97,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
             </ui-notice>
           }
 
-          @if (!canWrite()) {
+          @if (!canChange()) {
             <dl>
               <dt>Kategoria</dt>
               <dd>
@@ -200,7 +200,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
               </ui-field>
             }
           }
-          @if (canWrite()) {
+          @if (canChange()) {
             <ui-check
               label="Przelew między moimi kontami"
               hint="Nie liczy się do wydatków ani wpływów."
@@ -225,7 +225,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
               <dd>{{ t.source === 'file' ? 'Wyciąg z banku' : 'Wpis ręczny' }}</dd>
             </dl>
           </ui-details>
-          @if (!canWrite()) {
+          @if (!canChange()) {
             @if (t.privacy) {
               <p class="meta">Ukryte przed: {{ names(t) }}.</p>
             }
@@ -256,7 +256,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
               }
             </fieldset>
           }
-          @if (canWrite()) {
+          @if (canChange()) {
             <ui-actions>
               <button uiButton [busy]="form.busy()">Zapisz</button>
               @if (confirming()) {
@@ -379,7 +379,7 @@ export class TransactionDialog {
   protected readonly hiddenFrom = signal<number[]>([]);
   protected readonly until = signal('');
   private readonly auth = inject(Auth);
-  protected readonly canWrite = this.auth.canWrite;
+  protected readonly canChange = computed(() => !!this.tx()?.canChange);
   protected readonly me = computed(() => this.auth.user()?.id);
   protected readonly myName = computed(() => this.auth.user()?.name ?? '');
   protected readonly tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE');

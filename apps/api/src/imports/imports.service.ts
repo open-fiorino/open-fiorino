@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { restoreBalance } from '../bank/balance.js';
 import { detectTransfers } from '../bank/transfers.js';
-import { Access, type Member, type Scope, Writes } from '../common/access.js';
+import { Access, type Member, mayWrite, type Scope, Writes } from '../common/access.js';
 import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
@@ -22,7 +22,8 @@ import { type BrokerMapping, brokerGrid, parseMapped } from './adapters/mapped.j
 
 export const IMPORTS: ListSpec = {
   select: `i.id, i.kind, i.adapter, i.filename, i.rows_new AS "rowsNew", i.rows_dup AS "rowsDup",
-           i.date_from AS "dateFrom", i.date_to AS "dateTo", i.warnings, i.created_at AS "createdAt"`,
+           i.date_from AS "dateFrom", i.date_to AS "dateTo", i.warnings, i.created_at AS "createdAt",
+           i.bank_account_id AS bank, i.broker_account_id AS broker`,
   from: 'imports i',
   scope: (s) =>
     `${s.accounts('bank', 'i.bank_account_id')} OR ${s.accounts('broker', 'i.broker_account_id')}
@@ -143,8 +144,20 @@ export class ImportsService {
     private readonly isins: IsinSymbols,
   ) {}
 
-  list(m: Member, query: ListQuery) {
-    return this.lists.page(IMPORTS, m, query);
+  async list(m: Member, query: ListQuery) {
+    const scope = await this.access.scope(m);
+    const page = await this.lists.page<{ bank: number | null; broker: number | null }>(IMPORTS, scope, query);
+    return {
+      ...page,
+      items: page.items.map(({ bank, broker, ...u }) => ({
+        ...u,
+        canChange: bank
+          ? scope.allows('bank', bank, 'write')
+          : broker
+            ? scope.allows('broker', broker, 'write')
+            : mayWrite(m),
+      })),
+    };
   }
 
   /** Takes back one upload together with every operation it brought. */

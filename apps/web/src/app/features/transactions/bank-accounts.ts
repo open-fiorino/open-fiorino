@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
-import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import {
   Actions,
@@ -32,7 +31,7 @@ import { type BankAccount, today } from './model';
               <th scope="col">Konto</th>
               <th scope="col" class="right">Saldo</th>
               <th scope="col">Skąd saldo</th>
-              @if (canWrite()) {
+              @if (anyChange()) {
                 <th scope="col"><span class="visually-hidden">Akcje</span></th>
               }
             </tr>
@@ -51,17 +50,19 @@ import { type BankAccount, today } from './model';
                   <strong>{{ a.balance | money: '' : a.currency }}</strong>
                 </td>
                 <td data-label="Skąd saldo">{{ source(a) }}</td>
-                @if (canWrite()) {
+                @if (anyChange()) {
                   <td class="right">
-                    <button
-                      uiButton="link"
-                      [small]="true"
-                      type="button"
-                      [attr.aria-label]="'Ustaw saldo: ' + a.name"
-                      (click)="edit(a)"
-                    >
-                      Ustaw saldo
-                    </button>
+                    @if (a.canChange) {
+                      <button
+                        uiButton="link"
+                        [small]="true"
+                        type="button"
+                        [attr.aria-label]="'Ustaw saldo: ' + a.name"
+                        (click)="edit(a)"
+                      >
+                        Ustaw saldo
+                      </button>
+                    }
                   </td>
                 }
               </tr>
@@ -101,9 +102,9 @@ import { type BankAccount, today } from './model';
 })
 export class BankAccounts {
   private readonly api = inject(Api);
-  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly form = new Submit();
   readonly accounts = input<BankAccount[]>([]);
+  protected readonly anyChange = computed(() => this.accounts().some((a) => a.canChange));
   readonly changed = output();
 
   protected readonly open = signal(false);
@@ -117,7 +118,7 @@ export class BankAccounts {
   }
 
   protected source(a: BankAccount): string {
-    if (a.balance === null) return this.canWrite() ? 'brak, ustaw je' : 'brak';
+    if (a.balance === null) return a.canChange ? 'brak, ustaw je' : 'brak';
     const day = shortDay(a.balanceDate!);
     return a.balanceSource === 'file' ? `z wyciągu na ${day}` : `wpisane na ${day}`;
   }

@@ -189,6 +189,9 @@ export class TransactionsPage {
     };
   });
   protected readonly accounts = get<BankAccount[]>(() => ({ url: 'bank/accounts' }));
+  protected readonly writableAccounts = computed(() =>
+    (this.accounts.value() ?? []).filter((a) => a.canChange),
+  );
   protected readonly categories = get<Category[]>(() => ({ url: 'bank/categories' }));
   protected readonly rules = get<Rule[]>(() => ({ url: 'bank/rules' }));
   protected readonly tags = get<string[]>(() => ({ url: 'bank/tags' }));
@@ -237,8 +240,9 @@ export class TransactionsPage {
   }
 
   protected isChecked = (id: number) => this.checked().includes(id);
+  protected readonly changeable = computed(() => (this.rows()?.items ?? []).filter((t) => t.canChange));
   protected allChecked = computed(() => {
-    const items = (this.rows()?.items ?? []).filter((t) => !t.personal);
+    const items = this.changeable();
     return items.length > 0 && items.every((t) => this.checked().includes(t.id));
   });
 
@@ -247,7 +251,7 @@ export class TransactionsPage {
   }
 
   protected checkAll(on: boolean) {
-    this.checked.set(on ? (this.rows()?.items ?? []).filter((t) => !t.personal).map((t) => t.id) : []);
+    this.checked.set(on ? this.changeable().map((t) => t.id) : []);
   }
 
   protected categoryText(t: Transaction) {

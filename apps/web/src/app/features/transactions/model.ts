@@ -10,6 +10,8 @@ export interface BankAccount {
   balanceSource: 'file' | 'manual' | null;
   count: number;
   business: boolean;
+  /** Only its owner changes an own account; a shared one every writer. */
+  canChange: boolean;
 }
 
 export interface Category {
@@ -51,6 +53,8 @@ export interface Transaction {
   personal: boolean;
   /** Who the purchase is hidden from; null when everyone who sees the account sees it. */
   privacy: Privacy | null;
+  /** The member may change it: a whole transaction on an account they may change. */
+  canChange: boolean;
 }
 
 export interface Privacy {

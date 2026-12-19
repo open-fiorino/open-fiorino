@@ -44,6 +44,7 @@ interface Operation {
   currency: string;
   symbol: string | null;
   name: string | null;
+  canChange: boolean;
 }
 
 const TYPES: Record<string, string> = {
@@ -178,7 +179,7 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
                                   ? 'z maila'
                                   : 'ręcznie'
                             }}</ui-pill>
-                            @if (canWrite()) {
+                            @if (o.canChange) {
                               @if (confirming() === o.id) {
                                 <button uiButton="danger" [small]="true" type="button" (click)="remove(o.id)">
                                   Usuń

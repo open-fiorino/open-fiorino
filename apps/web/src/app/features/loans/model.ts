@@ -31,6 +31,8 @@ export interface Loan {
   payerName: string | null;
   accountName: string | null;
   envelopeName: string | null;
+  /** The member may change the loan: shared, or their own. */
+  canChange: boolean;
 }
 
 /** People, accounts and envelopes the loan form offers. */

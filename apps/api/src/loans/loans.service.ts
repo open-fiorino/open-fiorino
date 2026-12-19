@@ -349,7 +349,6 @@ export class LoansService {
           day,
         ),
         level: scope.level('loan', loan.id) as Level,
-        canChange: scope.allows('loan', loan.id, 'write'),
       };
     });
   }
@@ -673,6 +672,7 @@ export class LoansService {
         accountName: seen(l.accountId) ? name(accounts, l.accountId) : null,
         envelopeId: envelope === null ? null : l.envelopeId,
         envelopeName: envelope,
+        canChange: scope.allows('loan', l.id, 'write'),
       };
     });
   }

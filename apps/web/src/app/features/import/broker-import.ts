@@ -258,7 +258,9 @@ export class BrokerImport {
   protected readonly portfolio = get<Portfolio>(() =>
     this.asked()?.question.needs === 'mapping' ? { url: 'investments/portfolio' } : undefined,
   );
-  protected readonly accounts = computed(() => this.portfolio.value()?.accounts ?? []);
+  protected readonly accounts = computed(() =>
+    (this.portfolio.value()?.accounts ?? []).filter((a) => a.canChange),
+  );
   protected readonly accountId = signal<number | null>(null);
 
   private queue: File[] = [];

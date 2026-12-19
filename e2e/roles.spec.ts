@@ -87,6 +87,104 @@ test('a person who only looks finds no action that writes on any screen', async 
   await ewa.page.close();
 });
 
+/** Actions on the household as a whole or on what the person adds as their own; nobody's account in particular. */
+const HOUSEHOLD =
+  /^(usuń regułę .+|dodaj (kategorię|rachunek|transakcję|kredyt|firmę|stały rachunek|hasło)|nowa (koperta|skarbonka)|wgraj (wyciąg|plik|plik od maklera)|importuj wyciąg|zapisz|zapisz (stratę|kredyt)|porównaj|zmień|zmień fundusz rynku|ustal plan|przypisz|popraw|ukryj zakup…)$/i;
+
+const ALL_FEATURES = {
+  saving: true,
+  investing: true,
+  loans: true,
+  reports: true,
+  tax: true,
+  business: true,
+  chat: true,
+};
+
+test("a manager finds no change to another adult's own account or loan on any screen", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const [loan, ...more] = await seed(page);
+  const views = [...VIEWS, loan, ...more];
+  const jan = await join(browser, page, 'manager', 'Jan');
+  await jan.page.request.patch('/api/layout/features', { data: ALL_FEATURES });
+
+  const own: Record<string, RegExp> = {
+    '/transakcje': /^Ustaw saldo: /,
+    '/operacje': /^Usuń operację /,
+    '/import': /^Cofnij$/,
+    [loan]: /^(Edytuj|Usuń kredyt)$/,
+  };
+  for (const [url, action] of Object.entries(own)) {
+    await settle(page, url);
+    expect(await writeActions(page), `the owner changes on ${url}`).toContainEqual(
+      expect.stringMatching(action),
+    );
+  }
+  const refused: string[] = [];
+  jan.page.on('response', (r) => {
+    if (r.status() === 403) refused.push(`${r.request().method()} ${r.url()}`);
+  });
+  const left: Record<string, string[]> = {};
+  for (const url of views) {
+    await settle(jan.page, url);
+    const found = (await writeActions(jan.page)).filter((a) => !HOUSEHOLD.test(a));
+    if (found.length) left[url] = found;
+  }
+  expect(left).toEqual({});
+  expect(refused).toEqual([]);
+  await jan.page.close();
+});
+
+test('a manager changes their own loan and only looks at the loan of another adult @phone', async ({
+  browser,
+  page,
+}) => {
+  await signUp(page);
+  const terms = {
+    bank: 'Bank Przykład',
+    amount: 300_000,
+    firstDue: '2024-01-15',
+    months: 240,
+    rate: 7,
+    kind: 'equal',
+    rateType: 'fixed',
+  };
+  const olas = await (
+    await page.request.post('/api/loans', { data: { ...terms, name: 'Kredyt Oli' } })
+  ).json();
+  const jan = await join(browser, page, 'manager', 'Jan');
+  await jan.page.request.patch('/api/layout/features', { data: ALL_FEATURES });
+  const jans = await (
+    await jan.page.request.post('/api/loans', { data: { ...terms, name: 'Kredyt Jana' } })
+  ).json();
+  const list = await (await jan.page.request.get('/api/loans')).json();
+  expect(list.map((l: { name: string; canChange: boolean }) => [l.name, l.canChange])).toEqual([
+    ['Kredyt Oli', false],
+    ['Kredyt Jana', true],
+  ]);
+
+  await jan.page.goto(`/kredyty/${jans.id}`);
+  await expect(jan.page.getByRole('heading', { name: 'Kredyt Jana' })).toBeVisible();
+  await expect(jan.page.getByRole('link', { name: 'Edytuj' })).toBeVisible();
+  await expect(jan.page.getByRole('button', { name: 'Usuń kredyt' })).toBeVisible();
+
+  await jan.page.goto(`/kredyty/${olas.id}`);
+  await expect(jan.page.getByRole('heading', { name: 'Kredyt Oli' })).toBeVisible();
+  await expect(jan.page.getByRole('link', { name: 'Edytuj' })).toHaveCount(0);
+  await expect(jan.page.getByRole('button', { name: /Nadpłata|Usuń kredyt/ })).toHaveCount(0);
+
+  await jan.page.goto(`/kredyty/${olas.id}/edytuj`);
+  await expect(jan.page.getByText('Ten kredyt zmienia tylko osoba, która go dodała.')).toBeVisible();
+  await expect(jan.page.getByRole('button', { name: /Zapisz/ })).toHaveCount(0);
+  await jan.page.getByRole('link', { name: 'Wróć do kredytu' }).click();
+  await expect(jan.page).toHaveURL(new RegExp(`/kredyty/${olas.id}$`));
+  expect((await jan.page.request.delete(`/api/loans/${olas.id}`)).status()).toBe(403);
+  await jan.page.close();
+});
+
 test('only the owner changes the role of a child, with the password', async ({ browser, page }) => {
   await signUp(page);
   const jan = await join(browser, page, 'manager', 'Jan');

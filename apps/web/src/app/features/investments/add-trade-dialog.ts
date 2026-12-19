@@ -51,7 +51,7 @@ const TYPES = [
         <div class="form-grid">
           <ui-field label="Rachunek">
             <select uiInput name="account" [(ngModel)]="accountId">
-              @for (a of accounts(); track a.id) {
+              @for (a of writable(); track a.id) {
                 <option [ngValue]="a.id">{{ a.name }} · {{ a.brokerLabel }} ({{ a.currency }})</option>
               }
               <option [ngValue]="0">Nowy rachunek…</option>
@@ -226,6 +226,7 @@ export class AddTradeDialog {
   private readonly api = inject(Api);
   protected readonly form = new Submit();
   readonly accounts = input.required<Account[]>();
+  protected readonly writable = computed(() => this.accounts().filter((a) => a.canChange));
   readonly open = model(false);
   readonly saved = output();
 
@@ -288,7 +289,7 @@ export class AddTradeDialog {
 
   constructor() {
     effect(() => {
-      if (this.open()) this.accountId.set(this.accounts()[0]?.id ?? 0);
+      if (this.open()) this.accountId.set(this.writable()[0]?.id ?? 0);
     });
     effect((done) => {
       const text = this.symbol().trim();

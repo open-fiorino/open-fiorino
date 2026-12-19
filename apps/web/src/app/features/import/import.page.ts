@@ -14,6 +14,7 @@ interface Upload {
   dateFrom: string | null;
   dateTo: string | null;
   createdAt: string;
+  canChange: boolean;
 }
 
 @Component({
@@ -80,7 +81,9 @@ interface Upload {
                     <td class="right" data-label="Już były">{{ u.rowsDup }}</td>
                     @if (canWrite()) {
                       <td class="right">
-                        @if (confirming() === u.id) {
+                        @if (!u.canChange) {
+                          <span class="meta">tylko właściciel konta</span>
+                        } @else if (confirming() === u.id) {
                           <button uiButton="danger" [small]="true" type="button" (click)="undo(u.id)">
                             Usuń {{ u.rowsNew }} operacji
                           </button>

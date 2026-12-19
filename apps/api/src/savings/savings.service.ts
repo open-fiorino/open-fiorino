@@ -5,6 +5,7 @@ import {
   countedParts,
   countedTx,
   type Member,
+  mayWrite,
   type Scope,
   seesPersonal,
   Writes,
@@ -371,7 +372,7 @@ export class SavingsService {
        GROUP BY j.id, u.name ORDER BY j.due, j.name`,
       [who.householdId, `${m}-01`, d],
     );
-    const items = rows.map((r) => ({ ...r, ...jarStatus(r, d) }));
+    const items = rows.map((r) => ({ ...r, ...jarStatus(r, d), canChange: mayWrite(who) }));
     const cents = (f: (j: JarRow) => number) => items.reduce((s, j) => s + Math.round(f(j) * 100), 0) / 100;
     return {
       day: d,

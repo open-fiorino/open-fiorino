@@ -58,6 +58,9 @@ import {
       <a uiButton="secondary" [routerLink]="id() ? ['/kredyty', id()] : '/kredyty'">Wróć do kredytów</a>
     } @else if (saved.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+    } @else if (saved.hasValue() && saved.value()?.loan?.canChange === false) {
+      <ui-notice>Ten kredyt zmienia tylko osoba, która go dodała. Możesz go oglądać.</ui-notice>
+      <a uiButton="secondary" [routerLink]="['/kredyty', id()]">Wróć do kredytu</a>
     } @else if (id() && !filled()) {
       <ui-card><ui-skeleton [block]="260" /></ui-card>
     } @else {

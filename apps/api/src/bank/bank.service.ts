@@ -167,10 +167,20 @@ export class BankService {
   ) {}
 
   async transactions(m: Member | Scope, query: ListQuery) {
-    const page = await this.lists.page<{ description: string; counterparty: string }>(TRANSACTIONS, m, query);
+    const scope = await this.scopeOf(m);
+    const page = await this.lists.page<{
+      description: string;
+      counterparty: string;
+      accountId: number;
+      personal: boolean;
+    }>(TRANSACTIONS, scope, query);
     return {
       ...page,
-      items: page.items.map((t) => ({ ...t, pattern: suggestPattern(t.description, t.counterparty) })),
+      items: page.items.map((t) => ({
+        ...t,
+        pattern: suggestPattern(t.description, t.counterparty),
+        canChange: !t.personal && scope.allows('bank', t.accountId, 'write'),
+      })),
     };
   }
 

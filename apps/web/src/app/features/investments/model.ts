@@ -58,6 +58,8 @@ export interface Holding {
   priceDate: string;
   priceSource: 'market' | 'traded';
   stale: boolean;
+  /** Held on an account the member may change, so its price source may be changed too. */
+  canChange: boolean;
   cost: number;
   value: number;
   share: number;

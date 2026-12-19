@@ -154,6 +154,9 @@ export class InvestmentsService {
     const end = result.points.at(-1);
     const quoted = byInstrument(data.run('quote').holdings);
 
+    const changeable = new Set(
+      ops.filter((o) => scope.allows('broker', o.accountId, 'write')).map((o) => o.instrumentId),
+    );
     const holdings = [...byInstrument(result.holdings).values()]
       .map((h) => {
         const i = instruments.get(h.instrumentId)!;
@@ -174,6 +177,7 @@ export class InvestmentsService {
           price: round(h.price),
           priceDate: h.priceDate,
           priceSource: h.priceSource,
+          canChange: changeable.has(h.instrumentId),
           stale: h.quantity > 0 && Date.parse(today()) - Date.parse(h.priceDate) > STALE_DAYS * 86_400_000,
           cost: round(h.cost),
           value: round(h.value),
@@ -339,8 +343,13 @@ export class InvestmentsService {
     return { symbol: fund.shown, name: fund.name, values: line && line.map((x) => round(x)) };
   }
 
-  operations(m: Member | Scope, query: ListQuery) {
-    return this.lists.page(OPERATIONS, m, query);
+  async operations(m: Member | Scope, query: ListQuery) {
+    const scope = await this.scopeOf(m);
+    const page = await this.lists.page<{ accountId: number }>(OPERATIONS, scope, query);
+    return {
+      ...page,
+      items: page.items.map((o) => ({ ...o, canChange: scope.allows('broker', o.accountId, 'write') })),
+    };
   }
 
   @Writes()

@@ -140,12 +140,14 @@
               <tr>
                 @if (canWrite()) {
                   <th scope="col" class="select">
-                    <input
-                      type="checkbox"
-                      aria-label="Zaznacz wszystkie na tej stronie"
-                      [checked]="allChecked()"
-                      (change)="checkAll($any($event.target).checked)"
-                    />
+                    @if (changeable().length) {
+                      <input
+                        type="checkbox"
+                        aria-label="Zaznacz wszystkie na tej stronie"
+                        [checked]="allChecked()"
+                        (change)="checkAll($any($event.target).checked)"
+                      />
+                    }
                   </th>
                 }
                 <th scope="col">Transakcja</th>
@@ -160,7 +162,7 @@
                 <tr>
                   @if (canWrite()) {
                     <td class="select">
-                      @if (!t.personal) {
+                      @if (t.canChange) {
                         <input
                           type="checkbox"
                           [attr.aria-label]="'Zaznacz: ' + (t.description || t.counterparty)"
@@ -227,7 +229,7 @@
                           type="button"
                           [attr.aria-label]="
                             categoryText(t) +
-                            (canWrite() ? ', zmień kategorię: ' : ', szczegóły: ') +
+                            (t.canChange ? ', zmień kategorię: ' : ', szczegóły: ') +
                             (t.description || t.counterparty)
                           "
                           (click)="open(t)"
@@ -318,7 +320,7 @@
 @if (canWrite()) {
   <app-add-transaction-dialog
     [(open)]="adding"
-    [accounts]="accounts.value() ?? []"
+    [accounts]="writableAccounts()"
     [categories]="categories.value() ?? []"
     (saved)="refresh($event)"
   />

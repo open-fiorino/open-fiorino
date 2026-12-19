@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
-import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import {
   Actions,
@@ -92,7 +91,7 @@ import { ScheduleTable } from './schedule-table';
       }
       @if (d(); as d) {
         <ui-page-header [heading]="d.loan.name" [lead]="lead()">
-          @if (canWrite()) {
+          @if (d.loan.canChange) {
             <a uiButton="secondary" [routerLink]="['/kredyty', d.loan.id, 'edytuj']">Edytuj</a>
             <button uiButton type="button" (click)="adding.set(true)">
               <ui-icon name="plus" />Nadpłata lub zmiana stopy
@@ -232,7 +231,7 @@ import { ScheduleTable } from './schedule-table';
                 {{ d.loan.indexName || 'wskaźnik' }} {{ d.loan.indexRate | qty }}% plus marża
                 {{ d.loan.margin | qty }}%, razem {{ f.rate | qty }}% rocznie.
               </p>
-              @if (canWrite()) {
+              @if (d.loan.canChange) {
                 <div class="row">
                   <ui-field label="Wartość wskaźnika w prognozie" suffix="%">
                     <input
@@ -254,7 +253,7 @@ import { ScheduleTable } from './schedule-table';
               }
             </form>
           }
-          @if (!d.loan.homeValue && canWrite()) {
+          @if (!d.loan.homeValue && d.loan.canChange) {
             <p class="meta">
               Wartość mieszkania możesz dopisać w
               <a [routerLink]="['/kredyty', d.loan.id, 'edytuj']">edycji kredytu</a>. Nie doliczamy jej do
@@ -342,7 +341,7 @@ import { ScheduleTable } from './schedule-table';
                       </td>
                       <td data-label="Efekt">{{ effect(e) }}</td>
                       <td class="right actions">
-                        @if (canWrite()) {
+                        @if (d.loan.canChange) {
                           <button
                             uiButton="link"
                             [small]="true"
@@ -362,7 +361,7 @@ import { ScheduleTable } from './schedule-table';
           } @else {
             <p class="meta">
               Nic jeszcze nie zmieniało kredytu.{{
-                canWrite() ? ' Zapisz nadpłatę albo nowe oprocentowanie.' : ''
+                d.loan.canChange ? ' Zapisz nadpłatę albo nowe oprocentowanie.' : ''
               }}
             </p>
           }
@@ -411,7 +410,7 @@ import { ScheduleTable } from './schedule-table';
           </ui-details>
         </ui-card>
 
-        @if (canWrite()) {
+        @if (d.loan.canChange) {
           <div class="row">
             @if (confirming()) {
               <button uiButton="danger" type="button" (click)="remove()">Usuń kredyt i jego historię</button>
@@ -529,7 +528,6 @@ import { ScheduleTable } from './schedule-table';
 })
 export class LoanPage {
   private readonly api = inject(Api);
-  protected readonly canWrite = inject(Auth).canWrite;
   private readonly router = inject(Router);
   readonly id = input.required<string>();
 

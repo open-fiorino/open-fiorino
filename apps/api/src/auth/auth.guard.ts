@@ -33,12 +33,17 @@ export function sessionToken(req: Request): string | undefined {
     ?.slice(COOKIE.length + 1);
 }
 
-/** Browsers send Origin on writes; one from another site means a forged request. */
-function sameOrigin(req: Request): boolean {
+/**
+ * Browsers send Origin on writes; one from another site, or from another port of the same host, means a
+ * forged request. Behind a proxy the address the browser used may come in `X-Forwarded-Host`.
+ */
+export function sameOrigin(req: Pick<Request, 'headers'>): boolean {
   const origin = req.headers.origin;
   if (!origin) return true;
   try {
-    return new URL(origin).hostname === (req.headers.host ?? '').replace(/:\d+$/, '');
+    const from = new URL(origin);
+    const hosts = [req.headers.host, req.headers['x-forwarded-host']].flatMap((h) => (h ? String(h) : []));
+    return hosts.some((h) => new URL(`${from.protocol}//${h.split(',')[0].trim()}`).host === from.host);
   } catch {
     return false;
   }

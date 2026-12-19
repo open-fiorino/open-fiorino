@@ -18,7 +18,7 @@ app.setGlobalPrefix('api');
 app.enableShutdownHooks();
 app.disable('x-powered-by');
 app.useBodyParser('json', { limit: '1mb' });
-app.use((_req: Request, res: Response, next: NextFunction) => {
+app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader(
@@ -26,6 +26,12 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
     "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   );
   res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  }
+  // Financial data must not stay in the browser cache after signing out.
+  if (req.path.startsWith('/api')) res.setHeader('Cache-Control', 'no-store');
   next();
 });
 if (existsSync(WEB)) {

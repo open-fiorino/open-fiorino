@@ -687,6 +687,19 @@ test('requests forged by another site are refused', async ({ page }) => {
     headers: { Origin: 'https://evil.example' },
   });
   expect(r.status()).toBe(403);
+  const otherPort = await page.request.post('/api/auth/tokens', {
+    data: { name: 'x' },
+    headers: { Origin: 'http://127.0.0.1:1' },
+  });
+  expect(otherPort.status()).toBe(403);
+});
+
+test('answers of the API stay out of the browser cache and HTTPS stays on', async ({ request }) => {
+  const r = await request.get('/api/health', { headers: { 'X-Forwarded-Proto': 'https' } });
+  expect(r.headers()['cache-control']).toBe('no-store');
+  expect(r.headers()['strict-transport-security']).toBe('max-age=31536000');
+  expect(r.headers()['permissions-policy']).toContain('camera=()');
+  expect((await request.get('/api/health')).headers()['strict-transport-security']).toBeUndefined();
 });
 
 test('one user cannot see or sign out the devices of another', async ({ browser }) => {

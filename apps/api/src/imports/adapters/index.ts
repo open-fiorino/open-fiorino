@@ -1,8 +1,9 @@
 import type { BrokerAdapter, RawFile } from './adapter.js';
 import { bossa } from './bossa/index.js';
+import { ibkr } from './ibkr/index.js';
 import { xtb } from './xtb/index.js';
 
-export const ADAPTERS: readonly BrokerAdapter[] = [xtb, bossa];
+export const ADAPTERS: readonly BrokerAdapter[] = [xtb, bossa, ibkr];
 
 export const adapterById = (id: string) => ADAPTERS.find((a) => a.id === id);
 

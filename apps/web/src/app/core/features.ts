@@ -30,7 +30,7 @@ export const FEATURES: Feature[] = [
     id: 'investing',
     kind: 'pillar',
     label: 'Inwestowanie',
-    text: 'Portfel z XTB, wynik dzień po dniu i operacje na rachunkach.',
+    text: 'Portfel u dowolnego maklera, wynik dzień po dniu i operacje na rachunkach.',
     icon: 'chart',
   },
   {

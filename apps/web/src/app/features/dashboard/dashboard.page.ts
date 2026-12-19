@@ -51,9 +51,9 @@ const STARTS: {
 }[] = [
   {
     icon: 'chart',
-    title: 'Inwestycje z XTB',
+    title: 'Inwestycje u maklera',
     text: 'Wykres zysku i straty dzień po dniu, od pierwszego zakupu.',
-    action: 'Wgraj plik XTB',
+    action: 'Wgraj plik od maklera',
     link: '/import',
     feature: 'investing',
   },

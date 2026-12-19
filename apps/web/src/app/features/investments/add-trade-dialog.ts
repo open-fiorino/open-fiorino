@@ -174,7 +174,7 @@ export class AddTradeDialog {
   protected readonly types = TYPES;
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly accountId = signal(0);
-  protected readonly accountName = signal('');
+  protected readonly accountName = signal('Rachunek maklerski');
   protected readonly broker = signal('other');
   protected readonly brokerName = signal('');
   protected readonly wrapper = signal<Wrapper>('regular');

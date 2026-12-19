@@ -43,7 +43,7 @@
             </li>
           }
         </ul>
-        <a uiButton="link" routerLink="/import" class="no-print">Wgraj historię z XTB</a>
+        <a uiButton="link" routerLink="/import" class="no-print">Wgraj historię rachunku od maklera</a>
       </ui-notice>
     } @else {
       <ui-card [heading]="'Podatek za ' + d.year" [lead]="lead()">
@@ -113,8 +113,8 @@
           </table>
         </ui-table>
         <p class="meta">
-          Kwoty z XTB idą do wiersza „Przychody wykazane w części D informacji PIT-8C” i do sumy wiersza
-          „Razem”.
+          Kwoty ze zwykłych rachunków u polskiego maklera idą do wiersza „Przychody wykazane w części D
+          informacji PIT-8C” i do sumy wiersza „Razem”.
         </p>
       </ui-card>
     }
@@ -170,8 +170,8 @@
               w kraju, który ją pobrał.
             </p>
             <p>
-              Kraj odczytujemy z końcówki symbolu w XTB, np. „.US”. Bez niej piszemy „nieznany kraj” i liczymy
-              dywidendę jako zagraniczną.
+              Kraj odczytujemy z końcówki rynku w symbolu, np. „.US”. Bez niej piszemy „nieznany kraj” i
+              liczymy dywidendę jako zagraniczną.
             </p>
           </ui-details>
         }
@@ -203,7 +203,8 @@
       </ul>
       <ui-details label="Założenia">
         <ul>
-          <li>Przychód i koszt rachunku w złotych to kwoty, które XTB rozliczyło w złotych.</li>
+          <li>Przychód i koszt rachunku w złotych to kwoty, które makler rozliczył w złotych.</li>
+          <li>PIT-38 liczymy tylko ze zwykłych rachunków. IKE, IKZE, OKI i PPK zostają poza nim.</li>
           <li>Kwoty rachunku w walucie przeliczamy po kursie NBP z dnia roboczego przed transakcją.</li>
           <li>
             Prowizja zapisana osobno w historii należy do transakcji tego samego waloru z tego samego dnia.

@@ -8,13 +8,14 @@ ALTER TABLE broker_accounts
   DROP CONSTRAINT broker_accounts_wrapper_check,
   ADD CONSTRAINT broker_accounts_wrapper_check CHECK (wrapper IN ('regular', 'ike', 'ikze', 'oki', 'ppk'));
 
-ALTER TABLE broker_ops ADD COLUMN adapter text;
+ALTER TABLE broker_ops
+  ADD COLUMN adapter text,
+  DROP CONSTRAINT broker_ops_source_check,
+  DROP CONSTRAINT broker_ops_type_check;
 UPDATE broker_ops SET source = 'file', adapter = 'xtb' WHERE source = 'xtb';
 UPDATE broker_ops SET adapter = 'xtb' WHERE source = 'mail';
 ALTER TABLE broker_ops
-  DROP CONSTRAINT broker_ops_source_check,
   ADD CONSTRAINT broker_ops_source_check CHECK (source IN ('file', 'manual', 'mcp', 'mail')),
-  DROP CONSTRAINT broker_ops_type_check,
   ADD CONSTRAINT broker_ops_type_check CHECK (type IN
     ('buy', 'sell', 'dividend', 'tax', 'fee', 'interest', 'deposit', 'withdrawal', 'cfd', 'other', 'value'));
 

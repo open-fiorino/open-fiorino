@@ -71,14 +71,16 @@ test('uploading twice adds nothing, undo removes everything', async ({ page }) =
     .toBe(0);
 });
 
-test('a wrong file explains itself', async ({ page }) => {
+test('a broken XTB file explains itself', async ({ page }) => {
   await signUp(page);
-  await page.goto('/import');
-  await page
-    .locator('input[type=file]')
-    .first()
-    .setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('a;b\n1;2') });
-  await expect(page.getByRole('alert')).toContainText('Cash Operations');
+  const r = await page.request.post('/api/imports/broker', {
+    multipart: {
+      file: { name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('a;b\n1;2') },
+      adapter: 'xtb',
+    },
+  });
+  expect(r.status()).toBe(400);
+  expect((await r.json()).message).toContain('Cash Operations');
 });
 
 test('add a trade by hand, a repeated one needs a confirmation @phone', async ({ page }) => {

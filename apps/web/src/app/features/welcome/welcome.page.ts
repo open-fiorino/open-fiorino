@@ -29,7 +29,7 @@ const PILLARS: Pillar[] = [
     id: 'inwestowanie',
     name: 'Inwestowanie',
     title: 'Dzień po dniu: kiedy portfel był na plusie, a kiedy na minusie',
-    text: 'Historia z XTB razem z każdym zakupem i sprzedażą. Ceny akcji i kursy NBP pobierają się same. Wynik dla całego portfela, rachunku (także IKE i IKZE) albo jednej spółki, również po inflacji. PIT-38 za wybrany rok.',
+    text: 'Historia rachunku od maklera razem z każdym zakupem i sprzedażą. Ceny akcji i kursy NBP pobierają się same. Wynik dla całego portfela, rachunku (także IKE, IKZE, OKI i PPK) albo jednej spółki, również po inflacji. PIT-38 za wybrany rok.',
     image: 'inwestycje',
     width: 960,
     height: 733,
@@ -71,7 +71,7 @@ const SAFETY: { icon: IconName; title: string; text: string }[] = [
 ];
 
 const IMPORTS: { icon: IconName; text: string }[] = [
-  { icon: 'file', text: 'Historia rachunku XTB: XLSX, CSV albo MHTML' },
+  { icon: 'file', text: 'Historia rachunku od maklera: plik XTB, Bossy albo dowolny CSV' },
   { icon: 'receipt', text: 'Wyciąg z banku: CSV z sześciu banków, MT940 albo dowolny CSV' },
   { icon: 'home', text: 'Kredyt wpisany z umowy' },
   { icon: 'edit', text: 'Agent AI przez MCP dopisze dawne transakcje' },
@@ -96,7 +96,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Czy Bilans doradza, co kupić?',
-    a: 'Nie. Pokazuje dane i niczego nie doradza. Nie jest powiązany z XTB, Yahoo ani NBP.',
+    a: 'Nie. Pokazuje dane i niczego nie doradza. Nie jest powiązany z żadnym maklerem, Yahoo ani NBP.',
   },
   {
     q: 'Czego potrzebuję, żeby go uruchomić?',

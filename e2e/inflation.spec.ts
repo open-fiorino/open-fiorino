@@ -35,7 +35,7 @@ test('the result after inflation follows the account and the period @phone', asy
 
   await page.getByRole('group', { name: 'Okres' }).getByRole('button', { name: 'Rok', exact: true }).click();
   await expect(page.getByRole('slider', { name: /po inflacji/ })).toBeVisible();
-  await page.getByRole('group', { name: 'Rachunek' }).getByRole('button').nth(1).click();
+  await page.getByRole('region', { name: 'Zwykłe rachunki' }).getByRole('button').first().click();
   await page.getByLabel('Pokaż', { exact: true }).selectOption({ label: 'AAA.WA (test)' });
   await expect(page.getByRole('heading', { name: /^AAA\.WA \(test\): .* po inflacji$/ })).toBeVisible();
 

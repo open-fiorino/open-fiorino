@@ -3,7 +3,6 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { User } from '../auth/auth.service.js';
 import { BankService } from '../bank/bank.service.js';
-import { requireWrite } from '../common/access.js';
 import { EnvelopesService, Move } from '../envelopes/envelopes.service.js';
 import { ACCOUNT_TYPES, BROKER_IDS, BROKERS } from '../investments/brokers.js';
 import { TradeInput, TradesService } from '../investments/trades.service.js';

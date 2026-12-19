@@ -16,6 +16,9 @@ const READS = [
   'investments/mix',
   'investments/dividends',
   'investments/dividends/year',
+  'investments/portfolio?type=ikze',
+  'investments/brokers',
+  'imports/adapters',
   'loans',
   'loans/1',
   'loans/1/simulate?amount=100',
@@ -393,6 +396,22 @@ test('one user cannot see or change what belongs to another', async ({ browser }
     ).status(),
   ).toBe(204);
   expect((await (await a.request.get('/api/investments/mix')).json()).plan).toBeNull();
+  expect((await (await b.request.get('/api/investments/portfolio?type=regular')).json()).accounts).toEqual(
+    [],
+  );
+  const onto = await b.request.post('/api/imports/broker', {
+    multipart: {
+      file: {
+        name: 'x.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from('Data;Rodzaj;Kwota\n2024-01-02;Wpłata;5\n'),
+      },
+      accountId: String(mine.accountId),
+      mapping: JSON.stringify({ headerRows: 1, date: 0, type: 1, amount: 2 }),
+    },
+  });
+  expect(onto.status()).toBe(404);
+  expect((await (await a.request.get('/api/investments/operations')).json()).total).toBe(1);
   await a.close();
   await b.close();
 });

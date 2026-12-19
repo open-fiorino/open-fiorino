@@ -72,7 +72,7 @@ export class RawFile {
 export interface BrokerAdapter {
   id: string;
   broker: BrokerId;
-  /** Shown in the app, e.g. "Historia rachunku z xStation". */
+  /** Shown in the app, e.g. "Historia rachunku (CSV)". */
   name: string;
   /** False while the layout comes from public descriptions, not from a real file. */
   verified: boolean;

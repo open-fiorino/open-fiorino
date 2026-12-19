@@ -116,7 +116,7 @@ export function readCsv(text: string): Cell[][] {
   return rows;
 }
 
-/** XTB statements saved as MHTML or HTML: every table row that holds no nested table. */
+/** Statements saved as MHTML or HTML: every table row that holds no nested table. */
 export function readHtml(buf: Uint8Array): Cell[][] {
   const raw = Buffer.from(buf).toString('latin1');
   let html = Buffer.from(buf).toString('utf8');

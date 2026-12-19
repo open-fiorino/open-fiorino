@@ -34,7 +34,7 @@ interface Operation {
   id: number;
   time: string;
   type: string;
-  source: 'xtb' | 'manual' | 'mcp' | 'mail';
+  source: 'file' | 'manual' | 'mcp' | 'mail';
   quantity: number | null;
   price: number | null;
   amount: number;
@@ -56,6 +56,7 @@ const TYPES: Record<string, string> = {
   withdrawal: 'Wypłata',
   cfd: 'CFD',
   other: 'Inna',
+  value: 'Wartość rachunku',
 };
 const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
 
@@ -105,14 +106,14 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
               <select uiInput [ngModel]="filters().account" (ngModelChange)="set('account', $event)">
                 <option value="">Wszystkie</option>
                 @for (a of portfolio.value()?.accounts ?? []; track a.id) {
-                  <option [value]="a.id">{{ a.name }}</option>
+                  <option [value]="a.id">{{ a.name }} · {{ a.brokerLabel }}</option>
                 }
               </select>
             </ui-field>
             <ui-field label="Skąd">
               <select uiInput [ngModel]="filters().source" (ngModelChange)="set('source', $event)">
                 <option value="">Wszędzie</option>
-                <option value="xtb">Plik XTB</option>
+                <option value="file">Plik od maklera</option>
                 <option value="manual">Dodane ręcznie</option>
                 <option value="mcp">Dodane przez agenta</option>
                 <option value="mail">Z maila</option>
@@ -167,7 +168,7 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
                       </td>
                       <td data-label="Rachunek">{{ o.account }}</td>
                       <td class="right actions">
-                        @if (o.source !== 'xtb') {
+                        @if (o.source !== 'file') {
                           <span class="row">
                             <ui-pill>{{
                               o.source === 'mcp'
@@ -204,9 +205,9 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
               <ui-empty
                 icon="list"
                 heading="Tu zobaczysz każdy zakup, sprzedaż i dywidendę"
-                text="Wgraj historię konta z xStation, a operacje pojawią się na tej liście."
+                text="Wgraj historię rachunku od maklera albo dodaj transakcję ręcznie, a operacje pojawią się na tej liście."
               >
-                <a uiButton routerLink="/import">Wgraj plik XTB</a>
+                <a uiButton routerLink="/import">Wgraj plik od maklera</a>
               </ui-empty>
             } @else {
               <ui-empty icon="search" heading="Nic nie pasuje do filtrów">

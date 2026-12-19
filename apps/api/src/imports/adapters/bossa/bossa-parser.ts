@@ -98,7 +98,7 @@ function accountOf(lines: Cell[][]): string | null {
 
 /**
  * Bossa's history exports: `Historia papierów` (trades, commission in a column) and `Historia
- * finansowa` (every cash flow). A commission is always its own `fee` operation, as XTB books it;
+ * finansowa` (every cash flow). A commission is always its own `fee` operation, like other adapters do;
  * the trade keeps the gross value.
  */
 export function parseBossa(rows: Cell[][], filename = ''): BrokerFile {

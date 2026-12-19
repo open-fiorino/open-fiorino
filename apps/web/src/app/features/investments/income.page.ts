@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { DividendsCard } from './dividends-card';
+import { IncomeCard } from './income-card';
 import { InvestmentsStore } from './store';
 
 @Component({
-  selector: 'app-dividends-page',
-  imports: [DividendsCard],
+  selector: 'app-income-page',
+  imports: [IncomeCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<app-dividends-card
+  template: `<app-income-card
     [account]="store.account()"
     [accountType]="store.type()"
     [version]="store.version()"
   />`,
 })
-export class DividendsPage {
+export class IncomePage {
   protected readonly store = inject(InvestmentsStore);
 }

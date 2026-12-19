@@ -336,7 +336,7 @@ test('assets as a sorted list and as a map', async ({ page }) => {
   await page.goto('/investments/assets');
   const rows = page.locator('app-holdings-table tbody tr');
   await expect(rows.first()).toContainText('ETFW');
-  await page.getByLabel('Kolejność').selectOption({ label: 'Nazwa' });
+  await page.getByRole('columnheader', { name: 'Walor' }).getByRole('button').click();
   await expect(rows.first()).toContainText('AAA');
   await page.getByRole('button', { name: 'Fundusze' }).click();
   await expect(rows).toHaveCount(1);

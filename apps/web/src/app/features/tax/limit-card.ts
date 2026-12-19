@@ -10,6 +10,7 @@ import {
   MoneyPipe,
   type Option,
   Pill,
+  QuantityPipe,
   Segmented,
   UiInput,
   Button,
@@ -23,6 +24,7 @@ import {
   type ReliefAccount,
   type ReliefPerson,
   status,
+  type TaxForm,
 } from './relief-model';
 import { IkzeSettings } from './ikze-settings';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -49,6 +51,7 @@ const LONG = {
     MoneyPipe,
     PaidDialog,
     Pill,
+    QuantityPipe,
     Segmented,
     UiInput,
   ],
@@ -70,13 +73,15 @@ const LONG = {
           </div>
           <ui-meter [parts]="bars()" />
           <p [class.over]="now().over" data-testid="limit-status">{{ now().text }}</p>
-          @if (ikze(); as z) {
+          @if (noRelief()) {
+            <p>{{ 'tax.cardNoRelief' | transloco }}</p>
+          } @else if (ikze(); as z) {
             <p>
               {{ 'tax.lowersTax' | transloco }} <strong class="num nowrap">{{ z.benefit | money }}</strong>{{
                 'tax.fullDepositBy' | transloco
               }}
               <strong class="num nowrap">{{ z.fullBenefit | money }}</strong>
-              {{ 'tax.atRate' | transloco: { rate: person().settings.rate } }}
+              {{ 'tax.atRate' | transloco: { rate: (person().settings.rate | qty) } }}
             </p>
           }
           @if (choices().length) {
@@ -129,10 +134,12 @@ const LONG = {
           <p>
             {{ 'tax.limitIn' | transloco: { year: year() } }}
             <strong class="num nowrap">{{ l.limit | money }}</strong>.
-            @if (ikze(); as z) {
+            @if (noRelief()) {
+              {{ 'tax.cardNoRelief' | transloco }}
+            } @else if (ikze(); as z) {
               {{ 'tax.fullDepositWould' | transloco }}
               <strong class="num nowrap">{{ z.fullBenefit | money }}</strong>
-              {{ 'tax.atRate' | transloco: { rate: person().settings.rate } }}
+              {{ 'tax.atRate' | transloco: { rate: (person().settings.rate | qty) } }}
             }
           </p>
           <p class="meta">
@@ -147,6 +154,7 @@ const LONG = {
             [year]="year()"
             [person]="person()"
             [business]="business()"
+            [rates]="rates()!"
             (saved)="changed.emit()"
           />
         }
@@ -227,6 +235,8 @@ export class LimitCard {
   readonly year = input.required<number>();
   /** IKZE limit for someone running a business; null in years without it. */
   readonly business = input<number | null>(null);
+  /** Tax rates of each form; only for IKZE. */
+  readonly rates = input<Record<TaxForm, number[]>>();
   readonly changed = output();
 
   protected readonly canWrite = inject(Auth).canWrite;
@@ -237,6 +247,9 @@ export class LimitCard {
   protected readonly name = computed(() => NAMES[this.kind()]);
   protected readonly long = computed(() => LONG[this.kind()]);
   protected readonly limit = computed<Limit | null>(() => this.person()[this.kind()]);
+  protected readonly noRelief = computed(
+    () => this.kind() === 'ikze' && this.person().settings.form === 'card',
+  );
   protected readonly ikze = computed<IkzeLimit | null>(() =>
     this.kind() === 'ikze' ? this.person().ikze : null,
   );

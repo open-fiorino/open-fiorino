@@ -7,7 +7,8 @@ import { ValidBody, ValidQuery } from '../common/zod.js';
 import { ACCOUNT_TYPE_NAMES, ACCOUNT_TYPES, BROKER_IDS, BROKERS } from './brokers.js';
 import { InvestmentsService, MONEY, OPERATIONS } from './investments.service.js';
 import { ASSET_CLASSES, REGIONS } from './mix.js';
-import { DIVIDENDS, MixService } from './mix.service.js';
+import { MixService } from './mix.service.js';
+import { PayoutsQuery, PayoutsService } from './payouts.service.js';
 import { PositionsService } from './positions.service.js';
 import { TradeInput, TradesService } from './trades.service.js';
 import { tr } from '../i18n/texts.js';
@@ -43,7 +44,7 @@ const PriceSymbol = z.object({
     .regex(/^[A-Za-z0-9.^=-]{1,20}$/, tr('investments.symbolCharacters'))
     .nullable(),
 });
-const DividendYear = z.object({
+const YearScope = z.object({
   account: id,
   type: accountType.optional(),
   money,
@@ -85,6 +86,7 @@ export class InvestmentsController {
     private readonly trades: TradesService,
     private readonly mixes: MixService,
     private readonly positions: PositionsService,
+    private readonly payouts: PayoutsService,
   ) {}
 
   @Get('mix')
@@ -120,14 +122,20 @@ export class InvestmentsController {
     return this.mixes.setNote(user, instrumentId, b);
   }
 
-  @Get('dividends')
-  dividends(@CurrentUser() user: User, @ListParams(DIVIDENDS) query: ListQuery) {
-    return this.mixes.dividends(user, query);
+  /** Dividends and interest. */
+  @Get('income')
+  income(@CurrentUser() user: User, @ValidQuery(PayoutsQuery) q: PayoutsQuery) {
+    return this.payouts.list(user, q);
   }
 
-  @Get('dividends/year')
-  dividendYear(@CurrentUser() user: User, @ValidQuery(DividendYear) q: z.infer<typeof DividendYear>) {
-    return this.mixes.dividendYear(user, q.year, q);
+  @Get('income/year')
+  incomeYear(@CurrentUser() user: User, @ValidQuery(YearScope) q: z.infer<typeof YearScope>) {
+    return this.payouts.year(user, q.year, q);
+  }
+
+  @Get('costs')
+  costs(@CurrentUser() user: User, @ValidQuery(YearScope) q: z.infer<typeof YearScope>) {
+    return this.payouts.costs(user, q.year, q);
   }
 
   @Get('sales')

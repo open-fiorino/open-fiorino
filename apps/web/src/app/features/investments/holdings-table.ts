@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button, DayPipe, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table } from '../../ui';
+import { SortHead, Sort, Button, DayPipe, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table } from '../../ui';
 import type { Holding } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -8,22 +8,49 @@ import { TranslocoPipe } from '@jsverse/transloco';
 /** What is held, share by share; a row leads to its own screen. */
 @Component({
   selector: 'app-holdings-table',
-  imports: [TranslocoPipe, RouterLink, Table, Button, Pill, MoneyPipe, PercentPipe, QuantityPipe, DayPipe],
+  imports: [
+    TranslocoPipe,
+    RouterLink,
+    SortHead,
+    Table,
+    Button,
+    Pill,
+    MoneyPipe,
+    PercentPipe,
+    QuantityPipe,
+    DayPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table class="compact clickable">
       <table>
         <thead>
           <tr>
-            <th scope="col">{{ 'investments.asset' | transloco }}</th>
-            <th scope="col" class="right">{{ 'investments.quantityShort' | transloco }}</th>
-            <th scope="col" class="right extra">{{ 'investments.averagePrice' | transloco }}</th>
-            <th scope="col" class="right extra">{{ 'investments.priceNow' | transloco }}</th>
-            <th scope="col" class="right">{{ 'investments.session' | transloco }}</th>
-            <th scope="col" class="right">{{ 'investments.value' | transloco }}</th>
-            <th scope="col" class="right">{{ 'investments.share' | transloco }}</th>
-            <th scope="col" class="right">{{ 'investments.gain' | transloco }}</th>
-            <th scope="col" class="right">{{ 'investments.gainPercent' | transloco }}</th>
+            <th scope="col" [uiSort]="sort()" key="name">{{ 'investments.asset' | transloco }}</th>
+            <th scope="col" class="right" [uiSort]="sort()" key="quantity">
+              {{ 'investments.quantityShort' | transloco }}
+            </th>
+            <th scope="col" class="right extra" [uiSort]="sort()" key="avgCost">
+              {{ 'investments.averagePrice' | transloco }}
+            </th>
+            <th scope="col" class="right extra" [uiSort]="sort()" key="price">
+              {{ 'investments.priceNow' | transloco }}
+            </th>
+            <th scope="col" class="right" [uiSort]="sort()" key="session">
+              {{ 'investments.session' | transloco }}
+            </th>
+            <th scope="col" class="right" [uiSort]="sort()" key="value">
+              {{ 'investments.value' | transloco }}
+            </th>
+            <th scope="col" class="right" [uiSort]="sort()" key="share">
+              {{ 'investments.share' | transloco }}
+            </th>
+            <th scope="col" class="right" [uiSort]="sort()" key="profit">
+              {{ 'investments.gain' | transloco }}
+            </th>
+            <th scope="col" class="right" [uiSort]="sort()" key="percent">
+              {{ 'investments.gainPercent' | transloco }}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -149,6 +176,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 })
 export class HoldingsTable {
   readonly holdings = input.required<Holding[]>();
+  /** Kept by the page, which hands the holdings over in this order. */
+  readonly sort = input.required<Sort>();
   protected readonly store = inject(InvestmentsStore);
   readonly fix = output<Holding>();
   protected readonly withSold = signal(false);

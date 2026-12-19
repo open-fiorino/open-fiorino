@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import {
+  Sort,
   Actions,
   Button,
   Card,
@@ -14,6 +15,7 @@ import {
   Notice,
   type Option,
   Segmented,
+  SortHead,
   Table,
   UiInput,
 } from '../../ui';
@@ -38,6 +40,7 @@ interface Token {
 @Component({
   selector: 'app-agent-access',
   imports: [
+    SortHead,
     TranslocoPipe,
     Actions,
     Button,
@@ -85,17 +88,21 @@ interface Token {
           <table>
             <thead>
               <tr>
-                <th scope="col">{{ 'settings.token' | transloco }}</th>
-                <th scope="col">{{ 'settings.scope' | transloco }}</th>
-                <th scope="col">{{ 'settings.createdAt' | transloco }}</th>
-                <th scope="col">{{ 'settings.lastUsed' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="name">{{ 'settings.token' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="scope">{{ 'settings.scope' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="createdAt" down>
+                  {{ 'settings.createdAt' | transloco }}
+                </th>
+                <th scope="col" [uiSort]="sort" key="lastUsedAt" down>
+                  {{ 'settings.lastUsed' | transloco }}
+                </th>
                 <th scope="col">
                   <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              @for (t of tokens.value(); track t.id) {
+              @for (t of sort.rows(tokens.value() ?? []); track t.id) {
                 <tr>
                   <th scope="row" class="lead">{{ t.name }}</th>
                   <td [attr.data-label]="'settings.scope' | transloco">
@@ -148,6 +155,7 @@ interface Token {
   `,
 })
 export class AgentAccess {
+  protected readonly sort = new Sort('-createdAt');
   private readonly api = inject(Api);
   protected readonly form = new Submit();
   protected readonly url = `${location.origin}/api/mcp`;

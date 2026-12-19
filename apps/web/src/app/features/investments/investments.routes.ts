@@ -41,9 +41,16 @@ export const routes: Routes = [
         loadComponent: () => import('./results.page').then((m) => m.ResultsPage),
       },
       {
-        path: 'dividends',
-        title: tr('investments.dividends'),
-        loadComponent: () => import('./dividends.page').then((m) => m.DividendsPage),
+        path: 'income',
+        title: tr('investments.income'),
+        loadComponent: () => import('./income.page').then((m) => m.IncomePage),
+      },
+      // The address from before interest joined the dividends.
+      { path: 'dividends', pathMatch: 'full', redirectTo: 'income' },
+      {
+        path: 'costs',
+        title: tr('investments.costsWord'),
+        loadComponent: () => import('./costs.page').then((m) => m.CostsPage),
       },
       {
         path: 'mix',

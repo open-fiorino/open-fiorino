@@ -248,13 +248,17 @@
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">{{ 'common.month' | transloco }}</th>
-                        <th scope="col" class="right">{{ 'business.netIncome' | transloco }}</th>
-                        <th scope="col" class="right">{{ 'business.payoutHome' | transloco }}</th>
+                        <th scope="col" [uiSort]="sort" key="month" down>{{ 'common.month' | transloco }}</th>
+                        <th scope="col" class="right" [uiSort]="sort" key="revenue">
+                          {{ 'business.netIncome' | transloco }}
+                        </th>
+                        <th scope="col" class="right" [uiSort]="sort" key="payouts">
+                          {{ 'business.payoutHome' | transloco }}
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
-                      @for (m of h.months; track m.month) {
+                      @for (m of sort.rows(h.months); track m.month) {
                         <tr>
                           <th scope="row" class="lead">{{ longMonth(m.month) }}</th>
                           @if (m.revenue === null) {

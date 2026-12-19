@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import {
+  Sort,
   Actions,
   Button,
   Card,
@@ -12,6 +13,7 @@ import {
   MoneyPipe,
   Pill,
   shortDay,
+  SortHead,
   Table,
   UiInput,
 } from '../../ui';
@@ -24,6 +26,7 @@ import { tr } from '../../core/i18n';
 @Component({
   selector: 'app-bank-accounts',
   imports: [
+    SortHead,
     TranslocoPipe,
     Actions,
     Button,
@@ -44,8 +47,10 @@ import { tr } from '../../core/i18n';
         <table>
           <thead>
             <tr>
-              <th scope="col">{{ 'common.account' | transloco }}</th>
-              <th scope="col" class="right">{{ 'transactions.balance' | transloco }}</th>
+              <th scope="col" [uiSort]="sort" key="name">{{ 'common.account' | transloco }}</th>
+              <th scope="col" class="right" [uiSort]="sort" key="balance">
+                {{ 'transactions.balance' | transloco }}
+              </th>
               <th scope="col">{{ 'transactions.balanceSource' | transloco }}</th>
               @if (anyChange()) {
                 <th scope="col">
@@ -55,7 +60,7 @@ import { tr } from '../../core/i18n';
             </tr>
           </thead>
           <tbody>
-            @for (a of accounts(); track a.id) {
+            @for (a of sort.rows(accounts()); track a.id) {
               <tr>
                 <th scope="row" class="lead">
                   {{ a.name }}
@@ -126,6 +131,7 @@ import { tr } from '../../core/i18n';
   `,
 })
 export class BankAccounts {
+  protected readonly sort = new Sort();
   private readonly api = inject(Api);
   protected readonly form = new Submit();
   readonly accounts = input<BankAccount[]>([]);

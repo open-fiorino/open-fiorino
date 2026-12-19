@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { errorText, get, getPage, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import {
+  Sort,
   Amount,
   Button,
   Card,
@@ -24,6 +25,7 @@ import {
   plural,
   shortDay,
   Stat,
+  SortHead,
   Table,
   UiInput,
   Stats,
@@ -57,6 +59,7 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
 @Component({
   selector: 'app-transactions-page',
   imports: [
+    SortHead,
     TranslocoPipe,
     Stats,
     AddTransactionDialog,
@@ -123,6 +126,7 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
   `,
 })
 export class TransactionsPage {
+  protected readonly sort = new Sort('-date');
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly errorText = errorText;
   protected readonly tabs = TRANSACTION_TABS;
@@ -146,7 +150,7 @@ export class TransactionsPage {
     computation: (n, prev) => (prev ? prev.value || (prev.source === 0 && n > 0) : n > 0),
   });
   protected readonly page = linkedSignal<unknown, number>({
-    source: () => [this.query(), this.filters()],
+    source: () => [this.query(), this.filters(), this.sort.order()],
     computation: () => 1,
   });
   protected readonly message = signal('');
@@ -189,7 +193,7 @@ export class TransactionsPage {
   protected readonly totals = get<Totals>(() => ({ url: 'bank/transactions/totals', query: this.params() }));
   protected readonly transactions = getPage<Transaction>(() => ({
     url: 'bank/transactions',
-    query: { ...this.params(), page: this.page(), pageSize: this.size },
+    query: { ...this.params(), page: this.page(), pageSize: this.size, sort: this.sort.order() },
   }));
   protected readonly rows = latest(this.transactions);
 

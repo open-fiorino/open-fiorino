@@ -1,58 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { get, latest } from '../../core/api';
 import { urlState } from '../../core/url-state';
-import {
-  Card,
-  day,
-  Field,
-  type MapItem,
-  money,
-  MoneyPipe,
-  Segmented,
-  Stat,
-  Stats,
-  Treemap,
-  UiInput,
-} from '../../ui';
+import { Card, day, type MapItem, money, MoneyPipe, Segmented, Sort, Stat, Stats, Treemap } from '../../ui';
 import { HoldingsTable } from './holdings-table';
 import { type AssetClass, CLASS_NAMES, type Holding, type Mix, ticker } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
-const SORTS: { value: string; label: string; by: (a: Holding, b: Holding) => number }[] = [
-  { value: 'value', label: tr('investments.value'), by: (a, b) => b.value - a.value },
-  {
-    value: 'session',
-    label: tr('investments.lastSession'),
-    by: (a, b) => (b.shown.dayPct ?? -9) - (a.shown.dayPct ?? -9),
-  },
-  { value: 'result', label: tr('investments.gain'), by: (a, b) => b.profit - a.profit },
-  {
-    value: 'percent',
-    label: tr('investments.gainInPercent'),
-    by: (a, b) => (b.shown.profitPct ?? -9) - (a.shown.profitPct ?? -9),
-  },
-  { value: 'name', label: tr('common.name'), by: (a, b) => a.name.localeCompare(b.name, 'pl') },
-];
+/** Many currencies compare in the one sums are in. */
+const SORT_BY: Record<string, (h: Holding) => string | number | null> = {
+  avgCost: (h) => h.avgCost,
+  session: (h) => h.shown.dayPct,
+  profit: (h) => (h.quantity > 0 ? h.profit : h.total),
+  percent: (h) => (h.quantity > 0 ? h.shown.profitPct : null),
+};
 
 /** Everything owned now, as a list or as a map of sizes and changes, with the free cash. */
 @Component({
   selector: 'app-assets-page',
-  imports: [
-    TranslocoPipe,
-    Card,
-    Field,
-    FormsModule,
-    HoldingsTable,
-    MoneyPipe,
-    Segmented,
-    Stat,
-    Stats,
-    Treemap,
-    UiInput,
-  ],
+  imports: [TranslocoPipe, Card, HoldingsTable, MoneyPipe, Segmented, Stat, Stats, Treemap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
@@ -84,15 +51,7 @@ const SORTS: { value: string; label: string; by: (a: Holding, b: Holding) => num
             (valueChange)="go({ kind: $event })"
           />
         }
-        @if (view() === 'list') {
-          <ui-field [label]="'investments.order' | transloco">
-            <select uiInput [ngModel]="sort().value" (ngModelChange)="go({ order: $event })">
-              @for (s of sorts; track s.value) {
-                <option [value]="s.value">{{ s.label }}</option>
-              }
-            </select>
-          </ui-field>
-        } @else {
+        @if (view() === 'map') {
           <ui-segmented
             [label]="'investments.color' | transloco"
             [options]="colors"
@@ -102,7 +61,7 @@ const SORTS: { value: string; label: string; by: (a: Holding, b: Holding) => num
         }
       </div>
       @if (view() === 'list') {
-        <app-holdings-table [holdings]="shown()" (fix)="store.fixing.set($event)" />
+        <app-holdings-table [holdings]="shown()" [sort]="sort" (fix)="store.fixing.set($event)" />
       } @else {
         <ui-treemap
           [label]="'investments.portfolioMap' | transloco"
@@ -124,19 +83,10 @@ const SORTS: { value: string; label: string; by: (a: Holding, b: Holding) => num
       justify-content: space-between;
       gap: 12px;
     }
-    .controls ui-field {
-      flex: 0 1 240px;
-    }
-    @media (max-width: 760px) {
-      .controls ui-field {
-        flex: 1 1 100%;
-      }
-    }
   `,
 })
 export class AssetsPage {
   protected readonly store = inject(InvestmentsStore);
-  protected readonly sorts = SORTS;
   protected readonly views = [
     { value: 'list' as const, label: tr('common.list') },
     { value: 'map' as const, label: tr('investments.map') },
@@ -145,10 +95,13 @@ export class AssetsPage {
     { value: 'session' as const, label: tr('investments.lastSession') },
     { value: 'result' as const, label: tr('investments.sinceBuy') },
   ];
-  private readonly url = urlState({ view: 'list', kind: '', order: 'value', color: 'session' });
+  private readonly url = urlState({ view: 'list', kind: '', order: '-value', color: 'session' });
   protected readonly view = computed(() => (this.url().view === 'map' ? 'map' : 'list'));
   protected readonly color = computed(() => (this.url().color === 'result' ? 'result' : 'session'));
-  protected readonly sort = computed(() => SORTS.find((s) => s.value === this.url().order) ?? SORTS[0]!);
+  protected readonly sort = new Sort('-value', {
+    get: () => this.url().order,
+    set: (order) => this.go({ order }),
+  });
   protected readonly kind = computed(() => this.url().kind);
 
   private readonly mixes = get<Mix>(() => {
@@ -194,9 +147,10 @@ export class AssetsPage {
   /** Sold ones go along: the table keeps them behind a button. */
   protected readonly shown = computed(() => {
     const kind = this.kind();
-    return (this.store.p()?.holdings ?? [])
-      .filter((h) => !kind || this.classOf().get(h.instrumentId) === kind)
-      .sort(this.sort().by);
+    const some = (this.store.p()?.holdings ?? []).filter(
+      (h) => !kind || this.classOf().get(h.instrumentId) === kind,
+    );
+    return this.sort.rows(some, SORT_BY);
   });
   protected readonly map = computed<MapItem[]>(() =>
     this.shown()

@@ -7,6 +7,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
  * A first cell `class="select"` holds a row checkbox; it stays beside the title on phones.
  * `class="clickable"` makes a whole row the target of the `class="open"` button or link inside it.
  * `class="extra"` marks columns that give way in a narrow table; their numbers are on the row's own screen.
+ * Headings of columns sort with `uiSort` (sort.ts); a phone shows them above the cards of a longer table.
  * One number in a cell: a second currency or a percentage is a column of its own, not a second line.
  * Long lists use `<ui-table class="compact">`: a phone then shows only the `lead` cell and the `key` cell
  * side by side. What the hidden cells said goes into `<span class="sub phone-only">` inside `lead`.
@@ -43,6 +44,45 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       font-size: var(--type-s);
       font-weight: 500;
       white-space: nowrap;
+    }
+    /* The arrow stands in the padding of the cell, so a sorted column is no wider. */
+    ui-table .sort {
+      position: relative;
+      min-width: 24px;
+      min-height: 28px;
+      margin: 0 -14px 0 0;
+      padding: 0 14px 0 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: inherit;
+    }
+    ui-table .sort svg {
+      position: absolute;
+      top: calc(50% - 4px);
+      right: 3px;
+      width: 8px;
+      height: 8px;
+      fill: currentcolor;
+      opacity: 0;
+    }
+    ui-table .right .sort svg {
+      right: auto;
+      left: 3px;
+    }
+    ui-table .right .sort {
+      margin: 0 0 0 -14px;
+      padding: 0 0 0 14px;
+    }
+    ui-table .sort:is(:hover, :focus-visible) svg {
+      opacity: 0.4;
+    }
+    ui-table [aria-sort] .sort {
+      color: var(--text);
+    }
+    ui-table [aria-sort] .sort svg {
+      opacity: 1;
     }
     ui-table .right {
       text-align: right;
@@ -134,7 +174,53 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
         overflow: hidden;
         clip-path: inset(50%);
       }
+      /* Cards have no headings: a longer table keeps the sorting ones as a row to scroll above it. */
+      ui-table table:has(tbody tr:nth-child(6)) thead:has(.sort) {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow-x: auto;
+        clip-path: none;
+        scrollbar-width: none;
+      }
+      ui-table table:has(tbody tr:nth-child(6)) thead:has(.sort) tr {
+        display: flex;
+        gap: 8px;
+        width: max-content;
+        padding: 4px 0 8px;
+        border: 0;
+      }
+      ui-table thead th:not(:has(.sort), .select) {
+        display: none;
+      }
+      ui-table thead:has(.sort) th {
+        padding: 0;
+        border: 0;
+      }
+      ui-table thead :is(.sort, .right .sort) {
+        min-height: 36px;
+        margin: 0;
+        padding: 0 22px 0 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--round);
+      }
+      ui-table thead :is(.sort, .right .sort) svg {
+        right: 9px;
+        left: auto;
+      }
+      ui-table [aria-sort] .sort {
+        border-color: var(--field);
+        background: var(--sunk);
+      }
+      ui-table thead th.select {
+        align-self: center;
+        width: auto;
+      }
+      ui-table table .extra:has(.sort) {
+        display: block;
+      }
       ui-table table,
+      ui-table thead,
       ui-table tbody,
       ui-table tr,
       ui-table th,

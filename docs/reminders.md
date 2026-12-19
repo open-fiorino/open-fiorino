@@ -38,3 +38,5 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 - `POST /api/reminders` (`title`, `day`, optionally `source`, such as `term:2026-12-31`, one per person), `DELETE /api/reminders/:id`.
 - `POST /api/reminders/snooze` (`key`, `day`), `POST /api/reminders/close` (`key`), `PUT /api/reminders/kinds` (`off`).
 - The key of a reminder from data says what it is about: `ike:2026`, `pit:2026`, `bill:3:2026-12-24`, `loan:2:2026-12-25`, `statement:5:2026-10-02`; your own are `own:<id>`.
+
+In the menu a bell with a number stands by the section the reminders belong to. Its hint holds their words; a click leads to the screen of a single reminder or lists several, and the number goes away (`POST /api/reminders/seen`). The dashboard keeps them until they are put off or closed.

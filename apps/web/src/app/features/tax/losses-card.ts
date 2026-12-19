@@ -12,7 +12,21 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Details, Field, Form, Icon, MoneyPipe, Pill, Table, UiInput } from '../../ui';
+import {
+  SortHead,
+  Sort,
+  Actions,
+  Button,
+  Card,
+  Details,
+  Field,
+  Form,
+  Icon,
+  MoneyPipe,
+  Pill,
+  Table,
+  UiInput,
+} from '../../ui';
 import type { Pit38 } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -31,6 +45,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Icon,
     MoneyPipe,
     Pill,
+    SortHead,
     Table,
     UiInput,
   ],
@@ -45,17 +60,17 @@ import { TranslocoPipe } from '@jsverse/transloco';
           <table>
             <thead>
               <tr>
-                <th scope="col">{{ 'common.year' | transloco }}</th>
-                <th scope="col" class="right">{{ 'tax.loss' | transloco }}</th>
-                <th scope="col" class="right">{{ 'tax.left' | transloco }}</th>
-                <th scope="col" class="right">{{ 'tax.deducted' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="year">{{ 'common.year' | transloco }}</th>
+                <th scope="col" class="right" [uiSort]="sort" key="amount">{{ 'tax.loss' | transloco }}</th>
+                <th scope="col" class="right" [uiSort]="sort" key="left">{{ 'tax.left' | transloco }}</th>
+                <th scope="col" class="right" [uiSort]="sort" key="used">{{ 'tax.deducted' | transloco }}</th>
                 <th scope="col">
                   <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              @for (l of data().losses; track l.year) {
+              @for (l of sort.rows(data().losses); track l.year) {
                 <tr>
                   <td class="lead">
                     {{ l.year }}
@@ -149,6 +164,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   `,
 })
 export class LossesCard {
+  protected readonly sort = new Sort();
   readonly data = input.required<Pit38>();
   readonly changed = output();
   private readonly api = inject(Api);

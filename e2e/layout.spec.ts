@@ -5,11 +5,12 @@ import { mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
 /** Names in the main menu without the gears: the side menu on a computer, the bar and "More" on a phone. */
 async function menu(page: Page): Promise<string[]> {
   const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  if (await side.isVisible()) return (await side.getByRole('link').allInnerTexts()).slice(1).filter(Boolean);
+  if (await side.isVisible())
+    return (await side.locator('.group').getByRole('link').allInnerTexts()).filter(Boolean);
   const bar = await page.getByRole('navigation', { name: 'Nawigacja' }).getByRole('link').allInnerTexts();
   await page.getByRole('button', { name: 'Więcej' }).click();
   await expect(page.getByRole('dialog').getByRole('link').first()).toBeVisible();
-  const more = await page.getByRole('dialog').getByRole('link').allInnerTexts();
+  const more = await page.getByRole('dialog').locator('a:not([href="/settings/account"])').allInnerTexts();
   await page.keyboard.press('Escape');
   return [...bar, ...more].map((t) => t.trim()).filter(Boolean);
 }
@@ -44,7 +45,8 @@ test('a new person who picks only investing sees just its screens @phone', async
       'Aktywa',
       'Operacje',
       'Wyniki',
-      'Dywidendy',
+      'Dochód pasywny',
+      'Koszty',
       'Skład',
       'Rachunki maklerskie',
     ].sort(),
@@ -130,7 +132,8 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
       'Aktywa',
       'Operacje',
       'Wyniki',
-      'Dywidendy',
+      'Dochód pasywny',
+      'Koszty',
       'Skład',
       'Rachunki maklerskie',
     ].sort(),

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { errorText, get } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import {
+  Sort,
   Card,
   DayPipe,
   Details,
@@ -12,6 +13,7 @@ import {
   QuantityPipe,
   Segmented,
   Stat,
+  SortHead,
   Table,
   Stats,
 } from '../../ui';
@@ -24,6 +26,7 @@ import { tr } from '../../core/i18n';
 @Component({
   selector: 'app-sales-card',
   imports: [
+    SortHead,
     TranslocoPipe,
     Stats,
     Card,
@@ -73,14 +76,26 @@ import { tr } from '../../core/i18n';
             <table>
               <thead>
                 <tr>
-                  <th scope="col">{{ 'investments.asset' | transloco }}</th>
-                  <th scope="col" class="extra">{{ 'investments.bought' | transloco }}</th>
-                  <th scope="col">{{ 'investments.sold' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'investments.quantityShort' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'investments.cost' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'investments.soldFor' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'investments.gain' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'investments.gainPercent' | transloco }}</th>
+                  <th scope="col" [uiSort]="sort" key="name">{{ 'investments.asset' | transloco }}</th>
+                  <th scope="col" class="extra" [uiSort]="sort" key="boughtFrom" down>
+                    {{ 'investments.bought' | transloco }}
+                  </th>
+                  <th scope="col" [uiSort]="sort" key="date" down>{{ 'investments.sold' | transloco }}</th>
+                  <th scope="col" class="right" [uiSort]="sort" key="quantity">
+                    {{ 'investments.quantityShort' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="sort" key="cost">
+                    {{ 'investments.cost' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="sort" key="amount">
+                    {{ 'investments.soldFor' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="sort" key="result">
+                    {{ 'investments.gain' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="sort" key="resultPct">
+                    {{ 'investments.gainPercent' | transloco }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -148,6 +163,7 @@ import { tr } from '../../core/i18n';
   styles: ``,
 })
 export class SalesCard {
+  protected readonly sort = new Sort('-date');
   protected readonly store = inject(InvestmentsStore);
   readonly account = input<number | null>(null);
   readonly accountType = input<string | null>(null);
@@ -178,10 +194,10 @@ export class SalesCard {
     { value: '', label: tr('common.all') },
   ]);
   protected readonly page = linkedSignal<unknown, number>({
-    source: () => [this.url().sold, this.account(), this.accountType()],
+    source: () => [this.url().sold, this.account(), this.accountType(), this.sort.order()],
     computation: () => 1,
   });
   protected readonly shown = computed(() =>
-    (this.sales()?.items ?? []).slice((this.page() - 1) * this.size, this.page() * this.size),
+    this.sort.rows(this.sales()?.items ?? []).slice((this.page() - 1) * this.size, this.page() * this.size),
   );
 }

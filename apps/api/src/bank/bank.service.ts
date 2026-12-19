@@ -74,7 +74,14 @@ export const TRANSACTIONS: ListSpec = {
      JOIN bank_accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id`,
   scope: (s) => s.accounts('bank', 't.account_id'),
   key: 't.id',
-  sort: { date: 't.date', amount: 't.amount' },
+  sort: {
+    date: 't.date',
+    amount: 'coalesce(pln(t), t.amount)',
+    pln: 'pln(t)',
+    name: "lower(coalesce(nullif(t.description, ''), t.counterparty))",
+    account: 'lower(a.name)',
+    category: 'lower(c.name)',
+  },
   defaultSort: '-date',
   search: ['t.description', 't.counterparty', 'c.name', 't.note', "array_to_string(t.tags, ' ')"],
   filters: {

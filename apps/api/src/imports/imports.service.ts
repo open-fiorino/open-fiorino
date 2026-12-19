@@ -32,7 +32,13 @@ export const IMPORTS: ListSpec = {
      OR (i.bank_account_id IS NULL AND i.broker_account_id IS NULL AND ${s.household('i.household_id')}
          AND ${s.member('i.user_id')})`,
   key: 'i.id',
-  sort: { createdAt: 'i.created_at', filename: 'i.filename' },
+  sort: {
+    createdAt: 'i.created_at',
+    filename: 'lower(i.filename)',
+    from: 'i.date_from',
+    new: 'i.rows_new',
+    dup: 'i.rows_dup',
+  },
   defaultSort: '-createdAt',
   search: ['i.filename'],
 };

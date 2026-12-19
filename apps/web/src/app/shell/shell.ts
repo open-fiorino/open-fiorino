@@ -21,9 +21,9 @@ import { filter, map, tap } from 'rxjs';
 import { errorText } from '../core/api';
 import { Auth } from '../core/auth';
 import { feature, Features, type FeatureId } from '../core/features';
-import { Reminders } from '../core/reminders';
-import { Avatar, Button, Dialog, Icon, Notice, Pill, plural } from '../ui';
-import { at, currentOf, entriesOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
+import { type DueReminder, Reminders } from '../core/reminders';
+import { Avatar, Button, Dialog, Icon, Notice, plural } from '../ui';
+import { ACCOUNT, at, currentOf, entriesOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -40,7 +40,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Button,
     Dialog,
     Notice,
-    Pill,
     WhoseMenu,
     Search,
   ],
@@ -67,11 +66,17 @@ import { TranslocoPipe } from '@jsverse/transloco';
                   <ui-icon [name]="g.icon" />
                 }
                 <strong>{{ g.heading }}</strong>
-                @if (dueIn().get(g.heading); as n) {
-                  <ui-pill kind="warn" data-testid="menu-reminders"
-                    ><span aria-hidden="true">{{ n }}</span
-                    ><span class="visually-hidden">{{ remindersText(n) }}</span></ui-pill
+                @if (dueIn().get(g.heading); as due) {
+                  <button
+                    type="button"
+                    class="bell"
+                    data-testid="menu-reminders"
+                    [title]="textsOf(due)"
+                    [attr.aria-label]="remindersText(due.length) + ': ' + textsOf(due)"
+                    (click)="openDue(due)"
                   >
+                    <ui-icon name="bell" [size]="16" />{{ due.length }}
+                  </button>
                 }
                 @if (g.settings; as s) {
                   <a
@@ -98,13 +103,19 @@ import { TranslocoPipe } from '@jsverse/transloco';
                   <ui-icon [name]="i.icon" />
                 }
                 {{ i.label }}
-                @if (dueIn().get(i.path); as n) {
-                  <ui-pill kind="warn" data-testid="menu-reminders"
-                    ><span aria-hidden="true">{{ n }}</span
-                    ><span class="visually-hidden">{{ remindersText(n) }}</span></ui-pill
-                  >
-                }
               </a>
+              @if (dueIn().get(i.path); as due) {
+                <button
+                  type="button"
+                  class="bell beside"
+                  data-testid="menu-reminders"
+                  [title]="textsOf(due)"
+                  [attr.aria-label]="remindersText(due.length) + ': ' + textsOf(due)"
+                  (click)="openDue(due)"
+                >
+                  <ui-icon name="bell" [size]="16" />{{ due.length }}
+                </button>
+              }
               @if (i.tabs && within(i.path)) {
                 @for (t of i.tabs; track t.path) {
                   <a
@@ -128,11 +139,21 @@ import { TranslocoPipe } from '@jsverse/transloco';
           >
         </div>
         <div class="user">
-          <ui-avatar [name]="user()?.name ?? ''" [tone]="tone()" [size]="34" />
-          <span
-            ><strong>{{ user()?.name }}</strong
-            ><span class="meta" [title]="user()?.email ?? ''">{{ user()?.email }}</span></span
+          <a
+            class="me"
+            routerLink="/settings/account"
+            routerLinkActive="on"
+            ariaCurrentWhenActive="page"
+            [title]="'shell.accountSettings' | transloco"
           >
+            <ui-avatar [name]="user()?.name ?? ''" [tone]="tone()" [size]="34" />
+            <span
+              ><strong>{{ user()?.name }}</strong
+              ><span class="meta" [title]="user()?.email ?? ''">{{ user()?.email }}</span></span
+            >
+            <ui-icon name="gear" [size]="18" />
+            <span class="visually-hidden">{{ 'shell.accountSettings' | transloco }}</span>
+          </a>
           <button
             uiButton="icon"
             type="button"
@@ -195,7 +216,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     </main>
     <nav class="bar" [attr.aria-label]="'shell.navigation' | transloco">
       @for (i of bar(); track i.path) {
-        <a [routerLink]="i.path" routerLinkActive="on" ariaCurrentWhenActive="page"
+        <a [routerLink]="i.path" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="readDue(i.path)"
           ><ui-icon [name]="i.icon" [size]="22" /><span>{{ i.label }}</span>
           @if (i.path === '/dashboard' && dueCount()) {
             <span class="dot" data-testid="bar-reminders"
@@ -244,14 +265,31 @@ import { TranslocoPipe } from '@jsverse/transloco';
         </div>
       }
       <div class="sheet sheet-foot">
+        <a routerLink="/settings/account" (click)="more.set(false)"
+          ><ui-icon name="gear" />{{ 'shell.accountSettings' | transloco }}
+          <span class="meta mail">{{ user()?.email }}</span></a
+        >
         <a [routerLink]="feedback.path" (click)="more.set(false)"
           ><ui-icon [name]="feedback.icon" />{{ feedback.label }}</a
         >
         <button type="button" (click)="more.set(false); auth.logout()">
           <ui-icon name="logout" />{{ 'shell.signOut' | transloco }}
-          <span class="meta mail">{{ user()?.email }}</span>
         </button>
       </div>
+    </ui-dialog>
+    <ui-dialog [heading]="'dashboard.reminders' | transloco" [(open)]="pickingOpen">
+      <ul class="due">
+        @for (r of picking(); track r.key) {
+          <li>
+            <span>{{ r.text }}</span>
+            @if (r.link) {
+              <a uiButton="secondary" [small]="true" [routerLink]="r.link" (click)="pickingOpen.set(false)">{{
+                r.action
+              }}</a>
+            }
+          </li>
+        }
+      </ul>
     </ui-dialog>
     <app-search [(open)]="searching" [screens]="screens()" />
   `,
@@ -393,9 +431,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
       background: var(--sunk);
       color: var(--text);
     }
-    .group a ui-pill {
-      margin-left: auto;
-    }
     .pillar > a,
     .pillar .tiles a {
       position: relative;
@@ -431,23 +466,83 @@ import { TranslocoPipe } from '@jsverse/transloco';
     .user {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 0 0 0 10px;
+      gap: 4px;
     }
     .user button {
       flex: none;
     }
-    .user > span > * {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .me {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      padding: 6px 8px 6px 10px;
+      border-radius: var(--radius-s);
+      color: var(--text-2);
+      text-decoration: none;
     }
-    .user > span {
+    .me:hover,
+    .me.on {
+      background: var(--sunk);
+    }
+    .me ui-icon {
+      flex: none;
+    }
+    .me strong {
+      color: var(--text);
+    }
+    .me > span:not(.visually-hidden) {
       display: flex;
       flex: 1;
       flex-direction: column;
       min-width: 0;
       line-height: 1.3;
+    }
+    .me > span > * {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bell {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      min-height: 28px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: var(--round);
+      background: var(--warn-soft);
+      color: var(--warn);
+      font-size: var(--type-s);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+    .bell:hover {
+      background: color-mix(in srgb, var(--caution) 40%, #fff);
+    }
+    .group {
+      position: relative;
+    }
+    /* A plain entry is a link, so its bell stands over its right end. */
+    .bell.beside {
+      align-self: flex-end;
+      margin: -34px 8px 6px 0;
+      z-index: 1;
+    }
+    .due {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .due li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
     .sheet-foot {
       position: sticky;
@@ -592,21 +687,43 @@ export class Shell {
   protected readonly screens = computed(() => [
     ...this.all(),
     ...this.nav().flatMap((g): NavItem[] => (g.settings ? [g.settings] : [])),
+    ACCOUNT,
     FEEDBACK,
   ]);
   protected readonly reminders = inject(Reminders);
-  /** Today's reminders by menu heading (or by the screen, in the group without one). */
+  private readonly unseen = computed(() => (this.reminders.state()?.due ?? []).filter((r) => !r.seen));
+  /** Reminders not opened yet by menu heading (or by the screen, in the group without one). */
   protected readonly dueIn = computed(() => {
-    const counts = new Map<string, number>();
-    for (const r of this.reminders.state()?.due ?? []) {
+    const lists = new Map<string, DueReminder[]>();
+    for (const r of this.unseen()) {
       const path = r.link ?? '/dashboard';
       const group = NAV.find((g) => g.items.some((i) => at(path, i.path)));
       const key = group?.heading ?? group?.items[0]?.path ?? '/dashboard';
-      counts.set(key, (counts.get(key) ?? 0) + 1);
+      lists.set(key, [...(lists.get(key) ?? []), r]);
     }
-    return counts;
+    return lists;
   });
-  protected readonly dueCount = computed(() => this.reminders.state()?.due.length ?? 0);
+  protected readonly dueCount = computed(() => this.unseen().length);
+  /** Several reminders of one place, to pick from. */
+  protected readonly picking = signal<DueReminder[]>([]);
+  protected readonly pickingOpen = signal(false);
+  protected textsOf(due: DueReminder[]) {
+    return due.map((r) => r.text).join('\n');
+  }
+  /** One reminder leads straight to its screen; more of them, or one without a screen, show their words. */
+  protected openDue(due: DueReminder[]) {
+    void this.reminders.see(due.map((r) => r.key));
+    const [only] = due;
+    if (due.length === 1 && only!.link) void this.router.navigateByUrl(only!.link);
+    else {
+      this.picking.set(due);
+      this.pickingOpen.set(true);
+    }
+  }
+  /** The bar of a phone counts them on the dashboard, which lists every one in full. */
+  protected readDue(path: string) {
+    if (path === '/dashboard') void this.reminders.see(this.unseen().map((r) => r.key));
+  }
   protected remindersText(n: number) {
     return plural(n, 'shell.reminderCount');
   }

@@ -17,6 +17,7 @@ export { Pill } from './pill';
 export { type Option, Segmented } from './segmented';
 export { Skeleton } from './skeleton';
 export { Stat } from './stat';
+export { Sort, SortHead } from './sort';
 export { Table } from './table';
 export { Legend, type LegendItem } from './chart/legend';
 export { type ChartMarker, TimeChart } from './chart/time-chart';

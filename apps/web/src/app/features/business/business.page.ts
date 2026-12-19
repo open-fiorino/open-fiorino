@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import {
+  Sort,
   BarChart,
   Button,
   capital,
@@ -23,6 +24,7 @@ import {
   shortMonth,
   Skeleton,
   Stat,
+  SortHead,
   Table,
   Stats,
   Facts,
@@ -52,6 +54,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 @Component({
   selector: 'app-business-page',
   imports: [
+    SortHead,
     TranslocoPipe,
     Facts,
     Stats,
@@ -80,6 +83,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   styleUrl: './business.page.css',
 })
 export class BusinessPage {
+  protected readonly sort = new Sort('month');
   protected readonly list = get<BusinessList>(() => ({ url: 'businesses' }));
   private readonly state = urlState({ business: '' });
 

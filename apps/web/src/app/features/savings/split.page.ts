@@ -6,6 +6,7 @@ import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import { Submit } from '../../core/submit';
 import {
+  Sort,
   Actions,
   type Bar,
   BarChart,
@@ -29,6 +30,7 @@ import {
   Segmented,
   shortMonth,
   Skeleton,
+  SortHead,
   Table,
   UiInput,
 } from '../../ui';
@@ -46,6 +48,7 @@ const KINDS: Option<Kind>[] = [
 @Component({
   selector: 'app-split-page',
   imports: [
+    SortHead,
     TranslocoPipe,
     Actions,
     BarChart,
@@ -73,6 +76,7 @@ const KINDS: Option<Kind>[] = [
   styleUrl: './savings.page.css',
 })
 export class SplitPage {
+  protected readonly sort = new Sort();
   private readonly api = inject(Api);
   protected readonly canWrite = inject(Auth).canWrite;
   private readonly day = today();

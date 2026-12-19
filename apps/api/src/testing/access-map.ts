@@ -106,8 +106,9 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/investments/plan': at('household'),
   'PUT /api/investments/benchmark': at('household'),
   'PUT /api/investments/instruments/:id/note': at('household', { values: { id: '1' } }),
-  'GET /api/investments/dividends': at('accounts'),
-  'GET /api/investments/dividends/year': at('accounts'),
+  'GET /api/investments/income': at('accounts'),
+  'GET /api/investments/income/year': at('accounts'),
+  'GET /api/investments/costs': at('accounts'),
   'GET /api/investments/portfolio': at('accounts'),
   'GET /api/investments/sales': at('accounts'),
   'GET /api/investments/series': at('accounts'),
@@ -302,6 +303,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/reminders/:id': personal({ ids: { id: 'reminders' } }),
   'POST /api/reminders/snooze': personal(),
   'POST /api/reminders/close': personal(),
+  'POST /api/reminders/seen': personal(),
   'PUT /api/reminders/kinds': personal(),
 };
 

@@ -30,7 +30,7 @@ test('IKE and IKZE limits with a planned deposit and the dates of the year @phon
   ]);
   await reliefAccount(page.request, 'ikze', [{ type: 'deposit', date: '2026-03-02', amount: 2_000 }]);
 
-  await page.goto('/tax');
+  await page.goto('/limits');
   await expect(page.getByRole('heading', { name: 'Terminy 2026' })).toBeVisible();
   await expect(page.getByTestId('term').first()).toContainText('Ostatni dzień wpłat na IKE i IKZE');
 
@@ -48,8 +48,8 @@ test('IKE and IKZE limits with a planned deposit and the dates of the year @phon
   const ikze = page.locator('app-limit-card[kind="ikze"]');
   await expect(ikze).toContainText(/obniży podatek o 240,00\s*zł/);
   await expect(ikze).toContainText(/pełna wpłata o 1\s356,48\s*zł/);
-  await ikze.getByText('Stawka podatku i firma').click();
-  await ikze.getByLabel('Stawka podatku dochodowego').selectOption({ label: '32% (skala, drugi próg)' });
+  await ikze.getByText('Podatek i firma').click();
+  await ikze.getByLabel('Stawka podatku').selectOption({ label: '32% (drugi próg)' });
   await ikze.getByRole('checkbox').check();
   await ikze.getByRole('button', { name: 'Zapisz' }).click();
   await expect(ikze).toContainText(/wpłacone z 16\s956,00\s*zł/);
@@ -64,6 +64,32 @@ test('IKE and IKZE limits with a planned deposit and the dates of the year @phon
   const bars = page.locator('app-relief-bars');
   await expect(bars.getByRole('heading', { name: 'Limity IKE i IKZE 2026' })).toBeVisible();
   await expect(bars).toContainText(/Zostało 4\s260\s*zł limitu do 31 grudnia/);
+});
+
+test('the relief follows the form of taxation, a tax card has none @phone', async ({ page }) => {
+  await signUp(page);
+  await reliefAccount(page.request, 'ikze', [{ type: 'deposit', date: '2026-03-02', amount: 2_000 }]);
+  await page.goto('/limits');
+  const ikze = page.locator('app-limit-card[kind="ikze"]');
+  await ikze.getByText('Podatek i firma').click();
+  const form = ikze.getByLabel('Forma opodatkowania');
+  await form.selectOption({ label: 'Ryczałt od przychodów' });
+  await ikze.getByLabel('Stawka podatku').selectOption({ label: '8,5% (usługi, najem)' });
+  await ikze.getByRole('checkbox').check();
+  await ikze.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(ikze).toContainText(/obniży podatek o 170,00\s*zł/);
+  await expect(ikze).toContainText(/wpłacone z 16\s956,00\s*zł/);
+  await expect(ikze).toContainText('8,5%');
+  await noSidewaysScroll(page);
+
+  await form.selectOption({ label: 'Karta podatkowa' });
+  await expect(ikze.getByLabel('Stawka podatku')).toHaveCount(0);
+  await ikze.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(ikze.getByText('Karta podatkowa nie daje ulgi na IKZE').first()).toBeVisible();
+  await expect(ikze).not.toContainText('obniży podatek');
+
+  const wrong = { form: 'linear', rate: 12, business: true };
+  expect((await page.request.put('/api/tax/relief/2026/settings', { data: wrong })).status()).toBe(400);
 });
 
 test('every year from 2020 has its limit and a source', async ({ page }) => {
@@ -87,7 +113,7 @@ test('every year from 2020 has its limit and a source', async ({ page }) => {
   }
   expect((await page.request.get('/api/tax/relief/2019')).status()).toBe(404);
 
-  await page.goto('/tax?limits=2020');
+  await page.goto('/limits?limits=2020');
   await page.getByText('Skąd limity i zasady').click();
   await expect(page.getByRole('link', { name: 'Źródło' }).first()).toHaveAttribute('href', /gov\.pl/);
   await expect(page.getByText(/Limit wpłat na IKE w 2020: 15\s681 zł/)).toBeVisible();
@@ -100,7 +126,7 @@ test('going over the limit is said in words and in red; typed-in deposits replac
   const id = await reliefAccount(page.request, 'ike', [
     { type: 'deposit', date: '2026-02-01', amount: 30_000 },
   ]);
-  await page.goto('/tax');
+  await page.goto('/limits');
   const ike = page.locator('app-limit-card[kind="ike"]');
   await expect(ike.getByText('Limit przekroczony', { exact: true })).toBeVisible();
   const status = ike.getByTestId('limit-status');
@@ -141,7 +167,7 @@ test('PPK shows deposits by payer and stays out of savings', async ({ page }) =>
     total: { self: 100, employer: 175, state: 250 },
   });
 
-  await page.goto('/tax');
+  await page.goto('/limits');
   const card = page.getByTestId(`ppk-${id}`);
   await expect(card.getByRole('row', { name: /Pracodawca/ })).toContainText(/175,00\s*zł/);
   await expect(card.getByRole('row', { name: /Państwo/ })).toContainText(/250,00\s*zł/);
@@ -190,7 +216,7 @@ test('deposits of another person follow the access to their account', async ({ b
   ).toBe(404);
 
   await setLevel(janId, 'broker', olaIke, 'full');
-  await jan.goto('/tax');
+  await jan.goto('/limits');
   await expect(jan.getByRole('region', { name: 'Konta z ulgą: Ola' })).toContainText(/1\s000,00\s*zł/);
   expect(
     (await jan.request.put(`/api/tax/relief/2026/accounts/${olaIke}`, { data: { amount: 5 } })).status(),

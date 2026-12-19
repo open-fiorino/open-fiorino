@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Access, type Member } from '../common/access.js';
+import { Access, type Member, type Scope } from '../common/access.js';
 import { addDays, DAY_MS, today } from '../common/dates.js';
 import { round } from '../common/money.js';
 import type { ListQuery } from '../common/list.js';
@@ -13,8 +13,10 @@ import {
   InvestmentsService,
   type Money,
   OPERATION_COLUMNS,
+  type Made,
   OPERATION_TABLES,
 } from './investments.service.js';
+import { payouts } from './payouts.js';
 import { problem } from '../i18n/texts.js';
 
 interface OperationRow {
@@ -159,9 +161,9 @@ export class PositionsService {
   /** The list of operations, each with its amounts in the picked currency and trades with their result. */
   async operations(m: Member, query: ListQuery) {
     const scope = await this.access.scope(m);
-    const page = await this.investments.operations(scope, query);
-    if (!page.items.length) return { ...page, items: [] };
     const money = query.filters.money as Money | undefined;
+    const page = await this.investments.operations(scope, query, await this.madeFor(scope, query));
+    if (!page.items.length) return { ...page, items: [] };
     const data = await this.investments.load([...new Set(page.items.map((o) => o.accountId))], { money });
     const inPicked = outcomes(data.result);
     const inOwn = money === 'original' ? outcomes(data.run('quote')) : null;
@@ -178,6 +180,13 @@ export class PositionsService {
         };
       }),
     };
+  }
+
+  /** Results of every trade, only when the list is sorted by them; in zloty, so all of them compare. */
+  private async madeFor(scope: Scope, query: ListQuery): Promise<Made[]> {
+    if (!/^-?(result|pct)$/.test(query.sort)) return [];
+    const { result } = await this.investments.load(scope.ids('broker'), {});
+    return [...outcomes(result)].map(([id, made]) => ({ id, ...made }));
   }
 
   /** Amount and price of one operation: as booked, or both in the picked currency. */
@@ -227,7 +236,10 @@ export class PositionsService {
       prices: trade ? prices(addDays(op.date, -LEAD_DAYS)) : [],
       purchase: trade?.type === 'buy' ? this.purchase(result, trade) : null,
       sale: trade?.type === 'sell' ? this.sale(result, trade) : null,
-      payout: op.type === 'dividend' ? this.payout(op, data, money) : null,
+      payout:
+        op.type === 'dividend' || (op.type === 'interest' && op.amount > 0)
+          ? this.payout(op, data, money)
+          : null,
     };
   }
 
@@ -283,21 +295,18 @@ export class PositionsService {
     };
   }
 
-  /** Tax taken on the day of the payout, shared like on the list of dividends; all payouts so far. */
+  /** Tax taken on the day of the payout, shared like on the list of payouts; all payouts so far. */
   private payout(op: OperationRow, data: Data, money?: Money) {
     const same = data.ops.filter((o) => o.instrumentId === op.instrumentId);
-    const sum = (type: string) =>
-      same.filter((o) => o.type === type && o.date === op.date).reduce((s, o) => s + o.amount, 0);
-    const day = sum('dividend');
-    const tax = day ? (-sum('tax') * op.amount) / day : 0;
-    const all = same.filter((o) => o.type === 'dividend');
+    const { rows: all } = payouts(same);
+    const tax = all.find((p) => p.id === op.id)?.tax ?? 0;
     const rate = !money || money === 'original' ? 1 : data.fx(op.currency, op.date);
     return {
       tax: round(tax * rate),
       net: round((op.amount - tax) * rate),
       count: all.length,
       totalCurrency: data.currency,
-      total: round(all.reduce((s, o) => s + o.amount * data.fx(o.currency, o.date), 0)),
+      total: round(all.reduce((s, o) => s + o.gross * data.fx(o.currency, o.date), 0)),
     };
   }
 }

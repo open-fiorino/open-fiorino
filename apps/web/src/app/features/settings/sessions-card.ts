@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Api, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Form, moment, Pill, Skeleton, Table } from '../../ui';
+import { SortHead, Sort, Actions, Button, Card, Form, moment, Pill, Skeleton, Table } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 interface Session {
@@ -15,7 +15,7 @@ interface Session {
 /** Signed-in devices; one or all of them can be signed out. */
 @Component({
   selector: 'app-sessions-card',
-  imports: [TranslocoPipe, Actions, Button, Card, Form, Pill, Skeleton, Table],
+  imports: [TranslocoPipe, Actions, Button, Card, Form, Pill, Skeleton, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="'settings.devices' | transloco" [lead]="'settings.devicesLead' | transloco">
@@ -26,15 +26,17 @@ interface Session {
           <table>
             <thead>
               <tr>
-                <th scope="col">{{ 'settings.device' | transloco }}</th>
-                <th scope="col">{{ 'settings.signedInAt' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="device">{{ 'settings.device' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="createdAt" down>
+                  {{ 'settings.signedInAt' | transloco }}
+                </th>
                 <th scope="col">
                   <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              @for (s of sessions.value(); track s.id) {
+              @for (s of sort.rows(sessions.value() ?? []); track s.id) {
                 <tr>
                   <th scope="row" class="lead">
                     {{ s.device }}
@@ -74,6 +76,7 @@ interface Session {
   `,
 })
 export class SessionsCard {
+  protected readonly sort = new Sort();
   private readonly api = inject(Api);
   private readonly auth = inject(Auth);
   protected readonly form = new Submit();

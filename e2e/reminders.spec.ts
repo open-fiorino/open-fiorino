@@ -42,7 +42,7 @@ test('a reminder shows on its day and can be put off or closed @phone', async ({
   await expect(list).toContainText('Zapłacić za przedszkole');
   await expect(list).not.toContainText('Kupić choinkę');
   const count = page.getByTestId(isMobile ? 'bar-reminders' : 'menu-reminders');
-  await expect(count).toContainText('2 przypomnienia');
+  await expect(count).toContainText('2');
 
   await list.getByRole('button', { name: 'Odłóż na jutro: Zapłacić za przedszkole' }).click();
   await expect(list.getByRole('listitem')).toHaveCount(1);
@@ -126,7 +126,7 @@ test('a tax date offers a reminder a few days ahead and takes it back', async ({
   await signUp(page);
   await page.request.patch('/api/layout/features', { data: { tax: true } });
   await at(page);
-  await page.goto('/tax');
+  await page.goto('/limits');
   const term = page.getByTestId('term').filter({ hasText: 'Ostatni dzień wpłat na IKE i IKZE' });
   await term.getByRole('button', { name: /Przypomnij 28 gru/ }).click();
   await expect(term.getByTestId('term-reminder')).toContainText('Przypomnimy 28 gru 2026');
@@ -152,4 +152,30 @@ test('the help finds questions without Polish letters and says when nothing matc
 
   await search.fill('kryptowaluty');
   await expect(help.getByRole('status')).toContainText('Brak wyników dla „kryptowaluty”');
+});
+
+test('the bell in the menu says what waits, leads to it and is read after that', async ({ page }) => {
+  await signUp(page);
+  await at(page, '2026-12-21');
+  await ikeAccount(page);
+  await page.goto('/envelopes');
+  const bell = page.getByTestId('menu-reminders').first();
+  await expect(bell).toHaveText('1');
+  await expect(bell).toHaveAttribute('title', /wpłaty na IKE i IKZE/);
+  await bell.click();
+  await expect(page).toHaveURL(/\/limits$/);
+  await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('reminders')).toContainText('wpłaty na IKE i IKZE');
+  await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
+});
+
+test('the name at the bottom of the menu opens the settings of the account', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/dashboard');
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await nav.getByRole('link', { name: /Ustawienia konta/ }).click();
+  await expect(page).toHaveURL(/\/settings\/account$/);
+  await expect(page.getByRole('heading', { name: 'Twoje konto', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hasło' })).toBeVisible();
 });

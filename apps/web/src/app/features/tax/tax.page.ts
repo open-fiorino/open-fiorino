@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
-import { TAX_TABS } from '../../shell/nav';
 import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
+  Sort,
   Button,
   Card,
   DayPipe,
@@ -20,8 +20,8 @@ import {
   Skeleton,
   Stat,
   Stats,
+  SortHead,
   Table,
-  Tabs,
 } from '../../ui';
 import { LossesCard } from './losses-card';
 import { COUNTRIES, defaultYear, type Pit38, type TaxYear } from './model';
@@ -34,6 +34,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 @Component({
   selector: 'app-tax-page',
   imports: [
+    SortHead,
     TranslocoPipe,
     Stats,
     Button,
@@ -53,15 +54,14 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Skeleton,
     Stat,
     Table,
-    Tabs,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tax.page.html',
   styleUrl: './tax.page.css',
 })
 export class TaxPage {
+  protected readonly dividendSort = new Sort('date');
   protected readonly years = get<TaxYear[]>(() => ({ url: 'tax/years' }));
-  protected readonly tabs = TAX_TABS;
   private readonly view = urlState({ year: '' });
   protected readonly year = computed(() => {
     const years = this.years.value();

@@ -154,14 +154,20 @@
                     }
                   </th>
                 }
-                <th scope="col">{{ 'transactions.transaction' | transloco }}</th>
-                <th scope="col">{{ 'common.date' | transloco }}</th>
-                <th scope="col">{{ 'common.account' | transloco }}</th>
-                <th scope="col" class="right">{{ 'common.amount' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="name">{{ 'transactions.transaction' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="date" down>{{ 'common.date' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="account">{{ 'common.account' | transloco }}</th>
+                <th scope="col" class="right" [uiSort]="sort" key="amount">
+                  {{ 'common.amount' | transloco }}
+                </th>
                 @if (foreign()) {
-                  <th scope="col" class="right extra">{{ 'transactions.inZloty' | transloco }}</th>
+                  <th scope="col" class="right extra" [uiSort]="sort" key="pln">
+                    {{ 'transactions.inZloty' | transloco }}
+                  </th>
                 }
-                <th scope="col" class="right">{{ 'common.category' | transloco }}</th>
+                <th scope="col" class="right" [uiSort]="sort" key="category">
+                  {{ 'common.category' | transloco }}
+                </th>
               </tr>
             </thead>
             <tbody>

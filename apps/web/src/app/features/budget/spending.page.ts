@@ -1,6 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Card, Donut, Empty, longMonth, money, MoneyPipe, percent, plural, Table } from '../../ui';
+import {
+  SortHead,
+  Sort,
+  Card,
+  Donut,
+  Empty,
+  longMonth,
+  money,
+  MoneyPipe,
+  percent,
+  plural,
+  Table,
+} from '../../ui';
 import { type CategoryRow, daysIn, top } from './model';
 import { BudgetStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -9,7 +21,7 @@ import { tr } from '../../core/i18n';
 /** Where the money went: categories against their usual amount, then shops. Each row opens its transactions. */
 @Component({
   selector: 'app-spending-page',
-  imports: [TranslocoPipe, Card, Donut, Empty, MoneyPipe, RouterLink, Table],
+  imports: [TranslocoPipe, Card, Donut, Empty, MoneyPipe, RouterLink, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
@@ -25,15 +37,25 @@ import { tr } from '../../core/i18n';
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">{{ 'common.category' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'common.spent' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'budget.share' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'budget.usual' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'budget.difference' | transloco }}</th>
+                    <th scope="col" [uiSort]="categorySort" key="name">
+                      {{ 'common.category' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="categorySort" key="amount">
+                      {{ 'common.spent' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="categorySort" key="amount">
+                      {{ 'budget.share' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="categorySort" key="usual">
+                      {{ 'budget.usual' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="categorySort" key="over">
+                      {{ 'budget.difference' | transloco }}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (c of b.categories; track c.id) {
+                  @for (c of categorySort.rows(b.categories, { over: over }); track c.id) {
                     <tr>
                       <th scope="row" class="lead">
                         <a class="open" routerLink="/transactions" [queryParams]="link(c)">{{ c.name }}</a>
@@ -68,13 +90,17 @@ import { tr } from '../../core/i18n';
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">{{ 'budget.payee' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'common.transactions' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'budget.totalLabel' | transloco }}</th>
+                    <th scope="col" [uiSort]="payeeSort" key="name">{{ 'budget.payee' | transloco }}</th>
+                    <th scope="col" class="right" [uiSort]="payeeSort" key="count">
+                      {{ 'common.transactions' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="payeeSort" key="amount">
+                      {{ 'budget.totalLabel' | transloco }}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (p of b.payees; track p.name) {
+                  @for (p of payeeSort.rows(b.payees); track p.name) {
                     <tr>
                       <th scope="row" class="lead">
                         <a
@@ -132,6 +158,8 @@ import { tr } from '../../core/i18n';
   `,
 })
 export class SpendingPage {
+  protected readonly categorySort = new Sort('-amount');
+  protected readonly payeeSort = new Sort('-amount');
   protected readonly store = inject(BudgetStore);
   protected readonly longMonth = longMonth;
   protected readonly whole = (x: number) => money(x, { digits: 0 });
@@ -159,6 +187,7 @@ export class SpendingPage {
     const share = c.amount / all;
     return share > 0 && share < 0.01 ? tr('budget.belowOne') : percent(share, { digits: 0 });
   }
+  protected readonly over = (c: CategoryRow) => (c.usual === null ? null : c.amount - c.usual);
   protected difference(c: CategoryRow) {
     if (c.usual === null) return '–';
     const share = c.usual > 0 ? ` (${percent(c.amount / c.usual - 1, { sign: true, digits: 0 })})` : '';

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { DayPipe, money, MoneyPipe, QuantityPipe, shortDay, Table } from '../../ui';
+import { SortHead, Sort, DayPipe, money, MoneyPipe, QuantityPipe, shortDay, Table } from '../../ui';
 import type { Rate, Sale } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -7,23 +7,23 @@ import { tr } from '../../core/i18n';
 /** Every sale with the purchases FIFO took it from and the NBP rates used. */
 @Component({
   selector: 'app-sales-table',
-  imports: [TranslocoPipe, DayPipe, MoneyPipe, QuantityPipe, Table],
+  imports: [TranslocoPipe, DayPipe, MoneyPipe, QuantityPipe, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table>
       <table>
         <thead>
           <tr>
-            <th scope="col">{{ 'tax.sale' | transloco }}</th>
+            <th scope="col" [uiSort]="sort" key="date" down>{{ 'tax.sale' | transloco }}</th>
             <th scope="col">{{ 'tax.fromBuys' | transloco }}</th>
-            <th scope="col" class="right">{{ 'tax.quantity' | transloco }}</th>
-            <th scope="col" class="right">{{ 'tax.revenue' | transloco }}</th>
-            <th scope="col" class="right">{{ 'tax.cost' | transloco }}</th>
-            <th scope="col" class="right">{{ 'tax.result' | transloco }}</th>
+            <th scope="col" class="right" [uiSort]="sort" key="quantity">{{ 'tax.quantity' | transloco }}</th>
+            <th scope="col" class="right" [uiSort]="sort" key="revenue">{{ 'tax.revenue' | transloco }}</th>
+            <th scope="col" class="right" [uiSort]="sort" key="cost">{{ 'tax.cost' | transloco }}</th>
+            <th scope="col" class="right" [uiSort]="sort" key="result">{{ 'tax.result' | transloco }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (s of sales(); track s.id) {
+          @for (s of sort.rows(sales()); track s.id) {
             <tr>
               <td class="lead">
                 <span class="nowrap">{{ s.date | day }}</span>
@@ -118,6 +118,7 @@ import { tr } from '../../core/i18n';
   `,
 })
 export class SalesTable {
+  protected readonly sort = new Sort();
   readonly sales = input.required<Sale[]>();
   readonly revenue = input.required<number>();
   readonly cost = input.required<number>();

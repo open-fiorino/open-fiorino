@@ -18,7 +18,7 @@ import {
   Skeleton,
   TimeChart,
 } from '../../ui';
-import { lasting, OPERATION_NAMES, type OperationDetail, SOURCE_NAMES } from './model';
+import { lasting, operationName, type OperationDetail, SOURCE_NAMES } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -292,7 +292,7 @@ export class OperationPanel {
   protected readonly o = computed(() => (this.data.hasValue() ? this.data.value() : undefined));
   protected readonly heading = computed(() => {
     const o = this.o();
-    return o ? `${OPERATION_NAMES[o.type]}${o.name ? `: ${o.name}` : ''}` : tr('investments.operation');
+    return o ? `${operationName(o)}${o.name ? `: ${o.name}` : ''}` : tr('investments.operation');
   });
 
   /** The one sentence the panel is opened for: did it pay off. */
@@ -338,7 +338,7 @@ export class OperationPanel {
         date: o.date,
         kind: o.type,
         text: tr('investments.operationShares', {
-          name: OPERATION_NAMES[o.type],
+          name: operationName(o),
           quantity: quantity(o.quantity ?? 0),
         }),
       },

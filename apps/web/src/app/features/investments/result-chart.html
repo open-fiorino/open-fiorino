@@ -39,11 +39,21 @@
       } @else {
         <ui-time-chart
           [label]="
-            s()?.real ? ('investments.chartValueReal' | transloco) : ('investments.chartValue' | transloco)
+            withPaid()
+              ? ('investments.chartPaidIn' | transloco)
+              : s()?.real
+                ? ('investments.chartValueReal' | transloco)
+                : ('investments.chartValue' | transloco)
           "
-          [name]="'investments.valueWord' | transloco"
+          [name]="
+            withPaid() ? ('investments.valueWithCashWord' | transloco) : ('investments.valueWord' | transloco)
+          "
           [referenceName]="
-            s()?.real ? ('investments.costRealWord' | transloco) : ('investments.costWord' | transloco)
+            withPaid()
+              ? ('investments.paidInWord' | transloco)
+              : s()?.real
+                ? ('investments.costRealWord' | transloco)
+                : ('investments.costWord' | transloco)
           "
           [dates]="dates()"
           [values]="values()"
@@ -56,6 +66,14 @@
       }
     </div>
     <ui-legend [items]="legend()" />
+    @if (unpaid().length) {
+      <p class="meta">
+        {{ 'investments.depositsUnknown' | transloco: { names: unpaid().join(', ') } }}
+        @if (canWrite()) {
+          <a routerLink="/import">{{ 'investments.uploadFile' | transloco }}</a>
+        }
+      </p>
+    }
     @if (s()?.estimated?.length) {
       <p class="meta">
         {{ 'investments.estimatedPrices' | transloco: { names: s()!.estimated.join(', ') } }}
@@ -219,6 +237,9 @@
   <ui-details [label]="'common.howWeCount' | transloco">
     <p>
       <strong>{{ 'investments.result' | transloco }}</strong> {{ 'investments.gainExplained' | transloco }}
+    </p>
+    <p>
+      <strong>{{ 'investments.paidIn' | transloco }}.</strong> {{ 'investments.paidInExplained' | transloco }}
     </p>
     <p>
       <strong>{{ 'investments.prices' | transloco }}</strong> {{ 'investments.pricesExplained' | transloco }}

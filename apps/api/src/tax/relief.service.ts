@@ -5,8 +5,11 @@ import { Db } from '../db/db.service.js';
 import { brokerLabel } from '../investments/brokers.js';
 import { InvestmentsService } from '../investments/investments.service.js';
 import {
-  type IkzeRate,
-  IKZE_RATES,
+  businessOnly,
+  TAX_FORMS,
+  TAX_RATES,
+  type TaxForm,
+  taxOf,
   ikzeBenefit,
   limitState,
   type Payer,
@@ -20,15 +23,16 @@ import { today } from '../common/dates.js';
 import { grosze } from '../common/money.js';
 import { problem, tr } from '../i18n/texts.js';
 
-export const ReliefSettings = z.object({
-  rate: z.union(
-    IKZE_RATES.map((r) => z.literal(r)) as [z.ZodLiteral<12>, z.ZodLiteral<19>, z.ZodLiteral<32>],
-    {
-      error: tr('tax.pickRate'),
-    },
-  ),
-  business: z.boolean(),
-});
+export const ReliefSettings = z
+  .object({
+    form: z.enum(TAX_FORMS, { error: tr('tax.pickForm') }),
+    rate: z.number(),
+    business: z.boolean(),
+  })
+  .refine((b) => (TAX_RATES[b.form] as readonly number[]).includes(b.rate), {
+    path: ['rate'],
+    error: tr('tax.pickRate'),
+  });
 export type ReliefSettings = z.infer<typeof ReliefSettings>;
 
 export const ReliefPaid = z.object({
@@ -107,13 +111,18 @@ export class ReliefService {
         'SELECT account_id AS "accountId", amount::float8 AS amount FROM relief_paid WHERE account_id = ANY($1::bigint[]) AND year = $2',
         [ids, year],
       ),
-      this.db.query<{ userId: number; rate: IkzeRate | null; business: boolean | null }>(
-        `SELECT t.user_id AS "userId", t.ikze_rate AS rate, t.ikze_business AS business
+      this.db.query<{
+        userId: number;
+        form: TaxForm | null;
+        rate: number | null;
+        business: boolean | null;
+      }>(
+        `SELECT t.user_id AS "userId", t.ikze_form AS form, t.ikze_rate::float8 AS rate, t.ikze_business AS business
          FROM tax_years t JOIN users u ON u.id = t.user_id WHERE t.year = $1 AND u.household_id = $2`,
         [year, m.householdId],
       ),
-      this.db.query<{ userId: number; tax: string }>(
-        'SELECT user_id AS "userId", tax FROM businesses WHERE household_id = $1 ORDER BY id',
+      this.db.query<{ userId: number; tax: TaxForm; lumpRate: number | null }>(
+        'SELECT user_id AS "userId", tax, lump_rate::float8 AS "lumpRate" FROM businesses WHERE household_id = $1 ORDER BY id',
         [m.householdId],
       ),
     ]);
@@ -130,8 +139,10 @@ export class ReliefService {
       const own = accounts.filter((a) => a.owner === p.id);
       const firm = businesses.find((b) => b.userId === p.id);
       const saved = settingsOf.get(p.id);
-      const rate: IkzeRate = saved?.rate ?? (firm?.tax === 'linear' ? 19 : 12);
-      const business = rules.ikze.business !== null && (saved?.business ?? !!firm);
+      const { form, rate } = saved?.form
+        ? taxOf(saved.form, saved.rate)
+        : taxOf(firm?.tax ?? 'scale', firm?.lumpRate ?? null);
+      const business = rules.ikze.business !== null && (businessOnly(form) || (saved?.business ?? !!firm));
       const me = p.id === m.id;
       const wrap = (kind: Kind, limit: number) => {
         const list = own.filter((a) => a.wrapper === kind);
@@ -166,7 +177,7 @@ export class ReliefService {
         name: p.name,
         tone,
         me,
-        settings: { rate, business, saved: !!saved },
+        settings: { form, rate, business, saved: !!saved },
         ike: wrap('ike', rules.ike.limit),
         ikze: ikze && {
           ...ikze,
@@ -213,7 +224,7 @@ export class ReliefService {
         ike: rules.ike.limit,
         ikze: rules.ikze.limit,
         ikzeBusiness: rules.ikze.business,
-        rates: IKZE_RATES,
+        rates: TAX_RATES,
       },
       ppk: PPK,
       oki: OKI && {
@@ -254,9 +265,9 @@ export class ReliefService {
   async saveSettings(m: Member, year: number, b: ReliefSettings) {
     if (!reliefFor(year)) throw new NotFoundException(problem('tax.noLimits', { year }));
     await this.db.query(
-      `INSERT INTO tax_years (user_id, year, ikze_rate, ikze_business) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (user_id, year) DO UPDATE SET ikze_rate = $3, ikze_business = $4`,
-      [m.id, year, b.rate, b.business],
+      `INSERT INTO tax_years (user_id, year, ikze_rate, ikze_business, ikze_form) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (user_id, year) DO UPDATE SET ikze_rate = $3, ikze_business = $4, ikze_form = $5`,
+      [m.id, year, b.rate, b.business || businessOnly(b.form), b.form],
     );
   }
 

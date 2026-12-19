@@ -1,6 +1,6 @@
 import type { Routes } from '@angular/router';
 import { signedIn, visitor } from './core/auth';
-import { currentAddress, oldPitAddress } from './core/old-address';
+import { currentAddress, oldLimitsAddress } from './core/old-address';
 import { tr } from './core/i18n';
 
 export const routes: Routes = [
@@ -44,16 +44,18 @@ export const routes: Routes = [
       },
       { path: 'operations', pathMatch: 'full', redirectTo: 'investments/operations' },
       {
-        path: 'tax',
-        title: tr('tax.heading'),
-        canActivate: [oldPitAddress],
+        path: 'limits',
+        title: tr('shell.limitsAndDates'),
         loadComponent: () => import('./features/tax/relief.page').then((m) => m.ReliefPage),
       },
       {
-        path: 'tax/pit-38',
-        title: tr('shell.pit38'),
+        path: 'tax',
+        pathMatch: 'full',
+        title: tr('shell.taxes'),
+        canActivate: [oldLimitsAddress],
         loadComponent: () => import('./features/tax/tax.page').then((m) => m.TaxPage),
       },
+      { path: 'tax/pit-38', pathMatch: 'full', redirectTo: 'tax' },
       {
         path: 'reports',
         title: tr('app.reports'),
@@ -169,6 +171,11 @@ export const routes: Routes = [
         path: 'settings',
         title: tr('common.settings'),
         loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
+      },
+      {
+        path: 'settings/account',
+        title: tr('settings.yourAccount'),
+        loadComponent: () => import('./features/settings/account.page').then((m) => m.AccountPage),
       },
       {
         path: 'settings/savings',

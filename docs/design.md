@@ -65,3 +65,8 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 | Shares and changes of many positions at once | `ui-treemap` |
 | Where money came from and went | `ui-sankey` |
 | An explanation | `ui-details` at the bottom of a card |
+
+## Tables and marks of trades
+
+- Every table of equal rows sorts by its headings: `Sort` and `th[uiSort]` in `ui/sort.ts`. Lists read page by page send the order to the server, so the whole list is sorted. Tables with a fixed order (form fields, a plan, a preview of a file) do not sort.
+- Purchases are indigo and stand on the line, sales are amber and hang from it (`--buy`, `--sell`); green and red mean only gain and loss. The shape says the same as the colour.

@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from '@angular/core';
 import { Api, errorText, getPage } from '../../core/api';
 import { Auth } from '../../core/auth';
-import { Button, Card, DayPipe, Notice, PageHeader, Pagination, Table } from '../../ui';
+import { SortHead, Sort, Button, Card, DayPipe, Notice, PageHeader, Pagination, Table } from '../../ui';
 import { BankImport } from './bank-import';
 import { MailImport } from './mail-import';
 import { BrokerImport } from './broker-import';
@@ -31,6 +31,7 @@ interface Upload {
     Notice,
     PageHeader,
     Pagination,
+    SortHead,
     Table,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,11 +62,15 @@ interface Upload {
             <table>
               <thead>
                 <tr>
-                  <th scope="col">{{ 'import.file' | transloco }}</th>
-                  <th scope="col">{{ 'import.uploadedAt' | transloco }}</th>
-                  <th scope="col">{{ 'import.range' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'import.new' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'import.duplicates' | transloco }}</th>
+                  <th scope="col" [uiSort]="sort" key="filename">{{ 'import.file' | transloco }}</th>
+                  <th scope="col" [uiSort]="sort" key="createdAt" down>
+                    {{ 'import.uploadedAt' | transloco }}
+                  </th>
+                  <th scope="col" [uiSort]="sort" key="from" down>{{ 'import.range' | transloco }}</th>
+                  <th scope="col" class="right" [uiSort]="sort" key="new">{{ 'import.new' | transloco }}</th>
+                  <th scope="col" class="right" [uiSort]="sort" key="dup">
+                    {{ 'import.duplicates' | transloco }}
+                  </th>
                   @if (canWrite()) {
                     <th scope="col">
                       <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
@@ -110,14 +115,18 @@ interface Upload {
   `,
 })
 export class ImportPage {
+  protected readonly sort = new Sort('-createdAt');
   private readonly api = inject(Api);
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly error = signal('');
   protected readonly confirming = signal<number | null>(null);
-  protected readonly page = signal(1);
+  protected readonly page = linkedSignal<unknown, number>({
+    source: () => this.sort.order(),
+    computation: () => 1,
+  });
   protected readonly uploads = getPage<Upload>(() => ({
     url: 'imports',
-    query: { page: this.page(), pageSize: 20 },
+    query: { page: this.page(), pageSize: 20, sort: this.sort.order() },
   }));
 
   protected async undo(id: number) {

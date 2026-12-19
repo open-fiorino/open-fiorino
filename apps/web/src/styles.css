@@ -25,6 +25,11 @@
   --warn: #8d5e00;
   /* Fills of a warning; text keeps --warn for its contrast. */
   --caution: #f0a81e;
+  /* Bought and sold: neither is a gain or a loss, and both stay apart for every kind of colour blindness. */
+  --buy: #533afd;
+  --buy-soft: #ebe9ff;
+  --sell: #c86a00;
+  --sell-soft: #fdeedd;
   --warn-soft: #fbedd1;
   --err: #ba1d27;
   --err-soft: #fde7e4;

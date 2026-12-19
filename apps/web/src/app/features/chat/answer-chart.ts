@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { BarChart, Details, Legend, type LegendItem, money, percent, Table } from '../../ui';
-import { type Chart, chartBars, chartTable } from './model';
+import { SortHead, Sort, BarChart, Details, Legend, type LegendItem, money, percent, Table } from '../../ui';
+import { type Chart, type ChartRow, chartBars, chartTable } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
 /** Month sums under an answer: bars per month, the year before beside them, and the same in a table. */
 @Component({
   selector: 'app-answer-chart',
-  imports: [TranslocoPipe, BarChart, Details, Legend, Table],
+  imports: [TranslocoPipe, BarChart, Details, Legend, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let c = chart();
@@ -32,17 +32,19 @@ import { tr } from '../../core/i18n';
           </caption>
           <thead>
             <tr>
-              <th scope="col">{{ 'common.month' | transloco }}</th>
+              <th scope="col" [uiSort]="sort" key="month">{{ 'common.month' | transloco }}</th>
               @for (s of c.series; track s.name) {
-                <th scope="col" class="right">{{ s.name }}</th>
+                <th scope="col" class="right" [uiSort]="sort" [key]="'values.' + $index">{{ s.name }}</th>
               }
               @if (c.series.length > 1) {
-                <th scope="col" class="right">{{ 'chat.difference' | transloco }}</th>
+                <th scope="col" class="right" [uiSort]="sort" key="diff">
+                  {{ 'chat.difference' | transloco }}
+                </th>
               }
             </tr>
           </thead>
           <tbody>
-            @for (r of table().rows; track r.month) {
+            @for (r of sort.rows(table().rows, { month: place }); track r.month) {
               <tr>
                 <th scope="row" class="lead">
                   {{ r.month }}
@@ -121,6 +123,7 @@ import { tr } from '../../core/i18n';
   `,
 })
 export class AnswerChart {
+  protected readonly sort = new Sort('month');
   readonly chart = input.required<Chart>();
 
   protected readonly bars = computed(() => chartBars(this.chart()));
@@ -136,6 +139,9 @@ export class AnswerChart {
     if (this.bars().some((b) => b.pending)) items.push({ kind: 'hatched', label: tr('chat.inProgress') });
     return items;
   });
+
+  /** Months sort by their place in time, not by name. */
+  protected readonly place = (r: ChartRow) => this.table().rows.indexOf(r);
 
   protected zl(x: number | null) {
     return x === null ? '—' : money(x);

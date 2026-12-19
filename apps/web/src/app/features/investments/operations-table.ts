@@ -1,42 +1,54 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { DayPipe, Icon, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table } from '../../ui';
-import { type Operation, OPERATION_ICONS, OPERATION_NAMES, SOURCE_NAMES } from './model';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { SortHead, Sort, DayPipe, Icon, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table } from '../../ui';
+import { type Operation, operationIcon, operationName, SOURCE_NAMES } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Operations on the accounts; a click anywhere in a row opens its close look in the side panel. */
 @Component({
   selector: 'app-operations-table',
-  imports: [TranslocoPipe, DayPipe, Icon, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table],
+  imports: [TranslocoPipe, DayPipe, Icon, MoneyPipe, PercentPipe, Pill, QuantityPipe, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table class="compact clickable">
       <table>
         <thead>
           <tr>
-            <th scope="col">{{ 'investments.operation' | transloco }}</th>
-            <th scope="col">{{ 'common.date' | transloco }}</th>
+            <th scope="col" [uiSort]="sort()" key="name">{{ 'investments.operation' | transloco }}</th>
+            <th scope="col" [uiSort]="sort()" key="time" down>{{ 'common.date' | transloco }}</th>
             @if (!brief()) {
-              <th scope="col" class="right">{{ 'investments.quantityShort' | transloco }}</th>
-              <th scope="col" class="right">{{ 'investments.price' | transloco }}</th>
-              <th scope="col" class="extra">{{ 'investments.account' | transloco }}</th>
+              <th scope="col" class="right" [uiSort]="sort()" key="quantity">
+                {{ 'investments.quantityShort' | transloco }}
+              </th>
+              <th scope="col" class="right" [uiSort]="sort()" key="price">
+                {{ 'investments.price' | transloco }}
+              </th>
+              <th scope="col" class="extra" [uiSort]="sort()" key="account">
+                {{ 'investments.account' | transloco }}
+              </th>
             }
-            <th scope="col" class="right">{{ 'common.amount' | transloco }}</th>
-            <th scope="col" class="right">{{ 'investments.result' | transloco }}</th>
-            <th scope="col" class="right">{{ 'investments.resultPercent' | transloco }}</th>
+            <th scope="col" class="right" [uiSort]="sort()" key="amount">
+              {{ 'common.amount' | transloco }}
+            </th>
+            <th scope="col" class="right" [uiSort]="sort()" key="result">
+              {{ 'investments.result' | transloco }}
+            </th>
+            <th scope="col" class="right" [uiSort]="sort()" key="pct">
+              {{ 'investments.resultPercent' | transloco }}
+            </th>
           </tr>
         </thead>
         <tbody>
-          @for (o of rows(); track o.id) {
+          @for (o of sorted(); track o.id) {
             <tr>
               <th scope="row" class="lead">
                 <span class="what">
-                  <span class="mark" [class.sell]="o.type === 'sell'"
-                    ><ui-icon [name]="icons[o.type]" [size]="16"
+                  <span [class]="'mark ' + (o.redemption ? '' : o.type)"
+                    ><ui-icon [name]="icon(o)" [size]="16"
                   /></span>
                   <span>
                     <button type="button" class="open" (click)="store.openOperation(o.id)">
-                      {{ names[o.type] ?? o.type }}{{ o.name ? ': ' + o.name : '' }}
+                      {{ name(o) }}{{ o.name ? ': ' + o.name : '' }}
                     </button>
                     @if (o.source !== 'file') {
                       <ui-pill>{{ sources[o.source] }}</ui-pill>
@@ -99,24 +111,42 @@ import { TranslocoPipe } from '@jsverse/transloco';
       width: 32px;
       height: 32px;
       border-radius: var(--round);
-      background: var(--accent-soft);
-      color: var(--accent);
+      background: var(--sunk);
+      color: var(--text);
+    }
+    .mark.buy {
+      background: var(--buy-soft);
+      color: var(--buy);
     }
     ui-pill {
       margin-left: 6px;
     }
     .mark.sell {
-      background: var(--sunk);
-      color: var(--text);
+      background: var(--sell-soft);
+      color: var(--sell);
     }
   `,
 })
 export class OperationsTable {
   protected readonly store = inject(InvestmentsStore);
   readonly rows = input.required<Operation[]>();
+  /** Order of the whole list, kept by the page that reads it; without it the rows given are sorted here. */
+  readonly listSort = input<Sort | null>(null);
+  private readonly own = new Sort();
+  protected readonly sort = computed(() => this.listSort() ?? this.own);
+  protected readonly sorted = computed(() =>
+    this.listSort()
+      ? this.rows()
+      : this.own.rows(this.rows(), {
+          price: (o) => o.shown.price,
+          amount: (o) => o.shown.amount,
+          result: (o) => o.outcome?.result,
+          pct: (o) => o.outcome?.pct,
+        }),
+  );
   /** Without the columns a short list can do without. */
   readonly brief = input(false);
-  protected readonly names: Record<string, string> = OPERATION_NAMES;
-  protected readonly icons = OPERATION_ICONS;
+  protected readonly name = operationName;
+  protected readonly icon = operationIcon;
   protected readonly sources = SOURCE_NAMES;
 }

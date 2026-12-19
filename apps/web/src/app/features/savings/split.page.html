@@ -188,13 +188,13 @@
           </caption>
           <thead>
             <tr>
-              <th scope="col">{{ 'common.category' | transloco }}</th>
-              <th scope="col" class="right">{{ monthLabel() }}</th>
-              <th scope="col">{{ 'savings.countsAs' | transloco }}</th>
+              <th scope="col" [uiSort]="sort" key="name">{{ 'common.category' | transloco }}</th>
+              <th scope="col" class="right" [uiSort]="sort" key="spent">{{ monthLabel() }}</th>
+              <th scope="col" [uiSort]="sort" key="kind">{{ 'savings.countsAs' | transloco }}</th>
             </tr>
           </thead>
           <tbody>
-            @for (c of d.categories; track c.id) {
+            @for (c of sort.rows(d.categories); track c.id) {
               <tr>
                 <th scope="row" class="lead">
                   {{ c.name }}

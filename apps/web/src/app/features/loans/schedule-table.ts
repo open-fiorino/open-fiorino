@@ -1,28 +1,38 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { Button, DayPipe, Icon, MoneyPipe, QuantityPipe, Table } from '../../ui';
+import { SortHead, Sort, Button, DayPipe, Icon, MoneyPipe, QuantityPipe, Table } from '../../ui';
 import { byYear, type Installment } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Schedule year by year; a year opens into its months. */
 @Component({
   selector: 'app-schedule-table',
-  imports: [TranslocoPipe, Button, DayPipe, Icon, MoneyPipe, QuantityPipe, Table],
+  imports: [TranslocoPipe, Button, DayPipe, Icon, MoneyPipe, QuantityPipe, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table class="compact">
       <table>
         <thead>
           <tr>
-            <th scope="col">{{ 'common.year' | transloco }}</th>
-            <th scope="col" class="right">{{ 'loans.installments' | transloco }}</th>
-            <th scope="col" class="right">{{ 'loans.principal' | transloco }}</th>
-            <th scope="col" class="right">{{ 'common.interest' | transloco }}</th>
-            <th scope="col" class="right">{{ 'loans.overpayments' | transloco }}</th>
-            <th scope="col" class="right">{{ 'loans.balanceAtEnd' | transloco }}</th>
+            <th scope="col" [uiSort]="sort" key="year">{{ 'common.year' | transloco }}</th>
+            <th scope="col" class="right" [uiSort]="sort" key="payment">
+              {{ 'loans.installments' | transloco }}
+            </th>
+            <th scope="col" class="right" [uiSort]="sort" key="principal">
+              {{ 'loans.principal' | transloco }}
+            </th>
+            <th scope="col" class="right" [uiSort]="sort" key="interest">
+              {{ 'common.interest' | transloco }}
+            </th>
+            <th scope="col" class="right" [uiSort]="sort" key="overpayment">
+              {{ 'loans.overpayments' | transloco }}
+            </th>
+            <th scope="col" class="right" [uiSort]="sort" key="balance">
+              {{ 'loans.balanceAtEnd' | transloco }}
+            </th>
           </tr>
         </thead>
         <tbody>
-          @for (y of years(); track y.year) {
+          @for (y of sort.rows(years()); track y.year) {
             <tr [class.past]="y.months[y.months.length - 1].date <= today()">
               <th scope="row" class="lead">
                 <button
@@ -121,6 +131,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   `,
 })
 export class ScheduleTable {
+  protected readonly sort = new Sort('year');
   readonly rows = input.required<Installment[]>();
   readonly today = input.required<string>();
   protected readonly years = computed(() => byYear(this.rows()));

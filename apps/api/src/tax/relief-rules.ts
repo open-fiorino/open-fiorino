@@ -22,6 +22,7 @@ const PIT = 'https://api.sejm.gov.pl/eli/acts/DU/2026/592/text.pdf';
 const PPK_ACT = 'https://api.sejm.gov.pl/eli/acts/DU/2026/192/text.pdf';
 const OKI_ACT = 'https://isap.sejm.gov.pl/isap.nsf/download.xsp/WDU20260001098/T/D20261098L.pdf';
 const PIT_8C = 'https://podatki.gov.pl/podatki-osobiste/pit/platnik';
+const LUMP_ACT = 'https://eli.gov.pl/api/acts/DU/2025/843/text/U/D20250843Lj.pdf';
 const IKZE_RELIEF = 'https://podatki.gov.pl/ulgi-i-odliczenia/ulga-na-ikze-pit';
 
 const year = (
@@ -77,6 +78,7 @@ export const RELIEF_SOURCES: Source[] = [
     url: PIT,
   },
   { rule: tr('tax.ruleIkzeForms'), url: IKZE_RELIEF },
+  { rule: tr('tax.ruleIkzeLump'), url: LUMP_ACT },
   {
     rule: tr('tax.ruleReturnDue'),
     url: PIT,

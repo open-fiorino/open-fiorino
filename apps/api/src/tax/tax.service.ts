@@ -1,3 +1,4 @@
+import { REDEMPTION } from '../investments/investments.service.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { Access, type Member, Writes } from '../common/access.js';
@@ -28,7 +29,7 @@ const checkYear = (year: number) => {
 };
 
 const IN_PIT38 = `coalesce(i.symbol, '') NOT LIKE '%@%'
-         AND NOT (o.type = 'sell' AND i.kind = 'bond' AND coalesce(o.raw_type, '') ILIKE 'wykup%')`;
+         AND NOT ${REDEMPTION}`;
 
 @Injectable()
 export class TaxService {

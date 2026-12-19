@@ -168,6 +168,8 @@ export interface Portfolio {
 export interface Trade {
   date: string;
   type: 'buy' | 'sell';
+  /** Bonds paid back by the issuer. */
+  redemption?: boolean;
   symbol: string;
   quantity: number;
   amount: number;
@@ -201,6 +203,13 @@ export interface Series {
   bought: number[];
   /** The part of value and cost of accounts known only by a stated value (e.g. PPK). */
   stated: number[];
+  /** Free cash and own money paid in so far; null when some account does not say what was paid in. */
+  cash: number[] | null;
+  paid: number[] | null;
+  /** Deposits, and withdrawals below zero; moves between own accounts are left out. */
+  flows: { date: string; amount: number }[];
+  /** Names of the accounts without a single deposit in their history. */
+  unpaid: string[];
   /** Price level of each day; null without inflation. */
   level: number[] | null;
   trades: Trade[];
@@ -261,28 +270,63 @@ export interface Mix {
   benchmark: { symbol: string; name: string; picked: boolean } | null;
 }
 
-export interface DividendYear {
+/** Dividends and interest of one year, month by month. */
+export interface IncomeYear {
   currency: string;
   year: number;
   years: number[];
-  months: { gross: number; tax: number }[];
+  months: { dividend: number; interest: number; tax: number }[];
+  dividend: number;
+  interest: number;
   gross: number;
   tax: number;
   net: number;
 }
 
-export interface Dividend {
+export type PayoutKind = 'dividend' | 'interest';
+
+export interface Payout {
+  /** Below zero: interest of treasury bonds counted by the app, with no operation to open. */
   id: number;
+  kind: PayoutKind;
   date: string;
-  symbol: string;
-  name: string;
+  /** Null for interest on free cash. */
+  symbol: string | null;
+  name: string | null;
   account: string;
   currency: string;
   /** In `currency`: the picked one, or the account's. */
   gross: number;
   tax: number;
-  /** PLN per unit of the account currency on that day; null while no NBP rate is stored. */
-  rate: number | null;
+  /** Tax as a part of the amount before tax. */
+  rate: number;
+}
+
+export interface CostLine {
+  id: number;
+  name: string;
+  cost: number;
+  /** Money of purchases and sales, and how many there were. */
+  turnover: number;
+  trades: number;
+  /** Cost as a part of turnover; null without a trade. */
+  share: number | null;
+}
+
+/** Fees of the brokerage accounts in one year, or since the start. */
+export interface Costs extends Omit<CostLine, 'id' | 'name'> {
+  currency: string;
+  year: number | null;
+  years: number[];
+  /** `2026-03` within a year, `2026` over all of them. */
+  bars: { key: string; commission: number; other: number }[];
+  commission: number;
+  other: number;
+  /** Paid by the holder, e.g. for a debt on the account. */
+  interest: number;
+  tax: number;
+  accounts: CostLine[];
+  instruments: (CostLine & { symbol: string })[];
 }
 
 export const profitAt = (s: Series, i: number, mode: Mode) =>
@@ -332,9 +376,17 @@ export function markerOf(t: Trade, withSymbol: boolean, currency = 'PLN'): Chart
     date: t.date,
     kind: t.type,
     amount: t.amount,
-    text: `${t.type === 'buy' ? tr('investments.buy') : tr('investments.sell')}: ${what}${result}`,
+    text: `${operationName({ type: t.type, redemption: t.redemption })}: ${what}${result}`,
   };
 }
+
+/** A deposit or a withdrawal on the chart of the value. */
+export const flowOf = (f: { date: string; amount: number }, currency = 'PLN'): ChartMarker => ({
+  date: f.date,
+  kind: f.amount > 0 ? 'in' : 'out',
+  amount: Math.abs(f.amount),
+  text: `${f.amount > 0 ? tr('investments.deposit') : tr('investments.withdrawal')}: ${money(Math.abs(f.amount), { digits: 0, currency })}`,
+});
 
 export interface YearRow {
   year: string;
@@ -396,9 +448,14 @@ export const OPERATION_NAMES: Record<OperationType, string> = {
   other: tr('investments.otherOperation'),
   value: tr('investments.accountValueName'),
 };
-export const OPERATION_ICONS: Record<OperationType, IconName> = {
+/** A redemption is saved as a sale, but nobody sold anything. */
+export const operationName = (o: { type: OperationType; redemption?: boolean }) =>
+  o.redemption ? tr('investments.redemption') : OPERATION_NAMES[o.type];
+export const operationIcon = (o: { type: OperationType; redemption?: boolean }): IconName =>
+  o.redemption ? 'success' : OPERATION_ICONS[o.type];
+const OPERATION_ICONS: Record<OperationType, IconName> = {
   buy: 'plus',
-  sell: 'arrow',
+  sell: 'minus',
   dividend: 'jar',
   tax: 'receipt',
   fee: 'receipt',
@@ -421,6 +478,8 @@ export interface Operation {
   id: number;
   time: string;
   type: OperationType;
+  /** Bonds paid back by the issuer; the type is then `sell`. */
+  redemption: boolean;
   source: OperationSource;
   quantity: number | null;
   price: number | null;

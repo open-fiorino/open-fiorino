@@ -1,6 +1,6 @@
 # Retirement accounts: IKE, IKZE, PPK and OKI
 
-The `/tax` screen shows the dates of the year and the deposit limits of every person. A bar of this year's IKE and IKZE limits is also on Investments. Code: `apps/api/src/tax/relief.ts` (calculations), `relief-rules.ts` (limits with sources), `relief.service.ts`.
+The `/limits` screen shows the dates of the year and the deposit limits of every person. A bar of this year's IKE and IKZE limits is also on Investments. Code: `apps/api/src/tax/relief.ts` (calculations), `relief-rules.ts` (limits with sources), `relief.service.ts`.
 
 ## Limits
 
@@ -27,8 +27,8 @@ Sources: pages of the Ministry of Family ([IKE](https://www.gov.pl/web/rodzina/i
 
 ## IKZE: tax relief
 
-- Relief = deposits (at most the limit) × the person's tax rate: 12%, 32% or 19% (linear).
-- Everyone sets the rate and "I run a business" (a higher limit, since 2021) for themselves and for a year. Without the setting: a business when the person has one in Bilans; 19% when it pays linear tax, otherwise 12%.
+- Relief = deposits (at most the limit) × the person's tax rate. The form decides the rates (`TAX_RATES` in `relief.ts`): scale 12% or 32%, linear 19%, lump sum on revenue 2–17% (the deposit lowers the revenue, art. 11 of the [lump-sum act](https://eli.gov.pl/api/acts/DU/2025/843/text/U/D20250843Lj.pdf)). A tax card (karta podatkowa) has no deduction, and the screen says so.
+- Everyone sets the form, the rate and "I run a business" (a higher limit, since 2021) for themselves and for a year; the linear rate and the tax card always mean a business. Without the setting: the form and rate of the person's business in Bilans, otherwise the scale at 12%.
 
 ## PPK
 

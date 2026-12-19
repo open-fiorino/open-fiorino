@@ -13,7 +13,7 @@ import { tr } from '../../core/i18n';
   imports: [TranslocoPipe, Card, Field, FormsModule, Notice, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card [heading]="'settings.yourAccount' | transloco" [lead]="'settings.savedAtOnce' | transloco">
+    <ui-card [heading]="'settings.nameAndHousehold' | transloco" [lead]="'settings.savedAtOnce' | transloco">
       @if (auth.user(); as u) {
         <div class="form-grid">
           <ui-field [label]="'settings.firstName' | transloco"

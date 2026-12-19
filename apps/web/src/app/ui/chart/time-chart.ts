@@ -12,9 +12,14 @@ import {
 import { money, shortDay, short } from '../format';
 import { between, nearest, ticks, timeTicks } from './geometry';
 
+export type MarkerKind = 'buy' | 'sell' | 'in' | 'out';
+/** These stand on the middle line of the strip, the other two hang from it. */
+const UP: readonly MarkerKind[] = ['buy', 'in'];
+
 export interface ChartMarker {
   date: string;
-  kind: 'buy' | 'sell';
+  /** A purchase or a sale; money paid into the account or taken out. */
+  kind: MarkerKind;
   text: string;
   /** Money of the trade; gives its bar in the strip a height. */
   amount?: number;
@@ -27,13 +32,13 @@ const BOTTOM = 26;
 /** Room beside the line, so its ends are not cut. */
 const SIDE = 4;
 /** The strip of trades under the plot and the width of one of its bars. */
-const STRIP = 34;
+const STRIP = 46;
 const SLOT = 6;
 
 /**
  * One thin line of daily values: green above zero and red below it, or in the accent when it is `neutral` or
  * has a second series to compare with. The scale stands on the right with the last value marked on it; trades
- * are bars in a strip below, so they never cover the line. Pointer, touch and arrow keys move the readout.
+ * are bars in a strip below, purchases up and sales down, so they never cover the line. Pointer, touch and arrow keys move the readout.
  */
 @Component({
   selector: 'ui-time-chart',
@@ -105,6 +110,9 @@ const SLOT = 6;
           } @else {
             <path class="line up" [attr.d]="areas().aboveLine" />
             <path class="line down" [attr.d]="areas().belowLine" />
+          }
+          @if (strip().length) {
+            <line class="strip" x1="0" [attr.x2]="plotRight()" [attr.y1]="middle()" [attr.y2]="middle()" />
           }
           @for (b of strip(); track $index) {
             <rect
@@ -230,11 +238,23 @@ const SLOT = 6;
       fill: #fff;
       font-weight: 500;
     }
-    .trade {
-      fill: var(--accent-2);
+    .strip {
+      stroke: var(--line);
     }
-    .trade.sell {
-      fill: var(--text);
+    .buy {
+      --mark: var(--buy);
+    }
+    .sell {
+      --mark: var(--sell);
+    }
+    .in {
+      --mark: var(--text);
+    }
+    .out {
+      --mark: var(--context);
+    }
+    .trade {
+      fill: var(--mark);
     }
     .cross {
       stroke: var(--context);
@@ -291,14 +311,23 @@ const SLOT = 6;
     }
     .event i {
       flex: none;
-      width: 9px;
+      align-self: center;
+      width: 10px;
       height: 9px;
-      border: 2px solid #fff;
-      border-radius: var(--round);
+      background: #b3a8ff;
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+    .event i.in {
       background: #fff;
     }
+    .event i:is(.sell, .out) {
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
     .event i.sell {
-      background: transparent;
+      background: #ffb45c;
+    }
+    .event i.out {
+      background: var(--on-night-2);
     }
   `,
 })
@@ -496,25 +525,25 @@ export class TimeChart {
       .map((m) => ({ ...m, i: nearest(this.times(), Date.parse(m.date)) }));
   });
 
-  /** Money of the trades in slots of equal width, purchases beside sales. */
+  protected readonly middle = computed(() => this.height() - BOTTOM - STRIP / 2);
+  /** Money of the trades in slots of equal width, purchases above the middle and sales below it. */
   protected readonly strip = computed(() => {
     if (!this.stripRoom()) return [];
-    const slots = new Map<number, { buy: number; sell: number }>();
+    const slots = new Map<string, { at: number; kind: MarkerKind; sum: number }>();
     for (const m of this.placed()) {
       const at = Math.floor(this.samples()[m.i].x / SLOT);
-      const slot = slots.get(at) ?? { buy: 0, sell: 0 };
-      slot[m.kind] += m.amount ?? 1;
-      slots.set(at, slot);
+      const key = `${at}-${m.kind}`;
+      const slot = slots.get(key) ?? { at, kind: m.kind, sum: 0 };
+      slot.sum += m.amount ?? 1;
+      slots.set(key, slot);
     }
-    const most = Math.max(...[...slots.values()].flatMap((x) => [x.buy, x.sell]));
-    const floor = this.height() - BOTTOM;
-    return [...slots].flatMap(([at, slot]) => {
-      const kinds = (['buy', 'sell'] as const).filter((k) => slot[k]);
-      const width = (SLOT - 1) / kinds.length;
-      return kinds.map((kind, k) => {
-        const height = Math.max(4, Math.sqrt(slot[kind] / most) * STRIP);
-        return { kind, x: at * SLOT + k * width, y: floor - height, width, height };
-      });
+    const all = [...slots.values()];
+    const most = Math.max(...all.map((x) => x.sum));
+    const middle = this.middle();
+    return all.map(({ at, kind, sum }) => {
+      const height = Math.max(4, Math.sqrt(sum / most) * (STRIP / 2 - 1));
+      const y = UP.includes(kind) ? middle - height : middle;
+      return { kind, x: at * SLOT, y, width: SLOT - 1, height };
     });
   });
 

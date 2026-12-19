@@ -1,5 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Button, Card, DayPipe, Details, money, MoneyPipe, Pill, plural, Stat, Stats, Table } from '../../ui';
+import {
+  SortHead,
+  Sort,
+  Button,
+  Card,
+  DayPipe,
+  Details,
+  money,
+  MoneyPipe,
+  Pill,
+  plural,
+  Stat,
+  Stats,
+  Table,
+} from '../../ui';
 import { type BillView, cycleLabel } from './model';
 import { BillsStore } from './store';
 import { tr } from '../../core/i18n';
@@ -8,12 +22,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
 /** Every regular payment with what it costs a month and a year, the dearest first. */
 @Component({
   selector: 'app-bills-regular',
-  imports: [TranslocoPipe, Button, Card, DayPipe, Details, MoneyPipe, Pill, Stat, Stats, Table],
+  imports: [TranslocoPipe, Button, Card, DayPipe, Details, MoneyPipe, Pill, Stat, Stats, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './regular.page.html',
   styleUrl: './bills.css',
 })
 export class RegularPage {
+  protected readonly sort = new Sort();
   protected readonly store = inject(BillsStore);
   protected readonly bills = computed(() =>
     [...(this.store.data()?.bills ?? [])].sort(
@@ -30,5 +45,6 @@ export class RegularPage {
     });
   });
 
+  protected readonly signed = (b: BillView) => (b.kind === 'income' ? b.monthly : -b.monthly);
   protected readonly cycle = (b: BillView) => cycleLabel(b.cycle).toLowerCase();
 }

@@ -1,6 +1,9 @@
 import { money, type MeterPart } from '../../ui';
 import { tr } from '../../core/i18n';
 
+/** How the person's income is taxed: scale, linear, lump sum on revenue or a tax card. */
+export type TaxForm = 'scale' | 'linear' | 'lump' | 'card';
+
 export interface ReliefAccount {
   id: number;
   name: string;
@@ -42,7 +45,7 @@ export interface ReliefPerson {
   name: string;
   tone: number;
   me: boolean;
-  settings: { rate: number; business: boolean; saved: boolean };
+  settings: { form: TaxForm; rate: number; business: boolean; saved: boolean };
   ike: Limit | null;
   ikze: IkzeLimit | null;
   ppk: PpkAccount[];
@@ -84,7 +87,7 @@ export interface Relief {
   today: string;
   deadline: string;
   terms: Term[];
-  limits: { ike: number; ikze: number; ikzeBusiness: number | null; rates: number[] };
+  limits: { ike: number; ikze: number; ikzeBusiness: number | null; rates: Record<TaxForm, number[]> };
   ppk: { welcome: number; annual: number; url: string };
   oki: Oki | null;
   sources: Source[];

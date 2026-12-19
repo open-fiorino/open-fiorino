@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Api, errorText } from '../../core/api';
-import { Avatar, Card, Details, MoneyPipe, Notice, Table, UiInput } from '../../ui';
+import { SortHead, Sort, Avatar, Card, Details, MoneyPipe, Notice, Table, UiInput } from '../../ui';
 import { type AccountLevels, KIND_NAMES, LEVEL_NAMES, type Visibility } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -8,7 +8,7 @@ import { tr } from '../../core/i18n';
 /** The table "who sees which account": one column per person; a select where the member may change it. */
 @Component({
   selector: 'app-visibility-card',
-  imports: [TranslocoPipe, Avatar, Card, Details, MoneyPipe, Notice, Table, UiInput],
+  imports: [TranslocoPipe, Avatar, Card, Details, MoneyPipe, Notice, SortHead, Table, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="'household.whoSeesWhat' | transloco" [lead]="'household.whoSeesWhatLead' | transloco">
@@ -22,8 +22,10 @@ import { tr } from '../../core/i18n';
             </caption>
             <thead>
               <tr>
-                <th scope="col">{{ 'household.accountAndOwner' | transloco }}</th>
-                <th scope="col" class="right">{{ 'household.balance' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="name">{{ 'household.accountAndOwner' | transloco }}</th>
+                <th scope="col" class="right" [uiSort]="sort" key="balance">
+                  {{ 'household.balance' | transloco }}
+                </th>
                 @for (p of data().people; track p.id) {
                   <th scope="col">
                     {{
@@ -36,7 +38,7 @@ import { tr } from '../../core/i18n';
               </tr>
             </thead>
             <tbody>
-              @for (a of data().accounts; track a.kind + a.id) {
+              @for (a of sort.rows(data().accounts); track a.kind + a.id) {
                 <tr>
                   <th scope="row" class="lead">
                     <span class="name">{{ a.name }}</span>
@@ -120,6 +122,7 @@ import { tr } from '../../core/i18n';
   `,
 })
 export class VisibilityCard {
+  protected readonly sort = new Sort();
   private readonly api = inject(Api);
   readonly data = input.required<Visibility>();
   readonly changed = output();

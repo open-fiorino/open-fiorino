@@ -2,20 +2,18 @@ import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { errorText, get } from '../../core/api';
 import { urlState } from '../../core/url-state';
-import { TAX_TABS } from '../../shell/nav';
-import { Card, Details, Notice, type Option, PageHeader, Segmented, Skeleton, Tabs } from '../../ui';
+import { Card, Details, Notice, type Option, PageHeader, Segmented, Skeleton } from '../../ui';
 import type { Relief } from './relief-model';
 import { ReliefSection } from './relief-section';
 
 /** Dates of the year and deposit limits of retirement accounts. */
 @Component({
   selector: 'app-relief-page',
-  imports: [TranslocoPipe, Card, Details, Notice, PageHeader, ReliefSection, Segmented, Skeleton, Tabs],
+  imports: [TranslocoPipe, Card, Details, Notice, PageHeader, ReliefSection, Segmented, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header [heading]="'tax.heading' | transloco" [lead]="'tax.lead' | transloco" />
-      <ui-tabs [label]="'shell.taxes' | transloco" [tabs]="tabs" />
+      <ui-page-header [heading]="'shell.limitsAndDates' | transloco" [lead]="'tax.lead' | transloco" />
       @if (reliefOptions().length > 1) {
         <ui-segmented
           [label]="'tax.depositYear' | transloco"
@@ -55,7 +53,6 @@ import { ReliefSection } from './relief-section';
   `,
 })
 export class ReliefPage {
-  protected readonly tabs = TAX_TABS;
   private readonly thisYear = new Date().getFullYear();
   private readonly view = urlState({ limits: '' });
   protected readonly reliefYear = computed(() => Number(this.view().limits) || this.thisYear);

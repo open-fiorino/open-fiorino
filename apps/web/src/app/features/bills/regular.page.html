@@ -14,16 +14,24 @@
         <table>
           <thead>
             <tr>
-              <th scope="col">{{ 'bills.payment' | transloco }}</th>
-              <th scope="col" class="extra">{{ 'common.account' | transloco }}</th>
-              <th scope="col">{{ 'bills.next' | transloco }}</th>
-              <th scope="col" class="right">{{ 'common.amount' | transloco }}</th>
-              <th scope="col" class="right">{{ 'bills.perMonth' | transloco }}</th>
-              <th scope="col" class="right">{{ 'bills.perYear' | transloco }}</th>
+              <th scope="col" [uiSort]="sort" key="name">{{ 'bills.payment' | transloco }}</th>
+              <th scope="col" class="extra" [uiSort]="sort" key="account">
+                {{ 'common.account' | transloco }}
+              </th>
+              <th scope="col" [uiSort]="sort" key="next">{{ 'bills.next' | transloco }}</th>
+              <th scope="col" class="right" [uiSort]="sort" key="amount">
+                {{ 'common.amount' | transloco }}
+              </th>
+              <th scope="col" class="right" [uiSort]="sort" key="monthly">
+                {{ 'bills.perMonth' | transloco }}
+              </th>
+              <th scope="col" class="right" [uiSort]="sort" key="yearly">
+                {{ 'bills.perYear' | transloco }}
+              </th>
             </tr>
           </thead>
           <tbody>
-            @for (b of bills(); track b.id) {
+            @for (b of sort.rows(bills(), { monthly: signed }); track b.id) {
               <tr>
                 <th scope="row" class="lead">
                   <button uiButton="link" class="v-link name" type="button" (click)="store.open(b)">

@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { errorText, get, getPage, latest } from '../../core/api';
 import {
+  Sort,
   Button,
   Card,
   DayPipe,
@@ -28,6 +29,7 @@ import {
   Skeleton,
   Stat,
   Stats,
+  SortHead,
   Table,
   TimeChart,
 } from '../../ui';
@@ -42,6 +44,7 @@ import { tr } from '../../core/i18n';
 @Component({
   selector: 'app-asset-page',
   imports: [
+    SortHead,
     TranslocoPipe,
     Button,
     Card,
@@ -162,13 +165,27 @@ import { tr } from '../../core/i18n';
             <table>
               <thead>
                 <tr>
-                  <th scope="col">{{ 'investments.bought' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'investments.quantityShort' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'investments.buyPrice' | transloco }}</th>
-                  <th scope="col" class="right extra">{{ 'investments.cost' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'investments.worthToday' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'investments.gain' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'investments.gainPercent' | transloco }}</th>
+                  <th scope="col" [uiSort]="lotSort" key="date" down>
+                    {{ 'investments.bought' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="lotSort" key="quantity">
+                    {{ 'investments.quantityShort' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="lotSort" key="price">
+                    {{ 'investments.buyPrice' | transloco }}
+                  </th>
+                  <th scope="col" class="right extra" [uiSort]="lotSort" key="cost">
+                    {{ 'investments.cost' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="lotSort" key="value">
+                    {{ 'investments.worthToday' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="lotSort" key="result">
+                    {{ 'investments.gain' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="lotSort" key="resultPct">
+                    {{ 'investments.gainPercent' | transloco }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -221,7 +238,7 @@ import { tr } from '../../core/i18n';
 
       @if (operations(); as r) {
         <ui-card [heading]="'investments.history' | transloco: { total: r.total }">
-          <app-operations-table [rows]="r.items" />
+          <app-operations-table [rows]="r.items" [listSort]="sort" />
           <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
         </ui-card>
       }
@@ -255,6 +272,7 @@ import { tr } from '../../core/i18n';
   `,
 })
 export class AssetPage {
+  protected readonly lotSort = new Sort('date');
   protected readonly store = inject(InvestmentsStore);
   /** From the address. */
   readonly id = input.required<string>();
@@ -304,9 +322,9 @@ export class AssetPage {
   protected readonly legend = computed(() => [
     { kind: 'line' as const, label: tr('investments.closingPrice') },
     ...(this.average() ? [{ kind: 'dash' as const, label: tr('investments.averageBuyPrice') }] : []),
-    { kind: 'filled' as const, label: tr('investments.buy') },
+    { kind: 'buy' as const, label: tr('investments.buy') },
     ...(this.markers().some((m) => m.kind === 'sell')
-      ? [{ kind: 'hollow' as const, label: tr('investments.sell') }]
+      ? [{ kind: 'sell' as const, label: tr('investments.sell') }]
       : []),
   ]);
   protected readonly price = computed(() => {
@@ -327,16 +345,19 @@ export class AssetPage {
 
   protected readonly LOTS = 6;
   protected readonly lotsPage = linkedSignal<unknown, number>({
-    source: () => [this.instrument(), this.store.scope()],
+    source: () => [this.instrument(), this.store.scope(), this.lotSort.order()],
     computation: () => 1,
   });
   protected readonly lots = computed(() =>
-    (this.d()?.lots ?? []).slice((this.lotsPage() - 1) * this.LOTS, this.lotsPage() * this.LOTS),
+    this.lotSort
+      .rows(this.d()?.lots ?? [])
+      .slice((this.lotsPage() - 1) * this.LOTS, this.lotsPage() * this.LOTS),
   );
 
+  protected readonly sort = new Sort('-time');
   protected readonly size = 10;
   protected readonly page = linkedSignal<unknown, number>({
-    source: () => [this.instrument(), this.store.scope()],
+    source: () => [this.instrument(), this.store.scope(), this.sort.order()],
     computation: () => 1,
   });
   private readonly list = getPage<Operation>(() => {
@@ -350,6 +371,7 @@ export class AssetPage {
         money: this.store.money(),
         page: this.page(),
         pageSize: this.size,
+        sort: this.sort.order(),
       },
     };
   });

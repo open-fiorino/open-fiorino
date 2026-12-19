@@ -7,8 +7,10 @@ export interface LegendItem {
     | 'dotted'
     | 'above'
     | 'below'
-    | 'filled'
-    | 'hollow'
+    | 'buy'
+    | 'sell'
+    | 'in'
+    | 'out'
     | 'bar'
     | 'outline'
     | 'hatched'
@@ -64,15 +66,36 @@ export interface LegendItem {
     .dotted {
       border-top: 2px dotted var(--accent);
     }
-    .filled,
-    .hollow {
+    /* A bar standing on the line, or hanging from it, as under the chart. */
+    .buy,
+    .sell,
+    .in,
+    .out {
       width: 5px;
-      height: 12px;
-      border-radius: 1.5px;
-      background: var(--accent-2);
+      height: 10px;
+      background: var(--mark);
     }
-    .hollow {
-      background: var(--text);
+    .buy,
+    .in {
+      margin-bottom: 6px;
+      border-radius: 1.5px 1.5px 0 0;
+    }
+    .sell,
+    .out {
+      margin-top: 6px;
+      border-radius: 0 0 1.5px 1.5px;
+    }
+    .buy {
+      --mark: var(--buy);
+    }
+    .sell {
+      --mark: var(--sell);
+    }
+    .in {
+      --mark: var(--text);
+    }
+    .out {
+      --mark: var(--context);
     }
     .bar,
     .outline,

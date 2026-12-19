@@ -115,6 +115,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
               [person]="p"
               [year]="data().year"
               [business]="data().limits.ikzeBusiness"
+              [rates]="data().limits.rates"
               (changed)="changed.emit()"
             />
           }

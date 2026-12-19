@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Api, errorText, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import {
+  Sort,
   Actions,
   Button,
   Card,
@@ -13,6 +14,7 @@ import {
   Icon,
   Notice,
   Skeleton,
+  SortHead,
   Table,
   UiInput,
 } from '../../ui';
@@ -30,6 +32,7 @@ interface PdfPassword {
 @Component({
   selector: 'app-pdf-vault',
   imports: [
+    SortHead,
     TranslocoPipe,
     Actions,
     Button,
@@ -61,16 +64,18 @@ interface PdfPassword {
             <table>
               <thead>
                 <tr>
-                  <th scope="col">{{ 'common.name' | transloco }}</th>
-                  <th scope="col">{{ 'import.sender' | transloco }}</th>
-                  <th scope="col">{{ 'import.changedAt' | transloco }}</th>
+                  <th scope="col" [uiSort]="sort" key="name">{{ 'common.name' | transloco }}</th>
+                  <th scope="col" [uiSort]="sort" key="sender">{{ 'import.sender' | transloco }}</th>
+                  <th scope="col" [uiSort]="sort" key="updatedAt" down>
+                    {{ 'import.changedAt' | transloco }}
+                  </th>
                   <th scope="col">
                     <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                @for (p of list; track p.id) {
+                @for (p of sort.rows(list); track p.id) {
                   <tr>
                     <th scope="row" class="lead">{{ p.name }}</th>
                     <td [attr.data-label]="'import.sender' | transloco">
@@ -174,6 +179,7 @@ interface PdfPassword {
   `,
 })
 export class PdfVault {
+  protected readonly sort = new Sort();
   private readonly api = inject(Api);
   protected readonly errorText = errorText;
   protected readonly senderHint = tr('import.senderHint');

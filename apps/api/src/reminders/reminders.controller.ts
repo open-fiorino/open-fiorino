@@ -4,7 +4,15 @@ import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { EVERYONE, Roles } from '../common/access.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
-import { Close, Kinds, NewReminder, RemindersQuery, RemindersService, Snooze } from './reminders.service.js';
+import {
+  Close,
+  Kinds,
+  NewReminder,
+  RemindersQuery,
+  RemindersService,
+  Seen,
+  Snooze,
+} from './reminders.service.js';
 
 /** Personal: every role keeps its own reminders. */
 @Controller('reminders')
@@ -41,6 +49,13 @@ export class RemindersController {
   @HttpCode(204)
   close(@CurrentUser() user: User, @ValidBody(Close) b: z.infer<typeof Close>) {
     return this.reminders.close(user, b.key);
+  }
+
+  @Post('seen')
+  @Roles(...EVERYONE)
+  @HttpCode(204)
+  seen(@CurrentUser() user: User, @ValidBody(Seen) b: z.infer<typeof Seen>) {
+    return this.reminders.seen(user, b.keys);
   }
 
   @Put('kinds')

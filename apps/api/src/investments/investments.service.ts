@@ -3,10 +3,11 @@ import { Access, type Level, type Member, type Need, type Scope, Writes } from '
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import { FxRates } from '../prices/fx.js';
-import { unitOf } from '../prices/currency.js';
+import { majorSql, unitSql, unitOf } from '../prices/currency.js';
 import { DEFAULT_BENCHMARK, PriceSync } from '../prices/price-sync.service.js';
 import { toYahoo } from '../prices/symbols.js';
 import { ACCOUNT_TYPES, type AccountType, brokerLabel, type BrokerId } from './brokers.js';
+import { moneyLines } from './paid-in.js';
 import { bondInfo, bondOps, bondPrices, parseBondSymbol } from './bonds.js';
 import { indexOn, market } from './mix.js';
 import {
@@ -84,17 +85,49 @@ const OP_TYPES = [
   'value',
 ] as const;
 
+/** A listed bond paid back: a sale in the books, but nobody sold it. Needs `broker_ops o` and `instruments i`. */
+export const REDEMPTION = `(o.type = 'sell' AND coalesce(i.kind = 'bond', false) AND coalesce(o.raw_type, '') ILIKE 'wykup%')`;
+
 export const OPERATION_COLUMNS = `o.id, o.time, o.type, o.raw_type AS "rawType", o.source, o.adapter, o.quantity, o.price, o.amount, o.comment,
-           o.account_id AS "accountId", a.name AS account, a.currency, o.currency AS "priceCurrency", o.instrument_id AS "instrumentId", i.symbol, i.name`;
+           o.account_id AS "accountId", a.name AS account, a.currency, o.currency AS "priceCurrency", o.instrument_id AS "instrumentId", i.symbol, i.name,
+           ${REDEMPTION} AS redemption`;
 export const OPERATION_TABLES = `broker_ops o JOIN broker_accounts a ON a.id = o.account_id
   LEFT JOIN instruments i ON i.id = o.instrument_id`;
 
+/** Zloty for one unit of `currency` on the day of the operation, so amounts of many currencies compare. */
+const inPln = (currency: string) => `(SELECT CASE c.code WHEN 'PLN' THEN 1 ELSE (
+    SELECT f.rate FROM fx_rates f WHERE f.currency = c.code AND f.date <= o.time::date
+    ORDER BY f.date DESC LIMIT 1) END * ${unitSql(currency)}
+  FROM (SELECT ${majorSql(currency)} AS code) c)`;
+
+/** What the engine counted for a trade; joined to the list, so it can be sorted by it. */
+export type Made = { id: number; result: number; pct: number | null };
+const madeRows = (made: Made[]) =>
+  [
+    '(0::bigint, NULL::float8, NULL::float8)',
+    ...made.map(
+      (m) => `(${[m.id, m.result, m.pct].map((x) => (x === null ? 'NULL' : Number(x))).join(', ')})`,
+    ),
+  ].join(', ');
+const operationTables = (made: Made[]) =>
+  `${OPERATION_TABLES} LEFT JOIN (VALUES ${madeRows(made)}) made(id, result, pct) ON made.id = o.id`;
+
 export const OPERATIONS: ListSpec = {
   select: OPERATION_COLUMNS,
-  from: OPERATION_TABLES,
+  from: operationTables([]),
   scope: (s) => s.accounts('broker', 'o.account_id'),
   key: 'o.id',
-  sort: { time: 'o.time', amount: 'o.amount', symbol: 'i.symbol' },
+  sort: {
+    time: 'o.time',
+    amount: `o.amount * ${inPln('a.currency')}`,
+    symbol: 'i.symbol',
+    name: 'lower(coalesce(i.name, o.comment))',
+    quantity: 'o.quantity',
+    price: `o.price * ${inPln('coalesce(o.currency, i.currency, a.currency)')}`,
+    account: 'lower(a.name)',
+    result: 'made.result',
+    pct: 'made.pct',
+  },
   defaultSort: '-time',
   search: ['i.symbol', 'i.name', 'o.comment'],
   filters: {
@@ -394,6 +427,9 @@ export class InvestmentsService {
     const level = months.length ? priceLevel(months) : undefined;
     const result = data.run(own ? 'quote' : 'PLN', level);
     const p = result.points;
+    const redeemed = new Set(data.ops.filter((o) => o.redemption).map((o) => o.id));
+    const money = instrumentId === undefined ? this.money(data, p, own, level) : null;
+    const names = new Map((money?.missing.length ? await this.accounts(all) : []).map((a) => [a.id, a.name]));
     const story = (mode: 'total' | 'open') =>
       periods(
         p.map((x) => ({ date: x.date, pnl: pnlOf(x, mode) })),
@@ -409,11 +445,18 @@ export class InvestmentsService {
       income: p.map((x) => round(x.income)),
       bought: p.map((x) => round(x.bought)),
       stated: p.map((x) => round(x.stated)),
+      /** Free cash and own money paid in on every day; null when some account does not say what was paid in. */
+      cash: money?.lines ? money.lines.cash.map((x) => round(x)) : null,
+      paid: money?.lines ? money.lines.paid.map((x, i) => round(x + p[i].stated)) : null,
+      flows: (money?.lines?.flows ?? []).map((f) => ({ date: f.date, amount: round(f.amount) })),
+      /** Accounts without a single deposit in their history. */
+      unpaid: (money?.missing ?? []).map((id) => names.get(id)!),
       /** Price level of each day; null when the money is not moved for inflation. */
       level: level ? p.map((x) => level(x.date)) : null,
       trades: result.trades.map((t) => ({
         date: t.date,
         type: t.type,
+        redemption: redeemed.has(t.id),
         symbol: instruments.get(t.instrumentId)!.symbol,
         quantity: round(t.quantity, 6),
         amount: round(t.amount),
@@ -426,6 +469,27 @@ export class InvestmentsService {
           ? await this.marketLine(scope.householdId, result, p, data.currency)
           : null,
     };
+  }
+
+  /** Cash and paid-in money beside the points of the chart, in the currency they are in. */
+  private money(
+    data: Awaited<ReturnType<InvestmentsService['load']>>,
+    points: Point[],
+    own: string | null,
+    level?: PriceLevel,
+  ) {
+    const { ops, fx } = data;
+    const oversold = new Set(data.result.oversold);
+    return moneyLines(
+      ops,
+      points.map((p) => p.date),
+      (c, day) => fx(c, day) / (own ? fx(own, day) : 1),
+      new Set(
+        ops.filter((o) => o.instrumentId !== null && oversold.has(o.instrumentId)).map((o) => o.accountId),
+      ),
+      new Set(ops.filter((o) => o.type === 'value').map((o) => o.accountId)),
+      level,
+    );
   }
 
   /** The fund the household compares with: its own pick or the default. */
@@ -482,7 +546,7 @@ export class InvestmentsService {
     return { symbol: fund.shown, name: fund.name, values: line && line.map((x) => round(x)), index };
   }
 
-  async operations(m: Member | Scope, query: ListQuery) {
+  async operations(m: Member | Scope, query: ListQuery, made: Made[] = []) {
     const scope = await this.scopeOf(m);
     const page = await this.lists.page<{
       id: number;
@@ -494,7 +558,7 @@ export class InvestmentsService {
       priceCurrency: string | null;
       accountId: number;
       instrumentId: number | null;
-    }>(OPERATIONS, scope, query);
+    }>({ ...OPERATIONS, from: operationTables(made) }, scope, query);
     return {
       ...page,
       items: page.items.map((o) => ({ ...o, canChange: scope.allows('broker', o.accountId, 'write') })),
@@ -591,8 +655,9 @@ export class InvestmentsService {
     const ops = await this.db.query<EngineOp>(
       `SELECT o.id, o.account_id AS "accountId", o.instrument_id AS "instrumentId", o.type, o.time::date AS date,
               o.time, o.quantity, o.price, o.amount, a.currency, o.currency AS "priceCurrency",
-              o.fx_rate AS "fxRate", o.fx_source AS "fxSource"
+              o.fx_rate AS "fxRate", o.fx_source AS "fxSource", ${REDEMPTION} AS redemption
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
+       LEFT JOIN instruments i ON i.id = o.instrument_id
        WHERE o.account_id = ANY($1::bigint[]) AND ($2::bigint IS NULL OR o.instrument_id = $2)
        ORDER BY o.time, o.id`,
       [accountIds, f.instrumentId ?? null],

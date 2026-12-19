@@ -54,7 +54,7 @@ export const MESSAGES: ListSpec = {
   from: 'mail_messages m JOIN mailboxes b ON b.id = m.mailbox_id',
   scope: (s) => s.member('b.user_id'),
   key: 'm.id',
-  sort: { received: 'coalesce(m.sent_at, m.created_at)' },
+  sort: { received: 'coalesce(m.sent_at, m.created_at)', sender: 'lower(m.sender)', status: 'm.status' },
   defaultSort: '-received',
   search: ['m.subject', 'm.sender'],
   filters: { status: filter.oneOf('m.status', STATUSES) },

@@ -5,6 +5,7 @@ import { urlState } from '../../core/url-state';
 import { Api, errorText, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import {
+  Sort,
   Actions,
   BarChart,
   Button,
@@ -31,6 +32,7 @@ import {
   Segmented,
   Skeleton,
   Stat,
+  SortHead,
   Table,
   TimeChart,
   UiInput,
@@ -65,6 +67,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
 @Component({
   selector: 'app-loan-page',
   imports: [
+    SortHead,
     TranslocoPipe,
     Stats,
     Actions,
@@ -297,8 +300,10 @@ const VIEWS: { value: LoanView; label: string }[] = [
                   <table>
                     <thead>
                       <tr>
-                        <th scope="col">{{ 'loans.when' | transloco }}</th>
-                        <th scope="col">{{ 'loans.what' | transloco }}</th>
+                        <th scope="col" [uiSort]="eventSort" key="date" down>
+                          {{ 'loans.when' | transloco }}
+                        </th>
+                        <th scope="col" [uiSort]="eventSort" key="type">{{ 'loans.what' | transloco }}</th>
                         <th scope="col" class="right">{{ 'loans.amountOrRate' | transloco }}</th>
                         <th scope="col">{{ 'loans.effect' | transloco }}</th>
                         <th scope="col">
@@ -307,7 +312,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
                       </tr>
                     </thead>
                     <tbody>
-                      @for (e of d.events; track e.id) {
+                      @for (e of eventSort.rows(d.events); track e.id) {
                         <tr>
                           <th scope="row" class="lead">{{ e.date | day }}</th>
                           <td [attr.data-label]="'loans.what' | transloco">{{ what(e) }}</td>
@@ -460,14 +465,18 @@ const VIEWS: { value: LoanView; label: string }[] = [
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">{{ 'common.from' | transloco }}</th>
-                      <th scope="col">{{ 'common.to' | transloco }}</th>
-                      <th scope="col" class="right">{{ 'loans.rateShort' | transloco }}</th>
-                      <th scope="col" class="right">{{ 'loans.installment' | transloco }}</th>
+                      <th scope="col" [uiSort]="rateSort" key="from">{{ 'common.from' | transloco }}</th>
+                      <th scope="col" [uiSort]="rateSort" key="to">{{ 'common.to' | transloco }}</th>
+                      <th scope="col" class="right" [uiSort]="rateSort" key="rate">
+                        {{ 'loans.rateShort' | transloco }}
+                      </th>
+                      <th scope="col" class="right" [uiSort]="rateSort" key="min">
+                        {{ 'loans.installment' | transloco }}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    @for (p of periods(); track p.from) {
+                    @for (p of rateSort.rows(periods()); track p.from) {
                       <tr>
                         <th scope="row" class="lead">
                           {{ p.from | day }}
@@ -614,6 +623,8 @@ const VIEWS: { value: LoanView; label: string }[] = [
   `,
 })
 export class LoanPage {
+  protected readonly eventSort = new Sort('date');
+  protected readonly rateSort = new Sort('from');
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   readonly id = input.required<string>();
@@ -712,10 +723,10 @@ export class LoanPage {
       ...(ahead ? [{ kind: 'dotted' as const, label: tr('loans.legendForecast') }] : []),
       ...(this.baseline() ? [{ kind: 'dash' as const, label: tr('loans.legendWithout') }] : []),
       ...(events.some((e) => e.type === 'overpayment')
-        ? [{ kind: 'filled' as const, label: tr('loans.overpayment') }]
+        ? [{ kind: 'in' as const, label: tr('loans.overpayment') }]
         : []),
       ...(events.some((e) => e.type !== 'overpayment')
-        ? [{ kind: 'hollow' as const, label: tr('loans.eventMark') }]
+        ? [{ kind: 'out' as const, label: tr('loans.eventMark') }]
         : []),
     ];
   });
@@ -760,7 +771,7 @@ export class LoanPage {
   protected readonly markers = computed<ChartMarker[]>(() =>
     (this.d()?.events ?? []).map((e) => ({
       date: e.date,
-      kind: e.type === 'overpayment' ? 'buy' : 'sell',
+      kind: e.type === 'overpayment' ? 'in' : 'out',
       text:
         e.type === 'overpayment'
           ? tr('loans.overpaymentOf', { amount: money(e.amount!) })

@@ -71,25 +71,33 @@ test('shares add up to 100% and a fund without a region shows as unknown', async
   await expect(regions.getByText('Cały świat')).toBeVisible();
 });
 
-test('dividends month by month and every payout with its tax @phone', async ({ page }) => {
+test('passive income month by month and every payout with its tax @phone', async ({ page }) => {
   await signUp(page);
   expect((await upload(page.request, xtbFile(HISTORY))).ok()).toBe(true);
   await settled(page);
 
-  const year = await (await page.request.get('/api/investments/dividends/year')).json();
+  const year = await (await page.request.get('/api/investments/income/year')).json();
   expect(year.year).toBe(2025);
   expect(year.years).toEqual([2025, 2024]);
-  expect(year.months[5]).toEqual({ gross: 60, tax: 11.4 });
+  expect(year.months[5]).toEqual({ dividend: 60, interest: 0, tax: 11.4 });
   expect(year.net).toBeCloseTo(48.6, 2);
-  const list = await (
-    await page.request.get('/api/investments/dividends?from=2024-01-01&to=2024-12-31')
-  ).json();
+  const list = await (await page.request.get('/api/investments/income?from=2024-01-01&to=2024-12-31')).json();
   expect(list.total).toBe(1);
-  expect(list.items[0]).toMatchObject({ symbol: 'AAA.PL', gross: 50, tax: 9.5, rate: 1 });
+  expect(list.items[0]).toMatchObject({
+    symbol: 'AAA.PL',
+    kind: 'dividend',
+    gross: 50,
+    tax: 9.5,
+    rate: 0.19,
+  });
 
+  // The address from before interest joined the dividends.
   await page.goto('/investments/dividends');
-  const card = page.locator('ui-card').filter({ has: page.getByRole('heading', { name: /^Dywidendy/ }) });
-  await expect(card.getByText(/19%/).filter({ visible: true }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/investments\/income/);
+  const card = page
+    .locator('ui-card')
+    .filter({ has: page.getByRole('heading', { name: /^Dochód pasywny/, level: 2 }) });
+  await expect(card.getByText(/19,0%/).filter({ visible: true }).first()).toBeVisible();
   await card.getByRole('button', { name: '2024' }).click();
   await expect(page).toHaveURL(/year=2024/);
   await expect(

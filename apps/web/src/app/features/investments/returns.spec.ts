@@ -35,6 +35,10 @@ function series(days: Day[]): Series {
     trades: [],
     periods: { total: [], open: [] },
     estimated: [],
+    cash: null,
+    paid: null,
+    flows: [],
+    unpaid: [],
     market: { symbol: 'F', name: 'F', values: null, index: days.map((d) => d.index ?? null) },
   };
 }

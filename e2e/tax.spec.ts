@@ -18,7 +18,7 @@ const pit = async (page: Page, year = 2026) => (await page.request.get(`/api/tax
 test('from the XTB history to the PIT-38 fields @phone', async ({ page }) => {
   await signUp(page);
   expect((await upload(page.request, xtbFile(HISTORY))).ok()).toBe(true);
-  await page.goto('/tax/pit-38');
+  await page.goto('/tax');
 
   await expect(page.getByRole('heading', { name: 'Podatek za 2026' })).toBeVisible();
   // 2250.55 − (1000 + 600) = 650.55; loss of 2024 (400) taken at once: 250.55 → 251 zł × 19% = 47.69 → 48;
@@ -58,7 +58,7 @@ test('from the XTB history to the PIT-38 fields @phone', async ({ page }) => {
 test('a loss typed in by hand lowers the tax', async ({ page }) => {
   await signUp(page);
   await upload(page.request, xtbFile(HISTORY.filter((r) => !r[1]?.startsWith('AAA'))));
-  await page.goto('/tax/pit-38');
+  await page.goto('/tax');
   await expect(page.locator('[data-field="base"]')).toHaveText(/651,00\s*zł/);
 
   await page.getByLabel('Rok straty').selectOption('2023');
@@ -83,7 +83,7 @@ test('a sale without its purchase blocks the result and says what is missing', a
       ['Stock sale', 'CCC.PL', '2026-03-02T10:00:00', 1200, 'CLOSE BUY 8 @ 150.00'],
     ]),
   );
-  await page.goto('/tax/pit-38');
+  await page.goto('/tax');
   await expect(page.getByText('Nie liczymy PIT-38 za 2026, bo brakuje danych.')).toBeVisible();
   await expect(page.getByText(/Sprzedaż 8 szt\. bez zakupu 3 szt\./)).toBeVisible();
   await expect(page.locator('[data-field]')).toHaveCount(0);
@@ -108,7 +108,7 @@ test('a dollar account goes through the NBP rate of the day before', async ({ pa
   expect(r.sales[0].rate).toEqual({ rate: 4, date: '2026-06-12' });
   expect(r.revenue).toBe(9600);
   expect(r.cost).toBe(8400);
-  await page.goto('/tax/pit-38');
+  await page.goto('/tax');
   await expect(page.locator('app-sales-table')).toContainText('po kursie NBP 4,0000 z 12 cze');
 });
 

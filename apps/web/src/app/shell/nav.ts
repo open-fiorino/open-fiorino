@@ -38,16 +38,13 @@ export const BILL_TABS = [
   { path: '/bills/regular', label: tr('common.regularPayments') },
   { path: '/bills/balance', label: tr('shell.balanceForecast') },
 ];
-export const TAX_TABS = [
-  { path: '/tax', label: tr('shell.limitsAndDates') },
-  { path: '/tax/pit-38', label: tr('shell.pit38') },
-];
 export const INVESTMENT_TABS = [
   { path: '/investments', label: tr('shell.overview') },
   { path: '/investments/assets', label: tr('shell.assets') },
   { path: '/investments/operations', label: tr('shell.operations') },
   { path: '/investments/results', label: tr('shell.results') },
-  { path: '/investments/dividends', label: tr('shell.dividends') },
+  { path: '/investments/income', label: tr('investments.income') },
+  { path: '/investments/costs', label: tr('investments.costsWord') },
   { path: '/investments/mix', label: tr('shell.mix') },
   { path: '/investments/accounts', label: tr('shell.brokerAccounts') },
 ];
@@ -121,7 +118,8 @@ export const NAV: NavGroup[] = [
         flat: true,
         keep: ['account', 'wrapper'],
       },
-      { path: '/tax', label: tr('shell.taxes'), icon: 'receipt', feature: 'tax', tabs: TAX_TABS },
+      { path: '/limits', label: tr('shell.limitsAndDates'), icon: 'bell', feature: 'tax' },
+      { path: '/tax', label: tr('shell.taxes'), icon: 'receipt', feature: 'tax' },
     ],
   },
   {
@@ -151,6 +149,12 @@ export const NAV: NavGroup[] = [
   },
 ];
 
+/** The person's own account; its entry is the name at the bottom of the menu. */
+export const ACCOUNT: NavItem = {
+  path: '/settings/account',
+  label: tr('settings.yourAccount'),
+  icon: 'gear',
+};
 export const FEEDBACK: NavItem = { path: '/feedback', label: tr('common.feedback'), icon: 'help' };
 
 export const at = (url: string, path: string) => {

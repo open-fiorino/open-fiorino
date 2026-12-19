@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ikzeBenefit, limitState, paidOf, payerOf, ppkSplit, terms } from './relief.js';
+import { businessOnly, ikzeBenefit, limitState, paidOf, payerOf, ppkSplit, taxOf, terms } from './relief.js';
 import { OKI, RELIEF, reliefFor } from './relief-rules.js';
 
 describe('limitState', () => {
@@ -35,6 +35,19 @@ describe('paidOf', () => {
     expect(paidOf(500, null)).toBe(500);
     expect(paidOf(500, 0)).toBe(0);
     expect(paidOf(500, 1200)).toBe(1200);
+  });
+});
+
+describe('taxOf', () => {
+  it('keeps a rate its form has and takes the first one otherwise', () => {
+    expect(taxOf('lump', 8.5)).toEqual({ form: 'lump', rate: 8.5 });
+    expect(taxOf('scale', 32)).toEqual({ form: 'scale', rate: 32 });
+    expect(taxOf('scale', 19)).toEqual({ form: 'scale', rate: 12 });
+    expect(taxOf('linear', null)).toEqual({ form: 'linear', rate: 19 });
+    expect(taxOf('card', 12)).toEqual({ form: 'card', rate: 0 });
+  });
+  it('knows which forms only a business has', () => {
+    expect((['scale', 'linear', 'lump', 'card'] as const).filter(businessOnly)).toEqual(['linear', 'card']);
   });
 });
 

@@ -116,3 +116,15 @@ Code: `apps/api/src/envelopes/engine.ts`. Amounts are in grosze.
 - **Split**: plans of chosen envelopes grow by the typed amounts, at most by what is without an envelope.
 - **The Buffer goes on by itself**: a month without its entry starts with its last earlier plan.
 - **Plan of the next month**: plans as this month or changed. The rest is what is left in envelopes not over plan. "Stays in envelopes" adds each envelope's rest to its new plan; "goes to the Buffer" moves the whole rest there. Overspending does not go on. Both give the same envelopes + Buffer in the new month.
+
+## Money paid in
+
+- On Investments the view "Value" shows the value of the accounts with their free cash beside the money paid in: deposits less withdrawals, each at the NBP rate of its day (`investments/paid-in.ts`). The gap between the lines is the result together with interest on cash and CFD.
+- A withdrawal from one account and a deposit of the same money on another within 3 days is a move, not a deposit. In another currency the amounts may differ from the NBP rate by 3%.
+- An account without a deposit in its history, with more sold than bought or with cash below zero does not say what was paid in. The screen names it and shows the value against the cost instead.
+
+## Passive income and costs
+
+- Income: dividends and interest received, with the tax taken the same day for the same security or for free cash, shared by size (`investments/payouts.ts`). Interest of treasury bonds counted by the app is there too.
+- Costs: fees with a security are commissions, the rest other fees; interest the holder paid stands apart. Refunds lower them. Tax is shown beside, outside the sum.
+- Share of turnover: costs divided by purchases and sales, without redemptions of bonds. The cost of currency exchange hidden in a broker's rate is not known, so it is not counted.

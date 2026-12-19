@@ -213,6 +213,7 @@ export function bondOps(
         priceCurrency: 'PLN',
         fxRate: 1,
         fxSource: 'account',
+        redemption,
       });
     }
   }

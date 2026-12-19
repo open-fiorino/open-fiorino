@@ -1,13 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Access, type Member, Writes } from '../common/access.js';
-import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import { majorOf } from '../prices/currency.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { fromYahoo } from '../prices/symbols.js';
 import { quoteOf } from './engine.js';
-import { ACCOUNT_TYPES } from './brokers.js';
-import { type AccountPick, InvestmentsService, MONEY, type Money } from './investments.service.js';
+import { type AccountPick, InvestmentsService } from './investments.service.js';
 import {
   ASSET_CLASSES,
   type AssetClass,
@@ -25,55 +23,10 @@ import { problem } from '../i18n/texts.js';
 
 export type Plan = Record<AssetClass, number>;
 
-/** Tax taken on the day of the payout, shared among the payouts of that day by their size. */
-export const DIVIDENDS: ListSpec = {
-  select: `o.id, o.time::date::text AS date, i.symbol, i.name, a.name AS account, a.currency,
-           o.amount AS gross, coalesce(t.tax * o.amount / nullif(d.total, 0), 0) AS tax,
-           CASE WHEN a.currency = 'PLN' THEN 1 ELSE r.rate END AS rate`,
-  from: `(SELECT * FROM broker_ops WHERE type = 'dividend') o
-         JOIN broker_accounts a ON a.id = o.account_id
-         JOIN instruments i ON i.id = o.instrument_id
-         LEFT JOIN LATERAL (
-           SELECT -sum(x.amount) AS tax FROM broker_ops x
-           WHERE x.account_id = o.account_id AND x.instrument_id = o.instrument_id AND x.type = 'tax'
-             AND x.time::date = o.time::date) t ON true
-         LEFT JOIN LATERAL (
-           SELECT sum(x.amount) AS total FROM broker_ops x
-           WHERE x.account_id = o.account_id AND x.instrument_id = o.instrument_id AND x.type = 'dividend'
-             AND x.time::date = o.time::date) d ON true
-         LEFT JOIN LATERAL (
-           SELECT f.rate FROM fx_rates f WHERE f.currency = a.currency AND f.date <= o.time::date
-           ORDER BY f.date DESC LIMIT 1) r ON true`,
-  scope: (s) => s.accounts('broker', 'o.account_id'),
-  key: 'o.id',
-  sort: { time: 'o.time', gross: 'o.amount' },
-  defaultSort: '-time',
-  search: ['i.symbol', 'i.name'],
-  filters: {
-    account: filter.id('o.account_id'),
-    accountType: filter.oneOf('a.wrapper', ACCOUNT_TYPES),
-    money: filter.option(MONEY),
-    instrument: filter.id('o.instrument_id'),
-    from: filter.dateFrom('o.time'),
-    to: filter.dateTo('o.time'),
-  },
-};
-
-export interface DividendRow {
-  id: number;
-  date: string;
-  currency: string;
-  gross: number;
-  tax: number;
-  /** PLN per unit of the account currency; null while not known. */
-  rate: number | null;
-}
-
 @Injectable()
 export class MixService {
   constructor(
     private readonly db: Db,
-    private readonly lists: Lists,
     private readonly access: Access,
     private readonly investments: InvestmentsService,
     private readonly sync: PriceSync,
@@ -250,55 +203,5 @@ export class MixService {
        SET asset_class = excluded.asset_class, region = excluded.region`,
       [scope.householdId, instrumentId, note.assetClass, note.region],
     );
-  }
-
-  /** Payouts and tax of one year month by month, in PLN at the NBP rate of each day. */
-  async dividendYear(m: Member, year: number | undefined, chosen: AccountPick = {}) {
-    const scope = await this.access.scope(m);
-    const ids = this.investments
-      .pick(scope, await this.investments.accounts(scope), chosen)
-      .filter((id) => scope.ids('broker').includes(id));
-    const { ops, fx, currency } = await this.investments.load(ids, { money: chosen.money });
-    const paid = ops.filter((o) => o.instrumentId !== null && (o.type === 'dividend' || o.type === 'tax'));
-    const years = [
-      ...new Set(paid.filter((o) => o.type === 'dividend').map((o) => Number(o.date.slice(0, 4)))),
-    ].sort((a, b) => b - a);
-    const shown = year ?? years[0] ?? Number(today().slice(0, 4));
-    const months = Array.from({ length: 12 }, () => ({ gross: 0, tax: 0 }));
-    for (const o of paid) {
-      if (Number(o.date.slice(0, 4)) !== shown) continue;
-      const pln = o.amount * fx(o.currency, o.date);
-      const month = months[Number(o.date.slice(5, 7)) - 1];
-      if (o.type === 'dividend') month.gross += pln;
-      else month.tax -= pln;
-    }
-    const gross = months.reduce((s, x) => s + x.gross, 0);
-    const tax = months.reduce((s, x) => s + x.tax, 0);
-    return {
-      currency,
-      year: shown,
-      years,
-      months: months.map((x) => ({ gross: round(x.gross), tax: round(x.tax) })),
-      gross: round(gross),
-      tax: round(tax),
-      net: round(gross - tax),
-    };
-  }
-
-  /** Payouts in the picked currency, by default the one of the account; without a rate always that one. */
-  async dividends(m: Member, query: ListQuery) {
-    const page = await this.lists.page<DividendRow>(DIVIDENDS, m, query);
-    const money = (query.filters.money ?? 'original') as Money;
-    if (money === 'original' || !page.items.length) return page;
-    const first = page.items.reduce((d, x) => (x.date < d ? x.date : d), page.items[0].date);
-    const { fx, currency } = await this.investments.fxInto(money, [], first);
-    return {
-      ...page,
-      items: page.items.map((d) => {
-        if (d.rate === null) return d;
-        const rate = d.rate * fx('PLN', d.date);
-        return { ...d, currency, gross: round(d.gross * rate), tax: round(d.tax * rate) };
-      }),
-    };
   }
 }

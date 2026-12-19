@@ -13,6 +13,7 @@ import { Api, errorText, getPage, latest } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
 import {
+  Sort,
   Actions,
   Button,
   Card,
@@ -27,6 +28,7 @@ import {
   plural,
   shortDay,
   Skeleton,
+  SortHead,
   Table,
   UiInput,
 } from '../../ui';
@@ -60,6 +62,7 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
 @Component({
   selector: 'app-mail-messages',
   imports: [
+    SortHead,
     TranslocoPipe,
     Actions,
     Button,
@@ -115,10 +118,10 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
             <table>
               <thead>
                 <tr>
-                  <th scope="col">{{ 'import.mail' | transloco }}</th>
-                  <th scope="col">{{ 'import.sentAt' | transloco }}</th>
+                  <th scope="col" [uiSort]="sort" key="sender">{{ 'import.mail' | transloco }}</th>
+                  <th scope="col" [uiSort]="sort" key="received" down>{{ 'import.sentAt' | transloco }}</th>
                   <th scope="col">{{ 'import.attachments' | transloco }}</th>
-                  <th scope="col">{{ 'import.status' | transloco }}</th>
+                  <th scope="col" [uiSort]="sort" key="status">{{ 'import.status' | transloco }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -170,6 +173,7 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
   `,
 })
 export class MailMessages {
+  protected readonly sort = new Sort('-received');
   private readonly api = inject(Api);
   readonly mailbox = input.required<Mailbox>();
   /** After "Check now", also a failed one; true when some mail added operations. */
@@ -183,12 +187,18 @@ export class MailMessages {
   protected readonly filters = urlState({ status: '' });
   protected readonly advanced = signal(false);
   protected readonly page = linkedSignal<unknown, number>({
-    source: () => [this.query(), this.filters()],
+    source: () => [this.query(), this.filters(), this.sort.order()],
     computation: () => 1,
   });
   protected readonly messages = getPage<Message>(() => ({
     url: 'mail/messages',
-    query: { q: this.query(), status: this.filters().status, page: this.page(), pageSize: this.size },
+    query: {
+      q: this.query(),
+      status: this.filters().status,
+      page: this.page(),
+      pageSize: this.size,
+      sort: this.sort.order(),
+    },
   }));
   protected readonly rows = latest(this.messages);
   /** Nothing came yet, as opposed to nothing found. */

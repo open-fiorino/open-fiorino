@@ -268,7 +268,7 @@ test('the household goes only to a successor with access whom the owner names', 
   expect((await leave({ successor: jan.id })).status()).toBe(400);
   expect((await (await page.request.get('/api/auth/me')).json()).role).toBe('owner');
 
-  await page.goto('/settings');
+  await page.goto('/settings/account');
   await page.getByRole('button', { name: 'Usuń konto…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Na pewno usunąć konto?' });
   const heir = dialog.getByLabel('Kto przejmie dom');

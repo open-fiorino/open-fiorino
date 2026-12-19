@@ -270,10 +270,10 @@ test('one user cannot see or change what belongs to another', async ({ browser }
     0,
   );
   expect(
-    (await (await b.request.get(`/api/investments/dividends?account=${mine.accountId}`)).json()).total,
+    (await (await b.request.get(`/api/investments/income?account=${mine.accountId}`)).json()).total,
   ).toBe(0);
   expect(
-    (await (await b.request.get(`/api/investments/dividends/year?account=${mine.accountId}`)).json()).years,
+    (await (await b.request.get(`/api/investments/income/year?account=${mine.accountId}`)).json()).years,
   ).toEqual([]);
   expect(
     (
@@ -1028,7 +1028,7 @@ test('IKE deposits and limit settings of one household stay out of another', asy
     },
   });
   const ike = (await (await a.request.get('/api/investments/portfolio')).json()).accounts[0].id;
-  await a.request.put('/api/tax/relief/2026/settings', { data: { rate: 32, business: true } });
+  await a.request.put('/api/tax/relief/2026/settings', { data: { form: 'scale', rate: 32, business: true } });
 
   const theirs = await (await b.request.get('/api/tax/relief/2026')).json();
   expect(theirs.people).toHaveLength(1);

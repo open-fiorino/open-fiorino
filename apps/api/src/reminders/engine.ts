@@ -33,6 +33,8 @@ export interface Mark {
   key: string;
   snoozedUntil: string | null;
   closed: boolean;
+  /** Opened from the menu. */
+  seen?: boolean;
 }
 
 /** The reminders of `day`: not switched off, of a pillar that is on, not closed and not put off past it. */
@@ -89,7 +91,7 @@ export function ikeReminder(day: string, hasAccount: boolean): Reminder | null {
     from: addDays(end, -IKE_LEAD),
     until: end,
     feature: 'investing',
-    link: '/tax',
+    link: '/limits',
     action: tr('reminders.limits'),
   };
 }
@@ -105,7 +107,7 @@ export function pitReminder(day: string, deadline: (taxYear: number) => string):
     from: addDays(end, -PIT_LEAD),
     until: end,
     feature: 'investing',
-    link: '/tax/pit-38',
+    link: '/tax',
     action: 'PIT-38',
   };
 }

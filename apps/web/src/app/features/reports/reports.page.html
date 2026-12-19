@@ -111,17 +111,31 @@
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">{{ 'reports.periodEnd' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'reports.cash' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'common.investments' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'common.total' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'reports.change' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'reports.ofWhichSaved' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'reports.ofWhichGains' | transloco }}</th>
+                    <th scope="col" [uiSort]="wealthSort" key="date" down>
+                      {{ 'reports.periodEnd' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="wealthSort" key="bank">
+                      {{ 'reports.cash' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="wealthSort" key="investments">
+                      {{ 'common.investments' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="wealthSort" key="total">
+                      {{ 'common.total' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="wealthSort" key="change">
+                      {{ 'reports.change' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="wealthSort" key="saved">
+                      {{ 'reports.ofWhichSaved' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="wealthSort" key="gains">
+                      {{ 'reports.ofWhichGains' | transloco }}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (q of r.net.quarters; track q.date) {
+                  @for (q of wealthSort.rows(r.net.quarters); track q.date) {
                     <tr>
                       <th scope="row" class="lead nowrap">
                         {{ q.date | day }}
@@ -261,15 +275,23 @@
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">{{ 'common.month' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'common.income' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'common.spending' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'common.saved' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'reports.partOfIncome' | transloco }}</th>
+                    <th scope="col" [uiSort]="flowSort" key="month" down>{{ 'common.month' | transloco }}</th>
+                    <th scope="col" class="right" [uiSort]="flowSort" key="income">
+                      {{ 'common.income' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="flowSort" key="expenses">
+                      {{ 'common.spending' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="flowSort" key="saved">
+                      {{ 'common.saved' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="flowSort" key="share">
+                      {{ 'reports.partOfIncome' | transloco }}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (m of r.flow.months; track m.month) {
+                  @for (m of flowSort.rows(r.flow.months); track m.month) {
                     <tr>
                       <th scope="row" class="lead">
                         {{ longMonth(m.month) }}
@@ -485,26 +507,30 @@
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">{{ 'common.category' | transloco }}</th>
+                    <th scope="col" [uiSort]="categorySort" key="name">
+                      {{ 'common.category' | transloco }}
+                    </th>
                     @if (c.current) {
-                      <th scope="col" class="right">
+                      <th scope="col" class="right" [uiSort]="categorySort" key="current">
                         {{
                           'reports.monthInProgressNote'
                             | transloco: { current: longMonth(c.current), end: dayMonth(r.end) }
                         }}
                       </th>
                     }
-                    <th scope="col" class="right">
+                    <th scope="col" class="right" [uiSort]="categorySort" key="average">
                       {{ 'reports.averageThisYear' | transloco: { year: r.year } }}
                     </th>
-                    <th scope="col" class="right">
+                    <th scope="col" class="right" [uiSort]="categorySort" key="previous">
                       {{ 'reports.averageLastYear' | transloco: { year: r.year - 1 } }}
                     </th>
-                    <th scope="col" class="right">{{ 'reports.change' | transloco }}</th>
+                    <th scope="col" class="right" [uiSort]="categorySort" key="change">
+                      {{ 'reports.change' | transloco }}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (x of c.rows.concat([c.total]); track x.name) {
+                  @for (x of categorySort.rows(c.rows).concat([c.total]); track x.name) {
                     <tr [class.total]="$last">
                       <th scope="row" class="lead">
                         {{ x.name }}
@@ -610,16 +636,26 @@
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">{{ 'common.year' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'common.installmentCount' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'reports.installmentsTotal' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'common.interest' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'reports.principal' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'reports.overpayments' | transloco }}</th>
+                    <th scope="col" [uiSort]="loanSort" key="year">{{ 'common.year' | transloco }}</th>
+                    <th scope="col" class="right" [uiSort]="loanSort" key="count">
+                      {{ 'common.installmentCount' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="loanSort" key="paid">
+                      {{ 'reports.installmentsTotal' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="loanSort" key="interest">
+                      {{ 'common.interest' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="loanSort" key="principal">
+                      {{ 'reports.principal' | transloco }}
+                    </th>
+                    <th scope="col" class="right" [uiSort]="loanSort" key="overpayment">
+                      {{ 'reports.overpayments' | transloco }}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (y of r.loans.years; track y.year) {
+                  @for (y of loanSort.rows(r.loans.years); track y.year) {
                     <tr [class.selected]="y.year === r.year">
                       <th scope="row" class="lead">
                         {{ y.year

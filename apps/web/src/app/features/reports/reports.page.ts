@@ -4,6 +4,7 @@ import { errorText, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
+  Sort,
   BarChart,
   Button,
   Card,
@@ -27,6 +28,7 @@ import {
   Segmented,
   Skeleton,
   Stat,
+  SortHead,
   Table,
   TimeChart,
   Stats,
@@ -52,6 +54,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 @Component({
   selector: 'app-reports-page',
   imports: [
+    SortHead,
     TranslocoPipe,
     Stats,
     BarChart,
@@ -80,6 +83,10 @@ import { TranslocoPipe } from '@jsverse/transloco';
   styleUrl: './reports.page.css',
 })
 export class ReportsPage {
+  protected readonly wealthSort = new Sort('date');
+  protected readonly flowSort = new Sort('month');
+  protected readonly categorySort = new Sort();
+  protected readonly loanSort = new Sort('year');
   protected readonly canWrite = inject(Auth).canWrite;
   private readonly today = today();
   private readonly view = urlState({ year: '', view: 'wealth' });

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
+import { tr } from '../../core/i18n';
 import {
   Button,
   capital,
@@ -26,11 +28,17 @@ import {
   TimeChart,
 } from '../../ui';
 import { BenchmarkDialog } from './mix-dialogs';
-import { markerOf, type Mode, openShareAt, profitAt, RANGES, rangeStart, type Series } from './model';
+import { flowOf, markerOf, type Mode, openShareAt, profitAt, RANGES, rangeStart, type Series } from './model';
 import { marketResult, rangeResult, shareOf, timeWeighted } from './returns';
 import { InvestmentsStore } from './store';
-import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+
+const MARKS = {
+  buy: tr('investments.buy'),
+  sell: tr('investments.sell'),
+  in: tr('investments.deposits'),
+  out: tr('investments.withdrawals'),
+};
 
 /** Profit and loss day by day, or the value against the cost, with every purchase and sale. */
 @Component({
@@ -47,6 +55,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     MoneyPipe,
     Notice,
     PercentPipe,
+    RouterLink,
     Segmented,
     Skeleton,
     Stat,
@@ -204,7 +213,11 @@ export class ResultChart {
         : s.dates.slice(from).map((_, i) => (pct ? openShareAt(s, i + from) : profitAt(s, i + from, 'open')));
     return line.slice(this.window()[0]! - from, this.window()[1]! - from);
   });
-  protected readonly values = computed(() => this.cut(this.s()?.value ?? []));
+  protected readonly values = computed(() => {
+    const s = this.s();
+    if (!s) return [];
+    return this.cut(this.withPaid() ? s.value.map((x, i) => x + s.cash![i]!) : s.value);
+  });
   private readonly marketRun = computed(() => {
     const run = this.run();
     return run && marketResult(run.s, run.from);
@@ -243,9 +256,21 @@ export class ResultChart {
       diff: run.gain.at(-1)! - market.gain.at(-1)!,
     };
   });
-  protected readonly costs = computed(() => this.cut(this.s()?.cost ?? []));
+  /** With the history of deposits the value stands with the cash, against what was paid in. */
+  protected readonly withPaid = computed(
+    () => this.view() === 'value' && this.instrument() === null && !!this.s()?.paid,
+  );
+  /** The accounts that keep it from showing, unless there is nothing to show. */
+  protected readonly unpaid = computed(() =>
+    this.view() === 'value' && this.instrument() === null ? (this.s()?.unpaid ?? []) : [],
+  );
+  protected readonly costs = computed(() =>
+    this.cut((this.withPaid() ? this.s()!.paid : this.s()?.cost) ?? []),
+  );
   protected readonly markers = computed(() =>
-    (this.s()?.trades ?? []).map((t) => markerOf(t, this.instrument() === null, this.currency())),
+    this.withPaid()
+      ? this.s()!.flows.map((f) => flowOf(f, this.currency()))
+      : (this.s()?.trades ?? []).map((t) => markerOf(t, this.instrument() === null, this.currency())),
   );
 
   protected readonly shortAxis = short;
@@ -254,10 +279,17 @@ export class ResultChart {
     return [
       ...(this.view() === 'value'
         ? [
-            { kind: 'line' as const, label: tr('investments.sharesValue') },
+            {
+              kind: 'line' as const,
+              label: this.withPaid() ? tr('investments.valueWithCash') : tr('investments.sharesValue'),
+            },
             {
               kind: 'dash' as const,
-              label: this.s()?.real ? tr('investments.costReal') : tr('investments.costPlain'),
+              label: this.withPaid()
+                ? tr('investments.paidIn')
+                : this.s()?.real
+                  ? tr('investments.costReal')
+                  : tr('investments.costPlain'),
             },
           ]
         : []),
@@ -269,8 +301,9 @@ export class ResultChart {
             },
           ]
         : []),
-      ...(kinds.has('buy') ? [{ kind: 'filled' as const, label: tr('investments.buy') }] : []),
-      ...(kinds.has('sell') ? [{ kind: 'hollow' as const, label: tr('investments.sell') }] : []),
+      ...(['buy', 'sell', 'in', 'out'] as const)
+        .filter((k) => kinds.has(k))
+        .map((kind) => ({ kind, label: MARKS[kind] })),
     ];
   });
   protected readonly plain = computed(() => {
@@ -294,7 +327,7 @@ export class ResultChart {
     return (i: number) => {
       const k = i + from;
       if (this.view() === 'value') {
-        const p = profitAt(s, k, 'open');
+        const p = this.withPaid() ? s.value[k]! + s.cash![k]! - s.paid![k]! : profitAt(s, k, 'open');
         return [
           {
             label: p < 0 ? tr('investments.lossWord') : tr('investments.gainWord'),

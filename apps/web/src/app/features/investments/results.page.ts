@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { errorText, get, latest } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import {
+  Sort,
   type Bar,
   BarChart,
   Card,
@@ -14,6 +15,7 @@ import {
   Segmented,
   shortMonths,
   Skeleton,
+  SortHead,
   Table,
 } from '../../ui';
 import { AssetList, type AssetLine } from './asset-list';
@@ -30,6 +32,7 @@ const ROWS = 5;
 @Component({
   selector: 'app-results-page',
   imports: [
+    SortHead,
     TranslocoPipe,
     AssetList,
     BarChart,
@@ -98,15 +101,23 @@ const ROWS = 5;
           <table>
             <thead>
               <tr>
-                <th scope="col">{{ 'common.year' | transloco }}</th>
-                <th scope="col" class="right">{{ 'investments.gainInYear' | transloco }}</th>
-                <th scope="col" class="right">{{ 'investments.resultSinceStart' | transloco }}</th>
-                <th scope="col" class="right">{{ 'investments.valueAtEnd' | transloco }}</th>
-                <th scope="col" class="right">{{ 'investments.costOfHeldShares' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="year">{{ 'common.year' | transloco }}</th>
+                <th scope="col" class="right" [uiSort]="sort" key="change">
+                  {{ 'investments.gainInYear' | transloco }}
+                </th>
+                <th scope="col" class="right" [uiSort]="sort" key="profit">
+                  {{ 'investments.resultSinceStart' | transloco }}
+                </th>
+                <th scope="col" class="right" [uiSort]="sort" key="value">
+                  {{ 'investments.valueAtEnd' | transloco }}
+                </th>
+                <th scope="col" class="right" [uiSort]="sort" key="cost">
+                  {{ 'investments.costOfHeldShares' | transloco }}
+                </th>
               </tr>
             </thead>
             <tbody>
-              @for (y of years(); track y.year) {
+              @for (y of sort.rows(years()); track y.year) {
                 <tr>
                   <th scope="row" class="lead">
                     {{ y.year
@@ -156,6 +167,7 @@ const ROWS = 5;
   `,
 })
 export class ResultsPage {
+  protected readonly sort = new Sort('-year');
   protected readonly store = inject(InvestmentsStore);
   private readonly router = inject(Router);
   protected readonly errorText = errorText;

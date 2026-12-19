@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { urlState } from '../../core/url-state';
 import { errorText, getPage, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
-import { Button, Card, Empty, Field, FilterBar, Notice, Pagination, UiInput } from '../../ui';
+import { Button, Card, Empty, Field, FilterBar, Notice, Pagination, Sort, UiInput } from '../../ui';
 import { type Operation, OPERATION_NAMES, SOURCE_NAMES } from './model';
 import { OperationsTable } from './operations-table';
 import { InvestmentsStore } from './store';
@@ -71,7 +71,7 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
       }
       @if (rows(); as r) {
         @if (r.total) {
-          <app-operations-table [rows]="r.items" />
+          <app-operations-table [rows]="r.items" [listSort]="sort" />
           <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
         } @else {
           @if (blank()) {
@@ -106,6 +106,7 @@ export class OperationsPage {
   protected readonly errorText = errorText;
   protected readonly types = Object.entries(OPERATION_NAMES);
   protected readonly sources = Object.entries(SOURCE_NAMES);
+  protected readonly sort = new Sort('-time');
   protected readonly size = 25;
   protected readonly text = signal('');
   protected readonly query = signal('');
@@ -113,7 +114,7 @@ export class OperationsPage {
   protected readonly advanced = signal(false);
   protected readonly active = computed(() => Object.values(this.filters()).filter(Boolean).length);
   protected readonly page = linkedSignal<unknown, number>({
-    source: () => [this.query(), this.filters(), this.store.scope()],
+    source: () => [this.query(), this.filters(), this.store.scope(), this.sort.order()],
     computation: () => 1,
   });
   protected readonly operations = getPage<Operation>(() => {
@@ -128,6 +129,7 @@ export class OperationsPage {
         money: this.store.money(),
         page: this.page(),
         pageSize: this.size,
+        sort: this.sort.order(),
       },
     };
   });

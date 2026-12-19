@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import {
+  SortHead,
+  Sort,
   type Bar,
   BarChart,
   Card,
@@ -21,7 +23,7 @@ import { tr } from '../../core/i18n';
 /** Where the money came from and where it went, then a year of incomes and expenses side by side. */
 @Component({
   selector: 'app-flow-page',
-  imports: [TranslocoPipe, BarChart, Card, Empty, Legend, MoneyPipe, Sankey, Table],
+  imports: [TranslocoPipe, BarChart, Card, Empty, Legend, MoneyPipe, Sankey, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
@@ -59,14 +61,20 @@ import { tr } from '../../core/i18n';
           <table>
             <thead>
               <tr>
-                <th scope="col">{{ 'common.month' | transloco }}</th>
-                <th scope="col" class="right">{{ 'common.income' | transloco }}</th>
-                <th scope="col" class="right">{{ 'common.spending' | transloco }}</th>
-                <th scope="col" class="right">{{ 'common.saved' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="month" down>{{ 'common.month' | transloco }}</th>
+                <th scope="col" class="right" [uiSort]="sort" key="income">
+                  {{ 'common.income' | transloco }}
+                </th>
+                <th scope="col" class="right" [uiSort]="sort" key="expenses">
+                  {{ 'common.spending' | transloco }}
+                </th>
+                <th scope="col" class="right" [uiSort]="sort" key="saved">
+                  {{ 'common.saved' | transloco }}
+                </th>
               </tr>
             </thead>
             <tbody>
-              @for (f of months(); track f.month) {
+              @for (f of sort.rows(months()); track f.month) {
                 <tr>
                   <th scope="row" class="lead">
                     {{ longMonth(f.month) }}
@@ -96,6 +104,7 @@ import { tr } from '../../core/i18n';
   `,
 })
 export class FlowPage {
+  protected readonly sort = new Sort('-month');
   protected readonly store = inject(BudgetStore);
   protected readonly longMonth = longMonth;
   protected readonly sides = computed(() => flowSides(this.store.b()!));

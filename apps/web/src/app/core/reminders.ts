@@ -50,6 +50,8 @@ export interface DueReminder {
   day: string;
   link: string | null;
   action: string | null;
+  /** Opened from the menu already. */
+  seen: boolean;
 }
 
 export interface OwnReminder {
@@ -92,6 +94,15 @@ export class Reminders {
   async close(key: string): Promise<void> {
     await this.api.post('reminders/close', { key });
     await this.load(true);
+  }
+
+  /** Takes them off the counters of the menu; a failure only leaves the number there. */
+  async see(keys: string[]): Promise<void> {
+    if (!keys.length) return;
+    this.state.update(
+      (s) => s && { ...s, due: s.due.map((r) => (keys.includes(r.key) ? { ...r, seen: true } : r)) },
+    );
+    await this.api.post('reminders/seen', { keys }).catch(() => undefined);
   }
 
   async create(r: { title: string; day: string; source?: string }): Promise<void> {

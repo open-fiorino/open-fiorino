@@ -6,6 +6,7 @@ import { debounce } from '../../core/debounce';
 import { urlState } from '../../core/url-state';
 import { LOAN_TABS } from '../../shell/nav';
 import {
+  Sort,
   Button,
   Card,
   capital,
@@ -23,6 +24,7 @@ import {
   Skeleton,
   Stat,
   Stats,
+  SortHead,
   Table,
   Tabs,
   TimeChart,
@@ -36,6 +38,7 @@ import { tr } from '../../core/i18n';
 @Component({
   selector: 'app-payoff-page',
   imports: [
+    SortHead,
     TranslocoPipe,
     Button,
     Card,
@@ -142,16 +145,24 @@ import { tr } from '../../core/i18n';
             <table>
               <thead>
                 <tr>
-                  <th scope="col">{{ 'common.loan' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'loans.rate' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'loans.installment' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'loans.leftToPay' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'loans.onlyInstallments' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'loans.withPlan' | transloco }}</th>
+                  <th scope="col" [uiSort]="sort" key="name">{{ 'common.loan' | transloco }}</th>
+                  <th scope="col" class="right" [uiSort]="sort" key="rate">{{ 'loans.rate' | transloco }}</th>
+                  <th scope="col" class="right" [uiSort]="sort" key="payment">
+                    {{ 'loans.installment' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="sort" key="balance">
+                    {{ 'loans.leftToPay' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="sort" key="nowKey">
+                    {{ 'loans.onlyInstallments' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="sort" key="key">
+                    {{ 'loans.withPlan' | transloco }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                @for (l of rows(); track l.id) {
+                @for (l of sort.rows(rows()); track l.id) {
                   <tr>
                     <th scope="row" class="lead">
                       <a class="open" [routerLink]="['/loans', l.id]">{{ l.name }}</a>
@@ -251,6 +262,7 @@ import { tr } from '../../core/i18n';
   `,
 })
 export class PayoffPage {
+  protected readonly sort = new Sort('key');
   protected readonly errorText = errorText;
   protected readonly tabs = LOAN_TABS;
   protected readonly orders = ORDERS;
@@ -289,14 +301,13 @@ export class PayoffPage {
     const end = (p: { loans: { id: number; end: string }[] }, id: number) =>
       p.loans.find((l) => l.id === id)!.end;
     const plan = this.plan();
-    return loans
-      .map((l) => ({
-        ...l,
-        key: end(plan, l.id),
-        end: longMonth(end(plan, l.id)),
-        now: longMonth(end(now, l.id)),
-      }))
-      .sort((a, b) => a.key.localeCompare(b.key));
+    return loans.map((l) => ({
+      ...l,
+      key: end(plan, l.id),
+      end: longMonth(end(plan, l.id)),
+      nowKey: end(now, l.id),
+      now: longMonth(end(now, l.id)),
+    }));
   });
   protected readonly comparison = computed(() => {
     const d = this.d()!;

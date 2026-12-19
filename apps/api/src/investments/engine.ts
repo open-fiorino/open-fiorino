@@ -25,6 +25,8 @@ export interface EngineOp {
   /** Account currency per one unit of `priceCurrency`. */
   fxRate?: number | null;
   fxSource?: FxSource;
+  /** Bonds paid back by the issuer; saved as a sale. */
+  redemption?: boolean;
 }
 
 export interface EngineInstrument {

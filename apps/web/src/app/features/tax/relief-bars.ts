@@ -20,7 +20,7 @@ interface Row {
   template: `
     @if (rows().length) {
       <ui-card [heading]="'tax.limitsOf' | transloco: { year: year }">
-        <a uiCardActions routerLink="/tax">{{ 'tax.taxesAndLimits' | transloco }}</a>
+        <a uiCardActions routerLink="/limits">{{ 'tax.taxesAndLimits' | transloco }}</a>
         <ul>
           @for (r of rows(); track r.key) {
             <li [attr.data-testid]="'bar-' + r.key">

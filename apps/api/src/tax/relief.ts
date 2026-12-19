@@ -6,8 +6,27 @@ import { tr } from '../i18n/texts.js';
 
 export type Payer = 'self' | 'employer' | 'state';
 export const PAYERS: readonly Payer[] = ['self', 'employer', 'state'];
-export const IKZE_RATES = [12, 19, 32] as const;
-export type IkzeRate = (typeof IKZE_RATES)[number];
+/**
+ * Rates of the income tax by its form. IKZE lowers the income on the scale and at the linear rate, and the
+ * revenue on the lump sum (art. 11 of its act; 12.5% is rent above 100 000 zł); a tax card has no deduction.
+ */
+export const TAX_RATES = {
+  scale: [12, 32],
+  linear: [19],
+  lump: [17, 15, 14, 12.5, 12, 10, 8.5, 5.5, 3, 2],
+  card: [0],
+} as const satisfies Record<string, readonly number[]>;
+export type TaxForm = keyof typeof TAX_RATES;
+export const TAX_FORMS = Object.keys(TAX_RATES) as [TaxForm, ...TaxForm[]];
+
+/** The form and rate to count with: a rate the form does not have gives way to its first one. */
+export function taxOf(form: TaxForm, rate: number | null): { form: TaxForm; rate: number } {
+  const rates: readonly number[] = TAX_RATES[form];
+  return { form, rate: rate !== null && rates.includes(rate) ? rate : rates[0] };
+}
+
+/** Only a business may choose these forms. */
+export const businessOnly = (form: TaxForm) => form === 'linear' || form === 'card';
 
 export interface LimitState {
   limit: number;

@@ -11,7 +11,7 @@ const PATHS: Record<string, string> = {
   aktywa: 'assets',
   operacje: 'operations',
   wyniki: 'results',
-  dywidendy: 'dividends',
+  dywidendy: 'income',
   sklad: 'mix',
   podatki: 'tax',
   raporty: 'reports',
@@ -96,8 +96,8 @@ export function currentAddress(path: readonly string[], query: Params): string {
   return `/${at.join('/')}${params ? `?${params}` : ''}`;
 }
 
-/** `/tax?year=2024` was the address of PIT-38 while both parts were one screen. */
-export const oldPitAddress: CanActivateFn = (route) => {
-  const { year, limits } = route.queryParams;
-  return year && !limits ? inject(Router).createUrlTree(['/tax/pit-38'], { queryParams: { year } }) : true;
+/** `/tax?limits=2027` was the address of the limits while they were under taxes. */
+export const oldLimitsAddress: CanActivateFn = (route) => {
+  const { limits } = route.queryParams;
+  return limits ? inject(Router).createUrlTree(['/limits'], { queryParams: { limits } }) : true;
 };

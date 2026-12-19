@@ -1,5 +1,5 @@
 <div class="stack">
-  <ui-page-header [heading]="'shell.pit38' | transloco" [lead]="'tax.pit38Lead' | transloco">
+  <ui-page-header [heading]="'shell.taxes' | transloco" [lead]="'tax.pit38Lead' | transloco">
     @if (d()?.complete) {
       <a class="no-print" uiButton="secondary" [href]="'/api/tax/pit38/' + year() + '/csv'" download
         ><ui-icon name="import" />{{ 'tax.downloadCsv' | transloco }}</a
@@ -9,7 +9,6 @@
       </button>
     }
   </ui-page-header>
-  <ui-tabs class="no-print" [label]="'shell.taxes' | transloco" [tabs]="tabs" />
 
   @if (options().length > 1) {
     <ui-segmented
@@ -143,15 +142,21 @@
             <table>
               <thead>
                 <tr>
-                  <th scope="col">{{ 'common.day' | transloco }}</th>
-                  <th scope="col">{{ 'tax.asset' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'tax.beforeTax' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'tax.withheldAbroad' | transloco }}</th>
-                  <th scope="col" class="right">{{ 'tax.deductible' | transloco }}</th>
+                  <th scope="col" [uiSort]="dividendSort" key="date" down>{{ 'common.day' | transloco }}</th>
+                  <th scope="col" [uiSort]="dividendSort" key="symbol">{{ 'tax.asset' | transloco }}</th>
+                  <th scope="col" class="right" [uiSort]="dividendSort" key="gross">
+                    {{ 'tax.beforeTax' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="dividendSort" key="withheld">
+                    {{ 'tax.withheldAbroad' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="dividendSort" key="credit">
+                    {{ 'tax.deductible' | transloco }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                @for (r of d.dividends.rows; track $index) {
+                @for (r of dividendSort.rows(d.dividends.rows); track $index) {
                   <tr>
                     <td class="nowrap lead">{{ r.date | day }}</td>
                     <td [attr.data-label]="'tax.asset' | transloco">

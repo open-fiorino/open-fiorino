@@ -1,3 +1,4 @@
+import type { Chart } from '../mcp/months.js';
 import type { Source } from '../mcp/read-tools.js';
 import type { ChatModel, Part, ToolSpec, Turn } from './model.js';
 
@@ -17,8 +18,8 @@ export const LIMITS = {
   perDay: 30,
 } as const;
 
-/** What running one tool gives: text for the model, and where its numbers came from. */
-export type ToolRun = { content: string; source?: Source; error?: boolean };
+/** What running one tool gives: text for the model, where its numbers came from, and month sums to draw. */
+export type ToolRun = { content: string; source?: Source; chart?: Chart; error?: boolean };
 export type Runner = (name: string, input: Record<string, unknown>) => Promise<ToolRun>;
 
 export const GAVE_UP =
@@ -54,7 +55,8 @@ export function mergeSources(sources: Source[]): Source[] {
 
 /**
  * One question to the model: it may call tools for a few rounds, then answers in text. Only tools in
- * `tools` run; any other name gets an error back, so the model cannot reach anything else.
+ * `tools` run; any other name gets an error back, so the model cannot reach anything else. The chart is
+ * the last one a tool gave, so it always holds the app's numbers, never the model's.
  */
 export async function converse(
   model: ChatModel,
@@ -63,9 +65,10 @@ export async function converse(
   question: string,
   tools: ToolSpec[],
   run: Runner,
-): Promise<{ text: string; sources: Source[] }> {
+): Promise<{ text: string; sources: Source[]; chart: Chart | null }> {
   const turns: Turn[] = [...history, { role: 'user', parts: [{ type: 'text', text: question }] }];
   const sources: Source[] = [];
+  let chart: Chart | null = null;
   for (let round = 0; round < LIMITS.rounds; round++) {
     const parts = await model.reply({ system, turns, tools, maxTokens: LIMITS.answerTokens });
     const calls = parts.filter((p) => p.type === 'tool_call');
@@ -74,7 +77,7 @@ export async function converse(
         .map((p) => (p.type === 'text' ? p.text : ''))
         .join('')
         .trim();
-      return { text: clip(text || GAVE_UP, LIMITS.answer), sources: mergeSources(sources) };
+      return { text: clip(text || GAVE_UP, LIMITS.answer), sources: mergeSources(sources), chart };
     }
     turns.push({ role: 'assistant', parts });
     const results: Part[] = [];
@@ -82,6 +85,7 @@ export async function converse(
       const known = tools.some((t) => t.name === call.name);
       const r = known ? await run(call.name, call.input) : { content: NO_TOOL(call.name), error: true };
       if (r.source) sources.push(r.source);
+      if (r.chart) chart = r.chart;
       results.push({
         type: 'tool_result',
         id: call.id,
@@ -91,5 +95,5 @@ export async function converse(
     }
     turns.push({ role: 'user', parts: results });
   }
-  return { text: GAVE_UP, sources: mergeSources(sources) };
+  return { text: GAVE_UP, sources: mergeSources(sources), chart: null };
 }

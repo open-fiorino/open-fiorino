@@ -14,6 +14,7 @@ import type { User } from '../auth/auth.service.js';
 import { personal } from '../common/access.js';
 import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
+import type { Chart } from '../mcp/months.js';
 import { ReadTools, type Source } from '../mcp/read-tools.js';
 import { clip, converse, LIMITS, type Runner, titleOf } from './engine.js';
 import { ChatModel, ModelError, type ToolSpec, type Turn } from './model.js';
@@ -44,6 +45,8 @@ export interface Message {
   role: 'user' | 'assistant';
   text: string;
   sources: Source[];
+  /** Month sums a tool gave for the answer; null when it gave none. */
+  chart: Chart | null;
   createdAt: string;
 }
 
@@ -55,7 +58,7 @@ export class ChatSettings {
   ) {}
 }
 
-const MESSAGE = `id, role, text, sources, created_at AS "createdAt"`;
+const MESSAGE = `id, role, text, sources, chart, created_at AS "createdAt"`;
 
 const system = (
   day: string,
@@ -191,9 +194,15 @@ export class ChatService {
           );
       if (!t) throw new NotFoundException('Nie ma takiej rozmowy.');
       const messages = await tx.query<Message>(
-        `INSERT INTO chat_messages (thread_id, role, text, sources)
-         VALUES ($1, 'user', $2, '[]'), ($1, 'assistant', $3, $4::jsonb) RETURNING ${MESSAGE}`,
-        [t.id, q.question, clip(answer.text, LIMITS.answer), JSON.stringify(answer.sources)],
+        `INSERT INTO chat_messages (thread_id, role, text, sources, chart)
+         VALUES ($1, 'user', $2, '[]', NULL), ($1, 'assistant', $3, $4::jsonb, $5::jsonb) RETURNING ${MESSAGE}`,
+        [
+          t.id,
+          q.question,
+          clip(answer.text, LIMITS.answer),
+          JSON.stringify(answer.sources),
+          answer.chart && JSON.stringify(answer.chart),
+        ],
       );
       return { threadId: t.id, messages };
     });
@@ -207,7 +216,7 @@ export class ChatService {
       if (!args.success) return { content: JSON.stringify({ error: args.error.message }), error: true };
       try {
         const r = await tool.run(user, args.data as never);
-        return { content: JSON.stringify(r.data), source: r.source };
+        return { content: JSON.stringify(r.data), source: r.source, chart: r.chart };
       } catch (e) {
         if (!(e instanceof HttpException)) throw e;
         return { content: JSON.stringify({ error: e.message }), error: true };

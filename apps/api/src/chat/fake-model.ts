@@ -11,6 +11,18 @@ export function pickTool(question: string): { name: string; input: Record<string
   if (q.includes('raport')) return { name: 'get_yearly_report', input: {} };
   if (/portfel|inwest|spółk/.test(q)) return { name: 'get_portfolio', input: {} };
   if (/saldo|konta|kont\b/.test(q)) return { name: 'list_bank_accounts', input: {} };
+  if (/miesięcznie|po miesiącach|na tle/.test(q)) {
+    const word = /\bna ([\p{L}]{3,})/u.exec(q.replace(/na tle/g, ''))?.[1];
+    const years = (q.match(/\b20\d\d\b/g) ?? []).map(Number);
+    return {
+      name: 'sum_by_month',
+      input: {
+        ...(word && { q: word.slice(0, 5) }),
+        ...(q.includes('wpływ') && { kind: 'income' }),
+        ...(years.length && { year: Math.max(...years) }),
+      },
+    };
+  }
   if (q.includes('zapisz') || q.includes('dodaj'))
     return { name: 'add_transactions', input: { accountId: 1, transactions: [] } };
   const word = /\bna ([\p{L}]{3,})/u.exec(q)?.[1];
@@ -36,6 +48,11 @@ export function describe(name: string, content: string): string {
         `Wydatki: ${zl(d.totals.expenses)}, wpływy: ${zl(d.totals.income)}. Transakcji: ${d.total}.`,
         ...rows,
       ].join('\n');
+    }
+    case 'sum_by_month': {
+      const what = d.kind === 'income' ? 'Wpływy' : 'Wydatki';
+      const before = d.previousTotal === null ? '' : ` W ${d.year - 1}: ${zl(d.previousTotal)}.`;
+      return `${what} w ${d.year}: ${zl(d.total)}.${before}`;
     }
     case 'get_envelopes':
       return `W kopertach na ${d.month} zostało ${zl(d.totals.left)} z ${zl(d.totals.plan)}. Wydane: ${zl(d.totals.spent)}.`;

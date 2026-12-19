@@ -180,6 +180,20 @@ export class BankService {
     }>(TRANSACTIONS, m, query, TOTALS);
   }
 
+  /** Expenses and income per month (`YYYY-MM`) over everything the same query would list. */
+  monthly(m: Member | Scope, query: ListQuery) {
+    return this.lists.groups<{ month: string; expenses: number; income: number; count: number }>(
+      TRANSACTIONS,
+      m,
+      query,
+      `to_char(t.date, 'YYYY-MM') AS month,
+       coalesce(sum(-pln(t)) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses,
+       coalesce(sum(pln(t)) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
+       count(*) AS count`,
+      `to_char(t.date, 'YYYY-MM')`,
+    );
+  }
+
   /** Accounts seen at least by their balance; the number of transactions only with the whole account. */
   async accounts(m: Member | Scope): Promise<BankAccountView[]> {
     const scope = await this.scopeOf(m);

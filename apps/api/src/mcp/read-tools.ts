@@ -8,6 +8,7 @@ import { ACCOUNT_TYPES } from '../investments/brokers.js';
 import { InvestmentsService, OPERATIONS } from '../investments/investments.service.js';
 import { AnnexQuery, LoansService, SimulationQuery } from '../loans/loans.service.js';
 import { ReportsService } from '../reports/reports.service.js';
+import { type Chart, monthChart, monthSums } from './months.js';
 
 /** Where the numbers of one tool call come from, shown under an answer as "Jak to policzono". */
 export interface Source {
@@ -24,19 +25,27 @@ export interface ReadTool {
   name: string;
   description: string;
   input: z.ZodObject;
-  run(user: User, args: never): Promise<{ data: unknown; source: Source }>;
+  run(user: User, args: never): Promise<ToolResult>;
+}
+
+/** Data for the model, where it came from, and month sums the chat draws under its answer. */
+export interface ToolResult {
+  data: unknown;
+  source: Source;
+  chart?: Chart;
 }
 
 const tool = <S extends z.ZodObject>(
   name: string,
   description: string,
   input: S,
-  run: (user: User, args: z.infer<S>) => Promise<{ data: unknown; source: Source }>,
+  run: (user: User, args: z.infer<S>) => Promise<ToolResult>,
 ): ReadTool => ({ name, description, input, run: run as ReadTool['run'] });
 
 const isoDay = z.iso.date();
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const thisYear = () => new Date().getUTCFullYear();
+const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Tools that only read, shared by the MCP server and the chat. Each runs as the person who asks, through the
@@ -139,6 +148,34 @@ export class ReadTools {
               from: args.from,
               to: args.to,
               count: page.total,
+            },
+          };
+        },
+      ),
+      tool(
+        'sum_by_month',
+        'Bank expenses (or income) per month of one year, beside the same months of the year before, with totals for both years. Use it for questions about months or for comparing years. Amounts are positive. Months still ahead are null; `through` is the last day counted.',
+        z.object({
+          q: z.string().max(100).optional().describe('Words in the description, counterparty or category'),
+          account: z.number().int().positive().optional(),
+          kind: z.enum(['expense', 'income']).default('expense'),
+          year: z.number().int().min(2000).max(2100).optional().describe('Default this year'),
+          compare: z.boolean().default(true).describe('Also the year before'),
+        }),
+        async (user, { q, account, kind, year, compare }) => {
+          const y = year ?? thisYear();
+          const from = `${compare ? y - 1 : y}-01-01`;
+          const query = transactions.parse({ q, account, from, to: `${y}-12-31` });
+          const sums = monthSums(await bank.monthly(user, query), y, kind, compare, today());
+          return {
+            data: sums,
+            chart: monthChart(sums, query.q),
+            source: {
+              label: 'Transakcje z banku',
+              link: '/transakcje',
+              from: `${y}-01-01`,
+              to: sums.through ?? `${y}-12-31`,
+              count: sums.transactions,
             },
           };
         },

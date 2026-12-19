@@ -5,8 +5,6 @@ import { toYahoo } from './symbols.js';
 
 import { majorOf } from './currency.js';
 
-export { majorOf, unitOf } from './currency.js';
-
 const HOURS = 3_600_000;
 
 /** The fund the portfolio is compared with when the household has not picked one. */

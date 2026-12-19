@@ -14,15 +14,21 @@ export interface RateTable {
  * the same rule to bank transactions.
  */
 export function rateOn(t: RateTable | undefined, date: string, clamp = false): number | null {
-  if (!t?.dates.length || (t.dates[0] > date && !clamp)) return null;
-  let lo = 0;
-  let hi = t.dates.length - 1;
+  if (!t?.dates.length) return null;
+  const i = lastTable(t.dates, date);
+  return i >= 0 ? t.rates[i] : clamp ? t.rates[0] : null;
+}
+
+/** Index of the last date on `date` (strictly before it with `before`); -1 when there is none. */
+export function lastTable(dates: string[], date: string, before = false): number {
+  let lo = -1;
+  let hi = dates.length - 1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (t.dates[mid] <= date) lo = mid;
+    if (before ? dates[mid] < date : dates[mid] <= date) lo = mid;
     else hi = mid - 1;
   }
-  return t.rates[lo];
+  return lo;
 }
 
 /** PLN per one unit of `currency` (minor units allowed) on a day; null when no rate is stored yet. */
@@ -33,14 +39,19 @@ export type PlnRate = (currency: string, date: string) => number | null;
 export class FxRates {
   constructor(private readonly db: Db) {}
 
-  async load(currencies: string[], clamp = false): Promise<PlnRate> {
+  /** The stored tables of the major currencies behind `currencies`, PLN left out. */
+  async tables(currencies: string[]): Promise<Map<string, RateTable>> {
     const need = [...new Set(currencies.map(majorOf))].filter((c) => c !== 'PLN');
-    const rows = await this.db.query<{ currency: string; dates: string[]; rates: number[] }>(
+    const rows = await this.db.query<RateTable & { currency: string }>(
       `SELECT currency, array_agg(date::text ORDER BY date) AS dates, array_agg(rate ORDER BY date) AS rates
        FROM fx_rates WHERE currency = ANY($1) GROUP BY 1`,
       [need],
     );
-    const tables = new Map(rows.map((r) => [r.currency.trim(), r]));
+    return new Map(rows.map((r) => [r.currency.trim(), r]));
+  }
+
+  async load(currencies: string[], clamp = false): Promise<PlnRate> {
+    const tables = await this.tables(currencies);
     return (currency, date) => {
       const major = majorOf(currency);
       if (major === 'PLN') return unitOf(currency);

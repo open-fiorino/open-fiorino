@@ -4,7 +4,8 @@ import { Access, type Member, Writes } from '../common/access.js';
 import { csv, plMoney, plNum } from '../common/csv.js';
 import { Db } from '../db/db.service.js';
 import type { EngineInstrument } from '../investments/engine.js';
-import { majorOf, unitOf } from '../prices/price-sync.service.js';
+import { majorOf, unitOf } from '../prices/currency.js';
+import { FxRates, lastTable } from '../prices/fx.js';
 import { type LossEntry, type Pit38, pit38, type RateBefore, type TaxOp } from './engine.js';
 import { DISCLAIMER, FIELD_LABELS, type FieldKey, RULES, rulesFor } from './rules.js';
 
@@ -30,6 +31,7 @@ export class TaxService {
   constructor(
     private readonly db: Db,
     private readonly access: Access,
+    private readonly fx: FxRates,
   ) {}
 
   /** A tax return is personal: only the brokerage accounts the person owns alone count. */
@@ -252,26 +254,13 @@ export class TaxService {
   }
 
   private async rates(currencies: string[]): Promise<RateBefore> {
-    const need = [...new Set(currencies.map(majorOf))].filter((c) => c !== 'PLN');
-    const rows = await this.db.query<{ currency: string; dates: string[]; rates: number[] }>(
-      `SELECT currency, array_agg(date::text ORDER BY date) AS dates, array_agg(rate ORDER BY date) AS rates
-       FROM fx_rates WHERE currency = ANY($1) GROUP BY 1`,
-      [need],
-    );
-    const tables = new Map(rows.map((r) => [r.currency.trim(), r]));
+    const tables = await this.fx.tables(currencies);
     return (currency, date) => {
       const t = tables.get(majorOf(currency));
-      if (!t) return null;
-      let lo = -1;
-      let hi = t.dates.length - 1;
-      while (lo < hi) {
-        const mid = (lo + hi + 1) >> 1;
-        if (t.dates[mid] < date) lo = mid;
-        else hi = mid - 1;
-      }
+      const i = t ? lastTable(t.dates, date, true) : -1;
       // A table older than two weeks means the rates have not been fetched yet.
-      if (lo < 0 || Date.parse(date) - Date.parse(t.dates[lo]) > 14 * 86_400_000) return null;
-      return { rate: t.rates[lo] * unitOf(currency), date: t.dates[lo] };
+      if (!t || i < 0 || Date.parse(date) - Date.parse(t.dates[i]) > 14 * 86_400_000) return null;
+      return { rate: t.rates[i] * unitOf(currency), date: t.dates[i] };
     };
   }
 }

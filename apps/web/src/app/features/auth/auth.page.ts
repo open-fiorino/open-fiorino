@@ -52,8 +52,8 @@ import { Actions, Button, Card, Field, Form, Segmented, UiInput } from '../../ui
           >
         </form>
         <p class="meta">
-          Twoje dane zostają na tym serwerze. Na zewnątrz wysyłamy tylko zapytania o ceny akcji, kursy walut i
-          wskaźnik inflacji.
+          Twoje dane zostają na tym serwerze. Na zewnątrz wysyłamy tylko pytania o ceny i nazwy spółek, kursy
+          walut i inflację, nigdy kwoty. Czat, jeśli administrator go włączy, najpierw prosi o zgodę.
         </p>
       </ui-card>
     </main>

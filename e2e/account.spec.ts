@@ -35,14 +35,14 @@ test('every step of the first run can be skipped', async ({ page }) => {
   await newAccount(page);
   await page.goto('/start');
   await page.getByRole('link', { name: 'Pomiń' }).click();
-  await expect(page).toHaveURL(/\/inwestycje$/);
+  await expect(page).toHaveURL(/\/pulpit$/);
 
   await page.goto('/start');
   await page.getByRole('radio', { name: /Wyciąg z banku/ }).click();
   await page.getByRole('button', { name: 'Dalej' }).click();
   await expect(page.getByRole('heading', { name: 'Wyciąg z banku' })).toBeVisible();
   await page.getByRole('link', { name: 'Pomiń' }).click();
-  await expect(page).toHaveURL(/\/inwestycje$/);
+  await expect(page).toHaveURL(/\/pulpit$/);
 
   await page.goto('/start');
   await page.getByLabel('Nazwa domu').fill('Dom nad rzeką');

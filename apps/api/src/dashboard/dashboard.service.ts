@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { BankService } from '../bank/bank.service.js';
 import { Access, type Member, type Scope } from '../common/access.js';
+import { today } from '../common/dates.js';
+import { grosze, round2 } from '../common/money.js';
+import { day } from '../common/zod.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
 import { LoansService } from '../loans/loans.service.js';
@@ -9,10 +12,7 @@ import { SavingsService } from '../savings/savings.service.js';
 import { lastDays, pace, savings } from './engine.js';
 
 export const DashboardQuery = z.object({
-  day: z.iso
-    .date('Podaj dzień jako RRRR-MM-DD')
-    .refine((d) => d >= '1990-01-01' && d <= '2100-12-31', 'Podaj dzień jako RRRR-MM-DD')
-    .optional(),
+  day: day.optional(),
 });
 
 const RECENT = 5;
@@ -29,7 +29,7 @@ export class DashboardService {
     private readonly savings: SavingsService,
   ) {}
 
-  async summary(m: Member, day = new Date().toISOString().slice(0, 10)) {
+  async summary(m: Member, day = today()) {
     const scope = await this.access.scope(m);
     const list = (filters: Record<string, unknown>, pageSize = 1) => ({
       page: 1,
@@ -52,11 +52,11 @@ export class DashboardService {
     const chart = totals ? await this.profitChart(scope, day) : null;
     const valueOnly = portfolio.accounts
       .filter((a) => a.level === 'balance')
-      .reduce((s, a) => s + Math.round(a.value * 100), 0);
+      .reduce((s, a) => s + grosze(a.value), 0);
     // PPK is retirement money: it stays out of savings.
     const ppk = portfolio.accounts
       .filter((a) => a.wrapper === 'ppk')
-      .reduce((s, a) => s + Math.round(a.value * 100), 0);
+      .reduce((s, a) => s + grosze(a.value), 0);
     const noPrices = portfolio.holdings.filter(
       (h) => h.quantity > 0 && (h.priceSource === 'traded' || h.stale) && h.priceStatus !== 'pending',
     );
@@ -101,7 +101,7 @@ export class DashboardService {
         leftCount: l.leftCount,
         end: l.end,
       })),
-      savings: savings(accounts, ((totals ? Math.round(totals.value * 100) : 0) + valueOnly - ppk) / 100),
+      savings: savings(accounts, ((totals ? grosze(totals.value) : 0) + valueOnly - ppk) / 100),
       accounts: [
         ...accounts.map((a) => ({
           kind: 'bank' as const,
@@ -139,7 +139,7 @@ export class DashboardService {
         income: s.income[i],
         bought: s.bought[i],
       };
-      return Math.round(pnlOf(point, 'total') * 100) / 100;
+      return round2(pnlOf(point, 'total'));
     });
     return lastDays(s.dates, profit, day);
   }

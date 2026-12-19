@@ -21,13 +21,13 @@ import {
   ZUS_KINDS,
 } from './engine.js';
 import { DISCLAIMER, RULES } from './rules.js';
+import { today } from '../common/dates.js';
+import { sumMoney } from '../common/money.js';
+import { date } from '../common/zod.js';
 
-const isoDay = z.iso
-  .date('Podaj datę')
-  .refine((d) => d >= '1990-01-01' && d <= '2100-12-31', 'Podaj datę jako RRRR-MM-DD');
 const LUMP_RATES = [...new Set(Object.values(RULES).flatMap((r) => r.lumpRates))];
 
-export const DayQuery = z.object({ day: isoDay.optional() });
+export const DayQuery = z.object({ day: date.optional() });
 
 export const BusinessBody = z
   .object({
@@ -58,7 +58,7 @@ export type BusinessBody = z.infer<typeof BusinessBody>;
 export const NewLease = z.object({
   name: z.string({ error: 'Podaj nazwę' }).trim().min(1, 'Podaj nazwę').max(60, 'Najwyżej 60 znaków'),
   lessor: z.string().trim().max(60, 'Najwyżej 60 znaków').default(''),
-  firstDue: isoDay,
+  firstDue: date,
   months: z
     .number({ error: 'Podaj liczbę rat' })
     .int('Liczba rat musi być całkowita')
@@ -91,8 +91,6 @@ interface LeaseRow {
 
 const BUSINESS = `b.id, b.name, b.user_id AS "ownerId", u.name AS owner, b.account_id AS "accountId", b.tax,
   b.lump_rate AS "lumpRate", b.zus, b.zus_base AS "zusBase", b.sickness, b.vat`;
-const today = () => new Date().toISOString().slice(0, 10);
-const sum = (xs: number[]) => xs.reduce((s, x) => s + Math.round(x * 100), 0) / 100;
 
 /** A payment of the coming weeks: a tax, ZUS or a lease installment. */
 export interface Payment {
@@ -144,10 +142,10 @@ export class BusinessService {
   async details(m: Member, id: number, day = today()) {
     const scope = await this.access.scope(m);
     scope.need('business', id, 'balance');
-    const b = (await this.db.one<BusinessRow>(
+    const b = await this.db.first<BusinessRow>(
       `SELECT ${BUSINESS} FROM businesses b JOIN users u ON u.id = b.user_id WHERE b.id = $1`,
       [id],
-    ))!;
+    );
     const month = day.slice(0, 7);
     const account = b.accountId
       ? ((await this.bank.accounts(scope)).find((a) => a.id === b.accountId) ?? null)
@@ -196,8 +194,8 @@ export class BusinessService {
         .filter((d) => d > day && d <= until)
         .map((date) => ({ kind: 'lease' as const, date, amount: l.installment, name: l.name, period: null })),
     );
-    const reserve = sum(taxes.map((t) => t.amount));
-    const zus = now ? sum([now.social.total, now.health]) : 0;
+    const reserve = sumMoney(taxes.map((t) => t.amount));
+    const zus = now ? sumMoney([now.social.total, now.health]) : 0;
     const costs = monthlyCosts(flows, month, zus);
     const safe = rules && balance !== null ? safePayout(balance, reserve, costs) : null;
     return {

@@ -1,3 +1,4 @@
+import { grosze, round2, sumMoney } from '../common/money.js';
 import { addMonths } from '../envelopes/engine.js';
 import { addMonths as shiftDate } from '../loans/engine.js';
 import type { BusinessRules } from './rules.js';
@@ -35,8 +36,6 @@ export interface Due {
   period: string;
 }
 
-const r2 = (x: number) => Math.round(x * 100) / 100;
-const sum = (xs: number[]) => xs.reduce((s, x) => s + Math.round(x * 100), 0) / 100;
 const dueOn = (month: string, day: number) => `${addMonths(month, 1)}-${String(day).padStart(2, '0')}`;
 const quarterEnd = (month: string) => {
   const m = Number(month.slice(5, 7));
@@ -53,7 +52,7 @@ export function socialOf(rules: BusinessRules, s: Pick<Settings, 'zus' | 'zusBas
         : s.zus === 'small_plus'
           ? Math.min(rules.fullBase, Math.max(rules.preferentialBase, s.zusBase ?? rules.fullBase))
           : 0;
-  const part = (rate: number) => r2(base * rate);
+  const part = (rate: number) => round2(base * rate);
   const items = {
     pension: part(rules.social.pension),
     disability: part(rules.social.disability),
@@ -61,7 +60,7 @@ export function socialOf(rules: BusinessRules, s: Pick<Settings, 'zus' | 'zusBas
     accident: part(rules.social.accident),
     labourFund: base >= rules.minimumWage ? part(rules.social.labourFund) : 0,
   };
-  return { base, ...items, total: sum(Object.values(items)) };
+  return { base, ...items, total: sumMoney(Object.values(items)) };
 }
 
 /** Monthly health contribution; for the lump sum by revenue from the start of the year. */
@@ -74,7 +73,7 @@ export function healthOf(
 ) {
   if (tax === 'lump') return rules.health.lump.find((t) => yearRevenue <= t.upTo)!.amount;
   const minimum = month.endsWith('-01') ? rules.health.minimumJanuary : rules.health.minimum;
-  return Math.max(minimum, r2(rules.health[tax] * Math.max(0, income)));
+  return Math.max(minimum, round2(rules.health[tax] * Math.max(0, income)));
 }
 
 /** Income tax from the start of the year, in whole złoty. */
@@ -133,13 +132,18 @@ export function settle(rules: BusinessRules, s: Settings, flows: MonthFlow[], mo
 
   const vatOf = (list: string[]) => {
     const f = list.map((m) => byMonth.get(m) ?? { month: m, revenue: 0, costs: 0 });
-    const balance = sum(f.map((x) => x.revenue)) - sum(f.map((x) => x.costs));
-    return r2(Math.max(0, (balance * rules.vat) / (1 + rules.vat)));
+    const balance = sumMoney(f.map((x) => x.revenue)) - sumMoney(f.map((x) => x.costs));
+    return round2(Math.max(0, (balance * rules.vat) / (1 + rules.vat)));
   };
   const end = quarterEnd(month);
   const quarter = [addMonths(end, -2), addMonths(end, -1), end].filter((m) => m <= month);
   const dues: Due[] = [
-    { kind: 'zus', date: dueOn(month, rules.due.zus), amount: sum([social.total, health]), period: month },
+    {
+      kind: 'zus',
+      date: dueOn(month, rules.due.zus),
+      amount: sumMoney([social.total, health]),
+      period: month,
+    },
     { kind: 'pit', date: dueOn(month, rules.due.pit), amount: pit, period: month },
   ];
   if (s.vat === 'monthly') {
@@ -180,10 +184,10 @@ export function monthFlows(txs: BusinessTx[]) {
     let f = out.get(month);
     if (!f) out.set(month, (f = { month, revenue: 0, costs: 0, payouts: 0, paid: new Set() }));
     const due = t.amount < 0 ? publicDue(t.text) : null;
-    if (t.amount > 0) f.revenue = sum([f.revenue, t.amount]);
-    else if (t.payout) f.payouts = sum([f.payouts, -t.amount]);
+    if (t.amount > 0) f.revenue = sumMoney([f.revenue, t.amount]);
+    else if (t.payout) f.payouts = sumMoney([f.payouts, -t.amount]);
     else if (due) f.paid.add(due);
-    else f.costs = sum([f.costs, -t.amount]);
+    else f.costs = sumMoney([f.costs, -t.amount]);
   }
   return out;
 }
@@ -213,35 +217,35 @@ export function payoutHistory(
     const rate = vat(Number(m.slice(0, 4)));
     return {
       month: m,
-      revenue: rate === null ? null : r2((f?.revenue ?? 0) / (1 + rate)),
+      revenue: rate === null ? null : round2((f?.revenue ?? 0) / (1 + rate)),
       payouts: f?.payouts ?? 0,
     };
   });
   const known = months.filter((m) => m.revenue !== null);
-  const revenue = sum(known.map((m) => m.revenue!));
-  const payouts = sum(known.map((m) => m.payouts!));
+  const revenue = sumMoney(known.map((m) => m.revenue!));
+  const payouts = sumMoney(known.map((m) => m.payouts!));
   return { months, revenue, payouts, share: revenue > 0 ? payouts / revenue : null };
 }
 
 /** Average costs of the full months before `month`, at most `count` of them, plus monthly ZUS. */
 export function monthlyCosts(flows: Map<string, MonthFlow>, month: string, zus: number, count = 3) {
   const past = [...Array(count)].map((_, i) => flows.get(addMonths(month, -1 - i))?.costs ?? 0);
-  return r2(sum(past) / count + zus);
+  return round2(sumMoney(past) / count + zus);
 }
 
 /** Balance minus the reserve for taxes and ZUS minus `bufferMonths` of costs. */
 export function safePayout(balance: number, reserve: number, costs: number, bufferMonths = 2) {
-  const buffer = r2(costs * bufferMonths);
-  return { buffer, safe: r2(balance - reserve - buffer) };
+  const buffer = round2(costs * bufferMonths);
+  return { buffer, safe: round2(balance - reserve - buffer) };
 }
 
 /** Each payment in date order is set aside while the balance still covers it and all before it. */
 export function coverage<T extends { date: string; amount: number }>(dues: T[], balance: number) {
-  let left = Math.round(balance * 100);
+  let left = grosze(balance);
   return [...dues]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((d) => {
-      left -= Math.round(d.amount * 100);
+      left -= grosze(d.amount);
       return { ...d, covered: left >= 0, missing: left >= 0 ? 0 : Math.min(d.amount, -left / 100) };
     });
 }
@@ -260,7 +264,7 @@ export function leaseStatus(l: Lease, day: string) {
   return {
     paid,
     left: l.months - paid,
-    rest: r2((l.months - paid) * l.installment),
+    rest: round2((l.months - paid) * l.installment),
     next: dates[paid] ?? null,
     end: dates[dates.length - 1],
     dates,

@@ -10,6 +10,8 @@ import {
   seesPersonal,
   Writes,
 } from '../common/access.js';
+import { daysBetween, today } from '../common/dates.js';
+import { round } from '../common/money.js';
 import { Db } from '../db/db.service.js';
 import {
   annex,
@@ -119,7 +121,7 @@ const loanRules = (b: z.infer<typeof LoanFields>, ctx: z.RefinementCtx) => {
 /** Without a fixed period the rate is the index plus the margin from the start. */
 const settle = (b: z.infer<typeof LoanFields>) => ({
   ...b,
-  rate: b.rateType === 'variable' ? round4(b.indexRate! + b.margin!) : b.rate!,
+  rate: b.rateType === 'variable' ? round(b.indexRate! + b.margin!, 4) : b.rate!,
   fixedUntil: b.rateType === 'periodic' ? b.fixedUntil : null,
   indexName: b.rateType === 'fixed' ? '' : b.indexName,
   indexRate: b.rateType === 'fixed' ? null : b.indexRate,
@@ -272,9 +274,6 @@ const values = (b: NewLoan) => [
   b.dueDay,
   b.envelopeId,
 ];
-const today = () => new Date().toISOString().slice(0, 10);
-const gap = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86_400_000);
-const round4 = (x: number) => Math.round(x * 1e4) / 1e4;
 const toEvent = (e: EventRow): LoanEvent =>
   e.type === 'rate'
     ? { type: 'rate', date: e.date, rate: e.rate! }
@@ -285,12 +284,12 @@ const toEvent = (e: EventRow): LoanEvent =>
 type Terms = Omit<NewLoan, 'name' | 'bank' | 'homeValue' | 'payer' | 'accountId' | 'dueDay' | 'envelopeId'>;
 
 /** Index plus margin after the fixed period, or none for a fixed rate. */
-export const ratePlan = (l: Terms): RatePlan | null =>
+const ratePlan = (l: Terms): RatePlan | null =>
   l.rateType === 'fixed'
     ? null
     : {
         fixedUntil: l.rateType === 'periodic' ? l.fixedUntil : null,
-        forecast: round4(l.indexRate! + l.margin!),
+        forecast: round(l.indexRate! + l.margin!, 4),
       };
 const feeOf = (l: Terms): Fee | null => (l.feePercent ? { percent: l.feePercent, until: l.feeUntil } : null);
 /** What the schedule needs: the rate changes the contract implies first, so recorded ones win. */
@@ -506,12 +505,12 @@ export class LoansService {
     const day = today();
     const after = summary(loan, [...events, { id: 0, ...row }], day);
     if (dryRun) return { id: null, before: summary(loan, events, day), after };
-    const saved = await this.db.one<{ id: number }>(
+    const saved = await this.db.first<{ id: number }>(
       `INSERT INTO loan_events (loan_id, type, date, amount, rate, effect)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [loan.id, row.type, row.date, row.amount, row.rate, row.effect],
     );
-    return { id: saved!.id, after };
+    return { id: saved.id, after };
   }
 
   @Writes()
@@ -591,8 +590,8 @@ export class LoansService {
     const rows = schedule(loan, eventsOf(loan, events, today()));
     const near = rows
       .map((r) => dueDate(r.date, loan.dueDay))
-      .sort((a, b) => Math.abs(gap(a, tx.date)) - Math.abs(gap(b, tx.date)))[0];
-    if (!near || Math.abs(gap(near, tx.date)) > 31)
+      .sort((a, b) => Math.abs(daysBetween(tx.date, a)) - Math.abs(daysBetween(tx.date, b)))[0];
+    if (!near || Math.abs(daysBetween(tx.date, near)) > 31)
       throw new BadRequestException('Kredyt nie ma raty blisko daty tej transakcji.');
     await this.db.tx(async (q) => {
       await q.query('DELETE FROM loan_payments WHERE tx_id = $1', [txId]);
@@ -692,7 +691,7 @@ export class LoansService {
   /** Installments due within about a month of `around`, with the debits that paid them, as the member sees them. */
   private async paid(scope: Scope, loan: LoanRow, rows: Installment[], around: string): Promise<Paid[]> {
     if (loan.accountId === null || !scope.allows('bank', loan.accountId, 'full')) return [];
-    const near = rows.filter((r) => Math.abs(gap(dueDate(r.date, loan.dueDay), around)) <= 40);
+    const near = rows.filter((r) => Math.abs(daysBetween(around, dueDate(r.date, loan.dueDay))) <= 40);
     if (!near.length) return [];
     const [debits, pins] = await Promise.all([
       this.db.query<Debit>(
@@ -788,7 +787,7 @@ export class LoansService {
   ): Promise<{ loan: LoanTerms & LoanRow; events: EventRow[] }> {
     const scope = 'member' in m ? m : await this.access.scope(m);
     scope.needRow('loan', id, need, 'Nie ma takiego kredytu.');
-    const loan = (await this.db.one<LoanRow>(`SELECT ${LOAN} FROM loans WHERE id = $1`, [id]))!;
+    const loan = await this.db.first<LoanRow>(`SELECT ${LOAN} FROM loans WHERE id = $1`, [id]);
     const events = await this.db.query<EventRow>(
       'SELECT id, type, date, amount, rate, effect FROM loan_events WHERE loan_id = $1 ORDER BY date, id',
       [id],

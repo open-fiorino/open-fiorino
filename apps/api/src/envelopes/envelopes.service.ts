@@ -28,10 +28,9 @@ import {
   summarize,
   unplanned,
 } from './engine.js';
+import { sumMoney } from '../common/money.js';
+import { month } from '../common/zod.js';
 
-const month = z
-  .string({ error: 'Podaj miesiąc' })
-  .regex(/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/, 'Podaj miesiąc jako RRRR-MM');
 const name = z.string({ error: 'Podaj nazwę' }).trim().min(1, 'Podaj nazwę').max(40, 'Najwyżej 40 znaków');
 const group = z.enum(GROUPS, { error: 'Wybierz grupę' });
 const plan = z
@@ -111,7 +110,7 @@ const SPENDING = `NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AN
 const CARRY = `SELECT x.amount FROM envelope_plans x WHERE x.envelope_id = e.id AND x.month < $2::date
                ORDER BY x.month DESC LIMIT 1`;
 
-const sum = (xs: { amount: number }[]) => xs.reduce((s, x) => s + Math.round(x.amount * 100), 0) / 100;
+const sum = (xs: { amount: number }[]) => sumMoney(xs.map((x) => x.amount));
 
 interface Row {
   id: number;
@@ -215,7 +214,7 @@ export class EnvelopesService {
     to: string,
   ) {
     const income = await this.income(this.db, scope, from, to);
-    const deficit = overspend(envelopes).reduce((s, e) => s + Math.round(e.amount * 100), 0) / 100;
+    const deficit = sum(overspend(envelopes));
     return {
       buffer: { id: b.id, name: b.name, plan: b.plan, left: b.plan, carried: b.carried, deficit },
       inflow: { income, free: Math.max(0, unplanned(income, all)) },

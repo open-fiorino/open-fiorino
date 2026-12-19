@@ -1,3 +1,4 @@
+import { round2 } from '../../../common/money.js';
 import type { Cell } from '../../sheets.js';
 import { BrokerFormatError, type BrokerFile, type OpType, type ParsedOp } from '../adapter.js';
 import { classify, parseNumber, parseTime, rowIds, symbolOf } from '../common.js';
@@ -83,8 +84,6 @@ function tradeInText(s: string): { quantity: number; price: number | null } | nu
   const quantity = parseNumber(m[1]);
   return quantity > 0 ? { quantity, price: m[2] ? parseNumber(m[2]) : null } : null;
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function accountOf(lines: Cell[][]): string | null {
   for (const r of lines) {

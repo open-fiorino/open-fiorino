@@ -16,6 +16,8 @@ import {
 } from './relief.js';
 import { OKI, PPK, RELIEF, RELIEF_SOURCES, reliefFor } from './relief-rules.js';
 import { rulesFor } from './rules.js';
+import { today } from '../common/dates.js';
+import { grosze } from '../common/money.js';
 
 export const ReliefSettings = z.object({
   rate: z.union(
@@ -43,8 +45,6 @@ interface AccountRow {
   wrapper: Kind | 'ppk' | 'oki';
   owner: number | null;
 }
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 @Injectable()
 export class ReliefService {
@@ -134,7 +134,7 @@ export class ReliefService {
         const rows = list.map((a) => {
           const counted = deposits
             .filter((d) => d.accountId === a.id && d.date.startsWith(String(year)))
-            .reduce((s, d) => s + Math.round(d.amount * 100), 0);
+            .reduce((s, d) => s + grosze(d.amount), 0);
           const own = statedOf.get(a.id) ?? null;
           return {
             id: a.id,

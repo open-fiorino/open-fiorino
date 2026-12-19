@@ -4,6 +4,7 @@ import { FxSource, InflationSource, PriceSource } from './sources.js';
 import { toYahoo } from './symbols.js';
 
 import { majorOf } from './currency.js';
+import { addDays, today } from '../common/dates.js';
 
 const HOURS = 3_600_000;
 
@@ -12,9 +13,6 @@ export const DEFAULT_BENCHMARK = 'VWCE.DE';
 /** Ids of every fund some household compares with, the default included. */
 const BENCHMARKS = `SELECT benchmark_id AS id FROM portfolio_plans WHERE benchmark_id IS NOT NULL
   UNION SELECT id FROM instruments WHERE symbol = '${DEFAULT_BENCHMARK}'`;
-const today = () => new Date().toISOString().slice(0, 10);
-const daysBefore = (d: string, n: number) =>
-  new Date(Date.parse(d) - n * 86_400_000).toISOString().slice(0, 10);
 
 @Injectable()
 export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -170,7 +168,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   /** Makes sure rates cover `from`..today, fetching only the missing ends. */
   async ensureFx(currency: string, from: string): Promise<void> {
     if (currency === 'PLN') return;
-    const start = daysBefore(from, 14);
+    const start = addDays(from, -14);
     const have = await this.db.one<{ a: string | null; b: string | null }>(
       'SELECT min(date) AS a, max(date) AS b FROM fx_rates WHERE currency = $1',
       [currency],
@@ -179,8 +177,8 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
     if (!have?.a || !have.b) ranges.push([start, today()]);
     else {
       // Rates start with table A in 2002 and skip free days, hence the slack.
-      if (have.a > daysBefore(from, 4) && have.a > '2002-01-10') ranges.push([start, daysBefore(have.a, 1)]);
-      if (have.b < today()) ranges.push([daysBefore(have.b, -1), today()]);
+      if (have.a > addDays(from, -4) && have.a > '2002-01-10') ranges.push([start, addDays(have.a, -1)]);
+      if (have.b < today()) ranges.push([addDays(have.b, 1), today()]);
     }
     for (const [a, b] of ranges) {
       const rates = await this.fx.rates(currency, a < '2002-01-02' ? '2002-01-02' : a, b);

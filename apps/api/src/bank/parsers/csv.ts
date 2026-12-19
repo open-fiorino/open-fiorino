@@ -1,5 +1,5 @@
 export type Sep = ';' | ',' | '\t';
-export const SEPARATORS: Sep[] = [';', ',', '\t'];
+const SEPARATORS: Sep[] = [';', ',', '\t'];
 
 export function splitCsv(text: string, sep: Sep): string[][] {
   const rows: string[][] = [];

@@ -1,10 +1,11 @@
 /** Which bank transaction paid which installment. Pure: no database, no clock. */
+import { daysBetween } from '../common/dates.js';
 import type { Installment } from './engine.js';
 
 /** Share of the installment a debit may differ by and still be it. */
 export const AMOUNT_TOLERANCE = 0.02;
 /** Days a debit may come before or after the day of collection. */
-export const DAY_TOLERANCE = 5;
+const DAY_TOLERANCE = 5;
 
 export interface Debit {
   id: number;
@@ -31,9 +32,6 @@ export interface Paid {
 
 export type PaymentState = 'paid' | 'waiting' | 'late';
 
-const DAY = 86_400_000;
-const days = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / DAY);
-
 /** `YYYY-MM-01` of a day. */
 export const monthOf = (iso: string) => `${iso.slice(0, 7)}-01`;
 
@@ -50,7 +48,7 @@ export function fits(d: Debit, payment: number, due: string): boolean {
   if (d.amount >= 0 || payment <= 0) return false;
   return (
     Math.abs(-d.amount - payment) <= payment * AMOUNT_TOLERANCE + 1e-9 &&
-    Math.abs(days(d.date, due)) <= DAY_TOLERANCE
+    Math.abs(daysBetween(due, d.date)) <= DAY_TOLERANCE
   );
 }
 
@@ -69,7 +67,7 @@ export function match(rows: Installment[], dueDay: number | null, debits: Debit[
       .filter((d) => !used.has(d.id) && fits(d, row.payment, due))
       .sort(
         (a, b) =>
-          Math.abs(days(a.date, due)) - Math.abs(days(b.date, due)) ||
+          Math.abs(daysBetween(due, a.date)) - Math.abs(daysBetween(due, b.date)) ||
           Math.abs(-a.amount - row.payment) - Math.abs(-b.amount - row.payment) ||
           a.id - b.id,
       )[0];
@@ -81,7 +79,7 @@ export function match(rows: Installment[], dueDay: number | null, debits: Debit[
 /** Paid once a debit is found; late when none came within 5 days after the day of collection. */
 export function stateOf(p: Paid, today: string): PaymentState {
   if (p.txId !== null) return 'paid';
-  return days(today, p.due) > DAY_TOLERANCE ? 'late' : 'waiting';
+  return daysBetween(p.due, today) > DAY_TOLERANCE ? 'late' : 'waiting';
 }
 
 /** The installment collected in the month of `today`, if the loan has one then. */

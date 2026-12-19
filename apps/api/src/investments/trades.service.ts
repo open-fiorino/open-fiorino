@@ -11,6 +11,8 @@ import { cleanSymbol, marketCurrency, toYahoo } from '../prices/symbols.js';
 import type { AccountType, BrokerId } from './brokers.js';
 import { BOND_NOMINAL, bondSeries, bondSymbol, parseBondSymbol } from './bonds.js';
 import { type FxSource, rateOf } from './engine.js';
+import { today } from '../common/dates.js';
+import { round2 } from '../common/money.js';
 
 const day = z
   .string()
@@ -19,10 +21,7 @@ const day = z
     (d) => !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d),
     'Nie ma takiego dnia',
   )
-  .refine(
-    (d) => d >= '1991-04-16' && d <= new Date().toISOString().slice(0, 10),
-    'Data musi być z przeszłości',
-  );
+  .refine((d) => d >= '1991-04-16' && d <= today(), 'Data musi być z przeszłości');
 
 export const TradeInput = z.object({
   type: z
@@ -119,7 +118,7 @@ const plDay = (d: string) => `${Number(d.slice(8))}.${d.slice(5, 7)}.${d.slice(0
  * A purchase of treasury bonds names the series (`EDO0534`); it is saved as that series bought on
  * that day, at the issue price unless another one is given. Anything else passes unchanged.
  */
-export function asBond(i: TradeInput, accountCurrency: string): TradeInput {
+function asBond(i: TradeInput, accountCurrency: string): TradeInput {
   const series = i.symbol ? bondSeries(i.symbol) : null;
   const held = i.symbol ? parseBondSymbol(i.symbol) : null;
   if (!series && !held) return i;
@@ -188,10 +187,10 @@ export class TradesService {
     const account =
       typeof target === 'object'
         ? { id: 0, currency: target.currency ?? 'PLN' }
-        : (await this.db.one<{ id: number; currency: string }>(
+        : await this.db.first<{ id: number; currency: string }>(
             'SELECT id, currency FROM broker_accounts WHERE id = $1',
             [target],
-          ))!;
+          );
 
     const prepared = items.map((i) => {
       try {
@@ -343,7 +342,7 @@ export class TradesService {
     if (i.fxRate && quote && majorOf(quote) === currency) {
       throw new Error(`Cena i rachunek są w ${currency}. Zostaw kurs pusty.`);
     }
-    const typed = i.amount ? Math.round(i.amount * 100) / 100 : null;
+    const typed = i.amount ? round2(i.amount) : null;
     const same = !quote || majorOf(quote) === currency;
     if (!trade) {
       if (!typed) throw new Error('Podaj kwotę.');
@@ -368,7 +367,7 @@ export class TradesService {
       () => nbp,
     );
     return {
-      amount: typed ?? Math.round(i.quantity! * i.price! * rate * 100) / 100,
+      amount: typed ?? round2(i.quantity! * i.price! * rate),
       priceCurrency: quote,
       fxRate: rate,
       fxSource: source,

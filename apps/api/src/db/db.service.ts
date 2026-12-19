@@ -30,6 +30,13 @@ export class Db implements Queryable, OnApplicationShutdown {
     return (await this.query<T>(sql, params))[0];
   }
 
+  /** The first row of a query that always returns one, such as `INSERT … RETURNING` or an aggregate. */
+  async first<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T> {
+    const row = await this.one<T>(sql, params);
+    if (!row) throw new Error('The query returned no row.');
+    return row;
+  }
+
   /** `dryRun` runs every check and change, then rolls them back: a trial that saves nothing. */
   async tx<T>(fn: (q: Queryable) => Promise<T>, dryRun = false): Promise<T> {
     const client = await this.pool.connect();

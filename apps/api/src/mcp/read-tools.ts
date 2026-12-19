@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import type { User } from '../auth/auth.service.js';
 import { BankService, TRANSACTIONS } from '../bank/bank.service.js';
+import { thisMonth, thisYear, today } from '../common/dates.js';
 import { listSchema } from '../common/list.js';
 import { EnvelopesService, MonthQuery } from '../envelopes/envelopes.service.js';
 import { ACCOUNT_TYPES } from '../investments/brokers.js';
@@ -43,9 +44,6 @@ const tool = <S extends z.ZodObject>(
 ): ReadTool => ({ name, description, input, run: run as ReadTool['run'] });
 
 const isoDay = z.iso.date();
-const thisMonth = () => new Date().toISOString().slice(0, 7);
-const thisYear = () => new Date().getUTCFullYear();
-const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * Tools that only read, shared by the MCP server and the chat. Each runs as the person who asks, through the

@@ -1,9 +1,8 @@
-const cents = (x: number) => Math.round(x * 100);
-const DAY_MS = 86_400_000;
-const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+import { addDays, daysBetween } from '../common/dates.js';
+import { grosze } from '../common/money.js';
 
 /** Spending faster than time by more than this share of the plan counts as too fast. */
-export const FAST_MARGIN = 0.05;
+const FAST_MARGIN = 0.05;
 /** A statement older than this many days is worth replacing with a fresh one. */
 export const OLD_STATEMENT_DAYS = 30;
 
@@ -22,11 +21,11 @@ export interface Pace {
 
 /** How the month's spending keeps up with the month itself. */
 export function pace(plan: number, spent: number, day: string, from: string, to: string): Pace {
-  const length = days(from, to) + 1;
+  const length = daysBetween(from, to) + 1;
   const clamp = (n: number) => Math.min(Math.max(n, 0), length);
-  const passed = clamp(days(from, day) + 1);
-  const daysLeft = clamp(days(day, to) + 1);
-  const left = (cents(plan) - cents(spent)) / 100;
+  const passed = clamp(daysBetween(from, day) + 1);
+  const daysLeft = clamp(daysBetween(day, to) + 1);
+  const left = (grosze(plan) - grosze(spent)) / 100;
   const spentShare = plan > 0 ? spent / plan : null;
   const timeShare = passed / length;
   const state =
@@ -34,7 +33,7 @@ export function pace(plan: number, spent: number, day: string, from: string, to:
   return {
     left,
     daysLeft,
-    perDay: left > 0 && daysLeft > 0 ? Math.floor(cents(left) / daysLeft) / 100 : 0,
+    perDay: left > 0 && daysLeft > 0 ? Math.floor(grosze(left) / daysLeft) / 100 : 0,
     spentShare,
     timeShare,
     state,
@@ -47,9 +46,9 @@ export function pace(plan: number, spent: number, day: string, from: string, to:
  */
 export function savings(accounts: { balance: number | null; rate: number | null }[], investments: number) {
   const counted = accounts.filter((a) => a.balance !== null && a.rate !== null);
-  const bank = counted.reduce((s, a) => s + cents(a.balance! * a.rate!), 0);
+  const bank = counted.reduce((s, a) => s + grosze(a.balance! * a.rate!), 0);
   return {
-    total: (bank + cents(investments)) / 100,
+    total: (bank + grosze(investments)) / 100,
     bank: bank / 100,
     investments,
     skipped: accounts.length - counted.length,
@@ -58,7 +57,7 @@ export function savings(accounts: { balance: number | null; rate: number | null 
 
 /** The last `n` days of a daily series, as dates and values. */
 export function lastDays(dates: string[], values: number[], day: string, n = 365) {
-  const start = new Date(Date.parse(day) - n * DAY_MS).toISOString().slice(0, 10);
+  const start = addDays(day, -n);
   const i = dates.findIndex((d) => d >= start);
   const from = i < 0 ? dates.length : i;
   return { dates: dates.slice(from), values: values.slice(from) };

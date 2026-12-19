@@ -1,3 +1,4 @@
+import { addDays } from '../common/dates.js';
 import { majorOf, unitOf } from '../prices/currency.js';
 
 /**
@@ -179,7 +180,6 @@ interface Position {
 const EPS = 1e-7;
 const INCOME = new Set(['dividend', 'tax', 'fee', 'interest']);
 
-const nextDay = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const isWeekend = (d: string) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay());
 
 /** Cursor over a date-ordered list: last item not later than the asked day. Days must not go back. */
@@ -371,7 +371,7 @@ export function valuate(
   };
 
   let i = 0;
-  for (let day = relevant[0].date; day <= to; day = nextDay(day)) {
+  for (let day = relevant[0].date; day <= to; day = addDays(day, 1)) {
     let touched = false;
     while (i < relevant.length && relevant[i].date <= day) {
       apply(relevant[i++]);

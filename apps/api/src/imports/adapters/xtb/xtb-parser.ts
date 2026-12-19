@@ -1,3 +1,4 @@
+import { round2 } from '../../../common/money.js';
 import type { Cell, Sheets } from '../../sheets.js';
 import { BrokerFormatError, type BrokerFile, type OpType, type ParsedOp } from '../adapter.js';
 import { parseNumber, parseTime } from '../common.js';
@@ -157,7 +158,7 @@ function mergeCloseTrades(ops: ParsedOp[]): ParsedOp[] {
   }
   const drop = new Set<ParsedOp>();
   for (const [sale, profit] of pairs) {
-    if (summed <= alone) sale.amount = Math.round((sale.amount + profit.amount) * 100) / 100;
+    if (summed <= alone) sale.amount = round2(sale.amount + profit.amount);
     drop.add(profit);
   }
   return ops.filter((o) => !drop.has(o));
@@ -248,7 +249,7 @@ export function parseXtb(sheets: Sheets, filename = ''): XtbFile {
       name: String(get(r, 'name') ?? '').trim() || null,
       quantity: type === 'buy' || type === 'sell' ? trade!.quantity : null,
       price: type === 'buy' || type === 'sell' ? trade!.price : null,
-      amount: Math.round(amount * 100) / 100,
+      amount: round2(amount),
       comment,
     });
   }

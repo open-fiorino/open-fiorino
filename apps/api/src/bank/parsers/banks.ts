@@ -1,3 +1,4 @@
+import { round2 } from '../../common/money.js';
 import {
   type BankId,
   clean,
@@ -53,7 +54,7 @@ const PKO_LABELS: Record<string, 'title' | 'name' | 'account' | 'place'> = {
   lokalizacja: 'place',
 };
 
-export const LAYOUTS: Layout[] = [
+const LAYOUTS: Layout[] = [
   {
     bank: 'mbank',
     bankName: 'mBank',
@@ -182,7 +183,7 @@ export const LAYOUTS: Layout[] = [
             ? ''
             : (debit && d === null) || (credit && c === null)
               ? null
-              : Math.round(((c ?? 0) - Math.abs(d ?? 0)) * 100) / 100,
+              : round2((c ?? 0) - Math.abs(d ?? 0)),
         description: get('opis') || get('rodzaj transakcji'),
         counterparty: get('odbiorca/zleceniodawca'),
         counterAccount: normalizeAccount(get('na konto/z konta')),

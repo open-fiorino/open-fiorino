@@ -34,6 +34,7 @@ import { type Attachment, parseHead, parseMail } from './mime.js';
 import { ADAPTERS } from '../imports/adapters/index.js';
 import { readPdf } from './pdf.js';
 import { Secrets } from './secrets.js';
+import { addDays, today } from '../common/dates.js';
 
 const STATUSES = [
   'imported',
@@ -119,8 +120,6 @@ export class MailSettings {
     readonly resolve?: Resolver,
   ) {}
 }
-
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
 @Injectable()
 export class MailService implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -331,7 +330,9 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
       const sameFolder = box.uidValidity === folder.uidValidity;
       const after = sameFolder ? box.lastUid : 0;
       const since =
-        box.checkedAt && !sameFolder ? box.checkedAt.toISOString().slice(0, 10) : daysAgo(FIRST_CHECK_DAYS);
+        box.checkedAt && !sameFolder
+          ? box.checkedAt.toISOString().slice(0, 10)
+          : addDays(today(), -FIRST_CHECK_DAYS);
       const uids = (await folder.search(after, since)).slice(0, BATCH);
       const known = new Set(
         (

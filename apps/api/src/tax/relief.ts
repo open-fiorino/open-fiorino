@@ -1,12 +1,12 @@
+import { daysBetween, monthEnd } from '../common/dates.js';
+import { grosze, round2 } from '../common/money.js';
+
 /** Accounts with a tax relief: what was paid in a year against the limit, the IKZE deduction, PPK payers. */
 
 export type Payer = 'self' | 'employer' | 'state';
 export const PAYERS: readonly Payer[] = ['self', 'employer', 'state'];
 export const IKZE_RATES = [12, 19, 32] as const;
 export type IkzeRate = (typeof IKZE_RATES)[number];
-
-const cents = (x: number) => Math.round(x * 100);
-const round2 = (x: number) => cents(x) / 100;
 
 export interface LimitState {
   limit: number;
@@ -20,8 +20,8 @@ export interface LimitState {
 }
 
 export function limitState(paid: number, limit: number): LimitState {
-  const p = cents(paid);
-  const l = cents(limit);
+  const p = grosze(paid);
+  const l = grosze(limit);
   return {
     limit: round2(limit),
     paid: p / 100,
@@ -63,8 +63,8 @@ export function ppkSplit(deposits: PpkDeposit[], year: number): { year: Split; t
   for (const d of deposits) {
     if (d.amount <= 0) continue;
     const who = payerOf(d.payer, d.comment);
-    t[who] += cents(d.amount);
-    if (Number(d.date.slice(0, 4)) === year) y[who] += cents(d.amount);
+    t[who] += grosze(d.amount);
+    if (Number(d.date.slice(0, 4)) === year) y[who] += grosze(d.amount);
   }
   const back = (s: Split): Split => ({
     self: s.self / 100,
@@ -81,15 +81,11 @@ export interface Term {
   days: number;
 }
 
-const DAY = 86_400_000;
-const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
-const lastOfFebruary = (year: number) => new Date(Date.UTC(year, 2, 0)).toISOString().slice(0, 10);
-
 /** Tax dates of a year in order, counted from `today`. `oki`: the day OKI starts, when the act is in force. */
 export function terms(year: number, today: string, pitDeadline: string, oki: string | null = null): Term[] {
   const list: Omit<Term, 'days'>[] = [
     { date: `${year}-12-31`, text: `Ostatni dzień wpłat na IKE i IKZE za ${year}` },
-    { date: lastOfFebruary(year + 1), text: `Makler przysyła PIT-8C za ${year}` },
+    { date: monthEnd(year + 1, 2), text: `Makler przysyła PIT-8C za ${year}` },
     { date: pitDeadline, text: `Zeznania roczne (PIT-36, PIT-37, PIT-38) i zapłata podatku za ${year}` },
   ];
   if (oki && oki.startsWith(String(year + 1)))

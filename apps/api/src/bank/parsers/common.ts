@@ -1,3 +1,6 @@
+import { round2 } from '../../common/money.js';
+import { plural } from '../../mail/engine.js';
+
 export type BankId = 'mbank' | 'pko' | 'ing' | 'santander' | 'pekao' | 'millennium' | 'mt940' | 'custom';
 
 export interface StatementRow {
@@ -88,7 +91,7 @@ export function parseAmount(raw: string, decimal?: ',' | '.'): number | null {
   const thousands = dec === ',' ? '.' : ',';
   s = s.split(thousands).join('').replace(dec, '.');
   if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;
-  return Math.round(Number(s) * 100) / 100 || 0;
+  return round2(Number(s)) || 0;
 }
 
 export function parseDate(raw: string, format?: 'YMD' | 'DMY'): string | null {
@@ -105,9 +108,7 @@ export function parseDate(raw: string, format?: 'YMD' | 'DMY'): string | null {
 const skipped = (n: number) =>
   n === 1
     ? 'Pominięto 1 wiersz, którego nie da się odczytać. Sprawdź go w pliku i dopisz ręcznie.'
-    : `Pominięto ${n} ${
-        n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'wiersze' : 'wierszy'
-      }, których nie da się odczytać. Sprawdź je w pliku i dopisz ręcznie.`;
+    : `Pominięto ${plural(n, 'wiersz', 'wiersze', 'wierszy')}, których nie da się odczytać. Sprawdź je w pliku i dopisz ręcznie.`;
 
 export function finish(
   head: Pick<Statement, 'bank' | 'bankName' | 'format' | 'account' | 'currency'>,

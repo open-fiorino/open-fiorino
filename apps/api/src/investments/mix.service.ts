@@ -19,6 +19,8 @@ import {
   regionOf,
   shares,
 } from './mix.js';
+import { today } from '../common/dates.js';
+import { round } from '../common/money.js';
 
 export type Plan = Record<AssetClass, number>;
 
@@ -53,9 +55,6 @@ export const DIVIDENDS: ListSpec = {
     to: filter.dateTo('o.time'),
   },
 };
-
-const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
-const today = () => new Date().toISOString().slice(0, 10);
 
 @Injectable()
 export class MixService {

@@ -1,3 +1,4 @@
+import { round2 } from '../../common/money.js';
 import { type Cell, readCsv } from '../sheets.js';
 import { BrokerFormatError, type BrokerFile, type ParsedOp, type RawFile } from './adapter.js';
 import { classify, parseNumber, parseTime, rowIds, symbolOf } from './common.js';
@@ -64,7 +65,7 @@ export function parseMapped(file: RawFile, m: BrokerMapping): BrokerFile {
     const quantity = optionalNumber(at(r, m.quantity));
     const price = optionalNumber(at(r, m.price));
     const comment = text(at(r, m.comment));
-    const rounded = Math.round(amount * 100) / 100;
+    const rounded = round2(amount);
     ops.push({
       externalId: id(time, rawType, symbol, quantity, rounded, comment),
       type: classify(rawType, amount),

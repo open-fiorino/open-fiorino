@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { grosze } from '../common/money.js';
 
 export const DEFAULT_CATEGORIES = [
   'Jedzenie i zakupy',
@@ -228,16 +229,14 @@ export interface SplitPart {
   amount: number;
 }
 
-const cents = (x: number) => Math.round(x * 100);
-
 /** Why parts cannot split `amount`: at least two, each with its sign, summing to it to the grosz; null when they can. */
 export function splitError(amount: number, parts: SplitPart[]): string | null {
   if (parts.length < 2) return 'Podział ma co najmniej dwie części.';
-  if (parts.some((p) => cents(p.amount) === 0 || Math.sign(p.amount) !== Math.sign(amount)))
+  if (parts.some((p) => grosze(p.amount) === 0 || Math.sign(p.amount) !== Math.sign(amount)))
     return amount < 0
       ? 'Każda część wydatku to kwota mniejsza od zera.'
       : 'Każda część wpływu to kwota większa od zera.';
-  const rest = cents(amount) - parts.reduce((s, p) => s + cents(p.amount), 0);
+  const rest = grosze(amount) - parts.reduce((s, p) => s + grosze(p.amount), 0);
   if (rest === 0) return null;
   const left = (Math.abs(rest) / 100).toFixed(2).replace('.', ',');
   return Math.sign(rest) === Math.sign(amount)

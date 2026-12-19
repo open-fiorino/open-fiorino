@@ -57,12 +57,12 @@ const FIELDS =
 const USERS = 'users u JOIN households h ON h.id = u.household_id AND u.disabled_at IS NULL';
 const OPEN_INVITE = 'i.used_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()';
 
-export async function hashPassword(pw: string): Promise<string> {
+async function hashPassword(pw: string): Promise<string> {
   const salt = randomBytes(16);
   return `${salt.toString('hex')}:${(await kdf(pw, salt, 64)).toString('hex')}`;
 }
 
-export async function checkPassword(pw: string, stored: string): Promise<boolean> {
+async function checkPassword(pw: string, stored: string): Promise<boolean> {
   const [salt, hash] = stored.split(':').map((x) => Buffer.from(x, 'hex'));
   return timingSafeEqual(await kdf(pw, salt, 64), hash);
 }
@@ -407,11 +407,11 @@ export class AuthService {
   /** The plain token is returned once; only its hash is stored. */
   async createToken(userId: number, name: string, scope: TokenScope) {
     const token = `bilans_${randomBytes(32).toString('base64url')}`;
-    const row = await this.db.one<{ id: number }>(
+    const row = await this.db.first<{ id: number }>(
       'INSERT INTO api_tokens (user_id, name, token_hash, scope) VALUES ($1, $2, $3, $4) RETURNING id',
       [userId, name, sha(token), scope],
     );
-    return { id: row!.id, name, scope, token };
+    return { id: row.id, name, scope, token };
   }
 
   async deleteToken(userId: number, id: number): Promise<void> {

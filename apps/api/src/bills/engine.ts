@@ -1,3 +1,5 @@
+import { addDays, daysBetween } from '../common/dates.js';
+import { fromGrosze, grosze } from '../common/money.js';
 import { addMonths } from '../loans/engine.js';
 
 export const CYCLES = ['monthly', 'bimonthly', 'quarterly', 'yearly'] as const;
@@ -5,7 +7,7 @@ export type Cycle = (typeof CYCLES)[number];
 export type BillKind = 'payment' | 'income';
 
 /** Months between two charges of a cycle. */
-export const STEP: Record<Cycle, number> = { monthly: 1, bimonthly: 2, quarterly: 3, yearly: 12 };
+const STEP: Record<Cycle, number> = { monthly: 1, bimonthly: 2, quarterly: 3, yearly: 12 };
 /** Days between two charges that still fit a cycle, so a charge moved by a weekend keeps its series. */
 const GAP: Record<Cycle, [number, number]> = {
   monthly: [24, 38],
@@ -15,13 +17,13 @@ const GAP: Record<Cycle, [number, number]> = {
 };
 
 /** A payment becomes regular after this many similar charges. */
-export const MIN_CHARGES = 3;
+const MIN_CHARGES = 3;
 /** Two charges of one series differ by at most this share of the larger one. */
 export const AMOUNT_TOLERANCE = 0.35;
 /** Below this share two amounts count as the same price. */
 const SAME_PRICE = 0.01;
 /** A charge this many days from a due date pays it. */
-export const MATCH_DAYS = 7;
+const MATCH_DAYS = 7;
 /** A loan installment and a transaction this many days apart are the same payment. */
 const LOAN_DAYS = 5;
 /** At most this many other charges of the counterparty per gap of a series; more is everyday shopping. */
@@ -29,18 +31,12 @@ const MAX_OTHERS = 2;
 /** Charges of one series are at least this many days apart; closer ones belong to another series. */
 const MIN_GAP = 20;
 
-const DAY = 86_400_000;
-const cents = (x: number) => Math.round(x * 100);
-const zl = (c: number) => c / 100;
-export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
-export const addDays = (iso: string, n: number) =>
-  new Date(Date.parse(`${iso}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-
 /** How many charges a cycle makes in a year. */
-export const perYear = (c: Cycle) => 12 / STEP[c];
+const perYear = (c: Cycle) => 12 / STEP[c];
 /** Average per month: a bill every 2 months counts half in each month. */
-export const monthly = (amount: number, c: Cycle) => zl(Math.round((cents(amount) * perYear(c)) / 12));
-export const yearly = (amount: number, c: Cycle) => zl(cents(amount) * perYear(c));
+export const monthly = (amount: number, c: Cycle) =>
+  fromGrosze(Math.round((grosze(amount) * perYear(c)) / 12));
+export const yearly = (amount: number, c: Cycle) => fromGrosze(grosze(amount) * perYear(c));
 
 /** The cycle of a gap between two charges, or null when it fits none. */
 export function cycleOf(days: number): Cycle | null {
@@ -48,7 +44,7 @@ export function cycleOf(days: number): Cycle | null {
 }
 
 const near = (a: number, b: number, share: number) =>
-  Math.abs(cents(a) - cents(b)) <= Math.max(1, share * Math.max(Math.abs(cents(a)), Math.abs(cents(b))));
+  Math.abs(grosze(a) - grosze(b)) <= Math.max(1, share * Math.max(Math.abs(grosze(a)), Math.abs(grosze(b))));
 const similar = (a: number, b: number) => near(a, b, AMOUNT_TOLERANCE);
 const samePrice = (a: number, b: number) => near(a, b, SAME_PRICE);
 
@@ -77,7 +73,7 @@ export interface LoanDue {
 export function paysLoan(tx: Pick<Tx, 'date' | 'amount'>, due: LoanDue): boolean {
   return (
     tx.amount < 0 &&
-    Math.abs(cents(-tx.amount) - cents(due.payment)) <= Math.max(100, cents(due.payment) / 100) &&
+    Math.abs(grosze(-tx.amount) - grosze(due.payment)) <= Math.max(100, grosze(due.payment) / 100) &&
     Math.abs(daysBetween(tx.date, due.date)) <= LOAN_DAYS
   );
 }
@@ -101,7 +97,7 @@ export function priceOf(amounts: number[]): Price | null {
   const tail = amounts.slice(-3);
   if (tail.every((a) => samePrice(a, last))) return { amount: last, estimated: false, previous: null };
   return {
-    amount: zl(Math.round(tail.reduce((s, a) => s + cents(a), 0) / tail.length)),
+    amount: fromGrosze(Math.round(tail.reduce((s, a) => s + grosze(a), 0) / tail.length)),
     estimated: true,
     previous: null,
   };
@@ -322,10 +318,11 @@ export function shortfalls(planned: Planned[], envelopes: EnvelopeLeft[]): Short
     let sum = 0;
     let first: string | null = null;
     for (const p of items) {
-      sum += cents(p.amount);
-      if (first === null && sum > cents(e.left)) first = p.date;
+      sum += grosze(p.amount);
+      if (first === null && sum > grosze(e.left)) first = p.date;
     }
-    if (first) out.push({ envelopeId: e.id, name: e.name, date: first, short: zl(sum - cents(e.left)) });
+    if (first)
+      out.push({ envelopeId: e.id, name: e.name, date: first, short: fromGrosze(sum - grosze(e.left)) });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }

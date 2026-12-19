@@ -1,12 +1,10 @@
+import { fromGrosze, grosze } from '../common/money.js';
 import { addMonths } from '../envelopes/engine.js';
 
 export const BUDGETS = ['envelopes', '503020'] as const;
 export type Budget = (typeof BUDGETS)[number];
 export const KINDS = ['need', 'want'] as const;
 export type Kind = (typeof KINDS)[number];
-
-const cents = (x: number) => Math.round(x * 100);
-const zl = (c: number) => c / 100;
 
 /** Months from `a` to `b` (`YYYY-MM`); negative when `b` is earlier. */
 export function monthsBetween(a: string, b: string): number {
@@ -73,18 +71,22 @@ export interface Split {
  */
 export function split(income: number, spending: { kind: Kind | null; spent: number }[], ratio: Ratio): Split {
   const sum = (k: Kind) =>
-    spending.filter((s) => (s.kind ?? 'want') === k).reduce((t, s) => t + cents(s.spent), 0);
-  const i = cents(income);
+    spending.filter((s) => (s.kind ?? 'want') === k).reduce((t, s) => t + grosze(s.spent), 0);
+  const i = grosze(income);
   const needs = sum('need');
   const wants = sum('want');
   const planNeeds = Math.round((i * ratio.needs) / 100);
   const planWants = Math.round((i * ratio.wants) / 100);
   return {
-    income: zl(i),
-    needs: zl(needs),
-    wants: zl(wants),
-    saved: zl(i - needs - wants),
-    plan: { needs: zl(planNeeds), wants: zl(planWants), saved: zl(i - planNeeds - planWants) },
+    income: fromGrosze(i),
+    needs: fromGrosze(needs),
+    wants: fromGrosze(wants),
+    saved: fromGrosze(i - needs - wants),
+    plan: {
+      needs: fromGrosze(planNeeds),
+      wants: fromGrosze(planWants),
+      saved: fromGrosze(i - planNeeds - planWants),
+    },
   };
 }
 
@@ -107,12 +109,12 @@ export function shares(
   return Array.from({ length: n }, (_, i) => {
     const month = addMonths(last, i - n + 1);
     const r = rows.find((x) => x.month === month);
-    const income = cents(r?.income ?? 0);
-    const saved = income - cents(r?.expenses ?? 0);
+    const income = grosze(r?.income ?? 0);
+    const saved = income - grosze(r?.expenses ?? 0);
     return {
       month,
-      income: zl(income),
-      saved: zl(saved),
+      income: fromGrosze(income),
+      saved: fromGrosze(saved),
       share: income > 0 ? Math.round((saved / income) * 1000) / 1000 : null,
       inProgress: month === current,
     };
@@ -151,32 +153,32 @@ export interface JarStatus {
 /** How a piggy bank is doing on `day`. The month's deposit counts once it reaches the monthly amount. */
 export function jarStatus(j: JarInput, day: string): JarStatus {
   const month = day.slice(0, 7);
-  const left = Math.max(0, cents(j.target) - cents(j.saved));
+  const left = Math.max(0, grosze(j.target) - grosze(j.saved));
   const total = monthsBetween(j.start, j.due) + 1;
   const elapsed = Math.min(
     total,
     Math.max(0, monthsBetween(j.start, month) + Number(day.slice(8, 10)) / daysIn(month)),
   );
-  const shouldBe = Math.round(cents(j.initial) + ((cents(j.target) - cents(j.initial)) * elapsed) / total);
+  const shouldBe = Math.round(grosze(j.initial) + ((grosze(j.target) - grosze(j.initial)) * elapsed) / total);
   if (left === 0) {
     return {
       left: 0,
       done: true,
-      shouldBe: zl(shouldBe),
+      shouldBe: fromGrosze(shouldBe),
       finish: null,
       late: 0,
       overdue: false,
       needed: null,
     };
   }
-  const paid = cents(j.savedThisMonth) >= cents(j.monthly) ? 1 : 0;
-  const finish = addMonths(month, paid + Math.ceil(left / cents(j.monthly)) - 1);
+  const paid = grosze(j.savedThisMonth) >= grosze(j.monthly) ? 1 : 0;
+  const finish = addMonths(month, paid + Math.ceil(left / grosze(j.monthly)) - 1);
   const late = Math.max(0, monthsBetween(j.due, finish));
   const available = monthsBetween(month, j.due) + 1 - paid;
   return {
-    left: zl(left),
+    left: fromGrosze(left),
     done: false,
-    shouldBe: zl(shouldBe),
+    shouldBe: fromGrosze(shouldBe),
     finish,
     late,
     overdue: available <= 0,
@@ -191,7 +193,7 @@ export const weekAmount = (week: number, down: boolean) => (down ? WEEKS + 1 - w
 export const WEEKS_TOTAL = (WEEKS * (WEEKS + 1) * 10) / 2;
 
 /** The challenge week of `day` from a start date; 0 before the start, over 52 after the end. */
-export function weekOf(start: string, day: string): number {
+function weekOf(start: string, day: string): number {
   return Math.floor((Date.parse(day) - Date.parse(start)) / (7 * 86_400_000)) + 1;
 }
 
@@ -224,7 +226,7 @@ export function payFirst(
   const due = Number(day.slice(8, 10)) >= Math.min(payday, daysIn(month));
   return {
     income,
-    amount: zl(Math.floor((cents(income) * percent) / 100)),
+    amount: fromGrosze(Math.floor((grosze(income) * percent) / 100)),
     due,
     done: doneMonth === month,
   };

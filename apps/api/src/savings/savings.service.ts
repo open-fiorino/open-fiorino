@@ -10,6 +10,8 @@ import {
   seesPersonal,
   Writes,
 } from '../common/access.js';
+import { today } from '../common/dates.js';
+import { day, month } from '../common/zod.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { addMonths, monthRange } from '../envelopes/engine.js';
 import { EnvelopesService, forPerson } from '../envelopes/envelopes.service.js';
@@ -27,12 +29,6 @@ import {
   WEEKS,
 } from './engine.js';
 
-const day = z.iso
-  .date('Podaj dzień jako RRRR-MM-DD')
-  .refine((d) => d >= '1990-01-01' && d <= '2100-12-31', 'Podaj dzień jako RRRR-MM-DD');
-const month = z
-  .string({ error: 'Podaj miesiąc' })
-  .regex(/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/, 'Podaj miesiąc jako RRRR-MM');
 const money = (what: string) =>
   z
     .number({ error: `Podaj ${what}` })
@@ -137,7 +133,6 @@ const SELECT = `budget, needs, wants, jars, pay_first AS "payFirst", pay_first_p
   week52_start AS "week52Start", week52_down AS "week52Down", week52_done AS "week52Done"`;
 
 const SPENDING = 'NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AND $3::date';
-const today = () => new Date().toISOString().slice(0, 10);
 
 interface JarRow {
   id: number;

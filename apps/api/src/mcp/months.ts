@@ -1,3 +1,5 @@
+import { round2 } from '../common/money.js';
+
 /** Expenses and income of one month, as the bank list sums them. */
 export interface MonthRow {
   /** YYYY-MM */
@@ -32,7 +34,6 @@ export interface Chart {
   through?: string;
 }
 
-const cents = (x: number) => Math.round(x * 100) / 100;
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Sums per month of `year`, beside the same months of the year before when `compare` is set. */
@@ -52,16 +53,16 @@ export function monthSums(
     const month = `${year}-${pad(i + 1)}`;
     return {
       month,
-      value: month > thisMonth ? null : cents(pick(at.get(month))),
-      previous: hasBefore ? cents(pick(at.get(`${year - 1}-${pad(i + 1)}`))) : null,
+      value: month > thisMonth ? null : round2(pick(at.get(month))),
+      previous: hasBefore ? round2(pick(at.get(`${year - 1}-${pad(i + 1)}`))) : null,
     };
   });
   return {
     year,
     kind,
     months,
-    total: cents(months.reduce((s, m) => s + (m.value ?? 0), 0)),
-    previousTotal: hasBefore ? cents(months.reduce((s, m) => s + (m.previous ?? 0), 0)) : null,
+    total: round2(months.reduce((s, m) => s + (m.value ?? 0), 0)),
+    previousTotal: hasBefore ? round2(months.reduce((s, m) => s + (m.previous ?? 0), 0)) : null,
     through: today.slice(0, 4) === String(year) ? today : null,
     transactions: rows.filter((r) => r.month.startsWith(`${year}-`)).reduce((s, r) => s + r.count, 0),
   };

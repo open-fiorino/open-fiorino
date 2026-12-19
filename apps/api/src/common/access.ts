@@ -50,10 +50,6 @@ export function lookOnly(role: Role): Role {
 const LOOK_ONLY = 'Twoja rola w domu pozwala tylko oglądać.';
 const OWNER_ONLY = 'To zmienia tylko właściciel domu.';
 
-export function requireWrite(m: Member): void {
-  if (!mayWrite(m)) throw new ForbiddenException(LOOK_ONLY);
-}
-
 /** Roles that are not children: they get the visibility table and other adults' settings. */
 export const ADULTS: readonly Role[] = ['owner', 'manager', 'viewer'];
 
@@ -309,14 +305,11 @@ export const hiddenFrom = (tx: string, viewer: string) => `tx_hidden_from(${tx},
 export const seenTransfer = (t: string, viewer: string) =>
   `tx_transfer_seen(${t}.transfer, ${t}.transfer_account_id, ${viewer}::bigint)`;
 
-/** SQL: `bank_tx_parts` as person `viewer` sees them; hidden purchases are parts without a category, `hidden_by` set. */
-export const seenParts = (viewer: string) => `seen_tx_parts(${viewer}::bigint)`;
-
 /** SQL: transaction id `tx` is a possible duplicate for `viewer`, not yet decided; it counts in no sum. */
 export const maybeDuplicate = (tx: string, viewer: string) => `maybe_duplicate(${tx}, ${viewer}::bigint)`;
 
 /** SQL: `seenTx` without possible duplicates, for sums of income and expenses. */
 export const countedTx = (viewer: string) => `counted_tx(${viewer}::bigint)`;
 
-/** SQL: `seenParts` without the parts of possible duplicates, for sums by category. */
+/** SQL: the parts `viewer` sees, without those of possible duplicates, for sums by category. */
 export const countedParts = (viewer: string) => `counted_tx_parts(${viewer}::bigint)`;

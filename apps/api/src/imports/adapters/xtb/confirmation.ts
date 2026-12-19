@@ -1,3 +1,4 @@
+import { round2 } from '../../../common/money.js';
 import type { BrokerFile, ParsedOp } from '../adapter.js';
 
 /** Lower case, without Polish letters and accents, single spaces: what labels are matched on. */
@@ -87,7 +88,7 @@ export function parseXtbConfirmation(text: string): BrokerFile | null {
     name: null,
     quantity,
     price,
-    amount: Math.round(amount * 100) / 100,
+    amount: round2(amount),
     comment: `Potwierdzenie z maila, zlecenie ${order}`,
   };
   const account = field('account')?.replace(/\s/g, '') || null;

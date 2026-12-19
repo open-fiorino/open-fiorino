@@ -151,7 +151,7 @@ export function readCsv(text: string): Cell[][] {
 }
 
 /** Statements saved as MHTML or HTML: every table row that holds no nested table. */
-export function readHtml(buf: Uint8Array): Cell[][] {
+function readHtml(buf: Uint8Array): Cell[][] {
   const raw = Buffer.from(buf).toString('latin1');
   let html = Buffer.from(buf).toString('utf8');
   const boundary = /boundary="?([^"\r\n;]+)"?/i.exec(raw)?.[1];

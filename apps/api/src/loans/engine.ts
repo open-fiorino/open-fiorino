@@ -1,4 +1,6 @@
 /** Loan schedule month by month. Money in and out in zloty; inside everything is whole grosze. */
+import { addDays } from '../common/dates.js';
+import { fromGrosze, grosze } from '../common/money.js';
 
 export type LoanKind = 'equal' | 'decreasing';
 export type OverpaymentEffect = 'shorter' | 'lower';
@@ -35,8 +37,6 @@ export interface Installment {
 }
 
 const MAX_MONTHS = 1200;
-const zl = (grosze: number) => grosze / 100;
-const gr = (zloty: number) => Math.round(zloty * 100);
 
 /** Same day `k` months later; the 31st becomes the last day of a shorter month. */
 export function addMonths(iso: string, k: number): string {
@@ -71,7 +71,7 @@ export function schedule(terms: LoanTerms, events: LoanEvent[] = []): Installmen
   const pending = [...events].sort((a, b) => a.date.localeCompare(b.date));
   const rows: Installment[] = [];
   const grace = Math.min(terms.grace ?? 0, terms.months - 1);
-  let balance = gr(terms.amount);
+  let balance = grosze(terms.amount);
   let rate = terms.rate;
   let left = terms.months - grace;
   let payment = 0;
@@ -111,12 +111,12 @@ export function schedule(terms: LoanTerms, events: LoanEvent[] = []): Installmen
     const paid = take(['overpayment', 'balance'], (d) => balance > 0 && d < until);
     for (const e of paid as Exclude<LoanEvent, { type: 'rate' }>[]) {
       if (e.type === 'balance') {
-        balance = gr(e.amount);
+        balance = grosze(e.amount);
         plan();
         if (!balance) break;
         continue;
       }
-      const x = Math.min(gr(e.amount), balance);
+      const x = Math.min(grosze(e.amount), balance);
       if (!x) continue;
       extra += x;
       balance -= x;
@@ -130,11 +130,11 @@ export function schedule(terms: LoanTerms, events: LoanEvent[] = []): Installmen
       n,
       date,
       rate,
-      payment: zl(principal + interest),
-      interest: zl(interest),
-      principal: zl(principal),
-      overpayment: zl(extra),
-      balance: zl(balance),
+      payment: fromGrosze(principal + interest),
+      interest: fromGrosze(interest),
+      principal: fromGrosze(principal),
+      overpayment: fromGrosze(extra),
+      balance: fromGrosze(balance),
     });
   }
   return rows;
@@ -149,8 +149,8 @@ export interface Totals {
 
 export function totals(rows: Installment[]): Totals {
   return {
-    interest: zl(rows.reduce((s, r) => s + gr(r.interest), 0)),
-    overpayments: zl(rows.reduce((s, r) => s + gr(r.overpayment), 0)),
+    interest: fromGrosze(rows.reduce((s, r) => s + grosze(r.interest), 0)),
+    overpayments: fromGrosze(rows.reduce((s, r) => s + grosze(r.overpayment), 0)),
     count: rows.length,
     end: rows.at(-1)?.date ?? null,
   };
@@ -174,7 +174,7 @@ export interface LoanStatus {
 export function status(terms: LoanTerms, rows: Installment[], today: string): LoanStatus {
   const done = rows.filter((r) => r.date <= today);
   const sum = (list: Installment[], f: (r: Installment) => number) =>
-    zl(list.reduce((s, r) => s + gr(f(r)), 0));
+    fromGrosze(list.reduce((s, r) => s + grosze(f(r)), 0));
   return {
     balance: done.at(-1)?.balance ?? terms.amount,
     paidCount: done.length,
@@ -187,13 +187,6 @@ export function status(terms: LoanTerms, rows: Installment[], today: string): Lo
     next: rows[done.length] ?? null,
     last: rows.at(-1) ?? null,
   };
-}
-
-/** Day after an ISO day. */
-export function nextDay(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
 }
 
 export interface RatePlan {
@@ -210,9 +203,9 @@ export interface RatePlan {
 export function plannedRates(plan: RatePlan | null, today: string): LoanEvent[] {
   if (!plan) return [];
   const out: LoanEvent[] = [];
-  if (plan.fixedUntil) out.push({ type: 'rate', date: nextDay(plan.fixedUntil), rate: plan.forecast });
+  if (plan.fixedUntil) out.push({ type: 'rate', date: addDays(plan.fixedUntil, 1), rate: plan.forecast });
   if (!plan.fixedUntil || plan.fixedUntil < today) {
-    out.push({ type: 'rate', date: nextDay(today), rate: plan.forecast });
+    out.push({ type: 'rate', date: addDays(today, 1), rate: plan.forecast });
   }
   return out;
 }
@@ -227,7 +220,7 @@ export interface Fee {
 /** What the bank takes for overpaying `amount` on `date`. */
 export function overpaymentFee(fee: Fee | null, date: string, amount: number): number {
   if (!fee || (fee.until && date > fee.until)) return 0;
-  return zl(Math.round((gr(amount) * fee.percent) / 100));
+  return fromGrosze(Math.round((grosze(amount) * fee.percent) / 100));
 }
 
 export interface Simulation {
@@ -271,15 +264,15 @@ export function simulate(
   const last = after.at(-1)?.date ?? '';
   const charged = dates
     .filter((d) => d < last)
-    .reduce((sum, d) => sum + gr(overpaymentFee(fee, d, s.amount)), 0);
-  const saved = gr(a.interest) - gr(b.interest);
+    .reduce((sum, d) => sum + grosze(overpaymentFee(fee, d, s.amount)), 0);
+  const saved = grosze(a.interest) - grosze(b.interest);
   return {
     before: { ...a, payment: nextPayment(base) },
     after: { ...b, payment: nextPayment(after) },
-    savedInterest: zl(saved),
+    savedInterest: fromGrosze(saved),
     fewerMonths: a.count - b.count,
-    fee: zl(charged),
-    net: zl(saved - charged),
+    fee: fromGrosze(charged),
+    net: fromGrosze(saved - charged),
   };
 }
 
@@ -301,11 +294,11 @@ export function overpaymentEffect(
     terms,
     events.filter((e) => e !== overpayment),
   );
-  const next = (rows: Installment[]) => gr(rows.find((r) => r.date > overpayment.date)?.payment ?? 0);
+  const next = (rows: Installment[]) => grosze(rows.find((r) => r.date > overpayment.date)?.payment ?? 0);
   return {
-    savedInterest: zl(gr(totals(without).interest) - gr(totals(withIt).interest)),
+    savedInterest: fromGrosze(grosze(totals(without).interest) - grosze(totals(withIt).interest)),
     fewerMonths: without.length - withIt.length,
-    lowerPayment: zl(next(without) - next(withIt)),
+    lowerPayment: fromGrosze(next(without) - next(withIt)),
   };
 }
 
@@ -351,19 +344,19 @@ export function annex(terms: LoanTerms, events: LoanEvent[], a: Annex): AnnexRes
   });
   const after = schedule(terms, [...events.filter((e) => e.type !== 'rate'), ...rates]);
   const within = (rows: Installment[]) => rows.filter((r) => r.date >= base[first].date && r.date < end);
-  const sum = (rows: Installment[]) => rows.reduce((s, r) => s + gr(r.payment), 0);
-  const monthly = gr(base[first].payment) - gr(after[first].payment);
-  const cost = gr(a.cost);
+  const sum = (rows: Installment[]) => rows.reduce((s, r) => s + grosze(r.payment), 0);
+  const monthly = grosze(base[first].payment) - grosze(after[first].payment);
+  const cost = grosze(a.cost);
   const payback = monthly > 0 ? Math.max(1, Math.ceil(cost / monthly)) : null;
   const count = within(base).length;
-  const wholeGain = gr(totals(base).interest) - gr(totals(after).interest) - cost;
+  const wholeGain = grosze(totals(base).interest) - grosze(totals(after).interest) - cost;
   return {
     payment: base[first].payment,
     newPayment: after[first].payment,
-    monthly: zl(monthly),
+    monthly: fromGrosze(monthly),
     payback,
-    periodGain: zl(sum(within(base)) - sum(within(after)) - cost),
-    wholeGain: zl(wholeGain),
+    periodGain: fromGrosze(sum(within(base)) - sum(within(after)) - cost),
+    wholeGain: fromGrosze(wholeGain),
     verdict: payback !== null && payback <= count ? 'pays' : wholeGain > 0 ? 'long' : 'no',
     end: after.at(-1)?.date ?? null,
   };

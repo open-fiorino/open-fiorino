@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Controller,
   Delete,
   Get,
@@ -11,12 +10,12 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ListParams, type ListQuery } from '../common/list.js';
-import { ValidBody } from '../common/zod.js';
+import { fileOf, upload } from '../common/upload.js';
+import { jsonField, ValidBody } from '../common/zod.js';
 import { BankService, TAG_LENGTH, TRANSACTIONS } from './bank.service.js';
 
 const day = z.iso.date('Podaj datę jako RRRR-MM-DD');
@@ -35,18 +34,7 @@ const Mapping = z.object({
   dateFormat: z.enum(['YMD', 'DMY']),
   decimal: z.enum([',', '.']),
 });
-const mapping = z
-  .string()
-  .transform((s, ctx) => {
-    try {
-      return JSON.parse(s) as unknown;
-    } catch {
-      ctx.addIssue({ code: 'custom', message: 'Nieprawidłowe kolumny' });
-      return z.NEVER;
-    }
-  })
-  .pipe(Mapping)
-  .optional();
+const mapping = jsonField(Mapping).optional();
 const Preview = z.object({ mapping, accountId: id.optional() });
 const Import = z.object({ mapping, accountId: id.optional(), accountName: name.optional() });
 const NewAccount = z.object({ name, currency: currency.default('PLN') });
@@ -90,12 +78,6 @@ const Assign = z.object({
     .max(500),
 });
 const NewCategory = z.object({ name: z.string().trim().min(1, 'Podaj nazwę').max(40) });
-
-const upload = FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024, files: 1 } });
-const fileOf = (file: Express.Multer.File | undefined) => {
-  if (!file) throw new BadRequestException('Wybierz plik do wgrania.');
-  return { name: Buffer.from(file.originalname, 'latin1').toString('utf8'), data: file.buffer };
-};
 
 @Controller('bank')
 export class BankController {

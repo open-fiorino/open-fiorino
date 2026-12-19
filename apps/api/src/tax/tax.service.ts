@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { z } from 'zod';
 import { Access, type Member, Writes } from '../common/access.js';
 import { csv, plMoney, plNum } from '../common/csv.js';
+import { DAY_MS, thisYear } from '../common/dates.js';
+import { round2 } from '../common/money.js';
 import { Db } from '../db/db.service.js';
 import type { EngineInstrument } from '../investments/engine.js';
 import { majorOf, unitOf } from '../prices/currency.js';
@@ -23,8 +25,6 @@ export type LossInput = z.infer<typeof LossInput>;
 const checkYear = (year: number) => {
   if (year < 2000 || year > 2100) throw new BadRequestException('Podaj rok od 2000 do 2100.');
 };
-const round2 = (x: number) => Math.round(x * 100) / 100;
-const thisYear = () => new Date().getUTCFullYear();
 
 @Injectable()
 export class TaxService {
@@ -259,7 +259,7 @@ export class TaxService {
       const t = tables.get(majorOf(currency));
       const i = t ? lastTable(t.dates, date, true) : -1;
       // A table older than two weeks means the rates have not been fetched yet.
-      if (!t || i < 0 || Date.parse(date) - Date.parse(t.dates[i]) > 14 * 86_400_000) return null;
+      if (!t || i < 0 || Date.parse(date) - Date.parse(t.dates[i]) > 14 * DAY_MS) return null;
       return { rate: t.rates[i] * unitOf(currency), date: t.dates[i] };
     };
   }

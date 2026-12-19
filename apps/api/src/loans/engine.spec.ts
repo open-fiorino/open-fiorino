@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { addDays } from '../common/dates.js';
 import {
   addMonths,
   annex,
   annuity,
-  nextDay,
   overpaymentEffect,
   overpaymentFee,
   plannedRates,
@@ -301,7 +301,7 @@ describe('fixed rate, then index plus margin', () => {
       { type: 'rate', date: '2026-12-23', rate: 6 },
     ]);
     expect(plannedRates(null, '2026-12-22')).toEqual([]);
-    expect(nextDay('2024-12-31')).toBe('2025-01-01');
+    expect(addDays('2024-12-31', 1)).toBe('2025-01-01');
   });
 });
 

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { Access, countedParts, maybeDuplicate, type Member, seenTx } from '../common/access.js';
 import { csv, plMoney } from '../common/csv.js';
+import { today } from '../common/dates.js';
 import { Db } from '../db/db.service.js';
 import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
 import { LoansService } from '../loans/loans.service.js';
@@ -31,7 +32,6 @@ export const CsvQuery = z.object({
   tab: z.enum(TABS, { error: 'Wybierz zakładkę raportu' }),
 });
 
-const today = () => new Date().toISOString().slice(0, 10);
 const MONTHS = [
   'styczeń',
   'luty',

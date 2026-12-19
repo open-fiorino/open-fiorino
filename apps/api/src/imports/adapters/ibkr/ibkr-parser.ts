@@ -1,3 +1,4 @@
+import { round2 } from '../../../common/money.js';
 import { readCsv } from '../../sheets.js';
 import { BrokerFormatError, type BrokerFile, type OpType, type ParsedOp } from '../adapter.js';
 import { classify, parseNumber, rowIds, symbolOf } from '../common.js';
@@ -221,8 +222,6 @@ const EXCHANGES: Record<string, string> = {
 /** Trades and their own kinds of rows; anything else (orders, lots, summaries) would double them. */
 const DETAIL = new Set(['', 'EXECUTION', 'DETAIL']);
 const SECURITIES = new Set(['STK', 'ETF', 'FUND']);
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function cashKind(raw: string, amount: number): OpType {
   const t = raw.toLowerCase();

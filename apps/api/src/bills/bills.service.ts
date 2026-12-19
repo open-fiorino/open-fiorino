@@ -2,12 +2,14 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { z } from 'zod';
 import { normalizeText, suggestPattern } from '../bank/engine.js';
 import { Access, mayWrite, type Member, personalRow, seenTx, Writes } from '../common/access.js';
+import { addDays, today } from '../common/dates.js';
+import { sumMoney } from '../common/money.js';
+import { date } from '../common/zod.js';
 import { Db } from '../db/db.service.js';
 import { addMonths } from '../envelopes/engine.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { LoansService } from '../loans/loans.service.js';
 import {
-  addDays,
   assign,
   type Bill,
   billState,
@@ -23,11 +25,7 @@ import {
   yearly,
 } from './engine.js';
 
-const isoDay = z.iso
-  .date('Podaj datę')
-  .refine((d) => d >= '1990-01-01' && d <= '2100-12-31', 'Podaj datę jako RRRR-MM-DD');
-
-export const BillsQuery = z.object({ day: isoDay.optional() });
+export const BillsQuery = z.object({ day: date.optional() });
 
 export const NewBill = z.object({
   name: z.string({ error: 'Podaj nazwę' }).trim().min(1, 'Podaj nazwę').max(60, 'Najwyżej 60 znaków'),
@@ -37,7 +35,7 @@ export const NewBill = z.object({
     .positive('Podaj kwotę większą od zera')
     .max(1e9, 'To za duża kwota'),
   cycle: z.enum(CYCLES, { error: 'Wybierz, jak często' }),
-  anchor: isoDay,
+  anchor: date,
   accountId: z.number().int().positive().nullable().default(null),
   categoryId: z.number().int().positive().nullable().default(null),
   pattern: z.string().trim().max(60, 'Najwyżej 60 znaków').default(''),
@@ -47,7 +45,6 @@ export type NewBill = z.infer<typeof NewBill>;
 
 /** Enough history for three yearly charges. */
 const HISTORY_DAYS = 3 * 366 + 31;
-const today = () => new Date().toISOString().slice(0, 10);
 
 interface BillRow extends Bill {
   status: 'active' | 'rejected';
@@ -257,7 +254,6 @@ export class BillsService {
 
     const payments = bills.filter((b) => b.kind === 'payment');
     const outgoing = events.filter((e) => e.kind !== 'income');
-    const sum = (list: number[]) => list.reduce((s, x) => s + Math.round(x * 100), 0) / 100;
     return {
       day,
       from,
@@ -277,10 +273,10 @@ export class BillsService {
         : null,
       totals: {
         payments: payments.length,
-        monthly: sum(payments.map((b) => b.monthly)),
-        yearly: sum(payments.map((b) => b.yearly)),
-        upcoming: { count: outgoing.length, amount: sum(outgoing.map((e) => e.amount)) },
-        incoming: sum(events.filter((e) => e.kind === 'income').map((e) => e.amount)),
+        monthly: sumMoney(payments.map((b) => b.monthly)),
+        yearly: sumMoney(payments.map((b) => b.yearly)),
+        upcoming: { count: outgoing.length, amount: sumMoney(outgoing.map((e) => e.amount)) },
+        incoming: sumMoney(events.filter((e) => e.kind === 'income').map((e) => e.amount)),
       },
       canChange: mayWrite(m),
     };

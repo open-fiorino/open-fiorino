@@ -1,3 +1,4 @@
+import { today } from '../common/dates.js';
 import { cleanIsin } from './isin.js';
 import { type Found, FxSource, type History, InflationSource, PriceSource } from './sources.js';
 
@@ -10,7 +11,6 @@ const days = (from: string, to: string) => {
   }
   return out;
 };
-const today = () => new Date().toISOString().slice(0, 10);
 
 /** A price that swings between 60 and 140 with a two-year period, counted from 2015. */
 export const fakeClose = (date: string) =>

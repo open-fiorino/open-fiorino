@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { addDays } from '../common/dates.js';
 import {
-  addDays,
   assign,
   type Bill,
   billState,

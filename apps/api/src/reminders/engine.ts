@@ -1,21 +1,18 @@
+import { addDays, monthEnd } from '../common/dates.js';
 import type { FeatureId } from '../layout/engine.js';
 
 export const KINDS = ['own', 'ike', 'pit', 'payment', 'statement', 'envelope', 'loan', 'rate'] as const;
 export type ReminderKind = (typeof KINDS)[number];
 
 /** Days before the end of the year when the IKE and IKZE reminder shows. */
-export const IKE_LEAD = 14;
+const IKE_LEAD = 14;
 /** Days before the deadline of the yearly tax return when its reminder shows. */
-export const PIT_LEAD = 14;
+const PIT_LEAD = 14;
 /** Days before a regular payment or a loan instalment when its reminder shows. */
 export const PAYMENT_LEAD = 3;
 
 /** Days before the end of a fixed interest period when its reminder shows. */
-export const RATE_LEAD = 60;
-
-const DAY_MS = 86_400_000;
-export const addDays = (iso: string, n: number) =>
-  new Date(Date.parse(iso) + n * DAY_MS).toISOString().slice(0, 10);
+const RATE_LEAD = 60;
 
 /** One reminder as it may show: from its first day until its last one (null: until closed). */
 export interface Reminder {
@@ -168,7 +165,7 @@ export function envelopeReminders(
       kind: 'envelope' as const,
       text: `Koperta ${e.name}: ${zl(e.left)} ponad plan`,
       from: `${month}-01`,
-      until: new Date(Date.UTC(y!, m!, 0)).toISOString().slice(0, 10),
+      until: monthEnd(y!, m!),
       feature: 'saving' as const,
       link: '/koperty',
       action: 'Dołóż',

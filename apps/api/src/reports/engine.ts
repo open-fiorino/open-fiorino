@@ -1,15 +1,12 @@
 /** Yearly reports: pure functions, money in zloty outside and whole grosze inside. */
+import { addDays, monthEnd } from '../common/dates.js';
+import { fromGrosze, grosze } from '../common/money.js';
 import type { Installment } from '../loans/engine.js';
 
-const gr = (x: number) => Math.round(x * 100);
-const zl = (g: number) => g / 100;
 const ratio = (a: number, b: number) => (b === 0 ? null : Math.round((a / b) * 10_000) / 10_000);
 
 const pad = (n: number) => String(n).padStart(2, '0');
-export const monthEnd = (year: number, month: number) =>
-  `${year}-${pad(month)}-${pad(new Date(Date.UTC(year, month, 0)).getUTCDate())}`;
-export const monthStart = (key: string) => `${key}-01`;
-export const dayBefore = (iso: string) => new Date(Date.parse(iso) - 86_400_000).toISOString().slice(0, 10);
+const monthStart = (key: string) => `${key}-01`;
 
 /** The end of the year before, then the end of every month of `year` up to `end`, which closes the list. */
 export function checkpoints(year: number, end: string): string[] {
@@ -26,7 +23,7 @@ export function checkpoints(year: number, end: string): string[] {
 }
 
 /** Months of `year` up to the one holding `end`, as `RRRR-MM`. */
-export function monthsOf(year: number, end: string): string[] {
+function monthsOf(year: number, end: string): string[] {
   const last = end.startsWith(`${year}-`) ? Number(end.slice(5, 7)) : 12;
   return Array.from({ length: last }, (_, i) => `${year}-${pad(i + 1)}`);
 }
@@ -46,9 +43,9 @@ export interface BankHistory {
 
 /** Value in PLN at the end of `date`; null when the rate of a foreign account is not known on it. */
 function plnAt(a: BankHistory, date: string): number | null {
-  if (!a.rates) return gr(balanceAt(a, date));
+  if (!a.rates) return grosze(balanceAt(a, date));
   const rate = a.rates[date];
-  return rate == null ? null : Math.round(gr(balanceAt(a, date)) * rate);
+  return rate == null ? null : Math.round(grosze(balanceAt(a, date)) * rate);
 }
 
 /** Like `knownSince`, but a foreign account is known only from the first checkpoint with a rate. */
@@ -62,12 +59,12 @@ function sinceOf(a: BankHistory, dates: string[]): string | null {
 
 /** Balance at the end of `date`, walked from the known balance through the transactions in between. */
 export function balanceAt(a: BankHistory, date: string): number {
-  let g = gr(a.balance);
+  let g = grosze(a.balance);
   for (const d of a.days) {
-    if (d.date <= date && d.date > a.balanceDate) g += gr(d.amount);
-    if (d.date > date && d.date <= a.balanceDate) g -= gr(d.amount);
+    if (d.date <= date && d.date > a.balanceDate) g += grosze(d.amount);
+    if (d.date > date && d.date <= a.balanceDate) g -= grosze(d.amount);
   }
-  return zl(g);
+  return fromGrosze(g);
 }
 
 /**
@@ -76,8 +73,8 @@ export function balanceAt(a: BankHistory, date: string): number {
  */
 export function knownSince(a: BankHistory): string | null {
   if (!a.days.length) return a.balanceDate;
-  const before = dayBefore(a.days[0].date);
-  if (gr(balanceAt(a, before)) === 0) return null;
+  const before = addDays(a.days[0].date, -1);
+  if (grosze(balanceAt(a, before)) === 0) return null;
   return before < a.balanceDate ? before : a.balanceDate;
 }
 
@@ -157,10 +154,10 @@ export function netWorth(
     const bank = known ? accounts.reduce((s, a) => s + (plnAt(a, date) ?? 0), 0) : null;
     return {
       date,
-      bank: bank === null ? null : zl(bank),
-      investments: zl(gr(i.value)),
-      total: bank === null ? null : zl(bank + gr(i.value)),
-      pnl: gr(i.pnl),
+      bank: bank === null ? null : fromGrosze(bank),
+      investments: fromGrosze(grosze(i.value)),
+      total: bank === null ? null : fromGrosze(bank + grosze(i.value)),
+      pnl: grosze(i.pnl),
     };
   });
   const points = rows.map((r) => ({
@@ -183,21 +180,26 @@ export function netWorth(
     const prev = chosen[i - 1];
     const base = { date: r.date, bank: r.bank!, investments: r.investments, total: r.total! };
     if (!prev) return { ...base, change: null, saved: null, gains: null };
-    const change = gr(r.total!) - gr(prev.total!);
+    const change = grosze(r.total!) - grosze(prev.total!);
     const gains = r.pnl - prev.pnl;
-    return { ...base, change: zl(change), saved: zl(change - gains), gains: zl(gains) };
+    return {
+      ...base,
+      change: fromGrosze(change),
+      saved: fromGrosze(change - gains),
+      gains: fromGrosze(gains),
+    };
   });
   const a = rows[first];
   const b = rows[rows.length - 1];
-  const change = gr(b.total!) - gr(a.total!);
+  const change = grosze(b.total!) - grosze(a.total!);
   const gains = b.pnl - a.pnl;
   return {
     points,
     start: a.date,
     missing,
-    change: zl(change),
-    saved: zl(change - gains),
-    gains: zl(gains),
+    change: fromGrosze(change),
+    saved: fromGrosze(change - gains),
+    gains: fromGrosze(gains),
     quarters,
   };
 }
@@ -232,12 +234,12 @@ export interface Totals {
 }
 
 const totalsOf = (months: { income: number | null; expenses: number | null }[]): Totals => {
-  const income = months.reduce((s, m) => s + gr(m.income ?? 0), 0);
-  const expenses = months.reduce((s, m) => s + gr(m.expenses ?? 0), 0);
+  const income = months.reduce((s, m) => s + grosze(m.income ?? 0), 0);
+  const expenses = months.reduce((s, m) => s + grosze(m.expenses ?? 0), 0);
   return {
-    income: zl(income),
-    expenses: zl(expenses),
-    saved: zl(income - expenses),
+    income: fromGrosze(income),
+    expenses: fromGrosze(expenses),
+    saved: fromGrosze(income - expenses),
     share: ratio(income - expenses, income),
   };
 };
@@ -255,13 +257,13 @@ export function flow(year: number, end: string, dataStart: string | null, sums: 
     if (!has)
       return { month, income: null, expenses: null, saved: null, share: null, inProgress, complete: false };
     const s = by.get(month);
-    const income = gr(s?.income ?? 0);
-    const expenses = gr(s?.expenses ?? 0);
+    const income = grosze(s?.income ?? 0);
+    const expenses = grosze(s?.expenses ?? 0);
     return {
       month,
-      income: zl(income),
-      expenses: zl(expenses),
-      saved: zl(income - expenses),
+      income: fromGrosze(income),
+      expenses: fromGrosze(expenses),
+      saved: fromGrosze(income - expenses),
       share: ratio(income - expenses, income),
       inProgress,
       complete: !inProgress && covered(month, dataStart),
@@ -275,9 +277,9 @@ export function flow(year: number, end: string, dataStart: string | null, sums: 
         months: n,
         from: complete[0].month,
         to: complete[n - 1].month,
-        income: zl(Math.round(gr(sum.income) / n)),
-        expenses: zl(Math.round(gr(sum.expenses) / n)),
-        saved: zl(Math.round(gr(sum.saved) / n)),
+        income: fromGrosze(Math.round(grosze(sum.income) / n)),
+        expenses: fromGrosze(Math.round(grosze(sum.expenses) / n)),
+        saved: fromGrosze(Math.round(grosze(sum.saved) / n)),
         share: sum.share,
       }
     : null;
@@ -336,13 +338,13 @@ export function categories(year: number, end: string, dataStart: string | null, 
     const inCurrent = r.month === current;
     if (!inNow && !inBefore && !inCurrent) continue;
     const c = out.get(key(r.categoryId)) ?? { id: r.categoryId, name: r.name, now: 0, before: 0, current: 0 };
-    if (inNow) c.now += gr(r.expenses);
-    if (inBefore) c.before += gr(r.expenses);
-    if (inCurrent) c.current += gr(r.expenses);
+    if (inNow) c.now += grosze(r.expenses);
+    if (inBefore) c.before += grosze(r.expenses);
+    if (inCurrent) c.current += grosze(r.expenses);
     out.set(key(r.categoryId), c);
   }
   const n = months.length;
-  const avg = (g: number) => (n ? zl(Math.round(g / n)) : 0);
+  const avg = (g: number) => (n ? fromGrosze(Math.round(g / n)) : 0);
   const row = (c: {
     id: number | null;
     name: string;
@@ -358,7 +360,7 @@ export function categories(year: number, end: string, dataStart: string | null, 
       average,
       previous,
       change: previous === null ? null : ratio(average - previous, previous),
-      current: current ? zl(c.current) : null,
+      current: current ? fromGrosze(c.current) : null,
     };
   };
   const list = [...out.values()]
@@ -411,10 +413,10 @@ export function loanYears(loans: LoanHistory[], end: string) {
       const y = Number(r.date.slice(0, 4));
       const s = years.get(y) ?? { count: 0, paid: 0, interest: 0, principal: 0, overpayment: 0 };
       s.count++;
-      s.paid += gr(r.payment);
-      s.interest += gr(r.interest);
-      s.principal += gr(r.principal);
-      s.overpayment += gr(r.overpayment);
+      s.paid += grosze(r.payment);
+      s.interest += grosze(r.interest);
+      s.principal += grosze(r.principal);
+      s.overpayment += grosze(r.overpayment);
       years.set(y, s);
     }
   }
@@ -423,12 +425,12 @@ export function loanYears(loans: LoanHistory[], end: string) {
     .map(([year, s]) => ({
       year,
       count: s.count,
-      paid: zl(s.paid),
-      interest: zl(s.interest),
-      principal: zl(s.principal),
-      overpayment: zl(s.overpayment),
+      paid: fromGrosze(s.paid),
+      interest: fromGrosze(s.interest),
+      principal: fromGrosze(s.principal),
+      overpayment: fromGrosze(s.overpayment),
     }));
-  const sum = (f: (y: LoanYear) => number) => zl(list.reduce((s, y) => s + gr(f(y)), 0));
+  const sum = (f: (y: LoanYear) => number) => fromGrosze(list.reduce((s, y) => s + grosze(f(y)), 0));
   return {
     years: list,
     total: {

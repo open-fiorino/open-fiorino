@@ -127,12 +127,12 @@ export class HouseholdService {
     if (taken) throw new ConflictException('Ta osoba ma już konto w Bilansie. Zaproś inny adres.');
     const token = randomBytes(24).toString('base64url');
     const expiresAt = inviteExpiry(new Date(), INVITE_DAYS);
-    const row = await this.db.one<{ id: number }>(
+    const row = await this.db.first<{ id: number }>(
       `INSERT INTO invites (household_id, token_hash, email, role, created_by, expires_at)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [user.householdId, sha(token), b.email, b.role, user.id, expiresAt],
     );
-    return { id: row!.id, token, expiresAt };
+    return { id: row.id, token, expiresAt };
   }
 
   @Writes('owner')
@@ -243,7 +243,7 @@ export class HouseholdService {
     const scope = await this.access.scope({ ...user, whose: null });
     scope.need(b.kind, b.id, 'write');
     const [account, person] = await Promise.all([
-      this.db.one<{ owner: number | null }>(
+      this.db.first<{ owner: number | null }>(
         `SELECT user_id AS owner FROM ${{ bank: 'bank_accounts', broker: 'broker_accounts', loan: 'loans' }[b.kind]}
          WHERE id = $1`,
         [b.id],
@@ -254,7 +254,7 @@ export class HouseholdService {
       ),
     ]);
     if (!person) throw new NotFoundException('Nie ma takiej osoby w domu.');
-    if (!levelChoices(person, account!.owner).includes(b.level))
+    if (!levelChoices(person, account.owner).includes(b.level))
       throw new BadRequestException('Tej osobie nie można ustawić takiej widoczności tego konta.');
     await this.db.tx(async (q) => {
       await q.query(`DELETE FROM account_access WHERE user_id = $1 AND ${COLUMN[b.kind]} = $2`, [

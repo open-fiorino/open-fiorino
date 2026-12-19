@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { BillsService } from '../bills/bills.service.js';
 import { Access, type Member, personal, seenTx } from '../common/access.js';
+import { addDays, today } from '../common/dates.js';
+import { day } from '../common/zod.js';
 import { OLD_STATEMENT_DAYS } from '../dashboard/engine.js';
 import { Db } from '../db/db.service.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
@@ -9,7 +11,6 @@ import { LayoutService } from '../layout/layout.service.js';
 import { SavingsService } from '../savings/savings.service.js';
 import { rulesFor } from '../tax/rules.js';
 import {
-  addDays,
   due,
   envelopeReminders,
   ikeReminder,
@@ -24,14 +25,10 @@ import {
   statementReminders,
 } from './engine.js';
 
-const isoDay = z.iso
-  .date('Podaj dzień jako RRRR-MM-DD')
-  .refine((d) => d >= '1990-01-01' && d <= '2100-12-31', 'Podaj dzień jako RRRR-MM-DD');
-
-export const RemindersQuery = z.object({ day: isoDay.optional() });
+export const RemindersQuery = z.object({ day: day.optional() });
 export const NewReminder = z.object({
   title: z.string().trim().min(1, 'Napisz, o czym przypomnieć').max(120, 'Najwyżej 120 znaków'),
-  day: isoDay,
+  day: day,
   source: z
     .string()
     .regex(/^[a-z0-9:-]{1,60}$/)
@@ -39,11 +36,9 @@ export const NewReminder = z.object({
 });
 export type NewReminder = z.infer<typeof NewReminder>;
 const Key = z.string().regex(/^[a-z]+(:[0-9a-z-]+){1,2}$/, 'Nie ma takiego przypomnienia.');
-export const Snooze = z.object({ key: Key, day: isoDay });
+export const Snooze = z.object({ key: Key, day: day });
 export const Close = z.object({ key: Key });
 export const Kinds = z.object({ off: z.array(z.enum(KINDS)).max(KINDS.length) });
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 export interface OwnRow {
   id: number;
@@ -94,13 +89,12 @@ export class RemindersService {
   }
 
   async create(m: Member, r: NewReminder) {
-    const row = await this.db.one<OwnRow>(
+    return this.db.first<OwnRow>(
       `INSERT INTO reminders (user_id, title, day, source) VALUES ($1, $2, $3, $4)
        ON CONFLICT (user_id, source) DO UPDATE SET title = EXCLUDED.title, day = EXCLUDED.day
        RETURNING id, title, day, source`,
       [m.id, r.title, r.day, r.source ?? null],
     );
-    return row!;
   }
 
   async remove(m: Member, id: number) {

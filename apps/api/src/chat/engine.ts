@@ -24,7 +24,7 @@ export type Runner = (name: string, input: Record<string, unknown>) => Promise<T
 
 export const GAVE_UP =
   'Nie udało się odpowiedzieć w kilku krokach. Zadaj węższe pytanie, na przykład o jeden miesiąc.';
-export const NO_TOOL = (name: string) =>
+const NO_TOOL = (name: string) =>
   JSON.stringify({ error: `There is no tool ${name}. The chat can only read data, never change it.` });
 
 /** Daily limit from the server setting; anything not a positive whole number keeps the default. */

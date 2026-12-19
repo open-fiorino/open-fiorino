@@ -1,11 +1,12 @@
 import type { EngineOp } from './engine.js';
 import { BOND_RATES } from './bond-rates.js';
+import { addDays, daysBetween, monthEnd } from '../common/dates.js';
 
 /**
  * Polish retail treasury bonds valued the way the Ministry of Finance interest tables do. Pure: no
  * database, no clock. How it works and its limits: docs/bonds.md.
  */
-export const BOND_TYPES = {
+const BOND_TYPES = {
   EDO: { years: 10, capitalized: true, label: '10-letnie, kapitalizacja roczna', margin: 'inflacja + marża' },
   COI: { years: 4, capitalized: false, label: '4-letnie, odsetki co rok', margin: 'inflacja + marża' },
 } as const;
@@ -24,11 +25,6 @@ export interface BondSeries {
   rates: (number | null)[];
 }
 
-const DAY = 86_400_000;
-const ms = (d: string) => Date.parse(`${d}T00:00:00Z`);
-const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
-export const addDays = (d: string, n: number) => iso(ms(d) + n * DAY);
-const daysBetween = (a: string, b: string) => Math.round((ms(b) - ms(a)) / DAY);
 const addYears = (d: string, n: number) => `${Number(d.slice(0, 4)) + n}${d.slice(4)}`;
 /** Rounds to the grosz the way the tables do, half up. */
 const grosz = (x: number) => Math.round(x * 100 + 1e-9) / 100;
@@ -40,8 +36,7 @@ export function bondSeries(name: string): BondSeries | null {
   const type = m[1] as BondType;
   const year = 2000 + Number(m[3]) - BOND_TYPES[type].years;
   const firstDay = `${year}-${m[2]}-01`;
-  const next = new Date(Date.UTC(year, Number(m[2]), 1)).getTime();
-  const lastDay = iso(next - DAY);
+  const lastDay = monthEnd(year, Number(m[2]));
   const series = m[0];
   const rates = BOND_RATES[series] ?? [];
   return { series, type, firstDay, lastDay, rates: [...rates] };
@@ -126,7 +121,7 @@ export function bondValue(s: BondSeries, purchase: string, day: string): BondVal
 }
 
 /** Day the bond bought on `purchase` is redeemed. */
-export const maturityOf = (s: BondSeries, purchase: string) => addYears(purchase, BOND_TYPES[s.type].years);
+const maturityOf = (s: BondSeries, purchase: string) => addYears(purchase, BOND_TYPES[s.type].years);
 
 /** What the bond pays per piece: yearly interest (COI) and the redemption. Only known amounts. */
 export function bondPayments(

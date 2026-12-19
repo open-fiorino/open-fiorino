@@ -11,6 +11,7 @@ import {
   withoutNumbers,
   Writes,
 } from '../common/access.js';
+import { today } from '../common/dates.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { personalLines, revealDay } from './engine.js';
 
@@ -50,8 +51,8 @@ export class PrivacyService {
   @Writes()
   async set(m: Member, txId: number, p: Privacy): Promise<void> {
     const scope = await this.access.scope(m);
-    const today = new Date().toISOString().slice(0, 10);
-    if (p.hiddenFrom.length && p.until !== null && p.until <= today)
+    const day = today();
+    if (p.hiddenFrom.length && p.until !== null && p.until <= day)
       throw new BadRequestException('Wybierz dzień odkrycia późniejszy niż dziś.');
     await this.db.tx(async (q) => {
       const [tx] = await q.query<{ accountId: number; amount: number; by: number | null }>(

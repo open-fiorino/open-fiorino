@@ -75,14 +75,14 @@ export class FeedbackService {
 
   /** Tab counts and whether this user answers feedback. */
   async summary(userId: number) {
-    return (await this.db.one<{ admin: boolean; public: number; mine: number; private: number }>(
+    return this.db.first<{ admin: boolean; public: number; mine: number; private: number }>(
       `SELECT ${serverAdmin('$1')} AS admin,
               count(*) FILTER (WHERE f.public)::int AS public,
               count(*) FILTER (WHERE f.user_id = $1)::int AS mine,
               count(*) FILTER (WHERE NOT f.public)::int AS private
        FROM feedback f WHERE ${seesFeedback('f', '$1')}`,
       [userId],
-    ))!;
+    );
   }
 
   /** Public reports that share a word with the title being written. */

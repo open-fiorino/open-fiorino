@@ -12,6 +12,7 @@ import {
 import { z } from 'zod';
 import type { User } from '../auth/auth.service.js';
 import { personal } from '../common/access.js';
+import { today } from '../common/dates.js';
 import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import type { Chart } from '../mcp/months.js';
@@ -168,14 +169,7 @@ export class ChatService {
 
     let answer: Awaited<ReturnType<typeof converse>>;
     try {
-      answer = await converse(
-        model,
-        system(new Date().toISOString().slice(0, 10)),
-        history,
-        q.question,
-        this.specs,
-        this.runner(user),
-      );
+      answer = await converse(model, system(today()), history, q.question, this.specs, this.runner(user));
     } catch (e) {
       if (!(e instanceof ModelError)) throw e;
       Logger.warn(e.message, 'Chat');

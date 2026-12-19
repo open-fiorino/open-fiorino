@@ -25,6 +25,8 @@ import {
   xirr,
   type Trade,
 } from './engine.js';
+import { DAY_MS, today } from '../common/dates.js';
+import { round } from '../common/money.js';
 
 export interface Account {
   id: number;
@@ -59,7 +61,7 @@ export interface InstrumentRow extends EngineInstrument {
   priceStatus: 'pending' | 'ok' | 'missing' | 'error';
 }
 
-export const OP_TYPES = [
+const OP_TYPES = [
   'buy',
   'sell',
   'dividend',
@@ -93,7 +95,6 @@ export const OPERATIONS: ListSpec = {
   },
 };
 
-const round = (x: number, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
 const MERGED = ['quantity', 'cost', 'value', 'realized', 'income'] as const;
 
 /** Holdings of the same instrument on many accounts as one. */
@@ -106,7 +107,6 @@ function byInstrument(holdings: EngineResult['holdings']) {
   }
   return out;
 }
-const today = () => new Date().toISOString().slice(0, 10);
 const STALE_DAYS = 10;
 
 export const pnlOf = (p: Point, mode: 'total' | 'open') =>
@@ -180,7 +180,7 @@ export class InvestmentsService {
           priceDate: h.priceDate,
           priceSource: h.priceSource,
           canChange: changeable.has(h.instrumentId),
-          stale: h.quantity > 0 && Date.parse(today()) - Date.parse(h.priceDate) > STALE_DAYS * 86_400_000,
+          stale: h.quantity > 0 && Date.parse(today()) - Date.parse(h.priceDate) > STALE_DAYS * DAY_MS,
           cost: round(h.cost),
           value: round(h.value),
           share: end?.value ? round(h.value / end.value, 4) : 0,

@@ -328,6 +328,8 @@
         />
       </ui-card>
 
+      <app-sales-card [account]="account()" [accountType]="type()" [instrument]="instrument()" />
+
       @if (m(); as mix) {
         @if (mix.total > 0) {
           <app-mix-cards [mix]="mix" (changed)="mixes.reload()" />

@@ -109,6 +109,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/investments/dividends': at('accounts'),
   'GET /api/investments/dividends/year': at('accounts'),
   'GET /api/investments/portfolio': at('accounts'),
+  'GET /api/investments/sales': at('accounts'),
   'GET /api/investments/series': at('accounts'),
   'GET /api/investments/operations': at('accounts'),
   'POST /api/investments/operations': at('accounts'),

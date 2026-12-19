@@ -13,6 +13,7 @@ import { TradeInput, TradesService } from './trades.service.js';
 const id = z.coerce.number().int().positive().optional();
 const accountType = z.enum(ACCOUNT_TYPES);
 const Scope = z.object({ account: id, instrument: id, type: accountType.optional() });
+const SalesScope = Scope.extend({ year: z.coerce.number().int().min(1990).max(2100).optional() });
 const SeriesScope = Scope.extend({
   real: z.enum(['0', '1']).optional(),
   currency: z
@@ -118,6 +119,11 @@ export class InvestmentsController {
   @Get('dividends/year')
   dividendYear(@CurrentUser() user: User, @ValidQuery(DividendYear) q: z.infer<typeof DividendYear>) {
     return this.mixes.dividendYear(user, q.year, q);
+  }
+
+  @Get('sales')
+  sales(@CurrentUser() user: User, @ValidQuery(SalesScope) q: z.infer<typeof SalesScope>) {
+    return this.investments.sales(user, q);
   }
 
   @Get('portfolio')

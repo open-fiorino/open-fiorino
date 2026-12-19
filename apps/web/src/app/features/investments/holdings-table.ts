@@ -101,6 +101,9 @@ import type { Holding } from './model';
                       <span class="sub">{{ q.profit | money: 'sign' : q.currency }}</span>
                     }
                   </span>
+                  @if (h.realized) {
+                    <span class="sub">ze sprzedaży {{ h.realized | money: 'sign' }}</span>
+                  }
                 } @else {
                   <span [class.up]="h.total > 0" [class.down]="h.total < 0"
                     ><strong>{{ h.total | money: 'sign' }}</strong

@@ -81,6 +81,31 @@ export interface Holding {
   } | null;
 }
 
+/** One finished sale; `quote` holds the same in the quote currency of a foreign share. */
+export interface Sale {
+  id: number;
+  instrumentId: number;
+  symbol: string;
+  name: string;
+  account: string;
+  date: string;
+  /** Days of the first and the last purchase of the sold shares. */
+  boughtFrom: string;
+  boughtTo: string;
+  quantity: number;
+  cost: number;
+  amount: number;
+  result: number;
+  resultPct: number | null;
+  quote: { currency: string; cost: number; amount: number; result: number } | null;
+}
+
+export interface Sales {
+  years: number[];
+  items: Sale[];
+  totals: { cost: number; amount: number; result: number };
+}
+
 export interface Portfolio {
   accounts: Account[];
   holdings: Holding[];

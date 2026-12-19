@@ -6,6 +6,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -40,6 +41,7 @@ import {
 import { AccountGroups } from './account-groups';
 import { AddTradeDialog } from './add-trade-dialog';
 import { DividendsCard } from './dividends-card';
+import { SalesCard } from './sales-card';
 import { MixCards } from './mix-cards';
 import { BenchmarkDialog } from './mix-dialogs';
 import { HoldingsTable } from './holdings-table';
@@ -74,6 +76,7 @@ import { ReliefBars } from '../tax/relief-bars';
     Card,
     Details,
     DividendsCard,
+    SalesCard,
     Empty,
     Field,
     FormsModule,
@@ -407,7 +410,12 @@ export class InvestmentsPage {
     });
   }
 
+  private readonly sales = viewChild(SalesCard);
+  private readonly dividends = viewChild(DividendsCard);
+
   protected reload() {
+    this.sales()?.reload();
+    this.dividends()?.reload();
     this.portfolio.reload();
     this.whole.reload();
     this.series.reload();

@@ -71,6 +71,28 @@ describe('valuate', () => {
     ]);
   });
 
+  it('says what sold shares cost and when they were bought, also when bought again later', () => {
+    const r = valuate(
+      [
+        op('buy', '2024-01-01', 10, 100, -1000),
+        op('buy', '2024-01-02', 10, 110, -1100),
+        op('sell', '2024-01-03', 15, 120, 1800),
+        op('buy', '2024-01-04', 5, 130, -650),
+      ],
+      instrument([['2024-01-01', 100]]),
+      pln,
+      '2024-01-04',
+    );
+    expect(r.trades.map((t) => t.sold)).toEqual([
+      null,
+      null,
+      { cost: 1550, from: '2024-01-01', to: '2024-01-02' },
+      null,
+    ]);
+    expect(r.trades[2].result).toBe(250);
+    expect(r.holdings[0]).toMatchObject({ quantity: 10, realized: 250 });
+  });
+
   it('keeps the result of a sale and uses the oldest shares first', () => {
     const r = valuate(
       [

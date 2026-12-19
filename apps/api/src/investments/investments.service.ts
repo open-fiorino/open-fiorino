@@ -22,6 +22,7 @@ import {
   valuate,
   type View,
   xirr,
+  type Trade,
 } from './engine.js';
 
 export interface Account {
@@ -239,6 +240,57 @@ export class InvestmentsService {
       incomplete: result.oversold.map((id) => instruments.get(id)!.symbol),
       inflation: months.length ? { lastMonth: months.at(-1)!.month } : null,
       syncing: this.sync.busy || [...instruments.values()].some((i) => i.priceStatus === 'pending'),
+    };
+  }
+
+  /**
+   * Finished sales, newest first: what was sold, what it had cost (FIFO within an account) and the result.
+   * Also of instruments still held. Without a year: all of them.
+   */
+  async sales(m: Member | Scope, chosen: AccountPick & { instrument?: number; year?: number } = {}) {
+    const scope = await this.scopeOf(m);
+    const accounts = await this.accounts(scope);
+    const data = await this.load(this.pick(scope, accounts, chosen, 'full'), {
+      instrumentId: chosen.instrument,
+    });
+    const quoted = new Map(data.run('quote').trades.map((t) => [t.id, t]));
+    const names = new Map(accounts.map((a) => [a.id, a.name]));
+    const all = data.result.trades.filter((t) => t.sold !== null).reverse();
+    const shown = all.filter((t) => chosen.year === undefined || Number(t.date.slice(0, 4)) === chosen.year);
+    const items = shown.map((t) => {
+      const i = data.instruments.get(t.instrumentId)!;
+      const q = quoted.get(t.id)!;
+      const currency = quoteOf(i);
+      const { cost, from, to } = t.sold!;
+      return {
+        id: t.id,
+        instrumentId: t.instrumentId,
+        symbol: i.symbol,
+        name: i.name,
+        account: names.get(t.accountId)!,
+        date: t.date,
+        boughtFrom: from,
+        boughtTo: to,
+        quantity: round(t.quantity, 6),
+        cost: round(cost),
+        amount: round(t.amount),
+        result: round(t.result!),
+        resultPct: cost > 0 ? round(t.result! / cost, 4) : null,
+        quote:
+          currency && currency !== 'PLN'
+            ? { currency, cost: round(q.sold!.cost), amount: round(q.amount), result: round(q.result!) }
+            : null,
+      };
+    });
+    const sum = (of: (t: Trade) => number) => round(shown.reduce((s, t) => s + of(t), 0));
+    return {
+      years: [...new Set(all.map((t) => Number(t.date.slice(0, 4))))],
+      items,
+      totals: {
+        cost: sum((t) => t.sold!.cost),
+        amount: sum((t) => t.amount),
+        result: sum((t) => t.result!),
+      },
     };
   }
 

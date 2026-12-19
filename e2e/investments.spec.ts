@@ -225,3 +225,30 @@ test('the rate of a trade: typed in, from the amount, else NBP of the day', asyn
   expect(h.cost).toBeCloseTo(3900 + 3950 + 4000, 2);
   expect(h.quote.avgCost).toBeCloseTo(100, 4);
 });
+
+test('a sale with profit is listed also when the share was bought again @phone', async ({ page }) => {
+  await signUp(page);
+  await upload(
+    page.request,
+    xtbFile([
+      ['Stock purchase', 'AAA.PL', '2024-07-07T10:00:00', -7022, 'OPEN BUY AAA.PL 100 @ 70.22'],
+      ['Stock sell', 'AAA.PL', '2025-01-07T10:00:00', 7288, 'CLOSE BUY AAA.PL 100 @ 72.88'],
+      ['Stock purchase', 'AAA.PL', '2025-10-07T10:00:00', -1000, 'OPEN BUY AAA.PL 10 @ 100.00'],
+      ['Stock sell', 'AAA.PL', '2026-02-07T10:00:00', 450, 'CLOSE BUY AAA.PL 5 @ 90.00'],
+    ]),
+  );
+  await expect
+    .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
+    .toBe(false);
+  await page.goto('/inwestycje');
+  const card = page.getByTestId('sales');
+  await expect(card.getByRole('row').filter({ hasText: 'AAA' })).toHaveCount(2);
+  await expect(card).toContainText('+266,00');
+  await expect(card).toContainText('−50,00');
+  await expect(page.getByRole('row', { name: /Pokaż wykres/ })).toContainText('ze sprzedaży +216,00');
+
+  await card.getByRole('button', { name: '2025', exact: true }).click();
+  await expect(card.getByRole('row').filter({ hasText: 'AAA' })).toHaveCount(1);
+  await expect(page).toHaveURL(/sprzedane=2025/);
+  await noSidewaysScroll(page);
+});

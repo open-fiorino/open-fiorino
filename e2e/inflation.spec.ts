@@ -39,7 +39,7 @@ test('the result after inflation follows the account and the period @phone', asy
   await page.getByLabel('Pokaż', { exact: true }).selectOption({ label: 'AAA.WA (test)' });
   await expect(page.getByRole('heading', { name: /^AAA\.WA \(test\): .* po inflacji$/ })).toBeVisible();
 
-  await page.getByText('Jak liczymy').click();
+  await page.getByText('Jak liczymy').first().click();
   await expect(page.getByText(/Ostatni znany miesiąc: \p{L}+ \d{4}/u)).toBeVisible();
 });
 

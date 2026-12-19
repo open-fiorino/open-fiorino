@@ -141,6 +141,8 @@ export interface Trade {
   amount: number;
   /** Result of a sale. */
   result: number | null;
+  /** What the sold shares cost and the days of their first and last purchase; null for a purchase. */
+  sold: { cost: number; from: string; to: string } | null;
 }
 
 /** Last value stated for an account without trades (e.g. PPK), in the view's currency. */
@@ -166,7 +168,7 @@ interface Position {
   accountId: number;
   instrumentId: number;
   /** `base`: the cost divided by the price level of its day, i.e. in money of a fixed level. */
-  lots: { quantity: number; cost: number; base: number }[];
+  lots: { date: string; quantity: number; cost: number; base: number }[];
   quantity: number;
   cost: number;
   base: number;
@@ -310,9 +312,10 @@ export function valuate(
       quantity,
       amount: Math.abs(amount),
       result: null,
+      sold: null,
     };
     if (o.type === 'buy') {
-      p.lots.push({ quantity, cost: -amount, base: -amount / at });
+      p.lots.push({ date: o.date, quantity, cost: -amount, base: -amount / at });
       p.quantity += quantity;
       p.cost -= amount;
       p.base -= amount / at;
@@ -321,12 +324,15 @@ export function valuate(
       let left = quantity;
       let cost = 0;
       let base = 0;
+      const from = p.lots[0]?.date ?? o.date;
+      let to = from;
       while (left > EPS && p.lots.length) {
         const lot = p.lots[0];
         const take = Math.min(left, lot.quantity);
         const part = lot.cost * (take / lot.quantity);
         const partBase = lot.base * (take / lot.quantity);
         cost += part;
+        to = lot.date;
         base += partBase;
         lot.cost -= part;
         lot.base -= partBase;
@@ -338,6 +344,7 @@ export function valuate(
       // Shares of unknown origin bring neither profit nor loss.
       const proceeds = amount * ((quantity - left) / quantity);
       trade.result = proceeds - cost;
+      trade.sold = { cost, from, to };
       p.quantity = p.lots.reduce((s, l) => s + l.quantity, 0);
       p.cost = p.lots.reduce((s, l) => s + l.cost, 0);
       p.base = p.lots.reduce((s, l) => s + l.base, 0);

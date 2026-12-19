@@ -15,6 +15,11 @@ describe('internal addresses', () => {
       'fd00::1',
       '::ffff:10.0.0.1',
       '0.0.0.0',
+      '64:ff9b:1::a00:1',
+      '::127.0.0.1',
+      '::ffff:0:7f00:1',
+      '2002:7f00:1::1',
+      '2001:0:a00:1::1',
     ]) {
       expect(isInternal(ip), ip).toBe(true);
     }

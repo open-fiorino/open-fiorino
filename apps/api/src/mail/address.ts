@@ -24,8 +24,24 @@ for (const [net, bits] of [
   ['fe80::', 10],
   ['ff00::', 8],
   ['64:ff9b::', 96],
+  ['64:ff9b:1::', 48],
+  ['100::', 64],
+  ['2001::', 32],
+  ['2002::', 16],
+  ['fec0::', 10],
 ] as const) {
   INTERNAL.addSubnet(net, bits, 'ipv6');
+}
+
+/** The first 64 bits of an IPv6 address are zero: loopback, unspecified or an IPv4 inside (compat, SIIT). */
+function zeroPrefix(ip: string): boolean {
+  const s = ip.split('%')[0].replace(/\d+\.\d+\.\d+\.\d+$/, '0:0');
+  const [head, tail] = s.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups =
+    tail === undefined ? left : [...left, ...Array(8 - left.length - right.length).fill('0'), ...right];
+  return groups.slice(0, 4).every((g) => parseInt(g, 16) === 0);
 }
 
 /** Loopback, private, link-local and other addresses that lead into the server's own network. */
@@ -34,6 +50,7 @@ export function isInternal(ip: string): boolean {
   if (mapped) return isInternal(mapped[1]);
   const family = isIP(ip);
   if (!family) return true;
+  if (family === 6 && zeroPrefix(ip)) return true;
   return INTERNAL.check(ip, family === 4 ? 'ipv4' : 'ipv6');
 }
 

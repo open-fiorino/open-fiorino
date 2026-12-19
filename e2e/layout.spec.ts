@@ -30,8 +30,24 @@ test('a new person who picks only investing sees just its screens @phone', async
   await expect(page.getByRole('heading', { name: 'Inwestycje u maklera' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Wydatki z banku' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Kredyt', exact: true })).toHaveCount(0);
-  expect((await menu(page)).sort()).toEqual(
-    ['Domownicy', 'Feedback', 'Import', 'Inwestycje', 'Pulpit', 'Ustawienia'].sort(),
+  const names = await menu(page);
+  const phone = names.includes('Inwestycje');
+  expect(names.sort()).toEqual(
+    [
+      'Domownicy',
+      'Feedback',
+      'Import',
+      'Pulpit',
+      'Ustawienia',
+      // The bar of a phone names the section; a computer has its first screen under the pillar.
+      phone ? 'Inwestycje' : 'Przegląd',
+      'Aktywa',
+      'Operacje',
+      'Wyniki',
+      'Dywidendy',
+      'Skład',
+      'Rachunki maklerskie',
+    ].sort(),
   );
 });
 
@@ -100,8 +116,24 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
   );
   await page.goto('/dashboard');
   await expect(page.getByTestId('investments')).toBeVisible();
-  expect((await menu(page)).sort()).toEqual(
-    ['Domownicy', 'Feedback', 'Import', 'Inwestycje', 'Pulpit', 'Ustawienia'].sort(),
+  const names = await menu(page);
+  const phone = names.includes('Inwestycje');
+  expect(names.sort()).toEqual(
+    [
+      'Domownicy',
+      'Feedback',
+      'Import',
+      'Pulpit',
+      'Ustawienia',
+      // The bar of a phone names the section; a computer has its first screen under the pillar.
+      phone ? 'Inwestycje' : 'Przegląd',
+      'Aktywa',
+      'Operacje',
+      'Wyniki',
+      'Dywidendy',
+      'Skład',
+      'Rachunki maklerskie',
+    ].sort(),
   );
 });
 
@@ -161,7 +193,7 @@ test('a switched off pillar takes its screens and add-ons out of the menu', asyn
   await page.reload();
   await expect(nav.getByRole('link', { name: 'Transakcje' })).toBeVisible();
   for (const name of ['Kredyty', 'Rachunki', 'Firmy'])
-    await expect(nav.getByRole('link', { name })).toHaveCount(0);
+    await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
 
   await page.request.post('/api/bills', {
     data: { name: 'Prąd', amount: 120.5, cycle: 'monthly', anchor: '2026-12-23', accountId: null },
@@ -225,4 +257,31 @@ test('cards move from the keyboard and each move is read out', async ({ page }) 
   await expect
     .poll(() => order(page))
     .toEqual(['investments', 'loans', 'budget', 'savings', 'recent', 'todo', 'accounts']);
+});
+
+test('screens of a section are in the menu: investing always, the others while open', async ({ page }) => {
+  await signUp(page);
+  await upload(
+    page.request,
+    xtbFile([['Stock purchase', 'PKN.PL', '2026-02-02T10:00:00', -600, 'OPEN BUY 10 @ 60.00']]),
+  );
+  await page.goto('/dashboard');
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await expect(nav.getByRole('link', { name: 'Przepływy' })).toHaveCount(0);
+  await nav.getByRole('link', { name: 'Aktywa' }).click();
+  await expect(page).toHaveURL(/\/investments\/assets$/);
+  await expect(page.getByRole('heading', { name: 'Aktywa', level: 1 })).toBeVisible();
+  await expect(nav.locator('[aria-current=page]')).toHaveText('Aktywa');
+  await expect(page.locator('ui-tabs')).toBeHidden();
+
+  // The picked kind of account goes along to the next screen.
+  await page.goto('/investments/assets?wrapper=regular');
+  await nav.getByRole('link', { name: 'Wyniki' }).click();
+  await expect(page).toHaveURL(/\/investments\/results\?wrapper=regular$/);
+
+  await nav.getByRole('link', { name: 'Budżet' }).click();
+  await expect(page).toHaveURL(/\/budget$/);
+  await nav.getByRole('link', { name: 'Przepływy' }).click();
+  await expect(page).toHaveURL(/\/budget\/flow$/);
+  await expect(nav.locator('[aria-current=page]')).toHaveText('Przepływy');
 });

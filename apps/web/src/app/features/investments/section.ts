@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { INVESTMENT_TABS } from '../../shell/nav';
+import { sectionTitle } from '../../shell/section-title';
 import { Button, Card, day, Empty, Icon, Notice, PageHeader, Segmented, Skeleton, Tabs } from '../../ui';
 import { AccountSelect } from './account-select';
 import { AddTradeDialog } from './add-trade-dialog';
@@ -13,6 +14,7 @@ import { PriceSourceDialog } from './price-source-dialog';
 import { MONEY } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Frame of the section: its title, tabs and picked accounts, and the windows any of its screens may open. */
 @Component({
@@ -39,10 +41,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header
-        [heading]="'common.investments' | transloco"
-        [lead]="'investments.asOf' | transloco: { today: today }"
-      >
+      <ui-page-header [heading]="title()" [lead]="'investments.asOf' | transloco: { today: today }">
         @if (canWrite()) {
           <button uiButton="secondary" type="button" (click)="store.adding.set(true)">
             <ui-icon name="plus" />{{ 'investments.addTransaction' | transloco }}
@@ -146,6 +145,7 @@ export class InvestmentsSection {
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly errorText = errorText;
   protected readonly tabs = INVESTMENT_TABS;
+  protected readonly title = sectionTitle(tr('common.investments'), INVESTMENT_TABS);
   protected readonly currencies = MONEY;
   protected readonly today = day(new Date().toISOString());
 

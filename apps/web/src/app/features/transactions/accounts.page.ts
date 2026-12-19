@@ -16,7 +16,7 @@ import { tr } from '../../core/i18n';
   host: { class: 'stack' },
   template: `
     <ui-page-header
-      [heading]="'transactions.heading' | transloco"
+      [heading]="'common.accounts' | transloco"
       [lead]="'transactions.accountsLead' | transloco"
     />
     <ui-tabs [label]="'transactions.heading' | transloco" [tabs]="tabs" />

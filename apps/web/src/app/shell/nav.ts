@@ -10,8 +10,12 @@ export interface NavItem {
   phone?: boolean;
   /** The pillar or add-on the screen belongs to; without one it is always in the menu. */
   feature?: FeatureId;
-  /** Screens of a section that are its tabs, not entries of the menu; the search finds them. */
+  /** Screens of a section: they unfold under its entry when it is open; on a phone they are tabs. */
   tabs?: { path: string; label: string }[];
+  /** The screens stand in the menu instead of the entry, as the pillar holds little else. */
+  flat?: boolean;
+  /** Query parameters kept while moving between the screens of the section. */
+  keep?: string[];
 }
 
 /** Tabs of the sections, the first at the section's own address. */
@@ -26,7 +30,7 @@ export const TRANSACTION_TABS = [
   { path: '/transactions/rules', label: tr('shell.rules') },
 ];
 export const LOAN_TABS = [
-  { path: '/loans', label: tr('common.loans') },
+  { path: '/loans', label: tr('common.list') },
   { path: '/loans/plan', label: tr('shell.payoffPlan') },
 ];
 export const BILL_TABS = [
@@ -80,7 +84,14 @@ export const NAV: NavGroup[] = [
     also: '/savings',
     settings: { path: '/settings/savings', label: tr('common.savingSettings'), icon: 'settings' },
     items: [
-      { path: '/budget', label: tr('common.budget'), icon: 'bars', feature: 'saving', tabs: BUDGET_TABS },
+      {
+        path: '/budget',
+        label: tr('common.budget'),
+        icon: 'bars',
+        feature: 'saving',
+        tabs: BUDGET_TABS,
+        keep: ['month'],
+      },
       { path: '/envelopes', label: tr('common.envelopes'), icon: 'envelope', phone: true, feature: 'saving' },
       {
         path: '/transactions',
@@ -107,6 +118,8 @@ export const NAV: NavGroup[] = [
         phone: true,
         feature: 'investing',
         tabs: INVESTMENT_TABS,
+        flat: true,
+        keep: ['account', 'wrapper'],
       },
       { path: '/tax', label: tr('shell.taxes'), icon: 'receipt', feature: 'tax', tabs: TAX_TABS },
     ],
@@ -121,7 +134,7 @@ export const NAV: NavGroup[] = [
       { path: '/loans', label: tr('common.loans'), icon: 'home', feature: 'loans', tabs: LOAN_TABS },
       {
         path: '/bills',
-        label: tr('shell.brokerAccounts'),
+        label: tr('bills.bills'),
         icon: 'receipt',
         feature: 'loans',
         tabs: BILL_TABS,
@@ -144,6 +157,16 @@ export const at = (url: string, path: string) => {
   const here = url.split(/[?#]/)[0] ?? '';
   return here === path || here.startsWith(`${path}/`);
 };
+
+/** The entries as the menu shows them: a flat section gives its screens. */
+export const entriesOf = (items: NavItem[]): NavItem[] =>
+  items.flatMap((i) => (i.flat && i.tabs ? i.tabs.map((t) => ({ ...i, ...t, tabs: undefined })) : [i]));
+
+/** The entry of the screen at `url`: the longest address that leads to it. */
+export function currentOf(url: string, items: NavItem[]): string | null {
+  const paths = items.flatMap((i) => [i.path, ...(i.tabs ?? []).map((t) => t.path)]);
+  return paths.filter((p) => at(url, p)).sort((a, b) => b.length - a.length)[0] ?? null;
+}
 
 const groupOf = (url: string) =>
   NAV.find((g) => (g.settings && at(url, g.settings.path)) || (g.also && at(url, g.also))) ??

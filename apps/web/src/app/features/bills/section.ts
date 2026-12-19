@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { errorText, get } from '../../core/api';
 import { BILL_TABS } from '../../shell/nav';
+import { sectionTitle } from '../../shell/section-title';
 import { Button, Card, Empty, Icon, Notice, PageHeader, Skeleton, Tabs } from '../../ui';
 import { BillDialog } from './bill-dialog';
 import { BillForm } from './bill-form';
 import { BillsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Frame of the bills: title, tabs, the message after a change and the windows any screen may open. */
 @Component({
@@ -30,7 +32,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header [heading]="'bills.heading' | transloco" [lead]="'bills.lead' | transloco">
+      <ui-page-header [heading]="title()" [lead]="'bills.lead' | transloco">
         @if (store.canWrite()) {
           <button uiButton type="button" (click)="store.adding.set(true)">
             <ui-icon name="plus" />{{ 'bills.addBill' | transloco }}
@@ -94,6 +96,7 @@ export class BillsSection {
   protected readonly store = inject(BillsStore);
   protected readonly errorText = errorText;
   protected readonly tabs = BILL_TABS;
+  protected readonly title = sectionTitle(tr('bills.heading'), BILL_TABS);
   private readonly accounts = get<{ id: number; name: string; level: string }[]>(() => ({
     url: 'bank/accounts',
   }));

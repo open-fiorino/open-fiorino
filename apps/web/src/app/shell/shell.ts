@@ -1,17 +1,32 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  NavigationEnd,
+  type Params,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { filter, map, tap } from 'rxjs';
 import { errorText } from '../core/api';
 import { Auth } from '../core/auth';
 import { feature, Features, type FeatureId } from '../core/features';
 import { Reminders } from '../core/reminders';
 import { Avatar, Button, Dialog, Icon, Notice, Pill, plural } from '../ui';
-import { at, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
+import { at, currentOf, entriesOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { tr } from '../core/i18n';
 
 @Component({
   selector: 'app-shell',
@@ -71,12 +86,13 @@ import { tr } from '../core/i18n';
                 }
               </span>
             }
-            @for (i of g.items; track i.path) {
+            @for (i of entries(g.items); track i.path) {
               <a
                 [routerLink]="i.path"
-                routerLinkActive="on"
-                [routerLinkActiveOptions]="i.path === '/settings' ? exact : inside"
-                ariaCurrentWhenActive="page"
+                [queryParams]="i.flat ? kept() : null"
+                [class.on]="i.path === current() && !i.tabs"
+                [class.open]="i.tabs && within(i.path)"
+                [attr.aria-current]="i.path === current() && !i.tabs ? 'page' : null"
               >
                 @if (!g.pillar) {
                   <ui-icon [name]="i.icon" />
@@ -89,6 +105,18 @@ import { tr } from '../core/i18n';
                   >
                 }
               </a>
+              @if (i.tabs && within(i.path)) {
+                @for (t of i.tabs; track t.path) {
+                  <a
+                    class="sub"
+                    [routerLink]="t.path"
+                    [queryParams]="kept()"
+                    [class.on]="t.path === current()"
+                    [attr.aria-current]="t.path === current() ? 'page' : null"
+                    >{{ t.label }}</a
+                  >
+                }
+              }
             }
           </div>
         }
@@ -118,12 +146,6 @@ import { tr } from '../core/i18n';
       </div>
     </nav>
     <main #main id="content" tabindex="-1" [attr.data-pillar]="pillar()">
-      <div class="top">
-        <button type="button" class="find" aria-keyshortcuts="Control+K Meta+K" (click)="searching.set(true)">
-          <ui-icon name="search" /><span>{{ 'shell.searchPrompt' | transloco }}</span
-          ><kbd>{{ keys }}</kbd>
-        </button>
-      </div>
       @if (offHere(); as f) {
         <ui-notice class="switch" data-testid="feature-off">
           <p>
@@ -281,6 +303,7 @@ import { tr } from '../core/i18n';
     }
     /* The logo above and the profile below stay; only the menu between them scrolls. */
     .groups {
+      position: relative;
       display: flex;
       flex: 1;
       flex-direction: column;
@@ -397,6 +420,14 @@ import { tr } from '../core/i18n';
       color: var(--text);
       font-weight: 500;
     }
+    .group a.open {
+      color: var(--text);
+      font-weight: 500;
+    }
+    .pillar > a.sub {
+      min-height: 34px;
+      padding-left: 36px;
+    }
     .user {
       display: flex;
       align-items: center;
@@ -450,39 +481,6 @@ import { tr } from '../core/i18n';
     .bar {
       display: none;
     }
-    .top {
-      display: flex;
-      margin: -8px 0 20px;
-    }
-    .find {
-      display: flex;
-      flex: 1 1 280px;
-      align-items: center;
-      gap: 10px;
-      max-width: 420px;
-      min-height: 44px;
-      padding: 0 14px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--card);
-      color: var(--text-2);
-      text-align: left;
-    }
-    .find:hover {
-      border-color: var(--field);
-      color: var(--text);
-    }
-    .find span {
-      flex: 1;
-    }
-    .find kbd {
-      padding: 1px 6px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius-xs);
-      background: var(--bg);
-      font: inherit;
-      font-size: var(--type-s);
-    }
     .switch {
       margin-bottom: 20px;
     }
@@ -493,8 +491,7 @@ import { tr } from '../core/i18n';
       :host {
         display: block;
       }
-      .side,
-      .top {
+      .side {
         display: none;
       }
       main {
@@ -571,7 +568,6 @@ export class Shell {
   protected readonly features = inject(Features);
   protected readonly more = signal(false);
   protected readonly searching = signal(false);
-  protected readonly keys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : tr('shell.shortcutKey');
   private readonly router = inject(Router);
   /** Every navigation also asks again for the layout, so data added elsewhere shows its proposal. */
   private readonly url = toSignal(
@@ -585,13 +581,6 @@ export class Shell {
     ),
     { initialValue: this.router.url },
   );
-  protected readonly exact = {
-    paths: 'exact',
-    queryParams: 'ignored',
-    fragment: 'ignored',
-    matrixParams: 'ignored',
-  } as const;
-  protected readonly inside = { exact: false };
   protected readonly feedback = FEEDBACK;
   protected readonly pillar = computed(() => pillarOf(this.url()));
   protected readonly nav = computed(() =>
@@ -635,16 +624,35 @@ export class Shell {
       .filter((i) => i.phone)
       .slice(0, 4),
   );
-  /** The menu without what the bar already shows. */
-  protected readonly rest = computed(() =>
-    this.nav()
-      .map((g) => ({ ...g, items: g.items.filter((i) => !this.bar().includes(i)) }))
-      // A group with nothing left keeps its settings here.
-      .filter((g) => g.items.length || g.settings),
-  );
+  /** The menu without what the bar already shows; a flat section in the bar leaves its other screens. */
+  protected readonly rest = computed(() => {
+    const shown = new Set(this.bar().map((i) => i.path));
+    return (
+      this.nav()
+        .map((g) => ({ ...g, items: entriesOf(g.items).filter((i) => !shown.has(i.path)) }))
+        // A group with nothing left keeps its settings here.
+        .filter((g) => g.items.length || g.settings)
+    );
+  });
+  protected readonly entries = entriesOf;
+  protected readonly current = computed(() => currentOf(this.url(), this.screens()));
+  /** Picks of the open section, so its screens show the same accounts or month. */
+  protected readonly kept = computed<Params>(() => {
+    const keep = this.all().find((i) => at(this.url(), i.path))?.keep ?? [];
+    const query = this.router.parseUrl(this.url()).queryParams;
+    return Object.fromEntries(keep.filter((k) => query[k]).map((k) => [k, query[k]]));
+  });
+  protected within(path: string) {
+    return at(this.url(), path);
+  }
 
   constructor() {
     void this.reminders.load(true);
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    // The menu scrolls on a low screen; the open entry stays in sight.
+    afterRenderEffect(() => {
+      if (this.current()) host.querySelector('.groups a.on')?.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   protected shortcut(e: KeyboardEvent) {

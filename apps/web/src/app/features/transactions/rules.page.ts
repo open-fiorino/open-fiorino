@@ -15,10 +15,7 @@ import { tr } from '../../core/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ui-page-header
-      [heading]="'transactions.heading' | transloco"
-      [lead]="'transactions.rulesLead' | transloco"
-    />
+    <ui-page-header [heading]="'shell.rules' | transloco" [lead]="'transactions.rulesLead' | transloco" />
     <ui-tabs [label]="'transactions.heading' | transloco" [tabs]="tabs" />
     @if (note(); as n) {
       <ui-notice [kind]="n.kind">{{ n.text }}</ui-notice>

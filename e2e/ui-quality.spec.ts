@@ -153,7 +153,8 @@ test('the app-wide search holds with long names and has no accessibility violati
       await page.getByRole('button', { name: 'Więcej' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Szukaj albo zapytaj' }).click();
     } else {
-      await page.getByRole('button', { name: /Szukaj albo zapytaj/ }).click();
+      await page.locator('app-shell main').waitFor();
+      await page.keyboard.press('Control+k');
     }
     await page.getByRole('combobox').fill('Przedsiębiorstwo');
     await expect(page.getByRole('option').first()).toBeVisible();

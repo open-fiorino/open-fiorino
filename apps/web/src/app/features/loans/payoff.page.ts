@@ -61,7 +61,7 @@ import { tr } from '../../core/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ui-page-header [heading]="'loans.heading' | transloco" [lead]="'loans.payoffLead' | transloco" />
+    <ui-page-header [heading]="'shell.payoffPlan' | transloco" [lead]="'loans.payoffLead' | transloco" />
     <ui-tabs [label]="'loans.heading' | transloco" [tabs]="tabs" />
     @if (data.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>

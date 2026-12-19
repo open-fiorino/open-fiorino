@@ -1,6 +1,6 @@
 # Search
 
-One field on every screen, "search or ask". It opens with the button above the content, with **Ctrl+K** (**⌘K** on a Mac), and on a phone from the "More" menu.
+One field on every screen, "search or ask". It opens with **Ctrl+K** (**⌘K** on a Mac), and on a phone from the "More" menu.
 
 ## What it finds
 

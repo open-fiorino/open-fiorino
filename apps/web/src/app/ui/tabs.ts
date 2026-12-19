@@ -16,7 +16,7 @@ export interface Tab {
   label: string;
 }
 
-/** Links between the screens of one section; `ui-segmented` switches what one screen shows. */
+/** Links between the screens of one section, on a phone only: a computer has them in the menu. `ui-segmented` switches what one screen shows. */
 @Component({
   selector: 'ui-tabs',
   imports: [RouterLink, RouterLinkActive],
@@ -67,6 +67,11 @@ export interface Tab {
     }
     a:focus-visible {
       outline-offset: -2px;
+    }
+    @media (min-width: 961px) {
+      :host {
+        display: none;
+      }
     }
     @media (max-width: 760px) {
       nav {

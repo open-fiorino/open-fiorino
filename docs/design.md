@@ -54,7 +54,7 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 
 | Need | Piece |
 |---|---|
-| Subpages of one section | `ui-tabs` |
+| Subpages of one section | the menu (`tabs` in `shell/nav.ts`); on a phone `ui-tabs` |
 | Switching what a screen shows | `ui-segmented` |
 | A few numbers side by side | `ui-stats` with `ui-stat` |
 | Name and value, one under another | `<dl uiFacts>` |

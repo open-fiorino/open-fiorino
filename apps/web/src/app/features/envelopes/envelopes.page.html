@@ -90,12 +90,7 @@
           @if (d.duplicates) {
             <p class="line">
               <span class="dot warn" aria-hidden="true">!</span>
-              <span class="grow"
-                >{{ duplicatesText(d.duplicates) }}
-                <a routerLink="/transakcje" [queryParams]="{ from: d.from, to: d.to }"
-                  >Zobacz transakcje</a
-                ></span
-              >
+              <span class="grow">{{ duplicatesText(d.duplicates) }}</span>
             </p>
           }
           <p class="line">

@@ -6,6 +6,7 @@ import { joinHousehold, mbankFile, signUp, upload, uploadBank, xtbFile } from '.
 const READS = [
   'auth/me',
   'auth/tokens',
+  'auth/sessions',
   'imports',
   'investments/portfolio',
   'investments/series',
@@ -60,6 +61,20 @@ test('nothing is readable without signing in', async ({ request }) => {
     401,
   );
   expect((await request.post('/api/auth/delete', { data: { password: 'x' } })).status()).toBe(401);
+  expect(
+    (await request.post('/api/auth/email', { data: { email: 'a@example.com', password: 'x' } })).status(),
+  ).toBe(401);
+  expect((await request.post('/api/auth/two-factor/setup')).status()).toBe(401);
+  expect((await request.post('/api/auth/two-factor/enable', { data: { code: '123456' } })).status()).toBe(
+    401,
+  );
+  expect(
+    (
+      await request.post('/api/auth/two-factor/disable', { data: { password: 'x', code: '123456' } })
+    ).status(),
+  ).toBe(401);
+  expect((await request.delete('/api/auth/sessions/1')).status()).toBe(401);
+  expect((await request.post('/api/auth/sessions/logout-all')).status()).toBe(401);
   expect((await request.put('/api/tax/losses/2024', { data: { amount: 1 } })).status()).toBe(401);
   expect((await request.put('/api/tax/pit38/2026/pit8c', { data: { revenue: 1, cost: 1 } })).status()).toBe(
     401,
@@ -487,6 +502,22 @@ test('requests forged by another site are refused', async ({ page }) => {
     headers: { Origin: 'https://evil.example' },
   });
   expect(r.status()).toBe(403);
+});
+
+test('one user cannot see or sign out the devices of another', async ({ browser }) => {
+  const ola = await browser.newPage();
+  const ela = await browser.newPage();
+  await signUp(ola);
+  await signUp(ela);
+  const [own] = await (await ola.request.get('/api/auth/sessions')).json();
+  const theirs = await (await ela.request.get('/api/auth/sessions')).json();
+  expect(theirs.map((s: { id: number }) => s.id)).not.toContain(own.id);
+  expect((await ela.request.delete(`/api/auth/sessions/${own.id}`)).status()).toBe(204);
+  expect((await ola.request.get('/api/auth/me')).status()).toBe(200);
+  await ela.request.post('/api/auth/sessions/logout-all');
+  expect((await ola.request.get('/api/auth/me')).status()).toBe(200);
+  await ola.close();
+  await ela.close();
 });
 
 test('guessing a password gets blocked', async ({ request }) => {

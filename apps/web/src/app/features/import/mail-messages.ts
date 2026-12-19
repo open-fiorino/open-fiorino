@@ -217,7 +217,9 @@ export class MailMessages {
     const { fetched, imported } = result;
     this.form.success.set(
       !fetched
-        ? 'Nie ma nowych maili.'
+        ? imported
+          ? `Nie ma nowych maili. Dopisano operacje z ${plural(imported, 'maila', 'maili', 'maili')}, które czekały na hasło.`
+          : 'Nie ma nowych maili.'
         : `Nowe maile: ${fetched}. ${imported ? `Operacje dopisano z ${plural(imported, 'maila', 'maili', 'maili')}.` : 'Nic z nich nie dopisano.'}`,
     );
   }

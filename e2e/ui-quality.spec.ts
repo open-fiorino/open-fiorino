@@ -24,6 +24,7 @@ const VIEWS = [
   '/oszczedzanie?metoda=503020',
   '/oszczedzanie/50-30-20',
   '/skarbonki',
+  '/firmy',
 ];
 const WIDTHS = [360, 390, 768, 1024, 1280, 1680];
 const LONG = 'Przedsiębiorstwo Handlowo-Usługowe Konstantynopolitańczykowianeczka i Wspólnicy sp. z o.o.';
@@ -92,6 +93,40 @@ async function seed(page: Page): Promise<string[]> {
   await page.request.put('/api/savings', { data: { jars: true, payFirst: true, week52: true } });
   await page.request.post('/api/savings/jars', {
     data: { name: LONG.slice(0, 40), target: 1_234_567.89, monthly: 25_000, due: '2030-12', initial: 1000 },
+  });
+  const firm = await (
+    await page.request.post('/api/bank/accounts', { data: { name: LONG.slice(0, 60) } })
+  ).json();
+  await page.request.patch(`/api/bank/accounts/${firm.id}`, {
+    data: { balance: 1_234_567.89, balanceDate: new Date().toISOString().slice(0, 10) },
+  });
+  for (const back of [1, 2, 3]) {
+    const d = new Date();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() - back);
+    await page.request.post('/api/bank/transactions', {
+      data: { accountId: firm.id, date: d.toISOString().slice(0, 10), amount: -4321.5, description: LONG },
+    });
+  }
+  const business = await page.request.post('/api/businesses', {
+    data: {
+      name: LONG.slice(0, 60),
+      accountId: firm.id,
+      tax: 'lump',
+      lumpRate: 8.5,
+      zus: 'full',
+      vat: 'monthly',
+    },
+  });
+  await page.request.post(`/api/businesses/${(await business.json()).id}/leases`, {
+    data: {
+      name: LONG.slice(0, 60),
+      lessor: LONG.slice(0, 60),
+      firstDue: `${Number(month.slice(0, 4)) - 1}${month.slice(4)}-15`,
+      months: 36,
+      installment: 123456.78,
+      buyout: 12345.67,
+    },
   });
   await page.request.post('/api/chat/consent');
   const chat = await page.request.post('/api/chat/ask', { data: { question: `Ile wydaliśmy na ${LONG}?` } });

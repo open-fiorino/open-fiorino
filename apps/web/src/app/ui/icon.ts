@@ -37,6 +37,7 @@ const ICONS = {
   chat: 'M4 5h16v11H10l-6 4z',
   jar: 'M8 3h8M9 3v3M15 3v3M6 9a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3zM6 12h12',
   scale: 'M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z',
+  briefcase: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -1,0 +1,140 @@
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { errorText, get } from '../../core/api';
+import { urlState } from '../../core/url-state';
+import {
+  Button,
+  Card,
+  Choices,
+  DayPipe,
+  Details,
+  Empty,
+  Icon,
+  money,
+  MoneyPipe,
+  Notice,
+  type Option,
+  PageHeader,
+  Skeleton,
+  Stat,
+} from '../../ui';
+import { BusinessForm } from './business-form';
+import { LeaseForm } from './lease-form';
+import { LeaseItem } from './lease-item';
+import {
+  type Business,
+  type BusinessDetails,
+  type BusinessList,
+  capital,
+  dueName,
+  inMonth,
+  type Payment,
+  paymentName,
+  paymentNote,
+  payoutText,
+  shortMonth,
+  taxLabel,
+  vatLabel,
+  zusLabel,
+} from './model';
+
+@Component({
+  selector: 'app-business-page',
+  imports: [
+    BusinessForm,
+    Button,
+    Card,
+    Choices,
+    DayPipe,
+    Details,
+    Empty,
+    Icon,
+    LeaseForm,
+    LeaseItem,
+    MoneyPipe,
+    Notice,
+    PageHeader,
+    RouterLink,
+    Skeleton,
+    Stat,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './business.page.html',
+  styleUrl: './business.page.css',
+})
+export class BusinessPage {
+  protected readonly list = get<BusinessList>(() => ({ url: 'businesses' }));
+  private readonly state = urlState({ firma: '' });
+
+  protected readonly businesses = computed(() => this.list.value()?.businesses ?? []);
+  protected readonly selected = computed<Business | undefined>(() => {
+    const all = this.businesses();
+    return all.find((b) => String(b.id) === this.state().firma) ?? all[0];
+  });
+  protected readonly choices = computed<Option<number>[]>(() =>
+    this.businesses().map((b) => ({ value: b.id, label: b.name, note: `${b.owner}, ${taxLabel(b)}` })),
+  );
+
+  protected readonly details = get<BusinessDetails>(() => {
+    const b = this.selected();
+    return b && { url: `businesses/${b.id}` };
+  });
+  protected readonly data = computed(() => {
+    const d = this.details.hasValue() ? this.details.value() : undefined;
+    return d && d.business.id === this.selected()?.id ? d : undefined;
+  });
+  protected readonly full = computed(() => this.data()?.full ?? null);
+  protected readonly taxes = computed(() => (this.full()?.payments ?? []).filter((p) => p.kind !== 'lease'));
+  protected readonly dueTotal = computed(() =>
+    money((this.full()?.payments ?? []).reduce((s, p) => s + Math.round(p.amount * 100), 0) / 100),
+  );
+  protected readonly payoutLine = computed(() => {
+    const d = this.data();
+    const safe = d?.full?.safe;
+    return d && safe !== null && safe !== undefined ? payoutText(d.payout, safe, d.month) : '';
+  });
+  protected readonly payoutTone = computed(() => {
+    const d = this.data();
+    const safe = d?.full?.safe ?? 0;
+    return safe < 0 ? 'err' : d?.payout ? 'ok' : 'none';
+  });
+  protected readonly year = computed(() => this.data()?.month.slice(0, 4) ?? '');
+
+  protected readonly message = signal('');
+  protected readonly editing = signal(false);
+  protected readonly adding = signal(false);
+  protected readonly addingLease = signal(false);
+
+  protected readonly errorText = errorText;
+  protected readonly capital = capital;
+  protected readonly taxLabel = taxLabel;
+  protected readonly zusLabel = zusLabel;
+  protected readonly vatLabel = vatLabel;
+  protected readonly inMonth = inMonth;
+  protected readonly dueName = dueName;
+  protected readonly paymentName = paymentName;
+  protected readonly paymentNote = paymentNote;
+  protected readonly shortMonth = shortMonth;
+  protected readonly day = (p: Payment) => Number(p.date.slice(8, 10));
+
+  protected choose(id: number) {
+    this.message.set('');
+    this.state.set({ firma: String(id) });
+  }
+
+  protected refresh(message: string) {
+    this.message.set(message);
+    this.list.reload();
+    this.details.reload();
+  }
+
+  protected added(e: { id: number; message: string }) {
+    this.state.set({ firma: String(e.id) });
+    this.refresh(e.message);
+  }
+
+  protected removed(message: string) {
+    this.state.set({ firma: '' });
+    this.refresh(message);
+  }
+}

@@ -37,6 +37,7 @@ export const NAV: { heading?: string; items: NavItem[] }[] = [
     items: [
       { path: '/raporty', label: 'Raporty', icon: 'bars' },
       { path: '/zapytaj', label: 'Zapytaj Bilans', icon: 'chat' },
+      { path: '/firmy', label: 'Firmy', icon: 'briefcase' },
     ],
   },
   {

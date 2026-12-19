@@ -9,6 +9,7 @@ export interface BankAccount {
   balanceDate: string | null;
   balanceSource: 'file' | 'manual' | null;
   count: number;
+  business: boolean;
 }
 
 export interface Category {

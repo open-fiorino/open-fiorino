@@ -189,3 +189,33 @@ test('other people see a business as they see its account', async ({ browser }) 
   expect((await (await jan.page.request.get('/api/businesses')).json()).businesses).toEqual([]);
   for (const p of [ola, jan, kuba]) await p.page.close();
 });
+
+test('a business is added on its page and shows the safe payout and the lease @phone', async ({ page }) => {
+  await signUp(page);
+  await accounts(page);
+  await page.goto('/firmy');
+  await page.getByRole('button', { name: 'Dodaj firmę' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Nazwa firmy').fill('JDG Oli');
+  const account = dialog.getByLabel('Konto firmowe');
+  await account.selectOption({
+    label: (await account.locator('option', { hasText: '0002' }).textContent())!.trim(),
+  });
+  await dialog.getByLabel('Forma opodatkowania').selectOption({ label: 'Podatek liniowy (19%)' });
+  await dialog.getByLabel('Składki ZUS').selectOption({ label: 'Pełny ZUS' });
+  await dialog.getByLabel('VAT').selectOption({ label: 'Czynny, co miesiąc' });
+  await dialog.getByRole('button', { name: 'Dodaj firmę' }).click();
+  await expect(page.getByRole('heading', { name: 'Możesz bezpiecznie wypłacić' })).toBeVisible();
+  await expect(page.getByText('Odłożone na podatki i ZUS')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Dodaj leasing' }).click();
+  const lease = page.getByRole('dialog');
+  await lease.getByLabel('Co jest w leasingu').fill('Samochód dostawczy');
+  await lease.getByLabel('Firma leasingowa').fill('Leasing Przykład');
+  await lease.getByLabel('Pierwsza rata').fill('2025-06-15');
+  await lease.getByLabel('Liczba rat').fill('36');
+  await lease.getByLabel('Rata miesięczna bez VAT').fill('1420');
+  await lease.getByRole('button', { name: 'Dodaj leasing' }).click();
+  await expect(page.getByRole('heading', { name: 'Samochód dostawczy' })).toBeVisible();
+  await expect(page.getByText(/z 36 rat/)).toBeVisible();
+});

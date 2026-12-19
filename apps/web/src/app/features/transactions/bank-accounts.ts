@@ -2,13 +2,25 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Dialog, Field, Form, MoneyPipe, shortDay, Table, UiInput } from '../../ui';
+import {
+  Actions,
+  Button,
+  Card,
+  Dialog,
+  Field,
+  Form,
+  MoneyPipe,
+  Pill,
+  shortDay,
+  Table,
+  UiInput,
+} from '../../ui';
 import { type BankAccount, today } from './model';
 
 /** Bank accounts with their balance today; a balance can be typed in for a given day. */
 @Component({
   selector: 'app-bank-accounts',
-  imports: [Actions, Button, Card, Dialog, Field, Form, FormsModule, MoneyPipe, Table, UiInput],
+  imports: [Actions, Button, Card, Dialog, Field, Form, FormsModule, MoneyPipe, Pill, Table, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card heading="Konta">
@@ -27,6 +39,9 @@ import { type BankAccount, today } from './model';
               <tr>
                 <th scope="row" class="lead">
                   {{ a.name }}
+                  @if (a.business) {
+                    <ui-pill>firmowe</ui-pill>
+                  }
                   <span class="sub">{{ detail(a) }}</span>
                 </th>
                 <td class="right" data-label="Saldo">

@@ -43,7 +43,7 @@ export class DashboardService {
       this.loans.list(scope),
       this.bank.accounts(scope),
       this.bank.transactions(scope, list({}, RECENT)),
-      this.bank.totals(scope, list({ uncategorized: true, kind: ['expense'] })),
+      this.bank.totals(scope.changeable, list({ uncategorized: true, kind: ['expense'] })),
       this.savings.forDashboard(scope, day),
     ]);
 
@@ -58,7 +58,11 @@ export class DashboardService {
       .filter((a) => a.wrapper === 'ppk')
       .reduce((s, a) => s + grosze(a.value), 0);
     const noPrices = portfolio.holdings.filter(
-      (h) => h.quantity > 0 && (h.priceSource === 'traded' || h.stale) && h.priceStatus !== 'pending',
+      (h) =>
+        h.canChange &&
+        h.quantity > 0 &&
+        (h.priceSource === 'traded' || h.stale) &&
+        h.priceStatus !== 'pending',
     );
 
     return {

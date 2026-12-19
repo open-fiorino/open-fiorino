@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mbankFile, noSidewaysScroll, signUp, upload, uploadBank, xtbFile } from './helpers';
+import { joinHousehold, mbankFile, noSidewaysScroll, signUp, upload, uploadBank, xtbFile } from './helpers';
 
 const local = (d: Date) => d.toLocaleDateString('sv-SE');
 const now = new Date();
@@ -145,4 +145,33 @@ test('a short card leaves no hole: the next one starts right under it', async ({
   await expect.poll(async () => (await gaps()).every((g) => g >= 20 && g <= 22)).toBe(true);
   await page.getByText('Co tu liczymy').click();
   await expect.poll(async () => (await gaps()).every((g) => g >= 20 && g <= 22)).toBe(true);
+});
+
+test('to-dos count only what the person may fix: not another adult’s own account', async ({ browser }) => {
+  const [owner, manager] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(owner);
+  await signUp(manager);
+  const me = await (await owner.request.get('/api/auth/me')).json();
+  await joinHousehold(manager, me.householdId, 'manager');
+  expect(
+    (await uploadBank(owner.request, mbankFile([[firstOfMonth, 'Zakup Przykład 77', '', -30]]))).ok(),
+  ).toBe(true);
+  const xtb = xtbFile([['Stock purchase', 'BRAK.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 2 @ 50']]);
+  expect((await upload(owner.request, xtb)).ok()).toBe(true);
+  await expect
+    .poll(async () => (await (await owner.request.get('/api/investments/portfolio')).json()).syncing)
+    .toBe(false);
+
+  const dashboard = async (p: Page) => (await (await p.request.get('/api/dashboard')).json()).todo;
+  expect(await dashboard(owner)).toMatchObject({ uncategorized: 1, noPrices: ['BRAK.PL'] });
+  expect(await dashboard(manager)).toMatchObject({ uncategorized: 0, noPrices: [] });
+
+  await owner.goto('/pulpit');
+  await expect(owner.getByTestId('todo').getByText(/1\swydatek bez kategorii/)).toBeVisible();
+  await expect(owner.getByTestId('todo').getByText('Bez aktualnych cen: BRAK.PL')).toBeVisible();
+  await manager.goto('/pulpit');
+  await expect(manager.getByTestId('recent').getByRole('listitem')).toHaveCount(1);
+  await expect(manager.getByText(/bez kategorii|Bez aktualnych cen/)).toHaveCount(0);
+  await owner.close();
+  await manager.close();
 });

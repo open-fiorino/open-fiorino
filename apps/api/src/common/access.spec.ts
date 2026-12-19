@@ -118,6 +118,27 @@ describe('Scope', () => {
     expect(() => scope.needRow('bank', undefined, 'full', 'Nie ma.')).toThrow(NotFoundException);
     expect(() => scope.needRow('bank', 1, 'write', 'Nie ma.')).not.toThrow();
   });
+
+  it('narrows to the accounts the member may change', () => {
+    const rows = [
+      { kind: 'bank' as const, id: 1, owner: 1, chosen: null },
+      { kind: 'bank' as const, id: 2, owner: 2, chosen: null },
+      { kind: 'bank' as const, id: 3, owner: null, chosen: null },
+    ];
+    const s = new Scope(as('manager'), rows, [{ id: 10, owner: 2, accountId: null }]);
+    expect(s.ids('bank')).toEqual([1, 2, 3]);
+    expect(s.changeable.ids('bank')).toEqual([1, 3]);
+    expect(s.changeable.level('business', 10)).toBe('hidden');
+    expect(new Scope(as('viewer'), rows).changeable.ids('bank', 'balance')).toEqual([]);
+  });
+
+  it('keeps whose money when narrowing to what may change', () => {
+    const rows = [
+      { kind: 'bank' as const, id: 1, owner: 1, chosen: null },
+      { kind: 'bank' as const, id: 3, owner: null, chosen: null },
+    ];
+    expect(new Scope({ ...as('manager'), whose: 'shared' }, rows).changeable.ids('bank')).toEqual([3]);
+  });
 });
 
 describe('Scope with businesses', () => {

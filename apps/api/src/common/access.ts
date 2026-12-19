@@ -169,6 +169,16 @@ export class Scope {
       : new Scope({ ...this.member, whose: null }, this.rows, this.businesses);
   }
 
+  /** The same access with only the accounts the member may change, e.g. for what they are asked to fix. */
+  get changeable(): Scope {
+    const m = this.member;
+    return new Scope(
+      m,
+      this.rows.filter((r) => canChange(m, r.owner)),
+      this.businesses.filter((b) => canChange(m, b.owner)),
+    );
+  }
+
   /** Whether a row stamped with a person's id (an upload, a token) is the member's own. */
   mine(userId: number | null): boolean {
     return userId === this.member.id;

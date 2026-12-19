@@ -9,6 +9,8 @@ export interface Found {
 export interface History {
   currency: string;
   name: string | null;
+  /** Share or fund; null when the source does not say. */
+  kind?: 'stock' | 'fund' | null;
   prices: { date: string; close: number }[];
   splits: { date: string; ratio: number }[];
 }
@@ -52,6 +54,8 @@ async function getJson(
   }
 }
 
+const KINDS: Record<string, 'stock' | 'fund'> = { EQUITY: 'stock', ETF: 'fund', MUTUALFUND: 'fund' };
+
 export class YahooPrices extends PriceSource {
   async search(query: string): Promise<Found[]> {
     const { body } = await getJson(
@@ -89,6 +93,7 @@ export class YahooPrices extends PriceSource {
     return {
       currency: r.meta.currency,
       name: r.meta.longName ?? r.meta.shortName ?? null,
+      kind: KINDS[r.meta.instrumentType] ?? null,
       prices: [...byDay]
         .map(([date, close]) => ({ date, close }))
         .sort((a, b) => a.date.localeCompare(b.date)),

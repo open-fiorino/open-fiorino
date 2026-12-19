@@ -8,6 +8,12 @@ import { majorOf } from './currency.js';
 export { majorOf, unitOf } from './currency.js';
 
 const HOURS = 3_600_000;
+
+/** The fund the portfolio is compared with when the household has not picked one. */
+export const DEFAULT_BENCHMARK = 'VWCE.DE';
+/** Ids of every fund some household compares with, the default included. */
+const BENCHMARKS = `SELECT benchmark_id AS id FROM portfolio_plans WHERE benchmark_id IS NOT NULL
+  UNION SELECT id FROM instruments WHERE symbol = '${DEFAULT_BENCHMARK}'`;
 const today = () => new Date().toISOString().slice(0, 10);
 const daysBefore = (d: string, n: number) =>
   new Date(Date.parse(d) - n * 86_400_000).toISOString().slice(0, 10);
@@ -59,14 +65,20 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
 
   private async pass() {
     const due = await this.db.query<{ id: number; symbol: string; yahoo: string | null; from: string }>(
-      `SELECT i.id, i.symbol, i.yahoo_symbol AS yahoo, min(o.time)::date AS "from"
-       FROM instruments i JOIN broker_ops o ON o.instrument_id = i.id AND o.type IN ('buy', 'sell')
+      `WITH used AS (
+         SELECT instrument_id AS id, min(time)::date AS "from" FROM broker_ops
+         WHERE type IN ('buy', 'sell') GROUP BY 1
+         UNION ALL
+         SELECT b.id, (SELECT min(time)::date FROM broker_ops WHERE type IN ('buy', 'sell')) FROM (${BENCHMARKS}) b
+       )
+       SELECT i.id, i.symbol, i.yahoo_symbol AS yahoo, min(u."from") AS "from"
+       FROM instruments i JOIN used u ON u.id = i.id AND u."from" IS NOT NULL
        GROUP BY i.id
        HAVING i.price_status = 'pending' OR i.synced_at IS NULL
            OR i.synced_at < now() - CASE WHEN i.price_status = 'missing' THEN interval '7 days'
                                          WHEN i.price_status = 'error' THEN interval '15 minutes'
                                          ELSE interval '6 hours' END
-           OR i.prices_from > min(o.time)::date
+           OR i.prices_from > min(u."from")
        ORDER BY i.price_status = 'pending' DESC, i.id`,
     );
     for (const i of due) await this.syncInstrument(i);
@@ -122,8 +134,9 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
           [i.id, h.splits.map((s) => s.date), h.splits.map((s) => s.ratio)],
         );
         await q.query(
-          'UPDATE instruments SET currency = $2, name = CASE WHEN name = symbol THEN coalesce($3, name) ELSE name END WHERE id = $1',
-          [i.id, h.currency, h.name],
+          `UPDATE instruments SET currency = $2, kind = coalesce($4, kind),
+                  name = CASE WHEN name = symbol THEN coalesce($3, name) ELSE name END WHERE id = $1`,
+          [i.id, h.currency, h.name, h.kind ?? null],
         );
       });
       await status('ok');
@@ -141,8 +154,10 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
          UNION ALL
          SELECT a.currency, o.time FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
          UNION ALL
+         SELECT i.currency, (SELECT min(time) FROM broker_ops) FROM instruments i WHERE i.id IN (${BENCHMARKS})
+         UNION ALL
          SELECT a.currency, t.date FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
-       ) x WHERE currency IS NOT NULL GROUP BY currency`,
+       ) x WHERE currency IS NOT NULL AND d IS NOT NULL GROUP BY currency`,
     );
     const from = new Map<string, string>();
     for (const n of need) {

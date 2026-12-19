@@ -1,10 +1,12 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Put } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ListParams, type ListQuery } from '../common/list.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import { InvestmentsService, OPERATIONS } from './investments.service.js';
+import { ASSET_CLASSES, REGIONS } from './mix.js';
+import { DIVIDENDS, MixService } from './mix.service.js';
 import { TradeInput, TradesService } from './trades.service.js';
 
 const id = z.coerce.number().int().positive().optional();
@@ -33,6 +35,19 @@ const PriceSymbol = z.object({
     .regex(/^[A-Za-z0-9.^=-]{1,20}$/, 'Symbol może mieć litery, cyfry i znaki . - ^ =')
     .nullable(),
 });
+const DividendYear = z.object({ account: id, year: z.coerce.number().int().min(1990).max(2100).optional() });
+const share = z.number().int('Podaj całe procenty').min(0, 'Od 0 do 100').max(100, 'Od 0 do 100');
+const Plan = z
+  .object({ stock: share, fund: share, bond: share, cash: share })
+  .refine((p) => p.stock + p.fund + p.bond + p.cash === 100, {
+    message: 'Udziały muszą dać razem 100%',
+    path: ['stock'],
+  });
+const Benchmark = z.object({ yahooSymbol: PriceSymbol.shape.yahooSymbol });
+const Note = z.object({
+  assetClass: z.enum(ASSET_CLASSES.filter((c) => c !== 'cash') as ['stock', 'fund', 'bond']).nullable(),
+  region: z.enum(REGIONS).nullable(),
+});
 const NewTrades = z
   .object({
     accountId: z.number().int().positive().optional(),
@@ -48,7 +63,51 @@ export class InvestmentsController {
   constructor(
     private readonly investments: InvestmentsService,
     private readonly trades: TradesService,
+    private readonly mixes: MixService,
   ) {}
+
+  @Get('mix')
+  mix(@CurrentUser() user: User, @ValidQuery(Scope) q: z.infer<typeof Scope>) {
+    return this.mixes.mix(user, q.account);
+  }
+
+  @Put('plan')
+  @HttpCode(204)
+  plan(@CurrentUser() user: User, @ValidBody(Plan) b: z.infer<typeof Plan>) {
+    return this.mixes.setPlan(user, b);
+  }
+
+  @Delete('plan')
+  @HttpCode(204)
+  clearPlan(@CurrentUser() user: User) {
+    return this.mixes.setPlan(user, null);
+  }
+
+  @Put('benchmark')
+  @HttpCode(204)
+  benchmark(@CurrentUser() user: User, @ValidBody(Benchmark) b: z.infer<typeof Benchmark>) {
+    return this.mixes.setBenchmark(user, b.yahooSymbol);
+  }
+
+  @Put('instruments/:id/note')
+  @HttpCode(204)
+  note(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) instrumentId: number,
+    @ValidBody(Note) b: z.infer<typeof Note>,
+  ) {
+    return this.mixes.setNote(user, instrumentId, b);
+  }
+
+  @Get('dividends')
+  dividends(@CurrentUser() user: User, @ListParams(DIVIDENDS) query: ListQuery) {
+    return this.mixes.dividends(user, query);
+  }
+
+  @Get('dividends/year')
+  dividendYear(@CurrentUser() user: User, @ValidQuery(DividendYear) q: z.infer<typeof DividendYear>) {
+    return this.mixes.dividendYear(user, q.year, q.account);
+  }
 
   @Get('portfolio')
   portfolio(@CurrentUser() user: User, @ValidQuery(Scope) q: z.infer<typeof Scope>) {

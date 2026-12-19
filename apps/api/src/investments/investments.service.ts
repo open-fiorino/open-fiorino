@@ -3,7 +3,9 @@ import { Access, type Level, type Member, type Scope } from '../common/access.js
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db } from '../db/db.service.js';
 import { FxRates } from '../prices/fx.js';
-import { majorOf, PriceSync, unitOf } from '../prices/price-sync.service.js';
+import { DEFAULT_BENCHMARK, majorOf, PriceSync, unitOf } from '../prices/price-sync.service.js';
+import { toYahoo } from '../prices/symbols.js';
+import { market } from './mix.js';
 import {
   type EngineInstrument,
   type EngineOp,
@@ -33,9 +35,10 @@ export interface AccountView extends Account {
   canChange: boolean;
 }
 
-interface InstrumentRow extends EngineInstrument {
+export interface InstrumentRow extends EngineInstrument {
   symbol: string;
   name: string;
+  kind: 'stock' | 'fund' | null;
   yahooSymbol: string | null;
   priceStatus: 'pending' | 'ok' | 'missing' | 'error';
 }
@@ -259,7 +262,54 @@ export class InvestmentsService {
         result: t.result === null ? null : round(t.result),
       })),
       periods: { total: story('total'), open: story('open') },
+      market: shown === 'PLN' && !level ? await this.marketLine(scope.householdId, result, p) : null,
     };
+  }
+
+  /** The fund the household compares with: its own pick or the default. */
+  async benchmark(householdId: number) {
+    const row = await this.db.one<{
+      id: number;
+      symbol: string;
+      name: string;
+      currency: string | null;
+      yahooSymbol: string | null;
+      priceStatus: InstrumentRow['priceStatus'];
+      picked: boolean;
+    }>(
+      `SELECT i.id, i.symbol, i.name, i.currency, i.yahoo_symbol AS "yahooSymbol", i.price_status AS "priceStatus",
+              p.benchmark_id IS NOT NULL AS picked
+       FROM instruments i LEFT JOIN portfolio_plans p ON p.household_id = $1
+       WHERE i.id = coalesce(p.benchmark_id, (SELECT id FROM instruments WHERE symbol = $2))`,
+      [householdId, DEFAULT_BENCHMARK],
+    );
+    return row && { ...row, shown: row.yahooSymbol ?? toYahoo(row.symbol) ?? row.symbol };
+  }
+
+  /**
+   * Result of the same purchases put into the market fund, per point. `values` is null while the fund
+   * has no price for the day of the first purchase (or no prices yet).
+   */
+  private async marketLine(householdId: number, result: EngineResult, points: Point[]) {
+    const fund = await this.benchmark(householdId);
+    if (!fund || !result.trades.length) return null;
+    const currency = fund.currency;
+    const [prices, fx] = await Promise.all([
+      this.db.query<{ date: string; close: number }>(
+        'SELECT date::text, close FROM prices WHERE instrument_id = $1 ORDER BY date',
+        [fund.id],
+      ),
+      this.fx(currency ? [currency] : []),
+    ]);
+    const line = currency
+      ? market(
+          result.trades,
+          prices,
+          (day) => fx(currency, day),
+          points.map((x) => x.date),
+        )
+      : null;
+    return { symbol: fund.shown, name: fund.name, values: line && line.map((x) => round(x)) };
   }
 
   operations(m: Member | Scope, query: ListQuery) {
@@ -311,7 +361,8 @@ export class InvestmentsService {
     return 'member' in m ? m : this.access.scope(m);
   }
 
-  private async load(
+  /** Operations, instruments and their valuation for the given accounts, computed on demand. */
+  async load(
     accountIds: number[],
     f: { instrumentId?: number },
   ): Promise<{
@@ -335,7 +386,7 @@ export class InvestmentsService {
     const ids = [...new Set(ops.map((o) => o.instrumentId).filter((x): x is number => x !== null))];
     const [rows, prices, splits] = await Promise.all([
       this.db.query<InstrumentRow>(
-        `SELECT id, symbol, name, currency, yahoo_symbol AS "yahooSymbol", price_status AS "priceStatus"
+        `SELECT id, symbol, name, kind, currency, yahoo_symbol AS "yahooSymbol", price_status AS "priceStatus"
          FROM instruments WHERE id = ANY($1)`,
         [ids],
       ),

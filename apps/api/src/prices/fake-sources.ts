@@ -25,6 +25,7 @@ export class FakePrices extends PriceSource {
     return {
       currency: symbol.endsWith('.WA') ? 'PLN' : symbol.includes('.') ? 'EUR' : 'USD',
       name: `${symbol} (test)`,
+      kind: /^(ETF|VWCE|SWDA|IWDA|EIMI)/.test(symbol) ? 'fund' : 'stock',
       prices: days(from, today()).map((date) => ({ date, close: fakeClose(date) })),
       splits: [],
     };

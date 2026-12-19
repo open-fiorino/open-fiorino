@@ -1,10 +1,20 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Level, type Member, type Need, type Scope, Writes } from '../common/access.js';
+import {
+  Access,
+  type Level,
+  type Member,
+  type Need,
+  type Scope,
+  seenTx,
+  seesPersonal,
+  Writes,
+} from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import {
   annex,
   type Fee,
+  type Installment,
   type LoanEvent,
   type LoanTerms,
   plannedRates,
@@ -15,6 +25,7 @@ import {
   status,
   totals,
 } from './engine.js';
+import { type Debit, dueDate, match, monthOf, type Paid, type Pin, stateOf, thisMonth } from './payments.js';
 
 const isoDay = z.iso.date('Podaj datę');
 const money = z
@@ -69,6 +80,19 @@ const LoanFields = z.object({
   ),
   feeUntil: optional(isoDay),
   homeValue: optional(money),
+  payer: z
+    .union([z.number().int().positive(), z.literal('joint')], { error: 'Wybierz, kto spłaca' })
+    .nullish()
+    .transform((v) => v ?? null),
+  accountId: optional(z.number().int().positive()),
+  dueDay: optional(
+    z
+      .number({ error: 'Podaj dzień miesiąca' })
+      .int('Podaj dzień od 1 do 31')
+      .min(1, 'Podaj dzień od 1 do 31')
+      .max(31, 'Podaj dzień od 1 do 31'),
+  ),
+  envelopeId: optional(z.number().int().positive()),
 });
 
 const loanRules = (b: z.infer<typeof LoanFields>, ctx: z.RefinementCtx) => {
@@ -105,14 +129,27 @@ const settle = (b: z.infer<typeof LoanFields>) => ({
 export const NewLoan = LoanFields.superRefine(loanRules).transform(settle);
 export type NewLoan = z.infer<typeof NewLoan>;
 
-const NUMBERS = ['amount', 'months', 'rate', 'indexRate', 'margin', 'grace', 'feePercent', 'homeValue'];
+const NUMBERS = [
+  'amount',
+  'months',
+  'rate',
+  'indexRate',
+  'margin',
+  'grace',
+  'feePercent',
+  'homeValue',
+  'accountId',
+  'dueDay',
+  'envelopeId',
+];
+const numeric = (k: string, v: string) => NUMBERS.includes(k) || (k === 'payer' && v !== 'joint');
 /** The same loan from a query string, for the preview in the form. */
 export const LoanQuery = z.preprocess(
   (q) =>
     Object.fromEntries(
       Object.entries(q as Record<string, string>)
         .filter(([, v]) => v !== '')
-        .map(([k, v]) => [k, NUMBERS.includes(k) ? Number(v) : v]),
+        .map(([k, v]) => [k, numeric(k, v) ? Number(v) : v]),
     ),
   NewLoan,
 );
@@ -123,6 +160,9 @@ export const NewEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('balance'), date: isoDay, amount: money }),
 ]);
 export type NewEvent = z.infer<typeof NewEvent>;
+
+export const PinPayment = z.object({ txId: z.number({ error: 'Wybierz transakcję' }).int().positive() });
+export type PinPayment = z.infer<typeof PinPayment>;
 
 export const SimulationQuery = z.object({
   amount: z.coerce.number().pipe(money),
@@ -165,6 +205,11 @@ export interface LoanRow {
   feePercent: number | null;
   feeUntil: string | null;
   homeValue: number | null;
+  /** A person of the household, `joint` for everyone together, or not said. */
+  payer: number | 'joint' | null;
+  accountId: number | null;
+  dueDay: number | null;
+  envelopeId: number | null;
 }
 export interface EventRow {
   id: number;
@@ -177,7 +222,9 @@ export interface EventRow {
 
 const LOAN = `id, name, bank, amount, first_due AS "firstDue", months, rate, kind, rate_type AS "rateType",
   fixed_until AS "fixedUntil", index_name AS "indexName", index_rate AS "indexRate", margin, grace,
-  fee_percent AS "feePercent", fee_until AS "feeUntil", home_value AS "homeValue"`;
+  fee_percent AS "feePercent", fee_until AS "feeUntil", home_value AS "homeValue",
+  CASE WHEN payer_joint THEN to_jsonb('joint'::text) ELSE to_jsonb(payer_id) END AS payer,
+  account_id AS "accountId", due_day AS "dueDay", envelope_id AS "envelopeId"`;
 const COLUMNS = [
   'name',
   'bank',
@@ -195,6 +242,11 @@ const COLUMNS = [
   'fee_percent',
   'fee_until',
   'home_value',
+  'payer_id',
+  'payer_joint',
+  'account_id',
+  'due_day',
+  'envelope_id',
 ];
 const values = (b: NewLoan) => [
   b.name,
@@ -213,8 +265,14 @@ const values = (b: NewLoan) => [
   b.feePercent,
   b.feeUntil,
   b.homeValue,
+  typeof b.payer === 'number' ? b.payer : null,
+  b.payer === 'joint',
+  b.accountId,
+  b.dueDay,
+  b.envelopeId,
 ];
 const today = () => new Date().toISOString().slice(0, 10);
+const gap = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86_400_000);
 const round4 = (x: number) => Math.round(x * 1e4) / 1e4;
 const toEvent = (e: EventRow): LoanEvent =>
   e.type === 'rate'
@@ -223,7 +281,7 @@ const toEvent = (e: EventRow): LoanEvent =>
       ? { type: 'balance', date: e.date, amount: e.amount! }
       : { type: 'overpayment', date: e.date, amount: e.amount!, effect: e.effect! };
 
-type Terms = Omit<NewLoan, 'name' | 'bank' | 'homeValue'>;
+type Terms = Omit<NewLoan, 'name' | 'bank' | 'homeValue' | 'payer' | 'accountId' | 'dueDay' | 'envelopeId'>;
 
 /** Index plus margin after the fixed period, or none for a fixed rate. */
 export const ratePlan = (l: Terms): RatePlan | null =>
@@ -281,7 +339,7 @@ export class LoansService {
       [ids],
     );
     const day = today();
-    return loans.map((loan) => {
+    return (await this.present(scope, loans)).map((loan) => {
       return {
         ...loan,
         ...summary(
@@ -342,6 +400,7 @@ export class LoansService {
 
   @Writes()
   async create(m: Member, b: NewLoan) {
+    await this.checkLinks(await this.access.scope(m), b, null);
     return this.db.one<{ id: number }>(
       `INSERT INTO loans (household_id, user_id, ${COLUMNS.join(', ')})
        VALUES ($1, $2, ${COLUMNS.map((_, i) => `$${i + 3}`).join(', ')}) RETURNING id`,
@@ -352,7 +411,13 @@ export class LoansService {
   /** Changes the contract; overpayments, rate changes and bank balances stay. */
   @Writes()
   async update(m: Member, id: number, b: NewLoan): Promise<void> {
-    (await this.access.scope(m)).needRow('loan', id, 'write', 'Nie ma takiego kredytu.');
+    const scope = await this.access.scope(m);
+    scope.needRow('loan', id, 'write', 'Nie ma takiego kredytu.');
+    const saved = await this.db.one<{ accountId: number | null }>(
+      'SELECT account_id AS "accountId" FROM loans WHERE id = $1',
+      [id],
+    );
+    b = await this.checkLinks(scope, b, saved?.accountId ?? null);
     await this.db.query(
       `UPDATE loans SET ${COLUMNS.map((c, i) => `${c} = $${i + 2}`).join(', ')} WHERE id = $1`,
       [id, ...values(b)],
@@ -366,9 +431,12 @@ export class LoansService {
   }
 
   async details(m: Member, id: number) {
-    const { loan, events } = await this.load(m, id, 'full');
+    const scope = await this.access.scope(m);
+    const { loan: row, events } = await this.load(scope, id, 'full');
+    const [loan] = await this.present(scope, [row]);
     const day = today();
     const rows = schedule(loan, eventsOf(loan, events, day));
+    const due = thisMonth(await this.paid(scope, row, rows, day), day);
     const base = schedule(
       loan,
       eventsOf(
@@ -387,6 +455,7 @@ export class LoansService {
         from: plan.fixedUntil && plan.fixedUntil > day ? plan.fixedUntil : day,
       },
       schedule: rows,
+      installment: due && (await this.describe(scope, due, day)),
       status: status(loan, rows, day),
       totals: totals(rows),
       withoutOverpayments: events.some((e) => e.type === 'overpayment')
@@ -465,13 +534,254 @@ export class LoansService {
     return r;
   }
 
+  /** What the form offers: people of the household, accounts seen in full and envelopes the member sees. */
+  async choices(m: Member) {
+    const scope = (await this.access.scope(m)).whole;
+    const [people, accounts, envelopes] = await Promise.all([
+      this.db.query<{ id: number; name: string }>(
+        'SELECT id, name FROM users WHERE household_id = $1 AND disabled_at IS NULL ORDER BY id',
+        [scope.householdId],
+      ),
+      this.db.query<{ id: number; name: string }>(
+        'SELECT id, name FROM bank_accounts WHERE id = ANY($1::bigint[]) ORDER BY name, id',
+        [scope.ids('bank', 'full')],
+      ),
+      this.db.query<{ id: number; name: string }>(
+        `SELECT e.id, e.name FROM envelopes e WHERE e.household_id = $1
+         AND ${seesPersonal('e.user_id', scope.member)} ORDER BY e.name, e.id`,
+        [scope.householdId],
+      ),
+    ]);
+    return { people, accounts, envelopes };
+  }
+
+  /** The installment of a bank transaction, and the loans it could be pinned to. */
+  async paymentOf(m: Member, txId: number) {
+    const scope = await this.access.scope(m);
+    const tx = await this.debit(scope, txId);
+    const loans = scope.whole.ids('loan', 'write');
+    const pinnable = await this.db.query<{ id: number; name: string }>(
+      'SELECT id, name FROM loans WHERE id = ANY($1::bigint[]) ORDER BY created_at, id',
+      [loans],
+    );
+    const found = await this.find(scope, tx);
+    return {
+      payment: found && {
+        loanId: found.loan.id,
+        name: found.loan.name,
+        canChange: scope.allows('loan', found.loan.id, 'write'),
+        ...(await this.describe(scope, found.paid, today())),
+      },
+      loans: tx.amount < 0 ? pinnable : [],
+    };
+  }
+
+  /** A person says this transaction paid the loan's installment of the nearest month. */
+  @Writes()
+  async pin(m: Member, id: number, txId: number) {
+    const scope = await this.access.scope(m);
+    const { loan, events } = await this.load(scope, id, 'write');
+    const tx = await this.debit(scope, txId);
+    if (tx.amount >= 0) throw new BadRequestException('Ratą może być tylko wydatek.');
+    const rows = schedule(loan, eventsOf(loan, events, today()));
+    const near = rows
+      .map((r) => dueDate(r.date, loan.dueDay))
+      .sort((a, b) => Math.abs(gap(a, tx.date)) - Math.abs(gap(b, tx.date)))[0];
+    if (!near || Math.abs(gap(near, tx.date)) > 31)
+      throw new BadRequestException('Kredyt nie ma raty blisko daty tej transakcji.');
+    await this.db.tx(async (q) => {
+      await q.query('DELETE FROM loan_payments WHERE tx_id = $1', [txId]);
+      await q.query(
+        `INSERT INTO loan_payments (loan_id, month, tx_id) VALUES ($1, $2, $3)
+         ON CONFLICT (loan_id, month) DO UPDATE SET tx_id = excluded.tx_id`,
+        [id, monthOf(near), txId],
+      );
+    });
+  }
+
+  /** A person says this transaction is not the loan's installment; that month then has none. */
+  @Writes()
+  async unpin(m: Member, id: number, txId: number): Promise<void> {
+    const scope = await this.access.scope(m);
+    scope.needRow('loan', id, 'write', 'Nie ma takiego kredytu.');
+    const found = await this.find(scope, await this.debit(scope, txId), id);
+    if (!found) throw new NotFoundException('Ta transakcja nie jest ratą tego kredytu.');
+    await this.db.query(
+      `INSERT INTO loan_payments (loan_id, month, tx_id) VALUES ($1, $2, NULL)
+       ON CONFLICT (loan_id, month) DO UPDATE SET tx_id = NULL`,
+      [id, monthOf(found.paid.due)],
+    );
+  }
+
+  /** Checks the person, account and envelope; keeps an account the person does not see. */
+  private async checkLinks(scope: Scope, b: NewLoan, saved: number | null): Promise<NewLoan> {
+    if (typeof b.payer === 'number') {
+      const person = await this.db.one('SELECT 1 FROM users WHERE id = $1 AND household_id = $2', [
+        b.payer,
+        scope.householdId,
+      ]);
+      if (!person) throw new BadRequestException('Wybierz osobę z domu, która spłaca kredyt.');
+    }
+    if (b.accountId === null && saved !== null && scope.level('bank', saved) === 'hidden') {
+      b = { ...b, accountId: saved };
+    } else if (b.accountId !== null && b.accountId !== saved) {
+      scope.need('bank', b.accountId, 'full');
+    }
+    if (b.envelopeId !== null) {
+      const envelope = await this.db.one(
+        `SELECT 1 FROM envelopes e WHERE e.id = $1 AND e.household_id = $2 AND ${seesPersonal('e.user_id', scope.member)}`,
+        [b.envelopeId, scope.householdId],
+      );
+      if (!envelope) throw new NotFoundException('Nie ma takiej koperty.');
+    }
+    return b;
+  }
+
+  /** Names of the person, account and envelope as the member sees them; an account hidden from them stays out. */
+  private async present<T extends LoanRow>(scope: Scope, loans: T[]) {
+    const seen = (id: number | null) => id !== null && scope.level('bank', id) !== 'hidden';
+    const accountIds = loans.flatMap((l) => (seen(l.accountId) ? [l.accountId!] : []));
+    const envelopeIds = loans.flatMap((l) => (l.envelopeId === null ? [] : [l.envelopeId]));
+    const [people, accounts, envelopes] = await Promise.all([
+      this.db.query<{ id: number; name: string }>('SELECT id, name FROM users WHERE household_id = $1', [
+        scope.householdId,
+      ]),
+      this.db.query<{ id: number; name: string }>(
+        'SELECT id, name FROM bank_accounts WHERE id = ANY($1::bigint[])',
+        [accountIds],
+      ),
+      this.db.query<{ id: number; name: string }>(
+        `SELECT e.id, e.name FROM envelopes e WHERE e.id = ANY($1::bigint[]) AND e.household_id = $2
+         AND ${seesPersonal('e.user_id', scope.member)}`,
+        [envelopeIds, scope.householdId],
+      ),
+    ]);
+    const name = (list: { id: number; name: string }[], id: number | null) =>
+      list.find((x) => x.id === id)?.name ?? null;
+    return loans.map((l) => {
+      const envelope = name(envelopes, l.envelopeId);
+      return {
+        ...l,
+        payerName: typeof l.payer === 'number' ? name(people, l.payer) : null,
+        accountId: seen(l.accountId) ? l.accountId : null,
+        accountName: seen(l.accountId) ? name(accounts, l.accountId) : null,
+        envelopeId: envelope === null ? null : l.envelopeId,
+        envelopeName: envelope,
+      };
+    });
+  }
+
+  /** A transaction the member sees in full, or 404 like a missing one. */
+  private async debit(scope: Scope, txId: number): Promise<Debit & { accountId: number }> {
+    const tx = await this.db.one<Debit & { accountId: number }>(
+      `SELECT t.id, t.date, t.amount, t.account_id AS "accountId" FROM ${seenTx('$2')} t
+       WHERE t.id = $1 AND t.source <> 'personal'`,
+      [txId, scope.member.id],
+    );
+    if (!tx || !scope.allows('bank', tx.accountId, 'full'))
+      throw new NotFoundException('Nie ma takiej transakcji.');
+    return tx;
+  }
+
+  /** Installments due within about a month of `around`, with the debits that paid them, as the member sees them. */
+  private async paid(scope: Scope, loan: LoanRow, rows: Installment[], around: string): Promise<Paid[]> {
+    if (loan.accountId === null || !scope.allows('bank', loan.accountId, 'full')) return [];
+    const near = rows.filter((r) => Math.abs(gap(dueDate(r.date, loan.dueDay), around)) <= 40);
+    if (!near.length) return [];
+    const [debits, pins] = await Promise.all([
+      this.db.query<Debit>(
+        `SELECT t.id, t.date, t.amount FROM ${seenTx('$1')} t
+         WHERE t.account_id = $2 AND t.source <> 'personal' AND t.amount < 0
+           AND t.date BETWEEN $3::date - 50 AND $3::date + 50
+           AND NOT EXISTS (SELECT 1 FROM loan_payments p WHERE p.tx_id = t.id AND p.loan_id <> $4)`,
+        [scope.member.id, loan.accountId, around, loan.id],
+      ),
+      this.pins(scope, loan.id),
+    ]);
+    return match(near, loan.dueDay, debits, pins);
+  }
+
+  /** Decisions on a loan's installments; a pin to a transaction the member does not see counts as none made. */
+  private async pins(scope: Scope, loanId: number): Promise<Pin[]> {
+    const pins = await this.db.query<Pin>(
+      'SELECT month, tx_id AS "txId" FROM loan_payments WHERE loan_id = $1',
+      [loanId],
+    );
+    const ids = pins.flatMap((p) => (p.txId === null ? [] : [p.txId]));
+    if (!ids.length) return pins;
+    const seen = await this.db.query<{ id: number }>(
+      `SELECT t.id FROM ${seenTx('$1')} t WHERE t.id = ANY($2::bigint[]) AND t.account_id = ANY($3::bigint[])`,
+      [scope.member.id, ids, scope.whole.ids('bank', 'full')],
+    );
+    return pins.filter((p) => p.txId === null || seen.some((s) => s.id === p.txId));
+  }
+
+  /** The loan whose installment a transaction paid: pinned first, else recognised on the loan's account. */
+  private async find(scope: Scope, tx: Debit & { accountId: number }, only?: number) {
+    const pinned = await this.db.one<{ loanId: number }>(
+      'SELECT loan_id AS "loanId" FROM loan_payments WHERE tx_id = $1',
+      [tx.id],
+    );
+    const candidates = pinned
+      ? [pinned.loanId]
+      : (
+          await this.db.query<{ id: number }>(
+            'SELECT id FROM loans WHERE account_id = $1 AND id = ANY($2::bigint[]) ORDER BY id',
+            [tx.accountId, scope.whole.ids('loan', 'full')],
+          )
+        ).map((l) => l.id);
+    for (const id of candidates) {
+      if ((only !== undefined && id !== only) || !scope.allows('loan', id, 'full')) continue;
+      const { loan, events } = await this.load(scope, id, 'full');
+      const rows = schedule(loan, eventsOf(loan, events, today()));
+      const paid = pinned
+        ? (await this.pinnedRows(scope, loan, rows)).find((p) => p.txId === tx.id)
+        : (await this.paid(scope, loan, rows, tx.date)).find((p) => p.txId === tx.id);
+      if (paid) return { loan, paid };
+    }
+    return null;
+  }
+
+  /** Every pinned installment of a loan, wherever its transaction is. */
+  private async pinnedRows(scope: Scope, loan: LoanRow, rows: Installment[]): Promise<Paid[]> {
+    const pins = new Map((await this.pins(scope, loan.id)).map((p) => [p.month, p.txId]));
+    return rows.flatMap((row) => {
+      const due = dueDate(row.date, loan.dueDay);
+      const txId = pins.get(monthOf(due));
+      return txId === undefined ? [] : [{ row, due, txId, pinned: true }];
+    });
+  }
+
+  /** One installment as the page shows it: its parts, its state and the transaction that paid it. */
+  private async describe(scope: Scope, p: Paid, day: string) {
+    const tx =
+      p.txId === null
+        ? null
+        : await this.db.one<{ id: number; date: string; amount: number; account: string }>(
+            `SELECT t.id, t.date, t.amount, a.name AS account FROM ${seenTx('$2')} t
+             JOIN bank_accounts a ON a.id = t.account_id WHERE t.id = $1`,
+            [p.txId, scope.member.id],
+          );
+    return {
+      n: p.row.n,
+      due: p.due,
+      payment: p.row.payment,
+      principal: p.row.principal,
+      interest: p.row.interest,
+      state: stateOf(p, day),
+      pinned: p.pinned,
+      tx,
+    };
+  }
+
   /** A loan's schedule and changes need the whole loan; a balance-only one answers like a missing one. */
   private async load(
-    m: Member,
+    m: Member | Scope,
     id: number,
     need: Exclude<Need, 'balance'>,
   ): Promise<{ loan: LoanTerms & LoanRow; events: EventRow[] }> {
-    (await this.access.scope(m)).needRow('loan', id, need, 'Nie ma takiego kredytu.');
+    const scope = 'member' in m ? m : await this.access.scope(m);
+    scope.needRow('loan', id, need, 'Nie ma takiego kredytu.');
     const loan = (await this.db.one<LoanRow>(`SELECT ${LOAN} FROM loans WHERE id = $1`, [id]))!;
     const events = await this.db.query<EventRow>(
       'SELECT id, type, date, amount, rate, effect FROM loan_events WHERE loan_id = $1 ORDER BY date, id',

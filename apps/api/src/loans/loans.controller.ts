@@ -3,7 +3,15 @@ import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
-import { AnnexQuery, LoanQuery, LoansService, NewEvent, NewLoan, SimulationQuery } from './loans.service.js';
+import {
+  AnnexQuery,
+  LoanQuery,
+  LoansService,
+  NewEvent,
+  NewLoan,
+  PinPayment,
+  SimulationQuery,
+} from './loans.service.js';
 
 @Controller('loans')
 export class LoansController {
@@ -22,6 +30,16 @@ export class LoansController {
   @Get('preview')
   preview(@CurrentUser() user: User, @ValidQuery(LoanQuery) q: NewLoan) {
     return this.loans.preview(user, q);
+  }
+
+  @Get('choices')
+  choices(@CurrentUser() user: User) {
+    return this.loans.choices(user);
+  }
+
+  @Get('payment/:txId')
+  paymentOf(@CurrentUser() user: User, @Param('txId', ParseIntPipe) txId: number) {
+    return this.loans.paymentOf(user, txId);
   }
 
   @Get(':id/preview')
@@ -67,6 +85,26 @@ export class LoansController {
     @Param('eventId', ParseIntPipe) eventId: number,
   ) {
     return this.loans.removeEvent(user, id, eventId);
+  }
+
+  @Post(':id/payments')
+  @HttpCode(204)
+  pin(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) id: number,
+    @ValidBody(PinPayment) b: PinPayment,
+  ) {
+    return this.loans.pin(user, id, b.txId);
+  }
+
+  @Delete(':id/payments/:txId')
+  @HttpCode(204)
+  unpin(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('txId', ParseIntPipe) txId: number,
+  ) {
+    return this.loans.unpin(user, id, txId);
   }
 
   @Get(':id/simulate')

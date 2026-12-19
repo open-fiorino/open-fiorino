@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import type { Installment } from './engine.js';
+import { dueDate, fits, match, stateOf, thisMonth } from './payments.js';
+
+const row = (date: string, payment = 2650): Installment => ({
+  n: 1,
+  date,
+  rate: 7,
+  payment,
+  interest: 2000,
+  principal: payment - 2000,
+  overpayment: 0,
+  balance: 100_000,
+});
+
+describe('dueDate', () => {
+  it('moves the installment to the day of collection in its month', () => {
+    expect(dueDate('2026-12-01', 15)).toBe('2026-12-15');
+    expect(dueDate('2026-02-01', 31)).toBe('2026-02-28');
+    expect(dueDate('2026-12-10', null)).toBe('2026-12-10');
+  });
+});
+
+describe('fits', () => {
+  it('takes a debit within 2% and 5 days', () => {
+    expect(fits({ id: 1, date: '2026-12-20', amount: -2650 * 1.02 }, 2650, '2026-12-15')).toBe(true);
+    expect(fits({ id: 1, date: '2026-12-10', amount: -2650 * 0.98 }, 2650, '2026-12-15')).toBe(true);
+  });
+  it('skips a debit too far in amount or day, and money in', () => {
+    expect(fits({ id: 1, date: '2026-12-15', amount: -2650 * 1.03 }, 2650, '2026-12-15')).toBe(false);
+    expect(fits({ id: 1, date: '2026-12-21', amount: -2650 }, 2650, '2026-12-15')).toBe(false);
+    expect(fits({ id: 1, date: '2026-12-15', amount: 2650 }, 2650, '2026-12-15')).toBe(false);
+  });
+});
+
+describe('match', () => {
+  const rows = [row('2026-11-01'), row('2026-12-01')];
+
+  it('picks the closest debit by day, then by amount, each once', () => {
+    const paid = match(
+      rows,
+      15,
+      [
+        { id: 1, date: '2026-11-17', amount: -2650 },
+        { id: 2, date: '2026-11-15', amount: -2660 },
+        { id: 3, date: '2026-11-15', amount: -2650 },
+        { id: 4, date: '2026-12-14', amount: -2650 },
+      ],
+      [],
+    );
+    expect(paid.map((p) => p.txId)).toEqual([3, 4]);
+    expect(paid[1].due).toBe('2026-12-15');
+  });
+
+  it('lets a person pin another debit or none', () => {
+    const debits = [
+      { id: 1, date: '2026-11-15', amount: -2650 },
+      { id: 2, date: '2026-12-15', amount: -2650 },
+    ];
+    const paid = match(rows, 15, debits, [
+      { month: '2026-11-01', txId: null },
+      { month: '2026-12-01', txId: 9 },
+    ]);
+    expect(paid.map((p) => [p.txId, p.pinned])).toEqual([
+      [null, true],
+      [9, true],
+    ]);
+  });
+
+  it('does not reuse a pinned debit for another month', () => {
+    const paid = match(
+      [row('2026-11-01'), row('2026-11-03')],
+      null,
+      [{ id: 1, date: '2026-11-02', amount: -2650 }],
+      [{ month: '2026-12-01', txId: 1 }],
+    );
+    expect(paid.map((p) => p.txId)).toEqual([null, null]);
+  });
+});
+
+describe('stateOf', () => {
+  const [p] = match([row('2026-12-01')], 15, [], []);
+  it('waits until 5 days after the day of collection, then is late', () => {
+    expect(stateOf(p, '2026-12-10')).toBe('waiting');
+    expect(stateOf(p, '2026-12-20')).toBe('waiting');
+    expect(stateOf(p, '2026-12-21')).toBe('late');
+  });
+  it('is paid with a debit', () => {
+    expect(stateOf({ ...p, txId: 1 }, '2026-12-01')).toBe('paid');
+  });
+  it('finds the installment of this month', () => {
+    expect(thisMonth([p], '2026-12-31')).toBe(p);
+    expect(thisMonth([p], '2027-01-01')).toBeNull();
+  });
+});

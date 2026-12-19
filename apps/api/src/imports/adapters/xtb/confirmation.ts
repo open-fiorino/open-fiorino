@@ -1,5 +1,6 @@
 import { round2 } from '../../../common/money.js';
 import type { BrokerFile, ParsedOp } from '../adapter.js';
+import { parseTime } from '../common.js';
 
 /** Lower case, without Polish letters and accents, single spaces: what labels are matched on. */
 function plain(s: string): string {
@@ -57,7 +58,8 @@ export function parseXtbConfirmation(text: string): BrokerFile | null {
       : side.startsWith('sprzedaz') || side === 'sell'
         ? 'sell'
         : null;
-  const when = /^(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(field('time') ?? '');
+  const at = (field('time') ?? '').replace(/\s+/g, ' ');
+  const time = /^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}(?::\d{2})?$/.test(at) ? parseTime(at) : null;
   const quantity = number(field('quantity'));
   const price = number(field('price'));
   const value = number(field('value'));
@@ -67,7 +69,7 @@ export function parseXtbConfirmation(text: string): BrokerFile | null {
   const currency = (field('currency') ?? '').toUpperCase();
   if (
     !type ||
-    !when ||
+    !time ||
     !quantity ||
     !price ||
     value === null ||
@@ -77,13 +79,12 @@ export function parseXtbConfirmation(text: string): BrokerFile | null {
   ) {
     return null;
   }
-  const [, d, mo, y, h, mi, s] = when;
   const amount = type === 'buy' ? -(value + fee) : value - fee;
   const op: ParsedOp = {
     externalId: `pdf-${order}`,
     type,
     rawType: type === 'buy' ? 'PDF: kupno' : 'PDF: sprzedaż',
-    time: `${y}-${mo}-${d}T${h}:${mi}:${s ?? '00'}`,
+    time,
     symbol,
     name: null,
     quantity,

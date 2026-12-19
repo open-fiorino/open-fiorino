@@ -269,7 +269,9 @@ export function parseXtb(sheets: Sheets, filename = ''): XtbFile {
   for (const [t, n] of unknown)
     warnings.push(`Nieznany rodzaj operacji „${t}” (${n}). Zapisałem ją bez wpływu na wynik akcji.`);
 
-  const nameCurrency = /(?:^|[_\W])(PLN|EUR|USD|GBP|CZK|HUF|RON)(?=[_\W]|$)/.exec(filename)?.[1];
+  const nameCurrency = /(?:^|[_\W])(PLN|EUR|USD|GBP|CZK|HUF|RON)(?=[_\W]|$)/i
+    .exec(filename)?.[1]
+    .toUpperCase();
   const known = labelled(sheets, /^(currency|waluta)$/, CURRENCIES) ?? nameCurrency ?? guessCurrency(ops);
   if (!known) warnings.push('Plik nie podaje waluty rachunku. Przyjąłem złote; zmienisz to przy rachunku.');
 

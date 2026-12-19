@@ -253,3 +253,182 @@ describe('cells', () => {
     expect(parseXtb({ ...file, 'Open Positions': open(6) }).warnings.join()).toContain('AAA.PL');
   });
 });
+
+describe('parseXtb edge cases', () => {
+  const cash = (rows: Cell[][], extra: Sheets = {}): Sheets => ({
+    'Cash Operations': [HEAD, ...rows],
+    ...extra,
+  });
+  const row = (
+    type: string,
+    ticker: string | null,
+    t: string,
+    amount: Cell,
+    comment: string,
+    id: Cell = null,
+  ) => [type, ticker, ticker, 'STOCK', serial(t), amount, id, comment];
+
+  it('tells interest, swaps, fees, transfers and a tax named only in the comment apart', () => {
+    const r = parseXtb(
+      cash([
+        row('Free funds interests', null, '2026-03-29T01:59:59', 0.42, 'Free-funds Interest 2026-03'),
+        row('Swap', 'EURUSD', '2026-03-29T02:30:00', -0.15, 'Swap #1'),
+        row('SEC fee', 'AAA.US', '2026-10-25T02:30:00', -0.01, 'SEC fee'),
+        row('Transfer', null, '2026-10-25T23:59:59', -100, 'Out'),
+        row('Transfer', null, '2026-12-31T23:59:59', 50, 'In'),
+        row('Adjustment', 'AAA.US', '2027-01-01T00:00:00', -1.5, 'AAA.US USD WHT 15%'),
+        row('Mystery', 'AAA.US', '2027-01-02T10:00:00', -20, 'OPEN BUY 2 @ 10'),
+      ]),
+      'eur.xlsx',
+    );
+    expect(r.ops.map((o) => [o.type, o.time, o.amount, o.quantity])).toEqual([
+      ['interest', '2026-03-29T01:59:59', 0.42, null],
+      ['cfd', '2026-03-29T02:30:00', -0.15, null],
+      ['fee', '2026-10-25T02:30:00', -0.01, null],
+      ['withdrawal', '2026-10-25T23:59:59', -100, null],
+      ['deposit', '2026-12-31T23:59:59', 50, null],
+      ['tax', '2027-01-01T00:00:00', -1.5, null],
+      ['buy', '2027-01-02T10:00:00', -20, 2],
+    ]);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('warns about rows with an unreadable date or amount and skips totals and empty rows', () => {
+    const r = parseXtb(
+      cash([
+        row('Deposit', null, '2026-01-02T10:00:00', '1 234,50', 'Blik'),
+        ['Deposit', null, null, null, '31.02.2026 10:00', 5, null, 'x'],
+        ['Deposit', null, null, null, serial('2026-01-03T10:00:00'), 'abc', null, 'y'],
+        ['Total', null, null, null, 'n/a', 1234.5],
+        ['Deposit', null, null, null, null, 5],
+        ['Stock purchase', null, null, null, serial('2026-01-04T10:00:00'), -10, null, 'OPEN BUY 1 @ 10'],
+        [],
+      ]),
+      'PLN.xlsx',
+    );
+    expect(r.ops.map((o) => o.amount)).toEqual([1234.5]);
+    expect(r.warnings).toEqual([expect.stringContaining('wierszy: 3 (np. „Deposit”)')]);
+  });
+
+  it('gives rows without an id the same ids on every read, also for repeated rows', () => {
+    const rows = [
+      row('Deposit', null, '2026-01-02T10:00:00', 10, 'Blik'),
+      row('Deposit', null, '2026-01-02T10:00:00', 10, 'Blik', ''),
+      row('Deposit', null, '2026-01-02T10:00:00', 10, 'Blik', '  '),
+      row('Deposit', null, '2026-01-02T10:00:00', 10, 'Blik', 77),
+    ];
+    const ids = parseXtb(cash(rows), 'pln.xlsx').ops.map((o) => o.externalId);
+    expect(ids).toEqual([
+      'row:2026-01-02T10:00:00||10|Blik|0',
+      'row:2026-01-02T10:00:00||10|Blik|1',
+      'row:2026-01-02T10:00:00||10|Blik|2',
+      '77',
+    ]);
+    expect(parseXtb(cash(rows), 'pln.xlsx').ops.map((o) => o.externalId)).toEqual(ids);
+  });
+
+  it('refuses the right layout with no operations in it', () => {
+    expect(() => parseXtb(cash([['Total', null, null, null, null, 0]]))).toThrow(
+      /nie zawiera żadnych operacji/,
+    );
+  });
+
+  it('guesses the account currency from what the shares cost', () => {
+    const guess = (ticker: string, price: number, amount: number) =>
+      parseXtb(
+        cash([row('Stock purchase', ticker, '2026-01-05T10:00:00', amount, `OPEN BUY 10 @ ${price}`)]),
+      );
+    expect(
+      [
+        guess('AAA.PL', 100, -1000),
+        guess('AAA.PL', 100, -260),
+        guess('AAA.PL', 100, -235),
+        guess('BBB.DE', 100, -4300),
+        guess('BBB.DE', 100, -1100),
+        guess('BBB.DE', 100, -1000),
+        guess('CCC.US', 100, -3900),
+        guess('CCC.US', 100, -1000),
+        guess('CCC.US', 100, -920),
+        guess('CCC.US', 100, -1050),
+      ].map((f) => [f.currency, f.currencyGuessed]),
+    ).toEqual([
+      ['PLN', false],
+      ['USD', false],
+      ['EUR', false],
+      ['PLN', false],
+      ['USD', false],
+      ['EUR', false],
+      ['PLN', false],
+      ['USD', false],
+      ['EUR', false],
+      ['EUR', false],
+    ]);
+  });
+
+  it('takes the currency from the file name in any letter case before guessing', () => {
+    const rows = [row('Stock purchase', 'ZAL.DE', '2026-01-05T10:00:00', -26.4, 'OPEN BUY 1 @ 26.40')];
+    expect(parseXtb(cash(rows), 'account_7654321_usd_2026.xlsx')).toMatchObject({
+      account: '7654321',
+      currency: 'USD',
+      currencyGuessed: false,
+    });
+    expect(parseXtb(cash(rows), 'USD.xlsx').currency).toBe('USD');
+    expect(parseXtb(cash(rows), 'busdriver.xlsx').currency).toBe('EUR');
+  });
+
+  it('says when it cannot tell the currency and reads a Polish label instead of guessing', () => {
+    const deposit = [row('Deposit', null, '2026-01-02T10:00:00', 10, 'Blik')];
+    const unknown = parseXtb(cash(deposit), 'history.xlsx');
+    expect(unknown).toMatchObject({ account: null, currency: 'PLN', currencyGuessed: true });
+    expect(unknown.warnings).toEqual([expect.stringContaining('nie podaje waluty')]);
+    const labelled = parseXtb(cash(deposit, { Info: [['Waluta', null], [], ['EUR']] }), 'history.xlsx');
+    expect(labelled).toMatchObject({ currency: 'EUR', currencyGuessed: false, warnings: [] });
+  });
+
+  it('adds a close trade row to the sale when the purchase is not in the file', () => {
+    const r = parseXtb(
+      cash([
+        row('close trade', 'AAA.PL', '2026-02-03T10:00:00', 20, 'Profit of position #1'),
+        row('Stock sell', 'AAA.PL', '2026-02-03T10:00:00', 100, 'CLOSE BUY 1 @ 120'),
+        row('close trade', 'BBB.PL', '2026-02-03T10:00:00', 5, 'Profit of position #2'),
+      ]),
+      'pln.xlsx',
+    );
+    expect(r.ops.map((o) => [o.type, o.symbol, o.amount])).toEqual([
+      ['sell', 'AAA.PL', 120],
+      ['cfd', 'BBB.PL', 5],
+    ]);
+  });
+
+  it('names at most five tickers that differ from the open positions and counts sales', () => {
+    const tickers = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((t) => `${t}${t}${t}.PL`);
+    const rows = [
+      ...tickers.map((t, i) =>
+        row('Stock purchase', t, '2026-01-05T10:00:00', -10, `OPEN BUY 2 @ 5`, `b${i}`),
+      ),
+      row('Stock sale', 'AAA.PL', '2026-01-06T10:00:00', 5, 'CLOSE BUY 1 @ 5', 's'),
+    ];
+    const open = (head: string[]): Sheets => ({
+      'Open Positions': [head, ['My Trades', 'Aaa', 'AAA.PL', 'STOCK', '', 1]],
+    });
+    const head = ['Product', 'Instrument/Position', 'Ticker', 'Category', 'Type', 'Volume'];
+    const warning = parseXtb(cash(rows, open(head)), 'pln.xlsx').warnings;
+    expect(warning).toEqual([expect.stringContaining('BBB.PL, CCC.PL, DDD.PL, EEE.PL, FFF.PL i inne')]);
+    expect(warning[0]).not.toContain('AAA.PL');
+    const noVolume = head.map((h) => (h === 'Volume' ? 'Size' : h));
+    expect(parseXtb(cash(rows, open(noVolume)), 'pln.xlsx').warnings).toEqual([]);
+  });
+});
+
+describe('parseTrade', () => {
+  it('refuses comments that are not a trade or have no shares', () => {
+    expect(parseTrade('OPEN BUY 0 @ 10')).toBeNull();
+    expect(parseTrade('OPEN BUY . @ 10')).toBeNull();
+    expect(parseTrade('Profit of position #1')).toBeNull();
+    expect(parseTrade('close sell 1,000.5 @ 1,234.50')).toEqual({
+      side: 'sell',
+      quantity: 1000.5,
+      price: 1234.5,
+    });
+  });
+});

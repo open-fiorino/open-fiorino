@@ -197,4 +197,171 @@ describe('ibkr', () => {
       expect(detect(own).map((d) => d.adapter.id)).toEqual(['ibkr']);
     }
   });
+
+  const flex = (body: string) => ibkr.read(text(statement(body)));
+  const pln = '<AccountInformation accountId="U0000000" currency="PLN"/>';
+
+  it('takes the rate of the day, then the latest rate, then the base currency', () => {
+    const f = flex(
+      pln +
+        '<CashTransactions><CashTransaction currency="USD" fxRateToBase="4" reportDate="20260105" amount="100" type="Deposits/Withdrawals" transactionID="c1"/>' +
+        '<CashTransaction currency="USD" fxRateToBase="3.8" settleDate="20260301" amount="-10" type="Other Fees" transactionID="c2"/></CashTransactions>' +
+        '<Trades><Trade currency="USD" assetCategory="STK" symbol="AAA" tradeDate="20260105" quantity="2" tradePrice="10" proceeds="-20" ibCommission="-1" ibCommissionCurrency="CHF" tradeID="t1"/>' +
+        '<Trade currency="USD" assetCategory="STK" symbol="BBB" isin="US0000000002" dateTime="20260210;153000" quantity="-1" tradePrice="30" proceeds="30" taxes="-0.5" transactionID="x2" buySell="SELL"/>' +
+        '<Trade assetCategory="STK" symbol="CCC" listingExchange="WSE" dateTime="20260301" quantity="1" tradePrice="5" proceeds="-5"/></Trades>',
+    );
+    expect(f.ops.map((o) => [o.externalId, o.type, o.rawType, o.symbol, o.time, o.amount])).toEqual([
+      ['trade:t1', 'buy', 'BUY', 'AAA.US', '2026-01-05T00:00:00', -80],
+      ['trade:t1', 'fee', 'Commission', 'AAA.US', '2026-01-05T00:00:00', -4],
+      ['cash:c1', 'deposit', 'Deposits/Withdrawals', null, '2026-01-05T00:00:00', 400],
+      ['trade:x2', 'sell', 'SELL', 'BBB.US', '2026-02-10T15:30:00', 114],
+      ['trade:x2:taxes', 'fee', 'Taxes', 'BBB.US', '2026-02-10T15:30:00', -1.9],
+      ['row:2026-03-01T00:00:00|CCC|1|-5|0', 'buy', 'BUY', 'CCC.PL', '2026-03-01T00:00:00', -5],
+      ['cash:c2', 'fee', 'Other Fees', null, '2026-03-01T00:00:00', -38],
+    ]);
+    expect(f.warnings).toEqual([]);
+  });
+
+  it('reports trades and cash rows it cannot read and trades of unknown classes', () => {
+    const f = flex(
+      pln +
+        '<Trades><Trade currency="CHF" fxRateToBase="0" assetCategory="STK" symbol="DDD" dateTime="20260302" quantity="1" proceeds="-5" buySell="BUY" tradeID="t4"/>' +
+        '<Trade currency="PLN" symbol="EEE" dateTime="20260303" quantity="1" tradePrice="1" proceeds="-1" ibCommission="-1" tradeID="t5"/>' +
+        '<Trade currency="PLN" assetCategory="STK" dateTime="20260304" quantity="0" proceeds="0" description="ZERO"/>' +
+        '<Trade currency="PLN" assetCategory="STK" dateTime="20260304" quantity="1" proceeds="x"/>' +
+        '<Trade currency="PLN" assetCategory="STK" symbol="FFF" quantity="1" proceeds="-1" levelOfDetail="CLOSED_LOT"/></Trades>' +
+        '<CashTransactions><CashTransaction currency="PLN" amount="5" type="Dividends" dateTime="bad"/>' +
+        '<CashTransaction currency="PLN" amount="5" dateTime="bad"/>' +
+        '<CashTransaction currency="PLN" amount="7" type="Mystery" dateTime="20260305"/>' +
+        '<CashTransaction currency="PLN" amount="7" type="Mystery" dateTime="20260305"/></CashTransactions>',
+    );
+    expect(f.ops.map((o) => [o.type, o.amount, o.externalId])).toEqual([
+      ['other', 7, 'row:2026-03-05T00:00:00|Mystery||7||0'],
+      ['other', 7, 'row:2026-03-05T00:00:00|Mystery||7||1'],
+    ]);
+    expect(f.warnings).toEqual([
+      expect.stringContaining('wierszy: 4 (np. „BUY DDD”)'),
+      expect.stringContaining('liczy akcje, ETF-y i fundusze): ? (1)'),
+      expect.stringContaining('Nieznany rodzaj operacji „Mystery” (2)'),
+    ]);
+  });
+
+  it('names a trade without a side or symbol by its description', () => {
+    const f = flex(
+      pln +
+        '<Trades><Trade currency="PLN" assetCategory="STK" description="NO DATE" quantity="1" proceeds="-1"/>' +
+        '<Trade currency="PLN" assetCategory="STK" quantity="1" proceeds="-1"/>' +
+        '<Trade currency="PLN" assetCategory="ETF" symbol="ETFX" dateTime="20260105" quantity="1" proceeds="-1"/></Trades>',
+    );
+    expect(f.ops.map((o) => [o.symbol, o.name, o.comment])).toEqual([['ETFX.PL', null, '']]);
+    expect(f.warnings[0]).toContain('wierszy: 2 (np. „NO DATE”)');
+  });
+
+  it('reads cash dates from any date field and keeps names only for cash with a symbol', () => {
+    const cash = (attrs: string, id: string) =>
+      `<CashTransaction currency="PLN" amount="1" type="Broker Interest Received" description="Ola" transactionID="${id}" ${attrs}/>`;
+    const f = flex(
+      pln +
+        '<CashTransactions>' +
+        cash('date="20260102"', '1') +
+        cash('settleDate="20260103"', '2') +
+        cash('reportDate="20260104"', '3') +
+        cash('dateTime="20260105" symbol="KO" isin="US1912161007"', '4') +
+        cash('dateTime="20260106" levelOfDetail="SUMMARY"', '5') +
+        '</CashTransactions>',
+    );
+    expect(f.ops.map((o) => [o.time, o.symbol, o.name, o.comment])).toEqual([
+      ['2026-01-02T00:00:00', null, null, 'Ola'],
+      ['2026-01-03T00:00:00', null, null, 'Ola'],
+      ['2026-01-04T00:00:00', null, null, 'Ola'],
+      ['2026-01-05T00:00:00', 'KO.US', 'Ola', 'Ola'],
+    ]);
+  });
+
+  it('names splits and other corporate actions however little they say', () => {
+    const f = flex(
+      pln +
+        '<CashTransactions><CashTransaction currency="PLN" amount="1" type="Deposits" dateTime="20260105" transactionID="1"/></CashTransactions>' +
+        '<CorporateActions><CorporateAction symbol="XYZ" type="RS" quantity="-9" proceeds="0"/>' +
+        '<CorporateAction type="RS"/>' +
+        '<CorporateAction actionDescription="ABC SPLIT 3 FOR 1" reportDate="20260601"/>' +
+        '<CorporateAction type="TC"/>' +
+        '<CorporateAction/>' +
+        '<CorporateAction type="TC" levelOfDetail="SUMMARY"/></CorporateActions>',
+    );
+    expect(f.warnings).toEqual([
+      expect.stringContaining('liczbę akcji: XYZ.PL, ?, ? (2026-06-01).'),
+      expect.stringContaining('zdarzenia korporacyjne: 2 (np. „TC”)'),
+    ]);
+  });
+
+  it('decodes entities and reads single-quoted attributes', () => {
+    const f = flex(
+      pln +
+        `<Trades><Trade currency='PLN' assetCategory='STK' symbol='T' description="AT&amp;T &#x41;&#65;&#X42; &copy; &quot;x&apos;" dateTime='20260105' quantity='1' proceeds='-1'/></Trades>`,
+    );
+    expect(f.ops[0].name).toBe(`AT&T AAB &copy; "x'`);
+  });
+
+  it('keeps an entity beyond Unicode as text instead of failing the file', () => {
+    const f = flex(
+      pln +
+        `<Trades><Trade currency='PLN' assetCategory='STK' symbol='T' description="A &#99999999; B" dateTime='20260105' quantity='1' proceeds='-1'/></Trades>`,
+    );
+    expect(f.ops[0].name).toBe('A &#99999999; B');
+  });
+
+  it('says there is no report when the response holds no message', () => {
+    expect(() =>
+      ibkr.read(text('<FlexStatementResponse><Status>Warn</Status></FlexStatementResponse>')),
+    ).toThrow(/„brak raportu”/);
+    expect(() => ibkr.read(text('<FlexStatementResponse><ErrorMessage>cut off'))).toThrow(/„brak raportu”/);
+    expect(() =>
+      ibkr.read(
+        text('<FlexStatementResponse><ErrorMessage>A &amp; B</ErrorMessage></FlexStatementResponse>'),
+      ),
+    ).toThrow(/„A & B”/);
+  });
+
+  it('leaves the account empty when the report names none', () => {
+    const f = ibkr.read(
+      text(
+        '<FlexQueryResponse><FlexStatements><FlexStatement><CashTransactions><CashTransaction currency="EUR" fxRateToBase="1" amount="5" type="Deposits" dateTime="20260105"/></CashTransactions></FlexStatement></FlexStatements></FlexQueryResponse>',
+      ),
+    );
+    expect(f).toMatchObject({ account: null, currency: 'EUR', currencyGuessed: true });
+  });
+
+  it('reads a CSV without markers, with empty and short rows and sections it does not need', () => {
+    const csv = [
+      '"U0000000","before any header"',
+      '"ClientAccountID","AccountAlias","CurrencyPrimary","Description","DateOpened"',
+      '"U0000000","","PLN","Ola","2025-12-15"',
+      '"ClientAccountID","CurrencyPrimary","Description","CustomerType"',
+      '"U0000000","PLN","Ola","Individual"',
+      '',
+      '"ClientAccountID","CurrencyPrimary","Symbol","Description","FXRateToBase"',
+      '"U0000000","PLN","KO","open position",""',
+      '"ClientAccountID","CurrencyPrimary","Symbol","Type","Quantity","Proceeds","Date/Time"',
+      '"U0000000","USD","KO","FS","3","0","20260401"',
+      '"ClientAccountID","CurrencyPrimary","FXRateToBase","Date/Time","Amount","Type","TransactionID"',
+      '"U0000000","PLN","1","20260105","500"',
+      '"BOA"',
+    ].join('\n');
+    const f = ibkr.read(text(csv, 'flex.csv'));
+    expect(f).toMatchObject({ account: 'U0000000', currency: 'PLN', currencyGuessed: false });
+    expect(f.ops.map((o) => [o.type, o.rawType, o.amount, o.externalId])).toEqual([
+      ['other', '', 500, 'row:2026-01-05T00:00:00|||500||0'],
+    ]);
+    expect(f.warnings).toEqual([
+      expect.stringContaining('KO.US (2026-04-01)'),
+      expect.stringContaining('Nieznany rodzaj operacji „”'),
+    ]);
+  });
+
+  it('reads no time from a missing date', () => {
+    expect(flexTime(undefined)).toBeNull();
+    expect(flexTime(' 20260329;023000 ')).toBe('2026-03-29T02:30:00');
+    expect(flexTime('20261025;0230')).toBe('2026-10-25T02:30:00');
+  });
 });

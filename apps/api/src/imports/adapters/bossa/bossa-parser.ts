@@ -79,7 +79,10 @@ const OUT: ReadonlySet<OpType> = new Set(['buy', 'fee', 'tax', 'withdrawal']);
 
 /** `20 szt. po 62,50` in a title, for exports that keep the trade in words. */
 function tradeInText(s: string): { quantity: number; price: number | null } | null {
-  const m = /(\d[\d\s]*)\s*szt\.?(?:.*?(?:po|@|kurs)\s*(\d[\d\s]*(?:[.,]\d+)?))?/i.exec(s);
+  const m =
+    /(?<![\d.,])(\d{1,3}(?:\s\d{3})+|\d+)\s*szt\.?(?:.*?(?:po|@|kurs)\s*(\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?))?/i.exec(
+      s,
+    );
   if (!m) return null;
   const quantity = parseNumber(m[1]);
   return quantity > 0 ? { quantity, price: m[2] ? parseNumber(m[2]) : null } : null;
@@ -88,8 +91,9 @@ function tradeInText(s: string): { quantity: number; price: number | null } | nu
 function accountOf(lines: Cell[][]): string | null {
   for (const r of lines) {
     for (const c of r) {
-      const m = /(\d{2}-\d{2}-\d{4,8})/.exec(text(c));
-      if (m) return m[1];
+      for (const [m] of text(c).matchAll(/\d{2}-\d{2}-\d{4,8}/g)) {
+        if (m.length > 10 || !parseTime(m)) return m;
+      }
     }
   }
   return null;
@@ -119,6 +123,7 @@ export function parseBossa(rows: Cell[][], filename = ''): BrokerFile {
   const unread: string[] = [];
   const unknown = new Map<string, number>();
   const foreign = new Set<string>();
+  const fills = new Map<string, number>();
 
   for (const r of body) {
     if (r.every((c) => !text(c))) continue;
@@ -164,7 +169,14 @@ export function parseBossa(rows: Cell[][], filename = ''): BrokerFile {
     } else if (type === 'other') unknown.set(rawType, (unknown.get(rawType) ?? 0) + 1);
 
     const order = text(get(r, 'order'));
-    const externalId = order ? `${order}|${type}` : id(time, rawType, label, quantity, amount, comment);
+    const own = `${order}|${type}`;
+    const fill = fills.get(own) ?? 0;
+    fills.set(own, fill + 1);
+    const externalId = !order
+      ? id(time, rawType, label, quantity, amount, comment)
+      : fill
+        ? `${own}|${fill}`
+        : own;
     ops.push({
       externalId,
       type,
@@ -186,7 +198,7 @@ export function parseBossa(rows: Cell[][], filename = ''): BrokerFile {
         rawType: 'Prowizja',
         time,
         symbol,
-        name: label || null,
+        name: label,
         isin,
         quantity: null,
         price: null,
@@ -210,7 +222,7 @@ export function parseBossa(rows: Cell[][], filename = ''): BrokerFile {
       `Część operacji jest w walucie ${[...foreign].join(', ')}. Kwoty zapisałem tak, jak są w pliku.`,
     );
   }
-  const top = `${filename} ${rows
+  const top = `${filename.replace(/_/g, ' ')} ${rows
     .slice(0, table.header)
     .map((r) => r.map(text).join(' '))
     .join(' ')}`;

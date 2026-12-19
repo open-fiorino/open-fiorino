@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { writeXlsx } from '../testing/xlsx.js';
-import { readXlsx } from './sheets.js';
+import { readCsv, readSheets, readXlsx } from './sheets.js';
 
 /** A one-sheet workbook whose files are changed by `edit` before zipping. */
 const workbook = (edit: (files: Record<string, string>) => void) => {
@@ -51,6 +51,35 @@ describe('readXlsx', () => {
     expect(() => readXlsx(writeXlsx(many))).toThrow(/za dużo arkuszy/);
   });
 
+  it('reads shared, rich, formula, date and empty cells', () => {
+    const file = workbook((f) => {
+      f['xl/sharedStrings.xml'] =
+        '<sst><si><t>Ola</t></si><si><r><t>Ala </t></r><r><t xml:space="preserve">ma </t></r><r><rPr/></r></si><si><t xml:space="preserve"></t></si></sst>';
+      sheetData(
+        '<row><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>9</v></c>' +
+          '<c t="str"><v>0012</v></c><c t="d"><v>2026-03-29T02:30:00</v></c><c t="inlineStr"/><c><v/></c>' +
+          '<c r="J1"><v x="1">-1234.565</v></c></row>',
+      )(f);
+    });
+    expect(readXlsx(file)).toEqual({
+      s: [['Ola', 'Ala ma ', '', '', '0012', '2026-03-29T02:30:00', '', null, null, -1234.565]],
+    });
+  });
+
+  it('finds sheets by absolute targets and leaves a sheet without a target empty', () => {
+    const file = workbook((f) => {
+      f['xl/_rels/workbook.xml.rels'] = f['xl/_rels/workbook.xml.rels'].replace(
+        'Target="worksheets/',
+        'Target="/xl/worksheets/',
+      );
+      f['xl/workbook.xml'] = f['xl/workbook.xml'].replace(
+        /(<sheet .*?\/>)/,
+        '$1<sheet name="lost" sheetId="2" r:id="rId9"/>',
+      );
+    });
+    expect(readXlsx(file)).toEqual({ s: [['x']], lost: [] });
+  });
+
   it('reads a sheet listed many times only once', () => {
     const file = workbook((f) => {
       f['xl/workbook.xml'] = f['xl/workbook.xml'].replace(
@@ -59,5 +88,78 @@ describe('readXlsx', () => {
       );
     });
     expect(readXlsx(file)).toEqual({ s0: [['x']] });
+  });
+});
+
+describe('readCsv', () => {
+  it('picks the separator from the first line and keeps decimal commas in quotes', () => {
+    expect(readCsv('﻿Data,Kwota\r\n2026-01-05,"-1 234,50"\r\n')).toEqual([
+      ['Data', 'Kwota'],
+      ['2026-01-05', '-1 234,50'],
+    ]);
+    expect(readCsv('a\tb\tc;d\n1\t2\t3;4')).toEqual([
+      ['a', 'b', 'c;d'],
+      ['1', '2', '3;4'],
+    ]);
+    expect(readCsv('a;b,c\n1;2,3')).toEqual([
+      ['a', 'b,c'],
+      ['1', '2,3'],
+    ]);
+  });
+
+  it('reads doubled quotes, line breaks in quotes and a last line without a break', () => {
+    expect(readCsv('a;b\n"Ola ""O""";"x\ny"\nz;')).toEqual([
+      ['a', 'b'],
+      ['Ola "O"', 'x\ny'],
+      ['z', ''],
+    ]);
+    expect(readCsv('a;b"c"\n')).toEqual([['a', 'b"c"']]);
+  });
+
+  it('reads nothing from an empty file', () => {
+    expect(readCsv('')).toEqual([]);
+    expect(readCsv('﻿')).toEqual([]);
+  });
+});
+
+describe('readSheets', () => {
+  const bytes = (s: string, encoding: BufferEncoding = 'utf8') => new Uint8Array(Buffer.from(s, encoding));
+  const html = '<table><tr><th>Kwota</th></tr><tr><td> 1&nbsp;234,50\n zł </td></tr></table>';
+
+  it('tells a workbook, an old workbook, HTML and CSV apart', () => {
+    expect(readSheets(writeXlsx({ s: [['x']] }))).toEqual({ s: [['x']] });
+    expect(() => readSheets(Uint8Array.from([0xd0, 0xcf, 0x11, 0xe0]))).toThrow(/stary format .xls/);
+    expect(readSheets(bytes(`<!DOCTYPE html><html>${html}</html>`))).toEqual({
+      html: [['Kwota'], ['1 234,50 zł']],
+    });
+    expect(readSheets(bytes('a;b\n1;2\n'))).toEqual({
+      csv: [
+        ['a', 'b'],
+        ['1', '2'],
+      ],
+    });
+  });
+
+  const mhtml = (encoding: string, body: string) =>
+    bytes(
+      `MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="b1"\r\n\r\n--b1\r\nno headers here\r\n` +
+        `--b1\r\nContent-Type: image/png\r\n\r\nxx\r\n` +
+        `--b1\r\nContent-Type: text/html; charset=utf-8\r\n${encoding}\r\n\r\n${body}\r\n--b1--`,
+      'latin1',
+    );
+
+  it('reads the HTML part of MHTML in each transfer encoding', () => {
+    const quoted = '<table><tr><td>Op=C5=82ata</td><td>=\r\n-4,99</td></tr></table>';
+    expect(readSheets(mhtml('Content-Transfer-Encoding: quoted-printable', quoted))).toEqual({
+      html: [['Opłata', '-4,99']],
+    });
+    const eight = Buffer.from('<table><tr><td>Opłata</td></tr></table>').toString('latin1');
+    expect(readSheets(mhtml('Content-Transfer-Encoding: 8bit', eight))).toEqual({ html: [['Opłata']] });
+    expect(readSheets(mhtml('', eight))).toEqual({ html: [['Opłata']] });
+  });
+
+  it('reads rows of nested tables once', () => {
+    const nested = `<html><table><tr><td><table><tr><td>Ola</td></tr></table></td></tr></table></html>`;
+    expect(readSheets(bytes(nested))).toEqual({ html: [['Ola']] });
   });
 });

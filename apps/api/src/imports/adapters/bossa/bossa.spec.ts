@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { serial, writeXlsx } from '../../../testing/xlsx.js';
 import { BrokerFormatError, RawFile } from '../adapter.js';
 import { xtb } from '../xtb/index.js';
+import { parseBossa } from './bossa-parser.js';
 import { bossa } from './index.js';
 
 const PL = 'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ';
@@ -114,5 +115,152 @@ describe('bossa', () => {
 
   it('says what to export when the file is not a Bossa history', () => {
     expect(() => bossa.read(file('a;b;c\n1;2;3\n'))).toThrow(BrokerFormatError);
+  });
+
+  const ops = (t: string, name = 'historia.csv') =>
+    bossa.read(file(t, name)).ops.map((o) => [o.type, o.symbol, o.quantity, o.price, o.amount]);
+
+  it('takes the gross value from the net one or from shares times price', () => {
+    const net = `data;papier;ilość;-;cena;prowizja;po prowizji
+2026-01-05;CDPROJEKT;4;K;250,00;3,90;1 003,90
+2026-02-10;CDPROJEKT;2;S;300,00;-3,00;597,00
+`;
+    expect(ops(net)).toEqual([
+      ['buy', 'CDPROJEKT.PL', 4, 250, -1000],
+      ['fee', 'CDPROJEKT.PL', null, null, -3.9],
+      ['sell', 'CDPROJEKT.PL', 2, 300, 600],
+      ['fee', 'CDPROJEKT.PL', null, null, -3],
+    ]);
+    const signedNet = net.replace('1 003,90', '-1 003,90');
+    expect(ops(signedNet).slice(0, 2)).toEqual([
+      ['buy', 'CDPROJEKT.PL', 4, 250, -1000],
+      ['fee', 'CDPROJEKT.PL', null, null, -3.9],
+    ]);
+    const product = 'data;operacja;walor;liczba;kurs;wartość\n31.12.2026;Kupno;PKOBP;3;33,33;\n';
+    expect(ops(product)).toEqual([['buy', 'PKOBP.PL', 3, 33.33, -99.99]]);
+  });
+
+  it('keeps the signs of a signed file and gives them to an unsigned one', () => {
+    const body = (amounts: string[]) =>
+      [
+        'data;tytuł operacji;papier;kwota',
+        ...[
+          'Wypłata środków',
+          'Przelew wychodzący',
+          'Przelew przychodzący',
+          'Odsetki',
+          'Opłata za rachunek',
+          'Dywidenda;PKOBP',
+          'Zwrot',
+          'Zwrot',
+        ].map((t, i) => `0${i + 1}.01.2026;${t.includes(';') ? t : `${t};`};${amounts[i]}`),
+      ].join('\n');
+    const signed = bossa.read(file(body(['-500', '-10', '20', '1,23', '-5', '42', '-3', '3'])));
+    expect(signed.ops.map((o) => [o.type, o.amount])).toEqual([
+      ['withdrawal', -500],
+      ['withdrawal', -10],
+      ['deposit', 20],
+      ['interest', 1.23],
+      ['fee', -5],
+      ['dividend', 42],
+      ['other', -3],
+      ['other', 3],
+    ]);
+    expect(signed.warnings).toEqual([expect.stringContaining('Nieznany rodzaj operacji „Zwrot” (2)')]);
+    const unsigned = bossa.read(file(body(['500', '10', '20', '1,23', '5', '42', '3', '3'])));
+    expect(unsigned.ops.map((o) => o.amount)).toEqual([-500, -10, 20, 1.23, -5, 42, 3, 3]);
+  });
+
+  it('reads the shares and price from the title when there are no columns for them', () => {
+    const text = `data;tytuł operacji;papier;kwota;opis
+05.01.2026;Kupno 1 000 szt. po 1 062,50;PKOBP;-1 062 500,00;
+06.01.2026;Sprzedaż;PKOBP;1 250,00;zlecenie z 05.01.2026 20 szt.
+07.01.2026;Kupno;PKOBP;-10,00;bez liczby sztuk
+08.01.2026;Kupno 5 szt.;;-10,00;
+09.01.2026;Kupno 0 szt.;PKOBP;-10,00;
+`;
+    const f = bossa.read(file(text));
+    expect(f.ops.map((o) => [o.type, o.quantity, o.price, o.amount])).toEqual([
+      ['buy', 1000, 1062.5, -1062500],
+      ['sell', 20, 62.5, 1250],
+    ]);
+    expect(f.warnings).toEqual([expect.stringContaining('wierszy: 3 (np. „Kupno PKOBP”)')]);
+  });
+
+  it('skips empty rows and totals and reports rows it cannot read', () => {
+    const text = `data;tytuł operacji;papier;kwota
+;;;
+Razem;;;1 000,00
+Saldo końcowe;;;1 000,00
+;Wpłata;;5,00
+31.02.2026;Wpłata;;10,00
+05.01.2026;Wpłata;;dziesięć
+06.01.2026;;;abc
+07.01.2026;Wpłata;;1 000,00
+`;
+    const f = bossa.read(file(text));
+    expect(f.ops.map((o) => [o.time, o.amount])).toEqual([['2026-01-07T00:00:00', 1000]]);
+    expect(f.warnings).toEqual([expect.stringContaining('wierszy: 3 (np. „Wpłata”)')]);
+  });
+
+  it('warns about amounts in other currencies and takes the market from the currency', () => {
+    const text = `data;papier;ilość;-;cena;wartość;waluta
+2026-01-05;SAP;1;K;200,00;200,00;eur
+2026-01-06;CDPROJEKT;1;K;250,00;250,00;PLN
+`;
+    const f = bossa.read(file(text));
+    expect(f.ops.map((o) => [o.symbol, o.amount])).toEqual([
+      ['SAP.DE', -200],
+      ['CDPROJEKT.PL', -250],
+    ]);
+    expect(f.warnings).toEqual([expect.stringContaining('w walucie EUR')]);
+  });
+
+  it('refuses a history with no operations', () => {
+    expect(() => bossa.read(file('data;tytuł operacji;papier;kwota\n;;;\n'))).toThrow(/nie zawiera żadnych/);
+  });
+
+  it('recognises IKE and IKZE from the file name or the lines above the table', () => {
+    const table = 'data;tytuł operacji;papier;kwota\n05.01.2026;Wpłata;;100\n';
+    expect(bossa.read(file(table, 'bossa_IKZE.csv'))).toMatchObject({ wrapper: 'ikze', account: null });
+    expect(bossa.read(file(`Rachunek IKE: 00-00-654321\n${table}`))).toMatchObject({
+      wrapper: 'ike',
+      account: '00-00-654321',
+    });
+    expect(bossa.read(file(table, 'bike.csv')).wrapper).toBeNull();
+  });
+
+  it('takes the account number, not a date of the period, from the lines above the table', () => {
+    const top = 'Historia finansowa za okres 01-01-2026 - 31-12-2026;\nRachunek:;00-00-123456;\n';
+    const f = bossa.read(file(`${top}data;tytuł operacji;papier;kwota\n05.01.2026;Wpłata;;100\n`));
+    expect(f.account).toBe('00-00-123456');
+  });
+
+  it('gives each fill of one order its own id', () => {
+    const f = bossa.read(
+      file(
+        'data;operacja;walor;liczba;kurs;wartość;prowizja;nr zlecenia\n' +
+          '05.01.2026;Kupno;PKOBP;10;50,00;500,00;1,95;A-17\n' +
+          '05.01.2026;Kupno;PKOBP;5;50,10;250,50;1,00;A-17\n',
+      ),
+    );
+    expect(f.ops.map((o) => [o.externalId, o.amount])).toEqual([
+      ['A-17|buy', -500],
+      ['A-17|buy|fee', -1.95],
+      ['A-17|buy|1', -250.5],
+      ['A-17|buy|1|fee', -1],
+    ]);
+  });
+
+  it('reads rows with empty cells from a workbook', () => {
+    const rows = [
+      ['Bossa', null],
+      ['data', null, 'tytuł operacji', 'papier', 'kwota'],
+      [serial('2026-10-25T23:59:59'), null, 'Wpłata', null, 100],
+      [null, null, null, null, null],
+    ];
+    expect(parseBossa(rows).ops).toMatchObject([
+      { type: 'deposit', time: '2026-10-25T23:59:59', amount: 100, symbol: null, isin: null },
+    ]);
   });
 });

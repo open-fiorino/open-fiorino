@@ -19,7 +19,7 @@ export function parseTime(c: Cell | undefined): string | null {
     return new Date(Math.round((c - 25_569) * 86_400) * 1000).toISOString().slice(0, 19);
   }
   const s = String(c ?? '').trim();
-  const iso = /^(\d{4})[-/.](\d{2})[-/.](\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
+  const iso = /^(\d{4})[-/.](\d{2})[-/.](\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
   const dmy = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:[T ]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
   const p = iso ?? (dmy && [dmy[0], dmy[3], dmy[2], dmy[1], ...dmy.slice(4)]);
   if (!p) return null;
@@ -29,15 +29,15 @@ export function parseTime(c: Cell | undefined): string | null {
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 19) !== out ? null : out;
 }
 
-/** Kind of a cash operation from its Polish or English name. */
+/** Kind of a cash operation from its Polish or English name; taxes and fees first, they may name the trade. */
 export function classify(raw: string, amount: number): OpType {
   const t = raw.toLowerCase();
+  if (/withholding|\bwht\b|\btax\b|podat/.test(t)) return 'tax';
+  if (/commission|\bfee\b|prowizj|opłat/.test(t)) return 'fee';
   if (/purchase|zakup|kupno|^k$/.test(t)) return 'buy';
   if (/\bsale\b|\bsell\b|sprzeda|^s$/.test(t)) return 'sell';
-  if (/withholding|\bwht\b|\btax\b|podat/.test(t)) return 'tax';
   if (/dividen|dywidend/.test(t)) return 'dividend';
   if (/interest|odsetk|kupon/.test(t)) return 'interest';
-  if (/commission|\bfee\b|prowizj|opłat/.test(t)) return 'fee';
   if (/deposit|withdraw|transfer|wpłat|wypłat|przelew/.test(t)) return amount < 0 ? 'withdrawal' : 'deposit';
   return 'other';
 }

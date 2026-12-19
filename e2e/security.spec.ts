@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mbankFile, signUp, upload, uploadBank, xtbFile } from './helpers';
+import { joinHousehold, mbankFile, signUp, upload, uploadBank, xtbFile } from './helpers';
 
 const READS = [
   'auth/me',
@@ -327,4 +327,51 @@ test('one user cannot see or change the tax data of another', async ({ browser }
   expect(mine.pit8c.revenue).toBe(150);
   await a.close();
   await b.close();
+});
+
+const WRITES: [method: 'post' | 'patch' | 'delete', url: string][] = [
+  ['post', 'bank/accounts'],
+  ['patch', 'bank/accounts/1'],
+  ['post', 'bank/transactions'],
+  ['patch', 'bank/transactions/1'],
+  ['delete', 'bank/transactions/1'],
+  ['post', 'bank/categories'],
+  ['delete', 'bank/rules/1'],
+  ['post', 'bank/preview'],
+  ['post', 'bank/import'],
+  ['post', 'imports/xtb'],
+  ['delete', 'imports/1'],
+  ['post', 'investments/accounts'],
+  ['patch', 'investments/accounts/1'],
+  ['post', 'investments/operations'],
+  ['delete', 'investments/operations/1'],
+  ['patch', 'investments/instruments/1'],
+  ['post', 'loans'],
+  ['delete', 'loans/1'],
+  ['post', 'loans/1/events'],
+  ['delete', 'loans/1/events/1'],
+  ['post', 'envelopes'],
+  ['post', 'envelopes/start'],
+  ['post', 'envelopes/move'],
+  ['post', 'envelopes/copy'],
+  ['patch', 'envelopes/1'],
+  ['delete', 'envelopes/1'],
+];
+
+test('a viewer and a child of a household can change nothing in it', async ({ browser }) => {
+  const owner = await browser.newPage();
+  await signUp(owner);
+  const { householdId } = await (await owner.request.get('/api/auth/me')).json();
+  for (const role of ['viewer', 'child'] as const) {
+    const page = await browser.newPage();
+    await signUp(page);
+    await joinHousehold(page, householdId, role);
+    for (const [method, url] of WRITES) {
+      expect((await page.request[method](`/api/${url}`, { data: {} })).status(), `${role} ${url}`).toBe(403);
+    }
+    expect((await page.request.get('/api/bank/accounts')).status()).toBe(200);
+    expect((await page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).status()).toBe(201);
+    await page.close();
+  }
+  await owner.close();
 });

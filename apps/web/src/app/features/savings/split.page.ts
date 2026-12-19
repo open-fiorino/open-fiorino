@@ -105,14 +105,17 @@ export class SplitPage {
   protected readonly confirming = signal(false);
 
   protected readonly presets: Option<string>[] = [
-    ...PRESETS.map((p) => ({ value: p.label, label: p.label, note: p.note })),
-    { value: 'own', label: 'Własny', note: 'Swoje procenty' },
+    ...PRESETS.map((p) => ({ value: p.label, label: p.label })),
+    { value: 'own', label: 'Własny' },
   ];
   protected readonly preset = linkedSignal(() => {
     const r = this.data()?.ratio;
     if (!r) return '50/30/20';
     return PRESETS.find((p) => p.needs === r.needs && p.wants === r.wants)?.label ?? 'own';
   });
+  protected readonly presetNote = computed(
+    () => PRESETS.find((p) => p.label === this.preset())?.note ?? 'Swoje procenty',
+  );
   protected readonly needs = linkedSignal<number | null>(() => this.data()?.ratio.needs ?? 50);
   protected readonly wants = linkedSignal<number | null>(() => this.data()?.ratio.wants ?? 30);
   protected readonly saveShare = computed(() => 100 - Number(this.needs() ?? 0) - Number(this.wants() ?? 0));

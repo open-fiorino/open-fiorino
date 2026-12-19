@@ -101,6 +101,7 @@
           [value]="preset()"
           (valueChange)="pickPreset($event)"
         />
+        <p class="meta">{{ presetNote() }}</p>
         @if (preset() === 'own') {
           <form [uiForm]="form" (submitted)="saveOwn()" class="stack tight">
             <div class="form-grid">

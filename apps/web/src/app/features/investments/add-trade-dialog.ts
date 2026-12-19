@@ -32,6 +32,7 @@ const PAYERS = [
 const TYPES = [
   { value: 'buy', label: 'Zakup' },
   { value: 'sell', label: 'Sprzedaż' },
+  { value: 'bond', label: 'Zakup obligacji skarbowych (EDO, COI)' },
   { value: 'dividend', label: 'Dywidenda' },
   { value: 'tax', label: 'Podatek od dywidendy' },
   { value: 'fee', label: 'Prowizja lub opłata' },
@@ -77,6 +78,46 @@ const TYPES = [
           <ui-field label="Data"
             ><input uiInput type="date" name="date" required [max]="today" [(ngModel)]="date"
           /></ui-field>
+          @if (isBond()) {
+            <ui-field label="Seria" hint="Z potwierdzenia zakupu, na przykład EDO0534 albo COI0528">
+              <input
+                uiInput
+                name="symbol"
+                required
+                maxlength="7"
+                autocomplete="off"
+                spellcheck="false"
+                [(ngModel)]="symbol"
+              />
+            </ui-field>
+            <ui-field label="Liczba obligacji">
+              <input
+                uiInput
+                type="number"
+                name="quantity"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                required
+                [(ngModel)]="quantity"
+              />
+            </ui-field>
+            <ui-field
+              label="Cena jednej obligacji"
+              suffix="PLN"
+              hint="Puste pole: 100 zł; przy zamianie zwykle 99,90 zł"
+            >
+              <input
+                uiInput
+                type="number"
+                name="price"
+                min="0.01"
+                step="0.01"
+                inputmode="decimal"
+                [(ngModel)]="price"
+              />
+            </ui-field>
+          }
           @if (needsSymbol()) {
             <ui-field label="Symbol waloru" [hint]="found()">
               <input uiInput name="symbol" list="symbols" autocomplete="off" required [(ngModel)]="symbol" />
@@ -143,26 +184,28 @@ const TYPES = [
               </select>
             </ui-field>
           }
-          <ui-field
-            [label]="type() === 'value' ? 'Wartość rachunku tego dnia' : 'Kwota razem'"
-            [suffix]="currency()"
-            [hint]="
-              isTrade()
-                ? 'Puste pole: sztuki × cena po kursie z pola wyżej, a bez niego po kursie NBP z tego dnia'
-                : ''
-            "
-          >
-            <input
-              uiInput
-              type="number"
-              name="amount"
-              min="0"
-              step="0.01"
-              inputmode="decimal"
-              [required]="!isTrade()"
-              [(ngModel)]="amount"
-            />
-          </ui-field>
+          @if (!isBond()) {
+            <ui-field
+              [label]="type() === 'value' ? 'Wartość rachunku tego dnia' : 'Kwota razem'"
+              [suffix]="currency()"
+              [hint]="
+                isTrade()
+                  ? 'Puste pole: sztuki × cena po kursie z pola wyżej, a bez niego po kursie NBP z tego dnia'
+                  : ''
+              "
+            >
+              <input
+                uiInput
+                type="number"
+                name="amount"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                [required]="!isTrade()"
+                [(ngModel)]="amount"
+              />
+            </ui-field>
+          }
         </div>
         @if (duplicate()) {
           <ui-notice kind="warning"
@@ -215,6 +258,7 @@ export class AddTradeDialog {
         : this.wrapper() === 'ppk'),
   );
   protected readonly isTrade = computed(() => this.type() === 'buy' || this.type() === 'sell');
+  protected readonly isBond = computed(() => this.type() === 'bond');
   protected readonly needsSymbol = computed(
     () => this.isTrade() || ['dividend', 'tax'].includes(this.type()),
   );
@@ -283,14 +327,14 @@ export class AddTradeDialog {
         allowDuplicates: this.duplicate(),
         items: [
           {
-            type: this.type(),
+            type: this.isBond() ? 'buy' : this.type(),
             date: this.date(),
-            symbol: this.needsSymbol() ? this.symbol().trim() : undefined,
-            quantity: this.isTrade() ? (this.quantity() ?? undefined) : undefined,
-            price: this.isTrade() ? (this.price() ?? undefined) : undefined,
-            amount: this.amount() ?? undefined,
-            currency: this.priceCurrency() || undefined,
-            fxRate: this.fxRate() ?? undefined,
+            symbol: this.needsSymbol() || this.isBond() ? this.symbol().trim() : undefined,
+            quantity: this.isTrade() || this.isBond() ? (this.quantity() ?? undefined) : undefined,
+            price: this.isTrade() || this.isBond() ? (this.price() ?? undefined) : undefined,
+            amount: this.isBond() ? undefined : (this.amount() ?? undefined),
+            currency: this.isBond() ? undefined : this.priceCurrency() || undefined,
+            fxRate: this.isBond() ? undefined : (this.fxRate() ?? undefined),
             payer: this.isPpkDeposit() ? this.payer() : undefined,
           },
         ],

@@ -1,4 +1,5 @@
 import { cleanSymbol } from '../prices/symbols.js';
+import { parseBondSymbol } from './bonds.js';
 
 /** What the portfolio is made of, its plan, its dividends and the market. Pure: no database, no clock. */
 export const ASSET_CLASSES = ['stock', 'fund', 'bond', 'cash'] as const;
@@ -37,7 +38,7 @@ export function breakdown<K extends string>(items: { key: K; value: number }[]) 
 
 /** Typed-in class first, then what the source says, then a guess from the name. */
 export function classOf(
-  kind: 'stock' | 'fund' | null,
+  kind: 'stock' | 'fund' | 'bond' | null,
   note: AssetClass | null,
   name: string,
 ): Exclude<AssetClass, 'cash'> {
@@ -71,6 +72,7 @@ const DEVELOPED_EUROPE = new Set([
  */
 export function regionOf(symbol: string, assetClass: AssetClass, note: Region | null): Region | null {
   if (note) return note;
+  if (assetClass === 'bond' && parseBondSymbol(symbol)) return 'pl';
   if (assetClass !== 'stock') return null;
   const market = /\.([A-Z]{2})$/.exec(cleanSymbol(symbol))?.[1] ?? '';
   if (market === 'PL') return 'pl';

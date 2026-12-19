@@ -9,6 +9,7 @@ import { PriceSync } from '../prices/price-sync.service.js';
 import { PriceSource } from '../prices/sources.js';
 import { cleanSymbol, marketCurrency, toYahoo } from '../prices/symbols.js';
 import type { AccountType, BrokerId } from './brokers.js';
+import { BOND_NOMINAL, bondSeries, bondSymbol, parseBondSymbol } from './bonds.js';
 import { type FxSource, rateOf } from './engine.js';
 
 const day = z
@@ -111,6 +112,47 @@ export interface NewAccount {
 }
 
 const NEEDS_SYMBOL = new Set(['buy', 'sell', 'dividend', 'tax']);
+
+const plDay = (d: string) => `${Number(d.slice(8))}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
+
+/**
+ * A purchase of treasury bonds names the series (`EDO0534`); it is saved as that series bought on
+ * that day, at the issue price unless another one is given. Anything else passes unchanged.
+ */
+export function asBond(i: TradeInput, accountCurrency: string): TradeInput {
+  const series = i.symbol ? bondSeries(i.symbol) : null;
+  const held = i.symbol ? parseBondSymbol(i.symbol) : null;
+  if (!series && !held) return i;
+  if (accountCurrency !== 'PLN') throw new Error('Obligacje skarbowe zapisz na rachunku w złotych.');
+  if (series) {
+    if (i.type !== 'buy') {
+      throw new Error(
+        `Przy wykupie podaj też dzień zakupu, na przykład ${series.series}@${series.firstDay}.`,
+      );
+    }
+    if (i.date < series.firstDay || i.date > series.lastDay) {
+      throw new Error(
+        `Obligacje ${series.series} sprzedawano od ${plDay(series.firstDay)} do ${plDay(series.lastDay)}. Sprawdź serię albo datę zakupu.`,
+      );
+    }
+  }
+  if (held && i.type === 'buy' && i.date !== held.purchase) {
+    throw new Error(
+      `Obligacje ${i.symbol} kupiono ${plDay(held.purchase)}. Dokupienie zapisz jako nowy zakup serii.`,
+    );
+  }
+  const quantity = i.quantity;
+  if ((i.type === 'buy' || i.type === 'sell') && quantity !== undefined && !Number.isInteger(quantity)) {
+    throw new Error('Obligacje kupuje się w całych sztukach.');
+  }
+  return {
+    ...i,
+    symbol: series ? bondSymbol(series.series, i.date) : held!.series.series + '@' + held!.purchase,
+    price: i.price ?? (i.type === 'buy' ? BOND_NOMINAL : undefined),
+    currency: 'PLN',
+    fxRate: undefined,
+  };
+}
 const OUTGOING = new Set(['buy', 'tax', 'fee', 'withdrawal']);
 
 @Injectable()
@@ -151,13 +193,21 @@ export class TradesService {
             [target],
           ))!;
 
+    const prepared = items.map((i) => {
+      try {
+        return asBond(i, account.currency);
+      } catch (e) {
+        return e as Error;
+      }
+    });
     const known = await this.checkSymbols([
-      ...new Set(items.flatMap((i) => (i.symbol ? [cleanSymbol(i.symbol)] : []))),
+      ...new Set(prepared.flatMap((i) => (!(i instanceof Error) && i.symbol ? [cleanSymbol(i.symbol)] : []))),
     ]);
     const rows: TradeOutcome[] = [];
     const priced: Priced[] = [];
-    for (const [index, item] of items.entries()) {
+    for (const [index, item] of prepared.entries()) {
       try {
+        if (item instanceof Error) throw item;
         const p = await this.amountOf(item, account.currency, known);
         priced[index] = { ...p, amount: OUTGOING.has(item.type) ? -p.amount : p.amount };
         const dup = !opts.allowDuplicates && (await this.isDuplicate(account.id, item, priced[index].amount));
@@ -181,10 +231,13 @@ export class TradesService {
       const ready = rows.filter((r) => r.status === 'ready');
       const ids = await upsertInstruments(
         q,
-        ready.flatMap((r) => (items[r.index].symbol ? [{ symbol: items[r.index].symbol! }] : [])),
+        ready.flatMap((r) => {
+          const symbol = (prepared[r.index] as TradeInput).symbol;
+          return symbol ? [{ symbol }] : [];
+        }),
       );
       for (const r of ready) {
-        const i = items[r.index];
+        const i = prepared[r.index] as TradeInput;
         const p = priced[r.index];
         const [row] = await q.query<{ id: number }>(
           `INSERT INTO broker_ops (account_id, instrument_id, source, external_id, type, time, quantity, price, amount,
@@ -261,6 +314,7 @@ export class TradesService {
     );
     const out = new Map(rows.map((r) => [r.symbol, r.currency ?? marketCurrency(r.symbol)]));
     for (const s of symbols) if (!out.has(s) && toYahoo(s)) out.set(s, marketCurrency(s));
+    for (const s of symbols) if (parseBondSymbol(s)) out.set(s, 'PLN');
     return out;
   }
 

@@ -6,6 +6,7 @@ import { FxRates } from '../prices/fx.js';
 import { DEFAULT_BENCHMARK, majorOf, PriceSync, unitOf } from '../prices/price-sync.service.js';
 import { toYahoo } from '../prices/symbols.js';
 import { ACCOUNT_TYPES, type AccountType, brokerLabel, type BrokerId } from './brokers.js';
+import { bondInfo, bondOps, bondPrices, parseBondSymbol } from './bonds.js';
 import { market } from './mix.js';
 import {
   type EngineInstrument,
@@ -51,7 +52,7 @@ const ACCOUNT_COLUMNS = 'id, name, number, currency, wrapper, broker, broker_nam
 export interface InstrumentRow extends EngineInstrument {
   symbol: string;
   name: string;
-  kind: 'stock' | 'fund' | null;
+  kind: 'stock' | 'fund' | 'bond' | null;
   yahooSymbol: string | null;
   priceStatus: 'pending' | 'ok' | 'missing' | 'error';
 }
@@ -165,6 +166,7 @@ export class InvestmentsService {
           symbol: i.symbol,
           name: i.name,
           currency: i.currency,
+          bond: i.kind === 'bond' ? bondInfo(i.symbol, today()) : null,
           yahooSymbol: i.yahooSymbol,
           priceStatus: i.priceStatus,
           quantity: round(h.quantity, 6),
@@ -202,7 +204,9 @@ export class InvestmentsService {
     const stated = new Map(snapshots.map((s) => [s.accountId, s]));
     const other = (type: string) =>
       round(
-        ops.filter((o) => o.type === type).reduce((s, o) => s + o.amount * data.fx(o.currency, o.date), 0),
+        ops
+          .filter((o) => o.type === type && o.instrumentId === null)
+          .reduce((s, o) => s + o.amount * data.fx(o.currency, o.date), 0),
       );
 
     return {
@@ -381,7 +385,10 @@ export class InvestmentsService {
     if (!end) return null;
     const held = end.value - result.snapshots.reduce((s, x) => s + x.value, 0);
     const flows = ops
-      .filter((o) => o.instrumentId !== null && ['buy', 'sell', 'dividend', 'tax', 'fee'].includes(o.type))
+      .filter(
+        (o) =>
+          o.instrumentId !== null && ['buy', 'sell', 'dividend', 'tax', 'fee', 'interest'].includes(o.type),
+      )
       .map((o) => ({ date: o.date, amount: o.amount * fx(o.currency, o.date) }));
     const r = xirr([...flows, { date: end.date, amount: held }]);
     return r === null ? null : round(r, 4);
@@ -461,6 +468,17 @@ export class InvestmentsService {
     }
     const fx = await this.fx([...ops.map((o) => o.currency), ...rows.map((r) => r.currency ?? 'PLN')]);
     const to = today();
+    let nextId = -1;
+    for (const i of instruments.values()) {
+      const bond = i.kind === 'bond' ? parseBondSymbol(i.symbol) : null;
+      if (!bond) continue;
+      i.currency = 'PLN';
+      i.priceStatus = 'ok';
+      i.prices = bondPrices(bond.series, bond.purchase, to);
+      const paid = bondOps(ops, i.id, bond, to, nextId);
+      nextId -= paid.length;
+      ops.push(...paid);
+    }
     const run = (view: View, level?: PriceLevel) => valuate(ops, instruments, fx, to, level, view);
     let pln: EngineResult | undefined;
     return {

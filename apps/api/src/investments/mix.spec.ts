@@ -54,6 +54,8 @@ describe('classOf and regionOf', () => {
     expect(regionOf('ABC.JP', 'stock', null)).toBeNull();
     expect(regionOf('VWCE.DE', 'fund', null)).toBeNull();
     expect(regionOf('VWCE.DE', 'fund', 'world')).toBe('world');
+    expect(classOf('bond', null, 'EDO0534')).toBe('bond');
+    expect(regionOf('EDO0534@2024-05-15', 'bond', null)).toBe('pl');
   });
 });
 

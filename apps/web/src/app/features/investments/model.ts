@@ -38,6 +38,18 @@ export interface Holding {
   symbol: string;
   name: string;
   currency: string | null;
+  /** Treasury bond held since one day of purchase; null for anything else. */
+  bond: {
+    series: string;
+    label: string;
+    purchase: string;
+    maturity: string;
+    period: number;
+    periods: number;
+    /** Percent a year in the current period; null while its interest table is not known. */
+    rate: number | null;
+    matured: boolean;
+  } | null;
   yahooSymbol: string | null;
   priceStatus: 'pending' | 'ok' | 'missing' | 'error';
   quantity: number;

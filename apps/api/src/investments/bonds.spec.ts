@@ -1,0 +1,166 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  addDays,
+  bondInfo,
+  bondOps,
+  bondPayments,
+  bondPrices,
+  bondSeries,
+  bondValue,
+  parseBondSymbol,
+  type BondSeries,
+} from './bonds.js';
+import type { EngineOp } from './engine.js';
+
+/** Interest of one bond bought on the first day of sale, day by day, copied from the MF tables. */
+interface Table {
+  series: string;
+  period: number;
+  rate: number;
+  from: string;
+  interest: number[];
+}
+const TABLES: Table[] = JSON.parse(
+  readFileSync(join(import.meta.dirname, 'fixtures/bond-tables.json'), 'utf8'),
+);
+
+describe('bondValue matches the Ministry of Finance interest tables', () => {
+  for (const t of TABLES) {
+    it(`${t.series}, period ${t.period} (${t.rate}%)`, () => {
+      const s = bondSeries(t.series)!;
+      expect(s.rates[t.period - 1]).toBe(t.rate);
+      const end = addDays(t.from, t.interest.length - 1);
+      const paid = bondPayments(s, s.firstDay, end).find((p) => p.date === end && p.kind === 'interest');
+      const wrong = t.interest.flatMap((interest, i) => {
+        const day = addDays(t.from, i);
+        // COI pays the year's interest on its last day, so the bond is worth 100 zł again.
+        const v = paid && day === end ? paid.amount : bondValue(s, s.firstDay, day)!.value - 100;
+        return Math.abs(v - interest) < 0.001 ? [] : [`${day}: ${v} ≠ ${interest}`];
+      });
+      expect(wrong).toEqual([]);
+    });
+  }
+
+  it('moves the table by the days a later purchase came after the first day of sale', () => {
+    const s = bondSeries('EDO0534')!;
+    expect(bondValue(s, '2024-05-15', '2024-05-15')!.value).toBe(100);
+    // Table: 2024-06-01 is 0.58, so the bond bought 14 days later has that on 2024-06-15.
+    expect(bondValue(s, '2024-05-15', '2024-06-15')!.value).toBe(100.58);
+    expect(bondValue(s, '2024-05-15', '2025-05-15')!.value).toBe(106.8);
+    expect(bondValue(s, '2024-05-15', '2024-05-14')).toBeNull();
+  });
+});
+
+const made = (over: Partial<BondSeries>): BondSeries => ({ ...bondSeries('COI0528')!, ...over });
+
+describe('bondValue past the known tables', () => {
+  it('adds no interest in a period whose rate is not published', () => {
+    const s = made({ series: 'EDO0534', type: 'EDO', rates: [6.8] });
+    const v = bondValue(s, s.firstDay, '2025-11-01')!;
+    expect(v).toEqual({ value: 106.8, period: 2, rate: null, matured: false });
+  });
+
+  it('pays COI interest every year and 100 zł at the end', () => {
+    const s = made({ rates: [6.55, 6.15, 5, 4] });
+    expect(bondPayments(s, '2024-05-10', '2030-01-01')).toEqual([
+      { date: '2025-05-10', kind: 'interest', amount: 6.55 },
+      { date: '2026-05-10', kind: 'interest', amount: 6.15 },
+      { date: '2027-05-10', kind: 'interest', amount: 5 },
+      { date: '2028-05-10', kind: 'interest', amount: 4 },
+      { date: '2028-05-10', kind: 'redemption', amount: 100 },
+    ]);
+    expect(bondPayments(s, '2024-05-10', '2026-05-09')).toHaveLength(1);
+    expect(bondValue(s, '2024-05-10', '2028-05-10')!.value).toBe(100);
+  });
+
+  it('redeems EDO with every year of interest compounded', () => {
+    const s = made({ series: 'EDO0534', type: 'EDO', rates: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5] });
+    expect(bondPayments(s, '2024-05-01', '2035-01-01')).toEqual([
+      { date: '2034-05-01', kind: 'redemption', amount: 162.89 },
+    ]);
+  });
+
+  it('never redeems without the rate of the last year', () => {
+    const s = made({ rates: [6.55, 6.15, 5] });
+    expect(bondPayments(s, '2024-05-01', '2030-01-01').map((p) => p.kind)).toEqual([
+      'interest',
+      'interest',
+      'interest',
+    ]);
+  });
+});
+
+describe('bond series and symbols', () => {
+  it('reads the month of sale from the series', () => {
+    expect(bondSeries('edo0534')).toMatchObject({
+      type: 'EDO',
+      firstDay: '2024-05-01',
+      lastDay: '2024-05-31',
+    });
+    expect(bondSeries('COI0228')).toMatchObject({ firstDay: '2024-02-01', lastDay: '2024-02-29' });
+    expect(bondSeries('COI1328')).toBeNull();
+    expect(bondSeries('ROR0127')).toBeNull();
+  });
+
+  it('accepts a purchase day only inside the month of sale', () => {
+    expect(parseBondSymbol('EDO0534@2024-05-31')?.purchase).toBe('2024-05-31');
+    expect(parseBondSymbol('EDO0534@2024-06-01')).toBeNull();
+    expect(parseBondSymbol('EDO0534.PL')).toBeNull();
+  });
+
+  it('describes a holding for the table', () => {
+    expect(bondInfo('COI0528@2024-05-20', '2025-06-01')).toMatchObject({
+      series: 'COI0528',
+      maturity: '2028-05-20',
+      period: 2,
+      periods: 4,
+      rate: 6.15,
+    });
+    expect(bondInfo('CDR.PL', '2025-06-01')).toBeNull();
+  });
+
+  it('prices every day from the purchase up to the redemption', () => {
+    const s = made({ rates: [6.55, 6.15, 5, 4] });
+    const p = bondPrices(s, '2024-05-10', '2030-01-01');
+    expect(p[0]).toEqual({ date: '2024-05-10', close: 100 });
+    expect(p.at(-1)!.date).toBe('2028-05-10');
+    expect(p).toHaveLength(1462);
+  });
+});
+
+describe('bondOps', () => {
+  const op = (over: Partial<EngineOp>): EngineOp => ({
+    id: 1,
+    accountId: 1,
+    instrumentId: 7,
+    type: 'buy',
+    date: '2024-05-10',
+    time: '2024-05-10T12:00:00',
+    quantity: 10,
+    price: 100,
+    amount: -1000,
+    currency: 'PLN',
+    ...over,
+  });
+
+  it('pays interest on what each account still holds and redeems the rest', () => {
+    const series = made({ rates: [6.55, 6.15, 5, 4] });
+    const ops = [
+      op({}),
+      op({ id: 2, accountId: 2, quantity: 5, amount: -500 }),
+      op({ id: 3, type: 'sell', date: '2025-08-01', quantity: 4, price: 101, amount: 404 }),
+    ];
+    const out = bondOps(ops, 7, { series, purchase: '2024-05-10' }, '2027-01-01', -1);
+    expect(out.map((o) => [o.accountId, o.type, o.date, o.amount])).toEqual([
+      [1, 'interest', '2025-05-10', 65.5],
+      [2, 'interest', '2025-05-10', 32.75],
+      [1, 'interest', '2026-05-10', 36.9],
+      [2, 'interest', '2026-05-10', 30.75],
+    ]);
+    expect(out.map((o) => o.id)).toEqual([-1, -2, -3, -4]);
+    const end = bondOps(ops, 7, { series, purchase: '2024-05-10' }, '2029-01-01', -1).at(-1)!;
+    expect(end).toMatchObject({ type: 'sell', date: '2028-05-10', quantity: 5, price: 100, amount: 500 });
+  });
+});

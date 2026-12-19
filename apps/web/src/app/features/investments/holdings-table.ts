@@ -31,12 +31,31 @@ import type { Holding } from './model';
                 >
                   {{ h.name }}
                 </button>
-                <span class="sub hide-phone">{{ h.symbol }}</span>
+                @if (h.bond; as b) {
+                  <span class="sub">{{ b.label }}, wykup {{ b.maturity | day }}</span>
+                  @if (h.quantity > 0) {
+                    @if (b.rate !== null) {
+                      <span class="sub"
+                        >{{ b.rate / 100 | pct: '' : 2 }} w roku {{ b.period }} z {{ b.periods }}</span
+                      >
+                    } @else {
+                      <span class="problem"
+                        ><ui-pill kind="warn">bez tabeli odsetek</ui-pill
+                        ><span class="sub">rok {{ b.period }} liczony bez odsetek</span></span
+                      >
+                    }
+                  }
+                } @else {
+                  <span class="sub hide-phone">{{ h.symbol }}</span>
+                }
                 @if (h.quantity > 0) {
                   <span class="sub phone-only">{{ h.quantity | qty }} szt., {{ h.value | money }}</span>
                 }
                 @if (
-                  h.quantity > 0 && (h.priceSource === 'traded' || h.stale) && h.priceStatus !== 'pending'
+                  !h.bond &&
+                  h.quantity > 0 &&
+                  (h.priceSource === 'traded' || h.stale) &&
+                  h.priceStatus !== 'pending'
                 ) {
                   <span class="problem">
                     <ui-pill kind="warn">{{

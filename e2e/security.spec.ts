@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { FakeImap } from '../apps/api/src/testing/imap-server';
 import { writeMail } from '../apps/api/src/testing/mail';
@@ -417,6 +418,40 @@ test('one user cannot see or change what belongs to another', async ({ browser }
   });
   expect(onto.status()).toBe(404);
   expect((await (await a.request.get('/api/investments/operations')).json()).total).toBe(1);
+  await a.close();
+  await b.close();
+});
+
+test('treasury bonds and a broker report of one user stay with that user', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const account = await (
+    await a.request.post('/api/investments/accounts', { data: { name: 'Obligacje', broker: 'pko' } })
+  ).json();
+  const bond = { type: 'buy', date: '2024-05-15', symbol: 'EDO0534', quantity: 3 };
+  const mine = await a.request.post('/api/investments/operations', {
+    data: { accountId: account.id, items: [bond] },
+  });
+  expect((await mine.json()).saved).toBe(true);
+  const onto = await b.request.post('/api/investments/operations', {
+    data: { accountId: account.id, items: [bond] },
+  });
+  expect(onto.status()).toBe(404);
+  expect((await (await b.request.get('/api/investments/portfolio')).json()).holdings).toEqual([]);
+
+  const report = {
+    name: 'ibkr.xml',
+    mimeType: 'text/xml',
+    buffer: readFileSync('samples/ibkr-sample.xml'),
+  };
+  const theirs = await (await b.request.post('/api/imports/broker', { multipart: { file: report } })).json();
+  expect(theirs.rowsNew).toBeGreaterThan(0);
+  const own = await (await a.request.post('/api/imports/broker', { multipart: { file: report } })).json();
+  expect(own.accountId).not.toBe(theirs.accountId);
+  expect(own.rowsNew).toBe(theirs.rowsNew);
+  const holdings = (await (await a.request.get('/api/investments/portfolio')).json()).holdings;
+  expect(holdings.find((h: { symbol: string }) => h.symbol === 'EDO0534@2024-05-15').quantity).toBe(3);
   await a.close();
   await b.close();
 });

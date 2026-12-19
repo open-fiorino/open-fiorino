@@ -6,6 +6,7 @@ import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { cleanSymbol } from '../prices/symbols.js';
+import { bondName, parseBondSymbol } from '../investments/bonds.js';
 import { type AccountType, ACCOUNT_TYPE_NAMES, brokerOf } from '../investments/brokers.js';
 import {
   type BrokerAdapter,
@@ -75,12 +76,19 @@ export async function upsertInstruments(
     names.set(s, i.name ?? names.get(s) ?? null);
   }
   const symbols = [...names.keys()];
+  const bonds = symbols.map(parseBondSymbol);
   const rows = await q.query<{ id: number; symbol: string }>(
-    `INSERT INTO instruments AS i (symbol, name)
-     SELECT s, coalesce(n, s) FROM unnest($1::text[], $2::text[]) AS t(s, n)
+    `INSERT INTO instruments AS i (symbol, name, kind, currency, price_status)
+     SELECT s, coalesce(n, s), CASE WHEN b THEN 'bond' END, CASE WHEN b THEN 'PLN' END,
+            CASE WHEN b THEN 'ok' ELSE 'pending' END
+     FROM unnest($1::text[], $2::text[], $3::bool[]) AS t(s, n, b)
      ON CONFLICT (symbol) DO UPDATE SET name = CASE WHEN i.name = i.symbol THEN excluded.name ELSE i.name END
      RETURNING id, symbol`,
-    [symbols, symbols.map((s) => names.get(s))],
+    [
+      symbols,
+      symbols.map((s, k) => (bonds[k] ? bondName(bonds[k]) : names.get(s))),
+      bonds.map((b) => b !== null),
+    ],
   );
   return new Map(rows.map((r) => [r.symbol, r.id]));
 }

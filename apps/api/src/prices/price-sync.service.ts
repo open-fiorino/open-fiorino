@@ -73,6 +73,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
        )
        SELECT i.id, i.symbol, i.yahoo_symbol AS yahoo, min(u."from") AS "from"
        FROM instruments i JOIN used u ON u.id = i.id AND u."from" IS NOT NULL
+       WHERE i.kind IS DISTINCT FROM 'bond'
        GROUP BY i.id
        HAVING i.price_status = 'pending' OR i.synced_at IS NULL
            OR i.synced_at < now() - CASE WHEN i.price_status = 'missing' THEN interval '7 days'

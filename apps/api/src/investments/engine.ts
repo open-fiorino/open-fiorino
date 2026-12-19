@@ -111,7 +111,7 @@ export interface Point {
   cost: number;
   /** Result of finished sales so far. */
   realized: number;
-  /** Dividends minus tax at source and trading fees so far. */
+  /** Dividends and interest of held instruments minus tax at source and trading fees so far. */
   income: number;
   /** Money spent on purchases so far. */
   bought: number;
@@ -175,7 +175,7 @@ interface Position {
 }
 
 const EPS = 1e-7;
-const INCOME = new Set(['dividend', 'tax', 'fee']);
+const INCOME = new Set(['dividend', 'tax', 'fee', 'interest']);
 
 const nextDay = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const isWeekend = (d: string) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay());

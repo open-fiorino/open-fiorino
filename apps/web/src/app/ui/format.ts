@@ -68,8 +68,8 @@ export class MoneyPipe implements PipeTransform {
 }
 @Pipe({ name: 'pct' })
 export class PercentPipe implements PipeTransform {
-  transform(x: number | null | undefined, sign?: 'sign' | ''): string {
-    return x === null || x === undefined ? '–' : percent(x, { sign: sign === 'sign' });
+  transform(x: number | null | undefined, sign?: 'sign' | '', digits = 1): string {
+    return x === null || x === undefined ? '–' : percent(x, { sign: sign === 'sign', digits });
   }
 }
 @Pipe({ name: 'qty' })

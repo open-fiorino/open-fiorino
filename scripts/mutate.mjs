@@ -79,10 +79,12 @@ for (const file of files) {
   try {
     for (const m of all) {
       writeFileSync(path, lines.map((l, i) => (i === m.line ? m.text : l)).join('\n'));
-      const run = spawnSync('npx', ['vitest', 'related', path, '--run', '--bail=1', '--reporter=dot'], {
-        cwd: resolve(root, app),
-        stdio: 'ignore',
-      });
+      // A change can turn a loop endless; `timeout` ends the whole test process group, and a hang counts as caught.
+      const run = spawnSync(
+        'timeout',
+        ['-k', '5', '120', 'npx', 'vitest', 'related', path, '--run', '--bail=1', '--reporter=dot'],
+        { cwd: resolve(root, app), stdio: 'ignore' },
+      );
       if (run.status === 0) alive.push(m);
     }
   } finally {

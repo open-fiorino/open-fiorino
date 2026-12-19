@@ -52,6 +52,26 @@ export const moment = (iso: string) => MOMENT.format(new Date(iso));
 /** `listopad 2026` from `2026-11` or a full date. */
 export const longMonth = (iso: string) => LONG_MONTH.format(utc(iso.length === 7 ? `${iso}-01` : iso));
 
+const SHORT_MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+const MONTH_NAMES = [
+  'styczeń',
+  'luty',
+  'marzec',
+  'kwiecień',
+  'maj',
+  'czerwiec',
+  'lipiec',
+  'sierpień',
+  'wrzesień',
+  'październik',
+  'listopad',
+  'grudzień',
+];
+/** `sty` from `2026-01` or a full date, for axes. */
+export const shortMonth = (iso: string) => SHORT_MONTHS[Number(iso.slice(5, 7)) - 1];
+/** `styczeń` from `2026-01` or a full date, without the year. */
+export const monthName = (iso: string) => MONTH_NAMES[Number(iso.slice(5, 7)) - 1];
+
 /** Polish plural: plural(5, 'zakup', 'zakupy', 'zakupów') -> `5 zakupów`. */
 export function plural(n: number, one: string, few: string, many: string): string {
   const t = n % 10;

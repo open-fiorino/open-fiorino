@@ -18,16 +18,19 @@ export interface Bar {
   tone?: 'ink' | 'soft' | 'muted';
   /** Short text above the bar. */
   text?: string;
+  /** The same thing a year (or a period) before, drawn as a muted bar beside it; name it `previousName`. */
+  previous?: number | null;
 }
 
 /**
  * Bars that start at zero, in columns of equal width. Pointer, touch and arrow keys move the readout.
  * Give `part` to draw an outlined whole with a dark part inside; name both with `valueName` and `partName`.
+ * Give `previous` to draw a muted bar before each one, e.g. the year before.
  */
 @Component({
   selector: 'ui-bar-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.many]': 'bars().length > 8' },
+  host: { '[class.many]': 'bars().length > 8', '[class.twin]': 'twin()' },
   template: `
     <div
       class="plot"
@@ -57,6 +60,9 @@ export interface Bar {
               (pointerenter)="hover.set($index)"
               (pointerdown)="hover.set($index)"
             >
+              @if (s.previous; as p) {
+                <span class="previous" [style.top.%]="p.top" [style.bottom.%]="p.bottom"></span>
+              }
               @if (s.bar; as b) {
                 <span
                   class="bar"
@@ -184,6 +190,19 @@ export interface Bar {
     .part.pending {
       background: repeating-linear-gradient(135deg, var(--text) 0 2px, var(--context) 2px 5px);
     }
+    :host(.twin) .bar,
+    :host(.twin) .none {
+      left: calc(50% + 1px);
+      width: min(20px, 36%);
+      transform: none;
+    }
+    .previous {
+      position: absolute;
+      right: calc(50% + 1px);
+      width: min(20px, 36%);
+      border-radius: 4px 4px 0 0;
+      background: var(--context);
+    }
     .none {
       height: 0;
       border-top: 2px dashed var(--context);
@@ -264,6 +283,9 @@ export class BarChart {
   readonly partName = input('');
   /** Name of the outlined rest above the part, e.g. "odłożone". */
   readonly restName = input('');
+  readonly previousName = input('wcześniej');
+
+  protected readonly twin = computed(() => this.bars().some((b) => b.previous !== undefined));
 
   protected readonly hover = signal<number | null>(null);
   protected readonly active = computed(() => {
@@ -273,9 +295,11 @@ export class BarChart {
 
   private readonly domain = computed(() =>
     barDomain(
-      this.bars().flatMap((b) =>
-        b.value === null ? [] : [b.base ?? 0, (b.base ?? 0) + b.value, ...(b.part == null ? [] : [b.part])],
-      ),
+      this.bars().flatMap((b) => [
+        ...(b.value === null ? [] : [b.base ?? 0, (b.base ?? 0) + b.value]),
+        ...(b.value === null || b.part == null ? [] : [b.part]),
+        ...(b.previous == null ? [] : [0, b.previous]),
+      ]),
     ),
   );
   private readonly y = computed(() => {
@@ -295,6 +319,7 @@ export class BarChart {
       return {
         bar: b.value === null ? null : span(from, from + b.value),
         part: b.value === null || b.part == null ? null : span(0, b.part),
+        previous: b.previous == null ? null : span(0, b.previous),
         tone: b.tone ?? 'ink',
         pending: !!b.pending,
         text: b.text ?? '',
@@ -304,8 +329,10 @@ export class BarChart {
 
   private rows(b: Bar) {
     const f = this.format();
-    if (b.value === null) return [{ label: '', value: 'brak danych' }];
-    if (b.part == null) return [{ label: this.valueName(), value: f(b.value) }];
+    const before = b.previous == null ? [] : [{ label: this.previousName(), value: f(b.previous) }];
+    if (b.value === null)
+      return [{ label: before.length ? this.valueName() : '', value: 'brak danych' }, ...before];
+    if (b.part == null) return [{ label: this.valueName(), value: f(b.value) }, ...before];
     return [
       { label: this.valueName(), value: f(b.value) },
       { label: this.partName(), value: f(b.part) },

@@ -57,7 +57,11 @@ describe('converse', () => {
   });
 
   it('keeps the month sums a tool gave, not anything the model wrote', async () => {
-    const chart = { title: 'Wydatki miesięcznie', months: ['2026-01'], series: [{ name: '2026', values: [5] }] };
+    const chart = {
+      title: 'Wydatki miesięcznie',
+      months: ['2026-01'],
+      series: [{ name: '2026', values: [5] }],
+    };
     const run: Runner = async (name) =>
       name === 'sum_by_month'
         ? { content: JSON.stringify({ year: 2026, kind: 'expense', total: 5, previousTotal: null }), chart }

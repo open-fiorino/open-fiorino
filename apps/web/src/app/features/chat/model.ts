@@ -1,4 +1,4 @@
-import { day, plural } from '../../ui';
+import { type Bar, day, longMonth, monthName, plural, shortMonth } from '../../ui';
 
 export interface Status {
   enabled: boolean;
@@ -17,11 +17,20 @@ export interface Source {
   count?: number;
 }
 
+/** Month sums a tool gave for an answer; the first series is the year asked about. */
+export interface Chart {
+  title: string;
+  months: string[];
+  series: { name: string; values: (number | null)[] }[];
+  through?: string;
+}
+
 export interface Message {
   id: number;
   role: 'user' | 'assistant';
   text: string;
   sources: Source[];
+  chart: Chart | null;
   createdAt: string;
 }
 
@@ -43,6 +52,7 @@ export const PROMPTS = [
   'Ile zostało w kopertach?',
   'Ile zostało do spłaty kredytu?',
   'Jakie mamy salda kont?',
+  'Jak wyglądają wydatki miesięcznie na tle zeszłego roku?',
 ];
 
 /** Lines of an answer, without empty ones; the answer is plain text. */
@@ -76,4 +86,56 @@ export function usageText(s: Status): string {
 export function route(link: string): { path: string; query: Record<string, string> } {
   const [path, query = ''] = link.split('?');
   return { path, query: Object.fromEntries(new URLSearchParams(query)) };
+}
+
+/** The month still going on, if the chart counts only part of it. */
+const pendingMonth = (c: Chart) => c.through?.slice(0, 7) ?? null;
+
+/** One column per month; the year before as a muted bar beside, when the chart has it. */
+export function chartBars(c: Chart): Bar[] {
+  const [now, before] = c.series;
+  return c.months.map((m, i) => ({
+    label: shortMonth(m),
+    name: longMonth(m),
+    value: now.values[i],
+    pending: m === pendingMonth(c) && now.values[i] !== null,
+    ...(before && { previous: before.values[i] }),
+  }));
+}
+
+export interface ChartRow {
+  month: string;
+  values: (number | null)[];
+  /** This year less the year before; null without both. */
+  diff: number | null;
+}
+
+const add = (xs: (number | null)[]) => Math.round(xs.reduce<number>((s, x) => s + (x ?? 0), 0) * 100) / 100;
+
+/** Months counted so far, each with its difference, and a total over the same months of every year. */
+export function chartTable(c: Chart): { rows: ChartRow[]; total: ChartRow & { change: number | null } } {
+  const counted = c.months.flatMap((m, i) => (c.series[0].values[i] === null ? [] : [i]));
+  const diff = (v: (number | null)[]) =>
+    v.length > 1 && v[0] !== null && v[1] !== null ? Math.round((v[0] - v[1]) * 100) / 100 : null;
+  const rows = counted.map((i) => {
+    const m = c.months[i];
+    const values = c.series.map((s) => s.values[i]);
+    const label = m === pendingMonth(c) ? `${monthName(m)} (w toku, do ${day(c.through!)})` : monthName(m);
+    return { month: label, values, diff: diff(values) };
+  });
+  const sums = c.series.map((s) => add(counted.map((i) => s.values[i])));
+  const all = counted.length === c.months.length;
+  const first = c.months[counted[0]];
+  const last = c.months[counted.at(-1)!];
+  const span = first === last ? monthName(first) : `${monthName(first)} – ${monthName(last)}`;
+  const total = diff(sums);
+  return {
+    rows,
+    total: {
+      month: all || !counted.length ? 'Razem' : `Razem, ${span}`,
+      values: sums,
+      diff: total,
+      change: total !== null && sums[1] ? total / sums[1] : null,
+    },
+  };
 }

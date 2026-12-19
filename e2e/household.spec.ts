@@ -569,6 +569,18 @@ test('the chat sees exactly the transactions its person sees, never those of bal
     for (const a of accounts.filter((x) => x.kind === 'bank' && x.level)) {
       expect(answer.text.includes(`Zakupy ${a.level}`), `${p.name} / ${a.label}`).toBe(seen(p, a) === 'full');
     }
+    const year = new Date().getFullYear();
+    const months = (
+      await (
+        await r.post('/api/chat/ask', { data: { question: 'Ile wydano na zakupy miesięcznie?' } })
+      ).json()
+    ).messages[1];
+    const period = `q=zakup&from=${year}-01-01&to=${year}-12-31`;
+    const totals = await (await r.get(`/api/bank/transactions/totals?${period}`)).json();
+    const listed = await (await r.get(`/api/bank/transactions?${period}`)).json();
+    const drawn = months.chart.series[0].values.reduce((s: number, v: number | null) => s + (v ?? 0), 0);
+    expect(drawn, p.name).toBeCloseTo(totals.expenses, 2);
+    expect(months.sources[0].count, p.name).toBe(listed.total);
   }
 });
 

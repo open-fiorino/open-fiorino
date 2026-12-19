@@ -12,6 +12,7 @@ export interface LegendItem {
     | 'bar'
     | 'outline'
     | 'hatched'
+    | 'muted'
     | 'mark';
   label: string;
 }
@@ -73,7 +74,8 @@ export interface LegendItem {
     }
     .bar,
     .outline,
-    .hatched {
+    .hatched,
+    .muted {
       width: 12px;
       height: 12px;
       border-radius: 3px;
@@ -82,6 +84,9 @@ export interface LegendItem {
     .outline {
       border: 1.5px solid var(--control);
       background: var(--card);
+    }
+    .muted {
+      background: var(--context);
     }
     .hatched {
       background: repeating-linear-gradient(135deg, var(--text) 0 2px, var(--context) 2px 5px);

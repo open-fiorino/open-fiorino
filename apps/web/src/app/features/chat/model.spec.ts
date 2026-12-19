@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { paragraphs, period, sourceText, type Status, usageText } from './model';
+import {
+  type Chart,
+  chartBars,
+  chartTable,
+  paragraphs,
+  period,
+  sourceText,
+  type Status,
+  usageText,
+} from './model';
+
+const months = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`);
+const chart: Chart = {
+  title: 'Wydatki miesięcznie',
+  months,
+  series: [
+    { name: '2026', values: [100, 50.5, 20, ...Array<null>(9).fill(null)] },
+    { name: '2025', values: [80, 60, 10, 40, ...Array<number>(8).fill(5)] },
+  ],
+  through: '2026-03-19',
+};
 
 describe('chat model', () => {
   it('splits an answer into lines', () => {
@@ -22,5 +42,34 @@ describe('chat model', () => {
     const s: Status = { enabled: true, model: 'x', consent: true, perDay: 30, used: 28, maxQuestion: 500 };
     expect(usageText(s)).toBe('Na dziś zostało 2\u00a0pytania z 30.');
     expect(usageText({ ...s, used: 31 })).toBe('Na dziś zostało 0\u00a0pytań z 30.');
+  });
+
+  it('draws this year beside the year before and hatches the month in progress', () => {
+    const bars = chartBars(chart);
+    expect(bars[0]).toEqual({ label: 'sty', name: 'styczeń 2026', value: 100, pending: false, previous: 80 });
+    expect(bars[2]).toMatchObject({ value: 20, pending: true });
+    expect(bars[3]).toMatchObject({ value: null, pending: false, previous: 40 });
+    const alone = chartBars({ ...chart, series: [chart.series[0]] });
+    expect('previous' in alone[0]).toBe(false);
+  });
+
+  it('lists the months counted so far and totals the same months of both years', () => {
+    const { rows, total } = chartTable(chart);
+    expect(rows.map((r) => r.month)).toEqual(['styczeń', 'luty', 'marzec (w toku, do 19 marca 2026)']);
+    expect(rows[1]).toMatchObject({ values: [50.5, 60], diff: -9.5 });
+    expect(total).toEqual({
+      month: 'Razem, styczeń – marzec',
+      values: [170.5, 150],
+      diff: 20.5,
+      change: 20.5 / 150,
+    });
+  });
+
+  it('totals a whole year without a comparison', () => {
+    const year: Chart = { title: 'x', months, series: [{ name: '2025', values: Array<number>(12).fill(1) }] };
+    const { rows, total } = chartTable(year);
+    expect(rows).toHaveLength(12);
+    expect(rows[0].diff).toBeNull();
+    expect(total).toEqual({ month: 'Razem', values: [12], diff: null, change: null });
   });
 });

@@ -76,6 +76,9 @@
                       @for (line of paragraphs(m.text); track $index) {
                         <p>{{ line }}</p>
                       }
+                      @if (m.chart; as c) {
+                        <app-answer-chart [chart]="c" />
+                      }
                       @if (m.sources.length) {
                         <div class="links">
                           @for (src of m.sources; track $index) {

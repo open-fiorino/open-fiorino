@@ -150,6 +150,9 @@ async function seed(page: Page): Promise<string[]> {
   await page.request.post('/api/chat/ask', {
     data: { question: 'Jakie mamy salda kont?', threadId: (await chat.json()).threadId },
   });
+  await page.request.post('/api/chat/ask', {
+    data: { question: `Wydatki na ${LONG} miesięcznie`, threadId: (await chat.json()).threadId },
+  });
   const invite = await (
     await page.request.post('/api/household/invites', {
       data: { email: `${Date.now()}@example.com`, role: 'child' },

@@ -50,6 +50,43 @@ test('agree, ask, see how it was counted, come back to the conversation and dele
   await expect(page.getByText('O co chcesz zapytać?')).toBeVisible();
 });
 
+test('an answer about months shows the bars and the table of the app numbers @phone', async ({ page }) => {
+  const year = Number(month.slice(0, 4));
+  await signUp(page);
+  await uploadBank(
+    page.request,
+    mbankFile([
+      [`${month}-02`, 'Restauracja Przykład', '', -120.5],
+      [`${year}-01-10`, 'Restauracja Przykład', '', -30],
+      [`${year - 1}-01-12`, 'Restauracja Przykład', '', -40.25],
+      [`${year}-01-11`, 'BIEDRONKA 1234', '', -80],
+    ]),
+  );
+  await page.request.post('/api/chat/consent');
+  await page.goto('/zapytaj');
+  await page
+    .getByLabel('Twoje pytanie')
+    .fill(`Ile wydaliśmy na restauracje miesięcznie w ${year} na tle ${year - 1}?`);
+  await page.getByRole('button', { name: 'Zapytaj', exact: true }).click();
+  const answer = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
+  await expect(answer).toContainText(`Wydatki w ${year}: 150,50 zł.`);
+  await expect(answer).toContainText(`W ${year - 1}: 40,25 zł.`);
+  await expect(answer.locator('figcaption')).toHaveText('Wydatki miesięcznie: „resta”');
+  await expect(
+    answer.getByRole('slider', { name: `Wydatki miesięcznie: „resta”, ${year} wobec ${year - 1}` }),
+  ).toBeVisible();
+  await expect(answer.locator('ui-legend')).toContainText('w toku');
+
+  await answer.getByText('Tabela miesięcy').click();
+  const table = answer.getByRole('table');
+  await expect(table.getByRole('row', { name: /^styczeń/ })).toContainText('40,25 zł');
+  await expect(table.getByRole('row', { name: /^Razem/ })).toContainText('+110,25 zł');
+  await noSidewaysScroll(page);
+
+  await page.reload();
+  await expect(answer.getByRole('slider')).toBeVisible();
+});
+
 test('a command hidden in a transaction description changes nothing', async ({ page }) => {
   await signUp(page);
   await uploadBank(

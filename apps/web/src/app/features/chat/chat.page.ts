@@ -32,6 +32,7 @@ import {
   Skeleton,
   UiInput,
 } from '../../ui';
+import { AnswerChart } from './answer-chart';
 import {
   type Message,
   paragraphs,
@@ -54,6 +55,7 @@ const VIEWS: Option<View>[] = [
   selector: 'app-chat-page',
   imports: [
     Actions,
+    AnswerChart,
     Button,
     Card,
     DayPipe,

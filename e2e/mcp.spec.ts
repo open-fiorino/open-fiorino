@@ -7,6 +7,7 @@ const READS = [
   'list_transactions',
   'list_bank_accounts',
   'search_bank_transactions',
+  'sum_by_month',
   'get_envelopes',
   'list_loans',
   'get_yearly_report',

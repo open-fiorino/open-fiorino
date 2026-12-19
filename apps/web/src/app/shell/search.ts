@@ -33,7 +33,7 @@ import { type Found, groups, type Hit, MIN_QUERY } from './search-model';
         <ui-field label="Ekran, transakcja, walor, koperta albo kredyt">
           <input
             uiInput
-            type="search"
+            type="text"
             role="combobox"
             autocomplete="off"
             enterkeyhint="go"
@@ -230,7 +230,7 @@ export class Search {
     });
     effect(() => {
       const el = this.field()?.nativeElement;
-      if (el) setTimeout(() => el.focus());
+      if (el && this.open()) setTimeout(() => el.focus());
     });
   }
 

@@ -268,6 +268,46 @@ test('bank accounts and transactions follow the role and the level', async () =>
   }
 });
 
+test('the search finds only what each person sees', async () => {
+  const [ola, , , kuba] = people;
+  for (const userId of [null, kuba.id])
+    await ola.page.request.post('/api/envelopes', {
+      data: {
+        month: '2026-12',
+        name: `Zakupy dla ${userId ? 'Kuby' : 'domu'}`,
+        group: 'daily',
+        plan: 1,
+        userId,
+      },
+    });
+  for (const p of people) {
+    const r = p.page.request;
+    const home = p.householdId === ola.householdId;
+    const found = await (await r.get('/api/search?q=zakupy')).json();
+    const ids = (rows: { id: number }[]) => rows.map((x) => x.id).sort((a, b) => a - b);
+    const expected = (kind: Kind, level: (l: Level) => boolean) =>
+      accounts
+        .filter((a) => a.kind === kind && level(seen(p, a)))
+        .map((a) => a.id)
+        .sort((a, b) => a - b);
+    const rowsSeen = accounts
+      .filter((a) => a.kind === 'bank' && seen(p, a) === 'full')
+      .map((a) => a.row)
+      .sort((a, b) => a - b);
+    expect(ids(found.transactions), p.name).toEqual(rowsSeen);
+    expect(found.envelopes.map((e: { name: string }) => e.name).sort(), p.name).toEqual(
+      !home ? [] : p.role === 'child' ? ['Zakupy dla Kuby'] : ['Zakupy dla Kuby', 'Zakupy dla domu'],
+    );
+    const loans = await (await r.get('/api/search?q=kredyt')).json();
+    expect(ids(loans.loans), p.name).toEqual(expected('loan', (l) => l !== 'hidden'));
+    const instruments = await (await r.get('/api/search?q=AAA')).json();
+    expect(instruments.instruments.length, p.name).toBe(
+      expected('broker', (l) => l === 'full').length ? 1 : 0,
+    );
+  }
+  await sql("DELETE FROM envelopes WHERE household_id = $1 AND name LIKE 'Zakupy dla %'", [ola.householdId]);
+});
+
 test('brokerage accounts show only their value below the full level', async () => {
   for (const p of people) {
     const r = p.page.request;

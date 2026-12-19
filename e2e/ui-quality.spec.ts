@@ -300,3 +300,33 @@ test('the welcome page for visitors holds at every width without accessibility v
   }
   expect(found.join('\n')).toBe('');
 });
+
+test('the app-wide search holds with long names and has no accessibility violations', async ({ page }) => {
+  await signUp(page);
+  const month = new Date().toISOString().slice(0, 7);
+  await uploadBank(page.request, mbankFile([[`${month}-01`, LONG, LONG, -123456.78]]));
+  await page.request.post('/api/envelopes', {
+    data: { month, name: LONG.slice(0, 40), group: 'daily', plan: 100, categoryIds: [] },
+  });
+  const found: string[] = [];
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/pulpit');
+    if (width < 960) {
+      await page.getByRole('button', { name: 'Więcej' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Szukaj albo zapytaj' }).click();
+    } else {
+      await page.getByRole('button', { name: /Szukaj albo zapytaj/ }).click();
+    }
+    await page.getByRole('combobox').fill('Przedsiębiorstwo');
+    await expect(page.getByRole('option').first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    for (const f of await page.evaluate(flaws)) found.push(`search @${width}: ${f}`);
+    const { violations } = await new AxeBuilder({ page })
+      .include('dialog[open]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze();
+    for (const v of violations) found.push(`search @${width}: ${v.id} ${v.nodes[0]?.target.join(' ')}`);
+  }
+  expect(found.join('\n')).toBe('');
+});

@@ -59,6 +59,7 @@ const READS = [
   'household',
   'household/visibility',
   'household/members/1/preview',
+  'search?q=ab',
 ];
 
 test('nothing is readable without signing in', async ({ request }) => {
@@ -152,6 +153,33 @@ test('the mailbox and PDF passwords of one user stay theirs', async ({ browser }
   await a.close();
   await b.close();
   await imap.stop();
+});
+
+test('the search of one household finds nothing of another', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  await uploadBank(a.request, mbankFile([['2026-12-01', 'Kino Luna', '', -5]]));
+  await upload(
+    a.request,
+    xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]),
+  );
+  await a.request.post('/api/envelopes', {
+    data: { month: '2026-12', name: 'Kino Luna', group: 'daily', plan: 10, categoryIds: [] },
+  });
+  await a.request.post('/api/loans', {
+    data: { name: 'Kino Luna', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' },
+  });
+  const empty = { transactions: [], instruments: [], envelopes: [], loans: [] };
+  expect(await (await b.request.get('/api/search?q=kino luna')).json()).toEqual(empty);
+  expect(await (await b.request.get('/api/search?q=AAA')).json()).toEqual(empty);
+  const own = await (await a.request.get('/api/search?q=kino luna')).json();
+  expect([own.transactions.length, own.envelopes.length, own.loans.length]).toEqual([1, 1, 1]);
+  expect((await a.request.get('/api/search?q=AAA')).ok()).toBe(true);
+  expect((await (await a.request.get('/api/search?q=AAA')).json()).instruments).toHaveLength(1);
+  expect((await a.request.get('/api/search?q=k')).status()).toBe(400);
+  await a.close();
+  await b.close();
 });
 
 test('one household cannot see or change the people and levels of another', async ({ browser }) => {

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { type Dashboard, todos, weekday } from './model';
 
-const base = (todo: Partial<Dashboard['todo']>): Dashboard =>
+const base = (
+  todo: Partial<Dashboard['todo']>,
+  budget: Dashboard['methods']['budget'] = 'envelopes',
+): Dashboard =>
   ({
     budget: { month: '2026-12', from: '2026-12-01', to: '2026-12-31' },
+    methods: { budget },
     todo: { uncategorized: 0, noEnvelope: 0, noPrices: [], oldStatements: [], ...todo },
   }) as Dashboard;
 
@@ -38,6 +42,10 @@ describe('todos', () => {
 
   it('uses the many form from five', () => {
     expect(todos(base({ uncategorized: 12 }))[0].text).toBe('12\u00a0wydatków bez kategorii');
+  });
+
+  it('skips expenses without an envelope when 50/30/20 is on', () => {
+    expect(todos(base({ noEnvelope: 2 }, '503020'))).toEqual([]);
   });
 });
 

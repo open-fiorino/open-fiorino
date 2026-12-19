@@ -86,6 +86,8 @@ test('a hidden purchase reaches nobody it is hidden from, on any route or in MCP
   const routes = [
     `/api/bank/transactions?${month}`,
     `/api/bank/transactions?q=allegro`,
+    '/api/search?q=allegro',
+    '/api/search?q=prezenty',
     `/api/bank/transactions?category=${h.gifts}`,
     '/api/bank/transactions?uncategorized=true',
     '/api/bank/transactions/proposals',

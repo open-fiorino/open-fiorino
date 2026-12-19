@@ -2,28 +2,65 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, DayPipe, Details, Field, Form, Icon, Notice, Table, UiInput } from '../../ui';
+import {
+  Actions,
+  Button,
+  Card,
+  DayPipe,
+  Details,
+  Field,
+  Form,
+  Icon,
+  Notice,
+  type Option,
+  Segmented,
+  Table,
+  UiInput,
+} from '../../ui';
+
+type Scope = 'read' | 'write';
+
+const SCOPES: Option<Scope>[] = [
+  { value: 'read', label: 'Tylko odczyt' },
+  { value: 'write', label: 'Odczyt i zapis' },
+];
 
 interface Token {
   id: number;
   name: string;
+  scope: Scope;
   createdAt: string;
   lastUsedAt: string | null;
 }
 
 @Component({
   selector: 'app-agent-access',
-  imports: [Actions, Button, Card, DayPipe, Details, Field, Form, FormsModule, Icon, Notice, Table, UiInput],
+  imports: [
+    Actions,
+    Button,
+    Card,
+    DayPipe,
+    Details,
+    Field,
+    Form,
+    FormsModule,
+    Icon,
+    Notice,
+    Segmented,
+    Table,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card
       heading="Agent AI (MCP)"
-      lead="Połącz Claude albo innego agenta, a dopisze transakcje historyczne, na przykład ze zrzutów ekranu z aplikacji XTB."
+      lead="Połącz Claude albo innego agenta. Odpowie na pytania o Twoje finanse, a z zapisem dopisze transakcje, kategorie, nadpłaty i przesunięcia między kopertami."
     >
       <form class="inline" [uiForm]="form" (submitted)="create()">
         <ui-field label="Nazwa tokenu" hint="Na przykład „Claude na laptopie”"
           ><input uiInput name="name" required [(ngModel)]="name"
         /></ui-field>
+        <ui-segmented label="Zakres tokenu" [options]="scopes" [(value)]="scope" />
         <ui-actions><button uiButton [busy]="form.busy()">Utwórz token</button></ui-actions>
       </form>
       @if (fresh(); as t) {
@@ -41,6 +78,7 @@ interface Token {
             <thead>
               <tr>
                 <th scope="col">Token</th>
+                <th scope="col">Zakres</th>
                 <th scope="col">Utworzony</th>
                 <th scope="col">Ostatnio użyty</th>
                 <th scope="col"><span class="visually-hidden">Akcje</span></th>
@@ -50,6 +88,7 @@ interface Token {
               @for (t of tokens.value(); track t.id) {
                 <tr>
                   <th scope="row" class="lead">{{ t.name }}</th>
+                  <td data-label="Zakres">{{ t.scope === 'read' ? 'tylko odczyt' : 'odczyt i zapis' }}</td>
                   <td data-label="Utworzony">{{ t.createdAt | day }}</td>
                   <td data-label="Ostatnio użyty">
                     {{ t.lastUsedAt ? (t.lastUsedAt | day) : 'jeszcze nie' }}
@@ -70,14 +109,16 @@ interface Token {
           1. Utwórz token i wklej polecenie w terminalu z Claude Code. W innym programie podaj adres
           <code>{{ url }}</code> i nagłówek <code>Authorization: Bearer</code> z tokenem.
         </p>
-        <p>2. Pokaż agentowi zrzuty ekranu i poproś, żeby dopisał transakcje do Bilansu.</p>
+        <p>2. Zapytaj o wydatki albo kredyt, pokaż zrzuty ekranu i poproś, żeby dopisał transakcje.</p>
         <p>
-          3. Agent najpierw pokaże, co odczytał, a zapisze dopiero po Twojej zgodzie. Transakcje, które już
-          są, pominie. Każdą dodaną w ten sposób możesz usunąć w Operacjach.
+          3. Agent najpierw sprawdzi zmianę i pokaże jej skutek, a zapisze dopiero po Twojej zgodzie.
+          Transakcje, które już są, pominie.
         </p>
         <p>
-          Token daje dostęp do odczytu danych, które widzisz (transakcje, koperty, kredyty, raporty, portfel),
-          i do dodawania transakcji maklerskich. Nie pozwala usuwać operacji z plików ani zmieniać hasła.
+          Każdy token czyta dane, które widzisz (transakcje, koperty, kredyty, raporty, portfel). Token
+          „Odczyt i zapis” może też dopisywać transakcje maklerskie i gotówkowe, zmieniać kategorie, przesuwać
+          plan między kopertami oraz zapisywać nadpłaty i zmiany oprocentowania. Żaden nie usuwa operacji z
+          plików ani nie zmienia hasła.
         </p>
       </ui-details>
     </ui-card>
@@ -98,6 +139,8 @@ export class AgentAccess {
   protected readonly form = new Submit();
   protected readonly url = `${location.origin}/api/mcp`;
   protected readonly name = signal('');
+  protected readonly scopes = SCOPES;
+  protected readonly scope = signal<Scope>('read');
   protected readonly fresh = signal<string | null>(null);
   protected readonly copied = signal(false);
   protected readonly command = computed(
@@ -109,7 +152,10 @@ export class AgentAccess {
   protected async create() {
     this.copied.set(false);
     const ok = await this.form.run(async () => {
-      this.fresh.set((await this.api.post<{ token: string }>('auth/tokens', { name: this.name() })).token);
+      this.fresh.set(
+        (await this.api.post<{ token: string }>('auth/tokens', { name: this.name(), scope: this.scope() }))
+          .token,
+      );
     });
     if (!ok) return;
     this.name.set('');

@@ -343,6 +343,7 @@ export class BankService {
       description: string;
       categoryId?: number | null;
     },
+    dryRun = false,
   ) {
     const scope = await this.access.scope(m);
     if (item.accountId) scope.need('bank', item.accountId, 'write');
@@ -365,9 +366,13 @@ export class BankService {
       );
       if (!item.categoryId) await this.recategorize(q, m.householdId, [row.id]);
       await detectTransfers(q, m.householdId);
-      return { id: row.id, accountId };
-    });
-    void this.sync.run();
+      const [saved] = await q.query<{ categoryId: number | null; transfer: boolean }>(
+        'SELECT category_id AS "categoryId", transfer FROM bank_tx WHERE id = $1',
+        [row.id],
+      );
+      return { id: row.id, accountId, ...saved };
+    }, dryRun);
+    if (!dryRun) void this.sync.run();
     return result;
   }
 
@@ -389,6 +394,7 @@ export class BankService {
     m: Member,
     id: number,
     patch: { categoryId?: number | null; rule?: string; transfer?: boolean },
+    dryRun = false,
   ): Promise<{ changed: number }> {
     const scope = await this.access.scope(m);
     return this.db.tx(async (q) => {
@@ -428,7 +434,7 @@ export class BankService {
         ? await this.recategorize(q, m.householdId, undefined, scope.whole.ids('bank'))
         : 0;
       return { changed };
-    });
+    }, dryRun);
   }
 
   private scopeOf(m: Member | Scope): Promise<Scope> | Scope {

@@ -5,7 +5,7 @@ import { BankService, TRANSACTIONS } from '../bank/bank.service.js';
 import { listSchema } from '../common/list.js';
 import { EnvelopesService, MonthQuery } from '../envelopes/envelopes.service.js';
 import { InvestmentsService, OPERATIONS } from '../investments/investments.service.js';
-import { LoansService } from '../loans/loans.service.js';
+import { AnnexQuery, LoansService, SimulationQuery } from '../loans/loans.service.js';
 import { ReportsService } from '../reports/reports.service.js';
 
 /** Where the numbers of one tool call come from, shown under an answer as "Jak to policzono". */
@@ -44,6 +44,8 @@ const thisYear = () => new Date().getUTCFullYear();
 @Injectable()
 export class ReadTools {
   readonly all: ReadTool[];
+  /** Only for MCP: long schedules and calculators that the chat does not need. */
+  readonly more: ReadTool[];
 
   constructor(
     investments: InvestmentsService,
@@ -178,6 +180,55 @@ export class ReadTools {
             },
           };
         },
+      ),
+    ];
+
+    const loanId = z.number().int().positive();
+    const loanSource = (id: number) => ({ label: 'Kredyt', link: `/kredyty/${id}` });
+    this.more = [
+      tool(
+        'list_categories',
+        'Categories of bank transactions: id and name. Use the id with set_transaction_category.',
+        z.object({}),
+        async (user) => ({
+          data: await bank.categories(user),
+          source: { label: 'Kategorie', link: '/ustawienia' },
+        }),
+      ),
+      tool(
+        'get_loan',
+        'One loan in full: contract terms, recorded changes (overpayments, rate changes, bank balances), status, totals and the whole schedule, one row per installment.',
+        z.object({ loanId }),
+        async (user, { loanId: id }) => ({ data: await loans.details(user, id), source: loanSource(id) }),
+      ),
+      tool(
+        'simulate_overpayment',
+        'Overpayment calculator: what one overpayment, or the same amount every month, would save in interest and months, minus the bank fee. Saves nothing.',
+        z.object({
+          loanId,
+          amount: z.number().positive().max(1e9),
+          monthly: z.boolean().default(false).describe('true: the same amount with every installment'),
+          effect: SimulationQuery.shape.effect.describe('shorter: fewer installments, lower: smaller ones'),
+          from: isoDay.optional().describe('First overpayment, default today'),
+        }),
+        async (user, { loanId: id, ...s }) => ({
+          data: await loans.simulate(user, id, s),
+          source: loanSource(id),
+        }),
+      ),
+      tool(
+        'check_annex',
+        'Annex calculator: whether paying for a new rate for some months pays off. Saves nothing.',
+        z.object({
+          loanId,
+          cost: z.number().min(0).max(1e7).describe('What signing the annex costs'),
+          rate: z.number().min(0).max(100).describe('New yearly rate in percent'),
+          months: AnnexQuery.shape.months.describe('How many installments the new rate holds'),
+        }),
+        async (user, { loanId: id, ...a }) => ({
+          data: await loans.annex(user, id, AnnexQuery.parse(a)),
+          source: loanSource(id),
+        }),
       ),
     ];
   }

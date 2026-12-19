@@ -42,6 +42,11 @@ export function mayWrite(m: Member): boolean {
   return WRITERS.includes(m.role);
 }
 
+/** The role someone acts with when they may only look, e.g. through a read-only token. */
+export function lookOnly(role: Role): Role {
+  return WRITERS.includes(role) ? 'viewer' : role;
+}
+
 export function requireWrite(m: Member): void {
   if (!mayWrite(m)) throw new ForbiddenException('Twoja rola w domu pozwala tylko oglądać.');
 }

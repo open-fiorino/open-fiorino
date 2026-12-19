@@ -8,7 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { detectTransfers } from '../bank/transfers.js';
-import { type Member, ROLES, type Role, type Whose } from '../common/access.js';
+import { lookOnly, type Member, ROLES, type Role, type Whose } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { deviceName } from './device.js';
 import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from './totp.js';
@@ -28,11 +28,16 @@ export interface Invitation {
 
 const parseWhose = (w: string | null): Whose => (w === null || w === 'shared' ? w : Number(w));
 
+export const TOKEN_SCOPES = ['read', 'write'] as const;
+export type TokenScope = (typeof TOKEN_SCOPES)[number];
+
 export interface User extends Member {
   email: string;
   name: string;
   household: string;
   twoFactor: boolean;
+  /** Set when the request came with an API token. */
+  tokenScope?: TokenScope;
 }
 
 export interface Session {
@@ -388,30 +393,32 @@ export class AuthService {
     });
   }
 
-  userByApiToken(token: string): Promise<User | undefined> {
-    return this.db.one<User>(
-      `WITH t AS (UPDATE api_tokens SET last_used_at = now() WHERE token_hash = $1 RETURNING user_id)
-       SELECT ${FIELDS} FROM t JOIN ${USERS} ON u.id = t.user_id`,
+  /** A read-only token acts with a role that only looks, so no service lets it write. */
+  async userByApiToken(token: string): Promise<User | undefined> {
+    const user = await this.db.one<User & { tokenScope: TokenScope }>(
+      `WITH t AS (UPDATE api_tokens SET last_used_at = now() WHERE token_hash = $1 RETURNING user_id, scope)
+       SELECT ${FIELDS}, t.scope AS "tokenScope" FROM t JOIN ${USERS} ON u.id = t.user_id`,
       [sha(token)],
     );
+    return user && (user.tokenScope === 'read' ? { ...user, role: lookOnly(user.role) } : user);
   }
 
   listTokens(userId: number) {
     return this.db.query(
-      `SELECT id, name, created_at AS "createdAt", last_used_at AS "lastUsedAt"
+      `SELECT id, name, scope, created_at AS "createdAt", last_used_at AS "lastUsedAt"
        FROM api_tokens WHERE user_id = $1 ORDER BY id`,
       [userId],
     );
   }
 
   /** The plain token is returned once; only its hash is stored. */
-  async createToken(userId: number, name: string): Promise<{ id: number; name: string; token: string }> {
+  async createToken(userId: number, name: string, scope: TokenScope) {
     const token = `bilans_${randomBytes(32).toString('base64url')}`;
     const row = await this.db.one<{ id: number }>(
-      'INSERT INTO api_tokens (user_id, name, token_hash) VALUES ($1, $2, $3) RETURNING id',
-      [userId, name, sha(token)],
+      'INSERT INTO api_tokens (user_id, name, token_hash, scope) VALUES ($1, $2, $3, $4) RETURNING id',
+      [userId, name, sha(token), scope],
     );
-    return { id: row!.id, name, token };
+    return { id: row!.id, name, scope, token };
   }
 
   async deleteToken(userId: number, id: number): Promise<void> {

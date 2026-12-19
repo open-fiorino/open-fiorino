@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, type Scope, seesPersonal } from '../common/access.js';
+import { Access, type Member, requireWrite, type Scope, seesPersonal } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { addMonths, GROUPS, monthRange, movePlan, propose, summarize } from './engine.js';
 
@@ -195,7 +195,8 @@ export class EnvelopesService {
   }
 
   /** "Dołóż z …": plan goes from one envelope to another, the month total stays the same. */
-  async move(who: Member, m: Move) {
+  async move(who: Member, m: Move, dryRun = false) {
+    requireWrite(who);
     const scope = await this.access.scope(who);
     return this.db.tx(async (q) => {
       const { from, to } = monthRange(m.month);
@@ -219,7 +220,7 @@ export class EnvelopesService {
       await this.setPlan(q, source.id, m.month, r.from);
       await this.setPlan(q, target.id, m.month, r.to);
       return r;
-    });
+    }, dryRun);
   }
 
   /** The previous month's plan, envelope by envelope. */

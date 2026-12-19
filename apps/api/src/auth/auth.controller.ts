@@ -15,7 +15,7 @@ import { z } from 'zod';
 import { EVERYONE, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
 import { COOKIE, CurrentUser, Public, sessionToken } from './auth.guard.js';
-import { AuthService, SESSION_DAYS, type User } from './auth.service.js';
+import { AuthService, SESSION_DAYS, TOKEN_SCOPES, type User } from './auth.service.js';
 
 const Login = z.object({
   email: z.email('Podaj poprawny adres e-mail').max(200),
@@ -48,7 +48,10 @@ const Join = z.object({
   name: z.string().trim().min(1, 'Podaj imię').max(60),
 });
 const Confirm = z.object({ password: z.string().min(1, 'Podaj hasło').max(200) });
-const Token = z.object({ name: z.string().trim().min(1, 'Nazwij token').max(60) });
+const Token = z.object({
+  name: z.string().trim().min(1, 'Nazwij token').max(60),
+  scope: z.enum(TOKEN_SCOPES).default('write'),
+});
 
 @Controller('auth')
 export class AuthController {
@@ -208,7 +211,7 @@ export class AuthController {
   @Post('tokens')
   @Roles(...EVERYONE)
   createToken(@CurrentUser() user: User, @ValidBody(Token) b: z.infer<typeof Token>) {
-    return this.auth.createToken(user.id, b.name);
+    return this.auth.createToken(user.id, b.name, b.scope);
   }
 
   @Delete('tokens/:id')

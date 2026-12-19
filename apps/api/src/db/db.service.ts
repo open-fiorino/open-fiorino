@@ -30,12 +30,13 @@ export class Db implements Queryable, OnApplicationShutdown {
     return (await this.query<T>(sql, params))[0];
   }
 
-  async tx<T>(fn: (q: Queryable) => Promise<T>): Promise<T> {
+  /** `dryRun` runs every check and change, then rolls them back: a trial that saves nothing. */
+  async tx<T>(fn: (q: Queryable) => Promise<T>, dryRun = false): Promise<T> {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
       const out = await fn(wrap(client));
-      await client.query('COMMIT');
+      await client.query(dryRun ? 'ROLLBACK' : 'COMMIT');
       return out;
     } catch (e) {
       await client.query('ROLLBACK');

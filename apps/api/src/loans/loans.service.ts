@@ -398,7 +398,8 @@ export class LoansService {
     await this.db.query('DELETE FROM loans WHERE id = $1', [id]);
   }
 
-  async addEvent(m: Member, id: number, e: NewEvent) {
+  /** Records a change; `dryRun` only checks it. Either way says how the loan looks with it. */
+  async addEvent(m: Member, id: number, e: NewEvent, dryRun = false) {
     const { loan, events } = await this.load(m, id, 'write');
     if (e.type === 'balance') {
       if (e.date < loan.firstDue)
@@ -417,18 +418,22 @@ export class LoansService {
         throw new BadRequestException('Tego dnia kredyt był już spłacony.');
       }
     }
-    return this.db.one<{ id: number }>(
+    const row: Omit<EventRow, 'id'> = {
+      type: e.type,
+      date: e.date,
+      amount: e.type === 'rate' ? null : e.amount,
+      rate: e.type === 'rate' ? e.rate : null,
+      effect: e.type === 'overpayment' ? e.effect : null,
+    };
+    const day = today();
+    const after = summary(loan, [...events, { id: 0, ...row }], day);
+    if (dryRun) return { id: null, before: summary(loan, events, day), after };
+    const saved = await this.db.one<{ id: number }>(
       `INSERT INTO loan_events (loan_id, type, date, amount, rate, effect)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [
-        loan.id,
-        e.type,
-        e.date,
-        e.type === 'rate' ? null : e.amount,
-        e.type === 'rate' ? e.rate : null,
-        e.type === 'overpayment' ? e.effect : null,
-      ],
+      [loan.id, row.type, row.date, row.amount, row.rate, row.effect],
     );
+    return { id: saved!.id, after };
   }
 
   async removeEvent(m: Member, id: number, eventId: number): Promise<void> {

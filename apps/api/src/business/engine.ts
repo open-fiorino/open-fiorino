@@ -188,6 +188,41 @@ export function monthFlows(txs: BusinessTx[]) {
   return out;
 }
 
+export interface PayoutMonth {
+  month: string;
+  /** Without VAT; null before the first transaction or when the VAT rate of its year is not confirmed. */
+  revenue: number | null;
+  payouts: number | null;
+}
+
+/**
+ * Revenue and payouts to home of the `count` months up to `month`, and the part of the revenue paid out.
+ * `vat` gives the rate that comes off the revenue in a year, null when it is not known.
+ */
+export function payoutHistory(
+  flows: Map<string, MonthFlow & { payouts: number }>,
+  month: string,
+  vat: (year: number) => number | null,
+  count = 6,
+) {
+  const first = [...flows.keys()].sort()[0];
+  const months: PayoutMonth[] = [...Array(count)].map((_, i) => {
+    const m = addMonths(month, i - count + 1);
+    if (!first || m < first) return { month: m, revenue: null, payouts: null };
+    const f = flows.get(m);
+    const rate = vat(Number(m.slice(0, 4)));
+    return {
+      month: m,
+      revenue: rate === null ? null : r2((f?.revenue ?? 0) / (1 + rate)),
+      payouts: f?.payouts ?? 0,
+    };
+  });
+  const known = months.filter((m) => m.revenue !== null);
+  const revenue = sum(known.map((m) => m.revenue!));
+  const payouts = sum(known.map((m) => m.payouts!));
+  return { months, revenue, payouts, share: revenue > 0 ? payouts / revenue : null };
+}
+
 /** Average costs of the full months before `month`, at most `count` of them, plus monthly ZUS. */
 export function monthlyCosts(flows: Map<string, MonthFlow>, month: string, zus: number, count = 3) {
   const past = [...Array(count)].map((_, i) => flows.get(addMonths(month, -1 - i))?.costs ?? 0);

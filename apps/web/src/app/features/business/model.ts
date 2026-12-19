@@ -1,4 +1,4 @@
-import { money, type Option } from '../../ui';
+import { type Bar, longMonth, money, type Option, percent } from '../../ui';
 
 export type TaxForm = 'scale' | 'linear' | 'lump';
 export type ZusKind = 'start' | 'preferential' | 'small_plus' | 'full';
@@ -60,6 +60,19 @@ export interface Lease {
   end: string;
 }
 
+export interface PayoutMonth {
+  month: string;
+  revenue: number | null;
+  payouts: number | null;
+}
+
+export interface PayoutHistory {
+  months: PayoutMonth[];
+  revenue: number;
+  payouts: number;
+  share: number | null;
+}
+
 export interface FullView {
   rules: { year: number; sources: { rule: string; url: string }[] } | null;
   disclaimer: string;
@@ -69,6 +82,7 @@ export interface FullView {
   safe: number | null;
   payments: Payment[];
   leases: Lease[];
+  history: PayoutHistory;
 }
 
 export interface BusinessDetails {
@@ -218,4 +232,21 @@ export function leaseLeft(left: number): string {
   const t = left % 10;
   const h = left % 100;
   return t >= 2 && t <= 4 && (h < 12 || h > 14) ? `zostały ${left} raty` : `zostało ${left} rat`;
+}
+
+/** Net revenue as the outline, payouts to home inside; the month on screen still goes on. */
+export function payoutBars(h: PayoutHistory, current: string): Bar[] {
+  return h.months.map((m) => ({
+    label: shortMonth(m.month),
+    name: longMonth(m.month),
+    value: m.revenue,
+    part: m.revenue === null ? null : m.payouts,
+    pending: m.month === current,
+  }));
+}
+
+export function shareHeading(h: PayoutHistory): string {
+  return h.share === null
+    ? 'Przychód i wypłaty do domu'
+    : `Do domu trafia ${percent(h.share, { digits: 0 })} przychodu`;
 }

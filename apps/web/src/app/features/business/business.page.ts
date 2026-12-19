@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import {
+  BarChart,
   Button,
   Card,
   Choices,
@@ -10,6 +11,9 @@ import {
   Details,
   Empty,
   Icon,
+  Legend,
+  type LegendItem,
+  longMonth,
   money,
   MoneyPipe,
   Notice,
@@ -17,6 +21,7 @@ import {
   PageHeader,
   Skeleton,
   Stat,
+  Table,
 } from '../../ui';
 import { BusinessForm } from './business-form';
 import { LeaseForm } from './lease-form';
@@ -31,7 +36,9 @@ import {
   type Payment,
   paymentName,
   paymentNote,
+  payoutBars,
   payoutText,
+  shareHeading,
   shortMonth,
   taxLabel,
   vatLabel,
@@ -41,6 +48,7 @@ import {
 @Component({
   selector: 'app-business-page',
   imports: [
+    BarChart,
     BusinessForm,
     Button,
     Card,
@@ -51,12 +59,14 @@ import {
     Icon,
     LeaseForm,
     LeaseItem,
+    Legend,
     MoneyPipe,
     Notice,
     PageHeader,
     RouterLink,
     Skeleton,
     Stat,
+    Table,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './business.page.html',
@@ -98,6 +108,18 @@ export class BusinessPage {
     const safe = d?.full?.safe ?? 0;
     return safe < 0 ? 'err' : d?.payout ? 'ok' : 'none';
   });
+  protected readonly history = computed(() => {
+    const d = this.data();
+    const h = d?.full?.history;
+    if (!d || !h || h.months.every((m) => m.revenue === null)) return null;
+    return { ...h, bars: payoutBars(h, d.month), heading: shareHeading(h) };
+  });
+  protected readonly historyLegend: LegendItem[] = [
+    { kind: 'outline', label: 'Przychód netto' },
+    { kind: 'bar', label: 'Wypłata do domu' },
+    { kind: 'hatched', label: 'Miesiąc w toku' },
+  ];
+  protected readonly longMonth = longMonth;
   protected readonly year = computed(() => this.data()?.month.slice(0, 4) ?? '');
 
   protected readonly message = signal('');

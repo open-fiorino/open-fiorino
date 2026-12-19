@@ -6,9 +6,11 @@ import {
   leasePaid,
   paymentName,
   paymentNote,
+  payoutBars,
   payoutText,
   periodLabel,
   rate,
+  shareHeading,
   shortMonth,
   taxLabel,
   until,
@@ -69,5 +71,23 @@ describe('business model', () => {
     expect(leaseLeft(12)).toBe('zostało 12 rat');
     expect(leaseLeft(1)).toBe('została 1 rata');
     expect(leaseLeft(0)).toBe('spłacony');
+  });
+
+  it('draws six months of net revenue with the payouts inside and names the share', () => {
+    const h = {
+      months: [
+        { month: '2026-11', revenue: null, payouts: null },
+        { month: '2026-12', revenue: 20_000, payouts: 12_900 },
+      ],
+      revenue: 20_000,
+      payouts: 12_900,
+      share: 0.645,
+    };
+    expect(payoutBars(h, '2026-12')).toEqual([
+      { label: 'lis', name: 'listopad 2026', value: null, part: null, pending: false },
+      { label: 'gru', name: 'grudzień 2026', value: 20_000, part: 12_900, pending: true },
+    ]);
+    expect(plain(shareHeading(h))).toBe('Do domu trafia 65% przychodu');
+    expect(shareHeading({ ...h, share: null })).toBe('Przychód i wypłaty do domu');
   });
 });

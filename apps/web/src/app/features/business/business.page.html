@@ -197,6 +197,62 @@
               </ui-card>
             }
           </div>
+
+          @if (history(); as h) {
+            <ui-card [heading]="h.heading" lead="Ostatnie sześć miesięcy, przychód bez VAT">
+              <ui-bar-chart
+                label="Przychód netto i wypłaty do domu w ostatnich sześciu miesiącach"
+                [bars]="h.bars"
+                valueName="przychód netto"
+                partName="wypłata do domu"
+                [height]="200"
+              />
+              <ui-legend [items]="historyLegend" />
+              <ui-details label="Miesiąc po miesiącu">
+                <ui-table>
+                  <table>
+                    <caption class="visually-hidden">
+                      Przychód netto i wypłaty do domu
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Miesiąc</th>
+                        <th scope="col" class="right">Przychód netto</th>
+                        <th scope="col" class="right">Wypłata do domu</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (m of h.months; track m.month) {
+                        <tr>
+                          <th scope="row" class="lead">{{ longMonth(m.month) }}</th>
+                          @if (m.revenue === null) {
+                            <td class="meta" colspan="2" data-label="Dane">brak danych</td>
+                          } @else {
+                            <td class="right num nowrap" data-label="Przychód netto">
+                              {{ m.revenue | money }}
+                            </td>
+                            <td class="right num nowrap" data-label="Wypłata do domu">
+                              {{ m.payouts | money }}
+                            </td>
+                          }
+                        </tr>
+                      }
+                      <tr class="total">
+                        <th scope="row" class="lead">Razem</th>
+                        <td class="right num nowrap" data-label="Przychód netto">{{ h.revenue | money }}</td>
+                        <td class="right num nowrap" data-label="Wypłata do domu">{{ h.payouts | money }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </ui-table>
+                <p>
+                  Przychód to wpływy na konto firmowe, przy VAT czynnym bez 23% VAT. Wypłata do domu to
+                  przelew z konta firmowego na konto domu. Miesiące bez potwierdzonej stawki VAT nie wchodzą
+                  do udziału.
+                </p>
+              </ui-details>
+            </ui-card>
+          }
         } @else {
           <ui-card>
             <div class="stats">

@@ -109,6 +109,15 @@ test('the safe payout is the balance minus taxes, ZUS and two months of costs', 
   expect(f.safe).toBeCloseTo(41_300 - f.reserve - 2 * f.costs, 2);
   expect(f.payments.every((p: { covered: boolean }) => p.covered)).toBe(true);
   expect(f.leases[0]).toMatchObject({ paid: 19, left: 17, rest: 24_140, end: '2028-05-15', buyout: 1190 });
+  expect(f.history.months.map((m: { revenue: number | null }) => m.revenue)).toEqual([
+    null,
+    null,
+    0,
+    0,
+    20_000,
+    20_000,
+  ]);
+  expect(f.history).toMatchObject({ revenue: 40_000, payouts: 9000, share: 0.225 });
 });
 
 test('the reserve follows the tax form, ZUS and VAT settings', async ({ page }) => {
@@ -207,6 +216,8 @@ test('a business is added on its page and shows the safe payout and the lease @p
   await dialog.getByRole('button', { name: 'Dodaj firmę' }).click();
   await expect(page.getByRole('heading', { name: 'Możesz bezpiecznie wypłacić' })).toBeVisible();
   await expect(page.getByText('Odłożone na podatki i ZUS')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Do domu trafia \d+% przychodu/ })).toBeVisible();
+  await expect(page.getByRole('slider', { name: /Przychód netto i wypłaty do domu/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Dodaj leasing' }).click();
   const lease = page.getByRole('dialog');

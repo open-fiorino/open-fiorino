@@ -12,6 +12,7 @@ import {
   leaseStatus,
   monthFlows,
   monthlyCosts,
+  payoutHistory,
   safePayout,
   type Settings,
   settle,
@@ -212,6 +213,7 @@ export class BusinessService {
         health: now?.health ?? null,
         payments: coverage([...taxes, ...installments], balance ?? 0),
         leases: leaseViews.map(({ dates: _dates, ...l }) => l),
+        history: payoutHistory(flows, month, (y) => (b.vat === 'exempt' ? 0 : (RULES[y]?.vat ?? null))),
       },
     };
   }

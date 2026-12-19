@@ -4,6 +4,7 @@ import {
   healthOf,
   leaseStatus,
   monthFlows,
+  payoutHistory,
   monthlyCosts,
   publicDue,
   safePayout,
@@ -233,6 +234,37 @@ describe('safe payout', () => {
       ['2027-01-20', true, 0],
       ['2027-01-25', false, 300],
     ]);
+  });
+});
+
+describe('payoutHistory', () => {
+  const flow = (month: string, revenue: number, payouts: number) =>
+    [month, { month, revenue, costs: 0, payouts }] as const;
+
+  it('takes six months without VAT and the part of the revenue paid out to home', () => {
+    const flows = new Map([
+      flow('2026-09', 24_600, 12_900),
+      flow('2026-11', 12_300, 6000),
+      flow('2026-12', 0, 0),
+    ]);
+    const h = payoutHistory(flows, '2026-12', () => 0.23);
+    expect(h.months.map((m) => [m.month, m.revenue, m.payouts])).toEqual([
+      ['2026-07', null, null],
+      ['2026-08', null, null],
+      ['2026-09', 20_000, 12_900],
+      ['2026-10', 0, 0],
+      ['2026-11', 10_000, 6000],
+      ['2026-12', 0, 0],
+    ]);
+    expect(h).toMatchObject({ revenue: 30_000, payouts: 18_900, share: 0.63 });
+  });
+
+  it('leaves out a year without a confirmed VAT rate and has no share without revenue', () => {
+    const flows = new Map([flow('2026-12', 1230, 100), flow('2027-01', 2460, 500)]);
+    const h = payoutHistory(flows, '2027-01', (y) => (y === 2026 ? 0.23 : null), 2);
+    expect(h.months.map((m) => m.revenue)).toEqual([1000, null]);
+    expect(h).toMatchObject({ revenue: 1000, payouts: 100, share: 0.1 });
+    expect(payoutHistory(new Map(), '2027-01', () => 0).share).toBeNull();
   });
 });
 

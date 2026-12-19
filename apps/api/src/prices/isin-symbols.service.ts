@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Db } from '../db/db.service.js';
 import { cleanIsin, knownIsin, pickFound } from './isin.js';
 import { PriceSource } from './sources.js';
+import { logLine } from '../common/log.js';
 
 /** Remote lookups per call, so one big file does not keep the import waiting. */
 const MAX_LOOKUPS = 10;
@@ -44,7 +45,7 @@ export class IsinSymbols {
       try {
         symbol = pickFound(await this.prices.search(isin), market);
       } catch (e) {
-        this.log.warn(`${isin}: ${(e as Error).message}`);
+        this.log.warn(logLine`${isin}: ${e}`);
         break;
       }
       await this.db.query(

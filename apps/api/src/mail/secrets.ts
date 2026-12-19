@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { logLine } from '../common/log.js';
 
 const MIN_KEY_LENGTH = 32;
 const NO_KEY =
@@ -61,7 +62,9 @@ function serverKey(): string | null {
   try {
     const key = keyFromEnv();
     if (!key && (process.env['BILANS_SECRET_KEY'] || process.env['BILANS_SECRET_KEY_FILE'])) {
-      log.warn(`The secret key is shorter than ${MIN_KEY_LENGTH} characters; mailbox import stays off.`);
+      log.warn(
+        logLine`The secret key is shorter than ${MIN_KEY_LENGTH} characters; mailbox import stays off.`,
+      );
     }
     return key;
   } catch {

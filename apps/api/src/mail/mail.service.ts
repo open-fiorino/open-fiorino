@@ -35,6 +35,7 @@ import { ADAPTERS } from '../imports/adapters/index.js';
 import { readPdf } from './pdf.js';
 import { Secrets } from './secrets.js';
 import { addDays, today } from '../common/dates.js';
+import { logLine } from '../common/log.js';
 
 const STATUSES = [
   'imported',
@@ -294,7 +295,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     );
     for (const b of boxes) {
       await this.run(b, { id: b.userId, householdId: b.householdId, role: b.role }).catch((e) =>
-        this.log.error(e instanceof Error ? e.message : 'check failed'),
+        this.log.error(logLine`${e instanceof Error ? e : 'check failed'}`),
       );
     }
   }
@@ -387,7 +388,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     } catch (e) {
       const known = e instanceof MailError || e instanceof HttpException;
       const said = known ? e.message : 'Nie udało się sprawdzić skrzynki. Spróbuj później.';
-      if (!known) this.log.error(`mailbox ${box.id}: ${e instanceof Error ? e.name : 'error'}`);
+      if (!known) this.log.error(logLine`mailbox ${box.id}: ${e instanceof Error ? e.name : 'error'}`);
       await this.db.query('UPDATE mailboxes SET checked_at = now(), last_error = $2 WHERE id = $1', [
         box.id,
         said,
@@ -505,7 +506,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     } catch (e) {
       if (e instanceof HttpException || e instanceof MailError)
         return out('failed', `${f.name}: ${e.message}`);
-      this.log.error(`attachment: ${e instanceof Error ? e.name : 'error'}`);
+      this.log.error(logLine`attachment: ${e instanceof Error ? e.name : 'error'}`);
       return out('failed', `${f.name}: nie udało się zapisać. Wgraj plik ręcznie.`);
     }
   }

@@ -7,11 +7,12 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module.js';
 import { migrate } from './db/migrate.js';
+import { logLine } from './common/log.js';
 
 const WEB = fileURLToPath(new URL('../../web/dist/web/browser/', import.meta.url));
 
 const applied = await migrate();
-if (applied.length) Logger.log(`migrations applied: ${applied.join(', ')}`, 'Db');
+if (applied.length) Logger.log(logLine`migrations applied: ${applied.join(', ')}`, 'Db');
 
 const app = await NestFactory.create<NestExpressApplication>(AppModule);
 app.setGlobalPrefix('api');
@@ -51,4 +52,4 @@ if (existsSync(WEB)) {
 
 const port = Number(process.env['PORT'] ?? 4400);
 await app.listen(port, process.env['HOST'] ?? '127.0.0.1');
-Logger.log(`http://localhost:${port}`, 'Bilans');
+Logger.log(logLine`http://localhost:${port}`, 'Bilans');

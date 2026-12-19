@@ -24,6 +24,12 @@ const RULES = [
     where: /^apps\/web\/src\/app\/(?!core\/api\.ts|app\.config\.ts)/,
     say: 'read through get/getPage and write through Api',
   },
+  {
+    pattern: /\b(log|Logger)\.(log|warn|error|debug|verbose|fatal)\((?!\s*('[^']*'[,)]|logLine`))/,
+    andNext: /\b(log|Logger)\.(log|warn|error|debug|verbose|fatal)\(\s*$/,
+    where: /^apps\/api\/src\/(?!.*\.spec\.ts$)/,
+    say: 'a log line is a plain literal or logLine`…` from common/log.ts',
+  },
 ];
 
 const files = ['apps', 'e2e', 'scripts'].flatMap((dir) =>
@@ -37,7 +43,11 @@ const found = files.flatMap((file) => {
   if (file === self) return [];
   const lines = readFileSync(file, 'utf8').split('\n');
   return RULES.filter((r) => r.where.test(file)).flatMap((r) =>
-    lines.flatMap((line, i) => (r.pattern.test(line) ? [`${file}:${i + 1}: ${r.say}`] : [])),
+    lines.flatMap((line, i) =>
+      r.pattern.test(r.andNext?.test(line) ? `${line}${lines[i + 1]?.trim() ?? ''}` : line)
+        ? [`${file}:${i + 1}: ${r.say}`]
+        : [],
+    ),
   );
 });
 

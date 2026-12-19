@@ -5,6 +5,7 @@ import { toYahoo } from './symbols.js';
 
 import { majorOf } from './currency.js';
 import { addDays, today } from '../common/dates.js';
+import { logLine } from '../common/log.js';
 
 const HOURS = 3_600_000;
 
@@ -51,7 +52,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
     this.running = (async () => {
       do {
         this.again = false;
-        await this.pass().catch((e) => this.log.error(e));
+        await this.pass().catch((e) => this.log.error(logLine`pass: ${e}`));
       } while (this.again);
     })().finally(() => {
       this.running = null;
@@ -97,9 +98,9 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
         ]);
       });
       this.inflationAt = Date.now();
-      this.log.log(`inflation: ${months.length} months up to ${months.at(-1)!.month}`);
+      this.log.log(logLine`inflation: ${months.length} months up to ${months.at(-1)!.month}`);
     } catch (e) {
-      this.log.warn(`inflation: ${(e as Error).message}`);
+      this.log.warn(logLine`inflation: ${e}`);
     }
   }
 
@@ -114,7 +115,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
     try {
       const h = symbol ? await this.prices.history(symbol, i.from) : null;
       if (!h) {
-        this.log.warn(`no prices for ${i.symbol} (${symbol ?? 'unknown market'})`);
+        this.log.warn(logLine`no prices for ${i.symbol} (${symbol ?? 'unknown market'})`);
         await status('missing');
         return;
       }
@@ -137,9 +138,9 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
         );
       });
       await status('ok');
-      this.log.log(`${i.symbol}: ${h.prices.length} days, ${h.splits.length} splits`);
+      this.log.log(logLine`${i.symbol}: ${h.prices.length} days, ${h.splits.length} splits`);
     } catch (e) {
-      this.log.warn(`${i.symbol}: ${(e as Error).message}`);
+      this.log.warn(logLine`${i.symbol}: ${e}`);
       await status('error');
     }
   }
@@ -162,7 +163,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
       if (c !== 'PLN' && n.from < (from.get(c) ?? '9')) from.set(c, n.from);
     }
     for (const [c, first] of from)
-      await this.ensureFx(c, first).catch((e) => this.log.warn(`${c}: ${e.message}`));
+      await this.ensureFx(c, first).catch((e) => this.log.warn(logLine`${c}: ${e}`));
   }
 
   /** Makes sure rates cover `from`..today, fetching only the missing ends. */

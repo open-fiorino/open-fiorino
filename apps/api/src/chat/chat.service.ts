@@ -19,6 +19,7 @@ import type { Chart } from '../mcp/months.js';
 import { ReadTools, type Source } from '../mcp/read-tools.js';
 import { clip, converse, LIMITS, type Runner, titleOf } from './engine.js';
 import { ChatModel, ModelError, type ToolSpec, type Turn } from './model.js';
+import { logLine } from '../common/log.js';
 
 export const Question = z.object({
   question: z
@@ -172,7 +173,7 @@ export class ChatService {
       answer = await converse(model, system(today()), history, q.question, this.specs, this.runner(user));
     } catch (e) {
       if (!(e instanceof ModelError)) throw e;
-      Logger.warn(e.message, 'Chat');
+      Logger.warn(logLine`${e}`, 'Chat');
       throw new BadGatewayException('Model językowy nie odpowiada. Spróbuj za chwilę.');
     }
 

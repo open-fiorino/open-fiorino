@@ -29,6 +29,7 @@ describe('todos', () => {
       '1\u00a0wydatek poza kopertami w tym miesiącu',
       'Bez aktualnych cen: AAA, BBB',
     ]);
+    expect(list.map((t) => t.write)).toEqual([true, false, true]);
     expect(list[0].query).toEqual({ category: 'none', kind: 'expense' });
     expect(list[1].query).toEqual({
       from: '2026-12-01',

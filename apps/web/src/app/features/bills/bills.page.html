@@ -1,6 +1,6 @@
 <div class="stack">
   <ui-page-header heading="Rachunki i płatności" lead="Co i kiedy zejdzie z kont w najbliższych 30 dniach.">
-    @if (data()?.canChange) {
+    @if (canWrite()) {
       <button uiButton type="button" (click)="adding.set(true)">
         <ui-icon name="plus" />Dodaj stały rachunek
       </button>
@@ -20,10 +20,14 @@
         <ui-empty
           icon="receipt"
           heading="Nie ma jeszcze stałych płatności"
-          text="Wgraj wyciągi z kilku miesięcy. Płatność, która powtórzy się 3 razy, pojawi się tu jako propozycja. Możesz też dodać ją od razu."
+          [text]="
+            canWrite()
+              ? 'Wgraj wyciągi z kilku miesięcy. Płatność, która powtórzy się 3 razy, pojawi się tu jako propozycja. Możesz też dodać ją od razu.'
+              : ''
+          "
         >
-          <a uiButton="secondary" routerLink="/import">Wgraj wyciąg</a>
-          @if (d.canChange) {
+          @if (canWrite()) {
+            <a uiButton="secondary" routerLink="/import">Wgraj wyciąg</a>
             <button uiButton type="button" (click)="adding.set(true)">Dodaj stały rachunek</button>
           }
         </ui-empty>
@@ -69,11 +73,15 @@
       @if (d.proposals.length) {
         <ui-card
           heading="Nowe stałe płatności z wyciągów"
-          lead="Każda powtórzyła się co najmniej 3 razy. Zatwierdź ją albo odrzuć."
+          [lead]="
+            canWrite()
+              ? 'Każda powtórzyła się co najmniej 3 razy. Zatwierdź ją albo odrzuć.'
+              : 'Każda powtórzyła się co najmniej 3 razy.'
+          "
         >
           <div class="proposals">
             @for (p of d.proposals; track p.accountId + p.pattern + p.anchor + p.amount) {
-              @if (d.canChange) {
+              @if (canWrite()) {
                 <app-bill-proposal [proposal]="p" (saved)="refresh($event)" />
               } @else {
                 <p>
@@ -164,7 +172,9 @@
             </table>
           </ui-table>
         } @else {
-          <p class="meta">Zatwierdź propozycję albo dodaj stały rachunek.</p>
+          <p class="meta">
+            {{ canWrite() ? 'Zatwierdź propozycję albo dodaj stały rachunek.' : 'Brak stałych płatności.' }}
+          </p>
         }
 
         <ui-details label="Jak liczymy">
@@ -194,15 +204,12 @@
   }
 </div>
 
-<app-bill-form
-  [(open)]="adding"
-  [accounts]="fullAccounts()"
-  [categories]="categories.value() ?? []"
-  (saved)="refresh($event)"
-/>
-<app-bill-dialog
-  [(open)]="details"
-  [bill]="chosen()"
-  [canChange]="!!data()?.canChange"
-  (saved)="refresh($event)"
-/>
+@if (canWrite()) {
+  <app-bill-form
+    [(open)]="adding"
+    [accounts]="fullAccounts()"
+    [categories]="categories.value() ?? []"
+    (saved)="refresh($event)"
+  />
+}
+<app-bill-dialog [(open)]="details" [bill]="chosen()" [canChange]="canWrite()" (saved)="refresh($event)" />

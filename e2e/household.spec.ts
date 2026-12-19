@@ -557,7 +557,9 @@ test('an MCP token sees and changes exactly what its owner may', async ({ baseUR
     );
     const call = async (name: string, args: Record<string, unknown> = {}) => {
       const r = await client.callTool({ name, arguments: args });
-      return { error: r.isError === true, data: JSON.parse((r.content as { text: string }[])[0].text) };
+      const text = (r.content as { text: string }[])[0].text;
+      // A role that only looks has no tools that write, and the SDK answers an unknown tool in plain text.
+      return { error: r.isError === true, data: r.isError ? text : JSON.parse(text) };
     };
     const listed = (await call('list_accounts')).data.map((a: { id: number }) => a.id);
     const portfolio = (await call('get_portfolio')).data;
@@ -662,7 +664,9 @@ test('leaving a household keeps shared data for the others and hands over the ho
     data: { month: '2026-12', name: 'Dom', group: 'fixed', plan: 1, categoryIds: [] },
   });
 
-  expect((await o.post('/api/auth/delete', { data: { password: 'correct-horse' } })).status()).toBe(204);
+  expect(
+    (await o.post('/api/auth/delete', { data: { password: 'correct-horse', successor: jan.id } })).status(),
+  ).toBe(204);
 
   const j = jan.page.request;
   const me = await (await j.get('/api/auth/me')).json();

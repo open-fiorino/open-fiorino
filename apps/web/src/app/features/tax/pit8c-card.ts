@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Card, Field, Form, MoneyPipe, UiInput } from '../../ui';
 import type { Pit38 } from './model';
@@ -11,34 +12,45 @@ import type { Pit38 } from './model';
   imports: [Actions, Button, Card, Field, Form, FormsModule, MoneyPipe, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Porównanie z PIT-8C" lead="Przepisz kwoty z części D informacji od biura maklerskiego.">
-      <form class="no-print" [uiForm]="form" (submitted)="save()">
-        <div class="form-grid">
-          <ui-field label="Przychód z PIT-8C" suffix="zł">
-            <input
-              uiInput
-              type="number"
-              name="revenue"
-              min="0"
-              step="0.01"
-              inputmode="decimal"
-              [(ngModel)]="revenue"
-            />
-          </ui-field>
-          <ui-field label="Koszty z PIT-8C" suffix="zł">
-            <input
-              uiInput
-              type="number"
-              name="cost"
-              min="0"
-              step="0.01"
-              inputmode="decimal"
-              [(ngModel)]="cost"
-            />
-          </ui-field>
-        </div>
-        <ui-actions><button uiButton="secondary" [busy]="form.busy()">Porównaj</button></ui-actions>
-      </form>
+    <ui-card
+      heading="Porównanie z PIT-8C"
+      [lead]="
+        canWrite()
+          ? 'Przepisz kwoty z części D informacji od biura maklerskiego.'
+          : 'Kwoty z części D informacji od biura maklerskiego wobec policzonych w aplikacji.'
+      "
+    >
+      @if (canWrite()) {
+        <form class="no-print" [uiForm]="form" (submitted)="save()">
+          <div class="form-grid">
+            <ui-field label="Przychód z PIT-8C" suffix="zł">
+              <input
+                uiInput
+                type="number"
+                name="revenue"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                [(ngModel)]="revenue"
+              />
+            </ui-field>
+            <ui-field label="Koszty z PIT-8C" suffix="zł">
+              <input
+                uiInput
+                type="number"
+                name="cost"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                [(ngModel)]="cost"
+              />
+            </ui-field>
+          </div>
+          <ui-actions><button uiButton="secondary" [busy]="form.busy()">Porównaj</button></ui-actions>
+        </form>
+      } @else if (!data().pit8c) {
+        <p class="meta">Kwot z PIT-8C jeszcze nie wpisano.</p>
+      }
       @if (data().pit8c; as p) {
         <dl class="compare num">
           @if (p.revenue !== null) {
@@ -84,6 +96,7 @@ export class Pit8cCard {
   readonly data = input.required<Pit38>();
   readonly changed = output();
   private readonly api = inject(Api);
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly revenue = signal<number | null>(null);
   protected readonly cost = signal<number | null>(null);
   protected readonly form = new Submit();

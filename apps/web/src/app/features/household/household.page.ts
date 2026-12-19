@@ -7,8 +7,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Api, errorText, get } from '../../core/api';
 import { Auth, type Role } from '../../core/auth';
+import { Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
 import {
   Actions,
@@ -19,6 +21,8 @@ import {
   DayPipe,
   Details,
   Dialog,
+  Field,
+  Form,
   Icon,
   MoneyPipe,
   Notice,
@@ -53,6 +57,9 @@ import { VisibilityCard } from './visibility-card';
     DayPipe,
     Details,
     Dialog,
+    Field,
+    Form,
+    FormsModule,
     HiddenCard,
     Icon,
     InviteDialog,
@@ -74,7 +81,10 @@ export class HouseholdPage {
   private readonly invite = viewChild.required(InviteDialog);
   protected readonly state = urlState({ podglad: '' });
   protected readonly overview = get<Overview>(() => ({ url: 'household' }));
-  protected readonly visibility = get<Visibility>(() => ({ url: 'household/visibility' }));
+  protected readonly adult = this.auth.adult;
+  protected readonly visibility = get<Visibility>(() =>
+    this.adult() ? { url: 'household/visibility' } : undefined,
+  );
   protected readonly owner = computed(() => this.auth.user()?.role === 'owner');
   protected readonly roleNames = ROLE_NAMES;
   protected readonly roleCan = ROLE_CAN;
@@ -87,6 +97,11 @@ export class HouseholdPage {
   protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
   protected readonly revoking = signal<Person | null>(null);
   protected readonly confirm = signal(false);
+  /** A child's new role waits for the owner's password. */
+  protected readonly growing = signal<{ person: Person; role: Role; select: HTMLSelectElement } | null>(null);
+  protected readonly growOpen = signal(false);
+  protected readonly password = signal('');
+  protected readonly growForm = new Submit();
 
   protected readonly previewId = computed(() => Number(this.state().podglad) || null);
   protected readonly preview = get<Preview>(() => {
@@ -124,17 +139,45 @@ export class HouseholdPage {
 
   protected reloadAll() {
     this.overview.reload();
-    this.visibility.reload();
+    if (this.adult()) this.visibility.reload();
     if (this.previewId()) this.preview.reload();
   }
 
   protected async setRole(p: Person, select: HTMLSelectElement) {
     const role = select.value as Role;
+    if (p.role === 'child' && role !== 'child') {
+      this.password.set('');
+      this.growForm.reset();
+      this.growing.set({ person: p, role, select });
+      this.growOpen.set(true);
+      return;
+    }
     const ok = await this.act(
       () => this.api.patch(`household/members/${p.id}`, { role }),
       `${p.name}: ${ROLE_NAMES[role]}.`,
     );
     if (!ok) select.value = p.role;
+  }
+
+  protected async grow() {
+    const g = this.growing();
+    if (!g) return;
+    const ok = await this.growForm.run(() =>
+      this.api.patch(`household/members/${g.person.id}`, { role: g.role, password: this.password() }),
+    );
+    if (!ok) return;
+    this.growing.set(null);
+    this.growOpen.set(false);
+    this.message.set({ kind: 'success', text: `${g.person.name}: ${ROLE_NAMES[g.role]}.` });
+    this.reloadAll();
+  }
+
+  protected keepChild(open: boolean) {
+    this.growOpen.set(open);
+    if (open) return;
+    const g = this.growing();
+    if (g) g.select.value = g.person.role;
+    this.growing.set(null);
   }
 
   protected async revoke() {

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { Auth } from '../../core/auth';
 import { Button, DayPipe, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table } from '../../ui';
 import type { Holding } from './model';
 
@@ -61,9 +62,11 @@ import type { Holding } from './model';
                     <ui-pill kind="warn">{{
                       h.stale && h.priceSource === 'market' ? 'stare notowania' : 'bez notowań'
                     }}</ui-pill>
-                    <button uiButton="link" [small]="true" type="button" (click)="fix.emit(h)">
-                      Popraw źródło cen
-                    </button>
+                    @if (canWrite()) {
+                      <button uiButton="link" [small]="true" type="button" (click)="fix.emit(h)">
+                        Popraw źródło cen
+                      </button>
+                    }
                   </span>
                 }
               </th>
@@ -138,6 +141,7 @@ export class HoldingsTable {
   readonly selected = input<number | null>(null);
   readonly pick = output<Holding>();
   readonly fix = output<Holding>();
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly withSold = signal(false);
   protected readonly sold = computed(() => this.holdings().filter((h) => h.quantity === 0));
   protected readonly foreign = (h: Holding) => (h.quote && h.quote.currency !== 'PLN' ? h.quote : null);

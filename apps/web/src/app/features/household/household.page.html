@@ -39,8 +39,10 @@
                 <ui-pill>{{ roleNames[p.role] }}</ui-pill>
               }
               <dl>
-                <dt>Widzi</dt>
-                <dd>{{ sees(p) }}</dd>
+                @if (adult()) {
+                  <dt>Widzi</dt>
+                  <dd>{{ sees(p) }}</dd>
+                }
                 <dt>Może</dt>
                 <dd>{{ roleCan[p.role] }}</dd>
               </dl>
@@ -169,10 +171,12 @@
     </ui-card>
   }
 
-  @if (visibility.value(); as v) {
-    <app-visibility-card [data]="v" (changed)="reloadAll()" />
-  } @else {
-    <ui-skeleton [lines]="6" />
+  @if (adult()) {
+    @if (visibility.value(); as v) {
+      <app-visibility-card [data]="v" (changed)="reloadAll()" />
+    } @else {
+      <ui-skeleton [lines]="6" />
+    }
   }
 
   @if ((overview.value()?.people?.length ?? 0) > 1) {
@@ -211,4 +215,31 @@
     <button uiButton="danger" type="button" (click)="revoke()">Odbierz dostęp</button>
     <button uiButton="secondary" type="button" (click)="confirm.set(false)">Anuluj</button>
   </ui-actions>
+</ui-dialog>
+
+<ui-dialog
+  [heading]="'Zmienić rolę dziecka: ' + (growing()?.person?.name ?? '') + '?'"
+  [open]="growOpen()"
+  (openChange)="keepChild($event)"
+>
+  <form [uiForm]="growForm" (submitted)="grow()">
+    <p>
+      {{ growing()?.person?.name }} dostanie rolę „{{ roleNames[growing()?.role ?? 'child'] }}”. Cudze konta
+      zobaczy tak, jak ich właściciele ustawili dla nowych osób.
+    </p>
+    <ui-field label="Twoje hasło" hint="Wpisz, żeby potwierdzić"
+      ><input
+        uiInput
+        type="password"
+        name="password"
+        autocomplete="current-password"
+        required
+        [ngModel]="password()"
+        (ngModelChange)="password.set($event)"
+    /></ui-field>
+    <ui-actions
+      ><button uiButton [busy]="growForm.busy()">Zmień rolę</button>
+      <button uiButton="secondary" type="button" (click)="keepChild(false)">Anuluj</button>
+    </ui-actions>
+  </form>
 </ui-dialog>

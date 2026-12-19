@@ -12,11 +12,12 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, money, MoneyPipe, Stat, UiInput } from '../../ui';
 import { type EnvelopeView, GROUPS, suggestedMove } from './model';
 
-/** One envelope: how it stands, "Dołóż z …", edit and delete. */
+/** One envelope: how it stands and, for those who may write, "Dołóż z …", edit and delete. */
 @Component({
   selector: 'app-envelope-dialog',
   imports: [Actions, Button, Dialog, Field, Form, FormsModule, MoneyPipe, Stat, UiInput],
@@ -36,48 +37,50 @@ import { type EnvelopeView, GROUPS, suggestedMove } from './model';
           <ui-stat label="Zostało" [tone]="e.over ? 'down' : 'none'">{{ e.left | money }}</ui-stat>
         </div>
 
-        <form class="move" [uiForm]="form" (submitted)="move(e)">
-          <h3>Dołóż z innej koperty</h3>
-          @if (sources().length) {
-            <div class="form-grid">
-              <ui-field label="Z koperty">
-                <select uiInput name="from" [(ngModel)]="sourceId">
-                  @for (s of sources(); track s.id) {
-                    <option [ngValue]="s.id">{{ s.name }}: zostało {{ s.left | money }}</option>
-                  }
-                </select>
-              </ui-field>
-              <ui-field label="Kwota" suffix="zł">
-                <input
-                  uiInput
-                  name="amount"
-                  type="number"
-                  inputmode="decimal"
-                  min="0.01"
-                  step="0.01"
-                  required
-                  [(ngModel)]="amount"
-                />
-              </ui-field>
-            </div>
-            <p class="meta">
-              Plan tej koperty rośnie, a wybranej maleje. Suma planu miesiąca się nie zmienia.
-            </p>
-          } @else {
-            <p class="meta">W innych kopertach nic nie zostało.</p>
-          }
-          <ui-actions>
+        @if (canWrite()) {
+          <form class="move" [uiForm]="form" (submitted)="move(e)">
+            <h3>Dołóż z innej koperty</h3>
             @if (sources().length) {
-              <button uiButton [busy]="form.busy()">Dołóż</button>
-            }
-            <button uiButton="secondary" type="button" (click)="edit.emit()">Zmień kopertę</button>
-            @if (confirming()) {
-              <button uiButton="danger" type="button" (click)="remove(e)">Usuń na pewno</button>
+              <div class="form-grid">
+                <ui-field label="Z koperty">
+                  <select uiInput name="from" [(ngModel)]="sourceId">
+                    @for (s of sources(); track s.id) {
+                      <option [ngValue]="s.id">{{ s.name }}: zostało {{ s.left | money }}</option>
+                    }
+                  </select>
+                </ui-field>
+                <ui-field label="Kwota" suffix="zł">
+                  <input
+                    uiInput
+                    name="amount"
+                    type="number"
+                    inputmode="decimal"
+                    min="0.01"
+                    step="0.01"
+                    required
+                    [(ngModel)]="amount"
+                  />
+                </ui-field>
+              </div>
+              <p class="meta">
+                Plan tej koperty rośnie, a wybranej maleje. Suma planu miesiąca się nie zmienia.
+              </p>
             } @else {
-              <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń kopertę</button>
+              <p class="meta">W innych kopertach nic nie zostało.</p>
             }
-          </ui-actions>
-        </form>
+            <ui-actions>
+              @if (sources().length) {
+                <button uiButton [busy]="form.busy()">Dołóż</button>
+              }
+              <button uiButton="secondary" type="button" (click)="edit.emit()">Zmień kopertę</button>
+              @if (confirming()) {
+                <button uiButton="danger" type="button" (click)="remove(e)">Usuń na pewno</button>
+              } @else {
+                <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń kopertę</button>
+              }
+            </ui-actions>
+          </form>
+        }
       </ui-dialog>
     }
   `,
@@ -103,6 +106,7 @@ import { type EnvelopeView, GROUPS, suggestedMove } from './model';
 })
 export class EnvelopeDialog {
   private readonly api = inject(Api);
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly form = new Submit();
   readonly open = model(false);
   readonly envelope = input<EnvelopeView | null>(null);
@@ -130,7 +134,7 @@ export class EnvelopeDialog {
   protected readonly status = computed(() => {
     const e = this.envelope();
     if (!e) return '';
-    if (e.over) return `Za dużo o ${money(-e.left)}. Dołóż z innej koperty.`;
+    if (e.over) return `Za dużo o ${money(-e.left)}.${this.canWrite() ? ' Dołóż z innej koperty.' : ''}`;
     if (!e.plan) return 'Brak planu na ten miesiąc.';
     return `Zostało ${money(e.left)} z ${money(e.plan)}.`;
   });

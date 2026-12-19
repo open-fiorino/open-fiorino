@@ -23,7 +23,9 @@
           >
           <span class="row">
             <a uiButton="secondary" [small]="true" routerLink="/oszczedzanie">Wróć do metod</a>
-            <button uiButton [small]="true" type="button" (click)="confirming.set(true)">Włącz</button>
+            @if (canWrite()) {
+              <button uiButton [small]="true" type="button" (click)="confirming.set(true)">Włącz</button>
+            }
           </span>
         </div>
       </ui-notice>
@@ -95,14 +97,18 @@
 
     <div class="split-cols">
       <ui-card heading="Wasz podział">
-        <ui-segmented
-          label="Podział"
-          [options]="presets"
-          [value]="preset()"
-          (valueChange)="pickPreset($event)"
-        />
+        @if (canWrite()) {
+          <ui-segmented
+            label="Podział"
+            [options]="presets"
+            [value]="preset()"
+            (valueChange)="pickPreset($event)"
+          />
+        } @else {
+          <p>Podział {{ planName() }}</p>
+        }
         <p class="meta">{{ presetNote() }}</p>
-        @if (preset() === 'own') {
+        @if (canWrite() && preset() === 'own') {
           <form [uiForm]="form" (submitted)="saveOwn()" class="stack tight">
             <div class="form-grid">
               <ui-field label="Potrzeby" suffix="%">
@@ -161,7 +167,7 @@
 
     <ui-card
       heading="Która kategoria jest czym"
-      lead="Zmiana od razu przelicza sumy. Koperty się nie zmieniają."
+      [lead]="canWrite() ? 'Zmiana od razu przelicza sumy. Koperty się nie zmieniają.' : ''"
     >
       <ui-table>
         <table>
@@ -188,6 +194,8 @@
                 <td data-label="Liczy się jako">
                   @if (c.id === null) {
                     Zachcianka, dopóki nie ma kategorii
+                  } @else if (!canWrite()) {
+                    {{ c.kind === 'need' ? 'Potrzeba' : 'Zachcianka' }}
                   } @else {
                     <ui-segmented
                       [label]="'Kategoria ' + c.name"
@@ -200,7 +208,9 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="3" class="meta">Nie ma jeszcze kategorii. Dodasz je w Ustawieniach.</td>
+                <td colspan="3" class="meta">
+                  Nie ma jeszcze kategorii.{{ canWrite() ? ' Dodasz je w Ustawieniach.' : '' }}
+                </td>
               </tr>
             }
           </tbody>
@@ -212,18 +222,20 @@
   }
 </div>
 
-<ui-dialog heading="Włączyć 50/30/20 zamiast kopert?" [(open)]="confirming">
-  <div class="stack tight">
-    <p>
-      50/30/20 zacznie działać od razu, także na Pulpicie i w Raportach. Koperty i ich plany zostaną bez
-      zmian; możesz do nich wrócić w każdej chwili w Metodach oszczędzania.
-    </p>
-    @if (act.message()) {
-      <ui-notice kind="error">{{ act.message() }}</ui-notice>
-    }
-    <ui-actions>
-      <button uiButton="secondary" type="button" (click)="confirming.set(false)">Zostaw koperty</button>
-      <button uiButton type="button" [busy]="act.busy()" (click)="enable()">Tak, włącz 50/30/20</button>
-    </ui-actions>
-  </div>
-</ui-dialog>
+@if (canWrite()) {
+  <ui-dialog heading="Włączyć 50/30/20 zamiast kopert?" [(open)]="confirming">
+    <div class="stack tight">
+      <p>
+        50/30/20 zacznie działać od razu, także na Pulpicie i w Raportach. Koperty i ich plany zostaną bez
+        zmian; możesz do nich wrócić w każdej chwili w Metodach oszczędzania.
+      </p>
+      @if (act.message()) {
+        <ui-notice kind="error">{{ act.message() }}</ui-notice>
+      }
+      <ui-actions>
+        <button uiButton="secondary" type="button" (click)="confirming.set(false)">Zostaw koperty</button>
+        <button uiButton type="button" [busy]="act.busy()" (click)="enable()">Tak, włącz 50/30/20</button>
+      </ui-actions>
+    </div>
+  </ui-dialog>
+}

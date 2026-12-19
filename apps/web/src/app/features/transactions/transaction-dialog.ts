@@ -82,18 +82,46 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
                 {{ d.file ? 'w wyciągu „' + d.file + '”' : 'wpisana ręcznie' }} jako „{{ d.description }}”.
                 Dopóki jest na liście, liczy się dwa razy.
               </p>
-              <div class="row">
-                <button uiButton="secondary" [small]="true" type="button" (click)="remove(t, true)">
-                  Usuń duplikat
-                </button>
-                <button uiButton="link" [small]="true" type="button" (click)="separate(t)">
-                  To osobna transakcja
-                </button>
-              </div>
+              @if (canWrite()) {
+                <div class="row">
+                  <button uiButton="secondary" [small]="true" type="button" (click)="remove(t, true)">
+                    Usuń duplikat
+                  </button>
+                  <button uiButton="link" [small]="true" type="button" (click)="separate(t)">
+                    To osobna transakcja
+                  </button>
+                </div>
+              }
             </ui-notice>
           }
 
-          @if (parts(); as ps) {
+          @if (!canWrite()) {
+            <dl>
+              <dt>Kategoria</dt>
+              <dd>
+                @for (s of t.splits; track $index) {
+                  <span class="part-text"
+                    >{{ s.category }}:
+                    {{ (s.amount < 0 ? -s.amount : s.amount) | money: '' : t.currency }}</span
+                  >
+                } @empty {
+                  {{ t.category ?? 'Bez kategorii' }}
+                }
+              </dd>
+              @if (t.transfer) {
+                <dt>Rodzaj</dt>
+                <dd>Przelew między własnymi kontami</dd>
+              }
+              @if (t.note) {
+                <dt>Notatka</dt>
+                <dd>{{ t.note }}</dd>
+              }
+              @if (t.tags.length) {
+                <dt>Tagi</dt>
+                <dd>{{ t.tags.join(', ') }}</dd>
+              }
+            </dl>
+          } @else if (parts(); as ps) {
             <fieldset class="split">
               <legend>Podział na kategorie</legend>
               @for (p of ps; track $index; let i = $index) {
@@ -170,17 +198,19 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
               </ui-field>
             }
           }
-          <ui-check
-            label="Przelew między moimi kontami"
-            hint="Nie liczy się do wydatków ani wpływów."
-            [(checked)]="transfer"
-          />
-          <ui-field label="Notatka">
-            <textarea uiInput name="note" rows="2" maxlength="500" [(ngModel)]="note"></textarea>
-          </ui-field>
-          <ui-field label="Tagi" hint="Oddziel przecinkami, np. święta, do zwrotu.">
-            <input uiInput name="tags" [(ngModel)]="tags" autocomplete="off" />
-          </ui-field>
+          @if (canWrite()) {
+            <ui-check
+              label="Przelew między moimi kontami"
+              hint="Nie liczy się do wydatków ani wpływów."
+              [(checked)]="transfer"
+            />
+            <ui-field label="Notatka">
+              <textarea uiInput name="note" rows="2" maxlength="500" [(ngModel)]="note"></textarea>
+            </ui-field>
+            <ui-field label="Tagi" hint="Oddziel przecinkami, np. święta, do zwrotu.">
+              <input uiInput name="tags" [(ngModel)]="tags" autocomplete="off" />
+            </ui-field>
+          }
           <ui-details label="Dane z banku">
             <dl>
               <dt>Opis w banku</dt>
@@ -193,7 +223,11 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
               <dd>{{ t.source === 'file' ? 'Wyciąg z banku' : 'Wpis ręczny' }}</dd>
             </dl>
           </ui-details>
-          @if (t.amount < 0 && people().length) {
+          @if (!canWrite()) {
+            @if (t.privacy) {
+              <p class="meta">Ukryte przed: {{ names(t) }}.</p>
+            }
+          } @else if (t.amount < 0 && people().length) {
             <fieldset class="who">
               <legend>Kto widzi</legend>
               @if (t.privacy && t.privacy.byId !== me()) {
@@ -220,14 +254,16 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
               }
             </fieldset>
           }
-          <ui-actions>
-            <button uiButton [busy]="form.busy()">Zapisz</button>
-            @if (confirming()) {
-              <button uiButton="danger" type="button" (click)="remove(t)">Usuń na pewno</button>
-            } @else {
-              <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń transakcję</button>
-            }
-          </ui-actions>
+          @if (canWrite()) {
+            <ui-actions>
+              <button uiButton [busy]="form.busy()">Zapisz</button>
+              @if (confirming()) {
+                <button uiButton="danger" type="button" (click)="remove(t)">Usuń na pewno</button>
+              } @else {
+                <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń transakcję</button>
+              }
+            </ui-actions>
+          }
           @if (confirming() && t.source === 'file') {
             <p class="meta">Ponowne wgranie tego wyciągu nie doda jej z powrotem.</p>
           }
@@ -304,6 +340,9 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
       margin: 0;
       overflow-wrap: anywhere;
     }
+    .part-text {
+      display: block;
+    }
     @media (max-width: 480px) {
       .part {
         grid-template-columns: minmax(0, 1fr) 44px;
@@ -335,6 +374,7 @@ export class TransactionDialog {
   protected readonly hiddenFrom = signal<number[]>([]);
   protected readonly until = signal('');
   private readonly auth = inject(Auth);
+  protected readonly canWrite = this.auth.canWrite;
   protected readonly me = computed(() => this.auth.user()?.id);
   protected readonly myName = computed(() => this.auth.user()?.name ?? '');
   protected readonly tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE');

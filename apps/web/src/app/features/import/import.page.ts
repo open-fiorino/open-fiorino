@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Api, errorText, getPage } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Button, Card, DayPipe, Notice, PageHeader, Pagination, Table } from '../../ui';
 import { BankImport } from './bank-import';
 import { MailImport } from './mail-import';
@@ -34,13 +35,21 @@ interface Upload {
     <div class="stack">
       <ui-page-header
         heading="Import"
-        lead="Ten sam plik można wgrać wiele razy, operacje się nie zdublują."
+        [lead]="
+          canWrite()
+            ? 'Ten sam plik można wgrać wiele razy, operacje się nie zdublują.'
+            : 'Pliki wgrane do domu.'
+        "
       />
-      <app-broker-import (imported)="uploads.reload()" />
+      @if (canWrite()) {
+        <app-broker-import (imported)="uploads.reload()" />
 
-      <app-bank-import (imported)="uploads.reload()" />
+        <app-bank-import (imported)="uploads.reload()" />
 
-      <app-mail-import (imported)="uploads.reload()" />
+        <app-mail-import (imported)="uploads.reload()" />
+      } @else if (uploads.hasValue() && !uploads.value().total) {
+        <ui-card><p class="meta">Brak wgranych plików.</p></ui-card>
+      }
 
       @if (uploads.hasValue() && uploads.value().total) {
         <ui-card heading="Wgrane pliki">
@@ -56,7 +65,9 @@ interface Upload {
                   <th scope="col">Zakres</th>
                   <th scope="col" class="right">Nowe</th>
                   <th scope="col" class="right">Już były</th>
-                  <th scope="col"><span class="visually-hidden">Akcje</span></th>
+                  @if (canWrite()) {
+                    <th scope="col"><span class="visually-hidden">Akcje</span></th>
+                  }
                 </tr>
               </thead>
               <tbody>
@@ -67,17 +78,19 @@ interface Upload {
                     <td data-label="Zakres">{{ u.dateFrom | day }} – {{ u.dateTo | day }}</td>
                     <td class="right" data-label="Nowe">{{ u.rowsNew }}</td>
                     <td class="right" data-label="Już były">{{ u.rowsDup }}</td>
-                    <td class="right">
-                      @if (confirming() === u.id) {
-                        <button uiButton="danger" [small]="true" type="button" (click)="undo(u.id)">
-                          Usuń {{ u.rowsNew }} operacji
-                        </button>
-                      } @else {
-                        <button uiButton="link" [small]="true" type="button" (click)="confirming.set(u.id)">
-                          Cofnij
-                        </button>
-                      }
-                    </td>
+                    @if (canWrite()) {
+                      <td class="right">
+                        @if (confirming() === u.id) {
+                          <button uiButton="danger" [small]="true" type="button" (click)="undo(u.id)">
+                            Usuń {{ u.rowsNew }} operacji
+                          </button>
+                        } @else {
+                          <button uiButton="link" [small]="true" type="button" (click)="confirming.set(u.id)">
+                            Cofnij
+                          </button>
+                        }
+                      </td>
+                    }
                   </tr>
                 }
               </tbody>
@@ -91,6 +104,7 @@ interface Upload {
 })
 export class ImportPage {
   private readonly api = inject(Api);
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly error = signal('');
   protected readonly confirming = signal<number | null>(null);
   protected readonly page = signal(1);

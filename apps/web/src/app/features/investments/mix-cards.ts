@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { Auth } from '../../core/auth';
 import { Button, Card, type CompareRow, CompareBars, Details, money, percent } from '../../ui';
 import { PlanDialog, NoteDialog } from './mix-dialogs';
 import { CLASS_NAMES, type Mix, REGION_NAMES } from './model';
@@ -23,9 +24,11 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
   host: { class: 'stack' },
   template: `
     <ui-card heading="Skład portfela" [lead]="classLead()">
-      <button uiCardActions uiButton="secondary" [small]="true" type="button" (click)="planning.set(true)">
-        {{ mix().plan ? 'Zmień plan' : 'Ustal plan' }}
-      </button>
+      @if (canWrite()) {
+        <button uiCardActions uiButton="secondary" [small]="true" type="button" (click)="planning.set(true)">
+          {{ mix().plan ? 'Zmień plan' : 'Ustal plan' }}
+        </button>
+      }
       <ui-compare-bars label="Skład portfela" previousName="plan" [rows]="classes()" [format]="share" />
       @if (unknownCash().length) {
         <p class="meta">
@@ -47,9 +50,11 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
     </ui-card>
 
     <ui-card heading="Waluty i regiony" [lead]="currencyLead()">
-      <button uiCardActions uiButton="secondary" [small]="true" type="button" (click)="noting.set(true)">
-        Klasy i regiony
-      </button>
+      @if (canWrite()) {
+        <button uiCardActions uiButton="secondary" [small]="true" type="button" (click)="noting.set(true)">
+          Klasy i regiony
+        </button>
+      }
       <div class="two">
         <section>
           <h3>Waluty</h3>
@@ -62,15 +67,18 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
       </div>
       @if (unknownRegion().length) {
         <p class="meta">
-          Region nieznany: {{ unknownRegion().join(', ') }}. Fundusz nie ma regionu w źródle cen; wpisz go w
-          „Klasy i regiony”.
+          Region nieznany: {{ unknownRegion().join(', ') }}. Fundusz nie ma regionu w źródle cen{{
+            canWrite() ? '; wpisz go w „Klasy i regiony”.' : '.'
+          }}
         </p>
       }
       <p class="meta">Waluty liczymy z gotówką, regiony bez niej. Obie listy mają tę samą skalę.</p>
     </ui-card>
 
-    <app-plan-dialog [current]="mix().plan" [(open)]="planning" (saved)="changed.emit()" />
-    <app-note-dialog [mix]="mix()" [(open)]="noting" (saved)="changed.emit()" />
+    @if (canWrite()) {
+      <app-plan-dialog [current]="mix().plan" [(open)]="planning" (saved)="changed.emit()" />
+      <app-note-dialog [mix]="mix()" [(open)]="noting" (saved)="changed.emit()" />
+    }
   `,
   styles: `
     .two {
@@ -90,6 +98,7 @@ export class MixCards {
   protected readonly planning = signal(false);
   protected readonly noting = signal(false);
   protected readonly share = share;
+  protected readonly canWrite = inject(Auth).canWrite;
 
   protected readonly classes = computed<CompareRow[]>(() =>
     this.mix().classes.map((c) => ({
@@ -102,7 +111,8 @@ export class MixCards {
   protected readonly classLead = computed(() => {
     const m = this.mix();
     const total = money(m.total, { digits: 0 });
-    if (!m.plan) return `Razem ${total}. Ustal plan, żeby zobaczyć odchylenia.`;
+    if (!m.plan)
+      return this.canWrite() ? `Razem ${total}. Ustal plan, żeby zobaczyć odchylenia.` : `Razem ${total}.`;
     const worst = [...m.classes].sort((a, b) => Math.abs(b.deviation ?? 0) - Math.abs(a.deviation ?? 0))[0];
     return worst && Math.abs(worst.deviation ?? 0) >= 0.1
       ? `Razem ${total}. Najdalej od planu: ${CLASS_NAMES[worst.key].toLowerCase()}, ${points(worst.deviation!)}.`

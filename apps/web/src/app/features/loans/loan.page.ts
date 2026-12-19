@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import {
   Actions,
@@ -77,10 +78,12 @@ import { ScheduleTable } from './schedule-table';
       }
       @if (d(); as d) {
         <ui-page-header [heading]="d.loan.name" [lead]="lead()">
-          <a uiButton="secondary" [routerLink]="['/kredyty', d.loan.id, 'edytuj']">Edytuj</a>
-          <button uiButton type="button" (click)="adding.set(true)">
-            <ui-icon name="plus" />Nadpłata lub zmiana stopy
-          </button>
+          @if (canWrite()) {
+            <a uiButton="secondary" [routerLink]="['/kredyty', d.loan.id, 'edytuj']">Edytuj</a>
+            <button uiButton type="button" (click)="adding.set(true)">
+              <ui-icon name="plus" />Nadpłata lub zmiana stopy
+            </button>
+          }
         </ui-page-header>
 
         <ui-card [heading]="title()" [lead]="subtitle()">
@@ -163,33 +166,35 @@ import { ScheduleTable } from './schedule-table';
                 {{ d.loan.indexName || 'wskaźnik' }} {{ d.loan.indexRate | qty }}% plus marża
                 {{ d.loan.margin | qty }}%, razem {{ f.rate | qty }}% rocznie.
               </p>
-              <div class="row">
-                <ui-field label="Wartość wskaźnika w prognozie" suffix="%">
-                  <input
-                    uiInput
-                    type="number"
-                    name="indexRate"
-                    min="-10"
-                    max="100"
-                    step="0.01"
-                    inputmode="decimal"
-                    required
-                    [(ngModel)]="indexRate"
-                  />
-                </ui-field>
-                <ui-actions
-                  ><button uiButton="secondary" [busy]="assume.busy()">Zmień prognozę</button></ui-actions
-                >
-              </div>
+              @if (canWrite()) {
+                <div class="row">
+                  <ui-field label="Wartość wskaźnika w prognozie" suffix="%">
+                    <input
+                      uiInput
+                      type="number"
+                      name="indexRate"
+                      min="-10"
+                      max="100"
+                      step="0.01"
+                      inputmode="decimal"
+                      required
+                      [(ngModel)]="indexRate"
+                    />
+                  </ui-field>
+                  <ui-actions
+                    ><button uiButton="secondary" [busy]="assume.busy()">Zmień prognozę</button></ui-actions
+                  >
+                </div>
+              }
             </form>
           }
-          @if (!d.loan.homeValue) {
+          @if (!d.loan.homeValue && canWrite()) {
             <p class="meta">
               Wartość mieszkania możesz dopisać w
               <a [routerLink]="['/kredyty', d.loan.id, 'edytuj']">edycji kredytu</a>. Nie doliczamy jej do
               oszczędności.
             </p>
-          } @else {
+          } @else if (d.loan.homeValue) {
             <p class="meta">Wartość mieszkania nie wchodzi do sumy oszczędności.</p>
           }
         </ui-card>
@@ -232,15 +237,17 @@ import { ScheduleTable } from './schedule-table';
                         {{ e.type === 'rate' ? (e.rate | qty) + '%' : (e.amount | money) }}
                       </td>
                       <td class="right actions">
-                        <button
-                          uiButton="link"
-                          [small]="true"
-                          type="button"
-                          [attr.aria-label]="'Usuń: ' + what(e) + ' z ' + day(e.date)"
-                          (click)="removeEvent(e)"
-                        >
-                          <ui-icon name="trash" [size]="16" />Usuń
-                        </button>
+                        @if (canWrite()) {
+                          <button
+                            uiButton="link"
+                            [small]="true"
+                            type="button"
+                            [attr.aria-label]="'Usuń: ' + what(e) + ' z ' + day(e.date)"
+                            (click)="removeEvent(e)"
+                          >
+                            <ui-icon name="trash" [size]="16" />Usuń
+                          </button>
+                        }
                       </td>
                     </tr>
                   }
@@ -248,7 +255,11 @@ import { ScheduleTable } from './schedule-table';
               </table>
             </ui-table>
           } @else {
-            <p class="meta">Nic jeszcze nie zmieniało kredytu. Zapisz nadpłatę albo nowe oprocentowanie.</p>
+            <p class="meta">
+              Nic jeszcze nie zmieniało kredytu.{{
+                canWrite() ? ' Zapisz nadpłatę albo nowe oprocentowanie.' : ''
+              }}
+            </p>
           }
         </ui-card>
 
@@ -295,18 +306,20 @@ import { ScheduleTable } from './schedule-table';
           </ui-details>
         </ui-card>
 
-        <div class="row">
-          @if (confirming()) {
-            <button uiButton="danger" type="button" (click)="remove()">Usuń kredyt i jego historię</button>
-            <button uiButton="secondary" type="button" (click)="confirming.set(false)">Anuluj</button>
-          } @else {
-            <button uiButton="link" type="button" (click)="confirming.set(true)">
-              <ui-icon name="trash" [size]="16" />Usuń kredyt
-            </button>
-          }
-        </div>
+        @if (canWrite()) {
+          <div class="row">
+            @if (confirming()) {
+              <button uiButton="danger" type="button" (click)="remove()">Usuń kredyt i jego historię</button>
+              <button uiButton="secondary" type="button" (click)="confirming.set(false)">Anuluj</button>
+            } @else {
+              <button uiButton="link" type="button" (click)="confirming.set(true)">
+                <ui-icon name="trash" [size]="16" />Usuń kredyt
+              </button>
+            }
+          </div>
 
-        <app-loan-event-dialog [loanId]="d.loan.id" [(open)]="adding" (saved)="data.reload()" />
+          <app-loan-event-dialog [loanId]="d.loan.id" [(open)]="adding" (saved)="data.reload()" />
+        }
       } @else if (!data.error()) {
         <ui-card><ui-skeleton [block]="260" /></ui-card>
       }
@@ -397,6 +410,7 @@ import { ScheduleTable } from './schedule-table';
 })
 export class LoanPage {
   private readonly api = inject(Api);
+  protected readonly canWrite = inject(Auth).canWrite;
   private readonly router = inject(Router);
   readonly id = input.required<string>();
 

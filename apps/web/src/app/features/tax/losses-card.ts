@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Card, Details, Field, Form, Icon, MoneyPipe, Pill, Table, UiInput } from '../../ui';
 import type { Pit38 } from './model';
@@ -44,7 +45,7 @@ import type { Pit38 } from './model';
                   <td class="right num nowrap" data-label="Zostało">{{ l.left | money }}</td>
                   <td class="right num nowrap" data-label="Odliczamy">{{ l.used | money }}</td>
                   <td class="right no-print">
-                    @if (l.source === 'manual') {
+                    @if (l.source === 'manual' && canWrite()) {
                       <button
                         uiButton="ghost"
                         type="button"
@@ -64,42 +65,44 @@ import type { Pit38 } from './model';
         <p class="meta">Brak strat do odliczenia.</p>
       }
 
-      <form class="no-print" [uiForm]="form" (submitted)="save()">
-        <p class="meta">Strata sprzed historii w aplikacji albo inna niż policzona? Wpisz ją z zeznania.</p>
-        <div class="form-grid">
-          <ui-field label="Rok straty">
-            <select uiInput name="year" [(ngModel)]="lossYear">
-              @for (y of lossYears(); track y) {
-                <option [ngValue]="y">{{ y }}</option>
-              }
-            </select>
-          </ui-field>
-          <ui-field label="Strata" suffix="zł">
-            <input
-              uiInput
-              type="number"
-              name="amount"
-              min="0"
-              step="0.01"
-              inputmode="decimal"
-              required
-              [(ngModel)]="amount"
-            />
-          </ui-field>
-          <ui-field label="Odliczone dotąd" suffix="zł" hint="W zeznaniach za lata przed {{ data().year }}">
-            <input
-              uiInput
-              type="number"
-              name="deducted"
-              min="0"
-              step="0.01"
-              inputmode="decimal"
-              [(ngModel)]="deducted"
-            />
-          </ui-field>
-        </div>
-        <ui-actions><button uiButton="secondary" [busy]="form.busy()">Zapisz stratę</button></ui-actions>
-      </form>
+      @if (canWrite()) {
+        <form class="no-print" [uiForm]="form" (submitted)="save()">
+          <p class="meta">Strata sprzed historii w aplikacji albo inna niż policzona? Wpisz ją z zeznania.</p>
+          <div class="form-grid">
+            <ui-field label="Rok straty">
+              <select uiInput name="year" [(ngModel)]="lossYear">
+                @for (y of lossYears(); track y) {
+                  <option [ngValue]="y">{{ y }}</option>
+                }
+              </select>
+            </ui-field>
+            <ui-field label="Strata" suffix="zł">
+              <input
+                uiInput
+                type="number"
+                name="amount"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                required
+                [(ngModel)]="amount"
+              />
+            </ui-field>
+            <ui-field label="Odliczone dotąd" suffix="zł" hint="W zeznaniach za lata przed {{ data().year }}">
+              <input
+                uiInput
+                type="number"
+                name="deducted"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                [(ngModel)]="deducted"
+              />
+            </ui-field>
+          </div>
+          <ui-actions><button uiButton="secondary" [busy]="form.busy()">Zapisz stratę</button></ui-actions>
+        </form>
+      }
 
       <ui-details label="Zasady odliczania">
         <p>
@@ -116,6 +119,7 @@ export class LossesCard {
   readonly data = input.required<Pit38>();
   readonly changed = output();
   private readonly api = inject(Api);
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly lossYears = computed(() => [1, 2, 3, 4, 5].map((n) => this.data().year - n));
   protected readonly lossYear = linkedSignal(() => this.lossYears()[0]);
   protected readonly amount = signal<number | null>(null);

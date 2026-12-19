@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
   Button,
@@ -82,6 +83,7 @@ export class TaxPage {
     (this.r()?.years ?? []).map((y) => ({ value: y, label: String(y) })),
   );
   protected readonly errorText = errorText;
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly countries = COUNTRIES;
 
   protected readonly lead = computed(() => {

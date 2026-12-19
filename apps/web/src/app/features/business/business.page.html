@@ -51,9 +51,11 @@
                 icon="import"
                 heading="Brak salda konta firmowego"
                 [text]="
-                  b.accountId
-                    ? 'Wgraj wyciąg z konta firmowego, a policzymy bezpieczną wypłatę i terminy.'
-                    : 'Wskaż w ustawieniach konto firmowe i wgraj jego wyciąg, a policzymy bezpieczną wypłatę i terminy.'
+                  !b.canChange
+                    ? 'Bezpieczna wypłata i terminy pojawią się po wgraniu wyciągu z konta firmowego.'
+                    : b.accountId
+                      ? 'Wgraj wyciąg z konta firmowego, a policzymy bezpieczną wypłatę i terminy.'
+                      : 'Wskaż w ustawieniach konto firmowe i wgraj jego wyciąg, a policzymy bezpieczną wypłatę i terminy.'
                 "
               >
                 @if (b.canChange && !b.accountId) {
@@ -61,7 +63,9 @@
                     Wskaż konto firmowe
                   </button>
                 }
-                <a uiButton routerLink="/import">Wgraj wyciąg</a>
+                @if (b.canChange) {
+                  <a uiButton routerLink="/import">Wgraj wyciąg</a>
+                }
               </ui-empty>
             </ui-card>
           } @else if (!f.rules) {
@@ -215,7 +219,11 @@
         <ui-empty
           icon="briefcase"
           heading="Nie ma jeszcze firmy"
-          text="Dodaj jednoosobową działalność i wskaż jej konto. Policzymy, ile można bezpiecznie wypłacić do domu, ile odłożyć na podatki i ZUS i kiedy je zapłacić."
+          [text]="
+            l.canAdd
+              ? 'Dodaj jednoosobową działalność i wskaż jej konto. Policzymy, ile można bezpiecznie wypłacić do domu, ile odłożyć na podatki i ZUS i kiedy je zapłacić.'
+              : 'Gdy w domu pojawi się firma, będzie tu bezpieczna wypłata, rezerwa na podatki i ZUS oraz terminy płatności.'
+          "
         >
           @if (l.canAdd) {
             <button uiButton type="button" (click)="adding.set(true)">

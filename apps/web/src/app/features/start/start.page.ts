@@ -35,12 +35,16 @@ import { BrokerImport } from '../import/broker-import';
         <div class="brand"><img src="favicon.svg" width="32" height="32" alt="" /><span>Bilans</span></div>
         <a uiButton="link" routerLink="/">Dokończę później</a>
       </header>
-      <ol class="steps" aria-label="Kroki">
-        <li [class.on]="step() === 1" [attr.aria-current]="step() === 1 ? 'step' : null">1. Dom i filary</li>
-        <li [class.on]="step() === 2" [attr.aria-current]="step() === 2 ? 'step' : null">
-          2. Pierwszy import
-        </li>
-      </ol>
+      @if (canWrite()) {
+        <ol class="steps" aria-label="Kroki">
+          <li [class.on]="step() === 1" [attr.aria-current]="step() === 1 ? 'step' : null">
+            1. Dom i filary
+          </li>
+          <li [class.on]="step() === 2" [attr.aria-current]="step() === 2 ? 'step' : null">
+            2. Pierwszy import
+          </li>
+        </ol>
+      }
 
       @if (step() === 1) {
         <form [uiForm]="form" (submitted)="next()">
@@ -48,10 +52,14 @@ import { BrokerImport } from '../import/broker-import';
             @if (auth.user(); as u) {
               <p class="meta">Konto założone: {{ u.email }}</p>
             }
-            <h1>Jak się nazywa Wasz dom?</h1>
-            <ui-field label="Nazwa domu" hint="Zmienisz w każdej chwili w Ustawieniach">
-              <input uiInput name="household" maxlength="60" [(ngModel)]="household" />
-            </ui-field>
+            @if (owner()) {
+              <h1>Jak się nazywa Wasz dom?</h1>
+              <ui-field label="Nazwa domu" hint="Zmienisz w każdej chwili w Ustawieniach">
+                <input uiInput name="household" maxlength="60" [(ngModel)]="household" />
+              </ui-field>
+            } @else {
+              <h1>Wasz dom: {{ auth.user()?.household }}</h1>
+            }
           </ui-card>
           <ui-card
             heading="Czym się zajmiecie?"
@@ -192,6 +200,9 @@ import { BrokerImport } from '../import/broker-import';
 })
 export class StartPage {
   protected readonly auth = inject(Auth);
+  protected readonly canWrite = this.auth.canWrite;
+  /** Only the owner renames the household. */
+  protected readonly owner = computed(() => this.auth.user()?.role === 'owner');
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly features = inject(Features);
@@ -205,7 +216,7 @@ export class StartPage {
 
   protected async next() {
     const name = this.household().trim();
-    if (name && name !== this.auth.user()?.household) {
+    if (this.owner() && name && name !== this.auth.user()?.household) {
       const ok = await this.form.run(async () =>
         this.auth.user.set(await this.api.patch<User>('auth/me', { household: name })),
       );
@@ -217,7 +228,8 @@ export class StartPage {
       if (!(await this.form.run(() => this.features.set(patch)))) return;
     }
     const first = this.first();
-    if (first === 'loans') await this.go('/kredyty/nowy');
+    if (!this.canWrite()) await this.go('/');
+    else if (first === 'loans') await this.go('/kredyty/nowy');
     else if (first) this.step.set(2);
     else await this.go('/');
   }

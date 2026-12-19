@@ -1133,3 +1133,29 @@ test('reminders are personal, also inside one household', async ({ browser }) =>
   expect((await a.request.get('/api/reminders?day=jutro')).status()).toBe(400);
   await Promise.all([a.close(), b.close(), c.close()]);
 });
+
+test('an owner cannot hand the household to a person of another household', async ({ browser }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const stranger = (await (await b.request.get('/api/auth/me')).json()).id;
+  const invite = await (
+    await a.request.post('/api/household/invites', {
+      data: { email: `${Date.now()}@example.com`, role: 'child' },
+    })
+  ).json();
+  const kid = await browser.newPage();
+  await kid.request.post('/api/auth/join', {
+    data: { token: invite.token, name: 'Kuba', password: 'correct-horse' },
+  });
+  const r = await a.request.post('/api/auth/delete', {
+    data: { password: 'correct-horse', successor: stranger },
+  });
+  expect(r.status()).toBe(400);
+  expect((await (await b.request.get('/api/auth/me')).json()).role).toBe('owner');
+  const kidId = (await (await kid.request.get('/api/auth/me')).json()).id;
+  const promote = { role: 'viewer', password: 'correct-horse' };
+  expect((await b.request.patch(`/api/household/members/${kidId}`, { data: promote })).status()).toBe(404);
+  expect((await kid.request.get('/api/household/visibility')).status()).toBe(403);
+  await Promise.all([a.close(), b.close(), kid.close()]);
+});

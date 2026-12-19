@@ -60,8 +60,10 @@
     @if (!d.complete) {
       <ui-notice kind="warning">
         <p>
-          <strong>Nie liczymy PIT-38 za {{ d.year }}, bo brakuje danych.</strong> Uzupełnij je, a wynik pokaże
-          się sam:
+          <strong>Nie liczymy PIT-38 za {{ d.year }}, bo brakuje danych.</strong>
+          {{
+            canWrite() ? 'Uzupełnij je, a wynik pokaże się sam:' : 'Wynik pokaże się sam po ich uzupełnieniu:'
+          }}
         </p>
         <ul class="missing">
           @for (m of d.missing; track $index) {
@@ -73,7 +75,9 @@
             </li>
           }
         </ul>
-        <a uiButton="link" routerLink="/import" class="no-print">Wgraj historię rachunku od maklera</a>
+        @if (canWrite()) {
+          <a uiButton="link" routerLink="/import" class="no-print">Wgraj historię rachunku od maklera</a>
+        }
       </ui-notice>
     } @else {
       <ui-card [heading]="'Podatek za ' + d.year" [lead]="lead()">

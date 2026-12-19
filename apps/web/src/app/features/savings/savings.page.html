@@ -177,7 +177,9 @@
                   }
                 </p>
               } @else {
-                <p class="meta">Nie ma jeszcze skarbonek. Dodasz je po włączeniu.</p>
+                <p class="meta">
+                  Nie ma jeszcze skarbonek.{{ canWrite() ? ' Dodasz je po włączeniu.' : '' }}
+                </p>
               }
               <a uiButton="secondary" routerLink="/skarbonki">Otwórz Skarbonki<ui-icon name="arrow" /></a>
             }
@@ -213,12 +215,14 @@
                     <dd class="num">{{ d.payFirst.income - payFirstAmount() | money }}</dd>
                   </div>
                 </dl>
-                <ui-actions>
-                  @if (on) {
-                    <button uiButton="secondary" type="button" (click)="disable()">Wyłącz dodatek</button>
-                  }
-                  <button uiButton [busy]="form.busy()">{{ on ? 'Zapisz' : 'Włącz dodatek' }}</button>
-                </ui-actions>
+                @if (canWrite()) {
+                  <ui-actions>
+                    @if (on) {
+                      <button uiButton="secondary" type="button" (click)="disable()">Wyłącz dodatek</button>
+                    }
+                    <button uiButton [busy]="form.busy()">{{ on ? 'Zapisz' : 'Włącz dodatek' }}</button>
+                  </ui-actions>
+                }
               </form>
             }
             @case ('week52') {
@@ -251,18 +255,20 @@
                     {{ d.week52.saved | money: '' : 'PLN' : 0 }}.
                   }
                 </p>
-                <ui-actions>
-                  @if (on) {
-                    <button uiButton="secondary" type="button" (click)="disable()">Wyłącz dodatek</button>
-                  }
-                  <button uiButton [busy]="form.busy()">{{ on ? 'Zapisz' : 'Włącz dodatek' }}</button>
-                </ui-actions>
+                @if (canWrite()) {
+                  <ui-actions>
+                    @if (on) {
+                      <button uiButton="secondary" type="button" (click)="disable()">Wyłącz dodatek</button>
+                    }
+                    <button uiButton [busy]="form.busy()">{{ on ? 'Zapisz' : 'Włącz dodatek' }}</button>
+                  </ui-actions>
+                }
               </form>
             }
           }
         </section>
 
-        @if (sel() !== 'payFirst' && sel() !== 'week52') {
+        @if (canWrite() && sel() !== 'payFirst' && sel() !== 'week52') {
           <ui-actions>
             @if (!on) {
               @if (isBudget(sel())) {
@@ -300,24 +306,26 @@
   }
 </div>
 
-<ui-dialog [heading]="'Włączyć ' + info().name + '?'" [(open)]="confirming">
-  <div class="stack tight">
-    <p>
-      {{ info().name }} zastąpi metodę „{{ enabledNames()[0] }}” od razu, także na Pulpicie i w Raportach.
-      @if (sel() === 'envelopes') {
-        Koperty wrócą z tymi samymi planami.
-      } @else {
-        Koperty i ich plany zostaną bez zmian; możesz do nich wrócić w każdej chwili.
+@if (canWrite()) {
+  <ui-dialog [heading]="'Włączyć ' + info().name + '?'" [(open)]="confirming">
+    <div class="stack tight">
+      <p>
+        {{ info().name }} zastąpi metodę „{{ enabledNames()[0] }}” od razu, także na Pulpicie i w Raportach.
+        @if (sel() === 'envelopes') {
+          Koperty wrócą z tymi samymi planami.
+        } @else {
+          Koperty i ich plany zostaną bez zmian; możesz do nich wrócić w każdej chwili.
+        }
+      </p>
+      @if (act.message()) {
+        <ui-notice kind="error">{{ act.message() }}</ui-notice>
       }
-    </p>
-    @if (act.message()) {
-      <ui-notice kind="error">{{ act.message() }}</ui-notice>
-    }
-    <ui-actions>
-      <button uiButton="secondary" type="button" (click)="confirming.set(false)">Zostaw obecną</button>
-      <button uiButton type="button" [busy]="act.busy()" (click)="switchBudget()">
-        Tak, włącz {{ info().name }}
-      </button>
-    </ui-actions>
-  </div>
-</ui-dialog>
+      <ui-actions>
+        <button uiButton="secondary" type="button" (click)="confirming.set(false)">Zostaw obecną</button>
+        <button uiButton type="button" [busy]="act.busy()" (click)="switchBudget()">
+          Tak, włącz {{ info().name }}
+        </button>
+      </ui-actions>
+    </div>
+  </ui-dialog>
+}

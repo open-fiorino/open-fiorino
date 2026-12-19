@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import {
   addMonths,
   Button,
@@ -60,6 +61,7 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 })
 export class EnvelopesPage {
   private readonly api = inject(Api);
+  protected readonly canWrite = inject(Auth).canWrite;
   /** `?month=2026-12` from a link. */
   readonly initial = input<string>(undefined, { alias: 'month' });
   /** `?koperta=3` from a link opens that envelope once the month is loaded. */
@@ -76,7 +78,9 @@ export class EnvelopesPage {
   });
   protected readonly empty = computed(() => this.data()?.envelopes.length === 0);
   protected readonly proposal = get<Proposal>(() =>
-    this.empty() ? { url: 'envelopes/proposal', query: { month: this.month() } } : undefined,
+    this.empty() && this.canWrite()
+      ? { url: 'envelopes/proposal', query: { month: this.month() } }
+      : undefined,
   );
   protected readonly categories = get<{ id: number; name: string }[]>(() => ({ url: 'bank/categories' }));
   protected readonly groups = computed(() => byGroup(this.data()?.envelopes ?? []));

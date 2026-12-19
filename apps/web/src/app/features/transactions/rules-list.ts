@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { Button, Icon } from '../../ui';
 import type { Rule } from './model';
 
-/** "word → category" rules, each with a remove button. */
+/** "word → category" rules, each with a remove button when `editable`. */
 @Component({
   selector: 'app-rules-list',
   imports: [Button, Icon],
@@ -12,14 +12,16 @@ import type { Rule } from './model';
       @for (r of rules(); track r.id) {
         <li>
           <span>„{{ r.pattern }}” → {{ r.category }}</span>
-          <button
-            uiButton="icon"
-            type="button"
-            [attr.aria-label]="'Usuń regułę ' + r.pattern"
-            (click)="remove.emit(r.id)"
-          >
-            <ui-icon name="trash" />
-          </button>
+          @if (editable()) {
+            <button
+              uiButton="icon"
+              type="button"
+              [attr.aria-label]="'Usuń regułę ' + r.pattern"
+              (click)="remove.emit(r.id)"
+            >
+              <ui-icon name="trash" />
+            </button>
+          }
         </li>
       }
     </ul>
@@ -41,5 +43,6 @@ import type { Rule } from './model';
 })
 export class RulesList {
   readonly rules = input.required<Rule[]>();
+  readonly editable = input(true);
   readonly remove = output<number>();
 }

@@ -10,7 +10,9 @@
       >
         <ui-icon name="edit" />Dostosuj
       </button>
-      <a uiButton routerLink="/import"><ui-icon name="import" />Importuj wyciąg</a>
+      @if (canWrite()) {
+        <a uiButton routerLink="/import"><ui-icon name="import" />Importuj wyciąg</a>
+      }
     }
   </ui-page-header>
 
@@ -27,23 +29,33 @@
         <ng-container [ngTemplateOutlet]="reminderList" />
       </ui-card>
     }
-    <ui-card
-      heading="Od czego zaczniemy?"
-      lead="Wystarczy jedna rzecz. Resztę dodasz, kiedy będzie potrzebna."
-    >
-      <ul class="first">
-        @for (s of starts(); track s.title) {
-          <li>
-            <ui-icon [name]="s.icon" [size]="24" />
-            <div>
-              <h3>{{ s.title }}</h3>
-              <p class="meta">{{ s.text }}</p>
-            </div>
-            <a [uiButton]="$first ? 'primary' : 'secondary'" [routerLink]="s.link">{{ s.action }}</a>
-          </li>
-        }
-      </ul>
-    </ui-card>
+    @if (canWrite()) {
+      <ui-card
+        heading="Od czego zaczniemy?"
+        lead="Wystarczy jedna rzecz. Resztę dodasz, kiedy będzie potrzebna."
+      >
+        <ul class="first">
+          @for (s of starts(); track s.title) {
+            <li>
+              <ui-icon [name]="s.icon" [size]="24" />
+              <div>
+                <h3>{{ s.title }}</h3>
+                <p class="meta">{{ s.text }}</p>
+              </div>
+              <a [uiButton]="$first ? 'primary' : 'secondary'" [routerLink]="s.link">{{ s.action }}</a>
+            </li>
+          }
+        </ul>
+      </ui-card>
+    } @else {
+      <ui-card>
+        <ui-empty
+          icon="dashboard"
+          heading="Pulpit jest jeszcze pusty"
+          text="Liczby pojawią się tu, gdy w domu zostaną dodane konta, wyciągi albo kredyty."
+        />
+      </ui-card>
+    }
   } @else if (d(); as d) {
     @if (features.on('saving')) {
       <p class="methods-line">
@@ -51,7 +63,9 @@
         @for (n of methodNames(); track n) {
           <ui-pill>{{ n }}</ui-pill>
         }
-        <a uiButton="link" [small]="true" routerLink="/oszczedzanie">Zmień</a>
+        @if (canWrite()) {
+          <a uiButton="link" [small]="true" routerLink="/oszczedzanie">Zmień</a>
+        }
       </p>
     }
     @if (customizing()) {
@@ -102,9 +116,14 @@
                   <ui-empty
                     icon="scale"
                     heading="Nie ma jeszcze wpływów"
-                    text="Proporcje 50/30/20 liczymy od wpływów miesiąca. Wgraj wyciąg z wypłatą."
+                    [text]="
+                      'Proporcje 50/30/20 liczymy od wpływów miesiąca.' +
+                      (canWrite() ? ' Wgraj wyciąg z wypłatą.' : '')
+                    "
                   >
-                    <a uiButton="secondary" routerLink="/import">Wgraj wyciąg</a>
+                    @if (canWrite()) {
+                      <a uiButton="secondary" routerLink="/import">Wgraj wyciąg</a>
+                    }
                   </ui-empty>
                 }
                 <a class="more" uiButton="link" routerLink="/oszczedzanie/50-30-20"
@@ -122,18 +141,26 @@
                 @if (!b.envelopes) {
                   <ui-empty
                     icon="envelope"
-                    heading="Załóż koperty"
+                    [heading]="canWrite() ? 'Załóż koperty' : 'Nie ma jeszcze kopert'"
                     text="Koperty pokażą, ile jeszcze można wydać w tym miesiącu i czy wydatki nie idą za szybko."
                   >
-                    <a uiButton="secondary" routerLink="/koperty">Przejdź do kopert</a>
+                    @if (canWrite()) {
+                      <a uiButton="secondary" routerLink="/koperty">Przejdź do kopert</a>
+                    }
                   </ui-empty>
                 } @else if (!b.hasPlan) {
                   <ui-empty
                     icon="envelope"
                     [heading]="'Na ' + longMonth(b.month) + ' nie ma planu'"
-                    text="Wpisz plan w kopertach albo skopiuj go z poprzedniego miesiąca."
+                    [text]="
+                      canWrite()
+                        ? 'Wpisz plan w kopertach albo skopiuj go z poprzedniego miesiąca.'
+                        : 'Bez planu nie ma od czego liczyć, ile zostało do wydania.'
+                    "
                   >
-                    <a uiButton="secondary" routerLink="/koperty">Ustaw plan</a>
+                    @if (canWrite()) {
+                      <a uiButton="secondary" routerLink="/koperty">Ustaw plan</a>
+                    }
                   </ui-empty>
                 } @else {
                   @let p = pace(b.state);
@@ -231,10 +258,12 @@
               } @else {
                 <ui-empty
                   icon="chart"
-                  heading="Wgraj historię rachunku od maklera"
+                  [heading]="canWrite() ? 'Wgraj historię rachunku od maklera' : 'Nie ma jeszcze inwestycji'"
                   text="Pokażemy wartość portfela i wynik dzień po dniu, razem z każdym zakupem."
                 >
-                  <a uiButton="secondary" routerLink="/import">Wgraj plik od maklera</a>
+                  @if (canWrite()) {
+                    <a uiButton="secondary" routerLink="/import">Wgraj plik od maklera</a>
+                  }
                 </ui-empty>
               }
               @if (d.investments) {
@@ -288,10 +317,16 @@
               } @else {
                 <ui-empty
                   icon="home"
-                  heading="Dodaj kredyt"
-                  text="Wpisz kredyt z umowy. Pokażemy, ile zostało do spłaty i z czego składa się rata."
+                  [heading]="canWrite() ? 'Dodaj kredyt' : 'Nie ma kredytów'"
+                  [text]="
+                    canWrite()
+                      ? 'Wpisz kredyt z umowy. Pokażemy, ile zostało do spłaty i z czego składa się rata.'
+                      : 'Tu pokażemy, ile zostało do spłaty i z czego składa się rata.'
+                  "
                 >
-                  <a uiButton="secondary" routerLink="/kredyty/nowy">Dodaj kredyt</a>
+                  @if (canWrite()) {
+                    <a uiButton="secondary" routerLink="/kredyty/nowy">Dodaj kredyt</a>
+                  }
                 </ui-empty>
               }
               @if (d.loans.length) {
@@ -322,18 +357,25 @@
                   </p>
                   @if (d.savings.skipped) {
                     <p>
-                      Pominięte: {{ d.savings.skipped }} (konta bez salda albo bez kursu NBP). Saldo ustawisz
-                      w Transakcjach.
+                      Pominięte: {{ d.savings.skipped }} (konta bez salda albo bez kursu NBP).{{
+                        canWrite() ? ' Saldo ustawisz w Transakcjach.' : ''
+                      }}
                     </p>
                   }
                 </ui-details>
               } @else {
                 <ui-empty
                   icon="dashboard"
-                  heading="Dodaj pierwsze konto"
-                  text="Wgraj wyciąg z banku albo historię rachunku od maklera. Zsumujemy salda i wartość inwestycji."
+                  [heading]="canWrite() ? 'Dodaj pierwsze konto' : 'Nie ma jeszcze kont'"
+                  [text]="
+                    canWrite()
+                      ? 'Wgraj wyciąg z banku albo historię rachunku od maklera. Zsumujemy salda i wartość inwestycji.'
+                      : 'Tu zsumujemy salda kont i wartość inwestycji.'
+                  "
                 >
-                  <a uiButton="secondary" routerLink="/import">Przejdź do importu</a>
+                  @if (canWrite()) {
+                    <a uiButton="secondary" routerLink="/import">Przejdź do importu</a>
+                  }
                 </ui-empty>
               }
             </ui-card>
@@ -357,7 +399,11 @@
                   }
                 </ul>
               } @else {
-                <p class="meta">Nie ma jeszcze transakcji. Wgraj wyciąg albo dodaj wydatek w Transakcjach.</p>
+                <p class="meta">
+                  Nie ma jeszcze transakcji.{{
+                    canWrite() ? ' Wgraj wyciąg albo dodaj wydatek w Transakcjach.' : ''
+                  }}
+                </p>
               }
             </ui-card>
           }
@@ -380,15 +426,17 @@
                         Najpierw odłóż: <strong class="num">{{ p.amount | money }}</strong>
                         <span class="meta">({{ p.percent }}% wpływów z {{ longMonth(p.month) }})</span>
                       </span>
-                      <button
-                        uiButton="secondary"
-                        [small]="true"
-                        type="button"
-                        [busy]="marking() === 'payFirst'"
-                        (click)="markDone('payFirst')"
-                      >
-                        Odłożone
-                      </button>
+                      @if (canWrite()) {
+                        <button
+                          uiButton="secondary"
+                          [small]="true"
+                          type="button"
+                          [busy]="marking() === 'payFirst'"
+                          (click)="markDone('payFirst')"
+                        >
+                          Odłożone
+                        </button>
+                      }
                     </li>
                   }
                   @if (d.methods.week52; as w) {
@@ -397,15 +445,17 @@
                         52 tygodnie, tydzień {{ w.week }}: odłóż
                         <strong class="num">{{ w.amount | money }}</strong>
                       </span>
-                      <button
-                        uiButton="secondary"
-                        [small]="true"
-                        type="button"
-                        [busy]="marking() === 'week52'"
-                        (click)="markDone('week52')"
-                      >
-                        Odłożone
-                      </button>
+                      @if (canWrite()) {
+                        <button
+                          uiButton="secondary"
+                          [small]="true"
+                          type="button"
+                          [busy]="marking() === 'week52'"
+                          (click)="markDone('week52')"
+                        >
+                          Odłożone
+                        </button>
+                      }
                     </li>
                   }
                 </ul>
@@ -415,9 +465,15 @@
                   @for (t of todos(); track t.text) {
                     <li>
                       <span class="grow">{{ t.text }}</span>
-                      <a uiButton="secondary" [small]="true" [routerLink]="t.link" [queryParams]="t.query">{{
-                        t.action
-                      }}</a>
+                      @if (canWrite() || !t.write) {
+                        <a
+                          uiButton="secondary"
+                          [small]="true"
+                          [routerLink]="t.link"
+                          [queryParams]="t.query"
+                          >{{ t.action }}</a
+                        >
+                      }
                     </li>
                   }
                 </ul>
@@ -430,7 +486,9 @@
             <ui-card heading="Konta" data-testid="accounts">
               <ng-container uiCardActions>
                 @if (d.accounts.length) {
-                  <a uiButton="link" [small]="true" routerLink="/transakcje">Zarządzaj</a>
+                  <a uiButton="link" [small]="true" routerLink="/transakcje">{{
+                    canWrite() ? 'Zarządzaj' : 'Transakcje'
+                  }}</a>
                 }
               </ng-container>
               @if (d.accounts.length) {
@@ -466,7 +524,9 @@
                 }
               } @else {
                 <p class="meta">Nie ma jeszcze kont. Pojawią się po pierwszym imporcie.</p>
-                <a uiButton="secondary" [small]="true" routerLink="/import" class="start">Wgraj wyciąg</a>
+                @if (canWrite()) {
+                  <a uiButton="secondary" [small]="true" routerLink="/import" class="start">Wgraj wyciąg</a>
+                }
               }
             </ui-card>
           }

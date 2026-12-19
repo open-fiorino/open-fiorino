@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
   BarChart,
@@ -73,6 +74,7 @@ import { enabled, ratioName } from '../savings/model';
   styleUrl: './reports.page.css',
 })
 export class ReportsPage {
+  protected readonly canWrite = inject(Auth).canWrite;
   private readonly today = new Date().toLocaleDateString('sv-SE');
   private readonly view = urlState({ rok: '', widok: 'majatek' });
   protected readonly tabs = TABS;

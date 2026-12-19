@@ -173,9 +173,15 @@
             <ui-empty
               icon="receipt"
               heading="Brak wyciągów"
-              text="Wgraj wyciąg z banku, a pokażemy wpływy i wydatki."
+              [text]="
+                canWrite()
+                  ? 'Wgraj wyciąg z banku, a pokażemy wpływy i wydatki.'
+                  : 'Wpływy i wydatki pojawią się po wgraniu wyciągu.'
+              "
             >
-              <a uiButton="secondary" routerLink="/import" class="no-print">Wgraj wyciąg</a>
+              @if (canWrite()) {
+                <a uiButton="secondary" routerLink="/import" class="no-print">Wgraj wyciąg</a>
+              }
             </ui-empty>
           } @else {
             <div class="stats">
@@ -413,9 +419,15 @@
             <ui-empty
               icon="home"
               heading="Brak spłaconych rat"
-              text="Dodaj kredyt, a pokażemy odsetki i kapitał rok po roku."
+              [text]="
+                canWrite()
+                  ? 'Dodaj kredyt, a pokażemy odsetki i kapitał rok po roku.'
+                  : 'Odsetki i kapitał rok po roku pojawią się po dodaniu kredytu.'
+              "
             >
-              <a uiButton="secondary" routerLink="/kredyty" class="no-print">Przejdź do kredytów</a>
+              @if (canWrite()) {
+                <a uiButton="secondary" routerLink="/kredyty" class="no-print">Przejdź do kredytów</a>
+              }
             </ui-empty>
           } @else {
             @if (r.loans.year; as y) {

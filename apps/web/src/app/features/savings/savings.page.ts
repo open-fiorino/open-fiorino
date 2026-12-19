@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, sig
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
 import {
@@ -73,6 +74,7 @@ const IDS = METHODS.map((m) => m.id) as string[];
 })
 export class SavingsPage {
   private readonly api = inject(Api);
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly day = today();
   protected readonly data = get<Overview>(() => ({ url: 'savings', query: { day: this.day } }));
   protected readonly state = urlState({ metoda: 'envelopes' });

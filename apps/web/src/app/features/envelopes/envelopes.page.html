@@ -4,7 +4,9 @@
     lead="Każda złotówka ma swoje miejsce. Wydatki trafiają do kopert po kategorii."
   >
     <ui-month-picker [value]="month()" (valueChange)="setMonth($event)" />
-    <button uiButton type="button" (click)="add()"><ui-icon name="plus" />Nowa koperta</button>
+    @if (canWrite()) {
+      <button uiButton type="button" (click)="add()"><ui-icon name="plus" />Nowa koperta</button>
+    }
   </ui-page-header>
 
   @if (message()) {
@@ -19,7 +21,9 @@
 
   @if (data(); as d) {
     @if (empty()) {
-      @if (proposal.value(); as p) {
+      @if (!canWrite()) {
+        <ui-card><ui-empty icon="envelope" heading="Nie ma jeszcze kopert" /></ui-card>
+      } @else if (proposal.value(); as p) {
         @if (p.items.length) {
           <app-envelope-proposal [proposal]="p" [month]="month()" (saved)="refresh($event)" />
         } @else {
@@ -39,12 +43,14 @@
       @if (!d.hasPlan) {
         <ui-notice kind="info">
           <p>Na {{ monthLabel() }} nie ma jeszcze planu.</p>
-          @if (d.previousHasPlan) {
-            <button uiButton [small]="true" type="button" class="copy" [busy]="copying()" (click)="copy()">
-              <ui-icon name="copy" />Skopiuj plan z miesiąca {{ previousLabel() }}
-            </button>
-          } @else {
-            <p>Otwórz kopertę i wpisz plan.</p>
+          @if (canWrite()) {
+            @if (d.previousHasPlan) {
+              <button uiButton [small]="true" type="button" class="copy" [busy]="copying()" (click)="copy()">
+                <ui-icon name="copy" />Skopiuj plan z miesiąca {{ previousLabel() }}
+              </button>
+            } @else {
+              <p>Otwórz kopertę i wpisz plan.</p>
+            }
           }
         </ui-notice>
       }
@@ -64,8 +70,10 @@
               <span class="dot err" aria-hidden="true">!</span>
               <span class="grow"
                 ><strong class="down">{{ overLabel(d.totals.over) }} ponad plan:</strong> {{ overNames() }}.
-                Otwórz kopertę i dołóż z innej.</span
-              >
+                @if (canWrite()) {
+                  Otwórz kopertę i dołóż z innej.
+                }
+              </span>
             </p>
           } @else if (d.hasPlan) {
             <p class="line">
@@ -162,11 +170,13 @@
   (saved)="refresh($event)"
   (edit)="edit()"
 />
-<app-envelope-form
-  [(open)]="editing"
-  [envelope]="editTarget()"
-  [envelopes]="data()?.envelopes ?? []"
-  [categories]="categories.value() ?? []"
-  [month]="month()"
-  (saved)="refresh($event)"
-/>
+@if (canWrite()) {
+  <app-envelope-form
+    [(open)]="editing"
+    [envelope]="editTarget()"
+    [envelopes]="data()?.envelopes ?? []"
+    [categories]="categories.value() ?? []"
+    [month]="month()"
+    (saved)="refresh($event)"
+  />
+}

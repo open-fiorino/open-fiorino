@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import {
   Button,
   Card,
@@ -37,7 +38,9 @@ import type { LoanSummary } from './model';
   template: `
     <div class="stack">
       <ui-page-header heading="Kredyty" [lead]="'Stan na ' + today">
-        <a uiButton routerLink="/kredyty/nowy"><ui-icon name="plus" />Dodaj kredyt</a>
+        @if (canWrite()) {
+          <a uiButton routerLink="/kredyty/nowy"><ui-icon name="plus" />Dodaj kredyt</a>
+        }
       </ui-page-header>
 
       @if (loans.error(); as e) {
@@ -64,9 +67,15 @@ import type { LoanSummary } from './model';
             <ui-empty
               icon="home"
               heading="Zobacz, ile zostało do spłaty"
-              text="Wpisz kredyt z umowy. Pokażemy saldo, harmonogram rat i to, ile da nadpłata."
+              [text]="
+                canWrite()
+                  ? 'Wpisz kredyt z umowy. Pokażemy saldo, harmonogram rat i to, ile da nadpłata.'
+                  : 'Nie ma jeszcze żadnego kredytu. Gdy się pojawi, będzie tu saldo i harmonogram rat.'
+              "
             >
-              <a uiButton routerLink="/kredyty/nowy">Dodaj kredyt</a>
+              @if (canWrite()) {
+                <a uiButton routerLink="/kredyty/nowy">Dodaj kredyt</a>
+              }
             </ui-empty>
           </ui-card>
         }
@@ -85,6 +94,7 @@ import type { LoanSummary } from './model';
 })
 export class LoansPage {
   protected readonly errorText = errorText;
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly today = day(new Date().toISOString());
   protected readonly loans = get<LoanSummary[]>(() => ({ url: 'loans' }));
   protected readonly plain = (x: number) => money(x, { digits: 0 });

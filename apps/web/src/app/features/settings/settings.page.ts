@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Auth } from '../../core/auth';
 import { PageHeader } from '../../ui';
 import { AccountsCard } from './accounts-card';
 import { AgentAccess } from './agent-access';
@@ -41,12 +42,16 @@ import { TwoFactorCard } from './two-factor-card';
       <app-password-card />
       <app-two-factor-card />
       <app-sessions-card />
-      <app-categories-card />
-      <app-accounts-card />
+      @if (canWrite()) {
+        <app-categories-card />
+        <app-accounts-card />
+      }
       <app-agent-access />
       <app-data-card />
       <app-help-card />
     </div>
   `,
 })
-export class SettingsPage {}
+export class SettingsPage {
+  protected readonly canWrite = inject(Auth).canWrite;
+}

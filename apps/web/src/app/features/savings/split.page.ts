@@ -10,6 +10,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import {
   Actions,
@@ -77,6 +78,7 @@ const KINDS: Option<Kind>[] = [
 })
 export class SplitPage {
   private readonly api = inject(Api);
+  protected readonly canWrite = inject(Auth).canWrite;
   readonly initial = input<string>(undefined, { alias: 'month' });
   private readonly day = today();
   protected readonly month = linkedSignal(() => {

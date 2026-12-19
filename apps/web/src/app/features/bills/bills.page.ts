@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
   Button,
@@ -61,6 +62,7 @@ const VIEWS: Option<View>[] = [
   styleUrl: './bills.page.css',
 })
 export class BillsPage {
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly overview = get<Overview>(() => ({ url: 'bills' }));
   protected readonly accounts = get<{ id: number; name: string; level: string }[]>(() => ({
     url: 'bank/accounts',

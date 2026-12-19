@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Auth } from '../../core/auth';
 import {
   Card,
   Details,
@@ -107,7 +108,7 @@ const LONG = {
                   {{ a.name }} · {{ a.broker }}: <strong class="num nowrap">{{ a.paid | money }}</strong>
                   <span class="meta">{{ origin(a) }}</span>
                 </span>
-                @if (a.canChange) {
+                @if (a.canChange && canWrite()) {
                   <button uiButton="link" type="button" (click)="edit(a)">Popraw wpłaty</button>
                 }
               </li>
@@ -123,10 +124,12 @@ const LONG = {
             }
           </p>
           <p class="meta">
-            Wpłaty liczymy z operacji na rachunku typu {{ name() }}. Dodasz go w Ustawieniach.
+            Wpłaty liczymy z operacji na rachunku typu {{ name() }}.{{
+              canWrite() ? ' Dodasz go w Ustawieniach.' : ''
+            }}
           </p>
         }
-        @if (kind() === 'ikze' && person().me) {
+        @if (kind() === 'ikze' && person().me && canWrite()) {
           <app-ikze-settings
             [year]="year()"
             [person]="person()"
@@ -140,7 +143,9 @@ const LONG = {
         </ui-details>
       }
     </ui-card>
-    <app-paid-dialog [account]="editing()" [year]="year()" [(open)]="editOpen" (saved)="changed.emit()" />
+    @if (canWrite()) {
+      <app-paid-dialog [account]="editing()" [year]="year()" [(open)]="editOpen" (saved)="changed.emit()" />
+    }
   `,
   styles: `
     .head {
@@ -211,6 +216,7 @@ export class LimitCard {
   readonly business = input<number | null>(null);
   readonly changed = output();
 
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly plan = signal(0);
   protected readonly editing = signal<ReliefAccount | null>(null);
   protected readonly editOpen = signal(false);

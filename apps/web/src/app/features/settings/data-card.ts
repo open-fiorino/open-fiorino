@@ -1,9 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api } from '../../core/api';
+import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Auth } from '../../core/auth';
 import { Actions, Button, Card, Dialog, Field, Form, Icon, UiInput } from '../../ui';
+
+interface Person {
+  id: number;
+  name: string;
+  role: string;
+  disabled: boolean;
+  you: boolean;
+}
 
 /** Download everything as JSON, or delete the account with all its data. */
 @Component({
@@ -35,6 +43,16 @@ import { Actions, Button, Card, Dialog, Field, Form, Icon, UiInput } from '../..
           Usuniemy konto {{ auth.user()?.email }} i wszystkie jego dane. Tego nie da się cofnąć, więc najpierw
           możesz pobrać kopię.
         </p>
+        @if (heirs().length) {
+          <ui-field label="Kto przejmie dom" hint="Ta osoba zostanie właścicielem domu">
+            <select uiInput name="successor" required [(ngModel)]="successor">
+              <option [ngValue]="null" disabled>Wybierz osobę</option>
+              @for (p of heirs(); track p.id) {
+                <option [ngValue]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </ui-field>
+        }
         <ui-field label="Hasło" hint="Wpisz, żeby potwierdzić"
           ><input
             uiInput
@@ -73,9 +91,27 @@ export class DataCard {
   protected readonly form = new Submit();
   protected readonly open = signal(false);
   protected readonly password = signal('');
+  protected readonly successor = signal<number | null>(null);
+  private readonly household = get<{ people: Person[] }>(() =>
+    this.open() && this.auth.user()?.role === 'owner' ? { url: 'household' } : undefined,
+  );
+  /** An owner who is the only one with the role hands the household to someone with access. */
+  protected readonly heirs = computed(() => {
+    const people = this.household.value()?.people ?? [];
+    if (people.some((p) => !p.you && !p.disabled && p.role === 'owner')) return [];
+    return people.filter((p) => !p.you && !p.disabled);
+  });
 
   protected async remove() {
-    if (!(await this.form.run(() => this.api.post('auth/delete', { password: this.password() })))) return;
+    if (
+      !(await this.form.run(() =>
+        this.api.post('auth/delete', {
+          password: this.password(),
+          successor: this.heirs().length ? (this.successor() ?? undefined) : undefined,
+        }),
+      ))
+    )
+      return;
     this.open.set(false);
     this.auth.forget();
   }

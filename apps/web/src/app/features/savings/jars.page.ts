@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import {
   Button,
@@ -48,6 +49,7 @@ import { type Jar, type JarList, type Overview, today } from './model';
 })
 export class JarsPage {
   private readonly api = inject(Api);
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly day = today();
   protected readonly list = get<JarList>(() => ({ url: 'savings/jars', query: { day: this.day } }));
   protected readonly overview = get<Overview>(() => ({ url: 'savings', query: { day: this.day } }));

@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, effect, linkedSignal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
   Button,
@@ -146,6 +155,7 @@ export class InvestmentsPage {
     { value: 'pct' as const, label: '%' },
   ]);
   protected readonly errorText = errorText;
+  protected readonly canWrite = inject(Auth).canWrite;
 
   private readonly url = urlState({
     konto: '',

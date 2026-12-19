@@ -84,6 +84,8 @@ export interface Todo {
   action: string;
   link: string;
   query?: Record<string, string>;
+  /** The action changes household data, so only owners and managers get the button. */
+  write: boolean;
 }
 
 const expenses = (n: number) => plural(n, 'wydatek', 'wydatki', 'wydatków');
@@ -98,6 +100,7 @@ export function todos(d: Dashboard): Todo[] {
       action: 'Przypisz',
       link: '/transakcje',
       query: { category: 'none', kind: 'expense' },
+      write: true,
     });
   }
   if (t.noEnvelope && d.methods.budget === 'envelopes') {
@@ -106,6 +109,7 @@ export function todos(d: Dashboard): Todo[] {
       action: 'Zobacz',
       link: '/transakcje',
       query: { from: d.budget.from, to: d.budget.to, kind: 'expense', envelope: 'none' },
+      write: false,
     });
   }
   if (t.noPrices.length) {
@@ -113,6 +117,7 @@ export function todos(d: Dashboard): Todo[] {
       text: `Bez aktualnych cen: ${t.noPrices.join(', ')}`,
       action: 'Popraw',
       link: '/inwestycje',
+      write: true,
     });
   }
   return list;

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import {
   Actions,
@@ -51,7 +52,10 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (saved.error(); as e) {
+    @if (!canWrite()) {
+      <ui-notice>Twoja rola w domu pozwala tylko oglądać, więc kredytu nie da się tu zapisać.</ui-notice>
+      <a uiButton="secondary" [routerLink]="id() ? ['/kredyty', id()] : '/kredyty'">Wróć do kredytów</a>
+    } @else if (saved.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     } @else if (id() && !filled()) {
       <ui-card><ui-skeleton [block]="260" /></ui-card>
@@ -319,6 +323,7 @@ import {
 export class LoanFormPage {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly form = new Submit();
   /** Set when editing a saved loan. */
   readonly id = input<string>();

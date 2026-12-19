@@ -11,6 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get, getPage, type Page } from '../../core/api';
+import { Auth } from '../../core/auth';
 import {
   Amount,
   Button,
@@ -130,6 +131,7 @@ type FilterKey = keyof typeof EMPTY;
 })
 export class TransactionsPage {
   private readonly api = inject(Api);
+  protected readonly canWrite = inject(Auth).canWrite;
   /** Filters from a link, e.g. spending without an envelope: `?from=…&to=…&kind=expense&envelope=none`. */
   readonly from = input<string>();
   readonly to = input<string>();

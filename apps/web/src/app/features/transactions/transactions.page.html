@@ -1,7 +1,11 @@
 <div class="stack">
   <ui-page-header heading="Transakcje" lead="Wyciągi z banku i wydatki gotówką w jednym miejscu.">
-    <a uiButton="secondary" routerLink="/import"><ui-icon name="import" />Wgraj wyciąg</a>
-    <button uiButton type="button" (click)="adding.set(true)"><ui-icon name="plus" />Dodaj transakcję</button>
+    @if (canWrite()) {
+      <a uiButton="secondary" routerLink="/import"><ui-icon name="import" />Wgraj wyciąg</a>
+      <button uiButton type="button" (click)="adding.set(true)">
+        <ui-icon name="plus" />Dodaj transakcję
+      </button>
+    }
   </ui-page-header>
 
   @if (message()) {
@@ -33,11 +37,13 @@
     }
   }
 
-  <app-assign-panel
-    [categories]="categories.value() ?? []"
-    [version]="version()"
-    (changed)="refresh('', true)"
-  />
+  @if (canWrite()) {
+    <app-assign-panel
+      [categories]="categories.value() ?? []"
+      [version]="version()"
+      (changed)="refresh('', true)"
+    />
+  }
 
   <ui-card>
     @if (!blank()) {
@@ -114,7 +120,7 @@
     }
     @if (rows(); as r) {
       @if (r.total) {
-        @if (checked().length) {
+        @if (canWrite() && checked().length) {
           <app-bulk-bar
             [ids]="checked()"
             [categories]="categories.value() ?? []"
@@ -127,14 +133,16 @@
           <table>
             <thead>
               <tr>
-                <th scope="col" class="select">
-                  <input
-                    type="checkbox"
-                    aria-label="Zaznacz wszystkie na tej stronie"
-                    [checked]="allChecked()"
-                    (change)="checkAll($any($event.target).checked)"
-                  />
-                </th>
+                @if (canWrite()) {
+                  <th scope="col" class="select">
+                    <input
+                      type="checkbox"
+                      aria-label="Zaznacz wszystkie na tej stronie"
+                      [checked]="allChecked()"
+                      (change)="checkAll($any($event.target).checked)"
+                    />
+                  </th>
+                }
                 <th scope="col">Transakcja</th>
                 <th scope="col">Data</th>
                 <th scope="col">Konto</th>
@@ -145,16 +153,18 @@
             <tbody>
               @for (t of r.items; track t.id) {
                 <tr>
-                  <td class="select">
-                    @if (!t.personal) {
-                      <input
-                        type="checkbox"
-                        [attr.aria-label]="'Zaznacz: ' + (t.description || t.counterparty)"
-                        [checked]="isChecked(t.id)"
-                        (change)="check(t.id, $any($event.target).checked)"
-                      />
-                    }
-                  </td>
+                  @if (canWrite()) {
+                    <td class="select">
+                      @if (!t.personal) {
+                        <input
+                          type="checkbox"
+                          [attr.aria-label]="'Zaznacz: ' + (t.description || t.counterparty)"
+                          [checked]="isChecked(t.id)"
+                          (change)="check(t.id, $any($event.target).checked)"
+                        />
+                      }
+                    </td>
+                  }
                   <th scope="row" class="lead">
                     @if (t.personal) {
                       {{ t.description }}
@@ -211,7 +221,9 @@
                           [small]="true"
                           type="button"
                           [attr.aria-label]="
-                            categoryText(t) + ', zmień kategorię: ' + (t.description || t.counterparty)
+                            categoryText(t) +
+                            (canWrite() ? ', zmień kategorię: ' : ', szczegóły: ') +
+                            (t.description || t.counterparty)
                           "
                           (click)="open(t)"
                         >
@@ -228,16 +240,20 @@
         <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
       } @else {
         @if (blank()) {
-          <ui-empty
-            icon="receipt"
-            heading="Zobacz, na co idą pieniądze"
-            text="Wgraj wyciąg z banku. Rozpoznamy kategorie, a przelewy między własnymi kontami pominiemy w wydatkach."
-          >
-            <a uiButton routerLink="/import">Wgraj wyciąg</a>
-            <button uiButton="secondary" type="button" (click)="adding.set(true)">
-              Dodaj wydatek gotówką
-            </button>
-          </ui-empty>
+          @if (canWrite()) {
+            <ui-empty
+              icon="receipt"
+              heading="Zobacz, na co idą pieniądze"
+              text="Wgraj wyciąg z banku. Rozpoznamy kategorie, a przelewy między własnymi kontami pominiemy w wydatkach."
+            >
+              <a uiButton routerLink="/import">Wgraj wyciąg</a>
+              <button uiButton="secondary" type="button" (click)="adding.set(true)">
+                Dodaj wydatek gotówką
+              </button>
+            </ui-empty>
+          } @else {
+            <ui-empty icon="receipt" heading="Brak transakcji" />
+          }
         } @else {
           <ui-empty icon="search" heading="Nic nie pasuje do filtrów">
             <button uiButton="secondary" type="button" (click)="text.set(''); clear()">Wyczyść filtry</button>
@@ -253,8 +269,10 @@
         <ui-details label="Co to jest">
           <p class="meta">
             Zakupy, które ktoś z domu ukrył przed Tobą, na przykład prezenty. Widzisz tylko sumę za miesiąc,
-            bez dat, opisów i kategorii. Liczy się do wydatków i salda, ale do żadnej koperty. Swój zakup
-            ukryjesz w szczegółach transakcji, w części „Kto widzi”.
+            bez dat, opisów i kategorii. Liczy się do wydatków i salda, ale do żadnej koperty.
+            @if (canWrite()) {
+              Swój zakup ukryjesz w szczegółach transakcji, w części „Kto widzi”.
+            }
           </p>
         </ui-details>
         <ul class="people">
@@ -279,7 +297,7 @@
         <p class="meta">
           Transakcja z tym słowem w opisie trafia do kategorii. Wybór ręczny ma pierwszeństwo.
         </p>
-        <app-rules-list [rules]="rules.value()!" (remove)="removeRule($event)" />
+        <app-rules-list [rules]="rules.value()!" [editable]="canWrite()" (remove)="removeRule($event)" />
       </ui-details>
     </ui-card>
   }
@@ -292,9 +310,11 @@
   [people]="personal.value()?.people ?? []"
   (saved)="refresh($event)"
 />
-<app-add-transaction-dialog
-  [(open)]="adding"
-  [accounts]="accounts.value() ?? []"
-  [categories]="categories.value() ?? []"
-  (saved)="refresh($event)"
-/>
+@if (canWrite()) {
+  <app-add-transaction-dialog
+    [(open)]="adding"
+    [accounts]="accounts.value() ?? []"
+    [categories]="categories.value() ?? []"
+    (saved)="refresh($event)"
+  />
+}

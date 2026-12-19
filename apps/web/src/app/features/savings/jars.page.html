@@ -3,7 +3,9 @@
     heading="Skarbonki"
     lead="Stała kwota co miesiąc na większy cel. Pieniądze zostają na kontach i nie wracają do kopert."
   >
-    <button uiButton type="button" (click)="add()"><ui-icon name="plus" />Nowa skarbonka</button>
+    @if (canWrite()) {
+      <button uiButton type="button" (click)="add()"><ui-icon name="plus" />Nowa skarbonka</button>
+    }
   </ui-page-header>
 
   @if (list.error(); as e) {
@@ -20,9 +22,11 @@
       <ui-notice kind="info">
         <div class="toast">
           <span>Dodatek „Skarbonki celowe” jest wyłączony, więc Pulpit ich nie pokazuje.</span>
-          <button uiButton [small]="true" type="button" [busy]="act.busy()" (click)="enable()">
-            Włącz dodatek
-          </button>
+          @if (canWrite()) {
+            <button uiButton [small]="true" type="button" [busy]="act.busy()" (click)="enable()">
+              Włącz dodatek
+            </button>
+          }
         </div>
       </ui-notice>
     }
@@ -76,14 +80,16 @@
               <p class="wide meta">
                 Dziś powinno być <span class="num nowrap">{{ j.shouldBe | money }}</span> (kreska na pasku).
               </p>
-              <span class="wide row">
-                <button uiButton="secondary" [small]="true" type="button" (click)="deposit(j)">
-                  Odłóż albo wyjmij
-                </button>
-                <button uiButton="link" [small]="true" type="button" (click)="edit(j)">
-                  <ui-icon name="edit" />Zmień
-                </button>
-              </span>
+              @if (canWrite()) {
+                <span class="wide row">
+                  <button uiButton="secondary" [small]="true" type="button" (click)="deposit(j)">
+                    Odłóż albo wyjmij
+                  </button>
+                  <button uiButton="link" [small]="true" type="button" (click)="edit(j)">
+                    <ui-icon name="edit" />Zmień
+                  </button>
+                </span>
+              }
             </li>
           }
         </ul>
@@ -104,12 +110,18 @@
         <ui-empty
           icon="jar"
           heading="Nie ma jeszcze skarbonek"
-          text="Wakacje, prezenty, ubezpieczenie auta? Podaj cel, termin i kwotę co miesiąc, a pokażemy, czy zdążycie."
+          [text]="
+            canWrite()
+              ? 'Wakacje, prezenty, ubezpieczenie auta? Podaj cel, termin i kwotę co miesiąc, a pokażemy, czy zdążycie.'
+              : 'Skarbonki pokażą cel, termin i kwotę co miesiąc.'
+          "
         >
           <a uiButton="secondary" routerLink="/oszczedzanie" [queryParams]="{ metoda: 'jars' }"
             >Metody oszczędzania</a
           >
-          <button uiButton type="button" (click)="add()">Dodaj skarbonkę</button>
+          @if (canWrite()) {
+            <button uiButton type="button" (click)="add()">Dodaj skarbonkę</button>
+          }
         </ui-empty>
       </ui-card>
     }
@@ -118,5 +130,7 @@
   }
 </div>
 
-<app-jar-form [(open)]="editing" [jar]="target()" [day]="day" (saved)="refresh($event)" />
-<app-jar-deposit [(open)]="depositing" [jar]="target()" [day]="day" (saved)="refresh($event)" />
+@if (canWrite()) {
+  <app-jar-form [(open)]="editing" [jar]="target()" [day]="day" (saved)="refresh($event)" />
+  <app-jar-deposit [(open)]="depositing" [jar]="target()" [day]="day" (saved)="refresh($event)" />
+}

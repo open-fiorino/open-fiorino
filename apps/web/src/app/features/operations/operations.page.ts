@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { urlState } from '../../core/url-state';
 import { Api, errorText, get, getPage, type Page } from '../../core/api';
+import { Auth } from '../../core/auth';
 import {
   Button,
   Card,
@@ -177,19 +178,21 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
                                   ? 'z maila'
                                   : 'ręcznie'
                             }}</ui-pill>
-                            @if (confirming() === o.id) {
-                              <button uiButton="danger" [small]="true" type="button" (click)="remove(o.id)">
-                                Usuń
-                              </button>
-                            } @else {
-                              <button
-                                uiButton="icon"
-                                type="button"
-                                [attr.aria-label]="'Usuń operację ' + label(o.type)"
-                                (click)="confirming.set(o.id)"
-                              >
-                                <ui-icon name="trash" />
-                              </button>
+                            @if (canWrite()) {
+                              @if (confirming() === o.id) {
+                                <button uiButton="danger" [small]="true" type="button" (click)="remove(o.id)">
+                                  Usuń
+                                </button>
+                              } @else {
+                                <button
+                                  uiButton="icon"
+                                  type="button"
+                                  [attr.aria-label]="'Usuń operację ' + label(o.type)"
+                                  (click)="confirming.set(o.id)"
+                                >
+                                  <ui-icon name="trash" />
+                                </button>
+                              }
                             }
                           </span>
                         }
@@ -205,9 +208,15 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
               <ui-empty
                 icon="list"
                 heading="Tu zobaczysz każdy zakup, sprzedaż i dywidendę"
-                text="Wgraj historię rachunku od maklera albo dodaj transakcję ręcznie, a operacje pojawią się na tej liście."
+                [text]="
+                  canWrite()
+                    ? 'Wgraj historię rachunku od maklera albo dodaj transakcję ręcznie, a operacje pojawią się na tej liście.'
+                    : 'Operacje pojawią się na tej liście, gdy na rachunkach będą transakcje.'
+                "
               >
-                <a uiButton routerLink="/import">Wgraj plik od maklera</a>
+                @if (canWrite()) {
+                  <a uiButton routerLink="/import">Wgraj plik od maklera</a>
+                }
               </ui-empty>
             } @else {
               <ui-empty icon="search" heading="Nic nie pasuje do filtrów">
@@ -230,6 +239,7 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
 })
 export class OperationsPage {
   private readonly api = inject(Api);
+  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly errorText = errorText;
   protected readonly types = Object.entries(TYPES);
   protected readonly size = 50;

@@ -25,6 +25,7 @@ import { Card, Field, Notice, UiInput } from '../../ui';
             ><input
               uiInput
               maxlength="60"
+              [readonly]="u.role !== 'owner'"
               [ngModel]="u.household"
               (change)="save('household', $any($event.target).value)"
           /></ui-field>

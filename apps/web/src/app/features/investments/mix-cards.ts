@@ -98,8 +98,8 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
       flex: 1 1 280px;
     }
     .parts strong {
-      font-size: 1.25rem;
-      letter-spacing: -0.02em;
+      font-size: var(--type-xl);
+      letter-spacing: var(--tight);
     }
     .two {
       display: grid;
@@ -108,7 +108,7 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
     }
     h3 {
       margin: 0 0 12px;
-      font-size: 1rem;
+      font-size: var(--type-base);
     }
   `,
 })

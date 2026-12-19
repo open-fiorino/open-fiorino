@@ -19,6 +19,7 @@ import {
   Skeleton,
   Stat,
   Table,
+  Stats,
 } from '../../ui';
 import { LossesCard } from './losses-card';
 import { COUNTRIES, defaultYear, type Pit38, type TaxYear } from './model';
@@ -30,6 +31,7 @@ import { SalesTable } from './sales-table';
 @Component({
   selector: 'app-tax-page',
   imports: [
+    Stats,
     Button,
     Card,
     DayPipe,

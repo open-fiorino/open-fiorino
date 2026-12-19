@@ -24,6 +24,8 @@ import {
   Skeleton,
   Stat,
   Table,
+  Stats,
+  Facts,
 } from '../../ui';
 import { BusinessForm } from './business-form';
 import { LeaseForm } from './lease-form';
@@ -48,6 +50,8 @@ import {
 @Component({
   selector: 'app-business-page',
   imports: [
+    Facts,
+    Stats,
     BarChart,
     BusinessForm,
     Button,

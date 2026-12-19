@@ -29,6 +29,7 @@ import {
   PageHeader,
   plural,
   Stat,
+  Stats,
 } from '../../ui';
 import { BufferCover } from './buffer-cover';
 import { EnvelopeDialog } from './envelope-dialog';
@@ -50,6 +51,7 @@ import { NextMonth } from './next-month';
 @Component({
   selector: 'app-envelopes-page',
   imports: [
+    Stats,
     BufferCover,
     Button,
     Card,

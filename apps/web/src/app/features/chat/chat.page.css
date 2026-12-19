@@ -12,7 +12,7 @@
 }
 .fresh {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--type-l);
   font-weight: 500;
 }
 .messages {
@@ -30,7 +30,7 @@
   align-self: flex-end;
   max-width: min(520px, 90%);
   padding: 12px 16px;
-  border-radius: 18px 18px 6px 18px;
+  border-radius: var(--radius-l) var(--radius-l) var(--radius-xs) var(--radius-l);
   background: var(--sunk);
   overflow-wrap: anywhere;
 }
@@ -45,7 +45,7 @@
   overflow-wrap: anywhere;
 }
 .answer article > p:first-child {
-  font-size: 1.0625rem;
+  font-size: var(--type-l);
   font-weight: 500;
 }
 .links,
@@ -98,7 +98,7 @@
   min-height: 44px;
   padding: 8px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-s);
   background: transparent;
   text-align: left;
 }

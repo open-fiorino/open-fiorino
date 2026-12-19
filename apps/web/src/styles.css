@@ -11,6 +11,7 @@
   --text-2: #64615a;
   --context: #a9a69b;
   --action: #17160f;
+  --action-hover: #3a372e;
   --focus: #3f49b8;
   --money: #c4683a;
   --money-soft: #fbe7d8;
@@ -34,8 +35,30 @@
   --shared: #484d58;
   /* Chart readouts and the closing blocks of the welcome page. */
   --night: #17160f;
+  --on-night-2: #cfccc2;
+  /* Corners: marks and pills, controls, cards, whole panels; --round for dots and tracks. */
+  --radius-xs: 6px;
+  --radius-s: 8px;
   --radius: 12px;
+  --radius-l: 20px;
+  --round: 99px;
   --gap: 20px;
+  /* Type: captions, small print, controls and tables, reading text, card titles, numbers, page titles. */
+  --type-xs: 0.75rem;
+  --type-s: 0.8125rem;
+  --type-m: 0.875rem;
+  --type-base: 1rem;
+  --type-l: 1.125rem;
+  --type-xl: 1.375rem;
+  --type-2xl: 1.75rem;
+  --type-3xl: 2.5rem;
+  /* The welcome page only. */
+  --type-section: clamp(2rem, 4.4vw, 3.25rem);
+  --type-hero: clamp(2.75rem, 6.4vw, 5rem);
+  --tight: -0.02em;
+  --tight-display: -0.045em;
+  /* The three pillars in one light sweep: the welcome page, signing in, the first steps. */
+  --sweep: linear-gradient(115deg, #f6dfc6 0%, #f0ccd3 42%, #d3cdf1 78%, #c9d6f7 100%);
 }
 
 /*
@@ -48,6 +71,12 @@
   --accent: #35322a;
   --accent-2: #cdb893;
   --accent-soft: color-mix(in srgb, var(--accent-2) 20%, #fff);
+  /* A breath of the accent in the corner of the one card that opens a screen. */
+  --wash: radial-gradient(
+    min(640px, 75%) 240px at 100% 0%,
+    color-mix(in srgb, var(--accent-2) 30%, transparent),
+    transparent
+  );
 }
 [data-pillar='saving'] {
   --accent: #b5532a;
@@ -86,19 +115,19 @@ h3 {
   text-wrap: balance;
 }
 h1 {
-  font-size: 2rem;
+  font-size: var(--type-2xl);
   font-weight: 500;
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tight);
 }
 h2 {
-  font-size: 1.1875rem;
+  font-size: var(--type-l);
   font-weight: 500;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tight);
 }
 h3 {
-  font-size: 1rem;
+  font-size: var(--type-base);
   font-weight: 500;
   line-height: 1.3;
 }
@@ -129,7 +158,7 @@ select:where(:not(ui-field *)) {
   min-height: 40px;
   padding: 6px 36px 6px 12px;
   border: 1px solid var(--field);
-  border-radius: 8px;
+  border-radius: var(--radius-s);
   background: var(--card)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364615A' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
     no-repeat right 12px center;
@@ -161,7 +190,7 @@ a:hover {
   font-variant-numeric: tabular-nums;
 }
 .meta {
-  font-size: 0.875rem;
+  font-size: var(--type-m);
   color: var(--text-2);
 }
 .up {
@@ -211,7 +240,7 @@ a:hover {
     --gap: 16px;
   }
   h1 {
-    font-size: 1.75rem;
+    font-size: var(--type-2xl);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -164,7 +164,7 @@ const LONG = {
       margin: 0;
     }
     .paid strong {
-      font-size: 1.5rem;
+      font-size: var(--type-xl);
     }
     .pct {
       font-weight: 500;

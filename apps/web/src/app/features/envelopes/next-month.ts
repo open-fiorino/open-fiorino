@@ -86,7 +86,7 @@ type Rest = 'keep' | 'buffer';
     }
     h3 {
       margin: 8px 0 0;
-      font-size: 1rem;
+      font-size: var(--type-base);
     }
     .name {
       min-width: 0;

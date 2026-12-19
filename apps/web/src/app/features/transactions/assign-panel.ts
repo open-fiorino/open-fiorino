@@ -120,7 +120,7 @@ const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
   `,
   styles: `
     h2 {
-      font-size: 1.125rem;
+      font-size: var(--type-l);
     }
     ul {
       display: flex;

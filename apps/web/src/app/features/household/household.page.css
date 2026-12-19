@@ -37,7 +37,7 @@ dl {
   gap: 2px 12px;
   width: 100%;
   margin: 4px 0 0;
-  font-size: 0.9375rem;
+  font-size: var(--type-m);
 }
 dt {
   color: var(--text-2);
@@ -66,7 +66,7 @@ dd {
   align-items: flex-start;
 }
 .total {
-  font-size: 1.0625rem;
+  font-size: var(--type-l);
 }
 .groups {
   display: grid;
@@ -80,7 +80,7 @@ dd {
   min-width: 0;
 }
 .groups h3 {
-  font-size: 1rem;
+  font-size: var(--type-base);
 }
 .entry {
   display: flex;

@@ -166,7 +166,7 @@ const SLOT = 6;
     }
     .plot {
       position: relative;
-      border-radius: 4px;
+      border-radius: var(--radius-xs);
       touch-action: pan-y;
       cursor: crosshair;
     }
@@ -176,7 +176,7 @@ const SLOT = 6;
     }
     text {
       fill: var(--text-2);
-      font-size: 0.75rem;
+      font-size: var(--type-xs);
       font-variant-numeric: tabular-nums;
     }
     .grid {
@@ -256,11 +256,11 @@ const SLOT = 6;
       max-width: 240px;
       margin-left: 14px;
       padding: 12px 14px;
-      border-radius: 8px;
+      border-radius: var(--radius-s);
       background: var(--night);
       box-shadow: 0 4px 16px rgb(23 22 15 / 0.16);
       color: #fff;
-      font-size: 0.875rem;
+      font-size: var(--type-m);
       line-height: 1.4;
       pointer-events: none;
     }
@@ -269,11 +269,11 @@ const SLOT = 6;
       transform: translateX(-100%);
     }
     .tip .meta {
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
     }
     .tip .meta,
     .pair {
-      color: #cfccc2;
+      color: var(--on-night-2);
     }
     .pair strong {
       color: #fff;
@@ -294,7 +294,7 @@ const SLOT = 6;
       width: 9px;
       height: 9px;
       border: 2px solid #fff;
-      border-radius: 99px;
+      border-radius: var(--round);
       background: #fff;
     }
     .event i.sell {

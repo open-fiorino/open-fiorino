@@ -10,7 +10,13 @@ export const VIEWS = [
   '/transakcje',
   '/koperty',
   '/inwestycje',
-  '/operacje',
+  '/inwestycje/aktywa',
+  '/inwestycje/aktywa?widok=mapa',
+  '/inwestycje/operacje',
+  '/inwestycje/wyniki',
+  '/inwestycje/dywidendy',
+  '/inwestycje/sklad',
+  '/inwestycje/rachunki',
   '/podatki',
   '/kredyty',
   '/kredyty/nowy',
@@ -195,10 +201,15 @@ export async function seed(page: Page): Promise<string[]> {
     data: { email: `czeka-${Date.now()}@example.com`, role: 'viewer' },
   });
   const loanId = (await loan.json()).id;
+  const [typed] = (await (await page.request.get('/api/investments/operations?source=manual')).json()).items;
+  const [bought] = (await (await page.request.get('/api/investments/operations?type=buy')).json()).items;
   return [
     `/kredyty/${loanId}`,
     `/kredyty/${loanId}/edytuj`,
     `/zapytaj?rozmowa=${(await chat.json()).threadId}`,
     `/domownicy?podglad=${kid.id}`,
+    `/inwestycje/operacje?operacja=${typed.id}`,
+    `/inwestycje/aktywa/${bought.instrumentId}`,
+    `/inwestycje/aktywa/${bought.instrumentId}?operacja=${bought.id}`,
   ];
 }

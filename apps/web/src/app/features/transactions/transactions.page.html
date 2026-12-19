@@ -14,12 +14,12 @@
 
   @if (totals.value(); as s) {
     @if (!blank()) {
-      <ui-card>
-        <div class="stats">
+      <ui-card [wash]="true">
+        <ui-stats>
           <ui-stat label="Wydatki">{{ -s.expenses | money: 'sign' }}</ui-stat>
           <ui-stat label="Wpływy">{{ s.income | money: 'sign' }}</ui-stat>
           <ui-stat label="Transakcje">{{ s.count }}</ui-stat>
-        </div>
+        </ui-stats>
         @if (s.transfers) {
           <p class="meta">
             Przelewy między własnymi kontami ({{ s.transfers }}) nie liczą się do wydatków ani wpływów.

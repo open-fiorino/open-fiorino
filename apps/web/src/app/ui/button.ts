@@ -15,17 +15,17 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       min-height: 42px;
       padding: 0 16px;
       border: 1px solid var(--action);
-      border-radius: 8px;
+      border-radius: var(--radius-s);
       background: var(--action);
       color: #fff;
-      font-size: 0.9375rem;
+      font-size: var(--type-m);
       font-weight: 500;
       line-height: 1.2;
       text-decoration: none;
       white-space: nowrap;
     }
     :host:hover {
-      background: #3a372e;
+      background: var(--action-hover);
     }
     :host:active {
       transform: scale(0.98);
@@ -51,6 +51,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       text-decoration: underline;
       text-decoration-color: var(--control);
       text-underline-offset: 3px;
+    }
+    /* Beside a card title the text sets the height of the line. */
+    :host(.v-link[uiCardActions]) {
+      margin-block: -9px;
     }
     :host(.v-icon) {
       width: 40px;
@@ -79,7 +83,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     :host(:disabled) {
       border-color: var(--sunk);
       background: var(--sunk);
-      color: #706d64;
+      color: var(--text-2);
       cursor: not-allowed;
       transform: none;
     }

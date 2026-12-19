@@ -49,7 +49,7 @@ import { type CalendarEvent, EVENT_WORDS, signed } from './model';
       flex: none;
       width: 12px;
       height: 12px;
-      border-radius: 99px;
+      border-radius: var(--round);
       background: var(--accent);
     }
     .mark.price {
@@ -75,7 +75,7 @@ import { type CalendarEvent, EVENT_WORDS, signed } from './model';
     }
     .sub {
       display: block;
-      font-size: 0.875rem;
+      font-size: var(--type-m);
     }
     .amount {
       white-space: nowrap;

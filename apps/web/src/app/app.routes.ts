@@ -38,13 +38,9 @@ export const routes: Routes = [
       {
         path: 'inwestycje',
         title: 'Inwestycje',
-        loadComponent: () => import('./features/investments/investments.page').then((m) => m.InvestmentsPage),
+        loadChildren: () => import('./features/investments/investments.routes').then((m) => m.routes),
       },
-      {
-        path: 'operacje',
-        title: 'Operacje na rachunkach',
-        loadComponent: () => import('./features/operations/operations.page').then((m) => m.OperationsPage),
-      },
+      { path: 'operacje', pathMatch: 'full', redirectTo: 'inwestycje/operacje' },
       {
         path: 'podatki',
         title: 'PIT-38',

@@ -127,7 +127,7 @@ import { Actions, Button, Card, Details, Field, Form, Icon, Notice, Pill, Qr, Ui
       padding: 0;
       list-style: none;
       font-family: ui-monospace, monospace;
-      font-size: 1rem;
+      font-size: var(--type-base);
     }
     .steps {
       margin: 0;
@@ -135,7 +135,7 @@ import { Actions, Button, Card, Details, Field, Form, Icon, Notice, Pill, Qr, Ui
     }
     .key {
       overflow-wrap: anywhere;
-      font-size: 0.9375rem;
+      font-size: var(--type-m);
       letter-spacing: 0.05em;
     }
   `,

@@ -100,7 +100,7 @@ test('screens, instruments, envelopes and loans open on their own screens', asyn
   box = await openSearch(page);
   await box.fill('AAA');
   await page.getByRole('group', { name: 'Walory' }).getByRole('option').first().click();
-  await expect(page).toHaveURL(/\/inwestycje\?walor=\d+/);
+  await expect(page).toHaveURL(/\/inwestycje\/aktywa\/\d+$/);
 
   box = await openSearch(page);
   await box.fill('wyjścia');

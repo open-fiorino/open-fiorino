@@ -48,7 +48,7 @@ import { Icon } from './icon';
     .mark {
       display: inline-flex;
       padding: 12px;
-      border-radius: 12px;
+      border-radius: var(--radius);
       background: var(--accent-soft);
       color: var(--accent);
     }

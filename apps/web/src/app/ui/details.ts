@@ -20,9 +20,9 @@ import { Icon } from './icon';
       min-height: 36px;
       margin-left: -8px;
       padding: 0 12px 0 8px;
-      border-radius: 99px;
+      border-radius: var(--round);
       color: var(--text-2);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
       font-weight: 500;
       list-style: none;
       cursor: pointer;
@@ -41,9 +41,9 @@ import { Icon } from './icon';
       margin-top: 8px;
       padding: 14px;
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: var(--radius);
       background: var(--bg);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
     }
   `,
 })

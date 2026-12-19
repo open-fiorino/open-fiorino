@@ -57,7 +57,7 @@ describe('groups', () => {
 
   it('leads to the right screens', () => {
     const hits = groups('kino', ITEMS, FOUND, ALL).flatMap((g) => g.hits);
-    expect(hits.map((h) => [h.path, h.query])).toContainEqual(['/inwestycje', { walor: '2' }]);
+    expect(hits.map((h) => [h.path, h.query])).toContainEqual(['/inwestycje/aktywa/2', undefined]);
     expect(hits.map((h) => [h.path, h.query])).toContainEqual(['/koperty', { koperta: '3' }]);
     expect(hits.map((h) => h.path)).toContain('/kredyty/4');
   });

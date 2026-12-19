@@ -118,6 +118,14 @@ export interface Point {
   bought: number;
 }
 
+/** Shares of one purchase, or the part of them still held or sold at once. `id` is the purchase. */
+export interface Lot {
+  id: number;
+  date: string;
+  quantity: number;
+  cost: number;
+}
+
 export interface Holding {
   accountId: number;
   instrumentId: number;
@@ -130,6 +138,8 @@ export interface Holding {
   price: number;
   priceDate: string;
   priceSource: 'market' | 'traded';
+  /** What is still held, purchase by purchase, oldest first. */
+  lots: Lot[];
 }
 
 export interface Trade {
@@ -143,7 +153,7 @@ export interface Trade {
   /** Result of a sale. */
   result: number | null;
   /** What the sold shares cost and the days of their first and last purchase; null for a purchase. */
-  sold: { cost: number; from: string; to: string } | null;
+  sold: { cost: number; from: string; to: string; lots: Lot[] } | null;
 }
 
 /** Last value stated for an account without trades (e.g. PPK), in the view's currency. */
@@ -169,7 +179,7 @@ interface Position {
   accountId: number;
   instrumentId: number;
   /** `base`: the cost divided by the price level of its day, i.e. in money of a fixed level. */
-  lots: { date: string; quantity: number; cost: number; base: number }[];
+  lots: (Lot & { base: number })[];
   quantity: number;
   cost: number;
   base: number;
@@ -315,7 +325,7 @@ export function valuate(
       sold: null,
     };
     if (o.type === 'buy') {
-      p.lots.push({ date: o.date, quantity, cost: -amount, base: -amount / at });
+      p.lots.push({ id: o.id, date: o.date, quantity, cost: -amount, base: -amount / at });
       p.quantity += quantity;
       p.cost -= amount;
       p.base -= amount / at;
@@ -326,6 +336,7 @@ export function valuate(
       let base = 0;
       const from = p.lots[0]?.date ?? o.date;
       let to = from;
+      const lots: Lot[] = [];
       while (left > EPS && p.lots.length) {
         const lot = p.lots[0];
         const take = Math.min(left, lot.quantity);
@@ -333,6 +344,7 @@ export function valuate(
         const partBase = lot.base * (take / lot.quantity);
         cost += part;
         to = lot.date;
+        lots.push({ id: lot.id, date: lot.date, quantity: take, cost: part });
         base += partBase;
         lot.cost -= part;
         lot.base -= partBase;
@@ -344,7 +356,7 @@ export function valuate(
       // Shares of unknown origin bring neither profit nor loss.
       const proceeds = amount * ((quantity - left) / quantity);
       trade.result = proceeds - cost;
-      trade.sold = { cost, from, to };
+      trade.sold = { cost, from, to, lots };
       p.quantity = p.lots.reduce((s, l) => s + l.quantity, 0);
       p.cost = p.lots.reduce((s, l) => s + l.cost, 0);
       p.base = p.lots.reduce((s, l) => s + l.base, 0);
@@ -431,6 +443,7 @@ export function valuate(
       price: q.price,
       priceDate: q.date,
       priceSource: q.source,
+      lots: held ? p.lots.map(({ id, date, quantity, cost }) => ({ id, date, quantity, cost })) : [],
     };
   });
   const snapshots = [...stated.values()].map((s): Snapshot => ({
@@ -439,6 +452,22 @@ export function valuate(
     value: statedOn(s, to),
   }));
   return { points, holdings, snapshots, trades, oversold: [...oversold] };
+}
+
+/**
+ * What the last session with a quote changed, in PLN, and the value it is measured against. Shares bought
+ * on that very day count from their cost. null without two quotes to compare.
+ */
+export function lastSession(
+  held: Pick<Holding, 'quantity' | 'value' | 'lots'>,
+  ins: EngineInstrument,
+  fx: Fx,
+): { date: string; change: number; before: number } | null {
+  const [prev, last] = ins.prices.slice(-2);
+  if (!prev || !last || !ins.currency || held.quantity <= 0) return null;
+  const price = prev.close * fx(ins.currency, prev.date);
+  const before = held.lots.reduce((s, l) => s + (l.date >= last.date ? l.cost : l.quantity * price), 0);
+  return { date: last.date, change: held.value - before, before };
 }
 
 export interface Period {

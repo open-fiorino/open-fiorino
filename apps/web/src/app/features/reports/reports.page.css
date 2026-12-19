@@ -10,11 +10,10 @@
   gap: 4px;
 }
 .big {
-  font-size: 2rem;
+  font-size: var(--type-2xl);
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tight);
 }
-.stats,
 .pill {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));

@@ -113,7 +113,7 @@ import { debounce } from '../core/debounce';
     .heading {
       padding: 4px 8px;
       color: var(--text-2);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
       font-weight: 500;
     }
     .hit {
@@ -122,7 +122,7 @@ import { debounce } from '../core/debounce';
       gap: 4px 12px;
       min-height: 44px;
       padding: 6px 8px;
-      border-radius: 10px;
+      border-radius: var(--radius-s);
       cursor: pointer;
     }
     .hit.on {
@@ -149,13 +149,13 @@ import { debounce } from '../core/debounce';
     }
     .keys {
       margin: 0;
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
     }
     kbd {
       margin-right: 3px;
       padding: 0 5px;
       border: 1px solid var(--line);
-      border-radius: 6px;
+      border-radius: var(--radius-xs);
       background: var(--bg);
       font: inherit;
     }

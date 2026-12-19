@@ -22,7 +22,8 @@ export interface Bar {
   base?: number;
   /** Still going on: hatched. */
   pending?: boolean;
-  tone?: 'ink' | 'soft' | 'muted';
+  /** `up` and `down` are for a gain and a loss. */
+  tone?: 'ink' | 'soft' | 'muted' | 'up' | 'down';
   /** Short text above the bar. */
   text?: string;
   /** Parts drawn one on another from the bottom; `value` is their sum. */
@@ -147,7 +148,7 @@ export interface Bar {
     }
     .plot {
       position: relative;
-      border-radius: 8px;
+      border-radius: var(--radius-s);
       touch-action: pan-y;
     }
     .area {
@@ -169,7 +170,7 @@ export interface Bar {
       right: calc(100% + 8px);
       transform: translateY(-50%);
       color: var(--text-2);
-      font-size: 0.75rem;
+      font-size: var(--type-xs);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
@@ -185,7 +186,7 @@ export interface Bar {
     }
     .col.on {
       background: var(--accent-soft);
-      border-radius: 12px 12px 0 0;
+      border-radius: var(--radius) var(--radius) 0 0;
     }
     .bar,
     .part,
@@ -196,7 +197,7 @@ export interface Bar {
       transform: translateX(-50%);
     }
     .bar {
-      border-radius: 6px 6px 0 0;
+      border-radius: var(--radius-xs) var(--radius-xs) 0 0;
       background: var(--accent);
     }
     .bar.seg {
@@ -204,10 +205,17 @@ export interface Bar {
       background: var(--accent);
     }
     .bar.seg.top {
-      border-radius: 6px 6px 0 0;
+      border-radius: var(--radius-xs) var(--radius-xs) 0 0;
     }
     .bar.faded {
       background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.6) 3px 6px);
+    }
+    .bar.up {
+      background: var(--up);
+    }
+    .bar.down {
+      border-radius: 0 0 var(--radius-xs) var(--radius-xs);
+      background: var(--err);
     }
     .bar.soft {
       background: var(--accent-2);
@@ -224,7 +232,7 @@ export interface Bar {
       border-style: dashed;
     }
     .part {
-      border-radius: 5px 5px 0 0;
+      border-radius: var(--radius-xs) var(--radius-xs) 0 0;
       background: var(--accent);
     }
     .bar.pending:not(.outline),
@@ -241,7 +249,7 @@ export interface Bar {
       position: absolute;
       right: calc(50% + 1px);
       width: min(20px, 36%);
-      border-radius: 8px 8px 0 0;
+      border-radius: var(--radius-s) var(--radius-s) 0 0;
       background: color-mix(in srgb, var(--accent-2) 42%, #fff);
     }
     .none {
@@ -254,7 +262,7 @@ export interface Bar {
       right: 0;
       margin-bottom: 4px;
       color: var(--text);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
       font-weight: 500;
       text-align: center;
       white-space: nowrap;
@@ -269,7 +277,7 @@ export interface Bar {
       flex: 1 1 0;
       min-width: 0;
       color: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
       text-align: center;
       white-space: nowrap;
     }
@@ -279,8 +287,8 @@ export interface Bar {
     }
     @container (max-width: 380px) {
       .text {
-        font-size: 0.75rem;
-        letter-spacing: -0.02em;
+        font-size: var(--type-xs);
+        letter-spacing: var(--tight);
       }
     }
     @container (max-width: 560px) {
@@ -311,11 +319,11 @@ export interface Bar {
       max-width: 240px;
       margin-left: 18px;
       padding: 12px 14px;
-      border-radius: 8px;
+      border-radius: var(--radius-s);
       background: var(--night);
       box-shadow: 0 4px 16px rgb(23 22 15 / 0.16);
       color: #fff;
-      font-size: 0.875rem;
+      font-size: var(--type-m);
       line-height: 1.4;
       pointer-events: none;
     }
@@ -325,7 +333,7 @@ export interface Bar {
     }
     .tip .meta,
     .pair {
-      color: #cfccc2;
+      color: var(--on-night-2);
     }
     .pair strong {
       color: #fff;

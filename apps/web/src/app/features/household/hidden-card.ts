@@ -212,7 +212,7 @@ const REVEAL = [
   styles: `
     h3 {
       margin: 16px 0 4px;
-      font-size: 1rem;
+      font-size: var(--type-base);
     }
     .item {
       display: flex;

@@ -29,15 +29,16 @@ test('the result after inflation follows the account and the period @phone', asy
   await page.goto('/inwestycje');
   await expect(page.getByRole('slider', { name: 'Zysk i strata dzień po dniu' })).toBeVisible();
 
+  await page.getByRole('button', { name: 'Opcje wykresu' }).click();
   await page.getByLabel('Po inflacji').check();
   await expect(page.getByRole('slider', { name: 'Zysk i strata po inflacji, dzień po dniu' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /po inflacji$/ })).toBeVisible();
 
   await page.getByRole('group', { name: 'Okres' }).getByRole('button', { name: 'Rok', exact: true }).click();
   await expect(page.getByRole('slider', { name: /po inflacji/ })).toBeVisible();
-  await page.getByRole('region', { name: 'Zwykłe rachunki' }).getByRole('button').first().click();
-  await page.getByLabel('Pokaż', { exact: true }).selectOption({ label: 'AAA.WA (test)' });
-  await expect(page.getByRole('heading', { name: /^AAA\.WA \(test\): .* po inflacji$/ })).toBeVisible();
+  await page.getByLabel('Rachunki').selectOption({ index: 1 });
+  await expect(page).toHaveURL(/konto=|typ=/);
+  await expect(page.getByRole('heading', { name: /po inflacji$/ })).toBeVisible();
 
   await page.getByText('Jak liczymy').first().click();
   await expect(page.getByText(/Ostatni znany miesiąc: \p{L}+ \d{4}/u)).toBeVisible();
@@ -64,6 +65,7 @@ test('without data from Eurostat the switch is off and the chart still works', a
     await route.fulfill({ response: res, json: { ...(await res.json()), inflation: null } });
   });
   await page.goto('/inwestycje');
+  await page.getByRole('button', { name: 'Opcje wykresu' }).click();
   await expect(page.getByLabel('Po inflacji')).toBeDisabled();
   await expect(page.getByText('Wynik po inflacji jest na razie niedostępny')).toBeVisible();
   await expect(page.getByRole('slider', { name: 'Zysk i strata dzień po dniu' })).toBeVisible();

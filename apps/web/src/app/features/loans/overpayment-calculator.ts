@@ -15,6 +15,7 @@ import {
   Segmented,
   Stat,
   UiInput,
+  Stats,
 } from '../../ui';
 import { type Effect, EFFECTS, rateGap, type Simulation } from './model';
 
@@ -30,7 +31,7 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
 /** What an overpayment would give. Asks the server, saves nothing. */
 @Component({
   selector: 'app-overpayment-calculator',
-  imports: [Button, Field, Form, FormsModule, MoneyPipe, Notice, Segmented, Stat, UiInput],
+  imports: [Stats, Button, Field, Form, FormsModule, MoneyPipe, Notice, Segmented, Stat, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [uiForm]="form" (submitted)="count()">
@@ -59,7 +60,7 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     }
     @if (outcome(); as o) {
-      <div class="stats" aria-live="polite">
+      <ui-stats aria-live="polite">
         <ui-stat label="Mniej odsetek" tone="up">{{ o.savedInterest | money: 'sign' }}</ui-stat>
         @if (o.effect === 'shorter') {
           <ui-stat label="Koniec spłaty" [note]="o.fewer">{{ o.end }}</ui-stat>
@@ -79,7 +80,7 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
             o.net | money: 'sign'
           }}</ui-stat>
         }
-      </div>
+      </ui-stats>
     }
     <p class="meta">Wynik jest tylko podglądem: kredyt i harmonogram zostają bez zmian.</p>
 
@@ -98,10 +99,10 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
         />
       </ui-field>
       @if (comparison(); as c) {
-        <div class="stats" aria-live="polite">
+        <ui-stats aria-live="polite">
           <ui-stat label="Nadpłata" [note]="c.loanNote">{{ c.loan }}</ui-stat>
           <ui-stat label="Inna stopa" note="przed podatkiem od zysków">{{ c.other }}</ui-stat>
-        </div>
+        </ui-stats>
         <p>{{ c.text }}</p>
       }
       <p class="meta">
@@ -135,17 +136,10 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
     }
     .compare h3 {
       margin: 0;
-      font-size: 1rem;
+      font-size: var(--type-base);
     }
     .compare ui-field {
       max-width: 240px;
-    }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 16px 22px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
     }
     @media (max-width: 760px) {
       .controls ui-field {

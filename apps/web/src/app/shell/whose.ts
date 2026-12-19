@@ -60,7 +60,7 @@ interface Choice {
   styles: `
     details {
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: var(--radius);
       background: var(--card);
     }
     summary,
@@ -72,7 +72,7 @@ interface Choice {
       min-height: 48px;
       padding: 6px 12px;
       border: 0;
-      border-radius: 12px;
+      border-radius: var(--radius);
       background: none;
       color: var(--text);
       text-align: left;
@@ -104,7 +104,7 @@ interface Choice {
     }
     .label {
       color: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
     }
     .list {
       display: flex;
@@ -144,6 +144,9 @@ export class WhoseMenu {
   protected readonly current = computed(
     () => this.choices().find((c) => c.value === this.whose()) ?? this.choices()[0],
   );
+
+  /** The colour of the signed-in person, for the profile at the bottom of the menu. */
+  readonly myTone = computed(() => this.household.value()?.people.find((p) => p.you)?.tone ?? 0);
 
   protected async pick(whose: Whose) {
     if (whose === this.whose()) return;

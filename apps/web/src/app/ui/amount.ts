@@ -25,7 +25,7 @@ import { Pill } from './pill';
     }
     .pln {
       color: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
     }
   `,
 })

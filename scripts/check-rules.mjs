@@ -20,6 +20,26 @@ const RULES = [
     say: 'a form is <form [uiForm]="form" (submitted)="…">',
   },
   {
+    pattern: /font-size: (?!var\(--|inherit|max\(|min\(var)/,
+    where: /^apps\/web\/src\/.*\.(ts|css)$/,
+    say: 'a text size is one of the --type steps from styles.css (docs/design.md)',
+  },
+  {
+    pattern: /border-radius:[^;]*(?<![.\d])([4-9]|\d{2,})(\.\d+)?px/,
+    where: /^apps\/web\/src\/.*\.(ts|css)$/,
+    say: 'corners are one of the --radius steps from styles.css (docs/design.md)',
+  },
+  {
+    pattern: /font-weight: (?!400|500)/,
+    where: /^apps\/web\/src\/.*\.(ts|css)$/,
+    say: 'the weight is 400, or 500 for titles, buttons and key numbers',
+  },
+  {
+    pattern: /: [^;]*#(?!fff\b)[0-9a-f]{3,8}\b[^;]*;/i,
+    where: /^apps\/web\/src\/app\/(features|shell)\/.*\.(ts|css)$/,
+    say: 'a colour is a variable from styles.css (docs/design.md)',
+  },
+  {
     pattern: /\bHttpClient\b/,
     where: /^apps\/web\/src\/app\/(?!core\/api\.ts|app\.config\.ts)/,
     say: 'read through get/getPage and write through Api',

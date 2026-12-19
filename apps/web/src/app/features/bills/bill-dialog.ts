@@ -11,13 +11,13 @@ import {
 } from '@angular/core';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, DayPipe, Dialog, Form, MoneyPipe, Stat } from '../../ui';
+import { Actions, Button, DayPipe, Dialog, Form, MoneyPipe, Stat, Stats } from '../../ui';
 import { type BillView, cycleLabel } from './model';
 
 /** One regular payment: what it is, how it is recognized, and removal. */
 @Component({
   selector: 'app-bill-dialog',
-  imports: [Actions, Button, DayPipe, Dialog, Form, MoneyPipe, Stat],
+  imports: [Stats, Actions, Button, DayPipe, Dialog, Form, MoneyPipe, Stat],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bill(); as b) {
@@ -26,12 +26,12 @@ import { type BillView, cycleLabel } from './model';
           {{ b.kind === 'income' ? 'Wpływ' : 'Płatność' }} {{ cycle(b).toLowerCase() }} ·
           {{ b.account ?? 'bez konta' }} · {{ b.category ?? 'bez kategorii' }}
         </p>
-        <div class="stats">
+        <ui-stats>
           <ui-stat label="Następna" [note]="b.estimated ? 'kwota szacowana' : ''">{{ b.next | day }}</ui-stat>
           <ui-stat label="Kwota">{{ b.amount | money }}</ui-stat>
           <ui-stat label="Średnio miesięcznie">{{ b.monthly | money }}</ui-stat>
           <ui-stat label="Razem w roku">{{ b.yearly | money }}</ui-stat>
-        </div>
+        </ui-stats>
         <p>
           Rozpoznajemy po słowach „{{ b.pattern }}” w opisie transakcji{{
             b.account ? ' na koncie ' + b.account : ''
@@ -56,13 +56,7 @@ import { type BillView, cycleLabel } from './model';
       </ui-dialog>
     }
   `,
-  styles: `
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-  `,
+  styles: ``,
 })
 export class BillDialog {
   private readonly api = inject(Api);

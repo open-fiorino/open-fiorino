@@ -23,6 +23,8 @@ import {
   Skeleton,
   Stat,
   UiInput,
+  Stats,
+  Facts,
 } from '../../ui';
 import { today } from '../../core/today';
 import {
@@ -48,6 +50,8 @@ const IDS = METHODS.map((m) => m.id) as string[];
 @Component({
   selector: 'app-saving-methods',
   imports: [
+    Facts,
+    Stats,
     Actions,
     Button,
     Card,

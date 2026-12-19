@@ -43,6 +43,7 @@ import {
   Stat,
   TimeChart,
   weekday,
+  Stats,
 } from '../../ui';
 import { today } from '../../core/today';
 import { BufferCover } from '../envelopes/buffer-cover';
@@ -87,6 +88,7 @@ const STARTS: {
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    Stats,
     BufferCover,
     Amount,
     Button,

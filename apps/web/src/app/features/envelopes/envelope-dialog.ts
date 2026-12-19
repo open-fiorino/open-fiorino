@@ -14,13 +14,13 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, money, MoneyPipe, Stat, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, money, MoneyPipe, Stat, UiInput, Stats } from '../../ui';
 import { type EnvelopeView, GROUPS, suggestedMove } from './model';
 
 /** One envelope: how it stands and, for those who may write, "Dołóż z …", edit and delete. */
 @Component({
   selector: 'app-envelope-dialog',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, MoneyPipe, Stat, UiInput],
+  imports: [Stats, Actions, Button, Dialog, Field, Form, FormsModule, MoneyPipe, Stat, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (envelope(); as e) {
@@ -32,11 +32,11 @@ import { type EnvelopeView, GROUPS, suggestedMove } from './model';
         <p [class.down]="e.over">
           <strong>{{ status() }}</strong>
         </p>
-        <div class="stats">
+        <ui-stats>
           <ui-stat label="Plan">{{ e.plan | money }}</ui-stat>
           <ui-stat label="Wydane">{{ e.spent | money }}</ui-stat>
           <ui-stat label="Zostało" [tone]="e.over ? 'down' : 'none'">{{ e.left | money }}</ui-stat>
-        </div>
+        </ui-stats>
 
         @if (canWrite()) {
           <form class="move" [uiForm]="form" (submitted)="move(e)">
@@ -86,22 +86,12 @@ import { type EnvelopeView, GROUPS, suggestedMove } from './model';
     }
   `,
   styles: `
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
     .move {
       padding-top: 18px;
       border-top: 1px solid var(--line);
     }
     h3 {
-      font-size: 1rem;
-    }
-    @media (max-width: 400px) {
-      .stats {
-        --stat-size: 1rem;
-      }
+      font-size: var(--type-base);
     }
   `,
 })

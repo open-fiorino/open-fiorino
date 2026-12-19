@@ -44,7 +44,7 @@ async function bondAccount(page: Page): Promise<number> {
 test('EDO bought by hand is valued day by day as in the Ministry tables @phone', async ({ page }) => {
   await signUp(page);
   await bondAccount(page);
-  await page.goto('/inwestycje');
+  await page.goto('/inwestycje/aktywa');
   await page.getByRole('button', { name: 'Dodaj transakcję' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Rodzaj').selectOption({ label: 'Zakup obligacji skarbowych (EDO, COI)' });
@@ -54,7 +54,7 @@ test('EDO bought by hand is valued day by day as in the Ministry tables @phone',
   await dialog.getByRole('button', { name: 'Dodaj' }).click();
   await expect(dialog).toBeHidden();
 
-  await expect(page.getByRole('button', { name: 'Pokaż wykres: EDO0534, zakup 15.05.2024' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'EDO0534, zakup 15.05.2024' })).toBeVisible();
   await expect(page.getByText('10-letnie, kapitalizacja roczna, wykup 15 maj 2034')).toBeVisible();
 
   const [bond] = (await portfolio(page)).holdings;

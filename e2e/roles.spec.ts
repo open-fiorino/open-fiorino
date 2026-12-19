@@ -113,7 +113,7 @@ test("a manager finds no change to another adult's own account or loan on any sc
 
   const own: Record<string, RegExp> = {
     '/transakcje': /^Ustaw saldo: /,
-    '/operacje': /^Usuń operację /,
+    [more.find((v) => v.includes('operacja='))!]: /^Usuń operację$/,
     '/import': /^Cofnij$/,
     [loan]: /^(Edytuj|Usuń kredyt)$/,
   };

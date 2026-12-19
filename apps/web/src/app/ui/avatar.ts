@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   host: {
     '[class]': 'kind()',
     '[style.--size.px]': 'size()',
-    '[style.background]': 'color()',
+    '[style.--tone]': 'color()',
     '[attr.aria-hidden]': 'label() ? null : "true"',
     '[attr.role]': 'label() ? "img" : null',
     '[attr.aria-label]': 'label() ? name() : null',
@@ -25,7 +25,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       justify-content: center;
       width: var(--size);
       height: var(--size);
-      border-radius: 99px;
+      border-radius: var(--round);
+      /* The person's colour, warmed by light from the upper left corner. */
+      background: linear-gradient(140deg, color-mix(in oklab, var(--tone) 62%, #f0a066), var(--tone) 58%);
       color: #fff;
       font-size: max(12px, calc(var(--size) * 0.42));
       font-weight: 500;

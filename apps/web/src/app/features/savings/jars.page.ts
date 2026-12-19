@@ -18,6 +18,7 @@ import {
   plural,
   Skeleton,
   Stat,
+  Stats,
 } from '../../ui';
 import { today } from '../../core/today';
 import { JarDeposit } from './jar-deposit';
@@ -28,6 +29,7 @@ import { type Jar, type JarList, type Overview } from './model';
 @Component({
   selector: 'app-jars-page',
   imports: [
+    Stats,
     Button,
     Card,
     Details,

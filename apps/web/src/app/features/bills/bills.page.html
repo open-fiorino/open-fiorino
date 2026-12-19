@@ -33,7 +33,7 @@
         </ui-empty>
       </ui-card>
     } @else {
-      <ui-card heading="Kalendarz płatności: 30 dni od jutra" [lead]="upcomingText()">
+      <ui-card heading="Kalendarz płatności: 30 dni od jutra" [lead]="upcomingText()" [wash]="true">
         <ui-segmented
           uiCardActions
           label="Widok"
@@ -197,7 +197,7 @@
         }
 
         <ui-details label="Jak liczymy">
-          <dl class="how">
+          <dl uiFacts>
             <dt>Średnio miesięcznie</dt>
             <dd>{{ d.totals.monthly | money }}</dd>
             <dt>Razem w roku</dt>

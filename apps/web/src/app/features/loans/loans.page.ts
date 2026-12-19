@@ -17,6 +17,7 @@ import {
   Pill,
   Skeleton,
   Stat,
+  Stats,
 } from '../../ui';
 import { type Lease, leaseLeft } from '../business/model';
 import type { LoanSummary } from './model';
@@ -31,6 +32,7 @@ interface BusinessLease extends Lease {
 @Component({
   selector: 'app-loans-page',
   imports: [
+    Stats,
     Button,
     Card,
     Empty,
@@ -58,11 +60,11 @@ interface BusinessLease extends Lease {
       }
       @if (loans.hasValue()) {
         @for (l of loans.value(); track l.id) {
-          <ui-card [heading]="l.name" [lead]="l.bank">
+          <ui-card [heading]="l.name" [lead]="l.bank" [wash]="true">
             <a uiCardActions uiButton="secondary" [small]="true" [routerLink]="['/kredyty', l.id]"
               >Szczegóły<ui-icon name="right"
             /></a>
-            <div class="stats">
+            <ui-stats>
               <ui-stat label="Do spłaty" [note]="'z pożyczonych ' + plain(l.amount)">{{
                 l.balance | money
               }}</ui-stat>
@@ -70,7 +72,7 @@ interface BusinessLease extends Lease {
                 l.payment | money
               }}</ui-stat>
               <ui-stat label="Spłacono" [note]="ending(l)">{{ 1 - l.balance / l.amount | pct }}</ui-stat>
-            </div>
+            </ui-stats>
           </ui-card>
         } @empty {
           @if (leases.error() || (leases.hasValue() && !leases.value().length)) {
@@ -105,13 +107,13 @@ interface BusinessLease extends Lease {
                   >Szczegóły<ui-icon name="right"
                 /></a>
               </span>
-              <div class="stats">
+              <ui-stats>
                 <ui-stat label="Zostało do spłaty" note="bez VAT">{{ l.rest | money }}</ui-stat>
                 <ui-stat label="Rata bez VAT" [note]="leaseLeft(l.left) + ' z ' + l.months">{{
                   l.installment | money
                 }}</ui-stat>
                 <ui-stat label="Wykup" [note]="'koniec ' + month(l.end)">{{ l.buyout | money }}</ui-stat>
-              </div>
+              </ui-stats>
               <p class="meta note">
                 Leasing płaci firma {{ l.business }}, nie budżet domu. Nie wchodzi do sum domu.
               </p>
@@ -131,15 +133,10 @@ interface BusinessLease extends Lease {
     }
     .group {
       margin-top: 8px;
-      font-size: 1.375rem;
+      font-size: var(--type-xl);
     }
     .note {
       margin-top: 12px;
-    }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 16px 22px;
     }
   `,
 })

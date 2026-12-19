@@ -5,6 +5,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
  * and `class="lead"` to the cell that serves as the card's title.
  *
  * A first cell `class="select"` holds a row checkbox; it stays beside the title on phones.
+ * `class="clickable"` makes a whole row the target of the `class="open"` button or link inside it.
  * Long lists use `<ui-table class="compact">`: a phone then shows only the `lead` cell and the `key` cell
  * side by side. What the hidden cells said goes into `<span class="sub phone-only">` inside `lead`.
  */
@@ -21,7 +22,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     ui-table table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9375rem;
+      font-size: var(--type-m);
     }
     ui-table th,
     ui-table td {
@@ -36,7 +37,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     ui-table thead th {
       padding-block: 8px;
       color: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
       font-weight: 500;
       white-space: nowrap;
     }
@@ -55,11 +56,46 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     ui-table .sub {
       display: block;
       color: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
       font-weight: 400;
     }
     ui-table table .v-link.v-link {
       padding-inline: 0;
+    }
+    ui-table .open {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0;
+      border: 0;
+      background: none;
+      font-weight: 500;
+      text-align: left;
+      text-decoration: none;
+    }
+    ui-table.clickable tbody tr {
+      position: relative;
+      cursor: pointer;
+    }
+    ui-table.clickable .open::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+    ui-table.clickable .open:focus-visible {
+      outline: 0;
+    }
+    ui-table.clickable .open:focus-visible::after {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+    ui-table.clickable tbody tr:hover {
+      background: var(--bg);
+    }
+    /* Other controls of the row stay above its target. */
+    ui-table.clickable tbody :is(a, button):not(.open) {
+      position: relative;
+      z-index: 1;
     }
     ui-table .phone-only {
       display: none;

@@ -44,7 +44,7 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
       display: block;
       margin-top: 2px;
       color: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
     }
   `,
 })

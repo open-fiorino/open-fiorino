@@ -1,0 +1,147 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { errorText } from '../../core/api';
+import { Auth } from '../../core/auth';
+import { INVESTMENT_TABS } from '../../shell/nav';
+import { Button, Card, day, Empty, Icon, Notice, PageHeader, Skeleton, Tabs } from '../../ui';
+import { AccountSelect } from './account-select';
+import { AddTradeDialog } from './add-trade-dialog';
+import { OperationPanel } from './operation-panel';
+import { PriceSourceDialog } from './price-source-dialog';
+import { InvestmentsStore } from './store';
+
+/** Frame of the section: its title, tabs and picked accounts, and the windows any of its screens may open. */
+@Component({
+  selector: 'app-investments-section',
+  imports: [
+    AccountSelect,
+    AddTradeDialog,
+    Button,
+    Card,
+    Empty,
+    Icon,
+    Notice,
+    OperationPanel,
+    PageHeader,
+    PriceSourceDialog,
+    RouterLink,
+    RouterOutlet,
+    Skeleton,
+    Tabs,
+  ],
+  providers: [InvestmentsStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="stack">
+      <ui-page-header heading="Inwestycje" [lead]="'Stan na ' + today">
+        @if (canWrite()) {
+          <button uiButton="secondary" type="button" (click)="store.adding.set(true)">
+            <ui-icon name="plus" />Dodaj transakcję
+          </button>
+          <a uiButton routerLink="/import"><ui-icon name="import" />Wgraj plik</a>
+        }
+      </ui-page-header>
+
+      <div class="bar">
+        <ui-tabs label="Inwestycje" [tabs]="tabs" [query]="store.scope()" />
+        @if (store.accounts().length > 1) {
+          <app-account-select />
+        }
+      </div>
+
+      @if (store.portfolio.error(); as e) {
+        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      }
+      @if (store.p(); as p) {
+        @if (p.syncing) {
+          <ui-notice>Pobieram historyczne ceny i kursy walut. Liczby uzupełnią się same za chwilę.</ui-notice>
+        }
+        @if (p.incomplete.length) {
+          <ui-notice kind="warning">
+            Historia jest niepełna: sprzedaży <strong>{{ p.incomplete.join(', ') }}</strong> jest więcej niż
+            zakupów. Wgraj eksport od początku konta albo dopisz brakujące zakupy, bo bez nich wynik tych
+            walorów jest zaniżony.
+          </ui-notice>
+        }
+        @if (p.totals || standalone()) {
+          <router-outlet />
+        } @else {
+          <ui-card>
+            <ui-empty
+              icon="chart"
+              heading="Zobacz, kiedy portfel zarabiał, a kiedy tracił"
+              [text]="
+                canWrite()
+                  ? 'Wgraj historię rachunku od maklera albo dopisz transakcje ręcznie. Pobierzemy dawne ceny akcji i pokażemy wynik dzień po dniu, razem z każdym zakupem.'
+                  : 'Wynik dzień po dniu pojawi się tutaj, gdy w portfelu będą transakcje.'
+              "
+            >
+              @if (canWrite()) {
+                <a uiButton routerLink="/import">Wgraj plik od maklera</a>
+                <button uiButton="secondary" type="button" (click)="store.adding.set(true)">
+                  Dodaj transakcję ręcznie
+                </button>
+              }
+            </ui-empty>
+          </ui-card>
+        }
+      } @else if (!store.portfolio.error()) {
+        <ui-card><ui-skeleton [block]="260" /></ui-card>
+      }
+    </div>
+
+    <app-operation-panel />
+    <app-add-trade-dialog
+      [accounts]="store.p()?.accounts ?? []"
+      [(open)]="store.adding"
+      (saved)="store.reload()"
+    />
+    <app-price-source-dialog
+      [holding]="store.fixing()"
+      [open]="!!store.fixing()"
+      (openChange)="$event || store.fixing.set(null)"
+      (saved)="store.reload()"
+    />
+  `,
+  styles: `
+    /* An empty element, but the column would give it a gap. */
+    router-outlet {
+      position: absolute;
+    }
+    .bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 12px 24px;
+    }
+    @media (max-width: 1000px) {
+      /* An empty element, but the column would give it a gap. */
+      router-outlet {
+        position: absolute;
+      }
+      .bar {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  `,
+})
+export class InvestmentsSection {
+  protected readonly store = inject(InvestmentsStore);
+  protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly errorText = errorText;
+  protected readonly tabs = INVESTMENT_TABS;
+  protected readonly today = day(new Date().toISOString());
+
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  /** Screens that have something to show before the first purchase: deposits, accounts and limits. */
+  protected readonly standalone = computed(() => /^\/inwestycje\/(operacje|rachunki)/.test(this.url()));
+}

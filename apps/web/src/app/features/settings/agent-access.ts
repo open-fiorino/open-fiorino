@@ -129,9 +129,9 @@ interface Token {
       margin: 10px 0;
       padding: 12px;
       overflow-x: auto;
-      border-radius: 8px;
+      border-radius: var(--radius-s);
       background: var(--card);
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
     }
   `,
 })

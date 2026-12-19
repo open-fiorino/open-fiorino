@@ -18,6 +18,8 @@ export interface ParsedOp {
   isin?: string | null;
   quantity: number | null;
   price: number | null;
+  /** Currency of `price` when the file says it; otherwise it is taken to be the instrument's. */
+  priceCurrency?: string | null;
   /** In the account currency, signed: negative leaves the account. */
   amount: number;
   comment: string;

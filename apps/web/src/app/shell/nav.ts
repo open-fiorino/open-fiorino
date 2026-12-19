@@ -9,7 +9,20 @@ export interface NavItem {
   phone?: boolean;
   /** The pillar or add-on the screen belongs to; without one it is always in the menu. */
   feature?: FeatureId;
+  /** Screens of a section that are its tabs, not entries of the menu; the search finds them. */
+  tabs?: { path: string; label: string }[];
 }
+
+/** Tabs of the investments section, the first at its own address. */
+export const INVESTMENT_TABS = [
+  { path: '/inwestycje', label: 'Przegląd' },
+  { path: '/inwestycje/aktywa', label: 'Aktywa' },
+  { path: '/inwestycje/operacje', label: 'Operacje' },
+  { path: '/inwestycje/wyniki', label: 'Wyniki' },
+  { path: '/inwestycje/dywidendy', label: 'Dywidendy' },
+  { path: '/inwestycje/sklad', label: 'Skład' },
+  { path: '/inwestycje/rachunki', label: 'Rachunki' },
+];
 
 /** Accents of the pillars in `styles.css`. */
 export type Pillar = 'saving' | 'investing' | 'debts';
@@ -55,8 +68,14 @@ export const NAV: NavGroup[] = [
     feature: 'investing',
     settings: { path: '/ustawienia/inwestowanie', label: 'Ustawienia Inwestowania', icon: 'settings' },
     items: [
-      { path: '/inwestycje', label: 'Inwestycje', icon: 'chart', phone: true, feature: 'investing' },
-      { path: '/operacje', label: 'Operacje', icon: 'list', feature: 'investing' },
+      {
+        path: '/inwestycje',
+        label: 'Inwestycje',
+        icon: 'chart',
+        phone: true,
+        feature: 'investing',
+        tabs: INVESTMENT_TABS,
+      },
       { path: '/podatki', label: 'Podatki', icon: 'receipt', feature: 'tax' },
     ],
   },

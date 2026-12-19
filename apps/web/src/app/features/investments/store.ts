@@ -1,0 +1,80 @@
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { type Params, Router } from '@angular/router';
+import { get, latest } from '../../core/api';
+import { type Holding, type Portfolio, type Wrapper, WRAPPERS } from './model';
+
+/**
+ * What every screen of the section shares: the accounts picked, their portfolio, the operation open in the
+ * side panel and the dialogs. The picks live in the address, so a link shows the same picture.
+ */
+@Injectable()
+export class InvestmentsStore {
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.router.routerState.root.queryParamMap, { requireSync: true });
+
+  readonly account = computed(() => Number(this.params().get('konto')) || null);
+  readonly type = computed(
+    () => WRAPPERS.find((w) => w.value === this.params().get('typ') && !this.account())?.value ?? null,
+  );
+  readonly operation = computed(() => Number(this.params().get('operacja')) || null);
+  /** The picks alone, for links to the other screens of the section. */
+  readonly scope = computed<Params>(() => ({
+    ...(this.account() ? { konto: this.account() } : {}),
+    ...(this.type() ? { typ: this.type() } : {}),
+  }));
+
+  readonly adding = signal(false);
+  readonly fixing = signal<Holding | null>(null);
+  /** Goes up when something was saved; reads that watch it load again. */
+  readonly version = signal(0);
+
+  readonly portfolio = get<Portfolio>(() => {
+    this.version();
+    return { url: 'investments/portfolio', query: { account: this.account(), type: this.type() } };
+  });
+  /** Every account, while the screens show only some of them. */
+  private readonly whole = get<Portfolio>(() => {
+    this.version();
+    return this.account() || this.type() ? { url: 'investments/portfolio' } : undefined;
+  });
+  /** Last answers stay on screen while new ones load. */
+  readonly p = latest(this.portfolio);
+  readonly accounts = computed(() =>
+    (this.account() || this.type()) && this.whole.hasValue()
+      ? this.whole.value().accounts
+      : (this.p()?.accounts ?? []),
+  );
+
+  constructor() {
+    // Prices of new instruments arrive in the background.
+    effect((done) => {
+      if (!this.portfolio.hasValue() || !this.portfolio.value().syncing) return;
+      const timer = setTimeout(() => this.reload(), 2500);
+      done(() => clearTimeout(timer));
+    });
+  }
+
+  reload() {
+    this.version.update((n) => n + 1);
+  }
+
+  pickAccount(id: number | null) {
+    this.go({ konto: id ? String(id) : null, typ: null });
+  }
+  pickType(type: Wrapper) {
+    this.go({ typ: type, konto: null });
+  }
+  /** Opens in the side panel over the current screen; the back button closes it. */
+  openOperation(id: number | null) {
+    this.go({ operacja: id ? String(id) : null }, id === null);
+  }
+
+  private go(change: Record<string, string | null>, replaceUrl = true) {
+    const url = this.router.parseUrl(this.router.url);
+    url.queryParams = Object.fromEntries(
+      Object.entries({ ...url.queryParams, ...change }).filter(([, v]) => v !== null),
+    );
+    void this.router.navigateByUrl(url, { replaceUrl });
+  }
+}

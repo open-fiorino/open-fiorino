@@ -50,9 +50,10 @@ test('an IKZE at ING Makler kept by hand and by an agent gets a chart and its gr
   await dialog.getByRole('button', { name: 'Dodaj' }).click();
   await expect(dialog).toBeHidden();
 
+  await expect(page.locator('ui-time-chart').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Rachunki', exact: true }).and(page.locator('ui-tabs a')).click();
   const group = page.getByRole('region', { name: 'IKZE' });
   await expect(group.getByRole('button', { name: /Emerytura/ })).toContainText('ING Makler');
-  await expect(page.locator('ui-time-chart').first()).toBeVisible();
   const series = await (await page.request.get(`/api/investments/series?type=ikze`)).json();
   expect(series.trades).toHaveLength(2);
   expect(series.dates.length).toBeGreaterThan(100);
@@ -83,7 +84,7 @@ test('a PPK with two stated values shows the change and no profit from contribut
   });
   expect(p.totals).toMatchObject({ value: 1250, total: 0 });
 
-  await page.goto('/inwestycje');
+  await page.goto('/inwestycje/rachunki');
   const group = page.getByRole('region', { name: /PPK/ });
   await expect(group).toContainText('+250,00 zł od 31 sty 2025, z wpłatami');
   await expect(page.getByText('Ich zmiana obejmuje wpłaty')).toBeVisible();

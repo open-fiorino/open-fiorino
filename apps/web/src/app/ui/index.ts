@@ -36,3 +36,7 @@ export { Avatar } from './avatar';
 export { Art, type ArtName } from './art';
 export { Donut, type Slice, sliceTone } from './chart/donut';
 export { Packed } from './packed';
+export { Stats } from './stats';
+export { Facts } from './facts';
+export { type Tab, Tabs } from './tabs';
+export { type MapItem, Treemap } from './chart/treemap';

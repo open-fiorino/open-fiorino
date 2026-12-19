@@ -112,6 +112,8 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/investments/sales': at('accounts'),
   'GET /api/investments/series': at('accounts'),
   'GET /api/investments/operations': at('accounts'),
+  'GET /api/investments/operations/:id': at('accounts', { ids: { id: 'broker_ops' } }),
+  'GET /api/investments/instruments/:id': at('accounts', { values: { id: '1' } }),
   'POST /api/investments/operations': at('accounts'),
   'DELETE /api/investments/operations/:id': at('accounts', { ids: { id: 'broker_ops' } }),
   'GET /api/investments/brokers': at('none'),

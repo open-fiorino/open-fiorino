@@ -18,17 +18,17 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     }
     .label {
       color: var(--text-2);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
     }
     strong {
-      font-size: var(--stat-size, 1.3125rem);
+      font-size: var(--stat-size, var(--type-xl));
       word-spacing: 0.02em;
       line-height: 1.3;
       white-space: nowrap;
     }
     @media (max-width: 420px) {
       strong {
-        font-size: min(var(--stat-size, 1.125rem), 1.125rem);
+        font-size: min(var(--stat-size, var(--type-l)), var(--type-l));
         word-spacing: 0;
       }
     }

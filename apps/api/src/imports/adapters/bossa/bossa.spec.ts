@@ -72,6 +72,12 @@ describe('bossa', () => {
     expect(new Set(ids(TRADES)).size).toBe(4);
   });
 
+  it('says in which currency the price is, as foreign shares are listed in zloty', () => {
+    const [buy, fee] = bossa.read(file(TRADES)).ops;
+    expect(buy).toMatchObject({ price: expect.any(Number), priceCurrency: 'PLN' });
+    expect(fee.type === 'fee' ? fee.priceCurrency : null).toBeFalsy();
+  });
+
   it('uses an order number when the file has one', () => {
     const f = bossa.read(
       file(

@@ -80,6 +80,7 @@
                 heading="50/30/20"
                 [lead]="longMonth(d.budget.month)"
                 class="pillar even"
+                [wash]="true"
                 data-pillar="saving"
                 data-testid="budget"
               >
@@ -136,6 +137,7 @@
                 heading="Do wydania"
                 [lead]="longMonth(d.budget.month)"
                 class="pillar even"
+                [wash]="true"
                 data-pillar="saving"
                 data-testid="budget"
               >
@@ -192,10 +194,10 @@
                       Wydane {{ b.spentShare | pct }} planu, a minęło {{ b.timeShare | pct }} miesiąca.
                     </p>
                   </div>
-                  <div class="stats">
+                  <ui-stats>
                     <ui-stat label="Plan">{{ b.plan | money }}</ui-stat>
                     <ui-stat label="Wydane w kopertach">{{ b.spent | money }}</ui-stat>
-                  </div>
+                  </ui-stats>
                   @if (d.methods.jars; as j) {
                     <p class="meta">
                       Skarbonki ({{ j.saved | money }}) są poza tą kwotą: to odłożone pieniądze, nie plan
@@ -252,6 +254,7 @@
             <ui-card
               heading="Inwestycje"
               class="pillar even"
+              [wash]="true"
               data-pillar="investing"
               data-testid="investments"
             >
@@ -260,12 +263,12 @@
                   <strong class="big num">{{ i.value | money }}</strong>
                   <span class="meta">wartość dziś</span>
                 </div>
-                <div class="stats">
+                <ui-stats>
                   <ui-stat label="Wynik od początku" [tone]="i.total < 0 ? 'down' : 'up'">{{
                     signed(i.total)
                   }}</ui-stat>
                   <ui-stat label="Zakupy razem">{{ plain(i.bought) }}</ui-stat>
-                </div>
+                </ui-stats>
                 @if (i.chart && i.chart.dates.length > 1) {
                   <div class="stack tight">
                     <strong>Zysk i strata w ostatnim roku</strong>

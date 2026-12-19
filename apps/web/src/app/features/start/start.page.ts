@@ -130,13 +130,13 @@ import { BrokerImport } from '../import/broker-import';
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 1.5rem;
+      font-size: var(--type-xl);
       font-weight: 500;
-      letter-spacing: -0.03em;
+      letter-spacing: var(--tight);
     }
     h1 {
       margin: 0;
-      font-size: 1.5rem;
+      font-size: var(--type-xl);
     }
     .steps {
       display: grid;
@@ -146,7 +146,7 @@ import { BrokerImport } from '../import/broker-import';
       padding: 0;
       list-style: none;
       color: var(--text-2);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
     }
     .steps li {
       padding-top: 10px;
@@ -169,7 +169,7 @@ import { BrokerImport } from '../import/broker-import';
       gap: 6px;
       padding: 16px;
       border: 2px solid var(--line);
-      border-radius: 12px;
+      border-radius: var(--radius);
       background: var(--card);
       color: var(--text);
       font: inherit;
@@ -195,7 +195,7 @@ import { BrokerImport } from '../import/broker-import';
       width: 24px;
       height: 24px;
       border: 1.5px solid var(--control);
-      border-radius: 7px;
+      border-radius: var(--radius-xs);
     }
     [aria-pressed='true'] .tick {
       border-color: var(--accent);

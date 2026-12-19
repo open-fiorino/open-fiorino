@@ -61,10 +61,10 @@ export class UiInput {
       margin: 0;
       padding: 20px 14px 5px;
       border: 1px solid var(--field);
-      border-radius: 8px;
+      border-radius: var(--radius-s);
       outline: 0;
       background: var(--card);
-      font-size: 1rem;
+      font-size: var(--type-base);
       appearance: none;
       transition:
         border-color 0.15s,
@@ -135,7 +135,7 @@ export class UiInput {
     ui-field select.ui-input ~ label,
     ui-field input[type='date'].ui-input ~ label {
       top: 15px;
-      font-size: 0.75rem;
+      font-size: var(--type-xs);
     }
     ui-field .suffix {
       position: absolute;
@@ -148,7 +148,7 @@ export class UiInput {
     ui-field p {
       margin: 4px 14px 0;
       color: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
       line-height: 1.35;
     }
     ui-field p.error {

@@ -1,15 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  linkedSignal,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
@@ -18,9 +7,8 @@ import {
   capital,
   Card,
   day,
+  DayPipe,
   Details,
-  Empty,
-  Field,
   Icon,
   Legend,
   type LegendItem,
@@ -28,96 +16,45 @@ import {
   money,
   MoneyPipe,
   Notice,
-  PageHeader,
   percent,
   PercentPipe,
   Segmented,
   short,
   Skeleton,
   Stat,
-  Table,
+  Stats,
   TimeChart,
-  UiInput,
 } from '../../ui';
-import { AccountGroups } from './account-groups';
-import { AddTradeDialog } from './add-trade-dialog';
-import { DividendsCard } from './dividends-card';
-import { SalesCard } from './sales-card';
-import { MixCards } from './mix-cards';
 import { BenchmarkDialog } from './mix-dialogs';
-import { HoldingsTable } from './holdings-table';
-import {
-  byYear,
-  type Holding,
-  markerOf,
-  type Mix,
-  type Mode,
-  type Period,
-  type Portfolio,
-  profitAt,
-  profitShareAt,
-  type Range,
-  RANGES,
-  rangeStart,
-  type Series,
-  type Wrapper,
-  WRAPPERS,
-} from './model';
-import { PeriodsList } from './periods-list';
-import { PriceSourceDialog } from './price-source-dialog';
-import { ReliefBars } from '../tax/relief-bars';
+import { markerOf, type Mode, profitAt, profitShareAt, RANGES, rangeStart, type Series } from './model';
+import { InvestmentsStore } from './store';
 
+/** Profit and loss day by day, or the value against the cost, with every purchase and sale. */
 @Component({
-  selector: 'app-investments-page',
+  selector: 'app-result-chart',
   imports: [
-    AccountGroups,
-    AddTradeDialog,
     BenchmarkDialog,
     Button,
     Card,
+    DayPipe,
     Details,
-    DividendsCard,
-    SalesCard,
-    Empty,
-    Field,
-    FormsModule,
-    HoldingsTable,
     Icon,
     Legend,
-    MixCards,
     MoneyPipe,
     Notice,
-    PageHeader,
     PercentPipe,
-    PeriodsList,
-    PriceSourceDialog,
-    ReliefBars,
-    RouterLink,
     Segmented,
     Skeleton,
     Stat,
-    Table,
+    Stats,
     TimeChart,
-    UiInput,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './investments.page.html',
+  templateUrl: './result-chart.html',
   styles: `
-    .scope {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
-      align-items: center;
-      gap: 12px 18px;
-    }
-    .scope ui-field:only-child {
-      max-width: 320px;
-    }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 16px 22px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
+    :host {
+      display: block;
+      min-width: 0;
     }
     .stale {
       opacity: 0.5;
@@ -128,7 +65,7 @@ import { ReliefBars } from '../tax/relief-bars';
       align-items: center;
       gap: 8px;
       min-height: 40px;
-      font-size: 0.875rem;
+      font-size: var(--type-m);
       cursor: pointer;
     }
     label.check.off {
@@ -141,14 +78,12 @@ import { ReliefBars } from '../tax/relief-bars';
       margin: 0;
       accent-color: var(--action);
     }
-    @media (max-width: 760px) {
-      .scope {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
   `,
 })
-export class InvestmentsPage {
+export class ResultChart {
+  protected readonly store = inject(InvestmentsStore);
+  /** One share; without it the whole portfolio. */
+  readonly instrument = input<number | null>(null);
   /** Ranges longer than the history would show the same as the whole. */
   protected readonly ranges = computed(() => {
     const first = this.s()?.dates[0];
@@ -166,27 +101,17 @@ export class InvestmentsPage {
   protected readonly errorText = errorText;
   protected readonly canWrite = inject(Auth).canWrite;
 
-  private readonly url = urlState({
-    konto: '',
-    typ: '',
-    walor: '',
-    widok: 'profit',
-    okres: 'all',
-    waluta: '',
-  });
-  protected readonly account = computed(() => Number(this.url().konto) || null);
-  protected readonly type = computed(
-    () => WRAPPERS.find((w) => w.value === this.url().typ && !this.account())?.value ?? null,
-  );
-  protected readonly instrument = computed(() => Number(this.url().walor) || null);
+  private readonly url = urlState({ widok: 'profit', okres: 'all', waluta: '', od: '', do: '' });
   protected readonly view = computed(() => (this.url().widok === 'value' ? 'value' : 'profit'));
   protected readonly unit = signal<'pln' | 'pct'>('pln');
   protected readonly range = computed(() => RANGES.find((r) => r.value === this.url().okres)?.value ?? 'all');
   /** A stretch picked from the list of periods; wins over `range` until the range changes. */
-  protected readonly zoom = linkedSignal<Range | number | null, Period | null>({
-    source: () => this.range(),
-    computation: () => null,
+  protected readonly zoom = computed(() => {
+    const { od, do: to } = this.url();
+    return od && to ? { from: od, to } : null;
   });
+  /** Less used choices stay folded, so the chart comes with two switches. */
+  protected readonly tuning = signal(false);
   protected readonly withClosed = signal(true);
   /** Off at first: the second line makes the result harder to read. */
   protected readonly withMarket = signal(false);
@@ -195,43 +120,27 @@ export class InvestmentsPage {
   );
   protected readonly mode = computed<Mode>(() => (this.withClosed() ? 'total' : 'open'));
   protected readonly real = signal(false);
-  protected readonly realOn = computed(() => this.real() && !!this.p()?.inflation);
-  protected readonly realAllowed = computed(() => !!this.p()?.inflation && this.currency() === 'PLN');
+  protected readonly realOn = computed(() => this.real() && !!this.store.p()?.inflation);
+  protected readonly realAllowed = computed(() => !!this.store.p()?.inflation && this.currency() === 'PLN');
   protected readonly longMonth = longMonth;
   protected readonly money = money;
 
-  protected readonly adding = signal(false);
-  protected readonly fixing = signal(false);
   protected readonly choosing = signal(false);
-  protected readonly fixed = signal<Holding | null>(null);
 
-  protected readonly portfolio = get<Portfolio>(() => ({
-    url: 'investments/portfolio',
-    query: { account: this.account(), type: this.type() },
-  }));
-  /** Every account with its value, for the list of accounts while the page shows only some. */
-  private readonly whole = get<Portfolio>(() =>
-    this.account() || this.type() ? { url: 'investments/portfolio' } : undefined,
-  );
-  protected readonly series = get<Series>(() => ({
-    url: 'investments/series',
-    query: {
-      account: this.account(),
-      type: this.type(),
-      instrument: this.instrument(),
-      real: this.realOn() ? 1 : null,
-      currency: this.url().waluta || null,
-    },
-  }));
+  protected readonly series = get<Series>(() => {
+    this.store.version();
+    return {
+      url: 'investments/series',
+      query: {
+        account: this.store.account(),
+        type: this.store.type(),
+        instrument: this.instrument(),
+        real: this.realOn() ? 1 : null,
+        currency: this.url().waluta || null,
+      },
+    };
+  });
 
-  protected readonly mixes = get<Mix>(() => ({
-    url: 'investments/mix',
-    query: { account: this.account(), type: this.type() },
-  }));
-
-  /** Last answers stay on screen while new ones load. */
-  protected readonly p = latest(this.portfolio);
-  protected readonly m = latest(this.mixes);
   protected readonly s = latest(this.series);
 
   protected readonly currency = computed(() => this.s()?.currency ?? 'PLN');
@@ -239,29 +148,16 @@ export class InvestmentsPage {
     (this.s()?.currencies ?? []).map((c) => ({ value: c, label: this.unitLabel(c) })),
   );
 
-  protected readonly allAccounts = computed(() =>
-    (this.account() || this.type()) && this.whole.hasValue()
-      ? this.whole.value().accounts
-      : (this.p()?.accounts ?? []),
-  );
-  protected readonly statedShown = computed(() =>
-    this.allAccounts().some(
-      (a) =>
-        a.stated && (this.account() ? a.id === this.account() : !this.type() || a.wrapper === this.type()),
-    ),
-  );
-  protected readonly types = computed(() => {
-    const present = new Set(this.allAccounts().map((a) => a.wrapper));
-    return [
-      { value: null as Wrapper | null, label: 'Wszystkie' },
-      ...WRAPPERS.filter((w) => present.has(w.value)).map((w) => ({
-        value: w.value as Wrapper | null,
-        label: w.label === 'Zwykły rachunek' ? 'Zwykłe' : w.label,
-      })),
-    ];
-  });
   protected readonly picked = computed(() =>
-    this.p()?.holdings.find((h) => h.instrumentId === this.instrument()),
+    this.store.p()?.holdings.find((h) => h.instrumentId === this.instrument()),
+  );
+  protected readonly lastDay = computed(() =>
+    this.instrument() === null ? this.store.p()?.totals?.day : this.picked()?.day,
+  );
+  protected readonly yearly = computed(() =>
+    this.instrument() === null && !this.s()?.real && this.currency() === 'PLN'
+      ? this.store.p()?.totals?.yearly
+      : null,
   );
 
   private readonly window = computed(() => {
@@ -385,11 +281,10 @@ export class InvestmentsPage {
   protected readonly title = computed(() => {
     const n = this.now();
     if (!n) return '';
-    const who = this.picked()?.name;
     const amount = money(Math.abs(n.total), { digits: 0, currency: this.currency() });
     const sign = Math.abs(n.total) < 0.5 ? 'na zero' : `${amount} na ${n.total > 0 ? 'plusie' : 'minusie'}`;
     const text = this.s()?.real ? `${sign} po inflacji` : sign;
-    return who ? `${who}: ${text}` : capital(text);
+    return capital(text);
   });
   protected readonly lead = computed(() => {
     const n = this.now();
@@ -399,70 +294,14 @@ export class InvestmentsPage {
       ? base
       : `${base}; w wybranym okresie ${money(n.inRange, { digits: 0, sign: true, currency: this.currency() })}`;
   });
-  protected readonly periods = computed(() => this.s()?.periods[this.mode()] ?? []);
-  protected readonly years = computed(() => {
-    const s = this.s();
-    return s ? byYear(s, this.mode()) : [];
-  });
-  protected readonly today = day(new Date().toISOString());
-
-  constructor() {
-    // Prices of new instruments arrive in the background.
-    effect((done) => {
-      if (!this.portfolio.hasValue() || !this.portfolio.value().syncing) return;
-      const timer = setTimeout(() => this.reload(), 2500);
-      done(() => clearTimeout(timer));
-    });
-  }
-
-  private readonly sales = viewChild(SalesCard);
-  private readonly dividends = viewChild(DividendsCard);
-
-  protected reload() {
-    this.sales()?.reload();
-    this.dividends()?.reload();
-    this.portfolio.reload();
-    this.whole.reload();
-    this.series.reload();
-    this.mixes.reload();
-  }
-
   protected go(change: Partial<ReturnType<typeof this.url>>) {
     this.url.update((u) => ({ ...u, ...change }));
   }
-
-  protected setAccount(id: number | null) {
-    this.go({ konto: String(id ?? ''), typ: '', walor: '', waluta: '' });
-    this.zoom.set(null);
-  }
-
-  protected setType(type: Wrapper | null) {
-    this.go({ typ: type ?? '', konto: '', walor: '', waluta: '' });
-    this.zoom.set(null);
-  }
-
-  protected setInstrument(id: number | null) {
-    this.go({ walor: String(id ?? ''), waluta: '' });
-    this.zoom.set(null);
-  }
-
-  protected show(h: Holding, top: HTMLElement) {
-    this.setInstrument(h.instrumentId);
-    top.scrollIntoView({ block: 'start' });
-  }
-
-  protected showPeriod(p: Period, top: HTMLElement) {
-    this.go({ widok: 'profit' });
-    this.zoom.set(p);
-    top.scrollIntoView({ block: 'start' });
+  protected unzoom() {
+    this.go({ od: '', do: '' });
   }
 
   protected unitLabel(c: string) {
     return c === 'PLN' ? 'zł' : c;
-  }
-
-  protected fix(h: Holding) {
-    this.fixed.set(h);
-    this.fixing.set(true);
   }
 }

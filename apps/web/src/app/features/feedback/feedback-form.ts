@@ -73,12 +73,12 @@ const VISIBILITY: Option<boolean>[] = [
       flex-direction: column;
       gap: 8px;
       padding: 12px;
-      border-radius: 12px;
+      border-radius: var(--radius);
       background: var(--info-soft);
     }
     .similar p {
       margin: 0;
-      font-size: 0.875rem;
+      font-size: var(--type-m);
     }
     .similar button {
       justify-content: flex-start;

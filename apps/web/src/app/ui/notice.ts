@@ -15,9 +15,9 @@ import { Icon, type IconName } from './icon';
       align-items: baseline;
       gap: 12px;
       padding: 12px 14px;
-      border-radius: 10px;
+      border-radius: var(--radius-s);
       background: var(--info-soft);
-      font-size: 0.9375rem;
+      font-size: var(--type-m);
       line-height: 1.45;
       --mark: var(--info);
     }

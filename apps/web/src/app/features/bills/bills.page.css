@@ -5,7 +5,7 @@
   margin: 0;
   padding: 0;
   color: var(--text-2);
-  font-size: 0.875rem;
+  font-size: var(--type-m);
   list-style: none;
 }
 .legend li {
@@ -18,7 +18,7 @@
   flex: none;
   width: 12px;
   height: 12px;
-  border-radius: 99px;
+  border-radius: var(--round);
   background: var(--accent);
 }
 .mark.price {
@@ -45,7 +45,7 @@
 }
 .chosen h3 {
   flex: 0 0 200px;
-  font-size: 1rem;
+  font-size: var(--type-base);
 }
 .chosen h3::first-letter {
   text-transform: uppercase;
@@ -76,8 +76,8 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 99px;
-  font-size: 0.875rem;
+  border-radius: var(--round);
+  font-size: var(--type-m);
   font-weight: 500;
 }
 .dot.err {
@@ -98,19 +98,6 @@ th .name {
   font-weight: 500;
   text-align: left;
   white-space: normal;
-}
-.how {
-  display: grid;
-  grid-template-columns: max-content max-content;
-  gap: 4px 24px;
-  margin: 0 0 12px;
-}
-.how dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  font-weight: 500;
-  text-align: right;
 }
 @media (max-width: 760px) {
   .chosen h3 {

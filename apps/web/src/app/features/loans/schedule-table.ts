@@ -73,7 +73,7 @@ import { byYear, type Installment } from './model';
     }
     tr.month > * {
       background: var(--bg);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
     }
     tr.month th {
       font-weight: 400;

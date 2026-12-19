@@ -60,7 +60,7 @@ test('IKE and IKZE limits with a planned deposit and the dates of the year @phon
   await expect(ike).toContainText(/9\s999,00\s*zł/);
   await expect(ike).toContainText(/wpłacone z 26\s019,00\s*zł/);
 
-  await page.goto('/inwestycje');
+  await page.goto('/inwestycje/rachunki');
   const bars = page.locator('app-relief-bars');
   await expect(bars.getByRole('heading', { name: 'Limity IKE i IKZE 2026' })).toBeVisible();
   await expect(bars).toContainText(/Zostało 4\s260\s*zł limitu do 31 grudnia/);

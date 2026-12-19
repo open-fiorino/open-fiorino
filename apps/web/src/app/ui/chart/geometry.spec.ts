@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barDomain, between, nearest, ticks, timeTicks, donutArcs } from './geometry';
+import { barDomain, between, nearest, ticks, timeTicks, donutArcs, treemap } from './geometry';
 
 describe('chart geometry', () => {
   it('splits the area where the lines cross', () => {
@@ -59,5 +59,22 @@ describe('donutArcs', () => {
   it('draws a single part as a whole ring and nothing without shares', () => {
     expect(donutArcs([0, 1])).toEqual([{ index: 1, start: 0, length: 100 }]);
     expect(donutArcs([0, 0])).toEqual([]);
+  });
+});
+
+describe('treemap', () => {
+  it('fills the box with areas that follow the values', () => {
+    const tiles = treemap([1, 6, 0, 3], 200, 100);
+    expect(tiles.map((t) => t.index)).toEqual([1, 3, 0]);
+    const area = (t: { width: number; height: number }) => t.width * t.height;
+    expect(tiles.map((t) => Math.round(area(t)))).toEqual([12000, 6000, 2000]);
+    for (const t of tiles) {
+      expect(t.x + t.width).toBeLessThanOrEqual(200.001);
+      expect(t.y + t.height).toBeLessThanOrEqual(100.001);
+    }
+  });
+  it('is empty without values', () => {
+    expect(treemap([], 200, 100)).toEqual([]);
+    expect(treemap([0], 200, 100)).toEqual([]);
   });
 });

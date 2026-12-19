@@ -22,14 +22,14 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     }
     i {
       height: 18px;
-      border-radius: 6px;
+      border-radius: var(--radius-xs);
       background: var(--sunk);
     }
     i:first-of-type {
       height: 26px;
     }
     i.block {
-      border-radius: 12px;
+      border-radius: var(--radius);
     }
     @keyframes wait {
       to {

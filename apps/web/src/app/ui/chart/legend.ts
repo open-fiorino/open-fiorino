@@ -34,7 +34,7 @@ export interface LegendItem {
       flex-wrap: wrap;
       gap: 6px 20px;
       color: var(--text-2);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
     }
     span {
       display: inline-flex;
@@ -82,7 +82,7 @@ export interface LegendItem {
     .faded {
       width: 12px;
       height: 12px;
-      border-radius: 4px;
+      border-radius: var(--radius-xs);
       background: var(--accent);
     }
     .outline {

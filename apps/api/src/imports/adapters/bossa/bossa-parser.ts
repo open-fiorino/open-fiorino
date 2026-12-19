@@ -175,6 +175,7 @@ export function parseBossa(rows: Cell[][], filename = ''): BrokerFile {
       isin,
       quantity,
       price,
+      priceCurrency: price === null ? null : currency,
       amount,
       comment,
     });

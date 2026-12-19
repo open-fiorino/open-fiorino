@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, DayPipe, Form, Meter, MoneyPipe, Pill, Stat } from '../../ui';
+import { Actions, Button, DayPipe, Form, Meter, MoneyPipe, Pill, Stat, Stats } from '../../ui';
 import { type Lease, leaseLeft, leasePaid, until } from './model';
 
 /** One lease: installments paid, what is left and the buyout; removal for those who may change it. */
 @Component({
   selector: 'app-lease-item',
-  imports: [Actions, Button, DayPipe, Form, Meter, MoneyPipe, Pill, Stat],
+  imports: [Stats, Actions, Button, DayPipe, Form, Meter, MoneyPipe, Pill, Stat],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let l = lease();
@@ -20,13 +20,13 @@ import { type Lease, leaseLeft, leasePaid, until } from './model';
       <ui-pill [kind]="l.left ? 'neutral' : 'ok'">{{ leftText() }}</ui-pill>
     </p>
     <ui-meter [parts]="[{ share: l.months ? l.paid / l.months : 0 }]" />
-    <div class="stats">
+    <ui-stats>
       <ui-stat label="Rata miesięczna bez VAT" [note]="l.next ? 'następna ' + (l.next | day) : ''">{{
         l.installment | money
       }}</ui-stat>
       <ui-stat label="Zostało do spłaty, bez VAT">{{ l.rest | money }}</ui-stat>
       <ui-stat label="Wykup">{{ l.buyout | money }}</ui-stat>
-    </div>
+    </ui-stats>
     @if (canChange()) {
       <form [uiForm]="form" (submitted)="remove()">
         <ui-actions>
@@ -67,12 +67,7 @@ import { type Lease, leaseLeft, leasePaid, until } from './model';
       gap: 6px 12px;
     }
     .progress strong {
-      font-size: 1.25rem;
-    }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px 20px;
+      font-size: var(--type-xl);
     }
   `,
 })

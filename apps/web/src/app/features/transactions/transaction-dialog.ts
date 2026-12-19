@@ -28,6 +28,7 @@ import {
   Notice,
   plural,
   UiInput,
+  Facts,
 } from '../../ui';
 import { today } from '../../core/today';
 import { TxInstallment } from '../loans/tx-installment';
@@ -47,6 +48,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
 @Component({
   selector: 'app-transaction-dialog',
   imports: [
+    Facts,
     Actions,
     Button,
     Check,
@@ -99,7 +101,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
           }
 
           @if (!canChange()) {
-            <dl>
+            <dl uiFacts>
               <dt>Kategoria</dt>
               <dd>
                 @for (s of t.splits; track $index) {
@@ -215,7 +217,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
             </ui-field>
           }
           <ui-details label="Dane z banku">
-            <dl>
+            <dl uiFacts>
               <dt>Opis w banku</dt>
               <dd>{{ t.description || '—' }}</dd>
               @if (t.counterparty) {
@@ -332,19 +334,6 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
     }
     .rest.done {
       color: var(--ok);
-    }
-    dl {
-      display: grid;
-      grid-template-columns: max-content minmax(0, 1fr);
-      gap: 6px 16px;
-      margin: 0;
-    }
-    dt {
-      color: var(--text-2);
-    }
-    dd {
-      margin: 0;
-      overflow-wrap: anywhere;
     }
     .part-text {
       display: block;

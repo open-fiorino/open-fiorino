@@ -1,13 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Button, DayPipe, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table } from '../../ui';
 import type { Holding } from './model';
+import { InvestmentsStore } from './store';
 
+/** What is held, share by share; a row leads to its own screen. */
 @Component({
   selector: 'app-holdings-table',
-  imports: [Table, Button, Pill, MoneyPipe, PercentPipe, QuantityPipe, DayPipe],
+  imports: [RouterLink, Table, Button, Pill, MoneyPipe, PercentPipe, QuantityPipe, DayPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-table class="compact">
+    <ui-table class="compact clickable">
       <table>
         <thead>
           <tr>
@@ -15,22 +18,21 @@ import type { Holding } from './model';
             <th scope="col" class="right">Sztuki</th>
             <th scope="col" class="right">Średnia cena zakupu</th>
             <th scope="col" class="right">Cena teraz</th>
+            <th scope="col" class="right">Ostatnia sesja</th>
             <th scope="col" class="right">Wartość</th>
             <th scope="col" class="right">Zysk lub strata</th>
           </tr>
         </thead>
         <tbody>
           @for (h of shown(); track h.instrumentId) {
-            <tr [class.selected]="h.instrumentId === selected()">
+            <tr>
               <th scope="row" class="lead">
-                <button
-                  uiButton="link"
-                  type="button"
-                  [attr.aria-label]="'Pokaż wykres: ' + h.name"
-                  (click)="pick.emit(h)"
+                <a
+                  class="open"
+                  [routerLink]="['/inwestycje/aktywa', h.instrumentId]"
+                  [queryParams]="store.scope()"
+                  >{{ h.name }}</a
                 >
-                  {{ h.name }}
-                </button>
                 @if (h.bond; as b) {
                   <span class="sub">{{ b.label }}, wykup {{ b.maturity | day }}</span>
                   @if (h.quantity > 0) {
@@ -83,6 +85,15 @@ import type { Holding } from './model';
                   }}<span class="sub">{{ h.priceDate | day }}</span></span
                 >
               </td>
+              <td class="right nowrap" data-label="Ostatnia sesja">
+                @if (h.day; as d) {
+                  <span [class.up]="d.change > 0" [class.down]="d.change < 0"
+                    >{{ d.pct | pct: 'sign' }}<span class="sub">{{ d.change | money: 'sign' }}</span></span
+                  >
+                } @else {
+                  –
+                }
+              </td>
               <td class="right" data-label="Wartość">
                 <span
                   >{{ h.value | money }}
@@ -129,19 +140,11 @@ import type { Holding } from './model';
       align-items: center;
       gap: 0 8px;
     }
-    th button {
-      min-height: 32px;
-      padding: 0;
-      font-size: 1rem;
-      text-align: left;
-      white-space: normal;
-    }
   `,
 })
 export class HoldingsTable {
   readonly holdings = input.required<Holding[]>();
-  readonly selected = input<number | null>(null);
-  readonly pick = output<Holding>();
+  protected readonly store = inject(InvestmentsStore);
   readonly fix = output<Holding>();
   protected readonly withSold = signal(false);
   protected readonly sold = computed(() => this.holdings().filter((h) => h.quantity === 0));

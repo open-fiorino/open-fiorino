@@ -136,3 +136,55 @@ export function donutArcs(shares: number[], gap = 1.2): { index: number; start: 
     return { index, start, length: parts.length > 1 ? Math.max(0.6, part - gap) : 100 };
   });
 }
+
+export interface Tile {
+  index: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Squarified treemap: rectangles whose areas follow the values, as close to squares as they get. */
+export function treemap(values: number[], width: number, height: number): Tile[] {
+  const total = values.reduce((s, v) => s + Math.max(0, v), 0);
+  if (!total || width <= 0 || height <= 0) return [];
+  const scale = (width * height) / total;
+  const rest = values
+    .map((v, index) => ({ index, area: Math.max(0, v) * scale }))
+    .filter((r) => r.area > 0)
+    .sort((a, b) => b.area - a.area);
+  const out: Tile[] = [];
+  const box = { x: 0, y: 0, width, height };
+  /** Longest side to shortest of the worst tile when `row` lies along the shorter side of the box. */
+  const worst = (row: { area: number }[], side: number) => {
+    const sum = row.reduce((s, r) => s + r.area, 0);
+    return Math.max(
+      ...row.map((r) => Math.max((side ** 2 * r.area) / sum ** 2, sum ** 2 / (side ** 2 * r.area))),
+    );
+  };
+  while (rest.length) {
+    const side = Math.min(box.width, box.height);
+    const row = [rest.shift()!];
+    while (rest.length && worst([...row, rest[0]!], side) <= worst(row, side)) row.push(rest.shift()!);
+    const depth = row.reduce((s, r) => s + r.area, 0) / side;
+    let at = 0;
+    for (const r of row) {
+      const length = r.area / depth;
+      out.push(
+        box.width >= box.height
+          ? { index: r.index, x: box.x, y: box.y + at, width: depth, height: length }
+          : { index: r.index, x: box.x + at, y: box.y, width: length, height: depth },
+      );
+      at += length;
+    }
+    if (box.width >= box.height) {
+      box.x += depth;
+      box.width -= depth;
+    } else {
+      box.y += depth;
+      box.height -= depth;
+    }
+  }
+  return out;
+}

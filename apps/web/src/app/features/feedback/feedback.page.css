@@ -49,7 +49,7 @@ aside {
   justify-content: center;
   width: 52px;
   height: 56px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--sunk);
   color: var(--text-2);
 }
@@ -81,7 +81,7 @@ aside {
 .reply {
   margin-top: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--sunk);
 }
 .reply p {

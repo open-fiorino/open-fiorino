@@ -107,7 +107,7 @@ import { type Chart, chartBars, chartTable } from './model';
     }
     figcaption {
       color: var(--text-2);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
       font-weight: 500;
     }
     td {

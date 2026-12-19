@@ -12,16 +12,16 @@ import { Router } from '@angular/router';
 import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Field, Form, Segmented, UiInput } from '../../ui';
+import { Actions, Art, Button, Field, Form, Segmented, UiInput } from '../../ui';
 
 @Component({
   selector: 'app-auth-page',
-  imports: [Actions, Button, Card, Field, Form, FormsModule, Segmented, UiInput],
+  imports: [Actions, Art, Button, Field, Form, FormsModule, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
-      <div class="brand"><img src="favicon.svg" width="40" height="40" alt="" /><span>Bilans</span></div>
-      <ui-card>
+      <div class="brand"><img src="favicon.svg" width="32" height="32" alt="" /><span>Bilans</span></div>
+      <div class="enter">
         <h1>{{ register() ? 'Załóż konto' : 'Zaloguj się' }}</h1>
         @if (signup.value()?.open && !askCode()) {
           <ui-segmented label="Co chcesz zrobić" [options]="kinds" [(value)]="kind" />
@@ -73,31 +73,85 @@ import { Actions, Button, Card, Field, Form, Segmented, UiInput } from '../../ui
           Twoje dane zostają na tym serwerze. Na zewnątrz wysyłamy tylko pytania o ceny i nazwy spółek, kursy
           walut i inflację, nigdy kwoty. Czat, jeśli administrator go włączy, najpierw prosi o zgodę.
         </p>
-      </ui-card>
+      </div>
     </main>
+    <aside aria-hidden="true">
+      <p>Odkładacie, inwestujecie, spłacacie. Wszystko w jednym miejscu.</p>
+      <div class="pictures">
+        <ui-art name="saving" data-pillar="saving" />
+        <ui-art name="investing" data-pillar="investing" />
+        <ui-art name="debts" data-pillar="debts" />
+      </div>
+    </aside>
   `,
   styles: `
+    :host {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      min-height: 100dvh;
+      background: var(--card);
+    }
     main {
       display: flex;
       flex-direction: column;
       gap: 24px;
-      width: min(440px, 100%);
-      min-height: 100dvh;
-      margin: 0 auto;
-      padding: clamp(24px, 10vh, 96px) 16px;
+      padding: 28px clamp(16px, 4vw, 48px);
     }
-    :host {
-      display: block;
-      min-height: 100dvh;
-      background: radial-gradient(var(--field) 1px, transparent 1px) 0 0 / 18px 18px var(--bg);
+    .enter {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      width: min(400px, 100%);
+      margin: auto;
+    }
+    aside {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 32px;
+      margin: 12px 12px 12px 0;
+      padding: clamp(28px, 4vw, 56px);
+      border-radius: var(--radius-l);
+      background: var(--sweep);
+    }
+    aside p {
+      max-width: 14ch;
+      font-size: var(--type-section);
+      font-weight: 500;
+      line-height: 1.05;
+      letter-spacing: var(--tight-display);
+    }
+    .pictures {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
-      font-size: 1.75rem;
+      gap: 10px;
+      font-size: var(--type-xl);
       font-weight: 500;
-      letter-spacing: -0.03em;
+      letter-spacing: var(--tight);
+    }
+    @media (max-width: 860px) {
+      :host {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      aside {
+        order: -1;
+        height: 72px;
+        margin: 8px 8px 0;
+        padding: 0;
+        border-radius: var(--radius);
+      }
+      aside > * {
+        display: none;
+      }
+      .enter {
+        margin: 12px auto auto;
+      }
     }
     form {
       display: flex;

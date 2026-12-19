@@ -1,4 +1,4 @@
-import type { ChartMarker, Option } from '../../ui';
+import type { ChartMarker, IconName, Option } from '../../ui';
 import { money, plural, quantity } from '../../ui';
 
 export type Wrapper = 'regular' | 'ike' | 'ikze' | 'oki' | 'ppk';
@@ -68,6 +68,8 @@ export interface Holding {
   realized: number;
   income: number;
   total: number;
+  /** null without two fresh quotes to compare. */
+  day: DayChange | null;
   /** In the major unit of the quote currency; null while the currency is not known. */
   quote: {
     currency: string;
@@ -79,6 +81,13 @@ export interface Holding {
     fromPrice: number | null;
     fromFx: number | null;
   } | null;
+}
+
+/** What the last session with a quote changed, in PLN. */
+export interface DayChange {
+  date: string;
+  change: number;
+  pct: number | null;
 }
 
 /** One finished sale; `quote` holds the same in the quote currency of a foreign share. */
@@ -121,6 +130,7 @@ export interface Portfolio {
     interest: number;
     cfd: number;
     since: string;
+    day: DayChange | null;
   };
   incomplete: string[];
   syncing: boolean;
@@ -321,3 +331,146 @@ export function lasting(from: string, to: string): string {
     (rest ? ` i ${plural(rest, 'miesiąc', 'miesiące', 'miesięcy')}` : '')
   );
 }
+
+export type OperationType =
+  | 'buy'
+  | 'sell'
+  | 'dividend'
+  | 'tax'
+  | 'fee'
+  | 'interest'
+  | 'deposit'
+  | 'withdrawal'
+  | 'cfd'
+  | 'other'
+  | 'value';
+export type OperationSource = 'file' | 'manual' | 'mcp' | 'mail';
+
+export const OPERATION_NAMES: Record<OperationType, string> = {
+  buy: 'Zakup',
+  sell: 'Sprzedaż',
+  dividend: 'Dywidenda',
+  tax: 'Podatek',
+  fee: 'Opłata',
+  interest: 'Odsetki',
+  deposit: 'Wpłata',
+  withdrawal: 'Wypłata',
+  cfd: 'CFD',
+  other: 'Inna',
+  value: 'Wartość rachunku',
+};
+export const OPERATION_ICONS: Record<OperationType, IconName> = {
+  buy: 'plus',
+  sell: 'arrow',
+  dividend: 'jar',
+  tax: 'receipt',
+  fee: 'receipt',
+  interest: 'jar',
+  deposit: 'import',
+  withdrawal: 'up',
+  cfd: 'chart',
+  other: 'more',
+  value: 'chart',
+};
+export const SOURCE_NAMES: Record<OperationSource, string> = {
+  file: 'Plik od maklera',
+  manual: 'Dodane ręcznie',
+  mcp: 'Dodane przez agenta',
+  mail: 'Z maila',
+};
+
+/** A row of the list of operations. */
+export interface Operation {
+  id: number;
+  time: string;
+  type: OperationType;
+  source: OperationSource;
+  quantity: number | null;
+  price: number | null;
+  amount: number;
+  comment: string;
+  account: string;
+  currency: string;
+  instrumentId: number | null;
+  symbol: string | null;
+  name: string | null;
+  canChange: boolean;
+  /** In PLN: of a purchase until today, of a sale at its day; null for anything else. */
+  outcome: { result: number; pct: number | null } | null;
+}
+
+/** One operation with what became of it; from `investments/operations/:id`. */
+export interface OperationDetail extends Omit<Operation, 'outcome'> {
+  date: string;
+  days: number;
+  amountPln: number;
+  /** Currency of `price`, then the one the quotes below are in. */
+  priceCurrency: string;
+  quoteCurrency: string;
+  /** What one of today's shares cost or brought, in the currency of the quotes. */
+  quotePrice: number | null;
+  rate: { rate: number; source: 'entered' | 'account' | 'nbp'; from: string; to: string } | null;
+  prices: { date: string; close: number }[];
+  purchase: {
+    quantity: number;
+    sold: number;
+    price: number;
+    priceDate: string;
+    value: number;
+    soldResult: number;
+    result: number;
+    resultPct: number | null;
+  } | null;
+  sale: {
+    cost: number;
+    result: number;
+    resultPct: number | null;
+    now: number;
+    nowDate: string;
+    difference: number;
+    lots: { id: number; date: string; quantity: number; cost: number; result: number }[];
+  } | null;
+  payout: { tax: number; net: number; count: number; total: number } | null;
+}
+
+/** One share; from `investments/instruments/:id`. */
+export interface Position {
+  id: number;
+  symbol: string;
+  name: string;
+  /** The quote currency; prices are in it, costs and values in PLN. */
+  currency: string;
+  prices: { date: string; close: number }[];
+  trades: Omit<Trade, 'symbol'>[];
+  lots: {
+    id: number;
+    date: string;
+    account: string;
+    days: number;
+    quantity: number;
+    price: number;
+    cost: number;
+    value: number;
+    result: number;
+    resultPct: number | null;
+  }[];
+}
+
+export const toneOf = (x: number) => (x < 0 ? 'down' : x > 0 ? 'up' : 'none');
+
+/** Result of each month of a year; null for months before the first trade or still to come. */
+export function byMonth(s: Series, mode: Mode, year: string): (number | null)[] {
+  const ends = new Map<string, number>();
+  s.dates.forEach((d, i) => ends.set(d.slice(0, 7), profitAt(s, i, mode)));
+  const known = [...ends.keys()];
+  return Array.from({ length: 12 }, (_, m) => {
+    const key = `${year}-${String(m + 1).padStart(2, '0')}`;
+    const end = ends.get(key);
+    if (end === undefined) return null;
+    const before = known[known.indexOf(key) - 1];
+    return end - (before === undefined ? 0 : ends.get(before)!);
+  });
+}
+
+/** Name without the legal tail and the market, short enough for a tile. */
+export const ticker = (symbol: string) => symbol.replace(/\.[A-Z]{2}$/, '');

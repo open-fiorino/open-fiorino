@@ -46,7 +46,9 @@ import { type AccountLevels, KIND_NAMES, LEVEL_NAMES, type Visibility } from './
                   </th>
                   <td class="right" data-label="Saldo">
                     @if (a.balance === null && a.kind !== 'bank') {
-                      <span class="meta">{{ a.kind === 'loan' ? 'w Kredytach' : 'w Inwestycjach' }}</span>
+                      <span class="meta nowrap">{{
+                        a.kind === 'loan' ? 'w Kredytach' : 'w Inwestycjach'
+                      }}</span>
                     } @else {
                       {{ a.balance | money: '' : a.currency ?? 'PLN' }}
                     }

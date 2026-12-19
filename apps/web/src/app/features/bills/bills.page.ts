@@ -22,6 +22,7 @@ import {
   Skeleton,
   Table,
   weekday,
+  Facts,
 } from '../../ui';
 import { BufferCover } from '../envelopes/buffer-cover';
 import type { Covered } from '../envelopes/model';
@@ -41,6 +42,7 @@ const VIEWS: Option<View>[] = [
 @Component({
   selector: 'app-bills-page',
   imports: [
+    Facts,
     BufferCover,
     BillDialog,
     BillForm,

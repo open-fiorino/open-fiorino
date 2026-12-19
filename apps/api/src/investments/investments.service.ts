@@ -15,6 +15,7 @@ import {
   type EngineResult,
   type Fx,
   fxSplit,
+  lastSession,
   periods,
   type Point,
   type PriceLevel,
@@ -75,10 +76,14 @@ const OP_TYPES = [
   'value',
 ] as const;
 
+export const OPERATION_COLUMNS = `o.id, o.time, o.type, o.raw_type AS "rawType", o.source, o.adapter, o.quantity, o.price, o.amount, o.comment,
+           o.account_id AS "accountId", a.name AS account, a.currency, o.instrument_id AS "instrumentId", i.symbol, i.name`;
+export const OPERATION_TABLES = `broker_ops o JOIN broker_accounts a ON a.id = o.account_id
+  LEFT JOIN instruments i ON i.id = o.instrument_id`;
+
 export const OPERATIONS: ListSpec = {
-  select: `o.id, o.time, o.type, o.raw_type AS "rawType", o.source, o.adapter, o.quantity, o.price, o.amount, o.comment,
-           o.account_id AS "accountId", a.name AS account, a.currency, o.instrument_id AS "instrumentId", i.symbol, i.name`,
-  from: `broker_ops o JOIN broker_accounts a ON a.id = o.account_id LEFT JOIN instruments i ON i.id = o.instrument_id`,
+  select: OPERATION_COLUMNS,
+  from: OPERATION_TABLES,
   scope: (s) => s.accounts('broker', 'o.account_id'),
   key: 'o.id',
   sort: { time: 'o.time', amount: 'o.amount', symbol: 'i.symbol' },
@@ -98,12 +103,15 @@ export const OPERATIONS: ListSpec = {
 const MERGED = ['quantity', 'cost', 'value', 'realized', 'income'] as const;
 
 /** Holdings of the same instrument on many accounts as one. */
-function byInstrument(holdings: EngineResult['holdings']) {
+export function byInstrument(holdings: EngineResult['holdings']) {
   const out = new Map<number, EngineResult['holdings'][number]>();
   for (const h of holdings) {
     const s = out.get(h.instrumentId);
     if (!s) out.set(h.instrumentId, { ...h });
-    else for (const k of MERGED) s[k] += h[k];
+    else {
+      for (const k of MERGED) s[k] += h[k];
+      s.lots = [...s.lots, ...h.lots].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+    }
   }
   return out;
 }
@@ -178,6 +186,8 @@ export class InvestmentsService {
         const profit = h.value - h.cost;
         const q = quoted.get(h.instrumentId)!;
         const currency = quoteOf(i);
+        const stale = h.quantity > 0 && Date.parse(today()) - Date.parse(h.priceDate) > STALE_DAYS * DAY_MS;
+        const session = stale || h.priceSource === 'traded' ? null : lastSession(h, i, data.fx);
         const split = currency && currency !== 'PLN' && h.quantity > 0 ? fxSplit(h, q) : null;
         return {
           instrumentId: h.instrumentId,
@@ -193,7 +203,12 @@ export class InvestmentsService {
           priceDate: h.priceDate,
           priceSource: h.priceSource,
           canChange: changeable.has(h.instrumentId),
-          stale: h.quantity > 0 && Date.parse(today()) - Date.parse(h.priceDate) > STALE_DAYS * DAY_MS,
+          stale,
+          day: session && {
+            date: session.date,
+            change: round(session.change),
+            pct: session.before > 0 ? round(session.change / session.before, 4) : null,
+          },
           cost: round(h.cost),
           value: round(h.value),
           share: end?.value ? round(h.value / end.value, 4) : 0,
@@ -215,6 +230,9 @@ export class InvestmentsService {
       })
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pl'));
 
+    const moved = holdings.filter((h) => h.day);
+    const dayChange = moved.reduce((s, h) => s + h.day!.change, 0);
+    const dayBefore = moved.reduce((s, h) => s + h.value - h.day!.change, 0);
     const byAccount = new Map<number, number>();
     const snapshots = [...result.snapshots, ...(values?.result.snapshots ?? [])];
     for (const h of [...result.holdings, ...(values?.result.holdings ?? []), ...snapshots]) {
@@ -250,6 +268,14 @@ export class InvestmentsService {
         interest: other('interest'),
         cfd: other('cfd'),
         since: result.points[0].date,
+        /** The last session of every share together; null while there is nothing to compare. */
+        day: moved.length
+          ? {
+              date: moved.reduce((d, h) => (h.day!.date > d ? h.day!.date : d), ''),
+              change: round(dayChange),
+              pct: dayBefore > 0 ? round(dayChange / dayBefore, 4) : null,
+            }
+          : null,
       },
       incomplete: result.oversold.map((id) => instruments.get(id)!.symbol),
       inflation: months.length ? { lastMonth: months.at(-1)!.month } : null,
@@ -412,7 +438,11 @@ export class InvestmentsService {
 
   async operations(m: Member | Scope, query: ListQuery) {
     const scope = await this.scopeOf(m);
-    const page = await this.lists.page<{ accountId: number }>(OPERATIONS, scope, query);
+    const page = await this.lists.page<{ id: number; type: string; accountId: number }>(
+      OPERATIONS,
+      scope,
+      query,
+    );
     return {
       ...page,
       items: page.items.map((o) => ({ ...o, canChange: scope.allows('broker', o.accountId, 'write') })),

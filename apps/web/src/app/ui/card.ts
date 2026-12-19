@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'ui-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.wash]': 'wash()' },
   template: `
     @if (heading()) {
       <header>
@@ -29,6 +30,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       border-radius: var(--radius);
       background: var(--card);
     }
+    :host(.wash) {
+      background: var(--wash), var(--card);
+    }
     header {
       display: flex;
       flex-wrap: wrap;
@@ -46,4 +50,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class Card {
   readonly heading = input('');
   readonly lead = input('');
+  /** A breath of the pillar's colour in the corner: for the one card that opens a screen. */
+  readonly wash = input(false);
 }

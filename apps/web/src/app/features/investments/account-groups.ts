@@ -64,7 +64,7 @@ const GROUP_NAMES: Record<Wrapper, string> = {
     }
     h3 {
       margin: 0;
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
       font-weight: 500;
       color: var(--text-2);
     }
@@ -76,7 +76,7 @@ const GROUP_NAMES: Record<Wrapper, string> = {
       min-height: 48px;
       padding: 8px 12px;
       border: 1px solid var(--line);
-      border-radius: 10px;
+      border-radius: var(--radius-s);
       background: none;
       color: inherit;
       font: inherit;
@@ -107,7 +107,7 @@ const GROUP_NAMES: Record<Wrapper, string> = {
     }
     .meta {
       color: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
     }
     .total {
       flex-direction: row;

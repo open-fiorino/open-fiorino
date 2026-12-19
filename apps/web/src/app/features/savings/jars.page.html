@@ -34,12 +34,12 @@
 
   @if (list.value(); as l) {
     @if (l.items.length) {
-      <ui-card heading="Na cele">
-        <div class="stats">
+      <ui-card heading="Na cele" [wash]="true">
+        <ui-stats>
           <ui-stat label="W skarbonkach">{{ l.totals.saved | money }}</ui-stat>
           <ui-stat label="Cele razem">{{ l.totals.target | money }}</ui-stat>
           <ui-stat label="Co miesiąc">{{ l.totals.monthly | money }}</ui-stat>
-        </div>
+        </ui-stats>
         <ul class="jars">
           @for (j of l.items; track j.id) {
             <li class="jar" [attr.data-testid]="'jar-' + j.name">

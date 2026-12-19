@@ -223,7 +223,7 @@ import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } fr
       align-items: center;
       gap: 10px;
       margin: 8px 0 0;
-      font-size: 1.125rem;
+      font-size: var(--type-l);
     }
     .grid {
       display: grid;
@@ -246,7 +246,7 @@ import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } fr
       margin: 0;
     }
     .value strong {
-      font-size: 1.5rem;
+      font-size: var(--type-xl);
     }
     .split {
       width: 100%;
@@ -262,7 +262,7 @@ import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } fr
     .split thead th {
       border-top: 0;
       color: var(--text-2);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
       font-weight: 500;
     }
     .split .right {

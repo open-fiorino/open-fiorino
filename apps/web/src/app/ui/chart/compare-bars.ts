@@ -68,7 +68,7 @@ export interface CompareRow {
     .note {
       min-width: 4.5em;
       color: var(--text-2);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
       text-align: right;
       white-space: nowrap;
     }
@@ -76,13 +76,13 @@ export interface CompareRow {
       position: relative;
       grid-column: 1 / -1;
       height: 10px;
-      border-radius: 99px;
+      border-radius: var(--round);
       background: var(--sunk);
     }
     .bar {
       position: absolute;
       inset: 0 auto 0 0;
-      border-radius: 99px;
+      border-radius: var(--round);
       background: var(--accent);
     }
     .mark {

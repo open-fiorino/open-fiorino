@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, tap } from 'rxjs';
@@ -6,7 +6,7 @@ import { errorText } from '../core/api';
 import { Auth } from '../core/auth';
 import { feature, Features, type FeatureId } from '../core/features';
 import { Reminders } from '../core/reminders';
-import { Button, Dialog, Icon, Notice, Pill, plural } from '../ui';
+import { Avatar, Button, Dialog, Icon, Notice, Pill, plural } from '../ui';
 import { at, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
@@ -14,6 +14,7 @@ import { Search } from './search';
 @Component({
   selector: 'app-shell',
   imports: [
+    Avatar,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -93,6 +94,7 @@ import { Search } from './search';
           >
         </div>
         <div class="user">
+          <ui-avatar [name]="user()?.name ?? ''" [tone]="tone()" [size]="34" />
           <span
             ><strong>{{ user()?.name }}</strong
             ><span class="meta" [title]="user()?.email ?? ''">{{ user()?.email }}</span></span
@@ -166,7 +168,7 @@ import { Search } from './search';
           <ui-icon name="search" />Szukaj albo zapytaj
         </button>
       </div>
-      @for (g of rest(); track g.items[0].path) {
+      @for (g of rest(); track g.heading ?? g.items[0]?.path) {
         <div class="sheet group" [class.pillar]="g.pillar" [attr.data-pillar]="g.pillar">
           @if (g.heading) {
             <span class="heading">
@@ -244,7 +246,7 @@ import { Search } from './search';
     .brand small {
       overflow: hidden;
       color: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
       font-weight: 400;
       line-height: 1.3;
       text-overflow: ellipsis;
@@ -274,7 +276,7 @@ import { Search } from './search';
       align-items: center;
       gap: 10px;
       padding: 2px 10px 0;
-      font-size: 1.375rem;
+      font-size: var(--type-xl);
       font-weight: 500;
       text-decoration: none;
     }
@@ -296,7 +298,7 @@ import { Search } from './search';
       color: var(--accent);
     }
     .heading strong {
-      font-size: 0.9375rem;
+      font-size: var(--type-m);
     }
     .group .gear {
       justify-content: center;
@@ -318,7 +320,7 @@ import { Search } from './search';
       min-height: 44px;
       padding: 0 10px;
       border: 0;
-      border-radius: 10px;
+      border-radius: var(--radius-s);
       background: none;
       color: var(--text-2);
       text-decoration: none;
@@ -349,7 +351,7 @@ import { Search } from './search';
       position: relative;
       margin-left: 18px;
       padding-left: 20px;
-      border-radius: 0 10px 10px 0;
+      border-radius: 0 var(--radius-s) var(--radius-s) 0;
     }
     .pillar > a::before,
     .pillar .tiles a::before {
@@ -371,9 +373,8 @@ import { Search } from './search';
     .user {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 0 0 0 12px;
+      gap: 10px;
+      padding: 0 0 0 10px;
     }
     .user button {
       flex: none;
@@ -385,6 +386,7 @@ import { Search } from './search';
     }
     .user > span {
       display: flex;
+      flex: 1;
       flex-direction: column;
       min-width: 0;
       line-height: 1.3;
@@ -434,7 +436,7 @@ import { Search } from './search';
       min-height: 44px;
       padding: 0 14px;
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: var(--radius);
       background: var(--card);
       color: var(--text-2);
       text-align: left;
@@ -449,10 +451,10 @@ import { Search } from './search';
     .find kbd {
       padding: 1px 6px;
       border: 1px solid var(--line);
-      border-radius: 6px;
+      border-radius: var(--radius-xs);
       background: var(--bg);
       font: inherit;
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
     }
     .switch {
       margin-bottom: 20px;
@@ -482,7 +484,7 @@ import { Search } from './search';
         margin: 0 auto;
         padding: 6px;
         border: 1px solid rgb(255 255 255 / 0.7);
-        border-radius: 24px;
+        border-radius: var(--radius-l);
         background: rgb(255 255 255 / 0.72);
         box-shadow:
           0 8px 30px rgb(23 22 15 / 0.16),
@@ -500,10 +502,10 @@ import { Search } from './search';
         min-height: 50px;
         padding: 0 2px;
         border: 0;
-        border-radius: 18px;
+        border-radius: var(--radius-l);
         background: none;
         color: var(--text-2);
-        font-size: 0.75rem;
+        font-size: var(--type-xs);
         text-decoration: none;
       }
       .bar > a {
@@ -515,10 +517,10 @@ import { Search } from './search';
         left: calc(50% + 10px);
         min-width: 18px;
         padding: 0 5px;
-        border-radius: 99px;
+        border-radius: var(--round);
         background: var(--warn-soft);
         color: var(--warn);
-        font-size: 0.6875rem;
+        font-size: var(--type-xs);
         font-weight: 500;
         line-height: 18px;
         text-align: center;
@@ -537,6 +539,8 @@ import { Search } from './search';
 export class Shell {
   protected readonly auth = inject(Auth);
   protected readonly user = this.auth.user;
+  private readonly whoseMenu = viewChild(WhoseMenu);
+  protected readonly tone = computed(() => this.whoseMenu()?.myTone() ?? 0);
   protected readonly features = inject(Features);
   protected readonly more = signal(false);
   protected readonly searching = signal(false);
@@ -608,7 +612,8 @@ export class Shell {
   protected readonly rest = computed(() =>
     this.nav()
       .map((g) => ({ ...g, items: g.items.filter((i) => !this.bar().includes(i)) }))
-      .filter((g) => g.items.length),
+      // A group with nothing left keeps its settings here.
+      .filter((g) => g.items.length || g.settings),
   );
 
   constructor() {

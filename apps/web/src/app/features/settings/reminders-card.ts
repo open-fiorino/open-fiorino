@@ -72,7 +72,7 @@ import { today } from '../../core/today';
     }
     h3 {
       margin: 0;
-      font-size: 1rem;
+      font-size: var(--type-base);
     }
     p {
       margin: 0;

@@ -52,6 +52,10 @@ import { Icon } from './icon';
       color: var(--text);
       box-shadow: 0 12px 40px rgb(23 22 15 / 0.16);
     }
+    /* Holds the focus only until its content has something to focus. */
+    dialog:focus-visible {
+      outline: 0;
+    }
     dialog.side {
       width: min(480px, 100vw);
       height: 100dvh;

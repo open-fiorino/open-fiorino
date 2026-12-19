@@ -4,7 +4,18 @@ import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Details, Field, Form, monthName, MoneyPipe, Notice, UiInput } from '../../ui';
+import {
+  Actions,
+  Button,
+  Details,
+  Field,
+  Form,
+  monthName,
+  MoneyPipe,
+  Notice,
+  UiInput,
+  Facts,
+} from '../../ui';
 import type { Payment } from './model';
 
 interface Answer {
@@ -18,7 +29,19 @@ interface Answer {
  */
 @Component({
   selector: 'app-tx-installment',
-  imports: [Actions, Button, Details, Field, Form, FormsModule, MoneyPipe, Notice, RouterLink, UiInput],
+  imports: [
+    Facts,
+    Actions,
+    Button,
+    Details,
+    Field,
+    Form,
+    FormsModule,
+    MoneyPipe,
+    Notice,
+    RouterLink,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (answer.hasValue() && answer.value(); as a) {
@@ -29,7 +52,7 @@ interface Answer {
             <a [routerLink]="['/kredyty', p.loanId]">{{ p.name }}</a>, rata {{ p.n }} za {{ monthName(p.due)
             }}{{ p.pinned ? ', wskazana ręcznie' : '' }}
           </p>
-          <dl>
+          <dl uiFacts>
             <dt>Kapitał</dt>
             <dd class="num">{{ p.principal | money }}</dd>
             <dt>Odsetki</dt>
@@ -75,23 +98,11 @@ interface Answer {
     }
     h3 {
       margin: 0;
-      font-size: 1rem;
+      font-size: var(--type-base);
     }
     p {
       margin: 0;
       overflow-wrap: anywhere;
-    }
-    dl {
-      display: grid;
-      grid-template-columns: max-content minmax(0, 1fr);
-      gap: 6px 16px;
-      margin: 0;
-    }
-    dt {
-      color: var(--text-2);
-    }
-    dd {
-      margin: 0;
     }
     button {
       align-self: flex-start;

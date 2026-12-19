@@ -425,10 +425,10 @@ export class ImportsService {
       `INSERT INTO broker_ops (account_id, import_id, source, adapter, instrument_id, external_id, type, raw_type,
                                time, quantity, price, amount, comment, currency, fx_rate, fx_source)
        SELECT $1, $2, $4, $5, x.instrument, x."externalId", x.type, x."rawType",
-              x.time, x.quantity, x.price, x.amount, x.comment, i.currency, r.rate,
+              x.time, x.quantity, x.price, x.amount, x.comment, coalesce(x."priceCurrency", i.currency), r.rate,
               CASE WHEN r.rate IS NULL THEN 'nbp' ELSE 'account' END
        FROM jsonb_to_recordset($3::jsonb) AS x(instrument bigint, "externalId" text, type text, "rawType" text,
-              time timestamp, quantity numeric, price numeric, amount numeric, comment text)
+              time timestamp, quantity numeric, price numeric, "priceCurrency" text, amount numeric, comment text)
        LEFT JOIN instruments i ON i.id = x.instrument
        CROSS JOIN LATERAL (SELECT CASE WHEN x.type IN ('buy', 'sell') AND x.quantity > 0 AND x.price > 0
               AND x.amount <> 0 THEN abs(x.amount) / (x.quantity * x.price) END AS rate) r

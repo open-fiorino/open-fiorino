@@ -105,7 +105,7 @@ export class ReadTools {
             data: page,
             source: {
               label: 'Operacje na rachunkach maklerskich',
-              link: '/operacje',
+              link: '/inwestycje/operacje',
               from: args.from,
               to: args.to,
               count: page.total,

@@ -78,7 +78,7 @@ import { type Account, type Broker, type Portfolio, type Wrapper, WRAPPERS } fro
     }
     h3 {
       margin: 0;
-      font-size: 1rem;
+      font-size: var(--type-base);
     }
   `,
 })

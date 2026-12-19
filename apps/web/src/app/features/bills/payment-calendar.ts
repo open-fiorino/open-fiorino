@@ -77,7 +77,7 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
     .month {
       padding: 0 0 6px 6px;
       border-bottom: 2px solid var(--context);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
       font-weight: 500;
       white-space: nowrap;
     }
@@ -96,7 +96,7 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
       min-height: 96px;
       padding: 8px 0 10px;
       border: 0;
-      border-radius: 14px;
+      border-radius: var(--radius);
       background: none;
       color: var(--text);
     }
@@ -116,7 +116,7 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
     .wd {
       min-height: 1.2em;
       color: var(--text-2);
-      font-size: 0.8125rem;
+      font-size: var(--type-s);
       font-weight: 500;
       line-height: 1.2;
     }
@@ -133,14 +133,14 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
     .mark.none {
       width: 4px;
       height: 4px;
-      border-radius: 99px;
+      border-radius: var(--round);
       background: var(--context);
     }
     .mark.payment,
     .mark.loan {
       width: 12px;
       height: 12px;
-      border-radius: 99px;
+      border-radius: var(--round);
       background: var(--accent);
     }
     .mark.price {
@@ -158,7 +158,7 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
     }
     .amt {
       min-height: 34px;
-      font-size: 0.75rem;
+      font-size: var(--type-xs);
       font-weight: 500;
       font-variant-numeric: tabular-nums;
       line-height: 1.3;

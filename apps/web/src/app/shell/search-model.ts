@@ -41,7 +41,11 @@ export const MIN_QUERY = 2;
 /** Screens of the menu whose name holds every word typed; all of them before anything is typed. */
 export function screens(q: string, items: NavItem[]): NavItem[] {
   const words = plain(q).split(/\s+/).filter(Boolean);
-  return items.filter((i) => words.every((w) => plain(i.label).includes(w)));
+  const all = items.flatMap((i) => [
+    i,
+    ...(i.tabs ?? []).slice(1).map((t) => ({ ...i, ...t, label: `${i.label}: ${t.label}`, tabs: undefined })),
+  ]);
+  return all.filter((i) => words.every((w) => plain(i.label).includes(w)));
 }
 
 /**
@@ -89,8 +93,7 @@ export function groups(
           id: `i-${i.id}`,
           label: i.name,
           meta: i.symbol,
-          path: '/inwestycje',
-          query: { walor: String(i.id) },
+          path: `/inwestycje/aktywa/${i.id}`,
         })),
       },
       {

@@ -13,6 +13,7 @@ import {
   Segmented,
   Stat,
   UiInput,
+  Stats,
 } from '../../ui';
 import type { AnnexResult } from './model';
 
@@ -25,7 +26,7 @@ interface Ask {
 /** What signing an annex with a new rate would give. Asks the server, saves nothing. */
 @Component({
   selector: 'app-annex-calculator',
-  imports: [Button, Field, Form, FormsModule, MoneyPipe, Notice, Segmented, Stat, UiInput],
+  imports: [Stats, Button, Field, Form, FormsModule, MoneyPipe, Notice, Segmented, Stat, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [uiForm]="form" (submitted)="count()">
@@ -63,7 +64,7 @@ interface Ask {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     }
     @if (outcome(); as o) {
-      <div class="stats" aria-live="polite">
+      <ui-stats aria-live="polite">
         <ui-stat label="Nowa rata" [note]="o.diff">{{ o.newPayment | money }}</ui-stat>
         <ui-stat label="Koszt wróci">{{ o.back }}</ui-stat>
         <ui-stat label="Wynik w czasie aneksu" [tone]="o.periodGain < 0 ? 'down' : 'up'">{{
@@ -72,7 +73,7 @@ interface Ask {
         <ui-stat label="Wynik na całym kredycie" [tone]="o.wholeGain < 0 ? 'down' : 'up'">{{
           o.wholeGain | money: 'sign'
         }}</ui-stat>
-      </div>
+      </ui-stats>
       <ui-notice [kind]="o.kind">{{ o.text }}</ui-notice>
     }
     <p class="meta">
@@ -96,13 +97,6 @@ interface Ask {
     .controls ui-field {
       flex: 1 1 180px;
       max-width: 240px;
-    }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 16px 22px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
     }
     @media (max-width: 760px) {
       .controls ui-field {

@@ -77,7 +77,7 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
       margin-top: 8px;
     }
     h3 {
-      font-size: 1rem;
+      font-size: var(--type-base);
     }
     .feature {
       display: flex;
@@ -93,7 +93,7 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
       display: inline-flex;
       flex: none;
       padding: 8px;
-      border-radius: 10px;
+      border-radius: var(--radius-s);
       background: var(--accent-soft);
       color: var(--accent);
     }

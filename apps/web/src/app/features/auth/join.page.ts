@@ -79,7 +79,7 @@ interface Invitation {
       display: flex;
       align-items: center;
       gap: 12px;
-      font-size: 1.75rem;
+      font-size: var(--type-2xl);
       font-weight: 500;
     }
     h1 {

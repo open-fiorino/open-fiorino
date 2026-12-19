@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { errorText, get } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import {
@@ -13,13 +13,16 @@ import {
   Segmented,
   Stat,
   Table,
+  Stats,
 } from '../../ui';
 import type { Sales } from './model';
+import { InvestmentsStore } from './store';
 
 /** Finished sales with their result, also of shares bought again later. */
 @Component({
   selector: 'app-sales-card',
   imports: [
+    Stats,
     Card,
     DayPipe,
     Details,
@@ -50,7 +53,7 @@ import type { Sales } from './model';
               (valueChange)="url.set({ sprzedane: $event })"
             />
           }
-          <div class="stats">
+          <ui-stats>
             <ui-stat
               label="Wynik"
               [tone]="s.totals.result < 0 ? 'down' : s.totals.result > 0 ? 'up' : 'none'"
@@ -58,8 +61,8 @@ import type { Sales } from './model';
             >
             <ui-stat label="Sprzedane za">{{ s.totals.amount | money }}</ui-stat>
             <ui-stat label="Kosztowały">{{ s.totals.cost | money }}</ui-stat>
-          </div>
-          <ui-table class="compact">
+          </ui-stats>
+          <ui-table class="compact clickable">
             <table>
               <thead>
                 <tr>
@@ -76,7 +79,9 @@ import type { Sales } from './model';
                 @for (x of shown(); track x.id) {
                   <tr>
                     <th scope="row" class="lead">
-                      {{ x.name }}
+                      <button type="button" class="open" (click)="store.openOperation(x.id)">
+                        {{ x.name }}
+                      </button>
                       <span class="sub">{{ x.symbol }} · {{ x.account }}</span>
                       <span class="sub phone-only"
                         >{{ x.date | day }}, {{ x.quantity | qty }} szt. za {{ x.amount | money }}</span
@@ -130,31 +135,29 @@ import type { Sales } from './model';
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     }
   `,
-  styles: `
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 16px 22px;
-    }
-  `,
+  styles: ``,
 })
 export class SalesCard {
+  protected readonly store = inject(InvestmentsStore);
   readonly account = input<number | null>(null);
   readonly accountType = input<string | null>(null);
-  readonly instrument = input<number | null>(null);
+  /** Reads again when it changes. */
+  readonly version = input(0);
   protected readonly errorText = errorText;
   protected readonly size = 10;
   protected readonly url = urlState({ sprzedane: '' });
 
-  protected readonly list = get<Sales>(() => ({
-    url: 'investments/sales',
-    query: {
-      account: this.account(),
-      type: this.accountType(),
-      instrument: this.instrument(),
-      year: this.url().sprzedane || null,
-    },
-  }));
+  protected readonly list = get<Sales>(() => {
+    this.version();
+    return {
+      url: 'investments/sales',
+      query: {
+        account: this.account(),
+        type: this.accountType(),
+        year: this.url().sprzedane || null,
+      },
+    };
+  });
   protected readonly sales = linkedSignal<Sales | undefined, Sales | undefined>({
     source: () => (this.list.hasValue() ? this.list.value() : undefined),
     computation: (now, before) => now ?? before?.value,
@@ -164,14 +167,10 @@ export class SalesCard {
     { value: '', label: 'Wszystkie' },
   ]);
   protected readonly page = linkedSignal<unknown, number>({
-    source: () => [this.url().sprzedane, this.account(), this.accountType(), this.instrument()],
+    source: () => [this.url().sprzedane, this.account(), this.accountType()],
     computation: () => 1,
   });
   protected readonly shown = computed(() =>
     (this.sales()?.items ?? []).slice((this.page() - 1) * this.size, this.page() * this.size),
   );
-
-  reload() {
-    this.list.reload();
-  }
 }

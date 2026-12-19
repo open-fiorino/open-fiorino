@@ -37,7 +37,7 @@ import type { Option } from './segmented';
       min-height: 64px;
       padding: 10px 18px;
       border: 1px solid var(--line);
-      border-radius: 14px;
+      border-radius: var(--radius);
       background: var(--card);
       line-height: 1.3;
       text-align: left;
@@ -52,12 +52,12 @@ import type { Option } from './segmented';
     }
     span {
       color: var(--text-2);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
     }
     /* Projected children carry the parent's style scope; ::ng-deep is the only way to reach them. */
     div > ::ng-deep [uiButton] {
       min-height: 64px;
-      border-radius: 14px;
+      border-radius: var(--radius);
     }
     @media (max-width: 760px) {
       button,

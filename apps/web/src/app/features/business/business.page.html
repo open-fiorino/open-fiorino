@@ -74,12 +74,12 @@
               sprawdzimy, nie liczymy rezerwy ani bezpiecznej wypłaty.
             </ui-notice>
             <ui-card>
-              <div class="stats">
+              <ui-stats>
                 <ui-stat label="Saldo konta" [note]="d.balanceDate ? 'na ' + (d.balanceDate | day) : ''">{{
                   d.balance | money
                 }}</ui-stat>
                 <ui-stat label="Wypłata do domu" [note]="inMonth(d.month)">{{ d.payout | money }}</ui-stat>
-              </div>
+              </ui-stats>
             </ui-card>
           } @else {
             <ui-card>
@@ -94,7 +94,7 @@
                 </p>
               </section>
               <ui-details label="Jak liczymy">
-                <dl class="how">
+                <dl uiFacts>
                   <dt>Saldo konta</dt>
                   <dd>{{ d.balance | money }}</dd>
                   @for (p of taxes(); track p.kind + p.date) {
@@ -114,14 +114,14 @@
             </ui-card>
 
             <ui-card>
-              <div class="stats">
+              <ui-stats>
                 <ui-stat label="Saldo konta" [note]="d.balanceDate ? 'na ' + (d.balanceDate | day) : ''">{{
                   d.balance | money
                 }}</ui-stat>
                 <ui-stat label="Odłożone na podatki i ZUS">{{ f.reserve | money }}</ui-stat>
                 <ui-stat label="Koszty miesięczne">{{ f.costs | money }}</ui-stat>
                 <ui-stat label="Wypłata do domu" [note]="inMonth(d.month)">{{ d.payout | money }}</ui-stat>
-              </div>
+              </ui-stats>
             </ui-card>
           }
 
@@ -255,12 +255,12 @@
           }
         } @else {
           <ui-card>
-            <div class="stats">
+            <ui-stats>
               <ui-stat label="Saldo konta" [note]="d.balanceDate ? 'na ' + (d.balanceDate | day) : ''">{{
                 d.balance | money
               }}</ui-stat>
               <ui-stat label="Wypłata do domu" [note]="inMonth(d.month)">{{ d.payout | money }}</ui-stat>
-            </div>
+            </ui-stats>
             <p class="meta">
               {{ b.owner }} udostępnia tylko saldo konta firmy. Rezerwy na podatki, terminów i leasingu tu nie
               ma.

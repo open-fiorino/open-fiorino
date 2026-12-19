@@ -34,6 +34,7 @@ import {
   Stat,
   Table,
   UiInput,
+  Stats,
 } from '../../ui';
 import { today } from '../../core/today';
 import { AddTransactionDialog } from './add-transaction-dialog';
@@ -61,6 +62,7 @@ type FilterKey = keyof typeof EMPTY;
 @Component({
   selector: 'app-transactions-page',
   imports: [
+    Stats,
     AddTransactionDialog,
     Amount,
     AssignPanel,
@@ -90,11 +92,6 @@ type FilterKey = keyof typeof EMPTY;
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transactions.page.html',
   styles: `
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 16px;
-    }
     .cat {
       max-width: 100%;
       text-align: left;

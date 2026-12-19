@@ -45,7 +45,7 @@ export interface Option<T> {
       max-width: 100%;
       padding: 3px;
       overflow-x: auto;
-      border-radius: 9px;
+      border-radius: var(--radius-s);
       background: var(--sunk);
       scrollbar-width: none;
     }
@@ -73,10 +73,10 @@ export interface Option<T> {
       min-height: 36px;
       padding: 0 14px;
       border: 0;
-      border-radius: 7px;
+      border-radius: var(--radius-xs);
       background: none;
       color: var(--text-2);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
       white-space: nowrap;
     }
     button:hover {

@@ -80,7 +80,7 @@
         }
       </ui-notice>
     } @else {
-      <ui-card [heading]="'Podatek za ' + d.year" [lead]="lead()">
+      <ui-card [heading]="'Podatek za ' + d.year" [lead]="lead()" [wash]="true">
         <div class="hero">
           <span class="big num">{{ d.total | money }}</span>
           <span class="meta">Zapłata i zeznanie do {{ d.deadline | day }}.</span>
@@ -161,12 +161,12 @@
     @if (d.dividends.rows.length || d.dividends.polish) {
       <ui-card heading="Dywidendy z zagranicy">
         @if (d.dividends.rows.length) {
-          <div class="stats">
+          <ui-stats>
             <ui-stat label="Przed podatkiem">{{ d.dividends.gross | money }}</ui-stat>
             <ui-stat label="Podatek w Polsce, 19%">{{ d.dividends.tax | money }}</ui-stat>
             <ui-stat label="Odliczony podatek z zagranicy">{{ d.dividends.credit | money }}</ui-stat>
             <ui-stat label="Do dopłaty">{{ d.dividends.due | money }}</ui-stat>
-          </div>
+          </ui-stats>
           <ui-table>
             <table>
               <thead>

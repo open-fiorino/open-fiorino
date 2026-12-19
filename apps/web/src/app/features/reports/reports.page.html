@@ -184,7 +184,7 @@
               }
             </ui-empty>
           } @else {
-            <div class="stats">
+            <ui-stats>
               <ui-stat label="Wpłynęło">{{ r.flow.total.income | money }}</ui-stat>
               <ui-stat label="Wydane">{{ r.flow.total.expenses | money }}</ui-stat>
               <ui-stat
@@ -197,7 +197,7 @@
                   a.expenses | money
                 }}</ui-stat>
               }
-            </div>
+            </ui-stats>
             <ui-bar-chart
               [label]="'Wpływy i wydatki w każdym miesiącu ' + r.year"
               [bars]="flowBars()"
@@ -431,7 +431,7 @@
             </ui-empty>
           } @else {
             @if (r.loans.year; as y) {
-              <div class="stats">
+              <ui-stats>
                 <ui-stat [label]="'Raty w ' + r.year" [note]="plural(y.count, 'rata', 'raty', 'rat')">{{
                   y.paid | money
                 }}</ui-stat>
@@ -440,7 +440,7 @@
                 }}</ui-stat>
                 <ui-stat label="Kapitał">{{ y.principal | money }}</ui-stat>
                 <ui-stat label="Nadpłaty">{{ y.overpayment | money }}</ui-stat>
-              </div>
+              </ui-stats>
             }
             <ui-bar-chart
               label="Raty zapłacone w każdym roku"

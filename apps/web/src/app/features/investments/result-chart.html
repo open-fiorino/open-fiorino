@@ -1,0 +1,245 @@
+@if (series.error(); as e) {
+  <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+}
+<ui-card [heading]="title()" [lead]="lead()" [wash]="instrument() === null">
+  <ui-segmented
+    uiCardActions
+    label="Okres"
+    [options]="ranges()"
+    [value]="range()"
+    (valueChange)="go({ okres: $event, od: '', do: '' })"
+  />
+  @if (zoom()) {
+    <div class="row">
+      <span class="meta">Przybliżony jeden okres z listy.</span>
+      <button uiButton="link" [small]="true" type="button" (click)="unzoom()">Pokaż całość</button>
+    </div>
+  }
+
+  @if (dates().length) {
+    <div [class.stale]="series.isLoading() && !store.p()?.syncing">
+      @if (view() === 'profit') {
+        <ui-time-chart
+          [label]="s()?.real ? 'Zysk i strata po inflacji, dzień po dniu' : 'Zysk i strata dzień po dniu'"
+          name="wynik"
+          [dates]="dates()"
+          [values]="profit()"
+          [markers]="markers()"
+          [format]="format()"
+          [axis]="axis() ?? shortAxis"
+          [extra]="extra()"
+          [compare]="market()"
+          [compareName]="'rynek'"
+          [height]="340"
+        />
+      } @else {
+        <ui-time-chart
+          [label]="
+            s()?.real
+              ? 'Wartość akcji na tle tego, co kosztowały po inflacji'
+              : 'Wartość akcji na tle tego, co kosztowały'
+          "
+          name="wartość"
+          [referenceName]="s()?.real ? 'koszt po inflacji' : 'koszt zakupu'"
+          [dates]="dates()"
+          [values]="values()"
+          [reference]="costs()"
+          [markers]="markers()"
+          [format]="plain()"
+          [extra]="extra()"
+          [height]="340"
+        />
+      }
+    </div>
+    <ui-legend [items]="legend()" />
+    @if (s()?.estimated?.length) {
+      <p class="meta">
+        Brak części notowań: {{ s()!.estimated.join(', ') }}. Wartość między transakcjami jest wtedy
+        oszacowana z ich cen.
+      </p>
+    }
+    <div class="row between">
+      <ui-segmented
+        label="Rodzaj wykresu"
+        [options]="views"
+        [value]="view()"
+        (valueChange)="go({ widok: $event })"
+      />
+      <button
+        uiButton="secondary"
+        [small]="true"
+        type="button"
+        [attr.aria-expanded]="tuning()"
+        (click)="tuning.set(!tuning())"
+      >
+        <ui-icon name="settings" [size]="16" />Opcje wykresu
+      </button>
+    </div>
+    @if (tuning()) {
+      <div class="row options">
+        @if (view() === 'profit') {
+          <ui-segmented label="Jednostka" [options]="units()" [(value)]="unit" />
+        }
+        @if (currencies().length > 1) {
+          <ui-segmented
+            label="Waluta"
+            [options]="currencies()"
+            [value]="currency()"
+            (valueChange)="go({ waluta: $event })"
+          />
+        }
+        @if (view() === 'profit') {
+          <label class="check"
+            ><input type="checkbox" [checked]="withClosed()" (change)="withClosed.set(!withClosed())" />Ze
+            sprzedażą i dywidendami</label
+          >
+        }
+        <label class="check" [class.off]="!realAllowed()"
+          ><input
+            type="checkbox"
+            [checked]="realOn() && realAllowed()"
+            [disabled]="!realAllowed()"
+            [attr.aria-describedby]="realAllowed() ? null : 'no-inflation'"
+            (change)="real.set(!real())"
+          />Po inflacji</label
+        >
+        @if (marketAllowed()) {
+          <label class="check"
+            ><input
+              type="checkbox"
+              [checked]="withMarket()"
+              (change)="withMarket.set(!withMarket())"
+            />Porównaj z rynkiem</label
+          >
+        }
+      </div>
+      @if (!store.p()?.inflation) {
+        <p class="meta" id="no-inflation">
+          Wynik po inflacji jest na razie niedostępny: brak wskaźnika cen z Eurostatu. Sprawdzamy go co kilka
+          godzin.
+        </p>
+      } @else if (currency() !== 'PLN') {
+        <p class="meta" id="no-inflation">Wynik po inflacji liczymy tylko w złotych.</p>
+      }
+    }
+    @if (marketNote(); as mk) {
+      <div class="row">
+        <span class="meta">
+          @if (mk.values) {
+            Rynek: {{ mk.symbol }}, czyli te same zakupy w tych samych dniach w fundusz akcji z całego świata.
+          } @else {
+            Rynek: {{ mk.symbol }}. Porównanie pojawi się, gdy będą notowania tego funduszu z dnia pierwszego
+            zakupu.
+          }
+        </span>
+        @if (canWrite()) {
+          <button uiButton="link" [small]="true" type="button" (click)="choosing.set(true)">
+            Zmień fundusz rynku
+          </button>
+        }
+      </div>
+    }
+  } @else {
+    <ui-skeleton [block]="260" />
+  }
+
+  @if (now(); as n) {
+    <ui-stats class="ruled">
+      <ui-stat
+        label="Wartość dziś"
+        [note]="'kosztowały ' + plain()(n.cost) + (s()?.real ? ' po inflacji' : '')"
+        >{{ n.value | money: '' : currency() }}</ui-stat
+      >
+      @if (lastDay(); as d) {
+        <ui-stat
+          label="Ostatnia sesja"
+          [note]="(d.pct | pct: 'sign') + ', ' + (d.date | day)"
+          [tone]="d.change < 0 ? 'down' : d.change > 0 ? 'up' : 'none'"
+          >{{ d.change | money: 'sign' }}</ui-stat
+        >
+      }
+      <ui-stat label="Wynik posiadanych akcji" [tone]="n.open < 0 ? 'down' : 'up'">{{
+        n.open | money: 'sign' : currency()
+      }}</ui-stat>
+      @if (picked()?.quote; as q) {
+        @if (q.fromPrice !== null && q.fromFx !== null) {
+          <ui-stat
+            label="Wynik z ceny akcji"
+            [note]="'wynik w ' + q.currency + ' po dzisiejszym kursie'"
+            [tone]="q.fromPrice < 0 ? 'down' : q.fromPrice > 0 ? 'up' : 'none'"
+            >{{ q.fromPrice | money: 'sign' }}</ui-stat
+          >
+          <ui-stat
+            label="Wpływ kursu walutowego"
+            [note]="'razem ' + money(q.fromPrice + q.fromFx, { sign: true })"
+            [tone]="q.fromFx < 0 ? 'down' : q.fromFx > 0 ? 'up' : 'none'"
+            >{{ q.fromFx | money: 'sign' }}</ui-stat
+          >
+        }
+      }
+      <ui-stat label="Wynik sprzedanych" [tone]="n.realized < 0 ? 'down' : n.realized > 0 ? 'up' : 'none'">{{
+        n.realized | money: 'sign' : currency()
+      }}</ui-stat>
+      <ui-stat label="Dywidendy po podatku i opłatach">{{ n.income | money: 'sign' : currency() }}</ui-stat>
+      @if (market() && marketNow(); as mk) {
+        <ui-stat
+          [label]="'Te same zakupy w ' + mk.symbol"
+          [note]="'portfel wobec rynku ' + money(mk.diff, { sign: true, digits: 0 })"
+          [tone]="mk.value < 0 ? 'down' : mk.value > 0 ? 'up' : 'none'"
+          >{{ mk.value | money: 'sign' }}</ui-stat
+        >
+      }
+      @if (yearly(); as rate) {
+        <ui-stat label="Średnio rocznie" note="z uwzględnieniem dat zakupów">{{
+          rate | pct: 'sign'
+        }}</ui-stat>
+      }
+    </ui-stats>
+  }
+  <ui-details label="Jak liczymy">
+    <p>
+      <strong>Wynik</strong> danego dnia to wartość posiadanych akcji minus to, ile kosztowały. Domyślnie
+      dodajemy też zysk lub stratę z zakończonych sprzedaży oraz dywidendy po podatku i opłatach, żeby
+      sprzedaż z zyskiem nie wyglądała jak spadek.
+    </p>
+    <p>
+      <strong>Ceny</strong> to dzienne kursy zamknięcia z Yahoo Finance, przeliczone na złote po średnim
+      kursie NBP z tego dnia. Splity są uwzględnione.
+    </p>
+    <p>
+      <strong>Waluta notowań.</strong> Jedną spółkę pokazujemy domyślnie w walucie, w której jest notowana:
+      koszt to liczba sztuk razy cena z transakcji, a wartość to liczba sztuk razy kurs zamknięcia, bez
+      przeliczania. Dywidendy i opłaty przeliczamy po kursie z ich dnia. Koszt w złotych liczymy po kursie z
+      chwili transakcji: wpisanym, wynikającym z kwoty zapłaconej na rachunku, a bez nich po kursie NBP z dnia
+      transakcji. Przy akcjach w obcej walucie wynik w złotych dzielimy na wynik z ceny (wynik w walucie
+      notowań razy dzisiejszy kurs NBP) i wpływ kursu walutowego (reszta).
+    </p>
+    <p>
+      <strong>Sprzedaż</strong> rozliczamy od najstarszych akcji (metoda FIFO), tak jak w PIT-38. Podatku od
+      zysków nie odejmujemy.
+    </p>
+    <p>
+      <strong>Procent</strong> to wynik podzielony przez sumę wszystkich zakupów do tego dnia, a dla samych
+      posiadanych akcji przez ich koszt.
+    </p>
+    <p>
+      <strong>Po inflacji</strong> każdy zakup, sprzedaż i dywidendę przeliczamy z cen miesiąca, w którym się
+      odbyły, na ceny danego dnia. Wynik pokazuje więc, ile portfel zarobił ponad wzrost cen. Źródło:
+      miesięczny wskaźnik cen konsumpcyjnych HICP dla Polski z Eurostatu.
+      @if (store.p()?.inflation; as i) {
+        Ostatni znany miesiąc: {{ longMonth(i.lastMonth) }}; późniejsze dni liczymy według niego.
+      } @else {
+        Tego wskaźnika jeszcze nie mamy, dlatego przełącznik „Po inflacji” jest wyłączony.
+      }
+    </p>
+    @if (instrument() === null && store.p()?.totals; as t) {
+      @if (t.interest || t.cfd) {
+        <p>
+          Poza wykresem: odsetki od wolnych środków {{ t.interest | money: 'sign' }}, wynik CFD
+          {{ t.cfd | money: 'sign' }}.
+        </p>
+      }
+    }
+  </ui-details>
+</ui-card>
+<app-benchmark-dialog [current]="s()?.market?.symbol ?? ''" [(open)]="choosing" (saved)="store.reload()" />

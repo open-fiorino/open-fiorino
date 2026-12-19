@@ -29,6 +29,7 @@ import {
   Stat,
   Table,
   TimeChart,
+  Stats,
 } from '../../ui';
 import { today } from '../../core/today';
 import {
@@ -49,6 +50,7 @@ import { enabled, ratioName } from '../savings/model';
 @Component({
   selector: 'app-reports-page',
   imports: [
+    Stats,
     BarChart,
     Button,
     Card,

@@ -42,7 +42,7 @@
   min-height: 56px;
   padding: 10px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--card);
   color: var(--text);
   font: inherit;
@@ -95,7 +95,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--sunk);
 }
 .sample > * {
@@ -105,32 +105,10 @@
   align-self: flex-start;
 }
 .sample h3 {
-  font-size: 1rem;
-}
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 12px 18px;
-}
-.rows {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-.rows > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2px 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-.rows dd {
-  margin: 0;
-  text-align: right;
+  font-size: var(--type-base);
 }
 .big {
-  font-size: 1.75rem;
+  font-size: var(--type-2xl);
   line-height: 1.2;
 }
 .grow {
@@ -155,7 +133,7 @@
   gap: 2px;
   height: 48px;
   padding: 4px;
-  border-radius: 8px;
+  border-radius: var(--radius-s);
   background: var(--card);
 }
 .cell {
@@ -170,7 +148,7 @@
   align-items: start;
 }
 .answer-line {
-  font-size: 1.125rem;
+  font-size: var(--type-l);
 }
 .jars {
   display: flex;

@@ -78,7 +78,7 @@ import { GROUPS, type Proposal } from './model';
       height: 44px;
       padding: 0 10px;
       border: 1px solid var(--field);
-      border-radius: 10px;
+      border-radius: var(--radius-s);
       background: var(--card);
       text-align: right;
       font-variant-numeric: tabular-nums;

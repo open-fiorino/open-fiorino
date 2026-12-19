@@ -31,7 +31,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     }
     .back {
       inset: 20% 0 0;
-      border-radius: 10px;
+      border-radius: var(--radius-s);
       background: var(--line);
     }
     .flap {
@@ -44,7 +44,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       right: 9%;
       bottom: 6%;
       left: 9%;
-      border-radius: 5px;
+      border-radius: var(--radius-xs);
       background: var(--money);
       box-shadow:
         inset 0 0 0 5px rgb(255 255 255 / 0),
@@ -80,7 +80,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       inset: 44% 0 0;
       z-index: 1;
       clip-path: polygon(0 0, 50% 48%, 100% 0, 100% 100%, 0 100%);
-      border-radius: 0 0 10px 10px;
+      border-radius: 0 0 var(--radius-s) var(--radius-s);
       background: repeating-linear-gradient(
         135deg,
         var(--err-soft) 0 6px,

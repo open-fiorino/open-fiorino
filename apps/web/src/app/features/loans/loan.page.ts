@@ -32,6 +32,7 @@ import {
   Table,
   TimeChart,
   UiInput,
+  Stats,
 } from '../../ui';
 import { AnnexCalculator } from './annex-calculator';
 import { LoanEventDialog } from './event-dialog';
@@ -52,6 +53,7 @@ import { ScheduleTable } from './schedule-table';
 @Component({
   selector: 'app-loan-page',
   imports: [
+    Stats,
     Actions,
     AnnexCalculator,
     BarChart,
@@ -99,8 +101,8 @@ import { ScheduleTable } from './schedule-table';
           }
         </ui-page-header>
 
-        <ui-card [heading]="title()" [lead]="subtitle()">
-          <div class="stats">
+        <ui-card [heading]="title()" [lead]="subtitle()" [wash]="true">
+          <ui-stats>
             <ui-stat label="Do spłaty" [note]="'z pożyczonych ' + plain(d.loan.amount)">{{
               d.status.balance | money
             }}</ui-stat>
@@ -115,7 +117,7 @@ import { ScheduleTable } from './schedule-table';
             <ui-stat label="Odsetki do końca" note="jeśli nic się nie zmieni">{{
               d.status.interestLeft | money
             }}</ui-stat>
-          </div>
+          </ui-stats>
 
           @if (d.status.current; as c) {
             <div class="split">
@@ -126,7 +128,7 @@ import { ScheduleTable } from './schedule-table';
                 <i class="interest" [style.flex-grow]="c.interest"></i>
                 <i class="principal" [style.flex-grow]="c.principal"></i>
               </div>
-              <div class="stats">
+              <ui-stats>
                 <ui-stat label="Odsetki"><span class="dot interest"></span>{{ c.interest | money }}</ui-stat>
                 <ui-stat label="Kapitał"
                   ><span class="dot principal"></span>{{ c.principal | money }}</ui-stat
@@ -134,7 +136,7 @@ import { ScheduleTable } from './schedule-table';
                 <ui-stat label="Rata" [note]="'oprocentowanie ' + (c.rate | qty) + '%'">{{
                   c.payment | money
                 }}</ui-stat>
-              </div>
+              </ui-stats>
             </div>
           }
 
@@ -433,7 +435,6 @@ import { ScheduleTable } from './schedule-table';
     .back {
       align-self: flex-start;
     }
-    .stats,
     .paid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -454,7 +455,7 @@ import { ScheduleTable } from './schedule-table';
       display: flex;
       height: 12px;
       overflow: hidden;
-      border-radius: 99px;
+      border-radius: var(--round);
       background: var(--sunk);
     }
     .bar i {
@@ -474,7 +475,7 @@ import { ScheduleTable } from './schedule-table';
     }
     .terms dt {
       color: var(--text-2);
-      font-size: 0.875rem;
+      font-size: var(--type-m);
     }
     .terms dd {
       display: flex;

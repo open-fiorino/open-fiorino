@@ -55,14 +55,14 @@
         </ui-notice>
       }
 
-      <ui-card heading="Koperty na wydatki">
-        <div class="stats">
+      <ui-card heading="Koperty na wydatki" [wash]="true">
+        <ui-stats>
           <ui-stat label="Plan">{{ d.totals.plan | money }}</ui-stat>
           <ui-stat label="Wydane w kopertach">{{ d.totals.spent | money }}</ui-stat>
           <ui-stat label="Zostało" [tone]="d.totals.left < 0 ? 'down' : 'none'">{{
             d.totals.left | money
           }}</ui-stat>
-        </div>
+        </ui-stats>
 
         <div class="lines">
           @if (d.totals.over) {

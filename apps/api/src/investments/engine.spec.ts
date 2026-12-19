@@ -3,6 +3,7 @@ import {
   type EngineInstrument,
   type EngineOp,
   fxSplit,
+  lastSession,
   periods,
   priceLevel,
   rateOf,
@@ -83,7 +84,7 @@ describe('valuate', () => {
       pln,
       '2024-01-04',
     );
-    expect(r.trades.map((t) => t.sold)).toEqual([
+    expect(r.trades.map((t) => t.sold && { cost: t.sold.cost, from: t.sold.from, to: t.sold.to })).toEqual([
       null,
       null,
       { cost: 1550, from: '2024-01-01', to: '2024-01-02' },
@@ -219,7 +220,10 @@ describe('after inflation', () => {
         expect(p[k]).toBeCloseTo(nominal.points[i][k], 9);
       }
     });
-    expect(real.holdings).toEqual(nominal.holdings);
+    // Ids differ between the two histories.
+    const held = (x: typeof real) =>
+      x.holdings.map((h) => ({ ...h, lots: h.lots.map((l) => [l.date, l.quantity, l.cost]) }));
+    expect(held(real)).toEqual(held(nominal));
     const results = (x: typeof real) => x.trades.map((t) => t.result);
     expect(results(real)).toEqual(results(nominal));
   });
@@ -433,5 +437,46 @@ describe('stated values', () => {
     );
     expect(r.points.at(-1)).toMatchObject({ value: 1600, cost: 1500 });
     expect(pnl(r).at(-1)!.pnl).toBe(100);
+  });
+});
+
+describe('single purchases', () => {
+  const quotes: [string, number][] = [
+    ['2024-01-01', 100],
+    ['2024-01-02', 110],
+    ['2024-01-03', 121],
+  ];
+
+  it('keeps what is left of each purchase and what a sale took from it', () => {
+    const buys = [op('buy', '2024-01-01', 10, 100, -1000), op('buy', '2024-01-02', 10, 110, -1100)];
+    const r = valuate(
+      [...buys, op('sell', '2024-01-03', 15, 121, 1815)],
+      instrument(quotes),
+      pln,
+      '2024-01-03',
+    );
+    expect(r.trades[2].sold!.lots).toEqual([
+      { id: buys[0].id, date: '2024-01-01', quantity: 10, cost: 1000 },
+      { id: buys[1].id, date: '2024-01-02', quantity: 5, cost: 550 },
+    ]);
+    expect(r.holdings[0].lots).toEqual([{ id: buys[1].id, date: '2024-01-02', quantity: 5, cost: 550 }]);
+  });
+
+  it('counts the last session from the quote before it, shares bought that day from their cost', () => {
+    const ins = instrument(quotes);
+    const [h] = valuate(
+      [op('buy', '2024-01-01', 10, 100, -1000), op('buy', '2024-01-03', 10, 120, -1200)],
+      ins,
+      pln,
+      '2024-01-03',
+    ).holdings;
+    const s = lastSession(h, ins.get(1)!, pln)!;
+    expect(s).toEqual({ date: '2024-01-03', change: 120, before: 2300 });
+  });
+
+  it('has no last session with one quote only', () => {
+    const ins = instrument([['2024-01-01', 100]]);
+    const [h] = valuate([op('buy', '2024-01-01', 1, 100, -100)], ins, pln, '2024-01-01').holdings;
+    expect(lastSession(h, ins.get(1)!, pln)).toBeNull();
   });
 });

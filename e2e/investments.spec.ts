@@ -27,8 +27,6 @@ test('from sign-up to the chart of an XTB file in three screens @phone', async (
   await expect(page).toHaveURL(/\/inwestycje$/);
   const chart = page.getByRole('slider', { name: 'Zysk i strata dzień po dniu' });
   await expect(chart).toBeVisible();
-  await expect(page.getByText(/Na minusie przez/).first()).toBeVisible();
-  await expect(page.getByText(/Na plusie przez/).first()).toBeVisible();
   await noSidewaysScroll(page);
 
   await chart.focus();
@@ -36,6 +34,15 @@ test('from sign-up to the chart of an XTB file in three screens @phone', async (
   await expect(chart).toHaveAttribute('aria-valuetext', /2 sty 2020.*Zakup: 10/);
   await chart.press('PageUp');
   await expect(chart).toHaveAttribute('aria-valuetext', /1 cze 2021.*Zakup: 10/);
+
+  await page.goto('/inwestycje/wyniki');
+  await expect(page.getByText(/Na minusie przez/).first()).toBeVisible();
+  await page
+    .getByRole('button', { name: /Pokaż na wykresie/ })
+    .last()
+    .click();
+  await expect(page).toHaveURL(/\/inwestycje\?od=2020-01-02&do=/);
+  await expect(page.getByText('Przybliżony jeden okres z listy.')).toBeVisible();
 });
 
 test('the table, the chart and the totals agree', async ({ page }) => {
@@ -126,7 +133,7 @@ test('shares without quotes are marked and valued at the last trade', async ({ p
     page.request,
     xtbFile([['Stock purchase', 'BRAK.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 2 @ 50']]),
   );
-  await page.goto('/inwestycje');
+  await page.goto('/inwestycje/aktywa');
   await expect(page.getByText('bez notowań')).toBeVisible();
   const p = await (await page.request.get('/api/investments/portfolio')).json();
   expect(p.holdings[0]).toMatchObject({ value: 100, priceSource: 'traded' });
@@ -185,6 +192,10 @@ test('one company in its quote currency, the switch stays in the address @phone'
   expect(h.quote.fromPrice + h.quote.fromFx).toBeCloseTo(h.profit, 1);
 
   await page.goto(`/inwestycje?walor=${h.instrumentId}`);
+  // The old address of one share leads to its screen.
+  await expect(page).toHaveURL(new RegExp(`/inwestycje/aktywa/${h.instrumentId}$`));
+  await page.getByRole('button', { name: 'Twój wynik' }).click();
+  await page.getByRole('button', { name: 'Opcje wykresu' }).click();
   const currency = page.getByRole('group', { name: 'Waluta' });
   await expect(currency.getByRole('button', { name: 'USD' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('heading', { name: /USD na (plusie|minusie)/ })).toBeVisible();
@@ -196,6 +207,8 @@ test('one company in its quote currency, the switch stays in the address @phone'
   await expect(page).toHaveURL(/waluta=PLN/);
   await expect(page.getByRole('heading', { name: /zł na (plusie|minusie)/ })).toBeVisible();
   await page.reload();
+  await page.getByRole('button', { name: 'Twój wynik' }).click();
+  await page.getByRole('button', { name: 'Opcje wykresu' }).click();
   await expect(currency.getByRole('button', { name: 'zł' })).toHaveAttribute('aria-pressed', 'true');
   await noSidewaysScroll(page);
 });
@@ -240,15 +253,81 @@ test('a sale with profit is listed also when the share was bought again @phone',
   await expect
     .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
     .toBe(false);
-  await page.goto('/inwestycje');
+  await page.goto('/inwestycje/aktywa');
+  await expect(page.getByRole('row', { name: /AAA/ })).toContainText('ze sprzedaży +216,00');
+  await page.goto('/inwestycje/wyniki');
   const card = page.getByTestId('sales');
   await expect(card.getByRole('row').filter({ hasText: 'AAA' })).toHaveCount(2);
   await expect(card).toContainText('+266,00');
   await expect(card).toContainText('−50,00');
-  await expect(page.getByRole('row', { name: /Pokaż wykres/ })).toContainText('ze sprzedaży +216,00');
 
   await card.getByRole('button', { name: '2025', exact: true }).click();
   await expect(card.getByRole('row').filter({ hasText: 'AAA' })).toHaveCount(1);
   await expect(page).toHaveURL(/sprzedane=2025/);
   await noSidewaysScroll(page);
+});
+
+test('each purchase and sale has a close look with what came of it @phone', async ({ page }) => {
+  await signUp(page);
+  await upload(page.request, xtbFile(HISTORY));
+  await expect
+    .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
+    .toBe(false);
+  const ops = (await (await page.request.get('/api/investments/operations')).json()).items;
+  const sale = ops.find((o: { type: string }) => o.type === 'sell');
+  // Five of the ten bought in 2020 for 100 went for 130.
+  expect(sale.outcome).toEqual({ result: 150, pct: 0.3 });
+  const first = ops.find(
+    (o: { time: string; type: string }) => o.type === 'buy' && o.time.startsWith('2020'),
+  );
+  const look = await (await page.request.get(`/api/investments/operations/${first.id}`)).json();
+  expect(look.purchase).toMatchObject({ quantity: 5, sold: 5, soldResult: 150 });
+  expect(look.purchase.result).toBeCloseTo(look.purchase.value - 500 + 150, 1);
+
+  await page.goto('/inwestycje/operacje');
+  await page.getByRole('button', { name: /^Sprzedaż: AAA/ }).click();
+  const panel = page.getByRole('dialog', { name: /^Sprzedaż: AAA/ });
+  await expect(panel).toContainText('+150,00 zł · +30,0%');
+  await expect(page).toHaveURL(/operacja=\d+/);
+  await noSidewaysScroll(page);
+  await panel.getByRole('button', { name: '2 sty 2020' }).click();
+  await expect(page.getByRole('dialog', { name: /^Zakup: AAA/ })).toContainText('Wynik tego zakupu do dziś');
+  await page.goBack();
+  await expect(panel).toBeVisible();
+  await panel.getByRole('link', { name: 'Zobacz AAA.PL' }).click();
+  await expect(page).toHaveURL(/\/inwestycje\/aktywa\/\d+$/);
+  await expect(page.getByTestId('lots').getByRole('row')).toHaveCount(3);
+  await noSidewaysScroll(page);
+
+  const stranger = await page.context().browser()!.newContext({ baseURL: test.info().project.use.baseURL });
+  const other = await stranger.newPage();
+  await signUp(other);
+  expect((await other.request.get(`/api/investments/operations/${first.id}`)).status()).toBe(404);
+  expect((await other.request.get(`/api/investments/instruments/${first.instrumentId}`)).status()).toBe(404);
+  await stranger.close();
+});
+
+test('assets as a sorted list and as a map', async ({ page }) => {
+  await signUp(page);
+  await upload(
+    page.request,
+    xtbFile([
+      ['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -1000, 'OPEN BUY 10 @ 100.00'],
+      ['Stock purchase', 'ETFW.PL', '2024-01-02T10:00:00', -3000, 'OPEN BUY 30 @ 100.00'],
+    ]),
+  );
+  await expect
+    .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
+    .toBe(false);
+  await page.goto('/inwestycje/aktywa');
+  const rows = page.locator('app-holdings-table tbody tr');
+  await expect(rows.first()).toContainText('ETFW');
+  await page.getByLabel('Kolejność').selectOption({ label: 'Nazwa' });
+  await expect(rows.first()).toContainText('AAA');
+  await page.getByRole('button', { name: 'Fundusze' }).click();
+  await expect(rows).toHaveCount(1);
+  await page.getByRole('button', { name: 'Mapa' }).click();
+  await expect(page).toHaveURL(/widok=mapa/);
+  await page.getByRole('list', { name: 'Mapa portfela' }).getByRole('link', { name: /ETFW/ }).click();
+  await expect(page).toHaveURL(/\/inwestycje\/aktywa\/\d+$/);
 });

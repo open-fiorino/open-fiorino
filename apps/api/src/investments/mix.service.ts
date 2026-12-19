@@ -51,6 +51,7 @@ export const DIVIDENDS: ListSpec = {
   filters: {
     account: filter.id('o.account_id'),
     accountType: filter.oneOf('a.wrapper', ACCOUNT_TYPES),
+    instrument: filter.id('o.instrument_id'),
     from: filter.dateFrom('o.time'),
     to: filter.dateTo('o.time'),
   },

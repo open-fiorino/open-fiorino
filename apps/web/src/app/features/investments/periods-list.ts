@@ -83,10 +83,10 @@ import { lasting, type Period } from './model';
       justify-content: center;
       width: 32px;
       height: 32px;
-      border-radius: 10px;
+      border-radius: var(--radius-s);
       background: var(--err-soft);
       color: var(--err);
-      font-size: 1.25rem;
+      font-size: var(--type-xl);
       font-weight: 500;
     }
     .sign.up {

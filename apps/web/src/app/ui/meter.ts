@@ -40,7 +40,7 @@ export interface MeterPart {
       gap: 2px;
       height: 8px;
       overflow: hidden;
-      border-radius: 99px;
+      border-radius: var(--round);
       background: var(--sunk);
     }
     .part {
@@ -74,7 +74,7 @@ export interface MeterPart {
       bottom: 18px;
       left: 50%;
       transform: translateX(-50%);
-      font-size: 0.75rem;
+      font-size: var(--type-xs);
       font-weight: 500;
       white-space: nowrap;
     }

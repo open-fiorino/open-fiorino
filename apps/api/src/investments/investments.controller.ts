@@ -8,6 +8,7 @@ import { ACCOUNT_TYPE_NAMES, ACCOUNT_TYPES, BROKER_IDS, BROKERS } from './broker
 import { InvestmentsService, OPERATIONS } from './investments.service.js';
 import { ASSET_CLASSES, REGIONS } from './mix.js';
 import { DIVIDENDS, MixService } from './mix.service.js';
+import { PositionsService } from './positions.service.js';
 import { TradeInput, TradesService } from './trades.service.js';
 
 const id = z.coerce.number().int().positive().optional();
@@ -76,6 +77,7 @@ export class InvestmentsController {
     private readonly investments: InvestmentsService,
     private readonly trades: TradesService,
     private readonly mixes: MixService,
+    private readonly positions: PositionsService,
   ) {}
 
   @Get('mix')
@@ -138,7 +140,23 @@ export class InvestmentsController {
 
   @Get('operations')
   operations(@CurrentUser() user: User, @ListParams(OPERATIONS) query: ListQuery) {
-    return this.investments.operations(user, query);
+    return this.positions.operations(user, query);
+  }
+
+  /** One operation with what became of it. */
+  @Get('operations/:id')
+  operation(@CurrentUser() user: User, @Param('id', ParseIntPipe) opId: number) {
+    return this.positions.operation(user, opId);
+  }
+
+  /** One share: its quotes, what each purchase still held is worth and what it paid. */
+  @Get('instruments/:id')
+  position(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) instrumentId: number,
+    @ValidQuery(Scope) q: z.infer<typeof Scope>,
+  ) {
+    return this.positions.instrument(user, instrumentId, q);
   }
 
   @Post('operations')

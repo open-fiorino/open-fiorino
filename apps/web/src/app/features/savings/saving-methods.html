@@ -122,13 +122,13 @@
           @switch (sel()) {
             @case ('envelopes') {
               @if (d.envelopes.count) {
-                <div class="stats">
+                <ui-stats>
                   <ui-stat label="Plan kopert">{{ d.envelopes.plan | money }}</ui-stat>
                   <ui-stat label="Wydane w kopertach">{{ d.envelopes.spent | money }}</ui-stat>
                   <ui-stat label="Do wydania" [tone]="d.envelopes.left < 0 ? 'down' : 'none'">{{
                     d.envelopes.left | money
                   }}</ui-stat>
-                </div>
+                </ui-stats>
                 <p class="meta">Bez koperty: {{ d.envelopes.unassigned | money }}.</p>
               } @else {
                 <p class="meta">Nie ma jeszcze kopert. Koperty zaproponujemy ze średnich wydatków.</p>
@@ -137,28 +137,22 @@
             }
             @case ('503020') {
               @let s = d.split;
-              <dl class="rows">
-                <div>
-                  <dt>Potrzeby</dt>
-                  <dd>
-                    <span class="num nowrap">{{ s.needs | money }}</span> z
-                    <span class="num nowrap">{{ s.plan.needs | money }}</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Zachcianki</dt>
-                  <dd>
-                    <span class="num nowrap">{{ s.wants | money }}</span> z
-                    <span class="num nowrap">{{ s.plan.wants | money }}</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Odłożone</dt>
-                  <dd>
-                    <span class="num nowrap">{{ s.saved | money }}</span> przy celu
-                    <span class="num nowrap">{{ s.plan.saved | money }}</span>
-                  </dd>
-                </div>
+              <dl uiFacts>
+                <dt>Potrzeby</dt>
+                <dd>
+                  <span class="num nowrap">{{ s.needs | money }}</span> z
+                  <span class="num nowrap">{{ s.plan.needs | money }}</span>
+                </dd>
+                <dt>Zachcianki</dt>
+                <dd>
+                  <span class="num nowrap">{{ s.wants | money }}</span> z
+                  <span class="num nowrap">{{ s.plan.wants | money }}</span>
+                </dd>
+                <dt>Odłożone</dt>
+                <dd>
+                  <span class="num nowrap">{{ s.saved | money }}</span> przy celu
+                  <span class="num nowrap">{{ s.plan.saved | money }}</span>
+                </dd>
               </dl>
               <p class="meta">
                 Podział {{ ratioName(d.methods) }} liczony od wpływów: {{ s.income | money }}.
@@ -202,21 +196,15 @@
                     [(ngModel)]="payday"
                   />
                 </ui-field>
-                <dl class="rows">
-                  <div>
-                    <dt>Wpływy w tym miesiącu</dt>
-                    <dd class="num">{{ d.payFirst.income | money }}</dd>
-                  </div>
-                  <div>
-                    <dt>Odłożyć zaraz po wypłacie</dt>
-                    <dd class="num">
-                      <strong>{{ payFirstAmount() | money }}</strong>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Reszta do wydania</dt>
-                    <dd class="num">{{ d.payFirst.income - payFirstAmount() | money }}</dd>
-                  </div>
+                <dl uiFacts>
+                  <dt>Wpływy w tym miesiącu</dt>
+                  <dd class="num">{{ d.payFirst.income | money }}</dd>
+                  <dt>Odłożyć zaraz po wypłacie</dt>
+                  <dd class="num">
+                    <strong>{{ payFirstAmount() | money }}</strong>
+                  </dd>
+                  <dt>Reszta do wydania</dt>
+                  <dd class="num">{{ d.payFirst.income - payFirstAmount() | money }}</dd>
                 </dl>
                 @if (canWrite()) {
                   <ui-actions>

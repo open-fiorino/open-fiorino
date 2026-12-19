@@ -71,6 +71,7 @@ describe('investment model', () => {
     expect(rangeStart(dates, '1y')).toBe(2);
     expect(rangeStart(dates, '5y')).toBe(1);
     expect(rangeStart(['2026-06-30'], '1m')).toBe(0);
+    expect(rangeStart(['2025-12-28', '2025-12-29', '2026-01-04', '2026-01-05'], '7d')).toBe(1);
   });
 
   it('keeps a month back from the end of a month inside the month before', () => {

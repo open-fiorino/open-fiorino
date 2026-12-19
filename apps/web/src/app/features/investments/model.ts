@@ -286,8 +286,7 @@ export function rangeStart(dates: string[], range: Range): number {
     d.setTime(Date.UTC(y, range === 'ytd' ? 0 : m, day));
   }
   const from = d.toISOString().slice(0, 10);
-  const i = dates.findIndex((x) => x >= from);
-  return i < 0 ? 0 : i;
+  return dates.findIndex((x) => x >= from);
 }
 
 export function markerOf(t: Trade, withSymbol: boolean, currency = 'PLN'): ChartMarker {

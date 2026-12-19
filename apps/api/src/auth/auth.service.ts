@@ -131,10 +131,10 @@ export class AuthService {
         [userId, step],
       ));
     }
-    return !!(await this.db.one('DELETE FROM recovery_codes WHERE user_id = $1 AND code_hash = $2 RETURNING 1', [
-      userId,
-      sha(normalizeCode(code)),
-    ]));
+    return !!(await this.db.one(
+      'DELETE FROM recovery_codes WHERE user_id = $1 AND code_hash = $2 RETURNING 1',
+      [userId, sha(normalizeCode(code))],
+    ));
   }
 
   /** A new secret waits until a code from the app confirms it; it is only ever shown here. */
@@ -159,7 +159,9 @@ export class AuthService {
     const step = matchStep(row.pending, code.trim(), Date.now(), null);
     if (step === null) {
       this.failures.set(key, { count: (f?.count ?? 0) + 1, until: Date.now() + 60_000 });
-      throw new ForbiddenException('Nieprawidłowy kod. Sprawdź, czy zegar telefonu jest ustawiony, i wpisz nowy kod.');
+      throw new ForbiddenException(
+        'Nieprawidłowy kod. Sprawdź, czy zegar telefonu jest ustawiony, i wpisz nowy kod.',
+      );
     }
     this.failures.delete(key);
     const codes = recoveryCodes();
@@ -287,7 +289,12 @@ export class AuthService {
        FROM sessions WHERE user_id = $1 AND expires_at > now() ORDER BY current DESC, created_at DESC`,
       [userId, sha(currentToken)],
     );
-    return rows.map((r) => ({ id: Number(r.id), device: deviceName(r.ua), createdAt: r.createdAt, current: r.current }));
+    return rows.map((r) => ({
+      id: Number(r.id),
+      device: deviceName(r.ua),
+      createdAt: r.createdAt,
+      current: r.current,
+    }));
   }
 
   /** True when the session closed was the one asking. */

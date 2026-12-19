@@ -4,9 +4,12 @@ import { AccountsCard } from './accounts-card';
 import { AgentAccess } from './agent-access';
 import { CategoriesCard } from './categories-card';
 import { DataCard } from './data-card';
+import { EmailCard } from './email-card';
 import { FeaturesCard } from './features-card';
 import { PasswordCard } from './password-card';
 import { ProfileCard } from './profile-card';
+import { SessionsCard } from './sessions-card';
+import { TwoFactorCard } from './two-factor-card';
 
 @Component({
   selector: 'app-settings-page',
@@ -19,6 +22,9 @@ import { ProfileCard } from './profile-card';
     FeaturesCard,
     PasswordCard,
     ProfileCard,
+    EmailCard,
+    TwoFactorCard,
+    SessionsCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -26,7 +32,10 @@ import { ProfileCard } from './profile-card';
       <ui-page-header heading="Ustawienia" />
       <app-profile-card />
       <app-features-card />
+      <app-email-card />
       <app-password-card />
+      <app-two-factor-card />
+      <app-sessions-card />
       <app-categories-card />
       <app-accounts-card />
       <app-agent-access />

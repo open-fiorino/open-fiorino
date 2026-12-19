@@ -29,7 +29,6 @@ import { Card, Field, Notice, UiInput } from '../../ui';
               (change)="save('household', $any($event.target).value)"
           /></ui-field>
         </div>
-        <p class="meta">Logujesz się adresem {{ u.email }}.</p>
       }
       @if (message(); as m) {
         <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>

@@ -46,6 +46,9 @@ const utc = (iso: string) =>
 export const day = (iso: string) => DAY.format(utc(iso));
 export const shortDay = (iso: string) => SHORT_DAY.format(utc(iso));
 export const month = (iso: string) => MONTH.format(utc(iso));
+const MOMENT = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short' });
+/** A moment in the reader's own time zone, like `22 gru 2026, 14:05`, e.g. when someone signed in. */
+export const moment = (iso: string) => MOMENT.format(new Date(iso));
 /** `listopad 2026` from `2026-11` or a full date. */
 export const longMonth = (iso: string) => LONG_MONTH.format(utc(iso.length === 7 ? `${iso}-01` : iso));
 

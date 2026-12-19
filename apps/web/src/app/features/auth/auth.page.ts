@@ -23,7 +23,7 @@ import { Actions, Button, Card, Field, Form, Segmented, UiInput } from '../../ui
       <div class="brand"><img src="favicon.svg" width="40" height="40" alt="" /><span>Bilans</span></div>
       <ui-card>
         <h1>{{ register() ? 'Załóż konto' : 'Zaloguj się' }}</h1>
-        @if (signup.value()?.open) {
+        @if (signup.value()?.open && !askCode()) {
           <ui-segmented label="Co chcesz zrobić" [options]="kinds" [(value)]="kind" />
         }
         <form [uiForm]="form" (submitted)="submit()">
@@ -32,24 +32,42 @@ import { Actions, Button, Card, Field, Form, Segmented, UiInput } from '../../ui
               ><input uiInput name="name" autocomplete="given-name" required [(ngModel)]="name"
             /></ui-field>
           }
-          <ui-field label="E-mail">
-            <input uiInput type="email" name="email" autocomplete="username" required [(ngModel)]="email" />
-          </ui-field>
-          <ui-field label="Hasło" [hint]="register() ? 'Co najmniej 8 znaków' : ''">
-            <input
-              uiInput
-              type="password"
-              name="password"
-              required
-              [autocomplete]="register() ? 'new-password' : 'current-password'"
-              [(ngModel)]="password"
-            />
-          </ui-field>
+          @if (askCode()) {
+            <p>Hasło się zgadza. Wpisz kod z aplikacji do logowania albo jeden z kodów zapasowych.</p>
+            <ui-field label="Kod z aplikacji" hint="6 cyfr albo kod zapasowy">
+              <input
+                uiInput
+                name="code"
+                autocomplete="one-time-code"
+                inputmode="numeric"
+                maxlength="20"
+                required
+                [(ngModel)]="code"
+              />
+            </ui-field>
+          } @else {
+            <ui-field label="E-mail">
+              <input uiInput type="email" name="email" autocomplete="username" required [(ngModel)]="email" />
+            </ui-field>
+            <ui-field label="Hasło" [hint]="register() ? 'Co najmniej 8 znaków' : ''">
+              <input
+                uiInput
+                type="password"
+                name="password"
+                required
+                [autocomplete]="register() ? 'new-password' : 'current-password'"
+                [(ngModel)]="password"
+              />
+            </ui-field>
+          }
           <ui-actions class="wide"
             ><button uiButton [busy]="form.busy()">
               {{ register() ? 'Załóż konto' : 'Zaloguj się' }}
-            </button></ui-actions
-          >
+            </button>
+            @if (askCode()) {
+              <button uiButton="secondary" type="button" (click)="back()">Wróć</button>
+            }
+          </ui-actions>
         </form>
         <p class="meta">
           Twoje dane zostają na tym serwerze. Na zewnątrz wysyłamy tylko pytania o ceny i nazwy spółek, kursy
@@ -108,16 +126,31 @@ export class AuthPage {
   protected readonly name = signal('');
   protected readonly email = signal('');
   protected readonly password = signal('');
+  protected readonly code = signal('');
+  protected readonly askCode = signal(false);
 
   protected async submit() {
     const data = {
       email: this.email().trim(),
       password: this.password(),
       ...(this.register() && { name: this.name().trim() }),
+      ...(this.askCode() && { code: this.code().trim() }),
     };
-    if (!(await this.form.run(() => this.auth.enter(this.kind(), data)))) return;
+    let entered = false;
+    if (!(await this.form.run(async () => (entered = await this.auth.enter(this.kind(), data))))) return;
+    if (!entered) {
+      this.askCode.set(true);
+      return;
+    }
     const next = this.dalej();
     const back = next?.startsWith('/') && !next.startsWith('//') ? next : '/';
     await this.router.navigateByUrl(this.register() ? '/start' : back);
+  }
+
+  protected back() {
+    this.askCode.set(false);
+    this.code.set('');
+    this.password.set('');
+    this.form.reset();
   }
 }

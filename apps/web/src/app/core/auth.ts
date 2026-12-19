@@ -10,6 +10,7 @@ export interface User {
   email: string;
   name: string;
   household: string;
+  twoFactor: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -39,11 +40,17 @@ export class Auth {
     return this.signup;
   }
 
-  async enter(kind: 'login' | 'register', data: { email: string; password: string; name?: string }) {
-    const user = await this.api.post<User>(`auth/${kind}`, data);
+  /** False when the password was right and the server waits for the code from the app. */
+  async enter(
+    kind: 'login' | 'register',
+    data: { email: string; password: string; name?: string; code?: string },
+  ): Promise<boolean> {
+    const user = await this.api.post<User | { twoFactor: true }>(`auth/${kind}`, data);
+    if (!('id' in user)) return false;
     this.signup = undefined;
     this.checked = Promise.resolve(user);
     this.user.set(user);
+    return true;
   }
 
   async logout() {

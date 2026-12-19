@@ -22,7 +22,7 @@ Sources: pages of the Ministry of Family ([IKE](https://www.gov.pl/web/rodzina/i
 - Deposits of the year on the person's IKE and IKZE accounts count; an account in a foreign currency at the NBP rate of the day. Withdrawals do not free the limit.
 - "Correct deposits" saves the amount from the broker's statement for an account and a year; it replaces the counted one. "Count from operations" removes it.
 - The limit is personal: accounts of one person are added up. Shared IKE and IKZE accounts are left out.
-- "Planned deposit" is only a preview. Nothing is saved.
+- A person without an IKE, IKZE or OKI sees that in one sentence with a way to add the account, after the accounts they have; no bar and no zeros.
 - Above the limit: a red bar, a mark and a sentence with the surplus.
 
 ## IKZE: tax relief
@@ -49,6 +49,7 @@ Sources: pages of the Ministry of Family ([IKE](https://www.gov.pl/web/rodzina/i
 - 30 April: yearly returns and payment (art. 45 of the PIT act).
 - 1 January 2027: OKI starts (only among the dates of 2026).
 - Dates are not moved from a weekend.
+- The calendar beside a date downloads an `.ics` file: an all-day event with a reminder three days ahead (`core/calendar.ts`). Its identifier is always the same for the same date, so a calendar can update it. It holds no amounts and no accounts.
 
 ## Who sees what
 

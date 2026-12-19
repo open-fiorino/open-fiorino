@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import {
+  sumOf,
   SortHead,
   Sort,
   Button,
@@ -45,6 +46,11 @@ export class RegularPage {
     });
   });
 
+  /** Income less payments. */
+  protected readonly sums = computed(() => ({
+    monthly: sumOf(this.bills(), this.signed),
+    yearly: sumOf(this.bills(), (b) => (b.kind === 'income' ? b.yearly : -b.yearly)),
+  }));
   protected readonly signed = (b: BillView) => (b.kind === 'income' ? b.monthly : -b.monthly);
   protected readonly cycle = (b: BillView) => cycleLabel(b.cycle).toLowerCase();
 }

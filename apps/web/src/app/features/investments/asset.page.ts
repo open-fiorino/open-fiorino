@@ -33,7 +33,16 @@ import {
   Table,
   TimeChart,
 } from '../../ui';
-import { markerOf, type Operation, type Position, type Range, RANGES, rangeStart, toneOf } from './model';
+import {
+  markerOf,
+  type Operation,
+  type OperationTotals,
+  type Position,
+  type Range,
+  RANGES,
+  rangeStart,
+  toneOf,
+} from './model';
 import { OperationsTable } from './operations-table';
 import { ResultChart } from './result-chart';
 import { InvestmentsStore } from './store';
@@ -230,6 +239,25 @@ import { tr } from '../../core/i18n';
                   </tr>
                 }
               </tbody>
+              @if (d.lots.length > 1) {
+                <tfoot>
+                  <tr>
+                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                    <td class="right" [attr.data-label]="'investments.quantityShort' | transloco">
+                      {{ lotSum(d.lots, 'quantity') | qty }}
+                    </td>
+                    <td></td>
+                    <td class="right extra">{{ lotSum(d.lots, 'cost') | money: '' : d.currency }}</td>
+                    <td class="right" [attr.data-label]="'investments.worthToday' | transloco">
+                      {{ lotSum(d.lots, 'value') | money: '' : d.currency }}
+                    </td>
+                    <td class="right key nowrap">
+                      {{ lotSum(d.lots, 'result') | money: 'sign' : d.currency }}
+                    </td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              }
             </table>
           </ui-table>
           <ui-pagination [(page)]="lotsPage" [total]="d.lots.length" [pageSize]="LOTS" />
@@ -238,7 +266,7 @@ import { tr } from '../../core/i18n';
 
       @if (operations(); as r) {
         <ui-card [heading]="'investments.history' | transloco: { total: r.total }">
-          <app-operations-table [rows]="r.items" [listSort]="sort" />
+          <app-operations-table [rows]="r.items" [listSort]="sort" [totals]="r.totals" />
           <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
         </ui-card>
       }
@@ -343,6 +371,10 @@ export class AssetPage {
   ];
   protected readonly chart = signal<'price' | 'result'>('price');
 
+  protected lotSum(lots: Position['lots'], key: 'quantity' | 'cost' | 'value' | 'result') {
+    const sum = lots.reduce((s, l) => s + l[key], 0);
+    return Math.round(sum * 1e6) / 1e6;
+  }
   protected readonly LOTS = 6;
   protected readonly lotsPage = linkedSignal<unknown, number>({
     source: () => [this.instrument(), this.store.scope(), this.lotSort.order()],
@@ -360,7 +392,7 @@ export class AssetPage {
     source: () => [this.instrument(), this.store.scope(), this.sort.order()],
     computation: () => 1,
   });
-  private readonly list = getPage<Operation>(() => {
+  private readonly list = getPage<Operation, OperationTotals | null>(() => {
     this.store.version();
     return {
       url: 'investments/operations',

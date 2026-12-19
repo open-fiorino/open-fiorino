@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, Notice, UiInput } from '../../ui';
+import { wrapperLabel } from './model';
 import { AccountFields } from './account-fields';
 import { type Account, type Wrapper } from './model';
 import { debounce } from '../../core/debounce';
@@ -237,6 +238,8 @@ export class AddTradeDialog {
   readonly accounts = input.required<Account[]>();
   protected readonly writable = computed(() => this.accounts().filter((a) => a.canChange));
   readonly open = model(false);
+  /** Opens with a new account of this kind and its first deposit. */
+  readonly preset = input<Wrapper | null>(null);
   readonly saved = output();
 
   protected readonly types = TYPES;
@@ -299,7 +302,13 @@ export class AddTradeDialog {
 
   constructor() {
     effect(() => {
-      if (this.open()) this.accountId.set(this.writable()[0]?.id ?? 0);
+      if (!this.open()) return;
+      const kind = this.preset();
+      this.accountId.set(kind ? 0 : (this.writable()[0]?.id ?? 0));
+      if (!kind) return;
+      this.wrapper.set(kind);
+      this.accountName.set(wrapperLabel(kind));
+      this.type.set('deposit');
     });
     debounce(this.symbol, this.query, 300);
     effect(() => {

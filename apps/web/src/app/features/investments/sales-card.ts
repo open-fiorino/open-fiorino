@@ -146,6 +146,26 @@ import { tr } from '../../core/i18n';
                   </tr>
                 }
               </tbody>
+              @if (s.items.length > 1) {
+                <tfoot>
+                  <tr>
+                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                    <td class="extra"></td>
+                    <td></td>
+                    <td></td>
+                    <td class="right nowrap" [attr.data-label]="'investments.cost' | transloco">
+                      {{ s.totals.cost | money: '' : s.totals.currency }}
+                    </td>
+                    <td class="right nowrap" [attr.data-label]="'investments.soldFor' | transloco">
+                      {{ s.totals.amount | money: '' : s.totals.currency }}
+                    </td>
+                    <td class="right key nowrap">
+                      {{ s.totals.result | money: 'sign' : s.totals.currency }}
+                    </td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              }
             </table>
           </ui-table>
           <ui-pagination [(page)]="page" [total]="s.items.length" [pageSize]="size" />

@@ -269,6 +269,23 @@
                 </tr>
               }
             </tbody>
+            @if (totals.value(); as t) {
+              <tfoot>
+                <tr>
+                  @if (canWrite()) {
+                    <td class="select"></td>
+                  }
+                  <th scope="row" class="lead">{{ 'transactions.totalWithoutTransfers' | transloco }}</th>
+                  <td></td>
+                  <td></td>
+                  <td class="right key nowrap">{{ t.income - t.expenses | money: 'sign' }}</td>
+                  @if (foreign()) {
+                    <td class="extra"></td>
+                  }
+                  <td></td>
+                </tr>
+              </tfoot>
+            }
           </table>
         </ui-table>
         <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />

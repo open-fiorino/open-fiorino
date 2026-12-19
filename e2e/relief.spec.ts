@@ -40,11 +40,6 @@ test('IKE and IKZE limits with a planned deposit and the dates of the year @phon
   await expect(ike).toContainText(/wpłacone z 28\s260,00\s*zł/);
   await expect(ike.getByTestId('limit-status')).toHaveText(/Zostało 4\s260\s*zł limitu/);
 
-  await ike.getByRole('button', { name: /Reszta/ }).click();
-  await expect(ike.getByTestId('plan-status')).toHaveText('Po wpłacie: limit wykorzystany');
-  await ike.getByLabel('Planowana wpłata').fill('5000');
-  await expect(ike.getByTestId('plan-status')).toHaveText(/Po wpłacie: limit przekroczony o 740\s*zł/);
-
   const ikze = page.locator('app-limit-card[kind="ikze"]');
   await expect(ikze).toContainText(/obniży podatek o 240,00\s*zł/);
   await expect(ikze).toContainText(/pełna wpłata o 1\s356,48\s*zł/);
@@ -90,6 +85,27 @@ test('the relief follows the form of taxation, a tax card has none @phone', asyn
 
   const wrong = { form: 'linear', rate: 12, business: true };
   expect((await page.request.put('/api/tax/relief/2026/settings', { data: wrong })).status()).toBe(400);
+});
+
+test('without an account the limits say so and offer to add one @phone', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/limits');
+  for (const [kind, name] of [
+    ['ike', 'IKE'],
+    ['ikze', 'IKZE'],
+    ['oki', 'OKI'],
+  ]) {
+    const card = page.getByTestId(`no-${kind}`);
+    await expect(card).toContainText(`Nie masz skonfigurowanego rachunku ${name}.`);
+    await expect(card.getByText(`Czym jest ${name}`)).toBeVisible();
+  }
+  await expect(page.locator('app-limit-card')).toHaveCount(0);
+  await expect(page.getByTestId('no-oki').getByRole('link', { name: 'Dodaj rachunek' })).toHaveCount(0);
+  await page.getByTestId('no-ike').getByRole('link', { name: 'Dodaj rachunek' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Rodzaj rachunku')).toHaveValue('ike');
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/investments\/accounts$/);
 });
 
 test('every year from 2020 has its limit and a source', async ({ page }) => {

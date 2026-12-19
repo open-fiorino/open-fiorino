@@ -89,6 +89,12 @@ export class PayoutsService {
     return {
       items: items.slice(start, start + q.pageSize).map((x) => x.row),
       total: items.length,
+      /** Of the whole list, in one currency also when the rows keep their own. */
+      totals: {
+        currency: data.currency,
+        gross: round(items.reduce((s, x) => s + Number(x.by.gross), 0)),
+        tax: round(items.reduce((s, x) => s + Number(x.by.tax), 0)),
+      },
       page: q.page,
       pageSize: q.pageSize,
     };

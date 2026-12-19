@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { SortHead, Sort, Button, DayPipe, Icon, MoneyPipe, QuantityPipe, Table } from '../../ui';
+import { sumOf, SortHead, Sort, Button, DayPipe, Icon, MoneyPipe, QuantityPipe, Table } from '../../ui';
 import { byYear, type Installment } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -98,6 +98,24 @@ import { TranslocoPipe } from '@jsverse/transloco';
             }
           }
         </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+            <td class="right" [attr.data-label]="'loans.installments' | transloco">
+              {{ sums().payment | money: '' }}
+            </td>
+            <td class="right" [attr.data-label]="'loans.principal' | transloco">
+              {{ sums().principal | money: '' }}
+            </td>
+            <td class="right" [attr.data-label]="'common.interest' | transloco">
+              {{ sums().interest | money: '' }}
+            </td>
+            <td class="right" [attr.data-label]="'loans.overpayments' | transloco">
+              {{ sums().overpayment | money: '' }}
+            </td>
+            <td class="key"></td>
+          </tr>
+        </tfoot>
       </table>
     </ui-table>
   `,
@@ -135,6 +153,12 @@ export class ScheduleTable {
   readonly rows = input.required<Installment[]>();
   readonly today = input.required<string>();
   protected readonly years = computed(() => byYear(this.rows()));
+  protected readonly sums = computed(() => ({
+    payment: sumOf(this.years(), (y) => y.payment),
+    principal: sumOf(this.years(), (y) => y.principal),
+    interest: sumOf(this.years(), (y) => y.interest),
+    overpayment: sumOf(this.years(), (y) => y.overpayment),
+  }));
   protected readonly open = signal(new Set<string>());
 
   protected toggle(year: string) {

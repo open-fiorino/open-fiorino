@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { SortHead, Sort, DayPipe, Icon, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table } from '../../ui';
-import { type Operation, operationIcon, operationName, SOURCE_NAMES } from './model';
+import { type Operation, type OperationTotals, operationIcon, operationName, SOURCE_NAMES } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -93,6 +93,22 @@ import { TranslocoPipe } from '@jsverse/transloco';
             </tr>
           }
         </tbody>
+        @if (totals(); as t) {
+          <tfoot>
+            <tr>
+              <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+              <td></td>
+              @if (!brief()) {
+                <td></td>
+                <td></td>
+                <td class="extra"></td>
+              }
+              <td class="right key nowrap">{{ t.amount | money: 'sign' : t.currency }}</td>
+              <td class="right nowrap">{{ t.result | money: 'sign' : t.currency }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        }
       </table>
     </ui-table>
   `,
@@ -130,6 +146,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 export class OperationsTable {
   protected readonly store = inject(InvestmentsStore);
   readonly rows = input.required<Operation[]>();
+  readonly totals = input<OperationTotals | null>(null);
   /** Order of the whole list, kept by the page that reads it; without it the rows given are sorted here. */
   readonly listSort = input<Sort | null>(null);
   private readonly own = new Sort();

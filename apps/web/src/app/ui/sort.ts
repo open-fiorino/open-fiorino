@@ -1,6 +1,10 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 type Value = string | number | boolean | null | undefined;
+/** Sum of one column, for the row under a table; empty values count as nothing. */
+export const sumOf = <T>(rows: readonly T[], value: (row: T) => number | null | undefined) =>
+  Math.round(rows.reduce((s, r) => s + (value(r) ?? 0), 0) * 100) / 100;
+
 type Getters<T> = Record<string, (row: T) => Value>;
 
 /** `values.0` of a row; a key without dots is a plain property. */

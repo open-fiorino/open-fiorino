@@ -80,6 +80,15 @@ import { tr } from '../../core/i18n';
                     </tr>
                   }
                 </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                    <td class="right key nowrap">{{ b.expenses | money: '' }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                </tfoot>
               </table>
             </ui-table>
           </div>

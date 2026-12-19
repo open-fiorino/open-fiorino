@@ -6,6 +6,7 @@ import { debounce } from '../../core/debounce';
 import { urlState } from '../../core/url-state';
 import { LOAN_TABS } from '../../shell/nav';
 import {
+  sumOf,
   Sort,
   Button,
   Card,
@@ -192,6 +193,22 @@ import { tr } from '../../core/i18n';
                   </tr>
                 }
               </tbody>
+              @if (d.loans.length > 1) {
+                <tfoot>
+                  <tr>
+                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                    <td></td>
+                    <td class="right" [attr.data-label]="'loans.installment' | transloco">
+                      {{ sum(d.loans, payment) | money: '' }}
+                    </td>
+                    <td class="right" [attr.data-label]="'loans.leftToPay' | transloco">
+                      {{ sum(d.loans, balance) | money: '' }}
+                    </td>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              }
             </table>
           </ui-table>
         </ui-card>
@@ -325,6 +342,10 @@ export class PayoffPage {
   constructor() {
     debounce(this.typed, { set: (kwota) => this.set({ amount: kwota || '0' }) });
   }
+
+  protected readonly sum = sumOf;
+  protected readonly payment = (l: { payment: number }) => l.payment;
+  protected readonly balance = (l: { balance: number }) => l.balance;
 
   protected set(change: Partial<{ amount: string; order: string }>) {
     this.state.update((s) => ({ ...s, ...change }));

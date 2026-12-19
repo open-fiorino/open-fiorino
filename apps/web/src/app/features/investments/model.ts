@@ -376,7 +376,10 @@ export function markerOf(t: Trade, withSymbol: boolean, currency = 'PLN'): Chart
     date: t.date,
     kind: t.type,
     amount: t.amount,
-    text: `${operationName({ type: t.type, redemption: t.redemption })}: ${what}${result}`,
+    name: t.symbol || operationName(t),
+    quantity: t.quantity,
+    currency,
+    text: `${operationName(t)}: ${what}${result}`,
   };
 }
 
@@ -385,6 +388,8 @@ export const flowOf = (f: { date: string; amount: number }, currency = 'PLN'): C
   date: f.date,
   kind: f.amount > 0 ? 'in' : 'out',
   amount: Math.abs(f.amount),
+  name: f.amount > 0 ? tr('investments.deposit') : tr('investments.withdrawal'),
+  currency,
   text: `${f.amount > 0 ? tr('investments.deposit') : tr('investments.withdrawal')}: ${money(Math.abs(f.amount), { digits: 0, currency })}`,
 });
 
@@ -495,6 +500,13 @@ export interface Operation {
   shown: { amount: number; currency: string; price: number | null; priceCurrency: string };
   /** Of a purchase until today, of a sale at its day; null for anything else. */
   outcome: { result: number; pct: number | null; currency: string } | null;
+}
+
+/** Sums of every operation the filters let through; the amount is what they moved on the accounts. */
+export interface OperationTotals {
+  currency: string;
+  amount: number;
+  result: number;
 }
 
 /** One operation with what became of it; from `investments/operations/:id`. */

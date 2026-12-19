@@ -565,6 +565,19 @@ export class InvestmentsService {
     };
   }
 
+  /** Every operation the query lets through, with what its sums need. */
+  async listed(scope: Scope, query: ListQuery) {
+    type Row = { id: number; accountId: number; amount: number; currency: string; date: string };
+    const { rows } = await this.lists.totals<{ rows: Row[] }>(
+      OPERATIONS,
+      scope,
+      query,
+      `coalesce(json_agg(json_build_object('id', o.id, 'accountId', o.account_id, 'amount', o.amount,
+         'currency', a.currency, 'date', o.time::date::text)), '[]') AS rows`,
+    );
+    return rows;
+  }
+
   @Writes()
   async updateAccount(
     m: Member,

@@ -1,4 +1,5 @@
-import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { Auth } from '../../core/auth';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { type Params, Router } from '@angular/router';
 import { get, latest } from '../../core/api';
@@ -42,9 +43,37 @@ export class InvestmentsStore {
   readonly unit = computed(() => this.p()?.currency ?? 'PLN');
 
   readonly adding = signal(false);
+  /** Kind of a new account asked for by the address, e.g. from the limits: `?new=ike`. */
+  readonly newKind = computed(
+    () => WRAPPERS.find((w) => w.value === this.params().get('new'))?.value ?? null,
+  );
   readonly fixing = signal<Holding | null>(null);
   /** Goes up when something was saved; reads that watch it load again. */
   readonly version = signal(0);
+
+  constructor() {
+    // Prices of new instruments arrive in the background.
+    effect((done) => {
+      if (!this.portfolio.hasValue() || !this.portfolio.value().syncing) return;
+      const timer = setTimeout(() => this.reload(), 2500);
+      done(() => clearTimeout(timer));
+    });
+    effect(() => {
+      if (this.newKind() && this.canWrite()) this.adding.set(true);
+    });
+    // Closed: the address no longer asks for it.
+    effect(() => {
+      if (!this.adding() && untracked(this.newKind) && this.wasOpen)
+        void this.router.navigate([], {
+          queryParams: { new: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      this.wasOpen = this.adding();
+    });
+  }
+  private wasOpen = false;
+  private readonly canWrite = inject(Auth).canWrite;
 
   readonly portfolio = get<Portfolio>(() => {
     this.version();
@@ -67,15 +96,6 @@ export class InvestmentsStore {
       ? this.whole.value().accounts
       : (this.p()?.accounts ?? []),
   );
-
-  constructor() {
-    // Prices of new instruments arrive in the background.
-    effect((done) => {
-      if (!this.portfolio.hasValue() || !this.portfolio.value().syncing) return;
-      const timer = setTimeout(() => this.reload(), 2500);
-      done(() => clearTimeout(timer));
-    });
-  }
 
   reload() {
     this.version.update((n) => n + 1);

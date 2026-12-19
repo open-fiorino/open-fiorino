@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import {
+  sumOf,
   SortHead,
   Sort,
   type Bar,
@@ -97,6 +98,20 @@ import { tr } from '../../core/i18n';
                 </tr>
               }
             </tbody>
+            @if (months().length > 1) {
+              <tfoot>
+                <tr>
+                  <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                  <td class="right" [attr.data-label]="'common.income' | transloco">
+                    {{ sums().income | money: '' }}
+                  </td>
+                  <td class="right" [attr.data-label]="'common.spending' | transloco">
+                    {{ sums().expenses | money: '' }}
+                  </td>
+                  <td class="right key nowrap">{{ sums().saved | money: 'sign' }}</td>
+                </tr>
+              </tfoot>
+            }
           </table>
         </ui-table>
       </ui-card>
@@ -127,6 +142,11 @@ export class FlowPage {
       previous: f.income,
     })),
   );
+  protected readonly sums = computed(() => ({
+    income: sumOf(this.months(), (f) => f.income),
+    expenses: sumOf(this.months(), (f) => f.expenses),
+    saved: sumOf(this.months(), (f) => f.saved),
+  }));
   protected readonly months = computed(() =>
     this.store
       .b()!

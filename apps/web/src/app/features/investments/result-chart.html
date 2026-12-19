@@ -35,6 +35,7 @@
           [compare]="market()"
           [compareName]="'investments.marketWord' | transloco"
           [height]="340"
+          (picked)="days.set($event)"
         />
       } @else {
         <ui-time-chart
@@ -62,10 +63,28 @@
           [format]="plain()"
           [extra]="extra()"
           [height]="340"
+          (picked)="days.set($event)"
         />
       }
     </div>
     <ui-legend [items]="legend()" />
+    @if (dayRows().length) {
+      <section class="days" [attr.aria-label]="daysTitle()" data-testid="picked-days">
+        <div class="row between">
+          <strong>{{ daysTitle() }}</strong>
+          <button uiButton="link" [small]="true" type="button" (click)="days.set(null)">
+            {{ 'common.close' | transloco }}
+          </button>
+        </div>
+        <ul>
+          @for (m of dayRows(); track $index) {
+            <li>{{ days()!.from === days()!.to ? '' : (m.date | day) + ': ' }}{{ m.text }}</li>
+          }
+        </ul>
+      </section>
+    } @else if (markers().length) {
+      <p class="meta">{{ 'investments.clickForDay' | transloco }}</p>
+    }
     @if (unpaid().length) {
       <p class="meta">
         {{ 'investments.depositsUnknown' | transloco: { names: unpaid().join(', ') } }}

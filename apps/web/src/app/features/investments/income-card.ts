@@ -161,6 +161,20 @@ import { TranslocoPipe } from '@jsverse/transloco';
                     </tr>
                   }
                 </tbody>
+                @if (r.totals; as t) {
+                  <tfoot>
+                    <tr>
+                      <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                      <td class="hide-phone"></td>
+                      <td class="hide-phone"></td>
+                      <td class="right key nowrap">{{ t.gross | money: '' : t.currency }}</td>
+                      <td class="right nowrap" [attr.data-label]="'investments.withheld' | transloco">
+                        {{ t.tax | money: '' : t.currency }}
+                      </td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                }
               </table>
             </ui-table>
             <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
@@ -241,7 +255,7 @@ export class IncomeCard {
     ],
     computation: () => 1,
   });
-  protected readonly list = getPage<Payout>(() => {
+  protected readonly list = getPage<Payout, { currency: string; gross: number; tax: number }>(() => {
     this.version();
     const y = this.summary()?.year;
     return y

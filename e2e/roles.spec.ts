@@ -7,7 +7,7 @@ import { seed, VIEWS } from './seed';
 const WRITE =
   /^(\+\s*)?(dodaj|zapisz|usuń|wgraj|importuj|zaimportuj|utwórz|załóż|nowa|nowy|przenieś|skopiuj|edytuj|zmień|popraw|zaproś|odbierz|przywróć|ukryj|odkryj|nadpłata|dołóż|ustal|ustaw|przypisz|przyjmij|zatwierdź|odrzuć|cofnij|podziel|wpłać|zaznacz|oznacz|wskaż|sprawdź teraz|porównaj|rozpocznij|zacznij)(?=[\s…:]|$)/i;
 const PERSONAL =
-  /^(zapisz zmiany w profilu|zmień hasło|zmień e-mail|zmień adres|utwórz token|usuń token|usuń konto|wyloguj|dodaj aplikację|wyłącz|włącz|zapisz układ|przywróć domyślny|przywróć układ domyślny|dodaj zgłoszenie|zgłoś|wyślij|nowa rozmowa|usuń rozmowę|cofnij zgodę|dodaj przypomnienie)/i;
+  /^(zapisz zmiany w profilu|zmień hasło|zmień e-mail|zmień adres|utwórz token|usuń token|usuń konto|wyloguj|dodaj aplikację|wyłącz|włącz|zapisz układ|przywróć domyślny|przywróć układ domyślny|dodaj zgłoszenie|zgłoś|wyślij|nowa rozmowa|usuń rozmowę|cofnij zgodę|dodaj przypomnienie|dodaj do kalendarza)/i;
 
 const mail = () => `${randomUUID()}@example.com`;
 

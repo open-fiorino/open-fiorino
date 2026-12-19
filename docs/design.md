@@ -70,3 +70,5 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 
 - Every table of equal rows sorts by its headings: `Sort` and `th[uiSort]` in `ui/sort.ts`. Lists read page by page send the order to the server, so the whole list is sorted. Tables with a fixed order (form fields, a plan, a preview of a file) do not sort.
 - Purchases are indigo and stand on the line, sales are amber and hang from it (`--buy`, `--sell`); green and red mean only gain and loss. The shape says the same as the colour.
+- A table whose amounts add up ends with a row "Razem" (`tfoot`): sums of the whole filtered list, also of pages not shown, in one currency. Prices, percentages and shares of different securities are not added.
+- The readout of every chart is one card (`ui/chart/readout.ts`): the day, its main number, then value and cost in two columns, and at most three trades of that very day. On a phone it stands under the chart.

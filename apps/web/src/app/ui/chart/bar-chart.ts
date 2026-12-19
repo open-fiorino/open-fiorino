@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { money, short } from '../format';
+import { Readout, type ReadoutData } from './readout';
 import { barDomain } from './geometry';
 import { tr } from '../../core/i18n';
 
@@ -43,6 +44,7 @@ export interface Bar {
  */
 @Component({
   selector: 'ui-bar-chart',
+  imports: [Readout],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.many]': 'bars().length > 8',
@@ -121,14 +123,13 @@ export interface Bar {
           }
         </div>
         @if (tip(); as t) {
-          <div class="tip" [class.flip]="t.flip" [style.left.%]="t.left" aria-hidden="true">
-            <span class="meta">{{ t.name }}</span>
-            @for (r of t.rows; track r.label) {
-              <span class="pair"
-                ><strong class="num">{{ r.value }}</strong> {{ r.label }}</span
-              >
-            }
-          </div>
+          <ui-readout
+            class="tip"
+            [class.flip]="t.flip"
+            [style.left.%]="t.left"
+            [data]="t.data"
+            aria-hidden="true"
+          />
         }
       </div>
     </div>
@@ -313,31 +314,19 @@ export interface Bar {
       position: absolute;
       top: -14px;
       z-index: 2;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
       width: max-content;
-      max-width: 240px;
+      max-width: 260px;
       margin-left: 18px;
-      padding: 12px 14px;
-      border-radius: var(--radius-s);
-      background: var(--night);
-      box-shadow: 0 4px 16px rgb(23 21 28 / 0.16);
-      color: #fff;
-      font-size: var(--type-m);
-      line-height: 1.4;
-      pointer-events: none;
     }
     .tip.flip {
       margin-left: -18px;
       transform: translateX(-100%);
     }
-    .tip .meta,
-    .pair {
-      color: var(--on-night-2);
-    }
-    .pair strong {
-      color: #fff;
+    @media (max-width: 480px) {
+      .tip {
+        min-width: 0;
+        max-width: 190px;
+      }
     }
   `,
 })
@@ -423,6 +412,18 @@ export class BarChart {
     ];
   }
 
+  /** The whole bar large, its parts under it; with parts the total comes last in `rows`. */
+  private readout(b: Bar): ReadoutData {
+    const all = this.rows(b);
+    const head = b.stack ? all.at(-1)! : all[0];
+    return {
+      title: b.name + (b.pending ? tr('ui.inProgress') : ''),
+      head,
+      rows: all.filter((r) => r !== head),
+      marks: [],
+    };
+  }
+
   protected readonly tip = computed(() => {
     const i = this.active();
     if (i === null) return null;
@@ -431,8 +432,7 @@ export class BarChart {
     return {
       left,
       flip: left > 50,
-      name: b.name + (b.pending ? tr('ui.inProgress') : ''),
-      rows: this.rows(b),
+      data: this.readout(b),
     };
   });
 

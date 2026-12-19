@@ -1,22 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { errorText } from '../../core/api';
-import { Reminders } from '../../core/reminders';
-import {
-  Avatar,
-  Button,
-  Card,
-  DayPipe,
-  Details,
-  Icon,
-  Meter,
-  type MeterPart,
-  MoneyPipe,
-  Notice,
-  Pill,
-  shortDay,
-} from '../../ui';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { CalendarButton } from '../../shell/calendar-button';
+import { Avatar, Card, DayPipe, Details, Meter, type MeterPart, MoneyPipe, Pill } from '../../ui';
 import { LimitCard } from './limit-card';
-import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } from './relief-model';
+import { AboutOki, NoAccount } from './no-account';
+import { ABOUT, inDays, PAYER_NAMES, type Payer, type Relief } from './relief-model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Tax dates of the year and the IKE, IKZE and PPK of each person the viewer may see. */
@@ -24,16 +11,16 @@ import { TranslocoPipe } from '@jsverse/transloco';
   selector: 'app-relief-section',
   imports: [
     TranslocoPipe,
+    AboutOki,
+    NoAccount,
     Avatar,
-    Button,
+    CalendarButton,
     Card,
     DayPipe,
     Details,
-    Icon,
     LimitCard,
     Meter,
     MoneyPipe,
-    Notice,
     Pill,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +31,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
           <li [class.past]="t.days < 0" data-testid="term">
             <span class="when">
               <strong class="num">{{ t.date | day }}</strong>
+              @if (t.days >= 0) {
+                <app-calendar-button [uid]="'term-' + t.date" [title]="t.text" [day]="t.date" />
+              }
               @if (t.days >= 0 && t.days <= 30) {
                 <ui-pill kind="warn">{{ inDays(t.days) }}</ui-pill>
               } @else {
@@ -51,42 +41,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
               }
             </span>
             <span>{{ t.text }}</span>
-            @if (t.days >= 0) {
-              @if (reminderOf(t.date); as r) {
-                <span class="remind" data-testid="term-reminder">
-                  <ui-pill kind="ok">{{ 'tax.willRemindOn' | transloco: { day: (r.day | day) } }}</ui-pill>
-                  <button
-                    uiButton="link"
-                    [small]="true"
-                    type="button"
-                    [attr.aria-label]="'tax.undoReminder' | transloco: { text: t.text }"
-                    (click)="undo(r.id)"
-                  >
-                    {{ 'common.undo' | transloco }}
-                  </button>
-                </span>
-              } @else {
-                <span class="remind">
-                  <button
-                    uiButton="secondary"
-                    [small]="true"
-                    type="button"
-                    [busy]="saving() === t.date"
-                    (click)="remind(t)"
-                  >
-                    <ui-icon name="bell" [size]="16" />{{
-                      'tax.remindOn' | transloco: { date: (remindDay(t.date, data().today) | day) }
-                    }}
-                  </button>
-                </span>
-              }
-            }
           </li>
         }
       </ol>
-      @if (remindError()) {
-        <ui-notice kind="error">{{ remindError() }}</ui-notice>
-      }
     </ui-card>
 
     @for (p of data().people; track p.id) {
@@ -106,10 +63,10 @@ import { TranslocoPipe } from '@jsverse/transloco';
           </h3>
         }
         <div class="grid">
-          @if (p.ike) {
+          @if (p.ike?.accounts?.length) {
             <app-limit-card kind="ike" [person]="p" [year]="data().year" (changed)="changed.emit()" />
           }
-          @if (p.ikze) {
+          @if (p.ikze?.accounts?.length) {
             <app-limit-card
               kind="ikze"
               [person]="p"
@@ -190,28 +147,37 @@ import { TranslocoPipe } from '@jsverse/transloco';
                     {{ 'tax.withinThreshold' | transloco: { investments: (o.investments | money) } }}
                   }
                 </p>
+                <app-about-oki [oki]="o" [year]="data().year" />
               </ui-card>
             }
-            @if (p.me && !p.oki.length) {
-              <ui-card
-                [heading]="
-                  okiStarted()
-                    ? ('tax.noOki' | transloco)
-                    : ('tax.okiSince' | transloco: { start: (o.start | day) })
-                "
-                data-testid="oki-info"
-              >
+          }
+          @if (p.me) {
+            @if (!p.ike?.accounts?.length) {
+              <app-no-account kind="ike" name="IKE">
+                <p>{{ about.ike }}</p>
                 <p>
-                  {{
-                    'tax.okiText'
-                      | transloco: { investments: (o.investments | money), savings: (o.savings | money) }
-                  }}
+                  {{ 'tax.limitIs' | transloco: { year: data().year, limit: (data().limits.ike | money) } }}
                 </p>
-                @if (o.rate) {
-                  <p class="meta">{{ 'tax.okiTax' | transloco: { year: data().year, rate: pct(o.rate) } }}</p>
-                }
-                <a [href]="o.url" target="_blank" rel="noopener">{{ 'tax.okiAct' | transloco }}</a>
-              </ui-card>
+              </app-no-account>
+            }
+            @if (!p.ikze?.accounts?.length) {
+              <app-no-account kind="ikze" name="IKZE">
+                <p>{{ about.ikze }}</p>
+                <p>
+                  {{ 'tax.limitIs' | transloco: { year: data().year, limit: (data().limits.ikze | money) } }}
+                </p>
+              </app-no-account>
+            }
+            @if (data().oki; as o) {
+              @if (!p.oki.length) {
+                <app-no-account
+                  kind="oki"
+                  name="OKI"
+                  [from]="okiStarted() ? '' : ('tax.okiStarts' | transloco: { start: (o.start | day) })"
+                >
+                  <app-about-oki [oki]="o" [year]="data().year" [bare]="true" />
+                </app-no-account>
+              }
             }
           }
         </div>
@@ -245,18 +211,11 @@ import { TranslocoPipe } from '@jsverse/transloco';
       border-top-color: var(--line);
       color: var(--text-2);
     }
-    .remind {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 8px;
-      margin-top: 4px;
-    }
     .when {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
-      gap: 6px 8px;
+      align-items: center;
+      gap: 2px 8px;
     }
     .person {
       display: flex;
@@ -321,48 +280,12 @@ export class ReliefSection {
   protected readonly payers: Payer[] = ['self', 'employer', 'state'];
   protected readonly payerName = PAYER_NAMES;
   protected readonly inDays = inDays;
+  protected readonly about = ABOUT;
   protected readonly several = computed(() => this.data().people.length > 1);
   protected readonly okiStarted = computed(() => {
     const o = this.data().oki;
     return !!o && this.data().year >= Number(o.start.slice(0, 4));
   });
-
-  private readonly reminders = inject(Reminders);
-  protected readonly remindDay = remindDay;
-  protected readonly saving = signal('');
-  protected readonly remindError = signal('');
-
-  constructor() {
-    void this.reminders.load();
-  }
-
-  protected reminderOf(date: string) {
-    return this.reminders.state()?.own.find((r) => r.source === `term:${date}`);
-  }
-
-  protected async remind(t: Term) {
-    this.saving.set(t.date);
-    this.remindError.set('');
-    try {
-      await this.reminders.create({
-        title: `${t.text}: ${shortDay(t.date)}`,
-        day: remindDay(t.date, this.data().today),
-        source: `term:${t.date}`,
-      });
-    } catch (e) {
-      this.remindError.set(errorText(e));
-    }
-    this.saving.set('');
-  }
-
-  protected async undo(id: number) {
-    this.remindError.set('');
-    try {
-      await this.reminders.remove(id);
-    } catch (e) {
-      this.remindError.set(errorText(e));
-    }
-  }
 
   protected okiBar(value: number, threshold: number): MeterPart[] {
     return value > threshold ? [{ share: 1, tone: 'err' }] : [{ share: value / threshold, tone: 'dark' }];

@@ -24,7 +24,7 @@ describe('due', () => {
   });
 
   it('stops after the last day of a reminder with an end', () => {
-    const ike = ikeReminder('2026-12-31', true)!;
+    const ike = ikeReminder('2026-12-31', ['ikze', 'ike'])!;
     expect(due([ike], [], '2026-12-31', [], all)).toHaveLength(1);
     expect(due([ike], [], '2027-01-01', [], all)).toEqual([]);
   });
@@ -42,7 +42,7 @@ describe('due', () => {
   it('leaves out switched off kinds and pillars that are off', () => {
     const list: Reminder[] = [
       own(1, '2026-12-01'),
-      ikeReminder('2026-12-22', true)!,
+      ikeReminder('2026-12-22', ['ikze', 'ike'])!,
       ...statementReminders([{ id: 4, name: 'Konto', lastDate: '2026-10-01' }], '2026-12-22', 30),
     ];
     expect(due(list, [], '2026-12-22', ['own'], all).map((r) => r.kind)).toEqual(['statement', 'ike']);
@@ -53,14 +53,15 @@ describe('due', () => {
 
 describe('ikeReminder', () => {
   it('runs the last two weeks of the year for someone with IKE or IKZE', () => {
-    expect(ikeReminder('2026-03-01', true)).toMatchObject({
+    expect(ikeReminder('2026-03-01', ['ikze', 'ike'])).toMatchObject({
       key: 'ike:2026',
       from: '2026-12-17',
       until: '2026-12-31',
       text: 'Do 31 grudnia wpłaty na IKE i IKZE za 2026',
       feature: 'investing',
     });
-    expect(ikeReminder('2026-12-20', false)).toBeNull();
+    expect(ikeReminder('2026-12-20', [])).toBeNull();
+    expect(ikeReminder('2026-12-20', ['ike'])!.text).toBe('Do 31 grudnia wpłaty na IKE za 2026');
   });
 });
 

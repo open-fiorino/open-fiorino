@@ -163,12 +163,20 @@ export class PositionsService {
     const scope = await this.access.scope(m);
     const money = query.filters.money as Money | undefined;
     const page = await this.investments.operations(scope, query, await this.madeFor(scope, query));
-    if (!page.items.length) return { ...page, items: [] };
-    const data = await this.investments.load([...new Set(page.items.map((o) => o.accountId))], { money });
+    if (!page.items.length) return { ...page, items: [], totals: null };
+    const all = await this.investments.listed(scope, query);
+    const data = await this.investments.load([...new Set(all.map((o) => o.accountId))], { money });
     const inPicked = outcomes(data.result);
     const inOwn = money === 'original' ? outcomes(data.run('quote')) : null;
+    const sum = (of: (o: (typeof all)[number]) => number) => round(all.reduce((s, o) => s + of(o), 0));
     return {
       ...page,
+      /** Of everything the filters let through, not only this page, in one currency. */
+      totals: {
+        currency: data.currency,
+        amount: sum((o) => o.amount * data.fx(o.currency, o.date)),
+        result: sum((o) => inPicked.get(o.id)?.result ?? 0),
+      },
       items: page.items.map((o) => {
         const i = o.instrumentId === null ? undefined : data.instruments.get(o.instrumentId);
         const own = inOwn && i ? quoteOf(i) : null;

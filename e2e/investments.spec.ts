@@ -310,7 +310,7 @@ test('each purchase and sale has a close look with what came of it @phone', asyn
   await expect(panel).toBeVisible();
   await panel.getByRole('link', { name: 'Zobacz AAA.PL' }).click();
   await expect(page).toHaveURL(/\/investments\/assets\/\d+$/);
-  await expect(page.getByTestId('lots').getByRole('row')).toHaveCount(3);
+  await expect(page.getByTestId('lots').locator('tbody tr')).toHaveCount(2);
   await noSidewaysScroll(page);
 
   const stranger = await page.context().browser()!.newContext({ baseURL: test.info().project.use.baseURL });

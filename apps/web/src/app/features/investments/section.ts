@@ -108,6 +108,7 @@ import { tr } from '../../core/i18n';
     <app-operation-panel />
     <app-add-trade-dialog
       [accounts]="store.p()?.accounts ?? []"
+      [preset]="store.newKind()"
       [(open)]="store.adding"
       (saved)="store.reload()"
     />

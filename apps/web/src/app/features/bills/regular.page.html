@@ -71,6 +71,20 @@
               </tr>
             }
           </tbody>
+          @if (bills().length > 1) {
+            <tfoot>
+              <tr>
+                <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                <td class="extra"></td>
+                <td></td>
+                <td></td>
+                <td class="right key nowrap">{{ sums().monthly | money: 'sign' }}</td>
+                <td class="right nowrap" [attr.data-label]="'bills.perYear' | transloco">
+                  {{ sums().yearly | money: 'sign' }}
+                </td>
+              </tr>
+            </tfoot>
+          }
         </table>
       </ui-table>
     } @else {

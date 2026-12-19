@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { signUp } from './helpers';
 
@@ -72,7 +73,7 @@ test('reminders made from data come on their days and each kind can be switched 
   expect((await due(page, '2026-12-19')).map((r) => r.key)).toEqual(['ike:2026']);
   const twoDays = await due(page, DAY);
   expect(twoDays.map((r) => r.text)).toEqual([
-    'Do 31 grudnia wpłaty na IKE i IKZE za 2026',
+    'Do 31 grudnia wpłaty na IKE za 2026',
     'Płatność Prąd: 120,50 zł, 23 grudnia',
   ]);
   expect((await due(page, '2027-04-20')).map((r) => r.text)).toContain(
@@ -117,26 +118,25 @@ test('a switched off pillar gives no reminders', async ({ page }) => {
   await at(page, '2026-12-21');
   await page.goto('/dashboard');
   const list = page.getByTestId('reminders');
-  await expect(list).toContainText('wpłaty na IKE i IKZE');
+  await expect(list).toContainText('wpłaty na IKE');
   await expect(list).not.toContainText('Prąd');
   await expect(page.getByTestId('menu-reminders').first()).toBeVisible();
 });
 
-test('a tax date offers a reminder a few days ahead and takes it back', async ({ page }) => {
+test('a tax date goes to the calendar of the device as a file', async ({ page }) => {
   await signUp(page);
   await page.request.patch('/api/layout/features', { data: { tax: true } });
   await at(page);
   await page.goto('/limits');
   const term = page.getByTestId('term').filter({ hasText: 'Ostatni dzień wpłat na IKE i IKZE' });
-  await term.getByRole('button', { name: /Przypomnij 28 gru/ }).click();
-  await expect(term.getByTestId('term-reminder')).toContainText('Przypomnimy 28 gru 2026');
-  expect((await due(page, '2026-12-28')).map((r) => r.text)).toEqual([
-    'Ostatni dzień wpłat na IKE i IKZE za 2026: 31 gru 2026',
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    term.getByRole('button', { name: /^Dodaj do kalendarza/ }).click(),
   ]);
-
-  await term.getByRole('button', { name: /Cofnij/ }).click();
-  await expect(term.getByRole('button', { name: /Przypomnij 28 gru/ })).toBeVisible();
-  expect(await due(page, '2026-12-28')).toEqual([]);
+  expect(file.suggestedFilename()).toBe('term-2026-12-31.ics');
+  const text = readFileSync(await file.path(), 'utf8');
+  expect(text).toContain('DTSTART;VALUE=DATE:20261231');
+  expect(text).toContain('UID:term-2026-12-31@bilans');
 });
 
 test('the help finds questions without Polish letters and says when nothing matches', async ({ page }) => {
@@ -161,12 +161,12 @@ test('the bell in the menu says what waits, leads to it and is read after that',
   await page.goto('/envelopes');
   const bell = page.getByTestId('menu-reminders').first();
   await expect(bell).toHaveText('1');
-  await expect(bell).toHaveAttribute('title', /wpłaty na IKE i IKZE/);
+  await expect(bell).toHaveAttribute('title', /wpłaty na IKE/);
   await bell.click();
   await expect(page).toHaveURL(/\/limits$/);
   await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
   await page.goto('/dashboard');
-  await expect(page.getByTestId('reminders')).toContainText('wpłaty na IKE i IKZE');
+  await expect(page.getByTestId('reminders')).toContainText('wpłaty na IKE');
   await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
 });
 

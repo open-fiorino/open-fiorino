@@ -50,9 +50,9 @@ export function latest<T>(r: HttpResourceRef<T | undefined>) {
   });
 }
 
-/** Lists share one shape on the server: page, pageSize, sort, q and named filters. */
-export const getPage = <T>(request: () => { url: string; query?: Query } | undefined) =>
-  get<Page<T>>(request);
+/** Lists share one shape on the server: page, pageSize, sort, q and named filters. `S`: sums of the whole list. */
+export const getPage = <T, S = undefined>(request: () => { url: string; query?: Query } | undefined) =>
+  get<Page<T> & { totals: S }>(request);
 
 export function errorText(e: unknown): string {
   if (e instanceof HttpErrorResponse) {

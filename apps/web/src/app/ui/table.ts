@@ -88,6 +88,12 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
+    /* Sums of the whole list; sorting leaves them where they are. */
+    ui-table tfoot :is(th, td) {
+      border-top: 1px solid var(--field);
+      border-bottom: 0;
+      font-weight: 500;
+    }
     ui-table tbody th {
       min-width: 0;
       overflow-wrap: anywhere;
@@ -221,6 +227,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       }
       ui-table table,
       ui-table thead,
+      ui-table tfoot,
       ui-table tbody,
       ui-table tr,
       ui-table th,
@@ -234,8 +241,8 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       ui-table tbody tr:last-child {
         border-bottom: 0;
       }
-      ui-table tbody th,
-      ui-table tbody td {
+      ui-table :is(tbody, tfoot) th,
+      ui-table :is(tbody, tfoot) td {
         display: flex;
         justify-content: space-between;
         gap: 16px;
@@ -243,7 +250,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
         border: 0;
         text-align: right;
       }
-      ui-table tbody .lead {
+      ui-table :is(tbody, tfoot) .lead {
         display: block;
         text-align: left;
       }
@@ -254,17 +261,24 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
         font-weight: 400;
         text-align: left;
       }
+      ui-table tfoot tr {
+        border-top: 1px solid var(--field);
+        border-bottom: 0;
+      }
+      ui-table tfoot td:empty {
+        display: none;
+      }
       ui-table .hide-phone {
         display: none;
       }
-      ui-table.compact tbody tr {
+      ui-table.compact :is(tbody, tfoot) tr {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
         gap: 0 12px;
         padding: 10px 0;
       }
-      ui-table.compact tbody td:not(.key, .actions) {
+      ui-table.compact :is(tbody, tfoot) td:not(.key, .actions) {
         display: none;
       }
       ui-table.compact .key::before {

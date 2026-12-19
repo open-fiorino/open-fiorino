@@ -80,14 +80,19 @@ const zl = (x: number) =>
   });
 
 /** The last days for IKE and IKZE deposits of `day`'s year, for someone who has such an account. */
-export function ikeReminder(day: string, hasAccount: boolean): Reminder | null {
-  if (!hasAccount) return null;
+/** `kinds`: which of IKE and IKZE the person has. */
+export function ikeReminder(day: string, kinds: ('ike' | 'ikze')[]): Reminder | null {
+  if (!kinds.length) return null;
+  const names = (['ike', 'ikze'] as const)
+    .filter((k) => kinds.includes(k))
+    .map((k) => k.toUpperCase())
+    .join(tr('reminders.and'));
   const year = day.slice(0, 4);
   const end = `${year}-12-31`;
   return {
     key: `ike:${year}`,
     kind: 'ike',
-    text: tr('reminders.relief', { end: dayText(end, day), year }),
+    text: tr('reminders.relief', { end: dayText(end, day), year, names }),
     from: addDays(end, -IKE_LEAD),
     until: end,
     feature: 'investing',

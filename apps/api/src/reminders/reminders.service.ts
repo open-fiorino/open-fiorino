@@ -177,8 +177,8 @@ export class RemindersService {
   private async made(m: Member, day: string) {
     const scope = await this.access.scope(m);
     const [wrappers, statements, overview, month, methods, fixed] = await Promise.all([
-      this.db.query<{ n: number }>(
-        `SELECT count(*)::int AS n FROM broker_accounts WHERE id = ANY($1::bigint[]) AND wrapper IN ('ike', 'ikze')`,
+      this.db.query<{ kind: 'ike' | 'ikze' }>(
+        `SELECT DISTINCT wrapper AS kind FROM broker_accounts WHERE id = ANY($1::bigint[]) AND wrapper IN ('ike', 'ikze')`,
         [scope.own('broker')],
       ),
       this.db.query<{ id: number; name: string; lastDate: string }>(
@@ -199,7 +199,10 @@ export class RemindersService {
     ]);
     const soon = overview.events.filter((e) => e.date >= day && e.date <= addDays(day, PAYMENT_LEAD));
     return [
-      ikeReminder(day, wrappers[0]!.n > 0),
+      ikeReminder(
+        day,
+        wrappers.map((w) => w.kind),
+      ),
       pitReminder(day, (y) => rulesFor(y)?.deadline ?? `${y + 1}-04-30`),
       ...paymentReminders(soon, day),
       ...statementReminders(statements, day, OLD_STATEMENT_DAYS),

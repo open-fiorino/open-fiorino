@@ -4,6 +4,7 @@ import { errorText, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
+  sumOf,
   Sort,
   Button,
   Card,
@@ -60,6 +61,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
   styleUrl: './tax.page.css',
 })
 export class TaxPage {
+  protected sum(rows: Pit38['dividends']['rows'], key: 'gross' | 'withheld' | 'credit') {
+    return sumOf(rows, (r) => r[key]);
+  }
   protected readonly dividendSort = new Sort('date');
   protected readonly years = get<TaxYear[]>(() => ({ url: 'tax/years' }));
   private readonly view = urlState({ year: '' });

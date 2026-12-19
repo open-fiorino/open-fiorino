@@ -87,7 +87,7 @@ test('spending in envelopes and without one adds up to the month in Transakcje',
   await expect(page.getByRole('heading', { name: 'Transakcje', level: 1 })).toBeVisible();
   await expect(page.getByLabel('Kategoria', { exact: true })).toHaveValue('envelope-none');
   await expect(page.getByRole('row', { name: /Kino|Paczkomat/ })).toHaveCount(2);
-  await expect(page.getByText(/^−213,99\szł$/)).toBeVisible();
+  await expect(page.getByRole('row', { name: /^Razem/ })).toContainText(/−213,99\szł/);
 });
 
 test('a moved plan keeps the total and gives only what is left', async ({ page }) => {

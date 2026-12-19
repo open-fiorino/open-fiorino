@@ -1,6 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SortHead, Sort, Button, DayPipe, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table } from '../../ui';
+import {
+  sumOf,
+  SortHead,
+  Sort,
+  Button,
+  DayPipe,
+  MoneyPipe,
+  PercentPipe,
+  Pill,
+  QuantityPipe,
+  Table,
+} from '../../ui';
 import type { Holding } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -149,6 +160,27 @@ import { TranslocoPipe } from '@jsverse/transloco';
             </tr>
           }
         </tbody>
+        @if (shown().length > 1) {
+          <tfoot>
+            <tr>
+              <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+              <td></td>
+              <td class="extra"></td>
+              <td class="extra"></td>
+              <td></td>
+              <td class="right nowrap" [attr.data-label]="'investments.value' | transloco">
+                {{ totals().value | money: '' : store.unit() }}
+              </td>
+              <td></td>
+              <td class="right nowrap" [attr.data-label]="'investments.gain' | transloco">
+                {{ totals().gain | money: 'sign' : store.unit() }}
+              </td>
+              <td class="right key nowrap">
+                <strong class="phone-only">{{ totals().value | money: '' : store.unit() }}</strong>
+              </td>
+            </tr>
+          </tfoot>
+        }
       </table>
     </ui-table>
     @if (sold().length) {
@@ -182,5 +214,10 @@ export class HoldingsTable {
   readonly fix = output<Holding>();
   protected readonly withSold = signal(false);
   protected readonly sold = computed(() => this.holdings().filter((h) => h.quantity === 0));
+  /** In the currency of sums, as the rows may keep their own. */
+  protected readonly totals = computed(() => ({
+    value: sumOf(this.shown(), (h) => h.value),
+    gain: sumOf(this.shown(), (h) => (h.quantity > 0 ? h.profit : h.total)),
+  }));
   protected readonly shown = computed(() => this.holdings().filter((h) => h.quantity > 0 || this.withSold()));
 }

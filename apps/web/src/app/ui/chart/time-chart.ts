@@ -7,9 +7,12 @@ import {
   ElementRef,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
-import { money, shortDay, short } from '../format';
+import { money, quantity, shortDay, short } from '../format';
+import { tr } from '../../core/i18n';
+import { Readout, type ReadoutData, type ReadoutMark } from './readout';
 import { between, nearest, ticks, timeTicks } from './geometry';
 
 export type MarkerKind = 'buy' | 'sell' | 'in' | 'out';
@@ -23,9 +26,47 @@ export interface ChartMarker {
   text: string;
   /** Money of the trade; gives its bar in the strip a height. */
   amount?: number;
+  /** For the readout, where trades of one share on one day become one row: `ABC`, 15 and `PLN`. */
+  name?: string;
+  quantity?: number;
+  currency?: string;
+}
+
+/** Days a click on the chart asks about, both included. */
+export interface PickedDays {
+  from: string;
+  to: string;
 }
 
 let charts = 0;
+/** Rows of trades in the readout; the rest is told by their number. */
+const MARKS = 3;
+
+/** One row for all trades of the same kind in the same share. */
+function readoutMarks(list: ChartMarker[]): ReadoutMark[] {
+  const rows = new Map<string, ChartMarker>();
+  for (const m of list) {
+    const key = m.quantity === undefined ? `${rows.size}` : `${m.kind}|${m.name}|${m.currency}`;
+    const row = rows.get(key);
+    rows.set(
+      key,
+      row
+        ? {
+            ...row,
+            amount: (row.amount ?? 0) + (m.amount ?? 0),
+            quantity: (row.quantity ?? 0) + (m.quantity ?? 0),
+          }
+        : m,
+    );
+  }
+  return [...rows.values()].map((m) => ({
+    kind: m.kind,
+    sign: UP.includes(m.kind) ? '+' : '−',
+    name: m.name ?? m.text,
+    detail: m.quantity === undefined ? '' : tr('ui.pieces', { quantity: quantity(m.quantity) }),
+    value: m.amount === undefined ? '' : money(m.amount, { digits: 0, currency: m.currency }),
+  }));
+}
 
 const TOP = 12;
 const BOTTOM = 26;
@@ -42,6 +83,7 @@ const SLOT = 6;
  */
 @Component({
   selector: 'ui-time-chart',
+  imports: [Readout],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.neutral]': 'neutral()' },
   template: `
@@ -57,7 +99,8 @@ const SLOT = 6;
       [attr.aria-valuetext]="spoken()"
       (pointermove)="point($event)"
       (pointerdown)="point($event)"
-      (pointerleave)="hover.set(null)"
+      (click)="choose()"
+      (pointerleave)="leave($event)"
       (keydown)="key($event)"
       (blur)="hover.set(null)"
     >
@@ -150,22 +193,15 @@ const SLOT = 6;
             <circle class="dot" [attr.cx]="c.x" [attr.cy]="c.y" r="5" />
           }
         </svg>
-        @if (cursor(); as c) {
-          <div class="tip" [class.flip]="c.x > width() / 2" [style.left.px]="c.x">
-            <span class="meta">{{ c.date }}</span>
-            @for (r of c.rows; track r.label) {
-              <span class="pair"
-                ><strong [class.up]="r.tone > 0" [class.down]="r.tone < 0">{{ r.value }}</strong>
-                {{ r.label }}</span
-              >
-            }
-            @for (m of c.markers; track $index) {
-              <span class="event"><i [class]="m.kind"></i>{{ m.text }}</span>
-            }
-          </div>
+        @if (!narrow() && cursor(); as c) {
+          <ui-readout class="tip" [class.flip]="c.x > width() / 2" [style.left.px]="c.x" [data]="c.data" />
         }
       }
     </div>
+    <!-- On a phone it stands under the chart, where it covers neither the line nor the finger. -->
+    @if (narrow() && !bare() && cursor(); as c) {
+      <ui-readout class="below" [data]="c.data" />
+    }
   `,
   styles: `
     :host {
@@ -269,65 +305,16 @@ const SLOT = 6;
       position: absolute;
       top: 4px;
       z-index: 2;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
       width: max-content;
-      max-width: 240px;
+      max-width: 300px;
       margin-left: 14px;
-      padding: 12px 14px;
-      border-radius: var(--radius-s);
-      background: var(--night);
-      box-shadow: 0 4px 16px rgb(23 21 28 / 0.16);
-      color: #fff;
-      font-size: var(--type-m);
-      line-height: 1.4;
-      pointer-events: none;
     }
     .tip.flip {
       margin-left: -14px;
       transform: translateX(-100%);
     }
-    .tip .meta {
-      font-size: var(--type-s);
-    }
-    .tip .meta,
-    .pair {
-      color: var(--on-night-2);
-    }
-    .pair strong {
-      color: #fff;
-    }
-    .pair strong.up {
-      color: #7ee2a8;
-    }
-    .pair strong.down {
-      color: #ffa39b;
-    }
-    .event {
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
-    }
-    .event i {
-      flex: none;
-      align-self: center;
-      width: 10px;
-      height: 9px;
-      background: #b3a8ff;
-      clip-path: polygon(50% 0, 100% 100%, 0 100%);
-    }
-    .event i.in {
-      background: #fff;
-    }
-    .event i:is(.sell, .out) {
-      clip-path: polygon(0 0, 100% 0, 50% 100%);
-    }
-    .event i.sell {
-      background: #ffb45c;
-    }
-    .event i.out {
-      background: var(--on-night-2);
+    .below {
+      margin-top: 8px;
     }
   `,
 })
@@ -355,11 +342,15 @@ export class TimeChart {
   /** Values after this day are a forecast: dotted, with no colour. */
   readonly forecastFrom = input<string | null>(null);
 
+  /** A click on days with trades. */
+  readonly picked = output<PickedDays>();
+
   private readonly uid = `chart-${++charts}`;
   protected readonly top = TOP;
   protected readonly bottom = computed(() => (this.bare() ? 4 : BOTTOM));
   private readonly stripRoom = computed(() => (this.markers().length && !this.bare() ? STRIP + 8 : 0));
   protected readonly width = signal(0);
+  protected readonly narrow = computed(() => this.width() < 480);
   protected readonly hover = signal<number | null>(null);
   protected readonly active = computed(() => {
     const h = this.hover();
@@ -547,29 +538,42 @@ export class TimeChart {
     });
   });
 
+  /** Marks of the pointed day; without any, those of the days its bar in the strip stands for. */
+  private near(i: number) {
+    const own = this.placed().filter((m) => m.i === i);
+    if (own.length) return own;
+    const slot = Math.floor(this.samples()[i].x / SLOT);
+    return this.placed().filter((m) => Math.floor(this.samples()[m.i].x / SLOT) === slot);
+  }
+
   protected readonly cursor = computed(() => {
     const i = this.active();
     if (i === null || !this.width()) return null;
     const s = this.samples()[i];
     const v = this.values()[i];
     const ref = this.reference();
-    const near = this.placed().filter((m) => Math.abs(this.samples()[m.i].x - s.x) <= SLOT);
-    return {
-      x: s.x,
-      y: s.a,
-      date: shortDay(this.dates()[i]),
+    const near = this.stripRoom() ? this.near(i) : [];
+    const days = near.map((m) => m.date).sort();
+    const [first, last] = [days[0], days.at(-1)];
+    const marks = readoutMarks(near);
+    const data: ReadoutData = {
+      title: shortDay(this.dates()[i]),
+      head: { label: this.name(), value: this.format()(v), tone: ref || this.neutral() ? 0 : v },
       rows: [
-        { label: this.name(), value: this.format()(v), tone: ref || this.neutral() ? 0 : v },
-        ...(ref ? [{ label: this.referenceName(), value: this.format()(ref[i]), tone: 0 }] : []),
-        ...(this.compare()
-          ? [{ label: this.compareName(), value: this.format()(this.compare()![i]), tone: 0 }]
-          : []),
-        ...(this.extra()?.(i) ?? []).map((r) => ({ tone: 0, ...r })),
+        ...(ref ? [{ label: this.referenceName(), value: this.format()(ref[i]) }] : []),
+        ...(this.compare() ? [{ label: this.compareName(), value: this.format()(this.compare()![i]) }] : []),
+        ...(this.extra()?.(i) ?? []),
       ],
-      markers: near
-        .slice(0, 5)
-        .map((m) => (m.i === i ? m : { ...m, text: `${shortDay(m.date)}. ${m.text}` })),
+      marks: marks.slice(0, MARKS),
+      marksTitle:
+        near.length && !near.some((m) => m.i === i)
+          ? first === last
+            ? shortDay(first!)
+            : `${shortDay(first!)} – ${shortDay(last!)}`
+          : undefined,
+      more: marks.length > MARKS ? tr('ui.andMore', { count: marks.length - MARKS }) : undefined,
     };
+    return { x: s.x, y: s.a, data, days: near.length ? { from: first!, to: last! } : null };
   });
 
   protected readonly spoken = computed(() => {
@@ -601,6 +605,16 @@ export class TimeChart {
     this.hover.set(nearest(t, t[0] + share * (t[t.length - 1] - t[0])));
   }
 
+  /** A lifted finger leaves the readout to be read; a mouse takes it along. */
+  protected leave(e: PointerEvent) {
+    if (e.pointerType !== 'touch') this.hover.set(null);
+  }
+
+  protected choose() {
+    const days = this.cursor()?.days;
+    if (days) this.picked.emit(days);
+  }
+
   protected key(e: KeyboardEvent) {
     const n = this.dates().length;
     const at = this.active() ?? n - 1;
@@ -617,6 +631,7 @@ export class TimeChart {
       PageUp: events.find((i) => i > at),
     };
     if (e.key === 'Escape') this.hover.set(null);
+    if (e.key === 'Enter') this.choose();
     if (to[e.key] === undefined) return;
     e.preventDefault();
     this.hover.set(Math.max(0, Math.min(n - 1, to[e.key]!)));

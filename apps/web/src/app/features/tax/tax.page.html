@@ -182,6 +182,21 @@
                   </tr>
                 }
               </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                  <td></td>
+                  <td class="right num nowrap" [attr.data-label]="'tax.beforeTax' | transloco">
+                    {{ sum(d.dividends.rows, 'gross') | money }}
+                  </td>
+                  <td class="right num nowrap" [attr.data-label]="'tax.withheldAbroad' | transloco">
+                    {{ sum(d.dividends.rows, 'withheld') | money }}
+                  </td>
+                  <td class="right num nowrap" [attr.data-label]="'tax.deductible' | transloco">
+                    {{ sum(d.dividends.rows, 'credit') | money }}
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </ui-table>
           <ui-details [label]="'tax.howWeCountDividends' | transloco">

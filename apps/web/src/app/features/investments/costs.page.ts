@@ -22,9 +22,10 @@ import {
   SortHead,
   Stat,
   Stats,
+  sumOf,
   Table,
 } from '../../ui';
-import type { Costs } from './model';
+import type { CostLine, Costs } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -133,6 +134,15 @@ import { TranslocoPipe } from '@jsverse/transloco';
                     </tr>
                   }
                 </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                    <td class="right">{{ sumOf(c.accounts, trades) }}</td>
+                    <td class="right nowrap">{{ sumOf(c.accounts, turnover) | money: '' : c.currency }}</td>
+                    <td></td>
+                    <td class="right key nowrap">{{ sumOf(c.accounts, cost) | money: '' : c.currency }}</td>
+                  </tr>
+                </tfoot>
               </table>
             </ui-table>
           </ui-card>
@@ -176,6 +186,19 @@ import { TranslocoPipe } from '@jsverse/transloco';
                     </tr>
                   }
                 </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                    <td class="right">{{ sumOf(c.instruments, trades) }}</td>
+                    <td class="right nowrap">
+                      {{ sumOf(c.instruments, turnover) | money: '' : c.currency }}
+                    </td>
+                    <td></td>
+                    <td class="right key nowrap">
+                      {{ sumOf(c.instruments, cost) | money: '' : c.currency }}
+                    </td>
+                  </tr>
+                </tfoot>
               </table>
             </ui-table>
           </ui-card>
@@ -254,6 +277,11 @@ export class CostsPage {
       };
     }),
   );
+
+  protected readonly sumOf = sumOf;
+  protected readonly trades = (l: CostLine) => l.trades;
+  protected readonly turnover = (l: CostLine) => l.turnover;
+  protected readonly cost = (l: CostLine) => l.cost;
 
   protected line(turnover: number, share: number | null) {
     return share === null

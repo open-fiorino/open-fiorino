@@ -4,13 +4,27 @@ import { Reminders } from '../../core/reminders';
 import { attempt, type Note, Submit } from '../../core/submit';
 import { Actions, Button, Card, DayPipe, Field, Form, Icon, Notice, UiInput } from '../../ui';
 import { today } from '../../core/today';
+import { CalendarButton } from '../../shell/calendar-button';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
 /** The person's own reminders; those made from data are options of the pillars. */
 @Component({
   selector: 'app-reminders-card',
-  imports: [TranslocoPipe, Actions, Button, Card, DayPipe, Field, Form, FormsModule, Icon, Notice, UiInput],
+  imports: [
+    CalendarButton,
+    TranslocoPipe,
+    Actions,
+    Button,
+    Card,
+    DayPipe,
+    Field,
+    Form,
+    FormsModule,
+    Icon,
+    Notice,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card
@@ -43,6 +57,12 @@ import { tr } from '../../core/i18n';
                     ><strong>{{ r.title }}</strong
                     ><span class="meta num">{{ r.day | day }}</span></span
                   >
+                  <app-calendar-button
+                    [uid]="'reminder-' + r.id"
+                    [title]="r.title"
+                    [day]="r.day"
+                    [lead]="0"
+                  />
                   <button
                     uiButton="icon"
                     type="button"

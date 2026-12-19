@@ -5,7 +5,7 @@ import { urlState } from '../../core/url-state';
 import { errorText, getPage, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Button, Card, Empty, Field, FilterBar, Notice, Pagination, Sort, UiInput } from '../../ui';
-import { type Operation, OPERATION_NAMES, SOURCE_NAMES } from './model';
+import { type Operation, type OperationTotals, OPERATION_NAMES, SOURCE_NAMES } from './model';
 import { OperationsTable } from './operations-table';
 import { InvestmentsStore } from './store';
 import { debounce } from '../../core/debounce';
@@ -71,7 +71,7 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
       }
       @if (rows(); as r) {
         @if (r.total) {
-          <app-operations-table [rows]="r.items" [listSort]="sort" />
+          <app-operations-table [rows]="r.items" [listSort]="sort" [totals]="r.totals" />
           <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
         } @else {
           @if (blank()) {
@@ -117,7 +117,7 @@ export class OperationsPage {
     source: () => [this.query(), this.filters(), this.store.scope(), this.sort.order()],
     computation: () => 1,
   });
-  protected readonly operations = getPage<Operation>(() => {
+  protected readonly operations = getPage<Operation, OperationTotals | null>(() => {
     this.store.version();
     return {
       url: 'investments/operations',

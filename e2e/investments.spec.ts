@@ -164,3 +164,62 @@ test('a trade saved while an older answer is on its way shows up', async ({ page
   saved();
   await expect(page.getByRole('slider', { name: /Zysk i strata/ })).toBeVisible();
 });
+
+const FOREIGN: Parameters<typeof xtbFile>[0] = [
+  ['Deposit', null, '2024-01-02T08:00:00', 5000, 'Blik'],
+  ['Stock purchase', 'AAPL.US', '2024-01-02T16:00:00', -3800, 'OPEN BUY 10 @ 100.00'],
+];
+
+test('one company in its quote currency, the switch stays in the address @phone', async ({ page }) => {
+  await signUp(page);
+  expect((await upload(page.request, xtbFile(FOREIGN))).ok()).toBe(true);
+  await expect
+    .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
+    .toBe(false);
+  const [h] = (await (await page.request.get('/api/investments/portfolio')).json()).holdings;
+  expect(h.quote).toMatchObject({ currency: 'USD', avgCost: 100 });
+  // The file paid 3.80 zł for a dollar, the test rate of NBP is 4.00 zł: 10 x 100 USD x 0.20 zł.
+  expect(h.quote.fromFx).toBeCloseTo(200, 1);
+  expect(h.quote.fromPrice + h.quote.fromFx).toBeCloseTo(h.profit, 1);
+
+  await page.goto(`/inwestycje?walor=${h.instrumentId}`);
+  const currency = page.getByRole('group', { name: 'Waluta' });
+  await expect(currency.getByRole('button', { name: 'USD' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: /USD na (plusie|minusie)/ })).toBeVisible();
+  await expect(page.getByText('Wpływ kursu walutowego', { exact: true })).toBeVisible();
+  await expect(page.getByText('+200,00 zł').first()).toBeVisible();
+  await noSidewaysScroll(page);
+
+  await currency.getByRole('button', { name: 'zł' }).click();
+  await expect(page).toHaveURL(/waluta=PLN/);
+  await expect(page.getByRole('heading', { name: /zł na (plusie|minusie)/ })).toBeVisible();
+  await page.reload();
+  await expect(currency.getByRole('button', { name: 'zł' })).toHaveAttribute('aria-pressed', 'true');
+  await noSidewaysScroll(page);
+});
+
+test('the rate of a trade: typed in, from the amount, else NBP of the day', async ({ page }) => {
+  await signUp(page);
+  const trade = { type: 'buy', symbol: 'AAPL.US', quantity: 10, price: 100 };
+  const r = await page.request.post('/api/investments/operations', {
+    data: {
+      newAccount: { name: 'XTB' },
+      items: [
+        { ...trade, date: '2024-01-02', fxRate: 3.9 },
+        { ...trade, date: '2024-01-03', amount: 3950 },
+        { ...trade, date: '2024-01-04' },
+      ],
+    },
+  });
+  expect((await r.json()).rows).toMatchObject([
+    { status: 'added', amount: 3900, fxRate: 3.9, fxSource: 'entered' },
+    { status: 'added', amount: 3950, fxRate: 3.95, fxSource: 'account' },
+    { status: 'added', amount: 4000, fxRate: 4, fxSource: 'nbp' },
+  ]);
+  await expect
+    .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
+    .toBe(false);
+  const [h] = (await (await page.request.get('/api/investments/portfolio')).json()).holdings;
+  expect(h.cost).toBeCloseTo(3900 + 3950 + 4000, 2);
+  expect(h.quote.avgCost).toBeCloseTo(100, 4);
+});

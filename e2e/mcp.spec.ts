@@ -55,6 +55,14 @@ test('an agent adds historical trades and they reach the chart', async ({ page, 
   });
   expect((await call('list_transactions')).data.total).toBe(0);
 
+  const typed = await call('add_transactions', {
+    accountId: account,
+    transactions: [
+      { type: 'buy', date: '2020-05-06', symbol: 'AAPL.US', quantity: 1, price: 50, fxRate: 3.9 },
+    ],
+  });
+  expect(typed.data.rows[0]).toMatchObject({ amount: 195, fxRate: 3.9, fxSource: 'entered' });
+
   const saved = (await call('add_transactions', { ...batch, dryRun: false })).data;
   expect(saved).toMatchObject({ saved: true, rows: [{ status: 'added' }, { status: 'added' }] });
   const again = (await call('add_transactions', { ...batch, dryRun: false })).data;

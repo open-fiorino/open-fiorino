@@ -113,11 +113,13 @@ export class TransactionsPage {
   readonly kind = input<string>();
   readonly envelope = input<string>();
   readonly category = input<string>();
+  /** Search words from a link, e.g. from the app-wide search. */
+  readonly q = input<string>();
   protected readonly errorText = errorText;
   protected readonly kinds = KINDS;
   protected readonly size = 50;
-  protected readonly text = signal('');
-  protected readonly query = signal('');
+  protected readonly text = linkedSignal(() => this.q() ?? '');
+  protected readonly query = linkedSignal(() => this.q()?.trim() ?? '');
   protected readonly filters = linkedSignal(() => ({
     ...EMPTY,
     from: this.from() ?? '',

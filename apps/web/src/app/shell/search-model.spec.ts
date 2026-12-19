@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { type Found, groups, plain, screens } from './search-model';
+import type { NavItem } from './nav';
+
+const ITEMS: NavItem[] = [
+  { path: '/pulpit', label: 'Pulpit', icon: 'dashboard' },
+  { path: '/oszczedzanie', label: 'Oszczędzanie', icon: 'scale' },
+  { path: '/kredyty', label: 'Kredyty', icon: 'home' },
+];
+
+const FOUND: Found = {
+  transactions: [
+    {
+      id: 7,
+      date: '2026-12-03',
+      amount: -42.5,
+      description: 'Kino Luna',
+      counterparty: '',
+      account: 'Konto',
+      currency: 'PLN',
+    },
+  ],
+  instruments: [{ id: 2, symbol: 'AAA.PL', name: 'Akcje A' }],
+  envelopes: [{ id: 3, name: 'Kino i wyjścia' }],
+  loans: [{ id: 4, name: 'Kredyt na kino' }],
+};
+
+const ALL = { on: () => true, chat: true };
+
+describe('plain', () => {
+  it('drops case and Polish marks', () => {
+    expect(plain('Oszczędzanie ŁÓDŹ')).toBe('oszczedzanie lodz');
+  });
+});
+
+describe('screens', () => {
+  it('lists every screen before anything is typed', () => {
+    expect(screens('', ITEMS)).toHaveLength(3);
+  });
+  it('matches without Polish marks', () => {
+    expect(screens('oszczedz', ITEMS).map((i) => i.path)).toEqual(['/oszczedzanie']);
+  });
+});
+
+describe('groups', () => {
+  it('keeps the order and puts the question last', () => {
+    const g = groups('kino', ITEMS, FOUND, ALL);
+    expect(g.map((x) => x.id)).toEqual(['transactions', 'instruments', 'envelopes', 'loans', 'chat']);
+    expect(g.at(-1)!.hits[0]).toMatchObject({ path: '/zapytaj', query: { pytanie: 'kino' } });
+  });
+
+  it('opens the transaction list filtered by the words and the day', () => {
+    const [t] = groups('kino', ITEMS, FOUND, ALL)[0].hits;
+    expect(t.query).toEqual({ q: 'kino', from: '2026-12-03', to: '2026-12-03' });
+  });
+
+  it('leads to the right screens', () => {
+    const hits = groups('kino', ITEMS, FOUND, ALL).flatMap((g) => g.hits);
+    expect(hits.map((h) => [h.path, h.query])).toContainEqual(['/inwestycje', { walor: '2' }]);
+    expect(hits.map((h) => [h.path, h.query])).toContainEqual(['/koperty', { koperta: '3' }]);
+    expect(hits.map((h) => h.path)).toContain('/kredyty/4');
+  });
+
+  it('leaves out the question without the chat and the groups of a pillar that is off', () => {
+    const g = groups('kino', ITEMS, FOUND, { on: (f) => f !== 'saving', chat: false });
+    expect(g.map((x) => x.id)).toEqual(['instruments', 'loans']);
+  });
+
+  it('shows only screens below two characters', () => {
+    expect(groups('k', ITEMS, FOUND, ALL).map((x) => x.id)).toEqual(['screens']);
+    expect(groups('', ITEMS, FOUND, ALL).map((x) => x.id)).toEqual(['screens']);
+  });
+});

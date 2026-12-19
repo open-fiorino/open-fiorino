@@ -8,10 +8,12 @@ import { feature, Features, type FeatureId } from '../core/features';
 import { Button, Dialog, Icon, Notice } from '../ui';
 import { featureOf, NAV } from './nav';
 import { WhoseMenu } from './whose';
+import { Search } from './search';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button, Dialog, Notice, WhoseMenu],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Button, Dialog, Notice, WhoseMenu, Search],
+  host: { '(document:keydown)': 'shortcut($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="skip" href="#tresc" (click)="$event.preventDefault(); main.focus()">Przejdź do treści</a>
@@ -47,6 +49,11 @@ import { WhoseMenu } from './whose';
       </div>
     </nav>
     <main #main id="tresc" tabindex="-1">
+      <div class="top">
+        <button type="button" class="find" aria-keyshortcuts="Control+K Meta+K" (click)="searching.set(true)">
+          <ui-icon name="search" /><span>Szukaj albo zapytaj…</span><kbd>{{ keys }}</kbd>
+        </button>
+      </div>
       @if (offHere(); as f) {
         <ui-notice class="switch" data-testid="feature-off">
           <p>
@@ -88,6 +95,9 @@ import { WhoseMenu } from './whose';
     <ui-dialog [heading]="user()?.household ?? 'Menu'" [(open)]="more">
       <div class="sheet">
         <app-whose />
+        <button type="button" (click)="more.set(false); searching.set(true)">
+          <ui-icon name="search" />Szukaj albo zapytaj
+        </button>
         @for (i of rest(); track i.path) {
           <a [routerLink]="i.path" (click)="more.set(false)"><ui-icon [name]="i.icon" />{{ i.label }}</a>
         }
@@ -96,6 +106,7 @@ import { WhoseMenu } from './whose';
         </button>
       </div>
     </ui-dialog>
+    <app-search [(open)]="searching" [screens]="all()" />
   `,
   styles: `
     :host {
@@ -203,6 +214,39 @@ import { WhoseMenu } from './whose';
     .bar {
       display: none;
     }
+    .top {
+      display: flex;
+      margin: -8px 0 20px;
+    }
+    .find {
+      display: flex;
+      flex: 1 1 280px;
+      align-items: center;
+      gap: 10px;
+      max-width: 420px;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--text-2);
+      text-align: left;
+    }
+    .find:hover {
+      border-color: var(--field);
+      color: var(--text);
+    }
+    .find span {
+      flex: 1;
+    }
+    .find kbd {
+      padding: 1px 6px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg);
+      font: inherit;
+      font-size: 0.8125rem;
+    }
     .switch {
       margin-bottom: 20px;
     }
@@ -213,7 +257,8 @@ import { WhoseMenu } from './whose';
       :host {
         display: block;
       }
-      .side {
+      .side,
+      .top {
         display: none;
       }
       main {
@@ -267,6 +312,8 @@ export class Shell {
   protected readonly user = this.auth.user;
   protected readonly features = inject(Features);
   protected readonly more = signal(false);
+  protected readonly searching = signal(false);
+  protected readonly keys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl+K';
   private readonly router = inject(Router);
   /** Every navigation also asks again for the layout, so data added elsewhere shows its proposal. */
   private readonly url = toSignal(
@@ -282,7 +329,7 @@ export class Shell {
       (g) => g.items.length,
     ),
   );
-  private readonly all = computed(() => this.nav().flatMap((g) => g.items));
+  protected readonly all = computed(() => this.nav().flatMap((g) => g.items));
   /** A screen opened by its address while its pillar or add-on is off: it still works and offers to switch on. */
   protected readonly offHere = computed(() => {
     const id = featureOf(this.url());
@@ -298,6 +345,14 @@ export class Shell {
       .slice(0, 4),
   );
   protected readonly rest = computed(() => this.all().filter((i) => !this.bar().includes(i)));
+
+  protected shortcut(e: KeyboardEvent) {
+    if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      this.more.set(false);
+      this.searching.set(true);
+    }
+  }
 
   protected turnOn(id: FeatureId) {
     return this.change(() => this.features.set({ [id]: true }));

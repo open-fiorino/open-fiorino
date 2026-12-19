@@ -1,6 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api, errorText, get, getPage } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
@@ -67,6 +77,10 @@ const VIEWS: Option<View>[] = [
 })
 export class ChatPage {
   private readonly api = inject(Api);
+  private readonly router = inject(Router);
+  private readonly here = inject(ActivatedRoute);
+  /** `?pytanie=…` from the app-wide search: asked at once when the chat is ready, otherwise only filled in. */
+  readonly asked = input<string>(undefined, { alias: 'pytanie' });
   protected readonly views = VIEWS;
   protected readonly prompts = PROMPTS;
   protected readonly paragraphs = paragraphs;
@@ -107,6 +121,26 @@ export class ChatPage {
   protected readonly confirming = signal(false);
   protected readonly error = signal('');
   protected readonly announced = signal('');
+
+  constructor() {
+    let used = '';
+    effect(() => {
+      const text = this.asked()?.trim().slice(0, 500);
+      const s = this.status.value();
+      if (!text || !s || text === used) return;
+      used = text;
+      untracked(() => {
+        this.question.set(text);
+        void this.router.navigate([], {
+          relativeTo: this.here,
+          queryParams: { pytanie: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        if (s.enabled && s.consent) void this.ask();
+      });
+    });
+  }
 
   protected setView(widok: View) {
     this.state.update((s) => ({ ...s, widok }));

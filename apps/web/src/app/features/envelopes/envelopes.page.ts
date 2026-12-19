@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
@@ -61,6 +62,8 @@ export class EnvelopesPage {
   private readonly api = inject(Api);
   /** `?month=2026-12` from a link. */
   readonly initial = input<string>(undefined, { alias: 'month' });
+  /** `?koperta=3` from a link opens that envelope once the month is loaded. */
+  readonly linked = input<string>(undefined, { alias: 'koperta' });
 
   protected readonly month = linkedSignal(() => {
     const m = this.initial();
@@ -99,6 +102,17 @@ export class EnvelopesPage {
   protected readonly noRateText = noRateText;
   protected readonly overLabel = (n: number) => plural(n, 'koperta', 'koperty', 'kopert');
   protected readonly txLabel = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
+
+  constructor() {
+    let opened = '';
+    effect(() => {
+      const id = this.linked();
+      const found = this.data()?.envelopes.find((e) => String(e.id) === id);
+      if (!id || !found || opened === id) return;
+      opened = id;
+      this.open(found);
+    });
+  }
 
   protected setMonth(m: string) {
     this.month.set(m);

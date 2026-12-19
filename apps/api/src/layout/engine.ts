@@ -1,5 +1,5 @@
 export const PILLARS = ['saving', 'investing', 'loans'] as const;
-export const ADDONS = ['reports', 'tax', 'business', 'chat', 'feedback'] as const;
+export const ADDONS = ['reports', 'tax', 'business', 'chat'] as const;
 export const FEATURES = [...PILLARS, ...ADDONS] as const;
 export type FeatureId = (typeof FEATURES)[number];
 

@@ -1,6 +1,6 @@
 import type { FeatureId } from '../layout/engine.js';
 
-export const KINDS = ['own', 'ike', 'pit', 'payment', 'statement'] as const;
+export const KINDS = ['own', 'ike', 'pit', 'payment', 'statement', 'envelope', 'loan', 'rate'] as const;
 export type ReminderKind = (typeof KINDS)[number];
 
 /** Days before the end of the year when the IKE and IKZE reminder shows. */
@@ -9,6 +9,9 @@ export const IKE_LEAD = 14;
 export const PIT_LEAD = 14;
 /** Days before a regular payment or a loan instalment when its reminder shows. */
 export const PAYMENT_LEAD = 3;
+
+/** Days before the end of a fixed interest period when its reminder shows. */
+export const RATE_LEAD = 60;
 
 const DAY_MS = 86_400_000;
 export const addDays = (iso: string, n: number) =>
@@ -122,7 +125,7 @@ export function paymentReminders(events: Payment[], day: string): Reminder[] {
       const loan = e.kind === 'loan';
       return {
         key: loan ? `loan:${e.loanId}:${e.date}` : `bill:${e.billId}:${e.date}`,
-        kind: 'payment' as const,
+        kind: loan ? ('loan' as const) : ('payment' as const),
         text: `${loan ? 'Rata kredytu' : 'Płatność'} ${e.name}: ${zl(e.amount)}, ${dayText(e.date, day)}`,
         from: addDays(e.date, -PAYMENT_LEAD),
         until: e.date,
@@ -148,6 +151,44 @@ export function statementReminders(
     feature: 'saving' as const,
     link: '/import',
     action: 'Wgraj nowy',
+  }));
+}
+
+/** Envelopes spent above their plan in `day`'s month, until the month ends. */
+export function envelopeReminders(
+  envelopes: { id: number; name: string; left: number }[],
+  day: string,
+): Reminder[] {
+  const month = day.slice(0, 7);
+  const [y, m] = month.split('-').map(Number);
+  return envelopes
+    .filter((e) => e.left < 0)
+    .map((e) => ({
+      key: `envelope:${e.id}:${month}`,
+      kind: 'envelope' as const,
+      text: `Koperta ${e.name}: ${zl(e.left)} ponad plan`,
+      from: `${month}-01`,
+      until: new Date(Date.UTC(y!, m!, 0)).toISOString().slice(0, 10),
+      feature: 'saving' as const,
+      link: '/koperty',
+      action: 'Dołóż',
+    }));
+}
+
+/** Loans whose fixed interest period ends soon, so there is time to ask the bank for a new rate. */
+export function rateReminders(
+  loans: { id: number; name: string; fixedUntil: string }[],
+  day: string,
+): Reminder[] {
+  return loans.map((l) => ({
+    key: `rate:${l.id}:${l.fixedUntil}`,
+    kind: 'rate' as const,
+    text: `Kredyt ${l.name}: stałe oprocentowanie do ${dayText(l.fixedUntil, day)}`,
+    from: addDays(l.fixedUntil, -RATE_LEAD),
+    until: l.fixedUntil,
+    feature: 'loans' as const,
+    link: `/kredyty/${l.id}`,
+    action: 'Zobacz',
   }));
 }
 

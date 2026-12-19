@@ -9,7 +9,6 @@ const none: Counts = {
   tax: 0,
   business: 0,
   chat: 0,
-  feedback: 0,
 };
 const on = (s: ReturnType<typeof resolve>) =>
   Object.entries(s)

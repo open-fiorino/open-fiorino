@@ -4,11 +4,14 @@ import { BillsService } from '../bills/bills.service.js';
 import { Access, type Member, personal, seenTx } from '../common/access.js';
 import { OLD_STATEMENT_DAYS } from '../dashboard/engine.js';
 import { Db } from '../db/db.service.js';
+import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { LayoutService } from '../layout/layout.service.js';
+import { SavingsService } from '../savings/savings.service.js';
 import { rulesFor } from '../tax/rules.js';
 import {
   addDays,
   due,
+  envelopeReminders,
   ikeReminder,
   KINDS,
   type Mark,
@@ -16,6 +19,7 @@ import {
   PAYMENT_LEAD,
   paymentReminders,
   pitReminder,
+  rateReminders,
   type ReminderKind,
   statementReminders,
 } from './engine.js';
@@ -50,7 +54,7 @@ export interface OwnRow {
 
 /**
  * Reminders of one person: written by them, or made from their data (IKE and IKZE, the tax return, payments,
- * old statements). They show on the dashboard and beside the menu; there is no mail and no push.
+ * old statements, envelopes above plan, loans). They show on the dashboard and beside the menu; there is no mail and no push.
  */
 @Injectable()
 export class RemindersService {
@@ -59,6 +63,8 @@ export class RemindersService {
     private readonly access: Access,
     private readonly layout: LayoutService,
     private readonly bills: BillsService,
+    private readonly envelopes: EnvelopesService,
+    private readonly savings: SavingsService,
   ) {}
 
   async list(m: Member, day = today()) {
@@ -163,7 +169,7 @@ export class RemindersService {
   /** Reminders made from the data the person sees, as the screens they lead to show it. */
   private async made(m: Member, day: string) {
     const scope = await this.access.scope(m);
-    const [wrappers, statements, overview] = await Promise.all([
+    const [wrappers, statements, overview, month, methods, fixed] = await Promise.all([
       this.db.query<{ n: number }>(
         `SELECT count(*)::int AS n FROM broker_accounts WHERE id = ANY($1::bigint[]) AND wrapper IN ('ike', 'ikze')`,
         [scope.own('broker')],
@@ -176,6 +182,13 @@ export class RemindersService {
       ),
       // From yesterday, so the calendar includes today's payments.
       this.bills.overview(m, addDays(day, -1)),
+      this.envelopes.month(scope, day.slice(0, 7)),
+      this.savings.methods(m.householdId),
+      this.db.query<{ id: number; name: string; fixedUntil: string }>(
+        `SELECT id, name, fixed_until AS "fixedUntil" FROM loans
+         WHERE id = ANY($1::bigint[]) AND rate_type = 'periodic' AND fixed_until >= $2::date`,
+        [scope.ids('loan'), day],
+      ),
     ]);
     const soon = overview.events.filter((e) => e.date >= day && e.date <= addDays(day, PAYMENT_LEAD));
     return [
@@ -183,6 +196,8 @@ export class RemindersService {
       pitReminder(day, (y) => rulesFor(y)?.deadline ?? `${y + 1}-04-30`),
       ...paymentReminders(soon, day),
       ...statementReminders(statements, day, OLD_STATEMENT_DAYS),
+      ...(methods.budget === 'envelopes' ? envelopeReminders(month.envelopes, day) : []),
+      ...rateReminders(fixed, day),
     ].filter((r) => r !== null);
   }
 }

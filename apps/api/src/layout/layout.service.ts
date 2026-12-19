@@ -84,8 +84,7 @@ export class LayoutService {
          cardinality($7::bigint[]) AS business,
          (SELECT count(*) FROM tax_years WHERE user_id = $8)
            + (SELECT count(*) FROM tax_losses WHERE user_id = $8) AS tax,
-         (SELECT count(*) FROM chat_threads WHERE user_id = $8) AS chat,
-         (SELECT count(*) FROM feedback WHERE user_id = $8) AS feedback`,
+         (SELECT count(*) FROM chat_threads WHERE user_id = $8) AS chat`,
       [
         m.householdId,
         s.home('balance'),

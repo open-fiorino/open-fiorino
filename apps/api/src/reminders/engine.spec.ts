@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   dayText,
   due,
+  envelopeReminders,
   ikeReminder,
   ownReminder,
   paymentReminders,
   pitReminder,
+  rateReminders,
   type Reminder,
   statementReminders,
 } from './engine.js';
@@ -86,6 +88,7 @@ describe('paymentReminders', () => {
     expect(list).toEqual([
       expect.objectContaining({
         key: 'bill:3:2026-12-24',
+        kind: 'payment',
         text: 'Płatność Prąd: 120,50 zł, 24 grudnia',
         from: '2026-12-21',
         until: '2026-12-24',
@@ -94,6 +97,7 @@ describe('paymentReminders', () => {
       }),
       expect.objectContaining({
         key: 'loan:7:2026-12-25',
+        kind: 'loan',
         text: 'Rata kredytu Dom: 2345,67 zł, 25 grudnia',
         feature: 'loans',
         link: '/kredyty',
@@ -118,5 +122,38 @@ describe('dayText', () => {
   it('adds the year only when it is another one', () => {
     expect(dayText('2026-12-24', '2026-12-22')).toBe('24 grudnia');
     expect(dayText('2027-01-02', '2026-12-22')).toBe('2 stycznia 2027');
+  });
+});
+
+describe('envelopeReminders', () => {
+  it('names only envelopes above plan, until the month ends', () => {
+    const list = envelopeReminders(
+      [
+        { id: 1, name: 'Jedzenie', left: -12.5 },
+        { id: 2, name: 'Transport', left: 0 },
+      ],
+      '2028-02-10',
+    );
+    expect(list).toEqual([
+      expect.objectContaining({
+        key: 'envelope:1:2028-02',
+        text: 'Koperta Jedzenie: 12,50 zł ponad plan',
+        from: '2028-02-01',
+        until: '2028-02-29',
+      }),
+    ]);
+  });
+});
+
+describe('rateReminders', () => {
+  it('starts 60 days before the fixed rate ends', () => {
+    const [r] = rateReminders([{ id: 4, name: 'Dom', fixedUntil: '2027-03-01' }], '2026-12-31');
+    expect(r).toMatchObject({
+      key: 'rate:4:2027-03-01',
+      from: '2026-12-31',
+      until: '2027-03-01',
+      link: '/kredyty/4',
+      text: 'Kredyt Dom: stałe oprocentowanie do 1 marca 2027',
+    });
   });
 });

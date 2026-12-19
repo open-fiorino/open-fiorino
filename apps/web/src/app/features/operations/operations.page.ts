@@ -8,6 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { urlState } from '../../core/url-state';
 import { Api, errorText, get, getPage, type Page } from '../../core/api';
 import {
   Button,
@@ -76,50 +78,53 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
     QuantityPipe,
     Table,
     UiInput,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
       <ui-page-header heading="Operacje" lead="Wszystko, co działo się na rachunkach maklerskich." />
       <ui-card>
-        <ui-filter-bar
-          label="Szukaj operacji"
-          [(text)]="text"
-          [(open)]="advanced"
-          [active]="active()"
-          (cleared)="clear()"
-        >
-          <ui-field label="Rodzaj">
-            <select uiInput [ngModel]="filters().type" (ngModelChange)="set('type', $event)">
-              <option value="">Wszystkie</option>
-              @for (t of types; track t[0]) {
-                <option [value]="t[0]">{{ t[1] }}</option>
-              }
-            </select>
-          </ui-field>
-          <ui-field label="Rachunek">
-            <select uiInput [ngModel]="filters().account" (ngModelChange)="set('account', $event)">
-              <option value="">Wszystkie</option>
-              @for (a of portfolio.value()?.accounts ?? []; track a.id) {
-                <option [value]="a.id">{{ a.name }}</option>
-              }
-            </select>
-          </ui-field>
-          <ui-field label="Skąd">
-            <select uiInput [ngModel]="filters().source" (ngModelChange)="set('source', $event)">
-              <option value="">Wszędzie</option>
-              <option value="xtb">Plik XTB</option>
-              <option value="manual">Dodane ręcznie</option>
-              <option value="mcp">Dodane przez agenta</option>
-            </select>
-          </ui-field>
-          <ui-field label="Od"
-            ><input uiInput type="date" [ngModel]="filters().from" (ngModelChange)="set('from', $event)"
-          /></ui-field>
-          <ui-field label="Do"
-            ><input uiInput type="date" [ngModel]="filters().to" (ngModelChange)="set('to', $event)"
-          /></ui-field>
-        </ui-filter-bar>
+        @if (!blank()) {
+          <ui-filter-bar
+            label="Szukaj operacji"
+            [(text)]="text"
+            [(open)]="advanced"
+            [active]="active()"
+            (cleared)="clear()"
+          >
+            <ui-field label="Rodzaj">
+              <select uiInput [ngModel]="filters().type" (ngModelChange)="set('type', $event)">
+                <option value="">Wszystkie</option>
+                @for (t of types; track t[0]) {
+                  <option [value]="t[0]">{{ t[1] }}</option>
+                }
+              </select>
+            </ui-field>
+            <ui-field label="Rachunek">
+              <select uiInput [ngModel]="filters().account" (ngModelChange)="set('account', $event)">
+                <option value="">Wszystkie</option>
+                @for (a of portfolio.value()?.accounts ?? []; track a.id) {
+                  <option [value]="a.id">{{ a.name }}</option>
+                }
+              </select>
+            </ui-field>
+            <ui-field label="Skąd">
+              <select uiInput [ngModel]="filters().source" (ngModelChange)="set('source', $event)">
+                <option value="">Wszędzie</option>
+                <option value="xtb">Plik XTB</option>
+                <option value="manual">Dodane ręcznie</option>
+                <option value="mcp">Dodane przez agenta</option>
+              </select>
+            </ui-field>
+            <ui-field label="Od"
+              ><input uiInput type="date" [ngModel]="filters().from" (ngModelChange)="set('from', $event)"
+            /></ui-field>
+            <ui-field label="Do"
+              ><input uiInput type="date" [ngModel]="filters().to" (ngModelChange)="set('to', $event)"
+            /></ui-field>
+          </ui-filter-bar>
+        }
         @if (error() || operations.error(); as e) {
           <ui-notice kind="error">{{ error() || errorText(e) }}</ui-notice>
         }
@@ -188,10 +193,21 @@ const EMPTY = { account: '', type: '', source: '', from: '', to: '' };
             </ui-table>
             <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
           } @else {
-            <ui-empty
-              icon="list"
-              [heading]="active() || query() ? 'Nic nie pasuje do filtrów' : 'Nie ma jeszcze operacji'"
-            />
+            @if (blank()) {
+              <ui-empty
+                icon="list"
+                heading="Tu zobaczysz każdy zakup, sprzedaż i dywidendę"
+                text="Wgraj historię konta z xStation, a operacje pojawią się na tej liście."
+              >
+                <a uiButton routerLink="/import">Wgraj plik XTB</a>
+              </ui-empty>
+            } @else {
+              <ui-empty icon="search" heading="Nic nie pasuje do filtrów">
+                <button uiButton="secondary" type="button" (click)="text.set(''); clear()">
+                  Wyczyść filtry
+                </button>
+              </ui-empty>
+            }
           }
         }
       </ui-card>
@@ -211,7 +227,7 @@ export class OperationsPage {
   protected readonly size = 50;
   protected readonly text = signal('');
   protected readonly query = signal('');
-  protected readonly filters = signal(EMPTY);
+  protected readonly filters = urlState(EMPTY);
   protected readonly advanced = signal(false);
   protected readonly active = computed(() => Object.values(this.filters()).filter(Boolean).length);
   protected readonly page = linkedSignal<unknown, number>({
@@ -230,6 +246,9 @@ export class OperationsPage {
     source: () => (this.operations.hasValue() ? this.operations.value() : undefined),
     computation: (now, before) => now ?? before?.value,
   });
+
+  /** Nothing saved yet, as opposed to nothing found. */
+  protected readonly blank = computed(() => this.rows()?.total === 0 && !this.active() && !this.query());
 
   constructor() {
     effect((done) => {

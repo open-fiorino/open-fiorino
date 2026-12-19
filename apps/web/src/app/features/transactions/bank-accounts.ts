@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText } from '../../core/api';
-import { Button, Card, Dialog, Field, MoneyPipe, Notice, shortDay, Table, UiInput } from '../../ui';
+import { Api } from '../../core/api';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Card, Dialog, Field, Form, MoneyPipe, shortDay, Table, UiInput } from '../../ui';
 import { type BankAccount, today } from './model';
 
 /** Bank accounts with their balance today; a balance can be typed in for a given day. */
 @Component({
   selector: 'app-bank-accounts',
-  imports: [Button, Card, Dialog, Field, FormsModule, MoneyPipe, Notice, Table, UiInput],
+  imports: [Actions, Button, Card, Dialog, Field, Form, FormsModule, MoneyPipe, Table, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card heading="Konta">
@@ -52,7 +53,7 @@ import { type BankAccount, today } from './model';
 
     <ui-dialog heading="Saldo konta" [(open)]="open">
       @if (editing(); as a) {
-        <form class="stack" (ngSubmit)="save(a)">
+        <form [uiForm]="form" (submitted)="save(a)">
           <p class="meta">
             {{ a.name }}: wpisz saldo z banku na koniec wybranego dnia. Późniejsze transakcje doliczymy same.
           </p>
@@ -64,15 +65,15 @@ import { type BankAccount, today } from './model';
                 type="number"
                 inputmode="decimal"
                 step="0.01"
+                required
                 [(ngModel)]="balance"
               />
             </ui-field>
-            <ui-field label="Na dzień"><input uiInput name="date" type="date" [(ngModel)]="date" /></ui-field>
+            <ui-field label="Na dzień"
+              ><input uiInput name="balanceDate" type="date" required [(ngModel)]="date"
+            /></ui-field>
           </div>
-          @if (error()) {
-            <ui-notice kind="error">{{ error() }}</ui-notice>
-          }
-          <div class="row"><button uiButton type="submit">Zapisz saldo</button></div>
+          <ui-actions><button uiButton [busy]="form.busy()">Zapisz saldo</button></ui-actions>
         </form>
       }
     </ui-dialog>
@@ -80,6 +81,7 @@ import { type BankAccount, today } from './model';
 })
 export class BankAccounts {
   private readonly api = inject(Api);
+  protected readonly form = new Submit();
   readonly accounts = input<BankAccount[]>([]);
   readonly changed = output();
 
@@ -87,7 +89,6 @@ export class BankAccounts {
   protected readonly editing = signal<BankAccount | null>(null);
   protected readonly balance = signal<number | null>(null);
   protected readonly date = signal(today());
-  protected readonly error = signal('');
 
   protected detail(a: BankAccount): string {
     const text = a.cash ? 'gotówka' : a.number ? `${a.bank} …${a.number.slice(-4)}` : a.bank;
@@ -104,22 +105,14 @@ export class BankAccounts {
     this.editing.set(a);
     this.balance.set(a.balance);
     this.date.set(today());
-    this.error.set('');
+    this.form.reset();
     this.open.set(true);
   }
 
   protected async save(a: BankAccount) {
-    const balance = this.balance();
-    if (balance === null || Number.isNaN(Number(balance))) {
-      this.error.set('Wpisz saldo.');
-      return;
-    }
-    try {
-      await this.api.patch(`bank/accounts/${a.id}`, { balance: Number(balance), balanceDate: this.date() });
-      this.open.set(false);
-      this.changed.emit();
-    } catch (e) {
-      this.error.set(errorText(e));
-    }
+    const body = { balance: Number(this.balance()), balanceDate: this.date() };
+    if (!(await this.form.run(() => this.api.patch(`bank/accounts/${a.id}`, body)))) return;
+    this.open.set(false);
+    this.changed.emit();
   }
 }

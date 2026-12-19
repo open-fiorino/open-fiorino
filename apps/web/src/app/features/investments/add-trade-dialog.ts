@@ -10,8 +10,9 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText, get } from '../../core/api';
-import { Button, Dialog, Field, Notice, UiInput } from '../../ui';
+import { Api, get } from '../../core/api';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Dialog, Field, Form, Notice, UiInput } from '../../ui';
 import { type Account, WRAPPERS, type Wrapper } from './model';
 
 interface Outcome {
@@ -31,11 +32,11 @@ const TYPES = [
 
 @Component({
   selector: 'app-add-trade-dialog',
-  imports: [FormsModule, Dialog, Field, UiInput, Button, Notice],
+  imports: [Actions, Button, Dialog, Field, Form, FormsModule, Notice, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog heading="Dodaj transakcję" [(open)]="open">
-      <form class="stack" (ngSubmit)="save()">
+      <form [uiForm]="form" (submitted)="save()">
         <div class="form-grid">
           <ui-field label="Rachunek">
             <select uiInput name="account" [(ngModel)]="accountId">
@@ -47,7 +48,7 @@ const TYPES = [
           </ui-field>
           @if (accountId() === 0) {
             <ui-field label="Nazwa rachunku"
-              ><input uiInput name="accountName" [(ngModel)]="accountName"
+              ><input uiInput name="name" required [(ngModel)]="accountName"
             /></ui-field>
             <ui-field label="Rodzaj rachunku">
               <select uiInput name="wrapper" [(ngModel)]="wrapper">
@@ -83,7 +84,7 @@ const TYPES = [
                 uiInput
                 type="number"
                 name="quantity"
-                min="0"
+                min="0.00000001"
                 step="any"
                 inputmode="decimal"
                 required
@@ -95,7 +96,7 @@ const TYPES = [
                 uiInput
                 type="number"
                 name="price"
-                min="0"
+                min="0.00000001"
                 step="any"
                 inputmode="decimal"
                 required
@@ -120,22 +121,24 @@ const TYPES = [
             />
           </ui-field>
         </div>
-        @if (error()) {
-          <ui-notice kind="error">{{ error() }}</ui-notice>
-        }
         @if (duplicate()) {
           <ui-notice kind="warning"
             >Taka operacja z tego dnia już jest na rachunku. Jeśli to naprawdę druga taka sama, zapisz ją mimo
             to.</ui-notice
           >
         }
-        <button uiButton [disabled]="busy()">{{ duplicate() ? 'Zapisz mimo to' : 'Dodaj' }}</button>
+        <ui-actions
+          ><button uiButton [busy]="form.busy()">
+            {{ duplicate() ? 'Zapisz mimo to' : 'Dodaj' }}
+          </button></ui-actions
+        >
       </form>
     </ui-dialog>
   `,
 })
 export class AddTradeDialog {
   private readonly api = inject(Api);
+  protected readonly form = new Submit();
   readonly accounts = input.required<Account[]>();
   readonly open = model(false);
   readonly saved = output();
@@ -152,9 +155,7 @@ export class AddTradeDialog {
   protected readonly quantity = signal<number | null>(null);
   protected readonly price = signal<number | null>(null);
   protected readonly amount = signal<number | null>(null);
-  protected readonly error = signal('');
   protected readonly duplicate = signal(false);
-  protected readonly busy = signal(false);
 
   protected readonly isTrade = computed(() => this.type() === 'buy' || this.type() === 'sell');
   protected readonly needsSymbol = computed(
@@ -197,19 +198,12 @@ export class AddTradeDialog {
   }
 
   protected async save() {
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      if (this.accountId() === 0) {
-        const created = await this.api.post<{ id: number }>('investments/accounts', {
-          name: this.accountName(),
-          wrapper: this.wrapper(),
-        });
-        this.saved.emit();
-        this.accountId.set(created.id);
-      }
+    let outcome: Outcome['rows'][number] | undefined;
+    const ok = await this.form.run(async () => {
       const r = await this.api.post<Outcome>('investments/operations', {
-        accountId: this.accountId(),
+        ...(this.accountId()
+          ? { accountId: this.accountId() }
+          : { newAccount: { name: this.accountName(), wrapper: this.wrapper() } }),
         allowDuplicates: this.duplicate(),
         items: [
           {
@@ -222,21 +216,18 @@ export class AddTradeDialog {
           },
         ],
       });
-      const row = r.rows[0];
-      if (row.status === 'error') this.error.set(row.message ?? '');
-      else if (row.status === 'duplicate') this.duplicate.set(true);
-      else {
-        this.open.set(false);
-        this.symbol.set('');
-        this.quantity.set(null);
-        this.price.set(null);
-        this.amount.set(null);
-        this.saved.emit();
-      }
-    } catch (e) {
-      this.error.set(errorText(e));
-    } finally {
-      this.busy.set(false);
+      outcome = r.rows[0];
+    });
+    if (!ok || !outcome) return;
+    if (outcome.status === 'error') this.form.fail(outcome.message ?? '');
+    else if (outcome.status === 'duplicate') this.duplicate.set(true);
+    else {
+      this.open.set(false);
+      this.symbol.set('');
+      this.quantity.set(null);
+      this.price.set(null);
+      this.amount.set(null);
+      this.saved.emit();
     }
   }
 }

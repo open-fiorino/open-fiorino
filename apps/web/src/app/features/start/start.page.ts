@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Api, errorText } from '../../core/api';
+import { Api } from '../../core/api';
+import { Submit } from '../../core/submit';
 import { Auth, type User } from '../../core/auth';
-import { Button, Card, Field, Icon, type IconName, Notice, UiInput } from '../../ui';
+import { Actions, Button, Card, Field, Form, Icon, type IconName, UiInput } from '../../ui';
 import { BankImport } from '../import/bank-import';
 import { XtbImport } from '../import/xtb-import';
 
@@ -33,7 +34,19 @@ const SOURCES: { value: Source; icon: IconName; title: string; text: string }[] 
 /** First run after sign-up: the household's name, where to start, the first file. Every step can be skipped. */
 @Component({
   selector: 'app-start-page',
-  imports: [BankImport, Button, Card, Field, FormsModule, Icon, Notice, RouterLink, UiInput, XtbImport],
+  imports: [
+    Actions,
+    BankImport,
+    Button,
+    Card,
+    Field,
+    Form,
+    FormsModule,
+    Icon,
+    RouterLink,
+    UiInput,
+    XtbImport,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
@@ -49,7 +62,7 @@ const SOURCES: { value: Source; icon: IconName; title: string; text: string }[] 
       </ol>
 
       @if (step() === 1) {
-        <form class="stack" (ngSubmit)="next()">
+        <form [uiForm]="form" (submitted)="next()">
           <ui-card>
             @if (auth.user(); as u) {
               <p class="meta">Konto założone: {{ u.email }}</p>
@@ -75,13 +88,10 @@ const SOURCES: { value: Source; icon: IconName; title: string; text: string }[] 
               }
             </div>
           </ui-card>
-          @if (error()) {
-            <ui-notice kind="error">{{ error() }}</ui-notice>
-          }
-          <div class="row actions">
-            <button uiButton [disabled]="busy()">{{ source() ? 'Dalej' : 'Zapisz i przejdź dalej' }}</button>
+          <ui-actions
+            ><button uiButton [busy]="form.busy()">Dalej</button>
             <a uiButton="secondary" routerLink="/">Pomiń</a>
-          </div>
+          </ui-actions>
         </form>
       } @else {
         <div class="stack">
@@ -90,12 +100,12 @@ const SOURCES: { value: Source; icon: IconName; title: string; text: string }[] 
           } @else {
             <app-bank-import (imported)="go('/transakcje')" />
           }
-          <div class="row actions">
+          <ui-actions>
             <button uiButton="secondary" type="button" (click)="step.set(1)">
               <ui-icon name="left" />Wstecz
             </button>
             <a uiButton="secondary" routerLink="/">Pomiń</a>
-          </div>
+          </ui-actions>
         </div>
       }
     </main>
@@ -172,9 +182,6 @@ const SOURCES: { value: Source; icon: IconName; title: string; text: string }[] 
       outline: 2px solid var(--focus);
       outline-offset: 2px;
     }
-    .actions {
-      justify-content: flex-start;
-    }
   `,
 })
 export class StartPage {
@@ -185,22 +192,15 @@ export class StartPage {
   protected readonly household = linkedSignal(() => this.auth.user()?.household ?? '');
   protected readonly source = signal<Source | null>(null);
   protected readonly step = signal<1 | 2>(1);
-  protected readonly error = signal('');
-  protected readonly busy = signal(false);
+  protected readonly form = new Submit();
 
   protected async next() {
-    this.error.set('');
     const name = this.household().trim();
     if (name && name !== this.auth.user()?.household) {
-      this.busy.set(true);
-      try {
-        this.auth.user.set(await this.api.patch<User>('auth/me', { household: name }));
-      } catch (e) {
-        this.error.set(errorText(e));
-        return;
-      } finally {
-        this.busy.set(false);
-      }
+      const ok = await this.form.run(async () =>
+        this.auth.user.set(await this.api.patch<User>('auth/me', { household: name })),
+      );
+      if (!ok) return;
     }
     const source = this.source();
     if (source === 'loan') await this.go('/kredyty/nowy');

@@ -9,15 +9,18 @@ import {
   DayPipe,
   Details,
   Icon,
+  Legend,
+  type LegendItem,
   money,
-  month,
   MoneyPipe,
+  month,
   Notice,
   PageHeader,
   percent,
   plural,
-  QuantityPipe,
   quantity,
+  QuantityPipe,
+  Skeleton,
   Stat,
   Table,
   TimeChart,
@@ -35,6 +38,7 @@ import { ScheduleTable } from './schedule-table';
     DayPipe,
     Details,
     Icon,
+    Legend,
     LoanEventDialog,
     MoneyPipe,
     Notice,
@@ -43,6 +47,7 @@ import { ScheduleTable } from './schedule-table';
     QuantityPipe,
     RouterLink,
     ScheduleTable,
+    Skeleton,
     Stat,
     Table,
     TimeChart,
@@ -124,14 +129,7 @@ import { ScheduleTable } from './schedule-table';
             [format]="plain"
             [height]="280"
           />
-          <div class="legend">
-            <span><i class="line"></i>Do spłaty</span>
-            @if (baseline()) {
-              <span><i class="line dash"></i>Bez nadpłat</span>
-            }
-            <span><i class="mark"></i>Nadpłata</span>
-            <span><i class="mark hollow"></i>Zmiana oprocentowania</span>
-          </div>
+          <ui-legend [items]="legend()" />
         </ui-card>
 
         <ui-card heading="Nadpłaty i zmiany oprocentowania">
@@ -213,7 +211,7 @@ import { ScheduleTable } from './schedule-table';
 
         <app-loan-event-dialog [loanId]="d.loan.id" [(open)]="adding" (saved)="data.reload()" />
       } @else if (!data.error()) {
-        <ui-card><div class="loading" aria-busy="true"></div></ui-card>
+        <ui-card><ui-skeleton [block]="260" /></ui-card>
       }
     </div>
   `,
@@ -260,39 +258,6 @@ import { ScheduleTable } from './schedule-table';
       height: 10px;
       margin-right: 8px;
       border-radius: 3px;
-    }
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 20px;
-      color: var(--text-2);
-      font-size: 0.875rem;
-    }
-    .legend span {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .legend .line {
-      width: 18px;
-      height: 0;
-      border-top: 2px solid var(--text);
-    }
-    .legend .dash {
-      border-top: 2px dashed var(--text-2);
-    }
-    .legend .mark {
-      width: 11px;
-      height: 11px;
-      border: 2px solid var(--action);
-      border-radius: 99px;
-      background: var(--action);
-    }
-    .legend .hollow {
-      background: var(--card);
-    }
-    .loading {
-      min-height: 320px;
     }
   `,
 })
@@ -351,6 +316,19 @@ export class LoanPage {
   });
   protected readonly dates = computed(() => this.lines().dates);
   protected readonly balance = computed(() => this.lines().balance);
+  protected readonly legend = computed<LegendItem[]>(() => {
+    const events = this.d()?.events ?? [];
+    return [
+      { kind: 'line', label: 'Do spłaty' },
+      ...(this.baseline() ? [{ kind: 'dash' as const, label: 'Bez nadpłat' }] : []),
+      ...(events.some((e) => e.type === 'overpayment')
+        ? [{ kind: 'filled' as const, label: 'Nadpłata' }]
+        : []),
+      ...(events.some((e) => e.type === 'rate')
+        ? [{ kind: 'hollow' as const, label: 'Zmiana oprocentowania' }]
+        : []),
+    ];
+  });
   protected readonly baseline = computed(() => this.lines().baseline);
   protected readonly chartLead = computed(() => {
     const d = this.d();

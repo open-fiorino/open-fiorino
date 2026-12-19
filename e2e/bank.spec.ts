@@ -30,7 +30,7 @@ test('upload a statement, set a category for similar ones, all by keyboard @phon
   await search.focus();
   await page.keyboard.type('steam');
   await expect(page.getByRole('row', { name: /PAYPAL/ })).toHaveCount(2);
-  const first = page.getByRole('button', { name: /Zmień dla: PAYPAL/ }).first();
+  const first = page.getByRole('button', { name: /zmień kategorię: PAYPAL/ }).first();
   await first.focus();
   await page.keyboard.press('Enter');
 
@@ -102,7 +102,7 @@ test('a pair of own transfers is not counted as spending', async ({ page }) => {
   await expect(page.getByText('Przelewy między własnymi kontami (2) nie liczą się')).toBeVisible();
   await expect(page.getByRole('row', { name: /Przelew na oszczędności/ })).toContainText('przelew własny');
 
-  await page.getByRole('button', { name: /Zmień dla: Przelew na oszczędności/ }).click();
+  await page.getByRole('button', { name: /zmień kategorię: Przelew na oszczędności/ }).click();
   await page.getByRole('checkbox', { name: /Przelew między moimi kontami/ }).uncheck();
   await page.getByRole('button', { name: 'Zapisz' }).click();
   await expect(page.getByText('Zapisane.')).toBeVisible();

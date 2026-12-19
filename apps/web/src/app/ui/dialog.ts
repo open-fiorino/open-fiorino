@@ -34,7 +34,9 @@ import { Icon } from './icon';
     dialog {
       width: min(560px, calc(100vw - 32px));
       max-height: calc(100dvh - 48px);
+      --dialog-pad: 24px;
       padding: 0;
+      overscroll-behavior: contain;
       border: 0;
       border-radius: var(--radius);
       background: var(--card);
@@ -48,7 +50,11 @@ import { Icon } from './icon';
       display: flex;
       flex-direction: column;
       gap: 18px;
-      padding: 22px 24px 24px;
+      padding: 22px var(--dialog-pad) var(--dialog-pad);
+    }
+    header h2 {
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
     header {
       display: flex;
@@ -57,13 +63,14 @@ import { Icon } from './icon';
     }
     @media (max-width: 760px) {
       dialog {
+        --dialog-pad: 16px;
         width: 100%;
         max-width: 100%;
         margin: auto 0 0;
         border-radius: var(--radius) var(--radius) 0 0;
       }
       .panel {
-        padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+        padding: 16px var(--dialog-pad) var(--dialog-pad);
       }
     }
   `,

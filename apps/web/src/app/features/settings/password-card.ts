@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText } from '../../core/api';
-import { Button, Card, Field, Notice, UiInput } from '../../ui';
+import { Api } from '../../core/api';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Card, Field, Form, UiInput } from '../../ui';
 
 @Component({
   selector: 'app-password-card',
-  imports: [Button, Card, Field, FormsModule, Notice, UiInput],
+  imports: [Actions, Button, Card, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card heading="Hasło" lead="Po zmianie inne urządzenia zostaną wylogowane, to zostaje zalogowane.">
-      <form class="stack" (ngSubmit)="change()">
+      <form [uiForm]="form" (submitted)="change()">
         <div class="form-grid">
           <ui-field label="Obecne hasło"
             ><input
@@ -26,39 +27,27 @@ import { Button, Card, Field, Notice, UiInput } from '../../ui';
               type="password"
               name="password"
               autocomplete="new-password"
+              minlength="8"
               required
               [(ngModel)]="password"
           /></ui-field>
         </div>
-        @if (message(); as m) {
-          <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>
-        }
-        <div>
-          <button uiButton [disabled]="busy() || !current() || !password()">Zmień hasło</button>
-        </div>
+        <ui-actions><button uiButton="secondary" [busy]="form.busy()">Zmień hasło</button></ui-actions>
       </form>
     </ui-card>
   `,
 })
 export class PasswordCard {
   private readonly api = inject(Api);
+  protected readonly form = new Submit();
   protected readonly current = signal('');
   protected readonly password = signal('');
-  protected readonly busy = signal(false);
-  protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   protected async change() {
-    this.busy.set(true);
-    this.message.set(null);
-    try {
-      await this.api.post('auth/password', { current: this.current(), password: this.password() });
-      this.current.set('');
-      this.password.set('');
-      this.message.set({ kind: 'success', text: 'Hasło zmienione. Inne urządzenia zostały wylogowane.' });
-    } catch (e) {
-      this.message.set({ kind: 'error', text: errorText(e) });
-    } finally {
-      this.busy.set(false);
-    }
+    const body = { current: this.current(), password: this.password() };
+    if (!(await this.form.run(() => this.api.post('auth/password', body)))) return;
+    this.current.set('');
+    this.password.set('');
+    this.form.success.set('Hasło zmienione. Inne urządzenia zostały wylogowane.');
   }
 }

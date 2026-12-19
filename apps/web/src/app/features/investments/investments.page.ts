@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, linkedSignal, sig
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
+import { urlState } from '../../core/url-state';
 import {
   Button,
   Card,
@@ -10,6 +11,8 @@ import {
   Empty,
   Field,
   Icon,
+  Legend,
+  type LegendItem,
   longMonth,
   money,
   MoneyPipe,
@@ -19,6 +22,7 @@ import {
   PercentPipe,
   Segmented,
   short,
+  Skeleton,
   Stat,
   Table,
   TimeChart,
@@ -55,6 +59,7 @@ import { PriceSourceDialog } from './price-source-dialog';
     FormsModule,
     HoldingsTable,
     Icon,
+    Legend,
     MoneyPipe,
     Notice,
     PageHeader,
@@ -63,6 +68,7 @@ import { PriceSourceDialog } from './price-source-dialog';
     PriceSourceDialog,
     RouterLink,
     Segmented,
+    Skeleton,
     Stat,
     Table,
     TimeChart,
@@ -86,46 +92,6 @@ import { PriceSourceDialog } from './price-source-dialog';
       gap: 16px 22px;
       padding-top: 16px;
       border-top: 1px solid var(--line);
-    }
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 20px;
-      color: var(--text-2);
-      font-size: 0.875rem;
-    }
-    .legend span {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .legend i {
-      width: 14px;
-      height: 10px;
-      border-radius: 3px;
-    }
-    .legend .line {
-      width: 18px;
-      height: 0;
-      border-top: 2px solid var(--text);
-      border-radius: 0;
-    }
-    .legend .dash {
-      border-top: 2px dashed var(--text-2);
-    }
-    .legend .buy,
-    .legend .sell {
-      width: 11px;
-      height: 11px;
-      border: 2px solid var(--action);
-      border-radius: 99px;
-      background: var(--action);
-    }
-    .legend .sell {
-      background: var(--card);
-    }
-    .loading {
-      min-height: 320px;
     }
     .stale {
       opacity: 0.5;
@@ -168,11 +134,12 @@ export class InvestmentsPage {
   ];
   protected readonly errorText = errorText;
 
-  protected readonly account = signal<number | null>(null);
-  protected readonly instrument = signal<number | null>(null);
-  protected readonly view = signal<'profit' | 'value'>('profit');
+  private readonly url = urlState({ konto: '', walor: '', widok: 'profit', okres: 'all' });
+  protected readonly account = computed(() => Number(this.url().konto) || null);
+  protected readonly instrument = computed(() => Number(this.url().walor) || null);
+  protected readonly view = computed(() => (this.url().widok === 'value' ? 'value' : 'profit'));
   protected readonly unit = signal<'pln' | 'pct'>('pln');
-  protected readonly range = signal<Range>('all');
+  protected readonly range = computed(() => RANGES.find((r) => r.value === this.url().okres)?.value ?? 'all');
   /** A stretch picked from the list of periods; wins over `range` until the range changes. */
   protected readonly zoom = linkedSignal<Range | number | null, Period | null>({
     source: () => this.range(),
@@ -244,6 +211,24 @@ export class InvestmentsPage {
   );
 
   protected readonly shortAxis = short;
+  protected readonly legend = computed<LegendItem[]>(() => {
+    const kinds = new Set(this.markers().map((m) => m.kind));
+    return [
+      ...(this.view() === 'value'
+        ? [
+            { kind: 'line' as const, label: 'Wartość akcji' },
+            {
+              kind: 'dash' as const,
+              label: this.s()?.real ? 'Ile kosztowały po inflacji' : 'Ile kosztowały',
+            },
+          ]
+        : []),
+      { kind: 'above', label: 'Na plusie' },
+      { kind: 'below', label: 'Na minusie' },
+      ...(kinds.has('buy') ? [{ kind: 'filled' as const, label: 'Zakup' }] : []),
+      ...(kinds.has('sell') ? [{ kind: 'hollow' as const, label: 'Sprzedaż' }] : []),
+    ];
+  });
   protected readonly plain = (x: number) => money(x, { digits: 0 });
   protected readonly format = computed(() =>
     this.unit() === 'pct'
@@ -327,14 +312,17 @@ export class InvestmentsPage {
     this.series.reload();
   }
 
+  protected go(change: Partial<ReturnType<typeof this.url>>) {
+    this.url.update((u) => ({ ...u, ...change }));
+  }
+
   protected setAccount(id: number | null) {
-    this.account.set(id);
-    this.instrument.set(null);
+    this.go({ konto: String(id ?? ''), walor: '' });
     this.zoom.set(null);
   }
 
   protected setInstrument(id: number | null) {
-    this.instrument.set(id);
+    this.go({ walor: String(id ?? '') });
     this.zoom.set(null);
   }
 
@@ -344,7 +332,7 @@ export class InvestmentsPage {
   }
 
   protected showPeriod(p: Period, top: HTMLElement) {
-    this.view.set('profit');
+    this.go({ widok: 'profit' });
     this.zoom.set(p);
     top.scrollIntoView({ block: 'start' });
   }

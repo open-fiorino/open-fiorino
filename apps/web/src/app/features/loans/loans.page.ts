@@ -8,18 +8,31 @@ import {
   Empty,
   Icon,
   money,
-  month,
   MoneyPipe,
+  month,
   Notice,
   PageHeader,
   PercentPipe,
+  Skeleton,
   Stat,
 } from '../../ui';
 import type { LoanSummary } from './model';
 
 @Component({
   selector: 'app-loans-page',
-  imports: [Button, Card, Empty, Icon, MoneyPipe, Notice, PageHeader, PercentPipe, RouterLink, Stat],
+  imports: [
+    Button,
+    Card,
+    Empty,
+    Icon,
+    MoneyPipe,
+    Notice,
+    PageHeader,
+    PercentPipe,
+    RouterLink,
+    Skeleton,
+    Stat,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -58,7 +71,7 @@ import type { LoanSummary } from './model';
           </ui-card>
         }
       } @else if (!loans.error()) {
-        <ui-card><div class="loading" aria-busy="true"></div></ui-card>
+        <ui-card><ui-skeleton [block]="260" /></ui-card>
       }
     </div>
   `,
@@ -67,9 +80,6 @@ import type { LoanSummary } from './model';
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 16px 22px;
-    }
-    .loading {
-      min-height: 120px;
     }
   `,
 })

@@ -1,13 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   contentChild,
   Directive,
+  effect,
   ElementRef,
   inject,
   input,
   ViewEncapsulation,
 } from '@angular/core';
+import { FORM_STATE } from './form-state';
 
 let next = 0;
 
@@ -28,20 +31,20 @@ export class UiInput {
   selector: 'ui-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="box">
+    <div class="box" (input)="touched()" (change)="touched()">
       <ng-content />
       <label [attr.for]="control()?.el?.id">{{ label() }}</label>
       @if (suffix()) {
         <span class="suffix" aria-hidden="true">{{ suffix() }}</span>
       }
     </div>
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
+    @if (problem()) {
+      <p class="error" [id]="control()?.el?.id + '-note'">{{ problem() }}</p>
     } @else if (hint()) {
-      <p>{{ hint() }}</p>
+      <p [id]="control()?.el?.id + '-note'">{{ hint() }}</p>
     }
   `,
-  host: { '[class.invalid]': '!!error()', '[class.has-suffix]': '!!suffix()' },
+  host: { '[class.invalid]': '!!problem()', '[class.has-suffix]': '!!suffix()' },
   encapsulation: ViewEncapsulation.None,
   styles: `
     ui-field {
@@ -66,6 +69,13 @@ export class UiInput {
       transition:
         border-color 0.15s,
         box-shadow 0.15s;
+    }
+    ui-field input[type='number'].ui-input {
+      appearance: textfield;
+    }
+    ui-field .ui-input::-webkit-inner-spin-button,
+    ui-field .ui-input::-webkit-search-cancel-button {
+      display: none;
     }
     ui-field textarea.ui-input {
       height: auto;
@@ -144,6 +154,10 @@ export class UiInput {
     ui-field.invalid .ui-input {
       border-color: var(--err);
     }
+    ui-field.invalid .ui-input:focus {
+      border-color: var(--err);
+      box-shadow: 0 0 0 1px var(--err);
+    }
     ui-field.invalid label {
       color: var(--err);
     }
@@ -155,4 +169,25 @@ export class Field {
   readonly error = input<string | null | undefined>('');
   readonly suffix = input('');
   protected readonly control = contentChild(UiInput);
+  private readonly form = inject(FORM_STATE, { optional: true });
+  protected readonly problem = computed(
+    () => this.error() || this.form?.state().fields()[this.control()?.el.name ?? ''] || '',
+  );
+
+  constructor() {
+    effect(() => {
+      const el = this.control()?.el;
+      if (!el) return;
+      if (this.problem()) el.setAttribute('aria-invalid', 'true');
+      else el.removeAttribute('aria-invalid');
+      if (this.problem() || this.hint()) el.setAttribute('aria-describedby', `${el.id}-note`);
+      else el.removeAttribute('aria-describedby');
+      const first = Object.keys(this.form?.state().fields() ?? {})[0];
+      if (this.problem() && first === el.name) el.focus();
+    });
+  }
+
+  protected touched() {
+    this.form?.state().clear(this.control()?.el.name ?? '');
+  }
 }

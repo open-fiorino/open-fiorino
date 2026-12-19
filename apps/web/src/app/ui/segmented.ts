@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  model,
+} from '@angular/core';
 
 export interface Option<T> {
   value: T;
@@ -29,6 +37,7 @@ export interface Option<T> {
       max-width: 100%;
     }
     div {
+      position: relative;
       display: inline-flex;
       gap: 2px;
       max-width: 100%;
@@ -74,4 +83,16 @@ export class Segmented<T> {
   readonly options = input.required<Option<T>[]>();
   readonly value = model.required<T>();
   readonly label = input.required<string>();
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    // On a narrow screen the chosen option may lie beyond the edge.
+    afterRenderEffect(() => {
+      this.value();
+      this.options();
+      const group = host.firstElementChild!;
+      const on = group.querySelector<HTMLElement>('[aria-pressed=true]');
+      if (on) group.scrollLeft = on.offsetLeft - (group.clientWidth - on.offsetWidth) / 2;
+    });
+  }
 }

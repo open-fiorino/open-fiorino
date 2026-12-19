@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText } from '../../core/api';
+import { Api } from '../../core/api';
+import { Submit } from '../../core/submit';
 import { Auth } from '../../core/auth';
-import { Button, Card, Dialog, Field, Icon, Notice, UiInput } from '../../ui';
+import { Actions, Button, Card, Dialog, Field, Form, Icon, UiInput } from '../../ui';
 
 /** Download everything as JSON, or delete the account with all its data. */
 @Component({
   selector: 'app-data-card',
-  imports: [Button, Card, Dialog, Field, FormsModule, Icon, Notice, UiInput],
+  imports: [Actions, Button, Card, Dialog, Field, Form, FormsModule, Icon, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card heading="Twoje dane" lead="Wszystko zostaje na tym serwerze.">
@@ -29,7 +30,7 @@ import { Button, Card, Dialog, Field, Icon, Notice, UiInput } from '../../ui';
       </div>
     </ui-card>
     <ui-dialog heading="Na pewno usunąć konto?" [(open)]="open">
-      <form class="stack" (ngSubmit)="remove()">
+      <form [uiForm]="form" (submitted)="remove()">
         <p>
           Usuniemy konto {{ auth.user()?.email }} i wszystkie jego dane. Tego nie da się cofnąć, więc najpierw
           możesz pobrać kopię.
@@ -43,13 +44,10 @@ import { Button, Card, Dialog, Field, Icon, Notice, UiInput } from '../../ui';
             required
             [(ngModel)]="password"
         /></ui-field>
-        @if (error()) {
-          <ui-notice kind="error">{{ error() }}</ui-notice>
-        }
-        <div class="row">
-          <button uiButton="danger" [disabled]="busy() || !password()">Usuń konto na zawsze</button>
+        <ui-actions
+          ><button uiButton="danger" [busy]="form.busy()">Usuń konto na zawsze</button>
           <button uiButton="secondary" type="button" (click)="open.set(false)">Zostaw konto</button>
-        </div>
+        </ui-actions>
       </form>
     </ui-dialog>
   `,
@@ -72,22 +70,13 @@ import { Button, Card, Dialog, Field, Icon, Notice, UiInput } from '../../ui';
 export class DataCard {
   protected readonly auth = inject(Auth);
   private readonly api = inject(Api);
+  protected readonly form = new Submit();
   protected readonly open = signal(false);
   protected readonly password = signal('');
-  protected readonly error = signal('');
-  protected readonly busy = signal(false);
 
   protected async remove() {
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      await this.api.post('auth/delete', { password: this.password() });
-      this.open.set(false);
-      this.auth.forget();
-    } catch (e) {
-      this.error.set(errorText(e));
-    } finally {
-      this.busy.set(false);
-    }
+    if (!(await this.form.run(() => this.api.post('auth/delete', { password: this.password() })))) return;
+    this.open.set(false);
+    this.auth.forget();
   }
 }

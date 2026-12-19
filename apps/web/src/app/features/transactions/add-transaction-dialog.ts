@@ -10,8 +10,9 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText } from '../../core/api';
-import { Button, Dialog, Field, Notice, type Option, Segmented, UiInput } from '../../ui';
+import { Api } from '../../core/api';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Dialog, Field, Form, Segmented, type Option, UiInput } from '../../ui';
 import { type BankAccount, type Category, today } from './model';
 
 const SIDES: Option<'expense' | 'income'>[] = [
@@ -22,11 +23,11 @@ const SIDES: Option<'expense' | 'income'>[] = [
 /** A transaction typed in by hand, cash by default. */
 @Component({
   selector: 'app-add-transaction-dialog',
-  imports: [Button, Dialog, Field, FormsModule, Notice, Segmented, UiInput],
+  imports: [Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog heading="Dodaj transakcję" [(open)]="open">
-      <form class="stack" (ngSubmit)="save()">
+      <form [uiForm]="form" (submitted)="save()">
         <ui-segmented label="Rodzaj" [options]="sides" [(value)]="side" />
         <div class="form-grid">
           <ui-field label="Kwota" suffix="zł">
@@ -37,15 +38,20 @@ const SIDES: Option<'expense' | 'income'>[] = [
               inputmode="decimal"
               min="0.01"
               step="0.01"
+              required
               [(ngModel)]="amount"
             />
           </ui-field>
-          <ui-field label="Data"><input uiInput name="date" type="date" [(ngModel)]="date" /></ui-field>
+          <ui-field label="Data"
+            ><input uiInput name="date" type="date" required [(ngModel)]="date"
+          /></ui-field>
         </div>
-        <ui-field label="Opis"><input uiInput name="description" [(ngModel)]="description" /></ui-field>
+        <ui-field label="Opis"
+          ><input uiInput name="description" required [(ngModel)]="description"
+        /></ui-field>
         <div class="form-grid">
           <ui-field label="Kategoria">
-            <select uiInput name="category" [(ngModel)]="categoryId">
+            <select uiInput name="categoryId" [(ngModel)]="categoryId">
               <option [ngValue]="null">Rozpoznaj z opisu</option>
               @for (c of categories(); track c.id) {
                 <option [ngValue]="c.id">{{ c.name }}</option>
@@ -53,7 +59,7 @@ const SIDES: Option<'expense' | 'income'>[] = [
             </select>
           </ui-field>
           <ui-field label="Konto">
-            <select uiInput name="account" [(ngModel)]="accountId">
+            <select uiInput name="accountId" [(ngModel)]="accountId">
               @if (!hasCash()) {
                 <option [ngValue]="null">Gotówka</option>
               }
@@ -63,18 +69,14 @@ const SIDES: Option<'expense' | 'income'>[] = [
             </select>
           </ui-field>
         </div>
-        @if (error()) {
-          <ui-notice kind="error">{{ error() }}</ui-notice>
-        }
-        <div class="row">
-          <button uiButton type="submit" [busy]="busy()">Dodaj</button>
-        </div>
+        <ui-actions><button uiButton [busy]="form.busy()">Dodaj transakcję</button></ui-actions>
       </form>
     </ui-dialog>
   `,
 })
 export class AddTransactionDialog {
   private readonly api = inject(Api);
+  protected readonly form = new Submit();
   readonly open = model(false);
   readonly accounts = input<BankAccount[]>([]);
   readonly categories = input<Category[]>([]);
@@ -87,8 +89,6 @@ export class AddTransactionDialog {
   protected readonly description = signal('');
   protected readonly categoryId = signal<number | null>(null);
   protected readonly accountId = signal<number | null>(null);
-  protected readonly error = signal('');
-  protected readonly busy = signal(false);
   protected readonly hasCash = () => this.accounts().some((a) => a.cash);
 
   constructor() {
@@ -96,7 +96,7 @@ export class AddTransactionDialog {
       if (!this.open()) return;
       this.amount.set(null);
       this.description.set('');
-      this.error.set('');
+      this.form.reset();
       this.date.set(today());
       this.accountId.set(untracked(() => this.accounts().find((a) => a.cash)?.id ?? null));
     });
@@ -104,25 +104,15 @@ export class AddTransactionDialog {
 
   protected async save() {
     const amount = Number(this.amount());
-    if (!amount || amount <= 0) {
-      this.error.set('Wpisz kwotę większą od zera.');
-      return;
-    }
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      await this.api.post('bank/transactions', {
-        accountId: this.accountId() ?? undefined,
-        date: this.date(),
-        amount: this.side() === 'expense' ? -amount : amount,
-        description: this.description(),
-        categoryId: this.categoryId(),
-      });
-      this.open.set(false);
-      this.saved.emit('Transakcja dodana.');
-    } catch (e) {
-      this.error.set(errorText(e));
-    }
-    this.busy.set(false);
+    const body = {
+      accountId: this.accountId() ?? undefined,
+      date: this.date(),
+      amount: this.side() === 'expense' ? -amount : amount,
+      description: this.description(),
+      categoryId: this.categoryId(),
+    };
+    if (!(await this.form.run(() => this.api.post('bank/transactions', body)))) return;
+    this.open.set(false);
+    this.saved.emit('Transakcja dodana.');
   }
 }

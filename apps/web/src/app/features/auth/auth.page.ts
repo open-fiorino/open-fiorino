@@ -9,13 +9,14 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { errorText, get } from '../../core/api';
+import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
-import { Button, Card, Field, Notice, Segmented, UiInput } from '../../ui';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Card, Field, Form, Segmented, UiInput } from '../../ui';
 
 @Component({
   selector: 'app-auth-page',
-  imports: [FormsModule, Button, Card, Field, UiInput, Notice, Segmented],
+  imports: [Actions, Button, Card, Field, Form, FormsModule, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
@@ -25,7 +26,7 @@ import { Button, Card, Field, Notice, Segmented, UiInput } from '../../ui';
         @if (signup.value()?.open) {
           <ui-segmented label="Co chcesz zrobić" [options]="kinds" [(value)]="kind" />
         }
-        <form (ngSubmit)="submit()">
+        <form [uiForm]="form" (submitted)="submit()">
           @if (register()) {
             <ui-field label="Imię"
               ><input uiInput name="name" autocomplete="given-name" required [(ngModel)]="name"
@@ -44,10 +45,11 @@ import { Button, Card, Field, Notice, Segmented, UiInput } from '../../ui';
               [(ngModel)]="password"
             />
           </ui-field>
-          @if (error()) {
-            <ui-notice kind="error">{{ error() }}</ui-notice>
-          }
-          <button uiButton [disabled]="busy()">{{ register() ? 'Załóż konto' : 'Zaloguj się' }}</button>
+          <ui-actions class="wide"
+            ><button uiButton [busy]="form.busy()">
+              {{ register() ? 'Załóż konto' : 'Zaloguj się' }}
+            </button></ui-actions
+          >
         </form>
         <p class="meta">
           Twoje dane zostają na tym serwerze. Na zewnątrz wysyłamy tylko zapytania o ceny akcji i kursy walut.
@@ -83,6 +85,7 @@ import { Button, Card, Field, Notice, Segmented, UiInput } from '../../ui';
 export class AuthPage {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  protected readonly form = new Submit();
   /** Address to go back to, from the query string. */
   readonly dalej = input<string>();
   protected readonly kinds = [
@@ -98,25 +101,16 @@ export class AuthPage {
   protected readonly name = signal('');
   protected readonly email = signal('');
   protected readonly password = signal('');
-  protected readonly error = signal('');
-  protected readonly busy = signal(false);
 
   protected async submit() {
-    this.error.set('');
-    this.busy.set(true);
-    try {
-      await this.auth.enter(this.kind(), {
-        email: this.email().trim(),
-        password: this.password(),
-        ...(this.register() && { name: this.name().trim() }),
-      });
-      const next = this.dalej();
-      const back = next?.startsWith('/') && !next.startsWith('//') ? next : '/';
-      await this.router.navigateByUrl(this.register() ? '/start' : back);
-    } catch (e) {
-      this.error.set(errorText(e));
-    } finally {
-      this.busy.set(false);
-    }
+    const data = {
+      email: this.email().trim(),
+      password: this.password(),
+      ...(this.register() && { name: this.name().trim() }),
+    };
+    if (!(await this.form.run(() => this.auth.enter(this.kind(), data)))) return;
+    const next = this.dalej();
+    const back = next?.startsWith('/') && !next.startsWith('//') ? next : '/';
+    await this.router.navigateByUrl(this.register() ? '/start' : back);
   }
 }

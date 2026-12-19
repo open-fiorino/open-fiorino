@@ -67,15 +67,12 @@ test('a new account gets a dashboard that says what to do first @phone', async (
   await page.goto('/');
   await expect(page).toHaveURL(/\/pulpit$/);
   await expect(page.getByRole('heading', { name: /^Dzień dobry/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Załóż koperty' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Wgraj historię z XTB' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Dodaj kredyt' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Dodaj pierwsze konto' })).toBeVisible();
-  await expect(page.getByText('Wszystko zrobione')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Od czego zaczniemy?' })).toBeVisible();
+  await expect(page.getByText('Wszystko zrobione')).toBeHidden();
   await noSidewaysScroll(page);
 
-  await page.getByRole('link', { name: 'Przejdź do kopert' }).click();
-  await expect(page).toHaveURL(/\/koperty$/);
+  await page.getByRole('link', { name: 'Dodaj kredyt' }).click();
+  await expect(page).toHaveURL(/\/kredyty\/nowy$/);
 });
 
 test('every number on the dashboard matches the screen it leads to @phone', async ({ page }) => {

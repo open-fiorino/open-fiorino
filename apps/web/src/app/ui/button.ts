@@ -72,6 +72,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     :host(.v-danger:hover) {
       background: var(--err-soft);
     }
+    :host([aria-busy]) {
+      opacity: 0.7;
+      pointer-events: none;
+    }
     :host(:disabled) {
       border-color: var(--sunk);
       background: #e7eaed;

@@ -1,7 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { errorText, get } from '../../core/api';
-import { Button, Field, month, MoneyPipe, Notice, plural, Segmented, Stat, UiInput } from '../../ui';
+import {
+  Button,
+  Field,
+  Form,
+  FormState,
+  MoneyPipe,
+  month,
+  Notice,
+  plural,
+  Segmented,
+  Stat,
+  UiInput,
+} from '../../ui';
 import { type Effect, EFFECTS, type Simulation } from './model';
 
 interface Ask {
@@ -13,17 +25,17 @@ interface Ask {
 /** What an overpayment would give. Asks the server, saves nothing. */
 @Component({
   selector: 'app-overpayment-calculator',
-  imports: [Button, Field, FormsModule, MoneyPipe, Notice, Segmented, Stat, UiInput],
+  imports: [Button, Field, Form, FormsModule, MoneyPipe, Notice, Segmented, Stat, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form class="stack" (ngSubmit)="count()">
+    <form [uiForm]="form" (submitted)="count()">
       <div class="controls">
         <ui-field label="Kwota nadpłaty" suffix="zł">
           <input
             uiInput
             type="number"
             name="amount"
-            min="0"
+            min="0.01"
             step="0.01"
             inputmode="decimal"
             required
@@ -64,7 +76,7 @@ interface Ask {
     .controls {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: flex-start;
       gap: 12px;
     }
     .controls ui-field {
@@ -86,6 +98,7 @@ interface Ask {
   `,
 })
 export class OverpaymentCalculator {
+  protected readonly form = new FormState();
   readonly loanId = input.required<number>();
 
   protected readonly errorText = errorText;
@@ -118,7 +131,7 @@ export class OverpaymentCalculator {
 
   protected count() {
     const amount = this.amount();
-    if (!amount || amount <= 0) return;
+    if (!amount) return;
     this.ask.set({ amount, monthly: this.monthly(), effect: this.effect() });
   }
 }

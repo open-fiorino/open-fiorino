@@ -27,7 +27,7 @@ import { NAV } from './nav';
       <div class="user">
         <span
           ><strong>{{ user()?.name }}</strong
-          ><span class="meta">{{ user()?.household }}</span></span
+          ><span class="meta" [title]="user()?.household ?? ''">{{ user()?.household }}</span></span
         >
         <button
           uiButton="icon"
@@ -133,7 +133,7 @@ import { NAV } from './nav';
     }
     .group a.on {
       background: var(--card);
-      box-shadow: inset 3px 0 0 var(--text);
+      box-shadow: 0 0 0 1px var(--line);
       color: var(--text);
       font-weight: 600;
     }
@@ -144,12 +144,19 @@ import { NAV } from './nav';
       margin-top: auto;
       padding: 0 4px 0 12px;
     }
+    .user button {
+      flex: none;
+    }
+    .user > span > * {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .user > span {
       display: flex;
       flex-direction: column;
       min-width: 0;
       line-height: 1.3;
-      overflow-wrap: anywhere;
     }
     main {
       width: 100%;

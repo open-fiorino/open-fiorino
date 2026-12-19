@@ -145,6 +145,9 @@ export class TransactionsPage {
     computation: (now, before) => now ?? before?.value,
   });
 
+  /** Nothing saved yet, as opposed to nothing found. */
+  protected readonly blank = computed(() => this.rows()?.total === 0 && !this.active() && !this.query());
+
   constructor() {
     effect((done) => {
       const text = this.text().trim();

@@ -99,19 +99,14 @@
             </header>
             <div class="grid">
               @for (e of g.items; track e.id) {
-                <button
-                  type="button"
-                  class="tile"
-                  [class.over]="e.over"
-                  [attr.aria-label]="aria(e)"
-                  (click)="open(e)"
-                >
+                <button type="button" class="tile" [class.over]="e.over" (click)="open(e)">
                   <ui-envelope [level]="level(e)" [over]="e.over" />
                   <span class="name">{{ e.name }}</span>
                   <span class="value" [class.down]="e.over">{{ e.left | money }}</span>
                   <span class="meta num"
                     >{{ e.over ? 'za dużo, plan' : 'zostało z' }} {{ e.plan | money }}</span
                   >
+                  <span class="visually-hidden">, wydane {{ e.spent | money }}</span>
                 </button>
               }
             </div>

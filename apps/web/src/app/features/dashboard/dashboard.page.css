@@ -1,7 +1,25 @@
+.board {
+  container-type: inline-size;
+}
 .pillars {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
   gap: var(--gap);
+}
+@container (min-width: 620px) {
+  .pillars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pillar:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 920px) {
+  .pillars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pillar:last-child {
+    grid-column: auto;
+  }
 }
 .pillar .more {
   align-self: flex-end;
@@ -94,9 +112,6 @@ section h3 {
 .start {
   align-self: flex-start;
 }
-.loading {
-  min-height: 240px;
-}
 @media (max-width: 860px) {
   .split,
   .split > .stack {
@@ -119,4 +134,25 @@ section h3 {
   .big {
     font-size: 1.75rem;
   }
+}
+.first {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.first li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.first li:first-child {
+  border-top: 0;
+}
+.first div {
+  flex: 1 1 240px;
 }

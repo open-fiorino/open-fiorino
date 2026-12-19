@@ -1,19 +1,32 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Api, errorText } from '../../core/api';
-import { Button, Card, Field, MoneyPipe, Notice, PageHeader, Segmented, Stat, UiInput } from '../../ui';
+import { Api } from '../../core/api';
+import { Submit } from '../../core/submit';
+import {
+  Actions,
+  Button,
+  Card,
+  Field,
+  Form,
+  MoneyPipe,
+  PageHeader,
+  Segmented,
+  Stat,
+  UiInput,
+} from '../../ui';
 import { firstPayment, KINDS, type LoanKind, span } from './model';
 
 @Component({
   selector: 'app-new-loan-page',
   imports: [
+    Actions,
     Button,
     Card,
     Field,
+    Form,
     FormsModule,
     MoneyPipe,
-    Notice,
     PageHeader,
     RouterLink,
     Segmented,
@@ -22,7 +35,7 @@ import { firstPayment, KINDS, type LoanKind, span } from './model';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form class="stack" (ngSubmit)="save()">
+    <form [uiForm]="form" (submitted)="save()">
       <ui-page-header heading="Dodaj kredyt" lead="Dane przepisz z umowy albo z harmonogramu z banku." />
       <div class="layout">
         <ui-card heading="Umowa">
@@ -95,13 +108,10 @@ import { firstPayment, KINDS, type LoanKind, span } from './model';
         </ui-card>
       </div>
 
-      @if (error()) {
-        <ui-notice kind="error">{{ error() }}</ui-notice>
-      }
-      <div class="row">
-        <button uiButton [busy]="busy()" [disabled]="busy()">Zapisz kredyt</button>
+      <ui-actions
+        ><button uiButton [busy]="form.busy()">Zapisz kredyt</button>
         <a uiButton="secondary" routerLink="/kredyty">Anuluj</a>
-      </div>
+      </ui-actions>
     </form>
   `,
   styles: `
@@ -124,6 +134,7 @@ import { firstPayment, KINDS, type LoanKind, span } from './model';
 export class NewLoanPage {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  protected readonly form = new Submit();
 
   protected readonly kinds = KINDS;
   protected readonly name = signal('');
@@ -133,8 +144,6 @@ export class NewLoanPage {
   protected readonly months = signal<number | null>(null);
   protected readonly rate = signal<number | null>(null);
   protected readonly kind = signal<LoanKind>('equal');
-  protected readonly error = signal('');
-  protected readonly busy = signal(false);
 
   protected readonly years = computed(() => {
     const m = this.months();
@@ -147,23 +156,18 @@ export class NewLoanPage {
   });
 
   protected async save() {
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      const { id } = await this.api.post<{ id: number }>('loans', {
-        name: this.name(),
-        bank: this.bank(),
-        amount: this.amount(),
-        firstDue: this.firstDue(),
-        months: this.months(),
-        rate: this.rate(),
-        kind: this.kind(),
-      });
+    const body = {
+      name: this.name(),
+      bank: this.bank(),
+      amount: this.amount(),
+      firstDue: this.firstDue(),
+      months: this.months(),
+      rate: this.rate(),
+      kind: this.kind(),
+    };
+    await this.form.run(async () => {
+      const { id } = await this.api.post<{ id: number }>('loans', body);
       await this.router.navigate(['/kredyty', id]);
-    } catch (e) {
-      this.error.set(errorText(e));
-    } finally {
-      this.busy.set(false);
-    }
+    });
   }
 }

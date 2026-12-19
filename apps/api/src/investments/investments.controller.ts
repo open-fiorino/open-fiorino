@@ -27,11 +27,15 @@ const PriceSymbol = z.object({
     .regex(/^[A-Za-z0-9.^=-]{1,20}$/, 'Symbol może mieć litery, cyfry i znaki . - ^ =')
     .nullable(),
 });
-const NewTrades = z.object({
-  accountId: z.number().int().positive(),
-  items: z.array(TradeInput).min(1).max(200),
-  allowDuplicates: z.boolean().default(false),
-});
+const NewTrades = z
+  .object({
+    accountId: z.number().int().positive().optional(),
+    /** Created together with the first operations, so a refused batch leaves no empty account behind. */
+    newAccount: NewAccount.optional(),
+    items: z.array(TradeInput).min(1).max(200),
+    allowDuplicates: z.boolean().default(false),
+  })
+  .refine((b) => !b.accountId !== !b.newAccount, { message: 'Wybierz rachunek', path: ['account'] });
 
 @Controller('investments')
 export class InvestmentsController {
@@ -57,7 +61,7 @@ export class InvestmentsController {
 
   @Post('operations')
   add(@CurrentUser() user: User, @ValidBody(NewTrades) b: z.infer<typeof NewTrades>) {
-    return this.trades.add(user.id, b.accountId, b.items, {
+    return this.trades.add(user.id, b.accountId ?? b.newAccount!, b.items, {
       source: 'manual',
       allowDuplicates: b.allowDuplicates,
     });

@@ -59,13 +59,19 @@
 
       <div #chart class="stack">
         <ui-card [heading]="title()" [lead]="lead()">
-          <ui-segmented uiCardActions label="Rodzaj wykresu" [options]="views" [(value)]="view" />
+          <ui-segmented
+            uiCardActions
+            label="Rodzaj wykresu"
+            [options]="views"
+            [value]="view()"
+            (valueChange)="go({ widok: $event })"
+          />
           <div class="row between">
             <ui-segmented
               label="Okres"
               [options]="ranges"
               [value]="range()"
-              (valueChange)="range.set($event); zoom.set(null)"
+              (valueChange)="go({ okres: $event }); zoom.set(null)"
             />
             <div class="row">
               @if (view() === 'profit') {
@@ -141,18 +147,9 @@
                 />
               }
             </div>
-            <div class="legend">
-              @if (view() === 'value') {
-                <span><i class="line"></i>Wartość akcji</span>
-                <span><i class="line dash"></i>Ile kosztowały{{ s()?.real ? ' po inflacji' : '' }}</span>
-              }
-              <span><i style="background: var(--ok)"></i>Na plusie</span>
-              <span><i style="background: var(--err)"></i>Na minusie</span>
-              <span><i class="buy"></i>Zakup</span>
-              <span><i class="sell"></i>Sprzedaż</span>
-            </div>
+            <ui-legend [items]="legend()" />
           } @else {
-            <div class="loading" aria-busy="true"></div>
+            <ui-skeleton [block]="260" />
           }
 
           @if (now(); as n) {
@@ -271,7 +268,7 @@
       }
     }
   } @else if (!portfolio.error()) {
-    <ui-card><div class="loading" aria-busy="true"></div></ui-card>
+    <ui-card><ui-skeleton [block]="260" /></ui-card>
   }
 </div>
 

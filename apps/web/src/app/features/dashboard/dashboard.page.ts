@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { errorText, get } from '../../core/api';
 import {
+  type IconName,
   Button,
   Card,
   DayPipe,
@@ -12,17 +13,42 @@ import {
   longMonth,
   Meter,
   money,
-  month,
   MoneyPipe,
+  month,
   Notice,
   PageHeader,
   PercentPipe,
   Pill,
   plural,
+  Skeleton,
   Stat,
   TimeChart,
 } from '../../ui';
 import { type Dashboard, today, todos, weekday } from './model';
+
+const STARTS: { icon: IconName; title: string; text: string; action: string; link: string }[] = [
+  {
+    icon: 'chart',
+    title: 'Inwestycje z XTB',
+    text: 'Wykres zysku i straty dzień po dniu, od pierwszego zakupu.',
+    action: 'Wgraj plik XTB',
+    link: '/import',
+  },
+  {
+    icon: 'receipt',
+    title: 'Wydatki z banku',
+    text: 'Wyciąg z podziałem na kategorie i koperty z planem na miesiąc.',
+    action: 'Wgraj wyciąg',
+    link: '/import',
+  },
+  {
+    icon: 'home',
+    title: 'Kredyt',
+    text: 'Ile zostało do spłaty i co da nadpłata.',
+    action: 'Dodaj kredyt',
+    link: '/kredyty/nowy',
+  },
+];
 
 @Component({
   selector: 'app-dashboard-page',
@@ -40,6 +66,7 @@ import { type Dashboard, today, todos, weekday } from './model';
     PercentPipe,
     Pill,
     RouterLink,
+    Skeleton,
     Stat,
     TimeChart,
   ],
@@ -71,6 +98,13 @@ export class DashboardPage {
   protected readonly brokerAccounts = computed(() =>
     (this.d()?.accounts ?? []).filter((a) => a.kind === 'broker'),
   );
+
+  /** Nothing brought in yet: one card says where to start instead of six empty ones. */
+  protected readonly fresh = computed(() => {
+    const d = this.d();
+    return !!d && !d.accounts.length && !d.loans.length && !d.budget.envelopes && !d.recent.length;
+  });
+  protected readonly starts = STARTS;
 
   protected readonly longMonth = longMonth;
   protected readonly month = month;

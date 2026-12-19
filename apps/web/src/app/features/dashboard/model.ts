@@ -89,7 +89,7 @@ export function todos(d: Dashboard): Todo[] {
   }
   if (t.noEnvelope) {
     list.push({
-      text: `${expenses(t.noEnvelope)} poza kopertami w miesiącu ${longMonth(d.budget.month)}`,
+      text: `${expenses(t.noEnvelope)} poza kopertami w tym miesiącu`,
       action: 'Zobacz',
       link: '/transakcje',
       query: { from: d.budget.from, to: d.budget.to, kind: 'expense', envelope: 'none' },

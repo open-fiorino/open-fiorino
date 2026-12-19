@@ -1,5 +1,17 @@
 import { BadRequestException, Body, type PipeTransform, Query } from '@nestjs/common';
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
+
+/** Sentences for problems a schema gives no message of its own. */
+z.config({
+  customError: (issue) => {
+    if (issue.input === undefined || issue.input === null || issue.input === '') return 'Uzupełnij to pole';
+    if (issue.code === 'too_big')
+      return issue.origin === 'string' ? `Najwyżej ${issue.maximum} znaków` : `Najwięcej ${issue.maximum}`;
+    if (issue.code === 'too_small')
+      return issue.origin === 'string' ? `Co najmniej ${issue.minimum} znaków` : `Najmniej ${issue.minimum}`;
+    return 'Nieprawidłowa wartość';
+  },
+});
 
 class ZodPipe<T> implements PipeTransform<unknown, T> {
   constructor(private readonly schema: ZodType<T>) {}

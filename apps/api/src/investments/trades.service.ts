@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Db } from '../db/db.service.js';
+import { Db, type Queryable } from '../db/db.service.js';
 import { upsertInstruments } from '../imports/imports.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { PriceSource } from '../prices/sources.js';
@@ -83,12 +83,8 @@ export class TradesService {
     return this.source.search(query);
   }
 
-  async createAccount(userId: number, name: string, wrapper: string, currency: string) {
-    return this.db.one<{ id: number; name: string; wrapper: string; currency: string }>(
-      `INSERT INTO broker_accounts (user_id, broker, number, name, wrapper, currency) VALUES ($1, 'manual', $2, $3, $4, $5)
-       RETURNING id, name, wrapper, currency`,
-      [userId, randomUUID(), name, wrapper, currency],
-    );
+  createAccount(userId: number, name: string, wrapper: string, currency: string) {
+    return this.insertAccount(this.db, userId, { name, wrapper, currency });
   }
 
   /**
@@ -97,14 +93,17 @@ export class TradesService {
    */
   async add(
     userId: number,
-    accountId: number,
+    target: number | { name: string; wrapper: string; currency: string },
     items: TradeInput[],
     opts: { source: 'manual' | 'mcp'; dryRun?: boolean; allowDuplicates?: boolean },
   ): Promise<{ saved: boolean; rows: TradeOutcome[] }> {
-    const account = await this.db.one<{ id: number; currency: string }>(
-      'SELECT id, currency FROM broker_accounts WHERE id = $1 AND user_id = $2',
-      [accountId, userId],
-    );
+    const account =
+      typeof target === 'object'
+        ? { id: 0, currency: target.currency }
+        : await this.db.one<{ id: number; currency: string }>(
+            'SELECT id, currency FROM broker_accounts WHERE id = $1 AND user_id = $2',
+            [target, userId],
+          );
     if (!account) throw new NotFoundException('Nie ma takiego rachunku.');
 
     const known = await this.checkSymbols([
@@ -131,6 +130,7 @@ export class TradesService {
     if (opts.dryRun || rows.some((r) => r.status === 'error')) return { saved: false, rows };
 
     await this.db.tx(async (q) => {
+      if (typeof target === 'object') account.id = (await this.insertAccount(q, userId, target)).id;
       const ready = rows.filter((r) => r.status === 'ready');
       const ids = await upsertInstruments(
         q,
@@ -173,6 +173,19 @@ export class TradesService {
       throw new BadRequestException('Ta operacja pochodzi z pliku XTB. Aby ją usunąć, cofnij wgranie pliku.');
     }
     await this.db.query('DELETE FROM broker_ops WHERE id = $1', [id]);
+  }
+
+  private async insertAccount(
+    q: Queryable,
+    userId: number,
+    a: { name: string; wrapper: string; currency: string },
+  ) {
+    const [row] = await q.query<{ id: number; name: string; wrapper: string; currency: string }>(
+      `INSERT INTO broker_accounts (user_id, broker, number, name, wrapper, currency) VALUES ($1, 'manual', $2, $3, $4, $5)
+       RETURNING id, name, wrapper, currency`,
+      [userId, randomUUID(), a.name, a.wrapper, a.currency],
+    );
+    return row;
   }
 
   /** symbol -> quote currency; null when the currency is not certain. Missing entry: unknown symbol. */

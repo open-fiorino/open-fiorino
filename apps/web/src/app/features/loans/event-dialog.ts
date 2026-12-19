@@ -9,8 +9,9 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText } from '../../core/api';
-import { Button, Dialog, Field, Notice, Segmented, UiInput } from '../../ui';
+import { Api } from '../../core/api';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Dialog, Field, Form, Segmented, UiInput } from '../../ui';
 import { type Effect, EFFECTS } from './model';
 
 type Kind = 'overpayment' | 'rate';
@@ -18,11 +19,11 @@ type Kind = 'overpayment' | 'rate';
 /** Records an overpayment or a change of the interest rate. */
 @Component({
   selector: 'app-loan-event-dialog',
-  imports: [Button, Dialog, Field, FormsModule, Notice, Segmented, UiInput],
+  imports: [Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog heading="Zapisz zmianę w kredycie" [(open)]="open">
-      <form class="stack" (ngSubmit)="save()">
+      <form [uiForm]="form" (submitted)="save()">
         <ui-segmented label="Co się zmieniło" [options]="kinds" [(value)]="type" />
         <div class="form-grid">
           <ui-field label="Data" [hint]="type() === 'overpayment' ? 'Dzień wpłaty' : 'Od kiedy obowiązuje'">
@@ -71,10 +72,7 @@ type Kind = 'overpayment' | 'rate';
         } @else {
           <p class="meta">Ratę przeliczamy na liczbę rat, która została.</p>
         }
-        @if (error()) {
-          <ui-notice kind="error">{{ error() }}</ui-notice>
-        }
-        <button uiButton [busy]="busy()" [disabled]="busy()">Zapisz</button>
+        <ui-actions><button uiButton [busy]="form.busy()">Zapisz</button></ui-actions>
       </form>
     </ui-dialog>
   `,
@@ -86,6 +84,7 @@ type Kind = 'overpayment' | 'rate';
 })
 export class LoanEventDialog {
   private readonly api = inject(Api);
+  protected readonly form = new Submit();
   readonly loanId = input.required<number>();
   readonly open = model(false);
   readonly saved = output();
@@ -100,32 +99,22 @@ export class LoanEventDialog {
   protected readonly amount = signal<number | null>(null);
   protected readonly rate = signal<number | null>(null);
   protected readonly effect = signal<Effect>('shorter');
-  protected readonly error = signal('');
-  protected readonly busy = signal(false);
 
   constructor() {
     effect(() => {
-      if (this.open()) this.error.set('');
+      if (this.open()) this.form.reset();
     });
   }
 
   protected async save() {
-    this.busy.set(true);
-    this.error.set('');
     const body =
       this.type() === 'overpayment'
         ? { type: 'overpayment', date: this.date(), amount: this.amount(), effect: this.effect() }
         : { type: 'rate', date: this.date(), rate: this.rate() };
-    try {
-      await this.api.post(`loans/${this.loanId()}/events`, body);
-      this.open.set(false);
-      this.amount.set(null);
-      this.rate.set(null);
-      this.saved.emit();
-    } catch (e) {
-      this.error.set(errorText(e));
-    } finally {
-      this.busy.set(false);
-    }
+    if (!(await this.form.run(() => this.api.post(`loans/${this.loanId()}/events`, body)))) return;
+    this.open.set(false);
+    this.amount.set(null);
+    this.rate.set(null);
+    this.saved.emit();
   }
 }

@@ -33,7 +33,11 @@ import { Icon, type IconName } from './icon';
       max-width: 52ch;
       color: var(--text-2);
     }
+    .actions:empty {
+      display: none;
+    }
     .actions {
+      margin-top: 8px;
       display: flex;
       flex-wrap: wrap;
       justify-content: center;

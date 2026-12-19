@@ -48,8 +48,8 @@ test('start from the proposal, cover an overspend from another envelope @phone',
   await page.getByRole('button', { name: /Utwórz 4\skoperty/ }).click();
   await expect(page.getByText(/Utworzone: 4\skoperty na 1\s040,00\szł/)).toBeVisible();
 
-  const transport = page.getByRole('button', { name: /^Transport:/ });
-  await expect(transport).toHaveAccessibleName(/za dużo o 20,00\szł/);
+  const transport = page.getByRole('button', { name: /^Transport/ });
+  await expect(transport).toHaveAccessibleName(/−20,00\szł\s*za dużo/);
   await expect(transport).toContainText('za dużo');
   await expect(page.getByText(/2\skoperty ponad plan/)).toBeVisible();
   await expect(page.getByText(/213,99\szł bez koperty/)).toBeVisible();
@@ -62,8 +62,8 @@ test('start from the proposal, cover an overspend from another envelope @phone',
   await expect(dialog.getByLabel('Kwota')).toHaveValue('20');
   await dialog.getByRole('button', { name: 'Dołóż' }).click();
   await expect(page.getByText(/Dołożone 20,00\szł z koperty Jedzenie i zakupy do Transport/)).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Transport:/ })).toHaveAccessibleName(
-    /zostało 0,00\szł z 260,00\szł/,
+  await expect(page.getByRole('button', { name: /^Transport/ })).toHaveAccessibleName(
+    /0,00\szł\s*zostało z 260,00\szł/,
   );
   await expect(page.getByText(/1\skoperta ponad plan/)).toBeVisible();
   expect((await month(page)).totals.plan).toBe(1040);
@@ -136,8 +136,8 @@ test('a category belongs to one envelope at most', async ({ page }) => {
   await dialog.getByRole('checkbox', { name: 'Transport' }).check();
   await dialog.getByRole('button', { name: 'Dodaj kopertę' }).click();
   await expect(page.getByText('Koperta Auto dodana.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Auto:/ })).toHaveAccessibleName(
-    /zostało 40,00\szł z 300,00\szł/,
+  await expect(page.getByRole('button', { name: /^Auto/ })).toHaveAccessibleName(
+    /40,00\szł\s*zostało z 300,00\szł/,
   );
 });
 
@@ -153,8 +153,8 @@ test('the previous plan is copied with one click, months can be browsed', async 
   await expect(page.getByText('Na styczeń 2027 nie ma jeszcze planu.')).toBeVisible();
   await page.getByRole('button', { name: 'Skopiuj plan z miesiąca grudzień 2026' }).click();
   await expect(page.getByText('Plan skopiowany z miesiąca grudzień 2026.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Jedzenie i zakupy:/ })).toHaveAccessibleName(
-    /zostało 670,00\szł z 670,00\szł/,
+  await expect(page.getByRole('button', { name: /^Jedzenie i zakupy/ })).toHaveAccessibleName(
+    /670,00\szł\s*zostało z 670,00\szł/,
   );
   expect((await month(page, '2027-01')).totals.plan).toBe(1040);
 

@@ -126,11 +126,6 @@ export class EnvelopesPage {
     this.view.reload();
   }
 
-  protected aria(e: EnvelopeView) {
-    const state = e.over ? `za dużo o ${money(-e.left)}` : `zostało ${money(e.left)} z ${money(e.plan)}`;
-    return `${e.name}: ${state}, wydane ${money(e.spent)}`;
-  }
-
   protected async copy() {
     this.copying.set(true);
     try {

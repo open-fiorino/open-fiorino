@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText, get } from '../../core/api';
-import { Button, Card, Field, Notice, Pill, UiInput } from '../../ui';
+import { Api, get } from '../../core/api';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Card, Details, Field, Form, Pill, UiInput } from '../../ui';
 import type { Category, Rule } from '../transactions/model';
 import { RulesList } from '../transactions/rules-list';
 
 /** Categories of bank transactions and the rules that fill them in. */
 @Component({
   selector: 'app-categories-card',
-  imports: [Button, Card, Field, FormsModule, Notice, Pill, RulesList, UiInput],
+  imports: [Actions, Button, Card, Details, Field, Form, FormsModule, Pill, RulesList, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card heading="Kategorie i reguły" lead="Dotyczą transakcji z banku.">
@@ -17,25 +18,21 @@ import { RulesList } from '../transactions/rules-list';
           <ui-pill>{{ c.name }}</ui-pill>
         }
       </div>
-      <form class="row" (ngSubmit)="add()">
+      <form class="inline" [uiForm]="form" (submitted)="add()">
         <ui-field label="Nowa kategoria"
-          ><input uiInput name="category" maxlength="40" required [(ngModel)]="name"
+          ><input uiInput name="name" maxlength="40" required [(ngModel)]="name"
         /></ui-field>
-        <button uiButton="secondary" [disabled]="!name().trim()">Dodaj kategorię</button>
+        <ui-actions><button uiButton="secondary" [busy]="form.busy()">Dodaj kategorię</button></ui-actions>
       </form>
-      <h3>Reguły</h3>
       @if (rules.value()?.length) {
-        <p class="meta">
-          Transakcja z tym słowem w opisie trafia do kategorii. Wybór ręczny ma pierwszeństwo.
-        </p>
-        <app-rules-list [rules]="rules.value()!" (remove)="removeRule($event)" />
+        <ui-details [label]="'Reguły (' + rules.value()!.length + ')'">
+          <p>Transakcja z tym słowem w opisie trafia do kategorii. Wybór ręczny ma pierwszeństwo.</p>
+          <app-rules-list [rules]="rules.value()!" (remove)="removeRule($event)" />
+        </ui-details>
       } @else {
         <p class="meta">
           Nie ma jeszcze reguł. Powstają w Transakcjach, gdy przy zmianie kategorii zaznaczysz „zawsze tak”.
         </p>
-      }
-      @if (message(); as m) {
-        <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>
       }
     </ui-card>
   `,
@@ -45,44 +42,26 @@ import { RulesList } from '../transactions/rules-list';
       flex-wrap: wrap;
       gap: 8px;
     }
-    form {
-      align-items: flex-start;
-    }
-    form ui-field {
-      flex: 1 1 220px;
-      max-width: 320px;
-    }
-    h3 {
-      margin: 8px 0 0;
-      font-size: 1rem;
-    }
   `,
 })
 export class CategoriesCard {
   private readonly api = inject(Api);
+  protected readonly form = new Submit();
   protected readonly categories = get<Category[]>(() => ({ url: 'bank/categories' }));
   protected readonly rules = get<Rule[]>(() => ({ url: 'bank/rules' }));
   protected readonly name = signal('');
-  protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   protected async add() {
-    try {
-      await this.api.post('bank/categories', { name: this.name().trim() });
-      this.name.set('');
-      this.message.set({ kind: 'success', text: 'Kategoria dodana.' });
-      this.categories.reload();
-    } catch (e) {
-      this.message.set({ kind: 'error', text: errorText(e) });
-    }
+    const name = this.name().trim();
+    if (!(await this.form.run(() => this.api.post('bank/categories', { name })))) return;
+    this.name.set('');
+    this.form.success.set('Kategoria dodana.');
+    this.categories.reload();
   }
 
   protected async removeRule(id: number) {
-    try {
-      await this.api.delete(`bank/rules/${id}`);
-      this.message.set({ kind: 'success', text: 'Reguła usunięta.' });
-    } catch (e) {
-      this.message.set({ kind: 'error', text: errorText(e) });
-    }
+    if (await this.form.run(() => this.api.delete(`bank/rules/${id}`)))
+      this.form.success.set('Reguła usunięta.');
     this.rules.reload();
   }
 }

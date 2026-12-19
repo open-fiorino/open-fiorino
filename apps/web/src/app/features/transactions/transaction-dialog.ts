@@ -9,19 +9,20 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText } from '../../core/api';
-import { Button, Check, DayPipe, Dialog, Field, MoneyPipe, Notice, plural, UiInput } from '../../ui';
+import { Api } from '../../core/api';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Check, DayPipe, Dialog, Field, Form, MoneyPipe, plural, UiInput } from '../../ui';
 import type { Category, Transaction } from './model';
 
 /** Category of one transaction, a rule for similar ones and the own-transfer mark. */
 @Component({
   selector: 'app-transaction-dialog',
-  imports: [Button, Check, DayPipe, Dialog, Field, FormsModule, MoneyPipe, Notice, UiInput],
+  imports: [Actions, Button, Check, DayPipe, Dialog, Field, Form, FormsModule, MoneyPipe, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog heading="Transakcja" [(open)]="open">
       @if (tx(); as t) {
-        <form class="stack" (ngSubmit)="save(t)">
+        <form [uiForm]="form" (submitted)="save(t)">
           <div class="head">
             <div>
               <strong>{{ t.description || t.counterparty }}</strong>
@@ -33,7 +34,7 @@ import type { Category, Transaction } from './model';
             <strong class="num">{{ t.amount | money: 'sign' : t.currency }}</strong>
           </div>
           <ui-field label="Kategoria">
-            <select uiInput name="category" [(ngModel)]="categoryId">
+            <select uiInput name="categoryId" [(ngModel)]="categoryId">
               <option [ngValue]="null">Bez kategorii</option>
               @for (c of categories(); track c.id) {
                 <option [ngValue]="c.id">{{ c.name }}</option>
@@ -47,7 +48,7 @@ import type { Category, Transaction } from './model';
           />
           @if (always()) {
             <ui-field label="Słowo z opisu" hint="Po nim rozpoznamy podobne transakcje.">
-              <input uiInput name="rule" [(ngModel)]="rule" />
+              <input uiInput name="rule" required [(ngModel)]="rule" />
             </ui-field>
           }
           <ui-check
@@ -55,21 +56,16 @@ import type { Category, Transaction } from './model';
             hint="Nie liczy się do wydatków ani wpływów."
             [(checked)]="transfer"
           />
-          @if (error()) {
-            <ui-notice kind="error">{{ error() }}</ui-notice>
-          }
-          <div class="row between">
+          <ui-actions>
+            <button uiButton [busy]="form.busy()">Zapisz</button>
             @if (t.source === 'manual') {
               @if (confirming()) {
                 <button uiButton="danger" type="button" (click)="remove(t)">Usuń na pewno</button>
               } @else {
                 <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń transakcję</button>
               }
-            } @else {
-              <span></span>
             }
-            <button uiButton type="submit" [busy]="busy()">Zapisz</button>
-          </div>
+          </ui-actions>
         </form>
       }
     </ui-dialog>
@@ -87,6 +83,7 @@ import type { Category, Transaction } from './model';
 })
 export class TransactionDialog {
   private readonly api = inject(Api);
+  protected readonly form = new Submit();
   readonly open = model(false);
   readonly tx = input<Transaction | null>(null);
   readonly categories = input<Category[]>([]);
@@ -96,8 +93,6 @@ export class TransactionDialog {
   protected readonly always = signal(false);
   protected readonly rule = signal('');
   protected readonly transfer = signal(false);
-  protected readonly error = signal('');
-  protected readonly busy = signal(false);
   protected readonly confirming = signal(false);
 
   constructor() {
@@ -108,39 +103,32 @@ export class TransactionDialog {
       this.always.set(false);
       this.rule.set(t.pattern);
       this.transfer.set(t.transfer);
-      this.error.set('');
+      this.form.reset();
       this.confirming.set(false);
     });
   }
 
   protected async save(t: Transaction) {
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      const body: Record<string, unknown> = {};
-      if (this.categoryId() !== t.categoryId || this.always()) body['categoryId'] = this.categoryId();
-      if (this.always()) body['rule'] = this.rule();
-      if (this.transfer() !== t.transfer) body['transfer'] = this.transfer();
-      const r = await this.api.patch<{ changed: number }>(`bank/transactions/${t.id}`, body);
-      this.open.set(false);
-      this.saved.emit(
-        r.changed
-          ? `Zapisane. Reguła zmieniła też ${plural(r.changed, 'transakcję', 'transakcje', 'transakcji')}.`
-          : 'Zapisane.',
-      );
-    } catch (e) {
-      this.error.set(errorText(e));
-    }
-    this.busy.set(false);
+    const body: Record<string, unknown> = {};
+    if (this.categoryId() !== t.categoryId || this.always()) body['categoryId'] = this.categoryId();
+    if (this.always()) body['rule'] = this.rule();
+    if (this.transfer() !== t.transfer) body['transfer'] = this.transfer();
+    let changed = 0;
+    const ok = await this.form.run(async () => {
+      changed = (await this.api.patch<{ changed: number }>(`bank/transactions/${t.id}`, body)).changed;
+    });
+    if (!ok) return;
+    this.open.set(false);
+    this.saved.emit(
+      changed
+        ? `Zapisane. Reguła zmieniła też ${plural(changed, 'transakcję', 'transakcje', 'transakcji')}.`
+        : 'Zapisane.',
+    );
   }
 
   protected async remove(t: Transaction) {
-    try {
-      await this.api.delete(`bank/transactions/${t.id}`);
-      this.open.set(false);
-      this.saved.emit('Transakcja usunięta.');
-    } catch (e) {
-      this.error.set(errorText(e));
-    }
+    if (!(await this.form.run(() => this.api.delete(`bank/transactions/${t.id}`)))) return;
+    this.open.set(false);
+    this.saved.emit('Transakcja usunięta.');
   }
 }

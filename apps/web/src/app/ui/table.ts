@@ -44,6 +44,8 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       font-variant-numeric: tabular-nums;
     }
     ui-table tbody th {
+      min-width: 0;
+      overflow-wrap: anywhere;
       font-weight: 600;
     }
     ui-table tr.selected > * {
@@ -54,6 +56,9 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       color: var(--text-2);
       font-size: 0.8125rem;
       font-weight: 400;
+    }
+    ui-table table .v-link.v-link {
+      padding-inline: 0;
     }
     ui-table .phone-only {
       display: none;
@@ -125,6 +130,10 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       ui-table.compact .actions {
         grid-column: 1 / -1;
         justify-content: flex-start;
+        padding: 0;
+      }
+      ui-table.compact .actions .small {
+        min-height: 30px;
       }
       ui-table.compact .actions:empty {
         display: none;

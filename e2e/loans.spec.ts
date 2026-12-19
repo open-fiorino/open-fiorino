@@ -96,5 +96,9 @@ test('an empty form explains what is missing', async ({ page }) => {
   await signUp(page);
   await page.goto('/kredyty/nowy');
   await page.getByRole('button', { name: 'Zapisz kredyt' }).click();
-  await expect(page.getByRole('alert')).toContainText('Podaj');
+  await expect(page.getByLabel('Nazwa')).toBeFocused();
+  await expect(page.getByLabel('Nazwa')).toHaveAccessibleDescription('Uzupełnij to pole');
+  await expect(page.getByLabel('Data pierwszej raty')).toHaveAccessibleDescription('Wybierz datę');
+  await page.getByLabel('Nazwa').fill('Dom');
+  await expect(page.getByText('Uzupełnij to pole')).toHaveCount(3);
 });

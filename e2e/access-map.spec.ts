@@ -155,6 +155,7 @@ async function seed(page: Page): Promise<Partial<Record<Table, number>>> {
     ids[table as Table] = Number(row.id);
   }
   ids.users = me.id;
+  ids.loans = loan.id;
   // Other tests may post public feedback at the same time; only Ola's own is private for sure.
   const [feedback] = await sql<{ id: string }>('SELECT max(id) AS id FROM feedback WHERE user_id = $1', [
     me.id,

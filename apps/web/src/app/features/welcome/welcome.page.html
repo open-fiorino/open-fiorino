@@ -1,15 +1,15 @@
-<a class="skip" routerLink="/witaj" fragment="tresc">Przejdź do treści</a>
+<a class="skip" href="/witaj#tresc">Przejdź do treści</a>
 <header class="top wrap">
   <a class="brand" routerLink="/witaj" aria-label="Bilans, początek strony">
     <img src="favicon.svg" width="32" height="32" alt="" /><span>Bilans</span>
   </a>
   <nav aria-label="Na tej stronie">
     @for (p of pillars; track p.id) {
-      <a routerLink="/witaj" [fragment]="p.id">{{ p.name }}</a>
+      <a [href]="'/witaj#' + p.id">{{ p.name }}</a>
     }
-    <a routerLink="/witaj" fragment="dom">Dla domu</a>
-    <a routerLink="/witaj" fragment="bezpieczenstwo">Bezpieczeństwo</a>
-    <a routerLink="/witaj" fragment="pytania">Pytania</a>
+    <a href="/witaj#dom">Dla domu</a>
+    <a href="/witaj#bezpieczenstwo">Bezpieczeństwo</a>
+    <a href="/witaj#pytania">Pytania</a>
   </nav>
   <div class="row enter">
     <a uiButton="link" [small]="true" routerLink="/logowanie">Zaloguj się</a>
@@ -27,7 +27,7 @@
       </p>
       <div class="row">
         <a uiButton routerLink="/logowanie" [queryParams]="register">Załóż konto</a>
-        <a uiButton="secondary" routerLink="/witaj" fragment="oszczedzanie">Zobacz, co potrafi</a>
+        <a uiButton="secondary" href="/witaj#oszczedzanie">Zobacz, co potrafi</a>
       </div>
     </div>
     <figure class="shot hero-shot">
@@ -44,7 +44,7 @@
   <section class="pillars wrap" aria-labelledby="filary">
     <h2 id="filary" class="section-title">Trzy filary, ta sama waga</h2>
     @for (p of pillars; track p.id) {
-      <article class="pillar" [id]="p.id">
+      <article class="pillar" [id]="p.id" tabindex="-1">
         <div class="copy">
           <h3>{{ p.title }}</h3>
           <p>{{ p.text }}</p>
@@ -62,7 +62,7 @@
     }
   </section>
 
-  <section id="dom" class="band" aria-labelledby="dom-tytul">
+  <section id="dom" class="band" tabindex="-1" aria-labelledby="dom-tytul">
     <div class="wrap split">
       <div class="copy">
         <h2 id="dom-tytul" class="section-title">Jeden serwer, każdy widzi swoje</h2>
@@ -91,7 +91,7 @@
   </section>
 
   <section class="wrap duo">
-    <div id="bezpieczenstwo" class="panel">
+    <div id="bezpieczenstwo" class="panel" tabindex="-1">
       <h2>Bezpieczeństwo</h2>
       <ul class="list">
         @for (s of safety; track s.title) {
@@ -105,7 +105,7 @@
         }
       </ul>
     </div>
-    <div id="import" class="panel">
+    <div class="panel">
       <h2>Skąd biorą się dane</h2>
       <ul class="list">
         @for (i of imports; track i.text) {
@@ -118,7 +118,7 @@
     </div>
   </section>
 
-  <section id="pytania" class="band" aria-labelledby="pytania-tytul">
+  <section id="pytania" class="band" tabindex="-1" aria-labelledby="pytania-tytul">
     <div class="wrap split">
       <h2 id="pytania-tytul" class="section-title">Pytania</h2>
       <div class="faq">

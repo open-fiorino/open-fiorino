@@ -10,8 +10,8 @@ const HISTORY: Parameters<typeof xtbFile>[0] = [
 
 test('from sign-up to the chart of an XTB file in three screens @phone', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveURL(/logowanie/);
-  await page.getByRole('button', { name: 'Nowe konto' }).click();
+  await expect(page).toHaveURL(/\/witaj$/);
+  await page.getByRole('link', { name: 'Załóż konto' }).first().click();
   await page.getByLabel('Imię').fill('Ola');
   await page.getByLabel('E-mail').fill(`ola-${Date.now()}-${Math.random()}@example.com`);
   await page.getByLabel('Hasło').fill('correct-horse');

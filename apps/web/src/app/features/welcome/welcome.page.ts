@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Location } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Button, Icon, type IconName } from '../../ui';
 
@@ -110,11 +111,28 @@ const QUESTIONS: { q: string; a: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './welcome.page.html',
   styleUrl: './welcome.page.css',
+  host: { '(click)': 'jump($event)' },
 })
 export class WelcomePage {
+  private readonly location = inject(Location);
   protected readonly pillars = PILLARS;
   protected readonly safety = SAFETY;
   protected readonly imports = IMPORTS;
   protected readonly questions = QUESTIONS;
   protected readonly register = { konto: 'nowe' };
+
+  /** In-page links scroll and move focus themselves: a router navigation on the hash would reset the scroll. */
+  protected jump(e: MouseEvent) {
+    const link = (e.target as Element).closest('a[href^="/witaj#"]');
+    if (!link || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const id = link.getAttribute('href')!.split('#')[1];
+    const target = document.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+    target.focus({ preventScroll: true });
+    this.location.replaceState(`/witaj#${id}`);
+  }
 }

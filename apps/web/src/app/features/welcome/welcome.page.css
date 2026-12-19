@@ -21,7 +21,7 @@
 .skip:focus-visible {
   transform: none;
 }
-main:focus {
+[tabindex='-1']:focus {
   outline: none;
 }
 section[id],

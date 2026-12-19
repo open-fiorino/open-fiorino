@@ -23,15 +23,17 @@ test('the welcome page works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Przejdź do treści' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/witaj#tresc$/);
+  await expect(page.locator('main')).toBeFocused();
   await page
     .getByRole('navigation', { name: 'Na tej stronie' })
     .getByRole('link', { name: 'Pytania' })
     .focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/witaj#pytania$/);
+  await expect(page.getByRole('heading', { name: 'Pytania' })).toBeInViewport();
+  await page.keyboard.press('Tab');
   const question = page.locator('summary', { hasText: 'Czy muszę podać hasło do banku?' });
-  await question.focus();
+  await expect(question).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByText('Nie. Pobieracie wyciąg w banku')).toBeVisible();
 });
@@ -61,4 +63,9 @@ test('a signed-in user skips the welcome page and never loads its code', async (
     await page.waitForLoadState('networkidle');
   }
   expect(loaded.filter((p) => p.endsWith(`/${chunk}`) || p.startsWith('/welcome/'))).toEqual([]);
+});
+
+test('a link to a section of the welcome page opens at that section', async ({ page }) => {
+  await page.goto('/witaj#bezpieczenstwo');
+  await expect(page.getByRole('heading', { name: 'Bezpieczeństwo' })).toBeInViewport();
 });

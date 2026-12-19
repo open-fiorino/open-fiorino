@@ -54,7 +54,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 @Injectable()
 export class ReadTools {
   readonly all: ReadTool[];
-  /** Only for MCP: long schedules and calculators that the chat does not need. */
+  /** Only for MCP: what the write tools need, which the chat does not have. */
   readonly more: ReadTool[];
 
   constructor(
@@ -66,6 +66,8 @@ export class ReadTools {
   ) {
     const operations = listSchema(OPERATIONS);
     const transactions = listSchema(TRANSACTIONS);
+    const loanId = z.number().int().positive();
+    const loanSource = (id: number) => ({ label: 'Kredyt', link: `/kredyty/${id}` });
     this.all = [
       tool(
         'list_accounts',
@@ -206,37 +208,6 @@ export class ReadTools {
         async (user) => ({ data: await loans.list(user), source: { label: 'Kredyty', link: '/kredyty' } }),
       ),
       tool(
-        'get_yearly_report',
-        'A year in numbers: net worth change split into savings and investment gains, income and expenses per month, categories against the year before, loan interest.',
-        z.object({ year: z.number().int().min(2000).max(2100).optional().describe('Default this year') }),
-        async (user, { year }) => {
-          const y = year ?? thisYear();
-          return {
-            data: await reports.report(user, y),
-            source: {
-              label: `Raport roczny ${y}`,
-              link: `/raporty?rok=${y}`,
-              from: `${y}-01-01`,
-              to: `${y}-12-31`,
-            },
-          };
-        },
-      ),
-    ];
-
-    const loanId = z.number().int().positive();
-    const loanSource = (id: number) => ({ label: 'Kredyt', link: `/kredyty/${id}` });
-    this.more = [
-      tool(
-        'list_categories',
-        'Categories of bank transactions: id and name. Use the id with set_transaction_category.',
-        z.object({}),
-        async (user) => ({
-          data: await bank.categories(user),
-          source: { label: 'Kategorie', link: '/ustawienia' },
-        }),
-      ),
-      tool(
         'get_loan',
         'One loan in full: contract terms, recorded changes (overpayments, rate changes, bank balances), status, totals and the whole schedule, one row per installment.',
         z.object({ loanId }),
@@ -269,6 +240,35 @@ export class ReadTools {
         async (user, { loanId: id, ...a }) => ({
           data: await loans.annex(user, id, AnnexQuery.parse(a)),
           source: loanSource(id),
+        }),
+      ),
+      tool(
+        'get_yearly_report',
+        'A year in numbers: net worth change split into savings and investment gains, income and expenses per month, categories against the year before, loan interest.',
+        z.object({ year: z.number().int().min(2000).max(2100).optional().describe('Default this year') }),
+        async (user, { year }) => {
+          const y = year ?? thisYear();
+          return {
+            data: await reports.report(user, y),
+            source: {
+              label: `Raport roczny ${y}`,
+              link: `/raporty?rok=${y}`,
+              from: `${y}-01-01`,
+              to: `${y}-12-31`,
+            },
+          };
+        },
+      ),
+    ];
+
+    this.more = [
+      tool(
+        'list_categories',
+        'Categories of bank transactions: id and name. Use the id with set_transaction_category.',
+        z.object({}),
+        async (user) => ({
+          data: await bank.categories(user),
+          source: { label: 'Kategorie', link: '/ustawienia' },
         }),
       ),
     ];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clip, converse, dailyLimit, GAVE_UP, LIMITS, mergeSources, type Runner, titleOf } from './engine.js';
-import { describe as describeResult, FakeModel, pickTool } from './fake-model.js';
+import { describe as describeResult, FakeModel, followUp, pickTool } from './fake-model.js';
 import { ChatModel, type ModelRequest, type Part, type ToolSpec } from './model.js';
 
 const TOOLS: ToolSpec[] = [
@@ -124,6 +124,16 @@ describe('fake model', () => {
       input: { q: 'resta', year: 2026 },
     });
     expect(pickTool('Wpływy po miesiącach').input).toEqual({ kind: 'income' });
+  });
+
+  it('asks the overpayment calculator for the first loan after listing loans', () => {
+    expect(followUp('Czy opłaca się nadpłacić kredyt 5 000 zł?', [{ id: 7 }])).toEqual({
+      name: 'simulate_overpayment',
+      input: { loanId: 7, amount: 5000, effect: 'shorter' },
+    });
+    expect(followUp('Czy nadpłacić kredyt?', [{ id: 7 }])?.input.amount).toBe(10000);
+    expect(followUp('Czy nadpłacić kredyt?', [])).toBeNull();
+    expect(followUp('Ile mam kredytu?', [{ id: 7 }])).toBeNull();
   });
 
   it('describes a tool error in words', () => {

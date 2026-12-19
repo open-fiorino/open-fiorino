@@ -35,6 +35,17 @@ export function pickTool(question: string): { name: string; input: Record<string
   };
 }
 
+/** A second call after `list_loans`, when the question asks what an overpayment would give. */
+export function followUp(
+  question: string,
+  loans: { id: number }[],
+): { name: string; input: Record<string, unknown> } | null {
+  const q = question.toLowerCase();
+  if (!q.includes('nadpła') || !loans.length) return null;
+  const amount = Number(/(\d[\d ]*)\s*zł/.exec(q)?.[1].replace(/ /g, '') ?? 10000);
+  return { name: 'simulate_overpayment', input: { loanId: loans[0].id, amount, effect: 'shorter' } };
+}
+
 /** A short answer from the data a tool gave, with its numbers as they came. */
 export function describe(name: string, content: string): string {
   const d = JSON.parse(content);
@@ -60,6 +71,12 @@ export function describe(name: string, content: string): string {
       return d.length
         ? `Kredyty: ${d.length}. Do spłaty razem ${zl(d.reduce((s: number, l: { balance: number }) => s + l.balance, 0))}.`
         : 'Nie ma żadnego kredytu.';
+    case 'simulate_overpayment':
+      return `Nadpłata zmniejszy odsetki o ${zl(d.savedInterest)}, po opłacie banku ${zl(d.net)}. Rat mniej: ${d.fewerMonths}.`;
+    case 'check_annex':
+      return d.payback === null
+        ? 'Z aneksem rata nie spada, koszt nie wróci.'
+        : `Koszt aneksu wróci po ${d.payback} ratach.`;
     case 'list_bank_accounts':
       return d
         .map((a: { name: string; balance: number | null }) =>
@@ -98,6 +115,12 @@ export class FakeModel extends ChatModel {
         },
       ];
     }
+    const asked = turns.findLast((t) => t.role === 'user' && t.parts.some((p) => p.type === 'text'));
+    const question = asked?.parts.map((p) => (p.type === 'text' ? p.text : '')).join(' ') ?? '';
+    const loans = results.find((r) => calls.find((c) => c.id === r.id)?.name === 'list_loans');
+    const next = loans && !loans.error && followUp(question, JSON.parse(loans.content));
+    if (next && !calls.some((c) => c.name === next.name))
+      return [{ type: 'tool_call', id: `fake-${++this.next}`, ...next }];
     const text = turns
       .flatMap((t) => t.parts)
       .filter((p) => p.type === 'tool_result')

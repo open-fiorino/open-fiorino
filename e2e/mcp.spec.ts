@@ -10,11 +10,11 @@ const READS = [
   'sum_by_month',
   'get_envelopes',
   'list_loans',
-  'get_yearly_report',
-  'list_categories',
   'get_loan',
   'simulate_overpayment',
   'check_annex',
+  'get_yearly_report',
+  'list_categories',
   'find_instrument',
 ];
 const WRITES = [

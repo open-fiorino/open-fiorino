@@ -102,6 +102,26 @@ test('a year not started yet gets an answer without a chart', async ({ page }) =
   await expect(answer).toContainText(`Wydatki w ${next}: 0,00 zł.`);
 });
 
+test('a question about an overpayment uses the loan calculator and links to the loan', async ({ page }) => {
+  await signUp(page);
+  const created = await page.request.post('/api/loans', {
+    data: { name: 'Mieszkanie', amount: 300000, firstDue: '2026-01-15', months: 300, rate: 6, kind: 'equal' },
+  });
+  expect(created.ok()).toBe(true);
+  const [loan] = await (await page.request.get('/api/loans')).json();
+  await page.request.post('/api/chat/consent');
+  await page.goto('/zapytaj');
+  await page.getByLabel('Twoje pytanie').fill('Czy opłaca się nadpłacić kredyt 10 000 zł?');
+  await page.getByRole('button', { name: 'Zapytaj', exact: true }).click();
+  const answer = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
+  await expect(answer).toContainText('Nadpłata zmniejszy odsetki o');
+  await answer.getByText('Jak to policzono').click();
+  await expect(answer.getByRole('link', { name: 'Kredyt', exact: true })).toHaveAttribute(
+    'href',
+    `/kredyty/${loan.id}`,
+  );
+});
+
 test('a command hidden in a transaction description changes nothing', async ({ page }) => {
   await signUp(page);
   await uploadBank(

@@ -28,16 +28,19 @@ const GROUP_NAMES: Record<Wrapper, string> = {
           >
             <span class="who">
               <span class="name">{{ a.name }}</span>
-              <span class="meta">{{ a.brokerLabel }}</span>
+              @if (a.brokerLabel !== a.name || a.stated) {
+                <span class="meta"
+                  >{{ a.brokerLabel !== a.name ? a.brokerLabel : ''
+                  }}{{ a.brokerLabel !== a.name && a.stated ? ' · ' : ''
+                  }}{{ a.stated ? 'stan na ' + (a.stated.date | day) : '' }}</span
+                >
+              }
               <ui-pill>{{ label(a.wrapper) }}</ui-pill>
             </span>
             <span class="num">
               {{ a.value | money: '' }}
               @if (a.stated; as s) {
-                <span class="meta"
-                  >{{ change(s.change) }} od {{ s.since | day }}, razem z wpłatami; stan na
-                  {{ s.date | day }}</span
-                >
+                <span class="meta">{{ change(s.change) }} od {{ s.since | day }}, z wpłatami</span>
               }
             </span>
           </button>

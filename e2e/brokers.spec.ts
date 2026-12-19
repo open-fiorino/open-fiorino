@@ -85,7 +85,7 @@ test('a PPK with two stated values shows the change and no profit from contribut
 
   await page.goto('/inwestycje');
   const group = page.getByRole('region', { name: /PPK/ });
-  await expect(group).toContainText('+250,00 zł od 31 sty 2025, razem z wpłatami');
+  await expect(group).toContainText('+250,00 zł od 31 sty 2025, z wpłatami');
   await expect(page.getByText('Ich zmiana obejmuje wpłaty')).toBeVisible();
 });
 

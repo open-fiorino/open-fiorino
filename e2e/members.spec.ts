@@ -276,6 +276,47 @@ test('whose money narrows every list to one person or the shared accounts', asyn
   await jan.page.close();
 });
 
+test('whose money leaves the export, a category rule and removing a bill whole', async ({
+  browser,
+  page,
+}) => {
+  await signUp(page);
+  const me = await (await page.request.get('/api/auth/me')).json();
+  const jan = await join(browser, (await invite(page, 'manager')).token, 'Jan');
+  const mine = (
+    await (await uploadBank(page.request, mbankFile([['2026-12-01', 'Piekarnia Kłos', '', -10]]))).json()
+  ).accountId;
+  const his = (
+    await (
+      await uploadBank(
+        jan.page.request,
+        mbankFile([['2026-12-02', 'Piekarnia Kłos', '', -20]], '11 1140 2004 0000 3002 0000 0009', 'jan.csv'),
+      )
+    ).json()
+  ).accountId;
+  const bill = await page.request.post('/api/bills', {
+    data: { name: 'Prąd', amount: 10, cycle: 'monthly', anchor: '2027-01-10', accountId: his },
+  });
+  expect(bill.status()).toBe(201);
+  expect((await page.request.put('/api/household/whose', { data: { whose: me.id } })).status()).toBe(204);
+
+  const exported = await (await page.request.get('/api/account/export')).json();
+  const exportedAccounts = exported.tables.bank_accounts.map((a: { id: number }) => a.id).sort();
+  expect(exportedAccounts).toEqual([mine, his].sort());
+
+  const [row] = (await (await page.request.get('/api/bank/transactions')).json()).items;
+  const [category] = await (await page.request.get('/api/bank/categories')).json();
+  const rule = await page.request.patch(`/api/bank/transactions/${row.id}`, {
+    data: { categoryId: category.id, rule: 'piekarnia kłos' },
+  });
+  expect((await rule.json()).changed).toBe(1);
+  const hisRows = (await (await jan.page.request.get(`/api/bank/transactions?account=${his}`)).json()).items;
+  expect(hisRows.map((t: { categoryId: number }) => t.categoryId)).toEqual([category.id]);
+
+  expect((await page.request.delete(`/api/bills/${(await bill.json()).id}`)).status()).toBe(204);
+  await jan.page.close();
+});
+
 test('a child sees only the envelope and jar made for them', async ({ browser, page }) => {
   await signUp(page);
   const kid = await join(browser, (await invite(page, 'child')).token, 'Zosia');

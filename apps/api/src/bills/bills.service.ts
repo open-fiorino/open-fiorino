@@ -322,7 +322,7 @@ export class BillsService {
     const gone = await this.db.query(
       `DELETE FROM bills WHERE id = $1 AND household_id = $2
          AND (account_id IS NULL OR account_id = ANY($3::bigint[])) RETURNING id`,
-      [id, m.householdId, scope.ids('bank')],
+      [id, m.householdId, scope.whole.ids('bank')],
     );
     if (!gone.length) throw new NotFoundException('Nie ma takiej płatności.');
   }

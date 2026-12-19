@@ -71,7 +71,7 @@ export class LayoutService {
 
   /** How much data each feature has for this person; it only grows as data comes in. */
   private async counts(m: Member): Promise<Counts> {
-    const s = await this.access.scope(m);
+    const s = (await this.access.scope(m)).whole;
     const row = await this.db.one<Omit<Counts, 'reports'>>(
       `SELECT
          cardinality($2::bigint[])

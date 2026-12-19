@@ -101,8 +101,8 @@ export class Scope {
 
   constructor(
     readonly member: Member,
-    rows: Row[],
-    businesses: BusinessRow[] = [],
+    private readonly rows: Row[],
+    private readonly businesses: BusinessRow[] = [],
   ) {
     for (const r of rows) {
       const level = levelOf(member, r.owner, r.chosen);
@@ -131,6 +131,14 @@ export class Scope {
 
   get householdId(): number {
     return this.member.householdId;
+  }
+
+  /** The same access without "whose money": for changes and for what must cover every account. */
+  get whole(): Scope {
+    const whose = this.member.whose;
+    return whose === undefined || whose === null
+      ? this
+      : new Scope({ ...this.member, whose: null }, this.rows, this.businesses);
   }
 
   /** Whether a row stamped with a person's id (an upload, a token) is the member's own. */

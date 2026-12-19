@@ -28,7 +28,7 @@ export class ExportService {
        FROM users u JOIN households h ON h.id = u.household_id WHERE u.id = $1`,
       [m.id],
     );
-    const scope = await this.access.scope(m);
+    const scope = (await this.access.scope(m)).whole;
     const values = {
       user: m.id,
       household: m.householdId,

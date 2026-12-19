@@ -424,7 +424,9 @@ export class BankService {
         patch.categoryId,
         matches ? 'rule' : patch.categoryId === null ? null : 'user',
       ]);
-      const changed = rule ? await this.recategorize(q, m.householdId, undefined, scope.ids('bank')) : 0;
+      const changed = rule
+        ? await this.recategorize(q, m.householdId, undefined, scope.whole.ids('bank'))
+        : 0;
       return { changed };
     });
   }

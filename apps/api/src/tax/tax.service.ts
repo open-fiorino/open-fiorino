@@ -34,7 +34,7 @@ export class TaxService {
 
   /** A tax return is personal: only the brokerage accounts the person owns alone count. */
   private async accounts(m: Member): Promise<number[]> {
-    return (await this.access.scope(m)).own('broker');
+    return (await this.access.scope(m)).whole.own('broker');
   }
 
   /** Years with a sale or a dividend on an ordinary account, and this year; newest first. */

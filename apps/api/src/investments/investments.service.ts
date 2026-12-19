@@ -121,9 +121,13 @@ export class InvestmentsService {
    */
   async portfolio(m: Member | Scope, accountId?: number) {
     const scope = await this.scopeOf(m);
-    const pick = (ids: number[]) => (accountId === undefined ? ids : ids.filter((id) => id === accountId));
-    const full = pick(scope.ids('broker', 'full'));
-    const valueOnly = pick(scope.ids('broker', 'balance')).filter((id) => !full.includes(id));
+    const one = scope.whole;
+    const pick = (need: 'full' | 'balance') =>
+      accountId === undefined
+        ? scope.ids('broker', need)
+        : one.ids('broker', need).filter((id) => id === accountId);
+    const full = pick('full');
+    const valueOnly = pick('balance').filter((id) => !full.includes(id));
     const [accounts, data, months, values] = await Promise.all([
       this.accounts(scope),
       this.load(full, {}),
@@ -218,7 +222,7 @@ export class InvestmentsService {
     real = false,
     currency?: string,
   ) {
-    const scope = await this.scopeOf(m);
+    const scope = accountId === undefined ? await this.scopeOf(m) : (await this.scopeOf(m)).whole;
     const ids = scope.ids('broker').filter((id) => accountId === undefined || id === accountId);
     const data = await this.load(ids, { instrumentId });
     const { instruments } = data;

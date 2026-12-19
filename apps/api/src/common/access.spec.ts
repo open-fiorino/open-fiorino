@@ -133,3 +133,30 @@ describe('Scope with businesses', () => {
     expect(s.isBusiness(3)).toBe(true);
   });
 });
+
+describe('Scope with whose money', () => {
+  const rows = [
+    { kind: 'bank' as const, id: 1, owner: 1, chosen: null },
+    { kind: 'bank' as const, id: 2, owner: 2, chosen: null },
+    { kind: 'bank' as const, id: 3, owner: null, chosen: null },
+    { kind: 'broker' as const, id: 4, owner: 1, chosen: null },
+  ];
+
+  it('narrows lists to the picked person and keeps the whole view for changes', () => {
+    const s = new Scope({ ...as('manager'), whose: 2 }, rows);
+    expect(s.ids('bank')).toEqual([2]);
+    expect(s.own('broker')).toEqual([]);
+    expect(s.whole.ids('bank')).toEqual([1, 2, 3]);
+    expect(s.whole.own('broker')).toEqual([4]);
+    expect(s.whole.member.whose).toBeNull();
+  });
+
+  it('keeps only shared accounts for shared', () => {
+    expect(new Scope({ ...as('manager'), whose: 'shared' }, rows).ids('bank')).toEqual([3]);
+  });
+
+  it('is already whole without a pick', () => {
+    const s = new Scope(as('manager'), rows);
+    expect(s.whole).toBe(s);
+  });
+});

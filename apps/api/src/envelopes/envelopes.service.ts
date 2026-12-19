@@ -1,6 +1,15 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, type Scope, seenParts, seesPersonal, Writes } from '../common/access.js';
+import {
+  Access,
+  countedParts,
+  maybeDuplicate,
+  type Member,
+  type Scope,
+  seenTx,
+  seesPersonal,
+  Writes,
+} from '../common/access.js';
 import { personalLines } from '../bank/engine.js';
 import { householdOthers } from '../bank/privacy.service.js';
 import { Db, type Queryable } from '../db/db.service.js';
@@ -98,9 +107,10 @@ export class EnvelopesService {
        WHERE e.household_id = $1 AND ${seesPersonal('e.user_id', scope.member)} ORDER BY e.name, e.id`,
       [householdId, from],
     );
-    const [spending, others] = await Promise.all([
+    const [spending, others, duplicates] = await Promise.all([
       this.spending(this.db, scope, from, to),
       householdOthers(this.db, scope.member),
+      this.duplicates(scope, from, to),
     ]);
     const outside = spending.get(null) ?? { spent: 0, count: 0 };
     const personal = personalLines(
@@ -136,7 +146,18 @@ export class EnvelopesService {
       personal,
       totals,
       noRate: [...spending.values()].reduce((n, r) => n + r.noRate, 0),
+      duplicates,
     };
+  }
+
+  /** Expenses of the period left out as possible duplicates until the person decides. */
+  private async duplicates(scope: Scope, from: string, to: string) {
+    const row = await this.db.one<{ n: number }>(
+      `SELECT count(*) AS n FROM ${seenTx('$4')} t
+       WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} AND ${maybeDuplicate('t.id', '$4')}`,
+      [scope.home(), from, to, scope.member.id],
+    );
+    return Number(row?.n ?? 0);
   }
 
   /** Starting envelopes from the average of the 3 months before `m`, for categories without one. */
@@ -146,7 +167,7 @@ export class EnvelopesService {
     const last = addMonths(m, -1);
     const spending = await this.db.query<{ categoryId: number; name: string; spent: number }>(
       `SELECT c.id AS "categoryId", c.name, coalesce(sum(-t.pln), 0) AS spent
-       FROM ${seenParts('$4')} t JOIN categories c ON c.id = t.category_id
+       FROM ${countedParts('$4')} t JOIN categories c ON c.id = t.category_id
        WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING}
          AND NOT EXISTS (SELECT 1 FROM envelope_categories ec WHERE ec.category_id = c.id)
        GROUP BY c.id, c.name`,
@@ -280,7 +301,7 @@ export class EnvelopesService {
       `SELECT ec.envelope_id AS "envelopeId", t.hidden_by AS "hiddenBy",
               coalesce(sum(-t.pln), 0) AS spent, count(DISTINCT t.tx_id) AS count,
               count(DISTINCT t.tx_id) FILTER (WHERE t.pln IS NULL) AS "noRate"
-       FROM ${seenParts('$4')} t LEFT JOIN envelope_categories ec ON ec.category_id = t.category_id
+       FROM ${countedParts('$4')} t LEFT JOIN envelope_categories ec ON ec.category_id = t.category_id
        WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} GROUP BY 1, 2`,
       [scope.home(), from, to, scope.member.id],
     );

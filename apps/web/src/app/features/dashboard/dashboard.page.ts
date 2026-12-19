@@ -30,6 +30,7 @@ import {
   money,
   MoneyPipe,
   month,
+  duplicatesText,
   noRateText,
   Notice,
   PageHeader,
@@ -112,6 +113,7 @@ export class DashboardPage {
   private readonly day = today();
   protected readonly errorText = errorText;
   protected readonly noRateText = noRateText;
+  protected readonly duplicatesText = duplicatesText;
   protected readonly data = get<Dashboard>(() => ({ url: 'dashboard', query: { day: this.day } }));
   /** Waits for the layout too, so cards of switched off pillars never flash. */
   protected readonly d = computed(() =>

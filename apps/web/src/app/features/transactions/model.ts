@@ -101,6 +101,8 @@ export interface Totals {
   foreign: number;
   /** Spending and income without a known NBP rate, left out of the sums. */
   noRate: number;
+  /** Possible duplicates not decided yet, left out of the sums. */
+  duplicates: number;
 }
 
 export const KINDS = [

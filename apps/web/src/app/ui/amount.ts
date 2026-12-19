@@ -38,5 +38,9 @@ export class Amount {
 }
 
 /** Why some amounts are missing from a sum in zloty. */
+/** Why the sums leave out possible duplicates, and how to bring them back. */
+export const duplicatesText = (n: number) =>
+  `Sumy pomijają możliwe duplikaty (${n}), dopóki w transakcji nie zapadnie decyzja: „Usuń duplikat” albo „To osobna transakcja”.`;
+
 export const noRateText = (n: number) =>
   `Sumy w złotych pomijają transakcje bez kursu NBP (${n}), dopóki kurs się nie pobierze.`;

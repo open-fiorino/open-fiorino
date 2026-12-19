@@ -4,6 +4,7 @@ import {
   Access,
   hiddenFrom,
   type Level,
+  maybeDuplicate,
   type Member,
   personalRow,
   type Scope,
@@ -94,11 +95,13 @@ export const TRANSACTIONS: ListSpec = {
   },
 };
 
-const TOTALS = `coalesce(sum(-pln(t)) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses,
-  coalesce(sum(pln(t)) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
+const COUNTED = `NOT t.transfer AND NOT ${maybeDuplicate('t.id', 'viewer.id')}`;
+const TOTALS = `coalesce(sum(-pln(t)) FILTER (WHERE ${COUNTED} AND t.amount < 0), 0) AS expenses,
+  coalesce(sum(pln(t)) FILTER (WHERE ${COUNTED} AND t.amount > 0), 0) AS income,
   count(*) AS count, count(*) FILTER (WHERE t.transfer) AS transfers,
   count(*) FILTER (WHERE a.currency <> 'PLN') AS "foreign",
-  count(*) FILTER (WHERE NOT t.transfer AND pln(t) IS NULL) AS "noRate"`;
+  count(*) FILTER (WHERE ${COUNTED} AND pln(t) IS NULL) AS "noRate",
+  count(*) FILTER (WHERE NOT t.transfer AND ${maybeDuplicate('t.id', 'viewer.id')}) AS duplicates`;
 
 const PREVIEW_ROWS = 100;
 const PROPOSALS = 20;
@@ -178,6 +181,7 @@ export class BankService {
       transfers: number;
       foreign: number;
       noRate: number;
+      duplicates: number;
     }>(TRANSACTIONS, m, query, TOTALS);
   }
 
@@ -188,9 +192,9 @@ export class BankService {
       m,
       query,
       `to_char(t.date, 'YYYY-MM') AS month,
-       coalesce(sum(-pln(t)) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses,
-       coalesce(sum(pln(t)) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
-       count(*) AS count`,
+       coalesce(sum(-pln(t)) FILTER (WHERE ${COUNTED} AND t.amount < 0), 0) AS expenses,
+       coalesce(sum(pln(t)) FILTER (WHERE ${COUNTED} AND t.amount > 0), 0) AS income,
+       count(*) FILTER (WHERE NOT ${maybeDuplicate('t.id', 'viewer.id')}) AS count`,
       `to_char(t.date, 'YYYY-MM')`,
     );
   }

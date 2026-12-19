@@ -15,6 +15,8 @@ export interface Dashboard {
     over: number;
     /** Spending of the month without a known NBP rate, left out of `spent`. */
     noRate: number;
+    /** Possible duplicates of the month, left out of `spent`. */
+    duplicates: number;
     left: number;
     daysLeft: number;
     perDay: number;

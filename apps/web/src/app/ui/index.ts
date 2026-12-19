@@ -29,5 +29,6 @@ export { type Bar, BarChart } from './chart/bar-chart';
 export { type CompareRow, CompareBars } from './chart/compare-bars';
 export { Choices } from './choices';
 export { Amount, noRateText } from './amount';
+export { duplicatesText } from './amount';
 export { Qr } from './qr';
 export { Avatar } from './avatar';

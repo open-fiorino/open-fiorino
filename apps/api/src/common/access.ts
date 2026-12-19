@@ -303,3 +303,12 @@ export const seenTransfer = (t: string, viewer: string) =>
 
 /** SQL: `bank_tx_parts` as person `viewer` sees them; hidden purchases are parts without a category, `hidden_by` set. */
 export const seenParts = (viewer: string) => `seen_tx_parts(${viewer}::bigint)`;
+
+/** SQL: transaction id `tx` is a possible duplicate for `viewer`, not yet decided; it counts in no sum. */
+export const maybeDuplicate = (tx: string, viewer: string) => `maybe_duplicate(${tx}, ${viewer}::bigint)`;
+
+/** SQL: `seenTx` without possible duplicates, for sums of income and expenses. */
+export const countedTx = (viewer: string) => `counted_tx(${viewer}::bigint)`;
+
+/** SQL: `seenParts` without the parts of possible duplicates, for sums by category. */
+export const countedParts = (viewer: string) => `counted_tx_parts(${viewer}::bigint)`;

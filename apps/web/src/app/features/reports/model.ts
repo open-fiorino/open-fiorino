@@ -58,7 +58,13 @@ export interface Report {
   inProgress: boolean;
   years: number[];
   dataStart: string | null;
-  skipped: { balanceOnly: number; otherCurrency: number; noBalance: number; noRate: number };
+  skipped: {
+    balanceOnly: number;
+    otherCurrency: number;
+    noBalance: number;
+    noRate: number;
+    duplicates: number;
+  };
   method: {
     budget: Budget;
     ratio: { needs: number; wants: number };
@@ -219,5 +225,6 @@ export function skippedText(s: Report['skipped']): string {
     parts.push(`konta w innej walucie bez kursu NBP w sumie oszczędności (${s.otherCurrency})`);
   if (s.noBalance) parts.push(`konta bez salda w sumie oszczędności (${s.noBalance})`);
   if (s.noRate) parts.push(`transakcje bez kursu NBP we wpływach i wydatkach (${s.noRate})`);
+  if (s.duplicates) parts.push(`możliwe duplikaty, o których jeszcze nie zdecydowano (${s.duplicates})`);
   return parts.length ? `Raport pomija ${parts.join(', ')}.` : '';
 }

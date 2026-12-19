@@ -24,6 +24,7 @@ import {
   Icon,
   longMonth,
   MoneyPipe,
+  duplicatesText,
   noRateText,
   Notice,
   PageHeader,
@@ -224,6 +225,7 @@ export class TransactionsPage {
   }
 
   protected readonly noRateText = noRateText;
+  protected readonly duplicatesText = duplicatesText;
   protected readonly longMonth = longMonth;
   protected hiddenLabel = (p: NonNullable<Transaction['privacy']>) => hiddenLabel(p, shortDay);
   protected countLabel = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');

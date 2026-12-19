@@ -42,6 +42,8 @@ export interface MonthView {
   };
   /** Spending without a known NBP rate, left out of the sums. */
   noRate: number;
+  /** Possible duplicates not decided yet, left out of the spending. */
+  duplicates: number;
 }
 
 export interface Proposal {

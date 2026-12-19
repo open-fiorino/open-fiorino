@@ -33,6 +33,11 @@
             {{ noRateText(s.noRate) }}
           </ui-notice>
         }
+        @if (s.duplicates) {
+          <ui-notice kind="warning">
+            {{ duplicatesText(s.duplicates) }}
+          </ui-notice>
+        }
       </ui-card>
     }
   }

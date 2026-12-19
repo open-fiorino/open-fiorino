@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, seenParts, seenTx } from '../common/access.js';
+import { Access, countedParts, maybeDuplicate, type Member, seenTx } from '../common/access.js';
 import { csv, plMoney } from '../common/csv.js';
 import { Db } from '../db/db.service.js';
 import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
@@ -16,6 +16,8 @@ import {
   type MonthSum,
   netWorth,
 } from './engine.js';
+
+const COUNTED = `NOT t.transfer AND NOT ${maybeDuplicate('t.id', '$4')}`;
 
 export const TABS = ['majatek', 'wplywy', 'kategorie', 'kredyty', 'rok'] as const;
 export type Tab = (typeof TABS)[number];
@@ -99,18 +101,19 @@ export class ReportsService {
         `SELECT min(date) AS date FROM ${seenTx('$2')} WHERE account_id = ANY($1::bigint[])`,
         [full, m.id],
       ),
-      this.db.query<MonthSum & { noRate: number }>(
+      this.db.query<MonthSum & { noRate: number; duplicates: number }>(
         `SELECT to_char(t.date, 'YYYY-MM') AS month,
-                coalesce(sum(pln(t)) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
-                coalesce(sum(-pln(t)) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses,
-                count(*) FILTER (WHERE NOT t.transfer AND pln(t) IS NULL) AS "noRate"
+                coalesce(sum(pln(t)) FILTER (WHERE ${COUNTED} AND t.amount > 0), 0) AS income,
+                coalesce(sum(-pln(t)) FILTER (WHERE ${COUNTED} AND t.amount < 0), 0) AS expenses,
+                count(*) FILTER (WHERE ${COUNTED} AND pln(t) IS NULL) AS "noRate",
+                count(*) FILTER (WHERE NOT t.transfer AND ${maybeDuplicate('t.id', '$4')}) AS duplicates
          FROM ${seenTx('$4')} t WHERE t.account_id = ANY($1::bigint[]) AND t.date > $2 AND t.date <= $3 GROUP BY 1`,
         [full, `${year - 2}-12-31`, end, m.id],
       ),
       this.db.query<CategoryMonth>(
         `SELECT t.category_id AS "categoryId", coalesce(c.name, 'Bez kategorii') AS name,
                 to_char(t.date, 'YYYY-MM') AS month, coalesce(sum(-t.pln), 0) AS expenses
-         FROM ${seenParts('$4')} t LEFT JOIN categories c ON c.id = t.category_id
+         FROM ${countedParts('$4')} t LEFT JOIN categories c ON c.id = t.category_id
          WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount < 0
            AND t.date > $2 AND t.date <= $3
          GROUP BY 1, 2, 3`,
@@ -179,6 +182,9 @@ export class ReportsService {
         otherCurrency: accounts.filter((a) => a.balance !== null && unrated(a)).length,
         noBalance: accounts.filter((a) => a.balance === null).length,
         noRate: months.filter((x) => x.month.startsWith(`${year}-`)).reduce((n, x) => n + x.noRate, 0),
+        duplicates: months
+          .filter((x) => x.month.startsWith(`${year}-`))
+          .reduce((n, x) => n + Number(x.duplicates), 0),
       },
       net,
       flow: cash,

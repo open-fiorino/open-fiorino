@@ -89,6 +89,7 @@ test('an old database keeps every sum after moving to households', async () => {
     transfers: 1,
     foreign: 1,
     noRate: 0,
+    duplicates: 0,
   });
   expect((await ola('bank/accounts')).map((a: { balance: number | null }) => a.balance)).toEqual([
     280,
@@ -143,6 +144,7 @@ test('an old database keeps every sum after moving to households', async () => {
     transfers: 0,
     foreign: 0,
     noRate: 0,
+    duplicates: 0,
   });
   expect((await tomek('envelopes?month=2026-12')).envelopes.map((e: { name: string }) => e.name)).toEqual([
     'Zakupy',

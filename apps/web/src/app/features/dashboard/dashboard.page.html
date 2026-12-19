@@ -208,6 +208,9 @@
                   @if (b.noRate) {
                     <p class="meta">{{ noRateText(b.noRate) }}</p>
                   }
+                  @if (b.duplicates) {
+                    <p class="meta">{{ duplicatesText(b.duplicates) }}</p>
+                  }
                   <ui-details label="Jak liczymy">
                     <p>
                       <strong>Do wydania</strong> to plan wszystkich kopert na ten miesiąc minus to, co już z

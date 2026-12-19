@@ -2,10 +2,10 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { z } from 'zod';
 import {
   Access,
+  countedParts,
+  countedTx,
   type Member,
   type Scope,
-  seenParts,
-  seenTx,
   seesPersonal,
   Writes,
 } from '../common/access.js';
@@ -277,7 +277,7 @@ export class SavingsService {
         `SELECT to_char(t.date, 'YYYY-MM') AS month,
                 coalesce(sum(pln(t)) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
                 coalesce(sum(-pln(t)) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses
-         FROM ${seenTx('$4')} t WHERE t.account_id = ANY($1::bigint[]) AND t.date BETWEEN $2::date AND $3::date
+         FROM ${countedTx('$4')} t WHERE t.account_id = ANY($1::bigint[]) AND t.date BETWEEN $2::date AND $3::date
          GROUP BY 1`,
         [scope.home(), `${first}-01`, end, scope.member.id],
       ),
@@ -324,7 +324,7 @@ export class SavingsService {
       spent: number;
     }>(
       `WITH s AS (
-         SELECT t.category_id, coalesce(sum(-t.pln), 0) AS spent FROM ${seenParts('$5')} t
+         SELECT t.category_id, coalesce(sum(-t.pln), 0) AS spent FROM ${countedParts('$5')} t
          WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} GROUP BY t.category_id)
        SELECT c.id, c.name, k.kind, coalesce(s.spent, 0) AS spent
        FROM categories c LEFT JOIN s ON s.category_id = c.id LEFT JOIN category_kinds k ON k.category_id = c.id
@@ -350,7 +350,7 @@ export class SavingsService {
 
   private async incomeBetween(scope: Scope, from: string, to: string): Promise<number> {
     const row = await this.db.one<{ income: number }>(
-      `SELECT coalesce(sum(pln(t)), 0) AS income FROM ${seenTx('$4')} t
+      `SELECT coalesce(sum(pln(t)), 0) AS income FROM ${countedTx('$4')} t
        WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount > 0
          AND t.date BETWEEN $2::date AND $3::date`,
       [scope.home(), from, to, scope.member.id],

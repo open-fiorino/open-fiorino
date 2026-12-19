@@ -166,7 +166,7 @@ const START: Mapping = { headerRows: 1, date: 0, type: 1, amount: 2 };
           <ul>
             @for (f of list; track f.id) {
               <li>
-                <strong>{{ f.name }}</strong>
+                <strong>{{ f.name }}</strong>&ngsp;
                 @if (!f.verified) {
                   <ui-pill kind="warn">w testach</ui-pill>
                 }

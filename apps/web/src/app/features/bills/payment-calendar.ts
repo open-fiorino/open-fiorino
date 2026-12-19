@@ -66,8 +66,13 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
     }
     .strip {
       display: grid;
-      grid-template-columns: repeat(var(--days), minmax(42px, 1fr));
+      grid-template-columns: repeat(var(--days), minmax(33px, 1fr));
       gap: 2px;
+    }
+    @media (max-width: 1240px) {
+      .strip {
+        grid-template-columns: repeat(var(--days), minmax(42px, 1fr));
+      }
     }
     .month {
       padding: 0 0 6px 6px;

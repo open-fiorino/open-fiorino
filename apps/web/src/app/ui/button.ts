@@ -44,8 +44,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       background: var(--bg);
     }
     :host(.v-link) {
-      padding: 0 4px;
-      border-color: transparent;
+      padding: 0;
+      border: 0;
       background: none;
       color: var(--text);
       text-decoration: underline;

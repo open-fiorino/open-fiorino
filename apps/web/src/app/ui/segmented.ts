@@ -1,7 +1,9 @@
 import {
+  afterNextRender,
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -19,7 +21,7 @@ export interface Option<T> {
   selector: 'ui-segmented',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div role="group" [attr.aria-label]="label()">
+    <div role="group" [attr.aria-label]="label()" (scroll)="fade()">
       @for (o of options(); track o.value) {
         <button type="button" [attr.aria-pressed]="o.value === value()" (click)="value.set(o.value)">
           {{ o.label }}
@@ -46,6 +48,22 @@ export interface Option<T> {
       border-radius: 14px;
       background: var(--sunk);
       scrollbar-width: none;
+    }
+    /* Soft edges say there is more to scroll to. */
+    div.more-left,
+    div.more-right {
+      mask-image: linear-gradient(
+        90deg,
+        rgb(0 0 0 / var(--left, 1)),
+        #000 36px calc(100% - 36px),
+        rgb(0 0 0 / var(--right, 1))
+      );
+    }
+    div.more-left {
+      --left: 0.1;
+    }
+    div.more-right {
+      --right: 0.1;
     }
     button {
       display: inline-flex;
@@ -84,15 +102,29 @@ export class Segmented<T> {
   readonly value = model.required<T>();
   readonly label = input.required<string>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly destroy = inject(DestroyRef);
+
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     // On a narrow screen the chosen option may lie beyond the edge.
     afterRenderEffect(() => {
       this.value();
       this.options();
-      const group = host.firstElementChild!;
+      const group = this.host.firstElementChild!;
       const on = group.querySelector<HTMLElement>('[aria-pressed=true]');
       if (on) group.scrollLeft = on.offsetLeft - (group.clientWidth - on.offsetWidth) / 2;
     });
+    afterNextRender(() => {
+      const size = new ResizeObserver(() => this.fade());
+      size.observe(this.host);
+      for (const b of this.host.querySelectorAll('button')) size.observe(b);
+      this.destroy.onDestroy(() => size.disconnect());
+    });
+  }
+
+  protected fade() {
+    const g = this.host.firstElementChild!;
+    g.classList.toggle('more-left', g.scrollLeft > 4);
+    g.classList.toggle('more-right', g.scrollLeft + g.clientWidth < g.scrollWidth - 4);
   }
 }

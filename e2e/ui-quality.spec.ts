@@ -167,3 +167,23 @@ test('the app-wide search holds with long names and has no accessibility violati
   }
   expect(found.join('\n')).toBe('');
 });
+
+test('a sheet on a phone is as tall as its content, and removing a jar asks first', async ({ page }) => {
+  await signUp(page);
+  await page.request.post('/api/savings/jars', {
+    data: { name: 'Wakacje', target: 8000, monthly: 500, due: '2030-07', initial: 100 },
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/skarbonki');
+  await page.getByRole('button', { name: 'Odłóż albo wyjmij' }).click();
+  const sheet = (await page.locator('dialog[open]').boundingBox())!;
+  const panel = (await page.locator('dialog[open] .panel').boundingBox())!;
+  expect(Math.abs(sheet.height - panel.height)).toBeLessThan(2);
+  expect(Math.round(sheet.y + sheet.height)).toBe(844);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Zmień' }).click();
+  await page.getByRole('button', { name: 'Usuń skarbonkę' }).click();
+  await page.getByRole('button', { name: 'Usuń na pewno' }).click();
+  await expect(page.getByText('Skarbonka Wakacje usunięta.')).toBeVisible();
+});

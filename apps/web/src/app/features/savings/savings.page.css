@@ -200,3 +200,9 @@
 .jar .amount {
   text-align: right;
 }
+@media (max-width: 480px) {
+  .jar .amount {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}

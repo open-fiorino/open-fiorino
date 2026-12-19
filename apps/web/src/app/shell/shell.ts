@@ -162,7 +162,7 @@ import { Search } from './search';
       top: 0;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 14px;
       height: 100dvh;
       padding: 22px 16px;
       overflow-y: auto;
@@ -205,6 +205,21 @@ import { Search } from './search';
       background: none;
       color: var(--text-2);
       text-decoration: none;
+    }
+    .side .group a {
+      min-height: 40px;
+    }
+    @media (max-height: 960px) and (pointer: fine) {
+      .side {
+        gap: 10px;
+        padding-block: 16px;
+      }
+      .side .group a {
+        min-height: 34px;
+      }
+      .side .heading {
+        padding-bottom: 2px;
+      }
     }
     .group a:hover,
     .sheet a:hover,
@@ -342,8 +357,8 @@ import { Search } from './search';
       }
       .dot {
         position: absolute;
-        top: 2px;
-        left: calc(50% + 6px);
+        top: 0;
+        left: calc(50% + 10px);
         min-width: 18px;
         padding: 0 5px;
         border-radius: 99px;

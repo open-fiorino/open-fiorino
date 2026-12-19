@@ -98,7 +98,6 @@ const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
                       </button>
                     }
                     <select
-                      class="other"
                       [attr.aria-label]="'Wybierz kategorię: ' + (t.description || t.counterparty)"
                       (change)="pick(t, $event)"
                     >
@@ -152,16 +151,6 @@ const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
       align-items: center;
       justify-content: flex-end;
       min-width: 0;
-    }
-    .other {
-      min-height: 36px;
-      max-width: 100%;
-      padding: 4px 8px;
-      border: 1px solid var(--line-strong, var(--line));
-      border-radius: 8px;
-      background: var(--card);
-      color: var(--text);
-      font: inherit;
     }
     @media (max-width: 760px) {
       li {

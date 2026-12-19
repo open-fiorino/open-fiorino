@@ -18,6 +18,7 @@ import { Icon } from './icon';
       align-items: center;
       gap: 6px;
       min-height: 36px;
+      margin-left: -8px;
       padding: 0 12px 0 8px;
       border-radius: 99px;
       color: var(--text-2);

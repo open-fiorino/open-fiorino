@@ -13,13 +13,13 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, Icon, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
 import type { Jar } from './model';
 
 /** New piggy bank, or a change of its goal, due month and monthly amount. */
 @Component({
   selector: 'app-jar-form',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, Icon, UiInput],
+  imports: [Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="jar() ? 'Zmień skarbonkę' : 'Nowa skarbonka'" [(open)]="open">
@@ -78,12 +78,14 @@ import type { Jar } from './model';
           }
         </div>
         <ui-actions>
-          @if (jar()) {
-            <button uiButton="danger" type="button" [busy]="removing()" (click)="remove()">
-              <ui-icon name="trash" />Usuń skarbonkę
-            </button>
-          }
           <button uiButton [busy]="form.busy()">{{ jar() ? 'Zapisz' : 'Dodaj skarbonkę' }}</button>
+          @if (confirming()) {
+            <button uiButton="danger" type="button" [busy]="removing()" (click)="remove()">
+              Usuń na pewno
+            </button>
+          } @else if (jar()) {
+            <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń skarbonkę</button>
+          }
         </ui-actions>
       </form>
     </ui-dialog>
@@ -104,6 +106,7 @@ export class JarForm {
   protected readonly initial = signal<number | null>(0);
   protected readonly userId = signal<number | null>(null);
   protected readonly removing = signal(false);
+  protected readonly confirming = signal(false);
   /** People of the household an envelope or jar can be for; read only while the form is open. */
   private readonly household = get<{ people: { id: number; name: string; disabled: boolean }[] }>(() =>
     this.open() ? { url: 'household' } : undefined,
@@ -124,6 +127,7 @@ export class JarForm {
         this.due.set(j?.due ?? '');
         this.userId.set(j?.userId ?? null);
         this.initial.set(0);
+        this.confirming.set(false);
         this.form.reset();
       });
     });

@@ -83,7 +83,7 @@ import { Icon } from './icon';
         --dialog-pad: 16px;
         width: 100%;
         max-width: 100%;
-        height: auto;
+        height: fit-content;
         max-height: calc(100dvh - 48px);
         margin: auto 0 0;
         border-radius: var(--radius) var(--radius) 0 0;

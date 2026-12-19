@@ -95,7 +95,7 @@ interface BusinessLease extends Lease {
           <h2 class="group">Leasing firm</h2>
           @for (l of leases.value(); track l.id) {
             <ui-card [heading]="l.name" [lead]="leaseLead(l)">
-              <ng-container uiCardActions>
+              <span class="tools" uiCardActions>
                 <ui-pill>firma</ui-pill>
                 <a
                   uiButton="secondary"
@@ -104,7 +104,7 @@ interface BusinessLease extends Lease {
                   [queryParams]="{ firma: l.businessId }"
                   >Szczegóły<ui-icon name="right"
                 /></a>
-              </ng-container>
+              </span>
               <div class="stats">
                 <ui-stat label="Zostało do spłaty" note="bez VAT">{{ l.rest | money }}</ui-stat>
                 <ui-stat label="Rata bez VAT" [note]="leaseLeft(l.left) + ' z ' + l.months">{{
@@ -124,6 +124,11 @@ interface BusinessLease extends Lease {
     </div>
   `,
   styles: `
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
     .group {
       margin-top: 8px;
       font-size: 1.375rem;

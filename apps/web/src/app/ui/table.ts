@@ -73,6 +73,12 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       margin: 0;
       accent-color: var(--action);
     }
+    @media (min-width: 761px) and (max-width: 1200px) {
+      ui-table th,
+      ui-table td {
+        padding-inline: 6px;
+      }
+    }
     @media (max-width: 760px) {
       ui-table .phone-only {
         display: block;

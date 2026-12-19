@@ -158,7 +158,7 @@ export const REGION_NAMES: Record<Region | 'unknown', string> = {
   em: 'Rynki wschodzące',
   world: 'Cały świat',
   other: 'Pozostałe',
-  unknown: 'nieznany',
+  unknown: 'Nieznany',
 };
 
 export interface MixInstrument {

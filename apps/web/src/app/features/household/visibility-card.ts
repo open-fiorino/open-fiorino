@@ -44,7 +44,13 @@ import { type AccountLevels, KIND_NAMES, type Level, LEVEL_NAMES, type Visibilit
                       · {{ kinds[a.kind] }}
                     </span>
                   </th>
-                  <td class="right" data-label="Saldo">{{ a.balance | money: '' : a.currency ?? 'PLN' }}</td>
+                  <td class="right" data-label="Saldo">
+                    @if (a.balance === null && a.kind !== 'bank') {
+                      <span class="meta">{{ a.kind === 'loan' ? 'w Kredytach' : 'w Inwestycjach' }}</span>
+                    } @else {
+                      {{ a.balance | money: '' : a.currency ?? 'PLN' }}
+                    }
+                  </td>
                   @for (l of a.levels; track l.userId) {
                     <td [attr.data-label]="label(l.userId)">
                       @if (a.canChange && l.choices.length) {
@@ -87,8 +93,6 @@ import { type AccountLevels, KIND_NAMES, type Level, LEVEL_NAMES, type Visibilit
   styles: `
     select {
       min-width: 150px;
-      min-height: 40px;
-      padding-block: 6px;
     }
     .owner {
       display: inline-flex;

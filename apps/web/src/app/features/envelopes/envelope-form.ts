@@ -136,7 +136,7 @@ export class EnvelopeForm {
   protected readonly taken = computed(() =>
     this.categories()
       .filter((c) => this.owner().has(c.id))
-      .map((c) => `${c.name} (${this.owner().get(c.id)})`),
+      .map((c) => (this.owner().get(c.id) === c.name ? c.name : `${c.name} (${this.owner().get(c.id)})`)),
   );
 
   constructor() {

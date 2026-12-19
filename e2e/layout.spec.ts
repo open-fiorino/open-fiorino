@@ -165,6 +165,12 @@ test('cards move from the keyboard and each move is read out', async ({ page }) 
   await expect
     .poll(() => order(page))
     .toEqual(['investments', 'loans', 'budget', 'savings', 'recent', 'todo', 'accounts']);
+  // Moves are saved one after another; reload only once the server has the last one.
+  await expect
+    .poll(async () =>
+      (await (await page.request.get('/api/layout')).json()).dashboard?.order?.indexOf('budget'),
+    )
+    .toBe(2);
   await page.reload();
   await expect
     .poll(() => order(page))

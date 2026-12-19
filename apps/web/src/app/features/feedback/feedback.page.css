@@ -25,6 +25,10 @@ aside {
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
 }
+.items li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
 .vote {
   flex: none;
   flex-direction: column;

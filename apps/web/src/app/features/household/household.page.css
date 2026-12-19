@@ -52,10 +52,6 @@ dd {
   gap: 8px;
   min-width: 200px;
 }
-.tools select {
-  min-height: 40px;
-  padding-block: 6px;
-}
 .invites li {
   display: flex;
   flex-wrap: wrap;

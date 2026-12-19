@@ -29,6 +29,7 @@ import {
   plural,
   UiInput,
 } from '../../ui';
+import { TxInstallment } from '../loans/tx-installment';
 import type { Category, Personal, Transaction } from './model';
 
 interface Part {
@@ -57,6 +58,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
     Icon,
     MoneyPipe,
     Notice,
+    TxInstallment,
     UiInput,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -268,6 +270,9 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
             <p class="meta">Ponowne wgranie tego wyciągu nie doda jej z powrotem.</p>
           }
         </form>
+        @if (!t.personal) {
+          <app-tx-installment [txId]="t.id" (changed)="saved.emit($event)" />
+        }
       }
     </ui-dialog>
   `,

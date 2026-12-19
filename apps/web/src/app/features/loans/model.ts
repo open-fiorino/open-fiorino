@@ -1,4 +1,4 @@
-import { day, plural, quantity } from '../../ui';
+import { day, monthName, plural, quantity } from '../../ui';
 
 export type LoanKind = 'equal' | 'decreasing';
 export type Effect = 'shorter' | 'lower';
@@ -22,6 +22,36 @@ export interface Loan {
   feePercent: number | null;
   feeUntil: string | null;
   homeValue: number | null;
+  /** A person of the household, `joint` for everyone together, or not said. */
+  payer: number | 'joint' | null;
+  /** Null also when the account is hidden from the person looking. */
+  accountId: number | null;
+  dueDay: number | null;
+  envelopeId: number | null;
+  payerName: string | null;
+  accountName: string | null;
+  envelopeName: string | null;
+}
+
+/** People, accounts and envelopes the loan form offers. */
+export interface LoanChoices {
+  people: { id: number; name: string }[];
+  accounts: { id: number; name: string }[];
+  envelopes: { id: number; name: string }[];
+}
+
+export type PaymentState = 'paid' | 'waiting' | 'late';
+
+/** One installment with its state and the bank transaction that paid it. */
+export interface Payment {
+  n: number;
+  due: string;
+  payment: number;
+  principal: number;
+  interest: number;
+  state: PaymentState;
+  pinned: boolean;
+  tx: { id: number; date: string; amount: number; account: string } | null;
 }
 
 /** What the form would save, as the list shows it. */
@@ -79,6 +109,8 @@ export interface LoanDetails {
   /** Index plus margin assumed after `from`; null for a fixed rate. */
   forecast: { rate: number; from: string } | null;
   schedule: Installment[];
+  /** The installment collected this month; only with an account the person sees. */
+  installment: Payment | null;
   status: {
     balance: number;
     paidCount: number;
@@ -186,3 +218,28 @@ export function span(months: number): string {
   ].filter(Boolean);
   return parts.join(' i ') || plural(0, 'miesiąc', 'miesiące', 'miesięcy');
 }
+
+/** `Ania`, `wspólnie` or nothing said. */
+export function payerText(l: Pick<Loan, 'payer' | 'payerName'>): string {
+  if (l.payer === 'joint') return 'Wspólnie';
+  return l.payerName ?? '';
+}
+
+/** The state of an installment in one word, with the colour of its pill. */
+export const PAYMENT_STATES: Record<PaymentState, { label: string; kind: 'ok' | 'neutral' | 'err' }> = {
+  paid: { label: 'Zeszła', kind: 'ok' },
+  waiting: { label: 'Czeka', kind: 'neutral' },
+  late: { label: 'Spóźniona', kind: 'err' },
+};
+
+/** `Rata za grudzień, pobrana 14 grudnia 2026` style detail beside the state. */
+export function paymentText(p: Payment): string {
+  const head = `Rata za ${monthName(p.due)}`;
+  if (p.state === 'paid') return `${head}, pobrana ${day(p.tx!.date)}`;
+  if (p.state === 'late')
+    return `${head}, termin ${day(p.due)}; do ${day(addDays(p.due, 5))} jej nie było na wyciągu`;
+  return `${head}, termin ${day(p.due)}`;
+}
+
+const addDays = (iso: string, n: number) =>
+  new Date(Date.parse(iso) + n * 86_400_000).toISOString().slice(0, 10);

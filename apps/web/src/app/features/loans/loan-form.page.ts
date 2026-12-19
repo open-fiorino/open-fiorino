@@ -22,6 +22,7 @@ import {
 } from '../../ui';
 import {
   KINDS,
+  type LoanChoices,
   type LoanDetails,
   type LoanKind,
   type Preview,
@@ -259,6 +260,50 @@ import {
                 </ui-field>
               </div>
             </ui-card>
+            <ui-card
+              heading="Spłata"
+              lead="Opcjonalnie. Z kontem Bilans rozpozna ratę na wyciągu i pokaże, czy zeszła."
+            >
+              <div class="form-grid">
+                <ui-field label="Kto spłaca">
+                  <select uiInput name="payer" [(ngModel)]="payer">
+                    <option [ngValue]="null">Nie podano</option>
+                    @for (p of choices.value()?.people ?? []; track p.id) {
+                      <option [ngValue]="p.id">{{ p.name }}</option>
+                    }
+                    <option ngValue="joint">Wspólnie</option>
+                  </select>
+                </ui-field>
+                <ui-field label="Konto, z którego schodzi rata">
+                  <select uiInput name="accountId" [(ngModel)]="accountId">
+                    <option [ngValue]="null">Nie podano</option>
+                    @for (a of accounts(); track a.id) {
+                      <option [ngValue]="a.id">{{ a.name }}</option>
+                    }
+                  </select>
+                </ui-field>
+                <ui-field label="Dzień pobrania raty" suffix="dnia" hint="Puste: dzień z daty pierwszej raty">
+                  <input
+                    uiInput
+                    type="number"
+                    name="dueDay"
+                    min="1"
+                    max="31"
+                    step="1"
+                    inputmode="numeric"
+                    [(ngModel)]="dueDay"
+                  />
+                </ui-field>
+                <ui-field label="Koperta raty" hint="Zwykła koperta, z której idzie rata">
+                  <select uiInput name="envelopeId" [(ngModel)]="envelopeId">
+                    <option [ngValue]="null">Bez koperty</option>
+                    @for (e of choices.value()?.envelopes ?? []; track e.id) {
+                      <option [ngValue]="e.id">{{ e.name }}</option>
+                    }
+                  </select>
+                </ui-field>
+              </div>
+            </ui-card>
           </div>
 
           <ui-card heading="Podgląd" class="preview" [lead]="id() ? 'Razem z zapisanymi zmianami' : ''">
@@ -347,7 +392,23 @@ export class LoanFormPage {
   protected readonly feePercent = signal<number | null>(null);
   protected readonly feeUntil = signal('');
   protected readonly homeValue = signal<number | null>(null);
+  protected readonly payer = signal<number | 'joint' | null>(null);
+  protected readonly accountId = signal<number | null>(null);
+  protected readonly dueDay = signal<number | null>(null);
+  protected readonly envelopeId = signal<number | null>(null);
   protected readonly filled = signal(false);
+
+  protected readonly choices = get<LoanChoices>(() =>
+    this.canWrite() ? { url: 'loans/choices' } : undefined,
+  );
+  /** Accounts seen in full, plus the saved one when it is seen only by its balance. */
+  protected readonly accounts = computed(() => {
+    const list = this.choices.value()?.accounts ?? [];
+    const l = this.saved.hasValue() ? this.saved.value()?.loan : undefined;
+    return l?.accountId && l.accountName && !list.some((a) => a.id === l.accountId)
+      ? [...list, { id: l.accountId, name: l.accountName }]
+      : list;
+  });
 
   protected readonly saved = get<LoanDetails>(() => (this.id() ? { url: `loans/${this.id()}` } : undefined));
 
@@ -362,7 +423,8 @@ export class LoanFormPage {
     return `${after} prognoza liczy ${quantity(i)}% + ${quantity(m)}% = ${quantity(Math.round((i + m) * 100) / 100)}% rocznie. Założenie zmienisz tu w każdej chwili.`;
   });
 
-  private readonly body = computed(() => ({
+  /** The contract alone: the preview does not change with who repays or from where. */
+  private readonly terms = computed(() => ({
     name: this.name(),
     bank: this.bank(),
     amount: this.amount(),
@@ -381,8 +443,16 @@ export class LoanFormPage {
     homeValue: this.homeValue(),
   }));
 
+  private readonly body = computed(() => ({
+    ...this.terms(),
+    payer: this.payer(),
+    accountId: this.accountId(),
+    dueDay: this.dueDay(),
+    envelopeId: this.envelopeId(),
+  }));
+
   protected readonly preview = get<Preview>(() => {
-    const b = this.body();
+    const b = this.terms();
     if (!b.amount || !b.months || !b.firstDue || (b.rate === null && b.rateType !== 'variable'))
       return undefined;
     const url = this.id() ? `loans/${this.id()}/preview` : 'loans/preview';
@@ -412,6 +482,10 @@ export class LoanFormPage {
       this.feePercent.set(l.feePercent);
       this.feeUntil.set(l.feeUntil ?? '');
       this.homeValue.set(l.homeValue);
+      this.payer.set(l.payer);
+      this.accountId.set(l.accountId);
+      this.dueDay.set(l.dueDay);
+      this.envelopeId.set(l.envelopeId);
       this.filled.set(true);
     });
   }

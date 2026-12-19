@@ -23,6 +23,7 @@ import {
   Notice,
   PageHeader,
   percent,
+  Pill,
   plural,
   quantity,
   QuantityPipe,
@@ -34,7 +35,7 @@ import {
 } from '../../ui';
 import { AnnexCalculator } from './annex-calculator';
 import { LoanEventDialog } from './event-dialog';
-import { type LoanDetails, type LoanEvent, rateText } from './model';
+import { type LoanDetails, type LoanEvent, PAYMENT_STATES, payerText, paymentText, rateText } from './model';
 import { OverpaymentCalculator } from './overpayment-calculator';
 import { ScheduleTable } from './schedule-table';
 
@@ -57,6 +58,7 @@ import { ScheduleTable } from './schedule-table';
     Notice,
     OverpaymentCalculator,
     PageHeader,
+    Pill,
     QuantityPipe,
     RouterLink,
     ScheduleTable,
@@ -125,6 +127,24 @@ import { ScheduleTable } from './schedule-table';
             </div>
           }
 
+          @if (d.installment; as p) {
+            <div class="due">
+              <p>
+                <ui-pill [kind]="states[p.state].kind">{{ states[p.state].label }}</ui-pill>
+                <span>{{ paymentText(p) }}</span>
+              </p>
+              <p class="meta">
+                {{ p.payment | money }}: kapitał {{ p.principal | money }}, odsetki {{ p.interest | money }}.
+                @if (p.tx; as t) {
+                  Z wyciągu: {{ -t.amount | money }}, {{ t.account }}.
+                }
+                @if (p.pinned) {
+                  Wskazane ręcznie.
+                }
+              </p>
+            </div>
+          }
+
           <div class="paid">
             <ui-stat label="Spłacony kapitał" [note]="paidNote()">{{
               d.status.paidPrincipal | money
@@ -149,6 +169,29 @@ import { ScheduleTable } from './schedule-table';
               <dt>Opłata za nadpłatę</dt>
               <dd>{{ feeText() }}</dd>
             </div>
+            @if (payerText(d.loan); as who) {
+              <div>
+                <dt>Kto spłaca</dt>
+                <dd>{{ who }}</dd>
+              </div>
+            }
+            @if (d.loan.accountName; as account) {
+              <div>
+                <dt>Konto raty</dt>
+                <dd>
+                  {{ account
+                  }}<span class="meta"
+                    >rata pobierana {{ d.loan.dueDay ?? dayOf(d.loan.firstDue) }}. dnia miesiąca</span
+                  >
+                </dd>
+              </div>
+            }
+            @if (d.loan.envelopeName; as envelope) {
+              <div>
+                <dt>Koperta raty</dt>
+                <dd>{{ envelope }}</dd>
+              </div>
+            }
             @if (d.loan.homeValue; as home) {
               <div>
                 <dt>Wartość mieszkania</dt>
@@ -399,6 +442,20 @@ import { ScheduleTable } from './schedule-table';
       flex: 1 1 200px;
       max-width: 260px;
     }
+    .due {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .due p {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .due ui-pill {
+      margin-right: 8px;
+    }
     .dot {
       display: inline-block;
       width: 10px;
@@ -417,6 +474,10 @@ export class LoanPage {
   protected readonly errorText = errorText;
   protected readonly day = day;
   protected readonly rateText = rateText;
+  protected readonly payerText = payerText;
+  protected readonly paymentText = paymentText;
+  protected readonly states = PAYMENT_STATES;
+  protected readonly dayOf = (iso: string) => Number(iso.slice(8, 10));
   protected readonly months = (n: number) => plural(n, 'miesiąc', 'miesiące', 'miesięcy');
   protected readonly assume = new Submit();
   protected readonly indexRate = signal<number | null>(null);

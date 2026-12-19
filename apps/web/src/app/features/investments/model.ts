@@ -110,6 +110,74 @@ export interface Series {
   bought: number[];
   trades: Trade[];
   periods: Record<Mode, Period[]>;
+  /** The same purchases in the market fund; null where it does not apply (after inflation, other currency). */
+  market: { symbol: string; name: string; values: number[] | null } | null;
+}
+
+export type AssetClass = 'stock' | 'fund' | 'bond' | 'cash';
+export type Region = 'pl' | 'us' | 'eu' | 'em' | 'world' | 'other';
+
+export const CLASS_NAMES: Record<AssetClass, string> = {
+  stock: 'Akcje',
+  fund: 'Fundusze',
+  bond: 'Obligacje',
+  cash: 'Gotówka',
+};
+export const REGION_NAMES: Record<Region | 'unknown', string> = {
+  pl: 'Polska',
+  us: 'USA',
+  eu: 'Europa rozwinięta',
+  em: 'Rynki wschodzące',
+  world: 'Cały świat',
+  other: 'Pozostałe',
+  unknown: 'nieznany',
+};
+
+export interface MixInstrument {
+  instrumentId: number;
+  symbol: string;
+  name: string;
+  value: number;
+  assetClass: Exclude<AssetClass, 'cash'>;
+  region: Region | null;
+  currency: string;
+  /** What the household typed in; null: taken from the source. */
+  noted: { assetClass: Exclude<AssetClass, 'cash'> | null; region: Region | null };
+}
+
+export interface Mix {
+  total: number;
+  plan: Record<AssetClass, number> | null;
+  classes: { key: AssetClass; value: number; share: number; target: number | null; deviation: number | null }[];
+  currencies: { key: string; value: number; share: number }[];
+  regions: { key: Region | 'unknown'; value: number; share: number }[];
+  /** Free cash per account; null while the history of the account is not complete. */
+  cash: { accountId: number; name: string; currency: string; amount: number | null; value: number | null }[];
+  instruments: MixInstrument[];
+  benchmark: { symbol: string; name: string; picked: boolean } | null;
+}
+
+export interface DividendYear {
+  year: number;
+  years: number[];
+  months: { gross: number; tax: number }[];
+  gross: number;
+  tax: number;
+  net: number;
+}
+
+export interface Dividend {
+  id: number;
+  date: string;
+  symbol: string;
+  name: string;
+  account: string;
+  currency: string;
+  /** In the account currency. */
+  gross: number;
+  tax: number;
+  /** PLN per unit of the account currency on that day; null while no NBP rate is stored. */
+  rate: number | null;
 }
 
 export const profitAt = (s: Series, i: number, mode: Mode) =>

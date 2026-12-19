@@ -102,11 +102,13 @@ export class CompareBars {
   readonly rows = input.required<CompareRow[]>();
   readonly previousName = input('wcześniej');
   readonly format = input<(x: number) => string>((x) => money(x, { digits: 0 }));
+  /** End of the scale; give the same one to several lists to compare them by eye. */
+  readonly max = input<number | null>(null);
 
   protected readonly shown = computed(() => {
     const rows = this.rows();
-    const max = Math.max(1, ...rows.flatMap((r) => [r.value, r.previous ?? 0]));
-    const at = (x: number) => (Math.max(0, x) / max) * 100;
+    const max = this.max() ?? Math.max(1, ...rows.flatMap((r) => [r.value, r.previous ?? 0]));
+    const at = (x: number) => Math.min(100, (Math.max(0, x) / max) * 100);
     return rows.map((r) => ({ ...r, width: at(r.value), mark: r.previous === null ? null : at(r.previous) }));
   });
 }

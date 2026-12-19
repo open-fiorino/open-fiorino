@@ -73,6 +73,9 @@ const SIDE = 12;
           }
           <path class="fill up" [attr.d]="areas().above" />
           <path class="fill down" [attr.d]="areas().below" />
+          @if (comparePath(); as c) {
+            <path class="compare" [attr.d]="c" />
+          }
           @if (reference() || forecastFrom()) {
             @if (reference()) {
               <path class="reference" [attr.d]="referencePath()" />
@@ -183,6 +186,13 @@ const SIDE = 12;
       stroke-dasharray: 1 5;
       stroke-width: 2.5;
     }
+    .compare {
+      fill: none;
+      stroke: var(--text);
+      stroke-width: 1.5;
+      stroke-dasharray: 6 4;
+      stroke-linejoin: round;
+    }
     .reference {
       stroke: var(--text-2);
       stroke-dasharray: 5 4;
@@ -277,6 +287,9 @@ export class TimeChart {
   /** Second series to compare with; without it the reference is zero. */
   readonly reference = input<number[] | null>(null);
   readonly referenceName = input('');
+  /** Another series drawn as a dashed line over the colours, e.g. the market; it moves no fill. */
+  readonly compare = input<number[] | null>(null);
+  readonly compareName = input('');
   readonly markers = input<ChartMarker[]>([]);
   readonly height = input(320);
   readonly format = input<(x: number) => string>((x) => money(x, { digits: 0, sign: true }));
@@ -303,7 +316,8 @@ export class TimeChart {
     const ref = this.reference();
     let min = ref ? Infinity : 0;
     let max = ref ? -Infinity : 0;
-    for (const list of ref ? [this.values(), ref] : [this.values()]) {
+    const lists = [this.values(), ...(ref ? [ref] : []), ...(this.compare() ? [this.compare()!] : [])];
+    for (const list of lists) {
       for (const v of list) {
         if (v < min) min = v;
         if (v > max) max = v;
@@ -374,6 +388,14 @@ export class TimeChart {
         .join('L'),
   );
 
+  protected readonly comparePath = computed(() => {
+    const c = this.compare();
+    if (!c?.length) return null;
+    const x = this.x();
+    const y = this.y();
+    return 'M' + c.map((v, i) => `${x(this.times()[i]).toFixed(1)} ${y(v).toFixed(1)}`).join('L');
+  });
+
   private readonly placed = computed(() => {
     const first = this.dates()[0];
     const end = this.dates()[this.dates().length - 1];
@@ -410,6 +432,9 @@ export class TimeChart {
       rows: [
         { label: this.name(), value: this.format()(v), tone: ref || this.neutral() ? 0 : v },
         ...(ref ? [{ label: this.referenceName(), value: this.format()(ref[i]), tone: 0 }] : []),
+        ...(this.compare()
+          ? [{ label: this.compareName(), value: this.format()(this.compare()![i]), tone: 0 }]
+          : []),
         ...(this.extra()?.(i) ?? []).map((r) => ({ tone: 0, ...r })),
       ],
       markers: near

@@ -136,6 +136,8 @@
                   [format]="format()"
                   [axis]="axis() ?? shortAxis"
                   [extra]="extra()"
+                  [compare]="market()"
+                  [compareName]="'rynek'"
                   [height]="340"
                 />
               } @else {
@@ -158,6 +160,22 @@
               }
             </div>
             <ui-legend [items]="legend()" />
+            @if (s()?.market; as mk) {
+              <div class="row">
+                <span class="meta">
+                  @if (mk.values) {
+                    Rynek: {{ mk.symbol }}, czyli te same zakupy w tych samych dniach w fundusz akcji z całego
+                    świata.
+                  } @else {
+                    Rynek: {{ mk.symbol }}. Porównanie pojawi się, gdy będą notowania tego funduszu z dnia
+                    pierwszego zakupu.
+                  }
+                </span>
+                <button uiButton="link" [small]="true" type="button" (click)="choosing.set(true)">
+                  Zmień fundusz rynku
+                </button>
+              </div>
+            }
           } @else {
             <ui-skeleton [block]="260" />
           }
@@ -196,6 +214,14 @@
               <ui-stat label="Dywidendy po podatku i opłatach">{{
                 n.income | money: 'sign' : currency()
               }}</ui-stat>
+              @if (marketNow(); as mk) {
+                <ui-stat
+                  [label]="'Te same zakupy w ' + mk.symbol"
+                  [note]="'portfel wobec rynku ' + money(mk.diff, { sign: true, digits: 0 })"
+                  [tone]="mk.value < 0 ? 'down' : mk.value > 0 ? 'up' : 'none'"
+                  >{{ mk.value | money: 'sign' }}</ui-stat
+                >
+              }
               @if (instrument() === null && p.totals.yearly !== null && !s()?.real && currency() === 'PLN') {
                 <ui-stat label="Średnio rocznie" note="z uwzględnieniem dat zakupów">{{
                   p.totals.yearly | pct: 'sign'
@@ -273,6 +299,14 @@
         />
       </ui-card>
 
+      @if (m(); as mix) {
+        @if (mix.total > 0) {
+          <app-mix-cards [mix]="mix" (changed)="mixes.reload()" />
+        }
+      }
+
+      <app-dividends-card [account]="account()" />
+
       @if (years().length > 1) {
         <ui-card heading="Rok po roku">
           <ui-table class="compact">
@@ -324,3 +358,8 @@
 
 <app-add-trade-dialog [accounts]="p()?.accounts ?? []" [(open)]="adding" (saved)="reload()" />
 <app-price-source-dialog [holding]="fixed()" [(open)]="fixing" (saved)="reload()" />
+<app-benchmark-dialog
+  [current]="s()?.market?.symbol ?? ''"
+  [(open)]="choosing"
+  (saved)="reload()"
+/>

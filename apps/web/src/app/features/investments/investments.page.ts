@@ -29,11 +29,15 @@ import {
   UiInput,
 } from '../../ui';
 import { AddTradeDialog } from './add-trade-dialog';
+import { DividendsCard } from './dividends-card';
+import { MixCards } from './mix-cards';
+import { BenchmarkDialog } from './mix-dialogs';
 import { HoldingsTable } from './holdings-table';
 import {
   byYear,
   type Holding,
   markerOf,
+  type Mix,
   type Mode,
   type Period,
   type Portfolio,
@@ -51,15 +55,18 @@ import { PriceSourceDialog } from './price-source-dialog';
   selector: 'app-investments-page',
   imports: [
     AddTradeDialog,
+    BenchmarkDialog,
     Button,
     Card,
     Details,
+    DividendsCard,
     Empty,
     Field,
     FormsModule,
     HoldingsTable,
     Icon,
     Legend,
+    MixCards,
     MoneyPipe,
     Notice,
     PageHeader,
@@ -155,6 +162,7 @@ export class InvestmentsPage {
 
   protected readonly adding = signal(false);
   protected readonly fixing = signal(false);
+  protected readonly choosing = signal(false);
   protected readonly fixed = signal<Holding | null>(null);
 
   protected readonly portfolio = get<Portfolio>(() => ({
@@ -171,9 +179,15 @@ export class InvestmentsPage {
     },
   }));
 
+  protected readonly mixes = get<Mix>(() => ({ url: 'investments/mix', query: { account: this.account() } }));
+
   /** Last answers stay on screen while new ones load. */
   protected readonly p = linkedSignal<Portfolio | undefined, Portfolio | undefined>({
     source: () => (this.portfolio.hasValue() ? this.portfolio.value() : undefined),
+    computation: (now, before) => now ?? before?.value,
+  });
+  protected readonly m = linkedSignal<Mix | undefined, Mix | undefined>({
+    source: () => (this.mixes.hasValue() ? this.mixes.value() : undefined),
     computation: (now, before) => now ?? before?.value,
   });
   protected readonly s = linkedSignal<Series | undefined, Series | undefined>({
@@ -217,6 +231,21 @@ export class InvestmentsPage {
     return this.cut(s.dates.map((_, i) => at(s, i, this.mode())));
   });
   protected readonly values = computed(() => this.cut(this.s()?.value ?? []));
+  /** The market line, only where it compares like with like: the whole result in zloty. */
+  protected readonly market = computed(() => {
+    const s = this.s();
+    const line = s?.market?.values;
+    if (!s || !line || this.view() !== 'profit' || this.mode() !== 'total') return null;
+    const pct = this.unit() === 'pct';
+    return this.cut(line.map((x, i) => (pct ? (s.bought[i] > 0 ? x / s.bought[i] : 0) : x)));
+  });
+  protected readonly marketNow = computed(() => {
+    const s = this.s();
+    const line = s?.market?.values;
+    if (!s?.market || !line?.length) return null;
+    const i = line.length - 1;
+    return { symbol: s.market.symbol, value: line[i], diff: profitAt(s, i, 'total') - line[i] };
+  });
   protected readonly costs = computed(() => this.cut(this.s()?.cost ?? []));
   protected readonly markers = computed(() =>
     (this.s()?.trades ?? []).map((t) => markerOf(t, this.instrument() === null, this.currency())),
@@ -235,6 +264,7 @@ export class InvestmentsPage {
             },
           ]
         : []),
+      ...(this.market() ? [{ kind: 'dash' as const, label: `Rynek: ${this.s()!.market!.symbol}` }] : []),
       { kind: 'above', label: 'Na plusie' },
       { kind: 'below', label: 'Na minusie' },
       ...(kinds.has('buy') ? [{ kind: 'filled' as const, label: 'Zakup' }] : []),
@@ -332,6 +362,7 @@ export class InvestmentsPage {
   protected reload() {
     this.portfolio.reload();
     this.series.reload();
+    this.mixes.reload();
   }
 
   protected go(change: Partial<ReturnType<typeof this.url>>) {

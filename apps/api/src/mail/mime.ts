@@ -192,7 +192,6 @@ function angled(s: string): string | undefined {
 /** The address in `From`: `"XTB" <confirm@xtb.example>` -> `confirm@xtb.example`. */
 export function senderOf(from: string): string {
   const decoded = decodeWords(from);
-  const bare =
-    angled(decoded) ?? decoded.split(/[\s"<>,;]+/).find((t) => t.slice(1, -1).includes('@')) ?? '';
+  const bare = angled(decoded) ?? decoded.split(/[\s"<>,;]+/).find((t) => t.slice(1, -1).includes('@')) ?? '';
   return bare.trim().toLowerCase();
 }

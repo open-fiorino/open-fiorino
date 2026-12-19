@@ -13,7 +13,7 @@ import { type RoleRule, ROUTES, TOOLS } from './access-map.js';
 interface Found {
   key: string;
   login: string;
-  roles: RoleRule | string;
+  roles: string;
 }
 
 const ROLE_RULES: [RoleRule, readonly Role[]][] = [
@@ -22,7 +22,7 @@ const ROLE_RULES: [RoleRule, readonly Role[]][] = [
   ['adults', ADULTS],
 ];
 
-function roleRule(roles: readonly Role[] | undefined): RoleRule | string {
+function roleRule(roles: readonly Role[] | undefined): string {
   if (!roles) return 'default';
   const same = ROLE_RULES.find(([, r]) => r.length === roles.length && r.every((x) => roles.includes(x)));
   return same?.[0] ?? roles.join(',');

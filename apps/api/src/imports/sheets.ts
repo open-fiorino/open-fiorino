@@ -47,7 +47,9 @@ export function readXlsx(buf: Uint8Array): Sheets {
       }
       total += f.originalSize;
       if (total > MAX_UNZIPPED) {
-        throw new Error('Plik jest za duży po rozpakowaniu. Wyeksportuj krótszy okres i wgraj każdą część osobno.');
+        throw new Error(
+          'Plik jest za duży po rozpakowaniu. Wyeksportuj krótszy okres i wgraj każdą część osobno.',
+        );
       }
       return true;
     },
@@ -62,7 +64,9 @@ export function readXlsx(buf: Uint8Array): Sheets {
   );
   const list = arr<Record<string, string>>(doc('xl/workbook.xml')?.workbook?.sheets?.sheet);
   if (list.length > MAX_SHEETS) {
-    throw new Error('Plik ma za dużo arkuszy. Zostaw w nim tylko arkusz z historią rachunku i wgraj go ponownie.');
+    throw new Error(
+      'Plik ma za dużo arkuszy. Zostaw w nim tylko arkusz z historią rachunku i wgraj go ponownie.',
+    );
   }
   const out: Sheets = {};
   const read = new Set<string>();
@@ -95,7 +99,9 @@ export function readXlsx(buf: Uint8Array): Sheets {
                   : Number(v);
         if (i >= MAX_COLUMNS) {
           if (value === null) continue;
-          throw new Error('Arkusz ma za dużo kolumn. Zostaw w pliku tylko tabelę z historią rachunku i wgraj go ponownie.');
+          throw new Error(
+            'Arkusz ma za dużo kolumn. Zostaw w pliku tylko tabelę z historią rachunku i wgraj go ponownie.',
+          );
         }
         while (row.length < i) row.push(null);
         row[i] = value;

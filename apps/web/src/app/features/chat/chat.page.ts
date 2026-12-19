@@ -106,6 +106,7 @@ export class ChatPage {
   protected readonly consentForm = new Submit();
   protected readonly confirming = signal(false);
   protected readonly error = signal('');
+  protected readonly announced = signal('');
 
   protected setView(widok: View) {
     this.state.update((s) => ({ ...s, widok }));
@@ -155,6 +156,7 @@ export class ChatPage {
     this.status.reload();
     if (!ok || !answer) return;
     this.question.set('');
+    this.announced.set(`Odpowiedź: ${paragraphs(answer.messages[1].text)[0] ?? ''}`);
     this.messages.update((m) => [...m, ...answer!.messages]);
     if (answer.threadId !== this.threadId()) {
       this.state.update((s) => ({ ...s, rozmowa: String(answer!.threadId) }));

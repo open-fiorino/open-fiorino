@@ -113,6 +113,7 @@
                 <li class="answer"><p role="status" class="meta">Bilans sprawdza dane…</p></li>
               }
             </ol>
+            <p class="visually-hidden" aria-live="polite">{{ announced() }}</p>
             <form [uiForm]="form" (submitted)="ask()" class="ask-form">
               <ui-field label="Twoje pytanie" [hint]="usageText(s)">
                 <textarea

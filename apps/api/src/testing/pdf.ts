@@ -1,4 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { constants, deflateRawSync } from 'node:zlib';
+
+const MB = 1024 * 1024;
 
 const PAD = Buffer.from('28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a', 'hex');
 
@@ -60,31 +63,39 @@ export function writePdf(lines: string[], password?: string): Uint8Array {
     'latin1',
   );
   const stream = sec ? rc4(sec.objectKey(4), content) : content;
-  const objects = [
+  const objects: PdfObject[] = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    null,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    { dict: '', data: stream },
+    FONT,
   ];
   if (sec) {
     objects.push(
       `<< /Filter /Standard /V 2 /R 3 /Length 128 /P -4 /O <${sec.o.toString('hex')}> /U <${sec.u.toString('hex')}> >>`,
     );
   }
+  return assemble(objects, id, sec ? ` /Encrypt ${objects.length} 0 R` : '');
+}
+
+type PdfObject = string | { dict: string; data: Buffer };
+
+const FONT = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+
+function assemble(objects: PdfObject[], id = randomBytes(16), trailer = ''): Uint8Array {
   const parts: Buffer[] = [Buffer.from('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', 'latin1')];
   const offsets: number[] = [];
   let size = parts[0].length;
   objects.forEach((body, i) => {
     offsets.push(size);
     const chunk =
-      body === null
-        ? Buffer.concat([
-            Buffer.from(`${i + 1} 0 obj\n<< /Length ${stream.length} >>\nstream\n`, 'latin1'),
-            stream,
+      typeof body === 'string'
+        ? Buffer.from(`${i + 1} 0 obj\n${body}\nendobj\n`, 'latin1')
+        : Buffer.concat([
+            Buffer.from(`${i + 1} 0 obj\n<< /Length ${body.data.length} ${body.dict} >>\nstream\n`, 'latin1'),
+            body.data,
             Buffer.from('\nendstream\nendobj\n', 'latin1'),
-          ])
-        : Buffer.from(`${i + 1} 0 obj\n${body}\nendobj\n`, 'latin1');
+          ]);
     parts.push(chunk);
     size += chunk.length;
   });
@@ -92,11 +103,52 @@ export function writePdf(lines: string[], password?: string): Uint8Array {
     `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`,
     ...offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`),
     `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /ID [<${id.toString('hex')}> <${id.toString('hex')}>]`,
-    sec ? ` /Encrypt ${objects.length} 0 R` : '',
+    trailer,
     ` >>\nstartxref\n${size}\n%%EOF\n`,
   ].join('');
   parts.push(Buffer.from(xref, 'latin1'));
   return new Uint8Array(Buffer.concat(parts));
+}
+
+const PAGE = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources RES >>';
+
+/** Small PDF whose page content inflates to `size` bytes of zeros. */
+export function bombPdf(size: number): Uint8Array {
+  const block = deflateRawSync(Buffer.alloc(MB), { level: 9, finishFlush: constants.Z_SYNC_FLUSH });
+  const adler = Buffer.alloc(4);
+  adler.writeUInt32BE((((size % 65521) << 16) | 1) >>> 0);
+  const data = Buffer.concat([
+    Buffer.from([0x78, 0xda]),
+    ...Array<Buffer>(Math.ceil(size / MB)).fill(block),
+    Buffer.from([0x03, 0x00]),
+    adler,
+  ]);
+  return assemble([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    PAGE.replace('RES', '<< >>'),
+    { dict: '/Filter /FlateDecode', data },
+  ]);
+}
+
+/** Small PDF whose text takes `fanout ** depth` steps to read: each form draws the next one `fanout` times. */
+export function slowPdf(depth: number, fanout = 10): Uint8Array {
+  const draws = Buffer.from('/X Do '.repeat(fanout), 'latin1');
+  const form = (next: number) =>
+    `/Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /X ${next} 0 R >> >>`;
+  const objects: PdfObject[] = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    PAGE.replace('RES', '<< /XObject << /X 5 0 R >> >>'),
+    { dict: '', data: draws },
+  ];
+  for (let level = 0; level < depth; level++) objects.push({ dict: form(objects.length + 2), data: draws });
+  objects.push({
+    dict: form(1).replace(/\/Resources.*/, `/Resources << /Font << /F1 ${objects.length + 2} 0 R >> >>`),
+    data: Buffer.from('BT /F1 1 Tf (x) Tj ET', 'latin1'),
+  });
+  objects.push(FONT);
+  return assemble(objects);
 }
 
 /** Lines of the documented XTB trade confirmation (docs/mail-import.md), with invented values. */

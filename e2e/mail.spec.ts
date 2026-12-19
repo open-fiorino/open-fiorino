@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { FakeImap } from '../apps/api/src/testing/imap-server';
 import { writeMail } from '../apps/api/src/testing/mail';
-import { writePdf, xtbConfirmation } from '../apps/api/src/testing/pdf';
+import { bombPdf, writePdf, xtbConfirmation } from '../apps/api/src/testing/pdf';
 import { mbankFile, signUp, sql } from './helpers';
 
 const LOGIN = { username: 'ola@example.com', password: 'haslo-aplikacji' };
@@ -142,6 +142,41 @@ test('mail from the bank and the broker lands in Bilans @phone', async ({ page }
   expect(imap.commands.every((c) => /^(EXAMINE|UID SEARCH|UID FETCH|LOGOUT)/i.test(c))).toBe(true);
   expect(imap.commands.filter((c) => /UID FETCH \d+ \(UID BODY/.test(c)).length).toBeGreaterThan(0);
   expect(imap.commands.some((c) => /FETCH.*BODY\[\]/.test(c))).toBe(false);
+  await imap.stop();
+});
+
+test('a PDF that unpacks past the limit is refused and the next mail still lands', async ({ page }) => {
+  const imap = new FakeImap(LOGIN.username, LOGIN.password);
+  const port = await imap.start();
+  const from = 'XTB <potwierdzenia@xtb.example>';
+  const bomb = { name: 'bomba.pdf', type: 'application/pdf', data: bombPdf(1024 * 1024 * 1024) };
+  imap.add(writeMail({ from, subject: 'Potwierdzenie z bombą', files: [bomb] }));
+  const confirmation = xtbConfirmation({
+    order: '9101',
+    symbol: 'PKO.PL',
+    time: '19.12.2026 09:30:00',
+    quantity: '5',
+    price: '58,10',
+    value: '290,50',
+  });
+  imap.add(
+    writeMail({
+      from,
+      subject: 'Potwierdzenie transakcji z 19.12.2026',
+      files: [{ name: 'potwierdzenie.pdf', type: 'application/pdf', data: writePdf(confirmation) }],
+    }),
+  );
+  await signUp(page);
+  const box = { host: '127.0.0.1', port, tls: false, ...LOGIN, folder: 'INBOX', senders: ['xtb.example'] };
+  expect((await page.request.put('/api/mail/mailbox', { data: box })).status()).toBe(200);
+  expect((await page.request.post('/api/mail/check')).status()).toBe(200);
+
+  await page.goto('/import');
+  await expect(row(page, 'bombą')).toContainText('Błąd');
+  await expect(row(page, 'bombą')).toContainText('bomba.pdf: PDF zajmuje przy czytaniu ponad 256 MB pamięci');
+  await expect(row(page, '19.12.2026')).toContainText('Dopisano');
+  const ops = await (await page.request.get('/api/investments/operations?source=mail')).json();
+  expect(ops.total).toBe(1);
   await imap.stop();
 });
 

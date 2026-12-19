@@ -490,6 +490,13 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
             : `${f.name}: PDF z hasłem, a w sejfie nie ma hasła dla tego nadawcy. Mail poczeka.`,
         );
       }
+      if (pdf.kind === 'too-big' || pdf.kind === 'too-slow') {
+        const limit =
+          pdf.kind === 'too-big'
+            ? `zajmuje przy czytaniu ponad ${LIMITS.pdfMemoryBytes / 1024 / 1024} MB pamięci`
+            : `czyta się dłużej niż ${LIMITS.pdfReadMs / 1000} s`;
+        return out('failed', `${f.name}: PDF ${limit}, więc go nie czytamy. Dopisz operacje ręcznie.`);
+      }
       const text = pdf.kind === 'text' ? pdf.text : '';
       for (const adapter of ADAPTERS) {
         const parsed = text ? adapter.confirmation?.(text) : null;

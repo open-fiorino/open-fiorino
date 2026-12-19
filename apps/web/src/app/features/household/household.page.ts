@@ -8,9 +8,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText, get } from '../../core/api';
+import { Api, get } from '../../core/api';
 import { Auth, type Role } from '../../core/auth';
-import { Submit } from '../../core/submit';
+import { attempt, type Note, Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
 import {
   Actions,
@@ -94,7 +94,7 @@ export class HouseholdPage {
     label,
   }));
   protected readonly inviting = signal(false);
-  protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
+  protected readonly message = signal<Note | null>(null);
   protected readonly revoking = signal<Person | null>(null);
   protected readonly confirm = signal(false);
   /** A child's new role waits for the owner's password. */
@@ -209,14 +209,7 @@ export class HouseholdPage {
   }
 
   private async act(work: () => Promise<unknown>, done: string): Promise<boolean> {
-    let ok = true;
-    try {
-      await work();
-      this.message.set({ kind: 'success', text: done });
-    } catch (e) {
-      ok = false;
-      this.message.set({ kind: 'error', text: errorText(e) });
-    }
+    const ok = await attempt(this.message, work, done);
     this.reloadAll();
     return ok;
   }

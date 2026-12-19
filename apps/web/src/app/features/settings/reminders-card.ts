@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { errorText } from '../../core/api';
 import { Reminders } from '../../core/reminders';
-import { Submit } from '../../core/submit';
+import { attempt, type Note, Submit } from '../../core/submit';
 import { Actions, Button, Card, DayPipe, Field, Form, Icon, Notice, today, UiInput } from '../../ui';
 
 /** The person's own reminders; those made from data are options of the pillars. */
@@ -105,7 +104,7 @@ export class RemindersCard {
   protected readonly form = new Submit();
   protected readonly title = signal('');
   protected readonly day = signal(today(1));
-  protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
+  protected readonly message = signal<Note | null>(null);
 
   constructor() {
     void this.reminders.load(true);
@@ -119,10 +118,6 @@ export class RemindersCard {
   }
 
   protected async remove(id: number) {
-    try {
-      await this.reminders.remove(id);
-    } catch (e) {
-      this.message.set({ kind: 'error', text: errorText(e) });
-    }
+    await attempt(this.message, () => this.reminders.remove(id));
   }
 }

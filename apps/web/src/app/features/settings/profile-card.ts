@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText } from '../../core/api';
+import { Api } from '../../core/api';
+import { attempt, type Note } from '../../core/submit';
 import { Auth, type User } from '../../core/auth';
 import { Card, Field, Notice, UiInput } from '../../ui';
 
@@ -42,14 +43,13 @@ import { Card, Field, Notice, UiInput } from '../../ui';
 export class ProfileCard {
   protected readonly auth = inject(Auth);
   private readonly api = inject(Api);
-  protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
+  protected readonly message = signal<Note | null>(null);
 
   protected async save(key: 'name' | 'household', value: string) {
-    try {
-      this.auth.user.set(await this.api.patch<User>('auth/me', { [key]: value }));
-      this.message.set({ kind: 'success', text: 'Zapisane.' });
-    } catch (e) {
-      this.message.set({ kind: 'error', text: errorText(e) });
-    }
+    await attempt(
+      this.message,
+      async () => this.auth.user.set(await this.api.patch<User>('auth/me', { [key]: value })),
+      'Zapisane.',
+    );
   }
 }

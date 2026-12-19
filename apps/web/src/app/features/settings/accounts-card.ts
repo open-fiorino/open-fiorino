@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText, get } from '../../core/api';
-import { Submit } from '../../core/submit';
+import { Api, get } from '../../core/api';
+import { attempt, type Note, Submit } from '../../core/submit';
 import { Actions, Button, Card, Field, Form, Notice, UiInput } from '../../ui';
 import { ACCOUNT_CURRENCIES, AccountFields } from '../investments/account-fields';
 import { type Account, type Broker, type Portfolio, type Wrapper, WRAPPERS } from '../investments/model';
@@ -93,7 +93,7 @@ export class AccountsCard {
   protected readonly mine = computed(() =>
     this.portfolio.hasValue() ? this.portfolio.value().accounts.filter((a) => a.canChange) : [],
   );
-  protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
+  protected readonly message = signal<Note | null>(null);
 
   protected readonly name = signal('');
   protected readonly broker = signal('other');
@@ -106,12 +106,11 @@ export class AccountsCard {
     key: 'name' | 'broker' | 'brokerName' | 'wrapper' | 'currency',
     value: string,
   ) {
-    try {
-      await this.api.patch(`investments/accounts/${a.id}`, { [key]: value });
-      this.message.set({ kind: 'success', text: 'Zapisane.' });
-    } catch (e) {
-      this.message.set({ kind: 'error', text: errorText(e) });
-    }
+    await attempt(
+      this.message,
+      () => this.api.patch(`investments/accounts/${a.id}`, { [key]: value }),
+      'Zapisane.',
+    );
     this.portfolio.reload();
   }
 

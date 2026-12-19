@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText, get, getPage } from '../../core/api';
+import { Api, get, getPage } from '../../core/api';
 import { Auth } from '../../core/auth';
-import { Submit } from '../../core/submit';
+import { attempt, type Note, Submit } from '../../core/submit';
 import {
   Actions,
   Button,
@@ -277,7 +277,7 @@ export class HiddenCard {
   protected readonly month = longMonth;
   protected readonly reveals = REVEAL;
   protected readonly tomorrow = today(1);
-  protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
+  protected readonly message = signal<Note | null>(null);
 
   protected readonly mine = get<Hidden[]>(() => ({ url: 'bank/hidden' }));
   protected readonly personal = get<Personal>(() => ({
@@ -387,12 +387,7 @@ export class HiddenCard {
   }
 
   private async act(work: () => Promise<unknown>, done: string) {
-    try {
-      await work();
-      this.message.set({ kind: 'success', text: done });
-    } catch (e) {
-      this.message.set({ kind: 'error', text: errorText(e) });
-    }
+    await attempt(this.message, work, done);
     this.mine.reload();
     this.found.reload();
   }

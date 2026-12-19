@@ -9,7 +9,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText } from '../../core/api';
+import { Api } from '../../core/api';
+import { Submit } from '../../core/submit';
 import { Button, Card, Check, longMonth, money, MoneyPipe, Notice, plural, UiInput } from '../../ui';
 import { GROUPS, type Proposal } from './model';
 
@@ -43,11 +44,11 @@ import { GROUPS, type Proposal } from './model';
           </li>
         }
       </ul>
-      @if (error()) {
-        <ui-notice kind="error">{{ error() }}</ui-notice>
+      @if (act.message()) {
+        <ui-notice kind="error">{{ act.message() }}</ui-notice>
       }
       <div class="row">
-        <button uiButton type="button" [busy]="busy()" [disabled]="!count()" (click)="create()">
+        <button uiButton type="button" [busy]="act.busy()" [disabled]="!count()" (click)="create()">
           Utwórz {{ countLabel() }}
         </button>
         <span class="meta num">Razem {{ total() | money }} na miesiąc</span>
@@ -91,8 +92,7 @@ export class EnvelopeProposal {
   readonly saved = output<string>();
 
   protected readonly rows = signal<{ on: boolean; plan: number }[]>([]);
-  protected readonly error = signal('');
-  protected readonly busy = signal(false);
+  protected readonly act = new Submit();
   protected readonly count = computed(() => this.rows().filter((r) => r.on).length);
   protected readonly countLabel = computed(() => plural(this.count(), 'kopertę', 'koperty', 'kopert'));
   protected readonly total = computed(
@@ -121,19 +121,12 @@ export class EnvelopeProposal {
       .filter((i) => i.on)
       .map((i) => ({ categoryId: i.categoryId, name: i.name, group: i.group, plan: Number(i.plan || 0) }));
     if (items.some((i) => !(i.plan >= 0))) {
-      this.error.set('Plan nie może być ujemny.');
+      this.act.fail('Plan nie może być ujemny.');
       return;
     }
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      await this.api.post('envelopes/start', { month: this.month(), items });
-      this.saved.emit(
-        `Utworzone: ${plural(items.length, 'koperta', 'koperty', 'kopert')} na ${money(this.total())}.`,
-      );
-    } catch (e) {
-      this.error.set(errorText(e));
-    }
-    this.busy.set(false);
+    if (!(await this.act.run(() => this.api.post('envelopes/start', { month: this.month(), items })))) return;
+    this.saved.emit(
+      `Utworzone: ${plural(items.length, 'koperta', 'koperty', 'kopert')} na ${money(this.total())}.`,
+    );
   }
 }

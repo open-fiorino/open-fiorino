@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { errorText } from '../../core/api';
+import { attempt, type Note } from '../../core/submit';
 import { ADDONS, type Feature, type FeatureId, Features, PILLARS } from '../../core/features';
 import { Button, Card, Check, Icon, Notice } from '../../ui';
 
@@ -119,7 +119,7 @@ export class FeaturesCard {
     { heading: 'Filary', items: PILLARS },
     { heading: 'Dodatki dla wszystkich filarów', items: ADDONS.filter((a) => !a.pillar) },
   ];
-  protected readonly message = signal<{ kind: 'success' | 'error'; text: string } | null>(null);
+  protected readonly message = signal<Note | null>(null);
   /** Bumped after a failed switch, so the boxes show the stored state again. */
   protected readonly epoch = signal(0);
   protected readonly lastPillar = computed(() => {
@@ -128,15 +128,7 @@ export class FeaturesCard {
   });
 
   protected async toggle(f: Feature, on: boolean) {
-    try {
-      await this.features.set({ [f.id]: on });
-      this.message.set({
-        kind: 'success',
-        text: on ? `${f.label}: włączone.` : `${f.label}: wyłączone. Dane zostają, wrócą po włączeniu.`,
-      });
-    } catch (e) {
-      this.epoch.update((n) => n + 1);
-      this.message.set({ kind: 'error', text: errorText(e) });
-    }
+    const text = on ? `${f.label}: włączone.` : `${f.label}: wyłączone. Dane zostają, wrócą po włączeniu.`;
+    if (!(await attempt(this.message, () => this.features.set({ [f.id]: on }), text))) this.epoch.update((n) => n + 1);
   }
 }

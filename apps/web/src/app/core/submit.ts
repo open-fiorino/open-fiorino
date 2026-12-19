@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import type { WritableSignal } from '@angular/core';
 import { FormState } from '../ui';
 import { errorText } from './api';
 
@@ -23,5 +24,27 @@ export class Submit extends FormState {
     } finally {
       this.busy.set(false);
     }
+  }
+}
+
+/** The line under a card whose changes save at once. */
+export interface Note {
+  kind: 'success' | 'error';
+  text: string;
+}
+
+/** Runs a change that saves at once and notes the outcome: `done` when it worked, the reason when not. */
+export async function attempt(
+  note: WritableSignal<Note | null>,
+  work: () => Promise<unknown>,
+  done?: string,
+): Promise<boolean> {
+  try {
+    await work();
+    if (done) note.set({ kind: 'success', text: done });
+    return true;
+  } catch (e) {
+    note.set({ kind: 'error', text: errorText(e) });
+    return false;
   }
 }

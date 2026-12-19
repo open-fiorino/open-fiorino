@@ -633,7 +633,7 @@ export class LoanPage {
       { kind: 'bar', label: 'Kapitał w ratach' },
       ...(d?.schedule.some((r) => r.overpayment) ? [{ kind: 'soft' as const, label: 'Nadpłaty' }] : []),
       { kind: 'muted', label: 'Odsetki' },
-      ...(this.years().some((y) => y.faded) ? [{ kind: 'faded' as const, label: 'Rok z prognozą' }] : []),
+      ...(this.years().some((y) => y.faded) ? [{ kind: 'faded' as const, label: 'Prognoza' }] : []),
     ];
   });
   protected readonly crossing = computed(() => {

@@ -27,7 +27,7 @@ export interface Bar {
   text?: string;
   /** Parts drawn one on another from the bottom; `value` is their sum. */
   stack?: Segment[];
-  /** Not there yet, e.g. a forecast: drawn lighter. Say it in `name` too. */
+  /** Not there yet, e.g. a forecast: striped in its own colours. Say it in `name` too. */
   faded?: boolean;
   /** The same thing a year (or a period) before, drawn as a muted bar beside it; name it `previousName`. */
   previous?: number | null;
@@ -42,7 +42,11 @@ export interface Bar {
 @Component({
   selector: 'ui-bar-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.many]': 'bars().length > 8', '[class.twin]': 'twin()' },
+  host: {
+    '[class.many]': 'bars().length > 8',
+    '[class.crowded]': 'crowded()',
+    '[class.twin]': 'twin()',
+  },
   template: `
     <div
       class="plot"
@@ -200,7 +204,7 @@ export interface Bar {
       border-radius: 4px 4px 0 0;
     }
     .bar.faded {
-      opacity: 0.45;
+      background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.6) 3px 6px);
     }
     .bar.soft {
       background: var(--text-2);
@@ -276,6 +280,15 @@ export interface Bar {
         display: none;
       }
     }
+    @container (max-width: 860px) {
+      :host(.crowded) .x span:not(:nth-child(4n + 1)):not(.on) {
+        visibility: hidden;
+      }
+      :host(.crowded) .x span.on ~ span,
+      :host(.crowded) .x span:has(~ span.on) {
+        visibility: hidden;
+      }
+    }
     .tip {
       position: absolute;
       top: -14px;
@@ -319,6 +332,10 @@ export class BarChart {
   readonly restName = input('');
   readonly previousName = input('wcześniej');
 
+  /** Many long labels, like years: only every fourth fits. */
+  protected readonly crowded = computed(
+    () => this.bars().length > 16 && this.bars().some((b) => b.label.length > 3),
+  );
   protected readonly twin = computed(() => this.bars().some((b) => b.previous !== undefined));
 
   protected readonly hover = signal<number | null>(null);

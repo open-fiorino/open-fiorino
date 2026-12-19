@@ -195,7 +195,7 @@ export function byYear(rows: Installment[]): Year[] {
   return out;
 }
 
-/** One bar a year: capital, overpayments and interest stacked; years not over yet are lighter. */
+/** One bar a year: capital, overpayments and interest stacked; years not over yet are striped. */
 export function yearBars(rows: Installment[], today: string): Bar[] {
   return byYear(rows).map((y) => {
     const future = y.months[y.months.length - 1].date > today;

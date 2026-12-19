@@ -96,7 +96,8 @@ export interface LegendItem {
       background: var(--text-2);
     }
     .faded {
-      opacity: 0.45;
+      background: repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 0.6) 3px 6px)
+        var(--text);
     }
     .hatched {
       background: repeating-linear-gradient(135deg, var(--text) 0 2px, var(--context) 2px 5px);

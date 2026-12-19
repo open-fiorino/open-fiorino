@@ -345,8 +345,8 @@ export class BusinessService {
          FROM ${seenTx('$4')} WHERE account_id = $1 AND date BETWEEN $2 AND $3 ORDER BY date, id`,
         [accountId, from, to, viewer],
       ),
-      this.db.query<{ id: number; number: string }>(
-        `SELECT a.id, a.number FROM bank_accounts a
+      this.db.query<{ id: number; number: string; owner: number | null }>(
+        `SELECT a.id, a.number, a.user_id AS owner FROM bank_accounts a
          WHERE a.household_id = $1 AND NOT EXISTS (SELECT 1 FROM businesses b WHERE b.account_id = a.id)`,
         [householdId],
       ),
@@ -362,9 +362,11 @@ export class BusinessService {
        FROM ${seenTx('$4')} WHERE account_id = ANY($1::bigint[]) AND amount > 0 AND date BETWEEN $2 AND $3`,
       [home.map((a) => a.id), from, to, viewer],
     );
-    const numbers = new Map([[accountId, ''], ...home.map((a) => [a.id, a.number] as [number, string])]);
     const own = rows.filter((r) => r.amount < 0);
-    const payouts = findTransfers([...own, ...inflows], numbers);
+    const payouts = findTransfers(
+      [...own, ...inflows],
+      [{ id: accountId, number: '', owner: null }, ...home],
+    );
     return rows.map((r) => ({
       date: r.date,
       amount: r.amount,

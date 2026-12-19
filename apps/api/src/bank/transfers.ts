@@ -8,8 +8,8 @@ import { findTransfers } from './engine.js';
  * The home accounts and each business are separate books: a payout from a business is the household's income.
  */
 export async function detectTransfers(q: Queryable, householdId: number, recheck = false): Promise<number[]> {
-  const accounts = await q.query<{ id: number; number: string; book: string }>(
-    `SELECT a.id, a.number, coalesce(b.id::text, 'home') AS book
+  const accounts = await q.query<{ id: number; number: string; owner: number | null; book: string }>(
+    `SELECT a.id, a.number, a.user_id AS owner, coalesce(b.id::text, 'home') AS book
      FROM bank_accounts a LEFT JOIN businesses b ON b.account_id = a.id WHERE a.household_id = $1`,
     [householdId],
   );
@@ -37,7 +37,7 @@ export async function detectTransfers(q: Queryable, householdId: number, recheck
     const inBook = new Set(own.map((a) => a.id));
     const marked = findTransfers(
       rows.filter((r) => inBook.has(r.accountId)),
-      new Map(own.map((a) => [a.id, a.number])),
+      own,
     );
     for (const [id, other] of marked) found.set(id, other);
   }

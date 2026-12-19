@@ -95,7 +95,14 @@ export async function noSidewaysScroll(page: Page) {
 
 /** An invented mBank statement: [date, title, counterparty, amount, balance?] per row, newest first like the bank. */
 export function mbankFile(
-  rows: [date: string, title: string, counterparty: string, amount: number, balance?: number][],
+  rows: [
+    date: string,
+    title: string,
+    counterparty: string,
+    amount: number,
+    balance?: number,
+    counterAccount?: string,
+  ][],
   account = '11 1140 2004 0000 3002 0000 0001',
   name = 'mbank.csv',
 ) {
@@ -108,8 +115,8 @@ export function mbankFile(
     'PLN;',
     '#Data operacji;#Data księgowania;#Opis operacji;#Tytuł;#Nadawca/Odbiorca;#Numer konta;#Kwota;#Saldo po operacji;',
     ...rows.map(
-      ([d, title, who, amount, balance]) =>
-        `${d};${d};OPERACJA;${title};${who};;${money(amount)};${balance === undefined ? '' : money(balance)};`,
+      ([d, title, who, amount, balance, number = '']) =>
+        `${d};${d};OPERACJA;${title};${who};${number};${money(amount)};${balance === undefined ? '' : money(balance)};`,
     ),
   ];
   return { name, mimeType: 'text/csv', buffer: Buffer.from(lines.join('\n') + '\n') };

@@ -173,20 +173,32 @@ export interface TransferCandidate {
 const DAY = 86_400_000;
 const days = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / DAY;
 
+export interface OwnAccount {
+  id: number;
+  number: string;
+  owner: number | null;
+}
+
 /**
  * Money moved between one's own accounts: a row whose other side is an own account number, or an
  * outflow and an inflow of the same amount in two own accounts at most 3 days apart.
- * Returns transaction id -> the account on the other side.
+ * Several people may keep accounts with one number; the other side is then the account of the same owner,
+ * else the oldest one. Returns transaction id -> the account on the other side.
  */
-export function findTransfers(
-  rows: TransferCandidate[],
-  ownNumbers: Map<number, string>,
-): Map<number, number> {
+export function findTransfers(rows: TransferCandidate[], accounts: OwnAccount[]): Map<number, number> {
   const out = new Map<number, number>();
-  const numbers = new Map([...ownNumbers].filter(([, n]) => n).map(([id, n]) => [n, id]));
+  const owner = new Map(accounts.map((a) => [a.id, a.owner]));
+  const rank = (from: number, to: number) => (owner.get(from) === owner.get(to) ? 0 : 1);
+  const better = (from: number, a: number, b: number) => rank(from, a) - rank(from, b) || a - b;
   for (const r of rows) {
-    const other = numbers.get(r.counterAccount);
-    if (other !== undefined && other !== r.accountId) out.set(r.id, other);
+    if (!r.counterAccount) continue;
+    let other: number | undefined;
+    for (const a of accounts) {
+      if (a.number !== r.counterAccount || a.id === r.accountId) continue;
+      if (other === undefined || better(r.accountId, a.id, other) < 0) other = a.id;
+    }
+    if (other !== undefined && !accounts.some((a) => a.id === r.accountId && a.number === r.counterAccount))
+      out.set(r.id, other);
   }
   const inflows = rows.filter((r) => r.amount > 0);
   const outflows = rows
@@ -199,7 +211,9 @@ export function findTransfers(
       if (used.has(i.id) || i.accountId === o.accountId || Math.abs(i.amount + o.amount) > 0.001) continue;
       const gap = days(i.date, o.date);
       if (gap > 3) continue;
-      if (!match || gap < days(match.date, o.date)) match = i;
+      const diff = match ? gap - days(match.date, o.date) : -1;
+      if (!match || diff < 0 || (diff === 0 && better(o.accountId, i.accountId, match.accountId) < 0))
+        match = i;
     }
     if (match) {
       used.add(match.id);

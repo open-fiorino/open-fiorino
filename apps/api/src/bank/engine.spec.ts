@@ -77,10 +77,10 @@ describe('findTransfers', () => {
     amount,
     counterAccount,
   });
-  const own = new Map([
-    [1, '11111111111111111111111111'],
-    [2, '22222222222222222222222222'],
-  ]);
+  const own = [
+    { id: 1, number: '11111111111111111111111111', owner: 7 },
+    { id: 2, number: '22222222222222222222222222', owner: 7 },
+  ];
 
   it('pairs an outflow with an equal inflow in another own account within 3 days', () => {
     const found = findTransfers(
@@ -123,6 +123,43 @@ describe('findTransfers', () => {
       [1, 2],
     ]);
     expect(findTransfers([tx(1, 1, '2026-12-01', -300, '11111111111111111111111111')], own).size).toBe(0);
+  });
+
+  describe('when two people keep accounts with one number', () => {
+    const shared = '22222222222222222222222222';
+    const accounts = (copy: { id: number; owner: number | null }) => [
+      ...own,
+      { id: copy.id, number: shared, owner: copy.owner },
+    ];
+
+    it('takes the account of the same owner, whichever comes first', () => {
+      const row = [tx(1, 1, '2026-12-01', -300, shared)];
+      expect([...findTransfers(row, accounts({ id: 9, owner: 8 }))]).toEqual([[1, 2]]);
+      expect([...findTransfers(row, [{ id: 9, number: shared, owner: 8 }, ...own])]).toEqual([[1, 2]]);
+      expect([
+        ...findTransfers(
+          [tx(1, 9, '2026-12-01', -300, '11111111111111111111111111')],
+          accounts({ id: 9, owner: 8 }),
+        ),
+      ]).toEqual([[1, 1]]);
+    });
+
+    it('takes the oldest account when no owner matches', () => {
+      const row = [tx(1, 3, '2026-12-01', -300, shared)];
+      const all = [
+        ...accounts({ id: 9, owner: 8 }),
+        { id: 3, number: '33333333333333333333333333', owner: null },
+      ];
+      expect([...findTransfers(row, all)]).toEqual([[1, 2]]);
+    });
+
+    it('pairs equal amounts with the account of the same owner', () => {
+      const rows = [tx(1, 1, '2026-12-01', -500), tx(3, 9, '2026-12-02', 500), tx(2, 2, '2026-12-02', 500)];
+      expect([...findTransfers(rows, accounts({ id: 9, owner: 8 }))].sort((a, b) => a[0] - b[0])).toEqual([
+        [1, 2],
+        [2, 1],
+      ]);
+    });
   });
 });
 

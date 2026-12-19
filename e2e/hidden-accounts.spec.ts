@@ -211,6 +211,19 @@ test('a statement with the number of a hidden account answers like an unknown nu
 
   expect((await (await uploadBank(ola.page.request, savingsFile())).json()).accountId).toBe(savings);
 
+  const later = await uploadBank(
+    ola.page.request,
+    mbankFile([['2026-12-15', 'Na oszczędności', '', -200, undefined, SAVINGS]], DAILY, 'osobiste-2.csv'),
+  );
+  expect((await later.json()).transfers).toBe(1);
+  const [paired] = await sql<{ other: string }>(
+    `SELECT transfer_account_id AS other FROM bank_tx WHERE account_id = $1 AND amount = -200`,
+    [daily],
+  );
+  expect(Number(paired.other)).toBe(savings);
+  expect(await totals(jan.page.request, daily)).toEqual({ expenses: 720, transfers: 0 });
+  expect((await totals(ola.page.request, daily)).transfers).toBe(2);
+
   const visible = await uploadBank(j, mbankFile([['2026-12-01', 'Coś', '', -1]], DAILY));
   expect(visible.status()).toBe(403);
 });

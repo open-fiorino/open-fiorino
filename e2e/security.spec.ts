@@ -384,6 +384,38 @@ test('one user cannot see or change the loans of another', async ({ browser }) =
   ).toBe(404);
   expect((await b.request.delete(`/api/loans/${loan.id}/events/${event.id}`)).status()).toBe(404);
   expect((await b.request.delete(`/api/loans/${loan.id}`)).status()).toBe(404);
+  const statement = await (
+    await uploadBank(
+      a.request,
+      mbankFile([['2024-02-15', 'Rata', '', -85.61]], '11 1140 2004 0000 3002 0000 7101'),
+    )
+  ).json();
+  const tx = (await (await a.request.get(`/api/bank/transactions?account=${statement.accountId}`)).json())
+    .items[0];
+  const [envelope] = (await (await a.request.get('/api/loans/choices')).json()).envelopes;
+  const me = await (await a.request.get('/api/auth/me')).json();
+  expect((await b.request.get(`/api/loans/payment/${tx.id}`)).status()).toBe(404);
+  expect((await b.request.post(`/api/loans/${loan.id}/payments`, { data: { txId: tx.id } })).status()).toBe(
+    404,
+  );
+  expect((await b.request.delete(`/api/loans/${loan.id}/payments/${tx.id}`)).status()).toBe(404);
+  const choices = await (await b.request.get('/api/loans/choices')).json();
+  expect(choices.people.map((p: { id: number }) => p.id)).not.toContain(me.id);
+  expect(choices.accounts).toEqual([]);
+  const own = { name: 'Mój', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' };
+  expect(
+    (await b.request.post('/api/loans', { data: { ...own, accountId: statement.accountId } })).status(),
+  ).toBe(404);
+  expect((await b.request.post('/api/loans', { data: { ...own, payer: me.id } })).status()).toBe(400);
+  if (envelope) {
+    expect((await b.request.post('/api/loans', { data: { ...own, envelopeId: envelope.id } })).status()).toBe(
+      404,
+    );
+  }
+  const mine = await (await b.request.post('/api/loans', { data: own })).json();
+  expect((await b.request.post(`/api/loans/${mine.id}/payments`, { data: { txId: tx.id } })).status()).toBe(
+    404,
+  );
   const kept = await (await a.request.get(`/api/loans/${loan.id}`)).json();
   expect(kept.events).toHaveLength(1);
   expect(kept.loan.name).toBe('Dom');

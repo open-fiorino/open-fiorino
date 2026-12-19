@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { mbankFile, signUp, uploadBank } from './helpers';
+import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
 import { LONG, seed, VIEWS } from './seed';
 
 const WIDTHS = [360, 390, 768, 1024, 1280, 1680];
@@ -186,4 +186,50 @@ test('a sheet on a phone is as tall as its content, and removing a jar asks firs
   await page.getByRole('button', { name: 'Usuń skarbonkę' }).click();
   await page.getByRole('button', { name: 'Usuń na pewno' }).click();
   await expect(page.getByText('Skarbonka Wakacje usunięta.')).toBeVisible();
+});
+
+test('a loan installment in the transaction panel holds with long names', async ({ page }) => {
+  await signUp(page);
+  const account = await (
+    await page.request.post('/api/bank/accounts', { data: { name: LONG.slice(0, 60) } })
+  ).json();
+  const day = Math.min(new Date().getUTCDate(), 28);
+  const loan = await (
+    await page.request.post('/api/loans', {
+      data: {
+        name: LONG.slice(0, 60),
+        amount: 1_380_000,
+        firstDue: '2022-10-15',
+        months: 360,
+        rate: 7.05,
+        kind: 'equal',
+        accountId: account.id,
+        dueDay: day,
+      },
+    })
+  ).json();
+  const { installment } = await (await page.request.get(`/api/loans/${loan.id}`)).json();
+  await page.request.post('/api/bank/transactions', {
+    data: { accountId: account.id, date: installment.due, amount: -installment.payment, description: LONG },
+  });
+  await page.goto('/transakcje');
+  await page.getByRole('button', { name: `Szczegóły: ${LONG}` }).click();
+  const panel = page.getByRole('dialog', { name: 'Transakcja' });
+  await expect(panel.getByRole('heading', { name: 'Rata kredytu' })).toBeVisible();
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(60);
+    const over = await panel.locator('app-tx-installment').evaluate((e) =>
+      [e, ...e.querySelectorAll('*')]
+        .filter((x) => {
+          const st = getComputedStyle(x);
+          return x.scrollWidth > x.clientWidth + 2 && st.overflow === 'visible' && st.display !== 'inline';
+        })
+        .map((x) => `<${x.tagName.toLowerCase()}.${x.className}> ${(x.textContent ?? '').slice(0, 40)}`),
+    );
+    expect(over, `@${width}`).toEqual([]);
+    await noSidewaysScroll(page);
+  }
+  const { violations } = await new AxeBuilder({ page }).include('app-tx-installment').analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
 });

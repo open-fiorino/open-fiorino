@@ -89,8 +89,18 @@ export async function seed(page: Page): Promise<string[]> {
       data: { name: LONG.slice(0, 60), kind, amount, cycle: 'quarterly', anchor: tomorrow },
     });
   }
+  const payAccount = await (
+    await page.request.post('/api/bank/accounts', { data: { name: `Raty ${LONG}`.slice(0, 60) } })
+  ).json();
+  const choices = await (await page.request.get('/api/loans/choices')).json();
+  const me = await (await page.request.get('/api/auth/me')).json();
+  const payDay = Math.min(new Date().getUTCDate(), 28);
   const loan = await page.request.post('/api/loans', {
     data: {
+      payer: me.id,
+      accountId: payAccount.id,
+      dueDay: payDay,
+      envelopeId: choices.envelopes.find((e: { name: string }) => e.name === LONG.slice(0, 40)).id,
       name: 'Kredyt hipoteczny na mieszkanie',
       bank: 'Bank Przykład',
       amount: 1_380_000,
@@ -107,6 +117,15 @@ export async function seed(page: Page): Promise<string[]> {
       feePercent: 1,
       feeUntil: '2027-09-30',
       homeValue: 1_999_999.99,
+    },
+  });
+  const { installment } = await (await page.request.get(`/api/loans/${(await loan.json()).id}`)).json();
+  await page.request.post('/api/bank/transactions', {
+    data: {
+      accountId: payAccount.id,
+      date: installment.due,
+      amount: -installment.payment,
+      description: LONG,
     },
   });
   await page.request.put('/api/savings', { data: { jars: true, payFirst: true, week52: true } });

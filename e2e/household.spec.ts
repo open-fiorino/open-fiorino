@@ -393,6 +393,21 @@ test('a loan below the full level shows its balance but not its schedule or chan
   }
 });
 
+test('the loan form offers accounts seen in full; an installment answers like its transaction', async () => {
+  for (const p of people) {
+    const r = p.page.request;
+    const choices = await r.get('/api/loans/choices');
+    expect(choices.status(), p.name).toBe(200);
+    const offered = (await choices.json()).accounts.map((a: { id: number }) => a.id);
+    for (const a of accounts.filter((x) => x.kind === 'bank')) {
+      const at = `${p.name} / ${a.label}`;
+      const full = seen(p, a) === 'full';
+      expect(offered.includes(a.id), at).toBe(full);
+      expect((await r.get(`/api/loans/payment/${a.row}`)).status(), at).toBe(full ? 200 : 404);
+    }
+  }
+});
+
 test('envelopes, categories and rules belong to the household; spending counts what each sees', async () => {
   const [ola] = people;
   await ola.page.request.post('/api/envelopes', {

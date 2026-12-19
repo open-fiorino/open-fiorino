@@ -181,6 +181,10 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/loans/:id/events/:eventId': at('accounts', { ids: { id: 'loans', eventId: 'loan_events' } }),
   'GET /api/loans/:id/simulate': at('accounts', { ids: { id: 'loans' }, query: 'amount=100' }),
   'GET /api/loans/:id/annex': at('accounts', { ids: { id: 'loans' }, query: 'cost=100&rate=5&months=60' }),
+  'GET /api/loans/choices': at('accounts'),
+  'GET /api/loans/payment/:txId': at('accounts', { ids: { txId: 'bank_tx' } }),
+  'POST /api/loans/:id/payments': at('accounts', { ids: { id: 'loans' }, body: { txId: 1 } }),
+  'DELETE /api/loans/:id/payments/:txId': at('accounts', { ids: { id: 'loans', txId: 'bank_tx' } }),
 
   'GET /api/reports/:year': at('accounts', { values: YEAR }),
   'GET /api/reports/:year/csv': at('accounts', { values: YEAR, query: 'tab=rok' }),

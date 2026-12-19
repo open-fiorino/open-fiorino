@@ -6,6 +6,8 @@ import {
   normalizeText,
   proposeCategory,
   splitError,
+  personalLines,
+  revealDay,
   suggestPattern,
   withOccurrence,
 } from './engine.js';
@@ -194,5 +196,40 @@ describe('proposeCategory', () => {
     expect(
       proposeCategory({ description: 'PAYPAL *STEAM', counterparty: '' }, [h('Biedronka', 1)]),
     ).toBeNull();
+  });
+});
+
+describe('revealDay', () => {
+  it('counts days after the purchase, across a month and a year', () => {
+    expect(revealDay('2026-12-17', 14)).toBe('2026-12-31');
+    expect(revealDay('2026-12-20', 14)).toBe('2027-01-03');
+    expect(revealDay('2028-02-28', 1)).toBe('2028-02-29');
+  });
+
+  it('is null when shown only by hand', () => {
+    expect(revealDay('2026-12-17', null)).toBeNull();
+  });
+});
+
+describe('personalLines', () => {
+  const people = [
+    { id: 2, name: 'Ola' },
+    { id: 3, name: 'Jan' },
+  ];
+
+  it('has a line for every person, also at zero', () => {
+    expect(personalLines(people, [])).toEqual([
+      { userId: 2, name: 'Ola', amount: 0 },
+      { userId: 3, name: 'Jan', amount: 0 },
+    ]);
+  });
+
+  it('adds the sums of a person in cents', () => {
+    const sums = [
+      { userId: 3, amount: 0.1 },
+      { userId: 3, amount: 0.2 },
+      { userId: 9, amount: 50 },
+    ];
+    expect(personalLines(people, sums)[1]).toEqual({ userId: 3, name: 'Jan', amount: 0.3 });
   });
 });

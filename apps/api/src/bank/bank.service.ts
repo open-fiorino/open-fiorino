@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Access, type Level, type Member, requireWrite, type Scope } from '../common/access.js';
+import {
+  Access,
+  hiddenFrom,
+  type Level,
+  type Member,
+  personalRow,
+  requireWrite,
+  type Scope,
+  seenTx,
+} from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
@@ -25,10 +34,17 @@ import {
   type Statement,
   StatementFormatError,
 } from './parsers/index.js';
+import { PrivacyService } from './privacy.service.js';
 import { detectTransfers } from './transfers.js';
 
 const UNSPLIT = 'NOT EXISTS (SELECT 1 FROM bank_tx_splits s WHERE s.tx_id = t.id)';
 export const TAG_LENGTH = 30;
+
+/** Who a transaction is hidden from and until when, for the people who still see it; null when it is not hidden. */
+const PRIVACY = `(SELECT json_build_object('by', min(b.name), 'byId', min(h.hidden_by), 'until', min(h.until),
+    'from', json_agg(json_build_object('id', u.id, 'name', u.name) ORDER BY u.name))
+  FROM tx_hidden h JOIN users u ON u.id = h.user_id JOIN users b ON b.id = h.hidden_by
+  WHERE h.tx_id = t.id AND (h.until IS NULL OR h.until > current_date) HAVING count(*) > 0)`;
 
 const KIND = `CASE WHEN t.transfer THEN 'transfer' WHEN t.amount < 0 THEN 'expense' ELSE 'income' END`;
 
@@ -45,8 +61,12 @@ export const TRANSACTIONS: ListSpec = {
                      'source', d.source)
               FROM bank_tx d LEFT JOIN imports i ON i.id = d.import_id
               WHERE d.account_id = t.account_id AND d.date = t.date AND d.amount = t.amount AND d.id < t.id
-                AND d.import_id IS DISTINCT FROM t.import_id ORDER BY d.id LIMIT 1) END AS duplicate`,
-  from: `bank_tx t JOIN bank_accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id`,
+                AND d.import_id IS DISTINCT FROM t.import_id
+                AND NOT EXISTS (SELECT 1 FROM tx_hidden h WHERE h.tx_id = d.id)
+              ORDER BY d.id LIMIT 1) END AS duplicate,
+           ${personalRow('t')} AS personal, ${PRIVACY} AS privacy`,
+  from: (s) =>
+    `${s.bankTx()} t JOIN bank_accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id`,
   scope: (s) => s.accounts('bank', 't.account_id'),
   key: 't.id',
   sort: { date: 't.date', amount: 't.amount' },
@@ -58,7 +78,7 @@ export const TRANSACTIONS: ListSpec = {
       schema: z.coerce.number().int().positive(),
       sql: '?::bigint IN (SELECT p.category_id FROM bank_tx_parts p WHERE p.tx_id = t.id)',
     },
-    uncategorized: filter.flag(`t.category_id IS NULL AND ${UNSPLIT}`),
+    uncategorized: filter.flag(`t.category_id IS NULL AND ${UNSPLIT} AND NOT ${personalRow('t')}`),
     noEnvelope: filter.flag(
       `EXISTS (SELECT 1 FROM bank_tx_parts p WHERE p.tx_id = t.id
          AND NOT EXISTS (SELECT 1 FROM envelope_categories ec WHERE ec.category_id = p.category_id))`,
@@ -137,6 +157,7 @@ export class BankService {
     private readonly lists: Lists,
     private readonly access: Access,
     private readonly sync: PriceSync,
+    private readonly privacy: PrivacyService,
   ) {}
 
   async transactions(m: Member | Scope, query: ListQuery) {
@@ -167,10 +188,10 @@ export class BankService {
               CASE WHEN a.balance IS NULL THEN NULL ELSE a.balance + coalesce(
                 (SELECT sum(t.amount) FROM bank_tx t WHERE t.account_id = a.id AND t.date > a.balance_date), 0)
               END AS balance,
-              (SELECT count(*) FROM bank_tx t WHERE t.account_id = a.id) AS count,
+              (SELECT count(*) FROM ${seenTx('$2')} t WHERE t.account_id = a.id) AS count,
               fx_rate(a.currency, current_date) AS rate
        FROM bank_accounts a WHERE a.id = ANY($1::bigint[]) ORDER BY a.cash, a.name, a.id`,
-      [scope.ids('bank', 'balance')],
+      [scope.ids('bank', 'balance'), scope.member.id],
     );
     return rows.map((a) => {
       const level = scope.level('bank', a.id);
@@ -356,6 +377,11 @@ export class BankService {
         m.householdId,
         added.map((a) => a.id),
       );
+      await this.privacy.hideByRule(
+        q,
+        m.householdId,
+        added.map((a) => a.id),
+      );
       const transfers = await detectTransfers(q, m.householdId);
       return {
         id: imp.id,
@@ -405,6 +431,7 @@ export class BankService {
         ],
       );
       if (!item.categoryId) await this.recategorize(q, m.householdId, [row.id]);
+      await this.privacy.hideByRule(q, m.householdId, [row.id]);
       await detectTransfers(q, m.householdId);
       const [saved] = await q.query<{ categoryId: number | null; transfer: boolean }>(
         'SELECT category_id AS "categoryId", transfer FROM bank_tx WHERE id = $1',
@@ -424,15 +451,15 @@ export class BankService {
   async bulk(m: Member, ids: number[], action: BulkAction): Promise<{ changed: number }> {
     const scope = await this.access.scope(m);
     return this.db.tx(async (q) => {
-      await this.writable(q, scope, ids);
+      await this.writable(q, scope, ids, m.id);
       if ('categoryId' in action) {
-        return {
-          changed: await this.setCategories(
-            q,
-            m.householdId,
-            ids.map((id) => ({ id, categoryId: action.categoryId })),
-          ),
-        };
+        const changed = await this.setCategories(
+          q,
+          m.householdId,
+          ids.map((id) => ({ id, categoryId: action.categoryId })),
+        );
+        await this.privacy.hideByRule(q, m.householdId, ids, m.id);
+        return { changed };
       }
       if ('tag' in action) {
         const rows = await q.query(
@@ -469,8 +496,16 @@ export class BankService {
         q,
         scope,
         items.map((i) => i.id),
+        m.id,
       );
-      return { changed: await this.setCategories(q, m.householdId, items) };
+      const changed = await this.setCategories(q, m.householdId, items);
+      await this.privacy.hideByRule(
+        q,
+        m.householdId,
+        items.map((i) => i.id),
+        m.id,
+      );
+      return { changed };
     });
   }
 
@@ -490,8 +525,9 @@ export class BankService {
       `SELECT t.id, t.date, t.amount, t.description, t.counterparty, a.name AS account, a.currency, pln(t) AS pln
        FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
        WHERE t.account_id = ANY($1::bigint[]) AND t.category_id IS NULL AND NOT t.transfer AND ${UNSPLIT}
+         AND NOT ${hiddenFrom('t.id', '$2')}
        ORDER BY t.date DESC, t.id DESC`,
-      [scope.ids('bank', 'write')],
+      [scope.ids('bank', 'write'), m.id],
     );
     const history = await this.db.query<{
       description: string;
@@ -500,8 +536,8 @@ export class BankService {
       date: string;
     }>(
       `SELECT t.description, t.counterparty, t.category_id AS "categoryId", t.date FROM bank_tx t
-       WHERE t.account_id = ANY($1::bigint[]) AND t.category_id IS NOT NULL`,
-      [scope.ids('bank')],
+       WHERE t.account_id = ANY($1::bigint[]) AND t.category_id IS NOT NULL AND NOT ${hiddenFrom('t.id', '$2')}`,
+      [scope.ids('bank'), m.id],
     );
     const names = new Map(
       (
@@ -525,8 +561,9 @@ export class BankService {
   async tags(m: Member): Promise<string[]> {
     const scope = await this.access.scope(m);
     const rows = await this.db.query<{ tag: string }>(
-      `SELECT DISTINCT unnest(tags) AS tag FROM bank_tx WHERE account_id = ANY($1::bigint[]) ORDER BY 1`,
-      [scope.ids('bank')],
+      `SELECT DISTINCT unnest(tags) AS tag FROM bank_tx
+       WHERE account_id = ANY($1::bigint[]) AND NOT ${hiddenFrom('id', '$2')} ORDER BY 1`,
+      [scope.ids('bank'), m.id],
     );
     return rows.map((r) => r.tag);
   }
@@ -544,8 +581,9 @@ export class BankService {
         counterparty: string;
         amount: number;
       }>(
-        'SELECT account_id AS "accountId", description, counterparty, amount FROM bank_tx WHERE id = $1 FOR UPDATE',
-        [id],
+        `SELECT account_id AS "accountId", description, counterparty, amount FROM bank_tx
+         WHERE id = $1 AND NOT ${hiddenFrom('id', '$2')} FOR UPDATE`,
+        [id, m.id],
       );
       scope.needRow('bank', tx?.accountId, 'write', 'Nie ma takiej transakcji.');
       if (patch.transfer !== undefined) {
@@ -561,6 +599,7 @@ export class BankService {
       );
       if (patch.split !== undefined) {
         await this.split(q, m.householdId, id, tx!.amount, patch.split);
+        await this.privacy.hideByRule(q, m.householdId, [id], m.id);
         return { changed: 0 };
       }
       if (patch.categoryId === undefined) return { changed: 0 };
@@ -586,8 +625,12 @@ export class BankService {
         matches ? 'rule' : patch.categoryId === null ? null : 'user',
       ]);
       const changed = rule
-        ? await this.recategorize(q, m.householdId, undefined, scope.whole.ids('bank'))
+        ? await this.recategorize(q, m.householdId, undefined, {
+            accounts: scope.whole.ids('bank'),
+            viewer: m.id,
+          })
         : 0;
+      if (patch.categoryId !== null) await this.privacy.hideByRule(q, m.householdId, [id], m.id);
       return { changed };
     }, dryRun);
   }
@@ -617,10 +660,11 @@ export class BankService {
     await q.query(`UPDATE bank_tx SET category_id = NULL, category_by = 'user' WHERE id = $1`, [id]);
   }
 
-  private async writable(q: Queryable, scope: Scope, ids: number[]) {
+  private async writable(q: Queryable, scope: Scope, ids: number[], viewer: number) {
     const rows = await q.query<{ id: number; accountId: number }>(
-      'SELECT id, account_id AS "accountId" FROM bank_tx WHERE id = ANY($1::bigint[]) FOR UPDATE',
-      [ids],
+      `SELECT id, account_id AS "accountId" FROM bank_tx
+       WHERE id = ANY($1::bigint[]) AND NOT ${hiddenFrom('id', '$2')} FOR UPDATE`,
+      [ids, viewer],
     );
     const accounts = new Map(rows.map((r) => [r.id, r.accountId]));
     for (const id of ids) scope.needRow('bank', accounts.get(id), 'write', 'Nie ma takiej transakcji.');
@@ -783,9 +827,14 @@ export class BankService {
 
   /**
    * Applies the household's rules to every transaction not categorized by hand (or only to `ids`).
-   * Returns how many changed, counting only accounts in `seen` when given.
+   * Returns how many changed, counting only what `seen.viewer` sees on accounts `seen.accounts` when given.
    */
-  private async recategorize(q: Queryable, householdId: number, ids?: number[], seen?: number[]) {
+  private async recategorize(
+    q: Queryable,
+    householdId: number,
+    ids?: number[],
+    seen?: { accounts: number[]; viewer: number },
+  ) {
     if (ids && !ids.length) return 0;
     const rules = await this.loadRules(q, householdId);
     const rows = await q.query<{
@@ -794,16 +843,19 @@ export class BankService {
       description: string;
       counterparty: string;
       categoryId: number | null;
+      hidden: boolean;
     }>(
-      `SELECT t.id, t.account_id AS "accountId", t.description, t.counterparty, t.category_id AS "categoryId"
+      `SELECT t.id, t.account_id AS "accountId", t.description, t.counterparty, t.category_id AS "categoryId",
+              ${hiddenFrom('t.id', '$3')} AS hidden
        FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
        WHERE a.household_id = $1 AND t.category_by IS DISTINCT FROM 'user' AND ($2::bigint[] IS NULL OR t.id = ANY($2))`,
-      [householdId, ids ?? null],
+      [householdId, ids ?? null, seen?.viewer ?? null],
     );
     const changes = rows
       .map((r) => ({
         id: r.id,
         accountId: r.accountId,
+        hidden: r.hidden,
         before: r.categoryId,
         after: categorize(r.description, r.counterparty, rules),
       }))
@@ -815,6 +867,8 @@ export class BankService {
         [changes.map((c) => c.id), changes.map((c) => c.after)],
       );
     }
-    return seen ? changes.filter((c) => seen.includes(c.accountId)).length : changes.length;
+    return seen
+      ? changes.filter((c) => !c.hidden && seen.accounts.includes(c.accountId)).length
+      : changes.length;
   }
 }

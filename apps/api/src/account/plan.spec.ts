@@ -35,7 +35,8 @@ describe('exportPlan', () => {
     expect(plan.find((p) => p.table === 'bank_tx')?.where).toBe(
       '(t.account_id IS NULL OR t.account_id = ANY({bank}::bigint[])) AND (t.import_id IS NULL OR ' +
         't.import_id IN (SELECT p0.id FROM imports p0 WHERE (p0.household_id IS NULL OR p0.household_id = {household}::bigint) ' +
-        'AND (p0.bank_account_id IS NULL OR p0.bank_account_id = ANY({bank}::bigint[]))))',
+        'AND (p0.bank_account_id IS NULL OR p0.bank_account_id = ANY({bank}::bigint[])))) ' +
+        'AND NOT tx_hidden_from(t.id, {user}::bigint)',
     );
   });
 });

@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, requireWrite, type Scope, seesPersonal } from '../common/access.js';
+import { Access, type Member, requireWrite, type Scope, seenParts, seesPersonal } from '../common/access.js';
+import { personalLines } from '../bank/engine.js';
+import { householdOthers } from '../bank/privacy.service.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { addMonths, GROUPS, monthRange, movePlan, propose, summarize } from './engine.js';
 
@@ -96,11 +98,19 @@ export class EnvelopesService {
        WHERE e.household_id = $1 AND ${seesPersonal('e.user_id', scope.member)} ORDER BY e.name, e.id`,
       [householdId, from],
     );
-    const spending = await this.spending(this.db, scope, from, to);
+    const [spending, others] = await Promise.all([
+      this.spending(this.db, scope, from, to),
+      householdOthers(this.db, scope.member),
+    ]);
     const outside = spending.get(null) ?? { spent: 0, count: 0 };
+    const personal = personalLines(
+      others,
+      [...spending.personal].map(([userId, amount]) => ({ userId, amount })),
+    );
     const { envelopes, totals } = summarize(
       rows.map((r) => ({ id: r.id, plan: r.plan, spent: spending.get(r.id)?.spent ?? 0 })),
       outside.spent,
+      personal.reduce((s, p) => s + p.amount, 0),
     );
     const [prev] = await this.db.query(
       `SELECT 1 FROM envelope_plans p JOIN envelopes e ON e.id = p.envelope_id
@@ -123,6 +133,7 @@ export class EnvelopesService {
         count: spending.get(r.id)?.count ?? 0,
       })),
       unassigned: { amount: totals.unassigned, count: outside.count },
+      personal,
       totals,
       noRate: [...spending.values()].reduce((n, r) => n + r.noRate, 0),
     };
@@ -135,11 +146,11 @@ export class EnvelopesService {
     const last = addMonths(m, -1);
     const spending = await this.db.query<{ categoryId: number; name: string; spent: number }>(
       `SELECT c.id AS "categoryId", c.name, coalesce(sum(-t.pln), 0) AS spent
-       FROM bank_tx_parts t JOIN categories c ON c.id = t.category_id
+       FROM ${seenParts('$4')} t JOIN categories c ON c.id = t.category_id
        WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING}
          AND NOT EXISTS (SELECT 1 FROM envelope_categories ec WHERE ec.category_id = c.id)
        GROUP BY c.id, c.name`,
-      [scope.home(), monthRange(first).from, monthRange(last).to],
+      [scope.home(), monthRange(first).from, monthRange(last).to, scope.member.id],
     );
     return { from: first, to: last, items: propose(spending, 3) };
   }
@@ -249,16 +260,31 @@ export class EnvelopesService {
     return { id: row.id };
   }
 
-  /** Spending of a period by envelope from home accounts seen in full; `null` is spending outside every envelope. */
+  /**
+   * Spending of a period by envelope from home accounts seen in full; `null` is spending outside every envelope.
+   * Purchases hidden from the member count only in `personal`, by the person who hid them.
+   */
   private async spending(q: Queryable, scope: Scope, from: string, to: string) {
-    const rows = await q.query<{ envelopeId: number | null; spent: number; count: number; noRate: number }>(
-      `SELECT ec.envelope_id AS "envelopeId", coalesce(sum(-t.pln), 0) AS spent, count(DISTINCT t.tx_id) AS count,
+    const rows = await q.query<{
+      envelopeId: number | null;
+      hiddenBy: number | null;
+      spent: number;
+      count: number;
+      noRate: number;
+    }>(
+      `SELECT ec.envelope_id AS "envelopeId", t.hidden_by AS "hiddenBy",
+              coalesce(sum(-t.pln), 0) AS spent, count(DISTINCT t.tx_id) AS count,
               count(DISTINCT t.tx_id) FILTER (WHERE t.pln IS NULL) AS "noRate"
-       FROM bank_tx_parts t LEFT JOIN envelope_categories ec ON ec.category_id = t.category_id
-       WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} GROUP BY ec.envelope_id`,
-      [scope.home(), from, to],
+       FROM ${seenParts('$4')} t LEFT JOIN envelope_categories ec ON ec.category_id = t.category_id
+       WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} GROUP BY 1, 2`,
+      [scope.home(), from, to, scope.member.id],
     );
-    return new Map(rows.map((r) => [r.envelopeId, r]));
+    const personal = new Map(
+      rows.filter((r) => r.hiddenBy !== null).map((r) => [Number(r.hiddenBy), Number(r.spent)]),
+    );
+    return Object.assign(new Map(rows.filter((r) => r.hiddenBy === null).map((r) => [r.envelopeId, r])), {
+      personal,
+    });
   }
 
   /** Sets the categories of an envelope. A category belongs to at most one envelope. */

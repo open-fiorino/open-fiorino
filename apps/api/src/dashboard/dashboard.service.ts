@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { BankService } from '../bank/bank.service.js';
-import { Access, type Member, type Scope } from '../common/access.js';
+import { Access, type Member, type Scope, seenTx } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
@@ -49,9 +49,9 @@ export class DashboardService {
         this.bank.totals(scope, list({ uncategorized: true, kind: ['expense'] })),
         this.db.query<{ id: number; name: string; lastDate: string }>(
           `SELECT a.id, a.name, max(t.date) AS "lastDate" FROM bank_accounts a
-         JOIN bank_tx t ON t.account_id = a.id AND t.source = 'file'
+         JOIN ${seenTx('$2')} t ON t.account_id = a.id AND t.source = 'file'
          WHERE a.id = ANY($1::bigint[]) AND NOT a.cash GROUP BY a.id, a.name`,
-          [scope.ids('bank')],
+          [scope.ids('bank'), scope.member.id],
         ),
         this.savings.forDashboard(scope, day),
       ]);

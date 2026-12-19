@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { z, type ZodType } from 'zod';
 import { Db } from '../db/db.service.js';
-import { Access, type Kind, type Member, type Need, Scope, seesFeedback } from './access.js';
+import { Access, type Kind, type Member, type Need, Scope, seenTx, seesFeedback } from './access.js';
 import { ValidQuery } from './zod.js';
 
 /** One query-string filter: how to read it and which SQL condition it becomes (`?` is the value). */
@@ -36,7 +36,8 @@ export const filter = {
 
 export interface ListSpec {
   select: string;
-  from: string;
+  /** A function when the rows depend on who asks, e.g. `s.bankTx()` in place of `bank_tx`. */
+  from: string | ((s: ScopeSql) => string);
   /** Which rows the member may see, built only from the helpers of `ScopeSql`. */
   scope: (s: ScopeSql) => string;
   /** Unique column that settles ties, so pages never overlap. */
@@ -75,6 +76,8 @@ export interface ScopeSql {
   member(column: string): string;
   /** Feedback (table alias) the member may read. */
   feedback(alias: string): string;
+  /** Bank transactions as the member sees them, in place of `bank_tx`. */
+  bankTx(): string;
 }
 
 const BASE = ['page', 'pageSize', 'sort', 'q'];
@@ -117,16 +120,16 @@ export class Lists {
   ) {}
 
   async page<T>(spec: ListSpec, who: Member | Scope, query: ListQuery): Promise<Page<T>> {
-    const { params, bind, condition } = await this.where(spec, who, query);
+    const { params, bind, condition, from } = await this.where(spec, who, query);
     const desc = query.sort.startsWith('-');
     const dir = desc ? 'DESC' : 'ASC';
     const column = spec.sort[query.sort.replace(/^-/, '')];
     const [count] = await this.db.query<{ n: number }>(
-      `SELECT count(*) AS n FROM ${spec.from} WHERE ${condition}`,
+      `SELECT count(*) AS n FROM ${from} WHERE ${condition}`,
       params.slice(),
     );
     const items = await this.db.query<T>(
-      `SELECT ${spec.select} FROM ${spec.from} WHERE ${condition}
+      `SELECT ${spec.select} FROM ${from} WHERE ${condition}
        ORDER BY ${column} ${dir} NULLS LAST, ${spec.key} ${dir}
        LIMIT ${bind(query.pageSize)} OFFSET ${bind((query.page - 1) * query.pageSize)}`,
       params,
@@ -136,8 +139,8 @@ export class Lists {
 
   /** One row of aggregates (`select`) over everything the same query would list. */
   async totals<T>(spec: ListSpec, who: Member | Scope, query: ListQuery, select: string): Promise<T> {
-    const { params, condition } = await this.where(spec, who, query);
-    const [row] = await this.db.query<T>(`SELECT ${select} FROM ${spec.from} WHERE ${condition}`, params);
+    const { params, condition, from } = await this.where(spec, who, query);
+    const [row] = await this.db.query<T>(`SELECT ${select} FROM ${from} WHERE ${condition}`, params);
     return row;
   }
 
@@ -145,14 +148,15 @@ export class Lists {
     const scope = who instanceof Scope ? who : await this.access.scope(who);
     const params: unknown[] = [];
     const bind = (v: unknown) => `$${params.push(v)}`;
-    const where = [
-      `(${spec.scope({
-        household: (c) => `${c} = ${bind(scope.householdId)}::bigint`,
-        accounts: (kind, c, need) => `${c} = ANY(${bind(scope.ids(kind, need))}::bigint[])`,
-        member: (c) => `${c} = ${bind(scope.member.id)}::bigint`,
-        feedback: (f) => seesFeedback(f, `${bind(scope.member.id)}::bigint`),
-      })})`,
-    ];
+    const sql: ScopeSql = {
+      household: (c) => `${c} = ${bind(scope.householdId)}::bigint`,
+      accounts: (kind, c, need) => `${c} = ANY(${bind(scope.ids(kind, need))}::bigint[])`,
+      member: (c) => `${c} = ${bind(scope.member.id)}::bigint`,
+      feedback: (f) => seesFeedback(f, `${bind(scope.member.id)}::bigint`),
+      bankTx: () => seenTx(bind(scope.member.id)),
+    };
+    const from = typeof spec.from === 'string' ? spec.from : spec.from(sql);
+    const where = [`(${spec.scope(sql)})`];
     for (const [name, value] of Object.entries(query.filters)) {
       where.push(spec.filters![name].sql.replace('?', () => bind(value)));
     }
@@ -162,6 +166,6 @@ export class Lists {
         where.push(`(${spec.search.map((c) => `${c} ILIKE ${p}`).join(' OR ')})`);
       }
     }
-    return { params, bind, condition: where.join(' AND ') };
+    return { params, bind, from, condition: where.join(' AND ') };
   }
 }

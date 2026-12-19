@@ -258,3 +258,19 @@ export const seesFeedback = (f: string, user: string) =>
 
 /** SQL: row with person column `column` belongs to person `user` alone, e.g. a chat; nobody else sees it. */
 export const personal = (column: string, user: string) => `${column} = ${user}`;
+
+/**
+ * SQL: bank transactions as person `viewer` (a column or `$n`) sees them, in place of `bank_tx` wherever
+ * anything is shown or summed. Purchases hidden from the viewer come as one row per account, person who
+ * hid them and month (`personalRow`), so sums still match while nothing single can be read.
+ */
+export const seenTx = (viewer: string) => `seen_tx(${viewer}::bigint)`;
+
+/** SQL: row `t` of `seenTx` sums purchases hidden from the viewer; it has no category and cannot be changed. */
+export const personalRow = (t: string) => `${t}.source = 'personal'`;
+
+/** SQL: transaction id `tx` is hidden from person `viewer` today, so for them it does not exist. */
+export const hiddenFrom = (tx: string, viewer: string) => `tx_hidden_from(${tx}, ${viewer}::bigint)`;
+
+/** SQL: `bank_tx_parts` as person `viewer` sees them; hidden purchases are parts without a category, `hidden_by` set. */
+export const seenParts = (viewer: string) => `seen_tx_parts(${viewer}::bigint)`;

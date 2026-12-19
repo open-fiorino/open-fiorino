@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { normalizeText, suggestPattern } from '../bank/engine.js';
-import { Access, type Member, mayWrite } from '../common/access.js';
+import { Access, type Member, mayWrite, personalRow, seenTx } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { addMonths } from '../envelopes/engine.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
@@ -108,13 +108,14 @@ export class BillsService {
       }>(
         `SELECT t.id, t.account_id AS "accountId", t.date, t.amount, t.description, t.counterparty,
                 t.category_id AS "categoryId"
-         FROM bank_tx t WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.date BETWEEN $2 AND $3`,
-        [ids, addDays(day, -HISTORY_DAYS), to],
+         FROM ${seenTx('$4')} t WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer
+           AND NOT ${personalRow('t')} AND t.date BETWEEN $2 AND $3`,
+        [ids, addDays(day, -HISTORY_DAYS), to, scope.member.id],
       ),
       this.db.query<{ id: number; name: string; end: string | null }>(
-        `SELECT a.id, a.name, (SELECT max(t.date) FROM bank_tx t WHERE t.account_id = a.id) AS end
+        `SELECT a.id, a.name, (SELECT max(t.date) FROM ${seenTx('$2')} t WHERE t.account_id = a.id) AS end
          FROM bank_accounts a WHERE a.id = ANY($1::bigint[])`,
-        [ids],
+        [ids, scope.member.id],
       ),
       this.loans.installments(scope, addDays(day, -HISTORY_DAYS), to),
       Promise.all(

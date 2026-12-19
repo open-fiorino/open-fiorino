@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member } from '../common/access.js';
+import { Access, type Member, seenParts, seenTx } from '../common/access.js';
 import { csv, plMoney } from '../common/csv.js';
 import { Db } from '../db/db.service.js';
 import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
@@ -90,30 +90,30 @@ export class ReportsService {
         [full],
       ),
       this.db.query<{ accountId: number; date: string; amount: number }>(
-        `SELECT account_id AS "accountId", date, sum(amount) AS amount FROM bank_tx
+        `SELECT account_id AS "accountId", date, sum(amount) AS amount FROM ${seenTx('$2')}
          WHERE account_id = ANY($1::bigint[]) GROUP BY account_id, date ORDER BY date`,
-        [full],
+        [full, m.id],
       ),
       this.db.one<{ date: string | null }>(
-        'SELECT min(date) AS date FROM bank_tx WHERE account_id = ANY($1::bigint[])',
-        [full],
+        `SELECT min(date) AS date FROM ${seenTx('$2')} WHERE account_id = ANY($1::bigint[])`,
+        [full, m.id],
       ),
       this.db.query<MonthSum & { noRate: number }>(
         `SELECT to_char(t.date, 'YYYY-MM') AS month,
                 coalesce(sum(pln(t)) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
                 coalesce(sum(-pln(t)) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses,
                 count(*) FILTER (WHERE NOT t.transfer AND pln(t) IS NULL) AS "noRate"
-         FROM bank_tx t WHERE t.account_id = ANY($1::bigint[]) AND t.date > $2 AND t.date <= $3 GROUP BY 1`,
-        [full, `${year - 2}-12-31`, end],
+         FROM ${seenTx('$4')} t WHERE t.account_id = ANY($1::bigint[]) AND t.date > $2 AND t.date <= $3 GROUP BY 1`,
+        [full, `${year - 2}-12-31`, end, m.id],
       ),
       this.db.query<CategoryMonth>(
         `SELECT t.category_id AS "categoryId", coalesce(c.name, 'Bez kategorii') AS name,
                 to_char(t.date, 'YYYY-MM') AS month, coalesce(sum(-t.pln), 0) AS expenses
-         FROM bank_tx_parts t LEFT JOIN categories c ON c.id = t.category_id
+         FROM ${seenParts('$4')} t LEFT JOIN categories c ON c.id = t.category_id
          WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount < 0
            AND t.date > $2 AND t.date <= $3
          GROUP BY 1, 2, 3`,
-        [full, `${year - 2}-12-31`, end],
+        [full, `${year - 2}-12-31`, end, m.id],
       ),
       this.investments.series(scope),
       this.loans.schedules(scope),

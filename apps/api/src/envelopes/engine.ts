@@ -39,14 +39,17 @@ export interface MonthSummary {
   spent: number;
   left: number;
   unassigned: number;
+  /** Purchases other people hid from the member, outside every envelope. */
+  personal: number;
   expenses: number;
   over: number;
 }
 
-/** Left per envelope and the month's totals; `unassigned` is spending outside every envelope. */
+/** Left per envelope and the month's totals; `unassigned` is spending outside every envelope, `personal` hidden from the member. */
 export function summarize(
   envelopes: EnvelopeInput[],
   unassigned: number,
+  personal = 0,
 ): { envelopes: EnvelopeState[]; totals: MonthSummary } {
   const states = envelopes.map((e) => {
     const left = zl(cents(e.plan) - cents(e.spent));
@@ -61,7 +64,8 @@ export function summarize(
       spent: zl(spent),
       left: zl(plan - spent),
       unassigned: zl(cents(unassigned)),
-      expenses: zl(spent + cents(unassigned)),
+      personal: zl(cents(personal)),
+      expenses: zl(spent + cents(unassigned) + cents(personal)),
       over: states.filter((e) => e.over).length,
     },
   };

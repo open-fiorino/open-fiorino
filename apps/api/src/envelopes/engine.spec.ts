@@ -33,9 +33,16 @@ describe('summarize', () => {
       spent: 550.3,
       left: 549.7,
       unassigned: 49.7,
+      personal: 0,
       expenses: 600,
       over: 1,
     });
+  });
+
+  it('counts purchases hidden from the member in the month expenses, never in an envelope', () => {
+    const { envelopes, totals } = summarize([{ id: 1, plan: 1000, spent: 400 }], 0, 389);
+    expect(envelopes[0].left).toBe(600);
+    expect(totals).toMatchObject({ spent: 400, personal: 389, expenses: 789 });
   });
 
   it('an envelope spent exactly to zero is not over', () => {

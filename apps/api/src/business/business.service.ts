@@ -3,7 +3,15 @@ import { z } from 'zod';
 import { findTransfers, normalizeText } from '../bank/engine.js';
 import { BankService } from '../bank/bank.service.js';
 import { detectTransfers } from '../bank/transfers.js';
-import { Access, type Level, type Member, mayWrite, requireWrite, type Scope } from '../common/access.js';
+import {
+  Access,
+  type Level,
+  type Member,
+  mayWrite,
+  requireWrite,
+  type Scope,
+  seenTx,
+} from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { addMonths, monthRange } from '../envelopes/engine.js';
 import {
@@ -152,7 +160,9 @@ export class BusinessService {
       ? ((await this.bank.accounts(scope)).find((a) => a.id === b.accountId) ?? null)
       : null;
     const balance = account?.balance ?? null;
-    const txs = b.accountId ? await this.transactions(b.accountId, scope.householdId, month) : [];
+    const txs = b.accountId
+      ? await this.transactions(b.accountId, scope.householdId, month, scope.member.id)
+      : [];
     const flows = monthFlows(txs);
     const payout = flows.get(month)?.payouts ?? 0;
     const base = {
@@ -317,7 +327,7 @@ export class BusinessService {
    * Transactions of a business account from the start of the year before `month`'s, enough for last
    * month's settlement and three months of costs. A payout goes to a home account of the household.
    */
-  private async transactions(accountId: number, householdId: number, month: string) {
+  private async transactions(accountId: number, householdId: number, month: string, viewer: number) {
     const from = `${addMonths(`${Number(month.slice(0, 4)) - 1}-01`, -3)}-01`;
     const to = monthRange(month).to;
     const [rows, home] = await Promise.all([
@@ -332,8 +342,8 @@ export class BusinessService {
       }>(
         `SELECT id, account_id AS "accountId", date, amount, description, counterparty,
                 counter_account AS "counterAccount"
-         FROM bank_tx WHERE account_id = $1 AND date BETWEEN $2 AND $3 ORDER BY date, id`,
-        [accountId, from, to],
+         FROM ${seenTx('$4')} WHERE account_id = $1 AND date BETWEEN $2 AND $3 ORDER BY date, id`,
+        [accountId, from, to, viewer],
       ),
       this.db.query<{ id: number; number: string }>(
         `SELECT a.id, a.number FROM bank_accounts a
@@ -349,8 +359,8 @@ export class BusinessService {
       counterAccount: string;
     }>(
       `SELECT id, account_id AS "accountId", date, amount, counter_account AS "counterAccount"
-       FROM bank_tx WHERE account_id = ANY($1::bigint[]) AND amount > 0 AND date BETWEEN $2 AND $3`,
-      [home.map((a) => a.id), from, to],
+       FROM ${seenTx('$4')} WHERE account_id = ANY($1::bigint[]) AND amount > 0 AND date BETWEEN $2 AND $3`,
+      [home.map((a) => a.id), from, to, viewer],
     );
     const numbers = new Map([[accountId, ''], ...home.map((a) => [a.id, a.number] as [number, string])]);
     const own = rows.filter((r) => r.amount < 0);

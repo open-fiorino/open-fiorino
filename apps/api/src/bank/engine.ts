@@ -274,3 +274,27 @@ export function proposeCategory(
   }
   return null;
 }
+
+/** The day a purchase made on `date` shows again when hidden for `days` (null: until shown by hand). */
+export function revealDay(date: string, days: number | null): string | null {
+  if (days === null) return null;
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * "Wydatki osobiste" of a month: one line for every other person of the household, also at zero,
+ * so whether anything is hidden shows only in the sum and never by a line appearing.
+ */
+export function personalLines(
+  people: { id: number; name: string }[],
+  sums: { userId: number; amount: number }[],
+): { userId: number; name: string; amount: number }[] {
+  return people.map((p) => {
+    const cents = sums
+      .filter((s) => s.userId === p.id)
+      .reduce((a, s) => a + Math.round(Number(s.amount) * 100), 0);
+    return { userId: p.id, name: p.name, amount: cents / 100 };
+  });
+}

@@ -20,6 +20,10 @@ const ROOTS: Record<string, (id: string) => string> = {
   broker_accounts: (id) => `${id} = ANY({broker}::bigint[])`,
   loans: (id) => `${id} = ANY({loan}::bigint[])`,
 };
+/** Rows a table keeps out although their parents are taken: purchases hidden from the person. */
+const EXCEPT: Record<string, (alias: string) => string> = {
+  bank_tx: (alias) => `NOT tx_hidden_from(${alias}.id, {user}::bigint)`,
+};
 /** Described in the export's header, not as tables. */
 const HEADER = new Set(['users', 'households']);
 /** Sign-in sessions and recovery codes only make sense on this server. */
@@ -46,6 +50,7 @@ export function exportPlan(links: Link[]): { table: string; where: string }[] {
   const where = (table: string, alias: string, depth: number): string => {
     const root = ROOTS[table];
     if (root) return root(`${alias}.id`);
+    const except = EXCEPT[table] ? [EXCEPT[table](alias)] : [];
     return links
       .filter((l) => l.table === table && taken.has(l.parent))
       .map((l) => {
@@ -56,6 +61,7 @@ export function exportPlan(links: Link[]): { table: string; where: string }[] {
             : `${column} IN (SELECT p${depth}.${l.key} FROM ${l.parent} p${depth} WHERE ${where(l.parent, `p${depth}`, depth + 1)})`;
         return `(${column} IS NULL OR ${inParent})`;
       })
+      .concat(except)
       .join(' AND ');
   };
   return order.filter((t) => !HEADER.has(t)).map((table) => ({ table, where: where(table, 't', 0) }));

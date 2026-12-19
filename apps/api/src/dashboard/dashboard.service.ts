@@ -74,6 +74,7 @@ export class DashboardService {
         over: month.totals.over,
         noRate: month.noRate,
         duplicates: month.duplicates,
+        buffer: month.buffer,
         ...pace(month.totals.plan, month.totals.spent, day, month.from, month.to),
       },
       methods,

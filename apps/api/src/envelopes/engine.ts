@@ -79,17 +79,102 @@ export function movePlan(
   from: EnvelopeInput,
   to: EnvelopeInput,
   amount: number,
+  limit: 'left' | 'plan' = 'left',
 ): { from: number; to: number } | { error: string } {
   if (from.id === to.id) return { error: 'Wybierz inną kopertę.' };
   const a = cents(amount);
   if (a <= 0) return { error: 'Podaj kwotę większą od zera.' };
-  const free = cents(from.plan) - cents(from.spent);
-  if (a > free) {
-    return free > 0
-      ? { error: `W tej kopercie zostało tylko ${PLN.format(free / 100)} zł.` }
-      : { error: 'W tej kopercie nic nie zostało.' };
+  if (limit === 'plan') {
+    if (a > cents(from.plan)) return { error: 'Tego ruchu nie da się już cofnąć: plan koperty się zmienił.' };
+  } else {
+    const free = cents(from.plan) - cents(from.spent);
+    if (a > free) {
+      return free > 0
+        ? { error: `W tej kopercie zostało tylko ${PLN.format(free / 100)} zł.` }
+        : { error: 'W tej kopercie nic nie zostało.' };
+    }
   }
   return { from: zl(cents(from.plan) - a), to: zl(cents(to.plan) + a) };
+}
+
+export interface Shift {
+  id: number;
+  amount: number;
+}
+
+/**
+ * What the Buffer gives: each wanted amount in order, until the Buffer is empty.
+ * The Buffer never goes below zero, so the last one may get less than it needs.
+ */
+export function cover(wanted: Shift[], free: number): Shift[] {
+  let rest = Math.max(0, cents(free));
+  const out: Shift[] = [];
+  for (const w of wanted) {
+    const a = Math.min(cents(w.amount), rest);
+    if (a <= 0) continue;
+    out.push({ id: w.id, amount: zl(a) });
+    rest -= a;
+  }
+  return out;
+}
+
+/** Overspend per envelope over plan, as `cover` wants it. */
+export const overspend = (envelopes: EnvelopeState[]): Shift[] =>
+  envelopes.filter((e) => e.over).map((e) => ({ id: e.id, amount: -e.left }));
+
+export interface PlanRow {
+  id: number;
+  plan: number;
+  /** The part of the plan that came from earlier months. */
+  carried: number;
+}
+
+/**
+ * Income of the month not given to any envelope yet: income minus what this month's plans took from it.
+ * Money carried from earlier months is not this month's income, so it does not count.
+ */
+export function unplanned(income: number, plans: PlanRow[]): number {
+  const taken = plans.reduce((s, p) => s + cents(p.plan) - cents(p.carried), 0);
+  return zl(cents(income) - taken);
+}
+
+/** Income without an envelope split between envelopes: the plans grow, and no more than is free. */
+export function distribute(free: number, items: Shift[]): { total: number; left: number } | { error: string } {
+  const amounts = items.map((i) => cents(i.amount));
+  if (amounts.some((a) => a < 0)) return { error: 'Kwota nie może być ujemna.' };
+  const total = amounts.reduce((s, a) => s + a, 0);
+  if (total <= 0) return { error: 'Wpisz kwotę przy co najmniej jednej kopercie.' };
+  if (total > cents(free)) {
+    return cents(free) > 0
+      ? { error: `Bez koperty jest tylko ${PLN.format(free)} zł.` }
+      : { error: 'Wszystkie wpływy są już w kopertach.' };
+  }
+  return { total: zl(total), left: zl(cents(free) - total) };
+}
+
+export type Rest = 'buffer' | 'keep';
+
+/**
+ * The next month's plan: the plans as given, and what is left in each envelope either stays in it
+ * or goes to the Buffer. The Buffer carries over whole. Nothing over plan carries over.
+ */
+export function nextMonth(
+  envelopes: (EnvelopeState & { next: number })[],
+  buffer: { id: number; left: number } | null,
+  rest: Rest,
+): { id: number; amount: number; carried: number }[] {
+  const leftover = (e: EnvelopeState) => Math.max(0, cents(e.left));
+  const toBuffer = rest === 'buffer' && buffer;
+  const rows = envelopes.map((e) => {
+    const carried = toBuffer ? 0 : leftover(e);
+    return { id: e.id, amount: zl(cents(e.next) + carried), carried: zl(carried) };
+  });
+  if (buffer) {
+    const carried =
+      Math.max(0, cents(buffer.left)) + (toBuffer ? envelopes.reduce((s, e) => s + leftover(e), 0) : 0);
+    rows.push({ id: buffer.id, amount: zl(carried), carried: zl(carried) });
+  }
+  return rows;
 }
 
 const FIXED = ['mieszkanie', 'rachunki', 'subskrypcje', 'czynsz', 'kredyt', 'ubezpieczenie', 'media'];

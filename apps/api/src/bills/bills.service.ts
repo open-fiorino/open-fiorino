@@ -271,6 +271,10 @@ export class BillsService {
           .map((b) => ({ billId: b.id, name: b.name, previous: b.previous, amount: b.amount, next: b.next })),
         envelopes: shortfalls(planned, left),
       },
+      /** What the Buffer has in each month a shortfall can fall in; null without a Buffer. */
+      buffer: months[0]?.buffer
+        ? Object.fromEntries(months.map((m) => [m.month, m.buffer?.left ?? 0]))
+        : null,
       totals: {
         payments: payments.length,
         monthly: sum(payments.map((b) => b.monthly)),

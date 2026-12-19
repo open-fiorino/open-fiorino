@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   Access,
   countedParts,
+  countedTx,
   maybeDuplicate,
   type Member,
   type Scope,
@@ -13,7 +14,20 @@ import {
 import { personalLines } from '../bank/engine.js';
 import { householdOthers } from '../bank/privacy.service.js';
 import { Db, type Queryable } from '../db/db.service.js';
-import { addMonths, GROUPS, monthRange, movePlan, propose, summarize } from './engine.js';
+import {
+  addMonths,
+  cover,
+  distribute,
+  GROUPS,
+  monthRange,
+  movePlan,
+  nextMonth,
+  overspend,
+  propose,
+  type Shift,
+  summarize,
+  unplanned,
+} from './engine.js';
 
 const month = z
   .string({ error: 'Podaj miesiąc' })
@@ -26,6 +40,8 @@ const plan = z
   .max(1e9, 'To za duża kwota');
 const ids = z.array(z.number().int().positive()).max(100);
 const userId = z.number({ error: 'Wybierz osobę' }).int().positive().nullable();
+const amount = z.number({ error: 'Podaj kwotę' }).positive('Podaj kwotę większą od zera').max(1e9);
+const shifts = z.array(z.object({ id: z.number().int().positive(), amount })).max(100);
 
 export const MonthQuery = z.object({ month });
 export const NewEnvelope = z.object({
@@ -35,9 +51,10 @@ export const NewEnvelope = z.object({
   plan,
   categoryIds: ids.default([]),
   userId: userId.default(null),
+  buffer: z.boolean().default(false),
 });
 export const EnvelopePatch = z
-  .object({ name, group, categoryIds: ids, plan, month, userId })
+  .object({ name, group, categoryIds: ids, plan, month, userId, buffer: z.boolean() })
   .partial()
   .refine((p) => p.plan === undefined || p.month !== undefined, 'Podaj miesiąc planu');
 export const Start = z.object({
@@ -53,10 +70,30 @@ export const Move = z.object({
   to: z.number().int().positive(),
   amount: z.number({ error: 'Podaj kwotę' }).positive('Podaj kwotę większą od zera').max(1e9),
 });
+export const Cover = z.object({
+  month,
+  /** One envelope and how much it needs, e.g. for a bill; without it every envelope over plan. */
+  id: z.number().int().positive().optional(),
+  amount: amount.optional(),
+});
+export const Uncover = z.object({ month, moves: shifts.min(1, 'Nie ma czego cofnąć') });
+export const Distribute = z.object({
+  month,
+  items: z.array(z.object({ id: z.number().int().positive(), amount: z.number().min(0).max(1e9) })).max(100),
+});
+export const Next = z.object({
+  month,
+  plans: z.array(z.object({ id: z.number().int().positive(), plan })).max(100),
+  rest: z.enum(['buffer', 'keep'], { error: 'Wybierz, co z resztą' }),
+});
 export type NewEnvelope = z.infer<typeof NewEnvelope>;
 export type EnvelopePatch = z.infer<typeof EnvelopePatch>;
 export type Start = z.infer<typeof Start>;
 export type Move = z.infer<typeof Move>;
+export type Cover = z.infer<typeof Cover>;
+export type Uncover = z.infer<typeof Uncover>;
+export type Distribute = z.infer<typeof Distribute>;
+export type Next = z.infer<typeof Next>;
 
 /** The person an envelope or jar is for must live in the same household; null is the whole household. */
 export async function forPerson(q: Queryable, householdId: number, userId: number | null) {
@@ -70,12 +107,20 @@ export async function forPerson(q: Queryable, householdId: number, userId: numbe
 
 const SPENDING = `NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AND $3::date`;
 
+/** The Buffer carries over by itself: a month without its row starts with the latest earlier plan ($2: the month). */
+const CARRY = `SELECT x.amount FROM envelope_plans x WHERE x.envelope_id = e.id AND x.month < $2::date
+               ORDER BY x.month DESC LIMIT 1`;
+
+const sum = (xs: { amount: number }[]) => xs.reduce((s, x) => s + Math.round(x.amount * 100), 0) / 100;
+
 interface Row {
   id: number;
   name: string;
   group: (typeof GROUPS)[number];
   plan: number;
   planned: boolean;
+  carried: number;
+  buffer: boolean;
   userId: number | null;
   person: string | null;
   categories: { id: number; name: string }[];
@@ -96,22 +141,28 @@ export class EnvelopesService {
     const scope = 'member' in who ? who : await this.access.scope(who);
     const householdId = scope.householdId;
     const { from, to } = monthRange(m);
-    const rows = await this.db.query<Row>(
-      `SELECT e.id, e.name, e.grp AS "group", coalesce(p.amount, 0) AS plan, p.amount IS NOT NULL AS planned,
+    const all = await this.db.query<Row>(
+      `SELECT e.id, e.name, e.grp AS "group", coalesce(p.amount, prev.amount, 0) AS plan,
+              p.amount IS NOT NULL AS planned, coalesce(p.carried, prev.amount, 0) AS carried, e.buffer,
               e.user_id AS "userId", u.name AS person,
               coalesce((SELECT json_agg(json_build_object('id', c.id, 'name', c.name) ORDER BY c.name)
                         FROM envelope_categories ec JOIN categories c ON c.id = ec.category_id
                         WHERE ec.envelope_id = e.id), '[]') AS categories
        FROM envelopes e LEFT JOIN envelope_plans p ON p.envelope_id = e.id AND p.month = $2::date
+       LEFT JOIN LATERAL (${CARRY}) prev ON e.buffer
        LEFT JOIN users u ON u.id = e.user_id
        WHERE e.household_id = $1 AND ${seesPersonal('e.user_id', scope.member)} ORDER BY e.name, e.id`,
       [householdId, from],
     );
-    const [spending, others, duplicates] = await Promise.all([
+    const bufferRow = all.find((r) => r.buffer);
+    const [spending, others, duplicates, budget] = await Promise.all([
       this.spending(this.db, scope, from, to),
       householdOthers(this.db, scope.member),
       this.duplicates(scope, from, to),
+      bufferRow ? this.budget(this.db, householdId) : null,
     ]);
+    const withBuffer = budget === 'envelopes' ? bufferRow : undefined;
+    const rows = all.filter((r) => !r.buffer);
     const outside = spending.get(null) ?? { spent: 0, count: 0 };
     const personal = personalLines(
       others,
@@ -124,7 +175,8 @@ export class EnvelopesService {
     );
     const [prev] = await this.db.query(
       `SELECT 1 FROM envelope_plans p JOIN envelopes e ON e.id = p.envelope_id
-       WHERE e.household_id = $1 AND p.month = $2::date AND ${seesPersonal('e.user_id', scope.member)} LIMIT 1`,
+       WHERE e.household_id = $1 AND p.month = $2::date AND NOT e.buffer
+         AND ${seesPersonal('e.user_id', scope.member)} LIMIT 1`,
       [householdId, `${addMonths(m, -1)}-01`],
     );
     return {
@@ -147,7 +199,46 @@ export class EnvelopesService {
       totals,
       noRate: [...spending.values()].reduce((n, r) => n + r.noRate, 0),
       duplicates,
+      ...(withBuffer
+        ? await this.bufferView(scope, all, withBuffer, envelopes, from, to)
+        : { buffer: null, inflow: null }),
     };
+  }
+
+  /** The Buffer and the month's income not in any envelope, both outside "Do wydania". */
+  private async bufferView(
+    scope: Scope,
+    all: Row[],
+    b: Row,
+    envelopes: ReturnType<typeof summarize>['envelopes'],
+    from: string,
+    to: string,
+  ) {
+    const income = await this.income(this.db, scope, from, to);
+    const deficit = overspend(envelopes).reduce((s, e) => s + Math.round(e.amount * 100), 0) / 100;
+    return {
+      buffer: { id: b.id, name: b.name, plan: b.plan, left: b.plan, carried: b.carried, deficit },
+      inflow: { income, free: Math.max(0, unplanned(income, all)) },
+    };
+  }
+
+  /** The budget method of the household; the Buffer works only with envelopes. */
+  private async budget(q: Queryable, householdId: number): Promise<string> {
+    const [row] = await q.query<{ budget: string }>('SELECT budget FROM saving_methods WHERE household_id = $1', [
+      householdId,
+    ]);
+    return row?.budget ?? 'envelopes';
+  }
+
+  /** Income of a period from home accounts seen in full, as 50/30/20 counts it. */
+  private async income(q: Queryable, scope: Scope, from: string, to: string): Promise<number> {
+    const [row] = await q.query<{ income: number }>(
+      `SELECT coalesce(sum(pln(t)), 0) AS income FROM ${countedTx('$4')} t
+       WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount > 0
+         AND t.date BETWEEN $2::date AND $3::date`,
+      [scope.home(), from, to, scope.member.id],
+    );
+    return row?.income ?? 0;
   }
 
   /** Expenses of the period left out as possible duplicates until the person decides. */
@@ -193,6 +284,7 @@ export class EnvelopesService {
           plan: i.plan,
           categoryIds: [i.categoryId],
           userId: null,
+          buffer: false,
         });
       }
       return { created: s.items.length };
@@ -216,7 +308,11 @@ export class EnvelopesService {
         await forPerson(q, who.householdId, p.userId);
         await q.query('UPDATE envelopes SET user_id = $2 WHERE id = $1', [id, p.userId]);
       }
+      if (p.buffer !== undefined) {
+        await this.unique(() => q.query('UPDATE envelopes SET buffer = $2 WHERE id = $1', [id, p.buffer]));
+      }
       if (p.categoryIds) await this.assign(q, who.householdId, id, p.categoryIds);
+      await this.bufferWithoutCategories(q, id);
       if (p.plan !== undefined && p.month) await this.setPlan(q, id, p.month, p.plan);
     });
   }
@@ -235,28 +331,158 @@ export class EnvelopesService {
   async move(who: Member, m: Move, dryRun = false) {
     const scope = await this.access.scope(who);
     return this.db.tx(async (q) => {
-      const { from, to } = monthRange(m.month);
-      const rows = await q.query<{ id: number; plan: number }>(
-        `SELECT e.id, coalesce(p.amount, 0) AS plan FROM envelopes e
-         LEFT JOIN envelope_plans p ON p.envelope_id = e.id AND p.month = $2::date
-         WHERE e.household_id = $1 AND e.id = ANY($3::bigint[]) FOR UPDATE OF e`,
-        [who.householdId, from, [m.from, m.to]],
-      );
+      const rows = await this.plans(q, scope, m.month);
       const source = rows.find((r) => r.id === m.from);
       const target = rows.find((r) => r.id === m.to);
       if (!source || !target) throw new NotFoundException('Nie ma takiej koperty.');
-      const spending = await this.spending(q, scope, from, to);
-      const spent = (id: number) => spending.get(id)?.spent ?? 0;
-      const r = movePlan(
-        { ...source, spent: spent(source.id) },
-        { ...target, spent: spent(target.id) },
-        m.amount,
-      );
+      const r = movePlan(source, target, m.amount);
       if ('error' in r) throw new BadRequestException(r.error);
       await this.setPlan(q, source.id, m.month, r.from);
       await this.setPlan(q, target.id, m.month, r.to);
       return r;
     }, dryRun);
+  }
+
+  /**
+   * "Dołóż z Bufora": plan moves from the Buffer to envelopes over plan (or one envelope that needs an amount),
+   * by the same move as between envelopes. Gives at most what the Buffer has, so it never goes below zero.
+   */
+  @Writes()
+  async cover(who: Member, c: Cover) {
+    const scope = await this.access.scope(who);
+    return this.db.tx(async (q) => {
+      const rows = await this.plans(q, scope, c.month);
+      const buffer = await this.bufferOf(q, who.householdId, rows);
+      let wanted: Shift[];
+      if (c.id !== undefined) {
+        const target = rows.find((r) => r.id === c.id && !r.buffer);
+        if (!target) throw new NotFoundException('Nie ma takiej koperty.');
+        wanted = [{ id: target.id, amount: c.amount ?? Math.max(0, -target.left) }];
+      } else {
+        wanted = overspend(rows.filter((r) => !r.buffer));
+      }
+      if (!wanted.some((w) => w.amount > 0)) throw new BadRequestException('Żadna koperta nie jest ponad plan.');
+      const moves = cover(wanted, buffer.left);
+      if (!moves.length) throw new BadRequestException('Bufor jest pusty.');
+      let from = buffer;
+      for (const m of moves) {
+        const target = rows.find((r) => r.id === m.id)!;
+        const r = movePlan(from, target, m.amount);
+        if ('error' in r) throw new BadRequestException(r.error);
+        await this.setPlan(q, target.id, c.month, r.to);
+        from = { ...from, plan: r.from };
+      }
+      await this.setPlan(q, buffer.id, c.month, from.plan);
+      return { moves, total: sum(moves), left: sum([{ amount: from.plan }, { amount: -buffer.spent }]) };
+    });
+  }
+
+  /** "Cofnij" after "Dołóż z Bufora": the same moves back, so the plans are exactly as before. */
+  @Writes()
+  async uncover(who: Member, u: Uncover) {
+    const scope = await this.access.scope(who);
+    return this.db.tx(async (q) => {
+      const rows = await this.plans(q, scope, u.month);
+      const buffer = await this.bufferOf(q, who.householdId, rows);
+      let to = buffer;
+      for (const m of u.moves) {
+        const source = rows.find((r) => r.id === m.id && !r.buffer);
+        if (!source) throw new NotFoundException('Nie ma takiej koperty.');
+        const r = movePlan(source, to, m.amount, 'plan');
+        if ('error' in r) throw new BadRequestException(r.error);
+        await this.setPlan(q, source.id, u.month, r.from);
+        to = { ...to, plan: r.to };
+      }
+      await this.setPlan(q, buffer.id, u.month, to.plan);
+      return { left: sum([{ amount: to.plan }, { amount: -buffer.spent }]) };
+    });
+  }
+
+  /** Income without an envelope goes to the plans of the picked envelopes; the rest stays visible. */
+  @Writes()
+  async distribute(who: Member, d: Distribute) {
+    const scope = await this.access.scope(who);
+    return this.db.tx(async (q) => {
+      const rows = await this.plans(q, scope, d.month);
+      await this.bufferOf(q, who.householdId, rows);
+      const { from, to } = monthRange(d.month);
+      const free = unplanned(await this.income(q, scope, from, to), rows);
+      const items = d.items.filter((i) => i.amount > 0);
+      const r = distribute(free, items);
+      if ('error' in r) throw new BadRequestException(r.error);
+      for (const i of items) {
+        const target = rows.find((x) => x.id === i.id);
+        if (!target) throw new NotFoundException('Nie ma takiej koperty.');
+        await this.setPlan(q, target.id, d.month, sum([{ amount: target.plan }, i]));
+      }
+      return r;
+    });
+  }
+
+  /**
+   * The plan of the month after `month`: the given plans, and the rest of `month` stays in the envelopes
+   * or goes to the Buffer. The Buffer carries over whole. Overwrites a plan the next month already has.
+   */
+  @Writes()
+  async next(who: Member, n: Next) {
+    const scope = await this.access.scope(who);
+    return this.db.tx(async (q) => {
+      const rows = await this.plans(q, scope, n.month);
+      const buffer = await this.bufferOf(q, who.householdId, rows);
+      const plan = new Map(n.plans.map((p) => [p.id, p.plan]));
+      if (n.plans.some((p) => !rows.some((r) => r.id === p.id && !r.buffer)))
+        throw new NotFoundException('Nie ma takiej koperty.');
+      const out = nextMonth(
+        rows.filter((r) => !r.buffer).map((r) => ({ ...r, next: plan.get(r.id) ?? r.plan })),
+        buffer,
+        n.rest,
+      );
+      const m = addMonths(n.month, 1);
+      for (const r of out) {
+        await q.query(
+          `INSERT INTO envelope_plans (envelope_id, month, amount, carried) VALUES ($1, $2::date, $3, $4)
+           ON CONFLICT (envelope_id, month) DO UPDATE SET amount = excluded.amount, carried = excluded.carried`,
+          [r.id, `${m}-01`, r.amount, r.carried],
+        );
+      }
+      return {
+        month: m,
+        plan: sum(out.filter((r) => r.id !== buffer.id)),
+        buffer: out.find((r) => r.id === buffer.id)!.amount,
+      };
+    });
+  }
+
+  /**
+   * Plan, carried part and what is left per envelope of the household in a month, read after locking them all
+   * in one order, so two writers wait for each other instead of reading the same plan.
+   */
+  private async plans(q: Queryable, scope: Scope, m: string) {
+    await q.query('SELECT id FROM envelopes WHERE household_id = $1 ORDER BY id FOR UPDATE', [scope.householdId]);
+    const { from, to } = monthRange(m);
+    const rows = await q.query<{ id: number; name: string; buffer: boolean; plan: number; carried: number }>(
+      `SELECT e.id, e.name, e.buffer, coalesce(p.amount, prev.amount, 0) AS plan,
+              coalesce(p.carried, prev.amount, 0) AS carried
+       FROM envelopes e LEFT JOIN envelope_plans p ON p.envelope_id = e.id AND p.month = $2::date
+       LEFT JOIN LATERAL (${CARRY}) prev ON e.buffer
+       WHERE e.household_id = $1 ORDER BY e.name, e.id`,
+      [scope.householdId, from],
+    );
+    const spending = await this.spending(q, scope, from, to);
+    const { envelopes } = summarize(
+      rows.map((r) => ({ id: r.id, plan: r.plan, spent: spending.get(r.id)?.spent ?? 0 })),
+      0,
+    );
+    return rows.map((r, i) => ({ ...r, ...envelopes[i] }));
+  }
+
+  /** The Buffer among the month's plans; it works only with the envelopes method. */
+  private async bufferOf<T extends { buffer: boolean }>(q: Queryable, householdId: number, rows: T[]) {
+    const b = rows.find((r) => r.buffer);
+    if (!b) throw new BadRequestException('Nie ma Bufora. Utwórz kopertę i zaznacz, że to Bufor.');
+    if ((await this.budget(q, householdId)) !== 'envelopes')
+      throw new BadRequestException('Bufor działa tylko z metodą „Koperty”.');
+    return b;
   }
 
   /** The previous month's plan, envelope by envelope. */
@@ -265,7 +491,7 @@ export class EnvelopesService {
     const rows = await this.db.query(
       `INSERT INTO envelope_plans (envelope_id, month, amount)
        SELECT p.envelope_id, $2::date, p.amount FROM envelope_plans p JOIN envelopes e ON e.id = p.envelope_id
-       WHERE e.household_id = $1 AND p.month = $3::date
+       WHERE e.household_id = $1 AND p.month = $3::date AND NOT e.buffer
        ON CONFLICT (envelope_id, month) DO UPDATE SET amount = excluded.amount RETURNING envelope_id`,
       [who.householdId, `${m}-01`, `${addMonths(m, -1)}-01`],
     );
@@ -277,11 +503,12 @@ export class EnvelopesService {
     await forPerson(q, householdId, e.userId);
     const [row] = await this.unique(() =>
       q.query<{ id: number }>(
-        `INSERT INTO envelopes (household_id, name, grp, user_id) VALUES ($1, $2, $3, $4) RETURNING id`,
-        [householdId, e.name, e.group, e.userId],
+        `INSERT INTO envelopes (household_id, name, grp, user_id, buffer) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [householdId, e.name, e.group, e.userId, e.buffer],
       ),
     );
     await this.assign(q, householdId, row.id, e.categoryIds);
+    await this.bufferWithoutCategories(q, row.id);
     await this.setPlan(q, row.id, e.month, e.plan);
     return { id: row.id };
   }
@@ -336,12 +563,24 @@ export class EnvelopesService {
     );
   }
 
+  /** A new month row of the Buffer keeps what it carried over; the carried part never changes here. */
   private setPlan(q: Queryable, id: number, m: string, amount: number) {
     return q.query(
-      `INSERT INTO envelope_plans (envelope_id, month, amount) VALUES ($1, $2::date, $3)
+      `INSERT INTO envelope_plans (envelope_id, month, amount, carried)
+       SELECT e.id, $2::date, $3, CASE WHEN e.buffer THEN coalesce((${CARRY}), 0) ELSE 0 END
+       FROM envelopes e WHERE e.id = $1
        ON CONFLICT (envelope_id, month) DO UPDATE SET amount = excluded.amount`,
       [id, `${m}-01`, amount],
     );
+  }
+
+  /** Spending never counts to the Buffer: it is a reserve, not a plan of expenses. */
+  private async bufferWithoutCategories(q: Queryable, id: number) {
+    const [row] = await q.query(
+      `SELECT 1 FROM envelopes e JOIN envelope_categories ec ON ec.envelope_id = e.id WHERE e.id = $1 AND e.buffer`,
+      [id],
+    );
+    if (row) throw new BadRequestException('Bufor nie ma kategorii. Odznacz kategorie albo wybierz inną kopertę.');
   }
 
   private async own(q: Queryable, householdId: number, id: number) {
@@ -358,6 +597,8 @@ export class EnvelopesService {
     } catch (e) {
       if ((e as { constraint?: string }).constraint === 'envelopes_household_id_name_key')
         throw new BadRequestException('Koperta o tej nazwie już jest. Wybierz inną nazwę.');
+      if ((e as { constraint?: string }).constraint === 'envelopes_one_buffer')
+        throw new BadRequestException('W domu jest już Bufor. Może być tylko jeden.');
       throw e;
     }
   }

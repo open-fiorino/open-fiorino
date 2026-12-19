@@ -4,12 +4,16 @@ import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import {
+  Cover,
+  Distribute,
   EnvelopePatch,
   EnvelopesService,
   MonthQuery,
   Move,
   NewEnvelope,
+  Next,
   Start,
+  Uncover,
 } from './envelopes.service.js';
 
 @Controller('envelopes')
@@ -39,6 +43,26 @@ export class EnvelopesController {
   @Post('move')
   move(@CurrentUser() user: User, @ValidBody(Move) b: Move) {
     return this.envelopes.move(user, b);
+  }
+
+  @Post('cover')
+  cover(@CurrentUser() user: User, @ValidBody(Cover) b: Cover) {
+    return this.envelopes.cover(user, b);
+  }
+
+  @Post('uncover')
+  uncover(@CurrentUser() user: User, @ValidBody(Uncover) b: Uncover) {
+    return this.envelopes.uncover(user, b);
+  }
+
+  @Post('distribute')
+  distribute(@CurrentUser() user: User, @ValidBody(Distribute) b: Distribute) {
+    return this.envelopes.distribute(user, b);
+  }
+
+  @Post('next')
+  next(@CurrentUser() user: User, @ValidBody(Next) b: Next) {
+    return this.envelopes.next(user, b);
   }
 
   @Post('copy')

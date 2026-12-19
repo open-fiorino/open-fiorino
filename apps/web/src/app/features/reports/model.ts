@@ -215,7 +215,8 @@ export function categoryRows(rows: CategoryRow[]): CompareRow[] {
 export function skippedText(s: Report['skipped']): string {
   const parts: string[] = [];
   if (s.balanceOnly) parts.push(`konta i kredyty widziane tylko jako saldo (${s.balanceOnly})`);
-  if (s.otherCurrency) parts.push(`konta w innej walucie w sumie oszczędności (${s.otherCurrency})`);
+  if (s.otherCurrency)
+    parts.push(`konta w innej walucie bez kursu NBP w sumie oszczędności (${s.otherCurrency})`);
   if (s.noBalance) parts.push(`konta bez salda w sumie oszczędności (${s.noBalance})`);
   if (s.noRate) parts.push(`transakcje bez kursu NBP we wpływach i wydatkach (${s.noRate})`);
   return parts.length ? `Raport pomija ${parts.join(', ')}.` : '';

@@ -98,7 +98,7 @@ describe('texts', () => {
   it('says what the report leaves out', () => {
     expect(skippedText({ balanceOnly: 0, otherCurrency: 0, noBalance: 0, noRate: 0 })).toBe('');
     expect(skippedText({ balanceOnly: 2, otherCurrency: 1, noBalance: 0, noRate: 0 })).toBe(
-      'Raport pomija konta i kredyty widziane tylko jako saldo (2), konta w innej walucie w sumie oszczędności (1).',
+      'Raport pomija konta i kredyty widziane tylko jako saldo (2), konta w innej walucie bez kursu NBP w sumie oszczędności (1).',
     );
     expect(skippedText({ balanceOnly: 0, otherCurrency: 0, noBalance: 0, noRate: 3 })).toBe(
       'Raport pomija transakcje bez kursu NBP we wpływach i wydatkach (3).',

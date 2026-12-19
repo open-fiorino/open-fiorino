@@ -40,6 +40,24 @@ export interface BankHistory {
   balanceDate: string;
   /** Sum of the account's transactions per day, oldest first. */
   days: { date: string; amount: number }[];
+  /** For an account in another currency: PLN per unit on each checkpoint, null where NBP gave none yet. */
+  rates?: Record<string, number | null>;
+}
+
+/** Value in PLN at the end of `date`; null when the rate of a foreign account is not known on it. */
+function plnAt(a: BankHistory, date: string): number | null {
+  if (!a.rates) return gr(balanceAt(a, date));
+  const rate = a.rates[date];
+  return rate == null ? null : Math.round(gr(balanceAt(a, date)) * rate);
+}
+
+/** Like `knownSince`, but a foreign account is known only from the first checkpoint with a rate. */
+function sinceOf(a: BankHistory, dates: string[]): string | null {
+  const since = knownSince(a);
+  if (!a.rates) return since;
+  const rated = dates.find((d) => a.rates![d] != null) ?? '9999-12-31';
+  if (rated === dates[0]) return since;
+  return since === null || rated > since ? rated : since;
 }
 
 /** Balance at the end of `date`, walked from the known balance through the transactions in between. */
@@ -128,7 +146,7 @@ export function netWorth(
   invest: InvestPoint[],
 ): NetWorth {
   const dates = checkpoints(year, end);
-  const since = accounts.map((a) => ({ name: a.name, since: knownSince(a) }));
+  const since = accounts.map((a) => ({ name: a.name, since: sinceOf(a, dates) }));
   const knownFrom = since.reduce<string | null>(
     (max, s) => (s.since !== null && (max === null || s.since > max) ? s.since : max),
     null,
@@ -136,7 +154,7 @@ export function netWorth(
   const rows = dates.map((date) => {
     const known = knownFrom === null || date >= knownFrom;
     const i = investAt(invest, date);
-    const bank = known ? accounts.reduce((s, a) => s + gr(balanceAt(a, date)), 0) : null;
+    const bank = known ? accounts.reduce((s, a) => s + (plnAt(a, date) ?? 0), 0) : null;
     return {
       date,
       bank: bank === null ? null : zl(bank),

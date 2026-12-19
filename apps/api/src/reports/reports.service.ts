@@ -9,6 +9,7 @@ import { SavingsService } from '../savings/savings.service.js';
 import {
   type BankHistory,
   type CategoryMonth,
+  checkpoints,
   categories,
   flow,
   loanYears,
@@ -128,13 +129,20 @@ export class ReportsService {
       split:
         methods.budget === '503020' ? await this.savings.split(scope, `${year}-01-01`, end, methods) : null,
     };
-    const counted = accounts.filter((a) => a.currency === 'PLN' && a.balance !== null);
+    const rates = await this.monthEndRates(
+      accounts.filter((a) => a.currency !== 'PLN' && a.balance !== null).map((a) => a.currency),
+      checkpoints(year, end),
+    );
+    const unrated = (a: { currency: string }) =>
+      a.currency !== 'PLN' && !Object.values(rates.get(a.currency) ?? {}).some((r) => r !== null);
+    const counted = accounts.filter((a) => a.balance !== null && !unrated(a));
     const history: BankHistory[] = counted.map((a) => ({
       id: a.id,
       name: a.name,
       balance: a.balance!,
       balanceDate: a.balanceDate!,
       days: days.filter((d) => d.accountId === a.id),
+      ...(a.currency !== 'PLN' && { rates: rates.get(a.currency) }),
     }));
     const points = series.dates.map((date, i) => ({
       date,
@@ -168,8 +176,8 @@ export class ReportsService {
       dataStart,
       skipped: {
         balanceOnly,
-        otherCurrency: accounts.filter((a) => a.currency !== 'PLN').length,
-        noBalance: accounts.filter((a) => a.currency === 'PLN' && a.balance === null).length,
+        otherCurrency: accounts.filter((a) => a.balance !== null && unrated(a)).length,
+        noBalance: accounts.filter((a) => a.balance === null).length,
         noRate: months.filter((x) => x.month.startsWith(`${year}-`)).reduce((n, x) => n + x.noRate, 0),
       },
       net,
@@ -190,6 +198,19 @@ export class ReportsService {
         interest: thisYear?.interest ?? null,
       },
     };
+  }
+
+  /** NBP rates (PLN per unit) of each currency on each day, the latest table on or before it. */
+  private async monthEndRates(currencies: string[], dates: string[]) {
+    const out = new Map<string, Record<string, number | null>>();
+    if (!currencies.length) return out;
+    const rows = await this.db.query<{ currency: string; date: string; rate: number | null }>(
+      `SELECT c AS currency, to_char(d, 'YYYY-MM-DD') AS date, fx_rate(c::bpchar, d) AS rate
+       FROM unnest($1::text[]) c, unnest($2::date[]) d`,
+      [[...new Set(currencies)], dates],
+    );
+    for (const r of rows) out.set(r.currency, { ...out.get(r.currency), [r.date]: r.rate });
+    return out;
   }
 
   /** Years with any data seen in full, and the asked day's year; newest first. */

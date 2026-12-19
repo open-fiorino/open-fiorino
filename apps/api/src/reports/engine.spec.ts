@@ -119,6 +119,35 @@ describe('netWorth', () => {
     expect(n.quarters.at(-1)!.date).toBe('2026-12-19');
   });
 
+  it('counts an account in another currency at the NBP rate of each month end', () => {
+    const dates = checkpoints(2026, '2026-12-31');
+    const euro = account({
+      id: 3,
+      name: 'Konto EUR',
+      balance: 1000,
+      days: [{ date: '2025-11-02', amount: 1000 }],
+      rates: Object.fromEntries(dates.map((d, i) => [d, i === 0 ? 4.2 : 4.3])),
+    });
+    const n = netWorth(2026, '2026-12-31', [account(), euro], []);
+    expect(n.missing).toEqual([]);
+    expect(n.points.slice(0, 2).map((p) => p.bank)).toEqual([2500 + 4200, 2500 + 4300]);
+  });
+
+  it('counts a foreign account only from the first month end with an NBP rate', () => {
+    const dates = checkpoints(2026, '2026-12-31');
+    const euro = account({
+      id: 3,
+      name: 'Konto EUR',
+      balance: 1000,
+      days: [{ date: '2025-11-02', amount: 1000 }],
+      rates: Object.fromEntries(dates.map((d) => [d, d < '2026-02-28' ? null : 4.25])),
+    });
+    const n = netWorth(2026, '2026-12-31', [account(), euro], []);
+    expect(n.missing).toEqual([{ name: 'Konto EUR', since: '2026-02-28' }]);
+    expect(n.points.slice(0, 3).map((p) => p.total)).toEqual([null, null, 5500 + 4250]);
+    expect(n.start).toBe('2026-02-28');
+  });
+
   it('has no growth when no day has every balance', () => {
     const n = netWorth(2026, '2026-12-31', [account({ days: [], balanceDate: '2027-01-05' })], []);
     expect(n).toMatchObject({ start: null, change: null, saved: null, gains: null, quarters: [] });

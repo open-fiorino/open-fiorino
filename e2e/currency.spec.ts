@@ -70,3 +70,27 @@ test('an amount without an NBP rate stays visible and is named, not counted as z
   await expect(lunch).toContainText('bez kursu NBP');
   await expect(page.getByRole('status').filter({ hasText: 'bez kursu NBP (1)' })).toBeVisible();
 });
+
+test('net worth in the report counts a euro account at the NBP rate of the month end', async ({ page }) => {
+  await signUp(page);
+  const eur = await account(page, 'Konto w euro', 'EUR');
+  const czk = await account(page, 'Konto w koronach', 'CZK');
+  await spend(page, eur, FRIDAY, 100, 'Wpłata');
+  await spend(page, czk, FRIDAY, 300, 'Wpłata');
+  for (const id of [eur, czk]) {
+    const r = await page.request.patch(`/api/bank/accounts/${id}`, {
+      data: { balance: 100, balanceDate: FRIDAY },
+    });
+    expect(r.ok()).toBe(true);
+  }
+  const report = async () => (await page.request.get('/api/reports/2026?day=2026-12-22')).json();
+  await expect.poll(async () => (await report()).net.points.at(-1).bank, { timeout: 20_000 }).toBe(400);
+  const r = await report();
+  expect(r.net.missing).toEqual([{ name: 'Konto w euro', since: '2026-12-22' }]);
+  expect(r.skipped).toMatchObject({ otherCurrency: 1, noBalance: 0 });
+
+  await page.goto('/raporty?rok=2026');
+  await expect(
+    page.getByText(/konta w innej walucie bez kursu NBP w sumie oszczędności \(1\)/),
+  ).toBeVisible();
+});

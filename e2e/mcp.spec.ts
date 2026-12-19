@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mcp, signUp, upload, xtbFile } from './helpers';
+import { joinHousehold, mcp, share, signUp, upload, xtbFile } from './helpers';
 
 const READS = [
   'list_accounts',
@@ -253,4 +253,73 @@ test('an agent reads a loan with its calculators and records an overpayment and 
   const future = await call('add_loan_overpayment', { ...overpayment, date: '2099-01-01', dryRun: false });
   expect(future.error).toBe(true);
   await client.close();
+});
+
+test('a viewer and a child with a write token change nothing through MCP', async ({ browser, baseURL }) => {
+  const owner = await browser.newPage();
+  await signUp(owner);
+  const { householdId } = await (await owner.request.get('/api/auth/me')).json();
+  const own = await connect(owner, baseURL!);
+  const added = (
+    await own.call('add_cash_transaction', {
+      date: '2026-12-05',
+      amount: -10,
+      description: 'Kawa',
+      dryRun: false,
+    })
+  ).data;
+  await share('bank', added.accountId);
+  for (const [name, plan] of [
+    ['Jedzenie', 500],
+    ['Rozrywka', 100],
+  ] as const) {
+    await owner.request.post('/api/envelopes', { data: { month: '2026-12', name, group: 'daily', plan } });
+  }
+  const envelopes = (await own.call('get_envelopes', { month: '2026-12' })).data.envelopes;
+  const loanId = (
+    await (
+      await owner.request.post('/api/loans', {
+        data: { name: 'Dom', amount: 100000, firstDue: '2024-01-15', months: 120, rate: 6, kind: 'equal' },
+      })
+    ).json()
+  ).id;
+  await share('loan', loanId);
+  const categoryId = (await own.call('list_categories')).data[0].id;
+  const state = async () => ({
+    tx: (await own.call('search_bank_transactions', {})).data.items,
+    accounts: (await own.call('list_bank_accounts')).data,
+    envelopes: (await own.call('get_envelopes', { month: '2026-12' })).data.envelopes,
+    loan: (await own.call('get_loan', { loanId })).data.events,
+  });
+  const before = await state();
+
+  const cash = { date: '2026-12-06', amount: -5, description: 'Bułki' };
+  const writes: [string, Record<string, unknown>][] = [
+    ['create_account', { name: 'XTB' }],
+    ['add_cash_transaction', cash],
+    ['add_cash_transaction', { ...cash, accountId: added.accountId }],
+    ['set_transaction_category', { id: added.id, categoryId }],
+    ['move_envelope_plan', { month: '2026-12', from: envelopes[0].id, to: envelopes[1].id, amount: 10 }],
+    ['add_loan_overpayment', { loanId, date: '2025-02-01', amount: 1000, effect: 'shorter' }],
+    ['add_loan_rate_change', { loanId, date: '2025-02-01', rate: 5 }],
+  ];
+  for (const role of ['viewer', 'child'] as const) {
+    const page = await browser.newPage();
+    await signUp(page);
+    await joinHousehold(page, householdId, role);
+    const made = await page.request.post('/api/auth/tokens', { data: { name: 'Agent' } });
+    const { token, scope } = await made.json();
+    expect(scope).toBe('write');
+    const { client, call } = await mcp(baseURL!, token);
+    for (const [name, args] of writes) {
+      for (const dryRun of [true, false]) {
+        expect((await call(name, { ...args, dryRun })).error, `${role} ${name} ${dryRun}`).toBe(true);
+      }
+    }
+    await client.close();
+    await page.close();
+  }
+  expect(await state()).toEqual(before);
+  await own.client.close();
+  await owner.close();
 });

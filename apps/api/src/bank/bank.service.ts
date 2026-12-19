@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Access, type Level, type Member, type Scope } from '../common/access.js';
+import { Access, type Level, type Member, requireWrite, type Scope } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
@@ -345,6 +345,7 @@ export class BankService {
     },
     dryRun = false,
   ) {
+    requireWrite(m);
     const scope = await this.access.scope(m);
     if (item.accountId) scope.need('bank', item.accountId, 'write');
     const result = await this.db.tx(async (q) => {

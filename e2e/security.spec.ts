@@ -714,6 +714,16 @@ test('guessing a password gets blocked', async ({ request }) => {
   expect((await r.json()).message).toContain('Za dużo');
 });
 
+test('guesses sent all at once are blocked too', async ({ request }) => {
+  const email = `burst-${Date.now()}@example.com`;
+  await request.post('/api/auth/register', { data: { email, password: 'correct-horse', name: 'T' } });
+  const answers = await Promise.all(
+    Array.from({ length: 20 }, () => request.post('/api/auth/login', { data: { email, password: 'wrong' } })),
+  );
+  const messages = await Promise.all(answers.map(async (r) => (await r.json()).message as string));
+  expect(messages.filter((m) => m.includes('Za dużo')).length).toBeGreaterThanOrEqual(15);
+});
+
 test('list parameters are checked', async ({ page }) => {
   await signUp(page);
   for (const q of [

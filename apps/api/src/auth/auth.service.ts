@@ -12,6 +12,7 @@ import { detectTransfers } from '../bank/transfers.js';
 import { lookOnly, type Member, type Role, type Whose } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { type MemberRow, onLeave } from '../household/engine.js';
+import { Attempts } from './attempts.js';
 import { deviceName } from './device.js';
 import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from './totp.js';
 
@@ -69,7 +70,7 @@ export async function checkPassword(pw: string, stored: string): Promise<boolean
 @Injectable()
 export class AuthService {
   private readonly dummy = hashPassword('unknown-user');
-  private readonly failures = new Map<string, { count: number; until: number }>();
+  private readonly attempts = new Attempts();
 
   constructor(private readonly db: Db) {}
 
@@ -101,19 +102,14 @@ export class AuthService {
   /** With two-step sign-in on, a right password without a code gives `twoFactor` and no user. */
   async login(email: string, password: string, code?: string): Promise<User | { twoFactor: true }> {
     const key = email.toLowerCase();
-    const f = this.failures.get(key);
-    if (f && f.count >= 5 && f.until > Date.now()) throw new UnauthorizedException(LOCKED);
+    if (!this.attempts.take(key)) throw new UnauthorizedException(LOCKED);
     const row = await this.db.one<User & { password_hash: string }>(
       `SELECT ${FIELDS}, u.password_hash FROM ${USERS} WHERE lower(u.email) = $1`,
       [key],
     );
     const ok = await checkPassword(password, row?.password_hash ?? (await this.dummy));
-    if (!row || !ok) {
-      if (this.failures.size > 1000) this.failures.clear();
-      this.failures.set(key, { count: (f?.count ?? 0) + 1, until: Date.now() + 60_000 });
-      throw new UnauthorizedException('Nieprawidłowy e-mail lub hasło.');
-    }
-    this.failures.delete(key);
+    if (!row || !ok) throw new UnauthorizedException('Nieprawidłowy e-mail lub hasło.');
+    this.attempts.succeeded(key);
     const { password_hash: _, ...user } = row;
     if (!user.twoFactor) return user;
     if (!code) return { twoFactor: true };
@@ -131,14 +127,11 @@ export class AuthService {
     Fail: typeof UnauthorizedException | typeof ForbiddenException,
   ): Promise<void> {
     const key = `code:${userId}`;
-    const f = this.failures.get(key);
-    if (f && f.count >= 5 && f.until > Date.now()) throw new Fail(LOCKED);
+    if (!this.attempts.take(key)) throw new Fail(LOCKED);
     if (!(await this.useCode(userId, code))) {
-      if (this.failures.size > 1000) this.failures.clear();
-      this.failures.set(key, { count: (f?.count ?? 0) + 1, until: Date.now() + 60_000 });
       throw new Fail('Nieprawidłowy kod. Wpisz kod, który aplikacja pokazuje teraz, albo kod zapasowy.');
     }
-    this.failures.delete(key);
+    this.attempts.succeeded(key);
   }
 
   private async useCode(userId: number, code: string): Promise<boolean> {
@@ -172,8 +165,7 @@ export class AuthService {
   /** The recovery codes are returned once; only their hashes stay. */
   async enableTwoFactor(userId: number, code: string): Promise<{ recoveryCodes: string[] }> {
     const key = `code:${userId}`;
-    const f = this.failures.get(key);
-    if (f && f.count >= 5 && f.until > Date.now()) throw new ForbiddenException(LOCKED);
+    if (!this.attempts.take(key)) throw new ForbiddenException(LOCKED);
     const row = await this.db.one<{ pending: string | null; enabled: boolean }>(
       'SELECT totp_pending_secret AS pending, totp_secret IS NOT NULL AS enabled FROM users WHERE id = $1',
       [userId],
@@ -182,12 +174,11 @@ export class AuthService {
     if (!row?.pending) throw new ConflictException('Zacznij od nowa: kliknij „Włącz” i zeskanuj kod QR.');
     const step = matchStep(row.pending, code.trim(), Date.now(), null);
     if (step === null) {
-      this.failures.set(key, { count: (f?.count ?? 0) + 1, until: Date.now() + 60_000 });
       throw new ForbiddenException(
         'Nieprawidłowy kod. Sprawdź, czy zegar telefonu jest ustawiony, i wpisz nowy kod.',
       );
     }
-    this.failures.delete(key);
+    this.attempts.succeeded(key);
     const codes = recoveryCodes();
     await this.db.tx(async (q) => {
       await q.query(
@@ -230,17 +221,15 @@ export class AuthService {
   /** Same lockout as login, so a stolen session cannot guess the password. */
   async verifyPassword(userId: number, password: string): Promise<void> {
     const key = `user:${userId}`;
-    const f = this.failures.get(key);
-    if (f && f.count >= 5 && f.until > Date.now()) throw new UnauthorizedException(LOCKED);
+    if (!this.attempts.take(key)) throw new UnauthorizedException(LOCKED);
     const row = await this.db.one<{ password_hash: string }>(
       'SELECT password_hash FROM users WHERE id = $1',
       [userId],
     );
     if (!row || !(await checkPassword(password, row.password_hash))) {
-      this.failures.set(key, { count: (f?.count ?? 0) + 1, until: Date.now() + 60_000 });
       throw new ForbiddenException('Nieprawidłowe hasło.');
     }
-    this.failures.delete(key);
+    this.attempts.succeeded(key);
   }
 
   /** The household's name is the owner's to change. */

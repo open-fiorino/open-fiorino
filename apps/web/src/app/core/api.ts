@@ -7,6 +7,7 @@ import {
 } from '@angular/common/http';
 import { inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { tr } from './i18n';
 
 export interface Page<T> {
   items: T[];
@@ -55,11 +56,11 @@ export const getPage = <T>(request: () => { url: string; query?: Query } | undef
 
 export function errorText(e: unknown): string {
   if (e instanceof HttpErrorResponse) {
-    if (e.status === 0) return 'Brak połączenia z serwerem. Sprawdź, czy aplikacja działa.';
+    if (e.status === 0) return tr('core.offline');
     const m = e.error?.message;
     if (typeof m === 'string' && e.status < 500) return m;
   }
-  return 'Coś poszło nie tak. Spróbuj ponownie.';
+  return tr('core.failed');
 }
 
 /** Writes. Every method rejects with an error that `errorText` turns into a sentence. */

@@ -50,6 +50,8 @@ import { BufferCover } from '../envelopes/buffer-cover';
 import type { Covered } from '../envelopes/model';
 import { DashboardArrange } from './arrange';
 import { arrange, CARDS, type Dashboard, todos } from './model';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 const STARTS: {
   icon: IconName;
@@ -61,25 +63,25 @@ const STARTS: {
 }[] = [
   {
     icon: 'chart',
-    title: 'Inwestycje u maklera',
-    text: 'Wykres zysku i straty dzień po dniu, od pierwszego zakupu.',
-    action: 'Wgraj plik od maklera',
+    title: tr('dashboard.startInvestments'),
+    text: tr('dashboard.startInvestmentsText'),
+    action: tr('dashboard.uploadBrokerFile'),
     link: '/import',
     feature: 'investing',
   },
   {
     icon: 'receipt',
-    title: 'Wydatki z banku',
-    text: 'Wyciąg z podziałem na kategorie i koperty z planem na miesiąc.',
-    action: 'Wgraj wyciąg',
+    title: tr('dashboard.startBank'),
+    text: tr('dashboard.startBankText'),
+    action: tr('common.uploadStatement'),
     link: '/import',
     feature: 'saving',
   },
   {
     icon: 'home',
-    title: 'Kredyt',
-    text: 'Ile zostało do spłaty i co da nadpłata.',
-    action: 'Dodaj kredyt',
+    title: tr('common.loan'),
+    text: tr('dashboard.startLoanText'),
+    action: tr('common.addLoan'),
     link: '/loans/new',
     feature: 'loans',
   },
@@ -88,6 +90,7 @@ const STARTS: {
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    TranslocoPipe,
     Stats,
     BufferCover,
     Amount,
@@ -132,7 +135,7 @@ export class DashboardPage {
   );
   protected readonly greeting = computed(() => {
     const name = this.auth.user()?.name;
-    return name ? `Dzień dobry, ${name}` : 'Dzień dobry';
+    return name ? tr('dashboard.greeting', { name }) : tr('dashboard.greetingPlain');
   });
   protected readonly date = weekday(this.day);
   protected readonly todos = computed(() => {
@@ -190,9 +193,9 @@ export class DashboardPage {
       saving,
     });
     return [
-      row('Potrzeby', s.needs, s.plan.needs),
-      row('Zachcianki', s.wants, s.plan.wants),
-      row('Odłożone', s.saved, s.plan.saved, true),
+      row(tr('common.needs'), s.needs, s.plan.needs),
+      row(tr('common.wants'), s.wants, s.plan.wants),
+      row(tr('common.saved'), s.saved, s.plan.saved, true),
     ];
   });
   protected readonly savedShare = computed(() => {
@@ -240,15 +243,15 @@ export class DashboardPage {
   protected readonly month = month;
   protected readonly plain = (x: number) => money(x, { digits: 0 });
   protected readonly signed = (x: number) => money(x, { digits: 0, sign: true });
-  protected readonly days = (n: number) => plural(n, 'dzień', 'dni', 'dni');
-  protected readonly installments = (n: number) => plural(n, 'rata', 'raty', 'rat');
-  protected readonly envelopes = (n: number) => plural(n, 'koperta', 'koperty', 'kopert');
+  protected readonly days = (n: number) => plural(n, 'common.dayCount');
+  protected readonly installments = (n: number) => plural(n, 'dashboard.installmentCount');
+  protected readonly envelopes = (n: number) => plural(n, 'dashboard.envelopeCount');
 
   protected pace(state: Dashboard['budget']['state']) {
     return {
-      ok: { tone: 'dark' as const, pill: 'ok' as const, label: 'W tempie' },
-      fast: { tone: 'warn' as const, pill: 'warn' as const, label: 'Za szybko' },
-      over: { tone: 'err' as const, pill: 'err' as const, label: 'Ponad plan' },
+      ok: { tone: 'dark' as const, pill: 'ok' as const, label: tr('dashboard.onPace') },
+      fast: { tone: 'warn' as const, pill: 'warn' as const, label: tr('dashboard.tooFast') },
+      over: { tone: 'err' as const, pill: 'err' as const, label: tr('dashboard.over') },
     }[state];
   }
 }

@@ -4,17 +4,19 @@ import { Api } from '../../core/api';
 import { attempt, type Note } from '../../core/submit';
 import { Auth, type User } from '../../core/auth';
 import { Card, Field, Notice, UiInput } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Name and household, saved as they change. */
 @Component({
   selector: 'app-profile-card',
-  imports: [Card, Field, FormsModule, Notice, UiInput],
+  imports: [TranslocoPipe, Card, Field, FormsModule, Notice, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Twoje konto" lead="Zmiany zapisują się od razu.">
+    <ui-card [heading]="'settings.yourAccount' | transloco" [lead]="'settings.savedAtOnce' | transloco">
       @if (auth.user(); as u) {
         <div class="form-grid">
-          <ui-field label="Imię"
+          <ui-field [label]="'settings.firstName' | transloco"
             ><input
               uiInput
               autocomplete="given-name"
@@ -23,7 +25,7 @@ import { Card, Field, Notice, UiInput } from '../../ui';
               #name
               (change)="save('name', name.value)"
           /></ui-field>
-          <ui-field label="Nazwa domu"
+          <ui-field [label]="'settings.householdName' | transloco"
             ><input
               uiInput
               maxlength="60"
@@ -49,7 +51,7 @@ export class ProfileCard {
     await attempt(
       this.message,
       async () => this.auth.user.set(await this.api.patch<User>('auth/me', { [key]: value })),
-      'Zapisane.',
+      tr('common.changesSaved'),
     );
   }
 }

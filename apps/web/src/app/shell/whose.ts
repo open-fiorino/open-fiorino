@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Api, get } from '../core/api';
 import { Auth } from '../core/auth';
 import { Avatar, Icon } from '../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../core/i18n';
 
 interface Person {
   id: number;
@@ -27,7 +29,7 @@ interface Choice {
  */
 @Component({
   selector: 'app-whose',
-  imports: [Avatar, Icon],
+  imports: [TranslocoPipe, Avatar, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (choices().length > 3) {
@@ -35,11 +37,12 @@ interface Choice {
         <summary>
           <ui-avatar [name]="current().avatar" [tone]="current().tone" [size]="26" />
           <span class="text"
-            ><span class="label">Czyje pieniądze</span><strong>{{ current().label }}</strong></span
+            ><span class="label">{{ 'shell.whoseMoney' | transloco }}</span
+            ><strong>{{ current().label }}</strong></span
           >
           <ui-icon name="chevron" [size]="18" />
         </summary>
-        <div class="list" role="group" aria-label="Czyje pieniądze">
+        <div class="list" role="group" [attr.aria-label]="'shell.whoseMoney' | transloco">
           @for (c of choices(); track c.value) {
             <button
               type="button"
@@ -130,15 +133,27 @@ export class WhoseMenu {
   protected readonly choices = computed<Choice[]>(() => {
     const people = (this.household.value()?.people ?? []).filter((p) => !p.disabled);
     return [
-      { value: null, label: 'Cały dom', note: 'wszystko, co widzisz', avatar: 'D', tone: 'household' },
+      {
+        value: null,
+        label: tr('common.wholeHousehold'),
+        note: tr('shell.everythingYouSee'),
+        avatar: 'D',
+        tone: 'household',
+      },
       ...people.map((p) => ({
         value: p.id,
         label: p.name,
-        note: p.you ? 'Twoje konta' : 'to, co Ci udostępnia',
+        note: p.you ? tr('shell.yourAccounts') : tr('shell.whatTheyShare'),
         avatar: p.name,
         tone: p.tone,
       })),
-      { value: 'shared', label: 'Wspólne', note: 'konta wspólne', avatar: 'W', tone: 'shared' },
+      {
+        value: 'shared',
+        label: tr('shell.shared'),
+        note: tr('shell.sharedAccounts'),
+        avatar: 'W',
+        tone: 'shared',
+      },
     ];
   });
   protected readonly current = computed(

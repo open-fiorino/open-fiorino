@@ -2,6 +2,7 @@ import type { DashboardLayout, FeatureId } from '../../core/features';
 import { plural } from '../../ui';
 import type { BufferView } from '../envelopes/model';
 import type { Budget, JarTotals, PayFirst, SplitTotals, Week52 } from '../savings/model';
+import { tr } from '../../core/i18n';
 
 export interface Dashboard {
   day: string;
@@ -95,7 +96,7 @@ export interface Todo {
   write: boolean;
 }
 
-const expenses = (n: number) => plural(n, 'wydatek', 'wydatki', 'wydatków');
+const expenses = (n: number) => plural(n, 'dashboard.spendingCount');
 
 /** Things worth doing, only from what the data shows. */
 export function todos(d: Dashboard): Todo[] {
@@ -103,8 +104,8 @@ export function todos(d: Dashboard): Todo[] {
   const list: Todo[] = [];
   if (t.uncategorized) {
     list.push({
-      text: `${expenses(t.uncategorized)} bez kategorii`,
-      action: 'Przypisz',
+      text: tr('dashboard.uncategorized', { uncategorized: expenses(t.uncategorized) }),
+      action: tr('dashboard.assign'),
       link: '/transactions',
       query: { category: 'none', kind: 'expense' },
       write: true,
@@ -112,8 +113,8 @@ export function todos(d: Dashboard): Todo[] {
   }
   if (t.noEnvelope && d.methods.budget === 'envelopes') {
     list.push({
-      text: `${expenses(t.noEnvelope)} poza kopertami w tym miesiącu`,
-      action: 'Zobacz',
+      text: tr('dashboard.outsideEnvelopes', { noEnvelope: expenses(t.noEnvelope) }),
+      action: tr('dashboard.see'),
       link: '/transactions',
       query: { from: d.budget.from, to: d.budget.to, kind: 'expense', category: 'envelope-none' },
       write: false,
@@ -121,8 +122,8 @@ export function todos(d: Dashboard): Todo[] {
   }
   if (t.noPrices.length) {
     list.push({
-      text: `Bez aktualnych cen: ${t.noPrices.join(', ')}`,
-      action: 'Popraw',
+      text: tr('dashboard.noPrices', { noPrices: t.noPrices.join(', ') }),
+      action: tr('dashboard.fix'),
       link: '/investments',
       write: true,
     });
@@ -139,13 +140,13 @@ export interface CardDef {
 }
 
 export const CARDS: CardDef[] = [
-  { id: 'budget', label: 'Do wydania', feature: 'saving', visible: true },
-  { id: 'investments', label: 'Inwestycje', feature: 'investing', visible: true },
-  { id: 'loans', label: 'Kredyty', feature: 'loans', visible: true },
-  { id: 'savings', label: 'Oszczędności i inwestycje', visible: true },
-  { id: 'recent', label: 'Ostatnie transakcje', feature: 'saving', visible: true },
-  { id: 'todo', label: 'Do zrobienia', visible: true },
-  { id: 'accounts', label: 'Konta', visible: true },
+  { id: 'budget', label: tr('dashboard.toSpend'), feature: 'saving', visible: true },
+  { id: 'investments', label: tr('common.investments'), feature: 'investing', visible: true },
+  { id: 'loans', label: tr('common.loans'), feature: 'loans', visible: true },
+  { id: 'savings', label: tr('dashboard.savingsAndInvestments'), visible: true },
+  { id: 'recent', label: tr('dashboard.latestTransactions'), feature: 'saving', visible: true },
+  { id: 'todo', label: tr('dashboard.toDo'), visible: true },
+  { id: 'accounts', label: tr('common.accounts'), visible: true },
 ];
 
 export interface Placed {

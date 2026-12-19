@@ -34,16 +34,19 @@ import {
 } from '../../ui';
 import { today } from '../../core/today';
 import { type CategoryKind, type Kind, PRESETS, ratioName, type SplitMonth } from './model';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 const KINDS: Option<Kind>[] = [
-  { value: 'need', label: 'Potrzeba' },
-  { value: 'want', label: 'Zachcianka' },
+  { value: 'need', label: tr('savings.need') },
+  { value: 'want', label: tr('savings.want') },
 ];
 
 /** 50/30/20 on the household's own data: plan against the month, own split, categories and six months. */
 @Component({
   selector: 'app-split-page',
   imports: [
+    TranslocoPipe,
     Actions,
     BarChart,
     Button,
@@ -99,7 +102,7 @@ export class SplitPage {
 
   protected readonly presets: Option<string>[] = [
     ...PRESETS.map((p) => ({ value: p.label, label: p.label })),
-    { value: 'own', label: 'Własny' },
+    { value: 'own', label: tr('savings.ratioOwn') },
   ];
   protected readonly preset = linkedSignal(() => {
     const r = this.data()?.ratio;
@@ -107,7 +110,7 @@ export class SplitPage {
     return PRESETS.find((p) => p.needs === r.needs && p.wants === r.wants)?.label ?? 'own';
   });
   protected readonly presetNote = computed(
-    () => PRESETS.find((p) => p.label === this.preset())?.note ?? 'Swoje procenty',
+    () => PRESETS.find((p) => p.label === this.preset())?.note ?? tr('savings.ownPercents'),
   );
   protected readonly needs = linkedSignal<number | null>(() => this.data()?.ratio.needs ?? 50);
   protected readonly wants = linkedSignal<number | null>(() => this.data()?.ratio.wants ?? 30);
@@ -133,20 +136,26 @@ export class SplitPage {
     const of = (x: number) => (d.income > 0 ? x / d.income : 0);
     return [
       {
-        name: 'Potrzeby',
+        name: tr('common.needs'),
         plan: d.plan.needs,
         actual: d.needs,
         share: of(d.needs),
         planShare: d.ratio.needs / 100,
       },
       {
-        name: 'Zachcianki',
+        name: tr('common.wants'),
         plan: d.plan.wants,
         actual: d.wants,
         share: of(d.wants),
         planShare: d.ratio.wants / 100,
       },
-      { name: 'Odłożone', plan: d.plan.saved, actual: d.saved, share: of(d.saved), planShare: this.target() },
+      {
+        name: tr('common.saved'),
+        plan: d.plan.saved,
+        actual: d.saved,
+        share: of(d.saved),
+        planShare: this.target(),
+      },
     ];
   });
   /** Needs dark, wants light; what is left of the bar is saved. */
@@ -178,12 +187,12 @@ export class SplitPage {
     if (!d) return '';
     const t = this.target();
     const full = d.months.filter((m) => !m.inProgress && m.share !== null);
-    if (!full.length) return 'Za mało danych z poprzednich miesięcy.';
-    if (t <= 0) return 'Ten podział nie zakłada odkładania.';
+    if (!full.length) return tr('savings.tooLittleData');
+    if (t <= 0) return tr('savings.splitWithoutSaving');
     const below = full.filter((m) => m.share! < t).length;
     return below
-      ? `Poniżej celu ${this.pct(t)}: ${below} z ${full.length} pełnych miesięcy.`
-      : `Każdy pełny miesiąc powyżej celu ${this.pct(t)}.`;
+      ? tr('savings.belowTargetMonths', { target: this.pct(t), below, months: full.length })
+      : tr('savings.aboveTargetAll', { target: this.pct(t) });
   });
   protected readonly average = computed(() => {
     const full = (this.data()?.months ?? []).filter((m) => !m.inProgress && m.income > 0);
@@ -198,7 +207,7 @@ export class SplitPage {
   protected async setKind(c: CategoryKind, kind: Kind) {
     if (c.id === null || c.kind === kind) return;
     if (!(await this.act.run(() => this.api.put(`savings/categories/${c.id}`, { kind })))) return;
-    this.message.set(`${c.name}: ${kind === 'need' ? 'potrzeba' : 'zachcianka'}.`);
+    this.message.set(tr(kind === 'need' ? 'savings.markedNeed' : 'savings.markedWant', { name: c.name }));
     this.view.reload();
   }
 
@@ -215,14 +224,14 @@ export class SplitPage {
 
   private async saveRatio(needs: number, wants: number, state: Submit) {
     if (!(await state.run(() => this.api.put('savings', { needs, wants })))) return;
-    this.message.set(`Podział ${ratioName({ needs, wants })} zapisany.`);
+    this.message.set(tr('savings.splitSaved', { wants: ratioName({ needs, wants }) }));
     this.view.reload();
   }
 
   protected async enable() {
     if (!(await this.act.run(() => this.api.put('savings', { budget: '503020' })))) return;
     this.confirming.set(false);
-    this.message.set('50/30/20 jest teraz Waszą metodą. Koperty i ich plany zostają bez zmian.');
+    this.message.set(tr('savings.splitIsMethod'));
     this.view.reload();
   }
 }

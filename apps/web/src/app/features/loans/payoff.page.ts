@@ -29,11 +29,14 @@ import {
   UiInput,
 } from '../../ui';
 import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './payoff-model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** All loans together: when the last one ends and what some extra money a month would change. */
 @Component({
   selector: 'app-payoff-page',
   imports: [
+    TranslocoPipe,
     Button,
     Card,
     Details,
@@ -58,8 +61,8 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ui-page-header heading="Kredyty" lead="Kiedy znikną wszystkie i co zmieni dodatkowa kwota co miesiąc." />
-    <ui-tabs label="Kredyty" [tabs]="tabs" />
+    <ui-page-header [heading]="'loans.heading' | transloco" [lead]="'loans.payoffLead' | transloco" />
+    <ui-tabs [label]="'loans.heading' | transloco" [tabs]="tabs" />
     @if (data.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     }
@@ -67,7 +70,7 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
       @if (d.loans.length) {
         <ui-card [heading]="title()" [lead]="lead()">
           <div class="controls">
-            <ui-field label="Dodatkowo co miesiąc" suffix="zł">
+            <ui-field [label]="'loans.extraMonthly' | transloco" [suffix]="'common.currency' | transloco">
               <input
                 uiInput
                 type="number"
@@ -81,7 +84,7 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
             </ui-field>
             @if (d.loans.length > 1) {
               <ui-segmented
-                label="Kolejność spłaty"
+                [label]="'loans.payoffOrder' | transloco"
                 [options]="orders"
                 [value]="order()"
                 (valueChange)="set({ order: $event })"
@@ -92,8 +95,8 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
             <p class="meta">{{ orderText() }}</p>
           }
           <ui-time-chart
-            label="Suma do spłaty miesiąc po miesiącu"
-            name="z planem"
+            [label]="'loans.payoffChart' | transloco"
+            [name]="'loans.withPlanInline' | transloco"
             [neutral]="true"
             [dates]="chart().dates"
             [values]="chart().plan"
@@ -104,46 +107,47 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
           />
           <ui-legend
             [items]="[
-              { kind: 'line', label: 'Z planem' },
-              { kind: 'dash', label: 'Same raty' },
+              { kind: 'line', label: ('loans.withPlan' | transloco) },
+              { kind: 'dash', label: ('loans.onlyInstallments' | transloco) },
             ]"
           />
           <ui-stats class="ruled">
-            <ui-stat label="Dziś do spłaty">{{ total() | money }}</ui-stat>
-            <ui-stat label="Koniec z planem" [note]="'same raty: ' + ending(d.now)">{{
-              capital(ending(plan()))
-            }}</ui-stat>
-            <ui-stat label="Odsetki do końca" [note]="'same raty: ' + whole(d.now.interest)">{{
-              plan().interest | money
-            }}</ui-stat>
+            <ui-stat [label]="'loans.leftTodayAll' | transloco">{{ total() | money }}</ui-stat>
+            <ui-stat
+              [label]="'loans.endWithPlan' | transloco"
+              [note]="'loans.installmentsOnlyEnd' | transloco: { now: ending(d.now) }"
+              >{{ capital(ending(plan())) }}</ui-stat
+            >
+            <ui-stat
+              [label]="'loans.interestToEnd' | transloco"
+              [note]="'loans.installmentsOnlyInterest' | transloco: { interest: whole(d.now.interest) }"
+              >{{ plan().interest | money }}</ui-stat
+            >
             @if (plan().fees) {
-              <ui-stat label="Prowizje za nadpłaty">{{ plan().fees | money }}</ui-stat>
+              <ui-stat [label]="'loans.fees' | transloco">{{ plan().fees | money }}</ui-stat>
             }
           </ui-stats>
-          <ui-details label="Jak liczymy">
+          <ui-details [label]="'common.howWeCount' | transloco">
             <p>
-              Każdy kredyt dostaje swoją ratę z harmonogramu. Dodatkowa kwota nadpłaca jeden kredyt naraz, ze
-              skróceniem okresu. Gdy kredyt się skończy, jego rata przechodzi na następny. Prowizję za
-              nadpłatę liczymy według umowy, a oszczędność podajemy już po niej.
+              {{ 'loans.payoffExplained' | transloco }}
             </p>
             <p>
-              Najdroższy najpierw to metoda lawiny, a najmniejszy najpierw to metoda kuli śnieżnej. To
-              wyliczenie, a nie porada.
+              {{ 'loans.payoffMethods' | transloco }}
             </p>
           </ui-details>
         </ui-card>
 
-        <ui-card heading="Kiedy skończy się każdy kredyt">
+        <ui-card [heading]="'loans.whenEachEnds' | transloco">
           <ui-table class="compact clickable">
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Kredyt</th>
-                  <th scope="col" class="right">Oprocentowanie</th>
-                  <th scope="col" class="right">Rata</th>
-                  <th scope="col" class="right">Do spłaty</th>
-                  <th scope="col" class="right">Same raty</th>
-                  <th scope="col" class="right">Z planem</th>
+                  <th scope="col">{{ 'common.loan' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'loans.rate' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'loans.installment' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'loans.leftToPay' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'loans.onlyInstallments' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'loans.withPlan' | transloco }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -151,13 +155,21 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
                   <tr>
                     <th scope="row" class="lead">
                       <a class="open" [routerLink]="['/loans', l.id]">{{ l.name }}</a>
-                      <span class="sub phone-only"
-                        >{{ l.balance | money }}, {{ l.rate | qty }}%, rata {{ l.payment | money }}</span
-                      >
+                      <span class="sub phone-only">{{
+                        'loans.loanLine'
+                          | transloco
+                            : {
+                                balance: (l.balance | money),
+                                rate: (l.rate | qty),
+                                payment: (l.payment | money),
+                              }
+                      }}</span>
                     </th>
                     <td class="right" data-label="Oprocentowanie">{{ l.rate | qty }}%</td>
                     <td class="right" data-label="Rata">{{ l.payment | money }}</td>
-                    <td class="right" data-label="Do spłaty">{{ l.balance | money }}</td>
+                    <td class="right" [attr.data-label]="'loans.leftToPay' | transloco">
+                      {{ l.balance | money }}
+                    </td>
                     <td class="right nowrap" data-label="Same raty">{{ l.now }}</td>
                     <td class="right key nowrap">
                       <strong>{{ l.end }}</strong>
@@ -170,22 +182,23 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
         </ui-card>
 
         @if (d.loans.length > 1) {
-          <ui-card heading="Porównanie">
+          <ui-card [heading]="'loans.comparison' | transloco">
             <ui-table class="compact">
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">Sposób</th>
-                    <th scope="col" class="right">Koniec</th>
-                    <th scope="col" class="right">Odsetki i prowizje</th>
-                    <th scope="col" class="right">Oszczędność</th>
+                    <th scope="col">{{ 'loans.way' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'loans.end' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'loans.interestAndFees' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'loans.saving' | transloco }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (c of comparison(); track c.name) {
                     <tr>
                       <th scope="row" class="lead">
-                        {{ c.name }}<span class="sub phone-only">koniec {{ c.end }}</span>
+                        {{ c.name
+                        }}<span class="sub phone-only">{{ 'loans.endAt' | transloco: { end: c.end } }}</span>
                       </th>
                       <td class="right nowrap" data-label="Koniec">{{ c.end }}</td>
                       <td class="right" data-label="Odsetki i prowizje">{{ c.cost | money }}</td>
@@ -201,8 +214,12 @@ import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './pa
         }
       } @else {
         <ui-card>
-          <ui-empty icon="home" heading="Nie ma czego spłacać" text="Plan pojawi się, gdy dodasz kredyt.">
-            <a uiButton="secondary" routerLink="/loans">Zobacz kredyty</a>
+          <ui-empty
+            icon="home"
+            [heading]="'loans.nothingToPay' | transloco"
+            [text]="'loans.nothingToPayText' | transloco"
+          >
+            <a uiButton="secondary" routerLink="/loans">{{ 'loans.seeLoans' | transloco }}</a>
           </ui-empty>
         </ui-card>
       }
@@ -252,12 +269,14 @@ export class PayoffPage {
   protected readonly total = computed(() => this.d()!.loans.reduce((s, l) => s + l.balance, 0));
   protected readonly chart = computed(() => lines(this.d()!.now, this.plan()));
 
-  protected readonly title = computed(() => `Bez kredytów: ${ending(this.plan())}`);
+  protected readonly title = computed(() => tr('loans.withoutLoansIn', { plan: ending(this.plan()) }));
   protected readonly lead = computed(() => {
     const g = gain(this.d()!.now, this.plan());
     if (g.months <= 0)
-      return g.saved > 0 ? `${this.whole(g.saved)} mniej odsetek` : 'Tak jak w harmonogramach.';
-    return `${span(g.months)} wcześniej, ${this.whole(g.saved)} oszczędności`;
+      return g.saved > 0
+        ? tr('loans.lessInterestWhole', { saved: this.whole(g.saved) })
+        : tr('loans.asScheduled');
+    return tr('loans.earlierAndSaved', { months: span(g.months), saved: this.whole(g.saved) });
   });
   protected readonly rows = computed(() => {
     const { loans, now } = this.d()!;
@@ -276,7 +295,7 @@ export class PayoffPage {
   protected readonly comparison = computed(() => {
     const d = this.d()!;
     return [
-      { name: 'Same raty', plan: d.now },
+      { name: tr('loans.onlyInstallments'), plan: d.now },
       ...ORDERS.map((o) => ({ name: o.label, plan: d[o.value] })),
     ].map(({ name, plan }) => ({
       name,

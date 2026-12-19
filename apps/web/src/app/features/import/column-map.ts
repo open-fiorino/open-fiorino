@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Field, Table, UiInput } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 export interface ColumnField<K extends string> {
   key: K;
@@ -15,14 +17,16 @@ export interface ColumnField<K extends string> {
  */
 @Component({
   selector: 'app-column-map',
-  imports: [Field, FormsModule, Table, UiInput],
+  imports: [TranslocoPipe, Field, FormsModule, Table, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (grid().length) {
       <ui-table class="grid">
         <table>
           <caption class="visually-hidden">
-            Początek pliku
+            {{
+              'import.fileStart' | transloco
+            }}
           </caption>
           <tbody>
             @for (row of grid().slice(0, 6); track $index) {
@@ -37,7 +41,7 @@ export interface ColumnField<K extends string> {
       </ui-table>
     }
     <div class="form-grid">
-      <ui-field label="Wiersze nagłówka" hint="Ile wierszy na górze pominąć">
+      <ui-field [label]="'import.headerRows' | transloco" [hint]="'import.headerRowsHint' | transloco">
         <input
           uiInput
           type="number"
@@ -58,7 +62,7 @@ export interface ColumnField<K extends string> {
             (ngModelChange)="set(f.key, $event)"
           >
             @if (f.optional) {
-              <option [ngValue]="null">Brak</option>
+              <option [ngValue]="null">{{ 'import.none' | transloco }}</option>
             }
             @for (c of columns(); track c.index) {
               <option [ngValue]="c.index">{{ c.label }}</option>
@@ -95,7 +99,7 @@ export class ColumnMap<M extends { headerRows: number }> {
     const head = g[this.mapping().headerRows - 1] ?? g[0] ?? [];
     return Array.from({ length: width }, (_, i) => ({
       index: i,
-      label: `Kolumna ${i + 1}${head[i] ? `: ${head[i].slice(0, 30)}` : ''}`,
+      label: tr('import.columnName', { number: i + 1, title: head[i] ? `: ${head[i].slice(0, 30)}` : '' }),
     }));
   });
 

@@ -1,10 +1,9 @@
 <div class="stack">
-  <ui-page-header
-    heading="Domownicy i prywatność"
-    lead="Kto ma dostęp do Bilansu, co może zmieniać i które konta widzi."
-  >
+  <ui-page-header [heading]="'household.heading' | transloco" [lead]="'household.lead' | transloco">
     @if (owner()) {
-      <button uiButton type="button" (click)="openInvite()"><ui-icon name="plus" />Zaproś osobę</button>
+      <button uiButton type="button" (click)="openInvite()">
+        <ui-icon name="plus" />{{ 'household.invite' | transloco }}
+      </button>
     }
   </ui-page-header>
 
@@ -18,9 +17,13 @@
         o.household +
         ' · ' +
         o.people.length +
-        (o.people.length === 1 ? ' osoba' : o.people.length < 5 ? ' osoby' : ' osób')
+        (o.people.length === 1
+          ? ('household.person' | transloco)
+          : o.people.length < 5
+            ? ('household.people' | transloco)
+            : ('household.peopleMany' | transloco))
       "
-      lead="Rola mówi, co ktoś może zmieniać. Które konta widzi, ustawiasz niżej osobno dla każdego konta."
+      [lead]="'household.rolesLead' | transloco"
     >
       <ul class="people">
         @for (p of o.people; track p.id) {
@@ -30,27 +33,32 @@
               <strong class="name"
                 >{{ p.name }}
                 @if (p.you) {
-                  <span class="meta"> (Ty)</span>
+                  <span class="meta"> {{ 'household.you' | transloco }}</span>
                 }
               </strong>
               @if (p.disabled) {
-                <ui-pill kind="warn">Bez dostępu</ui-pill>
+                <ui-pill kind="warn">{{ 'household.noAccess' | transloco }}</ui-pill>
               } @else {
                 <ui-pill>{{ roleNames[p.role] }}</ui-pill>
               }
               <dl>
                 @if (adult()) {
-                  <dt>Widzi</dt>
+                  <dt>{{ 'household.sees' | transloco }}</dt>
                   <dd>{{ sees(p) }}</dd>
                 }
-                <dt>Może</dt>
+                <dt>{{ 'household.can' | transloco }}</dt>
                 <dd>{{ roleCan[p.role] }}</dd>
               </dl>
             </div>
             @if (owner()) {
               <div class="tools">
                 @if (!p.disabled) {
-                  <select uiInput [attr.aria-label]="'Rola: ' + p.name" #role (change)="setRole(p, role)">
+                  <select
+                    uiInput
+                    [attr.aria-label]="'household.roleOf' | transloco: { name: p.name }"
+                    #role
+                    (change)="setRole(p, role)"
+                  >
                     @for (r of roles; track r.value) {
                       <option [value]="r.value" [selected]="r.value === p.role">{{ r.label }}</option>
                     }
@@ -63,10 +71,10 @@
                       [small]="true"
                       type="button"
                       [attr.aria-pressed]="previewId() === p.id"
-                      [attr.aria-label]="'Podgląd: tak widzi ' + p.name"
+                      [attr.aria-label]="'household.previewOf' | transloco: { name: p.name }"
                       (click)="showPreview(p)"
                     >
-                      <ui-icon name="eye" />Podgląd
+                      <ui-icon name="eye" />{{ 'common.preview' | transloco }}
                     </button>
                     <button
                       uiButton="danger"
@@ -74,11 +82,11 @@
                       type="button"
                       (click)="revoking.set(p); confirm.set(true)"
                     >
-                      Odbierz dostęp
+                      {{ 'household.revoke' | transloco }}
                     </button>
                   } @else {
                     <button uiButton="secondary" [small]="true" type="button" (click)="restore(p)">
-                      Przywróć dostęp
+                      {{ 'household.restore' | transloco }}
                     </button>
                   }
                 }
@@ -88,18 +96,19 @@
         }
       </ul>
       @if (o.invites.length) {
-        <h3>Zaproszenia czekające na odpowiedź</h3>
+        <h3>{{ 'household.pendingInvites' | transloco }}</h3>
         <ul class="invites">
           @for (i of o.invites; track i.id) {
             <li>
               <span class="who"
                 ><strong>{{ i.email }}</strong
-                ><span class="meta"
-                  >{{ roleNames[i.role] }} · link ważny do {{ i.expiresAt | day }}</span
-                ></span
+                ><span class="meta">{{
+                  'household.inviteLine'
+                    | transloco: { roleNames: roleNames[i.role], expiresAt: (i.expiresAt | day) }
+                }}</span></span
               >
               <button uiButton="secondary" [small]="true" type="button" (click)="cancelInvite(i.id)">
-                Cofnij
+                {{ 'household.undoInvite' | transloco }}
               </button>
             </li>
           }
@@ -112,8 +121,8 @@
 
   @if (previewId() && owner()) {
     <ui-card
-      [heading]="'Tak widzi ' + (shown()?.person?.name ?? '…')"
-      lead="Tylko konta, które widzisz też Ty. Czego ta osoba nie pokazuje Tobie, tu się nie pojawia."
+      [heading]="'household.seesLike' | transloco: { name: shown()?.person?.name ?? '…' }"
+      [lead]="'household.previewNote' | transloco"
     >
       <button
         uiCardActions
@@ -122,11 +131,11 @@
         type="button"
         (click)="state.set({ preview: '' })"
       >
-        Schowaj podgląd
+        {{ 'household.hidePreview' | transloco }}
       </button>
       @if (shown(); as pv) {
         <p class="total">
-          Saldo kont, które widzi: <strong class="num">{{ pv.total | money }}</strong>
+          {{ 'household.balanceSeen' | transloco }} <strong class="num">{{ pv.total | money }}</strong>
         </p>
         <div class="groups">
           @for (g of groups(); track g.level) {
@@ -140,24 +149,24 @@
                   }
                 </p>
               } @empty {
-                <p class="meta">Żadne</p>
+                <p class="meta">{{ 'household.none' | transloco }}</p>
               }
             </section>
           }
           <section>
-            <h3>Koperty i skarbonki</h3>
+            <h3>{{ 'household.envelopesAndJars' | transloco }}</h3>
             @for (e of pv.envelopes; track e) {
               <p class="entry">
-                <span>{{ e }}</span><span class="meta">koperta</span>
+                <span>{{ e }}</span><span class="meta">{{ 'household.envelope' | transloco }}</span>
               </p>
             }
             @for (j of pv.jars; track j) {
               <p class="entry">
-                <span>{{ j }}</span><span class="meta">skarbonka</span>
+                <span>{{ j }}</span><span class="meta">{{ 'household.jar' | transloco }}</span>
               </p>
             }
             @if (!pv.envelopes.length && !pv.jars.length) {
-              <p class="meta">Żadne</p>
+              <p class="meta">{{ 'household.none' | transloco }}</p>
             }
           </section>
         </div>
@@ -181,19 +190,18 @@
 
   @if (overview.value()) {
     <ui-card
-      heading="Nowe konta domyślnie"
-      lead="Jak inni dorośli widzą Twoje nowe konto, zanim ustawisz je w tabeli."
+      [heading]="'household.newAccountsDefault' | transloco"
+      [lead]="'household.newAccountsDefaultLead' | transloco"
     >
       <ui-choices
-        label="Nowe konta domyślnie"
+        [label]="'household.newAccountsDefault' | transloco"
         [options]="defaults"
         [value]="defaultLevel()"
         (valueChange)="saveDefault($event)"
       />
-      <ui-details label="Kogo to dotyczy">
+      <ui-details [label]="'household.whoItConcerns' | transloco">
         <p>
-          Ustawienie działa dla kont, które dodasz od teraz, i dla osób, które dołączą później. Dziecko nie
-          widzi cudzych kont, dopóki ktoś nie pokaże mu salda.
+          {{ 'household.defaultExplained' | transloco }}
         </p>
       </ui-details>
     </ui-card>
@@ -202,28 +210,34 @@
 
 <app-invite-dialog [(open)]="inviting" (invited)="reloadAll()" />
 
-<ui-dialog [heading]="'Odebrać dostęp: ' + (revoking()?.name ?? '') + '?'" [(open)]="confirm">
+<ui-dialog
+  [heading]="'household.revokeHeading' | transloco: { name: revoking()?.name ?? '' }"
+  [(open)]="confirm"
+>
   <p>
-    {{ revoking()?.name }} straci dostęp od razu na wszystkich urządzeniach, także przez agenta AI. Dane tej
-    osoby zostaną w domu. Dostęp możesz potem przywrócić.
+    {{ 'household.revokeText' | transloco: { name: revoking()?.name } }}
   </p>
   <ui-actions>
-    <button uiButton="danger" type="button" (click)="revoke()">Odbierz dostęp</button>
-    <button uiButton="secondary" type="button" (click)="confirm.set(false)">Anuluj</button>
+    <button uiButton="danger" type="button" (click)="revoke()">{{ 'household.revoke' | transloco }}</button>
+    <button uiButton="secondary" type="button" (click)="confirm.set(false)">
+      {{ 'common.cancel' | transloco }}
+    </button>
   </ui-actions>
 </ui-dialog>
 
 <ui-dialog
-  [heading]="'Zmienić rolę dziecka: ' + (growing()?.person?.name ?? '') + '?'"
+  [heading]="'household.growHeading' | transloco: { name: growing()?.person?.name ?? '' }"
   [open]="growOpen()"
   (openChange)="keepChild($event)"
 >
   <form [uiForm]="growForm" (submitted)="grow()">
     <p>
-      {{ growing()?.person?.name }} dostanie rolę „{{ roleNames[growing()?.role ?? 'child'] }}”. Cudze konta
-      zobaczy tak, jak ich właściciele ustawili dla nowych osób.
+      {{
+        'household.growText'
+          | transloco: { name: growing()?.person?.name, roleNames: roleNames[growing()?.role ?? 'child'] }
+      }}
     </p>
-    <ui-field label="Twoje hasło" hint="Wpisz, żeby potwierdzić"
+    <ui-field [label]="'household.yourPassword' | transloco" [hint]="'household.confirmHint' | transloco"
       ><input
         uiInput
         type="password"
@@ -234,8 +248,10 @@
         (ngModelChange)="password.set($event)"
     /></ui-field>
     <ui-actions
-      ><button uiButton [busy]="growForm.busy()">Zmień rolę</button>
-      <button uiButton="secondary" type="button" (click)="keepChild(false)">Anuluj</button>
+      ><button uiButton [busy]="growForm.busy()">{{ 'household.changeRole' | transloco }}</button>
+      <button uiButton="secondary" type="button" (click)="keepChild(false)">
+        {{ 'common.cancel' | transloco }}
+      </button>
     </ui-actions>
   </form>
 </ui-dialog>

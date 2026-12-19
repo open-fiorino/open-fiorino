@@ -3,31 +3,33 @@ import { RouterLink } from '@angular/router';
 import { Card, Donut, Empty, longMonth, money, MoneyPipe, percent, plural, Table } from '../../ui';
 import { type CategoryRow, daysIn, top } from './model';
 import { BudgetStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Where the money went: categories against their usual amount, then shops. Each row opens its transactions. */
 @Component({
   selector: 'app-spending-page',
-  imports: [Card, Donut, Empty, MoneyPipe, RouterLink, Table],
+  imports: [TranslocoPipe, Card, Donut, Empty, MoneyPipe, RouterLink, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
     @if (store.b(); as b) {
       @if (b.expenses > 0) {
-        <ui-card heading="Kategorie" [lead]="lead()">
+        <ui-card [heading]="'budget.categories' | transloco" [lead]="lead()">
           <div class="parts">
             <ui-donut [slices]="slices()">
               <strong>{{ whole(b.expenses) }}</strong>
-              <span class="meta">razem</span>
+              <span class="meta">{{ 'budget.total' | transloco }}</span>
             </ui-donut>
             <ui-table class="compact clickable">
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">Kategoria</th>
-                    <th scope="col" class="right">Wydane</th>
-                    <th scope="col" class="right">Udział</th>
-                    <th scope="col" class="right">Zwykle</th>
-                    <th scope="col" class="right">Różnica</th>
+                    <th scope="col">{{ 'common.category' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'common.spent' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'budget.share' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'budget.usual' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'budget.difference' | transloco }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -39,12 +41,18 @@ import { BudgetStore } from './store';
                       <td class="right key nowrap">
                         <strong>{{ c.amount | money }}</strong>
                         @if (c.usual !== null) {
-                          <span class="sub phone-only">zwykle {{ whole(c.usual) }}</span>
+                          <span class="sub phone-only">{{
+                            'budget.usualNote' | transloco: { usual: whole(c.usual) }
+                          }}</span>
                         }
                       </td>
-                      <td class="right nowrap" data-label="Udział">{{ part(c, b.expenses) }}</td>
+                      <td class="right nowrap" [attr.data-label]="'budget.share' | transloco">
+                        {{ part(c, b.expenses) }}
+                      </td>
                       <td class="right nowrap" data-label="Zwykle">{{ c.usual | money }}</td>
-                      <td class="right nowrap" data-label="Różnica">{{ difference(c) }}</td>
+                      <td class="right nowrap" [attr.data-label]="'budget.difference' | transloco">
+                        {{ difference(c) }}
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -53,14 +61,14 @@ import { BudgetStore } from './store';
           </div>
         </ui-card>
         @if (b.payees.length) {
-          <ui-card heading="Gdzie najwięcej" lead="Sklepy i odbiorcy przelewów.">
+          <ui-card [heading]="'budget.whereMost' | transloco" [lead]="'budget.whereMostLead' | transloco">
             <ui-table class="compact clickable">
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">Odbiorca</th>
-                    <th scope="col" class="right">Transakcje</th>
-                    <th scope="col" class="right">Razem</th>
+                    <th scope="col">{{ 'budget.payee' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'common.transactions' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'budget.totalLabel' | transloco }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -87,7 +95,11 @@ import { BudgetStore } from './store';
           </ui-card>
         }
       } @else {
-        <ui-card><ui-empty icon="receipt" [heading]="'Brak wydatków: ' + longMonth(b.month)" /></ui-card>
+        <ui-card
+          ><ui-empty
+            icon="receipt"
+            [heading]="'budget.noSpending' | transloco: { month: longMonth(b.month) }"
+        /></ui-card>
       }
     }
   `,
@@ -119,7 +131,7 @@ export class SpendingPage {
   protected readonly store = inject(BudgetStore);
   protected readonly longMonth = longMonth;
   protected readonly whole = (x: number) => money(x, { digits: 0 });
-  protected readonly times = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
+  protected readonly times = (n: number) => plural(n, 'common.transactionCount');
   protected readonly from = computed(() => `${this.store.b()!.month}-01`);
   protected readonly to = computed(() => {
     const m = this.store.b()!.month;
@@ -136,12 +148,12 @@ export class SpendingPage {
       .categories.filter((c) => c.usual)
       .sort((a, b) => b.amount - b.usual! - (a.amount - a.usual!))[0];
     if (!grown || grown.amount - grown.usual! < 1) return '';
-    return `Najbardziej ponad zwykłą kwotę: ${grown.name}, o ${this.whole(grown.amount - grown.usual!)}`;
+    return tr('budget.grewMost', { name: grown.name, amount: this.whole(grown.amount - grown.usual!) });
   });
 
   protected part(c: CategoryRow, all: number) {
     const share = c.amount / all;
-    return share > 0 && share < 0.01 ? 'poniżej 1%' : percent(share, { digits: 0 });
+    return share > 0 && share < 0.01 ? tr('budget.belowOne') : percent(share, { digits: 0 });
   }
   protected difference(c: CategoryRow) {
     if (c.usual === null) return '–';

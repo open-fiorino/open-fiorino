@@ -3,26 +3,27 @@ import { RouterLink } from '@angular/router';
 import { Button, DayPipe, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table } from '../../ui';
 import type { Holding } from './model';
 import { InvestmentsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** What is held, share by share; a row leads to its own screen. */
 @Component({
   selector: 'app-holdings-table',
-  imports: [RouterLink, Table, Button, Pill, MoneyPipe, PercentPipe, QuantityPipe, DayPipe],
+  imports: [TranslocoPipe, RouterLink, Table, Button, Pill, MoneyPipe, PercentPipe, QuantityPipe, DayPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table class="compact clickable">
       <table>
         <thead>
           <tr>
-            <th scope="col">Walor</th>
-            <th scope="col" class="right">Sztuki</th>
-            <th scope="col" class="right extra">Średnia cena</th>
-            <th scope="col" class="right extra">Cena teraz</th>
-            <th scope="col" class="right">Sesja</th>
-            <th scope="col" class="right">Wartość</th>
-            <th scope="col" class="right">Udział</th>
-            <th scope="col" class="right">Zysk lub strata</th>
-            <th scope="col" class="right">Zysk %</th>
+            <th scope="col">{{ 'investments.asset' | transloco }}</th>
+            <th scope="col" class="right">{{ 'investments.quantityShort' | transloco }}</th>
+            <th scope="col" class="right extra">{{ 'investments.averagePrice' | transloco }}</th>
+            <th scope="col" class="right extra">{{ 'investments.priceNow' | transloco }}</th>
+            <th scope="col" class="right">{{ 'investments.session' | transloco }}</th>
+            <th scope="col" class="right">{{ 'investments.value' | transloco }}</th>
+            <th scope="col" class="right">{{ 'investments.share' | transloco }}</th>
+            <th scope="col" class="right">{{ 'investments.gain' | transloco }}</th>
+            <th scope="col" class="right">{{ 'investments.gainPercent' | transloco }}</th>
           </tr>
         </thead>
         <tbody>
@@ -36,16 +37,22 @@ import { InvestmentsStore } from './store';
                   >{{ h.name }}</a
                 >
                 @if (h.bond; as b) {
-                  <span class="sub">{{ b.label }}, wykup {{ b.maturity | day }}</span>
+                  <span class="sub">{{
+                    'investments.bondMaturity' | transloco: { label: b.label, maturity: (b.maturity | day) }
+                  }}</span>
                   @if (h.quantity > 0) {
                     @if (b.rate !== null) {
-                      <span class="sub"
-                        >{{ b.rate / 100 | pct: '' : 2 }} w roku {{ b.period }} z {{ b.periods }}</span
-                      >
+                      <span class="sub">{{
+                        'investments.bondYear'
+                          | transloco
+                            : { rate: (b.rate / 100 | pct: '' : 2), period: b.period, periods: b.periods }
+                      }}</span>
                     } @else {
                       <span class="problem"
-                        ><ui-pill kind="warn">bez tabeli odsetek</ui-pill
-                        ><span class="sub">rok {{ b.period }} liczony bez odsetek</span></span
+                        ><ui-pill kind="warn">{{ 'investments.noInterestTable' | transloco }}</ui-pill
+                        ><span class="sub">{{
+                          'investments.yearWithoutInterest' | transloco: { period: b.period }
+                        }}</span></span
                       >
                     }
                   }
@@ -53,7 +60,9 @@ import { InvestmentsStore } from './store';
                   <span class="sub hide-phone">{{ h.symbol }}</span>
                 }
                 @if (h.quantity > 0) {
-                  <span class="sub phone-only">{{ h.quantity | qty }} szt.</span>
+                  <span class="sub phone-only">{{
+                    'investments.shares' | transloco: { quantity: (h.quantity | qty) }
+                  }}</span>
                 }
                 @if (
                   !h.bond &&
@@ -63,11 +72,13 @@ import { InvestmentsStore } from './store';
                 ) {
                   <span class="problem">
                     <ui-pill kind="warn">{{
-                      h.stale && h.priceSource === 'market' ? 'stare notowania' : 'bez notowań'
+                      h.stale && h.priceSource === 'market'
+                        ? ('investments.stalePrices' | transloco)
+                        : ('investments.noPrices' | transloco)
                     }}</ui-pill>
                     @if (h.canChange) {
                       <button uiButton="link" [small]="true" type="button" (click)="fix.emit(h)">
-                        Popraw źródło cen
+                        {{ 'investments.fixPriceSource' | transloco }}
                       </button>
                     }
                   </span>
@@ -84,10 +95,12 @@ import { InvestmentsStore } from './store';
               >
                 {{ h.shown.dayPct | pct: 'sign' }}
               </td>
-              <td class="right nowrap" data-label="Wartość">
+              <td class="right nowrap" [attr.data-label]="'investments.value' | transloco">
                 {{ h.shown.value | money: '' : h.shown.currency }}
               </td>
-              <td class="right nowrap" data-label="Udział">{{ h.share | pct }}</td>
+              <td class="right nowrap" [attr.data-label]="'investments.share' | transloco">
+                {{ h.share | pct }}
+              </td>
               @let gain = h.quantity > 0 ? h.shown.profit : h.shown.total;
               <td
                 class="right nowrap"
@@ -111,7 +124,11 @@ import { InvestmentsStore } from './store';
     </ui-table>
     @if (sold().length) {
       <button uiButton="link" type="button" (click)="withSold.set(!withSold())">
-        {{ withSold() ? 'Ukryj sprzedane' : 'Pokaż sprzedane (' + sold().length + ')' }}
+        {{
+          withSold()
+            ? ('investments.hideSold' | transloco)
+            : ('investments.showSold' | transloco: { length: sold().length })
+        }}
       </button>
     }
   `,

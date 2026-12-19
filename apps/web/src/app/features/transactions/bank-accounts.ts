@@ -17,23 +17,40 @@ import {
 } from '../../ui';
 import { today } from '../../core/today';
 import { type BankAccount } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Bank accounts with their balance today; a balance can be typed in for a given day. */
 @Component({
   selector: 'app-bank-accounts',
-  imports: [Actions, Button, Card, Dialog, Field, Form, FormsModule, MoneyPipe, Pill, Table, UiInput],
+  imports: [
+    TranslocoPipe,
+    Actions,
+    Button,
+    Card,
+    Dialog,
+    Field,
+    Form,
+    FormsModule,
+    MoneyPipe,
+    Pill,
+    Table,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Konta">
+    <ui-card [heading]="'common.accounts' | transloco">
       <ui-table>
         <table>
           <thead>
             <tr>
-              <th scope="col">Konto</th>
-              <th scope="col" class="right">Saldo</th>
-              <th scope="col">Skąd saldo</th>
+              <th scope="col">{{ 'common.account' | transloco }}</th>
+              <th scope="col" class="right">{{ 'transactions.balance' | transloco }}</th>
+              <th scope="col">{{ 'transactions.balanceSource' | transloco }}</th>
               @if (anyChange()) {
-                <th scope="col"><span class="visually-hidden">Akcje</span></th>
+                <th scope="col">
+                  <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
+                </th>
               }
             </tr>
           </thead>
@@ -43,14 +60,14 @@ import { type BankAccount } from './model';
                 <th scope="row" class="lead">
                   {{ a.name }}
                   @if (a.business) {
-                    <ui-pill>firmowe</ui-pill>
+                    <ui-pill>{{ 'transactions.businessInline' | transloco }}</ui-pill>
                   }
                   <span class="sub">{{ detail(a) }}</span>
                 </th>
                 <td class="right" data-label="Saldo">
                   <strong>{{ a.balance | money: '' : a.currency }}</strong>
                 </td>
-                <td data-label="Skąd saldo">{{ source(a) }}</td>
+                <td [attr.data-label]="'transactions.balanceSource' | transloco">{{ source(a) }}</td>
                 @if (anyChange()) {
                   <td class="right">
                     @if (a.canChange) {
@@ -58,10 +75,10 @@ import { type BankAccount } from './model';
                         uiButton="link"
                         [small]="true"
                         type="button"
-                        [attr.aria-label]="'Ustaw saldo: ' + a.name"
+                        [attr.aria-label]="'transactions.setBalanceOf' | transloco: { name: a.name }"
                         (click)="edit(a)"
                       >
-                        Ustaw saldo
+                        {{ 'transactions.setBalance' | transloco }}
                       </button>
                     }
                   </td>
@@ -73,14 +90,17 @@ import { type BankAccount } from './model';
       </ui-table>
     </ui-card>
 
-    <ui-dialog heading="Saldo konta" [(open)]="open">
+    <ui-dialog [heading]="'transactions.accountBalance' | transloco" [(open)]="open">
       @if (editing(); as a) {
         <form [uiForm]="form" (submitted)="save(a)">
           <p class="meta">
-            {{ a.name }}: wpisz saldo z banku na koniec wybranego dnia. Późniejsze transakcje doliczymy same.
+            {{ 'transactions.setBalanceText' | transloco: { name: a.name } }}
           </p>
           <div class="form-grid">
-            <ui-field label="Saldo" [suffix]="a.currency === 'PLN' ? 'zł' : a.currency">
+            <ui-field
+              [label]="'transactions.balance' | transloco"
+              [suffix]="a.currency === 'PLN' ? ('common.currency' | transloco) : a.currency"
+            >
               <input
                 uiInput
                 name="balance"
@@ -91,11 +111,15 @@ import { type BankAccount } from './model';
                 [(ngModel)]="balance"
               />
             </ui-field>
-            <ui-field label="Na dzień"
+            <ui-field [label]="'transactions.asOfDay' | transloco"
               ><input uiInput name="balanceDate" type="date" required [(ngModel)]="date"
             /></ui-field>
           </div>
-          <ui-actions><button uiButton [busy]="form.busy()">Zapisz saldo</button></ui-actions>
+          <ui-actions
+            ><button uiButton [busy]="form.busy()">
+              {{ 'transactions.saveBalance' | transloco }}
+            </button></ui-actions
+          >
         </form>
       }
     </ui-dialog>
@@ -114,14 +138,21 @@ export class BankAccounts {
   protected readonly date = signal(today());
 
   protected detail(a: BankAccount): string {
-    const text = a.cash ? 'gotówka' : a.number ? `${a.bank} …${a.number.slice(-4)}` : a.bank;
+    const text = a.cash
+      ? tr('transactions.cashInline')
+      : a.number
+        ? `${a.bank} …${a.number.slice(-4)}`
+        : a.bank;
     return text === a.name ? '' : text;
   }
 
   protected source(a: BankAccount): string {
-    if (a.balance === null) return a.canChange ? 'brak, ustaw je' : 'brak';
+    if (a.balance === null)
+      return a.canChange ? tr('transactions.balanceMissing') : tr('transactions.balanceNone');
     const day = shortDay(a.balanceDate!);
-    return a.balanceSource === 'file' ? `z wyciągu na ${day}` : `wpisane na ${day}`;
+    return a.balanceSource === 'file'
+      ? tr('transactions.fromStatementOn', { day })
+      : tr('transactions.typedOn', { day });
   }
 
   protected edit(a: BankAccount) {

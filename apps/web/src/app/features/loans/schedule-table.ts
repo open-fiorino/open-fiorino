@@ -1,23 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { Button, DayPipe, Icon, MoneyPipe, QuantityPipe, Table } from '../../ui';
 import { byYear, type Installment } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Schedule year by year; a year opens into its months. */
 @Component({
   selector: 'app-schedule-table',
-  imports: [Button, DayPipe, Icon, MoneyPipe, QuantityPipe, Table],
+  imports: [TranslocoPipe, Button, DayPipe, Icon, MoneyPipe, QuantityPipe, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table class="compact">
       <table>
         <thead>
           <tr>
-            <th scope="col">Rok</th>
-            <th scope="col" class="right">Raty</th>
-            <th scope="col" class="right">Kapitał</th>
-            <th scope="col" class="right">Odsetki</th>
-            <th scope="col" class="right">Nadpłaty</th>
-            <th scope="col" class="right">Saldo na koniec</th>
+            <th scope="col">{{ 'common.year' | transloco }}</th>
+            <th scope="col" class="right">{{ 'loans.installments' | transloco }}</th>
+            <th scope="col" class="right">{{ 'loans.principal' | transloco }}</th>
+            <th scope="col" class="right">{{ 'common.interest' | transloco }}</th>
+            <th scope="col" class="right">{{ 'loans.overpayments' | transloco }}</th>
+            <th scope="col" class="right">{{ 'loans.balanceAtEnd' | transloco }}</th>
           </tr>
         </thead>
         <tbody>
@@ -32,30 +33,45 @@ import { byYear, type Installment } from './model';
                 >
                   <ui-icon name="chevron" [class.turned]="!open().has(y.year)" />{{ y.year }}
                 </button>
-                <span class="sub phone-only"
-                  >raty {{ y.payment | money }}: odsetki {{ y.interest | money }}</span
-                >
+                <span class="sub phone-only">{{
+                  'loans.yearLine'
+                    | transloco: { payment: (y.payment | money), interest: (y.interest | money) }
+                }}</span>
               </th>
               <td class="right" data-label="Raty">{{ y.payment | money }}</td>
-              <td class="right" data-label="Kapitał">{{ y.principal | money }}</td>
+              <td class="right" [attr.data-label]="'loans.principal' | transloco">
+                {{ y.principal | money }}
+              </td>
               <td class="right" data-label="Odsetki">{{ y.interest | money }}</td>
-              <td class="right" data-label="Nadpłaty">{{ y.overpayment ? (y.overpayment | money) : '–' }}</td>
+              <td class="right" [attr.data-label]="'loans.overpayments' | transloco">
+                {{ y.overpayment ? (y.overpayment | money) : '–' }}
+              </td>
               <td class="right key">{{ y.balance | money }}</td>
             </tr>
             @if (open().has(y.year)) {
               @for (m of y.months; track m.n) {
                 <tr class="month" [class.past]="m.date <= today()">
                   <th scope="row" class="lead">
-                    {{ m.date | day }}<span class="sub">rata {{ m.n }}, {{ m.rate | qty }}%</span>
-                    <span class="sub phone-only"
-                      >{{ m.payment | money }}: kapitał {{ m.principal | money }}, odsetki
-                      {{ m.interest | money }}</span
-                    >
+                    {{ m.date | day
+                    }}<span class="sub">{{
+                      'loans.installmentLine' | transloco: { n: m.n, rate: (m.rate | qty) }
+                    }}</span>
+                    <span class="sub phone-only">{{
+                      'loans.installmentDetail'
+                        | transloco
+                          : {
+                              payment: (m.payment | money),
+                              principal: (m.principal | money),
+                              interest: (m.interest | money),
+                            }
+                    }}</span>
                   </th>
                   <td class="right" data-label="Rata">{{ m.payment | money }}</td>
-                  <td class="right" data-label="Kapitał">{{ m.principal | money }}</td>
+                  <td class="right" [attr.data-label]="'loans.principal' | transloco">
+                    {{ m.principal | money }}
+                  </td>
                   <td class="right" data-label="Odsetki">{{ m.interest | money }}</td>
-                  <td class="right" data-label="Nadpłata">
+                  <td class="right" [attr.data-label]="'loans.overpayment' | transloco">
                     {{ m.overpayment ? (m.overpayment | money) : '–' }}
                   </td>
                   <td class="right key">{{ m.balance | money }}</td>

@@ -6,6 +6,7 @@ import { Auth, type Role } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Card, Empty, Field, Form, Skeleton, UiInput } from '../../ui';
 import { ROLE_CAN, ROLE_NAMES } from '../household/model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 interface Invitation {
   household: string;
@@ -16,20 +17,29 @@ interface Invitation {
 /** The page behind an invitation link: the invited person picks a name and a password and is in. */
 @Component({
   selector: 'app-join-page',
-  imports: [Actions, Button, Card, Empty, Field, Form, FormsModule, Skeleton, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Card, Empty, Field, Form, FormsModule, Skeleton, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
-      <div class="brand"><img src="favicon.svg" width="40" height="40" alt="" /><span>Bilans</span></div>
+      <div class="brand">
+        <img src="favicon.svg" width="40" height="40" alt="" /><span>{{ 'common.brand' | transloco }}</span>
+      </div>
       <ui-card>
         @if (shown(); as i) {
-          <h1>Dołącz do domu „{{ i.household }}”</h1>
+          <h1>{{ 'auth.joinHousehold' | transloco: { household: i.household } }}</h1>
           <p class="meta">
-            Rola: {{ roleNames[i.role] }}. Może: {{ roleCan[i.role].toLocaleLowerCase('pl') }}. Logujesz się
-            adresem {{ i.email }}.
+            {{
+              'auth.inviteRole'
+                | transloco
+                  : {
+                      roleNames: roleNames[i.role],
+                      pl: roleCan[i.role].toLocaleLowerCase('pl'),
+                      email: i.email,
+                    }
+            }}
           </p>
           <form [uiForm]="form" (submitted)="submit()">
-            <ui-field label="Imię"
+            <ui-field [label]="'auth.firstName' | transloco"
               ><input
                 uiInput
                 name="name"
@@ -39,7 +49,7 @@ interface Invitation {
                 [(ngModel)]="name"
             /></ui-field>
             <input type="email" name="email" autocomplete="username" [value]="i.email" hidden />
-            <ui-field label="Hasło" hint="Co najmniej 8 znaków">
+            <ui-field [label]="'common.password' | transloco" [hint]="'auth.passwordHint' | transloco">
               <input
                 uiInput
                 type="password"
@@ -50,15 +60,17 @@ interface Invitation {
                 [(ngModel)]="password"
               />
             </ui-field>
-            <ui-actions class="wide"><button uiButton [busy]="form.busy()">Dołącz</button></ui-actions>
+            <ui-actions class="wide"
+              ><button uiButton [busy]="form.busy()">{{ 'auth.join' | transloco }}</button></ui-actions
+            >
           </form>
         } @else if (invitation.error()) {
           <ui-empty
             icon="warning"
-            heading="Ten link już nie działa"
-            text="Zaproszenie wygasło, zostało użyte albo cofnięte. Poproś właściciela domu o nowe."
+            [heading]="'auth.linkExpired' | transloco"
+            [text]="'auth.linkExpiredText' | transloco"
           />
-          <a class="meta" href="/sign-in">Masz już konto? Zaloguj się</a>
+          <a class="meta" href="/sign-in">{{ 'auth.alreadyHaveAccount' | transloco }}</a>
         } @else {
           <ui-skeleton [lines]="4" />
         }

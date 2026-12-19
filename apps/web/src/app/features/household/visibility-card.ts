@@ -2,29 +2,36 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { Api, errorText } from '../../core/api';
 import { Avatar, Card, Details, MoneyPipe, Notice, Table, UiInput } from '../../ui';
 import { type AccountLevels, KIND_NAMES, LEVEL_NAMES, type Visibility } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** The table "who sees which account": one column per person; a select where the member may change it. */
 @Component({
   selector: 'app-visibility-card',
-  imports: [Avatar, Card, Details, MoneyPipe, Notice, Table, UiInput],
+  imports: [TranslocoPipe, Avatar, Card, Details, MoneyPipe, Notice, Table, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card
-      heading="Kto widzi które konto"
-      lead="Swoje konta ustawia tylko ich właściciel. Zmiany zapisują się od razu."
-    >
+    <ui-card [heading]="'household.whoSeesWhat' | transloco" [lead]="'household.whoSeesWhatLead' | transloco">
       @if (data().accounts.length) {
         <ui-table>
           <table>
             <caption class="visually-hidden">
-              Widoczność kont dla domowników
+              {{
+                'household.visibilityTable' | transloco
+              }}
             </caption>
             <thead>
               <tr>
-                <th scope="col">Konto i właściciel</th>
-                <th scope="col" class="right">Saldo</th>
+                <th scope="col">{{ 'household.accountAndOwner' | transloco }}</th>
+                <th scope="col" class="right">{{ 'household.balance' | transloco }}</th>
                 @for (p of data().people; track p.id) {
-                  <th scope="col">{{ p.you ? 'Ty widzisz' : p.name + ' widzi' }}</th>
+                  <th scope="col">
+                    {{
+                      p.you
+                        ? ('household.youSee' | transloco)
+                        : ('household.personSees' | transloco: { name: p.name })
+                    }}
+                  </th>
                 }
               </tr>
             </thead>
@@ -36,10 +43,10 @@ import { type AccountLevels, KIND_NAMES, LEVEL_NAMES, type Visibility } from './
                     <span class="sub owner">
                       @if (ownerOf(a); as o) {
                         <ui-avatar [name]="o.name" [tone]="o.tone" [size]="22" />{{
-                          o.you ? 'Twoje' : o.name
+                          o.you ? ('household.yours' | transloco) : o.name
                         }}
                       } @else {
-                        <ui-avatar name="W" tone="shared" [size]="22" />Wspólne
+                        <ui-avatar name="W" tone="shared" [size]="22" />{{ 'household.shared' | transloco }}
                       }
                       · {{ kinds[a.kind] }}
                     </span>
@@ -47,7 +54,9 @@ import { type AccountLevels, KIND_NAMES, LEVEL_NAMES, type Visibility } from './
                   <td class="right" data-label="Saldo">
                     @if (a.balance === null && a.kind !== 'bank') {
                       <span class="meta nowrap">{{
-                        a.kind === 'loan' ? 'w Kredytach' : 'w Inwestycjach'
+                        a.kind === 'loan'
+                          ? ('household.inLoans' | transloco)
+                          : ('household.inInvestments' | transloco)
                       }}</span>
                     } @else {
                       {{ a.balance | money: '' : a.currency ?? 'PLN' }}
@@ -78,17 +87,17 @@ import { type AccountLevels, KIND_NAMES, LEVEL_NAMES, type Visibility } from './
           </table>
         </ui-table>
       } @else {
-        <p class="meta">Jeszcze nie ma kont. Pojawią się tu po pierwszym imporcie.</p>
+        <p class="meta">{{ 'household.accountsEmpty' | transloco }}</p>
       }
       @if (error(); as e) {
         <ui-notice kind="error">{{ e }}</ui-notice>
       }
-      <ui-details label="Co znaczą poziomy">
-        <p>Pełny podgląd: saldo, transakcje, operacje i harmonogram kredytu.</p>
-        <p>Tylko saldo: saldo albo wartość, bez transakcji. Do sum wydatków konto się nie wlicza.</p>
-        <p>Ukryte: tej osobie konto się nie pokazuje i nie wlicza się do jej sum.</p>
+      <ui-details [label]="'household.levelsMeaning' | transloco">
+        <p>{{ 'household.levelFullText' | transloco }}</p>
+        <p>{{ 'household.levelBalanceText' | transloco }}</p>
+        <p>{{ 'household.levelHiddenText' | transloco }}</p>
         <p>
-          Wspólne konta dorośli widzą w całości. Dziecko widzi najwyżej saldo cudzego albo wspólnego konta.
+          {{ 'household.sharedText' | transloco }}
         </p>
       </ui-details>
     </ui-card>
@@ -125,7 +134,7 @@ export class VisibilityCard {
 
   protected label(userId: number) {
     const p = this.people().get(userId);
-    return p?.you ? 'Ty widzisz' : `${p?.name ?? ''} widzi`;
+    return p?.you ? tr('household.youSee') : tr('household.personSeesShort', { name: p?.name ?? '' });
   }
 
   protected async set(a: AccountLevels, userId: number, level: string) {

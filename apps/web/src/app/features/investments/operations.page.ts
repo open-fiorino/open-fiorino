@@ -9,6 +9,7 @@ import { type Operation, OPERATION_NAMES, SOURCE_NAMES } from './model';
 import { OperationsTable } from './operations-table';
 import { InvestmentsStore } from './store';
 import { debounce } from '../../core/debounce';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 const EMPTY = { type: '', source: '', from: '', to: '' };
 
@@ -16,6 +17,7 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
 @Component({
   selector: 'app-operations-page',
   imports: [
+    TranslocoPipe,
     Button,
     Card,
     Empty,
@@ -34,32 +36,32 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
     <ui-card>
       @if (!blank()) {
         <ui-filter-bar
-          label="Szukaj operacji"
+          [label]="'investments.searchOperations' | transloco"
           [(text)]="text"
           [(open)]="advanced"
           [active]="active()"
           (cleared)="clear()"
         >
-          <ui-field label="Rodzaj">
+          <ui-field [label]="'common.kind' | transloco">
             <select uiInput [ngModel]="filters().type" (ngModelChange)="set('type', $event)">
-              <option value="">Wszystkie</option>
+              <option value="">{{ 'common.all' | transloco }}</option>
               @for (t of types; track t[0]) {
                 <option [value]="t[0]">{{ t[1] }}</option>
               }
             </select>
           </ui-field>
-          <ui-field label="Skąd">
+          <ui-field [label]="'investments.source' | transloco">
             <select uiInput [ngModel]="filters().source" (ngModelChange)="set('source', $event)">
-              <option value="">Wszędzie</option>
+              <option value="">{{ 'investments.everywhere' | transloco }}</option>
               @for (s of sources; track s[0]) {
                 <option [value]="s[0]">{{ s[1] }}</option>
               }
             </select>
           </ui-field>
-          <ui-field label="Od"
+          <ui-field [label]="'common.from' | transloco"
             ><input uiInput type="date" [ngModel]="filters().from" (ngModelChange)="set('from', $event)"
           /></ui-field>
-          <ui-field label="Do"
+          <ui-field [label]="'common.to' | transloco"
             ><input uiInput type="date" [ngModel]="filters().to" (ngModelChange)="set('to', $event)"
           /></ui-field>
         </ui-filter-bar>
@@ -75,21 +77,21 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
           @if (blank()) {
             <ui-empty
               icon="list"
-              heading="Tu zobaczysz każdy zakup, sprzedaż i dywidendę"
+              [heading]="'investments.operationsEmpty' | transloco"
               [text]="
                 canWrite()
-                  ? 'Wgraj historię rachunku od maklera albo dodaj transakcję ręcznie, a operacje pojawią się na tej liście.'
-                  : 'Operacje pojawią się na tej liście, gdy na rachunkach będą transakcje.'
+                  ? ('investments.operationsEmptyText' | transloco)
+                  : ('investments.operationsEmptyViewer' | transloco)
               "
             >
               @if (canWrite()) {
-                <a uiButton routerLink="/import">Wgraj plik od maklera</a>
+                <a uiButton routerLink="/import">{{ 'investments.uploadBrokerFile' | transloco }}</a>
               }
             </ui-empty>
           } @else {
-            <ui-empty icon="search" heading="Nic nie pasuje do filtrów">
+            <ui-empty icon="search" [heading]="'common.noMatch' | transloco">
               <button uiButton="secondary" type="button" (click)="text.set(''); clear()">
-                Wyczyść filtry
+                {{ 'common.clearFilters' | transloco }}
               </button>
             </ui-empty>
           }

@@ -3,6 +3,7 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Button, money } from '../../ui';
 import { coverAmount, type Covered } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /**
  * "Dołóż z Bufora": moves plan from the Buffer to what is over plan (or one envelope that needs an amount),
@@ -10,15 +11,15 @@ import { coverAmount, type Covered } from './model';
  */
 @Component({
   selector: 'app-buffer-cover',
-  imports: [Button],
+  imports: [TranslocoPipe, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (done(); as d) {
-      <span class="status" role="status"
-        >Dołożone {{ money(d.total) }} z Bufora, zostało w nim {{ money(d.left) }}.</span
-      >
+      <span class="status" role="status">{{
+        'envelopes.coveredFromBuffer' | transloco: { total: money(d.total), left: money(d.left) }
+      }}</span>
       <button uiButton="secondary" [small]="true" type="button" [busy]="form.busy()" (click)="undo(d)">
-        Cofnij
+        {{ 'common.undo' | transloco }}
       </button>
     } @else {
       <button
@@ -29,7 +30,11 @@ import { coverAmount, type Covered } from './model';
         [busy]="form.busy()"
         (click)="cover()"
       >
-        {{ amount() > 0 ? 'Dołóż ' + money(amount()) + ' z Bufora' : 'Bufor jest pusty' }}
+        {{
+          amount() > 0
+            ? ('envelopes.coverFromBuffer' | transloco: { amount: money(amount()) })
+            : ('envelopes.bufferEmpty' | transloco)
+        }}
       </button>
     }
     @if (form.message()) {

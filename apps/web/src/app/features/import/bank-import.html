@@ -1,8 +1,8 @@
-<ui-card heading="Wyciąg z banku">
+<ui-card [heading]="'import.bankStatement' | transloco">
   @if (!preview()) {
     <ui-file-drop
-      heading="Upuść tu wyciąg albo wybierz go z dysku"
-      hint="CSV z mBanku, PKO BP, ING, Santandera, Pekao, Millennium albo plik MT940. Inny CSV też, wskażesz kolumny."
+      [heading]="'import.dropStatement' | transloco"
+      [hint]="'import.bankFormats' | transloco"
       accept=".csv,.txt,.sta,.mt940,.940"
       [busy]="busy()"
       (files)="pick($event)"
@@ -11,35 +11,51 @@
 
   @if (grid(); as g) {
     <ui-notice kind="info">
-      Nie rozpoznaję układu pliku {{ file()?.name }}. Wskaż, w której kolumnie jest data, kwota i opis.
+      {{ 'import.pickColumns' | transloco: { name: file()?.name } }}
     </ui-notice>
     <app-column-map [grid]="g" [fields]="fields" [(mapping)]="mapping">
-      <ui-field label="Format daty">
+      <ui-field [label]="'import.dateFormat' | transloco">
         <select uiInput [ngModel]="mapping().dateFormat" (ngModelChange)="setMap('dateFormat', $event)">
-          <option value="YMD">RRRR-MM-DD</option>
-          <option value="DMY">DD.MM.RRRR</option>
+          <option value="YMD">{{ 'import.ymd' | transloco }}</option>
+          <option value="DMY">{{ 'import.dmy' | transloco }}</option>
         </select>
       </ui-field>
-      <ui-field label="Separator dziesiętny">
+      <ui-field [label]="'import.decimalSeparator' | transloco">
         <select uiInput [ngModel]="mapping().decimal" (ngModelChange)="setMap('decimal', $event)">
-          <option value=",">Przecinek: −2650,00</option>
-          <option value=".">Kropka: −2650.00</option>
+          <option value=",">{{ 'import.comma' | transloco }}</option>
+          <option value=".">{{ 'import.dot' | transloco }}</option>
         </select>
       </ui-field>
     </app-column-map>
     <div class="row">
-      <button uiButton type="button" [busy]="busy()" (click)="applyMapping()">Pokaż podgląd</button>
-      <button uiButton="link" type="button" (click)="cancel()">Anuluj</button>
+      <button uiButton type="button" [busy]="busy()" (click)="applyMapping()">
+        {{ 'import.showPreview' | transloco }}
+      </button>
+      <button uiButton="link" type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
     </div>
   }
 
   @if (ready(); as p) {
     <ui-notice kind="success">
       <strong>{{ file()?.name }}</strong><br />
-      {{ p.bankName }}{{ last4(p) }}, {{ p.dateFrom | day }} – {{ p.dateTo | day }}: {{ count(p.count) }},
-      nowych {{ p.count - p.duplicates }}{{ p.duplicates ? ', już były ' + p.duplicates : '' }}.
+      {{
+        'import.previewSummary'
+          | transloco
+            : {
+                bankName: p.bankName,
+                account: last4(p),
+                dateFrom: (p.dateFrom | day),
+                dateTo: (p.dateTo | day),
+                count: count(p.count),
+                fresh: p.count - p.duplicates,
+                more: p.duplicates ? ('import.alreadyThere' | transloco: { duplicates: p.duplicates }) : '',
+              }
+      }}
       @if (p.closingBalance; as b) {
-        Saldo na {{ b.date | day }}: {{ b.amount | money: '' : p.currency }}.
+        {{
+          'import.balanceOn'
+            | transloco: { date: (b.date | day), amount: (b.amount | money: '' : p.currency) }
+        }}
       }
     </ui-notice>
     @for (w of p.warnings; track w) {
@@ -48,14 +64,16 @@
     <ui-table class="compact">
       <table>
         <caption class="visually-hidden">
-          Podgląd najnowszych operacji
+          {{
+            'import.previewNewest' | transloco
+          }}
         </caption>
         <thead>
           <tr>
-            <th scope="col">Opis</th>
-            <th scope="col">Data</th>
-            <th scope="col">Kategoria</th>
-            <th scope="col" class="right">Kwota</th>
+            <th scope="col">{{ 'common.description' | transloco }}</th>
+            <th scope="col">{{ 'common.date' | transloco }}</th>
+            <th scope="col">{{ 'common.category' | transloco }}</th>
+            <th scope="col" class="right">{{ 'common.amount' | transloco }}</th>
           </tr>
         </thead>
         <tbody>
@@ -64,14 +82,14 @@
               <th scope="row" class="lead">
                 {{ r.description || r.counterparty }}
                 @if (r.duplicate) {
-                  <ui-pill>już jest</ui-pill>
+                  <ui-pill>{{ 'import.exists' | transloco }}</ui-pill>
                 }
                 <span class="sub phone-only"
                   >{{ r.date | day }}{{ r.category ? ' · ' + r.category : '' }}</span
                 >
               </th>
               <td data-label="Data" class="nowrap">{{ r.date | day }}</td>
-              <td data-label="Kategoria">{{ r.category ?? 'bez kategorii' }}</td>
+              <td data-label="Kategoria">{{ r.category ?? ('import.noCategory' | transloco) }}</td>
               <td class="right key nowrap">{{ r.amount | money: 'sign' : p.currency }}</td>
             </tr>
           }
@@ -79,19 +97,19 @@
       </table>
     </ui-table>
     @if (p.count > shown().length) {
-      <p class="meta">Pokazane najnowsze {{ shown().length }} z {{ p.count }}.</p>
+      <p class="meta">{{ 'import.shownNewest' | transloco: { length: shown().length, count: p.count } }}</p>
     }
     <div class="form-grid">
-      <ui-field label="Konto">
+      <ui-field [label]="'common.account' | transloco">
         <select uiInput [ngModel]="accountId()" (ngModelChange)="chooseAccount($event)">
-          <option [ngValue]="null">Nowe konto…</option>
+          <option [ngValue]="null">{{ 'import.newAccount' | transloco }}</option>
           @for (a of writable(); track a.id) {
             <option [ngValue]="a.id">{{ a.name }}</option>
           }
         </select>
       </ui-field>
       @if (accountId() === null) {
-        <ui-field label="Nazwa nowego konta"
+        <ui-field [label]="'import.newAccountName' | transloco"
           ><input uiInput [ngModel]="accountName()" (ngModelChange)="accountName.set($event)"
         /></ui-field>
       }
@@ -99,10 +117,12 @@
     <div class="row">
       <button uiButton type="button" [busy]="busy()" [disabled]="p.count === p.duplicates" (click)="save()">
         {{
-          p.count === p.duplicates ? 'Wszystko już jest' : 'Zapisz ' + (p.count - p.duplicates) + ' nowych'
+          p.count === p.duplicates
+            ? ('import.allThere' | transloco)
+            : ('import.saveNew' | transloco: { count: p.count - p.duplicates })
         }}
       </button>
-      <button uiButton="link" type="button" (click)="cancel()">Anuluj</button>
+      <button uiButton="link" type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
     </div>
   }
 
@@ -116,19 +136,18 @@
       <ui-notice kind="warning">{{ w }}</ui-notice>
     }
     <div>
-      <a uiButton routerLink="/transactions"><ui-icon name="receipt" />Zobacz transakcje</a>
+      <a uiButton routerLink="/transactions"
+        ><ui-icon name="receipt" />{{ 'import.seeTransactions' | transloco }}</a
+      >
     </div>
   }
 
-  <ui-details label="Skąd wziąć wyciąg">
+  <ui-details [label]="'import.whereStatement' | transloco">
     <p>
-      W bankowości internetowej otwórz historię rachunku, wybierz okres i pobierz plik CSV. Część banków daje
-      też format MT940 (pliki .sta lub .txt). Pliki z nakładających się dni możesz wgrywać spokojnie:
-      operacje, które już są, pominiemy.
+      {{ 'import.whereStatementText' | transloco }}
     </p>
     <p>
-      Kategorie nadają proste reguły po słowach z opisu. Zmienisz je w Transakcjach, także jako regułę „zawsze
-      tak” dla podobnych.
+      {{ 'import.categoriesText' | transloco }}
     </p>
   </ui-details>
 </ui-card>

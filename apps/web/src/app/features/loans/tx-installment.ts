@@ -17,6 +17,8 @@ import {
   Facts,
 } from '../../ui';
 import type { Payment } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 interface Answer {
   payment: (Payment & { loanId: number; name: string; canChange: boolean }) | null;
@@ -30,6 +32,7 @@ interface Answer {
 @Component({
   selector: 'app-tx-installment',
   imports: [
+    TranslocoPipe,
     Facts,
     Actions,
     Button,
@@ -47,17 +50,24 @@ interface Answer {
     @if (answer.hasValue() && answer.value(); as a) {
       @if (a.payment; as p) {
         <section class="loan" aria-labelledby="tx-loan">
-          <h3 id="tx-loan">Rata kredytu</h3>
+          <h3 id="tx-loan">{{ 'loans.loanInstallment' | transloco }}</h3>
           <p>
-            <a [routerLink]="['/loans', p.loanId]">{{ p.name }}</a>, rata {{ p.n }} za {{ monthName(p.due)
-            }}{{ p.pinned ? ', wskazana ręcznie' : '' }}
+            <a [routerLink]="['/loans', p.loanId]">{{ p.name }}</a>{{
+              'loans.ofLoanInstallment'
+                | transloco
+                  : {
+                      n: p.n,
+                      due: monthName(p.due),
+                      more: p.pinned ? ('loans.pointedByHandSuffix' | transloco) : '',
+                    }
+            }}
           </p>
           <dl uiFacts>
-            <dt>Kapitał</dt>
+            <dt>{{ 'loans.principal' | transloco }}</dt>
             <dd class="num">{{ p.principal | money }}</dd>
-            <dt>Odsetki</dt>
+            <dt>{{ 'common.interest' | transloco }}</dt>
             <dd class="num">{{ p.interest | money }}</dd>
-            <dt>Rata z harmonogramu</dt>
+            <dt>{{ 'loans.scheduledInstallment' | transloco }}</dt>
             <dd class="num">{{ p.payment | money }}</dd>
           </dl>
           @if (error()) {
@@ -65,23 +75,25 @@ interface Answer {
           }
           @if (canWrite() && p.canChange) {
             <button uiButton="link" [small]="true" type="button" (click)="unpin(p.loanId)">
-              To nie jest rata tego kredytu
+              {{ 'loans.notThisLoan' | transloco }}
             </button>
           }
         </section>
       } @else if (canWrite() && a.loans.length) {
-        <ui-details label="To rata kredytu?">
+        <ui-details [label]="'loans.isInstallment' | transloco">
           <form [uiForm]="form" (submitted)="pin()">
-            <ui-field label="Kredyt" hint="Rata z miesiąca tej transakcji dostanie ją jako zapłatę.">
+            <ui-field [label]="'common.loan' | transloco" [hint]="'loans.isInstallmentText' | transloco">
               <select uiInput name="loanId" required [(ngModel)]="loanId">
-                <option [ngValue]="null" disabled>Wybierz</option>
+                <option [ngValue]="null" disabled>{{ 'loans.choose' | transloco }}</option>
                 @for (l of a.loans; track l.id) {
                   <option [ngValue]="l.id">{{ l.name }}</option>
                 }
               </select>
             </ui-field>
             <ui-actions>
-              <button uiButton="secondary" [busy]="form.busy()">Wskaż jako ratę</button>
+              <button uiButton="secondary" [busy]="form.busy()">
+                {{ 'loans.pointAsInstallment' | transloco }}
+              </button>
             </ui-actions>
           </form>
         </ui-details>
@@ -126,7 +138,7 @@ export class TxInstallment {
     const id = this.loanId();
     if (!(await this.form.run(() => this.api.post(`loans/${id}/payments`, { txId: this.txId() })))) return;
     this.answer.reload();
-    this.changed.emit('Zapisane. Transakcja jest ratą kredytu.');
+    this.changed.emit(tr('loans.linkSaved'));
   }
 
   protected async unpin(loanId: number) {
@@ -134,7 +146,7 @@ export class TxInstallment {
     try {
       await this.api.delete(`loans/${loanId}/payments/${this.txId()}`);
       this.answer.reload();
-      this.changed.emit('Zapisane. Ta transakcja nie jest już ratą.');
+      this.changed.emit(tr('loans.linkRemoved'));
     } catch (x) {
       this.error.set(errorText(x));
     }

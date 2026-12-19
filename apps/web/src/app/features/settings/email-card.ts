@@ -4,16 +4,21 @@ import { Api } from '../../core/api';
 import { Auth, type User } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Card, Field, Form, UiInput } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 @Component({
   selector: 'app-email-card',
-  imports: [Actions, Button, Card, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Card, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="E-mail" [lead]="'Logujesz się adresem ' + (auth.user()?.email ?? '') + '.'">
+    <ui-card
+      [heading]="'common.email' | transloco"
+      [lead]="'settings.signInAs' | transloco: { email: auth.user()?.email ?? '' }"
+    >
       <form [uiForm]="form" (submitted)="change()">
         <div class="form-grid">
-          <ui-field label="Nowy adres e-mail"
+          <ui-field [label]="'settings.newEmail' | transloco"
             ><input
               uiInput
               type="email"
@@ -23,7 +28,7 @@ import { Actions, Button, Card, Field, Form, UiInput } from '../../ui';
               required
               [(ngModel)]="email"
           /></ui-field>
-          <ui-field label="Hasło" hint="Potwierdza, że to Ty"
+          <ui-field [label]="'common.password' | transloco" [hint]="'settings.provesItsYou' | transloco"
             ><input
               uiInput
               type="password"
@@ -33,7 +38,11 @@ import { Actions, Button, Card, Field, Form, UiInput } from '../../ui';
               [(ngModel)]="password"
           /></ui-field>
         </div>
-        <ui-actions><button uiButton="secondary" [busy]="form.busy()">Zmień e-mail</button></ui-actions>
+        <ui-actions
+          ><button uiButton="secondary" [busy]="form.busy()">
+            {{ 'settings.changeEmail' | transloco }}
+          </button></ui-actions
+        >
       </form>
     </ui-card>
   `,
@@ -52,6 +61,6 @@ export class EmailCard {
     this.auth.user.set(user!);
     this.email.set('');
     this.password.set('');
-    this.form.success.set(`Zapisane. Od teraz logujesz się adresem ${user!.email}.`);
+    this.form.success.set(tr('settings.emailSaved', { email: user!.email }));
   }
 }

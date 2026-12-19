@@ -1,3 +1,5 @@
+import { tr } from '../../core/i18n';
+
 export type Budget = 'envelopes' | '503020';
 export type AddOn = 'jars' | 'payFirst' | 'week52';
 export type MethodId = Budget | AddOn;
@@ -137,51 +139,51 @@ export interface MethodInfo {
 export const BUDGETS: MethodInfo[] = [
   {
     id: 'envelopes',
-    name: 'Koperty',
-    short: 'Wiadomo, na co jest każda złotówka',
-    one: 'Wydajecie tylko to, co jest w kopercie.',
-    forWho: 'Gdy pieniądze „rozchodzą się” pod koniec miesiąca.',
-    changes: ['Pulpit: „Do wydania” z planu kopert', 'Wydatki bez koperty widać osobno'],
-    why: 'Koperty od razu pokazują, ile jeszcze można wydać, i pomagają nie przekraczać planu.',
+    name: tr('savings.envelopesName'),
+    short: tr('savings.envelopesLead'),
+    one: tr('savings.envelopesHow'),
+    forWho: tr('savings.envelopesWhen'),
+    changes: [tr('savings.envelopesPoint1'), tr('savings.envelopesPoint2')],
+    why: tr('savings.envelopesWhy'),
   },
   {
     id: '503020',
     name: '50/30/20',
-    short: 'Trzy proste proporcje wydatków',
-    one: 'Potrzeby 50%, zachcianki 30%, odkładanie 20% wpływów.',
-    forWho: 'Gdy wystarczy prosta zasada bez rozpisywania kategorii.',
-    changes: ['Kategorie w dwóch grupach: potrzeby i zachcianki', 'Pulpit: trzy paski zamiast kopert'],
-    why: 'Wystarczy kilka minut w miesiącu, a trzy liczby łatwo zapamiętać.',
+    short: tr('savings.splitLead'),
+    one: tr('savings.splitHow'),
+    forWho: tr('savings.splitWhen'),
+    changes: [tr('savings.splitPoint1'), tr('savings.splitPoint2')],
+    why: tr('savings.splitWhy'),
   },
 ];
 
 export const ADD_ONS: MethodInfo[] = [
   {
     id: 'jars',
-    name: 'Skarbonki celowe',
-    short: 'Po trochu na znane wydatki',
-    one: 'Co miesiąc stała kwota na większy cel z terminem.',
-    forWho: 'Wakacje, prezenty, ubezpieczenie auta, poduszka finansowa.',
-    changes: ['Cel z kwotą i terminem', 'Podpowiedź, czy zdążycie i ile dołożyć'],
-    why: 'Odkładanie na konkretny cel: skarbonka pokaże, kiedy go osiągniecie.',
+    name: tr('savings.jarsName'),
+    short: tr('savings.jarsMethodLead'),
+    one: tr('savings.jarsHow'),
+    forWho: tr('savings.jarsWhen'),
+    changes: [tr('savings.jarsPoint1'), tr('savings.jarsPoint2')],
+    why: tr('savings.jarsWhy'),
   },
   {
     id: 'payFirst',
-    name: 'Najpierw odłóż',
-    short: 'Odkładanie zaraz po wypłacie',
-    one: 'Stały procent wpływów odkładany w dniu wypłaty.',
-    forWho: 'Przy stałych wpływach, oszczędzanie „z automatu”.',
-    changes: ['Przypomnienie z kwotą na Pulpicie od dnia wypłaty', 'Odhaczenie, gdy pieniądze są odłożone'],
-    why: 'Nawyk bez pilnowania budżetu: odkładanie zaraz po wypłacie.',
+    name: tr('savings.payFirstName'),
+    short: tr('savings.payFirstLead'),
+    one: tr('savings.payFirstHow'),
+    forWho: tr('savings.payFirstWhen'),
+    changes: [tr('savings.payFirstPoint1'), tr('savings.payFirstPoint2')],
+    why: tr('savings.payFirstWhy'),
   },
   {
     id: 'week52',
-    name: 'Wyzwanie 52 tygodni',
-    short: 'Co tydzień 10 zł więcej',
-    one: '10 zł, 20 zł, … aż do 520 zł w 52. tygodniu.',
-    forWho: 'Na start, małymi krokami.',
-    changes: ['Kalendarz 52 tygodni', 'Przypomnienie na Pulpicie co tydzień'],
-    why: 'Małe kroki co tydzień budują nawyk, a postęp widać od pierwszego tygodnia.',
+    name: tr('savings.weeksName'),
+    short: tr('savings.weeksLead'),
+    one: tr('savings.weeksHow'),
+    forWho: tr('savings.weeksWhen'),
+    changes: [tr('savings.weeksPoint1'), tr('savings.weeksPoint2')],
+    why: tr('savings.weeksWhy'),
   },
 ];
 
@@ -190,9 +192,9 @@ const methodName = (id: MethodId) => METHODS.find((m) => m.id === id)!.name;
 export const isBudget = (id: MethodId): id is Budget => id === 'envelopes' || id === '503020';
 
 export const PRESETS = [
-  { needs: 50, wants: 30, label: '50/30/20', note: 'Klasyczny' },
-  { needs: 60, wants: 20, label: '60/20/20', note: 'Więcej na potrzeby' },
-  { needs: 70, wants: 20, label: '70/20/10', note: 'Wysokie koszty stałe' },
+  { needs: 50, wants: 30, label: '50/30/20', note: tr('savings.ratioClassic') },
+  { needs: 60, wants: 20, label: '60/20/20', note: tr('savings.ratioNeeds') },
+  { needs: 70, wants: 20, label: '70/20/10', note: tr('savings.ratioFixedCosts') },
 ];
 
 /** `50/30/20` or the household's own split. */
@@ -211,27 +213,27 @@ export interface Question {
 
 export const QUESTIONS: Question[] = [
   {
-    text: 'Jak zwykle wygląda koniec miesiąca?',
+    text: tr('savings.quizMonthEnd'),
     answers: [
-      { label: 'Zostaje mało albo nic', points: { envelopes: 2 } },
-      { label: 'Coś zostaje, ale nie wiadomo ile', points: { '503020': 2, payFirst: 1 } },
-      { label: 'Odkładamy regularnie', points: { jars: 2, week52: 1 } },
+      { label: tr('savings.quizLittle'), points: { envelopes: 2 } },
+      { label: tr('savings.quizSome'), points: { '503020': 2, payFirst: 1 } },
+      { label: tr('savings.quizRegular'), points: { jars: 2, week52: 1 } },
     ],
   },
   {
-    text: 'Ile czasu chcecie na to poświęcać?',
+    text: tr('savings.quizTime'),
     answers: [
-      { label: '5 minut w miesiącu', points: { '503020': 2, payFirst: 2 } },
-      { label: 'Chwilę co tydzień', points: { week52: 2, envelopes: 1 } },
-      { label: 'Lubimy mieć wszystko rozpisane', points: { envelopes: 2 } },
+      { label: tr('savings.quizFiveMinutes'), points: { '503020': 2, payFirst: 2 } },
+      { label: tr('savings.quizWeekly'), points: { week52: 2, envelopes: 1 } },
+      { label: tr('savings.quizDetailed'), points: { envelopes: 2 } },
     ],
   },
   {
-    text: 'Na czym najbardziej Wam zależy?',
+    text: tr('savings.quizGoal'),
     answers: [
-      { label: 'Przestać wydawać więcej, niż planujemy', points: { envelopes: 2 } },
-      { label: 'Odłożyć na konkretny cel', points: { jars: 3 } },
-      { label: 'Zbudować nawyk oszczędzania', points: { payFirst: 2, week52: 2 } },
+      { label: tr('savings.quizStopOverspending'), points: { envelopes: 2 } },
+      { label: tr('savings.quizSaveForGoal'), points: { jars: 3 } },
+      { label: tr('savings.quizHabit'), points: { payFirst: 2, week52: 2 } },
     ],
   },
 ];

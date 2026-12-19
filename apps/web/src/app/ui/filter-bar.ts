@@ -3,24 +3,29 @@ import { FormsModule } from '@angular/forms';
 import { Button } from './button';
 import { Field, UiInput } from './field';
 import { Icon } from './icon';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** One search field and an "Zaawansowane filtry" button; the filters themselves go inside. */
 @Component({
   selector: 'ui-filter-bar',
-  imports: [Button, Field, FormsModule, Icon, UiInput],
+  imports: [TranslocoPipe, Button, Field, FormsModule, Icon, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="bar">
       <ui-field [label]="label()"><input uiInput type="search" [(ngModel)]="text" /></ui-field>
       <button uiButton="secondary" type="button" [attr.aria-expanded]="open()" (click)="open.set(!open())">
-        <ui-icon name="filter" /><span>Zaawansowane filtry{{ active() ? ' (' + active() + ')' : '' }}</span>
+        <ui-icon name="filter" /><span>{{
+          'ui.advancedFilters' | transloco: { more: active() ? ' (' + active() + ')' : '' }
+        }}</span>
       </button>
     </div>
     @if (open()) {
       <div class="form-grid">
         <ng-content />
         @if (active()) {
-          <button uiButton="link" type="button" (click)="cleared.emit()">Wyczyść filtry</button>
+          <button uiButton="link" type="button" (click)="cleared.emit()">
+            {{ 'common.clearFilters' | transloco }}
+          </button>
         }
       </div>
     }

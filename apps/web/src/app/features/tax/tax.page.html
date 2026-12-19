@@ -1,13 +1,10 @@
 <div class="stack">
-  <ui-page-header
-    heading="Podatki i konta z ulgą"
-    lead="Terminy, limity wpłat na IKE i IKZE, wpłaty na PPK i PIT-38."
-  />
+  <ui-page-header [heading]="'tax.heading' | transloco" [lead]="'tax.lead' | transloco" />
 
   <div class="stack no-print">
     @if (reliefOptions().length > 1) {
       <ui-segmented
-        label="Rok wpłat"
+        [label]="'tax.depositYear' | transloco"
         [options]="reliefOptions()"
         [value]="reliefYear()"
         (valueChange)="pickRelief($event)"
@@ -18,10 +15,13 @@
     }
     @if (r(); as r) {
       <app-relief-section [data]="r" (changed)="relief.reload()" />
-      <ui-details label="Skąd limity i zasady">
+      <ui-details [label]="'tax.whereLimits' | transloco">
         <ul class="rules">
           @for (s of r.sources; track s.rule) {
-            <li>{{ s.rule }}. <a [href]="s.url" target="_blank" rel="noopener">Źródło</a></li>
+            <li>
+              {{ s.rule }}.
+              <a [href]="s.url" target="_blank" rel="noopener">{{ 'tax.source' | transloco }}</a>
+            </li>
           }
         </ul>
       </ui-details>
@@ -31,22 +31,24 @@
   </div>
 
   <div class="pit-head">
-    <h2>PIT-38</h2>
+    <h2>{{ 'tax.pit38' | transloco }}</h2>
     @if (d()?.complete) {
       <div class="row no-print">
         <a uiButton="secondary" [href]="'/api/tax/pit38/' + year() + '/csv'" download
-          ><ui-icon name="import" />Pobierz CSV</a
+          ><ui-icon name="import" />{{ 'tax.downloadCsv' | transloco }}</a
         >
-        <button uiButton="secondary" type="button" (click)="print()"><ui-icon name="file" />Drukuj</button>
+        <button uiButton="secondary" type="button" (click)="print()">
+          <ui-icon name="file" />{{ 'tax.print' | transloco }}
+        </button>
       </div>
     }
   </div>
-  <p class="meta pit-lead">Zeznanie o zyskach z giełdy: sprzedaż akcji i ETF oraz dywidendy z zagranicy.</p>
+  <p class="meta pit-lead">{{ 'tax.pit38Lead' | transloco }}</p>
 
   @if (options().length > 1) {
     <ui-segmented
       class="no-print"
-      label="Rok podatkowy"
+      [label]="'tax.taxYear' | transloco"
       [options]="options()"
       [value]="year()!"
       (valueChange)="pick($event)"
@@ -60,10 +62,8 @@
     @if (!d.complete) {
       <ui-notice kind="warning">
         <p>
-          <strong>Nie liczymy PIT-38 za {{ d.year }}, bo brakuje danych.</strong>
-          {{
-            canWrite() ? 'Uzupełnij je, a wynik pokaże się sam:' : 'Wynik pokaże się sam po ich uzupełnieniu:'
-          }}
+          <strong>{{ 'tax.cannotCount' | transloco: { year: d.year } }}</strong>
+          {{ canWrite() ? ('tax.fillIn' | transloco) : ('tax.willShowAfter' | transloco) }}
         </p>
         <ul class="missing">
           @for (m of d.missing; track $index) {
@@ -76,61 +76,68 @@
           }
         </ul>
         @if (canWrite()) {
-          <a uiButton="link" routerLink="/import" class="no-print">Wgraj historię rachunku od maklera</a>
+          <a uiButton="link" routerLink="/import" class="no-print">{{ 'tax.uploadHistory' | transloco }}</a>
         }
       </ui-notice>
     } @else {
-      <ui-card [heading]="'Podatek za ' + d.year" [lead]="lead()">
+      <ui-card [heading]="'tax.taxFor' | transloco: { year: d.year }" [lead]="lead()">
         <div class="hero">
           <span class="big num">{{ d.total | money }}</span>
-          <span class="meta">Zapłata i zeznanie do {{ d.deadline | day }}.</span>
+          <span class="meta">{{ 'tax.payUntil' | transloco: { deadline: (d.deadline | day) } }}</span>
         </div>
-        <ol class="steps" aria-label="Skąd ta kwota">
+        <ol class="steps" [attr.aria-label]="'tax.whereAmount' | transloco">
           <li>
-            <span>Sprzedaż za</span><strong class="num nowrap">{{ d.revenue | money }}</strong>
+            <span>{{ 'tax.soldFor' | transloco }}</span><strong class="num nowrap">{{
+              d.revenue | money
+            }}</strong>
           </li>
           <li>
-            <span>− Zakup za (z prowizjami)</span><strong class="num nowrap">{{ d.cost | money }}</strong>
+            <span>{{ 'tax.boughtFor' | transloco }}</span><strong class="num nowrap">{{
+              d.cost | money
+            }}</strong>
           </li>
           @if (d.deduction) {
             <li>
-              <span>− Straty z lat ubiegłych</span
-              ><strong class="num nowrap">{{ d.deduction | money }}</strong>
+              <span>{{ 'tax.pastLossesMinus' | transloco }}</span><strong class="num nowrap">{{
+                d.deduction | money
+              }}</strong>
             </li>
           }
           <li>
-            <span>= Do opodatkowania (w pełnych złotych)</span
-            ><strong class="num nowrap">{{ d.base | money }}</strong>
+            <span>{{ 'tax.toTax' | transloco }}</span><strong class="num nowrap">{{ d.base | money }}</strong>
           </li>
           <li>
-            <span>× {{ d.ratePct }}% = podatek</span
-            ><strong class="num nowrap">{{ d.taxDue | money }}</strong>
+            <span>{{ 'tax.timesRate' | transloco: { ratePct: d.ratePct } }}</span><strong
+              class="num nowrap"
+              >{{ d.taxDue | money }}</strong
+            >
           </li>
           @if (d.dividends.rows.length) {
             <li>
-              <span>+ Dopłata za dywidendy z zagranicy</span
-              ><strong class="num nowrap">{{ d.dividends.due | money }}</strong>
+              <span>{{ 'tax.dividendTopUp' | transloco }}</span><strong class="num nowrap">{{
+                d.dividends.due | money
+              }}</strong>
             </li>
           }
         </ol>
         @if (d.loss) {
           <p class="meta">
-            Strata w {{ d.year }}: {{ d.loss | money }}. Można ją odliczyć w kolejnych 5 latach.
+            {{ 'tax.lossIn' | transloco: { year: d.year, loss: (d.loss | money) } }}
           </p>
         }
       </ui-card>
 
       <ui-card
-        heading="Pola PIT-38"
-        [lead]="d.form ? 'Formularz ' + d.form : 'Numery pól nie są jeszcze znane.'"
+        [heading]="'tax.pit38Fields' | transloco"
+        [lead]="d.form ? ('tax.formNamed' | transloco: { form: d.form }) : ('tax.fieldsUnknown' | transloco)"
       >
         <ui-table class="compact">
           <table>
             <thead>
               <tr>
-                <th scope="col">Pozycja</th>
-                <th scope="col">Pole</th>
-                <th scope="col" class="right">Kwota</th>
+                <th scope="col">{{ 'tax.item' | transloco }}</th>
+                <th scope="col">{{ 'tax.field' | transloco }}</th>
+                <th scope="col" class="right">{{ 'common.amount' | transloco }}</th>
               </tr>
             </thead>
             <tbody>
@@ -147,8 +154,7 @@
           </table>
         </ui-table>
         <p class="meta">
-          Kwoty ze zwykłych rachunków u polskiego maklera idą do wiersza „Przychody wykazane w części D
-          informacji PIT-8C” i do sumy wiersza „Razem”.
+          {{ 'tax.fieldsNote' | transloco }}
         </p>
       </ui-card>
     }
@@ -159,23 +165,23 @@
     </div>
 
     @if (d.dividends.rows.length || d.dividends.polish) {
-      <ui-card heading="Dywidendy z zagranicy">
+      <ui-card [heading]="'tax.foreignDividends' | transloco">
         @if (d.dividends.rows.length) {
           <ui-stats>
-            <ui-stat label="Przed podatkiem">{{ d.dividends.gross | money }}</ui-stat>
-            <ui-stat label="Podatek w Polsce, 19%">{{ d.dividends.tax | money }}</ui-stat>
-            <ui-stat label="Odliczony podatek z zagranicy">{{ d.dividends.credit | money }}</ui-stat>
-            <ui-stat label="Do dopłaty">{{ d.dividends.due | money }}</ui-stat>
+            <ui-stat [label]="'tax.beforeTax' | transloco">{{ d.dividends.gross | money }}</ui-stat>
+            <ui-stat [label]="'tax.polishTax' | transloco">{{ d.dividends.tax | money }}</ui-stat>
+            <ui-stat [label]="'tax.foreignTaxDeducted' | transloco">{{ d.dividends.credit | money }}</ui-stat>
+            <ui-stat [label]="'tax.toPay' | transloco">{{ d.dividends.due | money }}</ui-stat>
           </ui-stats>
           <ui-table>
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Dzień</th>
-                  <th scope="col">Walor</th>
-                  <th scope="col" class="right">Przed podatkiem</th>
-                  <th scope="col" class="right">Pobrane za granicą</th>
-                  <th scope="col" class="right">Do odliczenia</th>
+                  <th scope="col">{{ 'common.day' | transloco }}</th>
+                  <th scope="col">{{ 'tax.asset' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'tax.beforeTax' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'tax.withheldAbroad' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'tax.deductible' | transloco }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -186,65 +192,69 @@
                       {{ r.symbol }}
                       <span class="meta"
                         >{{ country(r.country)
-                        }}{{ r.treatyRate === null ? '' : ', umowa ' + r.treatyRate * 100 + '%' }}</span
+                        }}{{
+                          r.treatyRate === null
+                            ? ''
+                            : ('tax.treatyRate' | transloco: { treatyRate: r.treatyRate * 100 })
+                        }}</span
                       >
                     </td>
                     <td class="right num nowrap" data-label="Przed podatkiem">{{ r.gross | money }}</td>
-                    <td class="right num nowrap" data-label="Pobrane za granicą">{{ r.withheld | money }}</td>
+                    <td class="right num nowrap" [attr.data-label]="'tax.withheldAbroad' | transloco">
+                      {{ r.withheld | money }}
+                    </td>
                     <td class="right num nowrap" data-label="Do odliczenia">{{ r.credit | money }}</td>
                   </tr>
                 }
               </tbody>
             </table>
           </ui-table>
-          <ui-details label="Jak liczymy dywidendy">
+          <ui-details [label]="'tax.howWeCountDividends' | transloco">
             <p>
-              Podatek w Polsce to 19% dywidendy przed podatkiem. Odliczamy to, co pobrano za granicą, najwyżej
-              do stawki z umowy o unikaniu podwójnego opodatkowania. Nadwyżkę ponad umowę można odzyskać tylko
-              w kraju, który ją pobrał.
+              {{ 'tax.dividendsExplained' | transloco }}
             </p>
             <p>
-              Kraj odczytujemy z końcówki rynku w symbolu, np. „.US”. Bez niej piszemy „nieznany kraj” i
-              liczymy dywidendę jako zagraniczną.
+              {{ 'tax.countryExplained' | transloco }}
             </p>
           </ui-details>
         }
         @if (d.dividends.polish) {
           <p class="meta">
-            Polskie dywidendy: {{ d.dividends.polish | money }}. Podatek pobrał już płatnik, więc nie trafiają
-            do PIT-38.
+            {{ 'tax.polishDividends' | transloco: { polish: (d.dividends.polish | money) } }}
           </p>
         }
       </ui-card>
     }
 
-    <ui-card [heading]="'Sprzedaże w ' + d.year">
+    <ui-card [heading]="'tax.salesIn' | transloco: { year: d.year }">
       @if (d.sales.length) {
         <app-sales-table [sales]="d.sales" [revenue]="d.revenue" [cost]="d.cost" />
       } @else {
         <ui-empty
-          heading="Brak sprzedaży"
-          [text]="'W ' + d.year + ' nic nie sprzedano na zwykłych rachunkach.'"
+          [heading]="'tax.noSales' | transloco"
+          [text]="'tax.noSalesText' | transloco: { year: d.year }"
         />
       }
     </ui-card>
 
-    <ui-card heading="Jak liczymy">
+    <ui-card [heading]="'common.howWeCount' | transloco">
       <ul class="rules">
         @for (s of d.sources; track s.rule) {
-          <li>{{ s.rule }}. <a [href]="s.url" target="_blank" rel="noopener">Źródło</a></li>
+          <li>
+            {{ s.rule }}. <a [href]="s.url" target="_blank" rel="noopener">{{ 'tax.source' | transloco }}</a>
+          </li>
         }
       </ul>
-      <ui-details label="Założenia">
+      <ui-details [label]="'tax.assumptions' | transloco">
         <ul>
-          <li>Przychód i koszt rachunku w złotych to kwoty, które makler rozliczył w złotych.</li>
-          <li>PIT-38 liczymy tylko ze zwykłych rachunków. IKE, IKZE, OKI i PPK zostają poza nim.</li>
-          <li>Kwoty rachunku w walucie przeliczamy po kursie NBP z dnia roboczego przed transakcją.</li>
+          <li>{{ 'tax.assumeZloty' | transloco }}</li>
+          <li>{{ 'tax.assumeRegular' | transloco }}</li>
+          <li>{{ 'tax.assumeNbp' | transloco }}</li>
           <li>
-            Prowizja zapisana osobno w historii należy do transakcji tego samego waloru z tego samego dnia.
+            {{ 'tax.assumeFees' | transloco }}
           </li>
-          <li>Stratę z lat ubiegłych odliczamy w największej dozwolonej kwocie, od najstarszej.</li>
-          <li>Sprzedaż na IKE i IKZE nie trafia do PIT-38.</li>
+          <li>{{ 'tax.assumeLosses' | transloco }}</li>
+          <li>{{ 'tax.assumeIke' | transloco }}</li>
         </ul>
       </ui-details>
     </ui-card>
@@ -254,8 +264,8 @@
     <ui-card><ui-skeleton [lines]="4" [block]="220" /></ui-card>
   } @else if (years.hasValue() && !options().length) {
     <ui-empty
-      heading="Brak lat do policzenia"
-      [text]="'Nie mamy jeszcze sprawdzonych zasad PIT-38 za ' + unsupported().join(', ') + '.'"
+      [heading]="'tax.noYears' | transloco"
+      [text]="'tax.rulesUnchecked' | transloco: { years: unsupported().join(', ') }"
     />
   }
 </div>

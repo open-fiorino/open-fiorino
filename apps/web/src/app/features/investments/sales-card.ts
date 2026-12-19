@@ -17,11 +17,14 @@ import {
 } from '../../ui';
 import type { Sales } from './model';
 import { InvestmentsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Finished sales with their result, also of shares bought again later. */
 @Component({
   selector: 'app-sales-card',
   imports: [
+    TranslocoPipe,
     Stats,
     Card,
     DayPipe,
@@ -40,14 +43,14 @@ import { InvestmentsStore } from './store';
     @if (sales(); as s) {
       @if (s.years.length) {
         <ui-card
-          heading="Sprzedane"
-          lead="Każda sprzedaż z jej wynikiem, także gdy walor został potem dokupiony."
+          [heading]="'investments.sold' | transloco"
+          [lead]="'investments.salesLead' | transloco"
           data-testid="sales"
         >
           @if (s.years.length > 1) {
             <ui-segmented
               uiCardActions
-              label="Rok sprzedaży"
+              [label]="'investments.saleYear' | transloco"
               [options]="years()"
               [value]="url().sold"
               (valueChange)="url.set({ sold: $event })"
@@ -55,25 +58,29 @@ import { InvestmentsStore } from './store';
           }
           <ui-stats>
             <ui-stat
-              label="Wynik"
+              [label]="'investments.result' | transloco"
               [tone]="s.totals.result < 0 ? 'down' : s.totals.result > 0 ? 'up' : 'none'"
               >{{ s.totals.result | money: 'sign' : s.totals.currency }}</ui-stat
             >
-            <ui-stat label="Sprzedane za">{{ s.totals.amount | money: '' : s.totals.currency }}</ui-stat>
-            <ui-stat label="Kosztowały">{{ s.totals.cost | money: '' : s.totals.currency }}</ui-stat>
+            <ui-stat [label]="'investments.soldFor' | transloco">{{
+              s.totals.amount | money: '' : s.totals.currency
+            }}</ui-stat>
+            <ui-stat [label]="'investments.costWas' | transloco">{{
+              s.totals.cost | money: '' : s.totals.currency
+            }}</ui-stat>
           </ui-stats>
           <ui-table class="compact clickable">
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Walor</th>
-                  <th scope="col" class="extra">Kupione</th>
-                  <th scope="col">Sprzedane</th>
-                  <th scope="col" class="right">Sztuki</th>
-                  <th scope="col" class="right">Koszt</th>
-                  <th scope="col" class="right">Sprzedane za</th>
-                  <th scope="col" class="right">Zysk lub strata</th>
-                  <th scope="col" class="right">Zysk %</th>
+                  <th scope="col">{{ 'investments.asset' | transloco }}</th>
+                  <th scope="col" class="extra">{{ 'investments.bought' | transloco }}</th>
+                  <th scope="col">{{ 'investments.sold' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'investments.quantityShort' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'investments.cost' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'investments.soldFor' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'investments.gain' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'investments.gainPercent' | transloco }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -84,13 +91,19 @@ import { InvestmentsStore } from './store';
                         {{ x.name }}
                       </button>
                       <span class="sub">{{ x.symbol }} · {{ x.account }}</span>
-                      <span class="sub phone-only"
-                        >{{ x.date | day }}, {{ x.quantity | qty }} szt. za
-                        {{ x.amount | money: '' : x.currency }}</span
-                      >
+                      <span class="sub phone-only">{{
+                        'investments.saleLine'
+                          | transloco
+                            : {
+                                date: (x.date | day),
+                                quantity: (x.quantity | qty),
+                                amount: (x.amount | money: '' : x.currency),
+                              }
+                      }}</span>
                     </th>
                     <td class="nowrap extra">
-                      {{ x.boughtFrom === x.boughtTo ? '' : 'od ' }}{{ x.boughtFrom | day }}
+                      {{ x.boughtFrom === x.boughtTo ? '' : ('investments.since' | transloco)
+                      }}{{ x.boughtFrom | day }}
                     </td>
                     <td data-label="Sprzedane" class="nowrap">{{ x.date | day }}</td>
                     <td class="right" data-label="Sztuki">{{ x.quantity | qty }}</td>
@@ -115,11 +128,9 @@ import { InvestmentsStore } from './store';
             </table>
           </ui-table>
           <ui-pagination [(page)]="page" [total]="s.items.length" [pageSize]="size" />
-          <ui-details label="Jak liczymy">
+          <ui-details [label]="'common.howWeCount' | transloco">
             <p>
-              Najpierw sprzedają się akcje kupione najwcześniej, osobno na każdym rachunku. Koszt i kwotę
-              sprzedaży w obcej walucie przeliczamy na złote po kursie z dnia każdej z nich, więc wynik w
-              złotych zawiera też zmianę kursu. Prowizje i dywidendy są osobno, w podsumowaniu portfela.
+              {{ 'investments.salesFifo' | transloco }}
             </p>
           </ui-details>
         </ui-card>
@@ -158,7 +169,7 @@ export class SalesCard {
   });
   protected readonly years = computed(() => [
     ...(this.sales()?.years ?? []).map((y) => ({ value: String(y), label: String(y) })).reverse(),
-    { value: '', label: 'Wszystkie' },
+    { value: '', label: tr('common.all') },
   ]);
   protected readonly page = linkedSignal<unknown, number>({
     source: () => [this.url().sold, this.account(), this.accountType()],

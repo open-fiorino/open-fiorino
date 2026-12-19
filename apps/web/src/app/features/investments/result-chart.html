@@ -4,15 +4,17 @@
 <ui-card [heading]="title()" [lead]="lead()">
   <ui-segmented
     uiCardActions
-    label="Okres"
+    [label]="'investments.range' | transloco"
     [options]="ranges()"
     [value]="range()"
     (valueChange)="go({ range: $event, from: '', to: '' })"
   />
   @if (zoom()) {
     <div class="row">
-      <span class="meta">Przybliżony jeden okres z listy. Linia pokazuje wynik od początku.</span>
-      <button uiButton="link" [small]="true" type="button" (click)="unzoom()">Pokaż całość</button>
+      <span class="meta">{{ 'investments.customRange' | transloco }}</span>
+      <button uiButton="link" [small]="true" type="button" (click)="unzoom()">
+        {{ 'investments.showAll' | transloco }}
+      </button>
     </div>
   }
 
@@ -20,8 +22,10 @@
     <div [class.stale]="series.isLoading() && !store.p()?.syncing">
       @if (view() === 'profit') {
         <ui-time-chart
-          [label]="s()?.real ? 'Zysk i strata po inflacji, dzień po dniu' : 'Zysk i strata dzień po dniu'"
-          name="wynik"
+          [label]="
+            s()?.real ? ('investments.chartGainReal' | transloco) : ('investments.chartGain' | transloco)
+          "
+          [name]="'investments.resultWord' | transloco"
           [dates]="dates()"
           [values]="profit()"
           [markers]="markers()"
@@ -29,18 +33,18 @@
           [axis]="axis() ?? shortAxis"
           [extra]="extra()"
           [compare]="market()"
-          [compareName]="'rynek'"
+          [compareName]="'investments.marketWord' | transloco"
           [height]="340"
         />
       } @else {
         <ui-time-chart
           [label]="
-            s()?.real
-              ? 'Wartość akcji na tle tego, co kosztowały po inflacji'
-              : 'Wartość akcji na tle tego, co kosztowały'
+            s()?.real ? ('investments.chartValueReal' | transloco) : ('investments.chartValue' | transloco)
           "
-          name="wartość"
-          [referenceName]="s()?.real ? 'koszt po inflacji' : 'koszt zakupu'"
+          [name]="'investments.valueWord' | transloco"
+          [referenceName]="
+            s()?.real ? ('investments.costRealWord' | transloco) : ('investments.costWord' | transloco)
+          "
           [dates]="dates()"
           [values]="values()"
           [reference]="costs()"
@@ -54,13 +58,12 @@
     <ui-legend [items]="legend()" />
     @if (s()?.estimated?.length) {
       <p class="meta">
-        Brak części notowań: {{ s()!.estimated.join(', ') }}. Wartość między transakcjami jest wtedy
-        oszacowana z ich cen.
+        {{ 'investments.estimatedPrices' | transloco: { names: s()!.estimated.join(', ') } }}
       </p>
     }
     <div class="row between">
       <ui-segmented
-        label="Rodzaj wykresu"
+        [label]="'investments.chartKind' | transloco"
         [options]="views"
         [value]="view()"
         (valueChange)="go({ view: $event })"
@@ -72,18 +75,19 @@
         [attr.aria-expanded]="tuning()"
         (click)="tuning.set(!tuning())"
       >
-        <ui-icon name="settings" [size]="16" />Opcje wykresu
+        <ui-icon name="settings" [size]="16" />{{ 'investments.chartOptions' | transloco }}
       </button>
     </div>
     @if (tuning()) {
       <div class="row options">
         @if (view() === 'profit') {
-          <ui-segmented label="Jednostka" [options]="units()" [(value)]="unit" />
+          <ui-segmented [label]="'investments.unit' | transloco" [options]="units()" [(value)]="unit" />
         }
         @if (view() === 'profit') {
           <label class="check"
-            ><input type="checkbox" [checked]="withClosed()" (change)="withClosed.set(!withClosed())" />Ze
-            sprzedażą i dywidendami</label
+            ><input type="checkbox" [checked]="withClosed()" (change)="withClosed.set(!withClosed())" />{{
+              'investments.withClosed' | transloco
+            }}</label
           >
         }
         <label class="check" [class.off]="!realAllowed()"
@@ -93,40 +97,36 @@
             [disabled]="!realAllowed()"
             [attr.aria-describedby]="realAllowed() ? null : 'no-inflation'"
             (change)="real.set(!real())"
-          />Po inflacji</label
+          />{{ 'investments.afterInflation' | transloco }}</label
         >
         @if (marketAllowed()) {
           <label class="check"
-            ><input
-              type="checkbox"
-              [checked]="withMarket()"
-              (change)="withMarket.set(!withMarket())"
-            />Porównaj z rynkiem</label
+            ><input type="checkbox" [checked]="withMarket()" (change)="withMarket.set(!withMarket())" />{{
+              'investments.compareMarket' | transloco
+            }}</label
           >
         }
       </div>
       @if (!store.p()?.inflation) {
         <p class="meta" id="no-inflation">
-          Wynik po inflacji jest na razie niedostępny: brak wskaźnika cen z Eurostatu. Sprawdzamy go co kilka
-          godzin.
+          {{ 'investments.inflationMissing' | transloco }}
         </p>
       } @else if (currency() !== 'PLN') {
-        <p class="meta" id="no-inflation">Wynik po inflacji liczymy tylko w złotych.</p>
+        <p class="meta" id="no-inflation">{{ 'investments.inflationZlotyOnly' | transloco }}</p>
       }
     }
     @if (marketNote(); as mk) {
       <div class="row">
         <span class="meta">
           @if (mk.shown) {
-            Rynek: {{ mk.symbol }}, czyli te same pieniądze w tych samych dniach w fundusz akcji z całego
-            świata.
+            {{ 'investments.marketIs' | transloco: { symbol: mk.symbol } }}
           } @else {
-            Rynek: {{ mk.symbol }}. Porównanie pojawi się, gdy będą notowania tego funduszu z początku okresu.
+            {{ 'investments.marketPending' | transloco: { symbol: mk.symbol } }}
           }
         </span>
         @if (canWrite()) {
           <button uiButton="link" [small]="true" type="button" (click)="choosing.set(true)">
-            Zmień fundusz rynku
+            {{ 'investments.changeMarket' | transloco }}
           </button>
         }
       </div>
@@ -138,32 +138,43 @@
   @if (now(); as n) {
     <ui-stats class="ruled">
       <ui-stat
-        label="Wartość dziś"
-        [note]="'kosztowały ' + plain()(n.cost) + (s()?.real ? ' po inflacji' : '')"
+        [label]="'investments.valueToday' | transloco"
+        [note]="
+          'investments.theyCostPlain'
+            | transloco
+              : {
+                  cost: plain()(n.cost),
+                  more: s()?.real ? ('investments.afterInflationSuffix' | transloco) : '',
+                }
+        "
         >{{ n.value | money: '' : currency() }}</ui-stat
       >
       @if (lastDay(); as d) {
         <ui-stat
-          label="Ostatnia sesja"
+          [label]="'investments.lastSession' | transloco"
           [note]="(d.pct | pct: 'sign') + ', ' + (d.date | day)"
           [tone]="d.change < 0 ? 'down' : d.change > 0 ? 'up' : 'none'"
           >{{ d.change | money: 'sign' : d.currency }}</ui-stat
         >
       }
-      <ui-stat label="Wynik posiadanych akcji" [tone]="n.open < 0 ? 'down' : 'up'">{{
+      <ui-stat [label]="'investments.resultHeld' | transloco" [tone]="n.open < 0 ? 'down' : 'up'">{{
         n.open | money: 'sign' : currency()
       }}</ui-stat>
       @if (parts(); as q) {
         @if (q.fromPrice !== null && q.fromFx !== null) {
           <ui-stat
-            label="Wynik z ceny akcji"
-            [note]="'wynik w ' + q.currency + ' po dzisiejszym kursie'"
+            [label]="'investments.resultFromPrice' | transloco"
+            [note]="'investments.resultInQuote' | transloco: { currency: q.currency }"
             [tone]="q.fromPrice < 0 ? 'down' : q.fromPrice > 0 ? 'up' : 'none'"
             >{{ q.fromPrice | money: 'sign' : store.unit() }}</ui-stat
           >
           <ui-stat
-            label="Wpływ kursu walutowego"
-            [note]="'razem ' + money(q.fromPrice + q.fromFx, { sign: true, currency: store.unit() })"
+            [label]="'investments.resultFromRate' | transloco"
+            [note]="
+              'investments.togetherValue'
+                | transloco
+                  : { fromPrice: money(q.fromPrice + q.fromFx, { sign: true, currency: store.unit() }) }
+            "
             [tone]="q.fromFx < 0 ? 'down' : q.fromFx > 0 ? 'up' : 'none'"
             >{{ q.fromFx | money: 'sign' : store.unit() }}</ui-stat
           >
@@ -171,79 +182,86 @@
       }
       @if (n.whole) {
         <ui-stat
-          label="Wynik sprzedanych"
+          [label]="'investments.resultSold' | transloco"
           [tone]="n.realized < 0 ? 'down' : n.realized > 0 ? 'up' : 'none'"
           >{{ n.realized | money: 'sign' : currency() }}</ui-stat
         >
-        <ui-stat label="Dywidendy po podatku i opłatach">{{ n.income | money: 'sign' : currency() }}</ui-stat>
+        <ui-stat [label]="'investments.dividendsNet' | transloco">{{
+          n.income | money: 'sign' : currency()
+        }}</ui-stat>
       }
       @if (compared(); as c) {
-        <ui-stat label="Twoje wybory" note="bez wpływu wpłat" [tone]="c.own < 0 ? 'down' : 'up'">{{
-          c.own | pct: 'sign'
-        }}</ui-stat>
         <ui-stat
-          [label]="'Rynek, ' + c.symbol"
+          [label]="'investments.yourPicks' | transloco"
+          [note]="'investments.withoutDeposits' | transloco"
+          [tone]="c.own < 0 ? 'down' : 'up'"
+          >{{ c.own | pct: 'sign' }}</ui-stat
+        >
+        <ui-stat
+          [label]="'investments.marketNamed' | transloco: { symbol: c.symbol }"
           [note]="
-            'Twój portfel: ' + money(c.diff, { sign: true, digits: 0, currency: currency() }) + ' wobec rynku'
+            'investments.yourPortfolioVersus'
+              | transloco: { diff: money(c.diff, { sign: true, digits: 0, currency: currency() }) }
           "
           [tone]="c.rate < 0 ? 'down' : 'up'"
           >{{ c.rate | pct: 'sign' }}</ui-stat
         >
       }
       @if (n.whole && yearly(); as rate) {
-        <ui-stat label="Średnio rocznie" note="z uwzględnieniem dat wpłat">{{ rate | pct: 'sign' }}</ui-stat>
+        <ui-stat
+          [label]="'investments.averageYearly' | transloco"
+          [note]="'investments.withDepositDates' | transloco"
+          >{{ rate | pct: 'sign' }}</ui-stat
+        >
       }
     </ui-stats>
   }
-  <ui-details label="Jak liczymy">
+  <ui-details [label]="'common.howWeCount' | transloco">
     <p>
-      <strong>Wynik</strong> danego dnia to wartość posiadanych akcji minus to, ile kosztowały. Domyślnie
-      dodajemy też zysk lub stratę z zakończonych sprzedaży oraz dywidendy po podatku i opłatach, żeby
-      sprzedaż z zyskiem nie wyglądała jak spadek.
+      <strong>{{ 'investments.result' | transloco }}</strong> {{ 'investments.gainExplained' | transloco }}
     </p>
     <p>
-      <strong>Ceny</strong> to dzienne kursy zamknięcia z Yahoo Finance, przeliczone na złote po średnim
-      kursie NBP z tego dnia. Splity są uwzględnione.
+      <strong>{{ 'investments.prices' | transloco }}</strong> {{ 'investments.pricesExplained' | transloco }}
     </p>
     <p>
-      <strong>Waluta.</strong> Przełącznik u góry pokazuje wszystkie kwoty w jednej walucie. „Oryginalna” to
-      waluta notowań każdego waloru, a sumy są wtedy w złotych. W PLN, USD i EUR każdy zakup, sprzedaż i
-      dywidendę przeliczamy po kursie NBP z ich dnia, a wartość po kursie z danego dnia, więc wynik zawiera
-      zmianę kursu.
+      <strong>{{ 'investments.currencyDot' | transloco }}</strong>
+      {{ 'investments.currencyExplained' | transloco }}
     </p>
     <p>
-      <strong>Sprzedaż</strong> rozliczamy od najstarszych akcji (metoda FIFO), tak jak w PIT-38. Podatku od
-      zysków nie odejmujemy.
+      <strong>{{ 'investments.sell' | transloco }}</strong> {{ 'investments.salesExplained' | transloco }}
     </p>
     <p>
-      <strong>Procent</strong> to wynik wybranego okresu podzielony przez własne pieniądze, które wtedy
-      pracowały: wartość na początku okresu i to, co doszło później. Pieniądze ze sprzedaży wydane na kolejne
-      zakupy liczą się raz. Dla samych posiadanych akcji dzielimy przez ich koszt.
+      <strong>{{ 'investments.percentWord' | transloco }}</strong>
+      {{ 'investments.percentExplained' | transloco }}
     </p>
     <p>
-      <strong>Średnio rocznie</strong> to stopa ważona pieniądzem (XIRR), od pełnego roku. Uwzględnia, jak
-      długo pracowała każda wpłata, więc może być wyższa niż procent od początku, gdy większość pieniędzy
-      doszła niedawno.
+      <strong>{{ 'investments.averageYearly' | transloco }}</strong>
+      {{ 'investments.averageExplained' | transloco }}
     </p>
     <p>
-      <strong>Porównanie z rynkiem</strong> pokazuje stopę ważoną czasem (TWR). Wielkość i daty wpłat jej nie
-      zmieniają, więc mówi, czy wybór akcji był lepszy niż fundusz.
+      <strong>{{ 'investments.marketComparison' | transloco }}</strong>
+      {{ 'investments.marketExplained' | transloco }}
     </p>
     <p>
-      <strong>Po inflacji</strong> każdy zakup, sprzedaż i dywidendę przeliczamy z cen miesiąca, w którym się
-      odbyły, na ceny danego dnia. Wynik pokazuje więc, ile portfel zarobił ponad wzrost cen. Źródło:
-      miesięczny wskaźnik cen konsumpcyjnych HICP dla Polski z Eurostatu.
+      <strong>{{ 'investments.afterInflation' | transloco }}</strong>
+      {{ 'investments.inflationExplained' | transloco }}
       @if (store.p()?.inflation; as i) {
-        Ostatni znany miesiąc: {{ longMonth(i.lastMonth) }}; późniejsze dni liczymy według niego.
+        {{ 'investments.lastKnownMonth' | transloco: { lastMonth: longMonth(i.lastMonth) } }}
       } @else {
-        Tego wskaźnika jeszcze nie mamy, dlatego przełącznik „Po inflacji” jest wyłączony.
+        {{ 'investments.inflationNotYet' | transloco }}
       }
     </p>
     @if (instrument() === null && store.p()?.totals; as t) {
       @if (t.interest || t.cfd) {
         <p>
-          Poza wykresem: odsetki od wolnych środków {{ t.interest | money: 'sign' : store.unit() }}, wynik CFD
-          {{ t.cfd | money: 'sign' : store.unit() }}.
+          {{
+            'investments.outsideChart'
+              | transloco
+                : {
+                    interest: (t.interest | money: 'sign' : store.unit()),
+                    cfd: (t.cfd | money: 'sign' : store.unit()),
+                  }
+          }}
         </p>
       }
     }

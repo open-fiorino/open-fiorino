@@ -33,6 +33,8 @@ import {
 import { today } from '../../core/today';
 import { TxInstallment } from '../loans/tx-installment';
 import type { Category, Personal, Transaction } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 interface Part {
   categoryId: number | null;
@@ -48,6 +50,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
 @Component({
   selector: 'app-transaction-dialog',
   imports: [
+    TranslocoPipe,
     Facts,
     Actions,
     Button,
@@ -66,7 +69,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Transakcja" [side]="true" [(open)]="open">
+    <ui-dialog [heading]="'transactions.transaction' | transloco" [side]="true" [(open)]="open">
       @if (tx(); as t) {
         <form [uiForm]="form" (submitted)="save(t)">
           <div class="head">
@@ -83,17 +86,24 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
           @if (t.duplicate; as d) {
             <ui-notice kind="warning">
               <p>
-                Możliwy duplikat: ta sama kwota z tego dnia jest już
-                {{ d.file ? 'w wyciągu „' + d.file + '”' : 'wpisana ręcznie' }} jako „{{ d.description }}”.
-                Dopóki jest na liście, liczy się dwa razy.
+                {{
+                  'transactions.possibleDuplicate'
+                    | transloco
+                      : {
+                          word: d.file
+                            ? ('transactions.inStatement' | transloco: { file: d.file })
+                            : ('transactions.typedByHand' | transloco),
+                          description: d.description,
+                        }
+                }}
               </p>
               @if (canChange()) {
                 <div class="row">
                   <button uiButton="secondary" [small]="true" type="button" (click)="remove(t, true)">
-                    Usuń duplikat
+                    {{ 'transactions.removeDuplicate' | transloco }}
                   </button>
                   <button uiButton="link" [small]="true" type="button" (click)="separate(t)">
-                    To osobna transakcja
+                    {{ 'transactions.separateTransaction' | transloco }}
                   </button>
                 </div>
               }
@@ -102,7 +112,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
 
           @if (!canChange()) {
             <dl uiFacts>
-              <dt>Kategoria</dt>
+              <dt>{{ 'common.category' | transloco }}</dt>
               <dd>
                 @for (s of t.splits; track $index) {
                   <span class="part-text"
@@ -110,28 +120,28 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
                     {{ (s.amount < 0 ? -s.amount : s.amount) | money: '' : t.currency }}</span
                   >
                 } @empty {
-                  {{ t.category ?? 'Bez kategorii' }}
+                  {{ t.category ?? ('transactions.withoutCategory' | transloco) }}
                 }
               </dd>
               @if (t.transfer) {
-                <dt>Rodzaj</dt>
-                <dd>Przelew między własnymi kontami</dd>
+                <dt>{{ 'common.kind' | transloco }}</dt>
+                <dd>{{ 'transactions.ownTransfer' | transloco }}</dd>
               }
               @if (t.note) {
-                <dt>Notatka</dt>
+                <dt>{{ 'transactions.note' | transloco }}</dt>
                 <dd>{{ t.note }}</dd>
               }
               @if (t.tags.length) {
-                <dt>Tagi</dt>
+                <dt>{{ 'transactions.tags' | transloco }}</dt>
                 <dd>{{ t.tags.join(', ') }}</dd>
               }
             </dl>
           } @else if (parts(); as ps) {
             <fieldset class="split">
-              <legend>Podział na kategorie</legend>
+              <legend>{{ 'transactions.splitCategories' | transloco }}</legend>
               @for (p of ps; track $index; let i = $index) {
                 <div class="part">
-                  <ui-field [label]="'Kategoria części ' + (i + 1)">
+                  <ui-field [label]="'transactions.partCategory' | transloco: { number: i + 1 }">
                     <select
                       uiInput
                       required
@@ -139,13 +149,16 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
                       [ngModel]="p.categoryId"
                       (ngModelChange)="setPart(i, { categoryId: $event })"
                     >
-                      <option [ngValue]="null" disabled>Wybierz</option>
+                      <option [ngValue]="null" disabled>{{ 'transactions.pickOne' | transloco }}</option>
                       @for (c of categories(); track c.id) {
                         <option [ngValue]="c.id">{{ c.name }}</option>
                       }
                     </select>
                   </ui-field>
-                  <ui-field [label]="'Kwota części ' + (i + 1)" [suffix]="unit(t)">
+                  <ui-field
+                    [label]="'transactions.partAmount' | transloco: { number: i + 1 }"
+                    [suffix]="unit(t)"
+                  >
                     <input
                       uiInput
                       type="number"
@@ -162,7 +175,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
                     <button
                       uiButton="icon"
                       type="button"
-                      [attr.aria-label]="'Usuń część ' + (i + 1)"
+                      [attr.aria-label]="'transactions.removePart' | transloco: { number: i + 1 }"
                       (click)="dropPart(i)"
                     >
                       <ui-icon name="close" />
@@ -173,75 +186,86 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
               <p class="rest" [class.done]="rest() === 0" aria-live="polite">{{ restText(t) }}</p>
               <div class="row">
                 <button uiButton="secondary" [small]="true" type="button" (click)="addPart()">
-                  <ui-icon name="plus" />Dodaj część
+                  <ui-icon name="plus" />{{ 'transactions.addPart' | transloco }}
                 </button>
                 <button uiButton="link" [small]="true" type="button" (click)="unsplit()">
-                  Cofnij podział
+                  {{ 'transactions.undoSplit' | transloco }}
                 </button>
               </div>
             </fieldset>
           } @else {
             <div class="category">
-              <ui-field label="Kategoria">
+              <ui-field [label]="'common.category' | transloco">
                 <select uiInput name="categoryId" [(ngModel)]="categoryId">
-                  <option [ngValue]="null">Bez kategorii</option>
+                  <option [ngValue]="null">{{ 'transactions.withoutCategory' | transloco }}</option>
                   @for (c of categories(); track c.id) {
                     <option [ngValue]="c.id">{{ c.name }}</option>
                   }
                 </select>
               </ui-field>
-              <button uiButton="secondary" type="button" (click)="split(t)">Podziel</button>
+              <button uiButton="secondary" type="button" (click)="split(t)">
+                {{ 'transactions.split' | transloco }}
+              </button>
             </div>
             <ui-check
-              label="Zawsze tak dla podobnych"
-              hint="Także wcześniejsze transakcje z tym słowem w opisie trafią do tej kategorii."
+              [label]="'transactions.alwaysSo' | transloco"
+              [hint]="'transactions.alwaysSoHint' | transloco"
               [(checked)]="always"
             />
             @if (always()) {
-              <ui-field label="Słowo z opisu" hint="Po nim rozpoznamy podobne transakcje.">
+              <ui-field
+                [label]="'transactions.pattern' | transloco"
+                [hint]="'transactions.patternHint' | transloco"
+              >
                 <input uiInput name="rule" required [(ngModel)]="rule" />
               </ui-field>
             }
           }
           @if (canChange()) {
             <ui-check
-              label="Przelew między moimi kontami"
-              hint="Nie liczy się do wydatków ani wpływów."
+              [label]="'transactions.myTransfer' | transloco"
+              [hint]="'transactions.myTransferHint' | transloco"
               [(checked)]="transfer"
             />
-            <ui-field label="Notatka">
+            <ui-field [label]="'transactions.note' | transloco">
               <textarea uiInput name="note" rows="2" maxlength="500" [(ngModel)]="note"></textarea>
             </ui-field>
-            <ui-field label="Tagi" hint="Oddziel przecinkami, np. święta, do zwrotu.">
+            <ui-field [label]="'transactions.tags' | transloco" [hint]="'transactions.tagsHint' | transloco">
               <input uiInput name="tags" [(ngModel)]="tags" autocomplete="off" />
             </ui-field>
           }
-          <ui-details label="Dane z banku">
+          <ui-details [label]="'transactions.bankData' | transloco">
             <dl uiFacts>
               @if (t.currency !== 'PLN' && t.pln !== null) {
-                <dt>W złotych</dt>
+                <dt>{{ 'transactions.inZloty' | transloco }}</dt>
                 <dd>{{ t.pln | money: 'sign' }}</dd>
               }
-              <dt>Opis w banku</dt>
+              <dt>{{ 'transactions.bankDescription' | transloco }}</dt>
               <dd>{{ t.description || '—' }}</dd>
               @if (t.counterparty) {
-                <dt>Druga strona</dt>
+                <dt>{{ 'transactions.counterparty' | transloco }}</dt>
                 <dd>{{ t.counterparty }}</dd>
               }
-              <dt>Źródło</dt>
-              <dd>{{ t.source === 'file' ? 'Wyciąg z banku' : 'Wpis ręczny' }}</dd>
+              <dt>{{ 'transactions.source' | transloco }}</dt>
+              <dd>
+                {{
+                  t.source === 'file'
+                    ? ('transactions.bankStatement' | transloco)
+                    : ('transactions.manualEntry' | transloco)
+                }}
+              </dd>
             </dl>
           </ui-details>
           @if (!canChange()) {
             @if (t.privacy) {
-              <p class="meta">Ukryte przed: {{ names(t) }}.</p>
+              <p class="meta">{{ 'transactions.hiddenFromNames' | transloco: { names: names(t) } }}</p>
             }
           } @else if (t.amount < 0 && people().length) {
             <fieldset class="who">
-              <legend>Kto widzi</legend>
+              <legend>{{ 'transactions.whoSees' | transloco }}</legend>
               @if (t.privacy && t.privacy.byId !== me()) {
                 <p class="meta">
-                  Ukryte przed: {{ names(t) }}. Kto widzi ten zakup, zmienia tylko {{ t.privacy.by }}.
+                  {{ 'transactions.hiddenByOther' | transloco: { names: names(t), by: t.privacy.by } }}
                 </p>
               } @else {
                 @for (p of people(); track p.userId) {
@@ -252,12 +276,14 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
                   />
                 }
                 @if (hiddenFrom().length) {
-                  <ui-field label="Odkryj dnia" hint="Puste: dopiero gdy odkryjesz ręcznie.">
+                  <ui-field
+                    [label]="'transactions.revealOn' | transloco"
+                    [hint]="'transactions.revealHint' | transloco"
+                  >
                     <input uiInput type="date" name="until" [min]="tomorrow" [(ngModel)]="until" />
                   </ui-field>
                   <p class="meta">
-                    Ukryty zakup ta osoba zobaczy tylko w sumie „Wydatki osobiste: {{ myName() }}” za cały
-                    miesiąc, bez daty, opisu i kategorii. Sumy i saldo konta się zgadzają.
+                    {{ 'transactions.hideExplained' | transloco: { myName: myName() } }}
                   </p>
                 }
               }
@@ -265,16 +291,20 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
           }
           @if (canChange()) {
             <ui-actions>
-              <button uiButton [busy]="form.busy()">Zapisz</button>
+              <button uiButton [busy]="form.busy()">{{ 'common.save' | transloco }}</button>
               @if (confirming()) {
-                <button uiButton="danger" type="button" (click)="remove(t)">Usuń na pewno</button>
+                <button uiButton="danger" type="button" (click)="remove(t)">
+                  {{ 'common.confirmRemove' | transloco }}
+                </button>
               } @else {
-                <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń transakcję</button>
+                <button uiButton="link" type="button" (click)="confirming.set(true)">
+                  {{ 'transactions.remove' | transloco }}
+                </button>
               }
             </ui-actions>
           }
           @if (confirming() && t.source === 'file') {
-            <p class="meta">Ponowne wgranie tego wyciągu nie doda jej z powrotem.</p>
+            <p class="meta">{{ 'transactions.removeHint' | transloco }}</p>
           }
         </form>
         @if (!t.personal) {
@@ -408,13 +438,15 @@ export class TransactionDialog {
     });
   }
 
-  protected unit = (t: Transaction) => (t.currency === 'PLN' ? 'zł' : t.currency);
+  protected unit = (t: Transaction) => (t.currency === 'PLN' ? tr('common.currency') : t.currency);
 
   protected restText(t: Transaction) {
     const r = this.rest();
     const amount = (grosz: number) => money(Math.abs(grosz) / 100, { currency: t.currency });
-    if (r === 0) return `Rozdzielono całe ${amount(cents(t.amount))}`;
-    return r > 0 ? `Zostało do podziału: ${amount(r)}` : `Za dużo o ${amount(r)}`;
+    if (r === 0) return tr('transactions.splitDone', { amount: amount(cents(t.amount)) });
+    return r > 0
+      ? tr('transactions.leftToSplit', { amount: amount(r) })
+      : tr('transactions.splitTooMuch', { amount: amount(r) });
   }
 
   protected split(t: Transaction) {
@@ -471,7 +503,10 @@ export class TransactionDialog {
     if (parts) {
       if (this.rest() !== 0) {
         this.form.fail(
-          `Części muszą dać razem ${money(Math.abs(t.amount), { currency: t.currency })}. ${this.restText(t)}.`,
+          tr('transactions.partsMustSum', {
+            amount: money(Math.abs(t.amount), { currency: t.currency }),
+            left: this.restText(t),
+          }),
         );
         return;
       }
@@ -507,8 +542,10 @@ export class TransactionDialog {
     this.open.set(false);
     this.saved.emit(
       changed
-        ? `Zapisane. Reguła zmieniła też ${plural(changed, 'transakcję', 'transakcje', 'transakcji')}.`
-        : 'Zapisane.',
+        ? tr('transactions.savedWithRule', {
+            count: plural(changed, 'transactions.transactionCountAccusative'),
+          })
+        : tr('common.changesSaved'),
     );
   }
 
@@ -516,12 +553,12 @@ export class TransactionDialog {
     if (!(await this.form.run(() => this.api.patch(`bank/transactions/${t.id}`, { notDuplicate: true }))))
       return;
     this.open.set(false);
-    this.saved.emit('Zapisane. To osobna transakcja.');
+    this.saved.emit(tr('transactions.savedSeparate'));
   }
 
   protected async remove(t: Transaction, duplicate = false) {
     if (!(await this.form.run(() => this.api.delete(`bank/transactions/${t.id}`)))) return;
     this.open.set(false);
-    this.saved.emit(duplicate ? 'Duplikat usunięty.' : 'Transakcja usunięta.');
+    this.saved.emit(duplicate ? tr('transactions.duplicateRemoved') : tr('transactions.removed'));
   }
 }

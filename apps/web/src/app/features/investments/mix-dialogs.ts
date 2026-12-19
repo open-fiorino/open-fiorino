@@ -22,16 +22,17 @@ import {
   type Region,
   REGION_NAMES,
 } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 type Plan = Record<AssetClass, number>;
 
 @Component({
   selector: 'app-plan-dialog',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Plan portfela" [(open)]="open">
-      <p>Wpisz, jaką część portfela ma mieć każda klasa. Razem 100%.</p>
+    <ui-dialog [heading]="'investments.portfolioPlan' | transloco" [(open)]="open">
+      <p>{{ 'investments.portfolioPlanText' | transloco }}</p>
       <form [uiForm]="form" (submitted)="save()">
         <div class="form-grid">
           @for (c of classes; track c.key) {
@@ -51,11 +52,13 @@ type Plan = Record<AssetClass, number>;
             </ui-field>
           }
         </div>
-        <p class="meta" aria-live="polite">Razem: {{ sum() }}%</p>
+        <p class="meta" aria-live="polite">{{ 'investments.sumPercent' | transloco: { sum: sum() } }}</p>
         <ui-actions>
-          <button uiButton [busy]="form.busy()">Zapisz plan</button>
+          <button uiButton [busy]="form.busy()">{{ 'investments.savePlan' | transloco }}</button>
           @if (current()) {
-            <button uiButton="secondary" type="button" (click)="clear()">Usuń plan</button>
+            <button uiButton="secondary" type="button" (click)="clear()">
+              {{ 'investments.removePlan' | transloco }}
+            </button>
           }
         </ui-actions>
       </form>
@@ -104,39 +107,42 @@ export class PlanDialog {
 
 @Component({
   selector: 'app-note-dialog',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Klasa i region waloru" [(open)]="open">
+    <ui-dialog [heading]="'investments.classAndRegion' | transloco" [(open)]="open">
       <p>
-        Region spółki bierzemy z giełdy, a klasę ze źródła cen. Fundusz nie ma jednego regionu, więc wpisz, w
-        co inwestuje.
+        {{ 'investments.classAndRegionText' | transloco }}
       </p>
       <form [uiForm]="form" (submitted)="save()">
-        <ui-field label="Walor">
+        <ui-field [label]="'investments.asset' | transloco">
           <select uiInput name="instrument" [ngModel]="id()" (ngModelChange)="id.set($event)">
             @for (i of instruments(); track i.instrumentId) {
               <option [ngValue]="i.instrumentId">{{ i.name }}</option>
             }
           </select>
         </ui-field>
-        <ui-field label="Klasa">
+        <ui-field [label]="'investments.assetClass' | transloco">
           <select uiInput name="assetClass" [ngModel]="assetClass()" (ngModelChange)="assetClass.set($event)">
-            <option [ngValue]="null">Według źródła ({{ className(picked()?.assetClass) }})</option>
+            <option [ngValue]="null">
+              {{ 'investments.bySource' | transloco: { assetClass: className(picked()?.assetClass) } }}
+            </option>
             @for (c of classes; track c[0]) {
               <option [ngValue]="c[0]">{{ c[1] }}</option>
             }
           </select>
         </ui-field>
-        <ui-field label="Region">
+        <ui-field [label]="'investments.region' | transloco">
           <select uiInput name="region" [ngModel]="region()" (ngModelChange)="region.set($event)">
-            <option [ngValue]="null">Według giełdy albo nieznany</option>
+            <option [ngValue]="null">{{ 'investments.byExchange' | transloco }}</option>
             @for (r of regions; track r[0]) {
               <option [ngValue]="r[0]">{{ r[1] }}</option>
             }
           </select>
         </ui-field>
-        <ui-actions><button uiButton [busy]="form.busy()">Zapisz</button></ui-actions>
+        <ui-actions
+          ><button uiButton [busy]="form.busy()">{{ 'common.save' | transloco }}</button></ui-actions
+        >
       </form>
     </ui-dialog>
   `,
@@ -181,18 +187,17 @@ export class NoteDialog {
 
 @Component({
   selector: 'app-benchmark-dialog',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Fundusz rynku" [(open)]="open">
+    <ui-dialog [heading]="'investments.marketFund' | transloco" [(open)]="open">
       <p>
-        Porównujemy portfel z tymi samymi zakupami, w tych samych dniach, w jeden fundusz akcji z całego
-        świata. Możesz wybrać inny fundusz lub indeks.
+        {{ 'investments.marketFundText' | transloco }}
       </p>
       <form [uiForm]="form" (submitted)="save(symbol().trim() || null)">
         <ui-field
-          label="Symbol w Yahoo Finance"
-          hint="Na przykład VWCE.DE, IWDA.AS albo SPY. Puste pole przywraca VWCE.DE."
+          [label]="'investments.yahooSymbol' | transloco"
+          [hint]="'investments.marketFundHint' | transloco"
         >
           <input
             uiInput
@@ -202,7 +207,9 @@ export class NoteDialog {
             [(ngModel)]="symbol"
           />
         </ui-field>
-        <ui-actions><button uiButton [busy]="form.busy()">Zapisz</button></ui-actions>
+        <ui-actions
+          ><button uiButton [busy]="form.busy()">{{ 'common.save' | transloco }}</button></ui-actions
+        >
       </form>
     </ui-dialog>
   `,

@@ -1,4 +1,5 @@
-import { addMonths, type FlowItem } from '../../ui';
+import { addMonths, type FlowItem, inMonthNamed } from '../../ui';
+import { tr } from '../../core/i18n';
 
 export interface CategoryRow {
   id: number | null;
@@ -66,7 +67,7 @@ export function againstPrevious(b: Budget): number | null {
   return (b.spending.current[i] ?? 0) - before[Math.min(i, before.length - 1)]!;
 }
 
-const REST = 'Pozostałe';
+const REST = tr('budget.other');
 
 /** The biggest rows and the rest as one. */
 export function top<T extends { name: string; amount: number }>(rows: T[], n: number) {
@@ -84,33 +85,15 @@ export function flowSides(b: Budget, n = 6): { sources: FlowItem[]; uses: FlowIt
   const listed = b.sources.reduce((s, r) => s + r.amount, 0);
   const other = Math.round((b.income - listed) * 100) / 100;
   const sources: FlowItem[] = top(
-    other > 0.005 ? [...b.sources, { name: 'Inne wpływy', amount: other, count: 0 }] : b.sources,
+    other > 0.005 ? [...b.sources, { name: tr('budget.otherIncome'), amount: other, count: 0 }] : b.sources,
     n,
   );
   const uses: FlowItem[] = top(b.categories, n);
-  if (b.saved > 0) uses.push({ name: 'Odłożone', value: b.saved, kept: true });
-  if (b.saved < 0) sources.push({ name: 'Z oszczędności', value: -b.saved });
+  if (b.saved > 0) uses.push({ name: tr('common.saved'), value: b.saved, kept: true });
+  if (b.saved < 0) sources.push({ name: tr('budget.fromSavings'), value: -b.saved });
   return { sources, uses };
 }
 
-/** Names of months after "w". */
-const IN_MONTH = [
-  'styczniu',
-  'lutym',
-  'marcu',
-  'kwietniu',
-  'maju',
-  'czerwcu',
-  'lipcu',
-  'sierpniu',
-  'wrześniu',
-  'październiku',
-  'listopadzie',
-  'grudniu',
-];
 /** `w listopadzie`, `we wrześniu` */
-export const inMonth = (month: string) => {
-  const name = IN_MONTH[Number(month.slice(5, 7)) - 1]!;
-  return `${name === 'wrześniu' ? 'we' : 'w'} ${name}`;
-};
+export const inMonth = (month: string) => inMonthNamed(Number(month.slice(5, 7)) - 1);
 export const before = (month: string) => addMonths(month, -1);

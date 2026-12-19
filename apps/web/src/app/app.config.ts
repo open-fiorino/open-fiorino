@@ -8,6 +8,7 @@ import {
 } from '@angular/router';
 import { routes } from './app.routes';
 import { sessionInterceptor } from './core/auth';
+import { provideTexts } from './core/i18n';
 import { provideScroll } from './core/scroll';
 import { AppTitle } from './core/title';
 
@@ -16,6 +17,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling()),
     provideScroll(),
+    provideTexts(),
     provideHttpClient(withFetch(), withInterceptors([sessionInterceptor])),
     { provide: LOCALE_ID, useValue: 'pl' },
     { provide: TitleStrategy, useClass: AppTitle },

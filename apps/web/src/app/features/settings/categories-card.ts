@@ -5,33 +5,55 @@ import { Submit } from '../../core/submit';
 import { Actions, Button, Card, Details, Field, Form, Pill, UiInput } from '../../ui';
 import type { Category, Rule } from '../transactions/model';
 import { RulesList } from '../transactions/rules-list';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Categories of bank transactions and the rules that fill them in. */
 @Component({
   selector: 'app-categories-card',
-  imports: [Actions, Button, Card, Details, Field, Form, FormsModule, Pill, RulesList, UiInput],
+  imports: [
+    TranslocoPipe,
+    Actions,
+    Button,
+    Card,
+    Details,
+    Field,
+    Form,
+    FormsModule,
+    Pill,
+    RulesList,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card id="categories" heading="Kategorie i reguły" lead="Dotyczą transakcji z banku.">
+    <ui-card
+      id="categories"
+      [heading]="'settings.categoriesAndRules' | transloco"
+      [lead]="'settings.categoriesLead' | transloco"
+    >
       <div class="pills">
         @for (c of categories.value() ?? []; track c.id) {
           <ui-pill>{{ c.name }}</ui-pill>
         }
       </div>
       <form class="inline" [uiForm]="form" (submitted)="add()">
-        <ui-field label="Nowa kategoria"
+        <ui-field [label]="'settings.newCategory' | transloco"
           ><input uiInput name="name" maxlength="40" required [(ngModel)]="name"
         /></ui-field>
-        <ui-actions><button uiButton="secondary" [busy]="form.busy()">Dodaj kategorię</button></ui-actions>
+        <ui-actions
+          ><button uiButton="secondary" [busy]="form.busy()">
+            {{ 'settings.addCategory' | transloco }}
+          </button></ui-actions
+        >
       </form>
       @if (rules.value()?.length) {
-        <ui-details [label]="'Reguły (' + rules.value()!.length + ')'">
-          <p>Transakcja z tym słowem w opisie trafia do kategorii. Wybór ręczny ma pierwszeństwo.</p>
+        <ui-details [label]="'settings.rulesCount' | transloco: { length: rules.value()!.length }">
+          <p>{{ 'settings.rulesLead' | transloco }}</p>
           <app-rules-list [rules]="rules.value()!" (remove)="removeRule($event)" />
         </ui-details>
       } @else {
         <p class="meta">
-          Nie ma jeszcze reguł. Powstają w Transakcjach, gdy przy zmianie kategorii zaznaczysz „zawsze tak”.
+          {{ 'settings.noRules' | transloco }}
         </p>
       }
     </ui-card>
@@ -55,13 +77,13 @@ export class CategoriesCard {
     const name = this.name().trim();
     if (!(await this.form.run(() => this.api.post('bank/categories', { name })))) return;
     this.name.set('');
-    this.form.success.set('Kategoria dodana.');
+    this.form.success.set(tr('settings.categoryAdded'));
     this.categories.reload();
   }
 
   protected async removeRule(id: number) {
     if (await this.form.run(() => this.api.delete(`bank/rules/${id}`)))
-      this.form.success.set('Reguła usunięta.');
+      this.form.success.set(tr('settings.ruleRemoved'));
     this.rules.reload();
   }
 }

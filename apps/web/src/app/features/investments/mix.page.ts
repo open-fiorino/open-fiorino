@@ -4,10 +4,11 @@ import { Card, Empty, Notice, Skeleton } from '../../ui';
 import { MixCards } from './mix-cards';
 import type { Mix } from './model';
 import { InvestmentsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
   selector: 'app-mix-page',
-  imports: [Card, Empty, MixCards, Notice, Skeleton],
+  imports: [TranslocoPipe, Card, Empty, MixCards, Notice, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (mixes.error(); as e) {
@@ -19,8 +20,8 @@ import { InvestmentsStore } from './store';
         <ui-card>
           <ui-empty
             icon="scale"
-            heading="Nie ma czego dzielić"
-            text="Skład pojawi się, gdy na rachunkach będą akcje, fundusze, obligacje albo gotówka."
+            [heading]="'investments.nothingToSplit' | transloco"
+            [text]="'investments.nothingToSplitText' | transloco"
           />
         </ui-card>
       }

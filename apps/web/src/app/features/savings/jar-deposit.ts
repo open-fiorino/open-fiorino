@@ -14,18 +14,20 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, money, type Option, Segmented, UiInput } from '../../ui';
 import type { Jar } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Puts money into a piggy bank or takes it out. The money itself stays on the accounts. */
 @Component({
   selector: 'app-jar-deposit',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog [heading]="'Skarbonka ' + (jar()?.name ?? '')" [(open)]="open">
+    <ui-dialog [heading]="'savings.jarNamed' | transloco: { name: jar()?.name ?? '' }" [(open)]="open">
       <form [uiForm]="form" (submitted)="save()">
-        <ui-segmented label="Co robisz" [options]="kinds" [(value)]="kind" />
+        <ui-segmented [label]="'savings.whatYouDo' | transloco" [options]="kinds" [(value)]="kind" />
         <div class="form-grid">
-          <ui-field label="Kwota" suffix="zł">
+          <ui-field [label]="'common.amount' | transloco" [suffix]="'common.currency' | transloco">
             <input
               uiInput
               name="amount"
@@ -37,15 +39,17 @@ import type { Jar } from './model';
               [(ngModel)]="amount"
             />
           </ui-field>
-          <ui-field label="Dzień">
+          <ui-field [label]="'common.day' | transloco">
             <input uiInput name="date" type="date" required [(ngModel)]="date" />
           </ui-field>
         </div>
         <p class="meta">
-          Skarbonka to licznik. Przelew na konto oszczędnościowe zrób w banku; tu zapisz, ile odłożone.
+          {{ 'savings.depositNote' | transloco }}
         </p>
         <ui-actions>
-          <button uiButton [busy]="form.busy()">{{ kind() === 'in' ? 'Odłóż' : 'Wyjmij' }}</button>
+          <button uiButton [busy]="form.busy()">
+            {{ kind() === 'in' ? ('savings.putIn' | transloco) : ('savings.takeOut' | transloco) }}
+          </button>
         </ui-actions>
       </form>
     </ui-dialog>
@@ -60,8 +64,8 @@ export class JarDeposit {
   readonly saved = output<string>();
 
   protected readonly kinds: Option<string>[] = [
-    { value: 'in', label: 'Odkładam' },
-    { value: 'out', label: 'Wyjmuję' },
+    { value: 'in', label: tr('savings.puttingIn') },
+    { value: 'out', label: tr('savings.takingOut') },
   ];
   protected readonly kind = signal('in');
   protected readonly amount = signal<number | null>(null);
@@ -91,8 +95,8 @@ export class JarDeposit {
     this.open.set(false);
     this.saved.emit(
       amount > 0
-        ? `Odłożone ${money(value)} do skarbonki ${j.name}.`
-        : `Wyjęte ${money(value)} ze skarbonki ${j.name}.`,
+        ? tr('savings.depositDone', { value: money(value), name: j.name })
+        : tr('savings.withdrawalDone', { value: money(value), name: j.name }),
     );
   }
 }

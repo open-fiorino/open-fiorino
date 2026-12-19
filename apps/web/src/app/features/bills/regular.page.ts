@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Button, Card, DayPipe, Details, money, MoneyPipe, Pill, plural, Stat, Stats, Table } from '../../ui';
 import { type BillView, cycleLabel } from './model';
 import { BillsStore } from './store';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Every regular payment with what it costs a month and a year, the dearest first. */
 @Component({
   selector: 'app-bills-regular',
-  imports: [Button, Card, DayPipe, Details, MoneyPipe, Pill, Stat, Stats, Table],
+  imports: [TranslocoPipe, Button, Card, DayPipe, Details, MoneyPipe, Pill, Stat, Stats, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './regular.page.html',
   styleUrl: './bills.css',
@@ -18,11 +20,14 @@ export class RegularPage {
       (a, b) => Number(a.kind === 'income') - Number(b.kind === 'income') || b.yearly - a.yearly,
     ),
   );
-  protected readonly count = (n: number) => plural(n, 'płatność', 'płatności', 'płatności');
+  protected readonly count = (n: number) => plural(n, 'bills.paymentCount');
   protected readonly billsText = computed(() => {
     const t = this.store.data()?.totals;
-    if (!t?.payments) return this.store.data()?.bills.length ? 'Na liście są tylko wpływy.' : '';
-    return `${plural(t.payments, 'płatność', 'płatności', 'płatności')}, średnio ${money(t.monthly)} miesięcznie`;
+    if (!t?.payments) return this.store.data()?.bills.length ? tr('bills.onlyIncomeListed') : '';
+    return tr('bills.regularSummary', {
+      count: plural(t.payments, 'bills.paymentCount'),
+      monthly: money(t.monthly),
+    });
   });
 
   protected readonly cycle = (b: BillView) => cycleLabel(b.cycle).toLowerCase();

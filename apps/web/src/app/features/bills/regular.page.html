@@ -1,10 +1,10 @@
 @if (store.data(); as d) {
-  <ui-card heading="Stałe płatności" [lead]="billsText()">
+  <ui-card [heading]="'common.regularPayments' | transloco" [lead]="billsText()">
     @if (d.totals.payments) {
       <ui-stats>
-        <ui-stat label="Średnio miesięcznie">{{ d.totals.monthly | money }}</ui-stat>
-        <ui-stat label="Razem w roku">{{ d.totals.yearly | money }}</ui-stat>
-        <ui-stat label="W najbliższych 30 dniach" [note]="count(d.totals.upcoming.count)">{{
+        <ui-stat [label]="'bills.averageMonthly' | transloco">{{ d.totals.monthly | money }}</ui-stat>
+        <ui-stat [label]="'bills.totalYearly' | transloco">{{ d.totals.yearly | money }}</ui-stat>
+        <ui-stat [label]="'bills.in30Days' | transloco" [note]="count(d.totals.upcoming.count)">{{
           d.totals.upcoming.amount | money
         }}</ui-stat>
       </ui-stats>
@@ -14,12 +14,12 @@
         <table>
           <thead>
             <tr>
-              <th scope="col">Płatność</th>
-              <th scope="col" class="extra">Konto</th>
-              <th scope="col">Następna</th>
-              <th scope="col" class="right">Kwota</th>
-              <th scope="col" class="right">Miesięcznie</th>
-              <th scope="col" class="right">W roku</th>
+              <th scope="col">{{ 'bills.payment' | transloco }}</th>
+              <th scope="col" class="extra">{{ 'common.account' | transloco }}</th>
+              <th scope="col">{{ 'bills.next' | transloco }}</th>
+              <th scope="col" class="right">{{ 'common.amount' | transloco }}</th>
+              <th scope="col" class="right">{{ 'bills.perMonth' | transloco }}</th>
+              <th scope="col" class="right">{{ 'bills.perYear' | transloco }}</th>
             </tr>
           </thead>
           <tbody>
@@ -32,21 +32,25 @@
                   <span class="pills">
                     <ui-pill>{{ cycle(b) }}</ui-pill>
                     @if (b.kind === 'income') {
-                      <ui-pill kind="ok">wpływ</ui-pill>
+                      <ui-pill kind="ok">{{ 'bills.incomeInline' | transloco }}</ui-pill>
                     }
                     @if (b.previous !== null) {
-                      <ui-pill kind="err">nowa cena</ui-pill>
+                      <ui-pill kind="err">{{ 'bills.newPrice' | transloco }}</ui-pill>
                     }
                     @if (b.missed) {
-                      <ui-pill kind="warn">nie było {{ b.missed | day }}</ui-pill>
+                      <ui-pill kind="warn">{{
+                        'bills.missedOn' | transloco: { missed: (b.missed | day) }
+                      }}</ui-pill>
                     }
                   </span>
-                  <span class="sub phone-only">następna {{ b.next | day }}</span>
+                  <span class="sub phone-only">{{
+                    'bills.nextOn' | transloco: { next: (b.next | day) }
+                  }}</span>
                 </th>
-                <td class="extra">{{ b.account ?? 'bez konta' }}</td>
-                <td data-label="Następna" class="num nowrap">{{ b.next | day }}</td>
+                <td class="extra">{{ b.account ?? ('bills.noAccount' | transloco) }}</td>
+                <td [attr.data-label]="'bills.next' | transloco" class="num nowrap">{{ b.next | day }}</td>
                 <td class="right num nowrap" data-label="Kwota">
-                  {{ b.estimated ? 'ok. ' : '' }}{{ b.amount | money }}
+                  {{ b.estimated ? ('bills.approx' | transloco) : '' }}{{ b.amount | money }}
                 </td>
                 <td class="right key nowrap">
                   <strong class="num" [class.up]="b.kind === 'income'">{{
@@ -61,22 +65,19 @@
       </ui-table>
     } @else {
       <p class="meta">
-        {{ store.canWrite() ? 'Zatwierdź propozycję albo dodaj stały rachunek.' : 'Brak stałych płatności.' }}
+        {{ store.canWrite() ? ('bills.emptyHint' | transloco) : ('bills.emptyList' | transloco) }}
       </p>
     }
 
-    <ui-details label="Jak liczymy">
+    <ui-details [label]="'common.howWeCount' | transloco">
       <p>
-        Płatność uznajemy za stałą po 3 podobnych obciążeniach z jednego konta, w odstępach miesiąca, 2
-        miesięcy, kwartału albo roku. Kwota może się zmieniać, a dzień przesunąć o kilka dni.
+        {{ 'bills.regularExplained' | transloco }}
       </p>
       <p>
-        Płatność co 2 miesiące liczy się połowa w każdym miesiącu, kwartalna jedna trzecia, roczna jedna
-        dwunasta. Wpływy nie wchodzą do średniej.
+        {{ 'bills.averageExplained' | transloco }}
       </p>
       <p>
-        Gdy na wyciągu pojawi się obciążenie kilka dni przed terminem albo po nim, płatność znika z
-        nadchodzących. Raty kredytów bierzemy z harmonogramu, więc rata z wyciągu nie liczy się drugi raz.
+        {{ 'bills.matchingExplained' | transloco }}
       </p>
     </ui-details>
   </ui-card>

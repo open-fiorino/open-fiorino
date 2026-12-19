@@ -29,11 +29,14 @@ import { BenchmarkDialog } from './mix-dialogs';
 import { markerOf, type Mode, openShareAt, profitAt, RANGES, rangeStart, type Series } from './model';
 import { marketResult, rangeResult, shareOf, timeWeighted } from './returns';
 import { InvestmentsStore } from './store';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Profit and loss day by day, or the value against the cost, with every purchase and sale. */
 @Component({
   selector: 'app-result-chart',
   imports: [
+    TranslocoPipe,
     BenchmarkDialog,
     Button,
     Card,
@@ -92,11 +95,14 @@ export class ResultChart {
     return RANGES.filter((r) => (r.value !== '5y' || years > 5) && (r.value !== '1y' || years > 1));
   });
   protected readonly views = [
-    { value: 'profit' as const, label: 'Zysk i strata' },
-    { value: 'value' as const, label: 'Wartość i koszt' },
+    { value: 'profit' as const, label: tr('investments.viewGain') },
+    { value: 'value' as const, label: tr('investments.viewValue') },
   ];
   protected readonly units = computed(() => [
-    { value: 'pln' as const, label: this.currency() === 'PLN' ? 'zł' : this.currency() },
+    {
+      value: 'pln' as const,
+      label: this.currency() === 'PLN' ? tr('investments.currencyPln') : this.currency(),
+    },
     { value: 'pct' as const, label: '%' },
   ]);
   protected readonly errorText = errorText;
@@ -248,16 +254,23 @@ export class ResultChart {
     return [
       ...(this.view() === 'value'
         ? [
-            { kind: 'line' as const, label: 'Wartość akcji' },
+            { kind: 'line' as const, label: tr('investments.sharesValue') },
             {
               kind: 'dash' as const,
-              label: this.s()?.real ? 'Ile kosztowały po inflacji' : 'Ile kosztowały',
+              label: this.s()?.real ? tr('investments.costReal') : tr('investments.costPlain'),
             },
           ]
         : []),
-      ...(this.market() ? [{ kind: 'dash' as const, label: `Rynek: ${this.s()!.market!.symbol}` }] : []),
-      ...(kinds.has('buy') ? [{ kind: 'filled' as const, label: 'Zakup' }] : []),
-      ...(kinds.has('sell') ? [{ kind: 'hollow' as const, label: 'Sprzedaż' }] : []),
+      ...(this.market()
+        ? [
+            {
+              kind: 'dash' as const,
+              label: tr('investments.marketLegend', { symbol: this.s()!.market!.symbol }),
+            },
+          ]
+        : []),
+      ...(kinds.has('buy') ? [{ kind: 'filled' as const, label: tr('investments.buy') }] : []),
+      ...(kinds.has('sell') ? [{ kind: 'hollow' as const, label: tr('investments.sell') }] : []),
     ];
   });
   protected readonly plain = computed(() => {
@@ -283,13 +296,17 @@ export class ResultChart {
       if (this.view() === 'value') {
         const p = profitAt(s, k, 'open');
         return [
-          { label: p < 0 ? 'strata' : 'zysk', value: money(p, { digits: 0, sign: true, currency }), tone: p },
+          {
+            label: p < 0 ? tr('investments.lossWord') : tr('investments.gainWord'),
+            value: money(p, { digits: 0, sign: true, currency }),
+            tone: p,
+          },
         ];
       }
       return [
-        { label: 'wartość', value: money(s.value[k], { digits: 0, currency }) },
+        { label: tr('investments.valueWord'), value: money(s.value[k], { digits: 0, currency }) },
         {
-          label: s.real ? 'koszt po inflacji' : 'koszt zakupu',
+          label: s.real ? tr('investments.costRealWord') : tr('investments.costWord'),
           value: money(s.cost[k], { digits: 0, currency }),
         },
       ];
@@ -338,14 +355,23 @@ export class ResultChart {
     const n = this.now();
     if (!n) return '';
     const amount = money(Math.abs(n.gain), { digits: 0, currency: this.currency() });
-    const sign = Math.abs(n.gain) < 0.5 ? 'na zero' : `${amount} na ${n.gain > 0 ? 'plusie' : 'minusie'}`;
-    return capital(this.s()?.real ? `${sign} po inflacji` : sign);
+    const sign =
+      Math.abs(n.gain) < 0.5
+        ? tr('investments.atZero')
+        : tr(n.gain > 0 ? 'investments.gainTitle' : 'investments.lossTitle', { amount });
+    return capital(this.s()?.real ? tr('investments.signAfterInflation', { sign }) : sign);
   });
   protected readonly lead = computed(() => {
     const n = this.now();
     if (!n) return '';
-    const base = this.mode() === 'total' ? 'własnych pieniędzy' : 'kosztu posiadanych akcji';
-    return `${percent(n.share, { sign: true })} z ${this.plain()(n.capital)} ${base}, od ${day(n.since)}${n.until ? ` do ${day(n.until)}` : ''}`;
+    const base = this.mode() === 'total' ? tr('investments.ownMoney') : tr('investments.costOfHeld');
+    return tr('investments.gainOf', {
+      share: percent(n.share, { sign: true }),
+      capital: this.plain()(n.capital),
+      base,
+      since: day(n.since),
+      more: n.until ? tr('investments.untilDay', { until: day(n.until) }) : '',
+    });
   });
   protected go(change: Partial<ReturnType<typeof this.url>>) {
     this.url.update((u) => ({ ...u, ...change }));

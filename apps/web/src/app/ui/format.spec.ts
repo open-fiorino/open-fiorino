@@ -117,7 +117,7 @@ describe('text', () => {
   });
 
   it('picks the Polish plural', () => {
-    const p = (n: number) => nb(plural(n, 'zakup', 'zakupy', 'zakupów'));
+    const p = (n: number) => nb(plural(n, 'investments.buyCount'));
     expect([0, 1, 2, 4, 5, 12, 14, 22, 112, 1_002].map(p)).toEqual([
       '0 zakupów',
       '1 zakup',

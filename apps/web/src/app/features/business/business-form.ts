@@ -25,39 +25,50 @@ import {
   ZUS_KINDS,
   type ZusKind,
 } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Adds a business or changes the settings of one; removal too. */
 @Component({
   selector: 'app-business-form',
-  imports: [Actions, Button, Check, Dialog, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Check, Dialog, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog [heading]="business() ? 'Ustawienia: ' + business()!.name : 'Dodaj firmę'" [(open)]="open">
+    <ui-dialog
+      [heading]="
+        business()
+          ? ('business.settingsOf' | transloco: { name: business()!.name })
+          : ('business.addBusiness' | transloco)
+      "
+      [(open)]="open"
+    >
       @if (confirming() && business(); as b) {
-        <p>Usunąć firmę {{ b.name }}? Znikną jej ustawienia i leasingi. Konto i transakcje zostaną.</p>
+        <p>{{ 'business.confirmRemove' | transloco: { name: b.name } }}</p>
         <form [uiForm]="removal" (submitted)="remove(b)">
           <ui-actions>
-            <button uiButton="danger" [busy]="removal.busy()">Usuń firmę</button>
-            <button uiButton="link" type="button" (click)="confirming.set(false)">Anuluj</button>
+            <button uiButton="danger" [busy]="removal.busy()">{{ 'business.remove' | transloco }}</button>
+            <button uiButton="link" type="button" (click)="confirming.set(false)">
+              {{ 'common.cancel' | transloco }}
+            </button>
           </ui-actions>
         </form>
       } @else {
         <form [uiForm]="form" (submitted)="save()">
           <div class="form-grid">
-            <ui-field label="Nazwa firmy">
+            <ui-field [label]="'business.name' | transloco">
               <input uiInput name="name" required maxlength="60" [(ngModel)]="name" />
             </ui-field>
-            <ui-field label="Konto firmowe" hint="Z jego wyciągu liczymy saldo, koszty i wypłaty do domu.">
+            <ui-field [label]="'business.account' | transloco" [hint]="'business.accountHint' | transloco">
               <select uiInput name="accountId" [(ngModel)]="accountId">
-                <option [ngValue]="null">Bez konta</option>
+                <option [ngValue]="null">{{ 'business.noAccount' | transloco }}</option>
                 @for (a of accounts(); track a.id) {
                   <option [ngValue]="a.id" [disabled]="taken(a)">
-                    {{ a.name }}{{ taken(a) ? ' (konto innej firmy)' : '' }}
+                    {{ a.name }}{{ taken(a) ? ('business.otherBusinessAccount' | transloco) : '' }}
                   </option>
                 }
               </select>
             </ui-field>
-            <ui-field label="Forma opodatkowania" hint="Od niej liczymy rezerwę na podatek.">
+            <ui-field [label]="'business.taxForm' | transloco" [hint]="'business.taxFormHint' | transloco">
               <select uiInput name="tax" [(ngModel)]="tax">
                 @for (o of taxForms; track o.value) {
                   <option [ngValue]="o.value">{{ o.label }}</option>
@@ -65,7 +76,10 @@ import {
               </select>
             </ui-field>
             @if (tax() === 'lump') {
-              <ui-field label="Stawka ryczałtu" hint="Zależy od rodzaju działalności.">
+              <ui-field
+                [label]="'business.lumpRate' | transloco"
+                [hint]="'business.lumpRateHint' | transloco"
+              >
                 <select uiInput name="lumpRate" required [(ngModel)]="lumpRate">
                   @for (r of lumpRates(); track r) {
                     <option [ngValue]="r">{{ rate(r) }}</option>
@@ -73,7 +87,7 @@ import {
                 </select>
               </ui-field>
             }
-            <ui-field label="Składki ZUS">
+            <ui-field [label]="'business.zus' | transloco">
               <select uiInput name="zus" [(ngModel)]="zus">
                 @for (o of zusKinds; track o.value) {
                   <option [ngValue]="o.value">{{ o.label }}</option>
@@ -81,7 +95,7 @@ import {
               </select>
             </ui-field>
             @if (zus() === 'small_plus') {
-              <ui-field label="Podstawa składek z deklaracji ZUS" suffix="zł">
+              <ui-field [label]="'business.zusBase' | transloco" [suffix]="'common.currency' | transloco">
                 <input
                   uiInput
                   name="zusBase"
@@ -94,7 +108,7 @@ import {
                 />
               </ui-field>
             }
-            <ui-field label="VAT">
+            <ui-field [label]="'business.vat' | transloco">
               <select uiInput name="vat" [(ngModel)]="vat">
                 @for (o of vatKinds; track o.value) {
                   <option [ngValue]="o.value">{{ o.label }}</option>
@@ -102,11 +116,15 @@ import {
               </select>
             </ui-field>
           </div>
-          <ui-check label="Dobrowolne chorobowe" [(checked)]="sickness" />
+          <ui-check [label]="'business.sickness' | transloco" [(checked)]="sickness" />
           <ui-actions>
-            <button uiButton [busy]="form.busy()">{{ business() ? 'Zapisz' : 'Dodaj firmę' }}</button>
+            <button uiButton [busy]="form.busy()">
+              {{ business() ? ('common.save' | transloco) : ('business.addBusiness' | transloco) }}
+            </button>
             @if (business()) {
-              <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń firmę</button>
+              <button uiButton="link" type="button" (click)="confirming.set(true)">
+                {{ 'business.remove' | transloco }}
+              </button>
             }
           </ui-actions>
         </form>
@@ -187,13 +205,13 @@ export class BusinessForm {
     const name = body.name.trim();
     this.saved.emit({
       id,
-      message: b ? `Zapisane ustawienia firmy ${name}.` : `${name} jest na liście firm.`,
+      message: b ? tr('business.saved', { name }) : tr('business.added', { name }),
     });
   }
 
   protected async remove(b: Business) {
     if (!(await this.removal.run(() => this.api.delete(`businesses/${b.id}`)))) return;
     this.open.set(false);
-    this.removed.emit(`Firma ${b.name} usunięta.`);
+    this.removed.emit(tr('business.removed', { name: b.name }));
   }
 }

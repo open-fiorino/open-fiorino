@@ -27,10 +27,13 @@ import { Pit8cCard } from './pit8c-card';
 import type { Relief } from './relief-model';
 import { ReliefSection } from './relief-section';
 import { SalesTable } from './sales-table';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
   selector: 'app-tax-page',
   imports: [
+    TranslocoPipe,
     Stats,
     Button,
     Card,
@@ -91,7 +94,10 @@ export class TaxPage {
   protected readonly lead = computed(() => {
     const d = this.d();
     if (!d) return '';
-    return `${plural(d.sales.length, 'sprzedaż', 'sprzedaże', 'sprzedaży')} i ${plural(d.dividends.rows.length, 'dywidenda', 'dywidendy', 'dywidend')} z zagranicy na zwykłych rachunkach. IKE i IKZE tu nie trafiają.`;
+    return tr('tax.pit38Summary', {
+      sales: plural(d.sales.length, 'tax.saleCount'),
+      dividends: plural(d.dividends.rows.length, 'tax.dividendCount'),
+    });
   });
 
   protected pick(year: number) {
@@ -111,6 +117,6 @@ export class TaxPage {
   }
 
   protected country(c: string | null) {
-    return c ? (this.countries[c] ?? c) : 'nieznany kraj';
+    return c ? (this.countries[c] ?? c) : tr('tax.unknownCountry');
   }
 }

@@ -42,6 +42,8 @@ import {
   recommend,
   weeks,
 } from './model';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 const IDS = METHODS.map((m) => m.id) as string[];
 
@@ -50,6 +52,7 @@ const IDS = METHODS.map((m) => m.id) as string[];
 @Component({
   selector: 'app-saving-methods',
   imports: [
+    TranslocoPipe,
     Facts,
     Stats,
     Actions,
@@ -119,8 +122,8 @@ export class SavingMethods {
 
   protected readonly percents: Option<number>[] = [10, 15, 20, 25].map((p) => ({ value: p, label: `${p}%` }));
   protected readonly directions: Option<string>[] = [
-    { value: 'up', label: 'Rosnąco' },
-    { value: 'down', label: 'Malejąco' },
+    { value: 'up', label: tr('savings.ascending') },
+    { value: 'down', label: tr('savings.descending') },
   ];
   protected readonly percent = linkedSignal(() => this.methods()?.payFirstPercent ?? 20);
   protected readonly payday = linkedSignal<number | null>(() => this.methods()?.payFirstDay ?? 10);
@@ -159,21 +162,18 @@ export class SavingMethods {
       this.confirming.set(true);
       return;
     }
-    void this.change(this.addOnBody(id as AddOn, true), `Włączono dodatek „${this.info().name}”.`);
+    void this.change(this.addOnBody(id as AddOn, true), tr('savings.addonOn', { name: this.info().name }));
   }
 
   protected async switchBudget() {
     const id = this.sel();
-    const ok = await this.change(
-      { budget: id },
-      `Włączono: ${this.info().name}. Koperty i ich plany zostają bez zmian.`,
-    );
+    const ok = await this.change({ budget: id }, tr('savings.methodOn', { name: this.info().name }));
     if (ok) this.confirming.set(false);
   }
 
   protected disable() {
     const id = this.sel() as AddOn;
-    void this.change({ [id]: false }, `Wyłączono „${this.info().name}”.`);
+    void this.change({ [id]: false }, tr('savings.methodOff', { name: this.info().name }));
   }
 
   /** Saves the settings of an add-on that is on already. */
@@ -182,7 +182,7 @@ export class SavingMethods {
     const name = this.info().name;
     void this.change(
       this.addOnBody(id, true),
-      this.selOn() ? 'Ustawienia zapisane.' : `Włączono dodatek „${name}”.`,
+      this.selOn() ? tr('savings.settingsSaved') : tr('savings.addonNamedOn', { name }),
       this.form,
     );
   }
@@ -199,7 +199,7 @@ export class SavingMethods {
     };
     if (await this.form.run(() => this.api.put('savings', body))) {
       this.previous.set(null);
-      this.message.set('Przywrócono poprzednie ustawienia.');
+      this.message.set(tr('savings.previousRestored'));
       this.data.reload();
     }
   }

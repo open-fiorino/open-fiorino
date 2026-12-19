@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { money } from '../format';
+import { tr } from '../../core/i18n';
 
 export interface CompareRow {
   name: string;
@@ -100,7 +101,7 @@ export interface CompareRow {
 export class CompareBars {
   readonly label = input.required<string>();
   readonly rows = input.required<CompareRow[]>();
-  readonly previousName = input('wcześniej');
+  readonly previousName = input(tr('ui.earlier'));
   readonly format = input<(x: number) => string>((x) => money(x, { digits: 0 }));
   /** End of the scale; give the same one to several lists to compare them by eye. */
   readonly max = input<number | null>(null);

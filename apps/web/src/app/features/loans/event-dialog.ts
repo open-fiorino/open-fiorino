@@ -13,24 +13,29 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, Segmented, UiInput } from '../../ui';
 import { type Effect, EFFECTS } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 type Kind = 'overpayment' | 'rate' | 'balance';
 
 /** Records an overpayment or a change of the interest rate. */
 @Component({
   selector: 'app-loan-event-dialog',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Zapisz zmianę w kredycie" [(open)]="open">
+    <ui-dialog [heading]="'loans.saveChange' | transloco" [(open)]="open">
       <form [uiForm]="form" (submitted)="save()">
-        <ui-segmented label="Co się zmieniło" [options]="kinds" [(value)]="type" />
+        <ui-segmented [label]="'loans.whatChanged' | transloco" [options]="kinds" [(value)]="type" />
         <div class="form-grid">
-          <ui-field label="Data" [hint]="hints[type()]">
+          <ui-field [label]="'common.date' | transloco" [hint]="hints[type()]">
             <input uiInput type="date" name="date" required [(ngModel)]="date" />
           </ui-field>
           @if (type() === 'overpayment') {
-            <ui-field label="Kwota nadpłaty" suffix="zł">
+            <ui-field
+              [label]="'loans.overpaymentAmount' | transloco"
+              [suffix]="'common.currency' | transloco"
+            >
               <input
                 uiInput
                 type="number"
@@ -43,7 +48,11 @@ type Kind = 'overpayment' | 'rate' | 'balance';
               />
             </ui-field>
           } @else if (type() === 'balance') {
-            <ui-field label="Saldo z banku" suffix="zł" hint="Kapitał do spłaty z aplikacji banku">
+            <ui-field
+              [label]="'loans.bankBalance' | transloco"
+              [suffix]="'common.currency' | transloco"
+              [hint]="'loans.bankBalanceHint' | transloco"
+            >
               <input
                 uiInput
                 type="number"
@@ -56,7 +65,11 @@ type Kind = 'overpayment' | 'rate' | 'balance';
               />
             </ui-field>
           } @else {
-            <ui-field label="Nowe oprocentowanie" suffix="%" hint="Roczne, razem z marżą">
+            <ui-field
+              [label]="'loans.newRate' | transloco"
+              suffix="%"
+              [hint]="'loans.newRateHint' | transloco"
+            >
               <input
                 uiInput
                 type="number"
@@ -73,21 +86,25 @@ type Kind = 'overpayment' | 'rate' | 'balance';
         </div>
         @if (type() === 'overpayment') {
           <div class="stack effect">
-            <ui-segmented label="Skutek nadpłaty" [options]="effects" [(value)]="effect" />
+            <ui-segmented
+              [label]="'loans.overpaymentEffect' | transloco"
+              [options]="effects"
+              [(value)]="effect"
+            />
             <p class="meta">
               {{
-                effect() === 'shorter'
-                  ? 'Rata zostaje taka sama, kredyt skończy się wcześniej.'
-                  : 'Koniec zostaje ten sam, rata będzie niższa.'
+                effect() === 'shorter' ? ('loans.shorterText' | transloco) : ('loans.lowerText' | transloco)
               }}
             </p>
           </div>
         } @else if (type() === 'balance') {
-          <p class="meta">Saldo zastępuje nasze wyliczenie; ratę przeliczamy na liczbę rat, która została.</p>
+          <p class="meta">{{ 'loans.balanceExplained' | transloco }}</p>
         } @else {
-          <p class="meta">Ratę przeliczamy na liczbę rat, która została.</p>
+          <p class="meta">{{ 'loans.recalculated' | transloco }}</p>
         }
-        <ui-actions><button uiButton [busy]="form.busy()">Zapisz</button></ui-actions>
+        <ui-actions
+          ><button uiButton [busy]="form.busy()">{{ 'common.save' | transloco }}</button></ui-actions
+        >
       </form>
     </ui-dialog>
   `,
@@ -105,14 +122,14 @@ export class LoanEventDialog {
   readonly saved = output();
 
   protected readonly kinds: { value: Kind; label: string }[] = [
-    { value: 'overpayment', label: 'Nadpłata' },
-    { value: 'rate', label: 'Oprocentowanie' },
-    { value: 'balance', label: 'Saldo z banku' },
+    { value: 'overpayment', label: tr('loans.overpayment') },
+    { value: 'rate', label: tr('loans.rate') },
+    { value: 'balance', label: tr('loans.bankBalance') },
   ];
   protected readonly hints: Record<Kind, string> = {
-    overpayment: 'Dzień wpłaty',
-    rate: 'Od kiedy obowiązuje',
-    balance: 'Dzień, z którego jest saldo',
+    overpayment: tr('loans.depositDay'),
+    rate: tr('loans.validFrom'),
+    balance: tr('loans.balanceDay'),
   };
   protected readonly effects = EFFECTS;
   protected readonly type = signal<Kind>('overpayment');

@@ -17,12 +17,14 @@ import {
   Table,
   UiInput,
 } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 type Scope = 'read' | 'write';
 
 const SCOPES: Option<Scope>[] = [
-  { value: 'read', label: 'Tylko odczyt' },
-  { value: 'write', label: 'Odczyt i zapis' },
+  { value: 'read', label: tr('settings.readOnly') },
+  { value: 'write', label: tr('settings.readWrite') },
 ];
 
 interface Token {
@@ -36,6 +38,7 @@ interface Token {
 @Component({
   selector: 'app-agent-access',
   imports: [
+    TranslocoPipe,
     Actions,
     Button,
     Card,
@@ -52,24 +55,26 @@ interface Token {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card
-      id="agent"
-      heading="Agent AI (MCP)"
-      lead="Połącz Claude albo innego agenta. Odpowie na pytania o Twoje finanse, a z zapisem dopisze transakcje, kategorie, nadpłaty i przesunięcia między kopertami."
-    >
+    <ui-card id="agent" [heading]="'settings.agent' | transloco" [lead]="'settings.agentText' | transloco">
       <form class="inline" [uiForm]="form" (submitted)="create()">
-        <ui-field label="Nazwa tokenu" hint="Na przykład „Claude na laptopie”"
+        <ui-field [label]="'settings.tokenName' | transloco" [hint]="'settings.tokenNameExample' | transloco"
           ><input uiInput name="name" required [(ngModel)]="name"
         /></ui-field>
-        <ui-segmented label="Zakres tokenu" [options]="scopes" [(value)]="scope" />
-        <ui-actions><button uiButton [busy]="form.busy()">Utwórz token</button></ui-actions>
+        <ui-segmented [label]="'settings.tokenScope' | transloco" [options]="scopes" [(value)]="scope" />
+        <ui-actions
+          ><button uiButton [busy]="form.busy()">{{ 'settings.createToken' | transloco }}</button></ui-actions
+        >
       </form>
       @if (fresh(); as t) {
         <ui-notice kind="success">
-          <p><strong>Token jest gotowy. Skopiuj polecenie teraz, bo drugi raz go nie pokażemy.</strong></p>
+          <p>
+            <strong>{{ 'settings.tokenReady' | transloco }}</strong>
+          </p>
           <pre tabindex="0">{{ command() }}</pre>
           <button uiButton="secondary" [small]="true" type="button" (click)="copy()">
-            <ui-icon name="copy" />{{ copied() ? 'Skopiowane' : 'Kopiuj polecenie' }}
+            <ui-icon name="copy" />{{
+              copied() ? ('settings.copied' | transloco) : ('settings.copyCommand' | transloco)
+            }}
           </button>
         </ui-notice>
       }
@@ -78,25 +83,33 @@ interface Token {
           <table>
             <thead>
               <tr>
-                <th scope="col">Token</th>
-                <th scope="col">Zakres</th>
-                <th scope="col">Utworzony</th>
-                <th scope="col">Ostatnio użyty</th>
-                <th scope="col"><span class="visually-hidden">Akcje</span></th>
+                <th scope="col">{{ 'settings.token' | transloco }}</th>
+                <th scope="col">{{ 'settings.scope' | transloco }}</th>
+                <th scope="col">{{ 'settings.createdAt' | transloco }}</th>
+                <th scope="col">{{ 'settings.lastUsed' | transloco }}</th>
+                <th scope="col">
+                  <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               @for (t of tokens.value(); track t.id) {
                 <tr>
                   <th scope="row" class="lead">{{ t.name }}</th>
-                  <td data-label="Zakres">{{ t.scope === 'read' ? 'tylko odczyt' : 'odczyt i zapis' }}</td>
+                  <td data-label="Zakres">
+                    {{
+                      t.scope === 'read'
+                        ? ('settings.readOnlyInline' | transloco)
+                        : ('settings.readWriteInline' | transloco)
+                    }}
+                  </td>
                   <td data-label="Utworzony">{{ t.createdAt | day }}</td>
-                  <td data-label="Ostatnio użyty">
-                    {{ t.lastUsedAt ? (t.lastUsedAt | day) : 'jeszcze nie' }}
+                  <td [attr.data-label]="'settings.lastUsed' | transloco">
+                    {{ t.lastUsedAt ? (t.lastUsedAt | day) : ('settings.notYet' | transloco) }}
                   </td>
                   <td class="right">
                     <button uiButton="danger" [small]="true" type="button" (click)="revoke(t.id)">
-                      Unieważnij
+                      {{ 'settings.revoke' | transloco }}
                     </button>
                   </td>
                 </tr>
@@ -105,21 +118,18 @@ interface Token {
           </table>
         </ui-table>
       }
-      <ui-details label="Jak z tego korzystać">
+      <ui-details [label]="'settings.howToUse' | transloco">
         <p>
-          1. Utwórz token i wklej polecenie w terminalu z Claude Code. W innym programie podaj adres
-          <code>{{ url }}</code> i nagłówek <code>Authorization: Bearer</code> z tokenem.
+          {{ 'settings.agentStep1' | transloco }}
+          <code>{{ url }}</code> {{ 'settings.andHeader' | transloco }} <code>Authorization: Bearer</code>
+          {{ 'settings.withToken' | transloco }}
         </p>
-        <p>2. Zapytaj o wydatki albo kredyt, pokaż zrzuty ekranu i poproś, żeby dopisał transakcje.</p>
+        <p>{{ 'settings.agentStep2' | transloco }}</p>
         <p>
-          3. Agent najpierw sprawdzi zmianę i pokaże jej skutek, a zapisze dopiero po Twojej zgodzie.
-          Transakcje, które już są, pominie.
+          {{ 'settings.agentStep3' | transloco }}
         </p>
         <p>
-          Każdy token czyta dane, które widzisz (transakcje, koperty, kredyty, raporty, portfel). Token
-          „Odczyt i zapis” może też dopisywać transakcje maklerskie i gotówkowe, zmieniać kategorie, przesuwać
-          plan między kopertami oraz zapisywać nadpłaty i zmiany oprocentowania. Żaden nie usuwa operacji z
-          plików ani nie zmienia hasła.
+          {{ 'settings.agentScopes' | transloco }}
         </p>
       </ui-details>
     </ui-card>

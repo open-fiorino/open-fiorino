@@ -3,11 +3,13 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, DayPipe, Form, Meter, MoneyPipe, Pill, Stat, Stats } from '../../ui';
 import { type Lease, leaseLeft, leasePaid, until } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** One lease: installments paid, what is left and the buyout; removal for those who may change it. */
 @Component({
   selector: 'app-lease-item',
-  imports: [Stats, Actions, Button, DayPipe, Form, Meter, MoneyPipe, Pill, Stat],
+  imports: [TranslocoPipe, Stats, Actions, Button, DayPipe, Form, Meter, MoneyPipe, Pill, Stat],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let l = lease();
@@ -21,29 +23,33 @@ import { type Lease, leaseLeft, leasePaid, until } from './model';
     </p>
     <ui-meter [parts]="[{ share: l.months ? l.paid / l.months : 0 }]" />
     <ui-stats>
-      <ui-stat label="Rata miesięczna bez VAT" [note]="l.next ? 'następna ' + (l.next | day) : ''">{{
-        l.installment | money
-      }}</ui-stat>
-      <ui-stat label="Zostało do spłaty, bez VAT">{{ l.rest | money }}</ui-stat>
-      <ui-stat label="Wykup">{{ l.buyout | money }}</ui-stat>
+      <ui-stat
+        [label]="'business.installmentNet' | transloco"
+        [note]="l.next ? ('business.nextInstallment' | transloco: { next: (l.next | day) }) : ''"
+        >{{ l.installment | money }}</ui-stat
+      >
+      <ui-stat [label]="'business.leftNet' | transloco">{{ l.rest | money }}</ui-stat>
+      <ui-stat [label]="'business.buyout' | transloco">{{ l.buyout | money }}</ui-stat>
     </ui-stats>
     @if (canChange()) {
       <form [uiForm]="form" (submitted)="remove()">
         <ui-actions>
           @if (confirming()) {
-            <button uiButton="danger" [small]="true" [busy]="form.busy()">Usuń leasing na pewno</button>
+            <button uiButton="danger" [small]="true" [busy]="form.busy()">
+              {{ 'business.confirmRemoveLease' | transloco }}
+            </button>
             <button uiButton="link" [small]="true" type="button" (click)="confirming.set(false)">
-              Anuluj
+              {{ 'common.cancel' | transloco }}
             </button>
           } @else {
             <button
               uiButton="link"
               [small]="true"
               type="button"
-              [attr.aria-label]="'Usuń leasing: ' + l.name"
+              [attr.aria-label]="'business.removeLeaseOf' | transloco: { name: l.name }"
               (click)="confirming.set(true)"
             >
-              Usuń leasing
+              {{ 'business.removeLease' | transloco }}
             </button>
           }
         </ui-actions>
@@ -91,6 +97,6 @@ export class LeaseItem {
     const l = this.lease();
     if (!(await this.form.run(() => this.api.delete(`businesses/${this.businessId()}/leases/${l.id}`))))
       return;
-    this.removed.emit(`Leasing ${l.name} usunięty.`);
+    this.removed.emit(tr('business.leaseRemoved', { name: l.name }));
   }
 }

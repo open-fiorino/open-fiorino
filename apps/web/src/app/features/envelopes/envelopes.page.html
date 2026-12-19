@@ -1,18 +1,21 @@
 <div class="stack">
-  <ui-page-header
-    heading="Koperty"
-    lead="Każda złotówka ma swoje miejsce. Wydatki trafiają do kopert po kategorii."
-  >
+  <ui-page-header [heading]="'envelopes.heading' | transloco" [lead]="'envelopes.lead' | transloco">
     <ui-month-picker [value]="month()" (valueChange)="setMonth($event)" />
     @if (canWrite()) {
-      <button uiButton type="button" (click)="add()"><ui-icon name="plus" />Nowa koperta</button>
+      <button uiButton type="button" (click)="add()">
+        <ui-icon name="plus" />{{ 'envelopes.new' | transloco }}
+      </button>
     }
   </ui-page-header>
 
   @if (message()) {
-    <ui-notice kind="success" [action]="nextUndo() ? 'Cofnij' : ''" [busy]="undoing()" (act)="undoNext()">{{
-      message()
-    }}</ui-notice>
+    <ui-notice
+      kind="success"
+      [action]="nextUndo() ? ('common.undo' | transloco) : ''"
+      [busy]="undoing()"
+      (act)="undoNext()"
+      >{{ message() }}</ui-notice
+    >
   }
   @if (error()) {
     <ui-notice kind="error">{{ error() }}</ui-notice>
@@ -24,7 +27,7 @@
   @if (data(); as d) {
     @if (empty()) {
       @if (!canWrite()) {
-        <ui-card><ui-empty icon="envelope" heading="Nie ma jeszcze kopert" /></ui-card>
+        <ui-card><ui-empty icon="envelope" [heading]="'envelopes.noneYet' | transloco" /></ui-card>
       } @else if (proposal.value(); as p) {
         @if (p.items.length) {
           <app-envelope-proposal [proposal]="p" [month]="month()" (saved)="refresh($event)" />
@@ -32,11 +35,11 @@
           <ui-card>
             <ui-empty
               icon="envelope"
-              heading="Nie ma jeszcze kopert"
-              text="Gdy wgrasz wyciąg, zaproponujemy koperty ze średnich wydatków. Możesz też dodać kopertę od razu."
+              [heading]="'envelopes.noneYet' | transloco"
+              [text]="'envelopes.noneYetText' | transloco"
             >
-              <a uiButton="secondary" routerLink="/import">Wgraj wyciąg</a>
-              <button uiButton type="button" (click)="add()">Dodaj kopertę</button>
+              <a uiButton="secondary" routerLink="/import">{{ 'common.uploadStatement' | transloco }}</a>
+              <button uiButton type="button" (click)="add()">{{ 'envelopes.add' | transloco }}</button>
             </ui-empty>
           </ui-card>
         }
@@ -44,24 +47,26 @@
     } @else {
       @if (!d.hasPlan) {
         <ui-notice kind="info">
-          <p>Na {{ monthLabel() }} nie ma jeszcze planu.</p>
+          <p>{{ 'envelopes.noPlanYet' | transloco: { monthLabel: monthLabel() } }}</p>
           @if (canWrite()) {
             @if (d.previousHasPlan) {
               <button uiButton [small]="true" type="button" class="copy" [busy]="copying()" (click)="copy()">
-                <ui-icon name="copy" />Skopiuj plan z miesiąca {{ previousLabel() }}
+                <ui-icon name="copy" />{{
+                  'envelopes.copyPlanFrom' | transloco: { previousLabel: previousLabel() }
+                }}
               </button>
             } @else {
-              <p>Otwórz kopertę i wpisz plan.</p>
+              <p>{{ 'envelopes.writePlan' | transloco }}</p>
             }
           }
         </ui-notice>
       }
 
-      <ui-card heading="Koperty na wydatki">
+      <ui-card [heading]="'envelopes.spendingEnvelopes' | transloco">
         <ui-stats>
-          <ui-stat label="Plan">{{ d.totals.plan | money }}</ui-stat>
-          <ui-stat label="Wydane w kopertach">{{ d.totals.spent | money }}</ui-stat>
-          <ui-stat label="Zostało" [tone]="d.totals.left < 0 ? 'down' : 'none'">{{
+          <ui-stat [label]="'common.plan' | transloco">{{ d.totals.plan | money }}</ui-stat>
+          <ui-stat [label]="'common.spentInEnvelopes' | transloco">{{ d.totals.spent | money }}</ui-stat>
+          <ui-stat [label]="'envelopes.left' | transloco" [tone]="d.totals.left < 0 ? 'down' : 'none'">{{
             d.totals.left | money
           }}</ui-stat>
         </ui-stats>
@@ -71,9 +76,12 @@
             <p class="line">
               <span class="dot err" aria-hidden="true">!</span>
               <span class="grow"
-                ><strong class="down">{{ overLabel(d.totals.over) }} ponad plan:</strong> {{ overNames() }}.
+                ><strong class="down">{{
+                  'envelopes.overPlanCount' | transloco: { over: overLabel(d.totals.over) }
+                }}</strong>
+                {{ overNames() }}.
                 @if (canWrite()) {
-                  Otwórz kopertę i dołóż z innej.
+                  {{ 'envelopes.topUpHintLong' | transloco }}
                 }
               </span>
               @if (canWrite() && d.buffer; as b) {
@@ -100,7 +108,7 @@
           } @else if (d.hasPlan) {
             <p class="line">
               <span class="dot ok" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
-              <strong>Wszystko w planie</strong>
+              <strong>{{ 'envelopes.allOnPlan' | transloco }}</strong>
             </p>
           }
           @if (d.noRate) {
@@ -118,7 +126,9 @@
           <p class="line">
             <span class="dot" aria-hidden="true">+</span>
             <span class="grow"
-              ><strong>{{ d.unassigned.amount | money }} bez koperty</strong>
+              ><strong>{{
+                'envelopes.withoutEnvelope' | transloco: { amount: (d.unassigned.amount | money) }
+              }}</strong>
               <span class="meta"> · {{ txLabel(d.unassigned.count) }}</span></span
             >
             @if (d.unassigned.count) {
@@ -127,7 +137,7 @@
                 [small]="true"
                 routerLink="/transactions"
                 [queryParams]="{ from: d.from, to: d.to, kind: 'expense', category: 'envelope-none' }"
-                >Zobacz transakcje</a
+                >{{ 'envelopes.seeTransactions' | transloco }}</a
               >
             }
           </p>
@@ -136,12 +146,16 @@
               <p class="line">
                 <span class="dot" aria-hidden="true">+</span>
                 <span class="grow"
-                  ><strong>{{ f.free | money }} wpływów bez koperty</strong>
-                  <span class="meta"> · z {{ f.income | money }} wpływów w tym miesiącu</span></span
+                  ><strong>{{
+                    'envelopes.incomeWithoutEnvelope' | transloco: { free: (f.free | money) }
+                  }}</strong>
+                  <span class="meta">
+                    {{ 'envelopes.ofIncomeThisMonth' | transloco: { income: (f.income | money) } }}</span
+                  ></span
                 >
                 @if (canWrite()) {
                   <button uiButton="secondary" [small]="true" type="button" (click)="splitting.set(true)">
-                    Rozdziel
+                    {{ 'envelopes.split' | transloco }}
                   </button>
                 }
               </p>
@@ -151,8 +165,10 @@
             <p class="line">
               <span class="dot" aria-hidden="true">+</span>
               <span class="grow"
-                ><strong>{{ x.amount | money }} Wydatki osobiste: {{ x.name }}</strong>
-                <span class="meta"> · bez szczegółów, poza kopertami</span></span
+                ><strong>{{
+                  'envelopes.personalSpending' | transloco: { amount: (x.amount | money), name: x.name }
+                }}</strong>
+                <span class="meta"> {{ 'envelopes.withoutDetails' | transloco }}</span></span
               >
             </p>
           }
@@ -162,7 +178,9 @@
           <section class="group" [attr.aria-label]="g.label">
             <header>
               <h3>{{ g.label }}</h3>
-              <span class="meta num">wydane {{ g.spent | money }} z {{ g.plan | money }}</span>
+              <span class="meta num">{{
+                'envelopes.groupSpent' | transloco: { spent: (g.spent | money), plan: (g.plan | money) }
+              }}</span>
             </header>
             <div class="grid">
               @for (e of g.items; track e.id) {
@@ -171,9 +189,12 @@
                   <span class="name" [title]="e.name">{{ e.name }}</span>
                   <span class="value" [class.down]="e.over">{{ e.left | money }}</span>
                   <span class="meta num"
-                    >{{ e.over ? 'za dużo, plan' : 'zostało z' }} {{ e.plan | money }}</span
+                    >{{ e.over ? ('envelopes.tooMuchPlan' | transloco) : ('envelopes.leftFrom' | transloco) }}
+                    {{ e.plan | money }}</span
                   >
-                  <span class="visually-hidden">, wydane {{ e.spent | money }}</span>
+                  <span class="visually-hidden">{{
+                    'envelopes.spentPart' | transloco: { spent: (e.spent | money) }
+                  }}</span>
                 </button>
               }
             </div>
@@ -181,60 +202,62 @@
         }
 
         @if (d.buffer; as b) {
-          <section class="group" aria-label="Bufor">
+          <section class="group" [attr.aria-label]="'envelopes.buffer' | transloco">
             <header>
-              <h3>Bufor</h3>
-              <span class="meta">na niespodzianki i przekroczenia, poza „Zostało”</span>
+              <h3>{{ 'envelopes.buffer' | transloco }}</h3>
+              <span class="meta">{{ 'envelopes.bufferNote' | transloco }}</span>
             </header>
             <div class="grid">
               <button type="button" class="tile" (click)="open(bufferView()!)">
                 <ui-envelope [level]="b.left > 0 ? 1 : 0" [over]="false" />
                 <span class="name" [title]="b.name">{{ b.name }}</span>
                 <span class="value">{{ b.left | money }}</span>
-                <span class="meta">w Buforze, liczymy osobno</span>
+                <span class="meta">{{ 'envelopes.inBuffer' | transloco }}</span>
               </button>
             </div>
             @if (canWrite() && d.hasPlan) {
               <div>
                 <button uiButton="secondary" type="button" (click)="planning.set(true)">
-                  <ui-icon name="copy" />Plan na {{ nextLabel() }}
+                  <ui-icon name="copy" />{{ 'envelopes.planFor' | transloco: { nextLabel: nextLabel() } }}
                 </button>
               </div>
             }
           </section>
         }
 
-        <ui-details label="Jak liczymy">
+        <ui-details [label]="'common.howWeCount' | transloco">
           <p>
-            Wydatki miesiąca: <strong class="num">{{ d.totals.expenses | money }}</strong>, czyli w kopertach
-            {{ d.totals.spent | money }} i bez koperty {{ d.totals.unassigned | money
-            }}{{ d.totals.personal ? ', a wydatki osobiste domowników ' : ''
-            }}{{ d.totals.personal ? (d.totals.personal | money) : '' }}. Tyle samo pokazują Transakcje za ten
-            miesiąc.
+            {{ 'envelopes.spendingOfMonth' | transloco }}
+            <strong class="num">{{ d.totals.expenses | money }}</strong>{{
+              'envelopes.spendingExplained'
+                | transloco
+                  : {
+                      spent: (d.totals.spent | money),
+                      unassigned: (d.totals.unassigned | money),
+                      label: d.totals.personal ? ('envelopes.personalPart' | transloco) : '',
+                      personal: d.totals.personal ? (d.totals.personal | money) : '',
+                    }
+            }}
           </p>
           @if (d.personal.length) {
             <p>
-              Zakup, który ktoś z domu ukrył przed Tobą, liczy się tylko do „Wydatki osobiste” tej osoby: bez
-              daty, opisu i kategorii, w żadnej kopercie. Dlatego koperty nie zdradzają ukrytego prezentu.
+              {{ 'envelopes.hiddenExplained' | transloco }}
             </p>
           }
           <p>
-            Wydatek to ujemna transakcja, która nie jest przelewem między własnymi kontami. Liczy się do
-            koperty, do której należy jego kategoria. Kategoria należy najwyżej do jednej koperty.
+            {{ 'envelopes.spendingDefinition' | transloco }}
           </p>
-          <p>Wydatki z kont w innej walucie liczymy w złotych po kursie NBP z dnia transakcji.</p>
-          <p>„Dołóż z …” przenosi plan między kopertami tylko w tym miesiącu. Suma planu się nie zmienia.</p>
+          <p>{{ 'envelopes.currencyExplained' | transloco }}</p>
+          <p>{{ 'envelopes.topUpExplainedLong' | transloco }}</p>
           @if (d.buffer; as b) {
             <p>
-              Bufor (<span class="num">{{ b.left | money }}</span
-              >) jest poza planem wydatków i poza „Zostało”. „Dołóż z Bufora” przenosi z niego plan do kopert
-              ponad plan, najwyżej tyle, ile w nim jest. Bufor przechodzi na kolejny miesiąc sam.
+              {{ 'envelopes.bufferIntro' | transloco }}<span class="num">{{ b.left | money }}</span
+              >{{ 'envelopes.bufferRules' | transloco }}
             </p>
           }
           @if (d.inflow; as f) {
             <p>
-              Wpływy bez koperty to wpływy miesiąca ({{ f.income | money }}) minus plan, który z nich wzięły
-              koperty i Bufor. Pieniądze przeniesione z poprzedniego miesiąca do nich nie należą.
+              {{ 'envelopes.freeIncomeExplained' | transloco: { income: (f.income | money) } }}
             </p>
           }
         </ui-details>

@@ -18,6 +18,8 @@ import {
   Stats,
 } from '../../ui';
 import { type Effect, EFFECTS, rateGap, type Simulation } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 interface Ask {
   amount: number;
@@ -31,12 +33,24 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
 /** What an overpayment would give. Asks the server, saves nothing. */
 @Component({
   selector: 'app-overpayment-calculator',
-  imports: [Stats, Button, Field, Form, FormsModule, MoneyPipe, Notice, Segmented, Stat, UiInput],
+  imports: [
+    TranslocoPipe,
+    Stats,
+    Button,
+    Field,
+    Form,
+    FormsModule,
+    MoneyPipe,
+    Notice,
+    Segmented,
+    Stat,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [uiForm]="form" (submitted)="count()">
       <div class="controls">
-        <ui-field label="Kwota nadpłaty" suffix="zł">
+        <ui-field [label]="'loans.overpaymentAmount' | transloco" [suffix]="'common.currency' | transloco">
           <input
             uiInput
             type="number"
@@ -48,12 +62,16 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
             [(ngModel)]="amount"
           />
         </ui-field>
-        <ui-segmented label="Jak często" [options]="often" [(value)]="monthly" />
-        <ui-segmented label="Skutek nadpłaty" [options]="effects" [(value)]="effect" />
+        <ui-segmented [label]="'loans.howOften' | transloco" [options]="often" [(value)]="monthly" />
+        <ui-segmented
+          [label]="'loans.overpaymentEffect' | transloco"
+          [options]="effects"
+          [(value)]="effect"
+        />
         @if (whens(); as w) {
-          <ui-segmented label="Kiedy" [options]="w" [(value)]="when" />
+          <ui-segmented [label]="'loans.when' | transloco" [options]="w" [(value)]="when" />
         }
-        <button uiButton="secondary">Policz</button>
+        <button uiButton="secondary">{{ 'loans.calculate' | transloco }}</button>
       </div>
     </form>
     @if (result.error(); as e) {
@@ -61,32 +79,47 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
     }
     @if (outcome(); as o) {
       <ui-stats aria-live="polite">
-        <ui-stat label="Mniej odsetek" tone="up">{{ o.savedInterest | money: 'sign' }}</ui-stat>
-        @if (o.effect === 'shorter') {
-          <ui-stat label="Koniec spłaty" [note]="o.fewer">{{ o.end }}</ui-stat>
-        } @else {
-          <ui-stat label="Nowa rata" [note]="'teraz ' + (o.before.payment | money)">{{
-            o.after.payment | money
-          }}</ui-stat>
-        }
-        <ui-stat label="Nadpłaty razem" [note]="o.monthly ? 'co miesiąc do końca' : 'jednorazowo'">{{
-          o.paid | money
+        <ui-stat [label]="'loans.interestLess' | transloco" tone="up">{{
+          o.savedInterest | money: 'sign'
         }}</ui-stat>
+        @if (o.effect === 'shorter') {
+          <ui-stat [label]="'loans.payoffEnd' | transloco" [note]="o.fewer">{{ o.end }}</ui-stat>
+        } @else {
+          <ui-stat
+            [label]="'loans.newInstallment' | transloco"
+            [note]="'loans.nowIs' | transloco: { payment: (o.before.payment | money) }"
+            >{{ o.after.payment | money }}</ui-stat
+          >
+        }
+        <ui-stat
+          [label]="'loans.overpaymentsTotal' | transloco"
+          [note]="o.monthly ? ('loans.monthlyToEnd' | transloco) : ('loans.once' | transloco)"
+          >{{ o.paid | money }}</ui-stat
+        >
         @if (feePercent()) {
-          <ui-stat label="Opłata banku" [note]="o.fee ? feeNote() : 'bez opłaty'">{{
-            o.fee | money
-          }}</ui-stat>
-          <ui-stat label="Na czysto" note="mniej odsetek minus opłata" [tone]="o.net < 0 ? 'down' : 'up'">{{
-            o.net | money: 'sign'
-          }}</ui-stat>
+          <ui-stat
+            [label]="'loans.bankFee' | transloco"
+            [note]="o.fee ? feeNote() : ('loans.noFee' | transloco)"
+            >{{ o.fee | money }}</ui-stat
+          >
+          <ui-stat
+            [label]="'loans.net' | transloco"
+            [note]="'loans.netNote' | transloco"
+            [tone]="o.net < 0 ? 'down' : 'up'"
+            >{{ o.net | money: 'sign' }}</ui-stat
+          >
         }
       </ui-stats>
     }
-    <p class="meta">Wynik jest tylko podglądem: kredyt i harmonogram zostają bez zmian.</p>
+    <p class="meta">{{ 'loans.previewOnly' | transloco }}</p>
 
     <div class="compare">
-      <h3>Nadpłata czy inwestycja?</h3>
-      <ui-field label="Porównaj ze stopą" suffix="%" hint="Obligacje, lokata albo własne założenie, rocznie">
+      <h3>{{ 'loans.overpayOrInvest' | transloco }}</h3>
+      <ui-field
+        [label]="'loans.compareRate' | transloco"
+        suffix="%"
+        [hint]="'loans.compareRateHint' | transloco"
+      >
         <input
           uiInput
           type="number"
@@ -100,14 +133,15 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
       </ui-field>
       @if (comparison(); as c) {
         <ui-stats aria-live="polite">
-          <ui-stat label="Nadpłata" [note]="c.loanNote">{{ c.loan }}</ui-stat>
-          <ui-stat label="Inna stopa" note="przed podatkiem od zysków">{{ c.other }}</ui-stat>
+          <ui-stat [label]="'loans.overpayment' | transloco" [note]="c.loanNote">{{ c.loan }}</ui-stat>
+          <ui-stat [label]="'loans.otherRate' | transloco" [note]="'loans.beforeTax' | transloco">{{
+            c.other
+          }}</ui-stat>
         </ui-stats>
         <p>{{ c.text }}</p>
       }
       <p class="meta">
-        To porównanie stóp, nie rada inwestycyjna. Nadpłata daje pewną oszczędność odsetek, a zysk z
-        inwestycji pomniejsza podatek i może być niższy, niż zakładasz.
+        {{ 'loans.compareExplained' | transloco }}
       </p>
     </div>
   `,
@@ -160,8 +194,8 @@ export class OverpaymentCalculator {
 
   protected readonly errorText = errorText;
   protected readonly often = [
-    { value: false, label: 'Jednorazowo' },
-    { value: true, label: 'Co miesiąc' },
+    { value: false, label: tr('loans.optionOnce') },
+    { value: true, label: tr('loans.optionMonthly') },
   ];
   protected readonly effects = EFFECTS;
   protected readonly amount = signal<number | null>(null);
@@ -174,30 +208,32 @@ export class OverpaymentCalculator {
     const until = this.feeUntil();
     if (!this.feePercent() || !until || until < this.today()) return null;
     return [
-      { value: 'now' as const, label: 'Teraz' },
-      { value: 'after' as const, label: `Po ${day(until)}` },
+      { value: 'now' as const, label: tr('loans.optionNow') },
+      { value: 'after' as const, label: tr('loans.optionAfter', { until: day(until) }) },
     ];
   });
-  protected readonly feeNote = computed(() => `${quantity(this.feePercent() ?? 0)}% nadpłacanej kwoty`);
+  protected readonly feeNote = computed(() =>
+    tr('loans.feeOf', { feePercent: quantity(this.feePercent() ?? 0) }),
+  );
   protected readonly comparison = computed(() => {
     const other = this.other();
     if (other === null) return null;
     const [rate, later] = [this.rate(), this.forecast()];
     const gap = rateGap(rate, other);
-    const pts = `${quantity(Math.abs(gap))} pkt proc.`;
+    const pts = tr('loans.points', { gap: quantity(Math.abs(gap)) });
     return {
       loan: `${quantity(rate)}%`,
       loanNote:
         later !== null && later !== rate
-          ? `oprocentowanie kredytu, w prognozie ${quantity(later)}%`
-          : 'oprocentowanie kredytu',
+          ? tr('loans.loanRateForecast', { later: quantity(later) })
+          : tr('loans.loanRate'),
       other: `${quantity(other)}%`,
       text:
         gap > 0
-          ? `Oprocentowanie kredytu jest wyższe o ${pts}`
+          ? tr('loans.loanRateHigher', { pts })
           : gap < 0
-            ? `Inna stopa jest wyższa o ${pts}`
-            : 'Obie stopy są równe.',
+            ? tr('loans.otherRateHigher', { pts })
+            : tr('loans.ratesEqual'),
     };
   });
 
@@ -214,7 +250,10 @@ export class OverpaymentCalculator {
       ...r,
       ...a,
       end: r.after.end ? month(r.after.end) : '–',
-      fewer: r.fewerMonths > 0 ? `o ${plural(r.fewerMonths, 'ratę', 'raty', 'rat')} wcześniej` : 'bez zmian',
+      fewer:
+        r.fewerMonths > 0
+          ? tr('loans.earlierBy', { count: plural(r.fewerMonths, 'loans.installmentsAccusative') })
+          : tr('loans.noChange'),
       paid: r.after.overpayments - r.before.overpayments,
     };
   });

@@ -23,6 +23,8 @@ import {
 import { LOAN_TABS } from '../../shell/nav';
 import { type Lease, leaseLeft } from '../business/model';
 import type { LoanSummary } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** A business's lease as the loans list shows it, beside the household's loans. */
 interface BusinessLease extends Lease {
@@ -34,6 +36,7 @@ interface BusinessLease extends Lease {
 @Component({
   selector: 'app-loans-page',
   imports: [
+    TranslocoPipe,
     Stats,
     Button,
     Card,
@@ -52,13 +55,16 @@ interface BusinessLease extends Lease {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header heading="Kredyty" [lead]="'Stan na ' + today">
+      <ui-page-header
+        [heading]="'loans.heading' | transloco"
+        [lead]="'loans.asOf' | transloco: { today: today }"
+      >
         @if (canWrite()) {
-          <a uiButton routerLink="/loans/new"><ui-icon name="plus" />Dodaj kredyt</a>
+          <a uiButton routerLink="/loans/new"><ui-icon name="plus" />{{ 'common.addLoan' | transloco }}</a>
         }
       </ui-page-header>
       @if (loans.value()?.length) {
-        <ui-tabs label="Kredyty" [tabs]="tabs" />
+        <ui-tabs [label]="'loans.heading' | transloco" [tabs]="tabs" />
       }
 
       @if (loans.error(); as e) {
@@ -68,16 +74,22 @@ interface BusinessLease extends Lease {
         @for (l of loans.value(); track l.id) {
           <ui-card [heading]="l.name" [lead]="l.bank">
             <a uiCardActions uiButton="secondary" [small]="true" [routerLink]="['/loans', l.id]"
-              >Szczegóły<ui-icon name="right"
+              >{{ 'loans.details' | transloco }}<ui-icon name="right"
             /></a>
             <ui-stats>
-              <ui-stat label="Do spłaty" [note]="'z pożyczonych ' + plain(l.amount)">{{
-                l.balance | money
+              <ui-stat
+                [label]="'loans.leftToPay' | transloco"
+                [note]="'loans.borrowedNote' | transloco: { amount: plain(l.amount) }"
+                >{{ l.balance | money }}</ui-stat
+              >
+              <ui-stat
+                [label]="'loans.installment' | transloco"
+                [note]="l.leftCount ? ('loans.nextInline' | transloco) : ('loans.lastInline' | transloco)"
+                >{{ l.payment | money }}</ui-stat
+              >
+              <ui-stat [label]="'loans.repaid' | transloco" [note]="ending(l)">{{
+                1 - l.balance / l.amount | pct
               }}</ui-stat>
-              <ui-stat label="Rata" [note]="l.leftCount ? 'następna' : 'ostatnia'">{{
-                l.payment | money
-              }}</ui-stat>
-              <ui-stat label="Spłacono" [note]="ending(l)">{{ 1 - l.balance / l.amount | pct }}</ui-stat>
             </ui-stats>
           </ui-card>
         } @empty {
@@ -85,43 +97,47 @@ interface BusinessLease extends Lease {
             <ui-card>
               <ui-empty
                 icon="home"
-                heading="Zobacz, ile zostało do spłaty"
-                [text]="
-                  canWrite()
-                    ? 'Wpisz kredyt z umowy. Pokażemy saldo, harmonogram rat i to, ile da nadpłata.'
-                    : 'Nie ma jeszcze żadnego kredytu. Gdy się pojawi, będzie tu saldo i harmonogram rat.'
-                "
+                [heading]="'loans.emptyHeading' | transloco"
+                [text]="canWrite() ? ('loans.emptyText' | transloco) : ('loans.emptyViewer' | transloco)"
               >
                 @if (canWrite()) {
-                  <a uiButton routerLink="/loans/new">Dodaj kredyt</a>
+                  <a uiButton routerLink="/loans/new">{{ 'common.addLoan' | transloco }}</a>
                 }
               </ui-empty>
             </ui-card>
           }
         }
         @if (leases.hasValue() && leases.value().length) {
-          <h2 class="group">Leasing firm</h2>
+          <h2 class="group">{{ 'loans.businessLeases' | transloco }}</h2>
           @for (l of leases.value(); track l.id) {
             <ui-card [heading]="l.name" [lead]="leaseLead(l)">
               <span class="tools" uiCardActions>
-                <ui-pill>firma</ui-pill>
+                <ui-pill>{{ 'loans.businessInline' | transloco }}</ui-pill>
                 <a
                   uiButton="secondary"
                   [small]="true"
                   routerLink="/businesses"
                   [queryParams]="{ business: l.businessId }"
-                  >Szczegóły<ui-icon name="right"
+                  >{{ 'loans.details' | transloco }}<ui-icon name="right"
                 /></a>
               </span>
               <ui-stats>
-                <ui-stat label="Zostało do spłaty" note="bez VAT">{{ l.rest | money }}</ui-stat>
-                <ui-stat label="Rata bez VAT" [note]="leaseLeft(l.left) + ' z ' + l.months">{{
-                  l.installment | money
+                <ui-stat [label]="'loans.leftLease' | transloco" [note]="'loans.withoutVat' | transloco">{{
+                  l.rest | money
                 }}</ui-stat>
-                <ui-stat label="Wykup" [note]="'koniec ' + month(l.end)">{{ l.buyout | money }}</ui-stat>
+                <ui-stat
+                  [label]="'loans.installmentNet' | transloco"
+                  [note]="'loans.leaseLeftOf' | transloco: { left: leaseLeft(l.left), months: l.months }"
+                  >{{ l.installment | money }}</ui-stat
+                >
+                <ui-stat
+                  [label]="'loans.buyout' | transloco"
+                  [note]="'loans.endsOn' | transloco: { end: month(l.end) }"
+                  >{{ l.buyout | money }}</ui-stat
+                >
               </ui-stats>
               <p class="meta note">
-                Leasing płaci firma {{ l.business }}, nie budżet domu. Nie wchodzi do sum domu.
+                {{ 'loans.leasePaidBy' | transloco: { business: l.business } }}
               </p>
             </ui-card>
           }
@@ -160,6 +176,8 @@ export class LoansPage {
 
   protected ending(l: LoanSummary): string {
     if (!l.end) return '';
-    return l.leftCount ? `koniec ${month(l.end)}` : `spłacony ${month(l.end)}`;
+    return l.leftCount
+      ? tr('loans.endsOn', { end: month(l.end) })
+      : tr('loans.paidOffOn', { end: month(l.end) });
   }
 }

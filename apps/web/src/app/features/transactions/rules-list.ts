@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Button, Icon } from '../../ui';
 import type { Rule } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** "word → category" rules, each with a remove button when `editable`. */
 @Component({
   selector: 'app-rules-list',
-  imports: [Button, Icon],
+  imports: [TranslocoPipe, Button, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul>
@@ -16,7 +17,7 @@ import type { Rule } from './model';
             <button
               uiButton="icon"
               type="button"
-              [attr.aria-label]="'Usuń regułę ' + r.pattern"
+              [attr.aria-label]="'transactions.removeRule' | transloco: { pattern: r.pattern }"
               (click)="remove.emit(r.id)"
             >
               <ui-icon name="trash" />

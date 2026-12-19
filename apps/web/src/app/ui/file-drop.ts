@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { Button } from './button';
 import { Icon } from './icon';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
   selector: 'ui-file-drop',
-  imports: [Button, Icon],
+  imports: [TranslocoPipe, Button, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span class="mark"><ui-icon name="file" [size]="30" /></span>
@@ -13,7 +14,7 @@ import { Icon } from './icon';
       <p class="meta">{{ hint() }}</p>
     </div>
     <button uiButton type="button" [disabled]="busy()" (click)="pick.click()">
-      {{ busy() ? 'Wgrywam…' : 'Wybierz plik' }}
+      {{ busy() ? ('ui.uploading' | transloco) : ('ui.pickFile' | transloco) }}
     </button>
     <input
       #pick

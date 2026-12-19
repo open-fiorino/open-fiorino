@@ -23,6 +23,8 @@ import {
 import { today } from '../../core/today';
 import { type Category, type Personal, type Transaction } from '../transactions/model';
 import { debounce } from '../../core/debounce';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 interface Hidden {
   id: number;
@@ -43,15 +45,16 @@ interface HideRule {
 }
 
 const REVEAL = [
-  { value: '14', label: '14 dni po zakupie' },
-  { value: '30', label: '30 dni po zakupie' },
-  { value: '', label: 'Dopiero gdy odkryję ręcznie' },
+  { value: '14', label: tr('household.after14Days') },
+  { value: '30', label: tr('household.after30Days') },
+  { value: '', label: tr('household.untilRevealed') },
 ];
 
 /** "Ukryte zakupy": what the member hid, what others hid from them this month, and hiding new gifts by itself. */
 @Component({
   selector: 'app-hidden-card',
   imports: [
+    TranslocoPipe,
     Actions,
     Button,
     Card,
@@ -69,7 +72,7 @@ const REVEAL = [
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Ukryte zakupy" lead="Prezent kupiony ze wspólnego konta zostaje niespodzianką.">
+    <ui-card [heading]="'household.hiddenPurchases' | transloco" [lead]="'household.hiddenLead' | transloco">
       @if (writer()) {
         <ng-container uiCardActions>
           <button
@@ -79,15 +82,13 @@ const REVEAL = [
             aria-controls="ukryj-zakup"
             (click)="searching.set(!searching())"
           >
-            Ukryj zakup…
+            {{ 'household.hidePurchase' | transloco }}
           </button>
         </ng-container>
       }
-      <ui-details label="Jak to działa">
+      <ui-details [label]="'household.howItWorks' | transloco">
         <p>
-          Ukryty zakup inni domownicy widzą tylko jako jedną pozycję „Wydatki osobiste: {{ myName() }}” w
-          miesiącu, także pustą, bez dat, sklepów i kategorii. Kwota nie obciąża u nich żadnej koperty, a sumy
-          i saldo konta się zgadzają. Ktoś może też ukryć coś przed Tobą: widzisz wtedy tylko sumę.
+          {{ 'household.hiddenExplained' | transloco: { myName: myName() } }}
         </p>
       </ui-details>
       @if (message(); as m) {
@@ -95,9 +96,19 @@ const REVEAL = [
       }
 
       @if (searching()) {
-        <div id="ukryj-zakup" class="search" role="region" aria-label="Wybierz zakup do ukrycia">
-          <ui-field label="Znajdź zakup">
-            <input uiInput type="search" placeholder="np. sklep z zabawkami" [(ngModel)]="text" />
+        <div
+          id="ukryj-zakup"
+          class="search"
+          role="region"
+          [attr.aria-label]="'household.pickPurchase' | transloco"
+        >
+          <ui-field [label]="'household.findPurchase' | transloco">
+            <input
+              uiInput
+              type="search"
+              [placeholder]="'household.searchExample' | transloco"
+              [(ngModel)]="text"
+            />
           </ui-field>
           @for (c of candidates(); track c.id) {
             <div class="item">
@@ -110,19 +121,26 @@ const REVEAL = [
                 uiButton="secondary"
                 [small]="true"
                 type="button"
-                [attr.aria-label]="'Ukryj: ' + (c.description || c.counterparty)"
+                [attr.aria-label]="
+                  'household.hideItem' | transloco: { description: c.description || c.counterparty }
+                "
                 (click)="hide(c)"
               >
-                Ukryj
+                {{ 'household.hide' | transloco }}
               </button>
             </div>
           } @empty {
-            <p class="meta">Brak wydatków do ukrycia{{ query() ? ' dla „' + query() + '”' : '' }}.</p>
+            <p class="meta">
+              {{
+                'household.nothingToHide'
+                  | transloco: { more: query() ? ('household.forQuery' | transloco: { query: query() }) : '' }
+              }}
+            </p>
           }
         </div>
       }
 
-      <h3>Ukryte przez Ciebie</h3>
+      <h3>{{ 'household.hiddenByYou' | transloco }}</h3>
       @for (h of mine.value() ?? []; track h.id) {
         <div class="item">
           <span class="what">
@@ -133,7 +151,9 @@ const REVEAL = [
           <span class="num">{{ h.amount | money: 'sign' : h.currency }}</span>
         </div>
         <div class="row">
-          <button uiButton="secondary" [small]="true" type="button" (click)="reveal(h)">Odkryj teraz</button>
+          <button uiButton="secondary" [small]="true" type="button" (click)="reveal(h)">
+            {{ 'household.revealNow' | transloco }}
+          </button>
           <button
             uiButton="link"
             [small]="true"
@@ -141,30 +161,34 @@ const REVEAL = [
             [attr.aria-expanded]="editing() === h.id"
             (click)="edit(h)"
           >
-            Zmień datę
+            {{ 'household.changeDate' | transloco }}
           </button>
         </div>
         @if (editing() === h.id) {
           <form class="date" [uiForm]="dateForm" (submitted)="saveDate(h)">
-            <ui-field label="Odkryj dnia" hint="Puste: dopiero gdy odkryjesz ręcznie.">
+            <ui-field [label]="'household.revealOn' | transloco" [hint]="'household.revealHint' | transloco">
               <input uiInput type="date" name="until" [min]="tomorrow" [(ngModel)]="until" />
             </ui-field>
-            <ui-actions><button uiButton [busy]="dateForm.busy()">Zapisz datę</button></ui-actions>
+            <ui-actions
+              ><button uiButton [busy]="dateForm.busy()">
+                {{ 'household.saveDate' | transloco }}
+              </button></ui-actions
+            >
           </form>
         }
       } @empty {
         <ui-empty
           icon="eye"
-          heading="Nic nie jest ukryte"
-          [text]="writer() ? 'Ukryj zakup przyciskiem powyżej albo w szczegółach transakcji.' : ''"
+          [heading]="'household.nothingHidden' | transloco"
+          [text]="writer() ? ('household.nothingHiddenText' | transloco) : ''"
         />
       }
 
       @if (personal.value(); as p) {
-        <h3>Przed Tobą · {{ month(p.month) }}</h3>
+        <h3>{{ 'household.hiddenFromYou' | transloco: { month: month(p.month) } }}</h3>
         @for (x of p.people; track x.userId) {
           <p class="item">
-            <span class="what">Wydatki osobiste: {{ x.name }}</span>
+            <span class="what">{{ 'household.personalSpending' | transloco: { name: x.name } }}</span>
             <span class="num">{{ x.amount | money }}</span>
           </p>
         }
@@ -172,14 +196,14 @@ const REVEAL = [
     </ui-card>
 
     @if (writer() && rule.value()) {
-      <ui-card heading="Ukrywaj nowe zakupy" lead="Na przykład prezenty przed świętami.">
+      <ui-card [heading]="'household.hideNew' | transloco" [lead]="'household.hideNewLead' | transloco">
         @if (ruleSaved(); as m) {
           <ui-notice kind="success">{{ m }}</ui-notice>
         }
         <form [uiForm]="ruleForm" (submitted)="saveRule()">
-          <ui-check label="Ukrywaj nowe zakupy z kategorii" [(checked)]="on" />
+          <ui-check [label]="'household.hideNewCategory' | transloco" [(checked)]="on" />
           <fieldset class="rule" [disabled]="!on()">
-            <ui-field label="Kategoria">
+            <ui-field [label]="'common.category' | transloco">
               <select uiInput name="categoryId" [(ngModel)]="categoryId">
                 @for (c of categories.value() ?? []; track c.id) {
                   <option [ngValue]="c.id">{{ c.name }}</option>
@@ -187,7 +211,7 @@ const REVEAL = [
               </select>
             </ui-field>
             <fieldset class="who">
-              <legend>Przed kim</legend>
+              <legend>{{ 'household.fromWhom' | transloco }}</legend>
               @for (x of personal.value()?.people ?? []; track x.userId) {
                 <ui-check
                   [label]="x.name"
@@ -196,7 +220,7 @@ const REVEAL = [
                 />
               }
             </fieldset>
-            <ui-field label="Odkryj">
+            <ui-field [label]="'household.reveal' | transloco">
               <select uiInput name="days" [(ngModel)]="days">
                 @for (r of reveals; track r.value) {
                   <option [value]="r.value">{{ r.label }}</option>
@@ -204,7 +228,9 @@ const REVEAL = [
               </select>
             </ui-field>
           </fieldset>
-          <ui-actions><button uiButton [busy]="ruleForm.busy()">Zapisz</button></ui-actions>
+          <ui-actions
+            ><button uiButton [busy]="ruleForm.busy()">{{ 'common.save' | transloco }}</button></ui-actions
+          >
         </form>
       </ui-card>
     }
@@ -324,14 +350,19 @@ export class HiddenCard {
 
   protected label(h: Hidden): string {
     const names = h.from.map((f) => f.name).join(', ');
-    return `przed: ${names}${h.until ? ` do ${shortDay(h.until)}` : ' do odkrycia'}`;
+    return tr('household.hiddenFrom', {
+      names,
+      word: h.until
+        ? tr('household.untilDate', { until: shortDay(h.until) })
+        : tr('household.untilRevealedInline'),
+    });
   }
 
   protected async hide(t: Transaction) {
     const others = this.personal.value()?.people.map((p) => p.userId) ?? [];
     await this.act(
       () => this.api.put(`bank/transactions/${t.id}/privacy`, { hiddenFrom: others, until: null }),
-      `Ukryte: ${t.description || t.counterparty}. Odkryjesz je tutaj albo w szczegółach transakcji.`,
+      tr('household.hiddenDone', { description: t.description || t.counterparty }),
     );
     this.searching.set(false);
     this.text.set('');
@@ -340,7 +371,7 @@ export class HiddenCard {
   protected async reveal(h: Hidden) {
     await this.act(
       () => this.api.put(`bank/transactions/${h.id}/privacy`, { hiddenFrom: [], until: null }),
-      `Odkryte: ${h.description}. Widzą je wszyscy, którzy widzą konto.`,
+      tr('household.revealedDone', { description: h.description }),
     );
   }
 
@@ -359,7 +390,7 @@ export class HiddenCard {
     );
     if (!ok) return;
     this.editing.set(null);
-    this.message.set({ kind: 'success', text: 'Data odkrycia zapisana.' });
+    this.message.set({ kind: 'success', text: tr('household.dateSaved') });
     this.mine.reload();
   }
 
@@ -378,11 +409,7 @@ export class HiddenCard {
       }),
     );
     if (!ok) return;
-    this.ruleSaved.set(
-      this.on()
-        ? 'Zapisane. Nowe zakupy z tej kategorii ukryją się same.'
-        : 'Zapisane. Nic nie ukrywa się samo.',
-    );
+    this.ruleSaved.set(this.on() ? tr('household.autoHideSaved') : tr('household.autoHideOff'));
     this.rule.reload();
   }
 

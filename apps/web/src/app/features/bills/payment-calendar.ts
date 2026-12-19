@@ -9,6 +9,7 @@ import {
   model,
 } from '@angular/core';
 import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /**
  * Days in one row, each with the shape of its main event and the day's sum. A day is a button;
@@ -16,10 +17,17 @@ import { type CalendarDay, monthSpans, moveDay, shortAmount } from './model';
  */
 @Component({
   selector: 'app-payment-calendar',
+  imports: [TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="scroller">
-      <div class="strip" role="group" aria-label="Dni" [style.--days]="days().length" (keydown)="key($event)">
+      <div
+        class="strip"
+        role="group"
+        [attr.aria-label]="'bills.days' | transloco"
+        [style.--days]="days().length"
+        (keydown)="key($event)"
+      >
         @for (m of spans(); track m.label; let first = $first) {
           <span
             class="month"

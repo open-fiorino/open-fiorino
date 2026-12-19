@@ -1,37 +1,37 @@
 <div class="stack">
-  <ui-page-header heading="Feedback" lead="Pomysły i błędy. Głosujcie na to, co ma powstać najpierw." />
+  <ui-page-header [heading]="'feedback.heading' | transloco" [lead]="'feedback.lead' | transloco" />
   <div class="layout">
     <ui-card class="list">
       <ui-segmented
-        label="Który feedback"
+        [label]="'feedback.which' | transloco"
         [options]="tabs()"
         [value]="tab()"
         (valueChange)="setTab($event)"
       />
       <ui-filter-bar
-        label="Szukaj"
+        [label]="'feedback.search' | transloco"
         [(text)]="text"
         [(open)]="advanced"
         [active]="active()"
         (cleared)="clear()"
       >
-        <ui-field label="Kolejność">
+        <ui-field [label]="'feedback.order' | transloco">
           <select uiInput [ngModel]="state().sort" (ngModelChange)="set('sort', $event)">
-            <option value="votes">Najwięcej głosów</option>
-            <option value="new">Najnowsze</option>
+            <option value="votes">{{ 'feedback.mostVotes' | transloco }}</option>
+            <option value="new">{{ 'feedback.newest' | transloco }}</option>
           </select>
         </ui-field>
-        <ui-field label="Rodzaj">
+        <ui-field [label]="'common.kind' | transloco">
           <select uiInput [ngModel]="state().kind" (ngModelChange)="set('kind', $event)">
-            <option value="">Wszystkie</option>
+            <option value="">{{ 'common.all' | transloco }}</option>
             @for (k of kinds; track k[0]) {
               <option [value]="k[0]">{{ k[1] }}</option>
             }
           </select>
         </ui-field>
-        <ui-field label="Status">
+        <ui-field [label]="'feedback.status' | transloco">
           <select uiInput [ngModel]="state().status" (ngModelChange)="set('status', $event)">
-            <option value="">Każdy</option>
+            <option value="">{{ 'feedback.any' | transloco }}</option>
             @for (s of statuses; track s[0]) {
               <option [value]="s[0]">{{ s[1].label }}</option>
             }
@@ -43,7 +43,12 @@
       }
       @if (rows(); as r) {
         @if (r.total) {
-          <ul class="items" [attr.aria-label]="tab() === 'public' ? 'Publiczny feedback' : 'Twój feedback'">
+          <ul
+            class="items"
+            [attr.aria-label]="
+              tab() === 'public' ? ('feedback.publicList' | transloco) : ('feedback.mineList' | transloco)
+            "
+          >
             @for (i of r.items; track i.id) {
               <li>
                 @if (i.public) {
@@ -58,8 +63,10 @@
                     <ui-icon name="up" [size]="18" /><span class="num">{{ i.votes }}</span>
                   </button>
                 } @else {
-                  <span class="lock" title="Prywatne">
-                    <ui-icon name="lock" [size]="18" /><span class="visually-hidden">Prywatne</span>
+                  <span class="lock" [title]="'feedback.private' | transloco">
+                    <ui-icon name="lock" [size]="18" /><span class="visually-hidden">{{
+                      'feedback.private' | transloco
+                    }}</span>
                   </span>
                 }
                 <div class="body">
@@ -74,21 +81,21 @@
                     <span>{{ kindLabel(i.kind) }}</span>
                     <span>{{ ago(i.createdAt) }}</span>
                     @if (i.mine) {
-                      <span>Twoje</span>
+                      <span>{{ 'feedback.yours' | transloco }}</span>
                     }
                     @if (!i.public) {
-                      <span>Widzi tylko administrator</span>
+                      <span>{{ 'feedback.adminSees' | transloco }}</span>
                     }
                   </p>
                   @if (i.reply) {
                     <div class="reply">
-                      <strong>Odpowiedź administratora</strong>
+                      <strong>{{ 'feedback.adminAnswer' | transloco }}</strong>
                       <p>{{ i.reply }}</p>
                     </div>
                   }
                   @if (summary.value()?.admin) {
                     <button uiButton="link" type="button" class="answer" (click)="answer(i)">
-                      {{ i.reply ? 'Zmień odpowiedź' : 'Odpowiedz' }}
+                      {{ i.reply ? ('feedback.changeAnswer' | transloco) : ('feedback.reply' | transloco) }}
                     </button>
                   }
                 </div>
@@ -99,16 +106,20 @@
         } @else if (filtered()) {
           <ui-empty
             icon="search"
-            heading="Nic nie pasuje"
-            text="Zmień wyszukiwanie albo napisz nowe zgłoszenie obok."
+            [heading]="'feedback.noMatch' | transloco"
+            [text]="'feedback.noMatchText' | transloco"
           >
-            <button uiButton="secondary" type="button" (click)="text.set(''); clear()">Wyczyść filtry</button>
+            <button uiButton="secondary" type="button" (click)="text.set(''); clear()">
+              {{ 'common.clearFilters' | transloco }}
+            </button>
           </ui-empty>
         } @else {
           <ui-empty
             icon="help"
-            [heading]="tab() === 'mine' ? 'Nie masz jeszcze zgłoszeń' : 'Tu pojawią się zgłoszenia'"
-            text="Napisz, czego brakuje albo co nie działa. Inni mogą zagłosować na publiczne zgłoszenia."
+            [heading]="
+              tab() === 'mine' ? ('feedback.noneYet' | transloco) : ('feedback.listEmpty' | transloco)
+            "
+            [text]="'feedback.listEmptyText' | transloco"
           />
         }
       } @else {

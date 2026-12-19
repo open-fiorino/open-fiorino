@@ -1,6 +1,7 @@
 import type { FeatureId } from '../core/features';
 import { day, money, plain } from '../ui';
 import type { NavItem } from './nav';
+import { tr } from '../core/i18n';
 
 /** What `GET /api/search` answers: only what the person may see. */
 export interface Found {
@@ -62,7 +63,7 @@ export function groups(
   const out: HitGroup[] = [
     {
       id: 'screens',
-      heading: 'Ekrany',
+      heading: tr('shell.screens'),
       hits: screens(text, items).map((i) => ({
         id: `s-${i.path.slice(1)}`,
         label: i.label,
@@ -76,10 +77,10 @@ export function groups(
       {
         id: 'transactions',
         feature: 'saving',
-        heading: 'Transakcje',
+        heading: tr('common.transactions'),
         hits: found.transactions.map((t) => ({
           id: `t-${t.id}`,
-          label: t.description || t.counterparty || 'Bez opisu',
+          label: t.description || t.counterparty || tr('shell.noDescription'),
           meta: `${day(t.date)} · ${money(t.amount, { sign: true, currency: t.currency })} · ${t.account}`,
           path: '/transactions',
           query: { q: text, from: t.date, to: t.date },
@@ -88,7 +89,7 @@ export function groups(
       {
         id: 'instruments',
         feature: 'investing',
-        heading: 'Walory',
+        heading: tr('shell.instruments'),
         hits: found.instruments.map((i) => ({
           id: `i-${i.id}`,
           label: i.name,
@@ -99,7 +100,7 @@ export function groups(
       {
         id: 'envelopes',
         feature: 'saving',
-        heading: 'Koperty',
+        heading: tr('common.envelopes'),
         hits: found.envelopes.map((e) => ({
           id: `e-${e.id}`,
           label: e.name,
@@ -111,7 +112,7 @@ export function groups(
       {
         id: 'loans',
         feature: 'loans',
-        heading: 'Kredyty',
+        heading: tr('common.loans'),
         hits: found.loans.map((l) => ({
           id: `l-${l.id}`,
           label: l.name,
@@ -124,8 +125,10 @@ export function groups(
   if (chat && text.length >= MIN_QUERY) {
     out.push({
       id: 'chat',
-      heading: 'Zapytaj Bilans',
-      hits: [{ id: 'ask', label: `Zapytaj: „${text}”`, meta: '', path: '/ask', query: { question: text } }],
+      heading: tr('shell.ask'),
+      hits: [
+        { id: 'ask', label: tr('shell.askFor', { text }), meta: '', path: '/ask', query: { question: text } },
+      ],
     });
   }
   return out.filter((g) => g.hits.length && (!g.feature || on(g.feature)));

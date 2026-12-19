@@ -1,4 +1,5 @@
 import { money, type MeterPart } from '../../ui';
+import { tr } from '../../core/i18n';
 
 export interface ReliefAccount {
   id: number;
@@ -91,9 +92,9 @@ export interface Relief {
 }
 
 export const PAYER_NAMES: Record<Payer, string> = {
-  self: 'Wpłaty pracownika',
-  employer: 'Pracodawca',
-  state: 'Państwo',
+  self: tr('tax.employeeDeposits'),
+  employer: tr('tax.employer'),
+  state: tr('tax.state'),
 };
 
 const whole = (x: number) => money(x, { digits: x % 1 ? 2 : 0 });
@@ -112,13 +113,13 @@ export function bar(l: Pick<Limit, 'limit' | 'paid'>, plan = 0): MeterPart[] {
 export function status(l: Pick<Limit, 'limit' | 'paid'>, plan = 0): { text: string; over: boolean } {
   const after = Math.round((l.paid + plan) * 100) / 100;
   if (after > l.limit) {
-    const text = `limit przekroczony o ${whole(after - l.limit)}`;
-    return { text: plan > 0 ? `Po wpłacie: ${text}` : `Uwaga: ${text}`, over: true };
+    const text = tr('tax.exceededBy', { after: whole(after - l.limit) });
+    return { text: plan > 0 ? tr('tax.afterDeposit', { text }) : tr('tax.attention', { text }), over: true };
   }
   if (after === l.limit)
-    return { text: plan > 0 ? 'Po wpłacie: limit wykorzystany' : 'Limit wykorzystany', over: false };
+    return { text: plan > 0 ? tr('tax.willUseLimit') : tr('tax.limitUsed'), over: false };
   const left = whole(l.limit - after);
-  return { text: plan > 0 ? `Po wpłacie: zostanie ${left} limitu` : `Zostało ${left} limitu`, over: false };
+  return { text: plan > 0 ? tr('tax.willLeave', { left }) : tr('tax.leaves', { left }), over: false };
 }
 
 /** Quick picks of a planned deposit: round amounts below what is left, and the rest of the limit. */
@@ -130,11 +131,11 @@ export function planChoices(left: number): number[] {
 
 /** "za 9 dni", "dziś", "minął 3 dni temu" */
 export function inDays(days: number): string {
-  if (days === 0) return 'dziś';
-  if (days === 1) return 'jutro';
-  if (days > 0) return `za ${days} dni`;
-  if (days === -1) return 'minął wczoraj';
-  return `minął ${-days} dni temu`;
+  if (days === 0) return tr('common.today');
+  if (days === 1) return tr('tax.tomorrow');
+  if (days > 0) return tr('tax.inDays', { days });
+  if (days === -1) return tr('tax.yesterday');
+  return tr('tax.daysAgo', { days: -days });
 }
 
 /** Days before a tax date for the reminder asked for beside it. */

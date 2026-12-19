@@ -17,14 +17,28 @@ import {
 } from '../../ui';
 import { LimitCard } from './limit-card';
 import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } from './relief-model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Tax dates of the year and the IKE, IKZE and PPK of each person the viewer may see. */
 @Component({
   selector: 'app-relief-section',
-  imports: [Avatar, Button, Card, DayPipe, Details, Icon, LimitCard, Meter, MoneyPipe, Notice, Pill],
+  imports: [
+    TranslocoPipe,
+    Avatar,
+    Button,
+    Card,
+    DayPipe,
+    Details,
+    Icon,
+    LimitCard,
+    Meter,
+    MoneyPipe,
+    Notice,
+    Pill,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card [heading]="'Terminy ' + data().year">
+    <ui-card [heading]="'tax.terms' | transloco: { year: data().year }">
       <ol class="terms">
         @for (t of data().terms; track t.date) {
           <li [class.past]="t.days < 0" data-testid="term">
@@ -40,15 +54,15 @@ import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } fr
             @if (t.days >= 0) {
               @if (reminderOf(t.date); as r) {
                 <span class="remind" data-testid="term-reminder">
-                  <ui-pill kind="ok">Przypomnimy {{ r.day | day }}</ui-pill>
+                  <ui-pill kind="ok">{{ 'tax.willRemindOn' | transloco: { day: (r.day | day) } }}</ui-pill>
                   <button
                     uiButton="link"
                     [small]="true"
                     type="button"
-                    [attr.aria-label]="'Cofnij przypomnienie: ' + t.text"
+                    [attr.aria-label]="'tax.undoReminder' | transloco: { text: t.text }"
                     (click)="undo(r.id)"
                   >
-                    Cofnij
+                    {{ 'common.undo' | transloco }}
                   </button>
                 </span>
               } @else {
@@ -60,7 +74,9 @@ import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } fr
                     [busy]="saving() === t.date"
                     (click)="remind(t)"
                   >
-                    <ui-icon name="bell" [size]="16" />Przypomnij {{ remindDay(t.date, data().today) | day }}
+                    <ui-icon name="bell" [size]="16" />{{
+                      'tax.remindOn' | transloco: { date: (remindDay(t.date, data().today) | day) }
+                    }}
                   </button>
                 </span>
               }
@@ -74,10 +90,19 @@ import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } fr
     </ui-card>
 
     @for (p of data().people; track p.id) {
-      <section class="person" [attr.aria-label]="p.me ? 'Twoje konta z ulgą' : 'Konta z ulgą: ' + p.name">
+      <section
+        class="person"
+        [attr.aria-label]="
+          p.me
+            ? ('tax.yourReliefAccounts' | transloco)
+            : ('tax.reliefAccountsOf' | transloco: { name: p.name })
+        "
+      >
         @if (several()) {
           <h3 class="who">
-            <ui-avatar [name]="p.name" [tone]="p.tone" [size]="28" />{{ p.me ? p.name + ' (Ty)' : p.name }}
+            <ui-avatar [name]="p.name" [tone]="p.tone" [size]="28" />{{
+              p.me ? ('tax.personYou' | transloco: { name: p.name }) : p.name
+            }}
           </h3>
         }
         <div class="grid">
@@ -94,19 +119,22 @@ import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } fr
             />
           }
           @for (a of p.ppk; track a.id) {
-            <ui-card [heading]="'PPK · ' + a.name" [attr.data-testid]="'ppk-' + a.id">
+            <ui-card
+              [heading]="'tax.ppkNamed' | transloco: { name: a.name }"
+              [attr.data-testid]="'ppk-' + a.id"
+            >
               @if (a.value !== null) {
                 <p class="value">
                   <strong class="num nowrap">{{ a.value | money }}</strong>
-                  <span class="meta">wartość dziś</span>
+                  <span class="meta">{{ 'tax.valueToday' | transloco }}</span>
                 </p>
               }
               <table class="split">
                 <thead>
                   <tr>
-                    <th scope="col">Kto wpłaca</th>
-                    <th scope="col" class="right">W {{ data().year }}</th>
-                    <th scope="col" class="right">Razem</th>
+                    <th scope="col">{{ 'tax.whoPays' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'tax.inYear' | transloco: { year: data().year } }}</th>
+                    <th scope="col" class="right">{{ 'common.total' | transloco }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -119,60 +147,76 @@ import { inDays, PAYER_NAMES, type Payer, type Relief, remindDay, type Term } fr
                   }
                 </tbody>
               </table>
-              <p class="meta">PPK nie ma rocznego limitu i nie wchodzi do sumy oszczędności na Pulpicie.</p>
-              <ui-details label="Skąd podział">
+              <p class="meta">{{ 'tax.ppkNote' | transloco }}</p>
+              <ui-details [label]="'tax.whereSplit' | transloco">
                 <p>
-                  Wpłata dodana ręcznie ma zapisane, kto ją zrobił. Wpłatę z pliku rozpoznajemy po opisie:
-                  „pracodawca” to pracodawca, „dopłata” to państwo, reszta to wpłaty pracownika.
+                  {{ 'tax.splitExplained' | transloco }}
                 </p>
                 <p>
-                  Państwo dopłaca {{ data().ppk.welcome | money }} na powitanie i
-                  {{ data().ppk.annual | money }}
-                  co roku, gdy wpłaty były wystarczające.
+                  {{
+                    'tax.statePays'
+                      | transloco
+                        : { welcome: (data().ppk.welcome | money), annual: (data().ppk.annual | money) }
+                  }}
                 </p>
               </ui-details>
             </ui-card>
           }
           @if (data().oki; as o) {
             @for (a of p.oki; track a.id) {
-              <ui-card [heading]="'OKI · ' + a.name" [attr.data-testid]="'oki-' + a.id">
+              <ui-card
+                [heading]="'tax.okiNamed' | transloco: { name: a.name }"
+                [attr.data-testid]="'oki-' + a.id"
+              >
                 <p class="value">
                   <strong class="num nowrap">{{ a.value | money }}</strong>
-                  <span class="meta">wartość dziś</span>
+                  <span class="meta">{{ 'tax.valueToday' | transloco }}</span>
                 </p>
                 <ui-meter [parts]="okiBar(a.value, o.investments)" />
                 <p [class.over]="a.above > 0">
                   @if (a.above > 0) {
-                    Ponad próg o {{ a.above | money }}: od nadwyżki podatek od wartości{{
-                      o.rate ? ', ' + pct(o.rate) + ' w ' + data().year : ''
-                    }}.
+                    {{
+                      'tax.aboveThreshold'
+                        | transloco
+                          : {
+                              above: (a.above | money),
+                              more: o.rate
+                                ? ('tax.rateInYear' | transloco: { rate: pct(o.rate), year: data().year })
+                                : '',
+                            }
+                    }}
                   } @else {
-                    Mieści się w progu {{ o.investments | money }} bez podatku.
+                    {{ 'tax.withinThreshold' | transloco: { investments: (o.investments | money) } }}
                   }
                 </p>
               </ui-card>
             }
             @if (p.me && !p.oki.length) {
               <ui-card
-                [heading]="okiStarted() ? 'Nie masz jeszcze OKI' : 'OKI od ' + (o.start | day)"
+                [heading]="
+                  okiStarted()
+                    ? ('tax.noOki' | transloco)
+                    : ('tax.okiSince' | transloco: { start: (o.start | day) })
+                "
                 data-testid="oki-info"
               >
                 <p>
-                  Osobiste Konto Inwestycyjne: zamiast 19% podatku od zysków podatek od wartości konta ponad
-                  próg. Do {{ o.investments | money }} inwestycji (w tym do {{ o.savings | money }}
-                  oszczędności) bez podatku.
+                  {{
+                    'tax.okiText'
+                      | transloco: { investments: (o.investments | money), savings: (o.savings | money) }
+                  }}
                 </p>
                 @if (o.rate) {
-                  <p class="meta">Podatek od nadwyżki w {{ data().year }}: {{ pct(o.rate) }} wartości.</p>
+                  <p class="meta">{{ 'tax.okiTax' | transloco: { year: data().year, rate: pct(o.rate) } }}</p>
                 }
-                <a [href]="o.url" target="_blank" rel="noopener">Ustawa o OKI</a>
+                <a [href]="o.url" target="_blank" rel="noopener">{{ 'tax.okiAct' | transloco }}</a>
               </ui-card>
             }
           }
         </div>
       </section>
     } @empty {
-      <p class="meta">Nie widzisz żadnego rachunku IKE, IKZE ani PPK.</p>
+      <p class="meta">{{ 'tax.noReliefAccounts' | transloco }}</p>
     }
   `,
   styles: `

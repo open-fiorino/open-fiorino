@@ -8,6 +8,7 @@ import { type FeatureId, Features, PILLARS } from '../../core/features';
 import { Actions, Art, Button, Card, Field, Form, Icon, UiInput } from '../../ui';
 import { BankImport } from '../import/bank-import';
 import { BrokerImport } from '../import/broker-import';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /**
  * First run after sign-up: the household's name, the pillars to use, then the first file of the first pillar.
@@ -16,6 +17,7 @@ import { BrokerImport } from '../import/broker-import';
 @Component({
   selector: 'app-start-page',
   imports: [
+    TranslocoPipe,
     Actions,
     Art,
     BankImport,
@@ -33,16 +35,18 @@ import { BrokerImport } from '../import/broker-import';
   template: `
     <main>
       <header>
-        <div class="brand"><img src="favicon.svg" width="32" height="32" alt="" /><span>Bilans</span></div>
-        <a uiButton="link" routerLink="/">Dokończę później</a>
+        <div class="brand">
+          <img src="favicon.svg" width="32" height="32" alt="" /><span>{{ 'common.brand' | transloco }}</span>
+        </div>
+        <a uiButton="link" routerLink="/">{{ 'start.finishLater' | transloco }}</a>
       </header>
       @if (canWrite()) {
-        <ol class="steps" aria-label="Kroki">
+        <ol class="steps" [attr.aria-label]="'start.steps' | transloco">
           <li [class.on]="step() === 1" [attr.aria-current]="step() === 1 ? 'step' : null">
-            1. Dom i filary
+            {{ 'start.stepHousehold' | transloco }}
           </li>
           <li [class.on]="step() === 2" [attr.aria-current]="step() === 2 ? 'step' : null">
-            2. Pierwszy import
+            {{ 'start.stepImport' | transloco }}
           </li>
         </ol>
       }
@@ -51,22 +55,22 @@ import { BrokerImport } from '../import/broker-import';
         <form [uiForm]="form" (submitted)="next()">
           <ui-card>
             @if (auth.user(); as u) {
-              <p class="meta">Konto założone: {{ u.email }}</p>
+              <p class="meta">{{ 'start.accountCreated' | transloco: { email: u.email } }}</p>
             }
             @if (owner()) {
-              <h1>Jak się nazywa Wasz dom?</h1>
-              <ui-field label="Nazwa domu" hint="Zmienisz w każdej chwili w Ustawieniach">
+              <h1>{{ 'start.householdQuestion' | transloco }}</h1>
+              <ui-field
+                [label]="'start.householdName' | transloco"
+                [hint]="'start.householdNameHint' | transloco"
+              >
                 <input uiInput name="household" maxlength="60" [(ngModel)]="household" />
               </ui-field>
             } @else {
-              <h1>Wasz dom: {{ auth.user()?.household }}</h1>
+              <h1>{{ 'start.yourHousehold' | transloco: { household: auth.user()?.household } }}</h1>
             }
           </ui-card>
-          <ui-card
-            heading="Czym się zajmiecie?"
-            lead="Wybierzcie jeden filar albo kilka. Menu pokaże tylko je; resztę włączycie w Ustawieniach."
-          >
-            <div class="sources" role="group" aria-label="Filary">
+          <ui-card [heading]="'start.pillarsQuestion' | transloco" [lead]="'start.pillarsText' | transloco">
+            <div class="sources" role="group" [attr.aria-label]="'start.pillars' | transloco">
               @for (p of pillars; track p.id) {
                 <button
                   type="button"
@@ -89,8 +93,8 @@ import { BrokerImport } from '../import/broker-import';
             </div>
           </ui-card>
           <ui-actions
-            ><button uiButton [busy]="form.busy()">Dalej</button>
-            <a uiButton="secondary" routerLink="/">Pomiń</a>
+            ><button uiButton [busy]="form.busy()">{{ 'start.next' | transloco }}</button>
+            <a uiButton="secondary" routerLink="/">{{ 'start.skip' | transloco }}</a>
           </ui-actions>
         </form>
       } @else {
@@ -102,9 +106,9 @@ import { BrokerImport } from '../import/broker-import';
           }
           <ui-actions>
             <button uiButton="secondary" type="button" (click)="step.set(1)">
-              <ui-icon name="left" />Wstecz
+              <ui-icon name="left" />{{ 'start.back' | transloco }}
             </button>
-            <a uiButton="secondary" routerLink="/">Pomiń</a>
+            <a uiButton="secondary" routerLink="/">{{ 'start.skip' | transloco }}</a>
           </ui-actions>
         </div>
       }

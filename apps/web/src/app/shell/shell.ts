@@ -10,10 +10,13 @@ import { Avatar, Button, Dialog, Icon, Notice, Pill, plural } from '../ui';
 import { at, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../core/i18n';
 
 @Component({
   selector: 'app-shell',
   imports: [
+    TranslocoPipe,
     Avatar,
     RouterOutlet,
     RouterLink,
@@ -29,11 +32,14 @@ import { Search } from './search';
   host: { '(document:keydown)': 'shortcut($event)', '[attr.data-pillar]': 'pillar()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="skip" href="#content" (click)="$event.preventDefault(); main.focus()">Przejdź do treści</a>
-    <nav class="side" aria-label="Główna nawigacja">
+    <a class="skip" href="#content" (click)="$event.preventDefault(); main.focus()">{{
+      'shell.skipToContent' | transloco
+    }}</a>
+    <nav class="side" [attr.aria-label]="'shell.mainNavigation' | transloco">
       <a class="brand" routerLink="/"
         ><img src="favicon.svg" width="32" height="32" alt="" /><span
-          >Bilans<small [title]="user()?.household ?? ''">{{ user()?.household }}</small></span
+          >{{ 'common.brand' | transloco
+          }}<small [title]="user()?.household ?? ''">{{ user()?.household }}</small></span
         ></a
       >
       <app-whose />
@@ -102,8 +108,8 @@ import { Search } from './search';
           <button
             uiButton="icon"
             type="button"
-            aria-label="Wyloguj się"
-            title="Wyloguj się"
+            [attr.aria-label]="'shell.signOut' | transloco"
+            [title]="'shell.signOut' | transloco"
             (click)="auth.logout()"
           >
             <ui-icon name="logout" />
@@ -114,29 +120,49 @@ import { Search } from './search';
     <main #main id="content" tabindex="-1" [attr.data-pillar]="pillar()">
       <div class="top">
         <button type="button" class="find" aria-keyshortcuts="Control+K Meta+K" (click)="searching.set(true)">
-          <ui-icon name="search" /><span>Szukaj albo zapytaj…</span><kbd>{{ keys }}</kbd>
+          <ui-icon name="search" /><span>{{ 'shell.searchPrompt' | transloco }}</span
+          ><kbd>{{ keys }}</kbd>
         </button>
       </div>
       @if (offHere(); as f) {
         <ui-notice class="switch" data-testid="feature-off">
           <p>
-            {{ f.kind === 'pillar' ? 'Filar' : 'Dodatek' }} „{{ f.label }}” jest wyłączony, więc tego ekranu
-            nie ma w menu. Dane zostają.
+            {{
+              'shell.featureOff'
+                | transloco
+                  : {
+                      word: f.kind === 'pillar' ? ('shell.pillar' | transloco) : ('shell.addon' | transloco),
+                      label: f.label,
+                    }
+            }}
           </p>
           <button uiButton="secondary" [small]="true" type="button" (click)="turnOn(f.id)">
-            Włącz {{ f.label }}
+            {{ 'shell.turnOnFeature' | transloco: { label: f.label } }}
           </button>
         </ui-notice>
       }
       @for (f of proposals(); track f.id) {
         <ui-notice class="switch" kind="warning" data-testid="feature-proposal">
           <p>
-            Przybyły dane z wyłączonego {{ f.kind === 'pillar' ? 'filaru' : 'dodatku' }} „{{ f.label }}”.
-            Włączyć go, żeby był w menu i na Pulpicie?
+            {{
+              'shell.dataForFeatureOff'
+                | transloco
+                  : {
+                      word:
+                        f.kind === 'pillar'
+                          ? ('shell.pillarGenitive' | transloco)
+                          : ('shell.addonGenitive' | transloco),
+                      label: f.label,
+                    }
+            }}
           </p>
           <span class="row">
-            <button uiButton [small]="true" type="button" (click)="turnOn(f.id)">Włącz {{ f.label }}</button>
-            <button uiButton="link" [small]="true" type="button" (click)="notNow(f.id)">Nie teraz</button>
+            <button uiButton [small]="true" type="button" (click)="turnOn(f.id)">
+              {{ 'shell.turnOnFeature' | transloco: { label: f.label } }}
+            </button>
+            <button uiButton="link" [small]="true" type="button" (click)="notNow(f.id)">
+              {{ 'shell.notNow' | transloco }}
+            </button>
           </span>
         </ui-notice>
       }
@@ -145,7 +171,7 @@ import { Search } from './search';
       }
       <router-outlet />
     </main>
-    <nav class="bar" aria-label="Nawigacja">
+    <nav class="bar" [attr.aria-label]="'shell.navigation' | transloco">
       @for (i of bar(); track i.path) {
         <a [routerLink]="i.path" routerLinkActive="on" ariaCurrentWhenActive="page"
           ><ui-icon [name]="i.icon" [size]="22" /><span>{{ i.label }}</span>
@@ -158,14 +184,14 @@ import { Search } from './search';
         </a>
       }
       <button type="button" (click)="more.set(true)">
-        <ui-icon name="more" [size]="22" /><span>Więcej</span>
+        <ui-icon name="more" [size]="22" /><span>{{ 'shell.more' | transloco }}</span>
       </button>
     </nav>
-    <ui-dialog [heading]="user()?.household ?? 'Menu'" [(open)]="more">
+    <ui-dialog [heading]="user()?.household ?? ('shell.menu' | transloco)" [(open)]="more">
       <div class="sheet">
         <app-whose />
         <button type="button" (click)="more.set(false); searching.set(true)">
-          <ui-icon name="search" />Szukaj albo zapytaj
+          <ui-icon name="search" />{{ 'shell.searchOrAsk' | transloco }}
         </button>
       </div>
       @for (g of rest(); track g.heading ?? g.items[0]?.path) {
@@ -200,7 +226,8 @@ import { Search } from './search';
           ><ui-icon [name]="feedback.icon" />{{ feedback.label }}</a
         >
         <button type="button" (click)="more.set(false); auth.logout()">
-          <ui-icon name="logout" />Wyloguj się <span class="meta mail">{{ user()?.email }}</span>
+          <ui-icon name="logout" />{{ 'shell.signOut' | transloco }}
+          <span class="meta mail">{{ user()?.email }}</span>
         </button>
       </div>
     </ui-dialog>
@@ -544,7 +571,7 @@ export class Shell {
   protected readonly features = inject(Features);
   protected readonly more = signal(false);
   protected readonly searching = signal(false);
-  protected readonly keys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl+K';
+  protected readonly keys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : tr('shell.shortcutKey');
   private readonly router = inject(Router);
   /** Every navigation also asks again for the layout, so data added elsewhere shows its proposal. */
   private readonly url = toSignal(
@@ -592,7 +619,7 @@ export class Shell {
   });
   protected readonly dueCount = computed(() => this.reminders.state()?.due.length ?? 0);
   protected remindersText(n: number) {
-    return plural(n, 'przypomnienie', 'przypomnienia', 'przypomnień');
+    return plural(n, 'shell.reminderCount');
   }
   /** A screen opened by its address while its pillar or add-on is off: it still works and offers to switch on. */
   protected readonly offHere = computed(() => {

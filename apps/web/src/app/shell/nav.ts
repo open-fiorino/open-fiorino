@@ -1,5 +1,6 @@
 import type { FeatureId } from '../core/features';
 import type { IconName } from '../ui';
+import { tr } from '../core/i18n';
 
 export interface NavItem {
   path: string;
@@ -15,32 +16,32 @@ export interface NavItem {
 
 /** Tabs of the sections, the first at the section's own address. */
 export const BUDGET_TABS = [
-  { path: '/budget', label: 'Przegląd' },
-  { path: '/budget/spending', label: 'Wydatki' },
-  { path: '/budget/flow', label: 'Przepływy' },
+  { path: '/budget', label: tr('shell.overview') },
+  { path: '/budget/spending', label: tr('common.spending') },
+  { path: '/budget/flow', label: tr('shell.flow') },
 ];
 export const TRANSACTION_TABS = [
-  { path: '/transactions', label: 'Lista' },
-  { path: '/transactions/accounts', label: 'Konta' },
-  { path: '/transactions/rules', label: 'Reguły' },
+  { path: '/transactions', label: tr('common.list') },
+  { path: '/transactions/accounts', label: tr('common.accounts') },
+  { path: '/transactions/rules', label: tr('shell.rules') },
 ];
 export const LOAN_TABS = [
-  { path: '/loans', label: 'Kredyty' },
-  { path: '/loans/plan', label: 'Plan spłaty' },
+  { path: '/loans', label: tr('common.loans') },
+  { path: '/loans/plan', label: tr('shell.payoffPlan') },
 ];
 export const BILL_TABS = [
-  { path: '/bills', label: 'Kalendarz' },
-  { path: '/bills/regular', label: 'Stałe płatności' },
-  { path: '/bills/balance', label: 'Prognoza salda' },
+  { path: '/bills', label: tr('common.calendar') },
+  { path: '/bills/regular', label: tr('common.regularPayments') },
+  { path: '/bills/balance', label: tr('shell.balanceForecast') },
 ];
 export const INVESTMENT_TABS = [
-  { path: '/investments', label: 'Przegląd' },
-  { path: '/investments/assets', label: 'Aktywa' },
-  { path: '/investments/operations', label: 'Operacje' },
-  { path: '/investments/results', label: 'Wyniki' },
-  { path: '/investments/dividends', label: 'Dywidendy' },
-  { path: '/investments/mix', label: 'Skład' },
-  { path: '/investments/accounts', label: 'Rachunki' },
+  { path: '/investments', label: tr('shell.overview') },
+  { path: '/investments/assets', label: tr('shell.assets') },
+  { path: '/investments/operations', label: tr('shell.operations') },
+  { path: '/investments/results', label: tr('shell.results') },
+  { path: '/investments/dividends', label: tr('shell.dividends') },
+  { path: '/investments/mix', label: tr('shell.mix') },
+  { path: '/investments/accounts', label: tr('shell.brokerAccounts') },
 ];
 
 /** Accents of the pillars in `styles.css`. */
@@ -62,72 +63,78 @@ export interface NavGroup {
 export const NAV: NavGroup[] = [
   {
     items: [
-      { path: '/dashboard', label: 'Pulpit', icon: 'dashboard', phone: true },
-      { path: '/reports', label: 'Raporty', icon: 'bars', feature: 'reports' },
-      { path: '/ask', label: 'Zapytaj Bilans', icon: 'chat', feature: 'chat' },
+      { path: '/dashboard', label: tr('shell.dashboard'), icon: 'dashboard', phone: true },
+      { path: '/reports', label: tr('shell.reports'), icon: 'bars', feature: 'reports' },
+      { path: '/ask', label: tr('shell.ask'), icon: 'chat', feature: 'chat' },
     ],
   },
   {
-    heading: 'Oszczędzanie',
+    heading: tr('shell.saving'),
     icon: 'envelope',
     pillar: 'saving',
     feature: 'saving',
     also: '/savings',
-    settings: { path: '/settings/savings', label: 'Ustawienia Oszczędzania', icon: 'settings' },
+    settings: { path: '/settings/savings', label: tr('common.savingSettings'), icon: 'settings' },
     items: [
-      { path: '/budget', label: 'Budżet', icon: 'bars', feature: 'saving', tabs: BUDGET_TABS },
-      { path: '/envelopes', label: 'Koperty', icon: 'envelope', phone: true, feature: 'saving' },
+      { path: '/budget', label: tr('common.budget'), icon: 'bars', feature: 'saving', tabs: BUDGET_TABS },
+      { path: '/envelopes', label: tr('common.envelopes'), icon: 'envelope', phone: true, feature: 'saving' },
       {
         path: '/transactions',
-        label: 'Transakcje',
+        label: tr('common.transactions'),
         icon: 'list',
         phone: true,
         feature: 'saving',
         tabs: TRANSACTION_TABS,
       },
-      { path: '/savings/jars', label: 'Skarbonki', icon: 'jar', feature: 'saving' },
+      { path: '/savings/jars', label: tr('common.jars'), icon: 'jar', feature: 'saving' },
     ],
   },
   {
-    heading: 'Inwestowanie',
+    heading: tr('shell.investing'),
     icon: 'chart',
     pillar: 'investing',
     feature: 'investing',
-    settings: { path: '/settings/investing', label: 'Ustawienia Inwestowania', icon: 'settings' },
+    settings: { path: '/settings/investing', label: tr('common.investingSettings'), icon: 'settings' },
     items: [
       {
         path: '/investments',
-        label: 'Inwestycje',
+        label: tr('common.investments'),
         icon: 'chart',
         phone: true,
         feature: 'investing',
         tabs: INVESTMENT_TABS,
       },
-      { path: '/tax', label: 'Podatki', icon: 'receipt', feature: 'tax' },
+      { path: '/tax', label: tr('shell.taxes'), icon: 'receipt', feature: 'tax' },
     ],
   },
   {
-    heading: 'Zobowiązania',
+    heading: tr('shell.debts'),
     icon: 'home',
     pillar: 'debts',
     feature: 'loans',
-    settings: { path: '/settings/debts', label: 'Ustawienia Zobowiązań', icon: 'settings' },
+    settings: { path: '/settings/debts', label: tr('common.debtSettings'), icon: 'settings' },
     items: [
-      { path: '/loans', label: 'Kredyty', icon: 'home', feature: 'loans', tabs: LOAN_TABS },
-      { path: '/bills', label: 'Rachunki', icon: 'receipt', feature: 'loans', tabs: BILL_TABS },
-      { path: '/businesses', label: 'Firmy', icon: 'briefcase', feature: 'business' },
+      { path: '/loans', label: tr('common.loans'), icon: 'home', feature: 'loans', tabs: LOAN_TABS },
+      {
+        path: '/bills',
+        label: tr('shell.brokerAccounts'),
+        icon: 'receipt',
+        feature: 'loans',
+        tabs: BILL_TABS,
+      },
+      { path: '/businesses', label: tr('shell.businesses'), icon: 'briefcase', feature: 'business' },
     ],
   },
   {
     items: [
-      { path: '/import', label: 'Import', icon: 'import' },
-      { path: '/household', label: 'Domownicy', icon: 'users' },
-      { path: '/settings', label: 'Ustawienia', icon: 'settings' },
+      { path: '/import', label: tr('shell.import'), icon: 'import' },
+      { path: '/household', label: tr('shell.household'), icon: 'users' },
+      { path: '/settings', label: tr('common.settings'), icon: 'settings' },
     ],
   },
 ];
 
-export const FEEDBACK: NavItem = { path: '/feedback', label: 'Feedback', icon: 'help' };
+export const FEEDBACK: NavItem = { path: '/feedback', label: tr('common.feedback'), icon: 'help' };
 
 export const at = (url: string, path: string) => {
   const here = url.split(/[?#]/)[0] ?? '';

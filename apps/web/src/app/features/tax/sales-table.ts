@@ -1,23 +1,25 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { DayPipe, money, MoneyPipe, QuantityPipe, shortDay, Table } from '../../ui';
 import type { Rate, Sale } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Every sale with the purchases FIFO took it from and the NBP rates used. */
 @Component({
   selector: 'app-sales-table',
-  imports: [DayPipe, MoneyPipe, QuantityPipe, Table],
+  imports: [TranslocoPipe, DayPipe, MoneyPipe, QuantityPipe, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table>
       <table>
         <thead>
           <tr>
-            <th scope="col">Sprzedaż</th>
-            <th scope="col">Z zakupów</th>
-            <th scope="col" class="right">Ilość</th>
-            <th scope="col" class="right">Przychód</th>
-            <th scope="col" class="right">Koszt</th>
-            <th scope="col" class="right">Wynik</th>
+            <th scope="col">{{ 'tax.sale' | transloco }}</th>
+            <th scope="col">{{ 'tax.fromBuys' | transloco }}</th>
+            <th scope="col" class="right">{{ 'tax.quantity' | transloco }}</th>
+            <th scope="col" class="right">{{ 'tax.revenue' | transloco }}</th>
+            <th scope="col" class="right">{{ 'tax.cost' | transloco }}</th>
+            <th scope="col" class="right">{{ 'tax.result' | transloco }}</th>
           </tr>
         </thead>
         <tbody>
@@ -28,22 +30,31 @@ import type { Rate, Sale } from './model';
                 <strong class="name">{{ s.name || s.symbol }} ({{ s.symbol }})</strong>
                 <span class="meta">{{ s.account }}{{ rateText(s.amount, s.currency, s.rate) }}</span>
               </td>
-              <td data-label="Z zakupów">
+              <td [attr.data-label]="'tax.fromBuys' | transloco">
                 <div>
                   @for (b of s.bought; track $index) {
-                    <span class="meta lot"
-                      >{{ b.date | day }}: {{ b.quantity | qty }} szt. za
-                      {{ abs(b.amount) | money: '' : b.currency
-                      }}{{ rateText(b.amount, b.currency, b.rate, true) }}</span
-                    >
+                    <span class="meta lot">{{
+                      'tax.buyLine'
+                        | transloco
+                          : {
+                              date: (b.date | day),
+                              quantity: (b.quantity | qty),
+                              amount: (abs(b.amount) | money: '' : b.currency),
+                              rate: rateText(b.amount, b.currency, b.rate, true),
+                            }
+                    }}</span>
                   }
                   @if (s.fees) {
-                    <span class="meta lot">prowizje {{ s.fees | money }}</span>
+                    <span class="meta lot">{{ 'tax.feesOf' | transloco: { fees: (s.fees | money) } }}</span>
                   }
                 </div>
               </td>
-              <td class="right num nowrap" data-label="Ilość">{{ s.quantity | qty }}</td>
-              <td class="right num nowrap" data-label="Przychód">{{ s.revenue | money }}</td>
+              <td class="right num nowrap" [attr.data-label]="'tax.quantity' | transloco">
+                {{ s.quantity | qty }}
+              </td>
+              <td class="right num nowrap" [attr.data-label]="'tax.revenue' | transloco">
+                {{ s.revenue | money }}
+              </td>
               <td class="right num nowrap" data-label="Koszt">{{ s.cost | money }}</td>
               <td
                 class="right num nowrap"
@@ -58,8 +69,10 @@ import type { Rate, Sale } from './model';
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row" colspan="3">Razem, jak w polach formularza</th>
-            <td class="right num nowrap" data-label="Przychód" data-sum="revenue">{{ revenue() | money }}</td>
+            <th scope="row" colspan="3">{{ 'tax.totalAsForm' | transloco }}</th>
+            <td class="right num nowrap" [attr.data-label]="'tax.revenue' | transloco" data-sum="revenue">
+              {{ revenue() | money }}
+            </td>
             <td class="right num nowrap" data-label="Koszt" data-sum="cost">{{ cost() | money }}</td>
             <td class="right num nowrap" data-label="Wynik">{{ revenue() - cost() | money: 'sign' }}</td>
           </tr>
@@ -109,7 +122,7 @@ export class SalesTable {
     const r = rate.rate.toLocaleString('pl-PL', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
     const at = shortDay(rate.date);
     return short
-      ? `, kurs ${r} z ${at}`
-      : `, ${money(Math.abs(amount), { currency })} po kursie NBP ${r} z ${at}`;
+      ? tr('tax.rateOn', { rate: r, at })
+      : tr('tax.nbpRateOn', { amount: money(Math.abs(amount), { currency }), rate: r, at });
   }
 }

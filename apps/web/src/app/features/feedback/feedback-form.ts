@@ -5,27 +5,29 @@ import { Submit } from '../../core/submit';
 import { Actions, Button, Card, Field, Form, Icon, type Option, Segmented, UiInput } from '../../ui';
 import { type Item, type Kind, KINDS, TITLE_LABEL, voteLabel } from './model';
 import { debounce } from '../../core/debounce';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 const VISIBILITY: Option<boolean>[] = [
-  { value: true, label: 'Wszyscy na serwerze' },
-  { value: false, label: 'Tylko administrator' },
+  { value: true, label: tr('feedback.everyone') },
+  { value: false, label: tr('feedback.adminOnly') },
 ];
 
 /** "Napisz do nas": kind, title with similar reports to vote on instead, details and who sees it. */
 @Component({
   selector: 'app-feedback-form',
-  imports: [Actions, Button, Card, Field, Form, FormsModule, Icon, Segmented, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Card, Field, Form, FormsModule, Icon, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Napisz do nas">
+    <ui-card [heading]="'feedback.writeToUs' | transloco">
       <form [uiForm]="form" (submitted)="send()">
-        <ui-segmented label="Rodzaj" [options]="kinds" [(value)]="kind" />
+        <ui-segmented [label]="'common.kind' | transloco" [options]="kinds" [(value)]="kind" />
         <ui-field [label]="titleLabel()">
           <input uiInput name="title" required minlength="5" maxlength="120" [(ngModel)]="title" />
         </ui-field>
         @if (similar.value()?.length) {
-          <div class="similar" role="group" aria-label="Podobne zgłoszenia">
-            <p>Podobne już jest. Zagłosuj zamiast dublować:</p>
+          <div class="similar" role="group" [attr.aria-label]="'feedback.similar' | transloco">
+            <p>{{ 'feedback.similarText' | transloco }}</p>
             @for (s of similar.value(); track s.id) {
               <button
                 uiButton="secondary"
@@ -41,22 +43,22 @@ const VISIBILITY: Option<boolean>[] = [
             }
           </div>
         }
-        <ui-field label="Opisz dokładniej" hint="Nie wpisuj kwot ani numerów kont.">
+        <ui-field [label]="'feedback.describe' | transloco" [hint]="'feedback.describeHint' | transloco">
           <textarea uiInput name="body" rows="4" maxlength="2000" [(ngModel)]="body"></textarea>
         </ui-field>
         <div class="who">
-          <ui-segmented label="Kto zobaczy" [options]="visibility" [(value)]="isPublic" />
+          <ui-segmented
+            [label]="'feedback.whoSees' | transloco"
+            [options]="visibility"
+            [(value)]="isPublic"
+          />
           <p class="meta">
-            {{
-              isPublic()
-                ? 'Inni na tym serwerze zobaczą je bez Twojego imienia i mogą zagłosować.'
-                : 'Zobaczy je tylko administrator, czyli pierwsze konto. Dobre przy problemach z Twoimi danymi.'
-            }}
+            {{ isPublic() ? ('feedback.publicHint' | transloco) : ('feedback.privateHint' | transloco) }}
           </p>
         </div>
         <ui-actions class="wide">
           <button uiButton type="submit" [busy]="form.busy()">
-            {{ isPublic() ? 'Opublikuj' : 'Wyślij do administratora' }}
+            {{ isPublic() ? ('feedback.publish' | transloco) : ('feedback.sendToAdmin' | transloco) }}
           </button>
         </ui-actions>
       </form>
@@ -155,11 +157,7 @@ export class FeedbackForm {
     if (!(await this.form.run(async () => (item = await this.api.post<Item>('feedback', body))))) return;
     this.title.set('');
     this.body.set('');
-    this.form.success.set(
-      item!.public
-        ? 'Dziękujemy! Zgłoszenie jest na liście publicznej.'
-        : 'Dziękujemy! Odpowiedź pojawi się w zakładce Moje.',
-    );
+    this.form.success.set(item!.public ? tr('feedback.thanksPublic') : tr('feedback.thanksPrivate'));
     this.sent.emit(item!);
   }
 }

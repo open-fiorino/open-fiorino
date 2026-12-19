@@ -19,6 +19,8 @@ import {
 } from '../../ui';
 import type { BankAccount } from '../transactions/model';
 import { type ColumnField, ColumnMap } from './column-map';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 interface Mapping {
   headerRows: number;
@@ -69,6 +71,7 @@ const SHOWN = 8;
 @Component({
   selector: 'app-bank-import',
   imports: [
+    TranslocoPipe,
     Button,
     Card,
     ColumnMap,
@@ -110,11 +113,11 @@ export class BankImport {
     return p?.needsMapping ? p.grid : null;
   });
   protected readonly fields: ColumnField<keyof Mapping>[] = [
-    { key: 'date', label: 'Kolumna z datą' },
-    { key: 'amount', label: 'Kolumna z kwotą' },
-    { key: 'description', label: 'Kolumna z opisem' },
-    { key: 'counterparty', label: 'Nadawca lub odbiorca', optional: true },
-    { key: 'balance', label: 'Saldo po transakcji', optional: true },
+    { key: 'date', label: tr('import.dateColumn') },
+    { key: 'amount', label: tr('import.amountColumn') },
+    { key: 'description', label: tr('import.descriptionColumn') },
+    { key: 'counterparty', label: tr('import.counterparty'), optional: true },
+    { key: 'balance', label: tr('import.balanceAfter'), optional: true },
   ];
   protected readonly mapping = signal<Mapping>({
     headerRows: 1,
@@ -183,13 +186,13 @@ export class BankImport {
   }
 
   protected summary(r: Result): string {
-    const added = `Dodane: ${plural(r.rowsNew, 'transakcja', 'transakcje', 'transakcji')}.`;
-    const dup = r.rowsDup ? ` Pominięte, bo już były: ${r.rowsDup}.` : '';
-    const own = r.transfers ? ` Rozpoznane przelewy własne: ${r.transfers}.` : '';
-    return `${added}${dup}${own} Konto: ${r.accountName}.`;
+    const added = tr('import.addedTransactions', { count: plural(r.rowsNew, 'common.transactionCount') });
+    const dup = r.rowsDup ? tr('import.skippedDuplicates', { rowsDup: r.rowsDup }) : '';
+    const own = r.transfers ? tr('import.ownTransfers', { transfers: r.transfers }) : '';
+    return tr('import.bankResult', { added, dup, own, accountName: r.accountName });
   }
 
-  protected count = (n: number) => plural(n, 'operacja', 'operacje', 'operacji');
+  protected count = (n: number) => plural(n, 'import.operationCount');
   protected last4 = (p: Ready) => (p.account ? ` …${p.account.slice(-4)}` : '');
 
   private async load(accountId?: number) {

@@ -3,15 +3,22 @@ import { Auth } from '../../core/auth';
 import { Button, Card, type CompareRow, CompareBars, Details, Donut, money, percent } from '../../ui';
 import { PlanDialog, NoteDialog } from './mix-dialogs';
 import { CLASS_NAMES, type Mix, REGION_NAMES } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 const CURRENCY_NAMES: Record<string, string> = {
-  PLN: 'złotych',
-  USD: 'dolarach',
-  EUR: 'euro',
-  GBP: 'funtach',
-  CHF: 'frankach',
+  PLN: tr('investments.zlotyGenitive'),
+  USD: tr('investments.dollarsIn'),
+  EUR: tr('investments.eurosIn'),
+  GBP: tr('investments.poundsIn'),
+  CHF: tr('investments.francsIn'),
 };
-const CURRENCY_ONE: Record<string, string> = { USD: 'dolar', EUR: 'euro', GBP: 'funt', CHF: 'frank' };
+const CURRENCY_ONE: Record<string, string> = {
+  USD: tr('investments.dollar'),
+  EUR: tr('investments.euro'),
+  GBP: tr('investments.pound'),
+  CHF: tr('investments.franc'),
+};
 
 const share = (x: number) => percent(x);
 const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' pp');
@@ -19,66 +26,82 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
 /** Classes against the plan, then currencies and regions on one scale. */
 @Component({
   selector: 'app-mix-cards',
-  imports: [Button, Card, CompareBars, Details, Donut, NoteDialog, PlanDialog],
+  imports: [TranslocoPipe, Button, Card, CompareBars, Details, Donut, NoteDialog, PlanDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ui-card heading="Skład portfela" [lead]="classLead()">
+    <ui-card [heading]="'investments.mixTitle' | transloco" [lead]="classLead()">
       @if (canWrite()) {
         <button uiCardActions uiButton="secondary" [small]="true" type="button" (click)="planning.set(true)">
-          {{ mix().plan ? 'Zmień plan' : 'Ustal plan' }}
+          {{ mix().plan ? ('investments.changePlan' | transloco) : ('investments.makePlan' | transloco) }}
         </button>
       }
       <div class="parts">
         <ui-donut [slices]="slices()">
           <strong>{{ total() }}</strong>
-          <span class="meta">razem</span>
+          <span class="meta">{{ 'investments.totalInline' | transloco }}</span>
         </ui-donut>
-        <ui-compare-bars label="Skład portfela" previousName="plan" [rows]="classes()" [format]="share" />
+        <ui-compare-bars
+          [label]="'investments.mixTitle' | transloco"
+          previousName="plan"
+          [rows]="classes()"
+          [format]="share"
+        />
       </div>
       @if (unknownCash().length) {
         <p class="meta">
-          Wolnej gotówki nie liczymy na: {{ unknownCash().join(', ') }}. Historia tego rachunku jest niepełna:
-          brak wpłat albo sprzedano więcej, niż kupiono.
+          {{ 'investments.unknownCash' | transloco: { names: unknownCash().join(', ') } }}
         </p>
       }
-      <ui-details label="Jak czytać">
+      <ui-details [label]="'investments.howToRead' | transloco">
         <p>
-          Udział to wartość klasy w złotych po dzisiejszym kursie NBP podzielona przez wartość całego portfela
-          z wolną gotówką. Udziały zaokrąglamy tak, żeby dawały razem 100%.
+          {{ 'investments.shareExplained' | transloco }}
         </p>
         <p>
-          Pionowa kreska na pasku to plan, a liczba w punktach procentowych (pp) mówi, o ile udział różni się
-          od planu. Wolna gotówka to suma wszystkich operacji na rachunku; liczymy ją tylko przy pełnej
-          historii.
+          {{ 'investments.planExplained' | transloco }}
         </p>
       </ui-details>
     </ui-card>
 
-    <ui-card heading="Waluty i regiony" [lead]="currencyLead()">
+    <ui-card [heading]="'investments.currenciesAndRegions' | transloco" [lead]="currencyLead()">
       @if (canWrite()) {
         <button uiCardActions uiButton="secondary" [small]="true" type="button" (click)="noting.set(true)">
-          Klasy i regiony
+          {{ 'investments.classesAndRegions' | transloco }}
         </button>
       }
       <div class="two">
         <section>
-          <h3>Waluty</h3>
-          <ui-compare-bars label="Waluty" [rows]="currencies()" [format]="share" [max]="max()" />
+          <h3>{{ 'investments.currencies' | transloco }}</h3>
+          <ui-compare-bars
+            [label]="'investments.currencies' | transloco"
+            [rows]="currencies()"
+            [format]="share"
+            [max]="max()"
+          />
         </section>
         <section>
-          <h3>Regiony</h3>
-          <ui-compare-bars label="Regiony" [rows]="regions()" [format]="share" [max]="max()" />
+          <h3>{{ 'investments.regions' | transloco }}</h3>
+          <ui-compare-bars
+            [label]="'investments.regions' | transloco"
+            [rows]="regions()"
+            [format]="share"
+            [max]="max()"
+          />
         </section>
       </div>
       @if (unknownRegion().length) {
         <p class="meta">
-          Region nieznany: {{ unknownRegion().join(', ') }}. Fundusz nie ma regionu w źródle cen{{
-            canWrite() ? '; wpisz go w „Klasy i regiony”.' : '.'
+          {{
+            'investments.unknownRegion'
+              | transloco
+                : {
+                    names: unknownRegion().join(', '),
+                    hint: canWrite() ? ('investments.unknownRegionHint' | transloco) : '.',
+                  }
           }}
         </p>
       }
-      <p class="meta">Waluty liczymy z gotówką, regiony bez niej. Obie listy mają tę samą skalę.</p>
+      <p class="meta">{{ 'investments.regionsExplained' | transloco }}</p>
     </ui-card>
 
     @if (canWrite()) {
@@ -138,11 +161,17 @@ export class MixCards {
     const m = this.mix();
     const total = money(m.total, { digits: 0, currency: m.currency });
     if (!m.plan)
-      return this.canWrite() ? `Razem ${total}. Ustal plan, żeby zobaczyć odchylenia.` : `Razem ${total}.`;
+      return this.canWrite()
+        ? tr('investments.totalMakePlan', { total })
+        : tr('investments.totalOnly', { total });
     const worst = [...m.classes].sort((a, b) => Math.abs(b.deviation ?? 0) - Math.abs(a.deviation ?? 0))[0];
     return worst && Math.abs(worst.deviation ?? 0) >= 0.1
-      ? `Razem ${total}. Najdalej od planu: ${CLASS_NAMES[worst.key].toLowerCase()}, ${points(worst.deviation!)}.`
-      : `Razem ${total}. Zgodnie z planem.`;
+      ? tr('investments.farthestFromPlan', {
+          total,
+          toLowerCase: CLASS_NAMES[worst.key].toLowerCase(),
+          deviation: points(worst.deviation!),
+        })
+      : tr('investments.onPlan', { total });
   });
   protected readonly currencies = computed<CompareRow[]>(() =>
     this.mix().currencies.map((c) => ({ name: c.key, value: c.share, previous: null })),
@@ -158,10 +187,15 @@ export class MixCards {
   protected readonly currencyLead = computed(() => {
     const m = this.mix();
     const foreign = m.currencies.find((c) => c.key !== 'PLN');
-    if (!foreign) return 'Cały portfel w złotych.';
+    if (!foreign) return tr('investments.wholeInZloty');
     const name = CURRENCY_NAMES[foreign.key] ?? foreign.key;
-    const one = CURRENCY_ONE[foreign.key] ?? `kurs ${foreign.key}`;
-    return `${share(foreign.share)} portfela w ${name}. Gdy ${one} zmieni się o 1%, portfel zmieni się o ok. ${money(foreign.value / 100, { digits: 0, currency: m.currency })}.`;
+    const one = CURRENCY_ONE[foreign.key] ?? tr('investments.rateOf', { currency: foreign.key });
+    return tr('investments.foreignShare', {
+      share: share(foreign.share),
+      name,
+      unit: one,
+      change: money(foreign.value / 100, { digits: 0, currency: m.currency }),
+    });
   });
   protected readonly unknownCash = computed(() =>
     this.mix()

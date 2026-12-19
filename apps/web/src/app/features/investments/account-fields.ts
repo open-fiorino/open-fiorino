@@ -3,17 +3,18 @@ import { FormsModule } from '@angular/forms';
 import { get } from '../../core/api';
 import { Field, UiInput } from '../../ui';
 import { type Broker, type Wrapper, WRAPPERS } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 export const ACCOUNT_CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RON', 'CHF'];
 
 /** Broker, its own name for "Inny", kind and currency of a new brokerage account, inside a parent form. */
 @Component({
   selector: 'app-account-fields',
-  imports: [Field, FormsModule, UiInput],
+  imports: [TranslocoPipe, Field, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `
-    <ui-field label="Makler">
+    <ui-field [label]="'investments.broker' | transloco">
       <select uiInput name="broker" [(ngModel)]="broker">
         @for (b of brokers(); track b.id) {
           <option [value]="b.id">{{ b.name }}</option>
@@ -21,18 +22,20 @@ export const ACCOUNT_CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RO
       </select>
     </ui-field>
     @if (broker() === 'other') {
-      <ui-field label="Nazwa maklera" hint="Na przykład Saxo albo Revolut"
+      <ui-field
+        [label]="'investments.brokerName' | transloco"
+        [hint]="'investments.brokerNameHint' | transloco"
         ><input uiInput name="brokerName" maxlength="60" [(ngModel)]="brokerName"
       /></ui-field>
     }
-    <ui-field label="Rodzaj rachunku">
+    <ui-field [label]="'investments.accountKind' | transloco">
       <select uiInput name="wrapper" [(ngModel)]="wrapper">
         @for (w of wrappers(); track w.value) {
           <option [value]="w.value">{{ w.label }}</option>
         }
       </select>
     </ui-field>
-    <ui-field label="Waluta rachunku">
+    <ui-field [label]="'investments.accountCurrency' | transloco">
       <select uiInput name="currency" [(ngModel)]="currency">
         @for (c of currencies; track c) {
           <option>{{ c }}</option>

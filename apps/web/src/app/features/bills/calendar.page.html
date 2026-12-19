@@ -1,18 +1,18 @@
 @if (store.data(); as d) {
-  <ui-card heading="Kalendarz płatności: 30 dni od jutra" [lead]="upcomingText()">
+  <ui-card [heading]="'bills.calendarHeading' | transloco" [lead]="upcomingText()">
     <ui-segmented
       uiCardActions
-      label="Widok"
+      [label]="'common.view' | transloco"
       [options]="views"
       [value]="view()"
       (valueChange)="setView($event)"
     />
     @if (view() === 'calendar') {
       <app-payment-calendar [days]="days()" [(selected)]="selected" />
-      <ul class="legend" aria-label="Oznaczenia">
-        <li><span class="mark payment" aria-hidden="true"></span>Płatność</li>
-        <li><span class="mark price" aria-hidden="true"></span>Zmiana ceny</li>
-        <li><span class="mark income" aria-hidden="true"></span>Wpływ</li>
+      <ul class="legend" [attr.aria-label]="'bills.legend' | transloco">
+        <li><span class="mark payment" aria-hidden="true"></span>{{ 'bills.payment' | transloco }}</li>
+        <li><span class="mark price" aria-hidden="true"></span>{{ 'bills.priceChange' | transloco }}</li>
+        <li><span class="mark income" aria-hidden="true"></span>{{ 'bills.income' | transloco }}</li>
       </ul>
       @if (selectedDay(); as s) {
         <section class="chosen" aria-live="polite" [attr.aria-label]="dayName(s.date)">
@@ -20,7 +20,7 @@
           @if (s.events.length) {
             <app-event-list class="events" [events]="s.events" />
           } @else {
-            <p class="meta">Brak płatności.</p>
+            <p class="meta">{{ 'bills.noPayments' | transloco }}</p>
           }
         </section>
       }
@@ -31,18 +31,16 @@
           <app-event-list class="events" [events]="g.events" />
         </section>
       } @empty {
-        <p class="meta">W tych dniach nic nie zejdzie z kont.</p>
+        <p class="meta">{{ 'bills.nothingInDays' | transloco }}</p>
       }
     }
   </ui-card>
 
   @if (d.proposals.length) {
     <ui-card
-      heading="Nowe stałe płatności z wyciągów"
+      [heading]="'bills.proposals' | transloco"
       [lead]="
-        store.canWrite()
-          ? 'Każda powtórzyła się co najmniej 3 razy. Zatwierdź ją albo odrzuć.'
-          : 'Każda powtórzyła się co najmniej 3 razy.'
+        store.canWrite() ? ('bills.proposalsLead' | transloco) : ('bills.proposalsLeadShort' | transloco)
       "
     >
       <div class="proposals">
@@ -60,17 +58,28 @@
   }
 
   @if (d.warnings.prices.length || shortfalls().length) {
-    <ui-card heading="Warto sprawdzić">
+    <ui-card [heading]="'bills.worthChecking' | transloco">
       <div class="lines">
         @for (w of d.warnings.prices; track w.billId) {
           <p class="line">
             <span class="dot err" aria-hidden="true">!</span>
             <span class="grow"
-              ><strong
-                >{{ w.name }} {{ w.amount > w.previous ? 'drożeje' : 'tanieje' }} z
-                {{ w.previous | money }} do {{ w.amount | money }}.</strong
-              >
-              <span class="meta"> Następna płatność {{ dayOfMonth(w.next) }}.</span></span
+              ><strong>{{
+                'bills.priceMoved'
+                  | transloco
+                    : {
+                        name: w.name,
+                        word:
+                          w.amount > w.previous
+                            ? ('bills.dearer' | transloco)
+                            : ('bills.cheaper' | transloco),
+                        previous: (w.previous | money),
+                        amount: (w.amount | money),
+                      }
+              }}</strong>
+              <span class="meta">
+                {{ 'bills.nextPaymentOn' | transloco: { next: dayOfMonth(w.next) } }}</span
+              ></span
             >
           </p>
         }
@@ -79,12 +88,18 @@
           <p class="line">
             <span class="dot" [class.err]="!c" [class.ok]="c" aria-hidden="true">{{ c ? '✓' : '!' }}</span>
             <span class="grow"
-              ><strong
-                >{{ dayOfMonth(w.date) }} {{ c ? 'brakowało' : 'zabraknie' }} {{ w.short | money }} w kopercie
-                {{ w.name }}.</strong
-              >
+              ><strong>{{
+                'bills.envelopeShort'
+                  | transloco
+                    : {
+                        date: dayOfMonth(w.date),
+                        word: c ? ('bills.wasShort' | transloco) : ('bills.willBeShort' | transloco),
+                        short: (w.short | money),
+                        name: w.name,
+                      }
+              }}</strong>
               @if (!d.buffer) {
-                <span class="meta"> Dołóż z innej koperty.</span>
+                <span class="meta"> {{ 'bills.topUpEnvelope' | transloco }}</span>
               }
             </span>
             @if (store.canWrite() && d.buffer; as buf) {
@@ -99,7 +114,9 @@
               />
             }
             @if (!c) {
-              <a uiButton="secondary" [small]="true" routerLink="/envelopes">Otwórz koperty</a>
+              <a uiButton="secondary" [small]="true" routerLink="/envelopes">{{
+                'bills.openEnvelopes' | transloco
+              }}</a>
             }
           </p>
         }

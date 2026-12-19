@@ -1,23 +1,24 @@
 import { capital, longMonth, money, weekday } from '../../ui';
+import { tr } from '../../core/i18n';
 
 export type Cycle = 'monthly' | 'bimonthly' | 'quarterly' | 'yearly';
 export type BillKind = 'payment' | 'income';
 export type EventKind = 'payment' | 'income' | 'price' | 'loan';
 
 export const CYCLES: { value: Cycle; label: string }[] = [
-  { value: 'monthly', label: 'Co miesiąc' },
-  { value: 'bimonthly', label: 'Co 2 miesiące' },
-  { value: 'quarterly', label: 'Co kwartał' },
-  { value: 'yearly', label: 'Co rok' },
+  { value: 'monthly', label: tr('bills.monthly') },
+  { value: 'bimonthly', label: tr('bills.bimonthly') },
+  { value: 'quarterly', label: tr('bills.quarterly') },
+  { value: 'yearly', label: tr('bills.yearly') },
 ];
 export const cycleLabel = (c: Cycle) => CYCLES.find((x) => x.value === c)?.label ?? '';
 
 /** The word next to the shape, so the kind never depends on the shape or colour alone. */
 export const EVENT_WORDS: Record<EventKind, string> = {
-  payment: 'Płatność',
-  price: 'Zmiana ceny',
-  income: 'Wpływ',
-  loan: 'Rata kredytu',
+  payment: tr('bills.payment'),
+  price: tr('bills.priceChange'),
+  income: tr('bills.income'),
+  loan: tr('bills.loanInstallment'),
 };
 
 export interface CalendarEvent {
@@ -141,7 +142,8 @@ export const signed = (e: Pick<CalendarEvent, 'kind' | 'amount'>) =>
 export function shortAmount(x: number): string {
   const a = Math.abs(x);
   const sign = x < 0 ? '−' : '+';
-  if (a >= 1000) return `${sign}${(Math.round(a / 100) / 10).toFixed(1).replace('.', ',')} tys.`;
+  if (a >= 1000)
+    return tr('bills.thousands', { sign, amount: (Math.round(a / 100) / 10).toFixed(1).replace('.', ',') });
   return `${sign}${Math.round(a)}`;
 }
 
@@ -156,11 +158,11 @@ export function calendarDays(from: string, to: string, events: CalendarEvent[]):
     const net = list.reduce((s, e) => s + Math.round(signed(e) * 100), 0) / 100;
     const what = list.length
       ? list.map((e) => `${EVENT_WORDS[e.kind]} ${e.name} ${money(signed(e), { sign: true })}`).join(', ')
-      : 'brak płatności';
+      : tr('bills.noPayment');
     out.push({
       date,
       n: d.getUTCDate(),
-      week: d.getUTCDay() === 1 ? 'Pn' : '',
+      week: d.getUTCDay() === 1 ? tr('bills.monday') : '',
       weekend: d.getUTCDay() === 0 || d.getUTCDay() === 6,
       events: list,
       kind,

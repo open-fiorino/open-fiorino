@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import type { IconName } from '../ui';
 import { Api } from './api';
+import { tr } from './i18n';
 
 export type FeatureId = 'saving' | 'investing' | 'loans' | 'reports' | 'tax' | 'business' | 'chat';
 
@@ -23,52 +24,52 @@ const FEATURES: Feature[] = [
   {
     id: 'saving',
     kind: 'pillar',
-    label: 'Oszczędzanie',
-    text: 'Wydatki z wyciągów, koperty, skarbonki i metody odkładania.',
+    label: tr('core.savingName'),
+    text: tr('core.savingText'),
     icon: 'envelope',
   },
   {
     id: 'investing',
     kind: 'pillar',
-    label: 'Inwestowanie',
-    text: 'Portfel u dowolnego maklera, wynik dzień po dniu i operacje na rachunkach.',
+    label: tr('core.investingName'),
+    text: tr('core.investingText'),
     icon: 'chart',
   },
   {
     id: 'loans',
     kind: 'pillar',
-    label: 'Zobowiązania',
-    text: 'Kredyty z harmonogramem i nadpłatami oraz stałe rachunki.',
+    label: tr('core.debtsName'),
+    text: tr('core.debtsText'),
     icon: 'home',
   },
   {
     id: 'reports',
     kind: 'addon',
-    label: 'Raporty',
-    text: 'Roczne podsumowanie majątku, wpływów, wydatków i kredytów.',
+    label: tr('core.reportsName'),
+    text: tr('core.reportsText'),
     icon: 'bars',
   },
   {
     id: 'tax',
     kind: 'addon',
     pillar: 'investing',
-    label: 'Podatki',
-    text: 'PIT-38 z rachunków maklerskich, liczony po kursach NBP.',
+    label: tr('core.taxName'),
+    text: tr('core.taxText'),
     icon: 'receipt',
   },
   {
     id: 'business',
     kind: 'addon',
     pillar: 'loans',
-    label: 'Firmy',
-    text: 'Rezerwa na podatki i ZUS oraz bezpieczna wypłata z firmy.',
+    label: tr('core.businessName'),
+    text: tr('core.businessText'),
     icon: 'briefcase',
   },
   {
     id: 'chat',
     kind: 'addon',
-    label: 'Zapytaj Bilans',
-    text: 'Pytania o własne liczby zadawane zwykłymi słowami.',
+    label: tr('core.chatName'),
+    text: tr('core.chatText'),
     icon: 'chat',
   },
 ];

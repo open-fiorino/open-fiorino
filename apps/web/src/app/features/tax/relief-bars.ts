@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 import { get } from '../../core/api';
 import { Card, Meter, MoneyPipe } from '../../ui';
 import { bar, type Limit, type Relief, status } from './relief-model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 interface Row {
   key: string;
@@ -13,20 +15,20 @@ interface Row {
 /** This year's IKE and IKZE limits in short, for the investments page; the details are on the tax page. */
 @Component({
   selector: 'app-relief-bars',
-  imports: [Card, Meter, MoneyPipe, RouterLink],
+  imports: [TranslocoPipe, Card, Meter, MoneyPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (rows().length) {
-      <ui-card [heading]="'Limity IKE i IKZE ' + year">
-        <a uiCardActions routerLink="/tax">Podatki i limity</a>
+      <ui-card [heading]="'tax.limitsOf' | transloco: { year: year }">
+        <a uiCardActions routerLink="/tax">{{ 'tax.taxesAndLimits' | transloco }}</a>
         <ul>
           @for (r of rows(); track r.key) {
             <li [attr.data-testid]="'bar-' + r.key">
               <div class="line">
                 <span class="title">{{ r.title }}</span>
-                <span class="num meta"
-                  >wpłacone {{ r.limit.paid | money }} z {{ r.limit.limit | money }}</span
-                >
+                <span class="num meta">{{
+                  'tax.paidOf' | transloco: { paid: (r.limit.paid | money), limit: (r.limit.limit | money) }
+                }}</span>
               </div>
               <ui-meter [parts]="parts(r.limit)" />
               <span [class.over]="r.limit.over > 0">{{ text(r.limit) }}</span>
@@ -87,5 +89,5 @@ export class ReliefBars {
     );
   });
   protected readonly parts = (l: Limit) => bar(l);
-  protected readonly text = (l: Limit) => status(l).text + (l.left > 0 ? ' do 31 grudnia' : '');
+  protected readonly text = (l: Limit) => status(l).text + (l.left > 0 ? tr('tax.untilYearEnd') : '');
 }

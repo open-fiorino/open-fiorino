@@ -13,42 +13,58 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, DayPipe, Dialog, Form, MoneyPipe, Stat, Stats } from '../../ui';
 import { type BillView, cycleLabel } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** One regular payment: what it is, how it is recognized, and removal. */
 @Component({
   selector: 'app-bill-dialog',
-  imports: [Stats, Actions, Button, DayPipe, Dialog, Form, MoneyPipe, Stat],
+  imports: [TranslocoPipe, Stats, Actions, Button, DayPipe, Dialog, Form, MoneyPipe, Stat],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bill(); as b) {
       <ui-dialog [heading]="b.name" [(open)]="open">
         <p class="meta">
-          {{ b.kind === 'income' ? 'Wpływ' : 'Płatność' }} {{ cycle(b).toLowerCase() }} ·
-          {{ b.account ?? 'bez konta' }} · {{ b.category ?? 'bez kategorii' }}
+          {{ b.kind === 'income' ? ('bills.income' | transloco) : ('bills.payment' | transloco) }}
+          {{ cycle(b).toLowerCase() }} · {{ b.account ?? ('bills.noAccount' | transloco) }} ·
+          {{ b.category ?? ('bills.noCategory' | transloco) }}
         </p>
         <ui-stats>
-          <ui-stat label="Następna" [note]="b.estimated ? 'kwota szacowana' : ''">{{ b.next | day }}</ui-stat>
-          <ui-stat label="Kwota">{{ b.amount | money }}</ui-stat>
-          <ui-stat label="Średnio miesięcznie">{{ b.monthly | money }}</ui-stat>
-          <ui-stat label="Razem w roku">{{ b.yearly | money }}</ui-stat>
+          <ui-stat
+            [label]="'bills.next' | transloco"
+            [note]="b.estimated ? ('bills.estimatedAmount' | transloco) : ''"
+            >{{ b.next | day }}</ui-stat
+          >
+          <ui-stat [label]="'common.amount' | transloco">{{ b.amount | money }}</ui-stat>
+          <ui-stat [label]="'bills.averageMonthly' | transloco">{{ b.monthly | money }}</ui-stat>
+          <ui-stat [label]="'bills.totalYearly' | transloco">{{ b.yearly | money }}</ui-stat>
         </ui-stats>
         <p>
-          Rozpoznajemy po słowach „{{ b.pattern }}” w opisie transakcji{{
-            b.account ? ' na koncie ' + b.account : ''
-          }}.
+          {{
+            'bills.recognizedBy'
+              | transloco
+                : {
+                    pattern: b.pattern,
+                    more: b.account ? ('bills.onAccount' | transloco: { account: b.account }) : '',
+                  }
+          }}
           @if (b.lastCharge) {
-            Ostatnie obciążenie: {{ b.lastCharge | day }}.
+            {{ 'bills.lastCharge' | transloco: { lastCharge: (b.lastCharge | day) } }}
           } @else {
-            Na wyciągach nie ma jeszcze obciążenia.
+            {{ 'bills.noChargeYet' | transloco }}
           }
         </p>
         @if (canChange()) {
           <form [uiForm]="form" (submitted)="remove(b)">
             <ui-actions>
               @if (confirming()) {
-                <button uiButton="danger" [busy]="form.busy()">Usuń na pewno</button>
+                <button uiButton="danger" [busy]="form.busy()">
+                  {{ 'common.confirmRemove' | transloco }}
+                </button>
               } @else {
-                <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń z listy</button>
+                <button uiButton="link" type="button" (click)="confirming.set(true)">
+                  {{ 'bills.removeFromList' | transloco }}
+                </button>
               }
             </ui-actions>
           </form>
@@ -82,6 +98,6 @@ export class BillDialog {
   protected async remove(b: BillView) {
     if (!(await this.form.run(() => this.api.delete(`bills/${b.id}`)))) return;
     this.open.set(false);
-    this.saved.emit(`${b.name} usunięte z listy.`);
+    this.saved.emit(tr('bills.removed', { name: b.name }));
   }
 }

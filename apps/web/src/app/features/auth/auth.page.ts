@@ -13,28 +13,32 @@ import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Actions, Art, Button, Field, Form, Segmented, UiInput } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 @Component({
   selector: 'app-auth-page',
-  imports: [Actions, Art, Button, Field, Form, FormsModule, Segmented, UiInput],
+  imports: [TranslocoPipe, Actions, Art, Button, Field, Form, FormsModule, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
-      <div class="brand"><img src="favicon.svg" width="32" height="32" alt="" /><span>Bilans</span></div>
+      <div class="brand">
+        <img src="favicon.svg" width="32" height="32" alt="" /><span>{{ 'common.brand' | transloco }}</span>
+      </div>
       <div class="enter">
-        <h1>{{ register() ? 'Załóż konto' : 'Zaloguj się' }}</h1>
+        <h1>{{ register() ? ('auth.createAccount' | transloco) : ('auth.signIn' | transloco) }}</h1>
         @if (signup.value()?.open && !askCode()) {
-          <ui-segmented label="Co chcesz zrobić" [options]="kinds" [(value)]="kind" />
+          <ui-segmented [label]="'auth.whatToDo' | transloco" [options]="kinds" [(value)]="kind" />
         }
         <form [uiForm]="form" (submitted)="submit()">
           @if (register()) {
-            <ui-field label="Imię"
+            <ui-field [label]="'auth.firstName' | transloco"
               ><input uiInput name="name" autocomplete="given-name" required [(ngModel)]="name"
             /></ui-field>
           }
           @if (askCode()) {
-            <p>Hasło się zgadza. Wpisz kod z aplikacji do logowania albo jeden z kodów zapasowych.</p>
-            <ui-field label="Kod z aplikacji" hint="6 cyfr albo kod zapasowy">
+            <p>{{ 'auth.codeIntro' | transloco }}</p>
+            <ui-field [label]="'auth.code' | transloco" [hint]="'auth.codeHint' | transloco">
               <input
                 uiInput
                 name="code"
@@ -46,10 +50,13 @@ import { Actions, Art, Button, Field, Form, Segmented, UiInput } from '../../ui'
               />
             </ui-field>
           } @else {
-            <ui-field label="E-mail">
+            <ui-field [label]="'common.email' | transloco">
               <input uiInput type="email" name="email" autocomplete="username" required [(ngModel)]="email" />
             </ui-field>
-            <ui-field label="Hasło" [hint]="register() ? 'Co najmniej 8 znaków' : ''">
+            <ui-field
+              [label]="'common.password' | transloco"
+              [hint]="register() ? ('auth.passwordHint' | transloco) : ''"
+            >
               <input
                 uiInput
                 type="password"
@@ -62,21 +69,22 @@ import { Actions, Art, Button, Field, Form, Segmented, UiInput } from '../../ui'
           }
           <ui-actions class="wide"
             ><button uiButton [busy]="form.busy()">
-              {{ register() ? 'Załóż konto' : 'Zaloguj się' }}
+              {{ register() ? ('auth.createAccount' | transloco) : ('auth.signIn' | transloco) }}
             </button>
             @if (askCode()) {
-              <button uiButton="secondary" type="button" (click)="back()">Wróć</button>
+              <button uiButton="secondary" type="button" (click)="back()">
+                {{ 'auth.back' | transloco }}
+              </button>
             }
           </ui-actions>
         </form>
         <p class="meta">
-          Twoje dane zostają na tym serwerze. Na zewnątrz wysyłamy tylko pytania o ceny i nazwy spółek, kursy
-          walut i inflację, nigdy kwoty. Czat, jeśli administrator go włączy, najpierw prosi o zgodę.
+          {{ 'auth.privacyNote' | transloco }}
         </p>
       </div>
     </main>
     <aside aria-hidden="true">
-      <p>Odkładacie, inwestujecie, spłacacie. Wszystko w jednym miejscu.</p>
+      <p>{{ 'auth.tagline' | transloco }}</p>
       <div class="pictures">
         <ui-art name="saving" data-pillar="saving" />
         <ui-art name="investing" data-pillar="investing" />
@@ -172,8 +180,8 @@ export class AuthPage {
   /** `nowe` opens the form on a new account, as the welcome page links it. */
   readonly account = input<string>();
   protected readonly kinds = [
-    { value: 'login' as const, label: 'Mam konto' },
-    { value: 'register' as const, label: 'Nowe konto' },
+    { value: 'login' as const, label: tr('auth.haveAccount') },
+    { value: 'register' as const, label: tr('auth.newAccount') },
   ];
   protected readonly signup = get<{ open: boolean; first: boolean }>(() => ({ url: 'auth/signup' }));
   /** The very first visit, or a link from the welcome page, starts with creating the account. */

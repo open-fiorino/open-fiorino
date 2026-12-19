@@ -16,6 +16,8 @@ import {
   Table,
   UiInput,
 } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 interface PdfPassword {
   id: number;
@@ -28,6 +30,7 @@ interface PdfPassword {
 @Component({
   selector: 'app-pdf-vault',
   imports: [
+    TranslocoPipe,
     Actions,
     Button,
     Card,
@@ -46,8 +49,8 @@ interface PdfPassword {
   template: `
     <ui-card
       id="sejf"
-      heading="Sejf haseł do PDF"
-      lead="Hasło podajesz raz dla brokera. Hasła są zaszyfrowane i trzymane osobno od danych. To hasła do plików: nie zalogujesz się nimi do rachunku. Nie widzą ich domownicy."
+      [heading]="'import.passwordVault' | transloco"
+      [lead]="'import.passwordVaultLead' | transloco"
     >
       @if (error() || passwords.error(); as e) {
         <ui-notice kind="error">{{ error() || errorText(e) }}</ui-notice>
@@ -58,17 +61,19 @@ interface PdfPassword {
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Nazwa</th>
-                  <th scope="col">Nadawca</th>
-                  <th scope="col">Zmienione</th>
-                  <th scope="col"><span class="visually-hidden">Akcje</span></th>
+                  <th scope="col">{{ 'common.name' | transloco }}</th>
+                  <th scope="col">{{ 'import.sender' | transloco }}</th>
+                  <th scope="col">{{ 'import.changedAt' | transloco }}</th>
+                  <th scope="col">
+                    <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 @for (p of list; track p.id) {
                   <tr>
                     <th scope="row" class="lead">{{ p.name }}</th>
-                    <td data-label="Nadawca">{{ p.sender || 'każdy' }}</td>
+                    <td data-label="Nadawca">{{ p.sender || ('import.any' | transloco) }}</td>
                     <td data-label="Zmienione">{{ p.updatedAt | day }}</td>
                     <td class="right">
                       <span class="row">
@@ -76,20 +81,20 @@ interface PdfPassword {
                           uiButton="secondary"
                           [small]="true"
                           type="button"
-                          [attr.aria-label]="'Zmień hasło ' + p.name"
+                          [attr.aria-label]="'import.changePasswordOf' | transloco: { name: p.name }"
                           (click)="edit(p)"
                         >
-                          <ui-icon name="edit" />Zmień
+                          <ui-icon name="edit" />{{ 'common.change' | transloco }}
                         </button>
                         @if (confirming() === p.id) {
                           <button uiButton="danger" [small]="true" type="button" (click)="remove(p.id)">
-                            Usuń hasło {{ p.name }}
+                            {{ 'import.removePassword' | transloco: { name: p.name } }}
                           </button>
                         } @else {
                           <button
                             uiButton="icon"
                             type="button"
-                            [attr.aria-label]="'Usuń hasło ' + p.name"
+                            [attr.aria-label]="'import.removePasswordOf' | transloco: { name: p.name }"
                             (click)="confirming.set(p.id)"
                           >
                             <ui-icon name="trash" />
@@ -108,13 +113,13 @@ interface PdfPassword {
       }
       <form [uiForm]="form" (submitted)="add()">
         <div class="form-grid">
-          <ui-field label="Nazwa" hint="Na przykład XTB"
+          <ui-field [label]="'common.name' | transloco" [hint]="'import.passwordNameHint' | transloco"
             ><input uiInput name="name" autocomplete="off" required [(ngModel)]="name"
           /></ui-field>
-          <ui-field label="Nadawca" [hint]="senderHint"
+          <ui-field [label]="'import.sender' | transloco" [hint]="senderHint"
             ><input uiInput name="sender" autocomplete="off" [(ngModel)]="sender"
           /></ui-field>
-          <ui-field label="Hasło do PDF"
+          <ui-field [label]="'import.pdfPassword' | transloco"
             ><input
               uiInput
               name="password"
@@ -124,19 +129,28 @@ interface PdfPassword {
               [(ngModel)]="password"
           /></ui-field>
         </div>
-        <ui-actions><button uiButton="secondary" [busy]="form.busy()">Dodaj hasło</button></ui-actions>
+        <ui-actions
+          ><button uiButton="secondary" [busy]="form.busy()">
+            {{ 'import.addPassword' | transloco }}
+          </button></ui-actions
+        >
       </form>
     </ui-card>
 
-    <ui-dialog [heading]="'Zmień hasło ' + (editing()?.name ?? '')" [(open)]="editOpen">
+    <ui-dialog
+      [heading]="'import.changePassword' | transloco: { name: editing()?.name ?? '' }"
+      [(open)]="editOpen"
+    >
       <form [uiForm]="editForm" (submitted)="saveEdit()">
-        <ui-field label="Nazwa"
+        <ui-field [label]="'common.name' | transloco"
           ><input uiInput name="name" autocomplete="off" required [(ngModel)]="editName"
         /></ui-field>
-        <ui-field label="Nadawca" [hint]="senderHint"
+        <ui-field [label]="'import.sender' | transloco" [hint]="senderHint"
           ><input uiInput name="sender" autocomplete="off" [(ngModel)]="editSender"
         /></ui-field>
-        <ui-field label="Nowe hasło do PDF" hint="Zostaw puste, żeby zachować zapisane hasło."
+        <ui-field
+          [label]="'import.newPdfPassword' | transloco"
+          [hint]="'import.keepPasswordShort' | transloco"
           ><input
             uiInput
             name="password"
@@ -144,7 +158,9 @@ interface PdfPassword {
             autocomplete="new-password"
             [(ngModel)]="editPassword"
         /></ui-field>
-        <ui-actions><button uiButton [busy]="editForm.busy()">Zapisz</button></ui-actions>
+        <ui-actions
+          ><button uiButton [busy]="editForm.busy()">{{ 'common.save' | transloco }}</button></ui-actions
+        >
       </form>
     </ui-dialog>
   `,
@@ -158,7 +174,7 @@ interface PdfPassword {
 export class PdfVault {
   private readonly api = inject(Api);
   protected readonly errorText = errorText;
-  protected readonly senderHint = 'Adres albo domena, np. xtb.com. Puste: próbujemy przy każdym nadawcy.';
+  protected readonly senderHint = tr('import.senderHint');
   protected readonly passwords = get<PdfPassword[]>(() => ({ url: 'mail/passwords' }));
   protected readonly error = signal('');
   protected readonly confirming = signal<number | null>(null);
@@ -181,7 +197,7 @@ export class PdfVault {
     this.password.set('');
     this.name.set('');
     this.sender.set('');
-    this.form.success.set('Hasło zapisane w sejfie.');
+    this.form.success.set(tr('import.passwordSaved'));
     this.passwords.reload();
   }
 

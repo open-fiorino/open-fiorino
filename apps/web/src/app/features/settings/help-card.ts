@@ -4,24 +4,25 @@ import { Features } from '../../core/features';
 import { urlState } from '../../core/url-state';
 import { Card, Field, Icon, UiInput } from '../../ui';
 import { HELP, searchHelp } from './help';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Questions about the app with a search; a question without an answer goes to the chat or feedback. */
 @Component({
   selector: 'app-help-card',
-  imports: [Card, Field, Icon, RouterLink, UiInput],
+  imports: [TranslocoPipe, Card, Field, Icon, RouterLink, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Pomoc" id="pomoc">
+    <ui-card [heading]="'settings.help' | transloco" id="pomoc">
       <ng-container uiCardActions>
         @if (features.on('chat')) {
-          <a routerLink="/ask">Zapytaj Bilans</a>
+          <a routerLink="/ask">{{ 'settings.askBilans' | transloco }}</a>
         }
       </ng-container>
-      <ui-field label="Szukaj w pomocy">
+      <ui-field [label]="'settings.searchHelp' | transloco">
         <input
           uiInput
           type="search"
-          placeholder="np. hasło do PDF"
+          [placeholder]="'settings.helpExample' | transloco"
           autocomplete="off"
           [value]="view().question"
           #query
@@ -41,11 +42,13 @@ import { HELP, searchHelp } from './help';
         </div>
       } @else {
         <p class="none" role="status">
-          <strong>Brak wyników dla „{{ view().question.trim() }}”.</strong>
+          <strong>{{ 'settings.noResults' | transloco: { trim: view().question.trim() } }}</strong>
           @if (features.on('chat')) {
-            Zapytaj o to w <a routerLink="/ask">Zapytaj Bilans</a>.
+            {{ 'settings.askAboutItIn' | transloco }}
+            <a routerLink="/ask">{{ 'settings.askBilans' | transloco }}</a>.
           } @else {
-            Zadaj pytanie w <a routerLink="/feedback">Feedback</a>.
+            {{ 'settings.askQuestionIn' | transloco }}
+            <a routerLink="/feedback">{{ 'common.feedback' | transloco }}</a>.
           }
         </p>
       }

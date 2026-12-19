@@ -17,59 +17,77 @@ import {
 import { EventList } from './event-list';
 import { lowest } from './model';
 import { BillsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 const BIG = 5;
 
 /** How the money on the accounts will go: with the known payments, and with everyday spending too. */
 @Component({
   selector: 'app-bills-balance',
-  imports: [Button, Card, Details, Empty, EventList, Legend, MoneyPipe, RouterLink, Stat, Stats, TimeChart],
+  imports: [
+    TranslocoPipe,
+    Button,
+    Card,
+    Details,
+    Empty,
+    EventList,
+    Legend,
+    MoneyPipe,
+    RouterLink,
+    Stat,
+    Stats,
+    TimeChart,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
     @if (b(); as b) {
       <ui-card [heading]="title()" [lead]="lead()">
         <ui-time-chart
-          label="Prognoza salda na 30 dni"
-          name="saldo"
+          [label]="'bills.forecast30' | transloco"
+          [name]="'bills.balance' | transloco"
           [dates]="dates()"
           [values]="likely()"
           [compare]="planned()"
-          compareName="tylko stałe płatności"
+          [compareName]="'bills.regularOnly' | transloco"
           [format]="whole"
           [height]="280"
         />
         <ui-legend
           [items]="[
-            { kind: 'above', label: 'Ze zwykłymi wydatkami' },
-            { kind: 'dash', label: 'Tylko stałe płatności' },
+            { kind: 'above', label: ('bills.withEveryday' | transloco) },
+            { kind: 'dash', label: ('bills.onlyRegular' | transloco) },
           ]"
         />
         <ui-stats class="ruled">
-          <ui-stat label="Dziś na kontach">{{ b.start | money }}</ui-stat>
-          <ui-stat label="Stałe płatności">{{
+          <ui-stat [label]="'bills.inAccountsToday' | transloco">{{ b.start | money }}</ui-stat>
+          <ui-stat [label]="'common.regularPayments' | transloco">{{
             -store.data()!.totals.upcoming.amount | money: 'sign'
           }}</ui-stat>
-          <ui-stat label="Znane wpływy">{{ store.data()!.totals.incoming | money: 'sign' }}</ui-stat>
-          <ui-stat label="Zwykłe wydatki" [note]="whole(b.everyday) + ' dziennie'">{{
-            -30 * b.everyday | money: 'sign'
+          <ui-stat [label]="'bills.knownIncome' | transloco">{{
+            store.data()!.totals.incoming | money: 'sign'
           }}</ui-stat>
+          <ui-stat
+            [label]="'bills.everydaySpending' | transloco"
+            [note]="'bills.perDay' | transloco: { everyday: whole(b.everyday) }"
+            >{{ -30 * b.everyday | money: 'sign' }}</ui-stat
+          >
         </ui-stats>
         @if (b.skipped) {
           <p class="meta">
-            {{ accounts(b.skipped) }} bez znanego salda. Możesz je wpisać w
-            <a routerLink="/transactions/accounts">Kontach</a>.
+            {{ 'bills.accountsWithoutBalance' | transloco: { skipped: accounts(b.skipped) } }}
+            <a routerLink="/transactions/accounts">{{ 'bills.accounts' | transloco }}</a>.
           </p>
         }
-        <ui-details label="Jak liczymy">
+        <ui-details [label]="'common.howWeCount' | transloco">
           <p>
-            Od dzisiejszego salda kont odejmujemy stałe płatności i raty w ich dniach, a dodajemy stałe
-            wpływy. Zwykłe wydatki to dzienna średnia z ostatnich 90 dni bez stałych płatności.
+            {{ 'bills.forecastExplained' | transloco }}
           </p>
         </ui-details>
       </ui-card>
       @if (biggest().length) {
-        <ui-card heading="Co zmieni saldo najbardziej">
+        <ui-card [heading]="'bills.biggestChanges' | transloco">
           <app-event-list [events]="biggest()" [dated]="true" />
         </ui-card>
       }
@@ -77,10 +95,12 @@ const BIG = 5;
       <ui-card>
         <ui-empty
           icon="chart"
-          heading="Nie znamy jeszcze salda kont"
-          text="Wpisz saldo konta z dowolnego dnia albo wgraj wyciąg, który je zawiera, a policzymy, na co wystarczy."
+          [heading]="'bills.balanceUnknown' | transloco"
+          [text]="'bills.balanceUnknownText' | transloco"
         >
-          <a uiButton="secondary" routerLink="/transactions/accounts">Zobacz konta</a>
+          <a uiButton="secondary" routerLink="/transactions/accounts">{{
+            'bills.seeAccounts' | transloco
+          }}</a>
         </ui-empty>
       </ui-card>
     }
@@ -89,7 +109,7 @@ const BIG = 5;
 export class BalancePage {
   protected readonly store = inject(BillsStore);
   protected readonly whole = (x: number) => money(x, { digits: 0 });
-  protected readonly accounts = (n: number) => plural(n, 'konto', 'konta', 'kont');
+  protected readonly accounts = (n: number) => plural(n, 'bills.accountCount');
   protected readonly b = computed(() => this.store.data()?.balance);
   protected readonly dates = computed(() => this.b()!.days.map((d) => d.date));
   protected readonly likely = computed(() => this.b()!.days.map((d) => d.likely));
@@ -97,12 +117,12 @@ export class BalancePage {
   protected readonly title = computed(() => {
     const low = lowest(this.b()!);
     return low.likely < 0
-      ? `Może zabraknąć ${this.whole(-low.likely)}`
-      : `Najmniej zostanie ${this.whole(low.likely)}`;
+      ? tr('bills.mayRunShort', { likely: this.whole(-low.likely) })
+      : tr('bills.leastLeft', { likely: this.whole(low.likely) });
   });
   protected readonly lead = computed(() => {
     const low = lowest(this.b()!);
-    return `Najniższe saldo wypada ${dayOfMonth(low.date)}.`;
+    return tr('bills.lowestOn', { date: dayOfMonth(low.date) });
   });
   protected readonly biggest = computed(() =>
     [...(this.store.data()?.events ?? [])]

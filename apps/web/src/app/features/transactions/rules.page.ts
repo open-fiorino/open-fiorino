@@ -6,15 +6,20 @@ import { TRANSACTION_TABS } from '../../shell/nav';
 import { Card, Empty, Notice, PageHeader, Skeleton, Tabs } from '../../ui';
 import type { Rule } from './model';
 import { RulesList } from './rules-list';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 @Component({
   selector: 'app-rules-page',
-  imports: [Card, Empty, Notice, PageHeader, RulesList, Skeleton, Tabs],
+  imports: [TranslocoPipe, Card, Empty, Notice, PageHeader, RulesList, Skeleton, Tabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ui-page-header heading="Transakcje" lead="Po czym poznajemy kategorię transakcji." />
-    <ui-tabs label="Transakcje" [tabs]="tabs" />
+    <ui-page-header
+      [heading]="'transactions.heading' | transloco"
+      [lead]="'transactions.rulesLead' | transloco"
+    />
+    <ui-tabs [label]="'transactions.heading' | transloco" [tabs]="tabs" />
     @if (note(); as n) {
       <ui-notice [kind]="n.kind">{{ n.text }}</ui-notice>
     }
@@ -24,8 +29,8 @@ import { RulesList } from './rules-list';
     @if (rules(); as r) {
       @if (r.length) {
         <ui-card
-          heading="Reguły kategorii"
-          lead="Transakcja z tym słowem w opisie trafia do kategorii. Wybór ręczny ma pierwszeństwo."
+          [heading]="'transactions.rules' | transloco"
+          [lead]="'transactions.rulesExplained' | transloco"
         >
           <app-rules-list [rules]="r" [editable]="canWrite()" (remove)="remove($event)" />
         </ui-card>
@@ -33,8 +38,8 @@ import { RulesList } from './rules-list';
         <ui-card>
           <ui-empty
             icon="filter"
-            heading="Nie ma jeszcze reguł"
-            text="Reguła powstaje, gdy przy zmianie kategorii transakcji zaznaczysz, że zawsze tak ma być."
+            [heading]="'transactions.noRules' | transloco"
+            [text]="'transactions.noRulesText' | transloco"
           />
         </ui-card>
       }
@@ -53,7 +58,7 @@ export class RulesPage {
   protected readonly rules = latest(this.list);
 
   protected async remove(id: number) {
-    await attempt(this.note, () => this.api.delete(`bank/rules/${id}`), 'Reguła usunięta.');
+    await attempt(this.note, () => this.api.delete(`bank/rules/${id}`), tr('transactions.ruleRemoved'));
     this.list.reload();
   }
 }

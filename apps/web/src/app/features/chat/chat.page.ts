@@ -44,16 +44,19 @@ import {
   type ThreadItem,
   usageText,
 } from './model';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 type View = 'chat' | 'mcp';
 const VIEWS: Option<View>[] = [
-  { value: 'chat', label: 'Czat w Bilansie' },
-  { value: 'mcp', label: 'Połącz własnego agenta' },
+  { value: 'chat', label: tr('chat.chatTab') },
+  { value: 'mcp', label: tr('chat.connectAgent') },
 ];
 
 @Component({
   selector: 'app-chat-page',
   imports: [
+    TranslocoPipe,
     Actions,
     AnswerChart,
     Button,
@@ -192,7 +195,7 @@ export class ChatPage {
     this.status.reload();
     if (!ok || !answer) return;
     this.question.set('');
-    this.announced.set(`Odpowiedź: ${paragraphs(answer.messages[1].text)[0] ?? ''}`);
+    this.announced.set(tr('chat.answerIs', { paragraphs: paragraphs(answer.messages[1].text)[0] ?? '' }));
     this.messages.update((m) => [...m, ...answer!.messages]);
     if (answer.threadId !== this.threadId()) {
       this.state.update((s) => ({ ...s, thread: String(answer!.threadId) }));

@@ -19,17 +19,20 @@ import { EventList } from './event-list';
 import { calendarDays, type Shortfall } from './model';
 import { PaymentCalendar } from './payment-calendar';
 import { BillsStore } from './store';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 type View = 'calendar' | 'list';
 const VIEWS: Option<View>[] = [
-  { value: 'calendar', label: 'Kalendarz' },
-  { value: 'list', label: 'Lista' },
+  { value: 'calendar', label: tr('common.calendar') },
+  { value: 'list', label: tr('common.list') },
 ];
 
 /** What leaves the accounts in the next 30 days, payments found on statements and what needs a look. */
 @Component({
   selector: 'app-bills-calendar',
   imports: [
+    TranslocoPipe,
     BillProposal,
     BufferCover,
     Button,
@@ -62,8 +65,11 @@ export class CalendarPage {
   protected readonly byDate = computed(() => this.days().filter((d) => d.events.length));
   protected readonly upcomingText = computed(() => {
     const u = this.store.data()?.totals.upcoming;
-    if (!u?.count) return 'W ciągu 30 dni od jutra nic nie zejdzie z kont.';
-    return `Zejdzie ${money(u.amount)} w ${plural(u.count, 'płatności', 'płatnościach', 'płatnościach')}`;
+    if (!u?.count) return tr('bills.nothingIn30Days');
+    return tr('bills.leavesIn30Days', {
+      amount: money(u.amount),
+      count: plural(u.count, 'bills.paymentsLocative'),
+    });
   });
   /** Shortfalls covered from the Buffer stay in view with "Cofnij" after the warning is gone. */
   protected readonly covers = signal<Record<string, Covered>>({});

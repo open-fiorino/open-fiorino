@@ -46,10 +46,13 @@ import {
   TABS,
 } from './model';
 import { enabled, ratioName } from '../savings/model';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
   selector: 'app-reports-page',
   imports: [
+    TranslocoPipe,
     Stats,
     BarChart,
     Button,
@@ -127,27 +130,29 @@ export class ReportsPage {
     const saved = (100 - s.ratio.needs - s.ratio.wants) / 100;
     return [
       {
-        name: 'Potrzeby',
+        name: tr('common.needs'),
         plan: s.plan.needs,
         planShare: s.ratio.needs / 100,
         actual: s.needs,
         share: of(s.needs),
       },
       {
-        name: 'Zachcianki',
+        name: tr('common.wants'),
         plan: s.plan.wants,
         planShare: s.ratio.wants / 100,
         actual: s.wants,
         share: of(s.wants),
       },
-      { name: 'Odłożone', plan: s.plan.saved, planShare: saved, actual: s.saved, share: of(s.saved) },
+      { name: tr('common.saved'), plan: s.plan.saved, planShare: saved, actual: s.saved, share: of(s.saved) },
     ];
   });
 
   protected readonly lead = computed(() => {
     const r = this.r();
     if (!r) return '';
-    return r.inProgress ? `Rok ${r.year}, stan na ${dayMonth(r.end)}` : `Cały rok ${r.year}`;
+    return r.inProgress
+      ? tr('reports.yearSoFar', { year: r.year, end: dayMonth(r.end) })
+      : tr('reports.wholeYear', { year: r.year });
   });
   protected readonly skipped = computed(() => (this.r() ? skippedText(this.r()!.skipped) : ''));
   /** Statements begin after the first day of the year. */
@@ -174,9 +179,9 @@ export class ReportsPage {
 
   protected readonly flowBars = computed(() => flowBars(this.r()?.flow.months ?? []));
   protected readonly flowLegend = computed<LegendItem[]>(() => [
-    { kind: 'outline', label: 'Wpływy' },
-    { kind: 'bar', label: 'Wydatki' },
-    ...(this.r()?.inProgress ? [{ kind: 'hatched' as const, label: 'Miesiąc w toku' }] : []),
+    { kind: 'outline', label: tr('common.income') },
+    { kind: 'bar', label: tr('common.spending') },
+    ...(this.r()?.inProgress ? [{ kind: 'hatched' as const, label: tr('reports.monthInProgress') }] : []),
   ]);
   protected readonly shareBars = computed(() => shareBars(this.r()?.flow.months ?? []));
   protected readonly categoryRows = computed(() => categoryRows(this.r()?.categories.rows ?? []));

@@ -10,10 +10,12 @@ import { ProfileCard } from './profile-card';
 import { RemindersCard } from './reminders-card';
 import { SessionsCard } from './sessions-card';
 import { TwoFactorCard } from './two-factor-card';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
   selector: 'app-settings-page',
   imports: [
+    TranslocoPipe,
     PageHeader,
     AgentAccess,
     DataCard,
@@ -29,7 +31,7 @@ import { TwoFactorCard } from './two-factor-card';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header heading="Ustawienia" />
+      <ui-page-header [heading]="'common.settings' | transloco" />
       <app-features-card />
       <app-profile-card />
       <app-reminders-card />

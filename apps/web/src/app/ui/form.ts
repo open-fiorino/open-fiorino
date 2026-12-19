@@ -11,19 +11,20 @@ import {
 } from '@angular/core';
 import { FORM_STATE, type FormState } from './form-state';
 import { Notice } from './notice';
+import { tr } from '../core/i18n';
 
 function problem(el: HTMLInputElement): string {
   const v = el.validity;
   if (v.valid) return '';
-  if (v.badInput) return el.type === 'date' ? 'Wybierz pełną datę' : 'Wpisz liczbę';
-  if (v.valueMissing) return el.type === 'date' ? 'Wybierz datę' : 'Uzupełnij to pole';
-  if (v.typeMismatch) return el.type === 'email' ? 'Podaj poprawny adres e-mail' : 'Sprawdź to pole';
-  if (v.tooShort) return `Wpisz co najmniej ${el.minLength} znaków`;
+  if (v.badInput) return el.type === 'date' ? tr('ui.fullDate') : tr('ui.enterNumber');
+  if (v.valueMissing) return el.type === 'date' ? tr('ui.pickDate') : tr('ui.fillIn');
+  if (v.typeMismatch) return el.type === 'email' ? tr('ui.validEmail') : tr('ui.checkField');
+  if (v.tooShort) return tr('ui.minLength', { minLength: el.minLength });
   if (v.rangeUnderflow)
-    return Number(el.min) > 0 && Number(el.min) < 1 ? 'Wpisz więcej niż zero' : `Najmniej ${el.min}`;
-  if (v.rangeOverflow) return `Najwięcej ${el.max}`;
-  if (v.stepMismatch) return el.step === '1' ? 'Wpisz liczbę całkowitą' : 'Najwyżej dwa miejsca po przecinku';
-  return 'Sprawdź to pole';
+    return Number(el.min) > 0 && Number(el.min) < 1 ? tr('ui.aboveZero') : tr('ui.atLeast', { min: el.min });
+  if (v.rangeOverflow) return tr('ui.atMost', { max: el.max });
+  if (v.stepMismatch) return el.step === '1' ? tr('ui.wholeNumber') : tr('ui.twoDecimals');
+  return tr('ui.checkField');
 }
 
 /**

@@ -46,6 +46,8 @@ import {
 import { TransactionDialog } from './transaction-dialog';
 import { debounce } from '../../core/debounce';
 import { urlState } from '../../core/url-state';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 const EMPTY = { from: '', to: '', account: '', category: '', min: '', max: '', kind: '', tag: '' };
 const NO_FILTER = new Set(['', 'none', 'envelope-none']);
@@ -55,6 +57,7 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
 @Component({
   selector: 'app-transactions-page',
   imports: [
+    TranslocoPipe,
     Stats,
     AddTransactionDialog,
     Amount,
@@ -211,7 +214,7 @@ export class TransactionsPage {
   protected readonly duplicatesText = duplicatesText;
   protected readonly longMonth = longMonth;
   protected hiddenLabel = (p: NonNullable<Transaction['privacy']>) => hiddenLabel(p, shortDay);
-  protected countLabel = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
+  protected countLabel = (n: number) => plural(n, 'common.transactionCount');
 
   protected open(t: Transaction) {
     if (t.personal) return;
@@ -235,8 +238,9 @@ export class TransactionsPage {
   }
 
   protected categoryText(t: Transaction) {
-    if (t.splits.length) return `Podział: ${t.splits.map((s) => s.category).join(', ')}`;
-    return t.category ?? 'Bez kategorii';
+    if (t.splits.length)
+      return tr('transactions.splitInto', { splits: t.splits.map((s) => s.category).join(', ') });
+    return t.category ?? tr('transactions.withoutCategory');
   }
 
   protected afterBulk(message: string) {

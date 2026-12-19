@@ -14,7 +14,7 @@ import {
   Notice,
   Pagination,
   Segmented,
-  SHORT_MONTHS,
+  shortMonths,
   Skeleton,
   Stat,
   Table,
@@ -22,11 +22,13 @@ import {
 } from '../../ui';
 import type { Dividend, DividendYear } from './model';
 import { InvestmentsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Dividends of one year month by month, then every payout with the tax taken from it. */
 @Component({
   selector: 'app-dividends-card',
   imports: [
+    TranslocoPipe,
     Stats,
     BarChart,
     Card,
@@ -45,23 +47,32 @@ import { InvestmentsStore } from './store';
   template: `
     @if (summary(); as y) {
       @if (y.years.length) {
-        <ui-card [heading]="'Dywidendy ' + y.year" lead="Po kursie NBP z dnia wypłaty.">
+        <ui-card
+          [heading]="'investments.dividendsOf' | transloco: { year: y.year }"
+          [lead]="'investments.dividendsLead' | transloco"
+        >
           @if (y.years.length > 1) {
             <ui-segmented
               uiCardActions
-              label="Rok"
+              [label]="'common.year' | transloco"
               [options]="years()"
               [value]="y.year"
               (valueChange)="url.set({ year: '' + $event })"
             />
           }
           <ui-stats>
-            <ui-stat label="Przed podatkiem">{{ y.gross | money: '' : y.currency }}</ui-stat>
-            <ui-stat label="Podatek pobrany przy wypłacie">{{ y.tax | money: '' : y.currency }}</ui-stat>
-            <ui-stat label="Na rachunek">{{ y.net | money: '' : y.currency }}</ui-stat>
+            <ui-stat [label]="'investments.beforeTax' | transloco">{{
+              y.gross | money: '' : y.currency
+            }}</ui-stat>
+            <ui-stat [label]="'investments.taxWithheld' | transloco">{{
+              y.tax | money: '' : y.currency
+            }}</ui-stat>
+            <ui-stat [label]="'investments.toAccount' | transloco">{{
+              y.net | money: '' : y.currency
+            }}</ui-stat>
           </ui-stats>
           <ui-bar-chart
-            [label]="'Dywidendy przed podatkiem w ' + y.year + ', miesiąc po miesiącu'"
+            [label]="'investments.dividendsChart' | transloco: { year: y.year }"
             [bars]="bars()"
             [height]="180"
             [format]="whole"
@@ -70,16 +81,16 @@ import { InvestmentsStore } from './store';
             <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
           }
           @if (rows(); as r) {
-            <h3>Wszystkie wypłaty ({{ r.total }})</h3>
+            <h3>{{ 'investments.allPayouts' | transloco: { total: r.total } }}</h3>
             <ui-table class="compact clickable">
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">Spółka</th>
-                    <th scope="col">Data</th>
-                    <th scope="col" class="right">Przed podatkiem</th>
-                    <th scope="col" class="right">Pobrany podatek</th>
-                    <th scope="col" class="right">Stawka</th>
+                    <th scope="col">{{ 'investments.company' | transloco }}</th>
+                    <th scope="col">{{ 'common.date' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'investments.beforeTax' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'investments.withheld' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'investments.taxRate' | transloco }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -90,11 +101,11 @@ import { InvestmentsStore } from './store';
                           {{ d.name }}
                         </button>
                         <span class="sub">{{ d.symbol }} · {{ d.account }}</span>
-                        <span class="sub phone-only"
-                          >{{ d.date | day }}, podatek {{ d.tax | money: '' : d.currency }} ({{
-                            rate(d)
-                          }})</span
-                        >
+                        <span class="sub phone-only">{{
+                          'investments.payoutLine'
+                            | transloco
+                              : { date: (d.date | day), tax: (d.tax | money: '' : d.currency), rate: rate(d) }
+                        }}</span>
                       </th>
                       <td data-label="Data" class="nowrap hide-phone">{{ d.date | day }}</td>
                       <td class="right key nowrap">
@@ -113,11 +124,9 @@ import { InvestmentsStore } from './store';
           } @else {
             <ui-skeleton [block]="120" />
           }
-          <ui-details label="Jak liczymy">
+          <ui-details [label]="'common.howWeCount' | transloco">
             <p>
-              Podatek to kwota pobrana u źródła tego samego dnia co wypłata. Gdy wypłat jednej spółki jest
-              tego dnia kilka, dzielimy go według ich wielkości. Stawka to podatek podzielony przez kwotę
-              przed podatkiem. Rozliczenie w PIT-38 jest w zakładce Podatki.
+              {{ 'investments.dividendsExplained' | transloco }}
             </p>
           </ui-details>
         </ui-card>
@@ -125,8 +134,8 @@ import { InvestmentsStore } from './store';
         <ui-card>
           <ui-empty
             icon="jar"
-            heading="Nie było jeszcze dywidend"
-            text="Każda wypłata z historii rachunku pojawi się tutaj z pobranym podatkiem."
+            [heading]="'investments.noDividends' | transloco"
+            [text]="'investments.noDividendsText' | transloco"
           />
         </ui-card>
       }
@@ -196,7 +205,7 @@ export class DividendsCard {
     const y = this.summary();
     if (!y) return [];
     return y.months.map((m, i) => ({
-      label: SHORT_MONTHS[i],
+      label: shortMonths()[i],
       name: longMonth(`${y.year}-${String(i + 1).padStart(2, '0')}`),
       value: m.gross,
     }));

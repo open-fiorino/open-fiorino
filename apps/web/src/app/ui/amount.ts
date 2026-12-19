@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MoneyPipe } from './format';
 import { Pill } from './pill';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../core/i18n';
 
 /** An amount in its own currency, with a mark when its rate to zloty is missing. The zloty go elsewhere: one number in a cell. */
 @Component({
   selector: 'ui-amount',
-  imports: [MoneyPipe, Pill],
+  imports: [TranslocoPipe, MoneyPipe, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<strong class="num">{{ amount() | money: (sign() ? 'sign' : '') : currency() }}</strong>
     @if (currency() !== 'PLN' && pln() === null) {
-      <ui-pill kind="warn">bez kursu NBP</ui-pill>
+      <ui-pill kind="warn">{{ 'ui.noNbpRate' | transloco }}</ui-pill>
     }`,
   styles: `
     :host {
@@ -31,8 +33,6 @@ export class Amount {
 
 /** Why some amounts are missing from a sum in zloty. */
 /** Why the sums leave out possible duplicates, and how to bring them back. */
-export const duplicatesText = (n: number) =>
-  `Sumy pomijają możliwe duplikaty (${n}), dopóki w transakcji nie zapadnie decyzja: „Usuń duplikat” albo „To osobna transakcja”.`;
+export const duplicatesText = (n: number) => tr('ui.skipsDuplicates', { n });
 
-export const noRateText = (n: number) =>
-  `Sumy w złotych pomijają transakcje bez kursu NBP (${n}), dopóki kurs się nie pobierze.`;
+export const noRateText = (n: number) => tr('ui.skipsNoRate', { n });

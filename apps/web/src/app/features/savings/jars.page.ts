@@ -24,11 +24,14 @@ import { today } from '../../core/today';
 import { JarDeposit } from './jar-deposit';
 import { JarForm } from './jar-form';
 import { type Jar, type JarList, type Overview } from './model';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Piggy banks: a goal, a due month, a monthly amount, where it should be today and how to catch up. */
 @Component({
   selector: 'app-jars-page',
   imports: [
+    TranslocoPipe,
     Stats,
     Button,
     Card,
@@ -58,7 +61,7 @@ export class JarsPage {
   protected readonly overview = get<Overview>(() => ({ url: 'savings', query: { day: this.day } }));
   protected readonly errorText = errorText;
   protected readonly longMonth = longMonth;
-  protected readonly months = (n: number) => plural(n, 'miesiąc', 'miesiące', 'miesięcy');
+  protected readonly months = (n: number) => plural(n, 'common.monthCount');
 
   protected readonly act = new Submit();
   protected readonly message = signal('');
@@ -85,7 +88,7 @@ export class JarsPage {
 
   protected async enable() {
     if (!(await this.act.run(() => this.api.put('savings', { jars: true })))) return;
-    this.message.set('Włączono dodatek „Skarbonki celowe”.');
+    this.message.set(tr('savings.jarsAddonOn'));
     this.overview.reload();
   }
 

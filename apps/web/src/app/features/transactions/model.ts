@@ -1,3 +1,5 @@
+import { tr } from '../../core/i18n';
+
 export interface BankAccount {
   id: number;
   name: string;
@@ -74,7 +76,10 @@ export interface Personal {
 /** "Ukryta przed Jan do 26 gru": for a pill on the list. */
 export function hiddenLabel(p: Privacy, day: (iso: string) => string): string {
   const names = p.from.map((f) => f.name).join(', ');
-  return `ukryta przed: ${names}${p.until ? ` do ${day(p.until)}` : ''}`;
+  return tr('transactions.hiddenFrom', {
+    names,
+    more: p.until ? tr('transactions.untilDate', { until: day(p.until) }) : '',
+  });
 }
 
 export interface Proposal {
@@ -110,7 +115,7 @@ export interface Totals {
 }
 
 export const KINDS = [
-  { value: 'expense', label: 'Wydatki' },
-  { value: 'income', label: 'Wpływy' },
-  { value: 'transfer', label: 'Przelewy własne' },
+  { value: 'expense', label: tr('transactions.expenses') },
+  { value: 'income', label: tr('common.income') },
+  { value: 'transfer', label: tr('transactions.ownTransfers') },
 ];

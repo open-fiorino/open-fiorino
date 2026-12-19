@@ -2,6 +2,8 @@ import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Art, Button, Donut, Icon, type IconName, Meter, Pill } from '../../ui';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 interface Pillar {
   id: string;
@@ -19,119 +21,119 @@ const PILLARS: Pillar[] = [
   {
     id: 'savings',
     accent: 'saving',
-    name: 'Oszczędzanie',
-    title: 'Koperty pokazują, ile jeszcze możecie wydać',
-    text: 'Plan na miesiąc po kategoriach. Wydatki z wyciągu same trafiają do kopert, a przekroczenie widać od razu. Na start Bilans proponuje plan ze średniej z trzech miesięcy.',
+    name: tr('welcome.savingName'),
+    title: tr('welcome.savingTitle'),
+    text: tr('welcome.savingText'),
     image: 'envelopes',
     width: 1032,
     height: 1004,
-    alt: 'Ekran Koperty z przykładowymi danymi: plan, wydane i koperty stałe oraz codzienne.',
+    alt: tr('welcome.savingAlt'),
   },
   {
     id: 'investing',
     accent: 'investing',
-    name: 'Inwestowanie',
-    title: 'Dzień po dniu: kiedy portfel był na plusie, a kiedy na minusie',
-    text: 'Historia rachunku od maklera razem z każdym zakupem i sprzedażą. Ceny akcji i kursy NBP pobierają się same. Wynik dla całego portfela, rachunku (także IKE, IKZE, OKI i PPK) albo jednej spółki, również po inflacji. PIT-38 za wybrany rok.',
+    name: tr('welcome.investingName'),
+    title: tr('welcome.investingTitle'),
+    text: tr('welcome.investingText'),
     image: 'investments',
     width: 960,
     height: 733,
-    alt: 'Wykres zysku i straty portfela z przykładowymi danymi, z zaznaczonymi zakupami i sprzedażami.',
+    alt: tr('welcome.investingAlt'),
   },
   {
     id: 'debts',
     accent: 'debts',
-    name: 'Zobowiązania',
-    title: 'Saldo, rata i harmonogram rok po roku',
-    text: 'Nadpłaty i zmiany oprocentowania zostają w historii kredytu. Kalkulator pokazuje, co da nadpłata, zanim zlecicie ją w banku.',
+    name: tr('welcome.debtsName'),
+    title: tr('welcome.debtsTitle'),
+    text: tr('welcome.debtsText'),
     image: 'loan',
     width: 1032,
     height: 1102,
-    alt: 'Ekran kredytu z przykładowymi danymi: do spłaty, podział raty na kapitał i odsetki, wykres salda.',
+    alt: tr('welcome.debtsAlt'),
   },
 ];
 
-const PROMISES = ['Bez haseł do banku', 'Dane zostają u Was', 'Około 80 MB pamięci'];
+const PROMISES = [tr('welcome.noBankPasswords'), tr('welcome.dataStays'), tr('welcome.lowMemory')];
 
 const HOME: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'users',
-    title: 'Zapraszacie linkiem',
-    text: 'Domownik zakłada swoje konto i dołącza do domu. Dostęp odbierzecie jednym kliknięciem.',
+    title: tr('welcome.inviteTitle'),
+    text: tr('welcome.inviteText'),
   },
   {
     icon: 'eye',
-    title: 'Sami decydujecie, co widać',
-    text: 'Każde konto pokazujecie w całości, tylko jako saldo albo wcale.',
+    title: tr('welcome.decideTitle'),
+    text: tr('welcome.decideText'),
   },
   {
     icon: 'lock',
-    title: 'Dziecko widzi swoje',
-    text: 'Role mówią, kto zarządza budżetem, kto tylko patrzy, a kto ma kieszonkowe.',
+    title: tr('welcome.childTitle'),
+    text: tr('welcome.childText'),
   },
 ];
 
 const SAFETY: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'receipt',
-    title: 'Bez haseł do banku',
-    text: 'Pobieracie wyciąg w banku i wgrywacie plik. Bilans tylko czyta, niczego nie zleca.',
+    title: tr('welcome.noBankPasswords'),
+    text: tr('welcome.safeBank'),
   },
   {
     icon: 'home',
-    title: 'Dane zostają u Was',
-    text: 'Na zewnątrz idą tylko symbole walorów, wyszukiwane nazwy spółek i zakresy dat, po ceny i kursy walut, oraz zapytanie o wskaźnik inflacji. Nie ma telemetrii.',
+    title: tr('welcome.dataStays'),
+    text: tr('welcome.safeOutside'),
   },
   {
     icon: 'key',
-    title: 'Hasła',
-    text: 'Hasła zapisane jako scrypt z osobną solą. Po pięciu złych próbach logowanie na to konto czeka minutę.',
+    title: tr('welcome.passwords'),
+    text: tr('welcome.safePasswords'),
   },
   {
     icon: 'trash',
-    title: 'Wasze dane, Wasza decyzja',
-    text: 'W Ustawieniach pobierzecie wszystko jako JSON albo usuniecie konto razem z danymi.',
+    title: tr('welcome.yourDataTitle'),
+    text: tr('welcome.yourDataText'),
   },
 ];
 
 const IMPORTS: { icon: IconName; text: string }[] = [
-  { icon: 'file', text: 'Historia rachunku od maklera: plik XTB, Bossy albo dowolny CSV' },
-  { icon: 'receipt', text: 'Wyciąg z banku: CSV z sześciu banków, MT940 albo dowolny CSV' },
-  { icon: 'home', text: 'Kredyt wpisany z umowy' },
-  { icon: 'edit', text: 'Agent AI przez MCP dopisze dawne transakcje' },
+  { icon: 'file', text: tr('welcome.importBroker') },
+  { icon: 'receipt', text: tr('welcome.importBank') },
+  { icon: 'home', text: tr('welcome.importLoan') },
+  { icon: 'edit', text: tr('welcome.importAgent') },
 ];
 
 const QUESTIONS: { q: string; a: string }[] = [
   {
-    q: 'Czy muszę podać hasło do banku?',
-    a: 'Nie. Pobieracie wyciąg w banku (CSV albo MT940) i wgrywacie go w Imporcie. Ponowne wgranie niczego nie dubluje.',
+    q: tr('welcome.bankPasswordQ'),
+    a: tr('welcome.bankPasswordA'),
   },
   {
-    q: 'Czy koperty to osobne konta?',
-    a: 'Nie. Pieniądze zostają tam, gdzie są. Koperta to plan wydatków na miesiąc dla wybranych kategorii.',
+    q: tr('welcome.separateAccountsQ'),
+    a: tr('welcome.separateAccountsA'),
   },
   {
-    q: 'Czy domownik zobaczy moje wydatki?',
-    a: 'Tylko te, które pokażesz. Przy każdym koncie wybierasz: pełny podgląd, samo saldo albo ukryte. Prezent też da się ukryć.',
+    q: tr('welcome.seesSpendingQ'),
+    a: tr('welcome.seesSpendingA'),
   },
   {
-    q: 'Czy Bilans wyśle za mnie PIT-38?',
-    a: 'Nie. Pokazuje kwoty do przepisania w zeznaniu, z wydrukiem i plikiem CSV.',
+    q: tr('welcome.sendsTaxQ'),
+    a: tr('welcome.sendsTaxA'),
   },
   {
-    q: 'Czy Bilans doradza, co kupić?',
-    a: 'Nie. Pokazuje dane i niczego nie doradza. Nie jest powiązany z żadnym maklerem, Yahoo ani NBP.',
+    q: tr('welcome.advisesQ'),
+    a: tr('welcome.advisesA'),
   },
   {
-    q: 'Czego potrzebuję, żeby go uruchomić?',
-    a: 'Komputera albo serwera NAS z Dockerem. Całość zajmuje około 80 MB pamięci RAM.',
+    q: tr('welcome.needsQ'),
+    a: tr('welcome.needsA'),
   },
 ];
 
 /** The page for visitors: what Bilans does and how to start. Only reachable while sign-up is open. */
 @Component({
   selector: 'app-welcome-page',
-  imports: [Art, Button, Donut, Icon, Meter, Pill, RouterLink],
+  imports: [TranslocoPipe, Art, Button, Donut, Icon, Meter, Pill, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './welcome.page.html',
   styleUrl: './welcome.page.css',

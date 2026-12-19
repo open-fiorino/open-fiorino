@@ -3,18 +3,20 @@ import { ADDONS, type Feature, Features } from '../../core/features';
 import { REMINDER_KINDS, type ReminderKind, Reminders } from '../../core/reminders';
 import { attempt, type Note } from '../../core/submit';
 import { Card, Check, Notice } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Reminders of one pillar and the add-ons that belong to it, switched as they change. */
 @Component({
   selector: 'app-pillar-options',
-  imports: [Card, Check, Notice],
+  imports: [TranslocoPipe, Card, Check, Notice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (message(); as m) {
       <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>
     }
     @if (addons().length && features.layout(); as l) {
-      <ui-card heading="Dodatki" lead="Wyłączony znika z menu. Dane zostają, wrócą po włączeniu.">
+      <ui-card [heading]="'settings.addons' | transloco" [lead]="'settings.addonsLead' | transloco">
         <div>
           @for (f of addons(); track f.id + epoch()) {
             <ui-check
@@ -29,11 +31,11 @@ import { Card, Check, Notice } from '../../ui';
     }
     @if (reminders.state(); as s) {
       <ui-card
-        heading="Powiadomienia"
-        lead="Pokazują się w „Do zrobienia” na Pulpicie i przy nazwie filaru w menu. Bilans nie wysyła maili ani powiadomień na telefon."
+        [heading]="'settings.notifications' | transloco"
+        [lead]="'settings.notificationsLead' | transloco"
       >
-        <div role="group" aria-label="Przypominaj, gdy">
-          <strong>Przypominaj, gdy:</strong>
+        <div role="group" [attr.aria-label]="'settings.remindWhen' | transloco">
+          <strong>{{ 'settings.remindWhenLabel' | transloco }}</strong>
           @for (k of kinds(); track k.id + epoch()) {
             <ui-check
               [label]="k.label"
@@ -69,14 +71,17 @@ export class PillarOptions {
   protected toggle(f: Feature, on: boolean) {
     return this.change(
       () => this.features.set({ [f.id]: on }),
-      `${f.label}: ${on ? 'włączone' : 'wyłączone. Dane zostają, wrócą po włączeniu'}.`,
+      `${f.label}: ${on ? tr('settings.onInline') : tr('settings.offInline')}.`,
     );
   }
 
   protected remind(kind: ReminderKind, label: string, on: boolean) {
     return this.change(
       () => this.reminders.turn(kind, on),
-      `${on ? 'Przypomnimy' : 'Nie przypomnimy'}, gdy ${label}.`,
+      tr('settings.remindToggled', {
+        word: on ? tr('settings.willRemind') : tr('settings.willNotRemind'),
+        label,
+      }),
     );
   }
 

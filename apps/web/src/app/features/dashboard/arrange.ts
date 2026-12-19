@@ -12,6 +12,8 @@ import { errorText } from '../../core/api';
 import { Features } from '../../core/features';
 import { Actions, Button, Card, Check, Icon, Notice } from '../../ui';
 import { arrange, CARDS, type CardDef, move, type Placed, toLayout } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /**
  * "Dostosuj": which cards the dashboard shows and in what order. Up and down buttons work from the
@@ -19,15 +21,15 @@ import { arrange, CARDS, type CardDef, move, type Placed, toLayout } from './mod
  */
 @Component({
   selector: 'app-dashboard-arrange',
-  imports: [Actions, Button, Card, Check, Icon, Notice],
+  imports: [TranslocoPipe, Actions, Button, Card, Check, Icon, Notice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card
-      heading="Dostosuj Pulpit"
-      lead="Zaznacz karty do pokazania i ustaw ich kolejność. Zmiany zapisują się od razu."
+      [heading]="'dashboard.customize' | transloco"
+      [lead]="'dashboard.customizeText' | transloco"
       data-testid="arrange"
     >
-      <ol class="cards" aria-label="Karty Pulpitu">
+      <ol class="cards" [attr.aria-label]="'dashboard.cards' | transloco">
         @for (p of placed(); track p.card.id; let i = $index; let last = $last) {
           <li>
             <ui-check [label]="p.card.label" [checked]="p.shown" (checkedChange)="show(p.card, $event)" />
@@ -35,7 +37,7 @@ import { arrange, CARDS, type CardDef, move, type Placed, toLayout } from './mod
               <button
                 uiButton="icon"
                 type="button"
-                [attr.aria-label]="'Przesuń wyżej: ' + p.card.label"
+                [attr.aria-label]="'dashboard.moveUp' | transloco: { label: p.card.label }"
                 [attr.aria-disabled]="i === 0"
                 (click)="shift(p.card, -1, $event)"
               >
@@ -44,7 +46,7 @@ import { arrange, CARDS, type CardDef, move, type Placed, toLayout } from './mod
               <button
                 uiButton="icon"
                 type="button"
-                [attr.aria-label]="'Przesuń niżej: ' + p.card.label"
+                [attr.aria-label]="'dashboard.moveDown' | transloco: { label: p.card.label }"
                 [attr.aria-disabled]="last"
                 (click)="shift(p.card, 1, $event)"
               >
@@ -59,8 +61,10 @@ import { arrange, CARDS, type CardDef, move, type Placed, toLayout } from './mod
         <ui-notice kind="error">{{ error() }}</ui-notice>
       }
       <ui-actions>
-        <button uiButton type="button" (click)="done.emit()">Gotowe</button>
-        <button uiButton="secondary" type="button" (click)="reset()">Przywróć układ domyślny</button>
+        <button uiButton type="button" (click)="done.emit()">{{ 'common.done' | transloco }}</button>
+        <button uiButton="secondary" type="button" (click)="reset()">
+          {{ 'dashboard.restoreDefault' | transloco }}
+        </button>
       </ui-actions>
     </ui-card>
   `,
@@ -109,7 +113,7 @@ export class DashboardArrange {
 
   protected show(card: CardDef, shown: boolean) {
     const next = this.all().map((p) => (p.card.id === card.id ? { ...p, shown } : p));
-    this.said.set(`${card.label}: ${shown ? 'widoczna' : 'ukryta'}.`);
+    this.said.set(tr(shown ? 'dashboard.cardShown' : 'dashboard.cardHidden', { label: card.label }));
     return this.save(next);
   }
 
@@ -120,7 +124,9 @@ export class DashboardArrange {
     const target = before + by;
     if (target < 0 || target >= this.placed().length) return;
     const next = move(this.all(), card.id, by, this.available);
-    this.said.set(`${card.label}: miejsce ${target + 1} z ${this.placed().length}.`);
+    this.said.set(
+      tr('dashboard.cardMoved', { label: card.label, target: target + 1, length: this.placed().length }),
+    );
     afterNextRender(() => button.focus(), { injector: this.injector });
     await this.save(next);
   }
@@ -129,7 +135,7 @@ export class DashboardArrange {
     this.error.set('');
     try {
       await this.features.arrange(null);
-      this.said.set('Przywrócony układ domyślny.');
+      this.said.set(tr('dashboard.restored'));
     } catch (e) {
       this.error.set(errorText(e));
     }

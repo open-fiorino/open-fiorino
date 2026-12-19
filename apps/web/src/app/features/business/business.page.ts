@@ -46,10 +46,13 @@ import {
   vatLabel,
   zusLabel,
 } from './model';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
   selector: 'app-business-page',
   imports: [
+    TranslocoPipe,
     Facts,
     Stats,
     BarChart,
@@ -119,9 +122,9 @@ export class BusinessPage {
     return { ...h, bars: payoutBars(h, d.month), heading: shareHeading(h) };
   });
   protected readonly historyLegend: LegendItem[] = [
-    { kind: 'outline', label: 'Przychód netto' },
-    { kind: 'bar', label: 'Wypłata do domu' },
-    { kind: 'hatched', label: 'Miesiąc w toku' },
+    { kind: 'outline', label: tr('business.netIncome') },
+    { kind: 'bar', label: tr('business.payoutHome') },
+    { kind: 'hatched', label: tr('business.monthInProgress') },
   ];
   protected readonly longMonth = longMonth;
   protected readonly year = computed(() => this.data()?.month.slice(0, 4) ?? '');

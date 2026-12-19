@@ -1,4 +1,5 @@
 import { Pipe, type PipeTransform } from '@angular/core';
+import { type CountKey, tr, type TextKey, wordFor } from '../core/i18n';
 
 const NBSP = ' ';
 const formats = new Map<string, Intl.NumberFormat>();
@@ -16,7 +17,7 @@ const number = (min: number, max: number) => {
   return f;
 };
 const signed = (x: number, text: string, sign: boolean) => `${x < 0 ? '−' : sign && x > 0 ? '+' : ''}${text}`;
-const unit = (currency: string) => (currency === 'PLN' ? 'zł' : currency);
+const unit = (currency: string) => (currency === 'PLN' ? tr('common.currency') : currency);
 
 /** `1 234,50 zł`; whole zloty when `digits` is 0. */
 export function money(x: number, { sign = false, digits = 2, currency = 'PLN' } = {}): string {
@@ -26,8 +27,8 @@ export function money(x: number, { sign = false, digits = 2, currency = 'PLN' } 
 /** Short form for axes: `120 tys.` */
 export function short(x: number): string {
   const a = Math.abs(x);
-  if (a >= 1e6) return signed(x, `${number(0, 2).format(a / 1e6)}${NBSP}mln`, false);
-  if (a >= 1e4) return signed(x, `${number(0, 1).format(a / 1e3)}${NBSP}tys.`, false);
+  if (a >= 1e6) return signed(x, tr('ui.millions', { value: number(0, 2).format(a / 1e6) }), false);
+  if (a >= 1e4) return signed(x, tr('ui.thousands', { value: number(0, 1).format(a / 1e3) }), false);
   const r = Number(x.toFixed(0));
   return signed(r, number(0, 0).format(Math.abs(r)), false);
 }
@@ -68,46 +69,21 @@ export const plain = (text: string) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-export const SHORT_MONTHS = [
-  'sty',
-  'lut',
-  'mar',
-  'kwi',
-  'maj',
-  'cze',
-  'lip',
-  'sie',
-  'wrz',
-  'paź',
-  'lis',
-  'gru',
-];
-const MONTH_NAMES = [
-  'styczeń',
-  'luty',
-  'marzec',
-  'kwiecień',
-  'maj',
-  'czerwiec',
-  'lipiec',
-  'sierpień',
-  'wrzesień',
-  'październik',
-  'listopad',
-  'grudzień',
-];
+const months = (key: TextKey) => tr(key).split(' ');
+/** January is 0, as in dates. */
+export const shortMonths = () => months('ui.monthsShort');
+/** `w styczniu`: the form after "in", with the preposition. */
+export const inMonthNamed = (i: number) => tr('ui.monthsIn').split(', ')[i]!;
+/** `do stycznia`: the form after "until". */
+export const monthsOf = () => months('ui.monthsOf');
 /** `sty` from `2026-01` or a full date, for axes. */
-export const shortMonth = (iso: string) => SHORT_MONTHS[Number(iso.slice(5, 7)) - 1];
+export const shortMonth = (iso: string) => shortMonths()[Number(iso.slice(5, 7)) - 1];
 /** `styczeń` from `2026-01` or a full date, without the year. */
-export const monthName = (iso: string) => MONTH_NAMES[Number(iso.slice(5, 7)) - 1];
+export const monthName = (iso: string) => months('ui.monthsLong')[Number(iso.slice(5, 7)) - 1];
 
-/** Polish plural: plural(5, 'zakup', 'zakupy', 'zakupów') -> `5 zakupów`. */
-export function plural(n: number, one: string, few: string, many: string): string {
-  const t = n % 10;
-  const h = n % 100;
-  const word = n === 1 ? one : t >= 2 && t <= 4 && (h < 12 || h > 14) ? few : many;
-  return `${number(0, 0).format(n)}${NBSP}${word}`;
-}
+/** A number with the word that goes with it: plural(5, 'budget.transactionCount') -> `5 transakcji`. */
+export const plural = (n: number, key: CountKey): string =>
+  `${number(0, 0).format(n)}${NBSP}${wordFor(n, key)}`;
 
 @Pipe({ name: 'money' })
 export class MoneyPipe implements PipeTransform {

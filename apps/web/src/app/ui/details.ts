@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Icon } from './icon';
+import { tr } from '../core/i18n';
 
 /** Explanation or extra data, closed until asked for. At most one per card, at its bottom. */
 @Component({
@@ -48,5 +49,5 @@ import { Icon } from './icon';
   `,
 })
 export class Details {
-  readonly label = input('Szczegóły');
+  readonly label = input(tr('ui.details'));
 }

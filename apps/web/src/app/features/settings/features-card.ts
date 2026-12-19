@@ -3,23 +3,25 @@ import { RouterLink } from '@angular/router';
 import { attempt, type Note } from '../../core/submit';
 import { ADDONS, type Feature, type FeatureId, Features, PILLARS } from '../../core/features';
 import { Button, Card, Check, Icon, Notice } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** The accent and the settings of each pillar. */
 const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: string }>> = {
-  saving: { accent: 'saving', settings: '/settings/savings', of: 'Oszczędzania' },
-  investing: { accent: 'investing', settings: '/settings/investing', of: 'Inwestowania' },
-  loans: { accent: 'debts', settings: '/settings/debts', of: 'Zobowiązań' },
+  saving: { accent: 'saving', settings: '/settings/savings', of: tr('settings.ofSaving') },
+  investing: { accent: 'investing', settings: '/settings/investing', of: tr('settings.ofInvesting') },
+  loans: { accent: 'debts', settings: '/settings/debts', of: tr('settings.ofDebts') },
 };
 
 /** Switches the pillars and the add-ons that serve all of them; the rest is in the settings of each pillar. */
 @Component({
   selector: 'app-features-card',
-  imports: [Button, Card, Check, Icon, Notice, RouterLink],
+  imports: [TranslocoPipe, Button, Card, Check, Icon, Notice, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card
-      heading="Filary i dodatki"
-      lead="Wyłączone znikają z menu i z Pulpitu. Dane zostają, wrócą po włączeniu."
+      [heading]="'settings.pillarsAndAddons' | transloco"
+      [lead]="'settings.pillarsLead' | transloco"
       id="filary"
     >
       @if (features.layout(); as l) {
@@ -50,8 +52,8 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
                       uiButton="secondary"
                       [small]="true"
                       [routerLink]="p.settings"
-                      [attr.aria-label]="'Ustawienia ' + p.of"
-                      ><ui-icon name="gear" />Ustawienia</a
+                      [attr.aria-label]="'settings.settingsOf' | transloco: { of: p.of }"
+                      ><ui-icon name="gear" />{{ 'common.settings' | transloco }}</a
                     >
                   }
                 }
@@ -60,7 +62,7 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
           </section>
         }
         @if (lastPillar()) {
-          <p class="meta">Jeden filar zostaje zawsze włączony.</p>
+          <p class="meta">{{ 'settings.onePillarStays' | transloco }}</p>
         }
       }
       @if (message(); as m) {
@@ -116,8 +118,8 @@ export class FeaturesCard {
   protected readonly features = inject(Features);
   protected readonly pillar = PILLAR;
   protected readonly groups = [
-    { heading: 'Filary', items: PILLARS },
-    { heading: 'Dodatki dla wszystkich filarów', items: ADDONS.filter((a) => !a.pillar) },
+    { heading: tr('settings.pillars'), items: PILLARS },
+    { heading: tr('settings.addonsForAll'), items: ADDONS.filter((a) => !a.pillar) },
   ];
   protected readonly message = signal<Note | null>(null);
   /** Bumped after a failed switch, so the boxes show the stored state again. */
@@ -128,7 +130,9 @@ export class FeaturesCard {
   });
 
   protected async toggle(f: Feature, on: boolean) {
-    const text = on ? `${f.label}: włączone.` : `${f.label}: wyłączone. Dane zostają, wrócą po włączeniu.`;
+    const text = on
+      ? tr('settings.featureOn', { label: f.label })
+      : tr('settings.featureOff', { label: f.label });
     if (!(await attempt(this.message, () => this.features.set({ [f.id]: on }), text)))
       this.epoch.update((n) => n + 1);
   }

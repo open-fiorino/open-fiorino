@@ -1,27 +1,28 @@
 import type { Routes } from '@angular/router';
 import { signedIn, visitor } from './core/auth';
 import { currentAddress } from './core/old-address';
+import { tr } from './core/i18n';
 
 export const routes: Routes = [
   {
     path: 'sign-in',
-    title: 'Logowanie',
+    title: tr('app.signIn'),
     loadComponent: () => import('./features/auth/auth.page').then((m) => m.AuthPage),
   },
   {
     path: 'invite/:token',
-    title: 'Zaproszenie',
+    title: tr('app.invite'),
     loadComponent: () => import('./features/auth/join.page').then((m) => m.JoinPage),
   },
   {
     path: 'welcome',
-    title: 'Domowe finanse na własnym serwerze',
+    title: tr('app.welcome'),
     canActivate: [visitor],
     loadComponent: () => import('./features/welcome/welcome.page').then((m) => m.WelcomePage),
   },
   {
     path: 'start',
-    title: 'Pierwsze kroki',
+    title: tr('app.start'),
     canActivate: [signedIn],
     loadComponent: () => import('./features/start/start.page').then((m) => m.StartPage),
   },
@@ -33,12 +34,12 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
-        title: 'Pulpit',
+        title: tr('app.dashboard'),
         loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
       },
       {
         path: 'investments',
-        title: 'Inwestycje',
+        title: tr('common.investments'),
         loadChildren: () => import('./features/investments/investments.routes').then((m) => m.routes),
       },
       { path: 'operations', pathMatch: 'full', redirectTo: 'investments/operations' },
@@ -49,12 +50,12 @@ export const routes: Routes = [
       },
       {
         path: 'reports',
-        title: 'Raporty',
+        title: tr('app.reports'),
         loadComponent: () => import('./features/reports/reports.page').then((m) => m.ReportsPage),
       },
       {
         path: 'ask',
-        title: 'Zapytaj Bilans',
+        title: tr('app.ask'),
         loadComponent: () => import('./features/chat/chat.page').then((m) => m.ChatPage),
       },
       {
@@ -64,122 +65,122 @@ export const routes: Routes = [
           {
             path: '',
             pathMatch: 'full',
-            title: 'Budżet',
+            title: tr('common.budget'),
             loadComponent: () => import('./features/budget/overview.page').then((m) => m.BudgetOverviewPage),
           },
           {
             path: 'spending',
-            title: 'Wydatki',
+            title: tr('common.spending'),
             loadComponent: () => import('./features/budget/spending.page').then((m) => m.SpendingPage),
           },
           {
             path: 'flow',
-            title: 'Przepływy',
+            title: tr('app.flow'),
             loadComponent: () => import('./features/budget/flow.page').then((m) => m.FlowPage),
           },
         ],
       },
       {
         path: 'transactions/accounts',
-        title: 'Konta bankowe',
+        title: tr('app.bankAccounts'),
         loadComponent: () => import('./features/transactions/accounts.page').then((m) => m.BankAccountsPage),
       },
       {
         path: 'transactions/rules',
-        title: 'Reguły kategorii',
+        title: tr('app.categoryRules'),
         loadComponent: () => import('./features/transactions/rules.page').then((m) => m.RulesPage),
       },
       {
         path: 'transactions',
-        title: 'Transakcje',
+        title: tr('common.transactions'),
         loadComponent: () =>
           import('./features/transactions/transactions.page').then((m) => m.TransactionsPage),
       },
       {
         path: 'envelopes',
-        title: 'Koperty',
+        title: tr('common.envelopes'),
         loadComponent: () => import('./features/envelopes/envelopes.page').then((m) => m.EnvelopesPage),
       },
       {
         path: 'bills',
-        title: 'Rachunki i płatności',
+        title: tr('app.bills'),
         loadComponent: () => import('./features/bills/section').then((m) => m.BillsSection),
         children: [
           {
             path: '',
             pathMatch: 'full',
-            title: 'Rachunki i płatności',
+            title: tr('app.bills'),
             loadComponent: () => import('./features/bills/calendar.page').then((m) => m.CalendarPage),
           },
           {
             path: 'regular',
-            title: 'Stałe płatności',
+            title: tr('common.regularPayments'),
             loadComponent: () => import('./features/bills/regular.page').then((m) => m.RegularPage),
           },
           {
             path: 'balance',
-            title: 'Prognoza salda',
+            title: tr('app.balanceForecast'),
             loadComponent: () => import('./features/bills/balance.page').then((m) => m.BalancePage),
           },
         ],
       },
       {
         path: 'businesses',
-        title: 'Firmy',
+        title: tr('app.businesses'),
         loadComponent: () => import('./features/business/business.page').then((m) => m.BusinessPage),
       },
       {
         path: 'import',
-        title: 'Import',
+        title: tr('app.import'),
         loadComponent: () => import('./features/import/import.page').then((m) => m.ImportPage),
       },
       {
         path: 'loans',
-        title: 'Kredyty',
+        title: tr('common.loans'),
         loadComponent: () => import('./features/loans/loans.page').then((m) => m.LoansPage),
       },
       {
         path: 'loans/plan',
-        title: 'Plan spłaty',
+        title: tr('app.payoffPlan'),
         loadComponent: () => import('./features/loans/payoff.page').then((m) => m.PayoffPage),
       },
       {
         path: 'loans/new',
-        title: 'Dodaj kredyt',
+        title: tr('common.addLoan'),
         loadComponent: () => import('./features/loans/loan-form.page').then((m) => m.LoanFormPage),
       },
       {
         path: 'loans/:id/edit',
-        title: 'Edytuj kredyt',
+        title: tr('app.editLoan'),
         loadComponent: () => import('./features/loans/loan-form.page').then((m) => m.LoanFormPage),
       },
       {
         path: 'loans/:id',
-        title: 'Kredyt',
+        title: tr('common.loan'),
         loadComponent: () => import('./features/loans/loan.page').then((m) => m.LoanPage),
       },
       {
         path: 'settings',
-        title: 'Ustawienia',
+        title: tr('common.settings'),
         loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
       },
       {
         path: 'settings/savings',
-        title: 'Ustawienia Oszczędzania',
+        title: tr('common.savingSettings'),
         data: { pillar: 'saving' },
         loadComponent: () =>
           import('./features/settings/pillar-settings.page').then((m) => m.PillarSettingsPage),
       },
       {
         path: 'settings/investing',
-        title: 'Ustawienia Inwestowania',
+        title: tr('common.investingSettings'),
         data: { pillar: 'investing' },
         loadComponent: () =>
           import('./features/settings/pillar-settings.page').then((m) => m.PillarSettingsPage),
       },
       {
         path: 'settings/debts',
-        title: 'Ustawienia Zobowiązań',
+        title: tr('common.debtSettings'),
         data: { pillar: 'loans' },
         loadComponent: () =>
           import('./features/settings/pillar-settings.page').then((m) => m.PillarSettingsPage),
@@ -192,17 +193,17 @@ export const routes: Routes = [
       },
       {
         path: 'savings/jars',
-        title: 'Skarbonki',
+        title: tr('common.jars'),
         loadComponent: () => import('./features/savings/jars.page').then((m) => m.JarsPage),
       },
       {
         path: 'household',
-        title: 'Domownicy i prywatność',
+        title: tr('app.household'),
         loadComponent: () => import('./features/household/household.page').then((m) => m.HouseholdPage),
       },
       {
         path: 'feedback',
-        title: 'Feedback',
+        title: tr('common.feedback'),
         loadComponent: () => import('./features/feedback/feedback.page').then((m) => m.FeedbackPage),
       },
     ],

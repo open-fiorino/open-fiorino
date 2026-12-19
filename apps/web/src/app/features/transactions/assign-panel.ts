@@ -12,13 +12,14 @@ import {
 import { Api, errorText, get } from '../../core/api';
 import { Amount, Button, Card, DayPipe, MoneyPipe, Notice, plural } from '../../ui';
 import type { Category, Proposal, Proposals } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 interface Done {
   categoryId: number;
   category: string;
 }
 
-const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
+const many = (n: number) => plural(n, 'common.transactionCount');
 
 /**
  * Transactions without a category with a proposal from similar ones: take one, take all, or pick another;
@@ -26,17 +27,23 @@ const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
  */
 @Component({
   selector: 'app-assign-panel',
-  imports: [Amount, Button, Card, DayPipe, MoneyPipe, Notice],
+  imports: [TranslocoPipe, Amount, Button, Card, DayPipe, MoneyPipe, Notice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown(); as p) {
       <ui-card>
         <div class="row between">
           <div>
-            <h2>{{ left() ? leftLabel() + ' bez kategorii' : 'Wszystko ma kategorię' }}</h2>
+            <h2>
+              {{
+                left()
+                  ? ('transactions.withoutCategoryCount' | transloco: { leftLabel: leftLabel() })
+                  : ('transactions.allCategorized' | transloco)
+              }}
+            </h2>
             @if (left()) {
               <p class="meta">
-                Razem {{ p.amount | money: 'sign' }}. Propozycje biorą się z podobnych transakcji.
+                {{ 'transactions.proposalsLead' | transloco: { amount: (p.amount | money: 'sign') } }}
               </p>
             }
           </div>
@@ -46,7 +53,7 @@ const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
             [attr.aria-expanded]="expanded()"
             (click)="expanded.set(!expanded())"
           >
-            {{ expanded() ? 'Zwiń' : 'Przypisz' }}
+            {{ expanded() ? ('transactions.collapse' | transloco) : ('transactions.assign' | transloco) }}
           </button>
         </div>
         @if (error()) {
@@ -55,11 +62,15 @@ const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
         @if (expanded()) {
           <div class="row">
             @if (bulk(); as b) {
-              <span aria-live="polite">Przypisano {{ assigned(b.length) }}.</span>
-              <button uiButton="link" [small]="true" type="button" (click)="undoAll(b)">Cofnij</button>
+              <span aria-live="polite">{{
+                'transactions.assignedCount' | transloco: { length: assigned(b.length) }
+              }}</span>
+              <button uiButton="link" [small]="true" type="button" (click)="undoAll(b)">
+                {{ 'common.undo' | transloco }}
+              </button>
             } @else if (acceptable().length) {
               <button uiButton type="button" [small]="true" (click)="acceptAll()">
-                Przyjmij wszystkie ({{ acceptable().length }})
+                {{ 'transactions.acceptAll' | transloco: { length: acceptable().length } }}
               </button>
             }
           </div>
@@ -78,10 +89,13 @@ const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
                       uiButton="link"
                       [small]="true"
                       type="button"
-                      [attr.aria-label]="'Cofnij kategorię: ' + (t.description || t.counterparty)"
+                      [attr.aria-label]="
+                        'transactions.undoCategoryOf'
+                          | transloco: { description: t.description || t.counterparty }
+                      "
                       (click)="undo(t)"
                     >
-                      Cofnij
+                      {{ 'common.undo' | transloco }}
                     </button>
                   } @else {
                     @if (t.categoryId && t.category) {
@@ -90,7 +104,9 @@ const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
                         [small]="true"
                         type="button"
                         [attr.aria-label]="
-                          'Przyjmij ' + t.category + ': ' + (t.description || t.counterparty)
+                          'transactions.acceptFor'
+                            | transloco
+                              : { category: t.category, description: t.description || t.counterparty }
                         "
                         (click)="accept(t, t.categoryId, t.category)"
                       >
@@ -98,10 +114,19 @@ const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
                       </button>
                     }
                     <select
-                      [attr.aria-label]="'Wybierz kategorię: ' + (t.description || t.counterparty)"
+                      [attr.aria-label]="
+                        'transactions.pickCategoryFor'
+                          | transloco: { description: t.description || t.counterparty }
+                      "
                       (change)="pick(t, $event)"
                     >
-                      <option value="">{{ t.categoryId ? 'Inna…' : 'Wybierz…' }}</option>
+                      <option value="">
+                        {{
+                          t.categoryId
+                            ? ('transactions.otherCategory' | transloco)
+                            : ('transactions.pick' | transloco)
+                        }}
+                      </option>
                       @for (c of categories(); track c.id) {
                         <option [value]="c.id">{{ c.name }}</option>
                       }
@@ -112,7 +137,9 @@ const many = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
             }
           </ul>
           @if (p.count > p.items.length) {
-            <p class="meta">Pokazujemy {{ p.items.length }} najnowszych z {{ p.count }}.</p>
+            <p class="meta">
+              {{ 'transactions.shownNewest' | transloco: { length: p.items.length, count: p.count } }}
+            </p>
           }
         }
       </ui-card>
@@ -175,7 +202,7 @@ export class AssignPanel {
   protected readonly done = signal<Record<number, Done>>({});
   protected readonly bulk = signal<number[] | null>(null);
   protected readonly error = signal('');
-  protected readonly assigned = (n: number) => plural(n, 'transakcję', 'transakcje', 'transakcji');
+  protected readonly assigned = (n: number) => plural(n, 'transactions.transactionCountAccusative');
 
   protected readonly shown = computed(() => {
     const p = this.proposals.hasValue() ? this.proposals.value() : undefined;

@@ -14,24 +14,44 @@ import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Card, Details, Field, Form, Icon, MoneyPipe, Pill, Table, UiInput } from '../../ui';
 import type { Pit38 } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Losses of the five years before: counted from the history or typed in, and what this year deducts. */
 @Component({
   selector: 'app-losses-card',
-  imports: [Actions, Button, Card, Details, Field, Form, FormsModule, Icon, MoneyPipe, Pill, Table, UiInput],
+  imports: [
+    TranslocoPipe,
+    Actions,
+    Button,
+    Card,
+    Details,
+    Field,
+    Form,
+    FormsModule,
+    Icon,
+    MoneyPipe,
+    Pill,
+    Table,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Straty z lat ubiegłych" [lead]="'Z lat ' + (data().year - 5) + '–' + (data().year - 1)">
+    <ui-card
+      [heading]="'tax.pastLosses' | transloco"
+      [lead]="'tax.pastLossesYears' | transloco: { from: data().year - 5, to: data().year - 1 }"
+    >
       @if (data().losses.length) {
         <ui-table>
           <table>
             <thead>
               <tr>
-                <th scope="col">Rok</th>
-                <th scope="col" class="right">Strata</th>
-                <th scope="col" class="right">Zostało</th>
-                <th scope="col" class="right">Odliczamy</th>
-                <th scope="col"><span class="visually-hidden">Akcje</span></th>
+                <th scope="col">{{ 'common.year' | transloco }}</th>
+                <th scope="col" class="right">{{ 'tax.loss' | transloco }}</th>
+                <th scope="col" class="right">{{ 'tax.left' | transloco }}</th>
+                <th scope="col" class="right">{{ 'tax.deducted' | transloco }}</th>
+                <th scope="col">
+                  <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -39,17 +59,21 @@ import type { Pit38 } from './model';
                 <tr>
                   <td class="lead">
                     {{ l.year }}
-                    <ui-pill>{{ l.source === 'manual' ? 'wpisana' : 'policzona' }}</ui-pill>
+                    <ui-pill>{{
+                      l.source === 'manual' ? ('tax.typed' | transloco) : ('tax.counted' | transloco)
+                    }}</ui-pill>
                   </td>
                   <td class="right num nowrap" data-label="Strata">{{ l.amount | money }}</td>
-                  <td class="right num nowrap" data-label="Zostało">{{ l.left | money }}</td>
+                  <td class="right num nowrap" [attr.data-label]="'tax.left' | transloco">
+                    {{ l.left | money }}
+                  </td>
                   <td class="right num nowrap" data-label="Odliczamy">{{ l.used | money }}</td>
                   <td class="right no-print">
                     @if (l.source === 'manual' && canWrite()) {
                       <button
                         uiButton="ghost"
                         type="button"
-                        [attr.aria-label]="'Usuń stratę z ' + l.year"
+                        [attr.aria-label]="'tax.removeLossOf' | transloco: { year: l.year }"
                         (click)="remove(l.year)"
                       >
                         <ui-icon name="trash" />
@@ -62,21 +86,21 @@ import type { Pit38 } from './model';
           </table>
         </ui-table>
       } @else {
-        <p class="meta">Brak strat do odliczenia.</p>
+        <p class="meta">{{ 'tax.noLosses' | transloco }}</p>
       }
 
       @if (canWrite()) {
         <form class="no-print" [uiForm]="form" (submitted)="save()">
-          <p class="meta">Strata sprzed historii w aplikacji albo inna niż policzona? Wpisz ją z zeznania.</p>
+          <p class="meta">{{ 'tax.addLossHint' | transloco }}</p>
           <div class="form-grid">
-            <ui-field label="Rok straty">
+            <ui-field [label]="'tax.lossYear' | transloco">
               <select uiInput name="year" [(ngModel)]="lossYear">
                 @for (y of lossYears(); track y) {
                   <option [ngValue]="y">{{ y }}</option>
                 }
               </select>
             </ui-field>
-            <ui-field label="Strata" suffix="zł">
+            <ui-field [label]="'tax.loss' | transloco" [suffix]="'common.currency' | transloco">
               <input
                 uiInput
                 type="number"
@@ -88,7 +112,11 @@ import type { Pit38 } from './model';
                 [(ngModel)]="amount"
               />
             </ui-field>
-            <ui-field label="Odliczone dotąd" suffix="zł" hint="W zeznaniach za lata przed {{ data().year }}">
+            <ui-field
+              [label]="'tax.deductedSoFar' | transloco"
+              [suffix]="'common.currency' | transloco"
+              hint="W zeznaniach za lata przed {{ data().year }}"
+            >
               <input
                 uiInput
                 type="number"
@@ -100,16 +128,17 @@ import type { Pit38 } from './model';
               />
             </ui-field>
           </div>
-          <ui-actions><button uiButton="secondary" [busy]="form.busy()">Zapisz stratę</button></ui-actions>
+          <ui-actions
+            ><button uiButton="secondary" [busy]="form.busy()">
+              {{ 'tax.saveLoss' | transloco }}
+            </button></ui-actions
+          >
         </form>
       }
 
-      <ui-details label="Zasady odliczania">
+      <ui-details [label]="'tax.lossRules' | transloco">
         <p>
-          Stratę odlicza się przez 5 kolejnych lat, najwyżej połowę w jednym roku. Raz można odliczyć do 5 000
-          000 zł naraz. Odliczamy od najstarszej i tyle, ile pozwalają zasady i dochód. Strata wpisana ręcznie
-          zastępuje policzoną za ten sam rok. Gdy odliczone dotąd przekracza połowę straty, uznajemy, że
-          jednorazowe odliczenie już wykorzystano.
+          {{ 'tax.lossRulesText' | transloco }}
         </p>
       </ui-details>
     </ui-card>

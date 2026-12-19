@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { dayOfMonth, money, MoneyPipe } from '../../ui';
 import { type CalendarEvent, EVENT_WORDS, signed } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** The payments and incomes of one day: shape, word, name, where from and the signed amount. */
 @Component({
   selector: 'app-event-list',
-  imports: [MoneyPipe, RouterLink],
+  imports: [TranslocoPipe, MoneyPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul>
@@ -20,7 +22,7 @@ import { type CalendarEvent, EVENT_WORDS, signed } from './model';
               <span class="meta sub">{{ m }}</span>
             }
             @if (e.kind === 'loan') {
-              <a class="sub" [routerLink]="['/loans', e.loanId]">Kredyt</a>
+              <a class="sub" [routerLink]="['/loans', e.loanId]">{{ 'common.loan' | transloco }}</a>
             }
           </span>
           <strong class="num amount" [class.up]="e.kind === 'income'">{{ signed(e) | money: 'sign' }}</strong>
@@ -92,12 +94,16 @@ export class EventList {
   protected meta(e: CalendarEvent): string {
     const parts = [
       this.dated() ? dayOfMonth(e.date) : '',
-      e.account ? `${e.kind === 'income' ? 'na konto' : 'z konta'} ${e.account}` : '',
+      e.account
+        ? `${e.kind === 'income' ? tr('bills.toAccount') : tr('bills.fromAccount')} ${e.account}`
+        : '',
     ];
-    if (e.previous !== null) parts.push(`wcześniej ${money(e.previous)}`);
-    if (e.estimated) parts.push('kwota szacowana');
+    if (e.previous !== null) parts.push(tr('bills.previousPrice', { previous: money(e.previous) }));
+    if (e.estimated) parts.push(tr('bills.estimatedAmount'));
     if (e.kind === 'loan' && e.principal !== null && e.interest !== null)
-      parts.push(`w racie kapitał ${money(e.principal)}, odsetki ${money(e.interest)}`);
+      parts.push(
+        tr('bills.installmentParts', { principal: money(e.principal), interest: money(e.interest) }),
+      );
     return parts.filter(Boolean).join(', ');
   }
 }

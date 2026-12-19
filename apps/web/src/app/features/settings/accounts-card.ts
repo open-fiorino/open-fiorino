@@ -5,20 +5,26 @@ import { attempt, type Note, Submit } from '../../core/submit';
 import { Actions, Button, Card, Field, Form, Notice, UiInput } from '../../ui';
 import { ACCOUNT_CURRENCIES, AccountFields } from '../investments/account-fields';
 import { type Account, type Broker, type Portfolio, type Wrapper, WRAPPERS } from '../investments/model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Brokerage accounts: changes are saved as they happen; a new one at any broker. */
 @Component({
   selector: 'app-accounts-card',
-  imports: [AccountFields, Actions, Button, Card, Field, Form, FormsModule, Notice, UiInput],
+  imports: [TranslocoPipe, AccountFields, Actions, Button, Card, Field, Form, FormsModule, Notice, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card id="rachunki" heading="Rachunki maklerskie" lead="Zmiany zapisują się od razu.">
+    <ui-card
+      id="rachunki"
+      [heading]="'settings.brokerAccounts' | transloco"
+      [lead]="'settings.savedAtOnce' | transloco"
+    >
       @for (a of mine(); track a.id) {
         <div class="form-grid account">
-          <ui-field label="Nazwa"
+          <ui-field [label]="'common.name' | transloco"
             ><input uiInput #nameInput [ngModel]="a.name" (change)="save(a, 'name', nameInput.value)"
           /></ui-field>
-          <ui-field label="Makler">
+          <ui-field [label]="'settings.broker' | transloco">
             <select uiInput [ngModel]="a.broker" (ngModelChange)="save(a, 'broker', $event)">
               @for (b of brokers(); track b.id) {
                 <option [value]="b.id">{{ b.name }}</option>
@@ -26,7 +32,7 @@ import { type Account, type Broker, type Portfolio, type Wrapper, WRAPPERS } fro
             </select>
           </ui-field>
           @if (a.broker === 'other') {
-            <ui-field label="Nazwa maklera"
+            <ui-field [label]="'settings.brokerName' | transloco"
               ><input
                 uiInput
                 maxlength="60"
@@ -35,14 +41,14 @@ import { type Account, type Broker, type Portfolio, type Wrapper, WRAPPERS } fro
                 (change)="save(a, 'brokerName', brokerInput.value)"
             /></ui-field>
           }
-          <ui-field label="Rodzaj">
+          <ui-field [label]="'common.kind' | transloco">
             <select uiInput [ngModel]="a.wrapper" (ngModelChange)="save(a, 'wrapper', $event)">
               @for (w of wrappers; track w.value) {
                 <option [value]="w.value">{{ w.label }}</option>
               }
             </select>
           </ui-field>
-          <ui-field label="Waluta rachunku">
+          <ui-field [label]="'settings.accountCurrency' | transloco">
             <select uiInput [ngModel]="a.currency" (ngModelChange)="save(a, 'currency', $event)">
               @for (c of currencies; track c) {
                 <option>{{ c }}</option>
@@ -55,9 +61,9 @@ import { type Account, type Broker, type Portfolio, type Wrapper, WRAPPERS } fro
         <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>
       }
       <form [uiForm]="form" (submitted)="add()">
-        <h3>Nowy rachunek</h3>
+        <h3>{{ 'settings.newAccount' | transloco }}</h3>
         <div class="form-grid">
-          <ui-field label="Nazwa rachunku"
+          <ui-field [label]="'settings.accountName' | transloco"
             ><input uiInput name="name" required maxlength="60" [(ngModel)]="name"
           /></ui-field>
           <app-account-fields
@@ -67,7 +73,11 @@ import { type Account, type Broker, type Portfolio, type Wrapper, WRAPPERS } fro
             [(currency)]="currency"
           />
         </div>
-        <ui-actions><button uiButton="secondary" [busy]="form.busy()">Dodaj rachunek</button></ui-actions>
+        <ui-actions
+          ><button uiButton="secondary" [busy]="form.busy()">
+            {{ 'settings.addAccount' | transloco }}
+          </button></ui-actions
+        >
       </form>
     </ui-card>
   `,
@@ -109,7 +119,7 @@ export class AccountsCard {
     await attempt(
       this.message,
       () => this.api.patch(`investments/accounts/${a.id}`, { [key]: value }),
-      'Zapisane.',
+      tr('common.changesSaved'),
     );
     this.portfolio.reload();
   }
@@ -124,7 +134,7 @@ export class AccountsCard {
     };
     if (!(await this.form.run(() => this.api.post('investments/accounts', body)))) return;
     this.name.set('');
-    this.form.success.set('Rachunek dodany. Transakcje dopiszesz w Inwestycjach albo przez agenta.');
+    this.form.success.set(tr('settings.accountAdded'));
     this.portfolio.reload();
   }
 }

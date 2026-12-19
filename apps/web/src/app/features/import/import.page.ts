@@ -5,6 +5,7 @@ import { Button, Card, DayPipe, Notice, PageHeader, Pagination, Table } from '..
 import { BankImport } from './bank-import';
 import { MailImport } from './mail-import';
 import { BrokerImport } from './broker-import';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 interface Upload {
   id: number;
@@ -20,6 +21,7 @@ interface Upload {
 @Component({
   selector: 'app-import-page',
   imports: [
+    TranslocoPipe,
     BankImport,
     BrokerImport,
     Button,
@@ -35,12 +37,8 @@ interface Upload {
   template: `
     <div class="stack">
       <ui-page-header
-        heading="Import"
-        [lead]="
-          canWrite()
-            ? 'Ten sam plik można wgrać wiele razy, operacje się nie zdublują.'
-            : 'Pliki wgrane do domu.'
-        "
+        [heading]="'import.heading' | transloco"
+        [lead]="canWrite() ? ('import.lead' | transloco) : ('import.uploadsLead' | transloco)"
       />
       @if (canWrite()) {
         <app-broker-import (imported)="uploads.reload()" />
@@ -49,11 +47,13 @@ interface Upload {
 
         <app-mail-import (imported)="uploads.reload()" />
       } @else if (uploads.hasValue() && !uploads.value().total) {
-        <ui-card><p class="meta">Brak wgranych plików.</p></ui-card>
+        <ui-card
+          ><p class="meta">{{ 'import.noUploads' | transloco }}</p></ui-card
+        >
       }
 
       @if (uploads.hasValue() && uploads.value().total) {
-        <ui-card heading="Wgrane pliki">
+        <ui-card [heading]="'import.uploads' | transloco">
           @if (error()) {
             <ui-notice kind="error">{{ error() }}</ui-notice>
           }
@@ -61,13 +61,15 @@ interface Upload {
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Plik</th>
-                  <th scope="col">Wgrany</th>
-                  <th scope="col">Zakres</th>
-                  <th scope="col" class="right">Nowe</th>
-                  <th scope="col" class="right">Już były</th>
+                  <th scope="col">{{ 'import.file' | transloco }}</th>
+                  <th scope="col">{{ 'import.uploadedAt' | transloco }}</th>
+                  <th scope="col">{{ 'import.range' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'import.new' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'import.duplicates' | transloco }}</th>
                   @if (canWrite()) {
-                    <th scope="col"><span class="visually-hidden">Akcje</span></th>
+                    <th scope="col">
+                      <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
+                    </th>
                   }
                 </tr>
               </thead>
@@ -78,18 +80,18 @@ interface Upload {
                     <td data-label="Wgrany">{{ u.createdAt | day }}</td>
                     <td data-label="Zakres">{{ u.dateFrom | day }} – {{ u.dateTo | day }}</td>
                     <td class="right" data-label="Nowe">{{ u.rowsNew }}</td>
-                    <td class="right" data-label="Już były">{{ u.rowsDup }}</td>
+                    <td class="right" [attr.data-label]="'import.duplicates' | transloco">{{ u.rowsDup }}</td>
                     @if (canWrite()) {
                       <td class="right">
                         @if (!u.canChange) {
-                          <span class="meta">tylko właściciel konta</span>
+                          <span class="meta">{{ 'import.ownerOnly' | transloco }}</span>
                         } @else if (confirming() === u.id) {
                           <button uiButton="danger" [small]="true" type="button" (click)="undo(u.id)">
-                            Usuń {{ u.rowsNew }} operacji
+                            {{ 'import.removeOperations' | transloco: { rowsNew: u.rowsNew } }}
                           </button>
                         } @else {
                           <button uiButton="link" [small]="true" type="button" (click)="confirming.set(u.id)">
-                            Cofnij
+                            {{ 'common.undo' | transloco }}
                           </button>
                         }
                       </td>

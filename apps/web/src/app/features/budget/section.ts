@@ -5,19 +5,32 @@ import { Auth } from '../../core/auth';
 import { BUDGET_TABS } from '../../shell/nav';
 import { Button, Card, Empty, MonthPicker, Notice, PageHeader, Skeleton, Tabs } from '../../ui';
 import { BudgetStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Frame of the budget: its month and tabs. */
 @Component({
   selector: 'app-budget-section',
-  imports: [Button, Card, Empty, MonthPicker, Notice, PageHeader, RouterLink, RouterOutlet, Skeleton, Tabs],
+  imports: [
+    TranslocoPipe,
+    Button,
+    Card,
+    Empty,
+    MonthPicker,
+    Notice,
+    PageHeader,
+    RouterLink,
+    RouterOutlet,
+    Skeleton,
+    Tabs,
+  ],
   providers: [BudgetStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header heading="Budżet" lead="Ile wpłynęło, na co poszło i ile zostało.">
+      <ui-page-header [heading]="'budget.heading' | transloco" [lead]="'budget.lead' | transloco">
         <ui-month-picker [value]="store.month()" (valueChange)="store.pick($event)" />
       </ui-page-header>
-      <ui-tabs label="Budżet" [tabs]="tabs" [query]="store.scope()" />
+      <ui-tabs [label]="'budget.heading' | transloco" [tabs]="tabs" [query]="store.scope()" />
       @if (store.data.error(); as e) {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
       }
@@ -26,11 +39,11 @@ import { BudgetStore } from './store';
           <ui-card>
             <ui-empty
               icon="envelope"
-              heading="Zobacz, na co idą pieniądze"
-              text="Wgraj wyciąg z banku, a pokażemy wydatki dzień po dniu, kategorie i to, ile udało się odłożyć."
+              [heading]="'budget.empty' | transloco"
+              [text]="'budget.emptyText' | transloco"
             >
               @if (canWrite()) {
-                <a uiButton routerLink="/import">Wgraj wyciąg</a>
+                <a uiButton routerLink="/import">{{ 'common.uploadStatement' | transloco }}</a>
               }
             </ui-empty>
           </ui-card>

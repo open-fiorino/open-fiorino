@@ -13,26 +13,28 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** A lease contract of a business, from its schedule. */
 @Component({
   selector: 'app-lease-form',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Dodaj leasing" [(open)]="open">
+    <ui-dialog [heading]="'business.addLease' | transloco" [(open)]="open">
       <form [uiForm]="form" (submitted)="save()">
         <div class="form-grid">
-          <ui-field label="Co jest w leasingu">
+          <ui-field [label]="'business.leasedItem' | transloco">
             <input uiInput name="name" required maxlength="60" [(ngModel)]="name" />
           </ui-field>
-          <ui-field label="Firma leasingowa">
+          <ui-field [label]="'business.lessor' | transloco">
             <input uiInput name="lessor" maxlength="60" [(ngModel)]="lessor" />
           </ui-field>
-          <ui-field label="Pierwsza rata">
+          <ui-field [label]="'business.firstInstallment' | transloco">
             <input uiInput type="date" name="firstDue" required [(ngModel)]="firstDue" />
           </ui-field>
-          <ui-field label="Liczba rat">
+          <ui-field [label]="'common.installmentCount' | transloco">
             <input
               uiInput
               name="months"
@@ -45,7 +47,7 @@ import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
               [(ngModel)]="months"
             />
           </ui-field>
-          <ui-field label="Rata miesięczna bez VAT" suffix="zł">
+          <ui-field [label]="'business.installmentNet' | transloco" [suffix]="'common.currency' | transloco">
             <input
               uiInput
               name="installment"
@@ -57,7 +59,11 @@ import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
               [(ngModel)]="installment"
             />
           </ui-field>
-          <ui-field label="Wykup bez VAT" suffix="zł" hint="Po ostatniej racie. Puste pole: bez wykupu.">
+          <ui-field
+            [label]="'business.buyoutNet' | transloco"
+            [suffix]="'common.currency' | transloco"
+            [hint]="'business.buyoutHint' | transloco"
+          >
             <input
               uiInput
               name="buyout"
@@ -69,7 +75,9 @@ import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
             />
           </ui-field>
         </div>
-        <ui-actions><button uiButton [busy]="form.busy()">Dodaj leasing</button></ui-actions>
+        <ui-actions
+          ><button uiButton [busy]="form.busy()">{{ 'business.addLease' | transloco }}</button></ui-actions
+        >
       </form>
     </ui-dialog>
   `,
@@ -114,6 +122,6 @@ export class LeaseForm {
     };
     if (!(await this.form.run(() => this.api.post(`businesses/${this.businessId()}/leases`, body)))) return;
     this.open.set(false);
-    this.saved.emit(`Leasing ${body.name.trim()} dodany. Jego raty są w terminach płatności.`);
+    this.saved.emit(tr('business.leaseAdded', { name: body.name.trim() }));
   }
 }

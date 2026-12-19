@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { Button } from './button';
 import { Icon } from './icon';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /**
  * Modal window; `side` makes it a full-height panel at the right edge. On phones always a sheet from the bottom.
@@ -16,7 +17,7 @@ import { Icon } from './icon';
  */
 @Component({
   selector: 'ui-dialog',
-  imports: [Button, Icon],
+  imports: [TranslocoPipe, Button, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
@@ -30,7 +31,12 @@ import { Icon } from './icon';
         <div class="panel">
           <header>
             <h2>{{ heading() }}</h2>
-            <button uiButton="icon" type="button" aria-label="Zamknij" (click)="d.close()">
+            <button
+              uiButton="icon"
+              type="button"
+              [attr.aria-label]="'ui.close' | transloco"
+              (click)="d.close()"
+            >
               <ui-icon name="close" />
             </button>
           </header>

@@ -15,23 +15,25 @@ import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, type Option, Segmented, UiInput } from '../../ui';
 import { today } from '../../core/today';
 import { type BankAccount, type Category } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 const SIDES: Option<'expense' | 'income'>[] = [
-  { value: 'expense', label: 'Wydatek' },
-  { value: 'income', label: 'Wpływ' },
+  { value: 'expense', label: tr('transactions.expense') },
+  { value: 'income', label: tr('transactions.incomeOne') },
 ];
 
 /** A transaction typed in by hand, cash by default. */
 @Component({
   selector: 'app-add-transaction-dialog',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Dodaj transakcję" [(open)]="open">
+    <ui-dialog [heading]="'transactions.add' | transloco" [(open)]="open">
       <form [uiForm]="form" (submitted)="save()">
-        <ui-segmented label="Rodzaj" [options]="sides" [(value)]="side" />
+        <ui-segmented [label]="'common.kind' | transloco" [options]="sides" [(value)]="side" />
         <div class="form-grid">
-          <ui-field label="Kwota" suffix="zł">
+          <ui-field [label]="'common.amount' | transloco" [suffix]="'common.currency' | transloco">
             <input
               uiInput
               name="amount"
@@ -43,26 +45,26 @@ const SIDES: Option<'expense' | 'income'>[] = [
               [(ngModel)]="amount"
             />
           </ui-field>
-          <ui-field label="Data"
+          <ui-field [label]="'common.date' | transloco"
             ><input uiInput name="date" type="date" required [(ngModel)]="date"
           /></ui-field>
         </div>
-        <ui-field label="Opis"
+        <ui-field [label]="'common.description' | transloco"
           ><input uiInput name="description" required [(ngModel)]="description"
         /></ui-field>
         <div class="form-grid">
-          <ui-field label="Kategoria">
+          <ui-field [label]="'common.category' | transloco">
             <select uiInput name="categoryId" [(ngModel)]="categoryId">
-              <option [ngValue]="null">Rozpoznaj z opisu</option>
+              <option [ngValue]="null">{{ 'transactions.detectCategory' | transloco }}</option>
               @for (c of categories(); track c.id) {
                 <option [ngValue]="c.id">{{ c.name }}</option>
               }
             </select>
           </ui-field>
-          <ui-field label="Konto">
+          <ui-field [label]="'common.account' | transloco">
             <select uiInput name="accountId" [(ngModel)]="accountId">
               @if (!hasCash()) {
-                <option [ngValue]="null">Gotówka</option>
+                <option [ngValue]="null">{{ 'transactions.cash' | transloco }}</option>
               }
               @for (a of accounts(); track a.id) {
                 <option [ngValue]="a.id">{{ a.name }}</option>
@@ -70,7 +72,9 @@ const SIDES: Option<'expense' | 'income'>[] = [
             </select>
           </ui-field>
         </div>
-        <ui-actions><button uiButton [busy]="form.busy()">Dodaj transakcję</button></ui-actions>
+        <ui-actions
+          ><button uiButton [busy]="form.busy()">{{ 'transactions.add' | transloco }}</button></ui-actions
+        >
       </form>
     </ui-dialog>
   `,
@@ -114,6 +118,6 @@ export class AddTransactionDialog {
     };
     if (!(await this.form.run(() => this.api.post('bank/transactions', body)))) return;
     this.open.set(false);
-    this.saved.emit('Transakcja dodana.');
+    this.saved.emit(tr('transactions.added'));
   }
 }

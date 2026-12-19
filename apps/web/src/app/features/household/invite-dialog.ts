@@ -5,39 +5,60 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Choices, DayPipe, Dialog, Field, Form, Icon, Notice, UiInput } from '../../ui';
 import { INVITE_ROLES, inviteLink } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Makes a one-time link for a new person; the owner copies it and hands it over. */
 @Component({
   selector: 'app-invite-dialog',
-  imports: [Actions, Button, Choices, DayPipe, Dialog, Field, Form, FormsModule, Icon, Notice, UiInput],
+  imports: [
+    TranslocoPipe,
+    Actions,
+    Button,
+    Choices,
+    DayPipe,
+    Dialog,
+    Field,
+    Form,
+    FormsModule,
+    Icon,
+    Notice,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Zaproś osobę" [(open)]="open">
+    <ui-dialog [heading]="'household.invite' | transloco" [(open)]="open">
       @if (link(); as l) {
         <ui-notice kind="success">
           <p>
-            <strong
-              >Link jest gotowy. Skopiuj go teraz i przekaż tej osobie, bo drugi raz go nie pokażemy.</strong
-            >
+            <strong>{{ 'household.linkReady' | transloco }}</strong>
           </p>
-          <p class="meta">Działa raz, do {{ expires() | day }}. Możesz go cofnąć na liście zaproszeń.</p>
+          <p class="meta">{{ 'household.linkOnce' | transloco: { expires: (expires() | day) } }}</p>
           <pre tabindex="0" data-testid="invite-link">{{ l }}</pre>
           <button uiButton="secondary" [small]="true" type="button" (click)="copy(l)">
-            <ui-icon name="copy" />{{ copied() ? 'Skopiowany' : 'Kopiuj link' }}
+            <ui-icon name="copy" />{{
+              copied() ? ('household.copied' | transloco) : ('household.copyLink' | transloco)
+            }}
           </button>
         </ui-notice>
-        <ui-actions><button uiButton type="button" (click)="open.set(false)">Gotowe</button></ui-actions>
+        <ui-actions
+          ><button uiButton type="button" (click)="open.set(false)">
+            {{ 'common.done' | transloco }}
+          </button></ui-actions
+        >
       } @else {
         <form [uiForm]="form" (submitted)="send()">
-          <ui-field label="E-mail" hint="Ta osoba zaloguje się tym adresem">
+          <ui-field [label]="'common.email' | transloco" [hint]="'household.emailHint' | transloco">
             <input uiInput type="email" name="email" required maxlength="200" [(ngModel)]="email" />
           </ui-field>
-          <ui-choices label="Rola" [options]="roles" [(value)]="role" />
+          <ui-choices [label]="'household.role' | transloco" [options]="roles" [(value)]="role" />
           <p class="meta">
-            Bilans nie wysyła maili. Powstanie link ważny 7 dni do przekazania tej osobie, na przykład w
-            komunikatorze.
+            {{ 'household.inviteExplained' | transloco }}
           </p>
-          <ui-actions><button uiButton [busy]="form.busy()">Utwórz link</button></ui-actions>
+          <ui-actions
+            ><button uiButton [busy]="form.busy()">
+              {{ 'household.createLink' | transloco }}
+            </button></ui-actions
+          >
         </form>
       }
     </ui-dialog>

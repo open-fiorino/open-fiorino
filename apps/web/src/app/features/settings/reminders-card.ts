@@ -4,31 +4,35 @@ import { Reminders } from '../../core/reminders';
 import { attempt, type Note, Submit } from '../../core/submit';
 import { Actions, Button, Card, DayPipe, Field, Form, Icon, Notice, UiInput } from '../../ui';
 import { today } from '../../core/today';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** The person's own reminders; those made from data are options of the pillars. */
 @Component({
   selector: 'app-reminders-card',
-  imports: [Actions, Button, Card, DayPipe, Field, Form, FormsModule, Icon, Notice, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Card, DayPipe, Field, Form, FormsModule, Icon, Notice, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card
-      heading="Własne przypomnienia"
-      lead="Pokażą się w wybranym dniu w „Do zrobienia” na Pulpicie. O płatnościach, ratach i terminach przypominamy sami, według opcji filarów."
+      [heading]="'settings.ownReminders' | transloco"
+      [lead]="'settings.ownRemindersLead' | transloco"
       id="przypomnienia"
     >
       @if (reminders.state(); as s) {
         <section>
           <form [uiForm]="form" (submitted)="add()">
             <div class="form-grid">
-              <ui-field label="O czym przypomnieć"
+              <ui-field [label]="'settings.remindAbout' | transloco"
                 ><input uiInput name="title" maxlength="120" required [(ngModel)]="title"
               /></ui-field>
-              <ui-field label="Dzień"
+              <ui-field [label]="'common.day' | transloco"
                 ><input uiInput type="date" name="day" required [(ngModel)]="day"
               /></ui-field>
             </div>
             <ui-actions
-              ><button uiButton="secondary" [busy]="form.busy()">Dodaj przypomnienie</button></ui-actions
+              ><button uiButton="secondary" [busy]="form.busy()">
+                {{ 'settings.addReminder' | transloco }}
+              </button></ui-actions
             >
           </form>
           @if (s.own.length) {
@@ -42,8 +46,8 @@ import { today } from '../../core/today';
                   <button
                     uiButton="icon"
                     type="button"
-                    [attr.aria-label]="'Usuń przypomnienie: ' + r.title"
-                    [title]="'Usuń przypomnienie'"
+                    [attr.aria-label]="'settings.removeReminderOf' | transloco: { title: r.title }"
+                    [title]="'settings.removeReminder' | transloco"
                     (click)="remove(r.id)"
                   >
                     <ui-icon name="trash" />
@@ -52,7 +56,7 @@ import { today } from '../../core/today';
               }
             </ul>
           } @else {
-            <p class="meta">Nie masz jeszcze własnych przypomnień.</p>
+            <p class="meta">{{ 'settings.noReminders' | transloco }}</p>
           }
           @if (message(); as m) {
             <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>
@@ -115,7 +119,7 @@ export class RemindersCard {
     const body = { title: this.title(), day: this.day() };
     if (!(await this.form.run(() => this.reminders.create(body)))) return;
     this.title.set('');
-    this.form.success.set('Przypomnienie dodane.');
+    this.form.success.set(tr('settings.reminderAdded'));
   }
 
   protected async remove(id: number) {

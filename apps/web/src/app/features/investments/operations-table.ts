@@ -2,27 +2,28 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { DayPipe, Icon, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table } from '../../ui';
 import { type Operation, OPERATION_ICONS, OPERATION_NAMES, SOURCE_NAMES } from './model';
 import { InvestmentsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Operations on the accounts; a click anywhere in a row opens its close look in the side panel. */
 @Component({
   selector: 'app-operations-table',
-  imports: [DayPipe, Icon, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table],
+  imports: [TranslocoPipe, DayPipe, Icon, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table class="compact clickable">
       <table>
         <thead>
           <tr>
-            <th scope="col">Operacja</th>
-            <th scope="col">Data</th>
+            <th scope="col">{{ 'investments.operation' | transloco }}</th>
+            <th scope="col">{{ 'common.date' | transloco }}</th>
             @if (!brief()) {
-              <th scope="col" class="right">Sztuki</th>
-              <th scope="col" class="right">Cena</th>
-              <th scope="col" class="extra">Rachunek</th>
+              <th scope="col" class="right">{{ 'investments.quantityShort' | transloco }}</th>
+              <th scope="col" class="right">{{ 'investments.price' | transloco }}</th>
+              <th scope="col" class="extra">{{ 'investments.account' | transloco }}</th>
             }
-            <th scope="col" class="right">Kwota</th>
-            <th scope="col" class="right">Wynik</th>
-            <th scope="col" class="right">Wynik %</th>
+            <th scope="col" class="right">{{ 'common.amount' | transloco }}</th>
+            <th scope="col" class="right">{{ 'investments.result' | transloco }}</th>
+            <th scope="col" class="right">{{ 'investments.resultPercent' | transloco }}</th>
           </tr>
         </thead>
         <tbody>
@@ -43,7 +44,11 @@ import { InvestmentsStore } from './store';
                     <span class="sub hide-phone">{{ o.symbol ?? o.comment }}</span>
                     <span class="sub phone-only"
                       >{{ o.time | day
-                      }}{{ o.quantity === null ? '' : ', ' + (o.quantity | qty) + ' szt.' }}</span
+                      }}{{
+                        o.quantity === null
+                          ? ''
+                          : ('investments.sharesPart' | transloco: { quantity: (o.quantity | qty) })
+                      }}</span
                     >
                   </span>
                 </span>
@@ -59,9 +64,9 @@ import { InvestmentsStore } from './store';
               <td class="right key nowrap">
                 <strong>{{ o.shown.amount | money: 'sign' : o.shown.currency }}</strong>
                 @if (o.outcome; as made) {
-                  <span class="sub phone-only" [class.up]="made.result > 0" [class.down]="made.result < 0"
-                    >wynik {{ made.pct | pct: 'sign' }}</span
-                  >
+                  <span class="sub phone-only" [class.up]="made.result > 0" [class.down]="made.result < 0">{{
+                    'investments.resultInline' | transloco: { pct: (made.pct | pct: 'sign') }
+                  }}</span>
                 }
               </td>
               @let r = o.outcome;

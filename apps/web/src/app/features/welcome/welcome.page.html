@@ -1,33 +1,36 @@
-<a class="skip" href="/welcome#content">Przejdź do treści</a>
+<a class="skip" href="/welcome#content">{{ 'welcome.skipToContent' | transloco }}</a>
 <header class="top wrap">
-  <a class="brand" routerLink="/welcome" aria-label="Bilans, początek strony">
-    <img src="favicon.svg" width="32" height="32" alt="" /><span>Bilans</span>
+  <a class="brand" routerLink="/welcome" [attr.aria-label]="'welcome.brandHome' | transloco">
+    <img src="favicon.svg" width="32" height="32" alt="" /><span>{{ 'common.brand' | transloco }}</span>
   </a>
-  <nav aria-label="Na tej stronie">
+  <nav [attr.aria-label]="'welcome.onThisPage' | transloco">
     @for (p of pillars; track p.id) {
       <a [href]="'/welcome#' + p.id">{{ p.name }}</a>
     }
-    <a href="/welcome#home">Dla domu</a>
-    <a href="/welcome#security">Bezpieczeństwo</a>
-    <a href="/welcome#questions">Pytania</a>
+    <a href="/welcome#home">{{ 'welcome.forHome' | transloco }}</a>
+    <a href="/welcome#security">{{ 'welcome.security' | transloco }}</a>
+    <a href="/welcome#questions">{{ 'welcome.questions' | transloco }}</a>
   </nav>
   <div class="row enter">
-    <a uiButton="link" [small]="true" routerLink="/sign-in">Zaloguj się</a>
-    <a uiButton [small]="true" routerLink="/sign-in" [queryParams]="register">Załóż konto</a>
+    <a uiButton="link" [small]="true" routerLink="/sign-in">{{ 'welcome.signIn' | transloco }}</a>
+    <a uiButton [small]="true" routerLink="/sign-in" [queryParams]="register">{{
+      'welcome.createAccount' | transloco
+    }}</a>
   </div>
 </header>
 
 <main id="content" tabindex="-1">
   <section class="hero">
     <div class="pitch">
-      <h1>Odkładacie, inwestujecie, spłacacie.</h1>
+      <h1>{{ 'welcome.tagline' | transloco }}</h1>
       <p class="lead">
-        Koperty, inwestycje i kredyt w jednym miejscu. Na Waszym komputerze albo serwerze NAS, bez haseł do
-        banku.
+        {{ 'welcome.lead' | transloco }}
       </p>
       <div class="row">
-        <a uiButton routerLink="/sign-in" [queryParams]="register">Załóż konto</a>
-        <a uiButton class="glass" href="/welcome#savings">Zobacz, co potrafi</a>
+        <a uiButton routerLink="/sign-in" [queryParams]="register">{{
+          'welcome.createAccount' | transloco
+        }}</a>
+        <a uiButton class="glass" href="/welcome#savings">{{ 'welcome.seeWhatItDoes' | transloco }}</a>
       </div>
       <ul class="promises">
         @for (p of promises; track p) {
@@ -35,23 +38,19 @@
         }
       </ul>
     </div>
-    <div
-      class="scene"
-      role="img"
-      aria-label="Przykładowy Pulpit: ile zostało w kopertach, wynik inwestycji i kredyt."
-    >
+    <div class="scene" role="img" [attr.aria-label]="'welcome.sceneLabel' | transloco">
       <div class="float one" data-pillar="saving" aria-hidden="true">
-        <span class="chip"><ui-icon name="envelope" />Do wydania</span>
-        <strong class="big num">1 284 zł</strong>
+        <span class="chip"><ui-icon name="envelope" />{{ 'welcome.sceneToSpend' | transloco }}</span>
+        <strong class="big num">{{ 'welcome.sceneToSpendValue' | transloco }}</strong>
         <ui-meter [parts]="[{ share: 0.58 }]" />
-        <span class="meta">ok. 98 zł dziennie</span>
+        <span class="meta">{{ 'welcome.scenePerDay' | transloco }}</span>
       </div>
       <div class="float two" data-pillar="investing" aria-hidden="true">
         <span class="between"
-          ><span class="chip"><ui-icon name="chart" />Inwestycje</span
+          ><span class="chip"><ui-icon name="chart" />{{ 'welcome.sceneInvestments' | transloco }}</span
           ><ui-pill kind="ok">+14,2%</ui-pill></span
         >
-        <strong class="big num">86 420 zł</strong>
+        <strong class="big num">{{ 'welcome.sceneInvestmentsValue' | transloco }}</strong>
         <svg class="wave" viewBox="0 0 320 110" preserveAspectRatio="none">
           <defs>
             <linearGradient id="wave-fill" x1="0" x2="0" y1="0" y2="1">
@@ -69,21 +68,22 @@
       <div class="float three" data-pillar="debts" aria-hidden="true">
         <ui-donut
           [slices]="[
-            { name: 'spłacone', share: 0.38 },
-            { name: 'zostało', share: 0.62 },
+            { name: ('welcome.scenePaid' | transloco), share: 0.38 },
+            { name: ('welcome.sceneLeft' | transloco), share: 0.62 },
           ]"
           ><strong class="num">38%</strong></ui-donut
         >
         <span class="stack tight"
-          ><span class="chip"><ui-icon name="home" />Kredyt</span><strong class="num">rata 2 660 zł</strong
-          ><span class="meta">koniec we wrześniu 2048</span></span
+          ><span class="chip"><ui-icon name="home" />{{ 'welcome.sceneLoan' | transloco }}</span
+          ><strong class="num">{{ 'welcome.sceneInstallment' | transloco }}</strong
+          ><span class="meta">{{ 'welcome.sceneEnd' | transloco }}</span></span
         >
       </div>
     </div>
   </section>
 
   <section class="pillars wrap" aria-labelledby="pillars-title">
-    <h2 id="pillars-title" class="section-title">Trzy filary, ta sama waga</h2>
+    <h2 id="pillars-title" class="section-title">{{ 'welcome.pillarsTitle' | transloco }}</h2>
     @for (p of pillars; track p.id) {
       <article class="pillar" [id]="p.id" [attr.data-pillar]="p.accent" tabindex="-1">
         <div class="copy">
@@ -105,7 +105,7 @@
   </section>
 
   <section id="home" class="night" tabindex="-1" aria-labelledby="home-title">
-    <h2 id="home-title" class="section-title">Jeden dom, każdy pokazuje tyle, ile chce</h2>
+    <h2 id="home-title" class="section-title">{{ 'welcome.homeTitle' | transloco }}</h2>
     <ul class="facts">
       @for (f of home; track f.title) {
         <li>
@@ -119,7 +119,7 @@
 
   <section class="wrap duo">
     <div id="security" class="panel" tabindex="-1">
-      <h2>Bezpieczeństwo</h2>
+      <h2>{{ 'welcome.security' | transloco }}</h2>
       <ul class="list">
         @for (s of safety; track s.title) {
           <li>
@@ -133,7 +133,7 @@
       </ul>
     </div>
     <div class="panel">
-      <h2>Skąd biorą się dane</h2>
+      <h2>{{ 'welcome.whereDataFrom' | transloco }}</h2>
       <ul class="list">
         @for (i of imports; track i.text) {
           <li>
@@ -147,7 +147,7 @@
 
   <section id="questions" class="band" tabindex="-1" aria-labelledby="questions-title">
     <div class="wrap split">
-      <h2 id="questions-title" class="section-title">Pytania</h2>
+      <h2 id="questions-title" class="section-title">{{ 'welcome.questions' | transloco }}</h2>
       <div class="faq">
         @for (f of questions; track f.q) {
           <details>
@@ -161,19 +161,23 @@
 
   <section class="wrap">
     <div class="cta">
-      <h2>Zacznijcie od jednego wyciągu</h2>
-      <p>Po rejestracji Bilans prowadzi do pierwszego importu. Każdy krok można pominąć.</p>
+      <h2>{{ 'welcome.startWithOne' | transloco }}</h2>
+      <p>{{ 'welcome.startText' | transloco }}</p>
       <div class="row">
-        <a uiButton routerLink="/sign-in" [queryParams]="register">Załóż konto</a>
-        <a uiButton class="glass" routerLink="/sign-in">Mam już konto</a>
+        <a uiButton routerLink="/sign-in" [queryParams]="register">{{
+          'welcome.createAccount' | transloco
+        }}</a>
+        <a uiButton class="glass" routerLink="/sign-in">{{ 'welcome.haveAccount' | transloco }}</a>
       </div>
     </div>
   </section>
 </main>
 
 <footer class="wrap foot">
-  <span class="brand small"><img src="favicon.svg" width="20" height="20" alt="" />Bilans</span>
+  <span class="brand small"
+    ><img src="favicon.svg" width="20" height="20" alt="" />{{ 'common.brand' | transloco }}</span
+  >
   <p class="meta">
-    Bilans pokazuje dane i niczego nie doradza. Nie jest powiązany z żadnym maklerem, Yahoo ani NBP.
+    {{ 'welcome.disclaimer' | transloco }}
   </p>
 </footer>

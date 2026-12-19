@@ -4,35 +4,41 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Button, Field, Form, Icon, plural, UiInput } from '../../ui';
 import type { Category } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
-const many = (n: number) => plural(n, 'transakcję', 'transakcje', 'transakcji');
+const many = (n: number) => plural(n, 'transactions.transactionCountAccusative');
 
 /** One change for every selected transaction: category, tag, own transfer or removal. */
 @Component({
   selector: 'app-bulk-bar',
-  imports: [Button, Field, Form, FormsModule, Icon, UiInput],
+  imports: [TranslocoPipe, Button, Field, Form, FormsModule, Icon, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section aria-label="Zaznaczone transakcje">
+    <section [attr.aria-label]="'transactions.selected' | transloco">
       <div class="row between">
-        <strong aria-live="polite">Zaznaczone: {{ ids().length }}</strong>
+        <strong aria-live="polite">{{
+          'transactions.selectedCount' | transloco: { length: ids().length }
+        }}</strong>
         <button uiButton="link" [small]="true" type="button" (click)="cleared.emit()">
-          Wyczyść zaznaczenie
+          {{ 'transactions.clearSelection' | transloco }}
         </button>
       </div>
       <form class="inline" [uiForm]="form" (submitted)="send({ categoryId: categoryId() })">
-        <ui-field label="Kategoria">
+        <ui-field [label]="'common.category' | transloco">
           <select uiInput name="categoryId" [(ngModel)]="categoryId">
-            <option [ngValue]="null">Bez kategorii</option>
+            <option [ngValue]="null">{{ 'transactions.withoutCategory' | transloco }}</option>
             @for (c of categories(); track c.id) {
               <option [ngValue]="c.id">{{ c.name }}</option>
             }
           </select>
         </ui-field>
-        <button uiButton="secondary" [busy]="form.busy()">Przypisz kategorię</button>
+        <button uiButton="secondary" [busy]="form.busy()">
+          {{ 'transactions.assignCategory' | transloco }}
+        </button>
       </form>
       <form class="inline" [uiForm]="tagForm" (submitted)="addTag()">
-        <ui-field label="Tag">
+        <ui-field [label]="'transactions.tag' | transloco">
           <input
             uiInput
             name="tag"
@@ -48,19 +54,23 @@ const many = (n: number) => plural(n, 'transakcję', 'transakcje', 'transakcji')
             }
           </datalist>
         </ui-field>
-        <button uiButton="secondary" [busy]="tagForm.busy()">Dodaj tag</button>
+        <button uiButton="secondary" [busy]="tagForm.busy()">{{ 'transactions.addTag' | transloco }}</button>
       </form>
       <div class="row">
         <button uiButton="secondary" type="button" (click)="send({ transfer: true })">
-          To przelew własny
+          {{ 'transactions.isOwnTransfer' | transloco }}
         </button>
         @if (confirming()) {
           <button uiButton="danger" type="button" (click)="send({ remove: true })">
-            <ui-icon name="trash" />Usuń na pewno {{ count() }}
+            <ui-icon name="trash" />{{ 'transactions.confirmRemoveCount' | transloco: { count: count() } }}
           </button>
-          <button uiButton="link" type="button" (click)="confirming.set(false)">Nie usuwaj</button>
+          <button uiButton="link" type="button" (click)="confirming.set(false)">
+            {{ 'transactions.doNotRemove' | transloco }}
+          </button>
         } @else {
-          <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń zaznaczone</button>
+          <button uiButton="link" type="button" (click)="confirming.set(true)">
+            {{ 'transactions.removeSelected' | transloco }}
+          </button>
         }
       </div>
     </section>
@@ -107,12 +117,12 @@ export class BulkBar {
     this.confirming.set(false);
     const what =
       'remove' in action
-        ? `Usunięte: ${many(changed)}.`
+        ? tr('transactions.removedCount', { changed: many(changed) })
         : 'tag' in action
-          ? `Tag „${String(action['tag']).trim()}” dodany do: ${many(changed)}.`
+          ? tr('transactions.tagAdded', { trim: String(action['tag']).trim(), changed: many(changed) })
           : 'transfer' in action
-            ? `Oznaczone jako przelew własny: ${many(changed)}.`
-            : `Kategoria zmieniona w: ${many(changed)}.`;
+            ? tr('transactions.markedTransfer', { changed: many(changed) })
+            : tr('transactions.categoryChanged', { changed: many(changed) });
     this.done.emit(what);
     return true;
   }

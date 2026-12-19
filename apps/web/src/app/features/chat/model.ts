@@ -1,4 +1,5 @@
 import { type Bar, day, longMonth, monthName, plural, shortMonth } from '../../ui';
+import { tr } from '../../core/i18n';
 
 export interface Status {
   enabled: boolean;
@@ -48,11 +49,11 @@ export interface ThreadItem {
 }
 
 export const PROMPTS = [
-  'Ile wydaliśmy w tym miesiącu?',
-  'Ile zostało w kopertach?',
-  'Ile zostało do spłaty kredytu?',
-  'Jakie mamy salda kont?',
-  'Jak wyglądają wydatki miesięcznie na tle zeszłego roku?',
+  tr('chat.suggestSpentMonth'),
+  tr('chat.suggestEnvelopes'),
+  tr('chat.suggestLoan'),
+  tr('chat.suggestBalances'),
+  tr('chat.suggestYearCompare'),
 ];
 
 /** Lines of an answer, without empty ones; the answer is plain text. */
@@ -65,21 +66,21 @@ export const paragraphs = (text: string) =>
 /** Period of a source in words: one day, a range, or from/until a date. */
 export function period(s: Source): string {
   if (s.from && s.to) return s.from === s.to ? day(s.from) : `${day(s.from)} – ${day(s.to)}`;
-  if (s.from) return `od ${day(s.from)}`;
-  if (s.to) return `do ${day(s.to)}`;
-  return s.count === undefined ? 'stan na dziś' : 'cały okres';
+  if (s.from) return tr('chat.since', { from: day(s.from) });
+  if (s.to) return tr('chat.until', { to: day(s.to) });
+  return s.count === undefined ? tr('chat.asOfToday') : tr('chat.wholePeriod');
 }
 
 /** "Okres · liczba transakcji" under a source of an answer. */
 export function sourceText(s: Source): string {
   const parts = [period(s)];
-  if (s.count !== undefined) parts.push(plural(s.count, 'transakcja', 'transakcje', 'transakcji'));
+  if (s.count !== undefined) parts.push(plural(s.count, 'common.transactionCount'));
   return parts.join(' · ');
 }
 
 export function usageText(s: Status): string {
   const left = Math.max(s.perDay - s.used, 0);
-  return `Na dziś zostało ${plural(left, 'pytanie', 'pytania', 'pytań')} z ${s.perDay}.`;
+  return tr('chat.questionsLeft', { count: plural(left, 'chat.questionCount'), perDay: s.perDay });
 }
 
 /** A source link split for `routerLink` and `queryParams`. */
@@ -123,7 +124,10 @@ export function chartTable(c: Chart): { rows: ChartRow[]; total: ChartRow & { ch
   const rows = counted.map((i) => {
     const m = c.months[i];
     const values = c.series.map((s) => s.values[i]);
-    const label = m === pendingMonth(c) ? `${monthName(m)} (w toku, do ${day(c.through!)})` : monthName(m);
+    const label =
+      m === pendingMonth(c)
+        ? tr('chat.monthInProgress', { month: monthName(m), through: day(c.through!) })
+        : monthName(m);
     return { month: label, values, diff: diff(values) };
   });
   const sums = c.series.map((s) => add(counted.map((i) => s.values[i])));
@@ -133,7 +137,9 @@ export function chartTable(c: Chart): { rows: ChartRow[]; total: ChartRow & { ch
     rows,
     total: {
       month:
-        all || !counted.length ? 'Razem' : `Razem, ${span(c.months[counted[0]], c.months[counted.at(-1)!])}`,
+        all || !counted.length
+          ? tr('common.total')
+          : tr('chat.totalSpan', { months: span(c.months[counted[0]], c.months[counted.at(-1)!]) }),
       values: sums,
       diff: total,
       change: total !== null && sums[1] ? total / sums[1] : null,

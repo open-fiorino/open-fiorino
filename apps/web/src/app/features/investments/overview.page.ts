@@ -7,13 +7,15 @@ import type { Holding, Operation } from './model';
 import { OperationsTable } from './operations-table';
 import { ResultChart } from './result-chart';
 import { InvestmentsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 const ROWS = 5;
 
 /** How the portfolio is doing in one look; every short list leads to its full screen. */
 @Component({
   selector: 'app-investments-overview',
-  imports: [AssetList, Button, Card, OperationsTable, ResultChart, RouterLink],
+  imports: [TranslocoPipe, AssetList, Button, Card, OperationsTable, ResultChart, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
@@ -21,16 +23,16 @@ const ROWS = 5;
 
     <div class="pair">
       @if (largest().length) {
-        <ui-card heading="Największe pozycje">
-          <a uiCardActions uiButton="link" routerLink="/investments/assets" [queryParams]="store.scope()"
-            >Wszystkie aktywa</a
-          >
+        <ui-card [heading]="'investments.biggest' | transloco">
+          <a uiCardActions uiButton="link" routerLink="/investments/assets" [queryParams]="store.scope()">{{
+            'investments.allAssets' | transloco
+          }}</a>
           <app-asset-list [lines]="largest()" />
         </ui-card>
       }
       @if (movers().length) {
-        <ui-card heading="Największe ruchy" data-testid="movers">
-          <span uiCardActions class="meta">ostatnia sesja</span>
+        <ui-card [heading]="'investments.biggestMoves' | transloco" data-testid="movers">
+          <span uiCardActions class="meta">{{ 'investments.lastSessionInline' | transloco }}</span>
           <app-asset-list [lines]="movers()" />
         </ui-card>
       }
@@ -38,9 +40,13 @@ const ROWS = 5;
 
     @if (operations()?.items; as rows) {
       @if (rows.length) {
-        <ui-card heading="Ostatnie operacje">
-          <a uiCardActions uiButton="link" routerLink="/investments/operations" [queryParams]="store.scope()"
-            >Wszystkie operacje</a
+        <ui-card [heading]="'investments.latestOperations' | transloco">
+          <a
+            uiCardActions
+            uiButton="link"
+            routerLink="/investments/operations"
+            [queryParams]="store.scope()"
+            >{{ 'investments.allOperations' | transloco }}</a
           >
           <app-operations-table [rows]="rows" [brief]="true" />
         </ui-card>
@@ -65,7 +71,9 @@ export class OverviewPage {
   protected readonly largest = computed(() =>
     this.held()
       .slice(0, ROWS)
-      .map((h) => line(h, `${percent(h.share)} portfela`, h.shown.profitPct)),
+      .map((h) =>
+        line(h, tr('investments.shareOfPortfolio', { share: percent(h.share) }), h.shown.profitPct),
+      ),
   );
   protected readonly movers = computed(() =>
     this.held()

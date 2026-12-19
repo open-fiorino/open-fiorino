@@ -1,19 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DayPipe, money, MoneyPipe, Pill } from '../../ui';
 import { type Account, type Wrapper, WRAPPERS, wrapperLabel } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 const GROUP_NAMES: Record<Wrapper, string> = {
-  regular: 'Zwykłe rachunki',
+  regular: tr('investments.regularAccounts'),
   ike: 'IKE',
   ikze: 'IKZE',
   oki: 'OKI',
-  ppk: 'PPK, emerytalne, liczone osobno',
+  ppk: tr('investments.ppkAccounts'),
 };
 
 /** Accounts grouped by type, then by broker; picking one narrows the page to it. */
 @Component({
   selector: 'app-account-groups',
-  imports: [DayPipe, MoneyPipe, Pill],
+  imports: [TranslocoPipe, DayPipe, MoneyPipe, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (g of groups(); track g.type) {
@@ -32,7 +34,9 @@ const GROUP_NAMES: Record<Wrapper, string> = {
                 <span class="meta"
                   >{{ a.brokerLabel !== a.name ? a.brokerLabel : ''
                   }}{{ a.brokerLabel !== a.name && a.stated ? ' · ' : ''
-                  }}{{ a.stated ? 'stan na ' + (a.stated.date | day) : '' }}</span
+                  }}{{
+                    a.stated ? ('investments.statedOn' | transloco: { date: (a.stated.date | day) }) : ''
+                  }}</span
                 >
               }
               <ui-pill>{{ label(a.wrapper) }}</ui-pill>
@@ -40,7 +44,9 @@ const GROUP_NAMES: Record<Wrapper, string> = {
             <span class="num">
               {{ a.value | money: '' : currency() }}
               @if (a.stated; as s) {
-                <span class="meta">{{ change(s.change) }} od {{ s.since | day }}, z wpłatami</span>
+                <span class="meta">{{
+                  'investments.changeSince' | transloco: { change: change(s.change), since: (s.since | day) }
+                }}</span>
               }
             </span>
           </button>
@@ -48,7 +54,7 @@ const GROUP_NAMES: Record<Wrapper, string> = {
       </section>
     }
     <div class="total num">
-      <span>Razem</span><span>{{ total() | money: '' : currency() }}</span>
+      <span>{{ 'common.total' | transloco }}</span><span>{{ total() | money: '' : currency() }}</span>
     </div>
   `,
   styles: `
@@ -138,6 +144,8 @@ export class AccountGroups {
   );
   protected readonly total = computed(() => this.accounts().reduce((s, a) => s + a.value, 0));
   protected change(x: number) {
-    return Math.abs(x) < 0.005 ? 'bez zmian' : money(x, { sign: true, currency: this.currency() });
+    return Math.abs(x) < 0.005
+      ? tr('investments.noChange')
+      : money(x, { sign: true, currency: this.currency() });
   }
 }

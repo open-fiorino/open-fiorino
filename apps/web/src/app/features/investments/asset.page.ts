@@ -35,11 +35,14 @@ import { markerOf, type Operation, type Position, type Range, RANGES, rangeStart
 import { OperationsTable } from './operations-table';
 import { ResultChart } from './result-chart';
 import { InvestmentsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** One share: its price with every trade on it, what is held purchase by purchase, the result and the history. */
 @Component({
   selector: 'app-asset-page',
   imports: [
+    TranslocoPipe,
     Button,
     Card,
     DayPipe,
@@ -65,7 +68,7 @@ import { InvestmentsStore } from './store';
   host: { class: 'stack' },
   template: `
     <a uiButton="link" routerLink="/investments/assets" [queryParams]="store.scope()" class="back"
-      ><ui-icon name="left" />Aktywa</a
+      ><ui-icon name="left" />{{ 'investments.assets' | transloco }}</a
     >
     @if (data.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
@@ -92,38 +95,49 @@ import { InvestmentsStore } from './store';
         @if (h(); as h) {
           @if (h.quantity > 0) {
             <ui-stats class="ruled">
-              <ui-stat label="Masz" [note]="(h.share | pct) + ' portfela'"
-                >{{ h.quantity | qty }} szt.</ui-stat
+              <ui-stat
+                [label]="'investments.youHave' | transloco"
+                [note]="'investments.ofPortfolio' | transloco: { share: (h.share | pct) }"
+                >{{ 'investments.shares' | transloco: { quantity: (h.quantity | qty) } }}</ui-stat
               >
-              <ui-stat label="Warte dziś" [note]="'kosztowały ' + whole(h.shown.value - h.shown.profit)">{{
-                h.shown.value | money: '' : h.shown.currency
-              }}</ui-stat>
-              <ui-stat label="Średnia cena zakupu">{{
+              <ui-stat
+                [label]="'investments.worthToday' | transloco"
+                [note]="'investments.theyCost' | transloco: { value: whole(h.shown.value - h.shown.profit) }"
+                >{{ h.shown.value | money: '' : h.shown.currency }}</ui-stat
+              >
+              <ui-stat [label]="'investments.averageBuyPrice' | transloco">{{
                 h.shown.avgCost | money: '' : h.shown.currency
               }}</ui-stat>
               <ui-stat
-                label="Zysk lub strata"
+                [label]="'investments.gain' | transloco"
                 [note]="h.shown.profitPct | pct: 'sign'"
                 [tone]="tone(h.shown.profit)"
                 >{{ h.shown.profit | money: 'sign' : h.shown.currency }}</ui-stat
               >
             </ui-stats>
           } @else {
-            <p><ui-pill>Sprzedane</ui-pill></p>
+            <p>
+              <ui-pill>{{ 'investments.sold' | transloco }}</ui-pill>
+            </p>
           }
         }
       </ui-card>
 
       @if (d.prices.length > 1) {
-        <ui-segmented label="Wykres" [options]="charts" [(value)]="chart" />
+        <ui-segmented [label]="'investments.chart' | transloco" [options]="charts" [(value)]="chart" />
       }
       @if (chart() === 'price' && d.prices.length > 1) {
-        <ui-card heading="Cena" [lead]="priceLead()">
-          <ui-segmented uiCardActions label="Okres ceny" [options]="ranges()" [(value)]="range" />
+        <ui-card [heading]="'investments.price' | transloco" [lead]="priceLead()">
+          <ui-segmented
+            uiCardActions
+            [label]="'investments.priceRange' | transloco"
+            [options]="ranges()"
+            [(value)]="range"
+          />
           <ui-time-chart
-            [label]="'Cena ' + d.name + ' dzień po dniu'"
-            name="cena"
-            referenceName="średnia cena zakupu"
+            [label]="'investments.priceByDay' | transloco: { name: d.name }"
+            [name]="'investments.priceInline' | transloco"
+            [referenceName]="'investments.averageInline' | transloco"
             [neutral]="true"
             [dates]="dates()"
             [values]="closes()"
@@ -140,21 +154,21 @@ import { InvestmentsStore } from './store';
 
       @if (d.lots.length) {
         <ui-card
-          heading="Zakupy, które nadal masz"
-          lead="Każdy osobno, bo sprzedają się od najstarszego."
+          [heading]="'investments.lotsHeld' | transloco"
+          [lead]="'investments.lotsLead' | transloco"
           data-testid="lots"
         >
           <ui-table class="compact clickable">
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Kupione</th>
-                  <th scope="col" class="right">Sztuki</th>
-                  <th scope="col" class="right">Cena zakupu</th>
-                  <th scope="col" class="right extra">Koszt</th>
-                  <th scope="col" class="right">Warte dziś</th>
-                  <th scope="col" class="right">Zysk lub strata</th>
-                  <th scope="col" class="right">Zysk %</th>
+                  <th scope="col">{{ 'investments.bought' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'investments.quantityShort' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'investments.buyPrice' | transloco }}</th>
+                  <th scope="col" class="right extra">{{ 'investments.cost' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'investments.worthToday' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'investments.gain' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'investments.gainPercent' | transloco }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -169,14 +183,18 @@ import { InvestmentsStore } from './store';
                         {{ l.date | day }}
                       }
                       <span class="sub">{{ days(l.days) }} · {{ l.account }}</span>
-                      <span class="sub phone-only"
-                        >{{ l.quantity | qty }} szt. po {{ l.price | money: '' : d.currency }}</span
-                      >
+                      <span class="sub phone-only">{{
+                        'investments.lotLine'
+                          | transloco
+                            : { quantity: (l.quantity | qty), price: (l.price | money: '' : d.currency) }
+                      }}</span>
                     </th>
                     <td class="right" data-label="Sztuki">{{ l.quantity | qty }}</td>
                     <td class="right" data-label="Cena zakupu">{{ l.price | money: '' : d.currency }}</td>
                     <td class="right extra">{{ l.cost | money: '' : d.currency }}</td>
-                    <td class="right" data-label="Warte dziś">{{ l.value | money: '' : d.currency }}</td>
+                    <td class="right" [attr.data-label]="'investments.worthToday' | transloco">
+                      {{ l.value | money: '' : d.currency }}
+                    </td>
                     <td class="right key nowrap" [class.up]="l.result > 0" [class.down]="l.result < 0">
                       <strong>{{ l.result | money: 'sign' : d.currency }}</strong>
                     </td>
@@ -198,7 +216,7 @@ import { InvestmentsStore } from './store';
       }
 
       @if (operations(); as r) {
-        <ui-card [heading]="'Historia (' + r.total + ')'">
+        <ui-card [heading]="'investments.history' | transloco: { total: r.total }">
           <app-operations-table [rows]="r.items" />
           <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
         </ui-card>
@@ -241,7 +259,7 @@ export class AssetPage {
   protected readonly tone = toneOf;
   protected readonly whole = (x: number) =>
     money(x, { digits: 0, currency: this.h()?.shown.currency ?? 'PLN' });
-  protected readonly days = (n: number) => (n ? plural(n, 'dzień', 'dni', 'dni') : 'dziś');
+  protected readonly days = (n: number) => (n ? plural(n, 'common.dayCount') : tr('investments.todayInline'));
 
   protected readonly data = get<Position>(() => {
     this.store.version();
@@ -280,11 +298,11 @@ export class AssetPage {
     (this.d()?.trades ?? []).map((t) => markerOf({ ...t, symbol: '' }, false, this.d()!.currency)),
   );
   protected readonly legend = computed(() => [
-    { kind: 'line' as const, label: 'Cena zamknięcia' },
-    ...(this.average() ? [{ kind: 'dash' as const, label: 'Średnia cena zakupu' }] : []),
-    { kind: 'filled' as const, label: 'Zakup' },
+    { kind: 'line' as const, label: tr('investments.closingPrice') },
+    ...(this.average() ? [{ kind: 'dash' as const, label: tr('investments.averageBuyPrice') }] : []),
+    { kind: 'filled' as const, label: tr('investments.buy') },
     ...(this.markers().some((m) => m.kind === 'sell')
-      ? [{ kind: 'hollow' as const, label: 'Sprzedaż' }]
+      ? [{ kind: 'hollow' as const, label: tr('investments.sell') }]
       : []),
   ]);
   protected readonly price = computed(() => {
@@ -294,12 +312,12 @@ export class AssetPage {
   protected readonly priceLead = computed(() => {
     const p = this.prices();
     const [a, b] = [p[0]?.close, p.at(-1)?.close];
-    return a && b ? `${percent(b / a - 1, { sign: true })} w pokazanym okresie` : '';
+    return a && b ? tr('investments.changeInRange', { change: percent(b / a - 1, { sign: true }) }) : '';
   });
 
   protected readonly charts = [
-    { value: 'price' as const, label: 'Cena' },
-    { value: 'result' as const, label: 'Twój wynik' },
+    { value: 'price' as const, label: tr('investments.price') },
+    { value: 'result' as const, label: tr('investments.yourResult') },
   ];
   protected readonly chart = signal<'price' | 'result'>('price');
 

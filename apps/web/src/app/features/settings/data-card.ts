@@ -4,6 +4,7 @@ import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Auth } from '../../core/auth';
 import { Actions, Button, Card, Dialog, Field, Form, Icon, UiInput } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 interface Person {
   id: number;
@@ -16,44 +17,50 @@ interface Person {
 /** Download everything as JSON, or delete the account with all its data. */
 @Component({
   selector: 'app-data-card',
-  imports: [Actions, Button, Card, Dialog, Field, Form, FormsModule, Icon, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Card, Dialog, Field, Form, FormsModule, Icon, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Twoje dane" lead="Wszystko zostaje na tym serwerze.">
+    <ui-card [heading]="'settings.yourData' | transloco" [lead]="'settings.dataLead' | transloco">
       <div class="item">
         <div>
-          <strong>Pobierz swoje dane</strong>
+          <strong>{{ 'settings.downloadData' | transloco }}</strong>
           <p class="meta">
-            Jeden plik JSON: rachunki, operacje, transakcje, kategorie, reguły i kredyty. Bez haseł i tokenów.
+            {{ 'settings.downloadDataText' | transloco }}
           </p>
         </div>
-        <a uiButton="secondary" href="/api/account/export" download><ui-icon name="import" />Pobierz JSON</a>
+        <a uiButton="secondary" href="/api/account/export" download
+          ><ui-icon name="import" />{{ 'settings.downloadJson' | transloco }}</a
+        >
       </div>
       <div class="item">
         <div>
-          <strong>Usuń konto</strong>
-          <p class="meta">Znikną Twoje konta i ich dane. Wspólne konta i koperty zostają dla reszty domu.</p>
+          <strong>{{ 'settings.removeAccount' | transloco }}</strong>
+          <p class="meta">{{ 'settings.removeAccountText' | transloco }}</p>
         </div>
-        <button uiButton="danger" type="button" (click)="open.set(true)">Usuń konto…</button>
+        <button uiButton="danger" type="button" (click)="open.set(true)">
+          {{ 'settings.removeAccountMore' | transloco }}
+        </button>
       </div>
     </ui-card>
-    <ui-dialog heading="Na pewno usunąć konto?" [(open)]="open">
+    <ui-dialog [heading]="'settings.confirmRemoveAccount' | transloco" [(open)]="open">
       <form [uiForm]="form" (submitted)="remove()">
         <p>
-          Usuniemy konto {{ auth.user()?.email }} i wszystkie jego dane. Tego nie da się cofnąć, więc najpierw
-          możesz pobrać kopię.
+          {{ 'settings.removeAccountWarning' | transloco: { email: auth.user()?.email } }}
         </p>
         @if (heirs().length) {
-          <ui-field label="Kto przejmie dom" hint="Ta osoba zostanie właścicielem domu">
+          <ui-field
+            [label]="'settings.whoTakesOver' | transloco"
+            [hint]="'settings.whoTakesOverHint' | transloco"
+          >
             <select uiInput name="successor" required [(ngModel)]="successor">
-              <option [ngValue]="null" disabled>Wybierz osobę</option>
+              <option [ngValue]="null" disabled>{{ 'settings.pickPerson' | transloco }}</option>
               @for (p of heirs(); track p.id) {
                 <option [ngValue]="p.id">{{ p.name }}</option>
               }
             </select>
           </ui-field>
         }
-        <ui-field label="Hasło" hint="Wpisz, żeby potwierdzić"
+        <ui-field [label]="'common.password' | transloco" [hint]="'settings.confirmHint' | transloco"
           ><input
             uiInput
             type="password"
@@ -63,8 +70,10 @@ interface Person {
             [(ngModel)]="password"
         /></ui-field>
         <ui-actions
-          ><button uiButton="danger" [busy]="form.busy()">Usuń konto na zawsze</button>
-          <button uiButton="secondary" type="button" (click)="open.set(false)">Zostaw konto</button>
+          ><button uiButton="danger" [busy]="form.busy()">{{ 'settings.removeForever' | transloco }}</button>
+          <button uiButton="secondary" type="button" (click)="open.set(false)">
+            {{ 'settings.keepAccount' | transloco }}
+          </button>
         </ui-actions>
       </form>
     </ui-dialog>

@@ -7,23 +7,24 @@ import { SavingMethods } from '../savings/saving-methods';
 import { AccountsCard } from './accounts-card';
 import { CategoriesCard } from './categories-card';
 import { PillarOptions } from './pillar-options';
+import { tr } from '../../core/i18n';
 
 /** `pillar` in the route's data picks the page. */
 const PAGES = {
   saving: {
-    heading: 'Ustawienia Oszczędzania',
-    lead: 'Metoda budżetu, dodatki, kategorie i powiadomienia.',
-    link: { label: 'Koperty', path: '/envelopes' },
+    heading: tr('common.savingSettings'),
+    lead: tr('settings.savingSettingsLead'),
+    link: { label: tr('common.envelopes'), path: '/envelopes' },
   },
   investing: {
-    heading: 'Ustawienia Inwestowania',
-    lead: 'Rachunki maklerskie, dodatki i powiadomienia.',
-    link: { label: 'Inwestycje', path: '/investments' },
+    heading: tr('common.investingSettings'),
+    lead: tr('settings.investingSettingsLead'),
+    link: { label: tr('common.investments'), path: '/investments' },
   },
   loans: {
-    heading: 'Ustawienia Zobowiązań',
-    lead: 'Dodatki i powiadomienia o ratach i rachunkach. Warunki kredytu zmienisz na jego stronie.',
-    link: { label: 'Kredyty', path: '/loans' },
+    heading: tr('common.debtSettings'),
+    lead: tr('settings.debtSettingsLead'),
+    link: { label: tr('common.loans'), path: '/loans' },
   },
 } as const;
 

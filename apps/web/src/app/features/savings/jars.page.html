@@ -1,10 +1,9 @@
 <div class="stack">
-  <ui-page-header
-    heading="Skarbonki"
-    lead="Stała kwota co miesiąc na większy cel. Pieniądze zostają na kontach i nie wracają do kopert."
-  >
+  <ui-page-header [heading]="'savings.jarsTitle' | transloco" [lead]="'savings.jarsLead' | transloco">
     @if (canWrite()) {
-      <button uiButton type="button" (click)="add()"><ui-icon name="plus" />Nowa skarbonka</button>
+      <button uiButton type="button" (click)="add()">
+        <ui-icon name="plus" />{{ 'savings.newJar' | transloco }}
+      </button>
     }
   </ui-page-header>
 
@@ -21,10 +20,10 @@
     @if (!o.methods.jars) {
       <ui-notice kind="info">
         <div class="toast">
-          <span>Dodatek „Skarbonki celowe” jest wyłączony, więc Pulpit ich nie pokazuje.</span>
+          <span>{{ 'savings.addonOffText' | transloco }}</span>
           @if (canWrite()) {
             <button uiButton [small]="true" type="button" [busy]="act.busy()" (click)="enable()">
-              Włącz dodatek
+              {{ 'savings.turnOnAddon' | transloco }}
             </button>
           }
         </div>
@@ -34,11 +33,11 @@
 
   @if (list.value(); as l) {
     @if (l.items.length) {
-      <ui-card heading="Na cele">
+      <ui-card [heading]="'savings.forGoals' | transloco">
         <ui-stats>
-          <ui-stat label="W skarbonkach">{{ l.totals.saved | money }}</ui-stat>
-          <ui-stat label="Cele razem">{{ l.totals.target | money }}</ui-stat>
-          <ui-stat label="Co miesiąc">{{ l.totals.monthly | money }}</ui-stat>
+          <ui-stat [label]="'savings.inJars' | transloco">{{ l.totals.saved | money }}</ui-stat>
+          <ui-stat [label]="'savings.goalsTotal' | transloco">{{ l.totals.target | money }}</ui-stat>
+          <ui-stat [label]="'savings.monthly' | transloco">{{ l.totals.monthly | money }}</ui-stat>
         </ui-stats>
         <ul class="jars">
           @for (j of l.items; track j.id) {
@@ -46,62 +45,72 @@
               <span class="stack tight">
                 <span class="name">{{ j.name }}</span>
                 <span class="meta"
-                  ><span class="num nowrap">{{ j.monthly | money }}</span> co miesiąc · termin
-                  {{ longMonth(j.due) }}</span
+                  ><span class="num nowrap">{{ j.monthly | money }}</span>
+                  {{ 'savings.monthlyAndDue' | transloco: { due: longMonth(j.due) } }}</span
                 >
               </span>
               <span class="amount num"
                 ><strong>{{ j.saved | money }}</strong>
-                <span class="meta">&#32;z {{ j.target | money }}</span></span
+                <span class="meta">{{
+                  'savings.ofTarget' | transloco: { target: (j.target | money) }
+                }}</span></span
               >
-              <ui-meter class="wide" [parts]="[{ share: share(j) }]" [mark]="mark(j)" markLabel="dziś" />
+              <ui-meter
+                class="wide"
+                [parts]="[{ share: share(j) }]"
+                [mark]="mark(j)"
+                [markLabel]="'common.today' | transloco"
+              />
               <p class="wide row">
                 @if (j.done) {
-                  <ui-pill kind="ok">Gotowe</ui-pill>
-                  <span>Cel osiągnięty.</span>
+                  <ui-pill kind="ok">{{ 'common.done' | transloco }}</ui-pill>
+                  <span>{{ 'savings.goalReached' | transloco }}</span>
                 } @else if (j.overdue) {
-                  <ui-pill kind="warn">Po terminie</ui-pill>
+                  <ui-pill kind="warn">{{ 'savings.overdue' | transloco }}</ui-pill>
                   <span
-                    >Brakuje <span class="num nowrap">{{ j.left | money }}</span>.</span
+                    >{{ 'savings.missing' | transloco }}
+                    <span class="num nowrap">{{ j.left | money }}</span>.</span
                   >
                 } @else {
                   @if (j.late) {
-                    <ui-pill kind="warn">{{ months(j.late) }} za planem</ui-pill>
+                    <ui-pill kind="warn">{{
+                      'savings.behindPlan' | transloco: { late: months(j.late) }
+                    }}</ui-pill>
                   }
-                  <span>Cel w tym tempie: {{ longMonth(j.finish!) }}.</span>
+                  <span>{{ 'savings.finishAtThisPace' | transloco: { finish: longMonth(j.finish!) } }}</span>
                 }
               </p>
               @if (j.needed !== null) {
                 <p class="wide meta">
-                  Żeby zdążyć: ok. <span class="num nowrap">{{ j.needed | money }}</span> miesięcznie, czyli
-                  <span class="num nowrap">{{ j.needed - j.monthly | money }}</span> więcej.
+                  {{ 'savings.toMakeIt' | transloco }} <span class="num nowrap">{{ j.needed | money }}</span>
+                  {{ 'savings.monthlyThatIs' | transloco }}
+                  <span class="num nowrap">{{ j.needed - j.monthly | money }}</span>
+                  {{ 'savings.more' | transloco }}
                 </p>
               }
               <p class="wide meta">
-                Dziś powinno być <span class="num nowrap">{{ j.shouldBe | money }}</span> (kreska na pasku).
+                {{ 'savings.shouldBeToday' | transloco }}
+                <span class="num nowrap">{{ j.shouldBe | money }}</span> {{ 'savings.tickOnBar' | transloco }}
               </p>
               @if (j.canChange) {
                 <span class="wide row">
                   <button uiButton="secondary" [small]="true" type="button" (click)="deposit(j)">
-                    Odłóż albo wyjmij
+                    {{ 'savings.putInOrTakeOut' | transloco }}
                   </button>
                   <button uiButton="link" [small]="true" type="button" (click)="edit(j)">
-                    <ui-icon name="edit" />Zmień
+                    <ui-icon name="edit" />{{ 'common.change' | transloco }}
                   </button>
                 </span>
               }
             </li>
           }
         </ul>
-        <ui-details label="Jak liczymy">
+        <ui-details [label]="'common.howWeCount' | transloco">
           <p>
-            Kreska to kwota, która powinna być dziś w skarbonce, gdy odkładać po równo od jej założenia do
-            terminu. „Cel w tym tempie” liczymy od tego, co już jest, i kwoty co miesiąc. Wpłata w tym
-            miesiącu liczy się, gdy sięga kwoty co miesiąc.
+            {{ 'savings.jarsExplained' | transloco }}
           </p>
           <p>
-            Pieniądze w skarbonkach leżą na Waszych kontach. Nie są wydatkiem i nie zwiększają „Do wydania” w
-            kopertach, więc nie liczą się drugi raz.
+            {{ 'savings.jarsMoneyExplained' | transloco }}
           </p>
         </ui-details>
       </ui-card>
@@ -109,18 +118,14 @@
       <ui-card>
         <ui-empty
           icon="jar"
-          heading="Nie ma jeszcze skarbonek"
-          [text]="
-            canWrite()
-              ? 'Wakacje, prezenty, ubezpieczenie auta? Podaj cel, termin i kwotę co miesiąc, a pokażemy, czy zdążycie.'
-              : 'Skarbonki pokażą cel, termin i kwotę co miesiąc.'
-          "
+          [heading]="'savings.noJars' | transloco"
+          [text]="canWrite() ? ('savings.noJarsText' | transloco) : ('savings.noJarsViewer' | transloco)"
         >
-          <a uiButton="secondary" routerLink="/settings/savings" [queryParams]="{ method: 'jars' }"
-            >Metody oszczędzania</a
-          >
+          <a uiButton="secondary" routerLink="/settings/savings" [queryParams]="{ method: 'jars' }">{{
+            'savings.methods' | transloco
+          }}</a>
           @if (canWrite()) {
-            <button uiButton type="button" (click)="add()">Dodaj skarbonkę</button>
+            <button uiButton type="button" (click)="add()">{{ 'savings.addJar' | transloco }}</button>
           }
         </ui-empty>
       </ui-card>

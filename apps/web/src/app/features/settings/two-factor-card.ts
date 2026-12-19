@@ -4,51 +4,67 @@ import { Api } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Card, Details, Field, Form, Icon, Notice, Pill, Qr, UiInput } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Two-step sign-in with a code from an authenticator app; the key is shown only while turning it on. */
 @Component({
   selector: 'app-two-factor-card',
-  imports: [Actions, Button, Card, Details, Field, Form, FormsModule, Icon, Notice, Pill, Qr, UiInput],
+  imports: [
+    TranslocoPipe,
+    Actions,
+    Button,
+    Card,
+    Details,
+    Field,
+    Form,
+    FormsModule,
+    Icon,
+    Notice,
+    Pill,
+    Qr,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card
-      heading="Dwuetapowe logowanie"
-      [lead]="
-        on()
-          ? 'Włączone. Do logowania potrzebne są hasło i kod z aplikacji w telefonie.'
-          : 'Wyłączone. Po włączeniu samo hasło nie wystarczy: potrzebny będzie też kod z aplikacji w telefonie.'
-      "
+      [heading]="'settings.twoFactor' | transloco"
+      [lead]="on() ? ('settings.twoFactorOn' | transloco) : ('settings.twoFactorOff' | transloco)"
     >
       <ng-container uiCardActions>
         @if (on()) {
-          <ui-pill kind="ok">Włączone</ui-pill>
+          <ui-pill kind="ok">{{ 'settings.statusOn' | transloco }}</ui-pill>
         } @else {
-          <ui-pill kind="warn">Zalecane</ui-pill>
+          <ui-pill kind="warn">{{ 'settings.recommended' | transloco }}</ui-pill>
         }
       </ng-container>
 
       @if (codes(); as list) {
         <ui-notice kind="success">
           <p>
-            <strong>Gotowe. Zapisz kody zapasowe teraz, bo drugi raz ich nie pokażemy.</strong> Każdy działa
-            raz, gdy nie masz przy sobie telefonu.
+            <strong>{{ 'settings.backupCodesReady' | transloco }}</strong>
+            {{ 'settings.backupCodesText' | transloco }}
           </p>
-          <ul class="codes" aria-label="Kody zapasowe">
+          <ul class="codes" [attr.aria-label]="'settings.backupCodes' | transloco">
             @for (c of list; track c) {
               <li>{{ c }}</li>
             }
           </ul>
           <ui-actions>
             <button uiButton="secondary" [small]="true" type="button" (click)="copy(list)">
-              <ui-icon name="copy" />{{ copied() ? 'Skopiowane' : 'Kopiuj kody' }}
+              <ui-icon name="copy" />{{
+                copied() ? ('settings.copied' | transloco) : ('settings.copyCodes' | transloco)
+              }}
             </button>
-            <button uiButton [small]="true" type="button" (click)="codes.set(null)">Zapisane, zamknij</button>
+            <button uiButton [small]="true" type="button" (click)="codes.set(null)">
+              {{ 'settings.savedClose' | transloco }}
+            </button>
           </ui-actions>
         </ui-notice>
       } @else if (on()) {
         <form [uiForm]="form" (submitted)="disable()">
           <div class="form-grid">
-            <ui-field label="Hasło"
+            <ui-field [label]="'common.password' | transloco"
               ><input
                 uiInput
                 type="password"
@@ -57,7 +73,7 @@ import { Actions, Button, Card, Details, Field, Form, Icon, Notice, Pill, Qr, Ui
                 required
                 [(ngModel)]="password"
             /></ui-field>
-            <ui-field label="Kod z aplikacji" hint="6 cyfr albo kod zapasowy"
+            <ui-field [label]="'settings.code' | transloco" [hint]="'settings.codeHint' | transloco"
               ><input
                 uiInput
                 name="code"
@@ -68,34 +84,36 @@ import { Actions, Button, Card, Details, Field, Form, Icon, Notice, Pill, Qr, Ui
                 [(ngModel)]="code"
             /></ui-field>
           </div>
-          <ui-actions><button uiButton="danger" [busy]="form.busy()">Wyłącz</button></ui-actions>
+          <ui-actions
+            ><button uiButton="danger" [busy]="form.busy()">
+              {{ 'settings.turnOff' | transloco }}
+            </button></ui-actions
+          >
         </form>
-        <ui-details label="Zgubiony telefon">
+        <ui-details [label]="'settings.lostPhone' | transloco">
           <p>
-            Zaloguj się jednym z kodów zapasowych i wyłącz tu dwuetapowe logowanie, a potem włącz je od nowa.
+            {{ 'settings.lostPhoneText' | transloco }}
           </p>
           <p>
-            Bez telefonu i bez kodów poproś administratora serwera. Może wyłączyć dwuetapowe logowanie dla
-            Twojego adresu; sposób jest opisany w dokumentacji Bilansu.
+            {{ 'settings.lostEverythingText' | transloco }}
           </p>
         </ui-details>
       } @else if (setup(); as s) {
         <ol class="steps">
           <li>
-            Otwórz aplikację do kodów (na przykład Aegis, Google Authenticator albo 1Password) i zeskanuj kod
-            QR.
+            {{ 'settings.scanStep' | transloco }}
           </li>
-          <li>Wpisz 6 cyfr, które pokaże aplikacja.</li>
+          <li>{{ 'settings.enterStep' | transloco }}</li>
         </ol>
-        <ui-qr [text]="s.uri" label="Kod QR z kluczem do aplikacji" />
-        <ui-details label="Nie możesz zeskanować?">
-          <p>Wpisz w aplikacji ten klucz ręcznie, rodzaj „oparty na czasie”:</p>
+        <ui-qr [text]="s.uri" [label]="'settings.qrLabel' | transloco" />
+        <ui-details [label]="'settings.cannotScan' | transloco">
+          <p>{{ 'settings.enterKey' | transloco }}</p>
           <p>
             <code class="key">{{ s.secret }}</code>
           </p>
         </ui-details>
         <form [uiForm]="form" (submitted)="enable()">
-          <ui-field label="Kod z aplikacji" hint="6 cyfr"
+          <ui-field [label]="'settings.code' | transloco" [hint]="'settings.sixDigits' | transloco"
             ><input
               uiInput
               name="code"
@@ -107,13 +125,17 @@ import { Actions, Button, Card, Details, Field, Form, Icon, Notice, Pill, Qr, Ui
               [(ngModel)]="code"
           /></ui-field>
           <ui-actions>
-            <button uiButton [busy]="form.busy()">Potwierdź i włącz</button>
-            <button uiButton="secondary" type="button" (click)="cancel()">Anuluj</button>
+            <button uiButton [busy]="form.busy()">{{ 'settings.confirmTurnOn' | transloco }}</button>
+            <button uiButton="secondary" type="button" (click)="cancel()">
+              {{ 'common.cancel' | transloco }}
+            </button>
           </ui-actions>
         </form>
       } @else {
         <form [uiForm]="form" (submitted)="start()">
-          <ui-actions><button uiButton [busy]="form.busy()">Włącz</button></ui-actions>
+          <ui-actions
+            ><button uiButton [busy]="form.busy()">{{ 'settings.turnOn' | transloco }}</button></ui-actions
+          >
         </form>
       }
     </ui-card>
@@ -177,7 +199,7 @@ export class TwoFactorCard {
     this.password.set('');
     this.code.set('');
     this.setUser(false);
-    this.form.success.set('Dwuetapowe logowanie wyłączone. Do logowania wystarczy teraz hasło.');
+    this.form.success.set(tr('settings.twoFactorDisabled'));
   }
 
   protected cancel() {

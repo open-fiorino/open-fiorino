@@ -1,6 +1,11 @@
 <div class="stack">
-  <ui-page-header heading="Zapytaj Bilans" lead="Pytaj zwykłymi słowami. Liczby liczy aplikacja." />
-  <ui-segmented label="Gdzie rozmawiasz" [options]="views" [value]="view()" (valueChange)="setView($event)" />
+  <ui-page-header [heading]="'chat.heading' | transloco" [lead]="'chat.lead' | transloco" />
+  <ui-segmented
+    [label]="'chat.whereToTalk' | transloco"
+    [options]="views"
+    [value]="view()"
+    (valueChange)="setView($event)"
+  />
 
   @if (view() === 'chat') {
     @if (status.value(); as s) {
@@ -8,50 +13,54 @@
         <ui-card>
           <ui-empty
             icon="chat"
-            heading="Czat jest wyłączony na tym serwerze"
-            text="Administrator włącza go kluczem API modelu. Do tego czasu połącz własnego agenta AI przez MCP: zobaczy to samo co Ty i tylko czyta."
+            [heading]="'chat.disabled' | transloco"
+            [text]="'chat.disabledText' | transloco"
           >
-            <button uiButton type="button" (click)="setView('mcp')">Połącz własnego agenta</button>
+            <button uiButton type="button" (click)="setView('mcp')">
+              {{ 'chat.connectAgent' | transloco }}
+            </button>
           </ui-empty>
         </ui-card>
       } @else if (!s.consent) {
-        <ui-card heading="Zanim zapytasz" class="consent">
-          <p>Żeby odpowiedzieć, Bilans wysyła dane do modelu językowego poza tym serwerem:</p>
+        <ui-card [heading]="'chat.beforeYouAsk' | transloco" class="consent">
+          <p>{{ 'chat.consentIntro' | transloco }}</p>
           <ul>
-            <li>Twoje pytanie i wcześniejsze wiadomości tej rozmowy,</li>
+            <li>{{ 'chat.consentQuestion' | transloco }}</li>
             <li>
-              dane, które czat odczyta do odpowiedzi: kwoty, daty, opisy transakcji, nazwy kont i kopert,
+              {{ 'chat.consentData' | transloco }}
             </li>
             <li>
-              odbiorca: Anthropic, model <strong>{{ s.model }}</strong>, na koncie administratora tego
-              serwera.
+              {{ 'chat.consentRecipient' | transloco }} <strong>{{ s.model }}</strong>{{
+                'chat.consentAccount' | transloco
+              }}
             </li>
           </ul>
           <p>
-            Czat widzi tylko to, co Ty, i niczego nie zmienia. Rozmowy widzisz tylko Ty i możesz je usunąć.
-            Zgodę wycofasz w każdej chwili.
+            {{ 'chat.consentScope' | transloco }}
           </p>
           <form [uiForm]="consentForm" (submitted)="agree()">
             <ui-actions>
-              <button uiButton type="submit" [busy]="consentForm.busy()">Zgadzam się, zaczynam</button>
+              <button uiButton type="submit" [busy]="consentForm.busy()">
+                {{ 'chat.agree' | transloco }}
+              </button>
               <button uiButton="secondary" type="button" (click)="setView('mcp')">
-                Wolę własnego agenta
+                {{ 'chat.preferAgent' | transloco }}
               </button>
             </ui-actions>
           </form>
         </ui-card>
       } @else {
         <div class="layout">
-          <ui-card class="talk" [heading]="thread.value()?.title ?? 'Nowa rozmowa'">
+          <ui-card class="talk" [heading]="thread.value()?.title ?? ('chat.newThread' | transloco)">
             @if (threadId()) {
               <ng-container uiCardActions>
                 @if (confirming()) {
                   <button uiButton="danger" [small]="true" type="button" (click)="remove(threadId()!)">
-                    Usuń na pewno
+                    {{ 'common.confirmRemove' | transloco }}
                   </button>
                 } @else {
                   <button uiButton="link" type="button" (click)="confirming.set(true)">
-                    <ui-icon name="trash" [size]="16" />Usuń rozmowę
+                    <ui-icon name="trash" [size]="16" />{{ 'chat.removeThread' | transloco }}
                   </button>
                 }
               </ng-container>
@@ -62,9 +71,9 @@
             @if (threadId() && thread.isLoading() && !messages().length) {
               <ui-skeleton [lines]="5" />
             } @else if (!messages().length && !pending()) {
-              <p class="fresh">O co chcesz zapytać?</p>
+              <p class="fresh">{{ 'chat.whatToAsk' | transloco }}</p>
             }
-            <ol class="messages" aria-label="Rozmowa">
+            <ol class="messages" [attr.aria-label]="'chat.conversation' | transloco">
               @for (m of messages(); track m.id) {
                 @if (m.role === 'user') {
                   <li class="ask">
@@ -72,7 +81,7 @@
                   </li>
                 } @else {
                   <li class="answer" [id]="'m' + m.id">
-                    <article aria-label="Odpowiedź Bilansu">
+                    <article [attr.aria-label]="'chat.answer' | transloco">
                       @for (line of paragraphs(m.text); track $index) {
                         <p>{{ line }}</p>
                       }
@@ -91,7 +100,7 @@
                             >
                           }
                         </div>
-                        <ui-details label="Jak to policzono">
+                        <ui-details [label]="'chat.howCounted' | transloco">
                           <dl class="sources">
                             @for (src of m.sources; track $index) {
                               <div>
@@ -101,7 +110,7 @@
                             }
                           </dl>
                           <p class="meta">
-                            Liczby pochodzą z ekranów Bilansu, z tego, co widzisz. Model tylko je opisał.
+                            {{ 'chat.sourcesNote' | transloco }}
                           </p>
                         </ui-details>
                       }
@@ -113,12 +122,14 @@
                 <li class="ask">
                   <p>{{ pending() }}</p>
                 </li>
-                <li class="answer"><p role="status" class="meta">Bilans sprawdza dane…</p></li>
+                <li class="answer">
+                  <p role="status" class="meta">{{ 'chat.checking' | transloco }}</p>
+                </li>
               }
             </ol>
             <p class="visually-hidden" aria-live="polite">{{ announced() }}</p>
             <form [uiForm]="form" (submitted)="ask()" class="ask-form">
-              <ui-field label="Twoje pytanie" [hint]="usageText(s)">
+              <ui-field [label]="'chat.yourQuestion' | transloco" [hint]="usageText(s)">
                 <textarea
                   uiInput
                   name="question"
@@ -131,10 +142,10 @@
                 ></textarea>
               </ui-field>
               <ui-actions>
-                <button uiButton type="submit" [busy]="form.busy()">Zapytaj</button>
+                <button uiButton type="submit" [busy]="form.busy()">{{ 'chat.ask' | transloco }}</button>
               </ui-actions>
               @if (!messages().length) {
-                <div class="prompts" role="group" aria-label="Podpowiedzi pytań">
+                <div class="prompts" role="group" [attr.aria-label]="'chat.suggestions' | transloco">
                   @for (p of prompts; track p) {
                     <button uiButton="secondary" [small]="true" type="button" (click)="pick(p)">
                       {{ p }}
@@ -146,10 +157,10 @@
           </ui-card>
 
           <aside class="side">
-            <ui-card heading="Rozmowy">
+            <ui-card [heading]="'chat.conversations' | transloco">
               <ng-container uiCardActions>
                 <button uiButton="secondary" [small]="true" type="button" (click)="open(null)">
-                  <ui-icon name="plus" [size]="16" />Nowa
+                  <ui-icon name="plus" [size]="16" />{{ 'chat.new' | transloco }}
                 </button>
               </ng-container>
               @if (threads.value(); as t) {
@@ -170,19 +181,21 @@
                   </ul>
                   <ui-pagination [(page)]="page" [total]="t.total" [pageSize]="size" />
                 } @else {
-                  <p class="meta">Tu pojawią się Twoje rozmowy. Widzisz je tylko Ty.</p>
+                  <p class="meta">{{ 'chat.threadsEmpty' | transloco }}</p>
                 }
               } @else {
                 <ui-skeleton [lines]="3" />
               }
             </ui-card>
-            <ui-card heading="Co widzi czat">
+            <ui-card [heading]="'chat.whatItSees' | transloco">
               <ul class="facts">
-                <li>To, co widzisz Ty: konta „tylko saldo” bez transakcji</li>
-                <li>Tylko odczyt, niczego nie zmienia</li>
-                <li>Model: {{ s.model }}</li>
+                <li>{{ 'chat.seesSame' | transloco }}</li>
+                <li>{{ 'chat.readOnly' | transloco }}</li>
+                <li>{{ 'chat.modelIs' | transloco: { model: s.model } }}</li>
               </ul>
-              <button uiButton="link" type="button" (click)="withdraw()">Wycofaj zgodę</button>
+              <button uiButton="link" type="button" (click)="withdraw()">
+                {{ 'chat.withdrawConsent' | transloco }}
+              </button>
             </ui-card>
           </aside>
         </div>
@@ -193,26 +206,27 @@
       <ui-skeleton [lines]="6" />
     }
   } @else {
-    <ui-card heading="Połącz własnego agenta AI" class="mcp">
+    <ui-card [heading]="'chat.connectAiAgent' | transloco" class="mcp">
       <p>
-        Claude albo inny agent łączy się z Bilansem przez MCP. Widzi to samo co Ty i może czytać transakcje,
-        koperty, kredyty, raporty i portfel.
+        {{ 'chat.agentText' | transloco }}
       </p>
       <ol>
-        <li>W <a routerLink="/settings">Ustawieniach</a> utwórz token dla agenta.</li>
         <li>
-          W Claude Code wklej polecenie z Ustawień. W innym programie podaj adres <code>{{ mcpUrl }}</code> i
-          nagłówek <code>Authorization: Bearer</code> z tokenem.
+          {{ 'chat.inWord' | transloco }} <a routerLink="/settings">{{ 'chat.settingsLink' | transloco }}</a>
+          {{ 'chat.createTokenForAgent' | transloco }}
         </li>
-        <li>Zapytaj agenta, na przykład: „Ile wydaliśmy na jedzenie w listopadzie?”.</li>
+        <li>
+          {{ 'chat.agentSetup' | transloco }} <code>{{ mcpUrl }}</code> {{ 'chat.andHeader' | transloco }}
+          <code>Authorization: Bearer</code> {{ 'chat.withToken' | transloco }}
+        </li>
+        <li>{{ 'chat.agentExample' | transloco }}</li>
       </ol>
       <ui-actions>
-        <a uiButton routerLink="/settings"><ui-icon name="key" />Utwórz token</a>
+        <a uiButton routerLink="/settings"><ui-icon name="key" />{{ 'chat.createToken' | transloco }}</a>
       </ui-actions>
-      <ui-details label="Czym to się różni od czatu w Bilansie">
+      <ui-details [label]="'chat.agentDifference' | transloco">
         <p>
-          Własny agent działa na Twoim koncie u dostawcy modelu, więc dane wychodzą tam, a nie przez serwer
-          Bilansu. Token pozwala też dopisywać transakcje maklerskie; czat w Bilansie tylko czyta.
+          {{ 'chat.agentExplained' | transloco }}
         </p>
       </ui-details>
     </ui-card>

@@ -1,18 +1,32 @@
 <div class="stack">
-  <ui-page-header heading="Raporty" [lead]="lead()">
+  <ui-page-header [heading]="'reports.heading' | transloco" [lead]="lead()">
     @if (r()) {
       <div class="row no-print">
-        <a uiButton="secondary" [href]="csvUrl()" download><ui-icon name="import" />Pobierz CSV</a>
-        <button uiButton="secondary" type="button" (click)="print()"><ui-icon name="file" />Drukuj</button>
+        <a uiButton="secondary" [href]="csvUrl()" download
+          ><ui-icon name="import" />{{ 'reports.download' | transloco }}</a
+        >
+        <button uiButton="secondary" type="button" (click)="print()">
+          <ui-icon name="file" />{{ 'reports.print' | transloco }}
+        </button>
       </div>
     }
   </ui-page-header>
 
   <div class="controls no-print">
     @if (yearOptions().length > 1) {
-      <ui-segmented label="Rok" [options]="yearOptions()" [value]="year()" (valueChange)="pickYear($event)" />
+      <ui-segmented
+        [label]="'common.year' | transloco"
+        [options]="yearOptions()"
+        [value]="year()"
+        (valueChange)="pickYear($event)"
+      />
     }
-    <ui-segmented label="Zakładka raportu" [options]="tabs" [value]="tab()" (valueChange)="pickTab($event)" />
+    <ui-segmented
+      [label]="'reports.tab' | transloco"
+      [options]="tabs"
+      [value]="tab()"
+      (valueChange)="pickTab($event)"
+    />
   </div>
 
   @if (data.error(); as e) {
@@ -24,7 +38,7 @@
       <p class="meta">{{ skipped() }}</p>
     }
     <p class="methods-line" data-testid="method">
-      <span class="meta">Metoda oszczędzania:</span>
+      <span class="meta">{{ 'reports.savingMethod' | transloco }}</span>
       @for (n of methodNames(); track n) {
         <ui-pill>{{ n }}</ui-pill>
       }
@@ -33,20 +47,20 @@
     @switch (tab()) {
       @case ('wealth') {
         <ui-card
-          heading="Oszczędności i inwestycje"
-          lead="Salda kont i wartość inwestycji na koniec każdego miesiąca"
+          [heading]="'reports.savingsAndInvestments' | transloco"
+          [lead]="'reports.wealthLead' | transloco"
         >
           @if (r.net.missing.length) {
             <ui-notice kind="warning">
               <p>
-                <strong>Brak danych z początku roku.</strong>
+                <strong>{{ 'reports.noStartData' | transloco }}</strong>
                 @for (m of r.net.missing; track m.name) {
-                  Saldo konta „{{ m.name }}” znamy od {{ m.since | day }}.
+                  {{ 'reports.balanceKnownSince' | transloco: { name: m.name, since: (m.since | day) } }}
                 }
                 @if (r.net.start) {
-                  Wzrost liczymy od {{ r.net.start | day }}, a nie od zera.
+                  {{ 'reports.growthFrom' | transloco: { start: (r.net.start | day) } }}
                 } @else {
-                  W {{ r.year }} nie ma dnia ze znanym saldem wszystkich kont, więc wzrostu nie liczymy.
+                  {{ 'reports.growthUnknown' | transloco: { year: r.year } }}
                 }
               </p>
             </ui-notice>
@@ -54,16 +68,22 @@
           @if (r.net.change !== null) {
             <div class="hero">
               <strong class="big num">{{ r.net.change | money: 'sign' }}</strong>
-              <span class="meta"
-                >od {{ r.net.start | day }} do {{ r.end | day }}: z {{ r.net.quarters[0].total | money }} do
-                {{ r.net.quarters.at(-1)!.total | money }}</span
-              >
+              <span class="meta">{{
+                'reports.growthSpan'
+                  | transloco
+                    : {
+                        start: (r.net.start | day),
+                        end: (r.end | day),
+                        from: (r.net.quarters[0].total | money),
+                        to: (r.net.quarters.at(-1)!.total | money),
+                      }
+              }}</span>
             </div>
           }
           @if (netPoints().dates.length > 1) {
             <ui-time-chart
-              label="Oszczędności i inwestycje na koniec każdego miesiąca"
-              name="Oszczędności i inwestycje"
+              [label]="'reports.wealthChart' | transloco"
+              [name]="'reports.savingsAndInvestments' | transloco"
               [dates]="netPoints().dates"
               [values]="netPoints().values"
               [format]="zl"
@@ -74,51 +94,55 @@
         </ui-card>
 
         @if (r.net.change !== null) {
-          <ui-card heading="Skąd wzrost" lead="W tys. zł; słupki zaczynają się od zera">
+          <ui-card [heading]="'reports.growthSource' | transloco" [lead]="'reports.growthLead' | transloco">
             <ui-bar-chart
-              label="Skąd wzrost oszczędności i inwestycji"
+              [label]="'reports.growthChart' | transloco"
               [bars]="growth()"
-              valueName="zł"
+              [valueName]="'common.currency' | transloco"
               [format]="zl"
               [height]="220"
             />
             <ui-table>
               <table>
                 <caption class="visually-hidden">
-                  Oszczędności i inwestycje kwartał po kwartale
+                  {{
+                    'reports.quarterly' | transloco
+                  }}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Koniec okresu</th>
-                    <th scope="col" class="right">Gotówka i konta</th>
-                    <th scope="col" class="right">Inwestycje</th>
-                    <th scope="col" class="right">Razem</th>
-                    <th scope="col" class="right">Zmiana</th>
-                    <th scope="col" class="right">W tym odłożone</th>
-                    <th scope="col" class="right">W tym zyski</th>
+                    <th scope="col">{{ 'reports.periodEnd' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'reports.cash' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'common.investments' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'common.total' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'reports.change' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'reports.ofWhichSaved' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'reports.ofWhichGains' | transloco }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (q of r.net.quarters; track q.date) {
                     <tr>
                       <th scope="row" class="lead nowrap">{{ q.date | day }}</th>
-                      <td class="right num nowrap" data-label="Gotówka i konta">{{ q.bank | money }}</td>
+                      <td class="right num nowrap" [attr.data-label]="'reports.cash' | transloco">
+                        {{ q.bank | money }}
+                      </td>
                       <td class="right num nowrap" data-label="Inwestycje">{{ q.investments | money }}</td>
                       <td class="right num nowrap" data-label="Razem">{{ q.total | money }}</td>
                       <td class="right num nowrap" data-label="Zmiana">{{ q.change | money: 'sign' }}</td>
-                      <td class="right num nowrap" data-label="W tym odłożone">
+                      <td class="right num nowrap" [attr.data-label]="'reports.ofWhichSaved' | transloco">
                         {{ q.saved | money: 'sign' }}
                       </td>
                       <td class="right num nowrap" data-label="W tym zyski">{{ q.gains | money: 'sign' }}</td>
                     </tr>
                   }
                   <tr class="total" data-testid="growth-total">
-                    <th scope="row" class="lead">Razem</th>
+                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
                     <td class="hide-phone"></td>
                     <td class="hide-phone"></td>
                     <td class="hide-phone"></td>
                     <td class="right num nowrap" data-label="Zmiana">{{ r.net.change | money: 'sign' }}</td>
-                    <td class="right num nowrap" data-label="W tym odłożone">
+                    <td class="right num nowrap" [attr.data-label]="'reports.ofWhichSaved' | transloco">
                       {{ r.net.saved | money: 'sign' }}
                     </td>
                     <td class="right num nowrap" data-label="W tym zyski">
@@ -129,28 +153,24 @@
               </table>
             </ui-table>
             <p class="meta">
-              Kredytów tu nie odejmujemy.
+              {{ 'reports.loansNotSubtracted' | transloco }}
               @if (r.loans.loans.length) {
-                Do spłaty zostało {{ loanLeft() | money }}.
-                <a routerLink="/loans" class="no-print">Zobacz kredyty</a>
+                {{ 'reports.loansLeft' | transloco: { loanLeft: (loanLeft() | money) } }}
+                <a routerLink="/loans" class="no-print">{{ 'reports.seeLoans' | transloco }}</a>
               }
             </p>
-            <ui-details label="Jak liczymy">
+            <ui-details [label]="'common.howWeCount' | transloco">
               <p>
-                Oszczędności i inwestycje to salda kont w złotych i wartość inwestycji, tak jak na Pulpicie.
-                Saldo z dnia sprzed ostatniego wyciągu liczymy od znanego salda wstecz przez transakcje.
+                {{ 'reports.wealthExplained' | transloco }}
               </p>
               <p>
-                Zyski z inwestycji to zmiana wyniku z ekranu Inwestycje: wzrost cen, zakończone sprzedaże,
-                dywidendy i opłaty. Odłożone to cała reszta zmiany, więc obie części dają zmianę co do grosza.
+                {{ 'reports.gainsExplained' | transloco }}
               </p>
               @if (flowGap(); as g) {
                 <p>
-                  Wpływy minus wydatki z Transakcji: {{ g.flow | money: 'sign' }}.
+                  {{ 'reports.flowIs' | transloco: { flow: (g.flow | money: 'sign') } }}
                   @if (g.gap) {
-                    Różnica {{ g.gap | money: 'sign' }} to przelewy na rachunek maklerski nieoznaczone jako
-                    przelew własny, gotówka czekająca na rachunku maklerskim albo przelewy na konta spoza
-                    raportu.
+                    {{ 'reports.gapExplained' | transloco: { gap: (g.gap | money: 'sign') } }}
                   }
                 </p>
               }
@@ -160,64 +180,75 @@
       }
 
       @case ('flow') {
-        <ui-card heading="Wpływy i wydatki" [lead]="'Każdy miesiąc ' + r.year">
+        <ui-card
+          [heading]="'reports.tabFlow' | transloco"
+          [lead]="'reports.everyMonth' | transloco: { year: r.year }"
+        >
           @if (lateStart(); as from) {
             <ui-notice kind="warning">
               <p>
-                <strong>Wyciągi zaczynają się {{ from | day }}.</strong> Miesięcy sprzed tej daty nie liczymy
-                jako zero, tylko jako brak danych.
+                <strong>{{ 'reports.statementsFrom' | transloco: { from: (from | day) } }}</strong>
+                {{ 'reports.monthsNotZero' | transloco }}
               </p>
             </ui-notice>
           }
           @if (!r.dataStart) {
             <ui-empty
               icon="receipt"
-              heading="Brak wyciągów"
+              [heading]="'reports.noStatements' | transloco"
               [text]="
                 canWrite()
-                  ? 'Wgraj wyciąg z banku, a pokażemy wpływy i wydatki.'
-                  : 'Wpływy i wydatki pojawią się po wgraniu wyciągu.'
+                  ? ('reports.noStatementsText' | transloco)
+                  : ('reports.noStatementsViewer' | transloco)
               "
             >
               @if (canWrite()) {
-                <a uiButton="secondary" routerLink="/import" class="no-print">Wgraj wyciąg</a>
+                <a uiButton="secondary" routerLink="/import" class="no-print">{{
+                  'common.uploadStatement' | transloco
+                }}</a>
               }
             </ui-empty>
           } @else {
             <ui-stats>
-              <ui-stat label="Wpłynęło">{{ r.flow.total.income | money }}</ui-stat>
-              <ui-stat label="Wydane">{{ r.flow.total.expenses | money }}</ui-stat>
+              <ui-stat [label]="'reports.received' | transloco">{{ r.flow.total.income | money }}</ui-stat>
+              <ui-stat [label]="'common.spent' | transloco">{{ r.flow.total.expenses | money }}</ui-stat>
               <ui-stat
-                label="Odłożone"
-                [note]="r.flow.total.share === null ? '' : (r.flow.total.share | pct) + ' wpływów'"
+                [label]="'common.saved' | transloco"
+                [note]="
+                  r.flow.total.share === null
+                    ? ''
+                    : ('reports.ofIncome' | transloco: { share: (r.flow.total.share | pct) })
+                "
                 >{{ r.flow.total.saved | money: 'sign' }}</ui-stat
               >
               @if (r.flow.average; as a) {
-                <ui-stat label="Średnio wydane w miesiącu" [note]="monthRange(a.from, a.to)">{{
+                <ui-stat [label]="'reports.averageSpent' | transloco" [note]="monthRange(a.from, a.to)">{{
                   a.expenses | money
                 }}</ui-stat>
               }
             </ui-stats>
             <ui-bar-chart
-              [label]="'Wpływy i wydatki w każdym miesiącu ' + r.year"
+              [label]="'reports.flowChart' | transloco: { year: r.year }"
               [bars]="flowBars()"
-              valueName="wpływy"
+              [valueName]="'common.incomeInline' | transloco"
               partName="wydatki"
-              restName="odłożone"
+              [restName]="'reports.savedInline' | transloco"
             />
             <ui-legend [items]="flowLegend()" />
             <ui-table>
               <table>
                 <caption class="visually-hidden">
-                  Wpływy i wydatki w każdym miesiącu
+                  {{
+                    'reports.flowTable' | transloco
+                  }}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Miesiąc</th>
-                    <th scope="col" class="right">Wpływy</th>
-                    <th scope="col" class="right">Wydatki</th>
-                    <th scope="col" class="right">Odłożone</th>
-                    <th scope="col" class="right">Część wpływów</th>
+                    <th scope="col">{{ 'common.month' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'common.income' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'common.spending' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'common.saved' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'reports.partOfIncome' | transloco }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -226,39 +257,56 @@
                       <th scope="row" class="lead">
                         {{ longMonth(m.month) }}
                         @if (m.inProgress) {
-                          <span class="sub">w toku, do {{ dayMonth(r.end) }}</span>
+                          <span class="sub">{{
+                            'reports.inProgressTo' | transloco: { end: dayMonth(r.end) }
+                          }}</span>
                         }
                       </th>
                       @if (m.income === null) {
-                        <td class="meta" colspan="4" data-label="Dane">brak danych</td>
+                        <td class="meta" colspan="4" data-label="Dane">{{ 'common.noData' | transloco }}</td>
                       } @else {
-                        <td class="right num nowrap" data-label="Wpływy">{{ m.income | money }}</td>
+                        <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
+                          {{ m.income | money }}
+                        </td>
                         <td class="right num nowrap" data-label="Wydatki">{{ m.expenses | money }}</td>
-                        <td class="right num nowrap" data-label="Odłożone">{{ m.saved | money: 'sign' }}</td>
-                        <td class="right num nowrap" data-label="Część wpływów">{{ m.share | pct }}</td>
+                        <td class="right num nowrap" [attr.data-label]="'common.saved' | transloco">
+                          {{ m.saved | money: 'sign' }}
+                        </td>
+                        <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
+                          {{ m.share | pct }}
+                        </td>
                       }
                     </tr>
                   }
                   <tr class="total">
-                    <th scope="row" class="lead">Razem</th>
-                    <td class="right num nowrap" data-label="Wpływy">{{ r.flow.total.income | money }}</td>
+                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                    <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
+                      {{ r.flow.total.income | money }}
+                    </td>
                     <td class="right num nowrap" data-label="Wydatki">{{ r.flow.total.expenses | money }}</td>
-                    <td class="right num nowrap" data-label="Odłożone">
+                    <td class="right num nowrap" [attr.data-label]="'common.saved' | transloco">
                       {{ r.flow.total.saved | money: 'sign' }}
                     </td>
-                    <td class="right num nowrap" data-label="Część wpływów">
+                    <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
                       {{ r.flow.total.share | pct }}
                     </td>
                   </tr>
                   @if (r.flow.average; as a) {
                     <tr>
                       <th scope="row" class="lead">
-                        Średnio w miesiącu<span class="sub">{{ monthRange(a.from, a.to) }}</span>
+                        {{ 'reports.monthlyAverage' | transloco
+                        }}<span class="sub">{{ monthRange(a.from, a.to) }}</span>
                       </th>
-                      <td class="right num nowrap" data-label="Wpływy">{{ a.income | money }}</td>
+                      <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
+                        {{ a.income | money }}
+                      </td>
                       <td class="right num nowrap" data-label="Wydatki">{{ a.expenses | money }}</td>
-                      <td class="right num nowrap" data-label="Odłożone">{{ a.saved | money: 'sign' }}</td>
-                      <td class="right num nowrap" data-label="Część wpływów">{{ a.share | pct }}</td>
+                      <td class="right num nowrap" [attr.data-label]="'common.saved' | transloco">
+                        {{ a.saved | money: 'sign' }}
+                      </td>
+                      <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
+                        {{ a.share | pct }}
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -268,39 +316,40 @@
         </ui-card>
 
         @if (r.dataStart) {
-          <ui-card heading="Odłożona część wpływów" lead="Wpływy minus wydatki, w procentach wpływów">
+          <ui-card [heading]="'reports.savedShare' | transloco" [lead]="'reports.savedShareLead' | transloco">
             <ui-bar-chart
-              [label]="'Odłożona część wpływów w każdym miesiącu ' + r.year"
+              [label]="'reports.savedShareChart' | transloco: { year: r.year }"
               [bars]="shareBars()"
-              valueName="wpływów"
+              [valueName]="'reports.ofIncomeInline' | transloco"
               [format]="pct"
               [axis]="pct"
               [height]="180"
             />
-            <ui-details label="Jak liczymy">
+            <ui-details [label]="'common.howWeCount' | transloco">
               <p>
-                Wpływy i wydatki to te same kwoty co w Transakcjach. Przelewy między własnymi kontami nie są
-                ani wpływem, ani wydatkiem.
+                {{ 'reports.flowExplained' | transloco }}
               </p>
-              <p>Średnia bierze tylko zakończone miesiące, które wyciągi obejmują w całości.</p>
+              <p>{{ 'reports.averageExplained' | transloco }}</p>
             </ui-details>
           </ui-card>
         }
 
         @if (r.method.split; as s) {
           <ui-card
-            [heading]="'50/30/20 w roku ' + r.year"
-            [lead]="'Podział ' + ratioName(s.ratio) + ' od wpływów roku'"
+            [heading]="'reports.splitOfYear' | transloco: { year: r.year }"
+            [lead]="'reports.splitOfIncome' | transloco: { ratio: ratioName(s.ratio) }"
           >
             <ui-table>
               <table>
                 <caption class="visually-hidden">
-                  Potrzeby, zachcianki i odłożone w roku
+                  {{
+                    'reports.splitLabel' | transloco
+                  }}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Część</th>
-                    <th scope="col" class="right">Plan</th>
+                    <th scope="col">{{ 'reports.part' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'common.plan' | transloco }}</th>
                     <th scope="col" class="right">{{ r.year }}</th>
                   </tr>
                 </thead>
@@ -320,8 +369,16 @@
               </table>
             </ui-table>
             <p class="meta num">
-              Potrzeby {{ s.needs | money }} + zachcianki {{ s.wants | money }} + odłożone
-              {{ s.saved | money }} = wpływy {{ s.income | money }}.
+              {{
+                'reports.splitSum'
+                  | transloco
+                    : {
+                        needs: (s.needs | money),
+                        wants: (s.wants | money),
+                        saved: (s.saved | money),
+                        income: (s.income | money),
+                      }
+              }}
             </p>
           </ui-card>
         }
@@ -330,56 +387,67 @@
       @case ('categories') {
         @let c = r.categories;
         <ui-card
-          heading="Kategorie"
+          [heading]="'reports.tabCategories' | transloco"
           [lead]="
             c.months.length
-              ? 'Średnio w miesiącu, ' + monthRange(c.months[0], c.months.at(-1)!) + ' ' + r.year
-              : 'Wydatki według kategorii'
+              ? ('reports.averageSpan'
+                | transloco: { months: monthRange(c.months[0], c.months.at(-1)!), year: r.year })
+              : ('reports.spendingByCategory' | transloco)
           "
         >
           @if (!c.months.length) {
             <ui-empty
               icon="receipt"
-              heading="Brak zakończonych miesięcy"
-              [text]="'Średnie pokażemy, gdy wyciągi obejmą cały miesiąc ' + r.year + '.'"
+              [heading]="'reports.noFullMonths' | transloco"
+              [text]="'reports.noFullMonthsText' | transloco: { year: r.year }"
             />
           } @else {
             @if (!c.earlier.length) {
               <ui-notice kind="warning">
                 <p>
-                  Wyciągi nie obejmują tych samych miesięcy {{ r.year - 1 }}, więc nie porównujemy z
-                  poprzednim rokiem.
+                  {{ 'reports.noPreviousYear' | transloco: { year: r.year - 1 } }}
                 </p>
               </ui-notice>
             }
             <ui-compare-bars
-              [label]="'Średnie wydatki w miesiącu według kategorii, ' + r.year"
+              [label]="'reports.categoryChart' | transloco: { year: r.year }"
               [rows]="categoryRows()"
-              [previousName]="'średnio ' + (r.year - 1)"
+              [previousName]="'reports.averageInlineYear' | transloco: { year: r.year - 1 }"
               [format]="zl"
             />
             @if (c.earlier.length) {
               <ui-legend
                 [items]="[
-                  { kind: 'bar', label: 'Średnio ' + r.year },
-                  { kind: 'mark', label: 'Średnio ' + (r.year - 1) },
+                  { kind: 'bar', label: ('reports.averageIn' | transloco: { year: r.year }) },
+                  { kind: 'mark', label: ('reports.averagePrevious' | transloco: { year: r.year - 1 }) },
                 ]"
               />
             }
             <ui-table>
               <table>
                 <caption class="visually-hidden">
-                  Średnie wydatki według kategorii
+                  {{
+                    'reports.categoryTable' | transloco
+                  }}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Kategoria</th>
+                    <th scope="col">{{ 'common.category' | transloco }}</th>
                     @if (c.current) {
-                      <th scope="col" class="right">{{ longMonth(c.current) }}, do {{ dayMonth(r.end) }}</th>
+                      <th scope="col" class="right">
+                        {{
+                          'reports.monthInProgressNote'
+                            | transloco: { current: longMonth(c.current), end: dayMonth(r.end) }
+                        }}
+                      </th>
                     }
-                    <th scope="col" class="right">Średnio {{ r.year }}</th>
-                    <th scope="col" class="right">Średnio {{ r.year - 1 }}</th>
-                    <th scope="col" class="right">Zmiana</th>
+                    <th scope="col" class="right">
+                      {{ 'reports.averageThisYear' | transloco: { year: r.year } }}
+                    </th>
+                    <th scope="col" class="right">
+                      {{ 'reports.averageLastYear' | transloco: { year: r.year - 1 } }}
+                    </th>
+                    <th scope="col" class="right">{{ 'reports.change' | transloco }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -387,15 +455,24 @@
                     <tr [class.total]="$last">
                       <th scope="row" class="lead">{{ x.name }}</th>
                       @if (c.current) {
-                        <td class="right num nowrap" [attr.data-label]="'Miesiąc w toku'">
+                        <td
+                          class="right num nowrap"
+                          [attr.data-label]="'reports.monthInProgress' | transloco"
+                        >
                           {{ x.current | money }}
                         </td>
                       }
-                      <td class="right num nowrap" [attr.data-label]="'Średnio ' + r.year">
+                      <td
+                        class="right num nowrap"
+                        [attr.data-label]="'reports.averageIn' | transloco: { year: r.year }"
+                      >
                         {{ x.average | money }}
                       </td>
-                      <td class="right num nowrap" [attr.data-label]="'Średnio ' + (r.year - 1)">
-                        {{ x.previous === null ? 'brak danych' : (x.previous | money) }}
+                      <td
+                        class="right num nowrap"
+                        [attr.data-label]="'reports.averagePrevious' | transloco: { year: r.year - 1 }"
+                      >
+                        {{ x.previous === null ? ('common.noData' | transloco) : (x.previous | money) }}
                       </td>
                       <td class="right num nowrap" data-label="Zmiana">{{ x.change | pct: 'sign' }}</td>
                     </tr>
@@ -403,10 +480,9 @@
                 </tbody>
               </table>
             </ui-table>
-            <ui-details label="Jak liczymy">
+            <ui-details [label]="'common.howWeCount' | transloco">
               <p>
-                Wydatki z Transakcji bez przelewów własnych, podzielone przez liczbę zakończonych miesięcy.
-                Rok wcześniej liczymy z tych samych miesięcy, tylko gdy wyciągi obejmują je wszystkie.
+                {{ 'reports.categoriesExplained' | transloco }}
               </p>
             </ui-details>
           }
@@ -414,60 +490,70 @@
       }
 
       @case ('loans') {
-        <ui-card heading="Kredyty rok po roku" lead="Raty zapłacone do końca okresu, ze wszystkich kredytów">
+        <ui-card [heading]="'reports.loansByYear' | transloco" [lead]="'reports.loansLead' | transloco">
           @if (!r.loans.years.length) {
             <ui-empty
               icon="home"
-              heading="Brak spłaconych rat"
+              [heading]="'reports.noInstallments' | transloco"
               [text]="
                 canWrite()
-                  ? 'Dodaj kredyt, a pokażemy odsetki i kapitał rok po roku.'
-                  : 'Odsetki i kapitał rok po roku pojawią się po dodaniu kredytu.'
+                  ? ('reports.noInstallmentsText' | transloco)
+                  : ('reports.noInstallmentsViewer' | transloco)
               "
             >
               @if (canWrite()) {
-                <a uiButton="secondary" routerLink="/loans" class="no-print">Przejdź do kredytów</a>
+                <a uiButton="secondary" routerLink="/loans" class="no-print">{{
+                  'reports.goToLoans' | transloco
+                }}</a>
               }
             </ui-empty>
           } @else {
             @if (r.loans.year; as y) {
               <ui-stats>
-                <ui-stat [label]="'Raty w ' + r.year" [note]="plural(y.count, 'rata', 'raty', 'rat')">{{
-                  y.paid | money
-                }}</ui-stat>
-                <ui-stat label="Odsetki" [note]="((y.paid ? y.interest / y.paid : 0) | pct) + ' rat'">{{
-                  y.interest | money
-                }}</ui-stat>
-                <ui-stat label="Kapitał">{{ y.principal | money }}</ui-stat>
-                <ui-stat label="Nadpłaty">{{ y.overpayment | money }}</ui-stat>
+                <ui-stat
+                  [label]="'reports.installmentsIn' | transloco: { year: r.year }"
+                  [note]="plural(y.count, 'reports.installmentForms')"
+                  >{{ y.paid | money }}</ui-stat
+                >
+                <ui-stat
+                  [label]="'common.interest' | transloco"
+                  [note]="
+                    'reports.ofInstallments' | transloco: { word: ((y.paid ? y.interest / y.paid : 0) | pct) }
+                  "
+                  >{{ y.interest | money }}</ui-stat
+                >
+                <ui-stat [label]="'reports.principal' | transloco">{{ y.principal | money }}</ui-stat>
+                <ui-stat [label]="'reports.overpayments' | transloco">{{ y.overpayment | money }}</ui-stat>
               </ui-stats>
             }
             <ui-bar-chart
-              label="Raty zapłacone w każdym roku"
+              [label]="'reports.installmentsChart' | transloco"
               [bars]="loanBars()"
               valueName="raty"
               partName="odsetki"
-              restName="kapitał"
+              [restName]="'reports.principalInline' | transloco"
             />
             <ui-legend
               [items]="[
-                { kind: 'outline', label: 'Kapitał' },
-                { kind: 'bar', label: 'Odsetki' },
+                { kind: 'outline', label: ('reports.principal' | transloco) },
+                { kind: 'bar', label: ('common.interest' | transloco) },
               ]"
             />
             <ui-table>
               <table>
                 <caption class="visually-hidden">
-                  Raty kredytów rok po roku
+                  {{
+                    'reports.installmentsTable' | transloco
+                  }}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Rok</th>
-                    <th scope="col" class="right">Liczba rat</th>
-                    <th scope="col" class="right">Raty razem</th>
-                    <th scope="col" class="right">Odsetki</th>
-                    <th scope="col" class="right">Kapitał</th>
-                    <th scope="col" class="right">Nadpłaty</th>
+                    <th scope="col">{{ 'common.year' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'common.installmentCount' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'reports.installmentsTotal' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'common.interest' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'reports.principal' | transloco }}</th>
+                    <th scope="col" class="right">{{ 'reports.overpayments' | transloco }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -477,31 +563,34 @@
                       <td class="right num" data-label="Liczba rat">{{ y.count }}</td>
                       <td class="right num nowrap" data-label="Raty razem">{{ y.paid | money }}</td>
                       <td class="right num nowrap" data-label="Odsetki">{{ y.interest | money }}</td>
-                      <td class="right num nowrap" data-label="Kapitał">{{ y.principal | money }}</td>
-                      <td class="right num nowrap" data-label="Nadpłaty">{{ y.overpayment | money }}</td>
+                      <td class="right num nowrap" [attr.data-label]="'reports.principal' | transloco">
+                        {{ y.principal | money }}
+                      </td>
+                      <td class="right num nowrap" [attr.data-label]="'reports.overpayments' | transloco">
+                        {{ y.overpayment | money }}
+                      </td>
                     </tr>
                   }
                   <tr class="total">
-                    <th scope="row" class="lead">Razem</th>
+                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
                     <td class="right num" data-label="Liczba rat">{{ r.loans.total.count }}</td>
                     <td class="right num nowrap" data-label="Raty razem">{{ r.loans.total.paid | money }}</td>
                     <td class="right num nowrap" data-label="Odsetki">
                       {{ r.loans.total.interest | money }}
                     </td>
-                    <td class="right num nowrap" data-label="Kapitał">
+                    <td class="right num nowrap" [attr.data-label]="'reports.principal' | transloco">
                       {{ r.loans.total.principal | money }}
                     </td>
-                    <td class="right num nowrap" data-label="Nadpłaty">
+                    <td class="right num nowrap" [attr.data-label]="'reports.overpayments' | transloco">
                       {{ r.loans.total.overpayment | money }}
                     </td>
                   </tr>
                 </tbody>
               </table>
             </ui-table>
-            <ui-details label="Jak liczymy">
+            <ui-details [label]="'common.howWeCount' | transloco">
               <p>
-                Raty z harmonogramu każdego kredytu, tak jak na ekranie Kredyty, do {{ r.end | day }}.
-                Nadpłata liczy się w roku raty, po której ją wpłacono.
+                {{ 'reports.installmentsExplained' | transloco: { end: (r.end | day) } }}
               </p>
             </ui-details>
           }
@@ -510,46 +599,64 @@
 
       @case ('year') {
         @let s = r.summary;
-        <ui-card [heading]="'Rok w pigułce ' + r.year" [lead]="lead()">
+        <ui-card [heading]="'reports.yearInBriefOf' | transloco: { year: r.year }" [lead]="lead()">
           <div class="pill">
             <ui-stat
-              label="Odłożone"
+              [label]="'common.saved' | transloco"
               [note]="
                 s.share === null
-                  ? 'brak wyciągów'
-                  : (s.share | pct) +
-                    ' wpływów' +
-                    (s.previousShare === null ? '' : ', rok wcześniej ' + (s.previousShare | pct))
+                  ? ('reports.noStatementsInline' | transloco)
+                  : ('reports.shareWithPrevious'
+                    | transloco
+                      : {
+                          share: (s.share | pct),
+                          more:
+                            s.previousShare === null
+                              ? ''
+                              : ('reports.yearEarlier'
+                                | transloco: { previousShare: (s.previousShare | pct) }),
+                        })
               "
-              >{{ s.saved === null ? 'brak danych' : (s.saved | money: 'sign') }}</ui-stat
+              >{{ s.saved === null ? ('common.noData' | transloco) : (s.saved | money: 'sign') }}</ui-stat
             >
             <ui-stat
-              label="Najlepszy miesiąc"
-              [note]="s.best ? 'odłożone ' + (s.best.saved | money: 'sign') : 'brak zakończonych miesięcy'"
+              [label]="'reports.bestMonth' | transloco"
+              [note]="
+                s.best
+                  ? ('reports.savedAmount' | transloco: { saved: (s.best.saved | money: 'sign') })
+                  : ('reports.noFullMonthsInline' | transloco)
+              "
               >{{ s.best ? longMonth(s.best.month) : '–' }}</ui-stat
             >
             <ui-stat
-              label="Najdroższy miesiąc"
+              [label]="'reports.costliestMonth' | transloco"
               [note]="
                 s.costliest
-                  ? 'wydane ' + (s.costliest.expenses | money) + '; zwykle ' + (s.typical | money)
-                  : 'brak zakończonych miesięcy'
+                  ? ('reports.spentUsually'
+                    | transloco: { expenses: (s.costliest.expenses | money), typical: (s.typical | money) })
+                  : ('reports.noFullMonthsInline' | transloco)
               "
               >{{ s.costliest ? longMonth(s.costliest.month) : '–' }}</ui-stat
             >
             <ui-stat
-              label="Oszczędności i inwestycje"
-              [note]="s.change === null ? 'brak danych z początku roku' : 'zmiana od ' + (r.net.start | day)"
+              [label]="'reports.savingsAndInvestments' | transloco"
+              [note]="
+                s.change === null
+                  ? ('reports.noStartDataInline' | transloco)
+                  : ('reports.changeSince' | transloco: { start: (r.net.start | day) })
+              "
               >{{ s.change === null ? '–' : (s.change | money: 'sign') }}</ui-stat
             >
             <ui-stat
-              label="Zyski z inwestycji"
-              [note]="s.gains === null ? '' : 'zmiana wyniku z Inwestycji'"
+              [label]="'reports.investmentGains' | transloco"
+              [note]="s.gains === null ? '' : ('reports.gainsNote' | transloco)"
               >{{ s.gains === null ? '–' : (s.gains | money: 'sign') }}</ui-stat
             >
-            <ui-stat label="Odsetki od kredytów" [note]="s.interest === null ? 'brak rat w tym roku' : ''">{{
-              s.interest === null ? '–' : (s.interest | money)
-            }}</ui-stat>
+            <ui-stat
+              [label]="'reports.loanInterest' | transloco"
+              [note]="s.interest === null ? ('reports.noInstallmentsInline' | transloco) : ''"
+              >{{ s.interest === null ? '–' : (s.interest | money) }}</ui-stat
+            >
           </div>
         </ui-card>
       }

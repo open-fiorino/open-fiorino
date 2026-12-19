@@ -51,18 +51,21 @@ import {
 } from './model';
 import { OverpaymentCalculator } from './overpayment-calculator';
 import { ScheduleTable } from './schedule-table';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 type LoanView = '' | 'schedule' | 'overpayments' | 'terms';
 const VIEWS: { value: LoanView; label: string }[] = [
-  { value: '', label: 'Przegląd' },
-  { value: 'schedule', label: 'Harmonogram' },
-  { value: 'overpayments', label: 'Nadpłaty' },
-  { value: 'terms', label: 'Umowa' },
+  { value: '', label: tr('loans.overview') },
+  { value: 'schedule', label: tr('loans.schedule') },
+  { value: 'overpayments', label: tr('loans.overpayments') },
+  { value: 'terms', label: tr('loans.contract') },
 ];
 
 @Component({
   selector: 'app-loan-page',
   imports: [
+    TranslocoPipe,
     Stats,
     Actions,
     AnnexCalculator,
@@ -95,7 +98,9 @@ const VIEWS: { value: LoanView; label: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <a uiButton="link" routerLink="/loans" class="back"><ui-icon name="left" />Kredyty</a>
+      <a uiButton="link" routerLink="/loans" class="back"
+        ><ui-icon name="left" />{{ 'loans.heading' | transloco }}</a
+      >
       @if (data.error(); as e) {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
       }
@@ -105,14 +110,16 @@ const VIEWS: { value: LoanView; label: string }[] = [
       @if (d(); as d) {
         <ui-page-header [heading]="d.loan.name" [lead]="lead()">
           @if (d.loan.canChange) {
-            <a uiButton="secondary" [routerLink]="['/loans', d.loan.id, 'edit']">Edytuj</a>
+            <a uiButton="secondary" [routerLink]="['/loans', d.loan.id, 'edit']">{{
+              'loans.edit' | transloco
+            }}</a>
             <button uiButton type="button" (click)="adding.set(true)">
-              <ui-icon name="plus" />Nadpłata lub zmiana stopy
+              <ui-icon name="plus" />{{ 'loans.addEvent' | transloco }}
             </button>
           }
         </ui-page-header>
         <ui-segmented
-          label="Widok"
+          [label]="'common.view' | transloco"
           [options]="views"
           [value]="view()"
           (valueChange)="state.set({ view: $event })"
@@ -122,41 +129,58 @@ const VIEWS: { value: LoanView; label: string }[] = [
           @case ('') {
             <ui-card [heading]="title()" [lead]="subtitle()">
               <ui-stats>
-                <ui-stat label="Do spłaty" [note]="'z pożyczonych ' + plain(d.loan.amount)">{{
-                  d.status.balance | money
-                }}</ui-stat>
-                <ui-stat label="Raty" [note]="'zostało ' + left()"
-                  >{{ d.status.paidCount }} z {{ d.schedule.length }}</ui-stat
+                <ui-stat
+                  [label]="'loans.leftToPay' | transloco"
+                  [note]="'loans.ofBorrowed' | transloco: { amount: plain(d.loan.amount) }"
+                  >{{ d.status.balance | money }}</ui-stat
+                >
+                <ui-stat
+                  [label]="'loans.installments' | transloco"
+                  [note]="'loans.leftInline' | transloco: { left: left() }"
+                  >{{
+                    'loans.paidOf' | transloco: { paidCount: d.status.paidCount, length: d.schedule.length }
+                  }}</ui-stat
                 >
                 @if (d.status.last; as last) {
-                  <ui-stat label="Ostatnia rata" [note]="(last.payment | money) + ', rata ' + last.n">{{
-                    last.date | day
-                  }}</ui-stat>
+                  <ui-stat
+                    [label]="'loans.lastInstallment' | transloco"
+                    [note]="
+                      'loans.lastInstallmentNote' | transloco: { payment: (last.payment | money), n: last.n }
+                    "
+                    >{{ last.date | day }}</ui-stat
+                  >
                 }
-                <ui-stat label="Odsetki do końca" note="jeśli nic się nie zmieni">{{
-                  d.status.interestLeft | money
-                }}</ui-stat>
+                <ui-stat
+                  [label]="'loans.interestToEnd' | transloco"
+                  [note]="'loans.ifNothingChanges' | transloco"
+                  >{{ d.status.interestLeft | money }}</ui-stat
+                >
               </ui-stats>
 
               @if (d.status.current; as c) {
                 <div class="split">
                   <p>
-                    <strong>{{ c.date | day }}: {{ share(c.interest, c.payment) }} raty to odsetki</strong>
+                    <strong>{{
+                      'loans.interestShareOn'
+                        | transloco: { date: (c.date | day), interest: share(c.interest, c.payment) }
+                    }}</strong>
                   </p>
                   <div class="bar" aria-hidden="true">
                     <i class="interest" [style.flex-grow]="c.interest"></i>
                     <i class="principal" [style.flex-grow]="c.principal"></i>
                   </div>
                   <ui-stats>
-                    <ui-stat label="Odsetki"
+                    <ui-stat [label]="'common.interest' | transloco"
                       ><span class="dot interest"></span>{{ c.interest | money }}</ui-stat
                     >
-                    <ui-stat label="Kapitał"
+                    <ui-stat [label]="'loans.principal' | transloco"
                       ><span class="dot principal"></span>{{ c.principal | money }}</ui-stat
                     >
-                    <ui-stat label="Rata" [note]="'oprocentowanie ' + (c.rate | qty) + '%'">{{
-                      c.payment | money
-                    }}</ui-stat>
+                    <ui-stat
+                      [label]="'loans.installment' | transloco"
+                      [note]="'loans.rateIs' | transloco: { rate: (c.rate | qty) }"
+                      >{{ c.payment | money }}</ui-stat
+                    >
                   </ui-stats>
                 </div>
               }
@@ -168,35 +192,46 @@ const VIEWS: { value: LoanView; label: string }[] = [
                     <span>{{ paymentText(p) }}</span>
                   </p>
                   <p class="meta">
-                    {{ p.payment | money }}: kapitał {{ p.principal | money }}, odsetki
-                    {{ p.interest | money }}.
+                    {{
+                      'loans.installmentParts'
+                        | transloco
+                          : {
+                              payment: (p.payment | money),
+                              principal: (p.principal | money),
+                              interest: (p.interest | money),
+                            }
+                    }}
                     @if (p.tx; as t) {
-                      Z wyciągu: {{ -t.amount | money }}, {{ t.account }}.
+                      {{
+                        'loans.fromStatement' | transloco: { amount: (-t.amount | money), account: t.account }
+                      }}
                     }
                     @if (p.pinned) {
-                      Wskazane ręcznie.
+                      {{ 'loans.pointedByHand' | transloco }}
                     }
                   </p>
                 </div>
               }
 
               <div class="paid">
-                <ui-stat label="Spłacony kapitał" [note]="paidNote()">{{
+                <ui-stat [label]="'loans.principalPaid' | transloco" [note]="paidNote()">{{
                   d.status.paidPrincipal | money
                 }}</ui-stat>
-                <ui-stat label="Zapłacone odsetki">{{ d.status.paidInterest | money }}</ui-stat>
+                <ui-stat [label]="'loans.interestPaid' | transloco">{{
+                  d.status.paidInterest | money
+                }}</ui-stat>
               </div>
             </ui-card>
 
-            <ui-card heading="Saldo kredytu" [lead]="chartLead()">
+            <ui-card [heading]="'loans.loanBalance' | transloco" [lead]="chartLead()">
               <ui-time-chart
-                label="Saldo kredytu miesiąc po miesiącu"
-                name="do spłaty"
+                [label]="'loans.balanceByMonth' | transloco"
+                [name]="'loans.toPayInline' | transloco"
                 [neutral]="true"
                 [dates]="dates()"
                 [values]="balance()"
                 [reference]="baseline()"
-                referenceName="bez nadpłat"
+                [referenceName]="'loans.withoutOverpayments' | transloco"
                 [markers]="markers()"
                 [forecastFrom]="d.today"
                 [format]="plain"
@@ -206,9 +241,9 @@ const VIEWS: { value: LoanView; label: string }[] = [
             </ui-card>
           }
           @case ('schedule') {
-            <ui-card heading="Odsetki i kapitał rok po roku" [lead]="crossing()">
+            <ui-card [heading]="'loans.yearlyChart' | transloco" [lead]="crossing()">
               <ui-bar-chart
-                label="Odsetki, kapitał i nadpłaty rok po roku"
+                [label]="'loans.yearlyChartOverpaid' | transloco"
                 valueName="razem"
                 [bars]="years()"
                 [format]="plain"
@@ -217,35 +252,27 @@ const VIEWS: { value: LoanView; label: string }[] = [
               <ui-legend [items]="yearLegend()" />
             </ui-card>
 
-            <ui-card
-              heading="Harmonogram rok po roku"
-              lead="Wybierz rok, żeby zobaczyć raty miesiąc po miesiącu."
-            >
+            <ui-card [heading]="'loans.scheduleByYear' | transloco" [lead]="'loans.scheduleLead' | transloco">
               <app-schedule-table [rows]="d.schedule" [today]="d.today" />
-              <ui-details label="Jak liczymy">
+              <ui-details [label]="'common.howWeCount' | transloco">
                 <p>
-                  Odsetki liczymy co miesiąc: saldo razy roczne oprocentowanie podzielone przez 12. Kwoty
-                  zaokrąglamy do grosza, a ostatnia rata wyrównuje różnice, więc kapitał sumuje się dokładnie
-                  do kwoty kredytu.
+                  {{ 'loans.interestExplained' | transloco }}
                 </p>
                 <p>
-                  Nowe oprocentowanie działa od pierwszej raty w dniu zmiany albo po nim; ratę przeliczamy na
-                  liczbę rat, która została. Nadpłata zmniejsza saldo zaraz po ostatniej racie przed jej datą.
+                  {{ 'loans.rateExplained' | transloco }}
                 </p>
                 <p>
-                  W karencji rata to same odsetki; kapitał spłacają raty po niej. Po okresie stałej stopy i od
-                  jutra przy oprocentowaniu zmiennym liczymy wskaźnik z założenia plus marżę. Saldo z banku
-                  zastępuje nasze wyliczenie od dnia, z którego jest.
+                  {{ 'loans.graceExplained' | transloco }}
                 </p>
-                <p>Bank może liczyć odsetki od dni, więc jego raty mogą się różnić o kilka złotych.</p>
+                <p>{{ 'loans.bankDiffers' | transloco }}</p>
               </ui-details>
             </ui-card>
           }
           @case ('overpayments') {
             @if (d.status.leftCount) {
               <ui-card
-                heading="Kalkulator nadpłaty"
-                lead="Sprawdź, ile da nadpłata, zanim ją zlecisz w banku."
+                [heading]="'loans.overpaymentCalculator' | transloco"
+                [lead]="'loans.overpaymentCalculatorLead' | transloco"
               >
                 <app-overpayment-calculator
                   [loanId]="d.loan.id"
@@ -257,24 +284,26 @@ const VIEWS: { value: LoanView; label: string }[] = [
                 />
               </ui-card>
               <ui-card
-                heading="Kalkulator aneksu"
-                lead="Sprawdź, czy nowa stała stopa z oferty banku zwróci koszt aneksu."
+                [heading]="'loans.annexCalculator' | transloco"
+                [lead]="'loans.annexCalculatorLead' | transloco"
               >
                 <app-annex-calculator [loanId]="d.loan.id" />
               </ui-card>
             }
 
-            <ui-card heading="Nadpłaty i zmiany oprocentowania">
+            <ui-card [heading]="'loans.events' | transloco">
               @if (d.events.length) {
                 <ui-table>
                   <table>
                     <thead>
                       <tr>
-                        <th scope="col">Kiedy</th>
-                        <th scope="col">Co</th>
-                        <th scope="col" class="right">Kwota lub stopa</th>
-                        <th scope="col">Efekt</th>
-                        <th scope="col"><span class="visually-hidden">Akcje</span></th>
+                        <th scope="col">{{ 'loans.when' | transloco }}</th>
+                        <th scope="col">{{ 'loans.what' | transloco }}</th>
+                        <th scope="col" class="right">{{ 'loans.amountOrRate' | transloco }}</th>
+                        <th scope="col">{{ 'loans.effect' | transloco }}</th>
+                        <th scope="col">
+                          <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -292,10 +321,12 @@ const VIEWS: { value: LoanView; label: string }[] = [
                                 uiButton="link"
                                 [small]="true"
                                 type="button"
-                                [attr.aria-label]="'Usuń: ' + what(e) + ' z ' + day(e.date)"
+                                [attr.aria-label]="
+                                  'loans.removeEvent' | transloco: { e: what(e), date: day(e.date) }
+                                "
                                 (click)="removeEvent(e)"
                               >
-                                <ui-icon name="trash" [size]="16" />Usuń
+                                <ui-icon name="trash" [size]="16" />{{ 'loans.remove' | transloco }}
                               </button>
                             }
                           </td>
@@ -306,59 +337,68 @@ const VIEWS: { value: LoanView; label: string }[] = [
                 </ui-table>
               } @else {
                 <p class="meta">
-                  Nic jeszcze nie zmieniało kredytu.{{
-                    d.loan.canChange ? ' Zapisz nadpłatę albo nowe oprocentowanie.' : ''
+                  {{
+                    'loans.noEvents'
+                      | transloco: { more: d.loan.canChange ? ('loans.noEventsHint' | transloco) : '' }
                   }}
                 </p>
               }
             </ui-card>
           }
           @case ('terms') {
-            <ui-card heading="Umowa">
+            <ui-card [heading]="'loans.contract' | transloco">
               <dl class="terms">
                 <div>
-                  <dt>Oprocentowanie</dt>
+                  <dt>{{ 'loans.rate' | transloco }}</dt>
                   <dd>
                     {{ rateText(d.loan) }}<span class="meta">{{ rateNote() }}</span>
                   </dd>
                 </div>
                 <div>
-                  <dt>Karencja</dt>
-                  <dd>{{ d.loan.grace ? months(d.loan.grace) + ', raty tylko z odsetkami' : 'Brak' }}</dd>
+                  <dt>{{ 'loans.grace' | transloco }}</dt>
+                  <dd>
+                    {{
+                      d.loan.grace
+                        ? ('loans.graceMonths' | transloco: { grace: months(d.loan.grace) })
+                        : ('loans.none' | transloco)
+                    }}
+                  </dd>
                 </div>
                 <div>
-                  <dt>Opłata za nadpłatę</dt>
+                  <dt>{{ 'loans.overpaymentFee' | transloco }}</dt>
                   <dd>{{ feeText() }}</dd>
                 </div>
                 @if (payerText(d.loan); as who) {
                   <div>
-                    <dt>Kto spłaca</dt>
+                    <dt>{{ 'loans.whoPays' | transloco }}</dt>
                     <dd>{{ who }}</dd>
                   </div>
                 }
                 @if (d.loan.accountName; as account) {
                   <div>
-                    <dt>Konto raty</dt>
+                    <dt>{{ 'loans.installmentAccount' | transloco }}</dt>
                     <dd>
                       {{ account
-                      }}<span class="meta"
-                        >rata pobierana {{ d.loan.dueDay ?? dayOf(d.loan.firstDue) }}. dnia miesiąca</span
-                      >
+                      }}<span class="meta">{{
+                        'loans.collectedOn' | transloco: { dueDay: d.loan.dueDay ?? dayOf(d.loan.firstDue) }
+                      }}</span>
                     </dd>
                   </div>
                 }
                 @if (d.loan.envelopeName; as envelope) {
                   <div>
-                    <dt>Koperta raty</dt>
+                    <dt>{{ 'loans.installmentEnvelope' | transloco }}</dt>
                     <dd>{{ envelope }}</dd>
                   </div>
                 }
                 @if (d.loan.homeValue; as home) {
                   <div>
-                    <dt>Wartość mieszkania</dt>
+                    <dt>{{ 'loans.homeValue' | transloco }}</dt>
                     <dd>
                       {{ home | money
-                      }}<span class="meta">po odjęciu długu {{ plain(home - d.status.balance) }}</span>
+                      }}<span class="meta">{{
+                        'loans.afterDebt' | transloco: { home: plain(home - d.status.balance) }
+                      }}</span>
                     </dd>
                   </div>
                 }
@@ -366,13 +406,22 @@ const VIEWS: { value: LoanView; label: string }[] = [
               @if (d.forecast; as f) {
                 <form [uiForm]="assume" (submitted)="saveForecast()" class="assume">
                   <p>
-                    <strong>Założenie prognozy:</strong> od {{ f.from | day }}
-                    {{ d.loan.indexName || 'wskaźnik' }} {{ d.loan.indexRate | qty }}% plus marża
-                    {{ d.loan.margin | qty }}%, razem {{ f.rate | qty }}% rocznie.
+                    <strong>{{ 'loans.forecastAssumption' | transloco }}</strong>
+                    {{
+                      'loans.forecastText'
+                        | transloco
+                          : {
+                              from: (f.from | day),
+                              indexName: d.loan.indexName || ('loans.indexWord' | transloco),
+                              indexRate: (d.loan.indexRate | qty),
+                              margin: (d.loan.margin | qty),
+                              rate: (f.rate | qty),
+                            }
+                    }}
                   </p>
                   @if (d.loan.canChange) {
                     <div class="row">
-                      <ui-field label="Wartość wskaźnika w prognozie" suffix="%">
+                      <ui-field [label]="'loans.indexRate' | transloco" suffix="%">
                         <input
                           uiInput
                           type="number"
@@ -387,7 +436,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
                       </ui-field>
                       <ui-actions
                         ><button uiButton="secondary" [busy]="assume.busy()">
-                          Zmień prognozę
+                          {{ 'loans.changeForecast' | transloco }}
                         </button></ui-actions
                       >
                     </div>
@@ -396,27 +445,25 @@ const VIEWS: { value: LoanView; label: string }[] = [
               }
               @if (!d.loan.homeValue && d.loan.canChange) {
                 <p class="meta">
-                  Wartość mieszkania możesz dopisać w
-                  <a [routerLink]="['/loans', d.loan.id, 'edit']">edycji kredytu</a>. Nie doliczamy jej do
-                  oszczędności.
+                  {{ 'loans.homeValueAdd' | transloco }}
+                  <a [routerLink]="['/loans', d.loan.id, 'edit']">{{ 'loans.loanEditLink' | transloco }}</a>{{
+                    'loans.homeValueNote' | transloco
+                  }}
                 </p>
               } @else if (d.loan.homeValue) {
-                <p class="meta">Wartość mieszkania nie wchodzi do sumy oszczędności.</p>
+                <p class="meta">{{ 'loans.homeValueNotCounted' | transloco }}</p>
               }
             </ui-card>
 
-            <ui-card
-              heading="Historia oprocentowania"
-              lead="Okresy z tą samą stopą, od pierwszej do ostatniej raty."
-            >
+            <ui-card [heading]="'loans.rateHistory' | transloco" [lead]="'loans.rateHistoryLead' | transloco">
               <ui-table>
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Od</th>
-                      <th scope="col">Do</th>
-                      <th scope="col" class="right">Stopa</th>
-                      <th scope="col" class="right">Rata</th>
+                      <th scope="col">{{ 'common.from' | transloco }}</th>
+                      <th scope="col">{{ 'common.to' | transloco }}</th>
+                      <th scope="col" class="right">{{ 'loans.rateShort' | transloco }}</th>
+                      <th scope="col" class="right">{{ 'loans.installment' | transloco }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -425,9 +472,9 @@ const VIEWS: { value: LoanView; label: string }[] = [
                         <th scope="row" class="lead">
                           {{ p.from | day }}
                           @if (p.from > d.today) {
-                            <span class="sub">prognoza</span>
+                            <span class="sub">{{ 'loans.forecastWord' | transloco }}</span>
                           } @else if (p.to > d.today) {
-                            <span class="sub">obecna stopa, dalej prognoza</span>
+                            <span class="sub">{{ 'loans.currentRateForecast' | transloco }}</span>
                           }
                         </th>
                         <td data-label="Do">{{ p.to | day }}</td>
@@ -446,12 +493,14 @@ const VIEWS: { value: LoanView; label: string }[] = [
               <div class="row">
                 @if (confirming()) {
                   <button uiButton="danger" type="button" (click)="remove()">
-                    Usuń kredyt i jego historię
+                    {{ 'loans.confirmRemoveLoan' | transloco }}
                   </button>
-                  <button uiButton="secondary" type="button" (click)="confirming.set(false)">Anuluj</button>
+                  <button uiButton="secondary" type="button" (click)="confirming.set(false)">
+                    {{ 'common.cancel' | transloco }}
+                  </button>
                 } @else {
                   <button uiButton="link" type="button" (click)="confirming.set(true)">
-                    <ui-icon name="trash" [size]="16" />Usuń kredyt
+                    <ui-icon name="trash" [size]="16" />{{ 'loans.removeLoan' | transloco }}
                   </button>
                 }
               </div>
@@ -577,7 +626,7 @@ export class LoanPage {
   protected readonly paymentText = paymentText;
   protected readonly states = PAYMENT_STATES;
   protected readonly dayOf = (iso: string) => Number(iso.slice(8, 10));
-  protected readonly months = (n: number) => plural(n, 'miesiąc', 'miesiące', 'miesięcy');
+  protected readonly months = (n: number) => plural(n, 'common.monthCount');
   protected readonly assume = new Submit();
   protected readonly indexRate = signal<number | null>(null);
   protected readonly plain = (x: number) => money(x, { digits: 0 });
@@ -595,38 +644,47 @@ export class LoanPage {
   protected readonly rateNote = computed(() => {
     const d = this.d();
     const now = d && (d.status.next ?? d.status.current);
-    return now ? `najbliższa rata: ${quantity(now.rate)}%` : '';
+    return now ? tr('loans.nearestRate', { rate: quantity(now.rate) }) : '';
   });
   protected readonly feeText = computed(() => {
     const l = this.d()?.loan;
-    if (!l?.feePercent) return 'Brak';
-    return `${quantity(l.feePercent)}%${l.feeUntil ? ` do ${day(l.feeUntil)}` : ' przez cały kredyt'}`;
+    if (!l?.feePercent) return tr('loans.none');
+    return `${quantity(l.feePercent)}%${l.feeUntil ? tr('loans.feeUntilDay', { feeUntil: day(l.feeUntil) }) : tr('loans.feeWholeLoan')}`;
   });
 
   protected readonly lead = computed(() => {
     const d = this.d();
     if (!d) return '';
-    const kind = d.loan.kind === 'equal' ? 'raty równe' : 'raty malejące';
-    return [d.loan.bank, `${money(d.loan.amount)}, ${kind}, ${d.loan.months} rat`]
+    const kind = d.loan.kind === 'equal' ? tr('loans.equalInline') : tr('loans.decreasingInline');
+    return [
+      d.loan.bank,
+      tr('loans.loanSummary', { amount: money(d.loan.amount), kind, months: d.loan.months }),
+    ]
       .filter(Boolean)
       .join(' · ');
   });
-  protected readonly left = computed(() => plural(this.d()?.status.leftCount ?? 0, 'rata', 'raty', 'rat'));
+  protected readonly left = computed(() =>
+    plural(this.d()?.status.leftCount ?? 0, 'loans.installmentCountOf'),
+  );
   protected readonly title = computed(() => {
     const d = this.d();
     if (!d) return '';
-    return d.status.leftCount ? `Dziś do spłaty ${money(d.status.balance)}` : 'Kredyt spłacony';
+    return d.status.leftCount
+      ? tr('loans.leftTodayTitle', { balance: money(d.status.balance) })
+      : tr('loans.paidOffTitle');
   });
   protected readonly subtitle = computed(() => {
     const d = this.d();
     const end = d?.status.last?.date;
     if (!d || !end) return '';
     const paid = percent(1 - d.status.balance / d.loan.amount, { digits: 0 });
-    return d.status.leftCount ? `Spłacono ${paid}, koniec ${month(end)}` : `Ostatnia rata ${day(end)}`;
+    return d.status.leftCount
+      ? tr('loans.paidSummary', { paid, end: month(end) })
+      : tr('loans.lastInstallmentOn', { end: day(end) });
   });
   protected readonly paidNote = computed(() => {
     const o = this.d()?.status.paidOverpayments ?? 0;
-    return o ? `w tym nadpłaty ${money(o)}` : 'w ratach';
+    return o ? tr('loans.ofWhichOverpaid', { o: money(o) }) : tr('loans.inInstallments');
   });
 
   /** Both lines share one time axis, as long as the longer of the two. */
@@ -648,14 +706,14 @@ export class LoanPage {
     const d = this.d();
     const ahead = !!d && this.dates().some((x) => x > d.today);
     return [
-      { kind: 'line', label: ahead ? 'Do spłaty, dane do dziś' : 'Do spłaty' },
-      ...(ahead ? [{ kind: 'dotted' as const, label: 'Prognoza' }] : []),
-      ...(this.baseline() ? [{ kind: 'dash' as const, label: 'Bez nadpłat' }] : []),
+      { kind: 'line', label: ahead ? tr('loans.legendBalance') : tr('loans.leftToPay') },
+      ...(ahead ? [{ kind: 'dotted' as const, label: tr('loans.legendForecast') }] : []),
+      ...(this.baseline() ? [{ kind: 'dash' as const, label: tr('loans.legendWithout') }] : []),
       ...(events.some((e) => e.type === 'overpayment')
-        ? [{ kind: 'filled' as const, label: 'Nadpłata' }]
+        ? [{ kind: 'filled' as const, label: tr('loans.overpayment') }]
         : []),
       ...(events.some((e) => e.type !== 'overpayment')
-        ? [{ kind: 'hollow' as const, label: 'Zmiana oprocentowania lub saldo z banku' }]
+        ? [{ kind: 'hollow' as const, label: tr('loans.eventMark') }]
         : []),
     ];
   });
@@ -667,28 +725,35 @@ export class LoanPage {
   protected readonly yearLegend = computed<LegendItem[]>(() => {
     const d = this.d();
     return [
-      { kind: 'bar', label: 'Kapitał w ratach' },
-      ...(d?.schedule.some((r) => r.overpayment) ? [{ kind: 'soft' as const, label: 'Nadpłaty' }] : []),
-      { kind: 'muted', label: 'Odsetki' },
-      ...(this.years().some((y) => y.faded) ? [{ kind: 'faded' as const, label: 'Prognoza' }] : []),
+      { kind: 'bar', label: tr('loans.principalInInstallments') },
+      ...(d?.schedule.some((r) => r.overpayment)
+        ? [{ kind: 'soft' as const, label: tr('loans.overpayments') }]
+        : []),
+      { kind: 'muted', label: tr('common.interest') },
+      ...(this.years().some((y) => y.faded)
+        ? [{ kind: 'faded' as const, label: tr('loans.legendForecast') }]
+        : []),
     ];
   });
   protected readonly crossing = computed(() => {
     const d = this.d();
     const r = d && capitalFrom(d.schedule);
-    if (!d || !r) return 'Ile z rat i nadpłat idzie na kapitał, a ile na odsetki.';
+    if (!d || !r) return tr('loans.yearlyLead');
     return r.date <= d.today
-      ? `Od ${day(r.date)} w racie jest więcej kapitału niż odsetek.`
-      : `Od ${day(r.date)} w racie będzie więcej kapitału niż odsetek.`;
+      ? tr('loans.principalWonSince', { date: day(r.date) })
+      : tr('loans.principalWinsFrom', { date: day(r.date) });
   });
   protected readonly periods = computed(() => ratePeriods(this.d()?.schedule ?? []));
   protected readonly chartLead = computed(() => {
     const d = this.d();
     const w = d?.withoutOverpayments;
-    if (!d || !w) return 'Ile zostaje do spłaty po każdej racie.';
+    if (!d || !w) return tr('loans.balanceLead');
     const fewer = w.totals.count - d.totals.count;
     const saved = w.totals.interest - d.totals.interest;
-    return `Nadpłaty skracają kredyt o ${plural(fewer, 'ratę', 'raty', 'rat')} i obniżają odsetki o ${money(saved)}.`;
+    return tr('loans.overpaymentsSaved', {
+      count: plural(fewer, 'loans.installmentsAccusative'),
+      saved: money(saved),
+    });
   });
   protected readonly markers = computed<ChartMarker[]>(() =>
     (this.d()?.events ?? []).map((e) => ({
@@ -696,10 +761,10 @@ export class LoanPage {
       kind: e.type === 'overpayment' ? 'buy' : 'sell',
       text:
         e.type === 'overpayment'
-          ? `Nadpłata ${money(e.amount!)}`
+          ? tr('loans.overpaymentOf', { amount: money(e.amount!) })
           : e.type === 'balance'
-            ? `Saldo z banku ${money(e.amount!)}`
-            : `Oprocentowanie ${quantity(e.rate!)}%`,
+            ? tr('loans.bankBalanceOf', { amount: money(e.amount!) })
+            : tr('loans.rateOf', { rate: quantity(e.rate!) }),
     })),
   );
 
@@ -710,16 +775,21 @@ export class LoanPage {
   protected effect(e: LoanEvent) {
     const r = e.result;
     if (!r) return '–';
-    const saved = `${money(r.savedInterest)} mniej odsetek`;
-    if (e.effect === 'lower' && r.lowerPayment > 0) return `Rata niższa o ${money(r.lowerPayment)}, ${saved}`;
-    if (r.fewerMonths > 0) return `${plural(r.fewerMonths, 'rata', 'raty', 'rat')} mniej, ${saved}`;
+    const saved = tr('loans.lessInterest', { savedInterest: money(r.savedInterest) });
+    if (e.effect === 'lower' && r.lowerPayment > 0)
+      return tr('loans.lowerInstallment', { lowerPayment: money(r.lowerPayment), saved });
+    if (r.fewerMonths > 0)
+      return tr('loans.fewerInstallments', {
+        count: plural(r.fewerMonths, 'loans.installmentCountOf'),
+        saved,
+      });
     return saved;
   }
 
   protected what(e: LoanEvent) {
-    if (e.type === 'rate') return 'Zmiana oprocentowania';
-    if (e.type === 'balance') return 'Saldo z banku';
-    return e.effect === 'shorter' ? 'Nadpłata, krótszy okres' : 'Nadpłata, niższa rata';
+    if (e.type === 'rate') return tr('loans.rateChange');
+    if (e.type === 'balance') return tr('loans.bankBalance');
+    return e.effect === 'shorter' ? tr('loans.overpaymentShorter') : tr('loans.overpaymentLower');
   }
 
   protected async saveForecast() {

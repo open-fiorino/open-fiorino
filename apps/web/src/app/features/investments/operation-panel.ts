@@ -20,8 +20,14 @@ import {
 } from '../../ui';
 import { lasting, OPERATION_NAMES, type OperationDetail, SOURCE_NAMES } from './model';
 import { InvestmentsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
-const RATE_SOURCES = { entered: 'wpisany ręcznie', account: 'z kwoty na rachunku', nbp: 'średni NBP' };
+const RATE_SOURCES = {
+  entered: tr('investments.rateTyped'),
+  account: tr('investments.rateFromAmount'),
+  nbp: tr('investments.rateNbp'),
+};
 
 /**
  * The close look at one operation in the side panel: what it was, what came of it and, for a purchase or a
@@ -30,6 +36,7 @@ const RATE_SOURCES = { entered: 'wpisany ręcznie', account: 'z kwoty na rachunk
 @Component({
   selector: 'app-operation-panel',
   imports: [
+    TranslocoPipe,
     Actions,
     Button,
     DayPipe,
@@ -68,8 +75,8 @@ const RATE_SOURCES = { entered: 'wpisany ręcznie', account: 'z kwoty na rachunk
 
         @if (o.prices.length > 1) {
           <ui-time-chart
-            label="Cena przed i po transakcji"
-            name="cena"
+            [label]="'investments.priceAround' | transloco"
+            [name]="'investments.priceInline' | transloco"
             referenceName="cena z transakcji"
             [neutral]="true"
             [dates]="dates()"
@@ -83,82 +90,90 @@ const RATE_SOURCES = { entered: 'wpisany ręcznie', account: 'z kwoty na rachunk
 
         <dl uiFacts>
           @if (o.quantity !== null) {
-            <dt>Sztuki</dt>
+            <dt>{{ 'investments.quantityShort' | transloco }}</dt>
             <dd>{{ o.quantity | qty }}</dd>
           }
           @if (o.shown.price !== null) {
-            <dt>Cena za sztukę</dt>
+            <dt>{{ 'investments.pricePerShare' | transloco }}</dt>
             <dd>{{ o.shown.price | money: '' : o.shown.priceCurrency }}</dd>
           }
           @if (o.rate; as r) {
-            <dt>Kurs waluty</dt>
+            <dt>{{ 'investments.exchangeRate' | transloco }}</dt>
             <dd>
-              1 {{ r.from }} = {{ rate(r.rate) }} {{ r.to === 'PLN' ? 'zł' : r.to }}
+              1 {{ r.from }} = {{ rate(r.rate) }}
+              {{ r.to === 'PLN' ? ('investments.currencyPln' | transloco) : r.to }}
               <span class="meta">{{ rateSources[r.source] }}</span>
             </dd>
           }
           @if (o.currency !== o.shown.currency) {
-            <dt>Na rachunku</dt>
+            <dt>{{ 'investments.onAccount' | transloco }}</dt>
             <dd>{{ o.amount | money: 'sign' : o.currency }}</dd>
           }
           @if (o.purchase; as p) {
-            <dt>Cena teraz</dt>
+            <dt>{{ 'investments.priceNow' | transloco }}</dt>
             <dd>
               {{ p.price | money: '' : o.resultCurrency }}
               <span class="meta">{{ p.priceDate | day }}</span>
             </dd>
             @if (p.quantity) {
-              <dt>Warte dziś</dt>
+              <dt>{{ 'investments.worthToday' | transloco }}</dt>
               <dd>{{ p.value | money: '' : o.resultCurrency }}</dd>
             }
             @if (p.sold) {
-              <dt>Już sprzedane</dt>
+              <dt>{{ 'investments.alreadySold' | transloco }}</dt>
               <dd>
-                {{ p.sold | qty }} szt.
-                <span class="meta">wynik {{ p.soldResult | money: 'sign' : o.resultCurrency }}</span>
+                {{ 'investments.soldShares' | transloco: { sold: (p.sold | qty) } }}
+                <span class="meta">{{
+                  'investments.resultValue'
+                    | transloco: { soldResult: (p.soldResult | money: 'sign' : o.resultCurrency) }
+                }}</span>
               </dd>
             }
           }
           @if (o.sale; as s) {
-            <dt>Kosztowały</dt>
+            <dt>{{ 'investments.costWas' | transloco }}</dt>
             <dd>{{ s.cost | money: '' : o.resultCurrency }}</dd>
-            <dt>Dziś byłyby warte</dt>
+            <dt>{{ 'investments.wouldBeWorth' | transloco }}</dt>
             <dd>
               {{ s.now | money: '' : o.resultCurrency }}
               <span class="meta">{{ afterSale(s.difference) }}</span>
             </dd>
           }
           @if (o.payout; as d) {
-            <dt>Pobrany podatek</dt>
+            <dt>{{ 'investments.withheld' | transloco }}</dt>
             <dd>{{ d.tax | money: '' : o.shown.currency }}</dd>
-            <dt>Na rachunek</dt>
+            <dt>{{ 'investments.toAccount' | transloco }}</dt>
             <dd>{{ d.net | money: '' : o.shown.currency }}</dd>
-            <dt>Wszystkie wypłaty tej spółki</dt>
+            <dt>{{ 'investments.allPayoutsOfCompany' | transloco }}</dt>
             <dd>
               {{ d.total | money: '' : d.totalCurrency }}
-              <span class="meta">{{ payouts(d.count) }}, przed podatkiem</span>
+              <span class="meta">{{
+                'investments.payoutsBeforeTax' | transloco: { count: payouts(d.count) }
+              }}</span>
             </dd>
           }
-          <dt>Skąd</dt>
+          <dt>{{ 'investments.source' | transloco }}</dt>
           <dd>{{ sources[o.source] }}</dd>
           @if (o.comment) {
-            <dt>Opis</dt>
+            <dt>{{ 'common.description' | transloco }}</dt>
             <dd>{{ o.comment }}</dd>
           }
         </dl>
 
         @if (o.sale?.lots?.length) {
           <section>
-            <h3>Z których zakupów</h3>
+            <h3>{{ 'investments.fromWhichBuys' | transloco }}</h3>
             <ul>
               @for (l of o.sale!.lots; track l.id) {
                 <li>
                   <button uiButton="link" type="button" (click)="store.openOperation(l.id)">
                     {{ l.date | day }}
                   </button>
-                  <span class="meta"
-                    >{{ l.quantity | qty }} szt. za {{ l.cost | money: '' : o.resultCurrency }}</span
-                  >
+                  <span class="meta">{{
+                    'investments.sharesAtCost'
+                      | transloco
+                        : { quantity: (l.quantity | qty), cost: (l.cost | money: '' : o.resultCurrency) }
+                  }}</span>
                   <span class="num" [class.up]="l.result > 0" [class.down]="l.result < 0">{{
                     l.result | money: 'sign' : o.resultCurrency
                   }}</span>
@@ -177,16 +192,18 @@ const RATE_SOURCES = { entered: 'wpisany ręcznie', account: 'z kwoty na rachunk
               uiButton="secondary"
               [routerLink]="['/investments/assets', o.instrumentId]"
               [queryParams]="store.scope()"
-              >Zobacz {{ o.symbol }}</a
+              >{{ 'investments.seeAsset' | transloco: { symbol: o.symbol } }}</a
             >
           }
           @if (o.canChange) {
             @if (confirming()) {
               <button uiButton="danger" type="button" [busy]="form.busy()" (click)="remove(o)">
-                Na pewno usuń
+                {{ 'investments.confirmRemove' | transloco }}
               </button>
             } @else {
-              <button uiButton="secondary" type="button" (click)="confirming.set(true)">Usuń operację</button>
+              <button uiButton="secondary" type="button" (click)="confirming.set(true)">
+                {{ 'investments.removeOperation' | transloco }}
+              </button>
             }
           }
         </ui-actions>
@@ -275,7 +292,7 @@ export class OperationPanel {
   protected readonly o = computed(() => (this.data.hasValue() ? this.data.value() : undefined));
   protected readonly heading = computed(() => {
     const o = this.o();
-    return o ? `${OPERATION_NAMES[o.type]}${o.name ? `: ${o.name}` : ''}` : 'Operacja';
+    return o ? `${OPERATION_NAMES[o.type]}${o.name ? `: ${o.name}` : ''}` : tr('investments.operation');
   });
 
   /** The one sentence the panel is opened for: did it pay off. */
@@ -288,19 +305,19 @@ export class OperationPanel {
     if (o.sale) {
       const first = o.sale.lots[0]?.date;
       return {
-        label: 'Wynik sprzedaży',
+        label: tr('investments.saleResult'),
         result: r.result,
         text,
-        note: first ? `najstarsze sztuki trzymane ${lasting(first, o.date)}` : '',
+        note: first ? tr('investments.heldFor', { first: lasting(first, o.date) }) : '',
       };
     }
     const left = o.purchase!.quantity;
     return {
-      label: left ? 'Wynik tego zakupu do dziś' : 'Wynik tego zakupu, już sprzedanego',
+      label: left ? tr('investments.buyResult') : tr('investments.buyResultSold'),
       result: r.result,
       text,
       note: left
-        ? `masz jeszcze ${quantity(left)} szt., ${plural(o.days, 'dzień', 'dni', 'dni')} od zakupu`
+        ? tr('investments.stillHeld', { left: quantity(left), count: plural(o.days, 'common.dayCount') })
         : '',
     };
   });
@@ -317,7 +334,14 @@ export class OperationPanel {
     const o = this.o();
     if (!o || (o.type !== 'buy' && o.type !== 'sell')) return [];
     return [
-      { date: o.date, kind: o.type, text: `${OPERATION_NAMES[o.type]}: ${quantity(o.quantity ?? 0)} szt.` },
+      {
+        date: o.date,
+        kind: o.type,
+        text: tr('investments.operationShares', {
+          name: OPERATION_NAMES[o.type],
+          quantity: quantity(o.quantity ?? 0),
+        }),
+      },
     ];
   });
   protected readonly price = computed(() => {
@@ -326,10 +350,13 @@ export class OperationPanel {
   });
 
   protected rate = (x: number) => x.toFixed(4).replace('.', ',');
-  protected payouts = (n: number) => plural(n, 'wypłata', 'wypłaty', 'wypłat');
+  protected payouts = (n: number) => plural(n, 'investments.payoutCount');
   protected afterSale(x: number) {
-    if (Math.abs(x) < 0.5) return 'tyle samo co w dniu sprzedaży';
-    return `${money(Math.abs(x), { digits: 0, currency: this.o()?.resultCurrency })} ${x > 0 ? 'więcej' : 'mniej'} niż dostane`;
+    if (Math.abs(x) < 0.5) return tr('investments.sameAsSaleDay');
+    return tr('investments.comparedWithSale', {
+      amount: money(Math.abs(x), { digits: 0, currency: this.o()?.resultCurrency }),
+      word: x > 0 ? tr('investments.more') : tr('investments.less'),
+    });
   }
 
   protected async remove(o: OperationDetail) {

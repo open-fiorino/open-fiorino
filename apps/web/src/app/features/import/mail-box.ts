@@ -12,6 +12,8 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Card, Check, Details, Field, Form, plural, UiInput } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 export interface Mailbox {
   host: string;
@@ -40,19 +42,18 @@ const settings = (m: Mailbox | null) =>
 /** Connection to the IMAP folder Bilans reads: test, save, disconnect. */
 @Component({
   selector: 'app-mail-box',
-  imports: [Actions, Button, Card, Check, Details, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Card, Check, Details, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card
-      heading="Skrzynka mailowa"
-      lead="Bilans czyta jeden folder poczty tylko do odczytu i importuje załączniki z wyciągami."
-    >
+    <ui-card [heading]="'import.mailbox' | transloco" [lead]="'import.mailboxLead' | transloco">
       <form [uiForm]="form" (submitted)="submit()">
         <div class="form-grid">
-          <ui-field label="Serwer IMAP" hint="Na przykład imap.example.com"
+          <ui-field [label]="'import.imapServer' | transloco" [hint]="'import.imapExample' | transloco"
             ><input uiInput name="host" autocomplete="off" required [(ngModel)]="host"
           /></ui-field>
-          <ui-field label="Port" [hint]="tls() ? 'Zwykle 993' : 'Bez TLS zwykle 143'"
+          <ui-field
+            [label]="'import.port' | transloco"
+            [hint]="tls() ? ('import.portTls' | transloco) : ('import.portPlain' | transloco)"
             ><input
               uiInput
               name="port"
@@ -64,10 +65,10 @@ const settings = (m: Mailbox | null) =>
               required
               [(ngModel)]="port"
           /></ui-field>
-          <ui-field label="Login"
+          <ui-field [label]="'import.login' | transloco"
             ><input uiInput name="username" autocomplete="off" required [(ngModel)]="username"
           /></ui-field>
-          <ui-field label="Hasło" [hint]="passwordHint()"
+          <ui-field [label]="'common.password' | transloco" [hint]="passwordHint()"
             ><input
               uiInput
               name="password"
@@ -76,47 +77,53 @@ const settings = (m: Mailbox | null) =>
               [required]="!mailbox()"
               [(ngModel)]="password"
           /></ui-field>
-          <ui-field
-            label="Folder"
-            hint="Załóż w poczcie folder i filtr, który przenosi tam maile od banku i brokera."
+          <ui-field [label]="'import.folder' | transloco" [hint]="'import.folderHint' | transloco"
             ><input uiInput name="folder" autocomplete="off" required [(ngModel)]="folder"
           /></ui-field>
         </div>
         <ui-check
-          label="Szyfrowanie TLS"
-          hint="Zostaw włączone, chyba że serwer go nie obsługuje."
+          [label]="'import.tls' | transloco"
+          [hint]="'import.tlsHint' | transloco"
           [checked]="tls()"
           (checkedChange)="setTls($event)"
         />
-        <ui-field
-          label="Dozwoleni nadawcy"
-          hint="Jeden adres albo domena w linii. Maile od innych nadawców są odrzucane."
-        >
+        <ui-field [label]="'import.senders' | transloco" [hint]="'import.sendersHint' | transloco">
           <textarea uiInput name="senders" rows="3" [(ngModel)]="senders"></textarea>
         </ui-field>
         <ui-actions>
-          <button uiButton [busy]="form.busy()" (click)="intent.set('save')">Zapisz</button>
+          <button uiButton [busy]="form.busy()" (click)="intent.set('save')">
+            {{ 'common.save' | transloco }}
+          </button>
           <button uiButton="secondary" [busy]="form.busy()" (click)="intent.set('test')">
-            Sprawdź połączenie
+            {{ 'import.testConnection' | transloco }}
           </button>
           @if (mailbox()) {
             @if (confirming()) {
-              <button uiButton="danger" type="button" (click)="remove()">Tak, odłącz skrzynkę</button>
+              <button uiButton="danger" type="button" (click)="remove()">
+                {{ 'import.confirmDisconnect' | transloco }}
+              </button>
             } @else {
-              <button uiButton="link" type="button" (click)="confirming.set(true)">Odłącz skrzynkę</button>
+              <button uiButton="link" type="button" (click)="confirming.set(true)">
+                {{ 'import.disconnect' | transloco }}
+              </button>
             }
           }
         </ui-actions>
       </form>
-      <ui-details label="Co odbieramy">
+      <ui-details [label]="'import.whatWeRead' | transloco">
         <p>
-          Mail do {{ limits().maxMessageMb }} MB, najwyżej {{ attachments() }}, każdy do
-          {{ limits().maxAttachmentMb }} MB.
+          {{
+            'import.mailLimits'
+              | transloco
+                : {
+                    maxMessageMb: limits().maxMessageMb,
+                    attachments: attachments(),
+                    maxAttachmentMb: limits().maxAttachmentMb,
+                  }
+          }}
         </p>
         <p>
-          Czytamy folder tylko do odczytu: nic nie usuwamy ani nie oznaczamy. Załączniki CSV, MT940 i XLSX idą
-          przez te same parsery co wgrany plik. PDF z XTB (potwierdzenie transakcji) rozpoznajemy próbnie.
-          Nieznany PDF czeka jako „Nie rozpoznano” i niczego nie dopisuje.
+          {{ 'import.mailExplained' | transloco }}
         </p>
       </ui-details>
     </ui-card>
@@ -143,12 +150,10 @@ export class MailBox {
   protected readonly password = signal('');
 
   protected readonly passwordHint = computed(() =>
-    this.mailbox()
-      ? 'Zostaw puste, żeby zachować zapisane hasło. Najlepiej hasło aplikacji, nie główne hasło do poczty.'
-      : 'Najlepiej hasło aplikacji, nie główne hasło do poczty.',
+    this.mailbox() ? tr('import.keepPassword') : tr('import.appPassword'),
   );
   protected readonly attachments = computed(() =>
-    plural(this.limits().maxAttachments, 'załącznik', 'załączniki', 'załączników'),
+    plural(this.limits().maxAttachments, 'import.attachmentCount'),
   );
 
   protected setTls(on: boolean) {
@@ -172,9 +177,7 @@ export class MailBox {
         count = (await this.api.post<{ messages: number }>('mail/test', connection)).messages;
       });
       if (ok) {
-        this.form.success.set(
-          `Połączenie działa. W folderze jest ${plural(count, 'mail', 'maile', 'maili')}.`,
-        );
+        this.form.success.set(tr('import.connectionWorks', { count: plural(count, 'import.mailCount') }));
       }
       return;
     }
@@ -184,7 +187,7 @@ export class MailBox {
       .filter(Boolean);
     if (!(await this.form.run(() => this.api.put('mail/mailbox', { ...connection, senders })))) return;
     this.password.set('');
-    this.form.success.set('Skrzynka zapisana.');
+    this.form.success.set(tr('import.mailboxSaved'));
     this.changed.emit();
   }
 
@@ -192,7 +195,7 @@ export class MailBox {
     this.confirming.set(false);
     if (!(await this.form.run(() => this.api.delete('mail/mailbox')))) return;
     this.password.set('');
-    this.form.success.set('Skrzynka odłączona.');
+    this.form.success.set(tr('import.mailboxDisconnected'));
     this.changed.emit();
   }
 }

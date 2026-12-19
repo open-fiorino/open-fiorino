@@ -1,9 +1,11 @@
+import { tr } from '../../core/i18n';
+
 export type Group = 'fixed' | 'daily' | 'seasonal';
 
 export const GROUPS: { value: Group; label: string }[] = [
-  { value: 'fixed', label: 'Stałe' },
-  { value: 'daily', label: 'Codzienne' },
-  { value: 'seasonal', label: 'Sezonowe' },
+  { value: 'fixed', label: tr('envelopes.fixed') },
+  { value: 'daily', label: tr('envelopes.daily') },
+  { value: 'seasonal', label: tr('envelopes.seasonal') },
 ];
 
 export interface EnvelopeView {

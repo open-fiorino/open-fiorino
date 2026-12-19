@@ -1,4 +1,5 @@
 import { longMonth, plural } from '../../ui';
+import { tr } from '../../core/i18n';
 
 export interface Plan {
   end: string | null;
@@ -21,13 +22,13 @@ export interface Payoff {
 export const ORDERS: { value: Order; label: string; text: string }[] = [
   {
     value: 'avalanche',
-    label: 'Najdroższy najpierw',
-    text: 'Nadpłata idzie w najwyższe oprocentowanie. Najmniej odsetek.',
+    label: tr('loans.avalanche'),
+    text: tr('loans.avalancheText'),
   },
   {
     value: 'snowball',
-    label: 'Najmniejszy najpierw',
-    text: 'Nadpłata idzie w najmniejsze saldo. Najszybciej znika pierwszy kredyt.',
+    label: tr('loans.snowball'),
+    text: tr('loans.snowballText'),
   },
 ];
 
@@ -41,11 +42,8 @@ export function gain(now: Plan, plan: Plan) {
 export function span(months: number): string {
   const y = Math.floor(months / 12);
   const m = months % 12;
-  const parts = [
-    y ? plural(y, 'rok', 'lata', 'lat') : '',
-    m || !y ? plural(m, 'miesiąc', 'miesiące', 'miesięcy') : '',
-  ];
-  return parts.filter(Boolean).join(' i ');
+  const parts = [y ? plural(y, 'loans.yearCount') : '', m || !y ? plural(m, 'common.monthCount') : ''];
+  return parts.filter(Boolean).join(tr('loans.and'));
 }
 
 /** Both lines on the months of the longer one; a repaid plan stays at zero. */

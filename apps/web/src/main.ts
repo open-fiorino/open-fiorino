@@ -1,5 +1,8 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { App } from './app/app';
-import { appConfig } from './app/app.config';
+import { useLanguage } from './app/core/i18n';
 
-bootstrapApplication(App, appConfig).catch((e) => console.error(e));
+// The texts come first: modules of the app may already use them while they load.
+useLanguage('pl')
+  .then(() => Promise.all([import('./app/app'), import('./app/app.config')]))
+  .then(([{ App }, { appConfig }]) => bootstrapApplication(App, appConfig))
+  .catch((e) => console.error(e));

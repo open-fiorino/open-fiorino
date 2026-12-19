@@ -1,9 +1,8 @@
 <div class="stack">
   <div>
-    <h2 id="metody">Metody oszczędzania</h2>
+    <h2 id="metody">{{ 'savings.methods' | transloco }}</h2>
     <p class="meta">
-      Jeden sposób budżetu i dowolne dodatki. Podgląd liczy na Waszych danych. Zmiana metody nie rusza
-      pieniędzy ani transakcji.
+      {{ 'savings.methodsLead' | transloco }}
     </p>
   </div>
 
@@ -18,23 +17,27 @@
       <div class="toast">
         <span>{{ message() }}</span>
         @if (previous()) {
-          <button uiButton="secondary" [small]="true" type="button" (click)="undo()">Cofnij</button>
+          <button uiButton="secondary" [small]="true" type="button" (click)="undo()">
+            {{ 'common.undo' | transloco }}
+          </button>
         }
       </div>
     </ui-notice>
   }
 
   @if (data.value(); as d) {
-    <p class="combo" aria-label="Teraz włączone">
-      <span class="meta">Teraz włączone:</span>
+    <p class="combo" [attr.aria-label]="'savings.nowOn' | transloco">
+      <span class="meta">{{ 'savings.nowOnLabel' | transloco }}</span>
       @for (n of enabledNames(); track n; let first = $first) {
-        <ui-pill kind="ok">{{ first ? 'Budżet' : 'Dodatek' }}: {{ n }}</ui-pill>
+        <ui-pill kind="ok"
+          >{{ first ? ('common.budget' | transloco) : ('savings.addon' | transloco) }}: {{ n }}</ui-pill
+        >
       }
     </p>
 
     <div class="layout">
       <div class="side stack">
-        <ui-card heading="Sposób budżetu" lead="Jeden naraz">
+        <ui-card [heading]="'savings.budgetWay' | transloco" [lead]="'savings.oneAtATime' | transloco">
           <ul class="methods">
             @for (m of budgets; track m.id) {
               <li>
@@ -48,14 +51,14 @@
                   <span class="name">{{ m.name }}</span>
                   <span class="meta">{{ m.short }}</span>
                   @if (isOn(m.id)) {
-                    <ui-pill kind="ok">Włączona</ui-pill>
+                    <ui-pill kind="ok">{{ 'savings.onFeminine' | transloco }}</ui-pill>
                   }
                 </button>
               </li>
             }
           </ul>
         </ui-card>
-        <ui-card heading="Dodatki" lead="Można łączyć">
+        <ui-card [heading]="'savings.addons' | transloco" [lead]="'savings.canCombine' | transloco">
           <ul class="methods">
             @for (m of addOns; track m.id) {
               <li>
@@ -69,7 +72,7 @@
                   <span class="name">{{ m.name }}</span>
                   <span class="meta">{{ m.short }}</span>
                   @if (isOn(m.id)) {
-                    <ui-pill kind="ok">Włączony</ui-pill>
+                    <ui-pill kind="ok">{{ 'savings.onMasculine' | transloco }}</ui-pill>
                   }
                 </button>
               </li>
@@ -77,22 +80,32 @@
           </ul>
         </ui-card>
 
-        <ui-card heading="Nie wiesz, co wybrać?" lead="3 pytania" data-testid="quiz">
+        <ui-card
+          [heading]="'savings.notSure' | transloco"
+          [lead]="'savings.threeQuestions' | transloco"
+          data-testid="quiz"
+        >
           @if (recommended(); as r) {
             <div class="stack tight" aria-live="polite">
               <p>
-                <strong>Polecamy: {{ r.name }}</strong>
+                <strong>{{ 'savings.weRecommend' | transloco: { name: r.name } }}</strong>
               </p>
               <p class="meta">{{ r.why }}</p>
               <ui-actions>
-                <button uiButton="secondary" type="button" (click)="restart()">Od nowa</button>
-                <button uiButton type="button" (click)="pick(r.id)">Pokaż podgląd</button>
+                <button uiButton="secondary" type="button" (click)="restart()">
+                  {{ 'savings.startOver' | transloco }}
+                </button>
+                <button uiButton type="button" (click)="pick(r.id)">
+                  {{ 'savings.showPreview' | transloco }}
+                </button>
               </ui-actions>
             </div>
           } @else {
             <fieldset class="quiz">
               <legend>
-                <span class="meta">Pytanie {{ step() + 1 }} z {{ questions.length }}</span>
+                <span class="meta">{{
+                  'savings.questionOf' | transloco: { step: step() + 1, length: questions.length }
+                }}</span>
                 <strong>{{ question().text }}</strong>
               </legend>
               @for (a of question().answers; track a.label; let i = $index) {
@@ -101,7 +114,9 @@
                 </button>
               }
               @if (step() > 0) {
-                <button uiButton="link" type="button" (click)="back()"><ui-icon name="left" />Wstecz</button>
+                <button uiButton="link" type="button" (click)="back()">
+                  <ui-icon name="left" />{{ 'savings.back' | transloco }}
+                </button>
               }
             </fieldset>
           }
@@ -112,78 +127,112 @@
         @let on = selOn();
         <ng-container uiCardActions>
           <ui-pill [kind]="on ? 'ok' : 'neutral'">{{
-            on ? (isBudget(sel()) ? 'Włączona' : 'Włączony') : 'Podgląd'
+            on
+              ? isBudget(sel())
+                ? ('savings.onFeminine' | transloco)
+                : ('savings.onMasculine' | transloco)
+              : ('common.preview' | transloco)
           }}</ui-pill>
         </ng-container>
         <p>{{ info().one }}</p>
 
-        <section class="sample" [attr.aria-label]="'Podgląd na Waszym miesiącu: ' + monthLabel">
-          <h3>Podgląd na Waszym miesiącu: {{ monthLabel }}, do dziś</h3>
+        <section
+          class="sample"
+          [attr.aria-label]="'savings.previewOn' | transloco: { monthLabel: monthLabel }"
+        >
+          <h3>{{ 'savings.previewOnToDate' | transloco: { monthLabel: monthLabel } }}</h3>
           @switch (sel()) {
             @case ('envelopes') {
               @if (d.envelopes.count) {
                 <ui-stats>
-                  <ui-stat label="Plan kopert">{{ d.envelopes.plan | money }}</ui-stat>
-                  <ui-stat label="Wydane w kopertach">{{ d.envelopes.spent | money }}</ui-stat>
-                  <ui-stat label="Do wydania" [tone]="d.envelopes.left < 0 ? 'down' : 'none'">{{
-                    d.envelopes.left | money
+                  <ui-stat [label]="'savings.envelopePlan' | transloco">{{
+                    d.envelopes.plan | money
                   }}</ui-stat>
+                  <ui-stat [label]="'common.spentInEnvelopes' | transloco">{{
+                    d.envelopes.spent | money
+                  }}</ui-stat>
+                  <ui-stat
+                    [label]="'savings.toSpend' | transloco"
+                    [tone]="d.envelopes.left < 0 ? 'down' : 'none'"
+                    >{{ d.envelopes.left | money }}</ui-stat
+                  >
                 </ui-stats>
-                <p class="meta">Bez koperty: {{ d.envelopes.unassigned | money }}.</p>
+                <p class="meta">
+                  {{
+                    'savings.withoutEnvelope' | transloco: { unassigned: (d.envelopes.unassigned | money) }
+                  }}
+                </p>
               } @else {
-                <p class="meta">Nie ma jeszcze kopert. Koperty zaproponujemy ze średnich wydatków.</p>
+                <p class="meta">{{ 'savings.noEnvelopes' | transloco }}</p>
               }
-              <a uiButton="secondary" routerLink="/envelopes">Otwórz Koperty<ui-icon name="arrow" /></a>
+              <a uiButton="secondary" routerLink="/envelopes"
+                >{{ 'savings.openEnvelopes' | transloco }}<ui-icon name="arrow"
+              /></a>
             }
             @case ('503020') {
               @let s = d.split;
               <dl uiFacts>
-                <dt>Potrzeby</dt>
+                <dt>{{ 'common.needs' | transloco }}</dt>
                 <dd>
-                  <span class="num nowrap">{{ s.needs | money }}</span> z
+                  <span class="num nowrap">{{ s.needs | money }}</span> {{ 'savings.of' | transloco }}
                   <span class="num nowrap">{{ s.plan.needs | money }}</span>
                 </dd>
-                <dt>Zachcianki</dt>
+                <dt>{{ 'common.wants' | transloco }}</dt>
                 <dd>
-                  <span class="num nowrap">{{ s.wants | money }}</span> z
+                  <span class="num nowrap">{{ s.wants | money }}</span> {{ 'savings.of' | transloco }}
                   <span class="num nowrap">{{ s.plan.wants | money }}</span>
                 </dd>
-                <dt>Odłożone</dt>
+                <dt>{{ 'common.saved' | transloco }}</dt>
                 <dd>
-                  <span class="num nowrap">{{ s.saved | money }}</span> przy celu
+                  <span class="num nowrap">{{ s.saved | money }}</span> {{ 'savings.atTarget' | transloco }}
                   <span class="num nowrap">{{ s.plan.saved | money }}</span>
                 </dd>
               </dl>
               <p class="meta">
-                Podział {{ ratioName(d.methods) }} liczony od wpływów: {{ s.income | money }}.
+                {{
+                  'savings.splitFromIncome'
+                    | transloco: { methods: ratioName(d.methods), income: (s.income | money) }
+                }}
               </p>
               <a uiButton="secondary" routerLink="/savings/50-30-20"
-                >Otwórz podgląd 50/30/20<ui-icon name="arrow"
+                >{{ 'savings.openSplitPreview' | transloco }}<ui-icon name="arrow"
               /></a>
             }
             @case ('jars') {
               @if (d.jars.count) {
                 <p class="big">
-                  <span class="num nowrap">{{ d.jars.saved | money }}</span> z
+                  <span class="num nowrap">{{ d.jars.saved | money }}</span> {{ 'savings.of' | transloco }}
                   <span class="num nowrap">{{ d.jars.target | money }}</span>
                 </p>
                 <p class="meta">
-                  W {{ d.jars.count }} skarbonkach, co miesiąc {{ d.jars.monthly | money }}.
+                  {{
+                    'savings.jarsSummary'
+                      | transloco: { count: d.jars.count, monthly: (d.jars.monthly | money) }
+                  }}
                   @if (d.jars.late) {
-                    Za planem: {{ d.jars.late }}.
+                    {{ 'savings.behindCount' | transloco: { late: d.jars.late } }}
                   }
                 </p>
               } @else {
                 <p class="meta">
-                  Nie ma jeszcze skarbonek.{{ canWrite() ? ' Dodasz je po włączeniu.' : '' }}
+                  {{
+                    'savings.noJarsYet'
+                      | transloco: { more: canWrite() ? ('savings.addAfterTurnOn' | transloco) : '' }
+                  }}
                 </p>
               }
-              <a uiButton="secondary" routerLink="/savings/jars">Otwórz Skarbonki<ui-icon name="arrow" /></a>
+              <a uiButton="secondary" routerLink="/savings/jars"
+                >{{ 'savings.openJars' | transloco }}<ui-icon name="arrow"
+              /></a>
             }
             @case ('payFirst') {
               <form [uiForm]="form" (submitted)="save()" class="stack tight">
-                <ui-segmented label="Ile odkładać z wpływów" [options]="percents" [(value)]="percent" />
-                <ui-field label="Dzień wypłaty" hint="dzień miesiąca, od którego przypomnimy">
+                <ui-segmented
+                  [label]="'savings.howMuchToSave' | transloco"
+                  [options]="percents"
+                  [(value)]="percent"
+                />
+                <ui-field [label]="'savings.payday' | transloco" [hint]="'savings.paydayHint' | transloco">
                   <input
                     uiInput
                     name="payFirstDay"
@@ -197,21 +246,25 @@
                   />
                 </ui-field>
                 <dl uiFacts>
-                  <dt>Wpływy w tym miesiącu</dt>
+                  <dt>{{ 'savings.incomeThisMonth' | transloco }}</dt>
                   <dd class="num">{{ d.payFirst.income | money }}</dd>
-                  <dt>Odłożyć zaraz po wypłacie</dt>
+                  <dt>{{ 'savings.saveAfterPayday' | transloco }}</dt>
                   <dd class="num">
                     <strong>{{ payFirstAmount() | money }}</strong>
                   </dd>
-                  <dt>Reszta do wydania</dt>
+                  <dt>{{ 'savings.restToSpend' | transloco }}</dt>
                   <dd class="num">{{ d.payFirst.income - payFirstAmount() | money }}</dd>
                 </dl>
                 @if (canWrite()) {
                   <ui-actions>
                     @if (on) {
-                      <button uiButton="secondary" type="button" (click)="disable()">Wyłącz dodatek</button>
+                      <button uiButton="secondary" type="button" (click)="disable()">
+                        {{ 'savings.turnOffAddon' | transloco }}
+                      </button>
                     }
-                    <button uiButton [busy]="form.busy()">{{ on ? 'Zapisz' : 'Włącz dodatek' }}</button>
+                    <button uiButton [busy]="form.busy()">
+                      {{ on ? ('common.save' | transloco) : ('savings.turnOnAddon' | transloco) }}
+                    </button>
                   </ui-actions>
                 }
               </form>
@@ -219,12 +272,16 @@
             @case ('week52') {
               <form [uiForm]="form" (submitted)="save()" class="stack tight">
                 <div class="form-grid">
-                  <ui-field label="Start wyzwania">
+                  <ui-field [label]="'savings.challengeStart' | transloco">
                     <input uiInput name="week52Start" type="date" required [(ngModel)]="start" />
                   </ui-field>
-                  <ui-segmented label="Kolejność kwot" [options]="directions" [(value)]="direction" />
+                  <ui-segmented
+                    [label]="'savings.amountOrder' | transloco"
+                    [options]="directions"
+                    [(value)]="direction"
+                  />
                 </div>
-                <ol class="quarters" aria-label="52 tygodnie w czterech kwartałach">
+                <ol class="quarters" [attr.aria-label]="'savings.weeksInQuarters' | transloco">
                   @for (q of quarters(); track $index) {
                     <li>
                       <span class="cells" aria-hidden="true">
@@ -232,26 +289,43 @@
                           <span class="cell" [style.height.%]="(w.amount / 520) * 100"></span>
                         }
                       </span>
-                      <span class="meta num"
-                        >Tygodnie {{ $index * 13 + 1 }}–{{ $index * 13 + 13 }}:
-                        {{ q.sum | money: '' : 'PLN' : 0 }}</span
-                      >
+                      <span class="meta num">{{
+                        'savings.weeksRange'
+                          | transloco
+                            : {
+                                from: $index * 13 + 1,
+                                to: $index * 13 + 13,
+                                sum: (q.sum | money: '' : 'PLN' : 0),
+                              }
+                      }}</span>
                     </li>
                   }
                 </ol>
                 <p>
-                  Po roku <strong class="num">{{ d.week52.total | money: '' : 'PLN' : 0 }}</strong>.
+                  {{ 'savings.afterYear' | transloco }}
+                  <strong class="num">{{ d.week52.total | money: '' : 'PLN' : 0 }}</strong>.
                   @if (on && d.week52.week) {
-                    Teraz tydzień {{ d.week52.week }}: {{ d.week52.amount | money: '' : 'PLN' : 0 }}; odłożone
-                    {{ d.week52.saved | money: '' : 'PLN' : 0 }}.
+                    {{
+                      'savings.weekNow'
+                        | transloco
+                          : {
+                              week: d.week52.week,
+                              amount: (d.week52.amount | money: '' : 'PLN' : 0),
+                              saved: (d.week52.saved | money: '' : 'PLN' : 0),
+                            }
+                    }}
                   }
                 </p>
                 @if (canWrite()) {
                   <ui-actions>
                     @if (on) {
-                      <button uiButton="secondary" type="button" (click)="disable()">Wyłącz dodatek</button>
+                      <button uiButton="secondary" type="button" (click)="disable()">
+                        {{ 'savings.turnOffAddon' | transloco }}
+                      </button>
                     }
-                    <button uiButton [busy]="form.busy()">{{ on ? 'Zapisz' : 'Włącz dodatek' }}</button>
+                    <button uiButton [busy]="form.busy()">
+                      {{ on ? ('common.save' | transloco) : ('savings.turnOnAddon' | transloco) }}
+                    </button>
                   </ui-actions>
                 }
               </form>
@@ -264,21 +338,21 @@
             @if (!on) {
               @if (isBudget(sel())) {
                 <p class="meta grow">
-                  Zastąpi metodę „{{ enabledNames()[0] }}”. Jej ustawienia zostaną zachowane.
+                  {{ 'savings.replacesMethod' | transloco: { enabledNames: enabledNames()[0] } }}
                 </p>
               }
               <button uiButton type="button" [busy]="act.busy()" (click)="enable()">
-                {{ isBudget(sel()) ? 'Włącz' : 'Włącz dodatek' }}
+                {{ isBudget(sel()) ? ('savings.turnOn' | transloco) : ('savings.turnOnAddon' | transloco) }}
               </button>
             } @else if (!isBudget(sel())) {
               <button uiButton="secondary" type="button" [busy]="act.busy()" (click)="disable()">
-                Wyłącz dodatek
+                {{ 'savings.turnOffAddon' | transloco }}
               </button>
             }
           </ui-actions>
         }
 
-        <ui-details label="Dla kogo i co się zmieni">
+        <ui-details [label]="'savings.whoAndWhat' | transloco">
           <p>{{ info().forWho }}</p>
           <ul>
             @for (c of info().changes; track c) {
@@ -286,8 +360,7 @@
             }
           </ul>
           <p>
-            Pieniądze nigdzie się nie przenoszą: metoda to sposób liczenia na tych samych transakcjach. Zmiana
-            metody niczego nie usuwa.
+            {{ 'savings.nothingMoves' | transloco }}
           </p>
         </ui-details>
       </ui-card>
@@ -298,23 +371,25 @@
 </div>
 
 @if (canWrite()) {
-  <ui-dialog [heading]="'Włączyć ' + info().name + '?'" [(open)]="confirming">
+  <ui-dialog [heading]="'savings.turnOnMethod' | transloco: { name: info().name }" [(open)]="confirming">
     <div class="stack tight">
       <p>
-        {{ info().name }} zastąpi metodę „{{ enabledNames()[0] }}” od razu, także na Pulpicie i w Raportach.
+        {{ 'savings.replacesNow' | transloco: { name: info().name, enabledNames: enabledNames()[0] } }}
         @if (sel() === 'envelopes') {
-          Koperty wrócą z tymi samymi planami.
+          {{ 'savings.envelopesReturn' | transloco }}
         } @else {
-          Koperty i ich plany zostaną bez zmian; możesz do nich wrócić w każdej chwili.
+          {{ 'savings.envelopesStay' | transloco }}
         }
       </p>
       @if (act.message()) {
         <ui-notice kind="error">{{ act.message() }}</ui-notice>
       }
       <ui-actions>
-        <button uiButton="secondary" type="button" (click)="confirming.set(false)">Zostaw obecną</button>
+        <button uiButton="secondary" type="button" (click)="confirming.set(false)">
+          {{ 'savings.keepCurrent' | transloco }}
+        </button>
         <button uiButton type="button" [busy]="act.busy()" (click)="switchBudget()">
-          Tak, włącz {{ info().name }}
+          {{ 'savings.yesTurnOn' | transloco: { name: info().name } }}
         </button>
       </ui-actions>
     </div>

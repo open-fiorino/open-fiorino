@@ -15,28 +15,37 @@ import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Check, Dialog, Field, Form, longMonth, Segmented, UiInput } from '../../ui';
 import { type BufferView, type EnvelopeView, type Group, GROUPS } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** New envelope, or a change of name, group, plan and categories. */
 @Component({
   selector: 'app-envelope-form',
-  imports: [Actions, Button, Check, Dialog, Field, Form, FormsModule, Segmented, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Check, Dialog, Field, Form, FormsModule, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog [heading]="envelope() ? 'Zmień kopertę' : 'Nowa koperta'" [(open)]="open">
+    <ui-dialog
+      [heading]="envelope() ? ('envelopes.edit' | transloco) : ('envelopes.new' | transloco)"
+      [(open)]="open"
+    >
       <form [uiForm]="form" (submitted)="save()">
         <div class="form-grid">
-          <ui-field label="Nazwa"
+          <ui-field [label]="'common.name' | transloco"
             ><input uiInput name="name" required maxlength="40" [(ngModel)]="name"
           /></ui-field>
-          <ui-field label="Dla kogo">
+          <ui-field [label]="'envelopes.forWhom' | transloco">
             <select uiInput name="userId" [(ngModel)]="userId">
-              <option [ngValue]="null">Cały dom</option>
+              <option [ngValue]="null">{{ 'common.wholeHousehold' | transloco }}</option>
               @for (p of people(); track p.id) {
                 <option [ngValue]="p.id">{{ p.name }}</option>
               }
             </select>
           </ui-field>
-          <ui-field label="Plan" suffix="zł" [hint]="'na ' + monthLabel()">
+          <ui-field
+            [label]="'common.plan' | transloco"
+            [suffix]="'common.currency' | transloco"
+            [hint]="'envelopes.inMonth' | transloco: { monthLabel: monthLabel() }"
+          >
             <input
               uiInput
               name="plan"
@@ -51,15 +60,15 @@ import { type BufferView, type EnvelopeView, type Group, GROUPS } from './model'
         </div>
         @if (canMarkBuffer()) {
           <ui-check
-            label="To jest Bufor"
-            hint="Na niespodzianki i przekroczenia. Liczymy go osobno, bez kategorii, i sam przechodzi na kolejny miesiąc."
+            [label]="'envelopes.thisIsBuffer' | transloco"
+            [hint]="'envelopes.bufferExplained' | transloco"
             [(checked)]="buffer"
           />
         }
         @if (!buffer()) {
-          <ui-segmented label="Grupa" [options]="groups" [(value)]="group" />
+          <ui-segmented [label]="'envelopes.group' | transloco" [options]="groups" [(value)]="group" />
           <fieldset>
-            <legend>Kategorie, które liczą się do koperty</legend>
+            <legend>{{ 'envelopes.categories' | transloco }}</legend>
             <div class="checks">
               @for (c of free(); track c.id) {
                 <ui-check
@@ -68,19 +77,19 @@ import { type BufferView, type EnvelopeView, type Group, GROUPS } from './model'
                   (checkedChange)="toggle(c.id, $event)"
                 />
               } @empty {
-                <p class="meta">Wszystkie kategorie są już w kopertach.</p>
+                <p class="meta">{{ 'envelopes.allTaken' | transloco }}</p>
               }
             </div>
             @if (taken().length) {
               <p class="meta">
-                Już w innych kopertach: {{ taken().join(', ') }}. Kategoria należy do jednej koperty.
+                {{ 'envelopes.takenBy' | transloco: { names: taken().join(', ') } }}
               </p>
             }
           </fieldset>
         }
         <ui-actions
           ><button uiButton [busy]="form.busy()">
-            {{ envelope() ? 'Zapisz' : 'Dodaj kopertę' }}
+            {{ envelope() ? ('common.save' | transloco) : ('envelopes.add' | transloco) }}
           </button></ui-actions
         >
       </form>
@@ -193,6 +202,6 @@ export class EnvelopeForm {
     );
     if (!ok) return;
     this.open.set(false);
-    this.saved.emit(e ? 'Koperta zapisana.' : `Koperta ${body.name.trim()} dodana.`);
+    this.saved.emit(e ? tr('envelopes.saved') : tr('envelopes.added', { name: body.name.trim() }));
   }
 }

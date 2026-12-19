@@ -12,11 +12,13 @@ import { OperationPanel } from './operation-panel';
 import { PriceSourceDialog } from './price-source-dialog';
 import { MONEY } from './model';
 import { InvestmentsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Frame of the section: its title, tabs and picked accounts, and the windows any of its screens may open. */
 @Component({
   selector: 'app-investments-section',
   imports: [
+    TranslocoPipe,
     AccountSelect,
     AddTradeDialog,
     Button,
@@ -37,23 +39,28 @@ import { InvestmentsStore } from './store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header heading="Inwestycje" [lead]="'Stan na ' + today">
+      <ui-page-header
+        [heading]="'common.investments' | transloco"
+        [lead]="'investments.asOf' | transloco: { today: today }"
+      >
         @if (canWrite()) {
           <button uiButton="secondary" type="button" (click)="store.adding.set(true)">
-            <ui-icon name="plus" />Dodaj transakcję
+            <ui-icon name="plus" />{{ 'investments.addTransaction' | transloco }}
           </button>
-          <a uiButton routerLink="/import"><ui-icon name="import" />Wgraj plik</a>
+          <a uiButton routerLink="/import"
+            ><ui-icon name="import" />{{ 'investments.uploadFile' | transloco }}</a
+          >
         }
       </ui-page-header>
 
-      <ui-tabs label="Inwestycje" [tabs]="tabs" [query]="store.scope()" />
+      <ui-tabs [label]="'common.investments' | transloco" [tabs]="tabs" [query]="store.scope()" />
       @if (store.p()?.totals) {
         <div class="bar">
           @if (store.accounts().length > 1) {
             <app-account-select />
           }
           <ui-segmented
-            label="Waluta"
+            [label]="'investments.currency' | transloco"
             [options]="currencies"
             [value]="store.money()"
             (valueChange)="store.pickMoney($event)"
@@ -66,13 +73,12 @@ import { InvestmentsStore } from './store';
       }
       @if (store.p(); as p) {
         @if (p.syncing) {
-          <ui-notice>Pobieram historyczne ceny i kursy walut. Liczby uzupełnią się same za chwilę.</ui-notice>
+          <ui-notice>{{ 'investments.loadingPrices' | transloco }}</ui-notice>
         }
         @if (p.incomplete.length) {
           <ui-notice kind="warning">
-            Historia jest niepełna: sprzedaży <strong>{{ p.incomplete.join(', ') }}</strong> jest więcej niż
-            zakupów. Wgraj eksport od początku konta albo dopisz brakujące zakupy, bo bez nich wynik tych
-            walorów jest zaniżony.
+            {{ 'investments.incompleteHistory' | transloco }} <strong>{{ p.incomplete.join(', ') }}</strong>
+            {{ 'investments.incompleteHistoryText' | transloco }}
           </ui-notice>
         }
         @if (p.totals || standalone()) {
@@ -81,17 +87,15 @@ import { InvestmentsStore } from './store';
           <ui-card>
             <ui-empty
               icon="chart"
-              heading="Zobacz, kiedy portfel zarabiał, a kiedy tracił"
+              [heading]="'investments.emptyHeading' | transloco"
               [text]="
-                canWrite()
-                  ? 'Wgraj historię rachunku od maklera albo dopisz transakcje ręcznie. Pobierzemy dawne ceny akcji i pokażemy wynik dzień po dniu, razem z każdym zakupem.'
-                  : 'Wynik dzień po dniu pojawi się tutaj, gdy w portfelu będą transakcje.'
+                canWrite() ? ('investments.emptyText' | transloco) : ('investments.emptyViewer' | transloco)
               "
             >
               @if (canWrite()) {
-                <a uiButton routerLink="/import">Wgraj plik od maklera</a>
+                <a uiButton routerLink="/import">{{ 'investments.uploadBrokerFile' | transloco }}</a>
                 <button uiButton="secondary" type="button" (click)="store.adding.set(true)">
-                  Dodaj transakcję ręcznie
+                  {{ 'investments.addManually' | transloco }}
                 </button>
               }
             </ui-empty>

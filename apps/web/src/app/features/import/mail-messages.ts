@@ -32,6 +32,8 @@ import {
 } from '../../ui';
 import type { Mailbox } from './mail-box';
 import { debounce } from '../../core/debounce';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 type Status = 'imported' | 'duplicate' | 'password' | 'unrecognized' | 'skipped' | 'rejected' | 'failed';
 interface Message {
@@ -45,19 +47,20 @@ interface Message {
 }
 
 const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' | 'err' }> = {
-  imported: { label: 'Dopisano', kind: 'ok' },
-  duplicate: { label: 'Już było', kind: 'neutral' },
-  password: { label: 'Czeka na hasło', kind: 'warn' },
-  unrecognized: { label: 'Nie rozpoznano', kind: 'warn' },
-  skipped: { label: 'Pominięty', kind: 'neutral' },
-  rejected: { label: 'Odrzucony', kind: 'err' },
-  failed: { label: 'Błąd', kind: 'err' },
+  imported: { label: tr('import.statusImported'), kind: 'ok' },
+  duplicate: { label: tr('import.statusDuplicate'), kind: 'neutral' },
+  password: { label: tr('import.statusPassword'), kind: 'warn' },
+  unrecognized: { label: tr('import.statusUnknown'), kind: 'warn' },
+  skipped: { label: tr('import.statusSkipped'), kind: 'neutral' },
+  rejected: { label: tr('import.statusRejected'), kind: 'err' },
+  failed: { label: tr('import.statusFailed'), kind: 'err' },
 };
 
 /** Mails read from the folder, with what became of each; "Sprawdź teraz" reads new ones. */
 @Component({
   selector: 'app-mail-messages',
   imports: [
+    TranslocoPipe,
     Actions,
     Button,
     Card,
@@ -76,24 +79,26 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Skrzynka importu" [lead]="checked()">
+    <ui-card [heading]="'import.importMailbox' | transloco" [lead]="checked()">
       <form class="inline" [uiForm]="form" (submitted)="check()">
-        <ui-actions><button uiButton [busy]="form.busy()">Sprawdź teraz</button></ui-actions>
+        <ui-actions
+          ><button uiButton [busy]="form.busy()">{{ 'import.checkNow' | transloco }}</button></ui-actions
+        >
       </form>
       @if (mailbox().lastError; as e) {
-        <ui-notice kind="warning">Ostatnie sprawdzenie się nie udało: {{ e }}</ui-notice>
+        <ui-notice kind="warning">{{ 'import.lastCheckFailed' | transloco: { e: e } }}</ui-notice>
       }
       @if (!blank()) {
         <ui-filter-bar
-          label="Szukaj maili"
+          [label]="'import.searchMail' | transloco"
           [(text)]="text"
           [(open)]="advanced"
           [active]="filters().status ? 1 : 0"
           (cleared)="setStatus('')"
         >
-          <ui-field label="Status">
+          <ui-field [label]="'import.status' | transloco">
             <select uiInput [ngModel]="filters().status" (ngModelChange)="setStatus($event)">
-              <option value="">Wszystkie</option>
+              <option value="">{{ 'common.all' | transloco }}</option>
               @for (s of statuses; track s[0]) {
                 <option [value]="s[0]">{{ s[1].label }}</option>
               }
@@ -110,10 +115,10 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Mail</th>
-                  <th scope="col">Wysłany</th>
-                  <th scope="col">Załączniki</th>
-                  <th scope="col">Status</th>
+                  <th scope="col">{{ 'import.mail' | transloco }}</th>
+                  <th scope="col">{{ 'import.sentAt' | transloco }}</th>
+                  <th scope="col">{{ 'import.attachments' | transloco }}</th>
+                  <th scope="col">{{ 'import.status' | transloco }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -121,14 +126,16 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
                   <tr>
                     <th scope="row" class="lead">
                       {{ m.sender }}
-                      <span class="sub">{{ m.subject || '(bez tematu)' }}</span>
+                      <span class="sub">{{ m.subject || ('import.noSubject' | transloco) }}</span>
                       @if (m.reason) {
                         <span class="sub">{{ m.reason }}</span>
                       }
                       <span class="sub phone-only">{{ m.sentAt | day }}</span>
                     </th>
-                    <td data-label="Wysłany" class="nowrap">{{ m.sentAt | day }}</td>
-                    <td data-label="Załączniki" class="files">{{ files(m) }}</td>
+                    <td [attr.data-label]="'import.sentAt' | transloco" class="nowrap">
+                      {{ m.sentAt | day }}
+                    </td>
+                    <td [attr.data-label]="'import.attachments' | transloco" class="files">{{ files(m) }}</td>
                     <td class="key">
                       <ui-pill [kind]="status(m.status).kind">{{ status(m.status).label }}</ui-pill>
                     </td>
@@ -139,11 +146,15 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
           </ui-table>
           <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
         } @else if (blank()) {
-          <ui-empty icon="import" heading="Nic jeszcze nie przyszło" text="Kliknij Sprawdź teraz." />
+          <ui-empty
+            icon="import"
+            [heading]="'import.nothingYet' | transloco"
+            [text]="'import.pressCheck' | transloco"
+          />
         } @else {
-          <ui-empty icon="search" heading="Nic nie pasuje do filtrów">
+          <ui-empty icon="search" [heading]="'common.noMatch' | transloco">
             <button uiButton="secondary" type="button" (click)="text.set(''); setStatus('')">
-              Wyczyść filtry
+              {{ 'common.clearFilters' | transloco }}
             </button>
           </ui-empty>
         }
@@ -186,7 +197,7 @@ export class MailMessages {
   );
   protected readonly checked = computed(() => {
     const at = this.mailbox().checkedAt;
-    return at ? `Sprawdzono ${shortDay(at)}.` : 'Jeszcze nie sprawdzono.';
+    return at ? tr('import.checkedAt', { at: shortDay(at) }) : tr('import.neverChecked');
   });
 
   constructor() {
@@ -211,9 +222,14 @@ export class MailMessages {
     this.form.success.set(
       !fetched
         ? imported
-          ? `Nie ma nowych maili. Dopisano operacje z ${plural(imported, 'maila', 'maili', 'maili')}, które czekały na hasło.`
-          : 'Nie ma nowych maili.'
-        : `Nowe maile: ${fetched}. ${imported ? `Operacje dopisano z ${plural(imported, 'maila', 'maili', 'maili')}.` : 'Nic z nich nie dopisano.'}`,
+          ? tr('import.importedAfterPassword', { count: plural(imported, 'import.mailCountGenitive') })
+          : tr('import.noNewMail')
+        : tr('import.newMail', {
+            fetched,
+            word: imported
+              ? tr('import.importedFrom', { count: plural(imported, 'import.mailCountGenitive') })
+              : tr('import.nothingImported'),
+          }),
     );
   }
 }

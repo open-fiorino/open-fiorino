@@ -1,4 +1,5 @@
 import { plain } from '../../ui';
+import { tr } from '../../core/i18n';
 
 export interface Question {
   q: string;
@@ -8,60 +9,60 @@ export interface Question {
 /** Questions and answers of the help; they say what the app does today, so change them with it. */
 export const HELP: Question[] = [
   {
-    q: 'Czy Bilans ma dostęp do mojego konta w banku?',
-    a: 'Nie. Bilans nie zna haseł do banku i nie zleca przelewów. Dane pochodzą z plików wgranych w Imporcie, z wpisów ręcznych i, gdy podłączysz skrzynkę, z załączników z jednego jej folderu, czytanych tylko do odczytu.',
+    q: tr('settings.helpBankQ'),
+    a: tr('settings.helpBankA'),
   },
   {
-    q: 'Jak wgrać wyciąg z banku albo historię od maklera?',
-    a: 'Otwórz Import i wybierz plik: wyciąg CSV z jednego z sześciu banków, MT940 albo dowolny CSV ze wskazaniem kolumn; od maklera plik, który Import rozpozna sam (np. XTB), albo dowolny CSV ze wskazaniem kolumn. Ponowne wgranie tego samego pliku niczego nie dubluje.',
+    q: tr('settings.helpImportQ'),
+    a: tr('settings.helpImportA'),
   },
   {
-    q: 'Gdzie wpisać hasło do PDF z potwierdzeniem?',
-    a: 'W Imporcie, w karcie „Sejf haseł do PDF”. Hasła są szyfrowane, nie wracają do przeglądarki i nie trafiają do eksportu. Sejf działa, gdy administrator ustawi klucz BILANS_SECRET_KEY.',
+    q: tr('settings.helpPdfQ'),
+    a: tr('settings.helpPdfA'),
   },
   {
-    q: 'Jak przypisać wydatek do koperty?',
-    a: 'Koperta zbiera wydatki z wybranych kategorii. Nadaj wydatkowi kategorię w Transakcjach albo zapisz regułę „zawsze tak”, a w Kopertach przypisz tę kategorię do koperty.',
+    q: tr('settings.helpEnvelopeQ'),
+    a: tr('settings.helpEnvelopeA'),
   },
   {
-    q: 'Co zrobić, gdy koperta jest ponad plan?',
-    a: 'W Kopertach użyj „Dołóż z …”: przenosi plan z innej koperty w tym samym miesiącu, więc suma planu się nie zmienia.',
+    q: tr('settings.helpOverPlanQ'),
+    a: tr('settings.helpOverPlanA'),
   },
   {
-    q: 'Jak ukryć prezent przed domownikiem?',
-    a: 'Otwórz wydatek w Transakcjach i w części „Kto widzi” wybierz osoby. Ta osoba zobaczy co miesiąc jeden wiersz „Wydatki osobiste” bez sklepu i opisu. Zakup odkryje się sam we wskazanym dniu albo gdy odkryjesz go ręcznie.',
+    q: tr('settings.helpGiftQ'),
+    a: tr('settings.helpGiftA'),
   },
   {
-    q: 'Kto widzi moje konta i transakcje?',
-    a: 'Na ekranie Domownicy ustawisz dla każdego konta i osoby: pełny podgląd, tylko saldo albo ukryte. Dziecko widzi swoje konta, a cudze najwyżej jako saldo.',
+    q: tr('settings.helpWhoSeesQ'),
+    a: tr('settings.helpWhoSeesA'),
   },
   {
-    q: 'Jak działają przypomnienia?',
-    a: 'Pokazują się w swoim dniu w karcie „Do zrobienia” na Pulpicie i jako liczba przy nazwie działu w menu. Każde można odłożyć na jutro albo zamknąć. Bilans nie wysyła maili ani powiadomień. To, o czym przypominamy, wybierasz w ustawieniach filaru (zębatka przy jego nazwie w menu), a własne dopisujesz w części Własne przypomnienia.',
+    q: tr('settings.helpRemindersQ'),
+    a: tr('settings.helpRemindersA'),
   },
   {
-    q: 'Dlaczego nie widzę przypomnienia o IKE albo racie kredytu?',
-    a: 'Przypomnienie pokazuje się tylko, gdy jego filar jest włączony: IKE, IKZE i zeznanie roczne należą do Inwestowania, stałe płatności i wyciągi do Oszczędzania, raty do Kredytów. Sprawdź też, czy ten rodzaj nie jest wyłączony.',
+    q: tr('settings.helpNoReminderQ'),
+    a: tr('settings.helpNoReminderA'),
   },
   {
-    q: 'Jak policzyć PIT-38?',
-    a: 'Włącz dodatek Podatki i otwórz ekran Podatki. Bilans liczy sprzedaże metodą FIFO po kursach NBP, odlicza straty z lat ubiegłych i porównuje wynik z PIT-8C. To wyliczenie pomocnicze, nie doradztwo podatkowe.',
+    q: tr('settings.helpTaxQ'),
+    a: tr('settings.helpTaxA'),
   },
   {
-    q: 'Jak wyłączyć część aplikacji, której nie używam?',
-    a: 'W Ustawieniach, w części „Filary i dodatki”; Podatki i Firmy w ustawieniach ich filaru. Wyłączony filar znika z menu, z Pulpitu i z przypomnień, ale dane zostają i wrócą po włączeniu.',
+    q: tr('settings.helpTurnOffQ'),
+    a: tr('settings.helpTurnOffA'),
   },
   {
-    q: 'Jak pobrać albo usunąć swoje dane?',
-    a: 'W Ustawieniach, w karcie „Twoje dane”: „Pobierz JSON” daje plik ze wszystkim, co widzisz w całości. Usunięcie konta wymaga hasła; wspólne konta zostają dla domowników.',
+    q: tr('settings.helpDataQ'),
+    a: tr('settings.helpDataA'),
   },
   {
-    q: 'Jak włączyć dwuetapowe logowanie?',
-    a: 'W Ustawieniach, w karcie „Dwuetapowe logowanie”, kliknij „Włącz”, zeskanuj kod QR aplikacją z kodami na telefonie i wpisz kod. Zapisz kody zapasowe: przydadzą się, gdy zgubisz telefon.',
+    q: tr('settings.helpTwoFactorQ'),
+    a: tr('settings.helpTwoFactorA'),
   },
   {
-    q: 'Jak połączyć Bilans z agentem AI?',
-    a: 'W Ustawieniach, w karcie „Agent AI (MCP)”, utwórz token: „Tylko odczyt” albo z prawem zapisu. Agent działa jako Ty i widzi to samo co Ty.',
+    q: tr('settings.helpAgentQ'),
+    a: tr('settings.helpAgentA'),
   },
 ];
 

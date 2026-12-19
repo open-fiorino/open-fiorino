@@ -1,8 +1,5 @@
 <div class="stack">
-  <ui-page-header
-    heading="Firmy"
-    lead="Ile można bezpiecznie wypłacić z firmy do domu i ile odłożyć na podatki, ZUS i raty."
-  />
+  <ui-page-header [heading]="'business.heading' | transloco" [lead]="'business.lead' | transloco" />
 
   @if (message()) {
     <ui-notice kind="success">{{ message() }}</ui-notice>
@@ -13,29 +10,37 @@
 
   @if (list.value(); as l) {
     @if (selected(); as b) {
-      <ui-choices label="Firmy w domu" [options]="choices()" [value]="b.id" (valueChange)="choose($event)">
+      <ui-choices
+        [label]="'business.inHousehold' | transloco"
+        [options]="choices()"
+        [value]="b.id"
+        (valueChange)="choose($event)"
+      >
         @if (l.canAdd) {
           <button uiButton="secondary" type="button" (click)="adding.set(true)">
-            <ui-icon name="plus" />Dodaj firmę
+            <ui-icon name="plus" />{{ 'business.addBusiness' | transloco }}
           </button>
         }
       </ui-choices>
 
       <p class="settings">
         <span
-          >Podatek: <strong>{{ capital(taxLabel(b)) }}</strong></span
+          >{{ 'business.taxLabel' | transloco }} <strong>{{ capital(taxLabel(b)) }}</strong></span
         >
         <span
-          >ZUS: <strong>{{ zusLabel(b.zus) }}</strong></span
+          >{{ 'business.zusLabel' | transloco }} <strong>{{ zusLabel(b.zus) }}</strong></span
         >
         <span
-          >VAT: <strong>{{ vatLabel(b.vat) }}</strong></span
+          >{{ 'business.vatLabel' | transloco }} <strong>{{ vatLabel(b.vat) }}</strong></span
         >
         <span
-          >Konto: <strong>{{ b.account ?? 'bez konta' }}</strong></span
+          >{{ 'business.accountLabel' | transloco }}
+          <strong>{{ b.account ?? ('business.withoutAccount' | transloco) }}</strong></span
         >
         @if (b.canChange) {
-          <button uiButton="link" type="button" (click)="editing.set(true)">Zmień ustawienia</button>
+          <button uiButton="link" type="button" (click)="editing.set(true)">
+            {{ 'business.changeSettings' | transloco }}
+          </button>
         }
       </p>
 
@@ -49,42 +54,49 @@
             <ui-card>
               <ui-empty
                 icon="import"
-                heading="Brak salda konta firmowego"
+                [heading]="'business.noBalance' | transloco"
                 [text]="
                   !b.canChange
-                    ? 'Bezpieczna wypłata i terminy pojawią się po wgraniu wyciągu z konta firmowego.'
+                    ? ('business.noBalanceText' | transloco)
                     : b.accountId
-                      ? 'Wgraj wyciąg z konta firmowego, a policzymy bezpieczną wypłatę i terminy.'
-                      : 'Wskaż w ustawieniach konto firmowe i wgraj jego wyciąg, a policzymy bezpieczną wypłatę i terminy.'
+                      ? ('business.uploadPrompt' | transloco)
+                      : ('business.pickAccountPrompt' | transloco)
                 "
               >
                 @if (b.canChange && !b.accountId) {
                   <button uiButton="secondary" type="button" (click)="editing.set(true)">
-                    Wskaż konto firmowe
+                    {{ 'business.pickAccount' | transloco }}
                   </button>
                 }
                 @if (b.canChange) {
-                  <a uiButton routerLink="/import">Wgraj wyciąg</a>
+                  <a uiButton routerLink="/import">{{ 'common.uploadStatement' | transloco }}</a>
                 }
               </ui-empty>
             </ui-card>
           } @else if (!f.rules) {
             <ui-notice kind="warning">
-              Stawki podatków i ZUS na {{ year() }} rok nie są jeszcze potwierdzone. Dopóki ich nie
-              sprawdzimy, nie liczymy rezerwy ani bezpiecznej wypłaty.
+              {{ 'business.ratesUnconfirmed' | transloco: { year: year() } }}
             </ui-notice>
             <ui-card>
               <ui-stats>
-                <ui-stat label="Saldo konta" [note]="d.balanceDate ? 'na ' + (d.balanceDate | day) : ''">{{
-                  d.balance | money
+                <ui-stat
+                  [label]="'business.accountBalance' | transloco"
+                  [note]="
+                    d.balanceDate
+                      ? ('business.onDay' | transloco: { balanceDate: (d.balanceDate | day) })
+                      : ''
+                  "
+                  >{{ d.balance | money }}</ui-stat
+                >
+                <ui-stat [label]="'business.payoutHome' | transloco" [note]="inMonth(d.month)">{{
+                  d.payout | money
                 }}</ui-stat>
-                <ui-stat label="Wypłata do domu" [note]="inMonth(d.month)">{{ d.payout | money }}</ui-stat>
               </ui-stats>
             </ui-card>
           } @else {
             <ui-card>
               <section class="hero" aria-labelledby="safe-heading">
-                <h2 id="safe-heading">Możesz bezpiecznie wypłacić</h2>
+                <h2 id="safe-heading">{{ 'business.safePayout' | transloco }}</h2>
                 <strong class="amount num">{{ (f.safe! > 0 ? f.safe : 0) | money }}</strong>
                 <p class="fits" [class]="payoutTone()">
                   @if (payoutTone() !== 'none') {
@@ -93,41 +105,53 @@
                   {{ payoutLine() }}
                 </p>
               </section>
-              <ui-details label="Jak liczymy">
+              <ui-details [label]="'common.howWeCount' | transloco">
                 <dl uiFacts>
-                  <dt>Saldo konta</dt>
+                  <dt>{{ 'business.accountBalance' | transloco }}</dt>
                   <dd>{{ d.balance | money }}</dd>
                   @for (p of taxes(); track p.kind + p.date) {
                     <dt>{{ dueName(p) }}</dt>
                     <dd>{{ -p.amount | money }}</dd>
                   }
-                  <dt>Rezerwa na 2 miesiące kosztów firmy</dt>
+                  <dt>{{ 'business.costReserve' | transloco }}</dt>
                   <dd>{{ -(f.buffer ?? 0) | money }}</dd>
-                  <dt class="total">{{ f.safe! < 0 ? 'Brakuje' : 'Możesz bezpiecznie wypłacić' }}</dt>
+                  <dt class="total">
+                    {{ f.safe! < 0 ? ('business.short' | transloco) : ('business.safePayout' | transloco) }}
+                  </dt>
                   <dd class="total">{{ (f.safe! < 0 ? -f.safe! : f.safe) | money }}</dd>
                 </dl>
                 <p>
-                  Koszty miesięczne to średnia wydatków firmy z 3 poprzednich miesięcy razem ze składkami ZUS.
-                  Wypłaty do domu nie są kosztem.
+                  {{ 'business.costsExplained' | transloco }}
                 </p>
               </ui-details>
             </ui-card>
 
             <ui-card>
               <ui-stats>
-                <ui-stat label="Saldo konta" [note]="d.balanceDate ? 'na ' + (d.balanceDate | day) : ''">{{
-                  d.balance | money
+                <ui-stat
+                  [label]="'business.accountBalance' | transloco"
+                  [note]="
+                    d.balanceDate
+                      ? ('business.onDay' | transloco: { balanceDate: (d.balanceDate | day) })
+                      : ''
+                  "
+                  >{{ d.balance | money }}</ui-stat
+                >
+                <ui-stat [label]="'business.setAside' | transloco">{{ f.reserve | money }}</ui-stat>
+                <ui-stat [label]="'business.monthlyCosts' | transloco">{{ f.costs | money }}</ui-stat>
+                <ui-stat [label]="'business.payoutHome' | transloco" [note]="inMonth(d.month)">{{
+                  d.payout | money
                 }}</ui-stat>
-                <ui-stat label="Odłożone na podatki i ZUS">{{ f.reserve | money }}</ui-stat>
-                <ui-stat label="Koszty miesięczne">{{ f.costs | money }}</ui-stat>
-                <ui-stat label="Wypłata do domu" [note]="inMonth(d.month)">{{ d.payout | money }}</ui-stat>
               </ui-stats>
             </ui-card>
           }
 
           <div class="two">
             @if (d.balance !== null && f.rules) {
-              <ui-card heading="Terminy płatności" [lead]="f.payments.length ? 'Razem ' + dueTotal() : ''">
+              <ui-card
+                [heading]="'business.dueDates' | transloco"
+                [lead]="f.payments.length ? ('business.totalDue' | transloco: { dueTotal: dueTotal() }) : ''"
+              >
                 @if (f.payments.length) {
                   <ul class="due">
                     @for (p of f.payments; track p.kind + p.date + p.name) {
@@ -144,19 +168,25 @@
                         <span class="sum">
                           <strong class="num">{{ p.amount | money }}</strong>
                           @if (p.covered) {
-                            <span class="state ok"><ui-icon name="check" [size]="14" />już odłożone</span>
+                            <span class="state ok"
+                              ><ui-icon name="check" [size]="14" />{{
+                                'business.alreadySetAside' | transloco
+                              }}</span
+                            >
                           } @else {
-                            <span class="state err">brakuje {{ p.missing | money }}</span>
+                            <span class="state err">{{
+                              'business.missingAmount' | transloco: { missing: (p.missing | money) }
+                            }}</span>
                           }
                         </span>
                       </li>
                     }
                   </ul>
                 } @else {
-                  <p class="meta">Do końca przyszłego miesiąca nie ma nic do zapłaty.</p>
+                  <p class="meta">{{ 'business.nothingDue' | transloco }}</p>
                 }
-                <ui-details label="Skąd te stawki">
-                  <p>Stawki i terminy na {{ f.rules.year }} rok sprawdziliśmy na stronach urzędów:</p>
+                <ui-details [label]="'business.ratesSource' | transloco">
+                  <p>{{ 'business.ratesChecked' | transloco: { year: f.rules.year } }}</p>
                   <ul class="sources">
                     @for (s of f.rules.sources; track s.rule) {
                       <li>
@@ -171,8 +201,8 @@
 
             @if (f.leases.length || b.canChange) {
               <ui-card
-                heading="Leasing"
-                [lead]="f.leases.length ? '' : 'Raty leasingu dojdą do terminów płatności.'"
+                [heading]="'business.lease' | transloco"
+                [lead]="f.leases.length ? '' : ('business.leaseLead' | transloco)"
               >
                 @if (b.canChange) {
                   <button
@@ -182,7 +212,7 @@
                     type="button"
                     (click)="addingLease.set(true)"
                   >
-                    <ui-icon name="plus" />Dodaj leasing
+                    <ui-icon name="plus" />{{ 'business.addLease' | transloco }}
                   </button>
                 }
                 @for (x of f.leases; track x.id) {
@@ -199,26 +229,28 @@
           </div>
 
           @if (history(); as h) {
-            <ui-card [heading]="h.heading" lead="Ostatnie sześć miesięcy, przychód bez VAT">
+            <ui-card [heading]="h.heading" [lead]="'business.sixMonthsNoVat' | transloco">
               <ui-bar-chart
-                label="Przychód netto i wypłaty do domu w ostatnich sześciu miesiącach"
+                [label]="'business.chartLabel' | transloco"
                 [bars]="h.bars"
-                valueName="przychód netto"
-                partName="wypłata do domu"
+                [valueName]="'business.netIncomeInline' | transloco"
+                [partName]="'business.payoutInline' | transloco"
                 [height]="200"
               />
               <ui-legend [items]="historyLegend" />
-              <ui-details label="Miesiąc po miesiącu">
+              <ui-details [label]="'business.monthByMonth' | transloco">
                 <ui-table>
                   <table>
                     <caption class="visually-hidden">
-                      Przychód netto i wypłaty do domu
+                      {{
+                        'business.netIncomeAndPayouts' | transloco
+                      }}
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">Miesiąc</th>
-                        <th scope="col" class="right">Przychód netto</th>
-                        <th scope="col" class="right">Wypłata do domu</th>
+                        <th scope="col">{{ 'common.month' | transloco }}</th>
+                        <th scope="col" class="right">{{ 'business.netIncome' | transloco }}</th>
+                        <th scope="col" class="right">{{ 'business.payoutHome' | transloco }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -226,29 +258,36 @@
                         <tr>
                           <th scope="row" class="lead">{{ longMonth(m.month) }}</th>
                           @if (m.revenue === null) {
-                            <td class="meta" colspan="2" data-label="Dane">brak danych</td>
+                            <td class="meta" colspan="2" data-label="Dane">
+                              {{ 'common.noData' | transloco }}
+                            </td>
                           } @else {
-                            <td class="right num nowrap" data-label="Przychód netto">
+                            <td class="right num nowrap" [attr.data-label]="'business.netIncome' | transloco">
                               {{ m.revenue | money }}
                             </td>
-                            <td class="right num nowrap" data-label="Wypłata do domu">
+                            <td
+                              class="right num nowrap"
+                              [attr.data-label]="'business.payoutHome' | transloco"
+                            >
                               {{ m.payouts | money }}
                             </td>
                           }
                         </tr>
                       }
                       <tr class="total">
-                        <th scope="row" class="lead">Razem</th>
-                        <td class="right num nowrap" data-label="Przychód netto">{{ h.revenue | money }}</td>
-                        <td class="right num nowrap" data-label="Wypłata do domu">{{ h.payouts | money }}</td>
+                        <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                        <td class="right num nowrap" [attr.data-label]="'business.netIncome' | transloco">
+                          {{ h.revenue | money }}
+                        </td>
+                        <td class="right num nowrap" [attr.data-label]="'business.payoutHome' | transloco">
+                          {{ h.payouts | money }}
+                        </td>
                       </tr>
                     </tbody>
                   </table>
                 </ui-table>
                 <p>
-                  Przychód to wpływy na konto firmowe, przy VAT czynnym bez 23% VAT. Wypłata do domu to
-                  przelew z konta firmowego na konto domu. Miesiące bez potwierdzonej stawki VAT nie wchodzą
-                  do udziału.
+                  {{ 'business.incomeExplained' | transloco }}
                 </p>
               </ui-details>
             </ui-card>
@@ -256,14 +295,19 @@
         } @else {
           <ui-card>
             <ui-stats>
-              <ui-stat label="Saldo konta" [note]="d.balanceDate ? 'na ' + (d.balanceDate | day) : ''">{{
-                d.balance | money
+              <ui-stat
+                [label]="'business.accountBalance' | transloco"
+                [note]="
+                  d.balanceDate ? ('business.onDay' | transloco: { balanceDate: (d.balanceDate | day) }) : ''
+                "
+                >{{ d.balance | money }}</ui-stat
+              >
+              <ui-stat [label]="'business.payoutHome' | transloco" [note]="inMonth(d.month)">{{
+                d.payout | money
               }}</ui-stat>
-              <ui-stat label="Wypłata do domu" [note]="inMonth(d.month)">{{ d.payout | money }}</ui-stat>
             </ui-stats>
             <p class="meta">
-              {{ b.owner }} udostępnia tylko saldo konta firmy. Rezerwy na podatki, terminów i leasingu tu nie
-              ma.
+              {{ 'business.balanceOnly' | transloco: { owner: b.owner } }}
             </p>
           </ui-card>
         }
@@ -274,16 +318,12 @@
       <ui-card>
         <ui-empty
           icon="briefcase"
-          heading="Nie ma jeszcze firmy"
-          [text]="
-            l.canAdd
-              ? 'Dodaj jednoosobową działalność i wskaż jej konto. Policzymy, ile można bezpiecznie wypłacić do domu, ile odłożyć na podatki i ZUS i kiedy je zapłacić.'
-              : 'Gdy w domu pojawi się firma, będzie tu bezpieczna wypłata, rezerwa na podatki i ZUS oraz terminy płatności.'
-          "
+          [heading]="'business.none' | transloco"
+          [text]="l.canAdd ? ('business.noneText' | transloco) : ('business.noneViewer' | transloco)"
         >
           @if (l.canAdd) {
             <button uiButton type="button" (click)="adding.set(true)">
-              <ui-icon name="plus" />Dodaj firmę
+              <ui-icon name="plus" />{{ 'business.addBusiness' | transloco }}
             </button>
           }
         </ui-empty>

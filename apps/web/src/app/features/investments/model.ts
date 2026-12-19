@@ -1,9 +1,10 @@
 import type { ChartMarker, IconName, Option } from '../../ui';
 import { money, plural, quantity } from '../../ui';
+import { tr } from '../../core/i18n';
 
 export type Wrapper = 'regular' | 'ike' | 'ikze' | 'oki' | 'ppk';
 export const WRAPPERS: Option<Wrapper>[] = [
-  { value: 'regular', label: 'Zwykły rachunek' },
+  { value: 'regular', label: tr('investments.accountRegular') },
   { value: 'ike', label: 'IKE' },
   { value: 'ikze', label: 'IKZE' },
   { value: 'oki', label: 'OKI' },
@@ -98,7 +99,7 @@ export interface Holding {
 /** `original`: each share in the currency it is quoted in, sums in zloty. */
 export type Money = 'original' | 'PLN' | 'USD' | 'EUR';
 export const MONEY: { value: Money; label: string }[] = [
-  { value: 'original', label: 'Oryginalna' },
+  { value: 'original', label: tr('investments.moneyOriginal') },
   { value: 'PLN', label: 'PLN' },
   { value: 'USD', label: 'USD' },
   { value: 'EUR', label: 'EUR' },
@@ -214,19 +215,19 @@ export type AssetClass = 'stock' | 'fund' | 'bond' | 'cash';
 export type Region = 'pl' | 'us' | 'eu' | 'em' | 'world' | 'other';
 
 export const CLASS_NAMES: Record<AssetClass, string> = {
-  stock: 'Akcje',
-  fund: 'Fundusze',
-  bond: 'Obligacje',
-  cash: 'Gotówka',
+  stock: tr('investments.classStock'),
+  fund: tr('investments.classFund'),
+  bond: tr('investments.classBond'),
+  cash: tr('investments.classCash'),
 };
 export const REGION_NAMES: Record<Region | 'unknown', string> = {
-  pl: 'Polska',
-  us: 'USA',
-  eu: 'Europa rozwinięta',
-  em: 'Rynki wschodzące',
-  world: 'Cały świat',
-  other: 'Pozostałe',
-  unknown: 'Nieznany',
+  pl: tr('investments.regionPoland'),
+  us: tr('common.countryUs'),
+  eu: tr('investments.regionDeveloped'),
+  em: tr('investments.regionEmerging'),
+  world: tr('investments.regionWorld'),
+  other: tr('investments.regionOther'),
+  unknown: tr('investments.regionUnknown'),
 };
 
 export interface MixInstrument {
@@ -292,13 +293,13 @@ export const openShareAt = (s: Series, i: number) => (s.cost[i] > 0 ? profitAt(s
 
 export type Range = '7d' | '1m' | '6m' | 'ytd' | '1y' | '5y' | 'all';
 export const RANGES: Option<Range>[] = [
-  { value: '7d', label: '7 dni' },
-  { value: '1m', label: '1 mies.' },
-  { value: '6m', label: '6 mies.' },
-  { value: 'ytd', label: 'Ten rok' },
-  { value: '1y', label: 'Rok' },
-  { value: '5y', label: '5 lat' },
-  { value: 'all', label: 'Całość' },
+  { value: '7d', label: tr('investments.range7d') },
+  { value: '1m', label: tr('investments.range1m') },
+  { value: '6m', label: tr('investments.range6m') },
+  { value: 'ytd', label: tr('investments.rangeYear') },
+  { value: '1y', label: tr('common.year') },
+  { value: '5y', label: tr('investments.range5y') },
+  { value: 'all', label: tr('investments.rangeAll') },
 ];
 
 /** First index of the series that belongs to the range. */
@@ -318,13 +319,20 @@ export function rangeStart(dates: string[], range: Range): number {
 }
 
 export function markerOf(t: Trade, withSymbol: boolean, currency = 'PLN'): ChartMarker {
-  const what = `${quantity(t.quantity)} szt.${withSymbol ? ` ${t.symbol}` : ''} za ${money(t.amount, { digits: 0, currency })}`;
-  const result = t.result === null ? '' : `, wynik ${money(t.result, { digits: 0, sign: true, currency })}`;
+  const what = tr('investments.sharesFor', {
+    quantity: quantity(t.quantity),
+    more: withSymbol ? ` ${t.symbol}` : '',
+    amount: money(t.amount, { digits: 0, currency }),
+  });
+  const result =
+    t.result === null
+      ? ''
+      : tr('investments.resultPart', { result: money(t.result, { digits: 0, sign: true, currency }) });
   return {
     date: t.date,
     kind: t.type,
     amount: t.amount,
-    text: `${t.type === 'buy' ? 'Zakup' : 'Sprzedaż'}: ${what}${result}`,
+    text: `${t.type === 'buy' ? tr('investments.buy') : tr('investments.sell')}: ${what}${result}`,
   };
 }
 
@@ -350,14 +358,14 @@ export function byYear(s: Series, mode: Mode): YearRow[] {
 
 export function lasting(from: string, to: string): string {
   const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
-  if (days < 60) return plural(days, 'dzień', 'dni', 'dni');
+  if (days < 60) return plural(days, 'common.dayCount');
   const months = Math.round(days / 30.44);
-  if (months < 24) return plural(months, 'miesiąc', 'miesiące', 'miesięcy');
+  if (months < 24) return plural(months, 'common.monthCount');
   const years = Math.floor(months / 12);
   const rest = months % 12;
   return (
-    plural(years, 'rok', 'lata', 'lat') +
-    (rest ? ` i ${plural(rest, 'miesiąc', 'miesiące', 'miesięcy')}` : '')
+    plural(years, 'investments.yearCount') +
+    (rest ? tr('investments.andMonths', { count: plural(rest, 'common.monthCount') }) : '')
   );
 }
 
@@ -376,17 +384,17 @@ export type OperationType =
 export type OperationSource = 'file' | 'manual' | 'mcp' | 'mail';
 
 export const OPERATION_NAMES: Record<OperationType, string> = {
-  buy: 'Zakup',
-  sell: 'Sprzedaż',
-  dividend: 'Dywidenda',
-  tax: 'Podatek',
-  fee: 'Opłata',
-  interest: 'Odsetki',
-  deposit: 'Wpłata',
-  withdrawal: 'Wypłata',
+  buy: tr('investments.buy'),
+  sell: tr('investments.sell'),
+  dividend: tr('investments.dividend'),
+  tax: tr('investments.tax'),
+  fee: tr('investments.feeName'),
+  interest: tr('common.interest'),
+  deposit: tr('investments.depositName'),
+  withdrawal: tr('investments.withdrawalName'),
   cfd: 'CFD',
-  other: 'Inna',
-  value: 'Wartość rachunku',
+  other: tr('investments.otherOperation'),
+  value: tr('investments.accountValueName'),
 };
 export const OPERATION_ICONS: Record<OperationType, IconName> = {
   buy: 'plus',
@@ -402,10 +410,10 @@ export const OPERATION_ICONS: Record<OperationType, IconName> = {
   value: 'chart',
 };
 export const SOURCE_NAMES: Record<OperationSource, string> = {
-  file: 'Plik od maklera',
-  manual: 'Dodane ręcznie',
-  mcp: 'Dodane przez agenta',
-  mail: 'Z maila',
+  file: tr('investments.sourceFile'),
+  manual: tr('investments.sourceManual'),
+  mcp: tr('investments.sourceAgent'),
+  mail: tr('investments.sourceMail'),
 };
 
 /** A row of the list of operations. */

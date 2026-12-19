@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Button, money, plural, shortDay } from '../../ui';
 import { lasting, type Period } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** The story of the chart in words: when the result was above zero, when below, and what was bought then. */
 @Component({
   selector: 'app-periods-list',
-  imports: [Button],
+  imports: [TranslocoPipe, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="strip" aria-hidden="true">
@@ -31,10 +33,10 @@ import { lasting, type Period } from './model';
             uiButton="link"
             [small]="true"
             type="button"
-            [attr.aria-label]="'Pokaż na wykresie: ' + r.dates"
+            [attr.aria-label]="'investments.showOnChart' | transloco: { dates: r.dates }"
             (click)="show.emit(r.period)"
           >
-            Pokaż
+            {{ 'investments.show' | transloco }}
           </button>
         </li>
       }
@@ -115,18 +117,24 @@ export class PeriodsList {
       const now = i === all.length - 1;
       const moves = [
         p.buys
-          ? `${plural(p.buys, 'zakup', 'zakupy', 'zakupów')} za ${money(p.buysAmount, { digits: 0, currency })}`
+          ? tr('investments.buysFor', {
+              count: plural(p.buys, 'investments.buyCount'),
+              buysAmount: money(p.buysAmount, { digits: 0, currency }),
+            })
           : '',
-        p.sells ? plural(p.sells, 'sprzedaż', 'sprzedaże', 'sprzedaży') : '',
+        p.sells ? plural(p.sells, 'investments.sellCount') : '',
       ].filter(Boolean);
       return {
         period: p,
         from: p.from,
         sign: p.sign,
         days: (Date.parse(p.to) - Date.parse(p.from)) / 86_400_000 + 1,
-        title: `${p.sign > 0 ? 'Na plusie' : 'Na minusie'} przez ${lasting(p.from, p.to)}`,
-        dates: `${shortDay(p.from)} – ${now ? 'dziś' : shortDay(p.to)}`,
-        peak: `${p.sign > 0 ? 'najwięcej' : 'najgorzej'} ${money(p.peak, { digits: 0, sign: true, currency })}, ${shortDay(p.peakDate)}`,
+        title: tr('investments.streak', {
+          word: p.sign > 0 ? tr('investments.inPlus') : tr('investments.inMinus'),
+          from: lasting(p.from, p.to),
+        }),
+        dates: `${shortDay(p.from)} – ${now ? tr('investments.todayInline') : shortDay(p.to)}`,
+        peak: `${p.sign > 0 ? tr('investments.mostInline') : tr('investments.leastInline')} ${money(p.peak, { digits: 0, sign: true, currency })}, ${shortDay(p.peakDate)}`,
         moves: moves.join(', '),
       };
     });

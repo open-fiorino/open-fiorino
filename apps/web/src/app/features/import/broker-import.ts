@@ -22,6 +22,8 @@ import {
 } from '../../ui';
 import { type Portfolio, WRAPPERS } from '../investments/model';
 import { type ColumnField, ColumnMap } from './column-map';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 interface Adapter {
   id: string;
@@ -71,6 +73,7 @@ const START: Mapping = { headerRows: 1, date: 0, type: 1, amount: 2 };
 @Component({
   selector: 'app-broker-import',
   imports: [
+    TranslocoPipe,
     Actions,
     Button,
     Card,
@@ -90,24 +93,27 @@ const START: Mapping = { headerRows: 1, date: 0, type: 1, amount: 2 };
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Historia rachunku od maklera">
+    <ui-card [heading]="'import.brokerHistory' | transloco">
       @if (asked(); as a) {
         <form [uiForm]="answer" (submitted)="resend()">
           <ui-notice kind="info">
             <strong>{{ a.file.name }}</strong><br />
             {{ a.question.message }}
             @if (a.question.needs === 'mapping') {
-              Potrzebne są co najmniej data, rodzaj operacji i kwota. Plik zapiszemy dopiero po wskazaniu
-              kolumn.
+              {{ 'import.mappingHint' | transloco }}
             }
           </ui-notice>
           @if (a.question.needs === 'adapter') {
-            <ui-choices label="Format pliku" [options]="candidates()" [(value)]="adapter" />
+            <ui-choices
+              [label]="'import.fileFormat' | transloco"
+              [options]="candidates()"
+              [(value)]="adapter"
+            />
           } @else {
             <app-column-map [grid]="a.question.grid" [fields]="fields" [(mapping)]="mapping">
-              <ui-field label="Rachunek" hint="Gdzie zapisać operacje z tego pliku">
+              <ui-field [label]="'import.accountLabel' | transloco" [hint]="'import.accountHint' | transloco">
                 <select uiInput name="accountId" [(ngModel)]="accountId">
-                  <option [ngValue]="null">Nowy rachunek z pliku</option>
+                  <option [ngValue]="null">{{ 'import.newAccountFromFile' | transloco }}</option>
                   @for (acc of accounts(); track acc.id) {
                     <option [ngValue]="acc.id">{{ acc.name }}</option>
                   }
@@ -116,22 +122,28 @@ const START: Mapping = { headerRows: 1, date: 0, type: 1, amount: 2 };
             </app-column-map>
           }
           <ui-actions>
-            <button uiButton [busy]="answer.busy()">Wgraj plik</button>
-            <button uiButton="link" type="button" (click)="skip()">Pomiń ten plik</button>
+            <button uiButton [busy]="answer.busy()">{{ 'import.uploadFile' | transloco }}</button>
+            <button uiButton="link" type="button" (click)="skip()">
+              {{ 'import.skipFile' | transloco }}
+            </button>
           </ui-actions>
         </form>
       } @else {
         <ui-file-drop
-          heading="Upuść tu plik albo wybierz go z dysku"
-          hint="Historia rachunku od maklera. Format rozpoznamy sami. Możesz wybrać kilka plików naraz."
+          [heading]="'import.dropFile' | transloco"
+          [hint]="'import.brokerFormats' | transloco"
           [accept]="accept()"
           [multiple]="true"
           [busy]="busy()"
           (files)="send($event)"
         />
-        <ui-field class="narrow" label="Rodzaj rachunku" hint="Wybierz ręcznie, jeśli plik tego nie mówi">
+        <ui-field
+          class="narrow"
+          [label]="'import.accountKind' | transloco"
+          [hint]="'import.accountKindHint' | transloco"
+        >
           <select uiInput [(ngModel)]="wrapper">
-            <option value="">Rozpoznaj z pliku</option>
+            <option value="">{{ 'import.detectFromFile' | transloco }}</option>
             @for (w of wrappers; track w.value) {
               <option [value]="w.value">{{ w.label }}</option>
             }
@@ -142,8 +154,16 @@ const START: Mapping = { headerRows: 1, date: 0, type: 1, amount: 2 };
         @if (o.result; as r) {
           <ui-notice kind="success">
             <strong>{{ o.file }}</strong><br />
-            {{ summary(r) }} Zakres: {{ r.dateFrom | day }} – {{ r.dateTo | day }}, rachunek
-            {{ r.accountName }}.
+            {{
+              'import.brokerResult'
+                | transloco
+                  : {
+                      summary: summary(r),
+                      dateFrom: (r.dateFrom | day),
+                      dateTo: (r.dateTo | day),
+                      accountName: r.accountName,
+                    }
+            }}
           </ui-notice>
           @for (w of r.warnings; track w) {
             <ui-notice kind="warning">{{ w }}</ui-notice>
@@ -157,42 +177,41 @@ const START: Mapping = { headerRows: 1, date: 0, type: 1, amount: 2 };
       }
       @if (done() && chartLink()) {
         <div>
-          <a uiButton routerLink="/investments"><ui-icon name="chart" />Zobacz wykres</a>
+          <a uiButton routerLink="/investments"
+            ><ui-icon name="chart" />{{ 'import.seeChart' | transloco }}</a
+          >
         </div>
       }
       @if (adapters.value(); as list) {
         <div class="formats">
-          <p class="meta">Pliki, które rozpoznajemy:</p>
+          <p class="meta">{{ 'import.knownFiles' | transloco }}</p>
           <ul>
             @for (f of list; track f.id) {
               <li>
                 <strong>{{ f.name }}</strong>&ngsp;
                 @if (!f.verified) {
-                  <ui-pill kind="warn">w testach</ui-pill>
+                  <ui-pill kind="warn">{{ 'import.inTesting' | transloco }}</ui-pill>
                 }
                 <span class="meta">{{ f.hint }}</span>
               </li>
             }
           </ul>
           <p class="meta">
-            Rachunek u innego maklera prowadzisz ręcznie w
-            <a routerLink="/investments">Inwestycjach</a> albo przez agenta (MCP) połączonego w Ustawieniach.
-            Plik w innym układzie też wgrasz: wskażesz kolumny.
+            {{ 'import.manualIn' | transloco }}
+            <a routerLink="/investments">{{ 'import.investmentsLink' | transloco }}</a>
+            {{ 'import.manualOut' | transloco }}
           </p>
         </div>
       }
-      <ui-details label="Skąd wziąć plik">
+      <ui-details [label]="'import.whereFile' | transloco">
         <p>
-          W serwisie maklera otwórz historię rachunku, wybierz zakres od początku konta i pobierz eksport
-          operacji gotówkowych. Dla IKE, IKZE i innych rachunków pobierz osobne pliki.
+          {{ 'import.whereFileText' | transloco }}
         </p>
         <p>
-          Format oznaczony „w testach” nie był jeszcze sprawdzony na prawdziwym pliku. Po wgraniu porównaj
-          saldo z tym u maklera.
+          {{ 'import.testingText' | transloco }}
         </p>
         <p>
-          Nie masz starych plików? Transakcje można dopisać ręcznie w Inwestycjach albo przez agenta
-          połączonego w Ustawieniach.
+          {{ 'import.noFilesText' | transloco }}
         </p>
       </ui-details>
     </ui-card>
@@ -246,13 +265,13 @@ export class BrokerImport {
   });
   protected readonly adapter = signal('');
   protected readonly fields: ColumnField<keyof Mapping>[] = [
-    { key: 'date', label: 'Kolumna z datą' },
-    { key: 'type', label: 'Rodzaj operacji', hint: 'Kupno, sprzedaż, wpłata, wypłata, dywidenda…' },
-    { key: 'amount', label: 'Kolumna z kwotą' },
-    { key: 'symbol', label: 'Symbol papieru', optional: true },
-    { key: 'quantity', label: 'Liczba sztuk', optional: true },
-    { key: 'price', label: 'Cena', optional: true },
-    { key: 'comment', label: 'Komentarz', optional: true },
+    { key: 'date', label: tr('import.dateColumn') },
+    { key: 'type', label: tr('import.operationKind'), hint: tr('import.operationKindHint') },
+    { key: 'amount', label: tr('import.amountColumn') },
+    { key: 'symbol', label: tr('import.symbol'), optional: true },
+    { key: 'quantity', label: tr('import.quantity'), optional: true },
+    { key: 'price', label: tr('import.price'), optional: true },
+    { key: 'comment', label: tr('import.comment'), optional: true },
   ];
   protected readonly mapping = signal<Mapping>(START);
   protected readonly portfolio = get<Portfolio>(() =>
@@ -295,8 +314,8 @@ export class BrokerImport {
   }
 
   protected summary(r: Result): string {
-    const added = `Dodane: ${plural(r.rowsNew, 'operacja', 'operacje', 'operacji')}.`;
-    return r.rowsDup ? `${added} Pominięte, bo już były: ${r.rowsDup}.` : added;
+    const added = tr('import.addedOperations', { count: plural(r.rowsNew, 'import.operationCount') });
+    return r.rowsDup ? tr('import.addedAndSkipped', { added, rowsDup: r.rowsDup }) : added;
   }
 
   private async drain() {

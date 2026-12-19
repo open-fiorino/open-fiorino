@@ -3,11 +3,13 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, DayPipe, Form, MoneyPipe, Pill } from '../../ui';
 import { cycleLabel, type Proposal } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** One payment found in transactions: accept it as a regular one or reject it for good. */
 @Component({
   selector: 'app-bill-proposal',
-  imports: [Actions, Button, DayPipe, Form, MoneyPipe, Pill],
+  imports: [TranslocoPipe, Actions, Button, DayPipe, Form, MoneyPipe, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let p = proposal();
@@ -16,23 +18,29 @@ import { cycleLabel, type Proposal } from './model';
         <strong class="name">{{ p.name }}</strong>
         <ui-pill>{{ cycle() }}</ui-pill>
         @if (p.kind === 'income') {
-          <ui-pill kind="ok">wpływ</ui-pill>
+          <ui-pill kind="ok">{{ 'bills.incomeInline' | transloco }}</ui-pill>
         }
         <strong class="amount num"
-          >{{ p.estimated ? 'ok. ' : '' }}{{ p.amount | money: (p.kind === 'income' ? 'sign' : '') }}</strong
+          >{{ p.estimated ? ('bills.approx' | transloco) : ''
+          }}{{ p.amount | money: (p.kind === 'income' ? 'sign' : '') }}</strong
         >
       </div>
       <p class="meta">
-        {{ p.account }}{{ p.category ? ', ' + p.category : '' }}. Ostatnio:
+        {{
+          'bills.proposalSource'
+            | transloco: { account: p.account, more: p.category ? ', ' + p.category : '' }
+        }}
         @for (c of p.charges; track $index; let last = $last) {
           <span class="nowrap num">{{ c.date | day }} {{ abs(c.amount) | money }}</span
           >{{ last ? '.' : ', ' }}
         }
-        Następna około {{ p.next | day }}.
+        {{ 'bills.nextAround' | transloco: { next: (p.next | day) } }}
       </p>
       <ui-actions>
-        <button uiButton [small]="true" [busy]="form.busy()">Zatwierdź</button>
-        <button uiButton="secondary" [small]="true" type="button" (click)="decide('rejected')">Odrzuć</button>
+        <button uiButton [small]="true" [busy]="form.busy()">{{ 'bills.accept' | transloco }}</button>
+        <button uiButton="secondary" [small]="true" type="button" (click)="decide('rejected')">
+          {{ 'bills.reject' | transloco }}
+        </button>
       </ui-actions>
     </form>
   `,
@@ -86,8 +94,8 @@ export class BillProposal {
     if (!(await this.form.run(() => this.api.post('bills', body)))) return;
     this.saved.emit(
       status === 'active'
-        ? `${p.name} jest na liście stałych płatności.`
-        : `${p.name} nie wróci jako propozycja.`,
+        ? tr('bills.proposalAccepted', { name: p.name })
+        : tr('bills.proposalRejected', { name: p.name }),
     );
   }
 }

@@ -1,4 +1,5 @@
 import { day, plural } from '../../ui';
+import { tr } from '../../core/i18n';
 
 export type Kind = 'idea' | 'bug' | 'question';
 export type Status = 'new' | 'planned' | 'doing' | 'done';
@@ -24,32 +25,40 @@ export interface Summary {
   private: number;
 }
 
-export const KINDS: Record<Kind, string> = { idea: 'Pomysł', bug: 'Błąd', question: 'Pytanie' };
-export const KIND_FILTER: Record<Kind, string> = { idea: 'Pomysły', bug: 'Błędy', question: 'Pytania' };
+export const KINDS: Record<Kind, string> = {
+  idea: tr('feedback.idea'),
+  bug: tr('feedback.bug'),
+  question: tr('feedback.question'),
+};
+export const KIND_FILTER: Record<Kind, string> = {
+  idea: tr('feedback.ideas'),
+  bug: tr('feedback.bugs'),
+  question: tr('feedback.questions'),
+};
 export const STATUSES: Record<Status, { label: string; tone: 'neutral' | 'warn' | 'ok' }> = {
-  new: { label: 'Nowe', tone: 'neutral' },
-  planned: { label: 'Planujemy', tone: 'neutral' },
-  doing: { label: 'W pracy', tone: 'warn' },
-  done: { label: 'Gotowe', tone: 'ok' },
+  new: { label: tr('feedback.new'), tone: 'neutral' },
+  planned: { label: tr('feedback.planned'), tone: 'neutral' },
+  doing: { label: tr('feedback.inProgress'), tone: 'warn' },
+  done: { label: tr('common.done'), tone: 'ok' },
 };
 export const TITLE_LABEL: Record<Kind, string> = {
-  idea: 'Twój pomysł w jednym zdaniu',
-  bug: 'Co nie działa?',
-  question: 'O co chcesz zapytać?',
+  idea: tr('feedback.ideaPlaceholder'),
+  bug: tr('feedback.bugPlaceholder'),
+  question: tr('feedback.questionPlaceholder'),
 };
 
 /** "przed chwilą", "3 godziny temu", "wczoraj", "5 dni temu", then the date. */
 export function ago(iso: string, now: Date): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000);
-  if (minutes < 1) return 'przed chwilą';
-  if (minutes < 60) return `${plural(minutes, 'minutę', 'minuty', 'minut')} temu`;
+  if (minutes < 1) return tr('feedback.justNow');
+  if (minutes < 60) return tr('feedback.minutesAgo', { count: plural(minutes, 'feedback.minuteCount') });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${plural(hours, 'godzinę', 'godziny', 'godzin')} temu`;
+  if (hours < 24) return tr('feedback.hoursAgo', { count: plural(hours, 'feedback.hourCount') });
   const days = Math.floor(hours / 24);
-  if (days === 1) return 'wczoraj';
-  if (days < 30) return `${plural(days, 'dzień', 'dni', 'dni')} temu`;
+  if (days === 1) return tr('feedback.yesterday');
+  if (days < 30) return tr('feedback.daysAgo', { count: plural(days, 'common.dayCount') });
   return day(iso);
 }
 
 export const voteLabel = (i: Item) =>
-  `${i.voted ? 'Cofnij głos' : 'Zagłosuj'}: ${i.title}, ${plural(i.votes, 'głos', 'głosy', 'głosów')}`;
+  `${i.voted ? tr('feedback.withdrawVote') : tr('feedback.vote')}: ${i.title}, ${plural(i.votes, 'feedback.voteCount')}`;

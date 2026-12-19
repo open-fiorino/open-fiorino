@@ -1,3 +1,5 @@
+import { tr } from '../../core/i18n';
+
 export interface Rate {
   rate: number;
   date: string;
@@ -112,10 +114,10 @@ export function defaultYear(years: TaxYear[]): number | null {
 export const cents = (xs: number[]) => xs.reduce((s, x) => s + Math.round(x * 100), 0) / 100;
 
 export const COUNTRIES: Record<string, string> = {
-  US: 'USA',
-  DE: 'Niemcy',
-  NL: 'Holandia',
-  IE: 'Irlandia',
-  UK: 'Wielka Brytania',
-  FR: 'Francja',
+  US: tr('common.countryUs'),
+  DE: tr('tax.countryGermany'),
+  NL: tr('tax.countryNetherlands'),
+  IE: tr('tax.countryIreland'),
+  UK: tr('tax.countryUk'),
+  FR: tr('tax.countryFrance'),
 };

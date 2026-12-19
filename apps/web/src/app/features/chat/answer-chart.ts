@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { BarChart, Details, Legend, type LegendItem, money, percent, Table } from '../../ui';
 import { type Chart, chartBars, chartTable } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Month sums under an answer: bars per month, the year before beside them, and the same in a table. */
 @Component({
   selector: 'app-answer-chart',
-  imports: [BarChart, Details, Legend, Table],
+  imports: [TranslocoPipe, BarChart, Details, Legend, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let c = chart();
@@ -20,7 +22,7 @@ import { type Chart, chartBars, chartTable } from './model';
       />
       <ui-legend [items]="legend()" />
     </figure>
-    <ui-details label="Tabela miesięcy">
+    <ui-details [label]="'chat.monthTable' | transloco">
       <ui-table class="compact">
         <table>
           <caption class="visually-hidden">
@@ -30,12 +32,12 @@ import { type Chart, chartBars, chartTable } from './model';
           </caption>
           <thead>
             <tr>
-              <th scope="col">Miesiąc</th>
+              <th scope="col">{{ 'common.month' | transloco }}</th>
               @for (s of c.series; track s.name) {
                 <th scope="col" class="right">{{ s.name }}</th>
               }
               @if (c.series.length > 1) {
-                <th scope="col" class="right">Różnica</th>
+                <th scope="col" class="right">{{ 'chat.difference' | transloco }}</th>
               }
             </tr>
           </thead>
@@ -56,7 +58,7 @@ import { type Chart, chartBars, chartTable } from './model';
                   </td>
                 }
                 @if (c.series.length > 1) {
-                  <td class="right" data-label="Różnica">{{ diff(r.diff) }}</td>
+                  <td class="right" [attr.data-label]="'chat.difference' | transloco">{{ diff(r.diff) }}</td>
                 }
               </tr>
             }
@@ -76,7 +78,7 @@ import { type Chart, chartBars, chartTable } from './model';
                 </td>
               }
               @if (c.series.length > 1) {
-                <td class="right" data-label="Różnica">
+                <td class="right" [attr.data-label]="'chat.difference' | transloco">
                   {{ diff(t.diff) }}
                   @if (t.change !== null) {
                     ({{ change(t.change) }})
@@ -125,13 +127,13 @@ export class AnswerChart {
   protected readonly table = computed(() => chartTable(this.chart()));
   protected readonly label = computed(() => {
     const c = this.chart();
-    return `${c.title}, ${c.series.map((s) => s.name).join(' wobec ')}`;
+    return `${c.title}, ${c.series.map((s) => s.name).join(tr('chat.versus'))}`;
   });
   protected readonly legend = computed(() => {
     const c = this.chart();
     const items: LegendItem[] = [{ kind: 'bar', label: c.series[0].name }];
     if (c.series[1]) items.push({ kind: 'muted', label: c.series[1].name });
-    if (this.bars().some((b) => b.pending)) items.push({ kind: 'hatched', label: 'w toku' });
+    if (this.bars().some((b) => b.pending)) items.push({ kind: 'hatched', label: tr('chat.inProgress') });
     return items;
   });
 

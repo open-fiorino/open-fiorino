@@ -13,23 +13,22 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
 import type { Holding } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
   selector: 'app-price-source-dialog',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Źródło cen" [(open)]="open">
+    <ui-dialog [heading]="'investments.priceSource' | transloco" [(open)]="open">
       <p>
-        Nie udało się pobrać aktualnych cen dla <strong>{{ holding()?.name }}</strong> ({{
-          holding()?.symbol
-        }}). Liczymy po ostatniej znanej cenie. Jeśli spółka zmieniła nazwę lub symbol, podaj jej symbol z
-        serwisu Yahoo Finance.
+        {{ 'investments.priceSourceIntro' | transloco }} <strong>{{ holding()?.name }}</strong>
+        {{ 'investments.priceSourceText' | transloco: { symbol: holding()?.symbol } }}
       </p>
       <form [uiForm]="form" (submitted)="save(symbol().trim() || null)">
         <ui-field
-          label="Symbol w Yahoo Finance"
-          hint="Na przykład CDR.WA dla GPW albo AAPL dla USA. Puste pole przywraca symbol automatyczny."
+          [label]="'investments.yahooSymbol' | transloco"
+          [hint]="'investments.priceSourceHint' | transloco"
         >
           <input
             uiInput
@@ -39,7 +38,11 @@ import type { Holding } from './model';
             [(ngModel)]="symbol"
           />
         </ui-field>
-        <ui-actions><button uiButton [busy]="form.busy()">Zapisz i pobierz ceny</button></ui-actions>
+        <ui-actions
+          ><button uiButton [busy]="form.busy()">
+            {{ 'investments.saveAndLoad' | transloco }}
+          </button></ui-actions
+        >
       </form>
     </ui-dialog>
   `,

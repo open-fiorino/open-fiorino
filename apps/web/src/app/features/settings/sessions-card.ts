@@ -3,6 +3,7 @@ import { Api, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Card, Form, moment, Pill, Skeleton, Table } from '../../ui';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 interface Session {
   id: number;
@@ -14,10 +15,10 @@ interface Session {
 /** Signed-in devices; one or all of them can be signed out. */
 @Component({
   selector: 'app-sessions-card',
-  imports: [Actions, Button, Card, Form, Pill, Skeleton, Table],
+  imports: [TranslocoPipe, Actions, Button, Card, Form, Pill, Skeleton, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card heading="Urządzenia" lead="Urządzenia z otwartą sesją. Nieznane wyloguj i zmień hasło.">
+    <ui-card [heading]="'settings.devices' | transloco" [lead]="'settings.devicesLead' | transloco">
       @if (sessions.isLoading() && !sessions.hasValue()) {
         <ui-skeleton />
       } @else {
@@ -25,9 +26,11 @@ interface Session {
           <table>
             <thead>
               <tr>
-                <th scope="col">Urządzenie</th>
-                <th scope="col">Zalogowano</th>
-                <th scope="col"><span class="visually-hidden">Akcje</span></th>
+                <th scope="col">{{ 'settings.device' | transloco }}</th>
+                <th scope="col">{{ 'settings.signedInAt' | transloco }}</th>
+                <th scope="col">
+                  <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -36,7 +39,7 @@ interface Session {
                   <th scope="row" class="lead">
                     {{ s.device }}
                     @if (s.current) {
-                      <ui-pill kind="ok">To urządzenie</ui-pill>
+                      <ui-pill kind="ok">{{ 'settings.thisDevice' | transloco }}</ui-pill>
                     }
                   </th>
                   <td data-label="Zalogowano">{{ when(s.createdAt) }}</td>
@@ -45,10 +48,13 @@ interface Session {
                       uiButton="secondary"
                       [small]="true"
                       type="button"
-                      [attr.aria-label]="'Wyloguj ' + s.device + ', ' + when(s.createdAt)"
+                      [attr.aria-label]="
+                        'settings.signOutDevice'
+                          | transloco: { device: s.device, createdAt: when(s.createdAt) }
+                      "
                       (click)="close(s)"
                     >
-                      Wyloguj
+                      {{ 'settings.signOut' | transloco }}
                     </button>
                   </td>
                 </tr>
@@ -59,7 +65,9 @@ interface Session {
       }
       <form [uiForm]="form" (submitted)="closeAll()">
         <ui-actions>
-          <button uiButton="danger" [busy]="form.busy()">Wyloguj wszędzie</button>
+          <button uiButton="danger" [busy]="form.busy()">
+            {{ 'settings.signOutEverywhere' | transloco }}
+          </button>
         </ui-actions>
       </form>
     </ui-card>

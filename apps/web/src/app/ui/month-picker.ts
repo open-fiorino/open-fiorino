@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, model } from '@angular/core';
 import { longMonth } from './format';
 import { Icon } from './icon';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** `YYYY-MM` with a real month. */
 export const isMonth = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
@@ -15,15 +16,15 @@ export function addMonths(month: string, n: number): string {
 /** Previous and next month around the shown one (`YYYY-MM`). */
 @Component({
   selector: 'ui-month-picker',
-  imports: [Icon],
+  imports: [TranslocoPipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div role="group" aria-label="Wybierz miesiąc">
-      <button type="button" aria-label="Poprzedni miesiąc" (click)="value.set(shift(-1))">
+    <div role="group" [attr.aria-label]="'ui.pickMonth' | transloco">
+      <button type="button" [attr.aria-label]="'ui.previousMonth' | transloco" (click)="value.set(shift(-1))">
         <ui-icon name="left" [size]="20" />
       </button>
       <span aria-live="polite">{{ label() }}</span>
-      <button type="button" aria-label="Następny miesiąc" (click)="value.set(shift(1))">
+      <button type="button" [attr.aria-label]="'ui.nextMonth' | transloco" (click)="value.set(shift(1))">
         <ui-icon name="right" [size]="20" />
       </button>
     </div>

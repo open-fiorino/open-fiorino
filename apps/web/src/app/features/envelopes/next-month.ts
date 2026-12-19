@@ -26,18 +26,20 @@ import {
   UiInput,
 } from '../../ui';
 import { type BufferView, type EnvelopeView, leftover } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 type Rest = 'keep' | 'buffer';
 
 /** The next month's plan: a copy to change, and what happens with what is left this month. */
 @Component({
   selector: 'app-next-month',
-  imports: [Actions, Button, Choices, Dialog, Form, FormsModule, MoneyPipe, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Choices, Dialog, Form, FormsModule, MoneyPipe, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog [heading]="'Plan na ' + nextLabel()" [(open)]="open">
+    <ui-dialog [heading]="'envelopes.planForMonth' | transloco: { nextLabel: nextLabel() }" [(open)]="open">
       <form [uiForm]="form" (submitted)="save()">
-        <p class="meta">Kopia planu z miesiąca {{ monthLabel() }}. Zmień kwoty, jeśli trzeba.</p>
+        <p class="meta">{{ 'envelopes.planCopyOf' | transloco: { monthLabel: monthLabel() } }}</p>
         <ul>
           @for (e of envelopes(); track e.id; let n = $index) {
             <li>
@@ -51,21 +53,30 @@ type Rest = 'keep' | 'buffer';
                 step="0.01"
                 required
                 [name]="'plan-' + e.id"
-                [attr.aria-label]="'Plan na ' + nextLabel() + ': ' + e.name"
+                [attr.aria-label]="
+                  'envelopes.planForEnvelope' | transloco: { nextLabel: nextLabel(), name: e.name }
+                "
                 [ngModel]="plans()[n]"
                 (ngModelChange)="set(n, $event)"
               />
             </li>
           }
         </ul>
-        <h3 class="num">Reszta z miesiąca {{ monthLabel() }}: {{ rest() | money }}</h3>
-        <ui-choices label="Co z resztą" [options]="options()" [(value)]="choice" />
+        <h3 class="num">
+          {{ 'envelopes.restOfMonth' | transloco: { monthLabel: monthLabel(), rest: (rest() | money) } }}
+        </h3>
+        <ui-choices [label]="'envelopes.whatWithRest' | transloco" [options]="options()" [(value)]="choice" />
         <p class="meta num">
-          Plan kopert na {{ nextLabel() }}: {{ total() | money }}. Bufor: {{ bufferNext() | money }}, liczony
-          osobno.
+          {{
+            'envelopes.nextPlanSummary'
+              | transloco
+                : { nextLabel: nextLabel(), total: (total() | money), bufferNext: (bufferNext() | money) }
+          }}
         </p>
         <ui-actions>
-          <button uiButton [busy]="form.busy()">Ustaw plan na {{ nextLabel() }}</button>
+          <button uiButton [busy]="form.busy()">
+            {{ 'envelopes.setPlanFor' | transloco: { nextLabel: nextLabel() } }}
+          </button>
         </ui-actions>
       </form>
     </ui-dialog>
@@ -117,13 +128,13 @@ export class NextMonth {
   protected readonly options = computed(() => [
     {
       value: 'keep' as Rest,
-      label: 'Zostaje w kopertach',
-      note: 'każda koperta zaczyna z tym, co jej zostało',
+      label: tr('envelopes.staysInEnvelopes'),
+      note: tr('envelopes.staysNote'),
     },
     {
       value: 'buffer' as Rest,
-      label: 'Trafia do Bufora',
-      note: `w Buforze będzie ${money(this.buffer().left + this.rest())}`,
+      label: tr('envelopes.goesToBuffer'),
+      note: tr('envelopes.bufferWillBe', { left: money(this.buffer().left + this.rest()) }),
     },
   ]);
   private readonly cents = (xs: number[]) => xs.reduce((s, x) => s + Math.round(x * 100), 0) / 100;
@@ -165,7 +176,7 @@ export class NextMonth {
       return;
     this.open.set(false);
     this.saved.emit({
-      text: `Plan na ${this.nextLabel()} ustawiony: ${money(this.total())}.`,
+      text: tr('envelopes.planSet', { nextLabel: this.nextLabel(), total: money(this.total()) }),
       undo: r!.undo,
     });
   }

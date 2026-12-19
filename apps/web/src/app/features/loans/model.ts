@@ -1,4 +1,5 @@
 import { type Bar, day, monthName, plural, quantity } from '../../ui';
+import { tr } from '../../core/i18n';
 
 export type LoanKind = 'equal' | 'decreasing';
 export type Effect = 'shorter' | 'lower';
@@ -152,17 +153,17 @@ export interface AnnexResult {
 }
 
 export const KINDS = [
-  { value: 'equal' as LoanKind, label: 'Raty równe' },
-  { value: 'decreasing' as LoanKind, label: 'Raty malejące' },
+  { value: 'equal' as LoanKind, label: tr('loans.kindEqual') },
+  { value: 'decreasing' as LoanKind, label: tr('loans.kindDecreasing') },
 ];
 export const RATE_TYPES = [
-  { value: 'fixed' as RateType, label: 'Stałe' },
-  { value: 'periodic' as RateType, label: 'Okresowo stałe' },
-  { value: 'variable' as RateType, label: 'Zmienne' },
+  { value: 'fixed' as RateType, label: tr('loans.rateFixed') },
+  { value: 'periodic' as RateType, label: tr('loans.ratePeriodic') },
+  { value: 'variable' as RateType, label: tr('loans.rateVariable') },
 ];
 export const EFFECTS = [
-  { value: 'shorter' as Effect, label: 'Krótszy okres' },
-  { value: 'lower' as Effect, label: 'Niższa rata' },
+  { value: 'shorter' as Effect, label: tr('loans.effectShorter') },
+  { value: 'lower' as Effect, label: tr('loans.effectLower') },
 ];
 
 export interface Year {
@@ -201,16 +202,16 @@ export function byYear(rows: Installment[]): Year[] {
 export function yearBars(rows: Installment[], today: string): Bar[] {
   return byYear(rows).map((y) => {
     const future = y.months[y.months.length - 1].date > today;
-    const ahead = y.months[0].date > today ? 'prognoza' : 'część to prognoza';
+    const ahead = y.months[0].date > today ? tr('loans.forecastInline') : tr('loans.partForecast');
     return {
       label: y.year,
       name: future ? `${y.year}, ${ahead}` : y.year,
       value: add(add(y.principal, y.overpayment), y.interest),
       faded: future,
       stack: [
-        { name: 'kapitał w ratach', value: y.principal, tone: 'ink' },
-        { name: 'nadpłaty', value: y.overpayment, tone: 'soft' },
-        { name: 'odsetki', value: y.interest, tone: 'muted' },
+        { name: tr('loans.principalInInstallmentsInline'), value: y.principal, tone: 'ink' },
+        { name: tr('loans.overpaymentsInline'), value: y.overpayment, tone: 'soft' },
+        { name: tr('loans.interestInline'), value: y.interest, tone: 'muted' },
       ],
     };
   });
@@ -252,10 +253,14 @@ const pct = (x: number) => `${quantity(x)}%`;
 
 /** `Stałe 7,05% do 30 czerwca 2028, potem WIBOR 6M plus marża 2,1%` style rate of a loan. */
 export function rateText(l: Loan): string {
-  const index = `${l.indexName || 'wskaźnik'} plus marża ${pct(l.margin ?? 0)}`;
-  if (l.rateType === 'periodic') return `Stałe ${pct(l.rate)} do ${day(l.fixedUntil!)}, potem ${index}`;
-  if (l.rateType === 'variable') return `Zmienne: ${index}`;
-  return `Stałe ${pct(l.rate)}`;
+  const index = tr('loans.indexPlusMargin', {
+    indexName: l.indexName || tr('loans.indexWord'),
+    margin: pct(l.margin ?? 0),
+  });
+  if (l.rateType === 'periodic')
+    return tr('loans.periodicTerms', { rate: pct(l.rate), fixedUntil: day(l.fixedUntil!), index });
+  if (l.rateType === 'variable') return tr('loans.variableTerms', { index });
+  return tr('loans.fixedTerms', { rate: pct(l.rate) });
 }
 
 /** Percentage points between the loan's rate and another one; positive when the loan's is higher. */
@@ -267,33 +272,32 @@ export function rateGap(loanRate: number, other: number): number {
 export function span(months: number): string {
   const y = Math.floor(months / 12);
   const m = months % 12;
-  const parts = [
-    y ? plural(y, 'rok', 'lata', 'lat') : '',
-    m ? plural(m, 'miesiąc', 'miesiące', 'miesięcy') : '',
-  ].filter(Boolean);
-  return parts.join(' i ') || plural(0, 'miesiąc', 'miesiące', 'miesięcy');
+  const parts = [y ? plural(y, 'loans.yearCount') : '', m ? plural(m, 'common.monthCount') : ''].filter(
+    Boolean,
+  );
+  return parts.join(tr('loans.and')) || plural(0, 'common.monthCount');
 }
 
 /** `Ania`, `wspólnie` or nothing said. */
 export function payerText(l: Pick<Loan, 'payer' | 'payerName'>): string {
-  if (l.payer === 'joint') return 'Wspólnie';
+  if (l.payer === 'joint') return tr('loans.together');
   return l.payerName ?? '';
 }
 
 /** The state of an installment in one word, with the colour of its pill. */
 export const PAYMENT_STATES: Record<PaymentState, { label: string; kind: 'ok' | 'neutral' | 'err' }> = {
-  paid: { label: 'Zeszła', kind: 'ok' },
-  waiting: { label: 'Czeka', kind: 'neutral' },
-  late: { label: 'Spóźniona', kind: 'err' },
+  paid: { label: tr('loans.statePaid'), kind: 'ok' },
+  waiting: { label: tr('loans.stateWaiting'), kind: 'neutral' },
+  late: { label: tr('loans.stateLate'), kind: 'err' },
 };
 
 /** `Rata za grudzień, pobrana 14 grudnia 2026` style detail beside the state. */
 export function paymentText(p: Payment): string {
-  const head = `Rata za ${monthName(p.due)}`;
-  if (p.state === 'paid') return `${head}, pobrana ${day(p.tx!.date)}`;
+  const head = tr('loans.installmentFor', { due: monthName(p.due) });
+  if (p.state === 'paid') return tr('loans.paidDetail', { head, date: day(p.tx!.date) });
   if (p.state === 'late')
-    return `${head}, termin ${day(p.due)}; do ${day(addDays(p.due, 5))} jej nie było na wyciągu`;
-  return `${head}, termin ${day(p.due)}`;
+    return tr('loans.lateDetail', { head, due: day(p.due), until: day(addDays(p.due, 5)) });
+  return tr('loans.dueDetail', { head, due: day(p.due) });
 }
 
 const addDays = (iso: string, n: number) =>

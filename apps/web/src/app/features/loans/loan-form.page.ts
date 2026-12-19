@@ -30,11 +30,14 @@ import {
   type RateType,
   span,
 } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Adds a loan, or changes a saved one without touching its overpayments and rate changes. */
 @Component({
   selector: 'app-loan-form-page',
   imports: [
+    TranslocoPipe,
     Actions,
     Button,
     Card,
@@ -55,41 +58,47 @@ import {
   template: `
     @if (!canWrite()) {
       <div class="stack">
-        <ui-notice>Twoja rola w domu pozwala tylko oglądać, więc kredytu nie da się tu zapisać.</ui-notice>
+        <ui-notice>{{ 'loans.viewerOnly' | transloco }}</ui-notice>
         <ui-actions>
-          <a uiButton="secondary" [routerLink]="id() ? ['/loans', id()] : '/loans'">Wróć do kredytów</a>
+          <a uiButton="secondary" [routerLink]="id() ? ['/loans', id()] : '/loans'">{{
+            'loans.backToLoans' | transloco
+          }}</a>
         </ui-actions>
       </div>
     } @else if (saved.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     } @else if (saved.hasValue() && saved.value()?.loan?.canChange === false) {
       <div class="stack">
-        <ui-notice>Ten kredyt zmienia tylko osoba, która go dodała. Możesz go oglądać.</ui-notice>
-        <ui-actions><a uiButton="secondary" [routerLink]="['/loans', id()]">Wróć do kredytu</a></ui-actions>
+        <ui-notice>{{ 'loans.notYours' | transloco }}</ui-notice>
+        <ui-actions
+          ><a uiButton="secondary" [routerLink]="['/loans', id()]">{{
+            'loans.backToLoan' | transloco
+          }}</a></ui-actions
+        >
       </div>
     } @else if (id() && !filled()) {
       <ui-card><ui-skeleton [block]="260" /></ui-card>
     } @else {
       <form [uiForm]="form" (submitted)="save()">
         <ui-page-header
-          [heading]="id() ? 'Edytuj kredyt' : 'Dodaj kredyt'"
-          [lead]="
-            id()
-              ? 'Nadpłaty, zmiany oprocentowania i salda z banku zostają.'
-              : 'Dane przepisz z umowy albo z harmonogramu z banku.'
-          "
+          [heading]="id() ? ('loans.editLoan' | transloco) : ('common.addLoan' | transloco)"
+          [lead]="id() ? ('loans.editLead' | transloco) : ('loans.addLead' | transloco)"
         />
         <div class="layout">
           <div class="stack">
-            <ui-card heading="Umowa">
+            <ui-card [heading]="'loans.contract' | transloco">
               <div class="form-grid">
-                <ui-field label="Nazwa" hint="Na przykład: Mieszkanie">
+                <ui-field [label]="'common.name' | transloco" [hint]="'loans.nameExample' | transloco">
                   <input uiInput name="name" required maxlength="60" [(ngModel)]="name" />
                 </ui-field>
-                <ui-field label="Bank"
+                <ui-field [label]="'loans.bank' | transloco"
                   ><input uiInput name="bank" maxlength="60" [(ngModel)]="bank"
                 /></ui-field>
-                <ui-field label="Kwota kredytu" suffix="zł" hint="Sama pożyczona kwota, bez odsetek">
+                <ui-field
+                  [label]="'loans.loanAmount' | transloco"
+                  [suffix]="'common.currency' | transloco"
+                  [hint]="'loans.loanAmountHint' | transloco"
+                >
                   <input
                     uiInput
                     type="number"
@@ -101,10 +110,14 @@ import {
                     [(ngModel)]="amount"
                   />
                 </ui-field>
-                <ui-field label="Data pierwszej raty">
+                <ui-field [label]="'loans.firstDue' | transloco">
                   <input uiInput type="date" name="firstDue" required [(ngModel)]="firstDue" />
                 </ui-field>
-                <ui-field label="Liczba rat" suffix="rat" [hint]="years()">
+                <ui-field
+                  [label]="'common.installmentCount' | transloco"
+                  [suffix]="'loans.installmentsUnit' | transloco"
+                  [hint]="years()"
+                >
                   <input
                     uiInput
                     type="number"
@@ -119,30 +132,38 @@ import {
                 </ui-field>
               </div>
               <div class="stack choice">
-                <ui-segmented label="Rodzaj rat" [options]="kinds" [(value)]="kind" />
+                <ui-segmented
+                  [label]="'loans.installmentKind' | transloco"
+                  [options]="kinds"
+                  [(value)]="kind"
+                />
                 <p class="meta">
                   @if (kind() === 'equal') {
-                    Raty równe: co miesiąc ta sama kwota, na początku głównie odsetki.
+                    {{ 'loans.equalText' | transloco }}
                   } @else {
-                    Raty malejące: co miesiąc ta sama część długu, a rata spada razem z odsetkami.
+                    {{ 'loans.decreasingText' | transloco }}
                   }
                 </p>
               </div>
             </ui-card>
 
-            <ui-card heading="Oprocentowanie">
+            <ui-card [heading]="'loans.rate' | transloco">
               <div class="stack choice">
-                <ui-segmented label="Rodzaj oprocentowania" [options]="rateTypes" [(value)]="rateType" />
+                <ui-segmented
+                  [label]="'loans.rateType' | transloco"
+                  [options]="rateTypes"
+                  [(value)]="rateType"
+                />
                 <p class="meta">
                   @switch (rateType()) {
                     @case ('fixed') {
-                      Jedna stopa przez cały kredyt. Zmianę zapiszesz później na stronie kredytu.
+                      {{ 'loans.fixedText' | transloco }}
                     }
                     @case ('periodic') {
-                      Stała stopa przez kilka lat, potem wskaźnik, na przykład WIBOR, plus marża banku.
+                      {{ 'loans.periodicText' | transloco }}
                     }
                     @case ('variable') {
-                      Wskaźnik, na przykład WIBOR, plus marża banku przez cały kredyt.
+                      {{ 'loans.variableText' | transloco }}
                     }
                   }
                 </p>
@@ -150,9 +171,11 @@ import {
               <div class="form-grid">
                 @if (rateType() !== 'variable') {
                   <ui-field
-                    [label]="rateType() === 'fixed' ? 'Oprocentowanie' : 'Stała stopa'"
+                    [label]="
+                      rateType() === 'fixed' ? ('loans.rate' | transloco) : ('loans.fixedRate' | transloco)
+                    "
                     suffix="%"
-                    hint="Roczne, razem z marżą banku"
+                    [hint]="'loans.fixedRateHint' | transloco"
                   >
                     <input
                       uiInput
@@ -168,18 +191,21 @@ import {
                   </ui-field>
                 }
                 @if (rateType() === 'periodic') {
-                  <ui-field label="Stała do" hint="Ostatni dzień stałej stopy z umowy">
+                  <ui-field
+                    [label]="'loans.fixedUntil' | transloco"
+                    [hint]="'loans.fixedUntilHint' | transloco"
+                  >
                     <input uiInput type="date" name="fixedUntil" required [(ngModel)]="fixedUntil" />
                   </ui-field>
                 }
                 @if (rateType() !== 'fixed') {
-                  <ui-field label="Wskaźnik" hint="Na przykład: WIBOR 6M">
+                  <ui-field [label]="'loans.index' | transloco" [hint]="'loans.indexExample' | transloco">
                     <input uiInput name="indexName" maxlength="30" [(ngModel)]="indexName" />
                   </ui-field>
                   <ui-field
-                    label="Wartość wskaźnika w prognozie"
+                    [label]="'loans.indexRate' | transloco"
                     suffix="%"
-                    hint="Dzisiejsza albo własne założenie"
+                    [hint]="'loans.indexRateHint' | transloco"
                   >
                     <input
                       uiInput
@@ -193,7 +219,11 @@ import {
                       [(ngModel)]="indexRate"
                     />
                   </ui-field>
-                  <ui-field label="Marża banku" suffix="%" hint="Stała część z umowy">
+                  <ui-field
+                    [label]="'loans.margin' | transloco"
+                    suffix="%"
+                    [hint]="'loans.marginHint' | transloco"
+                  >
                     <input
                       uiInput
                       type="number"
@@ -213,12 +243,12 @@ import {
               }
             </ui-card>
 
-            <ui-card heading="Karencja, nadpłaty i mieszkanie">
+            <ui-card [heading]="'loans.moreOptions' | transloco">
               <div class="form-grid">
                 <ui-field
-                  label="Karencja"
-                  suffix="mies."
-                  hint="Pierwsze raty tylko z odsetkami, wliczone w liczbę rat; 0, gdy jej nie ma"
+                  [label]="'loans.grace' | transloco"
+                  [suffix]="'loans.monthsShort' | transloco"
+                  [hint]="'loans.graceHint' | transloco"
                 >
                   <input
                     uiInput
@@ -232,9 +262,9 @@ import {
                   />
                 </ui-field>
                 <ui-field
-                  label="Opłata za nadpłatę"
+                  [label]="'loans.overpaymentFee' | transloco"
                   suffix="%"
-                  hint="Część nadpłacanej kwoty; puste, gdy jej nie ma"
+                  [hint]="'loans.overpaymentFeeHint' | transloco"
                 >
                   <input
                     uiInput
@@ -248,14 +278,14 @@ import {
                   />
                 </ui-field>
                 @if (feePercent()) {
-                  <ui-field label="Opłata do" hint="Puste: przez cały kredyt">
+                  <ui-field [label]="'loans.feeUntil' | transloco" [hint]="'loans.feeUntilHint' | transloco">
                     <input uiInput type="date" name="feeUntil" [(ngModel)]="feeUntil" />
                   </ui-field>
                 }
                 <ui-field
-                  label="Wartość mieszkania"
-                  suffix="zł"
-                  hint="Opcjonalnie; nie wchodzi do oszczędności"
+                  [label]="'loans.homeValue' | transloco"
+                  [suffix]="'common.currency' | transloco"
+                  [hint]="'loans.homeValueHint' | transloco"
                 >
                   <input
                     uiInput
@@ -269,29 +299,30 @@ import {
                 </ui-field>
               </div>
             </ui-card>
-            <ui-card
-              heading="Spłata"
-              lead="Opcjonalnie. Z kontem Bilans rozpozna ratę na wyciągu i pokaże, czy zeszła."
-            >
+            <ui-card [heading]="'loans.repayment' | transloco" [lead]="'loans.repaymentLead' | transloco">
               <div class="form-grid">
-                <ui-field label="Kto spłaca">
+                <ui-field [label]="'loans.whoPays' | transloco">
                   <select uiInput name="payer" [(ngModel)]="payer">
-                    <option [ngValue]="null">Nie podano</option>
+                    <option [ngValue]="null">{{ 'loans.notGiven' | transloco }}</option>
                     @for (p of choices.value()?.people ?? []; track p.id) {
                       <option [ngValue]="p.id">{{ p.name }}</option>
                     }
-                    <option ngValue="joint">Wspólnie</option>
+                    <option ngValue="joint">{{ 'loans.together' | transloco }}</option>
                   </select>
                 </ui-field>
-                <ui-field label="Konto, z którego schodzi rata">
+                <ui-field [label]="'loans.payingAccount' | transloco">
                   <select uiInput name="accountId" [(ngModel)]="accountId">
-                    <option [ngValue]="null">Nie podano</option>
+                    <option [ngValue]="null">{{ 'loans.notGiven' | transloco }}</option>
                     @for (a of accounts(); track a.id) {
                       <option [ngValue]="a.id">{{ a.name }}</option>
                     }
                   </select>
                 </ui-field>
-                <ui-field label="Dzień pobrania raty" suffix="dnia" hint="Puste: dzień z daty pierwszej raty">
+                <ui-field
+                  [label]="'loans.payingDay' | transloco"
+                  [suffix]="'loans.dayUnit' | transloco"
+                  [hint]="'loans.payingDayHint' | transloco"
+                >
                   <input
                     uiInput
                     type="number"
@@ -303,9 +334,12 @@ import {
                     [(ngModel)]="dueDay"
                   />
                 </ui-field>
-                <ui-field label="Koperta raty" hint="Zwykła koperta, z której idzie rata">
+                <ui-field
+                  [label]="'loans.installmentEnvelope' | transloco"
+                  [hint]="'loans.installmentEnvelopeHint' | transloco"
+                >
                   <select uiInput name="envelopeId" [(ngModel)]="envelopeId">
-                    <option [ngValue]="null">Bez koperty</option>
+                    <option [ngValue]="null">{{ 'loans.withoutEnvelope' | transloco }}</option>
                     @for (e of choices.value()?.envelopes ?? []; track e.id) {
                       <option [ngValue]="e.id">{{ e.name }}</option>
                     }
@@ -315,36 +349,52 @@ import {
             </ui-card>
           </div>
 
-          <ui-card heading="Podgląd" class="preview" [lead]="id() ? 'Razem z zapisanymi zmianami' : ''">
+          <ui-card
+            [heading]="'common.preview' | transloco"
+            class="preview"
+            [lead]="id() ? ('loans.withSavedChanges' | transloco) : ''"
+          >
             <div aria-live="polite" class="stack">
               @if (preview.error(); as e) {
                 <p class="meta">{{ errorText(e) }}</p>
               } @else if (shown(); as p) {
-                <ui-stat label="Rata" [note]="p.dueDate ? 'najbliższa, ' + (p.dueDate | day) : ''">{{
-                  p.payment | money
-                }}</ui-stat>
+                <ui-stat
+                  [label]="'loans.installment' | transloco"
+                  [note]="p.dueDate ? ('loans.nearestOn' | transloco: { dueDate: (p.dueDate | day) }) : ''"
+                  >{{ p.payment | money }}</ui-stat
+                >
                 @if (p.firstPayment !== p.payment) {
-                  <ui-stat label="Pierwsza rata">{{ p.firstPayment | money }}</ui-stat>
+                  <ui-stat [label]="'loans.firstInstallment' | transloco">{{
+                    p.firstPayment | money
+                  }}</ui-stat>
                 }
-                <ui-stat label="Do spłaty dziś" [note]="'zostało ' + p.leftCount + ' z ' + count(p)">{{
-                  p.balance | money
-                }}</ui-stat>
+                <ui-stat
+                  [label]="'loans.leftToday' | transloco"
+                  [note]="'loans.leftCountOf' | transloco: { leftCount: p.leftCount, total: count(p) }"
+                  >{{ p.balance | money }}</ui-stat
+                >
                 @if (p.end) {
-                  <ui-stat label="Koniec spłaty">{{ p.end | day }}</ui-stat>
+                  <ui-stat [label]="'loans.payoffEnd' | transloco">{{ p.end | day }}</ui-stat>
                 }
-                <ui-stat label="Odsetki razem" note="przy założonej stopie">{{
-                  p.totalInterest | money
-                }}</ui-stat>
+                <ui-stat
+                  [label]="'loans.totalInterest' | transloco"
+                  [note]="'loans.atAssumedRate' | transloco"
+                  >{{ p.totalInterest | money }}</ui-stat
+                >
               } @else {
-                <p class="meta">Uzupełnij kwotę, datę pierwszej raty, liczbę rat i oprocentowanie.</p>
+                <p class="meta">{{ 'loans.fillIn' | transloco }}</p>
               }
             </div>
           </ui-card>
         </div>
 
         <ui-actions
-          ><button uiButton [busy]="form.busy()">{{ id() ? 'Zapisz zmiany' : 'Zapisz kredyt' }}</button>
-          <a uiButton="secondary" [routerLink]="id() ? ['/loans', id()] : '/loans'">Anuluj</a>
+          ><button uiButton [busy]="form.busy()">
+            {{ id() ? ('loans.saveChanges' | transloco) : ('loans.saveLoan' | transloco) }}
+          </button>
+          <a uiButton="secondary" [routerLink]="id() ? ['/loans', id()] : '/loans'">{{
+            'common.cancel' | transloco
+          }}</a>
         </ui-actions>
       </form>
     }
@@ -428,8 +478,13 @@ export class LoanFormPage {
   protected readonly forecast = computed(() => {
     const [i, m] = [this.indexRate(), this.margin()];
     if (this.rateType() === 'fixed' || i === null || m === null) return '';
-    const after = this.rateType() === 'periodic' ? 'Po okresie stałej stopy' : 'Od jutra';
-    return `${after} prognoza liczy ${quantity(i)}% + ${quantity(m)}% = ${quantity(Math.round((i + m) * 100) / 100)}% rocznie. Założenie zmienisz tu w każdej chwili.`;
+    const after = this.rateType() === 'periodic' ? tr('loans.afterFixed') : tr('loans.fromTomorrow');
+    return tr('loans.forecastNote', {
+      after,
+      index: quantity(i),
+      margin: quantity(m),
+      rate: quantity(Math.round((i + m) * 100) / 100),
+    });
   });
 
   /** The contract alone: the preview does not change with who repays or from where. */
@@ -465,7 +520,7 @@ export class LoanFormPage {
     if (!b.amount || !b.months || !b.firstDue || (b.rate === null && b.rateType !== 'variable'))
       return undefined;
     const url = this.id() ? `loans/${this.id()}/preview` : 'loans/preview';
-    return { url, query: { ...b, name: b.name || 'Podgląd' } };
+    return { url, query: { ...b, name: b.name || tr('common.preview') } };
   });
 
   protected readonly shown = computed(() => (this.preview.hasValue() ? this.preview.value() : undefined));

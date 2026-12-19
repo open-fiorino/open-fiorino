@@ -45,10 +45,13 @@ import {
   type Visibility,
 } from './model';
 import { VisibilityCard } from './visibility-card';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
   selector: 'app-household-page',
   imports: [
+    TranslocoPipe,
     Actions,
     Avatar,
     Button,
@@ -113,21 +116,21 @@ export class HouseholdPage {
     const p = this.shown();
     const of = (l: Level) => p?.accounts.filter((a) => a.level === l) ?? [];
     return [
-      { level: 'full' as const, heading: 'W całości', items: of('full') },
-      { level: 'balance' as const, heading: 'Tylko saldo', items: of('balance') },
-      { level: 'hidden' as const, heading: 'Nie widzi', items: of('hidden') },
+      { level: 'full' as const, heading: tr('household.levelFull'), items: of('full') },
+      { level: 'balance' as const, heading: tr('household.levelBalance'), items: of('balance') },
+      { level: 'hidden' as const, heading: tr('household.levelNone'), items: of('hidden') },
     ];
   });
 
   protected readonly defaults = [
-    { value: 'full' as Level, label: 'Pełny podgląd', note: 'Domownicy widzą saldo i transakcje' },
-    { value: 'balance' as Level, label: 'Tylko saldo', note: 'Domownicy widzą saldo, bez transakcji' },
-    { value: 'hidden' as Level, label: 'Ukryte', note: 'Widzisz je tylko Ty' },
+    { value: 'full' as Level, label: tr('household.fullView'), note: tr('household.fullViewNote') },
+    { value: 'balance' as Level, label: tr('household.levelBalance'), note: tr('household.balanceNote') },
+    { value: 'hidden' as Level, label: tr('household.hidden'), note: tr('household.hiddenNote') },
   ];
   protected readonly defaultLevel = linkedSignal<Level>(() => this.overview.value()?.defaultLevel ?? 'full');
 
   protected sees(p: Person): string {
-    if (p.disabled) return 'Nic, nie ma dostępu';
+    if (p.disabled) return tr('household.noAccessNote');
     const v = this.visibility.value();
     return v ? seesLine(v.accounts, p.id) : '';
   }
@@ -184,24 +187,30 @@ export class HouseholdPage {
     const p = this.revoking();
     if (!p) return;
     this.confirm.set(false);
-    await this.act(() => this.api.post(`household/members/${p.id}/revoke`), `${p.name} nie ma już dostępu.`);
+    await this.act(
+      () => this.api.post(`household/members/${p.id}/revoke`),
+      tr('household.accessRevoked', { name: p.name }),
+    );
     if (this.previewId() === p.id) this.state.set({ preview: '' });
   }
 
   protected async restore(p: Person) {
-    await this.act(() => this.api.post(`household/members/${p.id}/restore`), `${p.name} znowu ma dostęp.`);
+    await this.act(
+      () => this.api.post(`household/members/${p.id}/restore`),
+      tr('household.accessRestored', { name: p.name }),
+    );
   }
 
   protected async cancelInvite(id: number) {
-    await this.act(
-      () => this.api.delete(`household/invites/${id}`),
-      'Zaproszenie cofnięte. Link już nie działa.',
-    );
+    await this.act(() => this.api.delete(`household/invites/${id}`), tr('household.inviteUndone'));
   }
 
   protected async saveDefault(level: Level) {
     this.defaultLevel.set(level);
-    await this.act(() => this.api.put('household/default', { defaultLevel: level }), 'Zapisane.');
+    await this.act(
+      () => this.api.put('household/default', { defaultLevel: level }),
+      tr('common.changesSaved'),
+    );
   }
 
   protected showPreview(p: Person) {

@@ -1,4 +1,4 @@
-import { SHORT_MONTHS } from '../format';
+import { shortMonths } from '../format';
 
 export interface Sample {
   x: number;
@@ -75,7 +75,7 @@ export function timeTicks(from: number, to: number, count: number): TimeTick[] {
     const step = Math.max(1, Math.ceil(days / count));
     for (let t = from; t <= to; t += step * 86_400_000) {
       const d = new Date(t);
-      out.push({ t, label: `${d.getUTCDate()} ${SHORT_MONTHS[d.getUTCMonth()]}` });
+      out.push({ t, label: `${d.getUTCDate()} ${shortMonths()[d.getUTCMonth()]}` });
     }
     return out;
   }
@@ -86,7 +86,7 @@ export function timeTicks(from: number, to: number, count: number): TimeTick[] {
     if (d.getTime() > to) break;
     if (d.getTime() >= from) {
       const label =
-        d.getUTCMonth() === 0 || step >= 12 ? String(d.getUTCFullYear()) : SHORT_MONTHS[d.getUTCMonth()];
+        d.getUTCMonth() === 0 || step >= 12 ? String(d.getUTCFullYear()) : shortMonths()[d.getUTCMonth()];
       out.push({ t: d.getTime(), label });
     }
   }

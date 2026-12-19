@@ -25,17 +25,20 @@ import {
   status,
 } from './relief-model';
 import { IkzeSettings } from './ikze-settings';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 const NAMES = { ike: 'IKE', ikze: 'IKZE' } as const;
 const LONG = {
-  ike: 'Indywidualne Konto Emerytalne. Wypłata po 60. urodzinach jest bez 19% podatku od zysków.',
-  ikze: 'Indywidualne Konto Zabezpieczenia Emerytalnego. Wpłaty odlicza się od dochodu w zeznaniu rocznym.',
+  ike: tr('tax.ikeText'),
+  ikze: tr('tax.ikzeText'),
 } as const;
 
 /** One IKE or IKZE limit of a person in a year: paid, left or over, and a planned deposit as a preview. */
 @Component({
   selector: 'app-limit-card',
   imports: [
+    TranslocoPipe,
     Button,
     Card,
     Details,
@@ -57,10 +60,10 @@ const LONG = {
           <div class="head">
             <p class="paid">
               <strong class="num nowrap">{{ l.paid | money }}</strong>
-              <span class="meta">wpłacone z {{ l.limit | money }}</span>
+              <span class="meta">{{ 'tax.paidOfLimit' | transloco: { limit: (l.limit | money) } }}</span>
             </p>
             @if (l.over) {
-              <ui-pill kind="err">Limit przekroczony</ui-pill>
+              <ui-pill kind="err">{{ 'tax.limitExceeded' | transloco }}</ui-pill>
             } @else {
               <span class="num pct">{{ pct(l.share) }}</span>
             }
@@ -69,14 +72,20 @@ const LONG = {
           <p [class.over]="now().over" data-testid="limit-status">{{ now().text }}</p>
           @if (ikze(); as z) {
             <p>
-              Wpłacone obniży podatek o <strong class="num nowrap">{{ z.benefit | money }}</strong>, pełna
-              wpłata o <strong class="num nowrap">{{ z.fullBenefit | money }}</strong> (stawka
-              {{ person().settings.rate }}%).
+              {{ 'tax.lowersTax' | transloco }} <strong class="num nowrap">{{ z.benefit | money }}</strong>{{
+                'tax.fullDepositBy' | transloco
+              }}
+              <strong class="num nowrap">{{ z.fullBenefit | money }}</strong>
+              {{ 'tax.atRate' | transloco: { rate: person().settings.rate } }}
             </p>
           }
           @if (choices().length) {
             <div class="plan">
-              <ui-field label="Planowana wpłata" suffix="zł" hint="Tylko podgląd, nic się nie zapisuje">
+              <ui-field
+                [label]="'tax.plannedDeposit' | transloco"
+                [suffix]="'common.currency' | transloco"
+                [hint]="'tax.previewOnly' | transloco"
+              >
                 <input
                   uiInput
                   type="number"
@@ -89,7 +98,7 @@ const LONG = {
                 />
               </ui-field>
               <ui-segmented
-                label="Szybki wybór"
+                [label]="'tax.quickPick' | transloco"
                 [options]="choices()"
                 [value]="plan()"
                 (valueChange)="plan.set($event)"
@@ -109,23 +118,27 @@ const LONG = {
                   <span class="meta">{{ origin(a) }}</span>
                 </span>
                 @if (a.canChange && canWrite()) {
-                  <button uiButton="link" type="button" (click)="edit(a)">Popraw wpłaty</button>
+                  <button uiButton="link" type="button" (click)="edit(a)">
+                    {{ 'tax.fixDeposits' | transloco }}
+                  </button>
                 }
               </li>
             }
           </ul>
         } @else {
           <p>
-            Limit wpłat w {{ year() }}: <strong class="num nowrap">{{ l.limit | money }}</strong>.
+            {{ 'tax.limitIn' | transloco: { year: year() } }}
+            <strong class="num nowrap">{{ l.limit | money }}</strong>.
             @if (ikze(); as z) {
-              Pełna wpłata obniżyłaby podatek o
-              <strong class="num nowrap">{{ z.fullBenefit | money }}</strong> (stawka
-              {{ person().settings.rate }}%).
+              {{ 'tax.fullDepositWould' | transloco }}
+              <strong class="num nowrap">{{ z.fullBenefit | money }}</strong>
+              {{ 'tax.atRate' | transloco: { rate: person().settings.rate } }}
             }
           </p>
           <p class="meta">
-            Wpłaty liczymy z operacji na rachunku typu {{ name() }}.{{
-              canWrite() ? ' Dodasz go w ustawieniach Inwestowania.' : ''
+            {{
+              'tax.depositsFrom'
+                | transloco: { name: name(), more: canWrite() ? ('tax.depositsHint' | transloco) : '' }
             }}
           </p>
         }
@@ -137,9 +150,9 @@ const LONG = {
             (saved)="changed.emit()"
           />
         }
-        <ui-details [label]="'Czym jest ' + name()">
+        <ui-details [label]="'tax.whatIs' | transloco: { name: name() }">
           <p>{{ long() }}</p>
-          <p>Liczy się dzień, w którym pieniądze wpłyną na rachunek, najpóźniej 31 grudnia.</p>
+          <p>{{ 'tax.dayCounts' | transloco }}</p>
         </ui-details>
       }
     </ui-card>
@@ -229,8 +242,8 @@ export class LimitCard {
   );
   protected readonly heading = computed(() => {
     const l = this.limit();
-    const who = this.person().me ? 'Nie masz' : `${this.person().name} nie ma`;
-    if (l && !l.accounts.length) return `${who} jeszcze ${this.name()}`;
+    const who = this.person().me ? tr('tax.youHaveNo') : tr('tax.personHasNo', { name: this.person().name });
+    if (l && !l.accounts.length) return tr('tax.noAccountYet', { who, name: this.name() });
     return `${this.name()} ${this.year()}`;
   });
   protected readonly bars = computed(() => bar(this.limit()!, this.plan()));
@@ -241,21 +254,25 @@ export class LimitCard {
     const picks = planChoices(left);
     if (!picks.length) return [];
     return [
-      { value: 0, label: 'Bez wpłaty' },
+      { value: 0, label: tr('tax.noDeposit') },
       ...picks.map((v, i) => ({
         value: v,
         label:
-          i === picks.length - 1 ? `Reszta: ${money(v, { digits: v % 1 ? 2 : 0 })}` : money(v, { digits: 0 }),
+          i === picks.length - 1
+            ? tr('tax.restIs', { amount: money(v, { digits: v % 1 ? 2 : 0 }) })
+            : money(v, { digits: 0 }),
       })),
     ];
   });
 
   protected pct(share: number) {
-    return `${Math.floor(share * 100)}% limitu`;
+    return tr('tax.shareOfLimit', { share: Math.floor(share * 100) });
   }
 
   protected origin(a: ReliefAccount) {
-    return a.stated === null ? 'z operacji na rachunku' : `wpisane ręcznie, z operacji ${money(a.counted)}`;
+    return a.stated === null
+      ? tr('tax.fromOperations')
+      : tr('tax.typedByHand', { counted: money(a.counted) });
   }
 
   protected edit(a: ReliefAccount) {

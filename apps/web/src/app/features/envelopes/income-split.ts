@@ -15,24 +15,28 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Form, money, MoneyPipe, UiInput } from '../../ui';
 import { type BufferView, type EnvelopeView, splitLeft } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** Income without an envelope split between the envelopes and the Buffer; the rest stays in view. */
 @Component({
   selector: 'app-income-split',
-  imports: [Actions, Button, Dialog, Form, FormsModule, MoneyPipe, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Form, FormsModule, MoneyPipe, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Rozdziel wpływy bez koperty" [(open)]="open">
+    <ui-dialog [heading]="'envelopes.splitIncome' | transloco" [(open)]="open">
       <form [uiForm]="form" (submitted)="save()">
         <p class="meta">
-          Plan wybranych kopert rośnie o wpisane kwoty. Wpływy w tym miesiącu: {{ income() | money }}.
+          {{ 'envelopes.splitExplained' | transloco: { income: (income() | money) } }}
         </p>
         <ul>
           @for (t of targets(); track t.id; let n = $index) {
             <li>
               <span class="name">
                 {{ t.name }}
-                <span class="meta num">plan {{ t.plan | money }}</span>
+                <span class="meta num">{{
+                  'envelopes.planValue' | transloco: { plan: (t.plan | money) }
+                }}</span>
               </span>
               <input
                 uiInput
@@ -42,7 +46,7 @@ import { type BufferView, type EnvelopeView, splitLeft } from './model';
                 min="0"
                 step="0.01"
                 [name]="'amount-' + t.id"
-                [attr.aria-label]="'Dołóż do: ' + t.name"
+                [attr.aria-label]="'envelopes.topUpTarget' | transloco: { name: t.name }"
                 [ngModel]="amounts()[n]"
                 (ngModelChange)="set(n, $event)"
               />
@@ -50,11 +54,16 @@ import { type BufferView, type EnvelopeView, splitLeft } from './model';
           }
         </ul>
         <p class="rest" role="status">
-          Zostaje bez koperty: <strong class="num" [class.down]="rest() < 0">{{ rest() | money }}</strong>
+          {{ 'envelopes.staysWithoutEnvelope' | transloco }}
+          <strong class="num" [class.down]="rest() < 0">{{ rest() | money }}</strong>
         </p>
         <ui-actions>
-          <button uiButton [busy]="form.busy()" [disabled]="rest() < 0">Rozdziel</button>
-          <button uiButton="secondary" type="button" (click)="fill()">Pokryj braki w planie</button>
+          <button uiButton [busy]="form.busy()" [disabled]="rest() < 0">
+            {{ 'envelopes.split' | transloco }}
+          </button>
+          <button uiButton="secondary" type="button" (click)="fill()">
+            {{ 'envelopes.coverGaps' | transloco }}
+          </button>
         </ui-actions>
       </form>
     </ui-dialog>
@@ -141,6 +150,6 @@ export class IncomeSplit {
     if (!(await this.form.run(() => this.api.post('envelopes/distribute', { month: this.month(), items }))))
       return;
     this.open.set(false);
-    this.saved.emit(`Rozdzielone ${money(total)}. Bez koperty zostaje ${money(this.rest())}.`);
+    this.saved.emit(tr('envelopes.splitDone', { total: money(total), rest: money(this.rest()) }));
   }
 }

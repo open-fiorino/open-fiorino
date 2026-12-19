@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Quiet placeholder while the first answer is on its way. */
 @Component({
   selector: 'ui-skeleton',
+  imports: [TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span class="visually-hidden" role="status">Wczytuję…</span>
+    <span class="visually-hidden" role="status">{{ 'ui.loading' | transloco }}</span>
     @for (w of widths(); track $index) {
       <i [style.width.%]="w"></i>
     }

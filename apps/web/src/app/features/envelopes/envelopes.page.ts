@@ -48,10 +48,13 @@ import {
 } from './model';
 import { NextMonth } from './next-month';
 import { thisMonth } from '../../core/today';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
   selector: 'app-envelopes-page',
   imports: [
+    TranslocoPipe,
     Stats,
     BufferCover,
     Button,
@@ -141,8 +144,8 @@ export class EnvelopesPage {
   protected readonly errorText = errorText;
   protected readonly noRateText = noRateText;
   protected readonly duplicatesText = duplicatesText;
-  protected readonly overLabel = (n: number) => plural(n, 'koperta', 'koperty', 'kopert');
-  protected readonly txLabel = (n: number) => plural(n, 'transakcja', 'transakcje', 'transakcji');
+  protected readonly overLabel = (n: number) => plural(n, 'envelopes.envelopeCount');
+  protected readonly txLabel = (n: number) => plural(n, 'common.transactionCount');
 
   constructor() {
     let opened = '';
@@ -193,7 +196,7 @@ export class EnvelopesPage {
     this.undoing.set(true);
     try {
       await this.api.post('envelopes/next/undo', { id });
-      this.refresh(`Plan na ${this.nextLabel()} cofnięty. Jest taki jak wcześniej.`);
+      this.refresh(tr('envelopes.planUndone', { nextLabel: this.nextLabel() }));
     } catch (e) {
       this.nextUndo.set(null);
       this.message.set('');
@@ -206,7 +209,7 @@ export class EnvelopesPage {
     this.copying.set(true);
     try {
       await this.api.post('envelopes/copy', { month: this.month() });
-      this.refresh(`Plan skopiowany z miesiąca ${this.previousLabel()}.`);
+      this.refresh(tr('envelopes.planCopied', { previousLabel: this.previousLabel() }));
     } catch (e) {
       this.error.set(errorText(e));
     }

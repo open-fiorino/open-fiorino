@@ -6,11 +6,13 @@ import { Button, Card, Empty, Icon, Notice, PageHeader, Skeleton, Tabs } from '.
 import { BillDialog } from './bill-dialog';
 import { BillForm } from './bill-form';
 import { BillsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Frame of the bills: title, tabs, the message after a change and the windows any screen may open. */
 @Component({
   selector: 'app-bills-section',
   imports: [
+    TranslocoPipe,
     BillDialog,
     BillForm,
     Button,
@@ -28,17 +30,14 @@ import { BillsStore } from './store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header
-        heading="Rachunki i płatności"
-        lead="Co i kiedy zejdzie z kont w najbliższych 30 dniach."
-      >
+      <ui-page-header [heading]="'bills.heading' | transloco" [lead]="'bills.lead' | transloco">
         @if (store.canWrite()) {
           <button uiButton type="button" (click)="store.adding.set(true)">
-            <ui-icon name="plus" />Dodaj stały rachunek
+            <ui-icon name="plus" />{{ 'bills.addBill' | transloco }}
           </button>
         }
       </ui-page-header>
-      <ui-tabs label="Rachunki" [tabs]="tabs" />
+      <ui-tabs [label]="'bills.bills' | transloco" [tabs]="tabs" />
 
       @if (store.message()) {
         <ui-notice kind="success">{{ store.message() }}</ui-notice>
@@ -51,16 +50,14 @@ import { BillsStore } from './store';
           <ui-card>
             <ui-empty
               icon="receipt"
-              heading="Nie ma jeszcze stałych płatności"
-              [text]="
-                store.canWrite()
-                  ? 'Wgraj wyciągi z kilku miesięcy. Płatność, która powtórzy się 3 razy, pojawi się tu jako propozycja. Możesz też dodać ją od razu.'
-                  : ''
-              "
+              [heading]="'bills.none' | transloco"
+              [text]="store.canWrite() ? ('bills.noneText' | transloco) : ''"
             >
               @if (store.canWrite()) {
-                <a uiButton="secondary" routerLink="/import">Wgraj wyciąg</a>
-                <button uiButton type="button" (click)="store.adding.set(true)">Dodaj stały rachunek</button>
+                <a uiButton="secondary" routerLink="/import">{{ 'common.uploadStatement' | transloco }}</a>
+                <button uiButton type="button" (click)="store.adding.set(true)">
+                  {{ 'bills.addBill' | transloco }}
+                </button>
               }
             </ui-empty>
           </ui-card>

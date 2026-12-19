@@ -15,20 +15,25 @@ import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
 import type { Jar } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** New piggy bank, or a change of its goal, due month and monthly amount. */
 @Component({
   selector: 'app-jar-form',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog [heading]="jar() ? 'Zmień skarbonkę' : 'Nowa skarbonka'" [(open)]="open">
+    <ui-dialog
+      [heading]="jar() ? ('savings.editJar' | transloco) : ('savings.newJar' | transloco)"
+      [(open)]="open"
+    >
       <form [uiForm]="form" (submitted)="save()">
-        <ui-field label="Na co"
+        <ui-field [label]="'savings.whatFor' | transloco"
           ><input uiInput name="name" required maxlength="40" [(ngModel)]="name"
         /></ui-field>
         <div class="form-grid">
-          <ui-field label="Cel" suffix="zł">
+          <ui-field [label]="'savings.goal' | transloco" [suffix]="'common.currency' | transloco">
             <input
               uiInput
               name="target"
@@ -40,10 +45,10 @@ import type { Jar } from './model';
               [(ngModel)]="target"
             />
           </ui-field>
-          <ui-field label="Termin" hint="miesiąc, w którym pieniądze mają być">
+          <ui-field [label]="'savings.due' | transloco" [hint]="'savings.dueHint' | transloco">
             <input uiInput name="due" type="month" required [min]="month()" [(ngModel)]="due" />
           </ui-field>
-          <ui-field label="Co miesiąc" suffix="zł">
+          <ui-field [label]="'savings.monthly' | transloco" [suffix]="'common.currency' | transloco">
             <input
               uiInput
               name="monthly"
@@ -55,16 +60,20 @@ import type { Jar } from './model';
               [(ngModel)]="monthly"
             />
           </ui-field>
-          <ui-field label="Dla kogo">
+          <ui-field [label]="'savings.forWhom' | transloco">
             <select uiInput name="userId" [(ngModel)]="userId">
-              <option [ngValue]="null">Cały dom</option>
+              <option [ngValue]="null">{{ 'common.wholeHousehold' | transloco }}</option>
               @for (p of people(); track p.id) {
                 <option [ngValue]="p.id">{{ p.name }}</option>
               }
             </select>
           </ui-field>
           @if (!jar()) {
-            <ui-field label="Już odłożone" suffix="zł" hint="na start, może być 0">
+            <ui-field
+              [label]="'savings.alreadySaved' | transloco"
+              [suffix]="'common.currency' | transloco"
+              [hint]="'savings.alreadySavedHint' | transloco"
+            >
               <input
                 uiInput
                 name="initial"
@@ -78,13 +87,17 @@ import type { Jar } from './model';
           }
         </div>
         <ui-actions>
-          <button uiButton [busy]="form.busy()">{{ jar() ? 'Zapisz' : 'Dodaj skarbonkę' }}</button>
+          <button uiButton [busy]="form.busy()">
+            {{ jar() ? ('common.save' | transloco) : ('savings.addJar' | transloco) }}
+          </button>
           @if (confirming()) {
             <button uiButton="danger" type="button" [busy]="removing()" (click)="remove()">
-              Usuń na pewno
+              {{ 'common.confirmRemove' | transloco }}
             </button>
           } @else if (jar()) {
-            <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń skarbonkę</button>
+            <button uiButton="link" type="button" (click)="confirming.set(true)">
+              {{ 'savings.removeJar' | transloco }}
+            </button>
           }
         </ui-actions>
       </form>
@@ -149,7 +162,7 @@ export class JarForm {
     );
     if (!ok) return;
     this.open.set(false);
-    this.saved.emit(j ? 'Skarbonka zapisana.' : `Skarbonka ${body.name.trim()} dodana.`);
+    this.saved.emit(j ? tr('savings.jarSaved') : tr('savings.jarAdded', { name: body.name.trim() }));
   }
 
   protected async remove() {
@@ -160,6 +173,6 @@ export class JarForm {
     this.removing.set(false);
     if (!ok) return;
     this.open.set(false);
-    this.saved.emit(`Skarbonka ${j.name} usunięta. Pieniądze na kontach zostają bez zmian.`);
+    this.saved.emit(tr('savings.jarRemoved', { name: j.name }));
   }
 }

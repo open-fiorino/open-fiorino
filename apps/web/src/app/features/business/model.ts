@@ -1,4 +1,16 @@
-import { type Bar, capital, dayOfMonth, longMonth, money, type Option, percent, shortMonth } from '../../ui';
+import {
+  type Bar,
+  capital,
+  dayOfMonth,
+  inMonthNamed,
+  longMonth,
+  money,
+  monthsOf,
+  type Option,
+  percent,
+  shortMonth,
+} from '../../ui';
+import { tr } from '../../core/i18n';
 
 export type TaxForm = 'scale' | 'linear' | 'lump';
 export type ZusKind = 'start' | 'preferential' | 'small_plus' | 'full';
@@ -96,50 +108,22 @@ export interface BusinessDetails {
 }
 
 export const TAX_FORMS: Option<TaxForm>[] = [
-  { value: 'scale', label: 'Skala podatkowa (12% i 32%)' },
-  { value: 'linear', label: 'Podatek liniowy (19%)' },
-  { value: 'lump', label: 'Ryczałt od przychodu' },
+  { value: 'scale', label: tr('business.taxScale') },
+  { value: 'linear', label: tr('business.taxLinear') },
+  { value: 'lump', label: tr('business.taxLump') },
 ];
 export const ZUS_KINDS: Option<ZusKind>[] = [
-  { value: 'start', label: 'Ulga na start' },
-  { value: 'preferential', label: 'Preferencyjny ZUS' },
-  { value: 'small_plus', label: 'Mały ZUS Plus' },
-  { value: 'full', label: 'Pełny ZUS' },
+  { value: 'start', label: tr('business.zusStart') },
+  { value: 'preferential', label: tr('business.zusPreferential') },
+  { value: 'small_plus', label: tr('business.zusSmallPlus') },
+  { value: 'full', label: tr('business.zusFull') },
 ];
 export const VAT_KINDS: Option<VatKind>[] = [
-  { value: 'exempt', label: 'Zwolniony z VAT' },
-  { value: 'monthly', label: 'Czynny, co miesiąc' },
-  { value: 'quarterly', label: 'Czynny, co kwartał' },
+  { value: 'exempt', label: tr('business.vatExempt') },
+  { value: 'monthly', label: tr('business.vatMonthly') },
+  { value: 'quarterly', label: tr('business.vatQuarterly') },
 ];
 
-const MONTHS_OF = [
-  'stycznia',
-  'lutego',
-  'marca',
-  'kwietnia',
-  'maja',
-  'czerwca',
-  'lipca',
-  'sierpnia',
-  'września',
-  'października',
-  'listopada',
-  'grudnia',
-];
-const MONTHS_IN = [
-  'styczniu',
-  'lutym',
-  'marcu',
-  'kwietniu',
-  'maju',
-  'czerwcu',
-  'lipcu',
-  'sierpniu',
-  'wrześniu',
-  'październiku',
-  'listopadzie',
-  'grudniu',
-];
 const QUARTERS = ['I', 'II', 'III', 'IV'];
 
 const monthIndex = (iso: string) => Number(iso.slice(5, 7)) - 1;
@@ -149,69 +133,85 @@ export const rate = (x: number) => `${String(x).replace('.', ',')}%`;
 
 /** `skala podatkowa`, `podatek liniowy 19%`, `ryczałt 8,5%` */
 export function taxLabel(b: Pick<Business, 'tax' | 'lumpRate'>): string {
-  if (b.tax === 'lump') return b.lumpRate === null ? 'ryczałt' : `ryczałt ${rate(b.lumpRate)}`;
-  return b.tax === 'linear' ? 'podatek liniowy 19%' : 'skala podatkowa';
+  if (b.tax === 'lump')
+    return b.lumpRate === null
+      ? tr('business.lumpInline')
+      : tr('business.lumpAtRate', { lumpRate: rate(b.lumpRate) });
+  return b.tax === 'linear' ? tr('business.linearInline') : tr('business.scaleInline');
 }
 
 export const zusLabel = (z: ZusKind) => ZUS_KINDS.find((o) => o.value === z)?.label ?? '';
 export const vatLabel = (v: VatKind) => VAT_KINDS.find((o) => o.value === v)?.label ?? '';
 
 /** `w grudniu` from `2026-12`. */
-export const inMonth = (iso: string) => `w ${MONTHS_IN[monthIndex(iso)]}`;
+export const inMonth = (iso: string) => inMonthNamed(monthIndex(iso));
 /** `do maja 2028` */
-export const until = (iso: string) => `do ${MONTHS_OF[monthIndex(iso)]} ${iso.slice(0, 4)}`;
+export const until = (iso: string) =>
+  tr('business.untilMonth', { name: monthsOf()[monthIndex(iso)], iso: iso.slice(0, 4) });
 
 /** The line of the breakdown: `VAT do 25 stycznia`. */
 export function dueName(p: Pick<Payment, 'kind' | 'date' | 'name'>): string {
   const what = {
     vat: 'VAT',
-    pit: 'Zaliczka na podatek dochodowy',
-    zus: 'Składki ZUS',
+    pit: tr('business.taxAdvance'),
+    zus: tr('business.zus'),
     lease: p.name,
   }[p.kind];
-  return `${what} do ${dayOfMonth(p.date)}`;
+  return tr('business.dueBy', { what, date: dayOfMonth(p.date) });
 }
 
 /** Short name in the list of payments: `ZUS`, `Zaliczka PIT`, `VAT` or the lease. */
 export function paymentName(p: Pick<Payment, 'kind' | 'name'>): string {
-  return { zus: 'ZUS', pit: 'Zaliczka PIT', vat: 'VAT', lease: p.name }[p.kind];
+  return { zus: 'ZUS', pit: tr('business.pitAdvance'), vat: 'VAT', lease: p.name }[p.kind];
 }
 
 /** `grudzień 2026` from `2026-12`, `IV kwartał 2026` from `2026-Q4`. */
 export function periodLabel(period: string): string {
   const q = /^(\d{4})-Q([1-4])$/.exec(period);
-  if (q) return `${QUARTERS[Number(q[2]) - 1]} kwartał ${q[1]}`;
+  if (q) return tr('business.quarterOf', { quarter: QUARTERS[Number(q[2]) - 1], year: q[1] });
   return longMonth(period);
 }
 
 /** What the payment is for: `Składki za grudzień 2026`, `Podatek za IV kwartał 2026`, `Rata leasingu`. */
 export function paymentNote(p: Pick<Payment, 'kind' | 'period'>): string {
-  if (p.kind === 'lease') return 'Rata leasingu';
-  if (!p.period) return p.kind === 'zus' ? 'Składki' : 'Podatek';
-  return `${p.kind === 'zus' ? 'Składki' : 'Podatek'} za ${periodLabel(p.period)}`;
+  if (p.kind === 'lease') return tr('business.leaseInstallment');
+  if (!p.period) return p.kind === 'zus' ? tr('business.contributions') : tr('business.tax');
+  return tr('business.paymentFor', {
+    word: p.kind === 'zus' ? tr('business.contributions') : tr('business.tax'),
+    period: periodLabel(p.period),
+  });
 }
 
 /** Whether this month's payout to home leaves enough for taxes, ZUS and the reserve. */
 export function payoutText(payout: number, safe: number, month: string): string {
   const when = inMonth(month);
-  if (payout > 0 && safe >= 0) return `Wypłata do domu ${when}, ${money(payout)}, mieści się.`;
+  if (payout > 0 && safe >= 0) return tr('business.payoutFits', { when, payout: money(payout) });
   if (payout > 0)
-    return `Wypłata do domu ${when}, ${money(payout)}, jest za duża o ${money(Math.min(payout, -safe))}.`;
-  if (safe >= 0) return `${capital(when)} nic jeszcze nie trafiło do domu.`;
-  return `Na koncie brakuje ${money(-safe)} do podatków, ZUS i rezerwy. Lepiej nic nie wypłacać.`;
+    return tr('business.payoutTooLarge', {
+      when,
+      payout: money(payout),
+      excess: money(Math.min(payout, -safe)),
+    });
+  if (safe >= 0) return tr('business.nothingPaidOut', { when: capital(when) });
+  return tr('business.doNotPayOut', { safe: money(-safe) });
 }
 
 /** `19 z 36 rat spłaconych` */
 export const leasePaid = (l: Pick<Lease, 'paid' | 'months'>) =>
-  `${l.paid} z ${l.months} ${l.months === 1 ? 'raty' : 'rat'} spłaconych`;
+  tr(l.months === 1 ? 'business.leaseProgressOne' : 'business.leaseProgress', {
+    paid: l.paid,
+    months: l.months,
+  });
 
 /** `zostało 17 rat`, `zostały 2 raty`, `została 1 rata`, `spłacony` */
 export function leaseLeft(left: number): string {
-  if (left === 0) return 'spłacony';
-  if (left === 1) return 'została 1 rata';
+  if (left === 0) return tr('business.paidOff');
+  if (left === 1) return tr('business.oneLeft');
   const t = left % 10;
   const h = left % 100;
-  return t >= 2 && t <= 4 && (h < 12 || h > 14) ? `zostały ${left} raty` : `zostało ${left} rat`;
+  return t >= 2 && t <= 4 && (h < 12 || h > 14)
+    ? tr('business.fewLeft', { left })
+    : tr('business.manyLeft', { left });
 }
 
 /** Net revenue as the outline, payouts to home inside; the month on screen still goes on. */
@@ -227,6 +227,6 @@ export function payoutBars(h: PayoutHistory, current: string): Bar[] {
 
 export function shareHeading(h: PayoutHistory): string {
   return h.share === null
-    ? 'Przychód i wypłaty do domu'
-    : `Do domu trafia ${percent(h.share, { digits: 0 })} przychodu`;
+    ? tr('business.incomeAndPayouts')
+    : tr('business.homeShare', { share: percent(h.share, { digits: 0 }) });
 }

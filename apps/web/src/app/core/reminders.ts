@@ -2,6 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { Api } from './api';
 import type { FeatureId } from './features';
 import { today } from './today';
+import { tr } from './i18n';
 
 export type ReminderKind = 'own' | 'ike' | 'pit' | 'payment' | 'statement' | 'envelope' | 'loan' | 'rate';
 
@@ -10,34 +11,34 @@ export const REMINDER_KINDS: { id: ReminderKind; feature: FeatureId; label: stri
   {
     id: 'envelope',
     feature: 'saving',
-    label: 'koperta przekroczy plan',
-    text: 'Do końca miesiąca albo do dołożenia z innej koperty.',
+    label: tr('core.remindEnvelope'),
+    text: tr('core.remindEnvelopeText'),
   },
-  { id: 'payment', feature: 'loans', label: 'zbliża się stała płatność', text: '3 dni wcześniej.' },
+  { id: 'payment', feature: 'loans', label: tr('core.remindBill'), text: tr('core.remindBillText') },
   {
     id: 'statement',
     feature: 'saving',
-    label: 'wyciąg z konta jest stary',
-    text: 'Gdy najnowszy ma ponad 30 dni.',
+    label: tr('core.remindStatement'),
+    text: tr('core.remindStatementText'),
   },
   {
     id: 'ike',
     feature: 'investing',
-    label: 'kończy się czas na wpłaty na IKE i IKZE',
-    text: '2 tygodnie przed końcem roku, gdy masz takie konto.',
+    label: tr('core.remindRelief'),
+    text: tr('core.remindReliefText'),
   },
   {
     id: 'pit',
     feature: 'investing',
-    label: 'zbliża się termin zeznania rocznego (PIT)',
-    text: '2 tygodnie wcześniej.',
+    label: tr('core.remindTax'),
+    text: tr('core.remindTaxText'),
   },
-  { id: 'loan', feature: 'loans', label: 'zbliża się rata kredytu', text: '3 dni wcześniej.' },
+  { id: 'loan', feature: 'loans', label: tr('core.remindLoan'), text: tr('core.remindBillText') },
   {
     id: 'rate',
     feature: 'loans',
-    label: 'kończy się okres stałego oprocentowania',
-    text: '60 dni wcześniej, żeby zdążyć zapytać bank o nową stopę.',
+    label: tr('core.remindFixedRate'),
+    text: tr('core.remindFixedRateText'),
   },
 ];
 

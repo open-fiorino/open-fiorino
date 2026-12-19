@@ -16,6 +16,8 @@ import {
   Stats,
 } from '../../ui';
 import type { AnnexResult } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 interface Ask {
   cost: number;
@@ -26,12 +28,28 @@ interface Ask {
 /** What signing an annex with a new rate would give. Asks the server, saves nothing. */
 @Component({
   selector: 'app-annex-calculator',
-  imports: [Stats, Button, Field, Form, FormsModule, MoneyPipe, Notice, Segmented, Stat, UiInput],
+  imports: [
+    TranslocoPipe,
+    Stats,
+    Button,
+    Field,
+    Form,
+    FormsModule,
+    MoneyPipe,
+    Notice,
+    Segmented,
+    Stat,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [uiForm]="form" (submitted)="count()">
       <div class="controls">
-        <ui-field label="Koszt aneksu" suffix="zł" hint="Opłata banku za podpisanie">
+        <ui-field
+          [label]="'loans.annexCost' | transloco"
+          [suffix]="'common.currency' | transloco"
+          [hint]="'loans.annexCostHint' | transloco"
+        >
           <input
             uiInput
             type="number"
@@ -43,7 +61,11 @@ interface Ask {
             [(ngModel)]="cost"
           />
         </ui-field>
-        <ui-field label="Nowa stała stopa" suffix="%" hint="Z oferty banku, razem z marżą">
+        <ui-field
+          [label]="'loans.newFixedRate' | transloco"
+          suffix="%"
+          [hint]="'loans.newFixedRateHint' | transloco"
+        >
           <input
             uiInput
             type="number"
@@ -56,8 +78,8 @@ interface Ask {
             [(ngModel)]="rate"
           />
         </ui-field>
-        <ui-segmented label="Na jak długo" [options]="periods" [(value)]="months" />
-        <button uiButton="secondary">Sprawdź aneks</button>
+        <ui-segmented [label]="'loans.howLong' | transloco" [options]="periods" [(value)]="months" />
+        <button uiButton="secondary">{{ 'loans.checkAnnex' | transloco }}</button>
       </div>
     </form>
     @if (result.error(); as e) {
@@ -65,21 +87,21 @@ interface Ask {
     }
     @if (outcome(); as o) {
       <ui-stats aria-live="polite">
-        <ui-stat label="Nowa rata" [note]="o.diff">{{ o.newPayment | money }}</ui-stat>
-        <ui-stat label="Koszt wróci">{{ o.back }}</ui-stat>
-        <ui-stat label="Wynik w czasie aneksu" [tone]="o.periodGain < 0 ? 'down' : 'up'">{{
+        <ui-stat [label]="'loans.newInstallment' | transloco" [note]="o.diff">{{
+          o.newPayment | money
+        }}</ui-stat>
+        <ui-stat [label]="'loans.costReturns' | transloco">{{ o.back }}</ui-stat>
+        <ui-stat [label]="'loans.resultInAnnex' | transloco" [tone]="o.periodGain < 0 ? 'down' : 'up'">{{
           o.periodGain | money: 'sign'
         }}</ui-stat>
-        <ui-stat label="Wynik na całym kredycie" [tone]="o.wholeGain < 0 ? 'down' : 'up'">{{
+        <ui-stat [label]="'loans.resultOverall' | transloco" [tone]="o.wholeGain < 0 ? 'down' : 'up'">{{
           o.wholeGain | money: 'sign'
         }}</ui-stat>
       </ui-stats>
       <ui-notice [kind]="o.kind">{{ o.text }}</ui-notice>
     }
     <p class="meta">
-      Nowa stopa obowiązuje od najbliższej raty przez wybrany czas, potem kredyt wraca do obecnego
-      oprocentowania albo prognozy. Wynik w czasie aneksu to niższe raty minus koszt; na całym kredycie to
-      mniej odsetek minus koszt.
+      {{ 'loans.annexExplained' | transloco }}
     </p>
   `,
   styles: `
@@ -111,9 +133,9 @@ export class AnnexCalculator {
 
   protected readonly errorText = errorText;
   protected readonly periods = [
-    { value: 36, label: '3 lata' },
-    { value: 60, label: '5 lat' },
-    { value: 84, label: '7 lat' },
+    { value: 36, label: tr('loans.years3') },
+    { value: 60, label: tr('loans.years5') },
+    { value: 84, label: tr('loans.years7') },
   ];
   protected readonly cost = signal<number | null>(null);
   protected readonly rate = signal<number | null>(null);
@@ -131,20 +153,23 @@ export class AnnexCalculator {
     if (!r) return null;
     const diff =
       r.monthly > 0
-        ? `o ${money(r.monthly)} mniej co miesiąc`
+        ? tr('loans.lessMonthly', { monthly: money(r.monthly) })
         : r.monthly < 0
-          ? `o ${money(-r.monthly)} więcej co miesiąc`
-          : 'tyle samo co teraz';
-    const back = r.payback === null ? 'nigdy' : `po ${plural(r.payback, 'racie', 'ratach', 'ratach')}`;
+          ? tr('loans.moreMonthly', { monthly: money(-r.monthly) })
+          : tr('loans.sameAsNow');
+    const back =
+      r.payback === null
+        ? tr('loans.never')
+        : tr('loans.afterInstallments', { count: plural(r.payback, 'loans.installmentsLocative') });
     const kind = r.verdict === 'pays' ? 'success' : r.verdict === 'long' ? 'warning' : 'error';
     const text =
       r.verdict === 'pays'
-        ? `Koszt aneksu wraca ${back}, zanim skończy się nowa stała stopa.`
+        ? tr('loans.annexPays', { back })
         : r.verdict === 'long'
-          ? `Koszt wraca dopiero po okresie aneksu; na całym kredycie wychodzi ${money(r.wholeGain)} na plusie.`
+          ? tr('loans.annexPaysLater', { wholeGain: money(r.wholeGain) })
           : r.wholeGain === 0
-            ? 'Przy tej stopie i tym koszcie aneks niczego nie zmienia.'
-            : `Przy tej stopie i tym koszcie aneks się nie opłaca: na całym kredycie wychodzi ${money(-r.wholeGain)} na minusie.`;
+            ? tr('loans.annexNoChange')
+            : tr('loans.annexLoses', { wholeGain: money(-r.wholeGain) });
     return { ...r, diff, back, kind: kind as 'success' | 'warning' | 'error', text };
   });
 

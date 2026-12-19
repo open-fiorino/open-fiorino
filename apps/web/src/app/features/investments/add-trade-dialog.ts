@@ -16,6 +16,8 @@ import { Actions, Button, Dialog, Field, Form, Notice, UiInput } from '../../ui'
 import { AccountFields } from './account-fields';
 import { type Account, type Wrapper } from './model';
 import { debounce } from '../../core/debounce';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 interface Outcome {
   saved: boolean;
@@ -25,41 +27,41 @@ interface Outcome {
 const CURRENCIES = ['PLN', 'USD', 'EUR', 'GBP', 'CHF', 'DKK', 'SEK', 'NOK', 'CZK', 'HUF'];
 
 const PAYERS = [
-  { value: 'self', label: 'Pracownik (z pensji)' },
-  { value: 'employer', label: 'Pracodawca' },
-  { value: 'state', label: 'Państwo (dopłata)' },
+  { value: 'self', label: tr('investments.payerSelf') },
+  { value: 'employer', label: tr('investments.payerEmployer') },
+  { value: 'state', label: tr('investments.payerState') },
 ];
 
 const TYPES = [
-  { value: 'buy', label: 'Zakup' },
-  { value: 'sell', label: 'Sprzedaż' },
-  { value: 'bond', label: 'Zakup obligacji skarbowych (EDO, COI)' },
-  { value: 'dividend', label: 'Dywidenda' },
-  { value: 'tax', label: 'Podatek od dywidendy' },
-  { value: 'fee', label: 'Prowizja lub opłata' },
-  { value: 'deposit', label: 'Wpłata na rachunek' },
-  { value: 'withdrawal', label: 'Wypłata z rachunku' },
-  { value: 'value', label: 'Wartość całego rachunku (np. PPK)' },
+  { value: 'buy', label: tr('investments.buy') },
+  { value: 'sell', label: tr('investments.sell') },
+  { value: 'bond', label: tr('investments.bondBuy') },
+  { value: 'dividend', label: tr('investments.dividend') },
+  { value: 'tax', label: tr('investments.dividendTax') },
+  { value: 'fee', label: tr('investments.fee') },
+  { value: 'deposit', label: tr('investments.deposit') },
+  { value: 'withdrawal', label: tr('investments.withdrawal') },
+  { value: 'value', label: tr('investments.accountValue') },
 ];
 
 @Component({
   selector: 'app-add-trade-dialog',
-  imports: [AccountFields, Actions, Button, Dialog, Field, Form, FormsModule, Notice, UiInput],
+  imports: [TranslocoPipe, AccountFields, Actions, Button, Dialog, Field, Form, FormsModule, Notice, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Dodaj transakcję" [(open)]="open">
+    <ui-dialog [heading]="'investments.addTransaction' | transloco" [(open)]="open">
       <form [uiForm]="form" (submitted)="save()">
         <div class="form-grid">
-          <ui-field label="Rachunek">
+          <ui-field [label]="'investments.account' | transloco">
             <select uiInput name="account" [(ngModel)]="accountId">
               @for (a of writable(); track a.id) {
                 <option [ngValue]="a.id">{{ a.name }} · {{ a.brokerLabel }} ({{ a.currency }})</option>
               }
-              <option [ngValue]="0">Nowy rachunek…</option>
+              <option [ngValue]="0">{{ 'investments.newAccount' | transloco }}</option>
             </select>
           </ui-field>
           @if (accountId() === 0) {
-            <ui-field label="Nazwa rachunku"
+            <ui-field [label]="'investments.accountName' | transloco"
               ><input uiInput name="name" required maxlength="60" [(ngModel)]="accountName"
             /></ui-field>
             <app-account-fields
@@ -69,18 +71,21 @@ const TYPES = [
               [(currency)]="newCurrency"
             />
           }
-          <ui-field label="Rodzaj">
+          <ui-field [label]="'common.kind' | transloco">
             <select uiInput name="type" [(ngModel)]="type">
               @for (t of types; track t.value) {
                 <option [value]="t.value">{{ t.label }}</option>
               }
             </select>
           </ui-field>
-          <ui-field label="Data"
+          <ui-field [label]="'common.date' | transloco"
             ><input uiInput type="date" name="date" required [max]="today" [(ngModel)]="date"
           /></ui-field>
           @if (isBond()) {
-            <ui-field label="Seria" hint="Z potwierdzenia zakupu, na przykład EDO0534 albo COI0528">
+            <ui-field
+              [label]="'investments.series' | transloco"
+              [hint]="'investments.seriesHint' | transloco"
+            >
               <input
                 uiInput
                 name="symbol"
@@ -91,7 +96,7 @@ const TYPES = [
                 [(ngModel)]="symbol"
               />
             </ui-field>
-            <ui-field label="Liczba obligacji">
+            <ui-field [label]="'investments.bondCount' | transloco">
               <input
                 uiInput
                 type="number"
@@ -104,9 +109,9 @@ const TYPES = [
               />
             </ui-field>
             <ui-field
-              label="Cena jednej obligacji"
-              suffix="PLN"
-              hint="Puste pole: 100 zł; przy zamianie zwykle 99,90 zł"
+              [label]="'investments.bondPrice' | transloco"
+              [suffix]="'investments.currencyCode' | transloco"
+              [hint]="'investments.bondPriceHint' | transloco"
             >
               <input
                 uiInput
@@ -120,7 +125,7 @@ const TYPES = [
             </ui-field>
           }
           @if (needsSymbol()) {
-            <ui-field label="Symbol waloru" [hint]="found()">
+            <ui-field [label]="'investments.shareSymbol' | transloco" [hint]="found()">
               <input uiInput name="symbol" list="symbols" autocomplete="off" required [(ngModel)]="symbol" />
               <datalist id="symbols">
                 @for (f of search.value() ?? []; track f.symbol) {
@@ -130,7 +135,7 @@ const TYPES = [
             </ui-field>
           }
           @if (isTrade()) {
-            <ui-field label="Liczba sztuk">
+            <ui-field [label]="'investments.quantity' | transloco">
               <input
                 uiInput
                 type="number"
@@ -142,7 +147,10 @@ const TYPES = [
                 [(ngModel)]="quantity"
               />
             </ui-field>
-            <ui-field label="Cena jednej sztuki" hint="W walucie notowań">
+            <ui-field
+              [label]="'investments.unitPrice' | transloco"
+              [hint]="'investments.quoteCurrencyHint' | transloco"
+            >
               <input
                 uiInput
                 type="number"
@@ -156,15 +164,18 @@ const TYPES = [
             </ui-field>
           }
           @if (needsSymbol()) {
-            <ui-field label="Waluta ceny" hint="Puste pole: waluta rynku z symbolu">
+            <ui-field
+              [label]="'investments.priceCurrency' | transloco"
+              [hint]="'investments.marketCurrencyHint' | transloco"
+            >
               <select uiInput name="currency" [(ngModel)]="priceCurrency">
-                <option value="">Waluta rynku</option>
+                <option value="">{{ 'investments.marketCurrency' | transloco }}</option>
                 @for (c of currencies; track c) {
                   <option [value]="c">{{ c }}</option>
                 }
               </select>
             </ui-field>
-            <ui-field label="Kurs z transakcji" [hint]="rateHint()">
+            <ui-field [label]="'investments.tradeRate' | transloco" [hint]="rateHint()">
               <input
                 uiInput
                 type="number"
@@ -177,7 +188,7 @@ const TYPES = [
             </ui-field>
           }
           @if (isPpkDeposit()) {
-            <ui-field label="Kto wpłaca">
+            <ui-field [label]="'investments.payer' | transloco">
               <select uiInput name="payer" [(ngModel)]="payer">
                 @for (p of payers; track p.value) {
                   <option [value]="p.value">{{ p.label }}</option>
@@ -187,13 +198,13 @@ const TYPES = [
           }
           @if (!isBond()) {
             <ui-field
-              [label]="type() === 'value' ? 'Wartość rachunku tego dnia' : 'Kwota razem'"
-              [suffix]="currency()"
-              [hint]="
-                isTrade()
-                  ? 'Puste pole: sztuki × cena po kursie z pola wyżej, a bez niego po kursie NBP z tego dnia'
-                  : ''
+              [label]="
+                type() === 'value'
+                  ? ('investments.accountValueOn' | transloco)
+                  : ('investments.totalAmount' | transloco)
               "
+              [suffix]="currency()"
+              [hint]="isTrade() ? ('investments.totalAmountHint' | transloco) : ''"
             >
               <input
                 uiInput
@@ -209,14 +220,11 @@ const TYPES = [
           }
         </div>
         @if (duplicate()) {
-          <ui-notice kind="warning"
-            >Taka operacja z tego dnia już jest na rachunku. Jeśli to naprawdę druga taka sama, zapisz ją mimo
-            to.</ui-notice
-          >
+          <ui-notice kind="warning">{{ 'investments.duplicateWarning' | transloco }}</ui-notice>
         }
         <ui-actions
           ><button uiButton [busy]="form.busy()">
-            {{ duplicate() ? 'Zapisz mimo to' : 'Dodaj' }}
+            {{ duplicate() ? ('investments.saveAnyway' | transloco) : ('investments.add' | transloco) }}
           </button></ui-actions
         >
       </form>
@@ -236,7 +244,7 @@ export class AddTradeDialog {
   protected readonly payer = signal('self');
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly accountId = signal(0);
-  protected readonly accountName = signal('Rachunek maklerski');
+  protected readonly accountName = signal(tr('investments.brokerAccount'));
   protected readonly broker = signal('other');
   protected readonly brokerName = signal('');
   protected readonly wrapper = signal<Wrapper>('regular');
@@ -271,10 +279,11 @@ export class AddTradeDialog {
   );
 
   protected readonly rateHint = computed(() => {
-    const unit = `${this.currency()} za 1 ${this.priceCurrency() || 'jednostkę waluty ceny'}`;
-    return this.isTrade()
-      ? `${unit}. Puste pole: wyliczymy go z kwoty, a bez kwoty weźmiemy średni kurs NBP z dnia transakcji`
-      : `${unit}. Puste pole: średni kurs NBP z dnia operacji`;
+    const unit = tr('investments.rateFor', {
+      currency: this.currency(),
+      priceCurrency: this.priceCurrency() || tr('investments.priceCurrencyUnit'),
+    });
+    return this.isTrade() ? tr('investments.rateHintTrade', { unit }) : tr('investments.rateHint', { unit });
   });
 
   private readonly query = signal('');
@@ -285,7 +294,7 @@ export class AddTradeDialog {
     const hit = this.search.hasValue()
       ? this.search.value().find((f) => f.symbol === this.symbol().trim().toUpperCase())
       : undefined;
-    return hit ? hit.name : 'Wpisz nazwę spółki albo symbol, na przykład CDR.PL';
+    return hit ? hit.name : tr('investments.symbolSearchHint');
   });
 
   constructor() {

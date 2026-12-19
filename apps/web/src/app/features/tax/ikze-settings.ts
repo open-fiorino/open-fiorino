@@ -4,22 +4,24 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Check, Details, Field, Form, money, UiInput } from '../../ui';
 import type { ReliefPerson } from './relief-model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 const RATES = [
-  { value: 12, label: '12% (skala, pierwszy próg)' },
-  { value: 32, label: '32% (skala, drugi próg)' },
-  { value: 19, label: '19% (podatek liniowy)' },
+  { value: 12, label: tr('tax.rate12') },
+  { value: 32, label: tr('tax.rate32') },
+  { value: 19, label: tr('tax.rate19') },
 ];
 
 /** The person's own tax rate and business: they set the IKZE deduction and the higher limit. */
 @Component({
   selector: 'app-ikze-settings',
-  imports: [Actions, Button, Check, Details, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Check, Details, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-details label="Stawka podatku i firma">
+    <ui-details [label]="'tax.rateAndBusiness' | transloco">
       <form [uiForm]="form" (submitted)="save()">
-        <ui-field label="Stawka podatku dochodowego">
+        <ui-field [label]="'tax.taxRate' | transloco">
           <select uiInput name="rate" [(ngModel)]="rate">
             @for (r of rates; track r.value) {
               <option [ngValue]="r.value">{{ r.label }}</option>
@@ -28,11 +30,15 @@ const RATES = [
         </ui-field>
         @if (business() !== null) {
           <ui-check
-            [label]="'Prowadzę firmę, więc mam wyższy limit (' + businessLimit() + ')'"
+            [label]="'tax.runBusiness' | transloco: { businessLimit: businessLimit() }"
             [(checked)]="firm"
           />
         }
-        <ui-actions><button uiButton="secondary" [busy]="form.busy()">Zapisz</button></ui-actions>
+        <ui-actions
+          ><button uiButton="secondary" [busy]="form.busy()">
+            {{ 'common.save' | transloco }}
+          </button></ui-actions
+        >
       </form>
     </ui-details>
   `,

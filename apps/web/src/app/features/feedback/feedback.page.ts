@@ -22,6 +22,8 @@ import { AnswerDialog } from './answer-dialog';
 import { FeedbackForm } from './feedback-form';
 import { ago, type Item, KIND_FILTER, KINDS, STATUSES, type Summary, voteLabel } from './model';
 import { debounce } from '../../core/debounce';
+import { tr } from '../../core/i18n';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 type Tab = 'public' | 'mine' | 'private';
 const EMPTY = { tab: 'public', kind: '', status: '', sort: 'votes' };
@@ -34,6 +36,7 @@ const TAB_QUERY: Record<Tab, Record<string, string>> = {
 @Component({
   selector: 'app-feedback-page',
   imports: [
+    TranslocoPipe,
     AnswerDialog,
     Button,
     Card,
@@ -84,10 +87,10 @@ export class FeedbackPage {
   protected readonly tabs = computed<Option<Tab>[]>(() => {
     const s = this.summary.value();
     const tabs: Option<Tab>[] = [
-      { value: 'public', label: 'Publiczne', note: String(s?.public ?? '') },
-      { value: 'mine', label: 'Moje', note: String(s?.mine ?? '') },
+      { value: 'public', label: tr('feedback.public'), note: String(s?.public ?? '') },
+      { value: 'mine', label: tr('feedback.mine'), note: String(s?.mine ?? '') },
     ];
-    if (s?.admin) tabs.push({ value: 'private', label: 'Prywatne', note: String(s.private) });
+    if (s?.admin) tabs.push({ value: 'private', label: tr('feedback.private'), note: String(s.private) });
     return tabs;
   });
   protected readonly tab = computed(() => this.state().tab as Tab);

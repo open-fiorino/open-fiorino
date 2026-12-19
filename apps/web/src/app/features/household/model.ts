@@ -1,5 +1,6 @@
 import type { Role } from '../../core/auth';
 import { plural } from '../../ui';
+import { tr } from '../../core/i18n';
 
 export type Level = 'full' | 'balance' | 'hidden';
 export type Kind = 'bank' | 'broker' | 'loan';
@@ -61,36 +62,36 @@ export interface Preview {
 }
 
 export const ROLE_NAMES: Record<Role, string> = {
-  owner: 'Właściciel',
-  manager: 'Współzarządza',
-  viewer: 'Tylko podgląd',
-  child: 'Dziecko',
+  owner: tr('household.owner'),
+  manager: tr('household.manager'),
+  viewer: tr('household.viewer'),
+  child: tr('household.child'),
 };
 
 /** What each role may do, in the words of the people list and the invitation. */
 export const ROLE_CAN: Record<Role, string> = {
-  owner: 'Wszystko, także zapraszać i nadawać role',
-  manager: 'Budżet, koperty, swoje i wspólne konta',
-  viewer: 'Tylko oglądać',
-  child: 'Tylko oglądać',
+  owner: tr('household.ownerCan'),
+  manager: tr('household.managerCan'),
+  viewer: tr('household.viewerCan'),
+  child: tr('household.viewerCan'),
 };
 
 export const INVITE_ROLES: { value: Role; label: string; note: string }[] = [
-  { value: 'manager', label: 'Współzarządza', note: 'Zmienia budżet, koperty i wspólne konta' },
-  { value: 'viewer', label: 'Tylko podgląd', note: 'Ogląda, niczego nie zmienia' },
-  { value: 'child', label: 'Dziecko', note: 'Widzi tylko swoje konta, koperty i skarbonki' },
+  { value: 'manager', label: tr('household.manager'), note: tr('household.managerNote') },
+  { value: 'viewer', label: tr('household.viewer'), note: tr('household.viewerNote') },
+  { value: 'child', label: tr('household.child'), note: tr('household.childNote') },
 ];
 
 export const LEVEL_NAMES: Record<Level, string> = {
-  full: 'Pełny podgląd',
-  balance: 'Tylko saldo',
-  hidden: 'Ukryte',
+  full: tr('household.fullView'),
+  balance: tr('household.levelBalance'),
+  hidden: tr('household.hidden'),
 };
 
 export const KIND_NAMES: Record<Kind, string> = {
-  bank: 'Konto',
-  broker: 'Rachunek maklerski',
-  loan: 'Kredyt',
+  bank: tr('household.bankAccount'),
+  broker: tr('household.brokerAccount'),
+  loan: tr('common.loan'),
 };
 
 /** One line about what a person sees of the accounts listed: "Wszystko" or the count at each level. */
@@ -100,13 +101,13 @@ export function seesLine(accounts: AccountLevels[], personId: number): string {
     const l = a.levels.find((x) => x.userId === personId);
     if (l) count[l.level]++;
   }
-  if (!accounts.length) return 'Jeszcze nie ma kont';
-  if (count.full === accounts.length) return 'Wszystkie konta w całości';
-  if (count.hidden === accounts.length) return 'Żadnego konta';
+  if (!accounts.length) return tr('household.noAccountsYet');
+  if (count.full === accounts.length) return tr('household.allInFull');
+  if (count.hidden === accounts.length) return tr('household.noAccount');
   const parts = [
-    count.full && `${plural(count.full, 'konto', 'konta', 'kont')} w całości`,
-    count.balance && `${plural(count.balance, 'konto', 'konta', 'kont')} tylko saldo`,
-    count.hidden && `ukryte: ${count.hidden}`,
+    count.full && tr('household.fullCount', { count: plural(count.full, 'household.accountCount') }),
+    count.balance && tr('household.balanceCount', { count: plural(count.balance, 'household.accountCount') }),
+    count.hidden && tr('household.hiddenCount', { hidden: count.hidden }),
   ];
   return parts.filter(Boolean).join(', ');
 }

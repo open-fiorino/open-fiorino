@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { money, short } from '../format';
 import { barDomain } from './geometry';
+import { tr } from '../../core/i18n';
 
 export interface Segment {
   /** In the readout and the legend: `odsetki`. */
@@ -350,7 +351,7 @@ export class BarChart {
   readonly partName = input('');
   /** Name of the outlined rest above the part, e.g. "odłożone". */
   readonly restName = input('');
-  readonly previousName = input('wcześniej');
+  readonly previousName = input(tr('ui.earlier'));
 
   /** Many long labels, like years: only every fourth fits. */
   protected readonly crowded = computed(
@@ -408,7 +409,7 @@ export class BarChart {
     const f = this.format();
     const before = b.previous == null ? [] : [{ label: this.previousName(), value: f(b.previous) }];
     if (b.value === null)
-      return [{ label: before.length ? this.valueName() : '', value: 'brak danych' }, ...before];
+      return [{ label: before.length ? this.valueName() : '', value: tr('common.noData') }, ...before];
     if (b.stack)
       return [
         ...b.stack.filter((g) => g.value).map((g) => ({ label: g.name, value: f(g.value) })),
@@ -427,7 +428,12 @@ export class BarChart {
     if (i === null) return null;
     const b = this.bars()[i];
     const left = ((i + 0.5) / this.bars().length) * 100;
-    return { left, flip: left > 50, name: b.name + (b.pending ? ', w toku' : ''), rows: this.rows(b) };
+    return {
+      left,
+      flip: left > 50,
+      name: b.name + (b.pending ? tr('ui.inProgress') : ''),
+      rows: this.rows(b),
+    };
   });
 
   protected readonly spoken = computed(() => {
@@ -435,7 +441,7 @@ export class BarChart {
     const b = this.bars()[i];
     if (!b) return '';
     const rows = this.rows(b).map((r) => (r.label ? `${r.label} ${r.value}` : r.value));
-    return [b.name + (b.pending ? ', w toku' : ''), ...rows].join(', ');
+    return [b.name + (b.pending ? tr('ui.inProgress') : ''), ...rows].join(', ');
   });
 
   protected key(e: KeyboardEvent) {

@@ -1,0 +1,41 @@
+/**
+ * Texts people read live in `src/i18n/pl.json` of each app. This finds keys that are missing or left over,
+ * and Polish typed into the code.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const APPS = [{ dir: 'apps/web/src', texts: 'apps/web/src/i18n/pl.json' }];
+/** Polish that is not a text of the app: words banks and brokers write, and addresses from before. */
+const POLISH_DATA = /old-address\.ts$|\/ui\/format\.ts$/;
+
+const problems = [];
+for (const { dir, texts } of APPS) {
+  const known = Object.keys(JSON.parse(readFileSync(texts, 'utf8')));
+  const files = readdirSync(dir, { recursive: true })
+    .map((f) => join(dir, String(f)))
+    .filter((f) => /\.(ts|html)$/.test(f) && !/\.spec\.ts$/.test(f));
+  const code = files.map((f) => ({ file: f, text: readFileSync(f, 'utf8') }));
+
+  const namespaces = new Set(known.map((k) => k.split('.')[0]));
+  const used = new Set();
+  for (const { file, text } of code) {
+    for (const [, key] of text.matchAll(/['"`]([a-z]\w*(?:\.\w+)+)['"`]/g))
+      if (namespaces.has(key.split('.')[0])) used.add(key);
+    for (const [, key] of text.matchAll(/(?:\btr\(|\{\{ )'([^']+)'(?=[,)]| \| transloco)/g))
+      if (!known.includes(key) && !known.includes(`${key}.many`))
+        problems.push(`${file}: no text for ${key}`);
+    if (!POLISH_DATA.test(file))
+      text.split('\n').forEach((line, i) => {
+        const bare = line.replace(/\/\/.*|\/\*.*|^\s*\*.*|<!--.*/, '');
+        if (/[ąćęłńóśźż]/i.test(bare)) problems.push(`${file}:${i + 1}: put this text in ${texts}`);
+      });
+  }
+  for (const key of known)
+    if (!used.has(key) && !used.has(key.replace(/\.(one|few|many|other)$/, '')))
+      problems.push(`${texts}: ${key} is not used`);
+}
+if (problems.length) {
+  console.error(problems.join('\n'));
+  process.exit(1);
+}

@@ -4,21 +4,21 @@ import { Card, Empty, Notice } from '../../ui';
 import { ReliefBars } from '../tax/relief-bars';
 import { AccountGroups } from './account-groups';
 import { InvestmentsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Every account with its value, then this year's limits of the tax-free ones. */
 @Component({
   selector: 'app-accounts-page',
-  imports: [AccountGroups, Card, Empty, Notice, ReliefBars],
+  imports: [TranslocoPipe, AccountGroups, Card, Empty, Notice, ReliefBars],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
     @if (stated()) {
       <ui-notice>
-        Rachunki takie jak PPK znamy tylko z wartości na dany dzień. Ich zmiana obejmuje wpłaty, więc w wyniku
-        liczymy ją jako koszt, nie jako zysk.
+        {{ 'investments.statedExplained' | transloco }}
       </ui-notice>
     }
-    <ui-card heading="Rachunki" lead="Wybierz rachunek, żeby zobaczyć tylko jego wynik.">
+    <ui-card [heading]="'investments.accounts' | transloco" [lead]="'investments.accountsLead' | transloco">
       @if (store.accounts().length) {
         <app-account-groups
           [accounts]="store.accounts()"
@@ -29,8 +29,8 @@ import { InvestmentsStore } from './store';
       } @else {
         <ui-empty
           icon="chart"
-          heading="Nie ma jeszcze rachunków"
-          text="Rachunek powstaje razem z pierwszym plikiem od maklera albo pierwszą transakcją."
+          [heading]="'investments.noAccounts' | transloco"
+          [text]="'investments.noAccountsText' | transloco"
         />
       }
     </ui-card>

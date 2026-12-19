@@ -13,22 +13,25 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, MoneyPipe, UiInput } from '../../ui';
 import type { ReliefAccount } from './relief-model';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Deposits of a year typed in from the broker's statement, in place of the ones counted from operations. */
 @Component({
   selector: 'app-paid-dialog',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, MoneyPipe, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, MoneyPipe, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Popraw wpłaty" [(open)]="open">
+    <ui-dialog [heading]="'tax.fixDeposits' | transloco" [(open)]="open">
       @if (account(); as a) {
         <p>
-          Z operacji na rachunku {{ a.name }} w {{ year() }} wychodzi
-          <strong>{{ a.counted | money }}</strong>. Gdy część wpłat nie trafiła do aplikacji, wpisz kwotę z
-          zestawienia maklera.
+          {{ 'tax.depositsComeTo' | transloco: { name: a.name, year: year() } }}
+          <strong>{{ a.counted | money }}</strong>{{ 'tax.depositsMissing' | transloco }}
         </p>
         <form [uiForm]="form" (submitted)="save(amount())">
-          <ui-field [label]="'Wpłacone w ' + year()" suffix="zł">
+          <ui-field
+            [label]="'tax.depositedIn' | transloco: { year: year() }"
+            [suffix]="'common.currency' | transloco"
+          >
             <input
               uiInput
               type="number"
@@ -41,9 +44,11 @@ import type { ReliefAccount } from './relief-model';
             />
           </ui-field>
           <ui-actions>
-            <button uiButton [busy]="form.busy()">Zapisz</button>
+            <button uiButton [busy]="form.busy()">{{ 'common.save' | transloco }}</button>
             @if (a.stated !== null) {
-              <button uiButton="secondary" type="button" (click)="save(null)">Licz z operacji</button>
+              <button uiButton="secondary" type="button" (click)="save(null)">
+                {{ 'tax.countFromOperations' | transloco }}
+              </button>
             }
           </ui-actions>
         </form>

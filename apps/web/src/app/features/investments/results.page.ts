@@ -12,7 +12,7 @@ import {
   Notice,
   percent,
   Segmented,
-  SHORT_MONTHS,
+  shortMonths,
   Skeleton,
   Table,
 } from '../../ui';
@@ -21,13 +21,27 @@ import { byMonth, byYear, type Holding, type Period, type Series } from './model
 import { PeriodsList } from './periods-list';
 import { SalesCard } from './sales-card';
 import { InvestmentsStore } from './store';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 const ROWS = 5;
 
 /** What came of it all: month by month, year by year, the best and the worst, and every finished sale. */
 @Component({
   selector: 'app-results-page',
-  imports: [AssetList, BarChart, Card, MoneyPipe, Notice, PeriodsList, SalesCard, Segmented, Skeleton, Table],
+  imports: [
+    TranslocoPipe,
+    AssetList,
+    BarChart,
+    Card,
+    MoneyPipe,
+    Notice,
+    PeriodsList,
+    SalesCard,
+    Segmented,
+    Skeleton,
+    Table,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
@@ -35,18 +49,22 @@ const ROWS = 5;
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     }
     @if (s(); as s) {
-      <ui-card [heading]="'Miesiąc po miesiącu ' + year()" [lead]="monthsLead()" data-testid="months">
+      <ui-card
+        [heading]="'investments.monthByMonthOf' | transloco: { year: year() }"
+        [lead]="monthsLead()"
+        data-testid="months"
+      >
         @if (yearOptions().length > 1) {
           <ui-segmented
             uiCardActions
-            label="Rok"
+            [label]="'common.year' | transloco"
             [options]="yearOptions()"
             [value]="year()"
             (valueChange)="url.set({ year: $event })"
           />
         }
         <ui-bar-chart
-          [label]="'Zysk lub strata w miesiącach ' + year()"
+          [label]="'investments.gainInMonths' | transloco: { year: year() }"
           [bars]="months()"
           [height]="240"
           [format]="signed"
@@ -55,12 +73,18 @@ const ROWS = 5;
 
       <div class="pair">
         @if (best().length) {
-          <ui-card heading="Najwięcej zarobiły" lead="Razem ze sprzedażą i dywidendami.">
+          <ui-card
+            [heading]="'investments.earnedMost' | transloco"
+            [lead]="'investments.withSalesAndDividends' | transloco"
+          >
             <app-asset-list [lines]="best()" />
           </ui-card>
         }
         @if (worst().length) {
-          <ui-card heading="Najwięcej straciły" lead="Razem ze sprzedażą i dywidendami.">
+          <ui-card
+            [heading]="'investments.lostMost' | transloco"
+            [lead]="'investments.withSalesAndDividends' | transloco"
+          >
             <app-asset-list [lines]="worst()" />
           </ui-card>
         }
@@ -68,16 +92,16 @@ const ROWS = 5;
 
       <app-sales-card [account]="store.account()" [accountType]="store.type()" [version]="store.version()" />
 
-      <ui-card heading="Rok po roku">
+      <ui-card [heading]="'investments.yearByYear' | transloco">
         <ui-table class="compact">
           <table>
             <thead>
               <tr>
-                <th scope="col">Rok</th>
-                <th scope="col" class="right">Zysk lub strata w roku</th>
-                <th scope="col" class="right">Wynik od początku</th>
-                <th scope="col" class="right">Wartość na koniec</th>
-                <th scope="col" class="right">Koszt posiadanych akcji</th>
+                <th scope="col">{{ 'common.year' | transloco }}</th>
+                <th scope="col" class="right">{{ 'investments.gainInYear' | transloco }}</th>
+                <th scope="col" class="right">{{ 'investments.resultSinceStart' | transloco }}</th>
+                <th scope="col" class="right">{{ 'investments.valueAtEnd' | transloco }}</th>
+                <th scope="col" class="right">{{ 'investments.costOfHeldShares' | transloco }}</th>
               </tr>
             </thead>
             <tbody>
@@ -85,19 +109,21 @@ const ROWS = 5;
                 <tr>
                   <th scope="row" class="lead">
                     {{ y.year
-                    }}<span class="sub phone-only"
-                      >wartość na koniec {{ y.value | money: '' : s.currency }}</span
-                    >
+                    }}<span class="sub phone-only">{{
+                      'investments.valueAtEndOf' | transloco: { value: (y.value | money: '' : s.currency) }
+                    }}</span>
                   </th>
                   <td class="right key">
                     <strong [class.up]="y.change > 0" [class.down]="y.change < 0">{{
                       y.change | money: 'sign' : s.currency
                     }}</strong>
                   </td>
-                  <td class="right" data-label="Wynik od początku">
+                  <td class="right" [attr.data-label]="'investments.resultSinceStart' | transloco">
                     {{ y.profit | money: 'sign' : s.currency }}
                   </td>
-                  <td class="right" data-label="Wartość na koniec">{{ y.value | money: '' : s.currency }}</td>
+                  <td class="right" [attr.data-label]="'investments.valueAtEnd' | transloco">
+                    {{ y.value | money: '' : s.currency }}
+                  </td>
                   <td class="right" data-label="Koszt posiadanych akcji">
                     {{ y.cost | money: '' : s.currency }}
                   </td>
@@ -109,10 +135,7 @@ const ROWS = 5;
       </ui-card>
 
       @if (s.periods.total.length) {
-        <ui-card
-          heading="Okresy na plusie i na minusie"
-          lead="Wahania krótsze niż 5 dni giełdowych dołączamy do sąsiedniego okresu."
-        >
+        <ui-card [heading]="'investments.streaks' | transloco" [lead]="'investments.streaksLead' | transloco">
           <app-periods-list [periods]="s.periods.total" [currency]="s.currency" (show)="show($event)" />
         </ui-card>
       }
@@ -164,7 +187,7 @@ export class ResultsPage {
     const s = this.s();
     if (!s) return [];
     return byMonth(s, 'total', this.year()).map((value, i) => ({
-      label: SHORT_MONTHS[i]!,
+      label: shortMonths()[i]!,
       name: longMonth(`${this.year()}-${String(i + 1).padStart(2, '0')}`),
       value,
       tone: (value ?? 0) < 0 ? 'down' : 'up',
@@ -172,7 +195,7 @@ export class ResultsPage {
   });
   protected readonly monthsLead = computed(() => {
     const y = this.years().find((r) => r.year === this.year());
-    return y ? `Razem ${this.signed(y.change)}` : '';
+    return y ? tr('investments.togetherSigned', { change: this.signed(y.change) }) : '';
   });
 
   private readonly ranked = computed(() =>
@@ -203,7 +226,10 @@ export class ResultsPage {
 const line = (h: Holding): AssetLine => ({
   id: h.instrumentId,
   name: h.name,
-  note: h.quantity > 0 ? `${percent(h.share)} portfela` : 'sprzedane',
+  note:
+    h.quantity > 0
+      ? tr('investments.shareOfPortfolio', { share: percent(h.share) })
+      : tr('investments.soldWord'),
   value: money(h.shown.total, { sign: true, currency: h.shown.currency }),
   change: '',
   tone: h.total,

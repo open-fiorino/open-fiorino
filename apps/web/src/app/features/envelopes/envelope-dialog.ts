@@ -16,41 +16,59 @@ import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, money, MoneyPipe, Stat, UiInput, Stats } from '../../ui';
 import { type EnvelopeView, GROUPS, suggestedMove } from './model';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../../core/i18n';
 
 /** One envelope: how it stands and, for those who may write, "Dołóż z …", edit and delete. */
 @Component({
   selector: 'app-envelope-dialog',
-  imports: [Stats, Actions, Button, Dialog, Field, Form, FormsModule, MoneyPipe, Stat, UiInput],
+  imports: [
+    TranslocoPipe,
+    Stats,
+    Actions,
+    Button,
+    Dialog,
+    Field,
+    Form,
+    FormsModule,
+    MoneyPipe,
+    Stat,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (envelope(); as e) {
       <ui-dialog [heading]="e.name" [(open)]="open">
         <p class="meta">
-          {{ e.buffer ? 'Bufor' : groupLabel() }} · {{ categoryText()
-          }}{{ e.person ? ' · dla: ' + e.person : '' }}
+          {{ e.buffer ? ('envelopes.buffer' | transloco) : groupLabel() }} · {{ categoryText()
+          }}{{ e.person ? ('envelopes.forPerson' | transloco: { person: e.person }) : '' }}
         </p>
         <p [class.down]="e.over">
           <strong>{{ status() }}</strong>
         </p>
         <ui-stats>
-          <ui-stat label="Plan">{{ e.plan | money }}</ui-stat>
-          <ui-stat label="Wydane">{{ e.spent | money }}</ui-stat>
-          <ui-stat label="Zostało" [tone]="e.over ? 'down' : 'none'">{{ e.left | money }}</ui-stat>
+          <ui-stat [label]="'common.plan' | transloco">{{ e.plan | money }}</ui-stat>
+          <ui-stat [label]="'common.spent' | transloco">{{ e.spent | money }}</ui-stat>
+          <ui-stat [label]="'envelopes.left' | transloco" [tone]="e.over ? 'down' : 'none'">{{
+            e.left | money
+          }}</ui-stat>
         </ui-stats>
 
         @if (canWrite()) {
           <form class="move" [uiForm]="form" (submitted)="move(e)">
-            <h3>Dołóż z innej koperty</h3>
+            <h3>{{ 'envelopes.topUpFromOther' | transloco }}</h3>
             @if (sources().length) {
               <div class="form-grid">
-                <ui-field label="Z koperty">
+                <ui-field [label]="'envelopes.fromEnvelope' | transloco">
                   <select uiInput name="from" [(ngModel)]="sourceId">
                     @for (s of sources(); track s.id) {
-                      <option [ngValue]="s.id">{{ s.name }}: zostało {{ s.left | money }}</option>
+                      <option [ngValue]="s.id">
+                        {{ 'envelopes.envelopeLeft' | transloco: { name: s.name, left: (s.left | money) } }}
+                      </option>
                     }
                   </select>
                 </ui-field>
-                <ui-field label="Kwota" suffix="zł">
+                <ui-field [label]="'common.amount' | transloco" [suffix]="'common.currency' | transloco">
                   <input
                     uiInput
                     name="amount"
@@ -64,20 +82,26 @@ import { type EnvelopeView, GROUPS, suggestedMove } from './model';
                 </ui-field>
               </div>
               <p class="meta">
-                Plan tej koperty rośnie, a wybranej maleje. Suma planu miesiąca się nie zmienia.
+                {{ 'envelopes.topUpExplained' | transloco }}
               </p>
             } @else {
-              <p class="meta">W innych kopertach nic nie zostało.</p>
+              <p class="meta">{{ 'envelopes.nothingElsewhere' | transloco }}</p>
             }
             <ui-actions>
               @if (sources().length) {
-                <button uiButton [busy]="form.busy()">Dołóż</button>
+                <button uiButton [busy]="form.busy()">{{ 'envelopes.topUp' | transloco }}</button>
               }
-              <button uiButton="secondary" type="button" (click)="edit.emit()">Zmień kopertę</button>
+              <button uiButton="secondary" type="button" (click)="edit.emit()">
+                {{ 'envelopes.edit' | transloco }}
+              </button>
               @if (confirming()) {
-                <button uiButton="danger" type="button" (click)="remove(e)">Usuń na pewno</button>
+                <button uiButton="danger" type="button" (click)="remove(e)">
+                  {{ 'common.confirmRemove' | transloco }}
+                </button>
               } @else {
-                <button uiButton="link" type="button" (click)="confirming.set(true)">Usuń kopertę</button>
+                <button uiButton="link" type="button" (click)="confirming.set(true)">
+                  {{ 'envelopes.remove' | transloco }}
+                </button>
               }
             </ui-actions>
           </form>
@@ -120,16 +144,20 @@ export class EnvelopeDialog {
   );
   protected readonly categoryText = computed(() => {
     const c = this.envelope()?.categories ?? [];
-    if (this.envelope()?.buffer) return 'na niespodzianki i przekroczenia, poza planem wydatków';
-    return c.length ? c.map((x) => x.name).join(', ') : 'bez kategorii, więc nic się tu nie liczy';
+    if (this.envelope()?.buffer) return tr('envelopes.bufferPurpose');
+    return c.length ? c.map((x) => x.name).join(', ') : tr('envelopes.noCategoryText');
   });
   protected readonly status = computed(() => {
     const e = this.envelope();
     if (!e) return '';
-    if (e.buffer) return `W Buforze ${money(e.left)}.`;
-    if (e.over) return `Za dużo o ${money(-e.left)}.${this.canWrite() ? ' Dołóż z innej koperty.' : ''}`;
-    if (!e.plan) return 'Brak planu na ten miesiąc.';
-    return `Zostało ${money(e.left)} z ${money(e.plan)}.`;
+    if (e.buffer) return tr('envelopes.bufferLeft', { left: money(e.left) });
+    if (e.over)
+      return tr('envelopes.tooMuch', {
+        left: money(-e.left),
+        more: this.canWrite() ? tr('envelopes.topUpHint') : '',
+      });
+    if (!e.plan) return tr('envelopes.noPlan');
+    return tr('envelopes.leftOf', { left: money(e.left), plan: money(e.plan) });
   });
 
   constructor() {
@@ -151,12 +179,14 @@ export class EnvelopeDialog {
     const body = { month: this.month(), from: this.sourceId(), to: e.id, amount };
     if (!(await this.form.run(() => this.api.post('envelopes/move', body)))) return;
     this.open.set(false);
-    this.saved.emit(`Dołożone ${money(amount)} z koperty ${source?.name ?? ''} do ${e.name}.`);
+    this.saved.emit(
+      tr('envelopes.toppedUp', { amount: money(amount), source: source?.name ?? '', target: e.name }),
+    );
   }
 
   protected async remove(e: EnvelopeView) {
     if (!(await this.form.run(() => this.api.delete(`envelopes/${e.id}`)))) return;
     this.open.set(false);
-    this.saved.emit(`Koperta ${e.name} usunięta.`);
+    this.saved.emit(tr('envelopes.removed', { name: e.name }));
   }
 }

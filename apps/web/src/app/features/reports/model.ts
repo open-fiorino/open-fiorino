@@ -10,15 +10,16 @@ import {
   shortDay,
   shortMonth,
 } from '../../ui';
+import { tr } from '../../core/i18n';
 
 export type Tab = 'flow' | 'categories' | 'wealth' | 'loans' | 'year';
 
 export const TABS: Option<Tab>[] = [
-  { value: 'flow', label: 'Wpływy i wydatki' },
-  { value: 'categories', label: 'Kategorie' },
-  { value: 'wealth', label: 'Majątek' },
-  { value: 'loans', label: 'Kredyty' },
-  { value: 'year', label: 'Rok w pigułce' },
+  { value: 'flow', label: tr('reports.tabFlow') },
+  { value: 'categories', label: tr('reports.tabCategories') },
+  { value: 'wealth', label: tr('reports.tabWealth') },
+  { value: 'loans', label: tr('reports.tabLoans') },
+  { value: 'year', label: tr('reports.tabYear') },
 ];
 
 export interface NetPoint {
@@ -166,35 +167,40 @@ export function growthBars(net: Report['net'], end: string): Bar[] {
   return [
     {
       label: dayMonth(first.date),
-      name: `Stan na ${shortDay(first.date)}`,
+      name: tr('reports.stateOn', { date: shortDay(first.date) }),
       value: first.total,
       tone: 'muted',
       text: f(first.total),
     },
     {
-      label: 'Odłożone',
-      name: 'Odłożone z wpływów',
+      label: tr('common.saved'),
+      name: tr('reports.savedFromIncome'),
       value: net.saved,
       base: first.total,
       tone: 'soft',
       text: f(net.saved, true),
     },
     {
-      label: 'Zyski',
-      name: 'Zyski z inwestycji',
+      label: tr('reports.gains'),
+      name: tr('reports.investmentGains'),
       value: net.gains,
       base: first.total + net.saved,
       tone: 'soft',
       text: f(net.gains, true),
     },
-    { label: dayMonth(end), name: `Stan na ${shortDay(end)}`, value: last.total, text: f(last.total) },
+    {
+      label: dayMonth(end),
+      name: tr('reports.stateAtEnd', { end: shortDay(end) }),
+      value: last.total,
+      text: f(last.total),
+    },
   ];
 }
 
 export function loanBars(years: LoanYear[], year: number, inProgress: boolean): Bar[] {
   return years.map((y) => ({
     label: String(y.year),
-    name: `Rok ${y.year}`,
+    name: tr('reports.yearNumber', { year: y.year }),
     value: y.paid,
     part: y.interest,
     pending: inProgress && y.year === year,
@@ -213,11 +219,10 @@ export function categoryRows(rows: CategoryRow[]): CompareRow[] {
 /** Plain sentence for the accounts the report leaves out, or empty. */
 export function skippedText(s: Report['skipped']): string {
   const parts: string[] = [];
-  if (s.balanceOnly) parts.push(`konta i kredyty widziane tylko jako saldo (${s.balanceOnly})`);
-  if (s.otherCurrency)
-    parts.push(`konta w innej walucie bez kursu NBP w sumie oszczędności (${s.otherCurrency})`);
-  if (s.noBalance) parts.push(`konta bez salda w sumie oszczędności (${s.noBalance})`);
-  if (s.noRate) parts.push(`transakcje bez kursu NBP we wpływach i wydatkach (${s.noRate})`);
-  if (s.duplicates) parts.push(`możliwe duplikaty, o których jeszcze nie zdecydowano (${s.duplicates})`);
-  return parts.length ? `Raport pomija ${parts.join(', ')}.` : '';
+  if (s.balanceOnly) parts.push(tr('reports.skipBalanceOnly', { balanceOnly: s.balanceOnly }));
+  if (s.otherCurrency) parts.push(tr('reports.skipCurrency', { otherCurrency: s.otherCurrency }));
+  if (s.noBalance) parts.push(tr('reports.skipNoBalance', { noBalance: s.noBalance }));
+  if (s.noRate) parts.push(tr('reports.skipNoRate', { noRate: s.noRate }));
+  if (s.duplicates) parts.push(tr('reports.skipDuplicates', { duplicates: s.duplicates }));
+  return parts.length ? tr('reports.skips', { parts: parts.join(', ') }) : '';
 }

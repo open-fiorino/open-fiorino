@@ -19,6 +19,8 @@ import { Dialog, Field, Icon, plural, UiInput } from '../ui';
 import type { NavItem } from './nav';
 import { type Found, groups, type Hit, MIN_QUERY } from './search-model';
 import { debounce } from '../core/debounce';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { tr } from '../core/i18n';
 
 /**
  * The app-wide search (Ctrl+K or ⌘K): screens, transactions, instruments, envelopes and loans the person
@@ -26,12 +28,12 @@ import { debounce } from '../core/debounce';
  */
 @Component({
   selector: 'app-search',
-  imports: [Dialog, Field, FormsModule, Icon, UiInput],
+  imports: [TranslocoPipe, Dialog, Field, FormsModule, Icon, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog heading="Szukaj albo zapytaj" [(open)]="open">
+    <ui-dialog [heading]="'shell.searchOrAsk' | transloco" [(open)]="open">
       <div class="search">
-        <ui-field label="Ekran, transakcja, walor, koperta albo kredyt">
+        <ui-field [label]="'shell.searchHint' | transloco">
           <input
             uiInput
             type="text"
@@ -49,7 +51,12 @@ import { debounce } from '../core/debounce';
           />
         </ui-field>
         <p class="visually-hidden" aria-live="polite">{{ status() }}</p>
-        <div id="search-results" role="listbox" aria-label="Wyniki wyszukiwania" class="results">
+        <div
+          id="search-results"
+          role="listbox"
+          [attr.aria-label]="'shell.searchResults' | transloco"
+          class="results"
+        >
           @for (g of results(); track g.id) {
             <div role="group" [attr.aria-labelledby]="'search-' + g.id" class="group">
               <div class="heading" role="presentation" [id]="'search-' + g.id">{{ g.heading }}</div>
@@ -77,11 +84,13 @@ import { debounce } from '../core/debounce';
         </div>
         @if (!hits().length) {
           <p class="meta none">
-            {{ text().trim().length < minimum ? 'Wpisz co najmniej 2 znaki.' : nothing() }}
+            {{ text().trim().length < minimum ? ('shell.typeTwoCharacters' | transloco) : nothing() }}
           </p>
         }
         <p class="meta keys" aria-hidden="true">
-          <kbd>↑</kbd><kbd>↓</kbd> wybór · <kbd>Enter</kbd> otwórz · <kbd>Esc</kbd> zamknij
+          <kbd>↑</kbd><kbd>↓</kbd> {{ 'shell.keysPick' | transloco }}
+          <kbd>{{ 'shell.keyEnter' | transloco }}</kbd> {{ 'shell.keysOpen' | transloco }}
+          <kbd>{{ 'shell.keyEscape' | transloco }}</kbd> {{ 'shell.keysClose' | transloco }}
         </p>
       </div>
     </ui-dialog>
@@ -208,10 +217,10 @@ export class Search {
   protected readonly status = computed(() => {
     const n = this.hits().length;
     if (!this.text().trim()) return '';
-    return n ? `${n} ${plural(n, 'wynik', 'wyniki', 'wyników')}` : 'Brak wyników';
+    return n ? `${n} ${plural(n, 'shell.resultCount')}` : tr('shell.noResults');
   });
   protected readonly nothing = computed(() =>
-    this.found.isLoading() ? 'Szukam…' : `Nic nie pasuje do „${this.text().trim()}”.`,
+    this.found.isLoading() ? tr('shell.searching') : tr('shell.nothingFits', { trim: this.text().trim() }),
   );
 
   constructor() {
@@ -240,7 +249,7 @@ export class Search {
       e.preventDefault();
       this.index.set(moves[e.key]());
       document.getElementById(this.current()!.id)?.scrollIntoView({ block: 'nearest' });
-    } else if (e.key === 'Enter') {
+    } else if (e.key === tr('shell.keyEnter')) {
       e.preventDefault();
       const h = this.current();
       if (h) this.go(h);

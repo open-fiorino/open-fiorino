@@ -16,9 +16,38 @@ import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ListParams, type ListQuery } from '../common/list.js';
 import { ValidBody } from '../common/zod.js';
+import { ACCOUNT_TYPES } from '../investments/brokers.js';
 import { IMPORTS, ImportsService } from './imports.service.js';
 
-const Upload = z.object({ wrapper: z.enum(['regular', 'ike', 'ikze']).optional() });
+const json = <T extends z.ZodType>(schema: T) =>
+  z
+    .string()
+    .transform((s, ctx) => {
+      try {
+        return JSON.parse(s) as unknown;
+      } catch {
+        ctx.addIssue({ code: 'custom', message: 'Nieprawidłowe kolumny' });
+        return z.NEVER;
+      }
+    })
+    .pipe(schema);
+const column = z.number().int().min(0).max(100);
+const Mapping = z.object({
+  headerRows: z.number().int().min(0).max(50),
+  date: column,
+  type: column,
+  amount: column,
+  symbol: column.optional(),
+  quantity: column.optional(),
+  price: column.optional(),
+  comment: column.optional(),
+});
+const Upload = z.object({
+  adapter: z.string().max(40).optional(),
+  wrapper: z.enum(ACCOUNT_TYPES).optional(),
+  accountId: z.coerce.number().int().positive().optional(),
+  mapping: json(Mapping).optional(),
+});
 
 @Controller('imports')
 export class ImportsController {
@@ -29,16 +58,21 @@ export class ImportsController {
     return this.imports.list(user, query);
   }
 
-  @Post('xtb')
+  @Get('adapters')
+  adapters() {
+    return this.imports.adapters();
+  }
+
+  @Post('broker')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024, files: 1 } }))
-  xtb(
+  broker(
     @CurrentUser() user: User,
     @UploadedFile() file: Express.Multer.File | undefined,
     @ValidBody(Upload) body: z.infer<typeof Upload>,
   ) {
     if (!file) throw new BadRequestException('Wybierz plik do wgrania.');
     const name = Buffer.from(file.originalname, 'latin1').toString('utf8');
-    return this.imports.importXtb(user, { name, data: file.buffer }, body.wrapper);
+    return this.imports.importFile(user, { name, data: file.buffer }, body);
   }
 
   @Delete(':id')

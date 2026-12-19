@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { serial, writeXlsx } from '../../testing/xlsx.js';
-import { type Cell, readSheets, type Sheets } from '../sheets.js';
+import { serial, writeXlsx } from '../../../testing/xlsx.js';
+import { type Cell, readSheets, type Sheets } from '../../sheets.js';
 import { parseNumber, parseTime, parseTrade, parseXtb, XtbFormatError } from './xtb-parser.js';
 
 const HEAD = [

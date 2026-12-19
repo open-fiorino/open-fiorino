@@ -1,4 +1,4 @@
-/** XTB market suffix -> Yahoo suffix and the usual quote currency. */
+/** Market suffix of our symbols (`CDR.PL`) -> Yahoo suffix and the usual quote currency. */
 const MARKETS: Record<string, [string, string | null]> = {
   PL: ['.WA', 'PLN'],
   US: ['', 'USD'],

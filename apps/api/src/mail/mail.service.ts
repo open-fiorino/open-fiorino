@@ -31,7 +31,8 @@ import {
 } from './engine.js';
 import { MailError, type MailFolder, MailSource } from './imap.js';
 import { type Attachment, parseHead, parseMail } from './mime.js';
-import { parseXtbConfirmation, readPdf } from './pdf.js';
+import { ADAPTERS } from '../imports/adapters/index.js';
+import { readPdf } from './pdf.js';
 import { Secrets } from './secrets.js';
 
 const STATUSES = [
@@ -448,7 +449,12 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
       out(r.rowsNew ? 'imported' : 'duplicate', importedDetail(f.name, r.rowsNew, r.rowsDup));
     const file = { name: f.name, data: new Uint8Array(f.data) };
     try {
-      if (f.kind === 'xlsx') return saved(await this.imports.importXtb(m, file));
+      const brokerFile = async () => {
+        const r = await this.imports.importFile(m, file);
+        if (r.needs) throw new BadRequestException(r.message);
+        return saved(r);
+      };
+      if (f.kind === 'xlsx') return await brokerFile();
       if (f.kind === 'mt940') return saved(await this.bank.import(m, file, {}));
       if (f.kind === 'csv') {
         try {
@@ -456,7 +462,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
         } catch (e) {
           if (!(e instanceof BadRequestException)) throw e;
           try {
-            return saved(await this.imports.importXtb(m, file));
+            return await brokerFile();
           } catch (e2) {
             if (!(e2 instanceof BadRequestException)) throw e2;
             return out(
@@ -475,9 +481,19 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
             : `${f.name}: PDF z hasłem, a w sejfie nie ma hasła dla tego nadawcy. Mail poczeka.`,
         );
       }
-      const parsed = pdf.kind === 'text' ? parseXtbConfirmation(pdf.text) : null;
-      if (!parsed) return out('unrecognized', `${f.name}: nie rozpoznaję tego PDF, nic nie dopisano.`);
-      return saved(await this.imports.importParsed(m, f.name, parsed, undefined, 'mail'));
+      const text = pdf.kind === 'text' ? pdf.text : '';
+      for (const adapter of ADAPTERS) {
+        const parsed = text ? adapter.confirmation?.(text) : null;
+        if (!parsed) continue;
+        return saved(
+          await this.imports.importParsed(m, f.name, parsed, {
+            adapter: adapter.id,
+            broker: adapter.broker,
+            source: 'mail',
+          }),
+        );
+      }
+      return out('unrecognized', `${f.name}: nie rozpoznaję tego PDF, nic nie dopisano.`);
     } catch (e) {
       if (e instanceof HttpException || e instanceof MailError)
         return out('failed', `${f.name}: ${e.message}`);

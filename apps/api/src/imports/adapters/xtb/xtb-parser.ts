@@ -1,33 +1,12 @@
-import type { Cell, Sheets } from '../sheets.js';
+import type { Cell, Sheets } from '../../sheets.js';
+import { BrokerFormatError, type BrokerFile, type OpType, type ParsedOp } from '../adapter.js';
+import { parseNumber, parseTime } from '../common.js';
 
-export type OpType =
-  'buy' | 'sell' | 'dividend' | 'tax' | 'fee' | 'interest' | 'deposit' | 'withdrawal' | 'cfd' | 'other';
+export { parseNumber, parseTime };
 
-export interface ParsedOp {
-  externalId: string;
-  type: OpType;
-  rawType: string;
-  /** Broker's wall clock, `YYYY-MM-DDTHH:MM:SS`. */
-  time: string;
-  symbol: string | null;
-  name: string | null;
-  quantity: number | null;
-  price: number | null;
-  /** In the account currency, signed: negative leaves the account. */
-  amount: number;
-  comment: string;
-}
+export type XtbFile = BrokerFile;
 
-export interface XtbFile {
-  account: string | null;
-  currency: string;
-  currencyGuessed: boolean;
-  wrapper: 'regular' | 'ike' | 'ikze' | null;
-  ops: ParsedOp[];
-  warnings: string[];
-}
-
-export class XtbFormatError extends Error {}
+export class XtbFormatError extends BrokerFormatError {}
 
 const COLUMNS: Record<string, string[]> = {
   id: ['id', 'identyfikator', 'nr operacji'],
@@ -46,33 +25,6 @@ const norm = (c: Cell | undefined) =>
   String(c ?? '')
     .trim()
     .toLowerCase();
-
-export const parseNumber = (c: Cell | undefined): number => {
-  if (typeof c === 'number') return c;
-  let s = String(c ?? '').replace(/[\s ]/g, '');
-  if (!s) return NaN;
-  if (s.includes(',') && s.includes('.')) {
-    s =
-      s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
-  } else s = s.replace(',', '.');
-  return Number(s);
-};
-
-export function parseTime(c: Cell | undefined): string | null {
-  if (typeof c === 'number') {
-    if (!(c > 20_000 && c < 80_000)) return null;
-    return new Date(Math.round((c - 25_569) * 86_400) * 1000).toISOString().slice(0, 19);
-  }
-  const s = String(c ?? '').trim();
-  const iso = /^(\d{4})[-/.](\d{2})[-/.](\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
-  const dmy = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:[T ]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
-  const p = iso ?? (dmy && [dmy[0], dmy[3], dmy[2], dmy[1], ...dmy.slice(4)]);
-  if (!p) return null;
-  const two = (x?: string) => (x ?? '0').padStart(2, '0');
-  const out = `${p[1]}-${two(p[2])}-${two(p[3])}T${two(p[4])}:${two(p[5])}:${two(p[6])}`;
-  const d = new Date(`${out}Z`);
-  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 19) !== out ? null : out;
-}
 
 /** `OPEN BUY 34/42.5658 @ 11.7480`: 34 is this fill, 42.5658 the whole order. */
 export function parseTrade(
@@ -108,7 +60,7 @@ interface Table {
   col: Record<string, number>;
 }
 
-function findCashTable(sheets: Sheets): Table | null {
+export function findCashTable(sheets: Sheets): Table | null {
   const names = Object.keys(sheets).sort(
     (a, b) => Number(/cash|gotówk/i.test(b)) - Number(/cash|gotówk/i.test(a)),
   );

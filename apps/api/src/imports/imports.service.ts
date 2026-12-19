@@ -1,13 +1,15 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { restoreBalance } from '../bank/balance.js';
 import { detectTransfers } from '../bank/transfers.js';
-import { Access, type Member } from '../common/access.js';
+import { Access, type Member, type Scope } from '../common/access.js';
 import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { cleanSymbol } from '../prices/symbols.js';
-import { readSheets } from './sheets.js';
-import { parseXtb, type ParsedOp, type XtbFile, XtbFormatError } from './xtb/xtb-parser.js';
+import { type AccountType, ACCOUNT_TYPE_NAMES, brokerOf } from '../investments/brokers.js';
+import { type BrokerAdapter, type BrokerFile, BrokerFormatError, type ParsedOp, RawFile } from './adapters/adapter.js';
+import { adapterById, ADAPTERS, detect } from './adapters/index.js';
+import { type BrokerMapping, brokerGrid, parseMapped } from './adapters/mapped.js';
 
 export const IMPORTS: ListSpec = {
   select: `i.id, i.kind, i.filename, i.rows_new AS "rowsNew", i.rows_dup AS "rowsDup",
@@ -23,11 +25,28 @@ export const IMPORTS: ListSpec = {
   search: ['i.filename'],
 };
 
-export type Wrapper = 'regular' | 'ike' | 'ikze';
-const WRAPPER_NAME: Record<Wrapper, string> = { regular: 'XTB', ike: 'XTB IKE', ikze: 'XTB IKZE' };
+export interface BrokerUpload {
+  /** Adapter picked by the person; left out: recognised from the file. */
+  adapter?: string;
+  wrapper?: AccountType;
+  /** Columns pointed at by the person for a file no adapter reads. */
+  mapping?: BrokerMapping;
+  /** Where operations of a file without an account number go; left out: the person's own fallback. */
+  accountId?: number;
+}
+
+/** The file was not saved: the person has to pick the adapter or point at the columns. */
+export interface ImportQuestion {
+  needs: 'adapter' | 'mapping';
+  message: string;
+  candidates: { id: string; name: string }[];
+  grid: string[][];
+}
 
 export interface ImportResult {
+  needs?: undefined;
   id: number;
+  adapter: string;
   accountId: number;
   accountName: string;
   rowsNew: number;
@@ -98,73 +117,106 @@ export class ImportsService {
     });
   }
 
-  async importXtb(
+  /** Lists the formats the import reads, for the import screen. */
+  adapters() {
+    return ADAPTERS.map((a) => ({
+      id: a.id,
+      broker: a.broker,
+      name: a.name,
+      verified: a.verified,
+      hint: a.hint,
+      accept: a.accept,
+    }));
+  }
+
+  /**
+   * Reads a brokerage file with the adapter that recognises it, or asks: which adapter, when two fit
+   * equally; which columns, when none does.
+   */
+  async importFile(
     m: Member,
-    file: { name: string; data: Uint8Array },
-    wrapper?: Wrapper,
-  ): Promise<ImportResult> {
-    let parsed;
+    upload: { name: string; data: Uint8Array },
+    opts: BrokerUpload = {},
+  ): Promise<ImportResult | ImportQuestion> {
+    const file = new RawFile(upload.name, upload.data);
+    let adapter: BrokerAdapter | undefined;
+    let parsed: BrokerFile;
     try {
-      parsed = parseXtb(readSheets(file.data), file.name);
+      if (opts.mapping) parsed = parseMapped(file, opts.mapping);
+      else {
+        const picked = opts.adapter ? adapterById(opts.adapter) : undefined;
+        if (opts.adapter && !picked) throw new BrokerFormatError('Nie znam takiego formatu pliku.');
+        const found = picked ? [{ adapter: picked, score: 1 }] : detect(file);
+        if (!found.length) return this.question(file, 'mapping');
+        if (found.length > 1 && found[1].score >= found[0].score - 0.1) {
+          return this.question(file, 'adapter', found.map((f) => f.adapter));
+        }
+        adapter = found[0].adapter;
+        parsed = adapter.read(file);
+      }
     } catch (e) {
       throw new BadRequestException(
-        e instanceof XtbFormatError
+        e instanceof BrokerFormatError
           ? e.message
-          : 'Nie mogę odczytać tego pliku. Wgraj eksport z xStation (.xlsx lub .csv).',
+          : 'Nie mogę odczytać tego pliku. Wgraj eksport historii rachunku od maklera (.xlsx lub .csv).',
       );
     }
-    return this.importParsed(m, file.name, parsed, wrapper, 'xtb');
+    return this.importParsed(m, upload.name, parsed, {
+      wrapper: opts.wrapper,
+      accountId: opts.accountId,
+      adapter: adapter?.id ?? 'mapped',
+      broker: adapter?.broker ?? 'other',
+      source: 'file',
+    });
+  }
+
+  private question(
+    file: RawFile,
+    needs: ImportQuestion['needs'],
+    candidates: BrokerAdapter[] = [],
+  ): ImportQuestion {
+    let grid: string[][] = [];
+    try {
+      grid = brokerGrid(file);
+    } catch {
+      // An unreadable file still gets the question; the grid stays empty.
+    }
+    return {
+      needs,
+      message:
+        needs === 'adapter'
+          ? 'Ten plik pasuje do kilku formatów. Wybierz, od którego maklera pochodzi.'
+          : 'Nie rozpoznaję układu tego pliku. Wskaż kolumny ręcznie.',
+      candidates: candidates.map((a) => ({ id: a.id, name: a.name })),
+      grid,
+    };
   }
 
   /**
    * Saves operations already read from a file or a mail. `mail` ones never replace typed-in trades;
-   * an XTB history file replaces them later anyway.
+   * a history file replaces them later anyway.
    */
   async importParsed(
     m: Member,
     filename: string,
-    parsed: XtbFile,
-    wrapper: Wrapper | undefined,
-    source: 'xtb' | 'mail',
+    parsed: BrokerFile,
+    o: {
+      wrapper?: AccountType;
+      accountId?: number;
+      adapter: string;
+      broker: string;
+      source: 'file' | 'mail';
+    },
   ): Promise<ImportResult> {
+    const { wrapper, source } = o;
     const kind = wrapper ?? parsed.wrapper ?? 'regular';
     const warnings = [...parsed.warnings];
 
     const scope = await this.access.scope(m);
     const result = await this.db.tx(async (q) => {
-      const byNumber = async (number: string) =>
-        (
-          await q.query<{ id: number }>(
-            `SELECT id FROM broker_accounts WHERE household_id = $1 AND broker = 'XTB' AND number = $2`,
-            [m.householdId, number],
-          )
-        )[0];
-      let number = parsed.account ?? `plik-${kind}`;
-      let found = await byNumber(number);
-      // A file without a number goes to the person's own fallback account; `plik-<kind>` predates households.
-      if (!parsed.account && !(found && scope.allows('broker', found.id, 'write'))) {
-        number = `plik-${kind}-${m.id}`;
-        found = await byNumber(number);
-      }
-      if (found && !scope.allows('broker', found.id, 'write')) {
-        throw new ForbiddenException('Ten rachunek prowadzi inna osoba w domu. Plik może wgrać tylko ona.');
-      }
-      const [account] = await q.query<{ id: number; name: string; currency: string }>(
-        `INSERT INTO broker_accounts AS a (household_id, user_id, number, name, currency, wrapper)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (household_id, broker, number) DO UPDATE SET
-           wrapper = CASE WHEN $7 THEN excluded.wrapper ELSE a.wrapper END
-         RETURNING id, name, currency`,
-        [
-          m.householdId,
-          m.id,
-          number,
-          WRAPPER_NAME[kind],
-          parsed.currency,
-          kind,
-          wrapper !== undefined || parsed.wrapper !== null,
-        ],
-      );
+      const account = o.accountId
+        ? await this.chosenAccount(q, scope, o.accountId, wrapper)
+        : await this.accountOf(q, m, scope, parsed, o.broker, kind, wrapper !== undefined || parsed.wrapper !== null);
       if (account.currency !== parsed.currency && !parsed.currencyGuessed) {
         warnings.push(
           `Rachunek ma walutę ${account.currency}, a plik podaje ${parsed.currency}. Sprawdź ją przy rachunku.`,
@@ -172,12 +224,12 @@ export class ImportsService {
       }
       const dates = parsed.ops.map((o) => o.time.slice(0, 10));
       const [imp] = await q.query<{ id: number }>(
-        `INSERT INTO imports (household_id, user_id, broker_account_id, kind, filename, date_from, date_to)
-         VALUES ($1, $2, $3, 'xtb', $4, $5, $6) RETURNING id`,
-        [m.householdId, m.id, account.id, filename.slice(0, 200), dates[0], dates.at(-1)],
+        `INSERT INTO imports (household_id, user_id, broker_account_id, kind, adapter, filename, date_from, date_to)
+         VALUES ($1, $2, $3, 'broker', $4, $5, $6, $7) RETURNING id`,
+        [m.householdId, m.id, account.id, o.adapter, filename.slice(0, 200), dates[0], dates.at(-1)],
       );
-      const added = await this.insertOps(q, account.id, imp.id, parsed.ops, source);
-      const replacedManual = source === 'xtb' ? await this.dropManualTwins(q, account.id, imp.id) : 0;
+      const added = await this.insertOps(q, account.id, imp.id, parsed.ops, source, o.adapter);
+      const replacedManual = source === 'file' ? await this.dropManualTwins(q, account.id, imp.id) : 0;
       if (replacedManual) {
         warnings.push(`Ręcznie dodane transakcje (${replacedManual}) były też w pliku. Zostały te z pliku.`);
       }
@@ -191,6 +243,7 @@ export class ImportsService {
       for (const t of added) counts[t] = (counts[t] ?? 0) + 1;
       return {
         id: imp.id,
+        adapter: o.adapter,
         accountId: account.id,
         accountName: account.name,
         rowsNew: added.length,
@@ -206,20 +259,74 @@ export class ImportsService {
     return result;
   }
 
+  /**
+   * The account a file belongs to: by the number printed in it at this broker, else the person's own
+   * fallback account of that kind (`plik-<kind>` predates households). Created when missing.
+   */
+  private async accountOf(
+    q: Queryable,
+    m: Member,
+    scope: Scope,
+    parsed: BrokerFile,
+    broker: string,
+    kind: AccountType,
+    kindKnown: boolean,
+  ) {
+    const byNumber = async (number: string) =>
+      (
+        await q.query<{ id: number }>(
+          'SELECT id FROM broker_accounts WHERE household_id = $1 AND broker = $2 AND number = $3',
+          [m.householdId, broker, number],
+        )
+      )[0];
+    let number = parsed.account ?? `plik-${kind}`;
+    let found = await byNumber(number);
+    if (!parsed.account && !(found && scope.allows('broker', found.id, 'write'))) {
+      number = `plik-${kind}-${m.id}`;
+      found = await byNumber(number);
+    }
+    if (found && !scope.allows('broker', found.id, 'write')) {
+      throw new ForbiddenException('Ten rachunek prowadzi inna osoba w domu. Plik może wgrać tylko ona.');
+    }
+    const name = `${broker === 'other' ? 'Rachunek z pliku' : brokerOf(broker).name}${
+      kind === 'regular' ? '' : ` ${ACCOUNT_TYPE_NAMES[kind]}`
+    }`;
+    const [account] = await q.query<{ id: number; name: string; currency: string }>(
+      `INSERT INTO broker_accounts AS a (household_id, user_id, broker, number, name, currency, wrapper)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (household_id, broker, number) DO UPDATE SET
+         wrapper = CASE WHEN $8 THEN excluded.wrapper ELSE a.wrapper END
+       RETURNING id, name, currency`,
+      [m.householdId, m.id, broker, number, name, parsed.currency, kind, kindKnown],
+    );
+    return account;
+  }
+
+  /** An account the person picked for a file without an account number. */
+  private async chosenAccount(q: Queryable, scope: Scope, id: number, wrapper?: AccountType) {
+    scope.need('broker', id, 'write');
+    const [account] = await q.query<{ id: number; name: string; currency: string }>(
+      `UPDATE broker_accounts SET wrapper = coalesce($2, wrapper) WHERE id = $1 RETURNING id, name, currency`,
+      [id, wrapper ?? null],
+    );
+    return account;
+  }
+
   private async insertOps(
     q: Queryable,
     accountId: number,
     importId: number,
     ops: ParsedOp[],
-    source: 'xtb' | 'mail',
+    source: 'file' | 'mail',
+    adapter: string,
   ): Promise<string[]> {
     const withSymbol = ops.filter((o) => o.symbol).map((o) => ({ symbol: o.symbol!, name: o.name }));
     const ids = await upsertInstruments(q, withSymbol);
     const rows = ops.map((o) => ({ ...o, instrument: o.symbol ? ids.get(cleanSymbol(o.symbol)) : null }));
     const added = await q.query<{ type: string }>(
-      `INSERT INTO broker_ops (account_id, import_id, source, instrument_id, external_id, type, raw_type,
+      `INSERT INTO broker_ops (account_id, import_id, source, adapter, instrument_id, external_id, type, raw_type,
                                time, quantity, price, amount, comment, currency, fx_rate, fx_source)
-       SELECT $1, $2, $4, x.instrument, x."externalId", x.type, x."rawType",
+       SELECT $1, $2, $4, $5, x.instrument, x."externalId", x.type, x."rawType",
               x.time, x.quantity, x.price, x.amount, x.comment, i.currency, r.rate,
               CASE WHEN r.rate IS NULL THEN 'nbp' ELSE 'account' END
        FROM jsonb_to_recordset($3::jsonb) AS x(instrument bigint, "externalId" text, type text, "rawType" text,
@@ -228,7 +335,7 @@ export class ImportsService {
        CROSS JOIN LATERAL (SELECT CASE WHEN x.type IN ('buy', 'sell') AND x.quantity > 0 AND x.price > 0
               AND x.amount <> 0 THEN abs(x.amount) / (x.quantity * x.price) END AS rate) r
        ON CONFLICT DO NOTHING RETURNING type`,
-      [accountId, importId, JSON.stringify(rows), source],
+      [accountId, importId, JSON.stringify(rows), source, adapter],
     );
     return added.map((r) => r.type);
   }
@@ -238,18 +345,18 @@ export class ImportsService {
     const rows = await q.query(
       `WITH file AS (
          SELECT instrument_id, type, time::date AS d, sum(quantity) AS qty, sum(amount) AS amt FROM broker_ops
-         WHERE account_id = $1 AND source = 'xtb' GROUP BY 1, 2, 3
+         WHERE account_id = $1 AND source = 'file' GROUP BY 1, 2, 3
          HAVING bool_or(import_id = $2)
        ), typed AS (
          SELECT instrument_id, type, time::date AS d, sum(quantity) AS qty, sum(amount) AS amt FROM broker_ops
-         WHERE account_id = $1 AND source <> 'xtb' GROUP BY 1, 2, 3
+         WHERE account_id = $1 AND source <> 'file' GROUP BY 1, 2, 3
        ), twins AS (
          SELECT t.* FROM typed t JOIN file f USING (type, d)
          WHERE t.instrument_id IS NOT DISTINCT FROM f.instrument_id
            AND CASE WHEN t.qty IS NULL THEN abs(t.amt - f.amt) < 0.02 ELSE abs(t.qty - f.qty) <= 0.0001 * f.qty END
        )
        DELETE FROM broker_ops o USING twins t
-       WHERE o.account_id = $1 AND o.source <> 'xtb' AND o.type = t.type AND o.time::date = t.d
+       WHERE o.account_id = $1 AND o.source <> 'file' AND o.type = t.type AND o.time::date = t.d
          AND o.instrument_id IS NOT DISTINCT FROM t.instrument_id
        RETURNING o.id`,
       [accountId, importId],

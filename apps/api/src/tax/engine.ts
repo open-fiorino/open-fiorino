@@ -136,7 +136,7 @@ export const roundZl = (x: number) => Math.floor(round2(x) + 0.5);
 const sum = (xs: number[]) => round2(xs.reduce((s, x) => s + x, 0));
 const EPS = 1e-7;
 
-/** Country of a listing from the XTB suffix: `AAPL.US` → `US`. */
+/** Country of a listing from the market suffix: `AAPL.US` → `US`. */
 export const countryOf = (symbol: string) => /\.([A-Z]{2})(?:_\d+)?$/.exec(symbol.toUpperCase())?.[1] ?? null;
 
 interface Lot {

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { fromYahoo, marketCurrency, toYahoo } from './symbols.js';
 
-it('maps XTB symbols to the price source and back', () => {
+it('maps our market symbols to the price source and back', () => {
   expect(['CDR.PL', 'AAPL.US', 'BRK.B.US', 'VWCE.DE', 'CSPX.UK', 'FB.US', 'US500'].map(toYahoo)).toEqual([
     'CDR.WA',
     'AAPL',

@@ -693,3 +693,171 @@ describe('dividends', () => {
     expect(r.dividends.due).toBe(0);
   });
 });
+
+describe('cases found by breaking the engine', () => {
+  it('a buy and a sell of the same second go buy first, purchases of one second by id', () => {
+    const sell = op('sell', '2026-03-02', 1100, { quantity: 10 });
+    const buy = op('buy', '2026-03-02', -1000, { quantity: 10 });
+    expect(run([sell, buy])).toMatchObject({ complete: true, income: 100 });
+
+    const first = op('buy', '2026-01-05', -100, { quantity: 1 });
+    const second = op('buy', '2026-01-05', -200, { quantity: 1 });
+    const r = run([second, first, op('sell', '2026-03-02', 300, { quantity: 1 })]);
+    expect(r.cost).toBe(100);
+  });
+
+  it('a foreign sale without a rate is worth nothing until the rate is known', () => {
+    const usd = { currency: 'USD', symbol: 'AAPL.US', instrumentId: 2 };
+    const r = run([
+      op('buy', '2026-01-05', -100, { ...usd, quantity: 1 }),
+      op('sell', '2026-03-02', 150, { ...usd, quantity: 1 }),
+    ]);
+    expect(r.sales[0]).toMatchObject({ revenue: 0, cost: 0 });
+  });
+
+  it('a commission goes to the trade of its own second when two trades share a day', () => {
+    const r = run([
+      op('buy', '2026-01-05', -1000, { quantity: 10, time: '2026-01-05T10:00:00' }),
+      op('buy', '2026-01-05', -1000, { quantity: 10, time: '2026-01-05T12:00:00' }),
+      op('fee', '2026-01-05', -4, { time: '2026-01-05T12:00:00' }),
+      op('sell', '2026-03-02', 1100, { quantity: 10 }),
+    ]);
+    expect(r.cost).toBe(1000);
+  });
+
+  it('a purchase without a quantity or with zero supplies no shares', () => {
+    expect(
+      run([op('buy', '2026-01-05', -999, { quantity: null }), op('sell', '2026-03-02', 100, { quantity: 1 })])
+        .complete,
+    ).toBe(false);
+    const r = run([
+      op('buy', '2026-01-05', -5, { quantity: 0 }),
+      op('buy', '2026-01-06', -1000, { quantity: 10 }),
+      op('sell', '2026-03-02', 1100, { quantity: 10 }),
+    ]);
+    expect(r).toMatchObject({ complete: true, cost: 1000, income: 100 });
+  });
+
+  it('a purchase sold in parts splits its amount and commission to the grosz', () => {
+    const r = run([
+      op('buy', '2026-01-05', -100, { quantity: 3 }),
+      op('fee', '2026-01-05', -10),
+      op('sell', '2026-02-02', 50, { quantity: 1 }),
+      op('sell', '2026-03-02', 100, { quantity: 2 }),
+    ]);
+    expect(r.sales.map((s) => [s.cost, s.fees, s.bought.map((b) => [b.amount, b.cost])])).toEqual([
+      [36.67, 3.33, [[33.33, 36.67]]],
+      [73.33, 6.67, [[66.67, 73.33]]],
+    ]);
+  });
+
+  it('a missing quantity is written to the millionth', () => {
+    const r = run([op('sell', '2026-03-02', 100, { quantity: 2.5555555 })]);
+    expect(r.missing[0].text).toMatch(/Sprzedaż 2,555556 szt\. bez zakupu 2,555556 szt\./);
+  });
+
+  it('half a grosz rounds up, a hair below half a złoty still rounds to the next złoty', () => {
+    const r = run([
+      op('buy', '2026-01-05', -1, { quantity: 1 }),
+      op('sell', '2026-03-02', 1.005, { quantity: 1 }),
+    ]);
+    expect(r.revenue).toBe(1.01);
+    expect(roundZl(1.4999999999)).toBe(2);
+  });
+
+  it('a loss gives way to older ones until it is more than five years old', () => {
+    const loss = (y: number, sold = 0) => [
+      op('buy', `${y}-02-01`, -1000, { quantity: 1 }),
+      op('sell', `${y}-03-01`, sold, { quantity: 1 }),
+    ];
+    const gain = (y: number, by: number) => [
+      op('buy', `${y}-02-01`, -1000, { quantity: 1 }),
+      op('sell', `${y}-03-01`, 1000 + by, { quantity: 1 }),
+    ];
+    const at = (ops: TaxOp[]) =>
+      deductLosses(2025, sales(ops, noInstruments, none), [], RULES_TEST).map((l) => [l.year, l.left]);
+    expect(at([...loss(2019), ...loss(2020), ...gain(2024, 500)])).toEqual([[2020, 1000]]);
+    expect(at([...loss(2018), ...loss(2020), ...gain(2024, 500)])).toEqual([[2020, 500]]);
+  });
+
+  it('a year with less than a złoty of income still takes it from a loss, even its last złoty', () => {
+    const at = (ops: TaxOp[]) => deductLosses(2026, sales(ops, noInstruments, none), [], RULES_TEST)[0];
+    const lost = [
+      op('buy', '2022-02-01', -1001, { quantity: 1 }),
+      op('sell', '2022-03-01', 0, { quantity: 1 }),
+    ];
+    const lastZloty = [
+      op('buy', '2023-02-01', -1000, { quantity: 1 }),
+      op('sell', '2023-03-01', 2000, { quantity: 1 }),
+      op('buy', '2024-02-01', -1, { quantity: 1 }),
+      op('sell', '2024-03-01', 2, { quantity: 1 }),
+    ];
+    expect(at([...lost, ...lastZloty])).toMatchObject({ year: 2022, deducted: 1001, left: 0 });
+    const halfZloty = [
+      op('buy', '2024-02-01', -1, { quantity: 1 }),
+      op('sell', '2024-03-01', 1.5, { quantity: 1 }),
+    ];
+    expect(at([...lost, ...halfZloty])).toMatchObject({ deducted: 0.5, left: 1000.5 });
+  });
+
+  it('a loss of groszy is counted without float noise', () => {
+    const ops = [
+      op('buy', '2025-02-03', -0.3, { quantity: 1 }),
+      op('sell', '2025-03-03', 0.1, { quantity: 1 }),
+    ];
+    expect(deductLosses(2026, sales(ops, noInstruments, none), [], RULES_TEST)[0]).toMatchObject({
+      amount: 0.2,
+      left: 0.2,
+    });
+  });
+
+  it('a typed loss of zero is left out, one of groszy counts, an overspent one has nothing left', () => {
+    const typed = (manual: LossEntry[]) =>
+      deductLosses(2026, new Map(), manual, RULES_TEST).map((l) => [l.year, l.left]);
+    expect(typed([{ year: 2024, amount: 0, deducted: 0 }])).toEqual([]);
+    expect(typed([{ year: 2024, amount: 0.5, deducted: 0 }])).toEqual([[2024, 0.5]]);
+    expect(typed([{ year: 2024, amount: 1000, deducted: 1200 }])).toEqual([[2024, 0]]);
+  });
+
+  it('no question about an uncountable year when there is no income to deduct from', () => {
+    const r = run([
+      op('buy', '2023-02-01', -1000, { quantity: 1 }),
+      op('sell', '2023-03-01', 500, { quantity: 1 }),
+      op('sell', '2024-03-01', 100, { quantity: 1, instrumentId: 9 }),
+    ]);
+    expect(r.missing).toEqual([]);
+    expect(r.complete).toBe(true);
+  });
+
+  it('only dividends and the tax taken from them count, not fees or refunds', () => {
+    const us = { symbol: 'KO.US', instrumentId: 4 };
+    const r = run([
+      op('fee', '2026-05-15', -3, us),
+      op('tax', '2026-05-15', 0.5, us),
+      op('dividend', '2026-06-15', 100, { symbol: 'X.ZZ', instrumentId: 7 }),
+    ]);
+    expect(r.dividends.rows.map((x) => [x.symbol, x.gross, x.withheld])).toEqual([['X.ZZ', 100, 0]]);
+    expect(r.dividends.missingTreaty).toEqual([]);
+    const zz = { symbol: 'X.ZZ', instrumentId: 7 };
+    expect(
+      run([op('dividend', '2026-06-15', 10, zz), op('tax', '2026-06-15', -0.5, zz)]).dividends.missingTreaty,
+    ).toEqual(['ZZ']);
+    expect(
+      run([op('dividend', '2026-05-15', 100, us), op('tax', '2026-05-15', -15, us)]).dividends.missingTreaty,
+    ).toEqual([]);
+  });
+
+  it('a foreign dividend is rounded to the grosz, and a treaty above 19% credits only 19%', () => {
+    const rules = { ...RULES_TEST, treaty: { ...RULES_TEST.treaty, XX: { rate: 0.3, url: '' } } };
+    const xx = { symbol: 'A.XX', instrumentId: 8, currency: 'USD' };
+    const r = pit38(
+      [op('dividend', '2026-05-15', 10, xx), op('tax', '2026-05-15', -3, xx)],
+      noInstruments,
+      tables({ '2026-05-14': 3.33333 }),
+      2026,
+      [],
+      rules,
+    );
+    expect(r.dividends.rows[0]).toMatchObject({ gross: 33.33, withheld: 10, credit: 6.33 });
+  });
+});

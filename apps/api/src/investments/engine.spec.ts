@@ -723,3 +723,128 @@ describe('xirr: no answer', () => {
     ).toBeCloseTo(-0.1, 5);
   });
 });
+
+describe('cases found by breaking the engine', () => {
+  const usd = (prices: [string, number][]) => instrument(prices, [], 'USD');
+
+  it('the amount paid tells the rate even for a trade under one unit', () => {
+    expect(rateOf({ quantity: 1, price: 0.5, amount: -2 }, () => 9)).toEqual({ rate: 4, source: 'account' });
+  });
+
+  it('a trade on the day of a split is already in the new units', () => {
+    const r = valuate(
+      [op('buy', '2024-01-03', 10, null, -1000)],
+      instrument([['2024-01-03', 100]], [{ date: '2024-01-03', ratio: 2 }]),
+      pln,
+      '2024-01-03',
+    );
+    expect(r.holdings[0].quantity).toBe(10);
+  });
+
+  it('a reverse split merges shares bought before it', () => {
+    const r = valuate(
+      [op('buy', '2024-01-01', 4, 25, -100)],
+      instrument([['2024-01-01', 100]], [{ date: '2024-01-03', ratio: 0.25 }]),
+      pln,
+      '2024-01-04',
+    );
+    expect(r.holdings[0].quantity).toBe(1);
+  });
+
+  it('a buy and a sell of the same second go buy first, purchases of one second by id', () => {
+    const buy = op('buy', '2024-01-02', 1, 100, -100);
+    const sell = op('sell', '2024-01-02', 1, 120, 120);
+    const r = valuate([sell, buy], instrument([['2024-01-02', 120]]), pln, '2024-01-02');
+    expect(r.oversold).toEqual([]);
+    expect(r.holdings[0].realized).toBe(20);
+
+    const first = op('buy', '2024-01-02', 1, 100, -100);
+    const second = op('buy', '2024-01-02', 1, 200, -200);
+    const s = valuate(
+      [second, first, op('sell', '2024-01-03', 1, 300, 300)],
+      instrument([['2024-01-02', 300]]),
+      pln,
+      '2024-01-03',
+    );
+    expect(s.trades.at(-1)!.sold!.cost).toBe(100);
+  });
+
+  it('a cash deposit before the first trade does not start the series', () => {
+    const deposit: EngineOp = { ...op('deposit', '2024-01-01', null, null, 1000), instrumentId: null };
+    const r = valuate([deposit, op('buy', '2024-01-03', 1, 100, -100)], instrument([]), pln, '2024-01-03');
+    expect(r.points.map((p) => p.date)).toEqual(['2024-01-03']);
+  });
+
+  it('a buy on a Saturday gets its own point, a quiet Sunday does not', () => {
+    const r = valuate([op('buy', '2024-01-06', 1, 100, -100)], instrument([]), pln, '2024-01-08');
+    expect(r.points.map((p) => p.date)).toEqual(['2024-01-06', '2024-01-08']);
+  });
+
+  it('a purchase paid in dollars counts in zloty at the rate of its day', () => {
+    const buy = { ...op('buy', '2024-01-02', 1, 100, -100), currency: 'USD' };
+    const h = valuate([buy], usd([['2024-01-02', 100]]), (c) => (c === 'USD' ? 4 : 1), '2024-01-02')
+      .holdings[0];
+    expect(h.cost).toBe(400);
+  });
+
+  it('a typed rate holds for a trade under one unit', () => {
+    const buy = { ...op('buy', '2024-01-02', 1, 0.5, -3), fxRate: 4, fxSource: 'entered' as const };
+    const h = valuate([buy], usd([['2024-01-02', 0.5]]), (c) => (c === 'USD' ? 4 : 1), '2024-01-02')
+      .holdings[0];
+    expect(h.cost).toBe(2);
+  });
+
+  it('in the quote view money of a euro account goes through zloty into dollars', () => {
+    const fx = (c: string) => ({ USD: 4, EUR: 4.5 })[c] ?? 1;
+    const buy = { ...op('buy', '2024-01-02', 10, 10, -100), currency: 'EUR', priceCurrency: 'EUR' };
+    const h = valuate([buy], usd([['2024-01-02', 11.25]]), fx, '2024-01-02', undefined, 'quote').holdings[0];
+    expect(h.cost).toBeCloseTo(112.5, 9);
+
+    const dividend = { ...op('dividend', '2024-01-02', null, null, 10), currency: 'EUR' };
+    const d = valuate([dividend], usd([]), fx, '2024-01-02', undefined, 'quote').holdings[0];
+    expect(d.income).toBeCloseTo(11.25, 9);
+  });
+
+  it('in the quote view a dividend of a listing in pence counts in pounds', () => {
+    const fx = (c: string) => ({ GBp: 0.05 })[c] ?? 1;
+    const r = valuate(
+      [op('dividend', '2024-01-02', null, null, 50)],
+      instrument([], [], 'GBp'),
+      fx,
+      '2024-01-02',
+      undefined,
+      'quote',
+    );
+    expect(r.holdings[0].income).toBeCloseTo(10, 9);
+  });
+
+  it('a stated value in euro counts in zloty at the rate of each day', () => {
+    const value: EngineOp = {
+      ...op('value', '2024-01-02', null, null, 100),
+      currency: 'EUR',
+      instrumentId: null,
+    };
+    const r = valuate(
+      [value],
+      new Map(),
+      (c, d) => (c === 'EUR' ? (d < '2024-01-03' ? 4 : 5) : 1),
+      '2024-01-03',
+    );
+    expect(r.points.map((p) => p.value)).toEqual([400, 500]);
+  });
+
+  it('periods: five days is long enough by default, four is not; the first of equal peaks counts', () => {
+    const series = (...v: number[]) =>
+      v.map((pnl, i) => ({ date: `2024-02-${String(i + 1).padStart(2, '0')}`, pnl }));
+    const span = (p: ReturnType<typeof periods>) => p.map((x) => [x.from, x.to, x.sign]);
+    expect(span(periods(series(-1, -1, -1, -1, -1, 1, 2, 2, 1, 1, 1), []))).toEqual([
+      ['2024-02-01', '2024-02-05', -1],
+      ['2024-02-06', '2024-02-11', 1],
+    ]);
+    expect(periods(series(-1, -1, -1, -1, -1, 1, 2, 2, 1, 1, 1), [])[1].peakDate).toBe('2024-02-07');
+    expect(span(periods(series(-1, -1, -1, -1, 1, 1, 1, 1, 1, 1), []))).toEqual([
+      ['2024-02-01', '2024-02-10', 1],
+    ]);
+    expect(span(periods(series(-1, 1, 1, 1, 1, 1, 1), [], 5))).toEqual([['2024-02-01', '2024-02-07', 1]]);
+  });
+});

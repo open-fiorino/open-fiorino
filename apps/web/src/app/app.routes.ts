@@ -112,10 +112,27 @@ export const routes: Routes = [
         loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
       },
       {
-        path: 'oszczedzanie',
-        title: 'Metody oszczędzania',
-        loadComponent: () => import('./features/savings/savings.page').then((m) => m.SavingsPage),
+        path: 'ustawienia/oszczedzanie',
+        title: 'Ustawienia Oszczędzania',
+        data: { pillar: 'saving' },
+        loadComponent: () =>
+          import('./features/settings/pillar-settings.page').then((m) => m.PillarSettingsPage),
       },
+      {
+        path: 'ustawienia/inwestowanie',
+        title: 'Ustawienia Inwestowania',
+        data: { pillar: 'investing' },
+        loadComponent: () =>
+          import('./features/settings/pillar-settings.page').then((m) => m.PillarSettingsPage),
+      },
+      {
+        path: 'ustawienia/zobowiazania',
+        title: 'Ustawienia Zobowiązań',
+        data: { pillar: 'loans' },
+        loadComponent: () =>
+          import('./features/settings/pillar-settings.page').then((m) => m.PillarSettingsPage),
+      },
+      { path: 'oszczedzanie', pathMatch: 'full', redirectTo: 'ustawienia/oszczedzanie' },
       {
         path: 'oszczedzanie/50-30-20',
         title: '50/30/20',

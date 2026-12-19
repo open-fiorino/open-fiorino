@@ -7,7 +7,7 @@ import { Auth } from '../core/auth';
 import { feature, Features, type FeatureId } from '../core/features';
 import { Reminders } from '../core/reminders';
 import { Button, Dialog, Icon, Notice, Pill, plural } from '../ui';
-import { at, featureOf, FEEDBACK, NAV, pillarOf } from './nav';
+import { at, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
 
@@ -38,20 +38,35 @@ import { Search } from './search';
       <app-whose />
       <div class="groups">
         @for (g of nav(); track g.items[0].path) {
-          <div class="group" [attr.data-pillar]="g.pillar">
+          <div class="group" [class.pillar]="g.pillar" [attr.data-pillar]="g.pillar">
             @if (g.heading) {
               <span class="heading"
-                >{{ g.heading }}
+                ><strong>{{ g.heading }}</strong>
                 @if (dueIn().get(g.heading); as n) {
                   <ui-pill kind="warn" data-testid="menu-reminders"
                     ><span aria-hidden="true">{{ n }}</span
                     ><span class="visually-hidden">{{ remindersText(n) }}</span></ui-pill
                   >
                 }
+                @if (g.settings; as s) {
+                  <a
+                    class="gear"
+                    [routerLink]="s.path"
+                    routerLinkActive="on"
+                    ariaCurrentWhenActive="page"
+                    [attr.aria-label]="s.label"
+                    [title]="s.label"
+                    ><ui-icon name="gear"
+                  /></a>
+                }
               </span>
             }
             @for (i of g.items; track i.path) {
-              <a [routerLink]="i.path" routerLinkActive="on" ariaCurrentWhenActive="page"
+              <a
+                [routerLink]="i.path"
+                routerLinkActive="on"
+                [routerLinkActiveOptions]="i.path === '/ustawienia' ? exact : inside"
+                ariaCurrentWhenActive="page"
                 ><span class="ico"><ui-icon [name]="i.icon" /></span>{{ i.label }}
                 @if (dueIn().get(i.path); as n) {
                   <ui-pill kind="warn" data-testid="menu-reminders"
@@ -145,9 +160,16 @@ import { Search } from './search';
         </button>
       </div>
       @for (g of rest(); track g.items[0].path) {
-        <div class="sheet" [attr.data-pillar]="g.pillar">
+        <div class="sheet group" [class.pillar]="g.pillar" [attr.data-pillar]="g.pillar">
           @if (g.heading) {
-            <span class="heading">{{ g.heading }}</span>
+            <span class="heading"
+              ><strong>{{ g.heading }}</strong>
+              @if (g.settings; as s) {
+                <a class="gear" [routerLink]="s.path" [attr.aria-label]="s.label" (click)="more.set(false)"
+                  ><ui-icon name="gear"
+                /></a>
+              }
+            </span>
           }
           <div class="tiles">
             @for (i of g.items; track i.path) {
@@ -250,21 +272,37 @@ import { Search } from './search';
       flex-direction: column;
       gap: 2px;
     }
-    .heading::before {
-      content: '';
-      width: 10px;
-      height: 10px;
-      border-radius: 4px;
-      background: var(--accent-grad);
+    /* A pillar is a panel in its color; the other entries are plain lines. */
+    .group.pillar {
+      padding: 6px;
+      border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--line));
+      border-radius: 16px;
+      background: linear-gradient(160deg, var(--glow), transparent 75%), var(--card);
     }
     .heading {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 0 12px 6px;
+      min-height: 36px;
+      padding-left: 10px;
+      color: var(--accent);
+      font-size: 1rem;
+    }
+    .heading strong {
+      font-weight: 700;
+    }
+    .group .gear {
+      justify-content: center;
+      width: 36px;
+      min-height: 36px;
+      margin-left: auto;
+      padding: 0;
       color: var(--text-2);
-      font-size: 0.875rem;
-      font-weight: 600;
+    }
+    .group .gear.on {
+      background: var(--accent-grad);
+      box-shadow: none;
+      color: #fff;
     }
     .group a,
     .sheet a,
@@ -317,6 +355,10 @@ import { Search } from './search';
       background: var(--accent-grad);
       color: #fff;
     }
+    .pillar a.on:not(.gear) {
+      background: color-mix(in srgb, var(--accent) 9%, var(--card));
+      box-shadow: none;
+    }
     .group a.on {
       background: var(--card);
       box-shadow: 0 0 0 1px var(--line);
@@ -345,11 +387,12 @@ import { Search } from './search';
       line-height: 1.3;
     }
     .sheet-foot {
-      padding-top: 10px;
+      position: sticky;
+      bottom: 0;
+      margin: 0 calc(-1 * var(--dialog-pad)) calc(-1 * var(--dialog-pad));
+      padding: 8px var(--dialog-pad) 12px;
+      background: var(--card);
       border-top: 1px solid var(--line);
-    }
-    .sheet .heading {
-      padding-left: 10px;
     }
     .tiles {
       display: grid;
@@ -508,15 +551,26 @@ export class Shell {
     ),
     { initialValue: this.router.url },
   );
+  protected readonly exact = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    fragment: 'ignored',
+    matrixParams: 'ignored',
+  } as const;
+  protected readonly inside = { exact: false };
   protected readonly feedback = FEEDBACK;
   protected readonly pillar = computed(() => pillarOf(this.url()));
   protected readonly nav = computed(() =>
-    NAV.map((g) => ({ ...g, items: g.items.filter((i) => this.features.on(i.feature)) })).filter(
-      (g) => g.items.length,
-    ),
+    NAV.filter((g) => this.features.on(g.feature))
+      .map((g) => ({ ...g, items: g.items.filter((i) => this.features.on(i.feature)) }))
+      .filter((g) => g.items.length),
   );
   protected readonly all = computed(() => this.nav().flatMap((g) => g.items));
-  protected readonly screens = computed(() => [...this.all(), FEEDBACK]);
+  protected readonly screens = computed(() => [
+    ...this.all(),
+    ...this.nav().flatMap((g): NavItem[] => (g.settings ? [g.settings] : [])),
+    FEEDBACK,
+  ]);
   protected readonly reminders = inject(Reminders);
   /** Today's reminders by menu heading (or by the screen, in the group without one). */
   protected readonly dueIn = computed(() => {
@@ -535,8 +589,8 @@ export class Shell {
   }
   /** A screen opened by its address while its pillar or add-on is off: it still works and offers to switch on. */
   protected readonly offHere = computed(() => {
-    const id = featureOf(this.url());
-    return id && this.features.layout() && !this.features.on(id) ? feature(id) : null;
+    const id = this.features.layout() && featuresOf(this.url()).find((f) => !this.features.on(f));
+    return id ? feature(id) : null;
   });
   protected readonly proposals = computed(() =>
     this.features.proposals().filter((f) => f.id !== this.offHere()?.id),

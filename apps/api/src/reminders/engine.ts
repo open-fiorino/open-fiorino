@@ -129,7 +129,7 @@ export function paymentReminders(events: Payment[], day: string): Reminder[] {
         text: `${loan ? 'Rata kredytu' : 'Płatność'} ${e.name}: ${zl(e.amount)}, ${dayText(e.date, day)}`,
         from: addDays(e.date, -PAYMENT_LEAD),
         until: e.date,
-        feature: loan ? ('loans' as const) : ('saving' as const),
+        feature: 'loans' as const,
         link: loan ? '/kredyty' : '/rachunki',
         action: 'Zobacz',
       };

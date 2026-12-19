@@ -4,7 +4,7 @@ import type { FeatureId } from './features';
 
 export type ReminderKind = 'own' | 'ike' | 'pit' | 'payment' | 'statement' | 'envelope' | 'loan' | 'rate';
 
-/** Reminders made from data, each a sub-option of its pillar in the settings: "Przypominaj, gdy…". */
+/** Reminders made from data, each an option in the settings of its pillar: "Przypominaj, gdy…". */
 export const REMINDER_KINDS: { id: ReminderKind; feature: FeatureId; label: string; text: string }[] = [
   {
     id: 'envelope',
@@ -12,7 +12,7 @@ export const REMINDER_KINDS: { id: ReminderKind; feature: FeatureId; label: stri
     label: 'koperta przekroczy plan',
     text: 'Do końca miesiąca albo do dołożenia z innej koperty.',
   },
-  { id: 'payment', feature: 'saving', label: 'zbliża się stała płatność', text: '3 dni wcześniej.' },
+  { id: 'payment', feature: 'loans', label: 'zbliża się stała płatność', text: '3 dni wcześniej.' },
   {
     id: 'statement',
     feature: 'saving',

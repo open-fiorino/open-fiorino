@@ -22,7 +22,7 @@
             zmieni.</span
           >
           <span class="row">
-            <a uiButton="secondary" [small]="true" routerLink="/oszczedzanie">Wróć do metod</a>
+            <a uiButton="secondary" [small]="true" routerLink="/ustawienia/oszczedzanie">Wróć do metod</a>
             @if (canWrite()) {
               <button uiButton [small]="true" type="button" (click)="confirming.set(true)">Włącz</button>
             }
@@ -209,7 +209,7 @@
             } @empty {
               <tr>
                 <td colspan="3" class="meta">
-                  Nie ma jeszcze kategorii.{{ canWrite() ? ' Dodasz je w Ustawieniach.' : '' }}
+                  Nie ma jeszcze kategorii.{{ canWrite() ? ' Dodasz je w ustawieniach Oszczędzania.' : '' }}
                 </td>
               </tr>
             }

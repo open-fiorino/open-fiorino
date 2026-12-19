@@ -2,16 +2,16 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
 
-/** Names in the main menu: the side menu on a computer, the bar and "Więcej" on a phone. */
+/** Names in the main menu without the gears: the side menu on a computer, the bar and "Więcej" on a phone. */
 async function menu(page: Page): Promise<string[]> {
   const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  if (await side.isVisible()) return (await side.getByRole('link').allInnerTexts()).slice(1);
+  if (await side.isVisible()) return (await side.getByRole('link').allInnerTexts()).slice(1).filter(Boolean);
   const bar = await page.getByRole('navigation', { name: 'Nawigacja' }).getByRole('link').allInnerTexts();
   await page.getByRole('button', { name: 'Więcej' }).click();
   await expect(page.getByRole('dialog').getByRole('link').first()).toBeVisible();
   const more = await page.getByRole('dialog').getByRole('link').allInnerTexts();
   await page.keyboard.press('Escape');
-  return [...bar, ...more].map((t) => t.trim());
+  return [...bar, ...more].map((t) => t.trim()).filter(Boolean);
 }
 
 const order = (page: Page) =>
@@ -77,7 +77,7 @@ test('"not now" waits for more data, and a switched off screen still opens by it
   await expect(page.getByTestId('feature-proposal')).toHaveCount(0);
   await page.request.post('/api/loans', { data: { ...loan, name: 'Auto' } });
   await page.goto('/transakcje');
-  await expect(page.getByTestId('feature-proposal')).toContainText('„Kredyty”');
+  await expect(page.getByTestId('feature-proposal')).toContainText('„Zobowiązania”');
 
   await page.goto('/raporty');
   const off = page.getByTestId('feature-off');
@@ -109,8 +109,8 @@ test('settings switch pillars and add-ons and keep one pillar on', async ({ page
   await signUp(page);
   await page.goto('/ustawienia');
   const card = page.locator('#filary');
-  await card.getByRole('checkbox', { name: /Kredyty/ }).uncheck();
-  await expect(card.getByText('Kredyty: wyłączone. Dane zostają, wrócą po włączeniu.')).toBeVisible();
+  await card.getByRole('checkbox', { name: /^Zobowiązania/ }).uncheck();
+  await expect(card.getByText('Zobowiązania: wyłączone. Dane zostają, wrócą po włączeniu.')).toBeVisible();
   await card.getByRole('checkbox', { name: /Oszczędzanie/ }).uncheck();
   await expect(card.getByRole('checkbox', { name: /Inwestowanie/ })).toBeDisabled();
   await card.getByRole('checkbox', { name: /Zapytaj Bilans/ }).check();
@@ -118,6 +118,56 @@ test('settings switch pillars and add-ons and keep one pillar on', async ({ page
   await expect(nav.getByRole('link', { name: 'Zapytaj Bilans' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Kredyty' })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Transakcje' })).toHaveCount(0);
+});
+
+test('each pillar has its settings behind the gear beside its name @phone', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/pulpit');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const open = async (name: string) => {
+    const more = page.getByRole('button', { name: 'Więcej', exact: true });
+    const phone = await more.isVisible();
+    if (phone) await more.click();
+    const menu = phone
+      ? page.getByRole('dialog')
+      : page.getByRole('navigation', { name: 'Główna nawigacja' });
+    await menu.getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+  };
+  await open('Ustawienia Oszczędzania');
+  await expect(page.getByRole('heading', { name: 'Metody oszczędzania' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kategorie i reguły' })).toBeVisible();
+
+  await open('Ustawienia Inwestowania');
+  await expect(page.getByRole('heading', { name: 'Rachunki maklerskie' })).toBeVisible();
+  await page.getByRole('checkbox', { name: /^Podatki/ }).check();
+  await expect(page.getByText('Podatki: włączone.')).toBeVisible();
+
+  await open('Ustawienia Zobowiązań');
+  await expect(page.getByRole('group', { name: 'Przypominaj, gdy' }).getByRole('checkbox')).toHaveCount(3);
+
+  // Old address of the saving methods.
+  await page.goto('/oszczedzanie?metoda=503020');
+  await expect(page).toHaveURL(/\/ustawienia\/oszczedzanie\?metoda=503020/);
+});
+
+test('a switched off pillar takes its screens and add-ons out of the menu', async ({ page }) => {
+  await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { business: true } });
+  await page.goto('/pulpit');
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await expect(nav.getByRole('link', { name: 'Firmy' })).toBeVisible();
+  await page.request.patch('/api/layout/features', { data: { loans: false } });
+  await page.reload();
+  await expect(nav.getByRole('link', { name: 'Transakcje' })).toBeVisible();
+  for (const name of ['Kredyty', 'Rachunki', 'Firmy'])
+    await expect(nav.getByRole('link', { name })).toHaveCount(0);
+
+  await page.request.post('/api/bills', {
+    data: { name: 'Prąd', amount: 120.5, cycle: 'monthly', anchor: '2026-12-23', accountId: null },
+  });
+  await page.goto('/pulpit');
+  await expect(page.getByTestId('feature-proposal')).toContainText('„Zobowiązania”');
 });
 
 test('the dashboard layout follows the person to another device', async ({ page, browser }) => {

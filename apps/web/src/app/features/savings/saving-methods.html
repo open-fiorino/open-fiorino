@@ -1,8 +1,11 @@
 <div class="stack">
-  <ui-page-header
-    heading="Metody oszczędzania"
-    lead="Jeden sposób budżetu i dowolne dodatki. Podgląd liczy na Waszych danych; nic się nie zmieni bez włączenia, a pieniądze i transakcje zostają bez zmian."
-  />
+  <div>
+    <h2 id="metody">Metody oszczędzania</h2>
+    <p class="meta">
+      Jeden sposób budżetu i dowolne dodatki. Podgląd liczy na Waszych danych. Zmiana metody nie rusza
+      pieniędzy ani transakcji.
+    </p>
+  </div>
 
   @if (data.error(); as e) {
     <ui-notice kind="error">{{ errorText(e) }}</ui-notice>

@@ -15,6 +15,8 @@ export interface Feature {
   /** One sentence: what it gives. */
   text: string;
   icon: IconName;
+  /** An add-on of one pillar: switched in that pillar's settings and shown only while the pillar is on. */
+  pillar?: 'saving' | 'investing' | 'loans';
 }
 
 export const FEATURES: Feature[] = [
@@ -22,7 +24,7 @@ export const FEATURES: Feature[] = [
     id: 'saving',
     kind: 'pillar',
     label: 'Oszczędzanie',
-    text: 'Wydatki z wyciągów, koperty, rachunki i metody odkładania.',
+    text: 'Wydatki z wyciągów, koperty, skarbonki i metody odkładania.',
     icon: 'envelope',
   },
   {
@@ -35,8 +37,8 @@ export const FEATURES: Feature[] = [
   {
     id: 'loans',
     kind: 'pillar',
-    label: 'Kredyty',
-    text: 'Harmonogram spłaty, nadpłaty i zmiany oprocentowania.',
+    label: 'Zobowiązania',
+    text: 'Kredyty z harmonogramem i nadpłatami oraz stałe rachunki.',
     icon: 'home',
   },
   {
@@ -49,6 +51,7 @@ export const FEATURES: Feature[] = [
   {
     id: 'tax',
     kind: 'addon',
+    pillar: 'investing',
     label: 'Podatki',
     text: 'PIT-38 z rachunków maklerskich, liczony po kursach NBP.',
     icon: 'receipt',
@@ -56,6 +59,7 @@ export const FEATURES: Feature[] = [
   {
     id: 'business',
     kind: 'addon',
+    pillar: 'loans',
     label: 'Firmy',
     text: 'Rezerwa na podatki i ZUS oraz bezpieczna wypłata z firmy.',
     icon: 'briefcase',

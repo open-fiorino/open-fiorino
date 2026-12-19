@@ -1,9 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Auth } from '../../core/auth';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { PageHeader } from '../../ui';
-import { AccountsCard } from './accounts-card';
 import { AgentAccess } from './agent-access';
-import { CategoriesCard } from './categories-card';
 import { DataCard } from './data-card';
 import { EmailCard } from './email-card';
 import { FeaturesCard } from './features-card';
@@ -19,8 +16,6 @@ import { TwoFactorCard } from './two-factor-card';
   imports: [
     PageHeader,
     AgentAccess,
-    AccountsCard,
-    CategoriesCard,
     DataCard,
     FeaturesCard,
     PasswordCard,
@@ -35,23 +30,17 @@ import { TwoFactorCard } from './two-factor-card';
   template: `
     <div class="stack">
       <ui-page-header heading="Ustawienia" />
-      <app-profile-card />
       <app-features-card />
+      <app-profile-card />
       <app-reminders-card />
       <app-email-card />
       <app-password-card />
       <app-two-factor-card />
       <app-sessions-card />
-      @if (canWrite()) {
-        <app-categories-card />
-        <app-accounts-card />
-      }
       <app-agent-access />
       <app-data-card />
       <app-help-card />
     </div>
   `,
 })
-export class SettingsPage {
-  protected readonly canWrite = inject(Auth).canWrite;
-}
+export class SettingsPage {}

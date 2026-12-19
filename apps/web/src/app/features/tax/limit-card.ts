@@ -125,7 +125,7 @@ const LONG = {
           </p>
           <p class="meta">
             Wpłaty liczymy z operacji na rachunku typu {{ name() }}.{{
-              canWrite() ? ' Dodasz go w Ustawieniach.' : ''
+              canWrite() ? ' Dodasz go w ustawieniach Inwestowania.' : ''
             }}
           </p>
         }

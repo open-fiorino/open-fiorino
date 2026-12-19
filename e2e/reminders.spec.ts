@@ -88,21 +88,15 @@ test('reminders made from data come on their days and each kind can be switched 
 
 test('each pillar has its own reminder options, kept after a reload', async ({ page }) => {
   await signUp(page);
-  await page.goto('/ustawienia');
-  const saving = page.getByRole('group', { name: 'Oszczędzanie: przypominaj, gdy' });
-  const loans = page.getByRole('group', { name: 'Kredyty: przypominaj, gdy' });
-  await expect(saving.getByRole('checkbox')).toHaveCount(3);
-  await loans.getByLabel(/zbliża się rata kredytu/).uncheck();
+  const options = page.getByRole('group', { name: 'Przypominaj, gdy' });
+  await page.goto('/ustawienia/oszczedzanie');
+  await expect(options.getByRole('checkbox')).toHaveCount(2);
+  await page.goto('/ustawienia/zobowiazania');
+  await options.getByLabel(/zbliża się rata kredytu/).uncheck();
   await expect(page.getByText('Nie przypomnimy, gdy zbliża się rata kredytu.')).toBeVisible();
   await page.reload();
-  await expect(loans.getByLabel(/zbliża się rata kredytu/)).not.toBeChecked();
-  await expect(saving.getByLabel(/zbliża się stała płatność/)).toBeChecked();
-
-  await page
-    .getByTestId('feature-loans')
-    .getByRole('checkbox', { name: /^Kredyty/ })
-    .uncheck();
-  await expect(loans).toBeHidden();
+  await expect(options.getByLabel(/zbliża się rata kredytu/)).not.toBeChecked();
+  await expect(options.getByLabel(/zbliża się stała płatność/)).toBeChecked();
 });
 
 test('a switched off pillar gives no reminders', async ({ page }) => {
@@ -117,7 +111,7 @@ test('a switched off pillar gives no reminders', async ({ page }) => {
 
   await page.request.patch('/api/layout/features', { data: { investing: false } });
   expect(await kinds()).toEqual(['own', 'payment']);
-  await page.request.patch('/api/layout/features', { data: { investing: true, saving: false } });
+  await page.request.patch('/api/layout/features', { data: { investing: true, loans: false } });
   expect(await kinds()).toEqual(['ike', 'own']);
 
   await at(page, '2026-12-21');

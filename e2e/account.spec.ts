@@ -64,7 +64,7 @@ test('settings change the name and the household', async ({ page }) => {
 
 test('a new category shows in settings', async ({ page }) => {
   await signUp(page);
-  await page.goto('/ustawienia');
+  await page.goto('/ustawienia/oszczedzanie');
   await page.getByLabel('Nowa kategoria').fill('Zwierzęta');
   await page.getByRole('button', { name: 'Dodaj kategorię' }).click();
   await expect(page.getByText('Kategoria dodana.')).toBeVisible();

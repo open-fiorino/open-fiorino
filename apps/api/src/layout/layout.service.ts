@@ -80,7 +80,9 @@ export class LayoutService {
            + (SELECT count(*) FROM jars WHERE household_id = $1) AS saving,
          cardinality($4::bigint[])
            + (SELECT count(*) FROM broker_ops WHERE account_id = ANY($5::bigint[])) AS investing,
-         cardinality($6::bigint[]) AS loans,
+         cardinality($6::bigint[]) + cardinality($7::bigint[])
+           + (SELECT count(*) FROM bills WHERE household_id = $1 AND status = 'active'
+                AND (account_id IS NULL OR account_id = ANY($3::bigint[]))) AS loans,
          cardinality($7::bigint[]) AS business,
          (SELECT count(*) FROM tax_years WHERE user_id = $8)
            + (SELECT count(*) FROM tax_losses WHERE user_id = $8) AS tax,

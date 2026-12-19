@@ -16,7 +16,7 @@ test('an IKZE at ING Makler kept by hand and by an agent gets a chart and its gr
   baseURL,
 }) => {
   await signUp(page);
-  await page.goto('/ustawienia');
+  await page.goto('/ustawienia/inwestowanie');
   const form = page.locator('form', { has: page.getByRole('heading', { name: 'Nowy rachunek' }) });
   await form.getByLabel('Nazwa rachunku').fill('Emerytura');
   await form.getByLabel('Makler', { exact: true }).selectOption({ label: 'ING Makler' });

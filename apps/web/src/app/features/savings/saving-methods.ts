@@ -18,7 +18,6 @@ import {
   MoneyPipe,
   Notice,
   type Option,
-  PageHeader,
   PercentPipe,
   Pill,
   Segmented,
@@ -45,9 +44,10 @@ import {
 
 const IDS = METHODS.map((m) => m.id) as string[];
 
-/** Saving methods: one budget, any add-ons, a preview on the household's own data and three questions. */
+/** Saving methods: one budget, any add-ons, a preview on the household's own data and three questions.
+ * A part of the settings of Oszczędzanie. */
 @Component({
-  selector: 'app-savings-page',
+  selector: 'app-saving-methods',
   imports: [
     Actions,
     Button,
@@ -60,7 +60,6 @@ const IDS = METHODS.map((m) => m.id) as string[];
     Icon,
     MoneyPipe,
     Notice,
-    PageHeader,
     Pill,
     RouterLink,
     Segmented,
@@ -69,10 +68,10 @@ const IDS = METHODS.map((m) => m.id) as string[];
     UiInput,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './savings.page.html',
+  templateUrl: './saving-methods.html',
   styleUrl: './savings.page.css',
 })
-export class SavingsPage {
+export class SavingMethods {
   private readonly api = inject(Api);
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly day = today();

@@ -11,7 +11,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { type FeatureId, Features } from '../../core/features';
-import { featureOf } from '../../shell/nav';
+import { featuresOf } from '../../shell/nav';
 import { type DueReminder, Reminders } from '../../core/reminders';
 import { Api, errorText, get } from '../../core/api';
 import { urlState } from '../../core/url-state';
@@ -129,7 +129,7 @@ export class DashboardPage {
   protected readonly date = weekday(this.day);
   protected readonly todos = computed(() => {
     const d = this.d();
-    return d ? todos(d).filter((t) => this.features.on(featureOf(t.link))) : [];
+    return d ? todos(d).filter((t) => featuresOf(t.link).every((f) => this.features.on(f))) : [];
   });
   private readonly view = urlState({ dostosuj: '' });
   protected readonly customizing = computed(() => this.view().dostosuj === '1');

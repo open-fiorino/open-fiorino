@@ -35,7 +35,7 @@ export const HELP: Question[] = [
   },
   {
     q: 'Jak działają przypomnienia?',
-    a: 'Pokazują się w swoim dniu w karcie „Do zrobienia” na Pulpicie i jako liczba przy nazwie działu w menu. Każde można odłożyć na jutro albo zamknąć. Bilans nie wysyła maili ani powiadomień. To, o czym przypominamy, wybierasz wyżej przy każdym filarze, a własne dopisujesz w części Własne przypomnienia.',
+    a: 'Pokazują się w swoim dniu w karcie „Do zrobienia” na Pulpicie i jako liczba przy nazwie działu w menu. Każde można odłożyć na jutro albo zamknąć. Bilans nie wysyła maili ani powiadomień. To, o czym przypominamy, wybierasz w ustawieniach filaru (zębatka przy jego nazwie w menu), a własne dopisujesz w części Własne przypomnienia.',
   },
   {
     q: 'Dlaczego nie widzę przypomnienia o IKE albo racie kredytu?',
@@ -47,7 +47,7 @@ export const HELP: Question[] = [
   },
   {
     q: 'Jak wyłączyć część aplikacji, której nie używam?',
-    a: 'W Ustawieniach, w części „Filary i dodatki”. Wyłączony filar znika z menu, z Pulpitu i z przypomnień, ale dane zostają i wrócą po włączeniu.',
+    a: 'W Ustawieniach, w części „Filary i dodatki”; Podatki i Firmy w ustawieniach ich filaru. Wyłączony filar znika z menu, z Pulpitu i z przypomnień, ale dane zostają i wrócą po włączeniu.',
   },
   {
     q: 'Jak pobrać albo usunąć swoje dane?',

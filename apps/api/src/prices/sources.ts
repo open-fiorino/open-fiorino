@@ -42,7 +42,7 @@ async function getJson(
 ): Promise<{ status: number; body: any }> {
   for (let attempt = 0; ; attempt++) {
     try {
-      const res = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
+      const res = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(20_000) });
       if (res.status !== 429 && res.status < 500) {
         return { status: res.status, body: await res.json().catch(() => null) };
       }
@@ -109,6 +109,8 @@ export class YahooPrices extends PriceSource {
 export class NbpRates extends FxSource {
   async rates(currency: string, from: string, to: string) {
     const out: { date: string; rate: number }[] = [];
+    // The code may come from an imported file; only a plain ISO code goes into the URL.
+    if (!/^[A-Za-z]{3}$/.test(currency)) return out;
     for (let a = Date.parse(from); a <= Date.parse(to); a += 360 * 86_400_000) {
       const b = Math.min(a + 359 * 86_400_000, Date.parse(to));
       const { status, body } = await getJson(

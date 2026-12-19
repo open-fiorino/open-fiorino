@@ -68,6 +68,7 @@ export class ClaudeModel extends ChatModel {
           tools: r.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.schema })),
           messages: r.turns.map((t) => ({ role: t.role, content: t.parts.map(toClaude) })),
         }),
+        redirect: 'error',
         signal: AbortSignal.timeout(60_000),
       });
     } catch (e) {

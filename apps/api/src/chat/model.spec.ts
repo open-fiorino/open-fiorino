@@ -39,6 +39,7 @@ describe('ClaudeModel', () => {
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://api.anthropic.com/v1/messages');
     expect(init.headers).toMatchObject({ 'x-api-key': 'KEY', 'anthropic-version': '2023-06-01' });
+    expect(init.redirect, 'a redirect would carry the key elsewhere').toBe('error');
     expect(JSON.parse(init.body as string)).toEqual({
       model: 'claude-test',
       max_tokens: 100,

@@ -27,6 +27,9 @@ export interface NetPoint {
   bank: number | null;
   investments: number;
   total: number | null;
+  /** Left of the loans, and the total without it. */
+  debt: number;
+  net: number | null;
 }
 export interface GrowthRow {
   date: string;
@@ -106,10 +109,14 @@ export interface Report {
     saved: number | null;
     gains: number | null;
     quarters: GrowthRow[];
+    /** Today's net wealth with the home values typed on loans; null in earlier years or without any. */
+    home: { value: number; net: number } | null;
   };
   flow: Flow;
   /** The last 12 months; null for a year other than the present one. */
   rolling: Flow | null;
+  /** Savings and investments without PPK, and the usual spending of a month (of `months` full ones); null in earlier years. */
+  runway: { have: number; spending: number | null; months: number } | null;
   categories: {
     months: string[];
     earlier: string[];

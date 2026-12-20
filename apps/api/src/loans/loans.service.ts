@@ -22,6 +22,7 @@ import {
   type LoanTerms,
   overpaymentEffect,
   overpaymentFee,
+  owedOn,
   plannedRates,
   type RatePlan,
   schedule,
@@ -575,17 +576,15 @@ export class LoansService {
       ),
     ]);
     const day = today();
-    return loans.map((loan) => ({
-      ...loan,
-      rows: schedule(
-        termsOf(loan),
-        eventsOf(
-          loan,
-          events.filter((e) => e.loanId === loan.id),
-          day,
-        ),
-      ),
-    }));
+    return loans.map((loan) => {
+      const own = events.filter((e) => e.loanId === loan.id);
+      const terms = termsOf(loan);
+      const rows = schedule(terms, eventsOf(loan, own, day));
+      const overpaid = own.flatMap((e) =>
+        e.type === 'overpayment' ? [{ date: e.date, amount: e.amount! }] : [],
+      );
+      return { ...loan, rows, owed: (at: string) => owedOn(terms, rows, overpaid, at) };
+    });
   }
 
   /**

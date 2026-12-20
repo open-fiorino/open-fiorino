@@ -105,11 +105,16 @@ export interface NetPoint {
   bank: number | null;
   investments: number;
   total: number | null;
+  /** Left of the loans. */
+  debt: number;
+  /** Total less the debt. */
+  net: number | null;
 }
 
 export interface GrowthRow extends NetPoint {
   bank: number;
   total: number;
+  net: number;
   /** Null on the first row, which is where the counting starts. */
   change: number | null;
   saved: number | null;
@@ -142,6 +147,7 @@ export function netWorth(
   end: string,
   accounts: BankHistory[],
   invest: InvestPoint[],
+  loans: { owed: (day: string) => number }[] = [],
 ): NetWorth {
   const dates = checkpoints(year, end);
   const since = accounts.map((a) => ({ name: a.name, since: sinceOf(a, dates) }));
@@ -153,11 +159,14 @@ export function netWorth(
     const known = knownFrom === null || date >= knownFrom;
     const i = investAt(invest, date);
     const bank = known ? accounts.reduce((s, a) => s + (plnAt(a, date) ?? 0), 0) : null;
+    const debt = loans.reduce((s, l) => s + grosze(l.owed(date)), 0);
     return {
       date,
       bank: bank === null ? null : fromGrosze(bank),
       investments: fromGrosze(grosze(i.value)),
       total: bank === null ? null : fromGrosze(bank + grosze(i.value)),
+      debt: fromGrosze(debt),
+      net: bank === null ? null : fromGrosze(bank + grosze(i.value) - debt),
       pnl: grosze(i.pnl),
     };
   });
@@ -166,6 +175,8 @@ export function netWorth(
     bank: r.bank,
     investments: r.investments,
     total: r.total,
+    debt: r.debt,
+    net: r.net,
   }));
   const first = rows.findIndex((r) => r.total !== null);
   const missing = since
@@ -179,7 +190,14 @@ export function netWorth(
   );
   const quarters = chosen.map((r, i) => {
     const prev = chosen[i - 1];
-    const base = { date: r.date, bank: r.bank!, investments: r.investments, total: r.total! };
+    const base = {
+      date: r.date,
+      bank: r.bank!,
+      investments: r.investments,
+      total: r.total!,
+      debt: r.debt,
+      net: r.net!,
+    };
     if (!prev) return { ...base, change: null, saved: null, gains: null };
     const change = grosze(r.total!) - grosze(prev.total!);
     const gains = r.pnl - prev.pnl;
@@ -401,8 +419,9 @@ export function categories(year: number, end: string, dataStart: string | null, 
 export interface LoanHistory {
   id: number;
   name: string;
-  amount: number;
   rows: Installment[];
+  /** Left to repay at the end of a day. */
+  owed: (day: string) => number;
 }
 
 export interface LoanYear {
@@ -453,9 +472,11 @@ export function loanYears(loans: LoanHistory[], end: string) {
       principal: sum((y) => y.principal),
       overpayment: sum((y) => y.overpayment),
     },
-    loans: loans.map((l) => {
-      const done = l.rows.filter((r) => r.date <= end);
-      return { id: l.id, name: l.name, balance: done.at(-1)?.balance ?? l.amount, paidCount: done.length };
-    }),
+    loans: loans.map((l) => ({
+      id: l.id,
+      name: l.name,
+      balance: l.owed(end),
+      paidCount: l.rows.filter((r) => r.date <= end).length,
+    })),
   };
 }

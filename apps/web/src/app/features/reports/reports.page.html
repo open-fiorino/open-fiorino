@@ -113,6 +113,101 @@
           </ui-card>
         }
 
+        @if (netLine(); as n) {
+          @if (!noWealth()) {
+            <ui-card
+              [heading]="'reports.netWealth' | transloco"
+              [lead]="'reports.netWealthLead' | transloco"
+              data-testid="net-wealth"
+            >
+              <div class="hero">
+                <strong class="big num">{{ n.last | money }}</strong>
+                @if (n.dates.length > 1) {
+                  <span class="meta">{{
+                    'reports.netSpan'
+                      | transloco: { change: (n.change | money: 'sign'), start: (n.first.date | day) }
+                  }}</span>
+                }
+              </div>
+              @if (r.net.home; as h) {
+                <p>
+                  {{ 'reports.netWithHome' | transloco: { net: (h.net | money), value: (h.value | money) } }}
+                </p>
+              }
+              @if (n.dates.length > 1) {
+                <ui-time-chart
+                  [label]="'reports.netWealthChart' | transloco"
+                  [name]="'reports.netWealth' | transloco"
+                  [dates]="n.dates"
+                  [values]="n.values"
+                  [format]="zl"
+                  [extra]="n.parts"
+                  [height]="240"
+                />
+              }
+              <ui-table class="compact">
+                <table>
+                  <caption class="visually-hidden">
+                    {{
+                      'reports.netWealthChart' | transloco
+                    }}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" [uiSort]="netSort" key="date" down>
+                        {{ 'reports.periodEnd' | transloco }}
+                      </th>
+                      <th scope="col" class="right" [uiSort]="netSort" key="total">
+                        {{ 'reports.savingsAndInvestments' | transloco }}
+                      </th>
+                      <th scope="col" class="right" [uiSort]="netSort" key="debt">
+                        {{ 'common.loans' | transloco }}
+                      </th>
+                      <th scope="col" class="right" [uiSort]="netSort" key="net">
+                        {{ 'reports.netWealth' | transloco }}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of netSort.rows(r.net.points); track p.date) {
+                      <tr>
+                        <th scope="row" class="lead nowrap">
+                          {{ p.date | day }}
+                          @if (p.total !== null) {
+                            <span class="sub phone-only">{{
+                              'reports.netTotal' | transloco: { total: (p.total | money) }
+                            }}</span>
+                            <span class="sub phone-only">{{
+                              'reports.netDebt' | transloco: { debt: (p.debt | money) }
+                            }}</span>
+                          }
+                        </th>
+                        <td
+                          class="right num nowrap"
+                          [attr.data-label]="'reports.savingsAndInvestments' | transloco"
+                        >
+                          {{ p.total === null ? ('reports.noData' | transloco) : (p.total | money) }}
+                        </td>
+                        <td class="right num nowrap" [attr.data-label]="'common.loans' | transloco">
+                          {{ p.debt | money }}
+                        </td>
+                        <td class="right num nowrap key" [attr.data-label]="'reports.netWealth' | transloco">
+                          {{ p.net === null ? ('reports.noData' | transloco) : (p.net | money) }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </ui-table>
+              <ui-details [label]="'common.howWeCount' | transloco">
+                <p>{{ 'reports.netExplained' | transloco }}</p>
+                <p>{{ 'reports.netLoanExplained' | transloco }}</p>
+                <p>{{ 'reports.netHomeExplained' | transloco }}</p>
+              </ui-details>
+            </ui-card>
+          }
+        }
+
         @if (r.net.change !== null && !noWealth()) {
           <ui-card [heading]="'reports.growthSource' | transloco" [lead]="'reports.growthLead' | transloco">
             <ui-bar-chart
@@ -217,7 +312,7 @@
             </ui-table>
             <p class="meta">
               {{ 'reports.loansNotSubtracted' | transloco }}
-              @if (r.loans.loans.length) {
+              @if (r.loans.loans.length && loanLeft()) {
                 {{ 'reports.loansLeft' | transloco: { loanLeft: (loanLeft() | money) } }}
                 <a routerLink="/loans" class="no-print">{{ 'reports.seeLoans' | transloco }}</a>
               }
@@ -239,6 +334,11 @@
               }
             </ui-details>
           </ui-card>
+        }
+        @if (r.runway; as w) {
+          @if (!noWealth()) {
+            <app-runway-card [have]="w.have" [average]="w.spending" [months]="w.months" />
+          }
         }
       }
 

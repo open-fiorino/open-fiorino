@@ -5,6 +5,7 @@ import {
   annuity,
   overpaymentEffect,
   overpaymentFee,
+  owedOn,
   plannedRates,
   type Installment,
   type LoanEvent,
@@ -829,5 +830,35 @@ describe('a loan paid out in tranches', () => {
     expect(schedule({ ...t, dayCount: 'act/365' })[0]!.interest).toBe(1_860);
     expect(schedule({ ...t, dayCount: 'act/360' })[0]!.interest).toBe(1_885.83);
     expect(schedule({ ...t, dayCount: '30/360' })[0]!.interest).toBe(1_825);
+  });
+});
+
+describe('owedOn', () => {
+  it('today says the same as the status of the loan', () => {
+    const terms = loan({ amount: 50_000, months: 60 });
+    const paid = [{ type: 'overpayment', date: '2024-05-02', amount: 4000, effect: 'lower' } as const];
+    const rows = schedule(terms, paid);
+    for (const day of ['2024-01-15', '2024-05-01', '2024-05-02', '2025-08-20', '2030-01-01']) {
+      const known = paid.filter((e) => e.date <= day);
+      expect(owedOn(terms, rows, paid, day), day).toBe(status(terms, schedule(terms, known), day).balance);
+    }
+  });
+
+  it('counts tranches from the day each was paid out, and a contract signed earlier than the first installment', () => {
+    const terms = loan({
+      amount: 100_000,
+      firstDue: '2024-06-15',
+      payouts: [
+        { date: '2024-05-10', amount: 40_000 },
+        { date: '2024-06-20', amount: 60_000 },
+      ],
+    });
+    const rows = schedule(terms);
+    const at = (day: string) => owedOn(terms, rows, [], day);
+    expect([at('2024-05-09'), at('2024-05-10')]).toEqual([0, 40_000]);
+    expect(at('2024-06-20')).toBeCloseTo(rows[0]!.balance + 60_000, 2);
+    const signed = { ...loan({ amount: 1000 }), signed: '2023-10-01' };
+    expect(owedOn(signed, schedule(signed), [], '2023-09-30')).toBe(0);
+    expect(owedOn(signed, schedule(signed), [], '2023-10-01')).toBe(1000);
   });
 });

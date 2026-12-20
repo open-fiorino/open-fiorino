@@ -25,6 +25,7 @@ import {
   Stat,
   sumOf,
   UiInput,
+  span,
 } from '../../ui';
 import { CostsField } from './costs-field';
 import { PayoutsField } from './payouts-field';
@@ -44,7 +45,6 @@ import {
   type Preview,
   RATE_TYPES,
   type RateType,
-  span,
   today,
 } from './model';
 import { RemoveDialog } from '../removal/removal';

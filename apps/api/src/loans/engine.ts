@@ -239,6 +239,34 @@ export function status(terms: LoanTerms, rows: Installment[], today: string): Lo
   };
 }
 
+/**
+ * What was owed at the end of any past day: nothing before the money was given out, and an overpayment only from its
+ * own day, though the schedule puts it with the installment before it. `rows`: the schedule with all of them.
+ */
+export function owedOn(
+  terms: LoanTerms & { signed?: string | null },
+  rows: Installment[],
+  overpaid: { date: string; amount: number }[],
+  day: string,
+): number {
+  const given = (terms.payouts ?? []).filter((p) => p.date <= day);
+  const sum = (list: { amount: number }[]) => list.reduce((s, x) => s + grosze(x.amount), 0);
+  const at = rows.findLastIndex((r) => r.date <= day);
+  const last = rows[at];
+  if (!last) {
+    if (terms.payouts?.length) return fromGrosze(sum(given));
+    const start = terms.signed && terms.signed < terms.firstDue ? terms.signed : dueOn(terms, 0);
+    return day < start ? 0 : terms.amount;
+  }
+  const next = dueOn(terms, last.n + 1);
+  const later = sum(overpaid.filter((o) => o.date > day && o.date < next));
+  return fromGrosze(
+    grosze(last.balance) +
+      Math.min(later, grosze(last.overpayment)) +
+      sum(given.filter((p) => p.date > last.date)),
+  );
+}
+
 export interface RatePlan {
   /** Last day of the fixed rate; null when the rate follows the index from the start. */
   fixedUntil: string | null;

@@ -85,6 +85,14 @@ export const monthName = (iso: string) => months('ui.monthsLong')[Number(iso.sli
 export const plural = (n: number, key: CountKey): string =>
   `${number(0, 0).format(n)}${NBSP}${wordFor(n, key)}`;
 
+/** `2 lata i 3 miesiące` for a number of whole months; less than one is `0 miesięcy`. */
+export function span(months: number): string {
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  const parts = [y ? plural(y, 'common.yearCount') : '', m || !y ? plural(m, 'common.monthCount') : ''];
+  return parts.filter(Boolean).join(tr('common.and'));
+}
+
 @Pipe({ name: 'money' })
 export class MoneyPipe implements PipeTransform {
   transform(x: number | null | undefined, sign?: 'sign' | '', currency = 'PLN', digits = 2): string {

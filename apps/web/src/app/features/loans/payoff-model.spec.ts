@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ending, gain, lines, type Plan, span } from './payoff-model';
+import { span } from '../../ui';
+import { ending, gain, lines, type Plan } from './payoff-model';
 
 const plan = (totals: number[], o: Partial<Plan> = {}): Plan => ({
   end: '2027-02',

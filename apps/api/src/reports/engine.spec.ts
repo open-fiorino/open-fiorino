@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { schedule } from '../loans/engine.js';
+import { type LoanEvent, type LoanTerms, owedOn, schedule } from '../loans/engine.js';
 import {
   balanceAt,
   type BankHistory,
@@ -13,6 +13,13 @@ import {
   loanYears,
   netWorth,
 } from './engine.js';
+
+/** A loan as the service gives it. */
+function loanOf(terms: LoanTerms, events: LoanEvent[] = [], id = 1, name = 'Hipoteka') {
+  const rows = schedule(terms, events);
+  const overpaid = events.flatMap((e) => (e.type === 'overpayment' ? [e] : []));
+  return { id, name, rows, owed: (day: string) => owedOn(terms, rows, overpaid, day) };
+}
 
 const account = (over: Partial<BankHistory> = {}): BankHistory => ({
   id: 1,
@@ -84,7 +91,14 @@ describe('netWorth', () => {
     const n = netWorth(2026, '2026-12-31', [account()], invest);
     expect(n.start).toBe('2025-12-31');
     expect(n.missing).toEqual([]);
-    expect(n.points[0]).toEqual({ date: '2025-12-31', bank: 2500, investments: 0, total: 2500 });
+    expect(n.points[0]).toEqual({
+      date: '2025-12-31',
+      bank: 2500,
+      investments: 0,
+      total: 2500,
+      debt: 0,
+      net: 2500,
+    });
     expect(n.change).toBe(4750.1);
     expect(n.gains).toBe(49.99);
     expect(Math.round((n.saved! + n.gains!) * 100)).toBe(Math.round(n.change! * 100));
@@ -230,12 +244,11 @@ describe('categories', () => {
 
 describe('loanYears', () => {
   const terms = { amount: 120000, firstDue: '2025-10-10', months: 120, rate: 6, kind: 'equal' as const };
-  const rows = schedule(terms, [
-    { type: 'overpayment', date: '2026-03-01', amount: 5000, effect: 'shorter' },
-  ]);
+  const loan = loanOf(terms, [{ type: 'overpayment', date: '2026-03-01', amount: 5000, effect: 'shorter' }]);
+  const { rows } = loan;
 
   it('sums installments paid by the day per year', () => {
-    const l = loanYears([{ id: 1, name: 'Hipoteka', amount: 120000, rows }], '2026-04-15');
+    const l = loanYears([loan], '2026-04-15');
     expect(l.years.map((y) => [y.year, y.count])).toEqual([
       [2025, 3],
       [2026, 4],
@@ -247,10 +260,10 @@ describe('loanYears', () => {
     expect(l.loans[0]).toMatchObject({ paidCount: 7, balance: rows[6].balance });
   });
 
-  it('has a loan not yet started at its full amount', () => {
-    const l = loanYears([{ id: 1, name: 'Hipoteka', amount: 120000, rows }], '2025-01-01');
-    expect(l.years).toEqual([]);
-    expect(l.loans[0]).toMatchObject({ balance: 120000, paidCount: 0 });
+  it('owes nothing before the loan and all of it before the first installment', () => {
+    expect(loanYears([loan], '2025-01-01').years).toEqual([]);
+    expect(loanYears([loan], '2025-01-01').loans[0]).toMatchObject({ balance: 0, paidCount: 0 });
+    expect(loanYears([loan], '2025-09-10').loans[0]).toMatchObject({ balance: 120000, paidCount: 0 });
   });
 });
 
@@ -304,7 +317,7 @@ describe('netWorth with foreign accounts', () => {
     const n = netWorth(2026, '2026-12-31', [euro], []);
     expect(n.missing).toEqual([{ name: 'Konto EUR', since: '2026-03-13' }]);
     expect(n.start).toBe('2026-03-31');
-    expect(n.points[3]).toEqual({ date: '2026-03-31', bank: 4000, investments: 0, total: 4000 });
+    expect(n.points[3]).toMatchObject({ date: '2026-03-31', bank: 4000, investments: 0, total: 4000 });
     expect(n.change).toBe(0);
   });
 
@@ -407,7 +420,7 @@ describe('loanYears at the year turn', () => {
 
   it('31 December and 1 January fall into different years', () => {
     const rows = [row(1, '2026-12-31', 0.1, 0.2, 99.7), row(2, '2027-01-01', 0.2, 0.1, 99.6)];
-    const l = loanYears([{ id: 1, name: 'Pożyczka', amount: 100, rows }], '2027-01-01');
+    const l = loanYears([{ id: 1, name: 'Pożyczka', rows, owed: () => rows.at(-1)!.balance }], '2027-01-01');
     expect(l.years).toEqual([
       { year: 2026, count: 1, paid: 0.3, interest: 0.1, principal: 0.2, overpayment: 0 },
       { year: 2027, count: 1, paid: 0.3, interest: 0.2, principal: 0.1, overpayment: 0 },
@@ -422,5 +435,49 @@ describe('loanYears at the year turn', () => {
       total: { count: 0, paid: 0, interest: 0, principal: 0, overpayment: 0 },
       loans: [],
     });
+  });
+});
+
+describe('net wealth', () => {
+  const end = '2026-12-31';
+  const rich = account({ balance: 50_000, balanceDate: end, days: [{ date: '2025-01-01', amount: 50_000 }] });
+  const terms: LoanTerms = { amount: 12_000, firstDue: '2026-04-10', months: 12, rate: 6, kind: 'equal' };
+  const g = (x: number) => Math.round(x * 100);
+
+  it('is the total less every loan, to the grosz, on each checkpoint', () => {
+    const started = loanOf(terms);
+    const paidOff = loanOf({ ...terms, firstDue: '2025-06-10', months: 14 }, [], 2);
+    const overpaid = loanOf(
+      { ...terms, firstDue: '2025-06-10', months: 60 },
+      [{ type: 'overpayment', date: '2026-08-05', amount: 2000, effect: 'shorter' }],
+      3,
+    );
+    const loans = [started, paidOff, overpaid];
+    const { points, quarters } = netWorth(2026, end, [rich], [], loans);
+    expect(points).toHaveLength(13);
+    for (const p of [...points, ...quarters]) {
+      const debt = loans.reduce((s, l) => s + g(l.owed(p.date)), 0);
+      expect(g(p.debt)).toBe(debt);
+      expect(g(p.net!)).toBe(g(p.total!) - debt);
+    }
+    const at = (day: string, l: (typeof loans)[0]) => l.owed(day);
+    // Started in March, a month before the first installment.
+    expect([at('2026-02-28', started), at('2026-03-31', started)]).toEqual([0, 12_000]);
+    expect(at('2025-12-31', paidOff)).toBeGreaterThan(0);
+    expect(at('2026-07-31', paidOff)).toBe(0);
+    // The overpayment of 5 August belongs to the installment of 10 July, but was not paid yet at the end of July.
+    expect(g(at('2026-08-04', overpaid)) - g(at('2026-08-05', overpaid))).toBe(200_000);
+    expect(at('2026-07-31', overpaid)).toBe(at('2026-08-04', overpaid));
+  });
+
+  it('may be below zero, and is not known where the total is not', () => {
+    const late = account({
+      balance: 100,
+      balanceDate: '2026-06-30',
+      days: [{ date: '2026-05-05', amount: 10 }],
+    });
+    const { points } = netWorth(2026, end, [late], [], [loanOf(terms)]);
+    expect(points[3]).toMatchObject({ date: '2026-03-31', total: null, debt: 12_000, net: null });
+    expect(points.at(-1)!.net).toBeLessThan(0);
   });
 });

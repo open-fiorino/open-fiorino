@@ -1,5 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mbankFile, noSidewaysScroll, signUp, upload, uploadBank, xtbFile } from './helpers';
+import {
+  joinHousehold,
+  mbankFile,
+  noSidewaysScroll,
+  setLevel,
+  signUp,
+  upload,
+  uploadBank,
+  xtbFile,
+} from './helpers';
 
 const local = (d: Date) => d.toLocaleDateString('sv-SE');
 const today = local(new Date());
@@ -251,4 +260,150 @@ test('a home without any data gets a picture and what to do, not a line at zero'
   await expect(page.getByRole('heading', { name: 'Za mało danych na raport' })).toBeVisible();
   await expect(page.locator('main').getByRole('link', { name: 'Wgraj wyciąg' })).toBeVisible();
   await expect(page.locator('ui-time-chart')).toHaveCount(0);
+});
+
+test('net wealth: the chart, the table, the file and the loans agree @phone', async ({ page }) => {
+  const { loanId } = await seed(page);
+  const r = await report(page, thisYear);
+  const loan = await (await page.request.get(`/api/loans/${loanId}`)).json();
+  const now = r.net.points.at(-1);
+  expect(now.debt).toBe(loan.status.balance);
+  for (const p of r.net.points) expect(cents(p.net)).toBe(cents(p.total) - cents(p.debt));
+  expect(now.net).toBeLessThan(0);
+  expect(r.net.home).toBeNull();
+
+  await page.goto('/reports');
+  const card = page.getByTestId('net-wealth');
+  const said = (x: number) =>
+    new RegExp(
+      x
+        .toLocaleString('pl-PL', { minimumFractionDigits: 2, useGrouping: 'always' })
+        .replace('-', '−')
+        .replace(/\s/g, '\\s'),
+    );
+  await expect(card.locator('.big')).toHaveText(said(now.net));
+  const chart = card.getByRole('slider', { name: 'Majątek netto na koniec każdego miesiąca' });
+  await expect(chart).toHaveAttribute('aria-valuetext', /Majątek netto −/);
+  await expect(card.locator('tbody tr')).toHaveCount(r.net.points.length);
+  await expect(card.locator('tbody tr').first()).toContainText(said(r.net.points[0].net));
+  await expect(card.locator('tbody tr').last()).toContainText(said(now.net));
+  await noSidewaysScroll(page);
+  const file = await (await page.request.get(`/api/reports/${thisYear}/csv?tab=wealth&day=${today}`)).text();
+  for (const p of r.net.points) {
+    const row = file.split('\n').find((l) => l.startsWith(p.date) && l.split(';').length === 6)!;
+    expect(row.trim().split(';').slice(-2)).toEqual(
+      [p.debt, p.net].map((x: number) => x.toFixed(2).replace('.', ',')),
+    );
+  }
+
+  // The value of a home moves its own line alone.
+  await page.request.put(`/api/loans/${loanId}`, {
+    data: {
+      name: 'Hipoteka',
+      bank: 'Bank Przykład',
+      amount: 300000,
+      firstDue: `${last - 2}-03-10`,
+      months: 360,
+      rate: 7,
+      kind: 'equal',
+      homeValue: 600000,
+    },
+  });
+  const after = await report(page, thisYear);
+  expect(after.net.points).toEqual(r.net.points);
+  expect(after.net.home).toEqual({ value: 600000, net: Math.round((now.net + 600000) * 100) / 100 });
+  expect((await report(page, last)).net.home).toBeNull();
+  await page.reload();
+  await expect(card).toContainText('Razem z wartością domu');
+});
+
+test('without a loan there is no net wealth, and one seen as a balance gives nothing away', async ({
+  browser,
+  page,
+}) => {
+  const { loanId } = await seed(page);
+  const { householdId } = await (await page.request.get('/api/auth/me')).json();
+  const other = await browser.newPage();
+  await signUp(other);
+  const id = await joinHousehold(other, householdId, 'viewer');
+  const full = await report(other, last);
+  expect(full.net.points[0].debt).toBeGreaterThan(0);
+  for (const level of ['balance', 'hidden'] as const) {
+    await setLevel(id, 'loan', loanId, level);
+    const r = await report(other, last);
+    expect(r.net.points.map((p: { debt: number }) => p.debt)).toEqual(r.net.points.map(() => 0));
+    expect(r.loans.loans).toEqual([]);
+    expect(r.skipped.balanceOnly).toBe(level === 'balance' ? 1 : 0);
+  }
+  await other.goto('/reports');
+  await expect(other.getByText('Oszczędności i inwestycje').first()).toBeVisible();
+  await expect(other.getByTestId('net-wealth')).toHaveCount(0);
+});
+
+test('how long the money lasts follows the dashboard, and numbers typed for a try are gone after a reload @phone', async ({
+  page,
+}) => {
+  await seed(page);
+  const { runway: w, rolling } = await report(page, thisYear);
+  const dashboard = await (await page.request.get(`/api/dashboard?day=${today}`)).json();
+  expect(w.have).toBe(dashboard.savings.total);
+  expect(w).toMatchObject({ spending: rolling.average.expenses, months: rolling.average.months });
+  expect((await report(page, last)).runway).toBeNull();
+
+  await page.goto('/reports');
+  const card = page.getByTestId('runway');
+  const whole = (x: number) =>
+    new RegExp(
+      `${Math.round(x).toLocaleString('pl-PL', { useGrouping: 'always' }).replace(/\s/g, '\\s')}\\szł`,
+    );
+  await expect(card).toContainText(whole((w.spending * 12) / 0.04));
+  await expect(card).toContainText(`pełne miesiące: ${w.months}.`);
+  await noSidewaysScroll(page);
+  await card.getByLabel('Wydatki miesięcznie').fill('1000');
+  await expect(card).toContainText(whole(300_000));
+  await card.getByLabel('Wypłacane w roku').fill('3');
+  await expect(card).toContainText(whole(400_000));
+  const months = Math.floor(w.have / 1000);
+  expect(months).toBeGreaterThan(24);
+  await expect(card).toContainText(new RegExp(`Wystarczy na\\s*${Math.floor(months / 12)}\\s(lata|lat)`));
+  await card.getByLabel('Wydatki miesięcznie').fill('');
+  await expect(card.getByText('Kwota FIRE')).toHaveCount(0);
+  await page.reload();
+  await expect(card).toContainText(whole((w.spending * 12) / 0.04));
+});
+
+test('without a full month the spending is asked for; PPK and accounts of others not seen in full stay out', async ({
+  browser,
+  page,
+}) => {
+  await signUp(page);
+  const imp = await (await uploadBank(page.request, mbankFile([[today, 'Zakupy', 'Sklep', -10]]))).json();
+  await page.request.patch(`/api/bank/accounts/${imp.accountId}`, {
+    data: { balance: 24_000, balanceDate: today },
+  });
+  await page.goto('/reports');
+  const card = page.getByTestId('runway');
+  await expect(card).toContainText('Wpisz, ile wydajesz w miesiącu');
+  await expect(card.getByText('Kwota FIRE')).toHaveCount(0);
+  await card.getByLabel('Wydatki miesięcznie').fill('2000');
+  await expect(card).toContainText(/Wystarczy na\s*1\srok/);
+
+  const ppk = await page.request.post('/api/imports/broker', {
+    multipart: {
+      file: xtbFile([['Stock purchase', 'AAA.PL', '2024-01-05T10:00:00', -500, 'OPEN BUY 5 @ 100']], '77'),
+      wrapper: 'ppk',
+    },
+  });
+  expect(ppk.ok()).toBe(true);
+  const r = await report(page, thisYear);
+  expect(r.net.points.at(-1).total).toBeGreaterThan(24_000);
+  expect(r.runway.have).toBe(24_000);
+
+  const { householdId } = await (await page.request.get('/api/auth/me')).json();
+  const other = await browser.newPage();
+  await signUp(other);
+  const id = await joinHousehold(other, householdId, 'viewer');
+  expect((await report(other, thisYear)).runway.have).toBe(24_000);
+  await setLevel(id, 'bank', imp.accountId, 'balance');
+  expect((await report(other, thisYear)).runway.have).toBe(0);
 });

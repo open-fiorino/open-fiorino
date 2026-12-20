@@ -1,4 +1,4 @@
-import { longMonth, plural } from '../../ui';
+import { longMonth } from '../../ui';
 import { tr } from '../../core/i18n';
 
 export interface Plan {
@@ -38,14 +38,6 @@ export const ORDERS: { value: Order; label: string; text: string }[] = [
 export function gain(now: Plan, plan: Plan) {
   const saved = Math.round((now.interest - plan.interest - plan.fees) * 100) / 100;
   return { months: now.months - plan.months, saved };
-}
-
-/** `2 lata i 3 miesiące` */
-export function span(months: number): string {
-  const y = Math.floor(months / 12);
-  const m = months % 12;
-  const parts = [y ? plural(y, 'loans.yearCount') : '', m || !y ? plural(m, 'common.monthCount') : ''];
-  return parts.filter(Boolean).join(tr('loans.and'));
 }
 
 /** Both lines on the months of the longer one; a repaid plan stays at zero. */

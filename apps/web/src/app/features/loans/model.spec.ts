@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { span } from '../../ui';
 import {
   afterTax,
   beforeTax,
@@ -16,7 +17,6 @@ import {
   ratePeriods,
   rateText,
   readSchedule,
-  span,
   yearBars,
 } from './model';
 

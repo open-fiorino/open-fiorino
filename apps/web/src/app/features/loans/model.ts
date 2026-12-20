@@ -1,4 +1,4 @@
-import { type Bar, day, monthName, plural, quantity } from '../../ui';
+import { type Bar, day, monthName, quantity } from '../../ui';
 import { tr } from '../../core/i18n';
 
 export type LoanKind = 'equal' | 'decreasing';
@@ -343,16 +343,6 @@ const cents = (x: number) => Math.round(x * 100) / 100;
 export const afterTax = (rate: number) => cents(rate * (1 - TAX));
 /** What a deposit has to pay before tax to leave `rate`. */
 export const beforeTax = (rate: number) => cents(rate / (1 - TAX));
-
-/** `12 lat i 3 miesiące` style length of a number of months. */
-export function span(months: number): string {
-  const y = Math.floor(months / 12);
-  const m = months % 12;
-  const parts = [y ? plural(y, 'loans.yearCount') : '', m ? plural(m, 'common.monthCount') : ''].filter(
-    Boolean,
-  );
-  return parts.join(tr('loans.and')) || plural(0, 'common.monthCount');
-}
 
 /** `Ania`, `wspólnie` or nothing said. */
 export function payerText(l: Pick<Loan, 'payer' | 'payerName'>): string {

@@ -1,8 +1,17 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, countedParts, inPln, maybeDuplicate, type Member, seenTx } from '../common/access.js';
+import {
+  Access,
+  countedParts,
+  inPln,
+  maybeDuplicate,
+  type Member,
+  type Scope,
+  seenTx,
+} from '../common/access.js';
 import { csv, plMoney } from '../common/csv.js';
 import { today } from '../common/dates.js';
+import { round } from '../common/money.js';
 import { Db } from '../db/db.service.js';
 import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
 import { LoansService } from '../loans/loans.service.js';
@@ -156,7 +165,15 @@ export class ReportsService {
       ),
     }));
     const dataStart = first?.date ?? null;
-    const net = netWorth(year, end, history, points);
+    const net = netWorth(year, end, history, points, loans);
+    const present = year === Number(asked.slice(0, 4));
+    // Only today's value of a home is known, so it never goes back in time.
+    const homes = present
+      ? loans.reduce((s, l) => s + (l.owed(end) || l.rows[0]!.date <= end ? (l.homeValue ?? 0) : 0), 0)
+      : 0;
+    const wealth = net.points.at(-1)!.net;
+    const rolling = present ? flowOver(lastYear(end), end, dataStart, months) : null;
+    const total = net.points.at(-1)!.total;
     const cash = flow(year, end, dataStart, months);
     const hasFlow = cash.months.some((x) => x.income !== null);
     const before = flow(year - 1, prevEnd, dataStart, months);
@@ -179,10 +196,19 @@ export class ReportsService {
           .filter((x) => x.month.startsWith(`${year}-`))
           .reduce((n, x) => n + Number(x.duplicates), 0),
       },
-      net,
+      net: { ...net, home: homes && wealth !== null ? { value: homes, net: round(wealth + homes) } : null },
       flow: cash,
       /** The last 12 months; only with the present year, as other years end in December. */
-      rolling: year === Number(asked.slice(0, 4)) ? flowOver(lastYear(end), end, dataStart, months) : null,
+      rolling,
+      /** What the home could live on; PPK is for retirement, so it stays out as in the savings on the dashboard. */
+      runway:
+        rolling && total !== null
+          ? {
+              have: round(total - (await this.ppk(scope))),
+              spending: rolling.average?.expenses ?? null,
+              months: rolling.average?.months ?? 0,
+            }
+          : null,
       categories: spending,
       loans: { ...loan, year: thisYear },
       method,
@@ -199,6 +225,13 @@ export class ReportsService {
         interest: thisYear?.interest ?? null,
       },
     };
+  }
+
+  /** What PPK accounts seen in full are worth. */
+  private async ppk(scope: Scope): Promise<number> {
+    const accounts = await this.investments.accounts(scope);
+    if (!this.investments.pick(scope, accounts, { type: 'ppk' }).length) return 0;
+    return (await this.investments.series(scope, { type: 'ppk' })).value.at(-1) ?? 0;
   }
 
   /** NBP rates (PLN per unit) of each currency on each day, the latest table on or before it. */
@@ -274,10 +307,25 @@ export class ReportsService {
       }
       lines.push(
         [],
-        [tr('reports.monthEnd'), tr('reports.cash'), tr('reports.investments'), tr('reports.total')],
+        [
+          tr('reports.monthEnd'),
+          tr('reports.cash'),
+          tr('reports.investments'),
+          tr('reports.total'),
+          tr('reports.debts'),
+          tr('reports.netWealth'),
+        ],
       );
       for (const p of r.net.points)
-        lines.push([p.date, money(p.bank), plMoney(p.investments), money(p.total)]);
+        lines.push([
+          p.date,
+          money(p.bank),
+          plMoney(p.investments),
+          money(p.total),
+          plMoney(p.debt),
+          money(p.net),
+        ]);
+      if (r.net.home) lines.push([], [tr('reports.netWithHome'), plMoney(r.net.home.net)]);
     } else if (tab === 'flow') {
       lines.push([
         tr('reports.month'),

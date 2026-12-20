@@ -46,6 +46,7 @@ import {
   type Tab,
   TABS,
 } from './model';
+import { RunwayCard } from './runway-card';
 import { enabled, ratioName } from '../savings/model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -77,6 +78,7 @@ const ROLLING = 0;
     PercentPipe,
     Pill,
     RouterLink,
+    RunwayCard,
     Segmented,
     Skeleton,
     Stat,
@@ -89,6 +91,7 @@ const ROLLING = 0;
 })
 export class ReportsPage {
   protected readonly wealthSort = new Sort('date');
+  protected readonly netSort = new Sort('date');
   protected readonly flowSort = new Sort('month');
   protected readonly categorySort = new Sort();
   protected readonly loanSort = new Sort('year');
@@ -196,6 +199,23 @@ export class ReportsPage {
   protected readonly netPoints = computed(() => {
     const points = (this.r()?.net.points ?? []).filter((p) => p.total !== null);
     return { dates: points.map((p) => p.date), values: points.map((p) => p.total!) };
+  });
+  /** Only with loans: without them net wealth is the total above. */
+  protected readonly netLine = computed(() => {
+    const r = this.r();
+    const points = (r?.net.points ?? []).filter((p) => p.net !== null);
+    if (!r?.loans.loans.length || !points.length) return null;
+    return {
+      dates: points.map((p) => p.date),
+      values: points.map((p) => p.net!),
+      last: points.at(-1)!.net!,
+      first: points[0]!,
+      change: Math.round((points.at(-1)!.net! - points[0]!.net!) * 100) / 100,
+      parts: (i: number) => [
+        { label: tr('reports.savingsAndInvestments'), value: this.zl(points[i]!.total!) },
+        { label: tr('common.loans'), value: this.zl(-points[i]!.debt) },
+      ],
+    };
   });
   protected readonly growth = computed(() => (this.r() ? growthBars(this.r()!.net, this.r()!.end) : []));
   /** Income minus spending over the same days as the growth, when both start with the year. */

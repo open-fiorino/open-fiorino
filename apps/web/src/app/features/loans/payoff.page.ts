@@ -29,8 +29,9 @@ import {
   Table,
   TimeChart,
   UiInput,
+  span,
 } from '../../ui';
-import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './payoff-model';
+import { ending, gain, lines, type Order, ORDERS, type Payoff } from './payoff-model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 import { Header } from '../../shell/header';

@@ -1,5 +1,5 @@
 import type { ChartMarker, IconName, Option } from '../../ui';
-import { money, percent, plural, quantity } from '../../ui';
+import { money, percent, plural, quantity, span } from '../../ui';
 import { tr } from '../../core/i18n';
 
 export type Wrapper = 'regular' | 'ike' | 'ikze' | 'oki' | 'ppk';
@@ -451,13 +451,8 @@ export function lasting(from: string, to: string): string {
   const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
   if (days < 60) return plural(days, 'common.dayCount');
   const months = Math.round(days / 30.44);
-  if (months < 24) return plural(months, 'common.monthCount');
-  const years = Math.floor(months / 12);
-  const rest = months % 12;
-  return (
-    plural(years, 'investments.yearCount') +
-    (rest ? tr('investments.andMonths', { count: plural(rest, 'common.monthCount') }) : '')
-  );
+  // Under two years months alone read easier.
+  return months < 24 ? plural(months, 'common.monthCount') : span(months);
 }
 
 export type OperationType =

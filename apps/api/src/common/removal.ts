@@ -1,5 +1,5 @@
 import type { Queryable } from '../db/db.service.js';
-import type { Member } from './access.js';
+import { hiddenFrom, type Member, originHidden, type Scope, seenTx } from './access.js';
 
 /** What can be removed and brought back: a table with an `id` and a home. */
 export type Removable = 'loans' | 'bank_accounts' | 'broker_accounts';
@@ -73,22 +73,63 @@ async function loosened(
   return out;
 }
 
-export interface Removal {
-  /** Rows that would go, by table. */
-  goes: Record<string, number>;
-  /** Rows that would lose their link, by table. */
-  loses: Record<string, number>;
-}
+/** What goes or changes with the thing, as far as the person sees it: nothing here hints at what is hidden from them. */
+export type Removal = Partial<
+  Record<
+    | 'transactions'
+    | 'operations'
+    | 'files'
+    | 'payments'
+    /** Installments pointed at transactions by hand. */
+    | 'installments'
+    /** Own transfers of other accounts that lose their other side. */
+    | 'transfers'
+    | 'loans'
+    | 'businesses',
+    number
+  >
+>;
 
-/** What removing the thing would take, to say it before. */
-export async function removal(q: Queryable, kind: Removable, id: number): Promise<Removal> {
-  const all = await links(q);
-  const gone = await going(q, all, kind, id);
-  const loses: Record<string, number> = {};
-  for (const l of await loosened(q, all, kind, id, gone)) loses[l.table] = (loses[l.table] ?? 0) + 1;
-  gone.delete(kind);
-  return { goes: Object.fromEntries([...gone].map(([t, at]) => [t, at.size])), loses };
-}
+/** The transactions count as on the list: purchases hidden from the person are one row a month there. */
+export const accountRemoval = (q: Queryable, scope: Scope, id: number): Promise<Removal> =>
+  q
+    .query<Removal>(
+      `SELECT (SELECT count(*)::int FROM ${seenTx('$2')} t WHERE t.account_id = $1) AS transactions,
+              (SELECT count(*)::int FROM imports WHERE bank_account_id = $1) AS files,
+              (SELECT count(*)::int FROM bills b WHERE account_id = $1 AND NOT ${originHidden('b', '$2')}) AS payments,
+              (SELECT count(*)::int FROM bank_tx t WHERE t.transfer_account_id = $1 AND t.account_id = ANY($3::bigint[])
+                 AND NOT ${hiddenFrom('t.id', '$2')}) AS transfers,
+              (SELECT count(*)::int FROM loans l WHERE l.id = ANY($4::bigint[]) AND (l.account_id = $1
+                 OR EXISTS (SELECT 1 FROM loan_payments p JOIN bank_tx t ON t.id = p.tx_id
+                            WHERE p.loan_id = l.id AND t.account_id = $1 AND NOT ${hiddenFrom('t.id', '$2')}))) AS loans,
+              (SELECT count(*)::int FROM businesses WHERE account_id = $1 AND id = ANY($5::bigint[])) AS businesses`,
+      [
+        id,
+        scope.member.id,
+        scope.ids('bank'),
+        scope.ids('loan', 'balance'),
+        scope.ids('business', 'balance'),
+      ],
+    )
+    .then((rows) => rows[0]!);
+
+export const brokerRemoval = (q: Queryable, id: number): Promise<Removal> =>
+  q
+    .query<Removal>(
+      `SELECT (SELECT count(*)::int FROM broker_ops WHERE account_id = $1) AS operations,
+              (SELECT count(*)::int FROM imports WHERE broker_account_id = $1) AS files`,
+      [id],
+    )
+    .then((rows) => rows[0]!);
+
+export const loanRemoval = (q: Queryable, scope: Scope, id: number): Promise<Removal> =>
+  q
+    .query<Removal>(
+      `SELECT count(*)::int AS installments FROM loan_payments p JOIN bank_tx t ON t.id = p.tx_id
+       WHERE p.loan_id = $1 AND t.account_id = ANY($2::bigint[]) AND NOT ${hiddenFrom('t.id', '$3')}`,
+      [id, scope.ids('bank'), scope.member.id],
+    )
+    .then((rows) => rows[0]!);
 
 /** Removes the thing and keeps all of it for a day. Call inside a transaction, after checking access. */
 export async function removeKept(q: Queryable, m: Member, kind: Removable, id: number): Promise<void> {

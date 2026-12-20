@@ -92,6 +92,7 @@ export class BillProposal {
       accountId: p.accountId,
       categoryId: p.categoryId,
       pattern: p.pattern,
+      txIds: p.txIds,
     };
     if (!(await this.form.run(() => this.api.post('bills', body)))) return;
     this.saved.emit(

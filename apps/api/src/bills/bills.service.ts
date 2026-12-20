@@ -2,7 +2,17 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { z } from 'zod';
 import { normalizeText, suggestPattern } from '../bank/engine.js';
 import { BankService } from '../bank/bank.service.js';
-import { Access, mayWrite, type Member, personalRow, type Scope, seenTx, Writes } from '../common/access.js';
+import {
+  Access,
+  hiddenFrom,
+  mayWrite,
+  type Member,
+  originHidden,
+  personalRow,
+  type Scope,
+  seenTx,
+  Writes,
+} from '../common/access.js';
 import { addDays, daysBetween, today } from '../common/dates.js';
 import { sumMoney } from '../common/money.js';
 import { date } from '../common/zod.js';
@@ -46,6 +56,8 @@ export const NewBill = z.object({
   categoryId: z.number().int().positive().nullable().default(null),
   pattern: z.string().trim().max(60, tr('bills.max60')).default(''),
   status: z.enum(['active', 'rejected']).default('active'),
+  /** Transactions an accepted proposal was found from; whoever does not see them does not see the payment. */
+  txIds: z.array(z.number().int().positive()).max(1000).default([]),
 });
 export type NewBill = z.infer<typeof NewBill>;
 
@@ -100,9 +112,10 @@ export class BillsService {
       this.db.query<BillRow>(
         `SELECT id, account_id AS "accountId", category_id AS "categoryId", status, kind, name, pattern,
                 amount, cycle, anchor
-         FROM bills WHERE household_id = $1 AND (account_id IS NULL OR account_id = ANY($2::bigint[]))
+         FROM bills b WHERE household_id = $1 AND (account_id IS NULL OR account_id = ANY($2::bigint[]))
+           AND NOT ${originHidden('b', '$3')}
          ORDER BY name, id`,
-        [scope.householdId, ids],
+        [scope.householdId, ids, scope.member.id],
       ),
       this.db.query<{
         id: number;
@@ -244,6 +257,7 @@ export class BillsService {
         account: account.get(s.accountId)?.name ?? null,
         categoryId: s.categoryId,
         category: s.categoryId ? (categories.get(s.categoryId) ?? null) : null,
+        txIds: s.charges.map((c) => c.id),
         charges: s.charges.slice(-3).map((c) => ({ date: c.date, amount: c.amount })),
       }));
 
@@ -352,6 +366,13 @@ export class BillsService {
       ]);
       if (!c) throw new NotFoundException(problem('common.noCategory'));
     }
+    const txIds = [...new Set(b.txIds)];
+    const [found] = await this.db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM bank_tx t
+       WHERE t.id = ANY($1::bigint[]) AND t.account_id = ANY($2::bigint[]) AND NOT ${hiddenFrom('t.id', '$3')}`,
+      [txIds, scope.whole.ids('bank'), m.id],
+    );
+    if (found!.n !== txIds.length) throw new NotFoundException(problem('bank.noTransaction'));
     const pattern = normalizeText(b.pattern || b.name);
     if (!pattern) {
       throw new BadRequestException({
@@ -360,8 +381,8 @@ export class BillsService {
       });
     }
     return this.db.one<{ id: number }>(
-      `INSERT INTO bills (household_id, account_id, category_id, status, kind, name, pattern, amount, cycle, anchor)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+      `INSERT INTO bills (household_id, account_id, category_id, status, kind, name, pattern, amount, cycle, anchor, tx_ids)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
       [
         m.householdId,
         b.accountId,
@@ -373,6 +394,7 @@ export class BillsService {
         b.amount,
         b.cycle,
         b.anchor,
+        txIds,
       ],
     );
   }
@@ -381,9 +403,9 @@ export class BillsService {
   async remove(m: Member, id: number): Promise<void> {
     const scope = await this.access.scope(m);
     const gone = await this.db.query(
-      `DELETE FROM bills WHERE id = $1 AND household_id = $2
+      `DELETE FROM bills b WHERE id = $1 AND household_id = $2 AND NOT ${originHidden('b', '$4')}
          AND (account_id IS NULL OR account_id = ANY($3::bigint[])) RETURNING id`,
-      [id, m.householdId, scope.whole.ids('bank')],
+      [id, m.householdId, scope.whole.ids('bank'), m.id],
     );
     if (!gone.length) throw new NotFoundException(problem('bills.noPayment'));
   }

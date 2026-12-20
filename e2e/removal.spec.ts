@@ -96,6 +96,8 @@ test('a brokerage account goes from the portfolio and comes back; the same accou
     operations: (await json(page, 'investments/operations')).items,
     accounts: (await json(page, 'investments/portfolio')).accounts,
   });
+  // The value changes once the prices have come.
+  await expect.poll(async () => (await json(page, 'investments/portfolio')).syncing).toBe(false);
   const before = await state();
   expect(before.operations).toHaveLength(2);
   await page.goto('/investments/accounts');

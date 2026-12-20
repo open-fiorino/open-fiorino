@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member } from '../common/access.js';
+import { Access, type Member, originHidden } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { type Choices, choose, type Counts, FEATURES, type FeatureId, later, resolve } from './engine.js';
 import { problem } from '../i18n/texts.js';
@@ -82,7 +82,7 @@ export class LayoutService {
          cardinality($4::bigint[])
            + (SELECT count(*) FROM broker_ops WHERE account_id = ANY($5::bigint[])) AS investing,
          cardinality($6::bigint[]) + cardinality($7::bigint[])
-           + (SELECT count(*) FROM bills WHERE household_id = $1 AND status = 'active'
+           + (SELECT count(*) FROM bills b WHERE household_id = $1 AND status = 'active' AND NOT ${originHidden('b', '$8')}
                 AND (account_id IS NULL OR account_id = ANY($3::bigint[]))) AS loans,
          cardinality($7::bigint[]) AS business,
          (SELECT count(*) FROM tax_years WHERE user_id = $8)

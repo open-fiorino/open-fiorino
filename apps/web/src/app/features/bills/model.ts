@@ -70,6 +70,8 @@ export interface Proposal {
   categoryId: number | null;
   category: string | null;
   charges: { date: string; amount: number }[];
+  /** Every transaction it was found from. */
+  txIds: number[];
 }
 
 export interface Overview {

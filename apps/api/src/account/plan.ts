@@ -1,3 +1,5 @@
+import { originHidden } from '../common/access.js';
+
 /** A foreign key with ON DELETE CASCADE: `table.column` points at `parent.key`. */
 export interface Link {
   table: string;
@@ -21,11 +23,14 @@ const ROOTS: Record<string, (id: string) => string> = {
   loans: (id) => `${id} = ANY({loan}::bigint[])`,
 };
 /**
- * Rows a table keeps out although their parents are taken: purchases hidden from the person, uploads of other
+ * Rows a table keeps out although their parents are taken: purchases hidden from the person and what was made
+ * from them, uploads of other
  * people that brought no account (only their author sees them), and notes on shares held only in hidden accounts.
  */
 const EXCEPT: Record<string, (alias: string) => string> = {
   bank_tx: (alias) => `NOT tx_hidden_from(${alias}.id, {user}::bigint)`,
+  category_rules: (alias) => `NOT ${originHidden(alias, '{user}')}`,
+  bills: (alias) => `NOT ${originHidden(alias, '{user}')}`,
   imports: (alias) =>
     `(${alias}.bank_account_id IS NOT NULL OR ${alias}.broker_account_id IS NOT NULL OR ${alias}.user_id = {user}::bigint)`,
   instrument_notes: (alias) =>

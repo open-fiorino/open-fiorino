@@ -13,7 +13,7 @@ import {
 } from '../common/access.js';
 import { addDays, daysBetween, today } from '../common/dates.js';
 import { round, sumMoney } from '../common/money.js';
-import { removal, removeKept, restoreKept } from '../common/removal.js';
+import { loanRemoval, removeKept, restoreKept } from '../common/removal.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import {
   addMonths,
@@ -713,8 +713,9 @@ export class LoansService {
 
   /** What goes with the loan, to say it before removing it. */
   async removal(m: Member, id: number) {
-    (await this.access.scope(m)).need('loan', id, 'write');
-    return this.db.tx((q) => removal(q, 'loans', id));
+    const scope = await this.access.scope(m);
+    scope.need('loan', id, 'write');
+    return loanRemoval(this.db, scope.whole, id);
   }
 
   /** Kept for a day with everything that hung on it; transactions stay and only lose their installment. */

@@ -9,6 +9,7 @@ import {
 import {
   Access,
   hiddenFrom,
+  originHidden,
   type Level,
   maybeDuplicate,
   type Member,
@@ -20,7 +21,7 @@ import {
   Writes,
 } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
-import { removal, removeKept, restoreKept } from '../common/removal.js';
+import { accountRemoval, removeKept, restoreKept } from '../common/removal.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { z } from 'zod';
@@ -287,8 +288,9 @@ export class BankService {
   }
 
   async accountRemoval(m: Member, id: number) {
-    (await this.access.scope(m)).need('bank', id, 'write');
-    return this.db.tx((q) => removal(q, 'bank_accounts', id));
+    const scope = await this.access.scope(m);
+    scope.need('bank', id, 'write');
+    return accountRemoval(this.db, scope.whole, id);
   }
 
   /** Kept for a day with everything that hung on it. */
@@ -355,8 +357,8 @@ export class BankService {
   rules(m: Member) {
     return this.db.query(
       `SELECT r.id, r.pattern, r.category_id AS "categoryId", c.name AS category FROM category_rules r
-       JOIN categories c ON c.id = r.category_id WHERE r.household_id = $1 ORDER BY r.pattern`,
-      [m.householdId],
+       JOIN categories c ON c.id = r.category_id WHERE r.household_id = $1 AND NOT ${originHidden('r', '$2')} ORDER BY r.pattern`,
+      [m.householdId, m.id],
     );
   }
 
@@ -364,8 +366,9 @@ export class BankService {
   async removeRule(m: Member, id: number): Promise<void> {
     await this.db.tx(async (q) => {
       const [row] = await q.query(
-        'DELETE FROM category_rules WHERE id = $1 AND household_id = $2 RETURNING id',
-        [id, m.householdId],
+        `DELETE FROM category_rules r WHERE id = $1 AND household_id = $2
+           AND NOT ${originHidden('r', '$3')} RETURNING id`,
+        [id, m.householdId, m.id],
       );
       if (!row) throw new NotFoundException(problem('bank.noRule'));
       await this.recategorize(q, m.householdId);
@@ -745,9 +748,14 @@ export class BankService {
         if (!rule) throw new BadRequestException(problem('bank.giveRuleWord'));
         if (patch.categoryId === null) throw new BadRequestException(problem('bank.pickRuleCategory'));
         await q.query(
-          `INSERT INTO category_rules (household_id, pattern, category_id) VALUES ($1, $2, $3)
-           ON CONFLICT (household_id, pattern) DO UPDATE SET category_id = excluded.category_id, created_at = now()`,
-          [m.householdId, rule, patch.categoryId],
+          // A word others already know stays known; one made only from hidden purchases stays hidden.
+          `INSERT INTO category_rules AS r (household_id, pattern, category_id, tx_ids) VALUES ($1, $2, $3, ARRAY[$4::bigint])
+           ON CONFLICT (household_id, pattern) DO UPDATE SET category_id = excluded.category_id, created_at = now(),
+             gone_from = CASE WHEN origin_hidden(excluded.tx_ids, '{}') THEN r.gone_from ELSE '{}' END,
+             tx_ids = CASE WHEN NOT origin_hidden(excluded.tx_ids, '{}') THEN excluded.tx_ids
+                           WHEN NOT origin_hidden(r.tx_ids, r.gone_from) THEN r.tx_ids
+                           ELSE r.tx_ids || excluded.tx_ids END`,
+          [m.householdId, rule, patch.categoryId, id],
         );
       }
       const matches =

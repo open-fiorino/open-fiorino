@@ -62,10 +62,11 @@ export class ExportService {
   }
 }
 
+/** Where a rule or a payment came from, and from whom it was hidden: for the server alone. */
+const INNER = new Set(['user_id', 'household_id', 'tx_ids', 'gone_from']);
+
 function hideSecrets(row: Record<string, unknown>) {
   return Object.fromEntries(
-    Object.entries(row).filter(
-      ([k]) => !k.endsWith('_hash') && !k.endsWith('_secret') && k !== 'user_id' && k !== 'household_id',
-    ),
+    Object.entries(row).filter(([k]) => !k.endsWith('_hash') && !k.endsWith('_secret') && !INNER.has(k)),
   );
 }

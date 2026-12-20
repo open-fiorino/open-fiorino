@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Access, type Level, type Member, type Need, type Scope, Writes } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
-import { removal, removeKept, restoreKept } from '../common/removal.js';
+import { brokerRemoval, removeKept, restoreKept } from '../common/removal.js';
 import { Db } from '../db/db.service.js';
 import { FxRates } from '../prices/fx.js';
 import { majorSql, unitSql, unitOf } from '../prices/currency.js';
@@ -595,7 +595,7 @@ export class InvestmentsService {
 
   async accountRemoval(m: Member, id: number) {
     (await this.access.scope(m)).need('broker', id, 'write');
-    return this.db.tx((q) => removal(q, 'broker_accounts', id));
+    return brokerRemoval(this.db, id);
   }
 
   /** Kept for a day with everything that hung on it. */

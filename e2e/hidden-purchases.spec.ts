@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
-import { joinHousehold, sql } from './helpers';
+import { apiToken, joinHousehold, mcp, sql } from './helpers';
 
 /**
  * Ola hides two gifts bought last month from Jan. Jan sees them only as "Wydatki osobiste: Ola":
@@ -372,4 +372,197 @@ test('Ola hides a gift in the transaction panel and Jan sees only her monthly su
   await expect(jan.getByRole('rowheader', { name: 'Wydatki osobiste: Ola' })).toBeVisible();
   await expect(jan.getByText('ALLEGRO')).toHaveCount(0);
   await expect(jan.getByText('Kwiaty').first()).toBeVisible();
+});
+
+/** Jan as a manager, and two more people of the home who only look: one with the viewer role, one a child. */
+async function everyRole(browser: Browser, h: Awaited<ReturnType<typeof household>>) {
+  const [viewer, child] = [await person(browser, 'Ewa'), await person(browser, 'Kuba')];
+  await joinHousehold(viewer.page, h.ola.householdId, 'viewer');
+  await joinHousehold(child.page, h.ola.householdId, 'child');
+  return [h.jan, viewer, child];
+}
+
+/** Every answer that could name a rule or a regular payment. */
+async function answers(p: Person, baseURL: string): Promise<string> {
+  const r = p.page.request;
+  const urls = [
+    'bank/rules',
+    'bank/categories',
+    'bills',
+    'reminders',
+    'dashboard',
+    'account/export',
+    'layout',
+  ];
+  const texts = await Promise.all(urls.map(async (u) => JSON.stringify(await json(r, `/api/${u}`))));
+  const { client, call } = await mcp(baseURL, await apiToken(r, 'read'));
+  for (const tool of ['list_categories', 'list_bank_accounts'])
+    texts.push(JSON.stringify((await call(tool)).data));
+  await client.close();
+  return texts.join('\n').toLowerCase();
+}
+
+test('a rule made from a hidden purchase is hidden with it, before and after, and still works', async ({
+  browser,
+  baseURL,
+}) => {
+  const h = await household(browser);
+  const ola = h.ola.page.request;
+  const others = await everyRole(browser, h);
+  const ids = others.map((p) => p.id);
+  const rule = async (tx: number, word: string) =>
+    expect(
+      (
+        await ola.patch(`/api/bank/transactions/${tx}`, { data: { categoryId: h.gifts, rule: word } })
+      ).status(),
+    ).toBe(200);
+  await hide(h.ola, h.allegro, ids);
+  await rule(h.allegro, 'allegro');
+  await rule(h.empik, 'empik');
+  await rule(h.visible, 'kwiaty');
+  for (const p of others) expect(await answers(p, baseURL!)).toContain('empik');
+  // Hidden after the rule was made.
+  await hide(h.ola, h.empik, ids);
+
+  for (const p of others) {
+    const seen = await answers(p, baseURL!);
+    expect(seen).toContain('kwiaty');
+    for (const word of ['allegro', 'empik']) expect(seen).not.toContain(word);
+  }
+  const rules = await json(ola, '/api/bank/rules');
+  const secret = rules.find((r: { pattern: string }) => r.pattern === 'allegro');
+  expect((await h.jan.page.request.delete(`/api/bank/rules/${secret.id}`)).status()).toBe(404);
+
+  // It sorts what others add.
+  await sql('UPDATE bank_accounts SET user_id = NULL WHERE id = $1', [h.account]);
+  const added = await h.jan.page.request.post('/api/bank/transactions', {
+    data: { accountId: h.account, date: day(25), amount: -10, description: 'Allegro kabel' },
+  });
+  const [tx] = await sql<{ category_id: string }>('SELECT category_id FROM bank_tx WHERE id = $1', [
+    (await added.json()).id,
+  ]);
+  expect(Number(tx.category_id)).toBe(h.gifts);
+  await sql('DELETE FROM bank_tx WHERE id = $1', [(await added.json()).id]);
+
+  // Removing the account does not give the rule away, and bringing it back changes nothing.
+  expect((await ola.delete(`/api/bank/accounts/${h.account}`)).status()).toBe(204);
+  expect(await answers(h.jan, baseURL!)).not.toContain('allegro');
+  expect((await ola.post(`/api/bank/accounts/${h.account}/restore`)).status()).toBe(204);
+  expect(await answers(h.jan, baseURL!)).not.toContain('allegro');
+
+  await hide(h.ola, h.allegro, []);
+  for (const p of others) {
+    const seen = await answers(p, baseURL!);
+    expect(seen).toContain('allegro');
+    expect(seen).not.toContain('empik');
+  }
+});
+
+test('a word others know stays on their list when it is used for a hidden purchase too', async ({
+  browser,
+}) => {
+  const h = await household(browser);
+  const words = async () =>
+    (await json(h.jan.page.request, '/api/bank/rules')).map((r: { pattern: string }) => r.pattern);
+  const rule = (tx: number) =>
+    h.ola.page.request.patch(`/api/bank/transactions/${tx}`, {
+      data: { categoryId: h.gifts, rule: 'sklep' },
+    });
+  await hide(h.ola, h.allegro, [h.jan.id]);
+  await rule(h.visible);
+  await rule(h.allegro);
+  expect(await words()).toContain('sklep');
+  await h.ola.page.request.delete(
+    `/api/bank/rules/${(await json(h.ola.page.request, '/api/bank/rules')).find((r: { pattern: string }) => r.pattern === 'sklep').id}`,
+  );
+  await hide(h.ola, h.empik, [h.jan.id]);
+  await rule(h.allegro);
+  await rule(h.empik);
+  await hide(h.ola, h.allegro, []);
+  expect(await words()).not.toContain('sklep');
+  await rule(h.visible);
+  expect(await words()).toContain('sklep');
+});
+
+test('a regular payment accepted from hidden purchases is hidden with them; one typed by hand is not', async ({
+  browser,
+  baseURL,
+}) => {
+  const h = await household(browser);
+  const ola = h.ola.page.request;
+  const others = await everyRole(browser, h);
+  await sql('UPDATE bank_accounts SET user_id = NULL WHERE id = $1', [h.account]);
+  const today = new Date().toISOString().slice(0, 10);
+  const ago = (days: number) => new Date(Date.parse(today) - days * 86_400_000).toISOString().slice(0, 10);
+  const charges: number[] = [];
+  for (const d of [88, 58, 28]) {
+    const r = await ola.post('/api/bank/transactions', {
+      data: { accountId: h.account, date: ago(d), amount: -77.13, description: 'KLUB SZACHOWY' },
+    });
+    charges.push((await r.json()).id);
+  }
+  const [proposal] = (await json(ola, '/api/bills')).proposals;
+  expect(proposal).toMatchObject({ amount: 77.13, txIds: charges });
+  expect((await ola.post('/api/bills', { data: proposal })).status()).toBe(201);
+  const byHand = { name: 'Basen', amount: 55.44, cycle: 'monthly', anchor: ago(-3) };
+  expect((await ola.post('/api/bills', { data: byHand })).status()).toBe(201);
+  const totals = async (p: Person) => (await json(p.page.request, '/api/bills')).totals;
+  expect((await totals(h.jan)).monthly).toBe(132.57);
+
+  await hide(
+    h.ola,
+    charges[1],
+    others.map((p) => p.id),
+  );
+  for (const p of others) {
+    const seen = await answers(p, baseURL!);
+    expect(seen).toContain('basen');
+    const { bills, events } = await json(p.page.request, '/api/bills');
+    expect(JSON.stringify([bills, events]).toLowerCase()).not.toMatch(/szachowy|77\.13/);
+    expect((await totals(p)).monthly).toBe(55.44);
+    const { bills: saved } = (await json(p.page.request, '/api/account/export')).tables;
+    expect(saved.map((b: { name: string }) => b.name)).toEqual(['Basen']);
+  }
+  const { bills } = await json(ola, '/api/bills');
+  const secret = bills.find((b: { name: string }) => b.name.includes('SZACHOWY'));
+  expect((await h.jan.page.request.delete(`/api/bills/${secret.id}`)).status()).toBe(404);
+  // A stranger's transaction is no origin, and neither is one hidden from the person.
+  const guess = await h.jan.page.request.post('/api/bills', { data: { ...byHand, txIds: [charges[1]] } });
+  expect(guess.status()).toBe(404);
+
+  await hide(h.ola, charges[1], []);
+  expect((await totals(h.jan)).monthly).toBe(132.57);
+});
+
+test('the summary before removing an account counts what the person sees on its list', async ({
+  browser,
+}) => {
+  const h = await household(browser);
+  await sql('UPDATE bank_accounts SET user_id = NULL WHERE id = $1', [h.account]);
+  await hide(h.ola, h.allegro, [h.jan.id]);
+  await hide(h.ola, h.empik, [h.jan.id]);
+  const jan = h.jan.page.request;
+  const summary = await json(jan, `/api/bank/accounts/${h.account}/removal`);
+  const list = await json(jan, `/api/bank/transactions?account=${h.account}`);
+  expect(list.total).toBe(2);
+  expect(summary).toEqual({
+    transactions: 2,
+    files: 0,
+    payments: 0,
+    transfers: 0,
+    loans: 0,
+    businesses: 0,
+  });
+  expect((await json(h.ola.page.request, `/api/bank/accounts/${h.account}/removal`)).transactions).toBe(3);
+
+  const rows = () =>
+    sql(
+      `SELECT t.id, t.description, h.user_id FROM bank_tx t LEFT JOIN tx_hidden h ON h.tx_id = t.id
+       WHERE t.account_id = $1 ORDER BY t.id`,
+      [h.account],
+    );
+  const before = await rows();
+  expect((await jan.delete(`/api/bank/accounts/${h.account}`)).status()).toBe(204);
+  expect((await jan.post(`/api/bank/accounts/${h.account}/restore`)).status()).toBe(204);
+  expect(await rows()).toEqual(before);
 });

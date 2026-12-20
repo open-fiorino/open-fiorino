@@ -310,6 +310,10 @@ export const personalRow = (t: string) => `${t}.source = 'personal'`;
 /** SQL: transaction id `tx` is hidden from person `viewer` today, so for them it does not exist. */
 export const hiddenFrom = (tx: string, viewer: string) => `tx_hidden_from(${tx}, ${viewer}::bigint)`;
 
+/** SQL: row `r` of `category_rules` or `bills` was made from a purchase hidden from person `viewer`. */
+export const originHidden = (r: string, viewer: string) =>
+  `origin_hidden_from(${r}.tx_ids, ${r}.gone_from, ${viewer}::bigint)`;
+
 /** SQL: row `t` of `bank_tx` is an own transfer for person `viewer`: not when its other side is hidden from them. */
 export const seenTransfer = (t: string, viewer: string) =>
   `tx_transfer_seen(${t}.transfer, ${t}.transfer_account_id, ${viewer}::bigint)`;

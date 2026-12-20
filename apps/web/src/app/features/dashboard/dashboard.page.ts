@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { Failure } from '../../core/failure';
 import { Auth } from '../../core/auth';
 import { type FeatureId, Features } from '../../core/features';
+import { BadgeNews } from '../badges/news-card';
 import { featuresOf } from '../../shell/nav';
 import { type DueReminder, Reminders } from '../../core/reminders';
 import { Api, errorText, get } from '../../core/api';
@@ -91,6 +92,7 @@ const STARTS: {
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    BadgeNews,
     Failure,
     Header,
     HeaderAction,

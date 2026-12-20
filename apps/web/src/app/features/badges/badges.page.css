@@ -1,0 +1,92 @@
+.crest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+}
+.crest ui-picture {
+  width: 168px;
+}
+.about {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.name {
+  font-size: var(--type-xl);
+  font-weight: 500;
+}
+ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.streaks {
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 46%), 1fr));
+  gap: 16px;
+}
+.badges {
+  grid-template-columns: repeat(auto-fill, minmax(min(132px, 44%), 1fr));
+  gap: 20px 12px;
+}
+li > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  text-align: center;
+}
+li > button:hover {
+  background: var(--bg);
+}
+.streaks ui-picture {
+  max-width: 220px;
+}
+.badges app-badge-sign {
+  width: 96px;
+}
+.title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.title ui-icon {
+  color: var(--context);
+  vertical-align: -2px;
+}
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+section + section {
+  margin-top: 12px;
+}
+h3 {
+  color: var(--text-2);
+  font-size: var(--type-m);
+  font-weight: 500;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.settings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.settings h3 {
+  color: var(--text);
+  font-size: var(--type-base);
+}

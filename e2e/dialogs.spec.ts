@@ -30,6 +30,8 @@ const DIALOGS: [view: string, opener: Opener][] = [
   ['/loans/{loan}', header('Usuń kredyt')],
   ['/household', header('Zaproś osobę')],
   ['/household', 'Odbierz dostęp'],
+  ['/badges', header('Ustawienia odznak')],
+  ['/badges', /^Pierwszy krok/],
   ['/businesses', 'Dodaj firmę'],
   ['/businesses', 'Zmień ustawienia'],
   ['/businesses', 'Dodaj leasing'],

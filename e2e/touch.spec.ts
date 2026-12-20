@@ -182,7 +182,7 @@ const spaces = () => {
       top = Math.min(top, r.top);
       bottom = Math.max(bottom, r.bottom);
     };
-    for (const e of row.querySelectorAll('button, a, input, select, svg'))
+    for (const e of row.querySelectorAll('button, a, input, select, svg, canvas'))
       if (seen(e)) add(e.getBoundingClientRect());
     const texts = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
     while (texts.nextNode()) {

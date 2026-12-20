@@ -191,6 +191,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/household/household.page').then((m) => m.HouseholdPage),
       },
       {
+        path: 'badges',
+        title: tr('badges.title'),
+        loadComponent: () => import('./features/badges/badges.page').then((m) => m.BadgesPage),
+      },
+      {
         path: 'feedback',
         title: tr('common.feedback'),
         loadComponent: () => import('./features/feedback/feedback.page').then((m) => m.FeedbackPage),

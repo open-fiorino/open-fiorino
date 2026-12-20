@@ -29,8 +29,18 @@ export class LayoutService {
   ) {}
 
   async get(m: Member) {
-    const [row, counts, saving] = await Promise.all([this.row(m), this.counts(m), this.saving(m)]);
-    return { features: resolve(row.features, counts, row.fromData), dashboard: row.dashboard, saving };
+    const [row, counts, saving, prefs] = await Promise.all([
+      this.row(m),
+      this.counts(m),
+      this.saving(m),
+      this.db.one<{ off: boolean }>('SELECT off FROM badge_prefs WHERE user_id = $1', [m.id]),
+    ]);
+    return {
+      features: resolve(row.features, counts, row.fromData),
+      dashboard: row.dashboard,
+      saving,
+      badges: !prefs?.off,
+    };
   }
 
   async setFeatures(m: Member, patch: Partial<Record<FeatureId, boolean>>) {

@@ -64,6 +64,12 @@
     </ui-card>
   }
 
+  @if (d() && features.uses('badges')) {
+    @defer {
+      <app-badge-news />
+    }
+  }
+
   @if (fresh()) {
     @if (canImport()) {
       <ui-card

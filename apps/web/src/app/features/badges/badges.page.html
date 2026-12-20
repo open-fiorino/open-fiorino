@@ -1,0 +1,167 @@
+<div class="stack">
+  <app-header [heading]="'badges.title' | transloco" [lead]="'badges.lead' | transloco">
+    @if (view()) {
+      <button
+        appMore
+        icon="gear"
+        [label]="'badges.settings' | transloco"
+        type="button"
+        aria-haspopup="dialog"
+        (click)="setting.set(true)"
+      ></button>
+    }
+  </app-header>
+
+  @if (data.error()) {
+    <app-failure [of]="data" />
+  }
+  @if (hidden()) {
+    <ui-card>
+      <ui-empty scene="quiet" [heading]="'badges.offTitle' | transloco" [text]="'badges.offText' | transloco">
+        <button uiButton type="button" [busy]="form.busy()" (click)="hide(false)">
+          {{ 'badges.show' | transloco }}
+        </button>
+      </ui-empty>
+    </ui-card>
+  }
+  @if (view(); as v) {
+    <ui-card [heading]="'badges.crest' | transloco">
+      <div class="crest">
+        <ui-picture [of]="{ kind: 'crest', level: v.crest.level }" drawn />
+        <div class="about">
+          <p class="name">
+            {{ 'badges.crestLevel' | transloco: { level: v.crest.level, name: crestName(v.crest.level) } }}
+          </p>
+          <p>{{ 'badges.points' | transloco: { points: pointsText(v.points) } }}</p>
+          <ui-meter [parts]="[{ share: progress(v) }]" />
+          <p class="meta">
+            @if (v.crest.next !== null) {
+              {{
+                'badges.toNext'
+                  | transloco
+                    : { name: crestName(v.crest.level + 1), left: pointsText(v.crest.next - v.points) }
+              }}
+            } @else {
+              {{ 'badges.highest' | transloco }}
+            }
+          </p>
+        </div>
+      </div>
+    </ui-card>
+
+    @if (running().length) {
+      <ui-card [heading]="'badges.streaks' | transloco" [lead]="'badges.streaksLead' | transloco">
+        <ul class="streaks">
+          @for (s of running(); track s.id) {
+            <li>
+              <button type="button" (click)="redraw(s)">
+                <ui-picture
+                  [of]="{ kind: 'streak', name: s.id, months: s.count, missed: s.missed }"
+                  [again]="redrawn()[s.id] ?? 0"
+                />
+                <span class="title"
+                  >{{ streakTexts[s.id].name }}
+                  @if (s.home) {
+                    <ui-icon name="loans" [size]="14" />
+                  }
+                  @if (s.private) {
+                    <ui-icon name="lock" [size]="14" />
+                  }
+                </span>
+                @for (sign of signs(s); track sign) {
+                  <span class="visually-hidden">{{ sign }}</span>
+                }
+                <span class="meta">{{ monthsText(s) }}</span>
+                @if (s.missed.length) {
+                  <span class="meta">{{ 'badges.streakGaps' | transloco: { count: s.missed.length } }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </ui-card>
+    }
+
+    <div class="filters">
+      <ui-segmented
+        [label]="'badges.whose' | transloco"
+        [options]="whose"
+        [value]="state().whose"
+        (valueChange)="state.set({ whose: $event, seen: state().seen })"
+      />
+      <ui-segmented
+        [label]="'badges.who' | transloco"
+        [options]="seen"
+        [value]="state().seen"
+        (valueChange)="state.set({ whose: state().whose, seen: $event })"
+      />
+    </div>
+    @for (shelf of shelves(); track shelf.home) {
+      <ui-card
+        [heading]="shelf.home ? ('badges.ourHome' | transloco) : ('badges.mine' | transloco)"
+        [lead]="shelf.home ? ('badges.ourHomeLead' | transloco) : ''"
+        [attr.data-testid]="shelf.home ? 'home-badges' : 'own-badges'"
+      >
+        <span uiCardActions class="meta num">{{
+          'badges.earnedCount' | transloco: { got: shelf.got, all: shelf.all }
+        }}</span>
+        @for (section of shelf.sections; track section.id) {
+          <section>
+            <h3>{{ sections[section.id] }}</h3>
+            <ul class="badges">
+              @for (b of section.badges; track b.id) {
+                <li>
+                  <button type="button" [class.earned]="levelOf(b)" (click)="show(b)">
+                    <app-badge-sign [badge]="b" />
+                    <span class="title">{{ texts[b.id].name }}</span>
+                    @for (sign of signs(b); track sign) {
+                      <span class="visually-hidden">{{ sign }}</span>
+                    }
+                    @if (levelOf(b)) {
+                      <span class="visually-hidden">{{ 'common.done' | transloco }}</span>
+                    }
+                    <span class="meta">{{ stateOf(b) || (b.levels[0] | day) }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </ui-card>
+    } @empty {
+      <ui-card>
+        <ui-empty
+          small
+          scene="search"
+          [heading]="'badges.none' | transloco"
+          [text]="'badges.noneText' | transloco"
+        />
+      </ui-card>
+    }
+  } @else if (!hidden() && !data.error()) {
+    <ui-card><ui-skeleton [block]="220" /></ui-card>
+  }
+</div>
+
+<app-badge-dialog [badge]="picked()" [(open)]="open" />
+<ui-dialog [heading]="'badges.settings' | transloco" [(open)]="setting">
+  <div class="settings">
+    @if (form.message()) {
+      <ui-notice kind="error">{{ form.message() }}</ui-notice>
+    }
+    <h3>{{ 'badges.choose' | transloco }}</h3>
+    @for (s of optional(); track s.id) {
+      <ui-check
+        [label]="streakTexts[s.id].name"
+        [hint]="'badges.optionalHint' | transloco: { of: streakTexts[s.id].of }"
+        [checked]="s.on"
+        (checkedChange)="choose(s, $event)"
+      />
+    }
+    <h3>{{ 'badges.hide' | transloco }}</h3>
+    <p class="meta">{{ 'badges.hideText' | transloco }}</p>
+    <button uiButton="secondary" type="button" [busy]="form.busy()" (click)="hide(true)">
+      {{ 'badges.hide' | transloco }}
+    </button>
+  </div>
+</ui-dialog>

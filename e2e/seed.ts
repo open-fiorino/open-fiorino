@@ -45,6 +45,8 @@ export const VIEWS = [
   '/businesses',
   '/dashboard?customize=1',
   '/household',
+  '/badges',
+  '/badges?whose=home&seen=private',
 ];
 
 /** Views of one thing; `{loan}` is its id in the seeded household. */

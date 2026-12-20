@@ -89,13 +89,14 @@ export interface DashboardLayout {
   hidden: string[];
 }
 
-/** An entry of the menu that depends on the saving method of the household. */
-export type Method = 'envelopes' | '503020' | 'jars';
+/** An entry of the menu that depends on the saving method of the household, or on badges being shown. */
+export type Method = 'envelopes' | '503020' | 'jars' | 'badges';
 
 export interface Layout {
   features: Record<FeatureId, FeatureState>;
   dashboard: DashboardLayout | null;
   saving: { budget: 'envelopes' | '503020'; jars: boolean };
+  badges: boolean;
 }
 
 /** The signed-in person's pillars, add-ons and dashboard layout, shared by the whole app. */
@@ -114,6 +115,7 @@ export class Features {
 
   /** Whether the household uses a method; anything without one always shows. */
   uses(method: Method | undefined): boolean {
+    if (method === 'badges') return this.layout()?.badges ?? true;
     const saving = this.layout()?.saving;
     return !method || !saving || (method === 'jars' ? saving.jars : saving.budget === method);
   }

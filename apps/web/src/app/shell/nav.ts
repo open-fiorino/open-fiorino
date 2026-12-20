@@ -136,6 +136,7 @@ export const NAV: NavGroup[] = [
     items: [
       { path: '/import', label: tr('shell.import'), icon: 'import' },
       { path: '/household', label: tr('shell.household'), icon: 'users' },
+      { path: '/badges', label: tr('badges.title'), icon: 'badge', method: 'badges' },
       { path: '/settings', label: tr('common.settings'), icon: 'gear' },
     ],
   },

@@ -42,6 +42,7 @@ test('a new person who picks only investing sees just its screens @phone', async
   expect((await menu(page)).sort()).toEqual(
     [
       'Domownicy',
+      'Odznaki',
       'Feedback',
       'Import',
       'Pulpit',
@@ -127,6 +128,7 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
   expect(names.sort()).toEqual(
     [
       'Domownicy',
+      'Odznaki',
       'Feedback',
       'Import',
       'Pulpit',

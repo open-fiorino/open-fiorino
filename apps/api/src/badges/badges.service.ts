@@ -98,6 +98,8 @@ export class BadgesService {
       ];
     });
     const points = this.points(awards, months, prefs.streaks);
+    // Seeing the screen is hearing the news.
+    await this.seen(m);
     return { off: false as const, points, crest: crestOf(points), streaks, badges };
   }
 
@@ -312,6 +314,7 @@ export class BadgesService {
 export const visible = (id: BadgeId, role: Role, day: string): boolean => {
   const b = BADGES[id];
   if (b.from && day < b.from) return false;
-  return role !== 'child' || FOR_CHILDREN.includes(id) || (!!b.home && !b.private);
+  if (FOR_CHILDREN.includes(id)) return role === 'child';
+  return role !== 'child' || (!!b.home && !b.private);
 };
 export type { Person };

@@ -25,13 +25,13 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const ofYear = (year: number, colors: string[]) =>
   [0, 1].map((j) => flat(Math.min(1, (year % 5) / 5 + j * 0.35), colors)[0]);
 
-/** Places of objects that stand on the ground, at most three in a row. */
-function onGround({ years, count }: Months, wide: number, taller: number, tallRow: number) {
+/** Places of objects that stand on the ground, at most three in a row; `tall` is their height for a width of 1. */
+function onGround({ years, count }: Months, wide: number, taller: number, tallRow: number, tall = 1) {
   const columns = Math.min(3, years);
   const rows = Math.ceil(years / 3);
   const cell = 184 / columns;
   const most = Math.min(wide, cell * taller, rows > 1 ? tallRow : Infinity);
-  const size = most / (rows > 2 ? 1.5 * (rows / 3) : 1);
+  const size = Math.min(most / (rows > 2 ? 1.5 * (rows / 3) : 1), (200 / rows - 12) / tall);
   const ground = (row: number, only: number) => (rows === 1 ? only : (200 / rows) * (row + 1) - 8);
   const all = range(Math.ceil(count / 12)).map((year) => ({
     year,
@@ -50,7 +50,7 @@ const groundLine = (y: number) =>
 
 /** A house for a year, a window for a month. */
 const city: Draw = (months, add) => {
-  const g = onGround(months, 80, 0.84, 42);
+  const g = onGround(months, 80, 0.84, 42, 2.2);
   range(g.rows).forEach((r) => add(groundLine(g.ground(r, 180)), 3.4, SAVING, undefined, `ground${r}`));
   for (const { year, row, left } of g.all) {
     const [b, d] = [g.size, g.ground(row, 180)];
@@ -88,7 +88,7 @@ const city: Draw = (months, add) => {
 
 /** A tree for a year, a fruit for a month. */
 const orchard: Draw = (months, add) => {
-  const g = onGround(months, 88, 0.84, 56);
+  const g = onGround(months, 88, 0.84, 56, 1.8);
   range(g.rows).forEach((r) => add(groundLine(g.ground(r, 180)), 3.4, INVESTING, undefined, `ground${r}`));
   const fruit: Point[] = [
     [-0.36, 0.6],

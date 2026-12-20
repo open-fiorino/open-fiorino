@@ -46,8 +46,8 @@ async function person(
 test('a file from a broker brings past badges with their days, once', async ({ page }) => {
   await signUp(page);
   const r = page.request;
-  expect(earned(await screen(r))).toEqual([]);
   expect(await (await r.get('/api/badges/news')).json()).toEqual({ first: true, items: [] });
+  expect(earned(await screen(r))).toEqual([]);
 
   expect((await upload(r, XTB)).ok()).toBe(true);
   await expect

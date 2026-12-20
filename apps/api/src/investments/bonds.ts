@@ -83,6 +83,12 @@ function addMonths(d: string, n: number): string {
 /** Rounds to the grosz the way the tables do, half up. */
 const grosz = (x: number) => Math.round(x * 100 + 1e-9) / 100;
 
+/** Rates read from newer tables since the app started, by series and period; the ones in the code come first. */
+const learned = new Map<string, number>();
+export function learnRates(rates: { series: string; period: number; rate: number }[]): void {
+  for (const r of rates) learned.set(`${r.series} ${r.period}`, r.rate);
+}
+
 /** `EDO0534`: ten-year bonds maturing in May 2034, so sold in May 2024. Null for anything else. */
 export function bondSeries(name: string): BondSeries | null {
   const m = /^([A-Z]{3})(0[1-9]|1[0-2])(\d{2})$/.exec(name.trim().toUpperCase());
@@ -91,7 +97,24 @@ export function bondSeries(name: string): BondSeries | null {
   const firstDay = addMonths(`20${m[3]}-${m[2]}-01`, -TYPES[type].months);
   const lastDay = monthEnd(Number(firstDay.slice(0, 4)), Number(firstDay.slice(5, 7)));
   const series = m[0];
-  return { series, type, firstDay, lastDay, rates: [...(BOND_RATES[series] ?? [])] };
+  const rates = Array.from(
+    { length: periodsOf(type) },
+    (_, k) => BOND_RATES[series]?.[k] ?? learned.get(`${series} ${k + 1}`) ?? null,
+  );
+  return { series, type, firstDay, lastDay, rates };
+}
+
+/** Periods of these series that start by `day` without a known rate, each once, with the day the first bonds enter it. */
+export function missingRates(all: BondSeries[], day: string) {
+  const out = new Map<string, { series: string; period: number; from: string }>();
+  for (const s of all) {
+    s.rates.forEach((rate, k) => {
+      const from = addMonths(s.firstDay, k * TYPES[s.type].period);
+      if (rate === null && from <= day)
+        out.set(`${s.series} ${k + 1}`, { series: s.series, period: k + 1, from });
+    });
+  }
+  return [...out.values()];
 }
 
 /** One bond holding is a series bought on one day: interest runs from that day. */

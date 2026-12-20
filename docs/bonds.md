@@ -1,6 +1,6 @@
 # Treasury bonds
 
-Bilans values the retail bonds of the state itself, day by day, by the interest tables of the Ministry of Finance. No outside service is needed.
+Bilans values the retail bonds of the state itself, day by day, by the interest tables of the Ministry of Finance. No outside service is needed, except for tables newer than the app, when you switch them on.
 
 | Bonds | Redemption | Interest |
 |---|---|---|
@@ -51,6 +51,16 @@ The page of a bond says what one would give if redeemed today, before tax: its v
 - EDO and COI: copied from the tables at [obligacjeskarbowe.pl](https://www.obligacjeskarbowe.pl/tabela-odsetkowa/).
 - The others: the first rate and the margin from the [issue letter](https://www.obligacjeskarbowe.pl/listy-emisyjne) of each series, then the margin on top of the inflation of the EDO and COI tables of the same month, or of the [NBP reference rate](https://nbp.pl/polityka-pieniezna/decyzje-rpp/podstawowe-stopy-procentowe-archiwum/) on the 10th working day before the month.
 - The valuation was compared with 131 of the Ministry's tables, 41,189 days, without a difference. `bonds.spec.ts` keeps a dozen of them.
+
+### Newer tables
+
+With `BOND_TABLES=on` ([.env.example](../.env.example), off by default) Bilans reads the tables missing for bonds somebody holds from obligacjeskarbowe.pl: when a purchase is added, at start and every six hours, but only while one is missing. Rates in the code come first; what was read stays in `bond_rates` also after switching it off.
+
+- The site learns the address of your server and which public tables it reads, nothing about how many bonds you have.
+- A table counts only when it names the right series and period. OTS have empty tables, so their rate comes from the issue letter.
+- Files come only from the same site and are opened like any other PDF, in a process of its own with limits. A pause of two seconds stands before each request, as the site refuses quick readers.
+
+### Without them
 
 A period whose table is not in the file yet is counted without interest: the value stays at the start of the period and the position says so. New periods and series come with an update of the file; for ROR and DOR that is every month. Two tables are missing from the Ministry's list: EDO0927 for year 4 and EDO0928 for year 3. These series are counted up to the start of the missing year. Without the rate of the last period no redemption is recorded.
 

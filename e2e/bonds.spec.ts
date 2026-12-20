@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, request, test } from '@playwright/test';
 import { signUp, importBrokerFile } from './helpers';
+import { ownServer } from './own-server';
 
 /** Interest of one bond bought on the first day of sale, copied from the MF tables. */
 const TABLES: { series: string; from: string; interest: number[] }[] = JSON.parse(
@@ -135,6 +136,40 @@ test('bonds with monthly and quarterly interest say their period, and the page w
   await expect(page.getByText('2,00% w skali roku')).toBeVisible();
   await page.getByRole('link', { name: 'ROS0530, zakup 31.05.2024' }).click();
   await expect(page.getByText(/Wcześniejszy wykup dziś: .* w tym potrącona opłata 0,70\szł/)).toBeVisible();
+});
+
+test('with newer tables switched on a gap in the rates fills itself; without them nothing is asked', async () => {
+  const price = async (env: Record<string, string>) => {
+    const server = await ownServer(`bonds_${env['BOND_TABLES'] ?? 'off'}`, env);
+    const r = await request.newContext({ baseURL: server.baseURL });
+    try {
+      await r.post('/api/auth/register', {
+        data: { email: 'ola@example.com', password: 'zielony-rower-42', name: 'Ola' },
+      });
+      const { id } = await (
+        await r.post('/api/investments/accounts', {
+          data: { name: 'Obligacje', broker: 'pko', wrapper: 'regular' },
+        })
+      ).json();
+      await r.post('/api/investments/operations', {
+        // The Ministry's list has no table of its fourth year.
+        data: { accountId: id, items: [{ type: 'buy', date: '2017-09-01', symbol: 'EDO0927', quantity: 1 }] },
+      });
+      const stored = () => server.sql('SELECT series, period, rate FROM bond_rates');
+      const read = async () => (await (await r.get('/api/investments/portfolio')).json()).holdings[0].price;
+      if (env['BOND_TABLES']) await expect.poll(stored).toHaveLength(1);
+      return { price: await read(), stored: await stored() };
+    } finally {
+      await r.dispose();
+      await server.stop();
+    }
+  };
+  const off = await price({});
+  expect(off.stored).toEqual([]);
+  const on = await price({ BOND_TABLES: 'on' });
+  expect(on.stored).toEqual([{ series: 'EDO0927', period: 4, rate: 3.5 }]);
+  // The value stood still at the start of that year; now also the later years count.
+  expect(on.price).toBeGreaterThan(off.price * 1.2);
 });
 
 test('a bond outside its month of sale is refused with a reason', async ({ page }) => {

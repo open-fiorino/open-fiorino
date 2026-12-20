@@ -602,6 +602,7 @@ export const SHARED: Record<string, string[]> = {
     'percent',
   ],
   isin_symbols: ['isin', 'symbol', 'checked_at'],
+  bond_rates: ['period', 'rate', 'read_at', 'series'],
   market_rates: ['kind', 'rate', 'month'],
   migrations: ['name', 'applied_at'],
   price_index: ['month', 'value'],

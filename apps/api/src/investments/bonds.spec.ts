@@ -10,6 +10,8 @@ import {
   bondSeries,
   bondValue,
   earlyRedemption,
+  learnRates,
+  missingRates,
   parseBondSymbol,
   type BondSeries,
 } from './bonds.js';
@@ -178,7 +180,11 @@ describe('bondOps', () => {
 
 describe('bonds: edge cases', () => {
   it('knows a series without published rates', () => {
-    expect(bondSeries(' coi0199 ')).toMatchObject({ series: 'COI0199', firstDay: '2095-01-01', rates: [] });
+    expect(bondSeries(' coi0199 ')).toMatchObject({
+      series: 'COI0199',
+      firstDay: '2095-01-01',
+      rates: [null, null, null, null],
+    });
     expect(bondValue(bondSeries('COI0199')!, '2095-01-01', '2096-06-01')).toEqual({
       value: 100,
       period: 2,
@@ -337,5 +343,29 @@ describe('earlyRedemption', () => {
     expect(early('OTS0327', '2026-12-01', '2027-02-10')).toBeNull();
     expect(early('COI0124', '2020-01-01', '2021-02-01')).toBeNull();
     expect(early('EDO0534', '2024-05-01', '2030-02-01')).toBeNull();
+  });
+});
+
+describe('rates newer than the ones in the code', () => {
+  it('asks for periods that have started without a rate, each once, and takes what is read', () => {
+    const [edo, ror] = [bondSeries('EDO0927')!, bondSeries('ROR0199')!];
+    // Its table for year 4 is missing from the Ministry's list.
+    expect(missingRates([edo, edo], '2026-12-24')).toEqual([
+      { series: 'EDO0927', period: 4, from: '2020-09-01' },
+    ]);
+    expect(missingRates([ror], '2098-03-01').map((w) => w.from)).toEqual([
+      '2098-01-01',
+      '2098-02-01',
+      '2098-03-01',
+    ]);
+    expect(missingRates([ror], '2097-12-31')).toEqual([]);
+
+    learnRates([
+      { series: 'ROR0199', period: 1, rate: 3.75 },
+      { series: 'EDO0534', period: 1, rate: 99 },
+    ]);
+    expect(bondSeries('ROR0199')!.rates.slice(0, 2)).toEqual([3.75, null]);
+    // What is in the code stays.
+    expect(bondSeries('EDO0534')!.rates[0]).toBe(6.8);
   });
 });

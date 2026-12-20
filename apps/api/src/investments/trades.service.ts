@@ -9,6 +9,7 @@ import { PriceSync } from '../prices/price-sync.service.js';
 import { PriceSource } from '../prices/sources.js';
 import { cleanSymbol, marketCurrency, toYahoo } from '../prices/symbols.js';
 import type { AccountType, BrokerId } from './brokers.js';
+import { BondRates } from './bond-rates.service.js';
 import { BOND_NOMINAL, bondSeries, bondSymbol, parseBondSymbol } from './bonds.js';
 import { type FxSource, rateOf } from './engine.js';
 import { today } from '../common/dates.js';
@@ -163,6 +164,7 @@ export class TradesService {
     private readonly db: Db,
     private readonly sync: PriceSync,
     private readonly source: PriceSource,
+    private readonly bonds: BondRates,
     private readonly access: Access,
   ) {}
 
@@ -268,6 +270,7 @@ export class TradesService {
       }
     });
     void this.sync.run();
+    void this.bonds.look();
     return { saved: true, rows };
   }
 

@@ -27,7 +27,7 @@ Do not describe it in a public issue. Use a private security report in the repos
 
 ## What leaves the server
 
-Only symbols of shares (also of the market fund picked for comparison), company names typed into search, ISIN numbers from an import (the number alone, when it is not in the table in the code) and ranges of dates: to Yahoo Finance (prices), www.gpw.pl and gpwcatalyst.pl (prices of listed bonds: the name or ISIN of the bond) and api.nbp.pl (rates). Eurostat gets a fixed query for the Polish inflation index, with no user data. Never the number of shares, amounts or account data. There is no telemetry.
+Only symbols of shares (also of the market fund picked for comparison), company names typed into search, ISIN numbers from an import (the number alone, when it is not in the table in the code) and ranges of dates: to Yahoo Finance (prices), www.gpw.pl and gpwcatalyst.pl (prices of listed bonds: the name or ISIN of the bond) and api.nbp.pl (rates). Eurostat gets a fixed query for the Polish inflation index, with no user data. With `BOND_TABLES=on` (off by default) obligacjeskarbowe.pl is asked for public interest tables of the bond series somebody holds. Never the number of shares, amounts or account data. There is no telemetry.
 
 An exception, when the administrator turns the chat on (`CHAT_API_KEY`): Anthropic (api.anthropic.com) gets the questions of a person who agreed to it on the Ask Bilans screen, earlier messages of that conversation, and the results of the reading tools: amounts, dates, descriptions of transactions, names of accounts, envelopes and loans that person sees. Without the key nothing of this leaves. See [docs/chat.md](docs/chat.md).
 

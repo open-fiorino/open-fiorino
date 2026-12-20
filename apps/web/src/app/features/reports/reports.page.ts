@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { errorText, get } from '../../core/api';
+import { Failure } from '../../core/failure';
+import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
@@ -57,6 +58,7 @@ const ROLLING = 0;
 @Component({
   selector: 'app-reports-page',
   imports: [
+    Failure,
     Header,
     HeaderAction,
     SortHead,
@@ -131,7 +133,6 @@ export class ReportsPage {
     this.rolling() ? tr('reports.inLastTwelve') : tr('reports.inYear', { year: this.year() }),
   );
 
-  protected readonly errorText = errorText;
   protected readonly longMonth = longMonth;
   protected readonly dayMonth = dayMonth;
   protected readonly monthRange = monthRange;

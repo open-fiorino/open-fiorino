@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Failure } from '../../core/failure';
 import { urlState } from '../../core/url-state';
 import { Api, errorText, get } from '../../core/api';
 import { Submit } from '../../core/submit';
@@ -35,6 +36,7 @@ import {
   TimeChart,
   UiInput,
   Stats,
+  Scene,
 } from '../../ui';
 import { AnnexCalculator } from './annex-calculator';
 import { LoanEventDialog } from './event-dialog';
@@ -72,6 +74,8 @@ const VIEWS: { value: LoanView; label: string }[] = [
 @Component({
   selector: 'app-loan-page',
   imports: [
+    Scene,
+    Failure,
     Header,
     HeaderAction,
     SortHead,
@@ -140,8 +144,8 @@ const VIEWS: { value: LoanView; label: string }[] = [
           ></button>
         }
       </app-header>
-      @if (data.error(); as e) {
-        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      @if (data.error()) {
+        <app-failure [of]="data" />
       }
       @if (error()) {
         <ui-notice kind="error">{{ error() }}</ui-notice>
@@ -150,6 +154,9 @@ const VIEWS: { value: LoanView; label: string }[] = [
         @switch (view()) {
           @case ('') {
             <ui-card [heading]="title()" [lead]="subtitle()">
+              @if (paidOff()) {
+                <ui-scene name="loanPaid" [size]="120" />
+              }
               <ui-stats>
                 <ui-stat
                   [label]="'loans.leftToPay' | transloco"

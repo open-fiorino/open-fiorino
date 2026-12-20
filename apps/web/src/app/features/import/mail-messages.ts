@@ -151,12 +151,12 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
         } @else if (blank()) {
           <ui-empty
             small
-            icon="import"
+            scene="emptyMailbox"
             [heading]="'import.nothingYet' | transloco"
             [text]="'import.pressCheck' | transloco"
           />
         } @else {
-          <ui-empty small icon="search" [heading]="'common.noMatch' | transloco">
+          <ui-empty small scene="search" [heading]="'common.noMatch' | transloco">
             <button uiButton="secondary" type="button" (click)="text.set(''); setStatus('')">
               {{ 'common.clearFilters' | transloco }}
             </button>

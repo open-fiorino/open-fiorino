@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Api, errorText, get } from '../../core/api';
+import { Failure } from '../../core/failure';
+import { Api, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Features } from '../../core/features';
@@ -53,6 +54,7 @@ const IDS = METHODS.map((m) => m.id) as string[];
 @Component({
   selector: 'app-saving-methods',
   imports: [
+    Failure,
     TranslocoPipe,
     Facts,
     Stats,
@@ -93,7 +95,6 @@ export class SavingMethods {
   protected readonly addOns = ADD_ONS;
   protected readonly isBudget = isBudget;
   protected readonly ratioName = ratioName;
-  protected readonly errorText = errorText;
   protected readonly monthLabel = longMonth(this.day.slice(0, 7));
 
   protected readonly form = new Submit();

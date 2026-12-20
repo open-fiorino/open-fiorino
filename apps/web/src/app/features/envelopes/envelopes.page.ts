@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Failure } from '../../core/failure';
 import { Api, errorText, get, latest } from '../../core/api';
 import { Features } from '../../core/features';
 import { Auth } from '../../core/auth';
@@ -57,6 +58,7 @@ import { HeaderAction } from '../../shell/header-action';
 @Component({
   selector: 'app-envelopes-page',
   imports: [
+    Failure,
     Header,
     HeaderAction,
     ScreenSettings,

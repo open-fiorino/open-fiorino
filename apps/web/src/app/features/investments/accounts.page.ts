@@ -76,7 +76,7 @@ import { InvestmentsStore } from './store';
       } @else {
         <ui-empty
           small
-          icon="chart"
+          scene="accounts"
           [heading]="'investments.noAccounts' | transloco"
           [text]="'investments.noAccountsText' | transloco"
         />

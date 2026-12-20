@@ -208,7 +208,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         <ui-card>
           <ui-empty
             small
-            icon="receipt"
+            scene="noCosts"
             [heading]="'investments.noCosts' | transloco"
             [text]="'investments.noCostsText' | transloco"
           />

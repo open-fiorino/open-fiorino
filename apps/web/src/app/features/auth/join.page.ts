@@ -66,7 +66,7 @@ interface Invitation {
           </form>
         } @else if (invitation.error()) {
           <ui-empty
-            icon="warning"
+            scene="inviteExpired"
             [heading]="'auth.linkExpired' | transloco"
             [text]="'auth.linkExpiredText' | transloco"
           />

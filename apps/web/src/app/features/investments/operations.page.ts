@@ -77,7 +77,7 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
           @if (blank()) {
             <ui-empty
               small
-              icon="list"
+              scene="investments"
               [heading]="'investments.operationsEmpty' | transloco"
               [text]="
                 canImport()
@@ -92,7 +92,7 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
               }
             </ui-empty>
           } @else {
-            <ui-empty small icon="search" [heading]="'common.noMatch' | transloco">
+            <ui-empty small scene="search" [heading]="'common.noMatch' | transloco">
               <button uiButton="secondary" type="button" (click)="text.set(''); clear()">
                 {{ 'common.clearFilters' | transloco }}
               </button>

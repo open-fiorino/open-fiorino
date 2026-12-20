@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { errorText, get, getPage, latest } from '../../core/api';
+import { Failure } from '../../core/failure';
+import { get, getPage, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import {
   Sort,
@@ -59,6 +60,7 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
 @Component({
   selector: 'app-transactions-page',
   imports: [
+    Failure,
     Header,
     HeaderAction,
     ScreenSettings,
@@ -136,7 +138,6 @@ export class TransactionsPage {
   protected readonly sort = new Sort('-date');
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly canImport = inject(Auth).canImport;
-  protected readonly errorText = errorText;
   protected readonly views = TRANSACTION_VIEWS;
   protected readonly kinds = KINDS;
   protected readonly size = 50;

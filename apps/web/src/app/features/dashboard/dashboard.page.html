@@ -16,8 +16,8 @@
     }
   </app-header>
 
-  @if (data.error(); as e) {
-    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  @if (data.error()) {
+    <app-failure [of]="data" />
   }
 
   @if (d() && due().length) {
@@ -86,7 +86,7 @@
     } @else {
       <ui-card>
         <ui-empty
-          icon="dashboard"
+          scene="atHome"
           [heading]="'dashboard.empty' | transloco"
           [text]="'dashboard.emptyText' | transloco"
         />
@@ -157,7 +157,7 @@
                 } @else {
                   <ui-empty
                     small
-                    icon="scale"
+                    scene="noEarnings"
                     [heading]="'dashboard.noIncome' | transloco"
                     [text]="
                       'dashboard.splitFromIncome'
@@ -187,7 +187,7 @@
                 @if (!b.envelopes) {
                   <ui-empty
                     small
-                    icon="envelope"
+                    scene="envelopes"
                     [heading]="
                       canWrite()
                         ? ('dashboard.createEnvelopes' | transloco)
@@ -204,7 +204,7 @@
                 } @else if (!b.hasPlan) {
                   <ui-empty
                     small
-                    icon="envelope"
+                    scene="noPlan"
                     [heading]="'dashboard.noPlanFor' | transloco: { month: longMonth(b.month) }"
                     [text]="
                       canWrite()
@@ -353,7 +353,7 @@
               } @else {
                 <ui-empty
                   small
-                  icon="chart"
+                  scene="investments"
                   [heading]="
                     canImport()
                       ? ('dashboard.uploadBroker' | transloco)
@@ -443,7 +443,7 @@
               } @else {
                 <ui-empty
                   small
-                  icon="home"
+                  scene="loans"
                   [heading]="canWrite() ? ('common.addLoan' | transloco) : ('dashboard.noLoans' | transloco)"
                   [text]="
                     canWrite()
@@ -519,7 +519,7 @@
               } @else {
                 <ui-empty
                   small
-                  icon="dashboard"
+                  scene="accounts"
                   [heading]="
                     canImport()
                       ? ('dashboard.addFirstAccount' | transloco)

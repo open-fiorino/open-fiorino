@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
-import { errorText } from '../../core/api';
+import { Failure } from '../../core/failure';
 import { Auth } from '../../core/auth';
 import { BUDGET_VIEWS } from '../../shell/nav';
-import { Button, Card, Empty, MonthPicker, Notice, Skeleton } from '../../ui';
+import { Button, Card, Empty, MonthPicker, Skeleton } from '../../ui';
 import { BudgetStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
@@ -12,13 +12,13 @@ import { Header } from '../../shell/header';
 @Component({
   selector: 'app-budget-section',
   imports: [
+    Failure,
     Header,
     TranslocoPipe,
     Button,
     Card,
     Empty,
     MonthPicker,
-    Notice,
     RouterLink,
     RouterOutlet,
     Skeleton,
@@ -34,14 +34,14 @@ import { Header } from '../../shell/header';
           (valueChange)="store.pick($event)"
         />
       </app-header>
-      @if (store.data.error(); as e) {
-        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      @if (store.data.error()) {
+        <app-failure [of]="store.data" />
       }
       @if (store.b()) {
         @if (blank()) {
           <ui-card>
             <ui-empty
-              icon="envelope"
+              scene="envelopes"
               [heading]="'budget.empty' | transloco"
               [text]="'budget.emptyText' | transloco"
             >
@@ -69,7 +69,6 @@ import { Header } from '../../shell/header';
 export class BudgetSection {
   protected readonly store = inject(BudgetStore);
   protected readonly canImport = inject(Auth).canImport;
-  protected readonly errorText = errorText;
   protected readonly views = BUDGET_VIEWS;
   /** Not one transaction in the last year. */
   protected readonly blank = computed(() => this.store.b()!.flow.every((f) => f.income === null));

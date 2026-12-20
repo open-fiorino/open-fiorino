@@ -30,6 +30,7 @@ import {
   Pill,
   Skeleton,
   UiInput,
+  Empty,
 } from '../../ui';
 import { HiddenCard } from './hidden-card';
 import { InviteDialog } from './invite-dialog';
@@ -54,6 +55,7 @@ import { HeaderAction } from '../../shell/header-action';
 @Component({
   selector: 'app-household-page',
   imports: [
+    Empty,
     Header,
     HeaderAction,
     TranslocoPipe,

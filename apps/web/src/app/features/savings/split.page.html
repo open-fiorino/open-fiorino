@@ -12,8 +12,8 @@
   </app-header>
   <app-screen-settings #settings screen="50/30/20" [links]="['methods']" />
 
-  @if (view.error(); as e) {
-    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  @if (view.error()) {
+    <app-failure [of]="view" />
   }
   @if (act.message() && !confirming()) {
     <ui-notice kind="error">{{ act.message() }}</ui-notice>

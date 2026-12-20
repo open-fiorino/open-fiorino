@@ -37,7 +37,7 @@ const VISIBILITY: Option<boolean>[] = [
                 [attr.aria-label]="voteLabel(s)"
                 (click)="vote(s)"
               >
-                <span class="count num"><ui-icon name="up" [size]="16" />{{ s.votes }}</span>
+                <span class="count num"><ui-icon name="vote" [size]="16" />{{ s.votes }}</span>
                 <span class="text">{{ s.title }}</span>
               </button>
             }

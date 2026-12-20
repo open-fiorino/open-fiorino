@@ -459,19 +459,19 @@ export const OPERATION_NAMES: Record<OperationType, string> = {
 export const operationName = (o: { type: OperationType; redemption?: boolean }) =>
   o.redemption ? tr('investments.redemption') : OPERATION_NAMES[o.type];
 export const operationIcon = (o: { type: OperationType; redemption?: boolean }): IconName =>
-  o.redemption ? 'success' : OPERATION_ICONS[o.type];
+  o.redemption ? 'redemption' : OPERATION_ICONS[o.type];
 const OPERATION_ICONS: Record<OperationType, IconName> = {
-  buy: 'plus',
-  sell: 'minus',
-  dividend: 'jar',
-  tax: 'receipt',
-  fee: 'receipt',
-  interest: 'jar',
-  deposit: 'import',
-  withdrawal: 'up',
-  cfd: 'chart',
-  other: 'more',
-  value: 'chart',
+  buy: 'buy',
+  sell: 'sell',
+  dividend: 'dividend',
+  tax: 'tax',
+  fee: 'fee',
+  interest: 'interest',
+  deposit: 'payIn',
+  withdrawal: 'payOut',
+  cfd: 'cfd',
+  other: 'otherOperation',
+  value: 'valuation',
 };
 export const SOURCE_NAMES: Record<OperationSource, string> = {
   file: tr('investments.sourceFile'),

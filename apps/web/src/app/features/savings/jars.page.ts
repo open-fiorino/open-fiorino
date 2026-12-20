@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Api, errorText, get } from '../../core/api';
+import { Failure } from '../../core/failure';
+import { Api, get } from '../../core/api';
 import { Features } from '../../core/features';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
@@ -19,6 +20,7 @@ import {
   Skeleton,
   Stat,
   Stats,
+  Scene,
 } from '../../ui';
 import { today } from '../../core/today';
 import { JarDeposit } from './jar-deposit';
@@ -33,6 +35,8 @@ import { HeaderAction } from '../../shell/header-action';
 @Component({
   selector: 'app-jars-page',
   imports: [
+    Scene,
+    Failure,
     Header,
     HeaderAction,
     TranslocoPipe,
@@ -63,7 +67,6 @@ export class JarsPage {
   protected readonly day = today();
   protected readonly list = get<JarList>(() => ({ url: 'savings/jars', query: { day: this.day } }));
   protected readonly overview = get<Overview>(() => ({ url: 'savings', query: { day: this.day } }));
-  protected readonly errorText = errorText;
   protected readonly longMonth = longMonth;
   protected readonly months = (n: number) => plural(n, 'common.monthCount');
 

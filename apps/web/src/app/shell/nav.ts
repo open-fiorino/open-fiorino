@@ -35,14 +35,14 @@ export const BILL_VIEWS = [
 ];
 /** Accounts picked in Investments show on every screen of theirs. */
 const PICKS = ['account', 'wrapper'];
-export const INVESTMENTS = [
-  { path: '/investments', label: tr('shell.overview') },
-  { path: '/investments/assets', label: tr('shell.assets') },
-  { path: '/investments/operations', label: tr('shell.operations') },
-  { path: '/investments/results', label: tr('shell.results') },
-  { path: '/investments/income', label: tr('investments.income') },
-  { path: '/investments/costs', label: tr('investments.costsWord') },
-  { path: '/investments/accounts', label: tr('shell.accountsAndLimits') },
+export const INVESTMENTS: Pick<NavItem, 'path' | 'label' | 'icon'>[] = [
+  { path: '/investments', label: tr('shell.overview'), icon: 'overview' },
+  { path: '/investments/assets', label: tr('shell.assets'), icon: 'assets' },
+  { path: '/investments/operations', label: tr('shell.operations'), icon: 'operations' },
+  { path: '/investments/results', label: tr('shell.results'), icon: 'results' },
+  { path: '/investments/income', label: tr('investments.income'), icon: 'income' },
+  { path: '/investments/costs', label: tr('investments.costsWord'), icon: 'costs' },
+  { path: '/investments/accounts', label: tr('shell.accountsAndLimits'), icon: 'limits' },
 ];
 
 /** Accents of the pillars in `styles.css`. */
@@ -64,7 +64,7 @@ export const NAV: NavGroup[] = [
   {
     items: [
       { path: '/dashboard', label: tr('shell.dashboard'), icon: 'dashboard' },
-      { path: '/reports', label: tr('shell.reports'), icon: 'bars', feature: 'reports', keep: ['year'] },
+      { path: '/reports', label: tr('shell.reports'), icon: 'reports', feature: 'reports', keep: ['year'] },
       { path: '/ask', label: tr('shell.ask'), icon: 'chat', feature: 'chat' },
     ],
   },
@@ -78,7 +78,7 @@ export const NAV: NavGroup[] = [
       {
         path: '/budget',
         label: tr('common.budget'),
-        icon: 'bars',
+        icon: 'budget',
         feature: 'saving',
         views: BUDGET_VIEWS,
         keep: ['month'],
@@ -90,18 +90,18 @@ export const NAV: NavGroup[] = [
         feature: 'saving',
         method: 'envelopes',
       },
-      { path: '/savings/50-30-20', label: '50/30/20', icon: 'scale', feature: 'saving', method: '503020' },
+      { path: '/savings/50-30-20', label: '50/30/20', icon: 'split', feature: 'saving', method: '503020' },
       {
         path: '/transactions',
         label: tr('common.transactions'),
-        icon: 'list',
+        icon: 'transactions',
         feature: 'saving',
         views: TRANSACTION_VIEWS,
       },
       {
         path: '/bills',
         label: tr('bills.heading'),
-        icon: 'receipt',
+        icon: 'payments',
         feature: 'saving',
         views: BILL_VIEWS,
       },
@@ -110,26 +110,25 @@ export const NAV: NavGroup[] = [
   },
   {
     heading: tr('shell.investing'),
-    icon: 'chart',
+    icon: 'results',
     pillar: 'investing',
     feature: 'investing',
     items: [
       ...INVESTMENTS.map((i) => ({
         ...i,
-        icon: 'chart' as const,
         feature: 'investing' as const,
         keep: PICKS,
       })),
-      { path: '/tax', label: tr('shell.taxes'), icon: 'receipt', feature: 'tax' },
+      { path: '/tax', label: tr('shell.taxes'), icon: 'taxes', feature: 'tax' },
     ],
   },
   {
     heading: tr('shell.debts'),
-    icon: 'home',
+    icon: 'loans',
     pillar: 'debts',
     feature: 'loans',
     items: [
-      { path: '/loans', label: tr('common.loans'), icon: 'home', feature: 'loans', views: LOAN_VIEWS },
+      { path: '/loans', label: tr('common.loans'), icon: 'loans', feature: 'loans', views: LOAN_VIEWS },
       { path: '/businesses', label: tr('shell.businesses'), icon: 'briefcase', feature: 'business' },
     ],
   },
@@ -137,7 +136,7 @@ export const NAV: NavGroup[] = [
     items: [
       { path: '/import', label: tr('shell.import'), icon: 'import' },
       { path: '/household', label: tr('shell.household'), icon: 'users' },
-      { path: '/settings', label: tr('common.settings'), icon: 'settings' },
+      { path: '/settings', label: tr('common.settings'), icon: 'gear' },
     ],
   },
 ];
@@ -146,13 +145,13 @@ export const NAV: NavGroup[] = [
 export const ACCOUNT: NavItem = {
   path: '/settings/account',
   label: tr('settings.yourAccount'),
-  icon: 'gear',
+  icon: 'person',
 };
-export const FEEDBACK: NavItem = { path: '/feedback', label: tr('common.feedback'), icon: 'help' };
+export const FEEDBACK: NavItem = { path: '/feedback', label: tr('common.feedback'), icon: 'feedback' };
 
 /** Screens set up rarely: outside the menu, opened from the settings of a screen, and found by the search. */
 export const ASIDE: NavItem[] = [
-  { path: '/savings', label: tr('savings.methods'), icon: 'scale', feature: 'saving' },
+  { path: '/savings', label: tr('savings.methods'), icon: 'split', feature: 'saving' },
   { path: '/transactions/rules', label: tr('common.categoriesAndRules'), icon: 'filter', feature: 'saving' },
 ];
 

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Failure } from '../../core/failure';
 import { errorText, get } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import {
@@ -54,6 +55,7 @@ import { Header } from '../../shell/header';
 @Component({
   selector: 'app-business-page',
   imports: [
+    Failure,
     Header,
     SortHead,
     TranslocoPipe,

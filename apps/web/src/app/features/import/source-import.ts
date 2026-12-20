@@ -173,7 +173,7 @@ export class SourceImport {
   };
   protected readonly tiles = computed<FileSource[]>(() => [
     ...this.sources(),
-    { id: MAIL, name: tr('import.fromMail'), icon: 'envelope', kinds: [] },
+    { id: MAIL, name: tr('import.fromMail'), icon: 'mail', kinds: [] },
     this.other,
   ]);
   protected readonly source = computed(() =>

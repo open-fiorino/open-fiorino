@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { errorText, get } from '../../core/api';
+import { Failure } from '../../core/failure';
+import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
@@ -38,6 +39,7 @@ import { HeaderAction } from '../../shell/header-action';
 @Component({
   selector: 'app-tax-page',
   imports: [
+    Failure,
     Header,
     HeaderAction,
     ScreenSettings,
@@ -99,7 +101,6 @@ export class TaxPage {
   protected readonly unsupported = computed(() =>
     (this.years.value() ?? []).filter((y) => !y.supported).map((y) => y.year),
   );
-  protected readonly errorText = errorText;
   protected readonly canImport = inject(Auth).canImport;
   protected readonly countries = COUNTRIES;
 

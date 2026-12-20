@@ -4,8 +4,8 @@
   @if (message()) {
     <ui-notice kind="success">{{ message() }}</ui-notice>
   }
-  @if (list.error(); as e) {
-    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  @if (list.error()) {
+    <app-failure [of]="list" />
   }
 
   @if (list.value(); as l) {
@@ -54,7 +54,7 @@
             <ui-card>
               <ui-empty
                 small
-                icon="import"
+                scene="noBalance"
                 [heading]="'business.noBalance' | transloco"
                 [text]="
                   !b.canChange
@@ -325,7 +325,7 @@
     } @else {
       <ui-card>
         <ui-empty
-          icon="briefcase"
+          scene="businesses"
           [heading]="'business.none' | transloco"
           [text]="l.canAdd ? ('business.noneText' | transloco) : ('business.noneViewer' | transloco)"
         >

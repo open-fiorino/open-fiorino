@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Reminders } from '../../core/reminders';
 import { attempt, type Note, Submit } from '../../core/submit';
-import { Actions, Button, Card, DayPipe, Field, Form, Icon, Notice, UiInput } from '../../ui';
+import { Actions, Button, Card, DayPipe, Field, Form, Icon, Notice, UiInput, Empty } from '../../ui';
 import { today } from '../../core/today';
 import { CalendarButton } from '../../shell/calendar-button';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -12,6 +12,7 @@ import { tr } from '../../core/i18n';
 @Component({
   selector: 'app-reminders-card',
   imports: [
+    Empty,
     CalendarButton,
     TranslocoPipe,
     Actions,
@@ -76,7 +77,7 @@ import { tr } from '../../core/i18n';
               }
             </ul>
           } @else {
-            <p class="meta">{{ 'settings.noReminders' | transloco }}</p>
+            <ui-empty small scene="quiet" [heading]="'settings.noReminders' | transloco" />
           }
           @if (message(); as m) {
             <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>

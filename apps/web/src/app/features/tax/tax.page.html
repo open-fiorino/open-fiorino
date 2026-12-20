@@ -3,7 +3,7 @@
     @if (d()?.complete && canImport()) {
       <a
         appMore
-        icon="import"
+        icon="download"
         [label]="'tax.downloadCsv' | transloco"
         [href]="'/api/tax/pit38/' + year() + '/csv'"
         download
@@ -32,8 +32,8 @@
   </app-header>
   <app-screen-settings #settings [screen]="'shell.taxes' | transloco" [reminders]="['pit']" />
 
-  @if (years.error() || data.error(); as e) {
-    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  @if (years.error() || data.error()) {
+    <app-failure [of]="years.error() ? years : data" />
   }
 
   @if (terms().length) {
@@ -240,6 +240,7 @@
         <app-sales-table [sales]="d.sales" [revenue]="d.revenue" [cost]="d.cost" />
       } @else {
         <ui-empty
+          scene="taxes"
           small
           [heading]="'tax.noSales' | transloco"
           [text]="'tax.noSalesText' | transloco: { year: d.year }"
@@ -281,6 +282,7 @@
     <ui-card><ui-skeleton [lines]="4" [block]="220" /></ui-card>
   } @else if (years.hasValue() && !options().length) {
     <ui-empty
+      scene="taxes"
       small
       [heading]="'tax.noYears' | transloco"
       [text]="'tax.rulesUnchecked' | transloco: { years: unsupported().join(', ') }"

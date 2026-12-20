@@ -112,6 +112,14 @@
           </li>
         }
       </ul>
+      @if (owner() && o.people.length === 1 && !o.invites.length) {
+        <ui-empty
+          small
+          scene="people"
+          [heading]="'household.alone' | transloco"
+          [text]="'household.aloneText' | transloco"
+        />
+      }
       @if (o.invites.length) {
         <h3>{{ 'household.pendingInvites' | transloco }}</h3>
         <ul class="invites rows">

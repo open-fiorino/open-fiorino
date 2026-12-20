@@ -1,35 +1,17 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { Art, type ArtName } from './art';
-import { Icon, type IconName } from './icon';
-
-const ART: Partial<Record<IconName, ArtName>> = {
-  envelope: 'saving',
-  jar: 'saving',
-  scale: 'saving',
-  chart: 'investing',
-  home: 'debts',
-  receipt: 'debts',
-  import: 'import',
-  dashboard: 'home',
-};
+import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Scene, type SceneName } from './scene';
 
 /**
- * What to do when there is no data yet. Actions go inside. Large with a picture when the whole screen is empty;
- * `small` and grey for one card or section among others: a short title, one sentence at most, a secondary button.
+ * What to do when there is no data yet: a picture, a title, a sentence. Actions go inside. Large when the whole
+ * screen is empty, in the accent of the place; `small` and grey for one card or section among others.
  */
 @Component({
   selector: 'ui-empty',
-  imports: [Art, Icon],
+  imports: [Scene],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.small]': 'small()' },
   template: `
-    @if (small()) {
-      <span class="mark"><ui-icon [name]="icon()" [size]="20" /></span>
-    } @else if (art(); as a) {
-      <ui-art [name]="a" />
-    } @else {
-      <span class="mark"><ui-icon [name]="icon()" [size]="26" /></span>
-    }
+    <ui-scene [name]="scene()" [size]="small() ? 88 : 160" />
     <h2>{{ heading() }}</h2>
     @if (text()) {
       <p>{{ text() }}</p>
@@ -45,11 +27,7 @@ const ART: Partial<Record<IconName, ArtName>> = {
       padding: 40px 16px;
       text-align: center;
     }
-    .mark {
-      display: inline-flex;
-      padding: 14px;
-      border-radius: var(--radius-s);
-      background: var(--accent-soft);
+    ui-scene {
       color: var(--accent);
     }
     p {
@@ -60,11 +38,7 @@ const ART: Partial<Record<IconName, ArtName>> = {
       gap: 6px;
       padding: 16px;
     }
-    :host(.small) .mark {
-      padding: 9px;
-      border: 1px solid var(--line);
-      border-radius: var(--round);
-      background: none;
+    :host(.small) ui-scene {
       color: var(--context);
     }
     :host(.small) h2 {
@@ -91,6 +65,5 @@ export class Empty {
   readonly heading = input.required<string>();
   readonly text = input('');
   readonly small = input(false, { transform: booleanAttribute });
-  readonly icon = input<IconName>('info');
-  protected readonly art = computed(() => ART[this.icon()]);
+  readonly scene = input.required<SceneName>();
 }

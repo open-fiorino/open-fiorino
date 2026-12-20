@@ -11,7 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Check, Details, Field, Form, plural, UiInput } from '../../ui';
+import { Actions, Button, Card, Check, Details, Field, Form, plural, UiInput, Scene } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -42,10 +42,13 @@ const settings = (m: Mailbox | null) =>
 /** Connection to the IMAP folder Bilans reads: test, save, disconnect. */
 @Component({
   selector: 'app-mail-box',
-  imports: [TranslocoPipe, Actions, Button, Card, Check, Details, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Card, Check, Details, Field, Form, FormsModule, Scene, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="'import.mailbox' | transloco" [lead]="'import.mailboxLead' | transloco">
+      @if (saved()) {
+        <ui-scene name="mailboxReady" [size]="88" />
+      }
       <form [uiForm]="form" (submitted)="submit()">
         <div class="form-grid">
           <ui-field [label]="'import.imapServer' | transloco" [hint]="'import.imapExample' | transloco"

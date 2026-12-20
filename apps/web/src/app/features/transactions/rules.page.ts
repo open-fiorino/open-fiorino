@@ -77,7 +77,7 @@ import { Header } from '../../shell/header';
         } @else {
           <ui-empty
             small
-            icon="filter"
+            scene="rules"
             [heading]="'transactions.noRules' | transloco"
             [text]="canWrite() ? ('transactions.noRulesText' | transloco) : ''"
           />

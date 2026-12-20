@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { errorText } from '../../core/api';
+import { Failure } from '../../core/failure';
 import { Auth } from '../../core/auth';
 import { Features } from '../../core/features';
 import { ScreenSettings } from '../settings/screen-settings';
@@ -23,6 +23,7 @@ import { HeaderAction } from '../../shell/header-action';
 @Component({
   selector: 'app-investments-section',
   imports: [
+    Failure,
     Header,
     HeaderAction,
     TranslocoPipe,
@@ -95,8 +96,8 @@ import { HeaderAction } from '../../shell/header-action';
           }}</a>
         </ui-notice>
       }
-      @if (store.portfolio.error(); as e) {
-        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      @if (store.portfolio.error()) {
+        <app-failure [of]="store.portfolio" />
       }
       @if (store.p(); as p) {
         @if (p.syncing) {
@@ -113,7 +114,7 @@ import { HeaderAction } from '../../shell/header-action';
         } @else {
           <ui-card>
             <ui-empty
-              icon="chart"
+              scene="investments"
               [heading]="'investments.emptyHeading' | transloco"
               [text]="
                 canImport() ? ('investments.emptyText' | transloco) : ('investments.emptyViewer' | transloco)
@@ -174,7 +175,6 @@ export class InvestmentsSection {
   protected readonly store = inject(InvestmentsStore);
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly canImport = inject(Auth).canImport;
-  protected readonly errorText = errorText;
   /** The open share by its name, any other screen as the menu calls it. */
   protected readonly title = computed(
     () =>

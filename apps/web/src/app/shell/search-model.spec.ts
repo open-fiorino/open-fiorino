@@ -5,7 +5,7 @@ import type { NavItem } from './nav';
 
 const ITEMS: NavItem[] = [
   { path: '/dashboard', label: 'Pulpit', icon: 'dashboard' },
-  { path: '/savings', label: 'Oszczędzanie', icon: 'scale' },
+  { path: '/savings', label: 'Oszczędzanie', icon: 'split' },
   { path: '/loans', label: 'Kredyty', icon: 'home' },
 ];
 

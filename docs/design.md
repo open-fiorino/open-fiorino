@@ -116,8 +116,18 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 - A table whose amounts add up ends with a row "Razem" (`tfoot`): sums of the whole filtered list, also of pages not shown, in one currency. Prices, percentages and shares of different securities are not added.
 - The readout of every chart is one card (`ui/chart/readout.ts`): the day, its main number, then value and cost in two columns, and at most three trades of that very day. On a phone it stands under the chart.
 
+## Drawings
+
+Every icon, picture and badge is drawn by hand, by the code in `ui/drawing`: lines on a sheet of 200 x 200, the same every time. No icon library, no emoji, no copied pictures.
+
+- `ui-icon`: lines in the colour of the text. New ones go to `icons.ts`.
+- `ui-scene`: a picture of an empty place, an answer or a first step, in one colour with hatching. They are in `scenes.ts` and load in a file of their own.
+- `ui-picture`: the only drawings with a gradient, for badges, the crest, streaks and the welcome page. On neon they are white. A new badge is drawn line by line in 1.7 s, never for a person who asks for less motion.
+- Hatching stays clear of the lines inside it (`clearOf` in `pen.ts`).
+- Banks and brokers have their letters, not logos.
+
 ## Empty places
 
-- A whole screen without data: `<ui-empty>` with its picture in the accent and a primary button.
-- One card or section among others: `<ui-empty small>`, a grey icon in a thin circle, a short title, one sentence at most and a secondary button. It must not outshine what is there.
+- `ui-empty` has a picture, a short title, one sentence at most and an action. `<ui-empty>` is for a whole screen, in its accent; `<ui-empty small>` is grey, for one card among others, and must not outshine what is there.
+- A screen whose data did not come shows `app-failure` (`core/failure.ts`): no connection, no access, no such thing or a fault, each with its picture. An unknown address leads to a screen that says so.
 - The month picker opens a year of months under its name; months without data are pale but may be picked.

@@ -1,13 +1,14 @@
 import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Art, Button, Donut, Icon, type IconName, Meter, Pill } from '../../ui';
+import { Button, Donut, Icon, type IconName, Meter, Picture, Pill, type SceneName } from '../../ui';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 interface Pillar {
   id: string;
   accent: 'saving' | 'investing' | 'debts';
+  scene: SceneName;
   name: string;
   title: string;
   text: string;
@@ -21,6 +22,7 @@ const PILLARS: Pillar[] = [
   {
     id: 'savings',
     accent: 'saving',
+    scene: 'jars',
     name: tr('welcome.savingName'),
     title: tr('welcome.savingTitle'),
     text: tr('welcome.savingText'),
@@ -32,6 +34,7 @@ const PILLARS: Pillar[] = [
   {
     id: 'investing',
     accent: 'investing',
+    scene: 'investments',
     name: tr('welcome.investingName'),
     title: tr('welcome.investingTitle'),
     text: tr('welcome.investingText'),
@@ -43,6 +46,7 @@ const PILLARS: Pillar[] = [
   {
     id: 'debts',
     accent: 'debts',
+    scene: 'loans',
     name: tr('welcome.debtsName'),
     title: tr('welcome.debtsTitle'),
     text: tr('welcome.debtsText'),
@@ -55,19 +59,19 @@ const PILLARS: Pillar[] = [
 
 const PROMISES = [tr('welcome.noBankPasswords'), tr('welcome.dataStays'), tr('welcome.lowMemory')];
 
-const HOME: { icon: IconName; title: string; text: string }[] = [
+const HOME: { scene: SceneName; title: string; text: string }[] = [
   {
-    icon: 'users',
+    scene: 'family',
     title: tr('welcome.inviteTitle'),
     text: tr('welcome.inviteText'),
   },
   {
-    icon: 'eye',
+    scene: 'nothingHidden',
     title: tr('welcome.decideTitle'),
     text: tr('welcome.decideText'),
   },
   {
-    icon: 'lock',
+    scene: 'jars',
     title: tr('welcome.childTitle'),
     text: tr('welcome.childText'),
   },
@@ -75,12 +79,12 @@ const HOME: { icon: IconName; title: string; text: string }[] = [
 
 const SAFETY: { icon: IconName; title: string; text: string }[] = [
   {
-    icon: 'receipt',
+    icon: 'shield',
     title: tr('welcome.noBankPasswords'),
     text: tr('welcome.safeBank'),
   },
   {
-    icon: 'home',
+    icon: 'server',
     title: tr('welcome.dataStays'),
     text: tr('welcome.safeOutside'),
   },
@@ -98,9 +102,9 @@ const SAFETY: { icon: IconName; title: string; text: string }[] = [
 
 const IMPORTS: { icon: IconName; text: string }[] = [
   { icon: 'file', text: tr('welcome.importBroker') },
-  { icon: 'receipt', text: tr('welcome.importBank') },
-  { icon: 'home', text: tr('welcome.importLoan') },
-  { icon: 'edit', text: tr('welcome.importAgent') },
+  { icon: 'bank', text: tr('welcome.importBank') },
+  { icon: 'loans', text: tr('welcome.importLoan') },
+  { icon: 'spark', text: tr('welcome.importAgent') },
 ];
 
 const QUESTIONS: { q: string; a: string }[] = [
@@ -133,7 +137,7 @@ const QUESTIONS: { q: string; a: string }[] = [
 /** The page for visitors: what Bilans does and how to start. Only reachable while sign-up is open. */
 @Component({
   selector: 'app-welcome-page',
-  imports: [TranslocoPipe, Art, Button, Donut, Icon, Meter, Pill, RouterLink],
+  imports: [TranslocoPipe, Button, Donut, Icon, Meter, Picture, Pill, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './welcome.page.html',
   styleUrl: './welcome.page.css',

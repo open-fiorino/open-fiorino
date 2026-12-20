@@ -158,7 +158,7 @@ test('after removing a reminder or a rule the focus goes to its neighbour', asyn
   await remove('Trzecie');
   await expect(bin('Drugie')).toBeFocused();
   await remove('Drugie');
-  await expect(page.locator('#przypomnienia').getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(page.locator('#przypomnienia').getByRole('heading', { level: 2 }).first()).toBeFocused();
 
   await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
   await page.goto('/transactions/rules');

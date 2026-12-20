@@ -1,7 +1,7 @@
 <div class="stack">
   <app-header [heading]="'reports.heading' | transloco" [lead]="lead()">
     @if (r() && canImport()) {
-      <a appMore icon="import" [label]="'reports.download' | transloco" [href]="csvUrl()" download></a>
+      <a appMore icon="download" [label]="'reports.download' | transloco" [href]="csvUrl()" download></a>
     }
     @if (r()) {
       <button
@@ -31,8 +31,8 @@
     </div>
   </app-header>
 
-  @if (data.error(); as e) {
-    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  @if (data.error()) {
+    <app-failure [of]="data" />
   }
 
   @if (r(); as r) {
@@ -239,7 +239,7 @@
           }
           @if (!r.dataStart) {
             <ui-empty
-              icon="receipt"
+              scene="reports"
               [heading]="'reports.noStatements' | transloco"
               [text]="
                 canImport()
@@ -487,7 +487,7 @@
           @if (!c.months.length) {
             <ui-empty
               small
-              icon="receipt"
+              scene="reports"
               [heading]="'reports.noFullMonths' | transloco"
               [text]="'reports.noFullMonthsText' | transloco: { year: r.year }"
             />
@@ -597,7 +597,7 @@
           @if (!r.loans.years.length) {
             <ui-empty
               small
-              icon="home"
+              scene="loans"
               [heading]="'reports.noInstallments' | transloco"
               [text]="
                 canWrite()

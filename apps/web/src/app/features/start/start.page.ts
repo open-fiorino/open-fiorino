@@ -5,7 +5,7 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Auth, type User } from '../../core/auth';
 import { type FeatureId, Features, PILLARS } from '../../core/features';
-import { Actions, Art, Button, Card, Field, Form, Icon, UiInput } from '../../ui';
+import { Actions, Button, Card, Field, Form, Icon, Scene, type SceneName, UiInput } from '../../ui';
 import { type Brought, SourceImport } from '../import/source-import';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -18,12 +18,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
   imports: [
     TranslocoPipe,
     Actions,
-    Art,
     Button,
     Card,
     Field,
     Form,
     FormsModule,
+    Scene,
     Icon,
     RouterLink,
     SourceImport,
@@ -56,6 +56,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
               <p class="meta">{{ 'start.accountCreated' | transloco: { email: u.email } }}</p>
             }
             @if (owner()) {
+              <ui-scene name="stepPeople" [size]="96" />
               <h1>{{ 'start.householdQuestion' | transloco }}</h1>
               <ui-field
                 [label]="'start.householdName' | transloco"
@@ -77,7 +78,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
                   (click)="pick(p.id)"
                 >
                   <span class="top"
-                    ><ui-art [name]="art[p.id]!" />
+                    ><ui-scene [name]="scenes[art[p.id]!]" [size]="112" />
                     <span class="tick" aria-hidden="true">
                       @if (chosen().includes(p.id)) {
                         <ui-icon name="check" [size]="18" />
@@ -97,6 +98,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         </form>
       } @else {
         <div class="stack">
+          <ui-scene name="stepSource" [size]="96" />
           <app-source-import [links]="false" (imported)="go(seen[$event])" />
           <ui-actions>
             <button uiButton="secondary" type="button" (click)="step.set(1)">
@@ -178,8 +180,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
     .sources button[aria-pressed='true'] {
       border-color: var(--accent);
     }
-    .top ui-art {
-      width: 128px;
+    .top ui-scene {
+      color: var(--accent);
     }
     .top {
       display: flex;
@@ -217,6 +219,11 @@ export class StartPage {
   private readonly router = inject(Router);
   private readonly features = inject(Features);
   protected readonly pillars = PILLARS;
+  protected readonly scenes: Record<'saving' | 'investing' | 'debts', SceneName> = {
+    saving: 'jars',
+    investing: 'investments',
+    debts: 'loans',
+  };
   protected readonly art: Partial<Record<FeatureId, 'saving' | 'investing' | 'debts'>> = {
     saving: 'saving',
     investing: 'investing',

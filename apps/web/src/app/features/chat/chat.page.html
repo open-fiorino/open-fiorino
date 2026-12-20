@@ -6,7 +6,7 @@
       @if (!s.enabled) {
         <ui-card>
           <ui-empty
-            icon="chat"
+            scene="chat"
             [heading]="'chat.disabled' | transloco"
             [text]="'chat.disabledText' | transloco"
           >
@@ -139,6 +139,7 @@
                 <button uiButton type="submit" [busy]="form.busy()">{{ 'chat.ask' | transloco }}</button>
               </ui-actions>
               @if (!messages().length) {
+                <ui-scene name="chat" [size]="88" />
                 <div class="prompts" role="group" [attr.aria-label]="'chat.suggestions' | transloco">
                   @for (p of prompts; track p) {
                     <button uiButton="secondary" [small]="true" type="button" (click)="pick(p)">
@@ -194,8 +195,8 @@
           </aside>
         </div>
       }
-    } @else if (status.error(); as e) {
-      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+    } @else if (status.error()) {
+      <app-failure [of]="status" />
     } @else {
       <ui-skeleton [lines]="6" />
     }

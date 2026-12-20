@@ -33,21 +33,21 @@ const FEATURES: Feature[] = [
     kind: 'pillar',
     label: tr('core.investingName'),
     text: tr('core.investingText'),
-    icon: 'chart',
+    icon: 'results',
   },
   {
     id: 'loans',
     kind: 'pillar',
     label: tr('core.debtsName'),
     text: tr('core.debtsText'),
-    icon: 'home',
+    icon: 'loans',
   },
   {
     id: 'reports',
     kind: 'addon',
     label: tr('core.reportsName'),
     text: tr('core.reportsText'),
-    icon: 'bars',
+    icon: 'reports',
   },
   {
     id: 'tax',
@@ -55,7 +55,7 @@ const FEATURES: Feature[] = [
     pillar: 'investing',
     label: tr('core.taxName'),
     text: tr('core.taxText'),
-    icon: 'receipt',
+    icon: 'taxes',
   },
   {
     id: 'business',

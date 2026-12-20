@@ -9,7 +9,8 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { errorText, get, getPage, latest } from '../../core/api';
+import { Failure } from '../../core/failure';
+import { get, getPage, latest } from '../../core/api';
 import {
   Sort,
   Card,
@@ -17,7 +18,6 @@ import {
   Legend,
   money,
   MoneyPipe,
-  Notice,
   Pagination,
   percent,
   PercentPipe,
@@ -52,13 +52,13 @@ import { tr } from '../../core/i18n';
 @Component({
   selector: 'app-asset-page',
   imports: [
+    Failure,
     SortHead,
     TranslocoPipe,
     Card,
     DayPipe,
     Legend,
     MoneyPipe,
-    Notice,
     OperationsTable,
     Pagination,
     PercentPipe,
@@ -75,8 +75,8 @@ import { tr } from '../../core/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    @if (data.error(); as e) {
-      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+    @if (data.error()) {
+      <app-failure [of]="data" />
     }
     @if (d(); as d) {
       <ui-card>
@@ -294,7 +294,6 @@ export class AssetPage {
   /** From the address. */
   readonly id = input.required<string>();
   protected readonly instrument = computed(() => Number(this.id()));
-  protected readonly errorText = errorText;
   protected readonly tone = toneOf;
   protected readonly whole = (x: number) =>
     money(x, { digits: 0, currency: this.h()?.shown.currency ?? 'PLN' });

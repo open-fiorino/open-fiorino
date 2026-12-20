@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Failure } from '../../core/failure';
 import { Auth } from '../../core/auth';
 import { type FeatureId, Features } from '../../core/features';
 import { featuresOf } from '../../shell/nav';
@@ -62,7 +63,7 @@ const STARTS: {
   feature: FeatureId;
 }[] = [
   {
-    icon: 'chart',
+    icon: 'results',
     title: tr('dashboard.startInvestments'),
     text: tr('dashboard.startInvestmentsText'),
     action: tr('dashboard.uploadBrokerFile'),
@@ -78,7 +79,7 @@ const STARTS: {
     feature: 'saving',
   },
   {
-    icon: 'home',
+    icon: 'loans',
     title: tr('common.loan'),
     text: tr('dashboard.startLoanText'),
     action: tr('common.addLoan'),
@@ -90,6 +91,7 @@ const STARTS: {
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    Failure,
     Header,
     HeaderAction,
     TranslocoPipe,

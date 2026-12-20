@@ -47,7 +47,7 @@
       </div>
       <div class="float two" data-pillar="investing" aria-hidden="true">
         <span class="between"
-          ><span class="chip"><ui-icon name="chart" />{{ 'welcome.sceneInvestments' | transloco }}</span
+          ><span class="chip"><ui-icon name="results" />{{ 'welcome.sceneInvestments' | transloco }}</span
           ><ui-pill kind="ok">+14,2%</ui-pill></span
         >
         <strong class="big num">{{ 'welcome.sceneInvestmentsValue' | transloco }}</strong>
@@ -74,7 +74,7 @@
           ><strong class="num">38%</strong></ui-donut
         >
         <span class="stack tight"
-          ><span class="chip"><ui-icon name="home" />{{ 'welcome.sceneLoan' | transloco }}</span
+          ><span class="chip"><ui-icon name="loans" />{{ 'welcome.sceneLoan' | transloco }}</span
           ><strong class="num nowrap">{{ 'welcome.sceneInstallment' | transloco }}</strong
           ><span class="meta">{{ 'welcome.sceneEnd' | transloco }}</span></span
         >
@@ -87,7 +87,7 @@
     @for (p of pillars; track p.id) {
       <article class="pillar" [id]="p.id" [attr.data-pillar]="p.accent" tabindex="-1">
         <div class="copy">
-          <ui-art [name]="p.accent" />
+          <ui-picture [of]="{ kind: 'scene', name: p.scene }" />
           <h3>{{ p.title }}</h3>
           <p>{{ p.text }}</p>
         </div>
@@ -109,7 +109,7 @@
     <ul class="facts">
       @for (f of home; track f.title) {
         <li>
-          <span class="badge"><ui-icon [name]="f.icon" [size]="22" /></span>
+          <ui-picture [of]="{ kind: 'scene', name: f.scene, white: true }" />
           <strong>{{ f.title }}</strong>
           <span>{{ f.text }}</span>
         </li>
@@ -119,6 +119,7 @@
 
   <section class="wrap duo">
     <div id="security" class="panel" tabindex="-1">
+      <ui-picture [of]="{ kind: 'scene', name: 'passwords' }" />
       <h2>{{ 'welcome.security' | transloco }}</h2>
       <ul class="list">
         @for (s of safety; track s.title) {
@@ -133,6 +134,7 @@
       </ul>
     </div>
     <div class="panel">
+      <ui-picture [of]="{ kind: 'scene', name: 'fileToChart' }" />
       <h2>{{ 'welcome.whereDataFrom' | transloco }}</h2>
       <ul class="list">
         @for (i of imports; track i.text) {

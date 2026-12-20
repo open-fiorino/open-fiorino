@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Failure } from '../../core/failure';
 import { Api, errorText, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
@@ -55,6 +56,7 @@ import { Header } from '../../shell/header';
 @Component({
   selector: 'app-loan-form-page',
   imports: [
+    Failure,
     Header,
     TranslocoPipe,
     Actions,
@@ -88,8 +90,8 @@ import { Header } from '../../shell/header';
           }}</a>
         </ui-actions>
       </div>
-    } @else if (saved.error(); as e) {
-      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+    } @else if (saved.error()) {
+      <app-failure [of]="saved" />
     } @else if (id() && !filled()) {
       <ui-card><ui-skeleton [block]="260" /></ui-card>
     } @else {

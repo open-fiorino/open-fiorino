@@ -47,14 +47,14 @@
   @if (error()) {
     <ui-notice kind="error">{{ error() }}</ui-notice>
   }
-  @if (view.error(); as e) {
-    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  @if (view.error()) {
+    <app-failure [of]="view" />
   }
 
   @if (data(); as d) {
     @if (empty()) {
       @if (!canWrite()) {
-        <ui-card><ui-empty icon="envelope" [heading]="'envelopes.noneYet' | transloco" /></ui-card>
+        <ui-card><ui-empty scene="envelopes" [heading]="'envelopes.noneYet' | transloco" /></ui-card>
       } @else if (proposal.value(); as p) {
         @if (p.items.length) {
           <app-envelope-proposal [proposal]="p" [month]="month()" (saved)="refresh($event)" />
@@ -62,7 +62,7 @@
           <ui-card>
             <ui-empty
               small
-              icon="envelope"
+              scene="envelopes"
               [heading]="'envelopes.noneYet' | transloco"
               [text]="'envelopes.noneYetText' | transloco"
             >

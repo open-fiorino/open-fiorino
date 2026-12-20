@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { errorText, get, latest } from '../../core/api';
+import { Failure } from '../../core/failure';
+import { get, latest } from '../../core/api';
 import { debounce } from '../../core/debounce';
 import { urlState } from '../../core/url-state';
 import { LOAN_VIEWS } from '../../shell/nav';
@@ -38,6 +39,7 @@ import { Header } from '../../shell/header';
 @Component({
   selector: 'app-payoff-page',
   imports: [
+    Failure,
     Header,
     SortHead,
     TranslocoPipe,
@@ -68,8 +70,8 @@ import { Header } from '../../shell/header';
       [lead]="'loans.payoffLead' | transloco"
       [views]="(d()?.loans?.length ?? 0) > 1 ? views : []"
     />
-    @if (data.error(); as e) {
-      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+    @if (data.error()) {
+      <app-failure [of]="data" />
     }
     @if (d(); as d) {
       @if (d.skipped) {
@@ -250,7 +252,7 @@ import { Header } from '../../shell/header';
         <ui-card>
           <ui-empty
             small
-            icon="home"
+            scene="loanPaid"
             [heading]="'loans.nothingToPay' | transloco"
             [text]="'loans.nothingToPayText' | transloco"
           >
@@ -281,7 +283,6 @@ import { Header } from '../../shell/header';
 })
 export class PayoffPage {
   protected readonly sort = new Sort('key');
-  protected readonly errorText = errorText;
   protected readonly views = LOAN_VIEWS;
   protected readonly orders = ORDERS;
   protected readonly capital = capital;

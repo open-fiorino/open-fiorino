@@ -6,6 +6,7 @@ import {
   Card,
   Donut,
   Empty,
+  Icon,
   longMonth,
   money,
   MoneyPipe,
@@ -13,6 +14,7 @@ import {
   plural,
   Table,
 } from '../../ui';
+import { categoryIcon } from '../transactions/category-icon';
 import { type CategoryRow, daysIn, top } from './model';
 import { BudgetStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -21,7 +23,7 @@ import { tr } from '../../core/i18n';
 /** Where the money went: categories against their usual amount, then shops. Each row opens its transactions. */
 @Component({
   selector: 'app-spending-page',
-  imports: [TranslocoPipe, Card, Donut, Empty, MoneyPipe, RouterLink, SortHead, Table],
+  imports: [TranslocoPipe, Card, Donut, Empty, Icon, MoneyPipe, RouterLink, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
@@ -58,7 +60,9 @@ import { tr } from '../../core/i18n';
                   @for (c of categorySort.rows(b.categories, { over: over }); track c.id) {
                     <tr>
                       <th scope="row" class="lead">
-                        <a class="open" routerLink="/transactions" [queryParams]="link(c)">{{ c.name }}</a>
+                        <a class="open" routerLink="/transactions" [queryParams]="link(c)"
+                          ><ui-icon class="kind" [name]="icon(c.name)" [size]="20" />{{ c.name }}</a
+                        >
                       </th>
                       <td class="right key nowrap">
                         <strong>{{ c.amount | money }}</strong>
@@ -137,7 +141,7 @@ import { tr } from '../../core/i18n';
         <ui-card
           ><ui-empty
             small
-            icon="receipt"
+            scene="noSpending"
             [heading]="'budget.noSpending' | transloco: { month: longMonth(b.month) }"
         /></ui-card>
       }
@@ -157,6 +161,11 @@ import { tr } from '../../core/i18n';
     .parts strong {
       font-size: inherit;
     }
+    .kind {
+      margin-right: 10px;
+      color: var(--accent);
+      vertical-align: -4px;
+    }
     ui-donut strong {
       font-size: var(--type-l);
     }
@@ -171,6 +180,7 @@ export class SpendingPage {
   protected readonly categorySort = new Sort('-amount');
   protected readonly payeeSort = new Sort('-amount');
   protected readonly store = inject(BudgetStore);
+  protected readonly icon = categoryIcon;
   protected readonly longMonth = longMonth;
   protected readonly whole = (x: number) => money(x, { digits: 0 });
   protected readonly times = (n: number) => plural(n, 'common.transactionCount');

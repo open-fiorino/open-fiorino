@@ -11,8 +11,8 @@
     }
   </app-header>
 
-  @if (list.error(); as e) {
-    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  @if (list.error()) {
+    <app-failure [of]="list" />
   }
   @if (act.message()) {
     <ui-notice kind="error">{{ act.message() }}</ui-notice>
@@ -67,6 +67,7 @@
               />
               <p class="wide row">
                 @if (j.done) {
+                  <ui-scene name="goalReached" [size]="56" />
                   <ui-pill kind="ok">{{ 'common.done' | transloco }}</ui-pill>
                   <span>{{ 'savings.goalReached' | transloco }}</span>
                 } @else if (j.overdue) {
@@ -121,7 +122,7 @@
     } @else {
       <ui-card>
         <ui-empty
-          icon="jar"
+          scene="jars"
           [heading]="'savings.noJars' | transloco"
           [text]="canWrite() ? ('savings.noJarsText' | transloco) : ('savings.noJarsViewer' | transloco)"
         >

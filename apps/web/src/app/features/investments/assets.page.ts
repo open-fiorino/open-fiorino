@@ -61,7 +61,7 @@ const SORT_BY: Record<string, (h: Holding) => string | number | null> = {
           <ui-card>
             <ui-empty
               small
-              icon="scale"
+              scene="nothingToSplit"
               [heading]="'investments.nothingToSplit' | transloco"
               [text]="'investments.nothingToSplitText' | transloco"
             />

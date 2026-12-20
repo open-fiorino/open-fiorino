@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { errorText, get, latest } from '../../core/api';
+import { Failure } from '../../core/failure';
+import { get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { TRANSACTION_VIEWS } from '../../shell/nav';
 import { Button, Card, Empty, Notice, Skeleton } from '../../ui';
@@ -16,6 +17,7 @@ import { HeaderAction } from '../../shell/header-action';
 @Component({
   selector: 'app-bank-accounts-page',
   imports: [
+    Failure,
     Header,
     HeaderAction,
     ScreenSettings,
@@ -56,8 +58,8 @@ import { HeaderAction } from '../../shell/header-action';
     @if (message()) {
       <ui-notice kind="success">{{ message() }}</ui-notice>
     }
-    @if (list.error(); as e) {
-      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+    @if (list.error()) {
+      <app-failure [of]="list" />
     }
     @if (accounts(); as a) {
       @if (a.length) {
@@ -65,7 +67,7 @@ import { HeaderAction } from '../../shell/header-action';
       } @else {
         <ui-card>
           <ui-empty
-            icon="receipt"
+            scene="accounts"
             [heading]="'transactions.noAccounts' | transloco"
             [text]="'transactions.noAccountsText' | transloco"
           >
@@ -84,7 +86,6 @@ import { HeaderAction } from '../../shell/header-action';
 })
 export class BankAccountsPage {
   protected readonly canImport = inject(Auth).canImport;
-  protected readonly errorText = errorText;
   protected readonly views = TRANSACTION_VIEWS;
   protected readonly message = signal('');
   protected readonly list = get<BankAccount[]>(() => ({ url: 'bank/accounts' }));

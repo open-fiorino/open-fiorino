@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { errorText, get } from '../../core/api';
+import { Failure } from '../../core/failure';
+import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import {
   Button,
@@ -11,7 +12,6 @@ import {
   money,
   MoneyPipe,
   month,
-  Notice,
   PercentPipe,
   Pill,
   Skeleton,
@@ -38,6 +38,7 @@ interface BusinessLease extends Lease {
 @Component({
   selector: 'app-loans-page',
   imports: [
+    Failure,
     Header,
     HeaderAction,
     ScreenSettings,
@@ -48,7 +49,6 @@ interface BusinessLease extends Lease {
     Empty,
     Icon,
     MoneyPipe,
-    Notice,
     PercentPipe,
     Pill,
     RemovedNotice,
@@ -80,8 +80,8 @@ interface BusinessLease extends Lease {
       <app-screen-settings #settings [screen]="'loans.heading' | transloco" [reminders]="['loan', 'rate']" />
 
       <app-removed-notice kind="loan" (restored)="loans.reload()" />
-      @if (loans.error(); as e) {
-        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      @if (loans.error()) {
+        <app-failure [of]="loans" />
       }
       @if (loans.hasValue()) {
         @for (l of loans.value(); track l.id) {
@@ -138,7 +138,7 @@ interface BusinessLease extends Lease {
           @if (leases.error() || (leases.hasValue() && !leases.value().length)) {
             <ui-card>
               <ui-empty
-                icon="home"
+                scene="loans"
                 [heading]="'loans.emptyHeading' | transloco"
                 [text]="canWrite() ? ('loans.emptyText' | transloco) : ('loans.emptyViewer' | transloco)"
               >
@@ -212,7 +212,6 @@ interface BusinessLease extends Lease {
   `,
 })
 export class LoansPage {
-  protected readonly errorText = errorText;
   protected readonly picked = signal<LoanSummary | null>(null);
   protected readonly removing = signal(false);
   protected readonly views = LOAN_VIEWS;

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Api, errorText, get, latest } from '../../core/api';
+import { Failure } from '../../core/failure';
+import { Api, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Features } from '../../core/features';
 import { urlState } from '../../core/url-state';
@@ -51,6 +52,7 @@ const KINDS: Option<Kind>[] = [
 @Component({
   selector: 'app-split-page',
   imports: [
+    Failure,
     Header,
     HeaderAction,
     ScreenSettings,
@@ -98,7 +100,6 @@ export class SplitPage {
   }));
   protected readonly data = latest(this.view);
 
-  protected readonly errorText = errorText;
   protected readonly kinds = KINDS;
   protected readonly monthLabel = computed(() => longMonth(this.month()));
   protected readonly inProgress = computed(() => this.month() === this.day.slice(0, 7));

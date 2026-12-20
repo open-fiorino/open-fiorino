@@ -60,7 +60,7 @@
                     [attr.aria-label]="voteLabel(i)"
                     (click)="vote(i)"
                   >
-                    <ui-icon name="up" [size]="18" /><span class="num">{{ i.votes }}</span>
+                    <ui-icon name="vote" [size]="18" /><span class="num">{{ i.votes }}</span>
                   </button>
                 } @else {
                   <span class="lock" [title]="'feedback.private' | transloco">
@@ -106,7 +106,7 @@
         } @else if (filtered()) {
           <ui-empty
             small
-            icon="search"
+            scene="search"
             [heading]="'feedback.noMatch' | transloco"
             [text]="'feedback.noMatchText' | transloco"
           >
@@ -117,7 +117,7 @@
         } @else {
           <ui-empty
             small
-            icon="help"
+            scene="ideas"
             [heading]="
               tab() === 'mine' ? ('feedback.noneYet' | transloco) : ('feedback.listEmpty' | transloco)
             "

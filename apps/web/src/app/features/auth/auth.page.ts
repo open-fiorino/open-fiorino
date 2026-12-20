@@ -12,13 +12,13 @@ import { Router } from '@angular/router';
 import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { Actions, Art, Button, Field, Form, Segmented, UiInput } from '../../ui';
+import { Actions, Button, Field, Form, Picture, Segmented, UiInput } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
 @Component({
   selector: 'app-auth-page',
-  imports: [TranslocoPipe, Actions, Art, Button, Field, Form, FormsModule, Segmented, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Field, Form, FormsModule, Picture, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
@@ -85,11 +85,7 @@ import { tr } from '../../core/i18n';
     </main>
     <aside aria-hidden="true">
       <p>{{ 'auth.tagline' | transloco }}</p>
-      <div class="pictures">
-        <ui-art name="saving" data-pillar="saving" />
-        <ui-art name="investing" data-pillar="investing" />
-        <ui-art name="debts" data-pillar="debts" />
-      </div>
+      <ui-picture [of]="{ kind: 'pillars', white: true }" />
     </aside>
   `,
   styles: `
@@ -129,11 +125,6 @@ import { tr } from '../../core/i18n';
       font-weight: 500;
       line-height: 1.05;
       letter-spacing: var(--tight-display);
-    }
-    .pictures {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
     }
     .brand {
       display: flex;

@@ -150,8 +150,8 @@
       </ui-filter-bar>
     }
 
-    @if (transactions.error(); as e) {
-      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+    @if (transactions.error()) {
+      <app-failure [of]="transactions" />
     }
     @if (rows(); as r) {
       @if (r.total) {
@@ -325,7 +325,7 @@
         @if (blank()) {
           @if (canImport()) {
             <ui-empty
-              icon="receipt"
+              scene="transactions"
               [heading]="'transactions.empty' | transloco"
               [text]="'transactions.emptyText' | transloco"
             >
@@ -339,10 +339,10 @@
               }
             </ui-empty>
           } @else {
-            <ui-empty small icon="receipt" [heading]="'transactions.none' | transloco" />
+            <ui-empty small scene="transactions" [heading]="'transactions.none' | transloco" />
           }
         } @else {
-          <ui-empty small icon="search" [heading]="'common.noMatch' | transloco">
+          <ui-empty small scene="search" [heading]="'common.noMatch' | transloco">
             <button uiButton="secondary" type="button" (click)="text.set(''); clear()">
               {{ 'common.clearFilters' | transloco }}
             </button>

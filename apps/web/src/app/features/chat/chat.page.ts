@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Failure } from '../../core/failure';
 import { Api, errorText, get, getPage } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
@@ -28,6 +29,7 @@ import {
   Pagination,
   Skeleton,
   UiInput,
+  Scene,
 } from '../../ui';
 import { AnswerChart } from './answer-chart';
 import {
@@ -54,6 +56,8 @@ const VIEWS = [
 @Component({
   selector: 'app-chat-page',
   imports: [
+    Scene,
+    Failure,
     Header,
     TranslocoPipe,
     Actions,

@@ -24,9 +24,9 @@ describe('currentAddress', () => {
     expect(currentAddress(['transakcje'], { q: 'mapa' })).toBe('/transactions?q=mapa');
   });
 
-  it('sends anything else to the start, never outside', () => {
-    expect(currentAddress(['nothing'], {})).toBe('/');
-    expect(currentAddress(['constructor'], {})).toBe('/');
+  it('says that anything else is not there, never leads outside', () => {
+    expect(currentAddress(['nothing'], {})).toBe('/not-found');
+    expect(currentAddress(['constructor'], {})).toBe('/not-found');
     expect(currentAddress([], {})).toBe('/');
   });
 });

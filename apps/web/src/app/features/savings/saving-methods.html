@@ -1,6 +1,6 @@
 <div class="stack">
-  @if (data.error(); as e) {
-    <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+  @if (data.error()) {
+    <app-failure [of]="data" />
   }
   @if (act.message() && !confirming()) {
     <ui-notice kind="error">{{ act.message() }}</ui-notice>

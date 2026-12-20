@@ -89,9 +89,10 @@ const GONE: Record<string, string> = {
   '/investments/mix': '/investments/assets?view=mix',
 };
 
-/** Where an unknown address leads: the same screen under its present name, otherwise the start. */
+/** Where an unknown address leads: the same screen under its present name, otherwise to words that say so. */
 export function currentAddress(path: readonly string[], query: Params): string {
-  if (!path[0] || !Object.hasOwn(PATHS, path[0])) return '/';
+  if (!path[0]) return '/';
+  if (!Object.hasOwn(PATHS, path[0])) return '/not-found';
   const at = path.map((p, i) =>
     p === 'rachunki' && i > 0 ? 'accounts' : Object.hasOwn(PATHS, p) ? PATHS[p] : encodeURIComponent(p),
   );

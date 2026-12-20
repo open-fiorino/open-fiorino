@@ -33,7 +33,7 @@ interface Person {
             </p>
           </div>
           <a uiButton="secondary" href="/api/account/export" download
-            ><ui-icon name="import" />{{ 'settings.downloadJson' | transloco }}</a
+            ><ui-icon name="download" />{{ 'settings.downloadJson' | transloco }}</a
           >
         </div>
       }

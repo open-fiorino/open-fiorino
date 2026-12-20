@@ -53,7 +53,7 @@ import { tr } from '../../core/i18n';
         <ui-card
           ><ui-empty
             small
-            icon="chart"
+            scene="nothingSold"
             [heading]="'investments.nothingSold' | transloco"
             [text]="'investments.nothingSoldText' | transloco"
         /></ui-card>

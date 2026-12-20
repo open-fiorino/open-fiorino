@@ -111,8 +111,8 @@ describe('investment model', () => {
 
   it('tells a redemption from a sale and a deposit from a withdrawal', () => {
     expect(operationName({ type: 'sell', redemption: true })).toBe('Wykup');
-    expect(operationIcon({ type: 'sell', redemption: true })).toBe('success');
-    expect([operationIcon({ type: 'buy' }), operationIcon({ type: 'sell' })]).toEqual(['plus', 'minus']);
+    expect(operationIcon({ type: 'sell', redemption: true })).toBe('redemption');
+    expect([operationIcon({ type: 'buy' }), operationIcon({ type: 'sell' })]).toEqual(['buy', 'sell']);
     expect(flowOf({ date: '2026-03-02', amount: 500 })).toMatchObject({ kind: 'in', amount: 500 });
     expect(flowOf({ date: '2026-03-02', amount: -500 }, 'USD')).toMatchObject({
       kind: 'out',

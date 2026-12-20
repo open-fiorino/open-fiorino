@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { Failure } from '../../core/failure';
 import { Auth } from '../../core/auth';
-import { errorText, get } from '../../core/api';
+import { get } from '../../core/api';
 import { BILL_VIEWS } from '../../shell/nav';
 import { Button, Card, Empty, Notice, Skeleton } from '../../ui';
 import { BillDialog } from './bill-dialog';
@@ -16,6 +17,7 @@ import { HeaderAction } from '../../shell/header-action';
 @Component({
   selector: 'app-bills-section',
   imports: [
+    Failure,
     Header,
     HeaderAction,
     ScreenSettings,
@@ -58,14 +60,14 @@ import { HeaderAction } from '../../shell/header-action';
       @if (store.message()) {
         <ui-notice kind="success">{{ store.message() }}</ui-notice>
       }
-      @if (store.overview.error(); as e) {
-        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      @if (store.overview.error()) {
+        <app-failure [of]="store.overview" />
       }
       @if (store.data()) {
         @if (store.empty()) {
           <ui-card>
             <ui-empty
-              icon="receipt"
+              scene="payments"
               [heading]="'bills.none' | transloco"
               [text]="canImport() ? ('bills.noneText' | transloco) : ''"
             >
@@ -113,7 +115,6 @@ import { HeaderAction } from '../../shell/header-action';
 export class BillsSection {
   protected readonly store = inject(BillsStore);
   protected readonly canImport = inject(Auth).canImport;
-  protected readonly errorText = errorText;
   protected readonly views = BILL_VIEWS;
   private readonly accounts = get<{ id: number; name: string; level: string }[]>(() => ({
     url: 'bank/accounts',

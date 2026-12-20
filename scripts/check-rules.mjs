@@ -40,6 +40,11 @@ const RULES = [
     say: 'a colour is a variable from styles.css (docs/design.md)',
   },
   {
+    pattern: /<svg|\p{Extended_Pictographic}/u,
+    where: /^apps\/web\/src\/app\/(?!ui\/|features\/welcome\/welcome\.page\.html)/,
+    say: 'icons and pictures are drawn by hand in ui/drawing: ui-icon, ui-scene, ui-picture',
+  },
+  {
     pattern: /\bHttpClient\b/,
     where: /^apps\/web\/src\/app\/(?!core\/api\.ts|app\.config\.ts)/,
     say: 'read through get/getPage and write through Api',

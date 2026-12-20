@@ -87,6 +87,8 @@ Yahoo gives prices converted to today's shares, and a broker file has numbers of
 
 ## No price
 
+Quotes are fetched from 45 days before the first trade on the server, as far back as the charts of a share and of a trade look (`LEAD_DAYS`). So a chart starts by the trades of the home alone and does not tell that somebody else had the share earlier.
+
 The price of the last trade is used and the share is marked. Another symbol can be set with "Fix the price source".
 
 ## Periods of profit and loss

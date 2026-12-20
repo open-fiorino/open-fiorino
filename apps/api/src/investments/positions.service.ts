@@ -1,3 +1,4 @@
+import { LEAD_DAYS } from '../prices/price-sync.service.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Access, type Member, type Scope } from '../common/access.js';
 import { addDays, DAY_MS, today } from '../common/dates.js';
@@ -49,9 +50,6 @@ type ListedOperation = Pick<
 >;
 
 type Data = Awaited<ReturnType<InvestmentsService['load']>>;
-
-/** Days of quotes shown before a trade, so the reader sees what led to it. */
-const LEAD_DAYS = 45;
 
 const pct = (part: number, whole: number) => (whole > 0 ? round(part / whole, 4) : null);
 

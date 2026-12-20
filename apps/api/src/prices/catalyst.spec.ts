@@ -50,6 +50,7 @@ describe('CatalystPrices', () => {
     expect(h!.prices).toEqual([{ date: '2026-03-02', close: 100.5 }]);
     expect(asked).toHaveLength(1);
     expect(decodeURIComponent(asked[0])).toContain(`"isin":"${ISIN}"`);
+    expect(decodeURIComponent(asked[0])).toContain('"from":"2026-03-02"');
   });
   it('finds the ISIN on the page of the bond once', async () => {
     const asked = net(`<td>PLPKN0000019</td><td>${ISIN}</td>`);

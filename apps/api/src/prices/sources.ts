@@ -148,7 +148,8 @@ export class YahooPrices extends PriceSource {
   }
 
   async history(symbol: string, from: string): Promise<History | null> {
-    const p1 = Math.floor(Date.parse(`${from}T00:00:00Z`) / 1000) - 10 * DAY;
+    // A day earlier: where the exchange opens before midnight in UTC, a session starts the day before.
+    const p1 = Math.floor(Date.parse(`${from}T00:00:00Z`) / 1000) - DAY;
     const p2 = Math.floor(Date.now() / 1000) + DAY;
     const { status, body } = await this.chart(symbol, p1, p2, '1d');
     const r = body?.chart?.result?.[0];
@@ -224,8 +225,7 @@ export class CatalystPrices extends PriceSource {
     const name = catalystName(symbol);
     const id = name && (cleanIsin(isin) ?? (await this.isinOf(name)));
     if (!id) return null;
-    const start = day(Date.parse(`${from}T00:00:00Z`) - 10 * DAY * 1000);
-    const req = JSON.stringify([{ isin: id, mode: 'RANGE', from: start, to: day(Date.now()) }]);
+    const req = JSON.stringify([{ isin: id, mode: 'RANGE', from, to: day(Date.now()) }]);
     const { status, body } = await getJson<GpwChart[]>(
       `https://www.gpw.pl/chart-json.php?req=${encodeURIComponent(req)}`,
       AGENT,

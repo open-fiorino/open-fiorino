@@ -72,6 +72,14 @@ describe('price and rate sources', () => {
       ]);
     });
 
+    it('asks from the day it is told, so the days before a trade are in it', async () => {
+      const get = serve(() => new Response(JSON.stringify(daily)));
+      vi.stubGlobal('fetch', get);
+      await new YahooPrices().history('VWCE.DE', '2026-11-02');
+      const asked = Number(new URL(get.mock.calls[0]![0]).searchParams.get('period1'));
+      expect(asked).toBeLessThanOrEqual(Date.parse('2026-11-02') / 1000);
+    });
+
     it('stays empty when hourly quotes are refused', async () => {
       vi.stubGlobal(
         'fetch',

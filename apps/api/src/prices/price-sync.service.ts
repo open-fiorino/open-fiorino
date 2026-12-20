@@ -10,6 +10,11 @@ import { logLine } from '../common/log.js';
 import { tr } from '../i18n/texts.js';
 
 const HOURS = 3_600_000;
+/**
+ * Days of quotes before a trade: what charts show of the time that led to it, and so how far back quotes are fetched.
+ * With fewer, a longer chart would tell that somebody else on the server had the share earlier.
+ */
+export const LEAD_DAYS = 45;
 
 /** The fund the portfolio is compared with when the household has not picked one. */
 export const DEFAULT_BENCHMARK = 'VWCE.DE';
@@ -95,9 +100,9 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   private async pass() {
     const due = await this.db.query<Due>(
       `WITH traded AS (${firstUses(TRADES)}), used AS (
-         SELECT id, "from"::date AS "from" FROM traded
+         SELECT id, "from"::date - ${LEAD_DAYS} AS "from" FROM traded
          UNION ALL
-         SELECT b.id, (SELECT min("from")::date FROM traded) FROM (${BENCHMARKS}) b
+         SELECT b.id, (SELECT min("from")::date - ${LEAD_DAYS} FROM traded) FROM (${BENCHMARKS}) b
        )
        SELECT i.id, i.symbol, i.yahoo_symbol AS yahoo, min(u."from") AS "from", i.isin
        FROM instruments i JOIN used u ON u.id = i.id AND u."from" IS NOT NULL
@@ -201,7 +206,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
          SELECT a.currency, f.time AS d FROM broker_accounts a
          CROSS JOIN LATERAL (SELECT o.time FROM broker_ops o WHERE o.account_id = a.id ORDER BY o.time LIMIT 1) f
        )
-       SELECT currency, min(d)::date AS "from" FROM (
+       SELECT currency, min(d)::date - ${LEAD_DAYS} AS "from" FROM (
          SELECT i.currency, u."from" AS d FROM (${firstUses('true')}) u JOIN instruments i ON i.id = u.id
          UNION ALL
          -- Prices borrowed from an instrument without a currency: a home counts in that of its own one.

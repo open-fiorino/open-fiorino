@@ -41,6 +41,7 @@ const DIALOGS: [view: string, opener: Opener][] = [
   ['/investments/operations', header('Dodaj transakcję')],
   ['/investments/operations', /^Wpłata/],
   ['/investments', 'Ustal cel'],
+
   ['/investments/assets?view=mix', 'Ustal plan'],
   ['/investments/assets?view=mix', 'Klasy i regiony'],
   ['/settings/account', /^Usuń konto/],

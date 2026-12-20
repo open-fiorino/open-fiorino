@@ -516,7 +516,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
                                 "
                                 (click)="removeEvent(e)"
                               >
-                                <ui-icon name="trash" [size]="16" />{{ 'loans.remove' | transloco }}
+                                <ui-icon name="trash" [size]="16" />{{ 'common.remove' | transloco }}
                               </button>
                             }
                           </td>

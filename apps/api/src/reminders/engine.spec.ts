@@ -7,6 +7,7 @@ import {
   ownReminder,
   paymentReminders,
   pitReminder,
+  priceReminders,
   rateReminders,
   type Reminder,
   statementReminders,
@@ -156,5 +157,38 @@ describe('rateReminders', () => {
       link: '/loans/4',
       text: 'Kredyt Dom: stałe oprocentowanie do 1 marca 2027',
     });
+  });
+});
+
+describe('priceReminders', () => {
+  const alert = {
+    id: 7,
+    instrumentId: 3,
+    name: 'Spółka',
+    direction: 'above' as const,
+    price: 100,
+    currency: 'PLN',
+    firedOn: '2026-12-23',
+    firedClose: 101.5,
+  };
+
+  it('says the close, its day and the price waited for, until closed', () => {
+    const [r] = priceReminders([alert], '2026-12-24');
+    expect(r).toMatchObject({
+      key: 'price:7',
+      from: '2026-12-23',
+      until: null,
+      link: '/investments/assets/3',
+    });
+    expect(r!.text).toBe('Spółka: kurs 101,50 zł (23 grudnia), czekasz na co najmniej 100,00 zł');
+  });
+
+  it('keeps the currency of the quotes and small prices, and zloty when it is not known', () => {
+    const text = (a: object) =>
+      priceReminders([{ ...alert, direction: 'below', ...a }], '2027-01-02')[0]!.text;
+    expect(text({ currency: 'USD', price: 0.0125, firedClose: 0.01 })).toBe(
+      'Spółka: kurs 0,01 USD (23 grudnia 2026), czekasz na najwyżej 0,0125 USD',
+    );
+    expect(text({ currency: null })).toContain('100,00 zł');
   });
 });

@@ -32,6 +32,7 @@ import {
   Table,
   TimeChart,
 } from '../../ui';
+import { AlertsCard } from './alerts-card';
 import {
   bondEarly,
   markerOf,
@@ -53,6 +54,7 @@ import { tr } from '../../core/i18n';
 @Component({
   selector: 'app-asset-page',
   imports: [
+    AlertsCard,
     Failure,
     SortHead,
     TranslocoPipe,
@@ -158,6 +160,10 @@ import { tr } from '../../core/i18n';
         </ui-card>
       } @else {
         <app-result-chart [instrument]="instrument()" />
+      }
+
+      @if (h() && !h()!.bond) {
+        <app-alerts-card [instrument]="instrument()" />
       }
 
       @if (d.lots.length) {

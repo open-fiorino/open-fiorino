@@ -20,11 +20,23 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 | Envelope over plan | when its spending exceeds the plan (envelopes method) | end of the month or a top-up | saving |
 | Loan installments | 3 days before | the date | debts |
 | End of a fixed rate | 60 days before the end of the period | the end | debts |
+| Price alert | the day of the first daily close at or past the price | closing | investing |
 | Old statements | the day the newest statement is over 30 days old | closing or a new statement | saving |
 
 - Each kind is turned off on the screen it is about, behind the "Ustawienia" button in its heading. Everyone sets their own, also those who only look. A pillar that is off gives no reminders.
 - Payments and statements take only accounts the person sees in full.
 - On Taxes, "Remind me" saves your own reminder 3 days before a date (today at the earliest); "Undo" removes it.
+
+## Price alerts
+
+On the screen of a share a person sets a price "at least" or "at most", in the currency of its quotes (`investments/alerts.service.ts`).
+
+- Only daily closes count, from the day after the alert was made. Prices already past the limit are refused.
+- An alert fires once, on the first such close, also when that close is fetched late. The day and the close are kept then, so later corrections of quotes change nothing, and closing the reminder ends it for good.
+- After a split the price follows the closes: 100 becomes 10 after 1 into 10.
+- They belong to one person: nobody else at home sees them, and each role has its own. An alert of a share that the person no longer sees does not show, and it waits. At most 100 a person.
+- A share without a close for more than 10 days says that the alert waits for prices. Treasury bonds have no quotes, so no alerts.
+- They are in the data download and go with a person who moves to another home.
 
 ## Help
 
@@ -37,6 +49,6 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 - `GET /api/reminders?day=YYYY-MM-DD`: `due` (today's), `own`, `off` (kinds turned off).
 - `POST /api/reminders` (`title`, `day`, optionally `source`, such as `term:2026-12-31`, one per person), `DELETE /api/reminders/:id`.
 - `POST /api/reminders/snooze` (`key`, `day`), `POST /api/reminders/close` (`key`), `PUT /api/reminders/kinds` (`off`).
-- The key of a reminder from data says what it is about: `ike:2026`, `pit:2026`, `bill:3:2026-12-24`, `loan:2:2026-12-25`, `statement:5:2026-10-02`; your own are `own:<id>`.
+- The key of a reminder from data says what it is about: `ike:2026`, `pit:2026`, `bill:3:2026-12-24`, `loan:2:2026-12-25`, `statement:5:2026-10-02`, `price:7`; your own are `own:<id>`.
 
 In the menu a bell with a number stands by the section the reminders belong to. Its hint holds their words; a click leads to the screen of a single reminder or lists several, and the number goes away (`POST /api/reminders/seen`). The dashboard keeps them until they are put off or closed.

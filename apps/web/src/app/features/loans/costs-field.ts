@@ -80,7 +80,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
           [attr.aria-label]="'loans.removeCost' | transloco: { n: $index + 1 }"
           (click)="remove($index)"
         >
-          <ui-icon name="trash" [size]="16" />{{ 'loans.remove' | transloco }}
+          <ui-icon name="trash" [size]="16" />{{ 'common.remove' | transloco }}
         </button>
       </div>
     }

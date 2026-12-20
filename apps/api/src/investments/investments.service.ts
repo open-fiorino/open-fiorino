@@ -162,7 +162,8 @@ export function byInstrument(holdings: EngineResult['holdings']) {
   }
   return out;
 }
-const STALE_DAYS = 10;
+/** A share without a close for longer than this has no current price. */
+export const STALE_DAYS = 10;
 /** NBP has no table on free days, so rates a few days old are still the current ones. */
 const FX_FRESH_DAYS = 5;
 

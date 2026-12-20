@@ -2,7 +2,17 @@ import { addDays, monthEnd } from '../common/dates.js';
 import type { FeatureId } from '../layout/engine.js';
 import { tr } from '../i18n/texts.js';
 
-export const KINDS = ['own', 'ike', 'pit', 'payment', 'statement', 'envelope', 'loan', 'rate'] as const;
+export const KINDS = [
+  'own',
+  'ike',
+  'pit',
+  'payment',
+  'statement',
+  'envelope',
+  'loan',
+  'rate',
+  'price',
+] as const;
 export type ReminderKind = (typeof KINDS)[number];
 
 /** Days before the end of the year when the IKE and IKZE reminder shows. */
@@ -197,6 +207,39 @@ export function rateReminders(
     until: l.fixedUntil,
     feature: 'loans' as const,
     link: `/loans/${l.id}`,
+    action: tr('reminders.see'),
+  }));
+}
+
+/** A share whose daily close reached the price the person waits for, until closed. */
+export function priceReminders(
+  alerts: {
+    id: number;
+    instrumentId: number;
+    name: string;
+    direction: 'above' | 'below';
+    price: number;
+    currency: string | null;
+    firedOn: string;
+    firedClose: number;
+  }[],
+  day: string,
+): Reminder[] {
+  const text = (x: number, currency: string | null) =>
+    `${new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(x)} ${!currency || currency === 'PLN' ? tr('reminders.currency') : currency}`;
+  return alerts.map((a) => ({
+    key: `price:${a.id}`,
+    kind: 'price' as const,
+    text: tr(a.direction === 'above' ? 'reminders.priceAbove' : 'reminders.priceBelow', {
+      name: a.name,
+      close: text(a.firedClose, a.currency),
+      price: text(a.price, a.currency),
+      on: dayText(a.firedOn, day),
+    }),
+    from: a.firedOn,
+    until: null,
+    feature: 'investing' as const,
+    link: `/investments/assets/${a.instrumentId}`,
     action: tr('reminders.see'),
   }));
 }

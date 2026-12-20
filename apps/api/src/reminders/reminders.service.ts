@@ -7,6 +7,7 @@ import { day } from '../common/zod.js';
 import { OLD_STATEMENT_DAYS } from '../dashboard/engine.js';
 import { Db } from '../db/db.service.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
+import { AlertsService } from '../investments/alerts.service.js';
 import { LayoutService } from '../layout/layout.service.js';
 import { SavingsService } from '../savings/savings.service.js';
 import { rulesFor } from '../tax/rules.js';
@@ -20,6 +21,7 @@ import {
   PAYMENT_LEAD,
   paymentReminders,
   pitReminder,
+  priceReminders,
   rateReminders,
   type ReminderKind,
   statementReminders,
@@ -51,7 +53,7 @@ export interface OwnRow {
 
 /**
  * Reminders of one person: written by them, or made from their data (IKE and IKZE, the tax return, payments,
- * old statements, envelopes above plan, loans). They show on the dashboard and beside the menu; there is no mail and no push.
+ * old statements, envelopes above plan, loans, prices they wait for). They show on the dashboard and beside the menu; there is no mail and no push.
  */
 @Injectable()
 export class RemindersService {
@@ -62,6 +64,7 @@ export class RemindersService {
     private readonly bills: BillsService,
     private readonly envelopes: EnvelopesService,
     private readonly savings: SavingsService,
+    private readonly alerts: AlertsService,
   ) {}
 
   async list(m: Member, day = today()) {
@@ -176,7 +179,7 @@ export class RemindersService {
   /** Reminders made from the data the person sees, as the screens they lead to show it. */
   private async made(m: Member, day: string) {
     const scope = await this.access.scope(m);
-    const [wrappers, statements, events, month, methods, fixed] = await Promise.all([
+    const [wrappers, statements, events, month, methods, fixed, alerts] = await Promise.all([
       this.db.query<{ kind: 'ike' | 'ikze' }>(
         `SELECT DISTINCT wrapper AS kind FROM broker_accounts WHERE id = ANY($1::bigint[]) AND wrapper IN ('ike', 'ikze')`,
         [scope.own('broker')],
@@ -196,6 +199,7 @@ export class RemindersService {
          WHERE id = ANY($1::bigint[]) AND rate_type = 'periodic' AND fixed_until >= $2::date`,
         [scope.ids('loan'), day],
       ),
+      this.alerts.fired(scope),
     ]);
     const soon = events.filter((e) => e.date >= day && e.date <= addDays(day, PAYMENT_LEAD));
     return [
@@ -208,6 +212,7 @@ export class RemindersService {
       ...statementReminders(statements, day, OLD_STATEMENT_DAYS),
       ...(methods.budget === 'envelopes' ? envelopeReminders(month.envelopes, day) : []),
       ...rateReminders(fixed, day),
+      ...priceReminders(alerts, day),
     ].filter((r) => r !== null);
   }
 }

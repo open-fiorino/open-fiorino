@@ -6,6 +6,8 @@ import { ListParams, type ListQuery } from '../common/list.js';
 import { Once } from '../common/once.js';
 import { today } from '../common/dates.js';
 import { month, ValidBody, ValidQuery } from '../common/zod.js';
+import { EVERYONE, Roles } from '../common/access.js';
+import { AlertsService } from './alerts.service.js';
 import { ACCOUNT_TYPE_NAMES, ACCOUNT_TYPES, BROKER_IDS, BROKERS } from './brokers.js';
 import { GoalService } from './goal.service.js';
 import { InvestmentsService, MONEY, OPERATIONS } from './investments.service.js';
@@ -77,6 +79,13 @@ const NewGoal = z.object({
     .nullable(),
   yearly: z.number().min(0).max(30).default(0),
 });
+const NewAlert = z.object({
+  direction: z.enum(['above', 'below']),
+  price: z
+    .number(tr('common.giveAmount'))
+    .min(0.0001, tr('investments.priceAboveZero'))
+    .max(99_999_999, tr('common.amountTooLarge')),
+});
 const Benchmark = z.object({ yahooSymbol: PriceSymbol.shape.yahooSymbol });
 const Note = z.object({
   assetClass: z.enum(ASSET_CLASSES.filter((c) => c !== 'cash') as ['stock', 'fund', 'bond']).nullable(),
@@ -104,6 +113,7 @@ export class InvestmentsController {
     private readonly positions: PositionsService,
     private readonly payouts: PayoutsService,
     private readonly goals: GoalService,
+    private readonly alerts: AlertsService,
   ) {}
 
   @Get('mix')
@@ -145,6 +155,30 @@ export class InvestmentsController {
   @HttpCode(204)
   benchmark(@CurrentUser() user: User, @ValidBody(Benchmark) b: z.infer<typeof Benchmark>) {
     return this.mixes.setBenchmark(user, b.yahooSymbol);
+  }
+
+  /** Prices the person waits for. They are theirs alone, so every role has its own. */
+  @Get('instruments/:id/alerts')
+  priceAlerts(@CurrentUser() user: User, @Param('id', ParseIntPipe) instrumentId: number) {
+    return this.alerts.list(user, instrumentId);
+  }
+
+  @Post('instruments/:id/alerts')
+  @Once()
+  @Roles(...EVERYONE)
+  addAlert(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) instrumentId: number,
+    @ValidBody(NewAlert) b: z.infer<typeof NewAlert>,
+  ) {
+    return this.alerts.create(user, instrumentId, b);
+  }
+
+  @Delete('alerts/:id')
+  @Roles(...EVERYONE)
+  @HttpCode(204)
+  removeAlert(@CurrentUser() user: User, @Param('id', ParseIntPipe) alertId: number) {
+    return this.alerts.remove(user, alertId);
   }
 
   @Put('instruments/:id/note')

@@ -45,6 +45,7 @@ export type Table =
   | 'loan_events'
   | 'loans'
   | 'pdf_passwords'
+  | 'price_alerts'
   | 'reminders'
   | 'sessions'
   | 'users';
@@ -115,6 +116,12 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/investments/goal': at('household'),
   'PUT /api/investments/benchmark': at('household'),
   'PUT /api/investments/instruments/:id/note': at('household', { values: { id: '1' } }),
+  'GET /api/investments/instruments/:id/alerts': at('self', { values: { id: '1' } }),
+  'POST /api/investments/instruments/:id/alerts': personal({
+    values: { id: '1' },
+    body: { direction: 'above', price: 1 },
+  }),
+  'DELETE /api/investments/alerts/:id': personal({ ids: { id: 'price_alerts' } }),
   'GET /api/investments/income': at('accounts'),
   'GET /api/investments/income/year': at('accounts'),
   'GET /api/investments/costs': at('accounts'),

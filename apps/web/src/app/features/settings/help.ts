@@ -45,6 +45,10 @@ export const HELP: Question[] = [
     a: tr('settings.helpNoReminderA'),
   },
   {
+    q: tr('settings.helpAlertsQ'),
+    a: tr('settings.helpAlertsA'),
+  },
+  {
     q: tr('settings.helpTaxQ'),
     a: tr('settings.helpTaxA'),
   },

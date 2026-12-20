@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { Failure } from '../../core/failure';
 import { Auth } from '../../core/auth';
 import { Features } from '../../core/features';
+import type { ReminderKind } from '../../core/reminders';
 import { ScreenSettings } from '../settings/screen-settings';
 import { INVESTMENTS } from '../../shell/nav';
 import { Button, Card, day, Empty, Notice, Segmented, Skeleton } from '../../ui';
@@ -62,7 +63,7 @@ import { HeaderAction } from '../../shell/header-action';
         @if (canImport()) {
           <a appMain icon="import" [label]="'investments.uploadFile' | transloco" routerLink="/import"></a>
         }
-        @if (limits()) {
+        @if (remindersHere().length) {
           <button
             appMore
             icon="gear"
@@ -86,7 +87,7 @@ import { HeaderAction } from '../../shell/header-action';
           </div>
         }
       </app-header>
-      <app-screen-settings #settings [screen]="'shell.accountsAndLimits' | transloco" [reminders]="['ike']" />
+      <app-screen-settings #settings [screen]="title()" [reminders]="remindersHere()" />
 
       @if (unsure()) {
         <ui-notice>
@@ -200,10 +201,11 @@ export class InvestmentsSection {
     return [];
   });
   private readonly features = inject(Features);
-  /** The limits have a reminder of their own. */
-  protected readonly limits = computed(
-    () => this.features.on('tax') && this.url().startsWith('/investments/accounts'),
-  );
+  /** Kinds of reminders the open screen is about: the limits, and the alerts of one share. */
+  protected readonly remindersHere = computed<ReminderKind[]>(() => {
+    if (this.features.on('tax') && this.url().startsWith('/investments/accounts')) return ['ike'];
+    return /^\/investments\/assets\/\d/.test(this.url()) ? ['price'] : [];
+  });
   protected readonly currencies = MONEY;
   /** Names of accounts whose kind nobody set yet; they count as regular ones. */
   protected readonly unsure = computed(() => {

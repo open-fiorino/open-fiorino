@@ -43,6 +43,7 @@ const OWN: Record<Table, string> = {
   loan_events: 'loan_id IN (SELECT id FROM loans WHERE household_id = $2)',
   loans: 'household_id = $2',
   pdf_passwords: 'user_id = $1',
+  price_alerts: 'user_id = $1',
   reminders: 'user_id = $1',
   sessions: 'user_id = $1',
   users: 'id = $1',
@@ -72,6 +73,18 @@ export async function seedHome(page: Page, mark = 'Przykład', amount = 1000): P
   await r.post('/api/imports/broker', {
     multipart: { file: { name: 'historia.csv', mimeType: 'text/csv', buffer: Buffer.from(bossa) } },
   });
+
+  const { holdings } = await call<{ holdings: { symbol: string; instrumentId: number }[] }>(
+    r,
+    'GET',
+    '/api/investments/portfolio',
+  );
+  await call(
+    r,
+    'POST',
+    `/api/investments/instruments/${holdings.find((h) => h.symbol === 'CDR.PL')!.instrumentId}/alerts`,
+    { direction: 'above', price: 54_321 },
+  );
 
   const statement = mbankFile(
     [

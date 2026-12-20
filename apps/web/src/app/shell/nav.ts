@@ -40,7 +40,6 @@ export const INVESTMENTS = [
   { path: '/investments/results', label: tr('shell.results') },
   { path: '/investments/income', label: tr('investments.income') },
   { path: '/investments/costs', label: tr('investments.costsWord') },
-  { path: '/investments/mix', label: tr('shell.mix') },
   { path: '/investments/accounts', label: tr('shell.brokerAccounts') },
 ];
 

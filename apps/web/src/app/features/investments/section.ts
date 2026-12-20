@@ -14,7 +14,7 @@ import { MONEY } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
-import { Header } from '../../shell/header';
+import { Header, type View } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 
 /** Frame of the section: its title and picked accounts, and the windows any of its screens may open. */
@@ -41,7 +41,11 @@ import { HeaderAction } from '../../shell/header-action';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <app-header [heading]="title()" [lead]="'investments.asOf' | transloco: { today: today }">
+      <app-header
+        [heading]="title()"
+        [lead]="'investments.asOf' | transloco: { today: today }"
+        [views]="views()"
+      >
         @if (canWrite()) {
           <button
             appMore
@@ -160,6 +164,23 @@ export class InvestmentsSection {
       INVESTMENTS.find((t) => this.url().split(/[?#]/)[0] === t.path)?.label ??
       tr('common.investments'),
   );
+  /** What was picked on a view goes along to the next one: a kind of assets, a year of results. */
+  protected readonly views = computed<View[]>(() => {
+    const path = this.url().split(/[?#]/)[0]!;
+    const { kind = null, year = null } = this.router.parseUrl(this.url()).queryParams;
+    if (path === '/investments/assets')
+      return [
+        { path, label: tr('common.list'), query: { view: null, kind } },
+        { path, label: tr('investments.map'), query: { view: 'map', kind } },
+        { path, label: tr('investments.mix'), query: { view: 'mix', kind } },
+      ];
+    if (path === '/investments/results')
+      return [
+        { path, label: tr('investments.gainAndLoss'), query: { view: null, year } },
+        { path, label: tr('investments.sold'), query: { view: 'sold', year } },
+      ];
+    return [];
+  });
   protected readonly currencies = MONEY;
   /** Names of accounts whose kind nobody set yet; they count as regular ones. */
   protected readonly unsure = computed(() =>

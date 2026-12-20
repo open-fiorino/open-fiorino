@@ -8,6 +8,9 @@ describe('currentAddress', () => {
     expect(currentAddress(['inwestycje', 'rachunki'], {})).toBe('/investments/accounts');
     expect(currentAddress(['rachunki', 'saldo'], {})).toBe('/bills');
     expect(currentAddress(['budzet', 'przeplywy'], { miesiac: '2026-01' })).toBe('/budget?month=2026-01');
+    expect(currentAddress(['inwestycje', 'sklad'], { konto: '3' })).toBe(
+      '/investments/assets?view=mix&account=3',
+    );
     expect(currentAddress(['skarbonki'], {})).toBe('/savings/jars');
     expect(currentAddress(['zaproszenie', 'a/b'], {})).toBe('/invite/a%2Fb');
   });

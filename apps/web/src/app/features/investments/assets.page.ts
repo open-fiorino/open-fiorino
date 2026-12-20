@@ -1,7 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { get, latest } from '../../core/api';
+import { errorText, get, latest } from '../../core/api';
 import { urlState } from '../../core/url-state';
-import { Card, day, type MapItem, money, MoneyPipe, Segmented, Sort, Stat, Stats, Treemap } from '../../ui';
+import {
+  Card,
+  day,
+  Empty,
+  type MapItem,
+  money,
+  MoneyPipe,
+  Notice,
+  Segmented,
+  Skeleton,
+  Sort,
+  Stat,
+  Stats,
+  Treemap,
+} from '../../ui';
+import { MixCards } from './mix-cards';
 import { HoldingsTable } from './holdings-table';
 import { type AssetClass, CLASS_NAMES, type Holding, type Mix, ticker } from './model';
 import { InvestmentsStore } from './store';
@@ -16,64 +31,91 @@ const SORT_BY: Record<string, (h: Holding) => string | number | null> = {
   percent: (h) => (h.quantity > 0 ? h.shown.profitPct : null),
 };
 
-/** Everything owned now, as a list or as a map of sizes and changes, with the free cash. */
+/** Everything owned now with the free cash: a list, a map of sizes and changes, or what it is made of. */
 @Component({
   selector: 'app-assets-page',
-  imports: [TranslocoPipe, Card, HoldingsTable, MoneyPipe, Segmented, Stat, Stats, Treemap],
+  imports: [
+    TranslocoPipe,
+    Card,
+    Empty,
+    HoldingsTable,
+    MixCards,
+    MoneyPipe,
+    Notice,
+    Segmented,
+    Skeleton,
+    Stat,
+    Stats,
+    Treemap,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ui-card [tint]="true">
-      <ui-stats>
-        <ui-stat [label]="'common.total' | transloco" [note]="count()">{{
-          total() | money: '' : store.unit()
-        }}</ui-stat>
-        @for (c of classes(); track c.key) {
-          <ui-stat [label]="c.label" [note]="c.note">{{ c.value | money: '' : store.unit() }}</ui-stat>
+    @if (view() === 'mix') {
+      @if (mixes.error(); as e) {
+        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      } @else if (mix(); as m) {
+        @if (m.total > 0) {
+          <app-mix-cards [mix]="m" (changed)="store.reload()" />
+        } @else {
+          <ui-card>
+            <ui-empty
+              small
+              icon="scale"
+              [heading]="'investments.nothingToSplit' | transloco"
+              [text]="'investments.nothingToSplitText' | transloco"
+            />
+          </ui-card>
         }
-      </ui-stats>
-    </ui-card>
-
-    <ui-card [heading]="'investments.whatIsHeld' | transloco" [lead]="priced()">
-      <ui-segmented
-        uiCardActions
-        [label]="'common.view' | transloco"
-        [options]="views"
-        [value]="view()"
-        (valueChange)="go({ view: $event })"
-      />
-      <div class="controls">
-        @if (filters().length > 2) {
-          <ui-segmented
-            [label]="'common.kind' | transloco"
-            [options]="filters()"
-            [value]="kind()"
-            (valueChange)="go({ kind: $event })"
-          />
-        }
-        @if (view() === 'map') {
-          <ui-segmented
-            [label]="'investments.color' | transloco"
-            [options]="colors"
-            [value]="color()"
-            (valueChange)="go({ color: $event })"
-          />
-        }
-      </div>
-      @if (view() === 'list') {
-        <app-holdings-table [holdings]="shown()" [sort]="sort" (fix)="store.fixing.set($event)" />
       } @else {
-        <ui-treemap
-          [label]="'investments.portfolioMap' | transloco"
-          [items]="map()"
-          [full]="color() === 'session' ? 0.03 : 0.3"
-          [query]="store.scope()"
-        />
-        <p class="meta">
-          {{ 'investments.mapExplained' | transloco }}
-        </p>
+        <ui-card><ui-skeleton [block]="260" /></ui-card>
       }
-    </ui-card>
+    } @else {
+      <ui-card [tint]="true">
+        <ui-stats>
+          <ui-stat [label]="'common.total' | transloco" [note]="count()">{{
+            total() | money: '' : store.unit()
+          }}</ui-stat>
+          @for (c of classes(); track c.key) {
+            <ui-stat [label]="c.label" [note]="c.note">{{ c.value | money: '' : store.unit() }}</ui-stat>
+          }
+        </ui-stats>
+      </ui-card>
+
+      <ui-card [heading]="'investments.whatIsHeld' | transloco" [lead]="priced()">
+        <div class="controls">
+          @if (filters().length > 2) {
+            <ui-segmented
+              [label]="'common.kind' | transloco"
+              [options]="filters()"
+              [value]="kind()"
+              (valueChange)="go({ kind: $event })"
+            />
+          }
+          @if (view() === 'map') {
+            <ui-segmented
+              [label]="'investments.color' | transloco"
+              [options]="colors"
+              [value]="color()"
+              (valueChange)="go({ color: $event })"
+            />
+          }
+        </div>
+        @if (view() === 'list') {
+          <app-holdings-table [holdings]="shown()" [sort]="sort" (fix)="store.fixing.set($event)" />
+        } @else {
+          <ui-treemap
+            [label]="'investments.portfolioMap' | transloco"
+            [items]="map()"
+            [full]="color() === 'session' ? 0.03 : 0.3"
+            [query]="store.scope()"
+          />
+          <p class="meta">
+            {{ 'investments.mapExplained' | transloco }}
+          </p>
+        }
+      </ui-card>
+    }
   `,
   styles: `
     .controls {
@@ -87,16 +129,16 @@ const SORT_BY: Record<string, (h: Holding) => string | number | null> = {
 })
 export class AssetsPage {
   protected readonly store = inject(InvestmentsStore);
-  protected readonly views = [
-    { value: 'list' as const, label: tr('common.list') },
-    { value: 'map' as const, label: tr('investments.map') },
-  ];
+  protected readonly errorText = errorText;
   protected readonly colors = [
     { value: 'session' as const, label: tr('investments.lastSession') },
     { value: 'result' as const, label: tr('investments.sinceBuy') },
   ];
   private readonly url = urlState({ view: 'list', kind: '', order: '-value', color: 'session' });
-  protected readonly view = computed(() => (this.url().view === 'map' ? 'map' : 'list'));
+  protected readonly view = computed(() => {
+    const { view } = this.url();
+    return view === 'map' || view === 'mix' ? view : 'list';
+  });
   protected readonly color = computed(() => (this.url().color === 'result' ? 'result' : 'session'));
   protected readonly sort = new Sort('-value', {
     get: () => this.url().order,
@@ -104,14 +146,14 @@ export class AssetsPage {
   });
   protected readonly kind = computed(() => this.url().kind);
 
-  private readonly mixes = get<Mix>(() => {
+  protected readonly mixes = get<Mix>(() => {
     this.store.version();
     return {
       url: 'investments/mix',
       query: { account: this.store.account(), type: this.store.type(), money: this.store.money() },
     };
   });
-  private readonly mix = latest(this.mixes);
+  protected readonly mix = latest(this.mixes);
   private readonly classOf = computed(
     () => new Map<number, AssetClass>(this.mix()?.instruments.map((i) => [i.instrumentId, i.assetClass])),
   );

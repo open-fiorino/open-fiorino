@@ -55,7 +55,8 @@ test('shares add up to 100% and a fund without a region shows as unknown', async
   expect(cash.target).toBe(60);
   expect(cash.deviation).toBeCloseTo(cash.share * 100 - 60, 1);
 
-  await page.goto('/investments/mix');
+  await page.goto('/investments/mix?wrapper=regular');
+  await expect(page).toHaveURL(/\/investments\/assets\?wrapper=regular&view=mix$/);
   const regions = page.getByRole('list', { name: 'Regiony' });
   await expect(regions.getByText('nieznany')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Skład portfela' }).getByText('Gotówka')).toBeVisible();

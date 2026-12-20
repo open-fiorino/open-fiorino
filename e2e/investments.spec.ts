@@ -6,6 +6,7 @@ import {
   signUp,
   upload,
   uploadBank,
+  viewLink,
   xtbFile,
 } from './helpers';
 
@@ -278,6 +279,9 @@ test('a sale with profit is listed also when the share was bought again @phone',
   await page.goto('/investments/assets');
   await expect(page.getByRole('row', { name: /AAA/ })).toBeVisible();
   await page.goto('/investments/results');
+  await expect(page.getByTestId('months')).toBeVisible();
+  await expect(page.getByTestId('sales')).toHaveCount(0);
+  await viewLink(page, 'Sprzedane').click();
   const card = page.getByTestId('sales');
   await expect(card.getByRole('row').filter({ hasText: 'AAA' })).toHaveCount(2);
   await expect(card).toContainText('+266,00');
@@ -285,8 +289,21 @@ test('a sale with profit is listed also when the share was bought again @phone',
 
   await card.getByRole('button', { name: '2025', exact: true }).click();
   await expect(card.getByRole('row').filter({ hasText: 'AAA' })).toHaveCount(1);
-  await expect(page).toHaveURL(/sold=2025/);
+  await expect(page).toHaveURL(/view=sold&year=2025|year=2025&view=sold/);
   await noSidewaysScroll(page);
+
+  // The year goes along to the other view; one without sales says so.
+  await viewLink(page, 'Zysk i strata').click();
+  await expect(page.getByRole('heading', { name: 'Miesiąc po miesiącu 2025' })).toBeVisible();
+  await page.goto('/investments/results?view=sold&year=2024');
+  await expect(card).toContainText('W 2024 nic nie sprzedano.');
+  await card.getByText('Jak liczymy').click();
+  await expect(card.getByText(/po kursach NBP/)).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Zobacz podatki' })).toHaveCount(0);
+  await page.request.patch('/api/layout/features', { data: { tax: true } });
+  await page.reload();
+  await card.getByText('Jak liczymy').click();
+  await expect(card.getByRole('link', { name: 'Zobacz podatki' })).toHaveAttribute('href', '/tax');
 });
 
 test('each purchase and sale has a close look with what came of it @phone', async ({ page }) => {
@@ -348,8 +365,9 @@ test('assets as a sorted list and as a map', async ({ page }) => {
   await expect(rows.first()).toContainText('AAA');
   await page.getByRole('button', { name: 'Fundusze' }).click();
   await expect(rows).toHaveCount(1);
-  await page.getByRole('button', { name: 'Mapa' }).click();
+  await viewLink(page, 'Mapa').click();
   await expect(page).toHaveURL(/view=map/);
+  await expect(page.getByRole('button', { name: 'Fundusze' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('list', { name: 'Mapa portfela' }).getByRole('link', { name: /ETFW/ }).click();
   await expect(page).toHaveURL(/\/investments\/assets\/\d+$/);
 });

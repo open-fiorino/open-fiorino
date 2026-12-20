@@ -48,7 +48,6 @@ const PARAMS: Record<string, string> = {
   pytanie: 'question',
   rok: 'year',
   limity: 'limits',
-  sprzedane: 'sold',
   rozmowa: 'thread',
   rodzaj: 'kind',
   kolor: 'color',
@@ -81,7 +80,11 @@ const VALUES: Record<string, string> = {
 };
 
 /** Screens joined with another since. */
-const GONE: Record<string, string> = { '/bills/balance': '/bills', '/budget/flow': '/budget' };
+const GONE: Record<string, string> = {
+  '/bills/balance': '/bills',
+  '/budget/flow': '/budget',
+  '/investments/mix': '/investments/assets?view=mix',
+};
 
 /** Where an unknown address leads: the same screen under its present name, otherwise the start. */
 export function currentAddress(path: readonly string[], query: Params): string {
@@ -97,7 +100,7 @@ export function currentAddress(path: readonly string[], query: Params): string {
     }),
   ).toString();
   const now = `/${at.join('/')}`;
-  return `${GONE[now] ?? now}${params ? `?${params}` : ''}`;
+  return `${GONE[now] ?? now}${params ? `${now in GONE && GONE[now]!.includes('?') ? '&' : '?'}${params}` : ''}`;
 }
 
 /** `/tax?limits=2027` was the address of the limits while they were under taxes. */

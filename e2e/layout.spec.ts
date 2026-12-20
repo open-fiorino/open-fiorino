@@ -52,7 +52,6 @@ test('a new person who picks only investing sees just its screens @phone', async
       'Wyniki',
       'Dochód pasywny',
       'Koszty',
-      'Skład',
       'Rachunki maklerskie',
     ].sort(),
   );
@@ -139,7 +138,6 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
       'Wyniki',
       'Dochód pasywny',
       'Koszty',
-      'Skład',
       'Rachunki maklerskie',
     ].sort(),
   );

@@ -28,7 +28,7 @@ import { tr } from '../../core/i18n';
 
 const ROWS = 5;
 
-/** What came of it all: month by month, year by year, the best and the worst, and every finished sale. */
+/** What came of it all: month by month, year by year, the best and the worst; the second view has every finished sale. */
 @Component({
   selector: 'app-results-page',
   imports: [
@@ -48,10 +48,11 @@ const ROWS = 5;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    @if (series.error(); as e) {
+    @if (url().view === 'sold') {
+      <app-sales-card />
+    } @else if (series.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
-    }
-    @if (s(); as s) {
+    } @else if (s(); as s) {
       <ui-card
         class="wide-title"
         [heading]="'investments.monthByMonthOf' | transloco: { year: year() }"
@@ -64,7 +65,7 @@ const ROWS = 5;
             [label]="'common.year' | transloco"
             [options]="yearOptions()"
             [value]="year()"
-            (valueChange)="url.set({ year: $event })"
+            (valueChange)="pickYear($event)"
           />
         }
         <ui-bar-chart
@@ -93,8 +94,6 @@ const ROWS = 5;
           </ui-card>
         }
       </div>
-
-      <app-sales-card [account]="store.account()" [accountType]="store.type()" [version]="store.version()" />
 
       <ui-card [heading]="'investments.yearByYear' | transloco">
         <ui-table class="compact">
@@ -151,7 +150,7 @@ const ROWS = 5;
           <app-periods-list [periods]="s.periods.total" [currency]="s.currency" (show)="show($event)" />
         </ui-card>
       }
-    } @else if (!series.error()) {
+    } @else {
       <ui-card><ui-skeleton [block]="320" /></ui-card>
     }
   `,
@@ -187,7 +186,10 @@ export class ResultsPage {
     return s ? byYear(s, 'total') : [];
   });
 
-  protected readonly url = urlState({ year: '' });
+  protected readonly url = urlState({ year: '', view: '' });
+  protected pickYear(year: string) {
+    this.url.update((u) => ({ ...u, year }));
+  }
   protected readonly yearOptions = computed(() =>
     this.years()
       .map((y) => ({ value: y.year, label: y.year }))

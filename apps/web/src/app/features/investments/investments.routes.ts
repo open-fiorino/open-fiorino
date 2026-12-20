@@ -52,10 +52,14 @@ export const routes: Routes = [
         title: tr('investments.costsWord'),
         loadComponent: () => import('./costs.page').then((m) => m.CostsPage),
       },
+      // The mix was a screen of its own before it became a view of the assets.
       {
         path: 'mix',
-        title: tr('investments.mixTitle'),
-        loadComponent: () => import('./mix.page').then((m) => m.MixPage),
+        pathMatch: 'full',
+        redirectTo: ({ queryParams }) =>
+          inject(Router).createUrlTree(['/investments/assets'], {
+            queryParams: { ...queryParams, view: 'mix' },
+          }),
       },
       {
         path: 'accounts',

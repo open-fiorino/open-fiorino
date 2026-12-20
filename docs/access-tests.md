@@ -16,7 +16,14 @@ What the app promises is in [SECURITY.md](../SECURITY.md). This is how it is che
 
 - `access-map.spec.ts` reads routes from the decorators of controllers and tools from the MCP server. It fails when a route or a tool is missing from the map, when the map describes something that is not there, or when the decorators say something else.
 - `e2e/access-map.spec.ts` calls every route: without signing in (401), with an MCP token instead of a cookie and the other way round (401), as a role without the right (403), and with ids of another home (403 or 404, and the other row stays). MCP tools get foreign ids and give no foreign data back.
-- A new route or tool needs an entry in the map. Without it `npm test` fails.
+- `SENT_IDS` in the map names the table of every id in a query or body. `access-map.spec.ts` finds those ids in the schemas and fails when one is missing.
+- A new route, tool or id needs an entry in the map. Without it `npm test` fails.
+
+`e2e/strangers.spec.ts` puts two homes on one server and checks three things:
+
+1. **Nothing leaks in answers.** One home has a mark in every text a person can write. No GET route, CSV, download or reading MCP tool gives a mark to a stranger, who asks with own ids and with ids of that home. The same test checks that the marks reach the home itself.
+2. **No foreign id is taken.** Every request with ids works with own ones and is refused when one of them comes from the other home, whose data stay the same.
+3. **Shared tables are listed.** `SHARED` in the map holds the tables and columns that belong to no home. A new one fails the test until it is added there: nothing a person says may go to a shared table.
 
 ## Review of the whole app (December 2026)
 

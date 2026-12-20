@@ -21,7 +21,7 @@ export type RoleRule = 'default' | 'importers' | 'everyone' | 'owner' | 'adults'
  */
 export type Data = 'none' | 'self' | 'household' | 'accounts' | 'app';
 
-/** Tables whose ids appear in paths and tool arguments. */
+/** Tables whose ids appear in paths, queries, bodies and tool arguments. */
 export type Table =
   | 'api_tokens'
   | 'bank_accounts'
@@ -33,9 +33,11 @@ export type Table =
   | 'categories'
   | 'category_rules'
   | 'chat_threads'
+  | 'envelope_next_undo'
   | 'envelopes'
   | 'feedback'
   | 'imports'
+  | 'instruments'
   | 'invites'
   | 'jars'
   | 'leases'
@@ -368,4 +370,221 @@ export const TOOLS: Record<string, ToolAccess> = {
     ids: { loanId: 'loans' },
     args: { date: '2024-06-01', rate: 6 },
   }),
+};
+
+/** Gives an id of the caller's own row in a table. */
+export type OwnId = (table: Table) => number;
+
+export interface SentIds {
+  /** The table of every id in the query or body, by its place in it: `items[].categoryId`. */
+  fields: Record<string, Table>;
+  /**
+   * A request that works with the caller's own ids; the e2e test then changes one id at a time to a foreign one.
+   * Zero stands for another own row: a second person of the home or a second envelope.
+   */
+  body?: (own: OwnId) => unknown;
+  /** The body goes as a form with a file of a bank or a broker. */
+  file?: 'bank' | 'broker';
+}
+
+const VIEW = { account: 'broker_accounts', instrument: 'instruments' } as const;
+const MONEY = { account: 'broker_accounts' } as const;
+const TERMS = { payer: 'users', accountId: 'bank_accounts', envelopeId: 'envelopes' } as const;
+const loan = (own: OwnId) => ({
+  ...LOAN,
+  payer: own('users'),
+  accountId: own('bank_accounts'),
+  envelopeId: own('envelopes'),
+});
+/** A name not taken yet, so a refusal comes from the id and not from the name. */
+const fresh = () => `Próba ${Math.random().toString(36).slice(2)}`;
+const inMonth = { month: '2026-12' };
+
+/**
+ * Ids that travel outside the path. `access-map.spec.ts` finds them in the schemas (a whole number above zero without
+ * an upper limit) and fails when one is missing here.
+ */
+export const SENT_IDS: Record<string, SentIds> = {
+  'POST /api/auth/delete': {
+    fields: { successor: 'users' },
+    body: () => ({ password: 'correct-horse', successor: 0 }),
+  },
+  'POST /api/imports/broker': {
+    fields: { accountId: 'broker_accounts' },
+    file: 'broker',
+    body: (own) => ({ accountId: own('broker_accounts') }),
+  },
+  'GET /api/investments/mix': { fields: VIEW },
+  'GET /api/investments/income': { fields: MONEY },
+  'GET /api/investments/income/year': { fields: MONEY },
+  'GET /api/investments/costs': { fields: MONEY },
+  'GET /api/investments/sales': { fields: VIEW },
+  'GET /api/investments/portfolio': { fields: VIEW },
+  'GET /api/investments/series': { fields: VIEW },
+  'GET /api/investments/operations': { fields: VIEW },
+  'GET /api/investments/instruments/:id': { fields: VIEW },
+  'POST /api/investments/operations': {
+    fields: { accountId: 'broker_accounts' },
+    body: (own) => ({
+      accountId: own('broker_accounts'),
+      items: [{ type: 'deposit', date: '2024-01-04', amount: 1 }],
+    }),
+  },
+  'GET /api/bank/transactions': { fields: { account: 'bank_accounts', category: 'categories' } },
+  'GET /api/bank/transactions/totals': { fields: { account: 'bank_accounts', category: 'categories' } },
+  'POST /api/bank/transactions/bulk': {
+    fields: { 'ids[]': 'bank_tx', categoryId: 'categories' },
+    body: (own) => ({ ids: [own('bank_tx')], categoryId: own('categories') }),
+  },
+  'POST /api/bank/transactions/assign': {
+    fields: { 'items[].id': 'bank_tx', 'items[].categoryId': 'categories' },
+    body: (own) => ({ items: [{ id: own('bank_tx'), categoryId: own('categories') }] }),
+  },
+  'POST /api/bank/transactions': {
+    fields: { accountId: 'bank_accounts', categoryId: 'categories' },
+    body: (own) => ({
+      accountId: own('bank_accounts'),
+      categoryId: own('categories'),
+      date: '2024-02-02',
+      amount: -1,
+      description: 'Próba',
+    }),
+  },
+  'PATCH /api/bank/transactions/:id': {
+    fields: { categoryId: 'categories', 'split[].categoryId': 'categories' },
+    body: (own) => ({ categoryId: own('categories') }),
+  },
+  'POST /api/bank/preview': {
+    fields: { accountId: 'bank_accounts' },
+    file: 'bank',
+    body: (own) => ({ accountId: own('bank_accounts') }),
+  },
+  'POST /api/bank/import': {
+    fields: { accountId: 'bank_accounts' },
+    file: 'bank',
+    body: (own) => ({ accountId: own('bank_accounts') }),
+  },
+  'PUT /api/bank/transactions/:id/privacy': {
+    fields: { 'hiddenFrom[]': 'users' },
+    body: () => ({ hiddenFrom: [0], until: null }),
+  },
+  'PUT /api/bank/hide-rule': {
+    fields: { categoryId: 'categories', 'hiddenFrom[]': 'users' },
+    body: (own) => ({ on: true, categoryId: own('categories'), hiddenFrom: [0] }),
+  },
+  'POST /api/envelopes': {
+    fields: { 'categoryIds[]': 'categories', userId: 'users' },
+    body: (own) => ({
+      ...inMonth,
+      name: fresh(),
+      group: 'fixed',
+      plan: 1,
+      categoryIds: [own('categories')],
+      userId: own('users'),
+    }),
+  },
+  'POST /api/envelopes/start': {
+    fields: { 'items[].categoryId': 'categories' },
+    body: (own) => ({
+      month: '2027-03',
+      items: [{ categoryId: own('categories'), name: fresh(), group: 'fixed', plan: 1 }],
+    }),
+  },
+  'POST /api/envelopes/move': {
+    fields: { from: 'envelopes', to: 'envelopes' },
+    body: (own) => ({ ...inMonth, from: own('envelopes'), to: 0, amount: 1 }),
+  },
+  'POST /api/envelopes/cover': {
+    fields: { id: 'envelopes' },
+    body: (own) => ({ ...inMonth, id: own('envelopes'), amount: 1 }),
+  },
+  'POST /api/envelopes/uncover': {
+    fields: { 'moves[].id': 'envelopes' },
+    body: (own) => ({ ...inMonth, moves: [{ id: own('envelopes'), amount: 1 }] }),
+  },
+  'POST /api/envelopes/distribute': {
+    fields: { 'items[].id': 'envelopes' },
+    body: (own) => ({ ...inMonth, items: [{ id: own('envelopes'), amount: 1 }] }),
+  },
+  'POST /api/envelopes/next': {
+    fields: { 'plans[].id': 'envelopes' },
+    body: (own) => ({ ...inMonth, plans: [{ id: own('envelopes'), plan: 5 }], rest: 'keep' }),
+  },
+  'POST /api/envelopes/next/undo': {
+    fields: { id: 'envelope_next_undo' },
+    body: (own) => ({ id: own('envelope_next_undo') }),
+  },
+  'PATCH /api/envelopes/:id': {
+    fields: { 'categoryIds[]': 'categories', userId: 'users' },
+    body: (own) => ({ categoryIds: [own('categories')], userId: own('users') }),
+  },
+  'POST /api/loans': { fields: TERMS, body: loan },
+  'GET /api/loans/preview': { fields: TERMS },
+  'GET /api/loans/:id/preview': { fields: TERMS },
+  'PUT /api/loans/:id': { fields: TERMS, body: loan },
+  'POST /api/loans/:id/payments': {
+    fields: { txId: 'bank_tx' },
+    body: (own) => ({ txId: own('bank_tx') }),
+  },
+  'POST /api/savings/jars': {
+    fields: { userId: 'users' },
+    body: (own) => ({ name: fresh(), target: 10, monthly: 1, due: '2030-12', userId: own('users') }),
+  },
+  'PATCH /api/savings/jars/:id': { fields: { userId: 'users' }, body: (own) => ({ userId: own('users') }) },
+  'POST /api/chat/ask': {
+    fields: { threadId: 'chat_threads' },
+    body: (own) => ({ question: 'Ile wydałem?', threadId: own('chat_threads') }),
+  },
+  'POST /api/bills': {
+    fields: { accountId: 'bank_accounts', categoryId: 'categories', 'txIds[]': 'bank_tx' },
+    body: (own) => ({
+      name: fresh(),
+      amount: 1,
+      cycle: 'monthly',
+      anchor: '2027-01-10',
+      accountId: own('bank_accounts'),
+      categoryId: own('categories'),
+      txIds: [own('bank_tx')],
+    }),
+  },
+  'POST /api/businesses': {
+    fields: { accountId: 'bank_accounts' },
+    body: (own) => ({ ...FIRM, accountId: own('bank_accounts') }),
+  },
+  'PUT /api/businesses/:id': {
+    fields: { accountId: 'bank_accounts' },
+    body: () => ({ ...FIRM, accountId: null }),
+  },
+  'PUT /api/household/visibility': {
+    fields: { id: 'bank_accounts', userId: 'users' },
+    body: (own) => ({ kind: 'bank', id: own('bank_accounts'), userId: 0, level: 'balance' }),
+  },
+  'PUT /api/household/whose': { fields: { whose: 'users' }, body: (own) => ({ whose: own('users') }) },
+};
+
+/**
+ * Tables that belong to no home, with their columns: everyone on the server shares them, so nothing said by a person
+ * may go there. A new table or column fails `e2e/strangers.spec.ts` until it is written here.
+ */
+export const SHARED: Record<string, string[]> = {
+  fx_rates: ['currency', 'date', 'rate'],
+  instruments: [
+    'id',
+    'symbol',
+    'name',
+    'currency',
+    'yahoo_symbol',
+    'price_status',
+    'prices_from',
+    'synced_at',
+    'kind',
+    'isin',
+    'percent',
+  ],
+  isin_symbols: ['isin', 'symbol', 'checked_at'],
+  market_rates: ['kind', 'rate', 'month'],
+  migrations: ['name', 'applied_at'],
+  price_index: ['month', 'value'],
+  prices: ['instrument_id', 'date', 'close'],
+  splits: ['instrument_id', 'date', 'ratio'],
 };

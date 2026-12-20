@@ -3,17 +3,20 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { RequestMethod } from '@nestjs/common';
 import { describe, expect, test } from 'vitest';
+import { z, type ZodType } from 'zod';
 import { AppModule } from '../app.module.js';
 import type { User } from '../auth/auth.service.js';
 import { ADULTS, EVERYONE, IMPORTERS, type Role } from '../common/access.js';
 import { McpTools } from '../mcp/mcp-tools.service.js';
 import { ReadTools } from '../mcp/read-tools.js';
-import { type RoleRule, ROUTES, TOOLS } from './access-map.js';
+import { type RoleRule, ROUTES, SENT_IDS, TOOLS } from './access-map.js';
 
 interface Found {
   key: string;
   login: string;
   roles: string;
+  /** Places of ids in the query and body, read from their schemas. */
+  sends: string[];
 }
 
 const ROLE_RULES: [RoleRule, readonly Role[]][] = [
@@ -31,6 +34,39 @@ function roleRule(roles: readonly Role[] | undefined): string {
 
 const meta = <T>(key: string, ...on: object[]): T | undefined =>
   on.map((o) => Reflect.getMetadata(key, o) as T | undefined).find((v) => v !== undefined);
+
+type Json = {
+  type?: string;
+  exclusiveMinimum?: number;
+  maximum?: number;
+  properties?: Record<string, Json>;
+  items?: Json;
+} & Partial<Record<'anyOf' | 'oneOf' | 'allOf', Json[]>>;
+
+/** Fields that look like a row id: a whole number above zero without an upper limit. */
+function idFields(s: Json, at = ''): string[] {
+  const id =
+    s.type === 'integer' && s.exclusiveMinimum === 0 && (s.maximum ?? Infinity) >= Number.MAX_SAFE_INTEGER;
+  return [
+    ...(id ? [at] : []),
+    ...Object.entries(s.properties ?? {}).flatMap(([k, x]) => idFields(x, at ? `${at}.${k}` : k)),
+    ...(s.items ? idFields(s.items, `${at}[]`) : []),
+    ...[...(s.anyOf ?? []), ...(s.oneOf ?? []), ...(s.allOf ?? [])].flatMap((x) => idFields(x, at)),
+  ];
+}
+
+/** Ids in what `@ValidBody`, `@ValidQuery` and `@ListParams` of a method check. */
+function sentBy(controller: object, method: string): string[] {
+  const args = (Reflect.getMetadata('__routeArguments__', controller, method) ?? {}) as Record<
+    string,
+    { pipes?: { schema?: ZodType }[] }
+  >;
+  const schemas = Object.values(args).flatMap((a) => (a.pipes ?? []).flatMap((p) => p.schema ?? []));
+  const found = schemas.flatMap((s) =>
+    idFields(z.toJSONSchema(s, { io: 'input', unrepresentable: 'any' }) as Json),
+  );
+  return [...new Set(found)].sort();
+}
 
 /** Every route Nest would serve, read from the decorators of every controller of the app. */
 function routesOfApp(): Found[] {
@@ -52,6 +88,7 @@ function routesOfApp(): Found[] {
           key: `${method} /api/${base}${tail ? `/${tail}` : ''}`,
           login: meta<string>('auth', handler, controller) ?? 'session',
           roles: roleRule(meta<Role[]>('roles', handler, controller)),
+          sends: sentBy(controller, name),
         });
       }
     }
@@ -94,6 +131,15 @@ describe('access map of the API', () => {
         .map((p) => `${key} :${p}`),
     );
     expect(loose).toEqual([]);
+  });
+
+  test('every id in a query or body names its table', () => {
+    const sent = Object.fromEntries(app.filter((r) => r.sends.length).map((r) => [r.key, r.sends]));
+    const mapped = Object.fromEntries(
+      Object.entries(SENT_IDS).map(([key, s]) => [key, Object.keys(s.fields).sort()]),
+    );
+    expect(mapped, 'describe the ids in SENT_IDS of testing/access-map.ts').toEqual(sent);
+    expect(Object.keys(sent).length).toBeGreaterThan(30);
   });
 
   test('a route with stored data needs a login', () => {

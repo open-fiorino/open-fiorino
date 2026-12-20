@@ -1,0 +1,233 @@
+import { type APIRequestContext, type Browser, expect, test } from '@playwright/test';
+import {
+  ROUTES,
+  type RouteAccess,
+  SENT_IDS,
+  SHARED,
+  type Table,
+  TOOLS,
+} from '../apps/api/src/testing/access-map';
+import { apiToken, joinHousehold, mbankFile, mcp, signUp, sql, xtbFile } from './helpers';
+import { call, type Ids, seedHome } from './home';
+
+/** Two homes on one server that know nothing of each other: nothing of one is in any answer to the other. */
+
+const MARK = 'ZNAK';
+/** Only Ola's home has it. */
+const AMOUNT = 43210.98;
+const SECRET = /znak|znk\.wa|43\D?210[.,]98/i;
+
+const path = (route: string, access: RouteAccess, ids: Ids) =>
+  route
+    .split(' ')[1]
+    .replace(/:(\w+)/g, (_, p: string) => String(access.ids?.[p] ? ids[access.ids[p]] : access.values?.[p]));
+
+/** Ola's home, full of marks: also a changed price source and a share nobody else holds. */
+async function marked(browser: Browser) {
+  const page = await browser.newPage();
+  const ids = await seedHome(page, MARK, AMOUNT);
+  const r = page.request;
+  const { holdings } = await call<{ holdings: { symbol: string; instrumentId: number }[] }>(
+    r,
+    'GET',
+    '/api/investments/portfolio',
+  );
+  const share = holdings.find((h) => h.symbol === 'CDR.PL')!;
+  await call(r, 'PATCH', `/api/investments/instruments/${share.instrumentId}`, { yahooSymbol: 'ZNK.WA' });
+  await r.post('/api/imports/broker', {
+    multipart: {
+      file: xtbFile([['Stock purchase', 'ZNAK.QQ', '2024-03-02T10:00:00', -100, 'OPEN BUY 1 @ 100']], '9009'),
+      wrapper: 'regular',
+    },
+  });
+  return { page, ids };
+}
+
+/** Every answer to a GET, by its address, with `mine` in the paths and also with `theirs` there. */
+async function reads(r: APIRequestContext, mine: Ids, theirs?: Ids): Promise<[string, string][]> {
+  const urls: string[] = [];
+  for (const [route, access] of Object.entries(ROUTES)) {
+    if (!route.startsWith('GET ') || access.login !== 'session') continue;
+    for (const ids of theirs && access.ids ? [mine, theirs] : [mine])
+      urls.push(path(route, access, ids) + (access.query ? `?${access.query}` : ''));
+  }
+  for (const tab of ['wealth', 'flow', 'categories', 'year'])
+    urls.push(`/api/reports/2024/csv?tab=${tab}&day=2024-12-31`);
+  urls.push('/api/reports/2024', '/api/search?q=znak', '/api/search?q=CDR', '/api/envelopes?month=2027-01');
+  urls.push(
+    '/api/bank/transactions?q=znak',
+    '/api/investments/operations?q=znak',
+    '/api/reminders?day=2026-12-27',
+  );
+  urls.push('/api/tax/pit38/2024/csv', '/api/feedback?mine=true');
+  const out: [string, string][] = [];
+  for (const url of new Set(urls)) out.push([url, await (await r.get(url)).text()]);
+  return out;
+}
+
+async function tools(baseURL: string, r: APIRequestContext, ids: Ids): Promise<[string, string][]> {
+  const agent = await mcp(baseURL, await apiToken(r, 'read'));
+  const out: [string, string][] = [];
+  for (const [name, t] of Object.entries(TOOLS).filter(([, x]) => !x.writes && x.data !== 'app')) {
+    const own = Object.fromEntries(Object.entries(t.ids ?? {}).map(([arg, table]) => [arg, ids[table!]]));
+    out.push([name, JSON.stringify((await agent.call(name, { ...t.args, ...own })).data)]);
+  }
+  await agent.client.close();
+  return out;
+}
+
+test('no answer to a stranger holds anything of another home', async ({ browser, baseURL }) => {
+  test.setTimeout(120_000);
+  // One stranger had the same shares before Ola, one after her.
+  const early = await browser.newPage();
+  const first = await seedHome(early);
+  const ola = await marked(browser);
+  const late = await browser.newPage();
+  const second = await seedHome(late);
+
+  // The marks are there: each kind of data reaches some answer to Ola herself.
+  const own = [
+    ...(await reads(ola.page.request, ola.ids)),
+    ...(await tools(baseURL!, ola.page.request, ola.ids)),
+  ]
+    .map(([, text]) => text)
+    .join('\n');
+  const kinds =
+    'Ola dom rachunek wpłata spółka zakupy sklep konto kategoria notatka znacznik kredyt bank koperta słoik prąd firma auto leasing przypomnienie pomysł hasło pytanie';
+  for (const kind of [...kinds.split(' '), '-makler.xlsx', '-bank.csv'])
+    expect.soft(own, kind).toContain(kind.startsWith('-') ? `${MARK}${kind}` : `${MARK} ${kind}`);
+  for (const other of ['ZNK.WA', 'ZNAK.QQ', String(AMOUNT)]) expect.soft(own, other).toContain(other);
+
+  for (const [page, ids] of [
+    [early, first],
+    [late, second],
+  ] as const) {
+    const answers = [
+      ...(await reads(page.request, ids, ola.ids)),
+      ...(await tools(baseURL!, page.request, ids)),
+      ...(await tools(baseURL!, page.request, ola.ids)),
+    ];
+    expect(answers.length).toBeGreaterThan(80);
+    for (const [url, text] of answers) expect.soft(text, url).not.toMatch(SECRET);
+  }
+  for (const p of [early, late, ola.page]) await p.close();
+});
+
+type Json = Record<string, unknown>;
+
+/** Sets the value at a place such as `items[].id`; a missing list gets one row with a small amount. */
+function put(body: unknown, place: string, value: number): unknown {
+  const copy = structuredClone(body) as Json;
+  let at: Json = copy;
+  const steps = place.split('.');
+  for (const [i, step] of steps.entries()) {
+    const key = step.replace('[]', '');
+    const last = i === steps.length - 1;
+    if (last) at[key] = step.endsWith('[]') ? [value] : value;
+    else {
+      at[key] ??= [{ amount: -10 }, { amount: -10 }];
+      const rows = at[key] as Json[];
+      for (const row of rows.slice(1)) row[steps[i + 1].replace('[]', '')] ??= value;
+      at = rows[0];
+    }
+  }
+  return copy;
+}
+
+/** The value at a place such as `items[].id`. */
+const get = (body: unknown, place: string): unknown =>
+  place.split('.').reduce<unknown>((at, step) => {
+    const value = (at as Json | undefined)?.[step.replace('[]', '')];
+    return step.endsWith('[]') ? (value as unknown[] | undefined)?.[0] : value;
+  }, body);
+
+const FILES = {
+  bank: () => mbankFile([['2024-02-03', 'Próba', 'Sklep', -1]]),
+  broker: () => xtbFile([['Deposit', null, '2024-01-09T08:00:00', 1, 'Próba']], ''),
+};
+
+test('no query or body takes the id of another home', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const ola = await marked(browser);
+  const [jan, kuba] = await Promise.all([browser.newPage(), browser.newPage()]);
+  const ids = await seedHome(jan);
+  const me = await call<{ householdId: number }>(jan.request, 'GET', '/api/auth/me');
+  await signUp(kuba);
+  const mate = await joinHousehold(kuba, me.householdId, 'viewer');
+  const theirs = async () => {
+    const { exportedAt: _, ...rest } = await call<Json>(ola.page.request, 'GET', '/api/account/export');
+    return JSON.stringify(rest);
+  };
+  const before = await theirs();
+  const [buffer] = await sql<{ id: string }>('SELECT id FROM envelopes WHERE household_id = $1 AND buffer', [
+    me.householdId,
+  ]);
+  const other: Partial<Record<Table, number>> = { users: mate, envelopes: Number(buffer.id) };
+
+  const send = (route: string, body: unknown, file?: 'bank' | 'broker') => {
+    const [method] = route.split(' ');
+    const url = path(route, ROUTES[route], ids);
+    if (!file) return jan.request.fetch(url, { method, data: body });
+    const form = Object.fromEntries(Object.entries(body as Json).map(([k, v]) => [k, String(v)]));
+    return jan.request.fetch(url, { method, multipart: { ...form, file: FILES[file]() } });
+  };
+
+  for (const [route, sent] of Object.entries(SENT_IDS)) {
+    if (route.startsWith('GET ')) {
+      for (const [field, table] of Object.entries(sent.fields)) {
+        const query = `${ROUTES[route].query ?? ''}&${field}=${ola.ids[table]}`;
+        const text = await (await jan.request.get(`${path(route, ROUTES[route], ids)}?${query}`)).text();
+        expect.soft(text, `${route} ${field}`).not.toMatch(SECRET);
+      }
+      continue;
+    }
+    // The plan set by the request before is the one to undo, and a category may be in one envelope only.
+    if (route === 'POST /api/envelopes/next/undo') {
+      const [last] = await sql<{ id: string }>(
+        'SELECT max(id) AS id FROM envelope_next_undo WHERE household_id = $1',
+        [me.householdId],
+      );
+      ids.envelope_next_undo = Number(last.id);
+    }
+    const request = async () => {
+      if (/^(POST|PATCH) \/api\/envelopes(\/start|\/:id)?$/.test(route))
+        await sql('DELETE FROM envelope_categories WHERE category_id = $1', [ids.categories]);
+      let body = sent.body!((t: Table) => ids[t]);
+      for (const [field, table] of Object.entries(sent.fields))
+        if (get(body, field) === 0) body = put(body, field, other[table]!);
+      return body;
+    };
+    if (route !== 'POST /api/auth/delete') {
+      const fine = await send(route, await request(), sent.file);
+      expect.soft(fine.ok(), `${route} with own ids: ${await fine.text()}`).toBe(true);
+    }
+    for (const [field, table] of Object.entries(sent.fields)) {
+      const foreign = await send(route, put(await request(), field, ola.ids[table]), sent.file);
+      const text = await foreign.text();
+      expect
+        .soft([400, 403, 404], `${route} ${field}: ${foreign.status()} ${text}`)
+        .toContain(foreign.status());
+      expect.soft(text, `${route} ${field}`).not.toMatch(SECRET);
+    }
+  }
+  expect(await theirs()).toBe(before);
+  for (const p of [ola.page, jan, kuba]) await p.close();
+});
+
+test('only the listed tables and columns are shared by the whole server', async () => {
+  const rows = await sql<{ name: string; columns: string[] }>(`
+    WITH RECURSIVE links AS (
+      SELECT conrelid AS child, confrelid AS parent FROM pg_constraint WHERE contype = 'f'
+    ), owned AS (
+      SELECT 'households'::regclass::oid AS t UNION SELECT 'users'::regclass::oid
+      UNION SELECT l.child FROM links l JOIN owned o ON o.t = l.parent
+    )
+    SELECT c.relname AS name, array_agg(a.attname::text ORDER BY a.attnum) AS columns
+    FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+    WHERE c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace AND c.oid NOT IN (SELECT t FROM owned)
+    GROUP BY 1 ORDER BY 1`);
+  expect(
+    Object.fromEntries(rows.map((r) => [r.name, r.columns.sort()])),
+    'what a person says may not go to a shared table; add it to SHARED only after checking that',
+  ).toEqual(Object.fromEntries(Object.entries(SHARED).map(([t, c]) => [t, c.toSorted()])));
+});

@@ -39,18 +39,11 @@ import {
   suggestPattern,
   withOccurrence,
 } from './engine.js';
-import {
-  type ColumnMapping,
-  parseStatements,
-  previewGrid,
-  sameAccount,
-  type Statement,
-  StatementFormatError,
-} from './parsers/index.js';
+import { type ColumnMapping, sameAccount, type Statement } from './parsers/index.js';
 import { adoptAccounts } from '../loans/adopt.js';
-import { loanIn } from '../loans/history.js';
 import { PrivacyService } from './privacy.service.js';
 import { detectTransfers } from './transfers.js';
+import { readSent } from '../reading/reader.js';
 import { problem, tr } from '../i18n/texts.js';
 
 const UNSPLIT = 'NOT EXISTS (SELECT 1 FROM bank_tx_splits s WHERE s.tx_id = t.id)';
@@ -388,16 +381,15 @@ export class BankService {
     o: { mapping?: ColumnMapping; accountId?: number; part?: number } = {},
   ) {
     const { mapping, accountId, part = 0 } = o;
-    const loan = mapping ? null : loanIn(file);
+    const read = await readSent('bank', file, { mapping, loans: true });
     // The history of a loan goes to a loan, so the page asks which one.
-    if (loan) return { needsMapping: false as const, loan };
-    const statements = this.read(file, mapping);
-    if (!statements) {
+    if ('loan' in read) return { needsMapping: false as const, loan: read.loan };
+    if ('grid' in read) {
       // Columns can be pointed at in a text file only.
-      if (file.data[0] === 0x50 && file.data[1] === 0x4b)
-        throw new BadRequestException(problem('bank.unknownWorkbook'));
-      return { needsMapping: true as const, grid: previewGrid(file.data) };
+      if (!read.grid) throw new BadRequestException(problem('bank.unknownWorkbook'));
+      return { needsMapping: true as const, grid: read.grid };
     }
+    const { statements } = read;
     const statement = partOf(statements, part);
     const scope = await this.access.scope(m);
     await this.db.tx((q) => this.setup(q, m.householdId));
@@ -452,9 +444,9 @@ export class BankService {
 
   @Imports()
   async import(m: Member, file: Upload, target: Target & { part?: number }, mapping?: ColumnMapping) {
-    const statements = this.read(file, mapping);
-    if (!statements) throw new BadRequestException(problem('bank.layoutUnknown'));
-    const statement = partOf(statements, target.part ?? 0);
+    const read = await readSent('bank', file, { mapping });
+    if (!('statements' in read)) throw new BadRequestException(problem('bank.layoutUnknown'));
+    const statement = partOf(read.statements, target.part ?? 0);
     const rows = withOccurrence(statement.rows);
     const scope = await this.access.scope(m);
     const result = await this.db.tx(async (q) => {
@@ -836,18 +828,6 @@ export class BankService {
 
   private scopeOf(m: Member | Scope): Promise<Scope> | Scope {
     return 'member' in m ? m : this.access.scope(m);
-  }
-
-  private read(file: Upload, mapping?: ColumnMapping): Statement[] | null {
-    try {
-      return parseStatements(file.data, mapping);
-    } catch (e) {
-      if (e instanceof StatementFormatError) {
-        if (e.unknownLayout && !mapping) return null;
-        throw new BadRequestException(e.message);
-      }
-      throw new BadRequestException(problem('bank.unreadable'));
-    }
   }
 
   /**

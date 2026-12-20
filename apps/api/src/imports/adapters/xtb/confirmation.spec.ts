@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { writePdf, xtbConfirmation } from '../../../testing/pdf.js';
-import { readPdf } from '../../../mail/pdf.js';
+import { readPdf } from '../../../reading/pdf.js';
 import { parseXtbConfirmation } from './confirmation.js';
 
 const CONFIRMATION = xtbConfirmation({

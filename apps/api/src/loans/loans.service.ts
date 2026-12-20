@@ -48,7 +48,8 @@ import {
 import { adoptAccounts } from './adopt.js';
 import { payoff } from './payoff.js';
 import { lines } from './saving.js';
-import { type BankInstallment, type LoanHistory, loanIn } from './history.js';
+import type { BankInstallment, LoanHistory } from './history.js';
+import { readSent } from '../reading/reader.js';
 import { problem, tr } from '../i18n/texts.js';
 
 const SPENDING = 'NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AND $3::date';
@@ -588,8 +589,8 @@ export class LoansService {
   }
 
   /** Tranches and installments from a bank's file, for the form and for comparing with the schedule. */
-  history(file: { name: string; data: Uint8Array }): LoanHistory {
-    const read = loanIn(file);
+  async history(file: { name: string; data: Uint8Array }): Promise<LoanHistory> {
+    const read = await readSent('loan', file);
     if (!read) throw new BadRequestException(problem('loans.unknownHistory'));
     return read;
   }

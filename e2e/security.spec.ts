@@ -1136,3 +1136,23 @@ test('a file too large to read is refused at every door, and the server lives', 
   }
   expect((await page.request.get('/api/health')).ok()).toBe(true);
 });
+
+test('the server answers at once while a file as large as allowed is being read', async ({ page }) => {
+  await signUp(page);
+  const row = '2026-01-01;Zakup numer 1;Sklep;-1,00\n';
+  const file = { name: 'duzy.csv', mimeType: 'text/csv', buffer: Buffer.from(row.repeat(99_000)) };
+  let reading = true;
+  const read = page.request
+    .post('/api/imports/recognise', { multipart: { file } })
+    .finally(() => (reading = false));
+  const waits: number[] = [];
+  while (reading) {
+    const asked = Date.now();
+    expect((await page.request.get('/api/health')).ok()).toBe(true);
+    waits.push(Date.now() - asked);
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  expect((await read).ok()).toBe(true);
+  expect(waits.length).toBeGreaterThan(3);
+  expect(Math.max(...waits)).toBeLessThan(200);
+});

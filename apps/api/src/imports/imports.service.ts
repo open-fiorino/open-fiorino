@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { restoreBalance } from '../bank/balance.js';
 import { detectTransfers } from '../bank/transfers.js';
 import { Access, Imports, mayImport, type Member, type Scope } from '../common/access.js';
@@ -11,15 +11,10 @@ import { IsinSymbols } from '../prices/isin-symbols.service.js';
 import { cleanSymbol } from '../prices/symbols.js';
 import { bondName, parseBondSymbol } from '../investments/bonds.js';
 import { type AccountType, ACCOUNT_TYPE_NAMES, brokerOf } from '../investments/brokers.js';
-import {
-  type BrokerAdapter,
-  type BrokerFile,
-  BrokerFormatError,
-  type ParsedOp,
-  RawFile,
-} from './adapters/adapter.js';
-import { adaptersById, ADAPTERS, detect } from './adapters/index.js';
-import { type BrokerMapping, brokerGrid, parseMapped } from './adapters/mapped.js';
+import type { BrokerFile, ParsedOp } from './adapters/adapter.js';
+import type { BrokerMapping } from './adapters/mapped.js';
+import type { ImportQuestion } from '../reading/files.js';
+import { readSent } from '../reading/reader.js';
 import { pairTrades, redeem, sameSecurity, type SavedTrade } from './settle.js';
 import { problem, tr } from '../i18n/texts.js';
 
@@ -56,14 +51,6 @@ export interface BrokerUpload {
   newAccount?: boolean;
   /** Reads and counts everything, saves nothing. */
   preview?: boolean;
-}
-
-/** The file was not saved: the person has to pick the adapter or point at the columns. */
-export interface ImportQuestion {
-  needs: 'adapter' | 'mapping';
-  message: string;
-  candidates: { id: string; name: string }[];
-  grid: string[][];
 }
 
 export interface ImportResult {
@@ -359,30 +346,9 @@ export class ImportsService {
     upload: { name: string; data: Uint8Array },
     opts: BrokerUpload = {},
   ): Promise<ImportResult | ImportPreview | ImportQuestion> {
-    const file = new RawFile(upload.name, upload.data);
-    let adapter: BrokerAdapter | undefined;
-    let parsed: BrokerFile;
-    try {
-      if (opts.mapping) parsed = parseMapped(file, opts.mapping);
-      else {
-        const among = opts.adapter ? adaptersById(opts.adapter) : ADAPTERS;
-        if (!among.length) throw new BrokerFormatError(tr('imports.unknownFormat'));
-        const found = detect(file, among);
-        if (!found.length && opts.adapter) throw new BrokerFormatError(this.notOf(file, among));
-        if (!found.length) return this.question(file, 'mapping');
-        if (found.length > 1 && found[1].score >= found[0].score - 0.1) {
-          return this.question(
-            file,
-            'adapter',
-            found.map((f) => f.adapter),
-          );
-        }
-        adapter = found[0].adapter;
-        parsed = adapter.read(file);
-      }
-    } catch (e) {
-      throw new BadRequestException(e instanceof BrokerFormatError ? e.message : tr('imports.unreadable'));
-    }
+    const read = await readSent('broker', upload, { adapter: opts.adapter, mapping: opts.mapping });
+    if ('needs' in read) return read;
+    const { file, adapter } = read;
     const target = {
       wrapper: opts.wrapper,
       accountId: opts.accountId,
@@ -392,17 +358,8 @@ export class ImportsService {
       source: 'file' as const,
     };
     return opts.preview
-      ? this.preview(m, upload.name, parsed, { ...target, kindName: adapter?.kind.name ?? '' })
-      : this.importParsed(m, upload.name, parsed, target);
-  }
-
-  /** A file of another broker than the one picked, named when it is known. */
-  private notOf(file: RawFile, among: readonly BrokerAdapter[]): string {
-    const other = detect(file)[0]?.adapter;
-    const name = brokerOf(among[0].broker).name;
-    return other
-      ? tr('imports.otherBroker', { name, other: other.name })
-      : tr('imports.notThisFile', { name: among[0].name, steps: among[0].kind.steps.join(' ') });
+      ? this.preview(m, upload.name, file, { ...target, kindName: adapter?.kindName ?? '' })
+      : this.importParsed(m, upload.name, file, target);
   }
 
   private async preview(
@@ -458,25 +415,6 @@ export class ImportsService {
       count: parsed.ops.length,
       unrecognized: unread.slice(0, 20),
       unrecognizedCount: unread.length,
-    };
-  }
-
-  private question(
-    file: RawFile,
-    needs: ImportQuestion['needs'],
-    candidates: BrokerAdapter[] = [],
-  ): ImportQuestion {
-    let grid: string[][] = [];
-    try {
-      grid = brokerGrid(file);
-    } catch {
-      // An unreadable file still gets the question; the grid stays empty.
-    }
-    return {
-      needs,
-      message: needs === 'adapter' ? tr('imports.severalFormats') : tr('imports.layoutUnknown'),
-      candidates: candidates.map((a) => ({ id: a.id, name: a.name })),
-      grid,
     };
   }
 

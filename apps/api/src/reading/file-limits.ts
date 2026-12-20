@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { unzipSync } from 'fflate';
 import { problem } from '../i18n/texts.js';
 
@@ -14,7 +13,20 @@ export const MAX_UNPACKED = 20 * 1024 * 1024;
 
 const [LF, SEMICOLON, COMMA, TAB, PIPE, LESS] = ['\n', ';', ',', '\t', '|', '<'].map((c) => c.charCodeAt(0));
 
-const tooLarge = () => new BadRequestException(problem('common.fileTooLarge'));
+/** What is wrong with a file, in a sentence for the person. */
+export class FileError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
+
+const tooLarge = () => {
+  const p = problem('common.fileTooLarge');
+  return new FileError(p.message, p.code);
+};
 
 function counted(data: Uint8Array, bytes: Set<number>, limit: number): number {
   let n = 0;
@@ -30,8 +42,8 @@ function markupOf(data: Uint8Array): 'page' | 'xml' | null {
 }
 
 /**
- * Refuses a file with so many rows, cells or tags that reading it would take the memory of the server. It counts
- * bytes and stops at the limit, before anything is built from them. Call it on every file from outside.
+ * Refuses a file with so many rows, cells or tags that reading it would take the memory of the machine. It counts
+ * bytes and stops at the limit, before anything is built from them.
  */
 export function checkFile(data: Uint8Array): void {
   if (data[0] === 0x50 && data[1] === 0x4b) return checkWorkbook(data);
@@ -59,7 +71,7 @@ function checkWorkbook(data: Uint8Array): void {
       },
     });
   } catch (e) {
-    if (e instanceof BadRequestException) throw e;
+    if (e instanceof FileError) throw e;
     // Not a workbook at all: the reader says so.
     return;
   }

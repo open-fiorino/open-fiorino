@@ -6,8 +6,6 @@ export const LIMITS = {
   maxMessageBytes: 25 * MB,
   maxAttachmentBytes: 10 * MB,
   maxAttachments: 10,
-  pdfReadMs: 15_000,
-  pdfMemoryBytes: 256 * MB,
 };
 
 /** How far back the first check of a new mailbox looks. */

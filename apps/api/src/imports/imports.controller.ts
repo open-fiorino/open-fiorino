@@ -17,7 +17,8 @@ import { ListParams, type ListQuery } from '../common/list.js';
 import { fileOf, upload } from '../common/upload.js';
 import { jsonField, ValidBody } from '../common/zod.js';
 import { ACCOUNT_TYPES } from '../investments/brokers.js';
-import { recognise, sources } from './sources.js';
+import { readSent } from '../reading/reader.js';
+import { sources } from './sources.js';
 import { IMPORTS, ImportsService } from './imports.service.js';
 
 const column = z.number().int().min(0).max(100);
@@ -59,8 +60,8 @@ export class ImportsController {
   @Roles(...IMPORTERS)
   @HttpCode(200)
   @UseInterceptors(upload)
-  recognise(@UploadedFile() file: Express.Multer.File | undefined) {
-    return { target: recognise(fileOf(file)) };
+  async recognise(@UploadedFile() file: Express.Multer.File | undefined) {
+    return { target: await readSent('recognise', fileOf(file)) };
   }
 
   @Post('broker')

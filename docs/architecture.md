@@ -10,7 +10,7 @@ mailbox ◄── IMAP, read-only ───────────────�
         Yahoo Finance and GPW (prices), NBP (rates), Eurostat (inflation), ECB and the Ministry of Finance (saving rates), Claude (chat, when on)
 ```
 
-One Node process serves the API, the MCP server and the files of the app. Migrations run at start. A short-lived child process reads PDF files from mail (`mail/pdf-worker.ts`).
+One Node process serves the API, the MCP server and the files of the app. Migrations run at start. Files from outside are read in short-lived child processes (`reading/`), so a bad one cannot stop the server.
 
 | API module | Role |
 |---|---|
@@ -19,6 +19,7 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 | `common` | checking of data (`zod.ts`), shared lists (`list.ts`), the access rule (`access.ts`), safe log lines (`log.ts`) |
 | `i18n` | texts the server sends to people (`pl.json`, `texts.ts`) |
 | `imports` | reading of sheets (`sheets.ts`), files of brokers through `integrations/` ([integrations.md](integrations.md)), preview, saving without duplicates |
+| `reading` | uploaded files and PDF files from mail, each in a child process with limits of time and memory (`child.ts`); the tasks are in `files.ts`, services call `readSent` |
 | `prices` | prices, splits and rates fetched in the background every few hours; the inflation index once a day |
 | `investments` | the valuation engine (`engine.ts`), portfolio, operations, trades by hand; mix, plan, dividends and market (`mix.ts`, `mix.service.ts`); a close look at one operation or share with the result of each purchase (`positions.service.ts`); treasury bonds (`bonds.ts`, `bond-rates.ts`) |
 | `loans` | schedule (`engine.ts`), overpayments, variable rates, grace period, bank balance, calculators, payoff plan (`payoff.ts`) |

@@ -43,7 +43,7 @@ describe('the preview of a link', () => {
   });
 
   it('is only for pages opened from outside', () => {
-    for (const path of ['/invite/a', '/join/a', '/p/a', '/api/public/profiles/a'])
+    for (const path of ['/invite/a', '/join/a', '/p/a', '/api/public/profiles/a', '/api/auth/invite/a'])
       expect(OUTSIDE.test(path), path).toBe(true);
     for (const path of ['/', '/badges/profile', '/payments/p/a', '/api/profile'])
       expect(OUTSIDE.test(path), path).toBe(false);

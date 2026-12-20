@@ -77,6 +77,14 @@ export const ROLE_CAN: Record<Role, string> = {
   child: tr('household.childCan'),
 };
 
+/** The same, said to the person who is invited. */
+export const ROLE_FOR_YOU: Record<Role, string> = {
+  owner: tr('household.ownerYou'),
+  importer: tr('household.importerYou'),
+  viewer: tr('household.viewerYou'),
+  child: tr('household.childYou'),
+};
+
 /** The three roles to pick from; a child is a switch beside the last one. */
 export const ROLE_CHOICES = (['owner', 'importer', 'viewer'] as const).map((value) => ({
   value: value as Role,

@@ -43,6 +43,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       justify-content: space-between;
       gap: 10px 16px;
     }
+    header p {
+      margin-top: var(--lead-gap, 0);
+    }
     /* A longer lead breaks into lines sooner than it pushes the controls down. */
     header > div {
       flex: 1 1 0;

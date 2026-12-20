@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { money } from '../format';
+import { Icon, type IconName } from '../icon';
 import { tr } from '../../core/i18n';
 
 export interface CompareRow {
   name: string;
+  /** Drawn before the name. */
+  icon?: IconName;
   value: number;
   /** The same thing earlier; null when it is not known. */
   previous: number | null;
@@ -14,12 +17,18 @@ export interface CompareRow {
 /** Horizontal bars from zero with a mark where each one stood before. Every number is also text. */
 @Component({
   selector: 'ui-compare-bars',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul [attr.aria-label]="label()">
       @for (r of shown(); track r.name) {
         <li>
-          <span class="name">{{ r.name }}</span>
+          <span class="name">
+            @if (r.icon) {
+              <ui-icon [name]="r.icon" [size]="20" />
+            }
+            {{ r.name }}</span
+          >
           <span class="value num"
             >{{ format()(r.value) }}
             @if (r.previous !== null) {
@@ -61,6 +70,11 @@ export interface CompareRow {
     .name {
       min-width: 0;
       overflow-wrap: anywhere;
+    }
+    .name ui-icon {
+      margin-right: 8px;
+      color: var(--accent);
+      vertical-align: -4px;
     }
     .value {
       font-weight: 500;

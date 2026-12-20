@@ -16,7 +16,7 @@ import { StreakList } from './streak-list';
   template: `
     <app-outside [heading]="heading()" [kicker]="'badges.profile' | transloco">
       @if (profile.hasValue()) {
-        <ui-card><app-person-card [profile]="profile.value()!" /></ui-card>
+        <ui-card><app-person-card [profile]="profile.value()!" nameless /></ui-card>
         @if (profile.value()!.streaks; as streaks) {
           <ui-card [heading]="'badges.streaks' | transloco"><app-streak-list [streaks]="streaks" /></ui-card>
         }

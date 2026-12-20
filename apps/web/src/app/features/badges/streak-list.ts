@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Picture, plural } from '../../ui';
+import { drawnMonths } from './model';
 import type { PublicProfile } from './public-model';
 import { STREAK_TEXTS } from './texts';
 
@@ -13,7 +14,7 @@ import { STREAK_TEXTS } from './texts';
     <ul>
       @for (s of streaks(); track s.id) {
         <li>
-          <ui-picture [of]="{ kind: 'streak', name: s.id, months: s.months, missed: [] }" />
+          <ui-picture [of]="{ kind: 'streak', name: s.id, months: drawn(s.months), missed: [] }" />
           <strong>{{ texts[s.id].name }}</strong>
           @if (s.home) {
             <span class="visually-hidden">{{ 'badges.signHome' | transloco }}</span>
@@ -46,5 +47,7 @@ import { STREAK_TEXTS } from './texts';
 export class StreakList {
   readonly streaks = input.required<NonNullable<PublicProfile['streaks']>>();
   protected readonly texts = STREAK_TEXTS;
+  /** Their last three years. */
+  protected readonly drawn = (count: number) => drawnMonths({ count, missed: [] }).count;
   protected readonly months = (n: number) => plural(n, 'badges.monthCount');
 }

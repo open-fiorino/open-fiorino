@@ -9,7 +9,7 @@ The `/household` screen. The rule of access to accounts is in [architecture.md](
 - The link works once, for 7 days, and an administrator can withdraw it. It works also when sign-up is closed.
 - The invited person gives a first name and a password and signs in with the invited address. An address that already has an account gets no invitation.
 - The database holds only a hash of the link.
-- The page says who invites, that the common data of the home becomes visible, and which role the person gets. The narrowest role, looking only, is the one offered first.
+- The page says who invites, that the common data of the home becomes visible, and which role the person gets. Before joining it shows neither the name of the home nor the whole address, only `e•••@e•••.com`, because anyone who has the link can open it. The narrowest role, looking only, is the one offered first.
 
 ### To the app, not to the home
 

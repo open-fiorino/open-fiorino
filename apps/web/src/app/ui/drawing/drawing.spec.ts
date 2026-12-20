@@ -10,6 +10,7 @@ import { draw, type PictureOf } from './pictures';
 import { envelope, scene } from './scene';
 import { scenePaths } from './scene-paths';
 import { type SceneName, SCENES } from './scenes';
+import { signPaths } from './sign';
 import { streak, STREAKS } from './streaks';
 
 const names = <T extends string>(o: Record<T, unknown>) => Object.keys(o) as T[];
@@ -46,11 +47,7 @@ describe('drawings', () => {
         [0, 1, 12, 13, 40, 120].map((n): [string, Drawing] => [`${s} ${n}`, streak(s, n, [3])]),
       ),
     ];
-    // The sun, balloons and stars of no months are an empty sheet.
-    const empty = all.filter(([, d]) => !d.lines.length).map(([n]) => n);
-    expect(empty).toEqual(['sun 0', 'balloons 0', 'stars 0']);
     for (const [name, d] of all) {
-      if (!d.lines.length) continue;
       expect(sound(d), name).toBe(true);
       expect(beyond(d), name).toBeLessThan(name.startsWith('crest') ? 25 : 8);
     }
@@ -99,6 +96,24 @@ describe('drawings', () => {
     const pale = (missed: number[]) => streak('city', 12, missed).lines.filter((l) => l.pale).length;
     expect(pale([])).toBe(0);
     expect(pale([2, 7])).toBe(2);
+  });
+
+  it('draws a streak before its first month as one object, all twelve pale', () => {
+    for (const name of STREAKS) {
+      const pale = streak(name, 0).lines.filter((l) => l.pale).length;
+      expect(pale, name).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  it('draws the signs inside 32 x 32, in a circle only when asked', () => {
+    for (const name of ['house', 'lock'] as const)
+      for (const circled of [false, true]) {
+        const s = signPaths(name, circled);
+        const all = `${s.lines}${s.circle ?? ''}${s.fill ?? ''}`.match(/-?[\d.]+/g)!.map(Number);
+        expect(Math.min(...all), name).toBeGreaterThan(0);
+        expect(Math.max(...all), name).toBeLessThan(32);
+        expect(!!s.circle).toBe(circled);
+      }
   });
 
   it('paints only the first part of a drawing until it is done', () => {

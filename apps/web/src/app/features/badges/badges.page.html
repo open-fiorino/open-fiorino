@@ -57,29 +57,43 @@
       <ui-card [heading]="'badges.streaks' | transloco" [lead]="'badges.streaksLead' | transloco">
         <ul class="streaks">
           @for (s of running(); track s.id) {
+            @let drawn = months(s);
             <li>
-              <button type="button" (click)="redraw(s)">
+              <button class="tile" type="button" (click)="redraw(s)">
                 <ui-picture
-                  [of]="{ kind: 'streak', name: s.id, months: s.count, missed: s.missed }"
+                  [of]="{ kind: 'streak', name: s.id, months: drawn.count, missed: drawn.missed }"
                   [again]="redrawn()[s.id] ?? 0"
                 />
                 <span class="title"
                   >{{ streakTexts[s.id].name }}
                   @if (s.home) {
-                    <ui-icon name="loans" [size]="14" />
+                    <ui-sign name="house" />
                   }
                   @if (s.private) {
-                    <ui-icon name="lock" [size]="14" />
+                    <ui-sign name="lock" />
                   }
                 </span>
                 @for (sign of signs(s); track sign) {
                   <span class="visually-hidden">{{ sign }}</span>
                 }
                 <span class="meta">{{ monthsText(s) }}</span>
-                @if (s.missed.length) {
-                  <span class="meta">{{ 'badges.streakGaps' | transloco: { count: s.missed.length } }}</span>
-                }
               </button>
+              @if (drawn.more) {
+                <button
+                  uiButton="link"
+                  [small]="true"
+                  type="button"
+                  [attr.aria-expanded]="whole()[s.id] ?? false"
+                  [attr.aria-label]="
+                    (whole()[s.id] ? ('badges.showRecent' | transloco) : ('badges.showAll' | transloco)) +
+                    ': ' +
+                    streakTexts[s.id].name
+                  "
+                  (click)="toggleWhole(s)"
+                >
+                  {{ whole()[s.id] ? ('badges.showRecent' | transloco) : ('badges.showAll' | transloco) }}
+                </button>
+              }
             </li>
           }
         </ul>
@@ -115,7 +129,7 @@
             <ul class="badges">
               @for (b of section.badges; track b.id) {
                 <li>
-                  <button type="button" [class.earned]="levelOf(b)" (click)="show(b)">
+                  <button class="tile" type="button" [class.earned]="levelOf(b)" (click)="show(b)">
                     <app-badge-sign [badge]="b" />
                     <span class="title">{{ texts[b.id].name }}</span>
                     @for (sign of signs(b); track sign) {
@@ -125,6 +139,7 @@
                       <span class="visually-hidden">{{ 'common.done' | transloco }}</span>
                     }
                     <span class="meta">{{ stateOf(b) || (b.levels[0] | day) }}</span>
+                    <span class="points num">{{ badgePoints(b) }}</span>
                   </button>
                 </li>
               }

@@ -25,7 +25,7 @@ Rewards for habits, not for wealth. They can be switched off in one place, on th
 
 ## Streaks
 
-A finished month with the habit is one of twelve pieces of a drawing (`badge_months`). A month without it leaves an empty place, which a later file may fill, and starts nothing anew. The present month is never a gap. Four streaks are on, four are to choose.
+A finished month with the habit is one of twelve pieces of a drawing (`badge_months`). A month without it leaves an empty place, which a later file may fill, and starts nothing anew. The present month is never a gap. Four streaks are on, four are to choose. The screen draws the last three years that have any month; the others come with "Pokaż wszystkie".
 
 ## When they are worked out
 

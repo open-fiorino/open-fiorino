@@ -17,13 +17,13 @@ import {
   DayPipe,
   Dialog,
   Empty,
-  Icon,
   Meter,
   Notice,
   type Option,
   Picture,
   plural,
   Segmented,
+  Sign,
   Skeleton,
 } from '../../ui';
 import { BadgeDialog } from './badge-dialog';
@@ -32,8 +32,11 @@ import {
   type Badge,
   type BadgesOn,
   type BadgesView,
+  drawnMonths,
   filtered,
   levelOf,
+  levelText,
+  pointsText,
   progress,
   shelves,
   signs,
@@ -56,11 +59,11 @@ import { BADGE_TEXTS, CREST_NAMES, SECTION_NAMES, STREAK_TEXTS } from './texts';
     Failure,
     Header,
     HeaderAction,
-    Icon,
     Meter,
     Notice,
     Picture,
     Segmented,
+    Sign,
     Skeleton,
     TranslocoPipe,
   ],
@@ -99,6 +102,7 @@ export class BadgesPage {
   protected readonly progress = progress;
   protected readonly levelOf = levelOf;
   protected readonly signs = signs;
+  protected readonly badgePoints = pointsText;
   protected readonly texts = BADGE_TEXTS;
   protected readonly streakTexts = STREAK_TEXTS;
   protected readonly sections = SECTION_NAMES;
@@ -118,16 +122,23 @@ export class BadgesPage {
   }
 
   protected stateOf(b: Badge): string {
-    const level = levelOf(b);
-    if (!level) return this.texts[b.id].levels?.[0] ?? this.texts[b.id].how;
-    if (b.levels.length > 1) return tr('badges.levelOf', { level, all: b.levels.length });
-    return '';
+    const names = this.texts[b.id].levels;
+    if (names) return levelText(b, names);
+    return levelOf(b) ? '' : this.texts[b.id].how;
   }
 
   protected monthsText(s: Streak): string {
     return s.done
       ? `${plural(s.done, 'badges.monthCount')} ${this.streakTexts[s.id].of}`
       : tr('badges.streakNone');
+  }
+
+  /** Streaks shown with all their years, not only the last ones. */
+  protected readonly whole = signal<Record<string, boolean>>({});
+  protected readonly months = (s: Streak) => drawnMonths(s, this.whole()[s.id]);
+
+  protected toggleWhole(s: Streak) {
+    this.whole.update((all) => ({ ...all, [s.id]: !all[s.id] }));
   }
 
   protected redraw(s: Streak) {

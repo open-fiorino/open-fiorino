@@ -1,21 +1,21 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { Icon, Picture, type PictureOf } from '../../ui';
+import { Picture, type PictureOf, Sign } from '../../ui';
 import { type Badge, drawnLevel, levelOf } from './model';
 
 /** A badge with its signs: a little house on the left when it is of the home, a lock on the right when private. The words beside
  * say the same: `signs` in the model. */
 @Component({
   selector: 'app-badge-sign',
-  imports: [Icon, Picture],
+  imports: [Picture, Sign],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.waiting]': '!earned()' },
   template: `
     <ui-picture [of]="of()" [drawn]="drawn()" [again]="again()" />
     @if (badge().home) {
-      <span class="sign house" aria-hidden="true"><ui-icon name="loans" [size]="14" /></span>
+      <ui-sign class="house" name="house" circled [size]="28" />
     }
     @if (badge().private) {
-      <span class="sign lock" aria-hidden="true"><ui-icon name="lock" [size]="14" /></span>
+      <ui-sign class="lock" name="lock" circled [size]="28" />
     }
   `,
   styles: `
@@ -28,24 +28,15 @@ import { type Badge, drawnLevel, levelOf } from './model';
       filter: grayscale(1);
       opacity: 0.38;
     }
-    .sign {
+    ui-sign {
       position: absolute;
-      bottom: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 24px;
-      height: 24px;
-      border: 1px solid var(--line);
-      border-radius: var(--round);
-      background: var(--card);
-      color: var(--context);
+      bottom: -2px;
     }
     .house {
-      left: 0;
+      left: -2px;
     }
     .lock {
-      right: 0;
+      right: -2px;
     }
   `,
 })

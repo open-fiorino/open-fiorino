@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../db/db.service.js';
 import { AppInvites } from './app-invites.js';
-import { AuthService } from './auth.service.js';
+import { AuthService, maskEmail } from './auth.service.js';
 // Hundreds of guesses, so without the cost of a real hash.
 vi.mock('./password.js', async (original) => ({
   ...(await original<typeof import('./password.js')>()),
@@ -102,5 +102,13 @@ describe('the log of access', () => {
     lines = [];
     await wrong(auth, 'z');
     expect(lines).toEqual(['person 7: sign-in blocked after too many tries']);
+  });
+});
+
+describe('maskEmail', () => {
+  it('leaves the first letters and the ending', () => {
+    expect(maskEmail('ewa.nowak@poczta.example.com')).toBe('e•••@p•••.com');
+    expect(maskEmail('a@b.pl')).toBe('a•••@b•••.pl');
+    expect(maskEmail('"x@y"@example.org')).toBe('"•••@e•••.org');
   });
 });

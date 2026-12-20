@@ -98,6 +98,7 @@ test('others get exactly what was switched on and nothing else, also in the sour
     `/api/public/profiles/${address}`,
     `/api/public/app-invites/${app}`,
     `/api/public/home-invites/${home}`,
+    `/api/auth/invite/${home}`,
     '/api/public/profiles/unknown',
     '/api/public/app-invites/unknown',
     `/p/${address}`,
@@ -363,7 +364,11 @@ test('an invitation to a home says who invites, what is shared and which role; t
   await guest.goto(address);
   await expect(guest.getByRole('heading', { name: 'Ola zaprasza Cię do wspólnego domu' })).toBeVisible();
   await expect(guest.getByText('Zobaczysz wspólne dane tego domu.')).toBeVisible();
-  await expect(guest.getByText(/^\s*Twoja rola: Tylko odczyt/)).toBeVisible();
+  await expect(
+    guest.getByText('Twoja rola: tylko odczyt. Nic nie zmienisz ani nie pobierzesz.'),
+  ).toBeVisible();
+  await expect(guest.getByText(/Do logowania służy adres .•••@e•••\.com/)).toBeVisible();
+  expect(await guest.locator('body').innerHTML()).not.toContain('example.com');
   // "Only the name" was the answer, so no crest.
   await expect(guest.getByText(/^Poziom/)).toHaveCount(0);
   expect((await settings(page.request)).asked).toBe(true);

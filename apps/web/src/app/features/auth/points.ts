@@ -35,7 +35,7 @@ export interface Point {
     }
     ui-icon {
       flex: none;
-      color: var(--context);
+      color: var(--icon);
     }
   `,
 })

@@ -8,13 +8,12 @@ import { Submit } from '../../core/submit';
 import { Card, Empty, Skeleton } from '../../ui';
 import { PersonCard } from '../badges/person-card';
 import { IN_INVITATION, type PublicProfile } from '../badges/public-model';
-import { ROLE_CAN, ROLE_NAMES } from '../household/model';
+import { ROLE_FOR_YOU } from '../household/model';
 import { NewPerson } from './new-person';
 import { Outside } from './outside';
 import { type Point, Points } from './points';
 
 interface Invitation {
-  household: string;
   email: string;
   role: Role;
 }
@@ -30,14 +29,14 @@ interface Invitation {
         @if (from.hasValue()) {
           <ui-card><app-person-card [profile]="from.value()!" [limit]="limit" /></ui-card>
         }
-        <ui-card [heading]="'auth.afterJoining' | transloco: { household: i.household }">
+        <ui-card [heading]="'auth.afterJoining' | transloco">
           <app-points [points]="points()" />
         </ui-card>
         <ui-card>
           <app-new-person
             [form]="form"
             [button]="'auth.joinHome' | transloco"
-            [invited]="i.email"
+            invited
             [(name)]="name"
             [(password)]="password"
             (sent)="submit()"
@@ -85,13 +84,13 @@ export class JoinPage {
     if (!i) return tr('app.invite');
     return this.from.hasValue()
       ? tr('auth.invitesHome', { name: this.from.value()!.name })
-      : tr('auth.joinHousehold', { household: i.household });
+      : tr('auth.joinHousehold');
   });
   protected readonly points = computed((): Point[] => {
     const i = this.shown()!;
     return [
       ...(i.role === 'child' ? [] : [{ icon: 'loans' as const, text: tr('auth.seesShared') }]),
-      { icon: 'person', text: tr('auth.inviteRole', { role: ROLE_NAMES[i.role], can: ROLE_CAN[i.role] }) },
+      { icon: 'person', text: ROLE_FOR_YOU[i.role] },
       { icon: 'mail', text: tr('auth.signsInWith', { email: i.email }) },
       { icon: 'badge', text: tr('auth.ownCrest') },
     ];

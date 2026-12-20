@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { Submit } from '../../core/submit';
 import { Actions, Button, Field, Form, UiInput } from '../../ui';
 
-/** The form behind an invitation. `email` is set when the invitation names it; otherwise the person gives their own. */
+/** The form behind an invitation. `invited`: the invitation has the address; otherwise the person gives their own. */
 @Component({
   selector: 'app-new-person',
   imports: [Actions, Button, Field, Form, FormsModule, TranslocoPipe, UiInput],
@@ -14,9 +14,7 @@ import { Actions, Button, Field, Form, UiInput } from '../../ui';
       <ui-field [label]="'auth.firstName' | transloco"
         ><input uiInput name="name" autocomplete="given-name" required maxlength="60" [(ngModel)]="name"
       /></ui-field>
-      @if (invited(); as address) {
-        <input type="email" name="email" autocomplete="username" [value]="address" hidden />
-      } @else {
+      @if (!invited()) {
         <ui-field [label]="'common.email' | transloco">
           <input
             uiInput
@@ -57,7 +55,7 @@ export class NewPerson {
   readonly form = input.required<Submit>();
   readonly sent = output();
   readonly button = input.required<string>();
-  readonly invited = input('');
+  readonly invited = input(false, { transform: booleanAttribute });
   readonly name = model('');
   readonly email = model('');
   readonly password = model('');

@@ -111,6 +111,11 @@ export class ReportsPage {
     query: { day: this.today },
   }));
   protected readonly r = computed(() => (this.data.hasValue() ? this.data.value() : undefined));
+  /** Nothing was ever there, so a line at zero would only look like a result. */
+  protected readonly noWealth = computed(() => {
+    const net = this.r()?.net;
+    return !!net && !net.missing.length && net.points.every((p) => !p.total && !p.investments);
+  });
   private readonly years = linkedSignal<number[] | undefined, number[]>({
     source: () => this.r()?.years,
     computation: (now, before) => now ?? before?.value ?? [],

@@ -231,6 +231,12 @@ export const CLASS_NAMES: Record<AssetClass, string> = {
   bond: tr('investments.classBond'),
   cash: tr('investments.classCash'),
 };
+export const CLASS_ICONS: Record<AssetClass, IconName> = {
+  stock: 'shares',
+  fund: 'fund',
+  bond: 'bonds',
+  cash: 'cash',
+};
 export const REGION_NAMES: Record<Region | 'unknown', string> = {
   pl: tr('investments.regionPoland'),
   us: tr('common.countryUs'),

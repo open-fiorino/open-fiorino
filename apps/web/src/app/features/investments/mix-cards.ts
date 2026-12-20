@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { Auth } from '../../core/auth';
 import { Button, Card, type CompareRow, CompareBars, Details, Donut, money, percent } from '../../ui';
 import { PlanDialog, NoteDialog } from './mix-dialogs';
-import { CLASS_NAMES, type Mix, REGION_NAMES } from './model';
+import { CLASS_ICONS, CLASS_NAMES, type Mix, REGION_NAMES } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -146,6 +146,7 @@ export class MixCards {
   protected readonly classes = computed<CompareRow[]>(() =>
     this.mix().classes.map((c) => ({
       name: CLASS_NAMES[c.key],
+      icon: CLASS_ICONS[c.key],
       value: c.share,
       previous: c.target === null ? null : c.target / 100,
       note: c.deviation === null ? undefined : points(c.deviation),

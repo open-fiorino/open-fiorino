@@ -33,11 +33,12 @@ test('an invitation link works once, runs out and can be taken back', async ({ b
   await signUp(page);
   const first = await invite(page, 'importer');
   const shown = await (await page.request.get(`/api/auth/invite/${first.token}`)).json();
-  expect(shown).toMatchObject({ email: first.email, role: 'importer' });
+  // Whoever has the link learns neither the whole address nor the name of the home.
+  expect(shown).toEqual({ email: `${first.email[0]}•••@e•••.com`, role: 'importer' });
 
   const jan = await join(browser, first.token, 'Jan');
   const me = await (await jan.page.request.get('/api/auth/me')).json();
-  expect(me).toMatchObject({ email: first.email, role: 'importer', household: shown.household });
+  expect(me).toMatchObject({ email: first.email, role: 'importer' });
   const again = await jan.page.request.post('/api/auth/join', {
     data: { token: first.token, name: 'Drugi', password: 'correct-horse' },
   });

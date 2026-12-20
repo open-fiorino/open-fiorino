@@ -244,3 +244,11 @@ test('each tab downloads as CSV with the numbers shown', async ({ page }) => {
   expect((await page.request.get(`/api/reports/${last}/csv?tab=inne`)).status()).toBe(400);
   expect((await page.request.get(`/api/reports/${thisYear + 1}`)).status()).toBe(400);
 });
+
+test('a home without any data gets a picture and what to do, not a line at zero', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/reports');
+  await expect(page.getByRole('heading', { name: 'Za mało danych na raport' })).toBeVisible();
+  await expect(page.locator('main').getByRole('link', { name: 'Wgraj wyciąg' })).toBeVisible();
+  await expect(page.locator('ui-time-chart')).toHaveCount(0);
+});

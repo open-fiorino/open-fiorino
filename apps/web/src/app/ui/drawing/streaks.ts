@@ -9,7 +9,7 @@ const INVESTING = ['#4a5bff', '#b04bff'];
 const DEBTS = ['#8a3bff', '#ff2e9a'];
 const PINK = ['#ff2e9a', '#e332bc'];
 
-/** Months counted, oldest first; `missed` are the gaps. Twelve make one object, the rest of it waits, pale. */
+/** Months counted, oldest first; `missed` are the gaps. Twelve make one object, the rest of it waits, pale: also before the first month. */
 interface Months {
   count: number;
   years: number;
@@ -26,14 +26,14 @@ const ofYear = (year: number, colors: string[]) =>
   [0, 1].map((j) => flat(Math.min(1, (year % 5) / 5 + j * 0.35), colors)[0]);
 
 /** Places of objects that stand on the ground, at most three in a row; `tall` is their height for a width of 1. */
-function onGround({ years, count }: Months, wide: number, taller: number, tallRow: number, tall = 1) {
+function onGround({ years }: Months, wide: number, taller: number, tallRow: number, tall = 1) {
   const columns = Math.min(3, years);
   const rows = Math.ceil(years / 3);
   const cell = 184 / columns;
   const most = Math.min(wide, cell * taller, rows > 1 ? tallRow : Infinity);
   const size = Math.min(most / (rows > 2 ? 1.5 * (rows / 3) : 1), (200 / rows - 12) / tall);
   const ground = (row: number, only: number) => (rows === 1 ? only : (200 / rows) * (row + 1) - 8);
-  const all = range(Math.ceil(count / 12)).map((year) => ({
+  const all = range(years).map((year) => ({
     year,
     row: Math.trunc(year / 3),
     left: 8 + cell * (year % 3),
@@ -248,7 +248,7 @@ const inGrid =
     const rows = Math.ceil(months.years / 3);
     const w = 190 / columns;
     const h = Math.min(190 / rows, w * 1.35);
-    for (const year of range(Math.ceil(months.count / 12)))
+    for (const year of range(months.years))
       draw(
         {
           x: 5 + w * (year % 3) + w / 2,

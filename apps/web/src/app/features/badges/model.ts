@@ -69,6 +69,42 @@ export function shelves(badges: Badge[]): Shelf[] {
   });
 }
 
+/** What is reached of a badge with levels and what comes next, in its short names of levels. */
+export function levelText(b: Pick<Badge, 'levels'>, names: string[]): string {
+  const level = levelOf(b);
+  const [now, next] = [names[level - 1], names[level]];
+  if (!now) return tr('badges.firstLevel', { next: next ?? '' });
+  return next ? tr('badges.nextLevel', { now, next }) : now;
+}
+
+/** Points of a badge: of one with levels those earned out of all. */
+export function pointsText(b: Pick<Badge, 'levels' | 'points' | 'before'>): string {
+  const sum = (points: number[]) => points.reduce((a, x) => a + x, 0);
+  const all = sum(b.points);
+  if (!all || b.before) return tr('badges.zeroPoints');
+  if (b.points.length === 1) return tr('badges.pointsShort', { points: all });
+  return tr('badges.pointsOfAll', { got: sum(b.points.slice(0, levelOf(b))), all });
+}
+
+/** As many years of a streak are drawn at first. */
+const RECENT = 3;
+/**
+ * The months of a streak to draw, twelve in one object: without the years that have none, and of the rest the last
+ * three unless `all`. `more`: there are older ones.
+ */
+export function drawnMonths(s: Pick<Streak, 'count' | 'missed'>, all = false) {
+  const gaps = new Set(s.missed);
+  const years = Array.from({ length: Math.ceil(s.count / 12) }, (_, y) =>
+    Array.from({ length: Math.min(12, s.count - y * 12) }, (_m, m) => !gaps.has(y * 12 + m)),
+  ).filter((y) => y.includes(true));
+  const months = (all ? years : years.slice(-RECENT)).flat();
+  return {
+    count: months.length,
+    missed: months.flatMap((done, i) => (done ? [] : [i])),
+    more: years.length > RECENT,
+  };
+}
+
 /** How far the crest is on its way to the next level, 0 to 1. */
 export const progress = ({ points, crest }: Pick<BadgesOn, 'points' | 'crest'>): number =>
   crest.next === null ? 1 : (points - crest.from) / (crest.next - crest.from);

@@ -25,9 +25,15 @@ export const SESSION_DAYS = 30;
 
 /** What the link of an invitation shows before the new person sets a password. */
 export interface Invitation {
-  household: string;
+  /** Masked: whoever has the link sees it before anyone proves to be the invited person. */
   email: string;
   role: Role;
+}
+
+/** `e•••@e•••.com`: enough for its owner to know the address, not for anyone else to learn it. */
+export function maskEmail(email: string): string {
+  const [name = '', domain = ''] = email.split(/@(?=[^@]*$)/);
+  return `${name.slice(0, 1)}•••@${domain.slice(0, 1)}•••${/\.[^.]+$/.exec(domain)?.[0] ?? ''}`;
 }
 
 const parseWhose = (w: string | null): Whose => (w === null || w === 'shared' ? w : Number(w));
@@ -464,11 +470,17 @@ export class AuthService {
     ]);
   }
 
-  /** An invitation still open: not used, not taken back and not expired. Anything else is unknown. */
+  /** What an open invitation says to whoever has its link. */
   async invitation(token: string, client: string): Promise<Invitation> {
+    const { email, role } = await this.openInvite(token, client);
+    return { email: maskEmail(email), role };
+  }
+
+  /** An invitation still open: not used, not taken back and not expired. Anything else is unknown. */
+  private async openInvite(token: string, client: string): Promise<{ email: string; role: Role }> {
     takeOr429(this.invites, client);
-    const row = await this.db.one<Invitation>(
-      `SELECT h.name AS household, i.email, i.role FROM invites i JOIN households h ON h.id = i.household_id
+    const row = await this.db.one<{ email: string; role: Role }>(
+      `SELECT i.email, i.role FROM invites i
        WHERE i.token_hash = $1 AND ${OPEN_INVITE}`,
       [sha(token)],
     );
@@ -482,7 +494,7 @@ export class AuthService {
    * the row is locked and marked as used in the same transaction.
    */
   async join(token: string, password: string, name: string, client: string): Promise<User> {
-    const { email } = await this.invitation(token, client);
+    const { email } = await this.openInvite(token, client);
     requireStrong(password, [email, name]);
     takeOr429(this.invites, client);
     const hash = await hashPassword(password);

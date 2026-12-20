@@ -1,3 +1,6 @@
+:host {
+  --lead-gap: 8px;
+}
 .two {
   display: grid;
   gap: 16px;

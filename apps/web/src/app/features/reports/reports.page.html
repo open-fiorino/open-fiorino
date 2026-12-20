@@ -48,54 +48,72 @@
 
     @switch (tab()) {
       @case ('wealth') {
-        <ui-card
-          [heading]="'reports.savingsAndInvestments' | transloco"
-          [lead]="'reports.wealthLead' | transloco"
-        >
-          @if (r.net.missing.length) {
-            <ui-notice kind="warning">
-              <p>
-                <strong>{{ 'reports.noStartData' | transloco }}</strong>
-                @for (m of r.net.missing; track m.name) {
-                  {{ 'reports.balanceKnownSince' | transloco: { name: m.name, since: (m.since | day) } }}
-                }
-                @if (r.net.start) {
-                  {{ 'reports.growthFrom' | transloco: { start: (r.net.start | day) } }}
-                } @else {
-                  {{ 'reports.growthUnknown' | transloco: { year: r.year } }}
-                }
-              </p>
-            </ui-notice>
-          }
-          @if (r.net.change !== null) {
-            <div class="hero">
-              <strong class="big num">{{ r.net.change | money: 'sign' }}</strong>
-              <span class="meta">{{
-                'reports.growthSpan'
-                  | transloco
-                    : {
-                        start: (r.net.start | day),
-                        end: (r.end | day),
-                        from: (r.net.quarters[0].total | money),
-                        to: (r.net.quarters.at(-1)!.total | money),
-                      }
-              }}</span>
-            </div>
-          }
-          @if (netPoints().dates.length > 1) {
-            <ui-time-chart
-              [label]="'reports.wealthChart' | transloco"
-              [name]="'reports.savingsAndInvestments' | transloco"
-              [dates]="netPoints().dates"
-              [values]="netPoints().values"
-              [format]="zl"
-              [height]="240"
-              [neutral]="true"
-            />
-          }
-        </ui-card>
+        @if (noWealth()) {
+          <ui-card>
+            <ui-empty
+              scene="reports"
+              [heading]="'reports.tooLittle' | transloco"
+              [text]="
+                canImport() ? ('reports.tooLittleText' | transloco) : ('reports.tooLittleViewer' | transloco)
+              "
+            >
+              @if (canImport()) {
+                <a uiButton routerLink="/import" class="no-print">{{
+                  'common.uploadStatement' | transloco
+                }}</a>
+              }
+            </ui-empty>
+          </ui-card>
+        } @else {
+          <ui-card
+            [heading]="'reports.savingsAndInvestments' | transloco"
+            [lead]="'reports.wealthLead' | transloco"
+          >
+            @if (r.net.missing.length) {
+              <ui-notice kind="warning">
+                <p>
+                  <strong>{{ 'reports.noStartData' | transloco }}</strong>
+                  @for (m of r.net.missing; track m.name) {
+                    {{ 'reports.balanceKnownSince' | transloco: { name: m.name, since: (m.since | day) } }}
+                  }
+                  @if (r.net.start) {
+                    {{ 'reports.growthFrom' | transloco: { start: (r.net.start | day) } }}
+                  } @else {
+                    {{ 'reports.growthUnknown' | transloco: { year: r.year } }}
+                  }
+                </p>
+              </ui-notice>
+            }
+            @if (r.net.change !== null) {
+              <div class="hero">
+                <strong class="big num">{{ r.net.change | money: 'sign' }}</strong>
+                <span class="meta">{{
+                  'reports.growthSpan'
+                    | transloco
+                      : {
+                          start: (r.net.start | day),
+                          end: (r.end | day),
+                          from: (r.net.quarters[0].total | money),
+                          to: (r.net.quarters.at(-1)!.total | money),
+                        }
+                }}</span>
+              </div>
+            }
+            @if (netPoints().dates.length > 1) {
+              <ui-time-chart
+                [label]="'reports.wealthChart' | transloco"
+                [name]="'reports.savingsAndInvestments' | transloco"
+                [dates]="netPoints().dates"
+                [values]="netPoints().values"
+                [format]="zl"
+                [height]="240"
+                [neutral]="true"
+              />
+            }
+          </ui-card>
+        }
 
-        @if (r.net.change !== null) {
+        @if (r.net.change !== null && !noWealth()) {
           <ui-card [heading]="'reports.growthSource' | transloco" [lead]="'reports.growthLead' | transloco">
             <ui-bar-chart
               [label]="'reports.growthChart' | transloco"

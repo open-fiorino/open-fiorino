@@ -201,3 +201,22 @@ onSeeded('the cash flow is two lists with names and amounts for a screen reader'
       .filter({ hasText: /1\s312/ }),
   ).toHaveCount(1);
 });
+
+test('the open view is outlined for the keyboard only @phone', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/badges');
+  const on = page.locator('app-header [aria-current=page]');
+  const outline = () => on.evaluate((e) => getComputedStyle(e).outlineStyle);
+  await expect(on).toBeVisible();
+  await page.waitForTimeout(200);
+  expect(await outline()).toBe('none');
+  await page.getByRole('link', { name: 'Profil i zaproszenia' }).click();
+  await expect(on).toHaveText('Profil i zaproszenia');
+  await page.waitForTimeout(200);
+  expect(await outline()).toBe('none');
+  await page.getByRole('link', { name: 'Odznaki', exact: true }).filter({ visible: true }).last().focus();
+  await page.keyboard.press('Enter');
+  await expect(on).toHaveText('Odznaki');
+  await expect(on).toBeFocused();
+  expect(await outline()).toBe('solid');
+});

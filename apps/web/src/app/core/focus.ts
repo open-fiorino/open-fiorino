@@ -45,8 +45,22 @@ export function neighbourOf(place: Place, root: ParentNode): HTMLElement | null 
   return heading ?? root.querySelector<HTMLElement>('main h1');
 }
 
+/** Whether the person last used the keyboard, not a mouse or a finger. */
+let keys = false;
+
 /** Puts the focus on something that is not a control, such as a heading, without a visible outline. */
 export function focusOn(e: HTMLElement) {
+  // Browsers outline whatever a script focuses; without the keyboard it only looks like a mark on the control.
+  if (!keys && e.matches(CONTROLS)) {
+    e.toggleAttribute('data-quiet', true);
+    const loud = () => {
+      e.removeAttribute('data-quiet');
+      e.removeEventListener('blur', loud);
+      e.removeEventListener('keydown', loud);
+    };
+    e.addEventListener('blur', loud);
+    e.addEventListener('keydown', loud);
+  }
   if (e.tabIndex < 0 && !e.matches(CONTROLS)) e.tabIndex = -1;
   e.focus({ preventScroll: !e.matches(CONTROLS) });
 }
@@ -58,6 +72,8 @@ export function focusOn(e: HTMLElement) {
 export const provideFocus = () =>
   provideEnvironmentInitializer(() => {
     const doc = inject(DOCUMENT);
+    doc.addEventListener('keydown', () => (keys = true), true);
+    doc.addEventListener('pointerdown', () => (keys = false), true);
     /** The last place in the page, and the last one anywhere, which may be in a dialog. */
     let page: Place | null = null;
     let last: Place | null = null;

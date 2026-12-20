@@ -27,6 +27,9 @@ const RENAMED: Record<string, string> = {
   'INPST.NL': '0A6K.IL',
 };
 
+/** Markets whose shares the app knows, by the suffix of our symbols. */
+export const MARKET_CODES = Object.keys(MARKETS);
+
 export const cleanSymbol = (s: string) => s.trim().toUpperCase().replace(/_\d+$/, '');
 
 export function toYahoo(symbol: string): string | null {

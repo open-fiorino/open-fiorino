@@ -18,7 +18,8 @@ It is a helping calculation, not tax advice. Everyone in the home has their own 
 - Income = revenue − costs. The base after losses is in full złoty, the 19% tax in grosze, the tax due in full złoty.
 - The sum of the rows of the sales table equals the form fields to a grosz, because fields are sums of rounded rows.
 - Foreign dividends: 19% of the amount before tax minus the tax withheld abroad, at most up to the treaty rate. The difference is in full złoty. Polish dividends are left out, because the payer took the tax.
-- The country of a dividend comes from the end of the symbol (`KO.US`). A country without a known treaty rate stops the result.
+- The country of a dividend comes from the end of the symbol (`KO.US`). The country is that of the market, so a company listed away from home, such as a Dutch one in Paris, needs a look at its certificate.
+- Treaty rates are known for every market the app has prices of: 15% for most, 10% for Belgium, Italy and the United Kingdom, 5% for Czechia. Each comes from article 10 of the treaty on the [list of the Ministry of Finance](https://podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania), read in December 2026 (`tax/rules.ts` links each text). A country without a rate there stops the result.
 
 ## Losses of past years
 

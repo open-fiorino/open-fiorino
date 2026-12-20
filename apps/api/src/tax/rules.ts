@@ -66,13 +66,33 @@ const PIT = 'https://api.sejm.gov.pl/eli/acts/DU/2026/592/text.pdf';
 const ORDYNACJA = 'https://api.sejm.gov.pl/eli/acts/DU/2026/622/text.pdf';
 const FORMS = 'https://www.gov.pl/web/finanse/pit-38';
 
-/** Rate for a portfolio investor (less than 10% of the company). France: treaty status not confirmed. */
+const MF = 'https://podatki.gov.pl/media';
+/**
+ * The rate for a portfolio investor (a small part of a company) from article 10 of each treaty in force in 2024-2026,
+ * for every market of `prices/symbols.ts`. Texts are those of the Ministry's list (the last of `SOURCES`), where there
+ * is one with the changes of the MLI convention already in it.
+ */
 const TREATY: Record<string, Treaty> = {
-  US: { rate: 0.15, url: 'https://api.sejm.gov.pl/eli/acts/DU/1976/178/text.pdf' },
+  AT: { rate: 0.15, url: `${MF}/uu2nkvqt/at-pl-tekst-syntetyczny-mli-pl.pdf` },
+  BE: { rate: 0.1, url: `${MF}/eo2dkoon/upo-polska-belgia-tekst-syntetyczny-mli-pl.pdf` },
+  CH: {
+    rate: 0.15,
+    url: `${MF}/3qlc1i1f/20100420_szwajcaria_protokol_obwieszczenie_tekst_pl_niem_ang.pdf`,
+  },
+  CZ: { rate: 0.05, url: `${MF}/c4wpmoad/upo-pl-cz-tekst-syntetyczny-mli.pdf` },
   DE: { rate: 0.15, url: 'https://api.sejm.gov.pl/eli/acts/DU/2005/90/text.pdf' },
-  NL: { rate: 0.15, url: 'https://api.sejm.gov.pl/eli/acts/DU/2003/2120/text.pdf' },
+  DK: { rate: 0.15, url: `${MF}/er3dhpsg/upo-pl-dania-tekst-syntetyczny-mli-pl.pdf` },
+  ES: { rate: 0.15, url: `${MF}/d0nlkedh/pl-es-konwencja-mli-tekst-syntetyczny-pl-es-kopia.pdf` },
+  FI: { rate: 0.15, url: `${MF}/arhdnyjf/upo-pl-fin-tekst-syntetyczny-mli-2024.pdf` },
+  FR: { rate: 0.15, url: `${MF}/wikpixqc/upo-pl-fr-tekst-syntetyczny-mli.pdf` },
   IE: { rate: 0.15, url: 'https://api.sejm.gov.pl/eli/acts/DU/1996/129/text.pdf' },
-  UK: { rate: 0.1, url: 'https://www.podatki.gov.pl/media/dmklglvr/upo-pl-uk-mli-tekst-syntetyczny-pl.pdf' },
+  IT: { rate: 0.1, url: `${MF}/4jejsxjb/wlochy-konwencja-tekst-polski-angielski.pdf` },
+  NL: { rate: 0.15, url: 'https://api.sejm.gov.pl/eli/acts/DU/2003/2120/text.pdf' },
+  NO: { rate: 0.15, url: `${MF}/omfl1a10/upo-polska-norwegia-tekst-syntetyczny_pl.pdf` },
+  PT: { rate: 0.15, url: `${MF}/ywvagdzi/upo-pl-portugalia-tekst-syntetyczny-mli-pl.pdf` },
+  SE: { rate: 0.15, url: `${MF}/autlaln5/szwecja-konwencja-tekst-polski-angielski-szwedzki.pdf` },
+  UK: { rate: 0.1, url: `${MF}/dmklglvr/upo-pl-uk-mli-tekst-syntetyczny-pl.pdf` },
+  US: { rate: 0.15, url: 'https://api.sejm.gov.pl/eli/acts/DU/1976/178/text.pdf' },
 };
 
 const SOURCES: Source[] = [

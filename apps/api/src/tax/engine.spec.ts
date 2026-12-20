@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { EngineInstrument } from '../investments/engine.js';
+import { MARKET_CODES } from '../prices/symbols.js';
 import {
+  dividends,
   countryOf,
   deductLosses,
   type LossEntry,
@@ -396,6 +398,29 @@ describe('rules', () => {
       for (const s of r.sources) expect(s.url, s.rule).toMatch(OFFICIAL);
       for (const [c, t] of Object.entries(r.treaty)) expect(t.url, c).toMatch(OFFICIAL);
     }
+  });
+
+  it('knows the treaty rate of every foreign market, as article 10 of each treaty says', () => {
+    for (const r of RULES) {
+      const rates = Object.fromEntries(Object.entries(r.treaty).map(([c, t]) => [c, t.rate]));
+      expect(Object.keys(rates).sort()).toEqual(MARKET_CODES.filter((c) => c !== 'PL').sort());
+      expect(Object.keys(rates).filter((c) => rates[c] !== 0.15)).toEqual(['BE', 'CZ', 'IT', 'UK']);
+      expect(rates).toMatchObject({ BE: 0.1, CZ: 0.05, IT: 0.1, UK: 0.1 });
+    }
+  });
+
+  it('counts a Czech dividend by its own low rate: tax above it is for the Czech office to give back', () => {
+    const r = dividends(
+      [
+        op('dividend', '2026-07-01', 100, { symbol: 'CEZ.CZ', instrumentId: 9 }),
+        op('tax', '2026-07-01', -15, { symbol: 'CEZ.CZ', instrumentId: 9 }),
+      ],
+      2026,
+      () => null,
+      rulesFor(2026)!,
+    );
+    expect(r.result.rows[0]).toMatchObject({ country: 'CZ', treatyRate: 0.05, withheld: 15, credit: 5 });
+    expect(r.missing).toEqual([]);
   });
 
   it('finds a year', () => {

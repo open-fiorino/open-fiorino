@@ -101,19 +101,72 @@ export interface Series extends Price {
 
 const kindOf = (amount: number): BillKind => (amount < 0 ? 'payment' : 'income');
 
-/** Splits the charges of one counterparty into series: similar amounts, at least `MIN_GAP` days apart. */
-function chains(txs: Tx[]): Tx[][] {
-  const out: Tx[][] = [];
-  for (const t of txs) {
-    let best: Tx[] | null = null;
-    for (const c of out) {
-      const last = c[c.length - 1];
-      if (daysBetween(last.date, t.date) < MIN_GAP || !similar(last.amount, t.amount)) continue;
-      if (!best || Math.abs(last.amount - t.amount) < Math.abs(best[best.length - 1].amount - t.amount))
-        best = c;
+/** Where `x` belongs in a list sorted from the lowest. */
+function place(sorted: readonly number[], x: number): number {
+  let [from, to] = [0, sorted.length];
+  while (from < to) {
+    const mid = (from + to) >> 1;
+    if (sorted[mid]! < x) from = mid + 1;
+    else to = mid;
+  }
+  return from;
+}
+
+/** Series that wait for their next charge, found by the amount of the last one without going through all of them. */
+class Waiting {
+  private readonly amounts: number[] = [];
+  private readonly byAmount = new Map<number, number[]>();
+
+  add(amount: number, chain: number): void {
+    const same = this.byAmount.get(amount);
+    if (same) return void same.splice(place(same, chain), 0, chain);
+    this.amounts.splice(place(this.amounts, amount), 0, amount);
+    this.byAmount.set(amount, [chain]);
+  }
+
+  /** Takes out the series with the closest similar amount, the oldest one of equally close. */
+  take(amount: number): number | undefined {
+    const at = place(this.amounts, amount);
+    // The closest on each side: when it is not similar, none further on that side is.
+    const near = [this.amounts[at - 1], this.amounts[at]].filter(
+      (a) => a !== undefined && similar(a, amount),
+    );
+    let best: { amount: number; far: number; chain: number } | undefined;
+    for (const a of near as number[]) {
+      const found = { amount: a, far: Math.abs(a - amount), chain: this.byAmount.get(a)![0]! };
+      if (!best || found.far < best.far || (found.far === best.far && found.chain < best.chain)) best = found;
     }
-    if (best) best.push(t);
-    else out.push([t]);
+    if (!best) return undefined;
+    const same = this.byAmount.get(best.amount)!;
+    same.shift();
+    if (!same.length) {
+      this.byAmount.delete(best.amount);
+      this.amounts.splice(place(this.amounts, best.amount), 1);
+    }
+    return best.chain;
+  }
+}
+
+/**
+ * Splits the charges of one counterparty, oldest first, into series: similar amounts, at least `MIN_GAP` days apart.
+ * A shop visited every day starts thousands of them, so a charge looks only at the series with the closest amounts.
+ */
+export function chains(txs: Tx[]): Tx[][] {
+  const out: Tx[][] = [];
+  const waiting = new Waiting();
+  /** Series by the date of their last charge; the ones before `ready` are far enough for the current one. */
+  const queue: number[] = [];
+  let ready = 0;
+  for (const t of txs) {
+    for (; ready < queue.length; ready++) {
+      const chain = queue[ready]!;
+      const last = out[chain]!.at(-1)!;
+      if (daysBetween(last.date, t.date) < MIN_GAP) break;
+      waiting.add(last.amount, chain);
+    }
+    const chain = waiting.take(t.amount) ?? out.push([]) - 1;
+    out[chain]!.push(t);
+    queue.push(chain);
   }
   return out;
 }
@@ -134,6 +187,18 @@ function trailingRun(chain: Tx[]): { cycle: Cycle; run: Tx[] } | null {
  */
 export const ended = (last: string, cycle: Cycle, statementEnd: string) =>
   daysBetween(addMonths(last, STEP[cycle]), statementEnd) > Math.round((STEP[cycle] * 30) / 3);
+
+/** How many of the charges, sorted by date, come before `date`, or also on it. */
+function countUntil(sorted: Tx[], date: string, also: boolean): number {
+  let [from, to] = [0, sorted.length];
+  while (from < to) {
+    const mid = (from + to) >> 1;
+    const d = sorted[mid]!.date;
+    if (d < date || (also && d === date)) from = mid + 1;
+    else to = mid;
+  }
+  return from;
+}
 
 /**
  * Regular payments and incomes found in transactions: per account and counterparty, at least
@@ -160,7 +225,7 @@ export function detect(txs: Tx[], loanTxs: ReadonlySet<number>): Series[] {
       const { cycle, run } = found;
       const first = run[0].date;
       const last = run[run.length - 1];
-      const others = group.filter((t) => t.date >= first && t.date <= last.date).length - run.length;
+      const others = countUntil(group, last.date, true) - countUntil(group, first, false) - run.length;
       if (others > MAX_OTHERS * (run.length - 1) || ended(last.date, cycle, ends.get(last.accountId)!))
         continue;
       const price = priceOf(run.map((t) => Math.abs(t.amount)))!;

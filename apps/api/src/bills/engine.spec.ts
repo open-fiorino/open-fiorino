@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addDays } from '../common/dates.js';
+import { addDays, daysBetween } from '../common/dates.js';
 import {
+  AMOUNT_TOLERANCE,
   assign,
   type Bill,
   billState,
+  chains,
   claims,
   cycleOf,
   detect,
@@ -423,5 +425,49 @@ describe('forecast', () => {
       { date: '2026-03-01', planned: 249.5, likely: 249.3 },
       { date: '2026-03-02', planned: 249.5, likely: 249.2 },
     ]);
+  });
+});
+
+describe('a shop visited often', () => {
+  /** Every charge against every series, as it is said: similar, 20 days on, the closest amount, the oldest series. */
+  function plainly(txs: Tx[]): Tx[][] {
+    const cents = (x: number) => Math.abs(Math.round(x * 100));
+    const similar = (a: number, b: number) =>
+      Math.abs(cents(a) - cents(b)) <= Math.max(1, AMOUNT_TOLERANCE * Math.max(cents(a), cents(b)));
+    const out: Tx[][] = [];
+    for (const t of txs) {
+      const far = (c: Tx[]) => Math.abs(c.at(-1)!.amount - t.amount);
+      const fits = out.filter(
+        (c) => daysBetween(c.at(-1)!.date, t.date) >= 20 && similar(c.at(-1)!.amount, t.amount),
+      );
+      const best = fits.toSorted((a, b) => far(a) - far(b) || out.indexOf(a) - out.indexOf(b))[0];
+      if (best) best.push(t);
+      else out.push([t]);
+    }
+    return out;
+  }
+
+  it('is split into the same series as by comparing everything with everything', () => {
+    let seed = 7;
+    const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (const [days, amounts] of [
+      [1, 5],
+      [3, 40],
+      [9, 3000],
+    ] as const) {
+      const txs = Array.from({ length: 500 }, (_, i) =>
+        tx(addDays('2020-01-01', Math.floor((i * days) / 2)), -(100 + random(amounts) * 7) / 4),
+      );
+      expect(chains(txs)).toEqual(plainly(txs));
+    }
+  });
+
+  it('is searched in under a second also after 20,000 charges', () => {
+    const txs = Array.from({ length: 20_000 }, (_, i) =>
+      tx(addDays('2000-01-01', Math.floor(i / 3)), -(((i * 7919) % 40_000) + 100) / 100),
+    );
+    const started = performance.now();
+    detect(txs, none);
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 });

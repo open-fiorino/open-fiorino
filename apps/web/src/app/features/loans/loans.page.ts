@@ -26,6 +26,7 @@ import type { LoanSummary } from './model';
 import { RemovedNotice, RemoveDialog } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
+import { ScreenSettings } from '../settings/screen-settings';
 
 /** A business's lease as the loans list shows it, beside the household's loans. */
 interface BusinessLease extends Lease {
@@ -37,6 +38,7 @@ interface BusinessLease extends Lease {
 @Component({
   selector: 'app-loans-page',
   imports: [
+    ScreenSettings,
     TranslocoPipe,
     Stats,
     Button,
@@ -62,6 +64,7 @@ interface BusinessLease extends Lease {
         [heading]="'loans.heading' | transloco"
         [lead]="'loans.asOf' | transloco: { today: today }"
       >
+        <app-screen-settings [screen]="'loans.heading' | transloco" [reminders]="['loan', 'rate']" />
         @if (canWrite()) {
           <a uiButton routerLink="/loans/new"><ui-icon name="plus" />{{ 'common.addLoan' | transloco }}</a>
         }

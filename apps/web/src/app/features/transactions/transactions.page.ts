@@ -50,6 +50,7 @@ import { debounce } from '../../core/debounce';
 import { urlState } from '../../core/url-state';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ScreenSettings } from '../settings/screen-settings';
 
 const EMPTY = { from: '', to: '', account: '', category: '', min: '', max: '', kind: '', tag: '' };
 const NO_FILTER = new Set(['', 'none', 'envelope-none']);
@@ -59,6 +60,7 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
 @Component({
   selector: 'app-transactions-page',
   imports: [
+    ScreenSettings,
     SortHead,
     TranslocoPipe,
     Stats,

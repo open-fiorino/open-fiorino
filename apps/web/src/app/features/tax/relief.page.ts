@@ -5,15 +5,28 @@ import { urlState } from '../../core/url-state';
 import { Card, Details, Notice, type Option, PageHeader, Segmented, Skeleton } from '../../ui';
 import type { Relief } from './relief-model';
 import { ReliefSection } from './relief-section';
+import { ScreenSettings } from '../settings/screen-settings';
 
 /** Dates of the year and deposit limits of retirement accounts. */
 @Component({
   selector: 'app-relief-page',
-  imports: [TranslocoPipe, Card, Details, Notice, PageHeader, ReliefSection, Segmented, Skeleton],
+  imports: [
+    ScreenSettings,
+    TranslocoPipe,
+    Card,
+    Details,
+    Notice,
+    PageHeader,
+    ReliefSection,
+    Segmented,
+    Skeleton,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header [heading]="'shell.limitsAndDates' | transloco" [lead]="'tax.lead' | transloco" />
+      <ui-page-header [heading]="'shell.limitsAndDates' | transloco" [lead]="'tax.lead' | transloco">
+        <app-screen-settings [screen]="'shell.limitsAndDates' | transloco" [reminders]="['ike']" />
+      </ui-page-header>
       @if (reliefOptions().length > 1) {
         <ui-segmented
           [label]="'tax.depositYear' | transloco"

@@ -9,10 +9,12 @@ import { BankAccounts } from './bank-accounts';
 import type { BankAccount } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
+import { ScreenSettings } from '../settings/screen-settings';
 
 @Component({
   selector: 'app-bank-accounts-page',
   imports: [
+    ScreenSettings,
     TranslocoPipe,
     BankAccounts,
     Button,
@@ -31,7 +33,13 @@ import { tr } from '../../core/i18n';
     <ui-page-header
       [heading]="'common.accounts' | transloco"
       [lead]="'transactions.accountsLead' | transloco"
-    />
+    >
+      <app-screen-settings
+        [screen]="'transactions.heading' | transloco"
+        [reminders]="['statement']"
+        [links]="['rules']"
+      />
+    </ui-page-header>
     <ui-tabs [label]="'transactions.heading' | transloco" [tabs]="tabs" />
     <app-removed-notice kind="bank" (restored)="list.reload()" />
     @if (message()) {

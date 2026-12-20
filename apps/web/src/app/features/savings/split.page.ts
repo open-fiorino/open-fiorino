@@ -38,6 +38,7 @@ import { today } from '../../core/today';
 import { type CategoryKind, type Kind, PRESETS, ratioName, type SplitMonth } from './model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ScreenSettings } from '../settings/screen-settings';
 
 const KINDS: Option<Kind>[] = [
   { value: 'need', label: tr('savings.need') },
@@ -48,6 +49,7 @@ const KINDS: Option<Kind>[] = [
 @Component({
   selector: 'app-split-page',
   imports: [
+    ScreenSettings,
     SortHead,
     TranslocoPipe,
     Actions,

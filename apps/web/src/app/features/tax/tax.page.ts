@@ -30,11 +30,13 @@ import { Pit8cCard } from './pit8c-card';
 import { SalesTable } from './sales-table';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ScreenSettings } from '../settings/screen-settings';
 
 /** PIT-38 of a chosen year: the tax, the fields of the form and every sale behind them. */
 @Component({
   selector: 'app-tax-page',
   imports: [
+    ScreenSettings,
     SortHead,
     TranslocoPipe,
     Stats,

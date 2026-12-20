@@ -16,7 +16,7 @@ export interface Feature {
   /** One sentence: what it gives. */
   text: string;
   icon: IconName;
-  /** An add-on of one pillar: switched in that pillar's settings and shown only while the pillar is on. */
+  /** An add-on of one pillar: shown only while the pillar is on. */
   pillar?: 'saving' | 'investing' | 'loans';
 }
 

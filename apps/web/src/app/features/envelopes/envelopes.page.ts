@@ -50,10 +50,12 @@ import { NextMonth } from './next-month';
 import { thisMonth } from '../../core/today';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ScreenSettings } from '../settings/screen-settings';
 
 @Component({
   selector: 'app-envelopes-page',
   imports: [
+    ScreenSettings,
     TranslocoPipe,
     Stats,
     BufferCover,

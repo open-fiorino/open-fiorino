@@ -65,6 +65,7 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 | Shares and changes of many positions at once | `ui-treemap` |
 | Where money came from and went | `ui-sankey` |
 | An explanation | `ui-details` at the bottom of a card |
+| Something set once in a while | `app-screen-settings` in the heading: reminders and links to larger settings, never a form |
 
 ## Tables and marks of trades
 

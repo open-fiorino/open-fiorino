@@ -1,5 +1,10 @@
 <div class="stack">
   <ui-page-header [heading]="'transactions.heading' | transloco" [lead]="'transactions.lead' | transloco">
+    <app-screen-settings
+      [screen]="'transactions.heading' | transloco"
+      [reminders]="['statement']"
+      [links]="['rules']"
+    />
     @if (canImport()) {
       <a uiButton="secondary" routerLink="/import" [queryParams]="{ from: 'bank' }"
         ><ui-icon name="import" />{{ 'common.uploadStatement' | transloco }}</a

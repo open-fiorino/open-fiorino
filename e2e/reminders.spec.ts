@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { signUp } from './helpers';
@@ -98,6 +99,93 @@ test('each pillar has its own reminder options, kept after a reload', async ({ p
   await page.reload();
   await expect(options.getByLabel(/zbliża się rata kredytu/)).not.toBeChecked();
   await expect(options.getByLabel(/zbliża się stała płatność/)).toBeChecked();
+});
+
+/** Screens with a settings button, the reminders behind it and the larger settings it leads to. */
+const SCREENS: { path: string; kinds: Record<string, RegExp>; link?: [string, RegExp] }[] = [
+  {
+    path: '/envelopes',
+    kinds: { envelope: /koperta przekroczy plan/ },
+    link: ['Metody oszczędzania', /\/settings\/savings$/],
+  },
+  { path: '/savings/50-30-20', kinds: {}, link: ['Metody oszczędzania', /\/settings\/savings$/] },
+  {
+    path: '/transactions',
+    kinds: { statement: /wyciąg z konta jest stary/ },
+    link: ['Kategorie i reguły', /\/transactions\/rules$/],
+  },
+  { path: '/bills', kinds: { payment: /zbliża się stała płatność/ } },
+  { path: '/loans', kinds: { loan: /zbliża się rata kredytu/, rate: /kończy się okres stałego/ } },
+  { path: '/limits', kinds: { ike: /kończy się czas na wpłaty/ } },
+  { path: '/tax', kinds: { pit: /zeznania rocznego/ } },
+];
+
+test('each screen has its own reminders behind one button, also for a person who only looks @phone', async ({
+  page,
+  browser,
+}) => {
+  await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { tax: true } });
+  const invite = await (
+    await page.request.post('/api/household/invites', {
+      data: { email: `${randomUUID()}@example.com`, role: 'viewer' },
+    })
+  ).json();
+  const viewer = await browser.newContext({ viewport: page.viewportSize() });
+  const guest = await viewer.newPage();
+  await guest.request.post('/api/auth/join', {
+    data: { token: invite.token, name: 'Ewa', password: 'correct-horse' },
+  });
+  await guest.request.patch('/api/layout/features', { data: { tax: true } });
+
+  for (const p of [page, guest]) {
+    const seen: string[] = [];
+    const off = async () =>
+      (await (await p.request.get(`/api/reminders?day=${DAY}`)).json()).off.sort() as string[];
+    for (const { path, kinds, link } of SCREENS) {
+      await p.goto(path);
+      const button = p.getByRole('main').getByRole('button', { name: 'Ustawienia', exact: true });
+      await button.focus();
+      await p.keyboard.press('Enter');
+      const dialog = p.getByRole('dialog', { name: /^Ustawienia: / });
+      await expect(dialog.getByRole('checkbox')).toHaveCount(Object.keys(kinds).length);
+      for (const [kind, label] of Object.entries(kinds)) {
+        await dialog.getByLabel(label).focus();
+        await p.keyboard.press('Space');
+        await expect(dialog.getByText(/^Nie przypomnimy, gdy /)).toContainText(label);
+        seen.push(kind);
+        expect(await off()).toEqual([...seen].sort());
+      }
+      await expect(dialog.getByRole('textbox')).toHaveCount(0);
+      if (link) {
+        await dialog.getByRole('link', { name: link[0] }).click();
+        await expect(p).toHaveURL(link[1]);
+      } else {
+        await p.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(button).toBeFocused();
+      }
+    }
+    expect(seen).toHaveLength(7);
+    // The old place shows the same choice.
+    await p.goto('/settings/debts');
+    const old = p.getByRole('group', { name: 'Przypominaj, gdy' });
+    await expect(old.getByRole('checkbox')).toHaveCount(3);
+    await expect(old.locator('input:checked')).toHaveCount(0);
+  }
+  await viewer.close();
+});
+
+test('add-ons of the pillars are switched in the main settings', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/settings');
+  const menu = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await page.getByTestId('feature-tax').getByRole('checkbox').check();
+  await expect(menu.getByRole('link', { name: 'Podatki' })).toBeVisible();
+  await page.getByTestId('feature-business').getByRole('checkbox').check();
+  await expect(menu.getByRole('link', { name: 'Firmy' })).toBeVisible();
+  await page.getByTestId('feature-loans').getByRole('checkbox').uncheck();
+  await expect(page.getByTestId('feature-business')).toHaveCount(0);
 });
 
 test('a switched off pillar gives no reminders', async ({ page }) => {

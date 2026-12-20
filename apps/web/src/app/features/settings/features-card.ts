@@ -13,7 +13,7 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
   loans: { accent: 'debts', settings: '/settings/debts', of: tr('settings.ofDebts') },
 };
 
-/** Switches the pillars and the add-ons that serve all of them; the rest is in the settings of each pillar. */
+/** Switches the pillars and all add-ons; an add-on of one pillar shows while the pillar is on. */
 @Component({
   selector: 'app-features-card',
   imports: [TranslocoPipe, Button, Card, Check, Icon, Notice, RouterLink],
@@ -25,7 +25,7 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
       id="filary"
     >
       @if (features.layout(); as l) {
-        @for (group of groups; track group.heading) {
+        @for (group of groups(); track group.heading) {
           <section>
             <h3>{{ group.heading }}</h3>
             @for (f of group.items; track f.id + epoch()) {
@@ -117,10 +117,13 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
 export class FeaturesCard {
   protected readonly features = inject(Features);
   protected readonly pillar = PILLAR;
-  protected readonly groups = [
+  protected readonly groups = computed(() => [
     { heading: tr('settings.pillars'), items: PILLARS },
-    { heading: tr('settings.addonsForAll'), items: ADDONS.filter((a) => !a.pillar) },
-  ];
+    {
+      heading: tr('settings.addons'),
+      items: ADDONS.filter((a) => !a.pillar || this.features.on(a.pillar)),
+    },
+  ]);
   protected readonly message = signal<Note | null>(null);
   /** Bumped after a failed switch, so the boxes show the stored state again. */
   protected readonly epoch = signal(0);

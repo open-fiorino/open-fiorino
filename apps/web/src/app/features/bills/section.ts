@@ -10,11 +10,13 @@ import { BillForm } from './bill-form';
 import { BillsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
+import { ScreenSettings } from '../settings/screen-settings';
 
 /** Frame of the bills: title, tabs, the message after a change and the windows any screen may open. */
 @Component({
   selector: 'app-bills-section',
   imports: [
+    ScreenSettings,
     TranslocoPipe,
     BillDialog,
     BillForm,
@@ -34,6 +36,7 @@ import { tr } from '../../core/i18n';
   template: `
     <div class="stack">
       <ui-page-header [heading]="title()" [lead]="'bills.lead' | transloco">
+        <app-screen-settings [screen]="'bills.heading' | transloco" [reminders]="['payment']" />
         @if (store.canWrite()) {
           <button uiButton type="button" (click)="store.adding.set(true)">
             <ui-icon name="plus" />{{ 'bills.addBill' | transloco }}

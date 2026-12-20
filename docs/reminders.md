@@ -22,7 +22,7 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 | End of a fixed rate | 60 days before the end of the period | the end | debts |
 | Old statements | the day the newest statement is over 30 days old | closing or a new statement | saving |
 
-- Each kind is turned off in the settings of its pillar. A pillar that is off gives no reminders.
+- Each kind is turned off on the screen it is about, behind the "Ustawienia" button in its heading. Everyone sets their own, also those who only look. A pillar that is off gives no reminders.
 - Payments and statements take only accounts the person sees in full.
 - On Taxes, "Remind me" saves your own reminder 3 days before a date (today at the earliest); "Undo" removes it.
 

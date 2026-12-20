@@ -109,12 +109,14 @@ export const TRANSACTIONS: ListSpec = {
   },
 };
 
+/** `pln(t)` without asking for a rate for every transaction in zloty. */
+const PLN = `CASE WHEN a.currency = 'PLN' THEN t.amount ELSE pln(t) END`;
 const COUNTED = `NOT t.transfer AND NOT ${maybeDuplicate('t.id', 'viewer.id')}`;
-const TOTALS = `coalesce(sum(-pln(t)) FILTER (WHERE ${COUNTED} AND t.amount < 0), 0) AS expenses,
-  coalesce(sum(pln(t)) FILTER (WHERE ${COUNTED} AND t.amount > 0), 0) AS income,
+const TOTALS = `coalesce(sum(-${PLN}) FILTER (WHERE ${COUNTED} AND t.amount < 0), 0) AS expenses,
+  coalesce(sum(${PLN}) FILTER (WHERE ${COUNTED} AND t.amount > 0), 0) AS income,
   count(*) AS count, count(*) FILTER (WHERE t.transfer) AS transfers,
   count(*) FILTER (WHERE a.currency <> 'PLN') AS "foreign",
-  count(*) FILTER (WHERE ${COUNTED} AND pln(t) IS NULL) AS "noRate",
+  count(*) FILTER (WHERE ${COUNTED} AND ${PLN} IS NULL) AS "noRate",
   count(*) FILTER (WHERE NOT t.transfer AND ${maybeDuplicate('t.id', 'viewer.id')}) AS duplicates`;
 
 const PREVIEW_ROWS = 100;
@@ -243,8 +245,8 @@ export class BankService {
       m,
       query,
       `to_char(t.date, 'YYYY-MM') AS month,
-       coalesce(sum(-pln(t)) FILTER (WHERE ${COUNTED} AND t.amount < 0), 0) AS expenses,
-       coalesce(sum(pln(t)) FILTER (WHERE ${COUNTED} AND t.amount > 0), 0) AS income,
+       coalesce(sum(-${PLN}) FILTER (WHERE ${COUNTED} AND t.amount < 0), 0) AS expenses,
+       coalesce(sum(${PLN}) FILTER (WHERE ${COUNTED} AND t.amount > 0), 0) AS income,
        count(*) FILTER (WHERE NOT ${maybeDuplicate('t.id', 'viewer.id')}) AS count`,
       `to_char(t.date, 'YYYY-MM')`,
     );

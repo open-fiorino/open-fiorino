@@ -372,7 +372,8 @@ export const seenTransfer = (t: string, viewer: string) =>
   `tx_transfer_seen(${t}.transfer, ${t}.transfer_account_id, ${viewer}::bigint)`;
 
 /** SQL: transaction id `tx` is a possible duplicate for `viewer`, not yet decided; it counts in no sum. */
-export const maybeDuplicate = (tx: string, viewer: string) => `maybe_duplicate(${tx}, ${viewer}::bigint)`;
+export const maybeDuplicate = (tx: string, viewer: string) =>
+  `${tx} IN (SELECT possible_duplicates(${viewer}::bigint))`;
 
 /** SQL: `seenTx` without possible duplicates, for sums of income and expenses. */
 export const countedTx = (viewer: string) => `counted_tx(${viewer}::bigint)`;

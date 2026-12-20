@@ -1,0 +1,97 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { ownServer } from './own-server';
+
+/**
+ * The functions behind sums of transactions answer for everything at once. Here they are compared with the earlier
+ * ones, which asked about each transaction, on invented data with duplicates, hidden purchases, splits and transfers.
+ */
+
+const MIGRATIONS = 'apps/api/migrations';
+
+/** A function of an earlier migration under another name. */
+function earlier(file: string, name: string): string {
+  const text = readFileSync(`${MIGRATIONS}/${file}`, 'utf8');
+  const start = text.lastIndexOf(`FUNCTION ${name}(viewer bigint)`);
+  const end = text.indexOf('\n$$;', start) + 4;
+  return `CREATE ${text.slice(start, end).replaceAll(`FUNCTION ${name}(`, `FUNCTION old_${name}(`)}`
+    .replaceAll('FROM seen_tx(', 'FROM old_seen_tx(')
+    .replaceAll('FROM seen_tx_parts(', 'FROM old_seen_tx_parts(');
+}
+
+test('sums found at once are the same as asked about one by one', async () => {
+  test.setTimeout(60_000);
+  const server = await ownServer('sums');
+  try {
+    const { sql } = server;
+    for (const [file, name] of [
+      ['202612222050_hidden_account_numbers.sql', 'seen_tx'],
+      ['202612221630_hidden_accounts.sql', 'seen_tx_parts'],
+      ['202612221710_possible_duplicates.sql', 'counted_tx'],
+      ['202612221710_possible_duplicates.sql', 'counted_tx_parts'],
+    ] as const)
+      await sql(earlier(file, name));
+    await sql(`
+      INSERT INTO households (id) OVERRIDING SYSTEM VALUE VALUES (1), (2);
+      INSERT INTO users (id, household_id, email, name, password_hash, role) OVERRIDING SYSTEM VALUE VALUES
+        (1, 1, 'ola@example.com', 'Ola', 'x', 'owner'), (2, 1, 'jan@example.com', 'Jan', 'x', 'viewer'),
+        (3, 1, 'kuba@example.com', 'Kuba', 'x', 'child'), (4, 2, 'ewa@example.com', 'Ewa', 'x', 'owner');
+      INSERT INTO bank_accounts (id, household_id, user_id, name, currency, number) OVERRIDING SYSTEM VALUE VALUES
+        (1, 1, 1, 'A', 'PLN', '11114020040000300200000001'), (2, 1, 1, 'B', 'EUR', '11114020040000300200000002'),
+        (3, 1, NULL, 'C', 'PLN', '11114020040000300200000003'), (4, 2, 4, 'D', 'PLN', '');
+      INSERT INTO account_access (user_id, bank_account_id, level) VALUES (2, 2, 'hidden'), (3, 1, 'full');
+      INSERT INTO categories (id, household_id, name) OVERRIDING SYSTEM VALUE VALUES (901, 1, 'X'), (902, 2, 'Y');
+      INSERT INTO imports (id, household_id, user_id, bank_account_id, kind, filename) OVERRIDING SYSTEM VALUE
+        SELECT a * 10 + n, CASE WHEN a = 4 THEN 2 ELSE 1 END, CASE WHEN a = 4 THEN 4 ELSE 1 END, a, 'bank', 'x'
+        FROM generate_series(1, 4) a, generate_series(1, 3) n;
+      INSERT INTO fx_rates (currency, date, rate) VALUES ('EUR', '2025-01-01', 4.25), ('EUR', '2026-03-01', 4.5);`);
+    // The same few days and amounts, so there are many groups with rows of the same and of other statements.
+    await sql(`SELECT setseed(0.42)`);
+    await sql(`
+      INSERT INTO bank_tx (account_id, import_id, source, fingerprint, occurrence, date, amount, description,
+                           counterparty, transfer, transfer_by, transfer_account_id, not_duplicate, category_id)
+      SELECT a, CASE WHEN r < 0.2 THEN NULL ELSE a * 10 + 1 + (r * 3)::int % 3 END,
+             CASE WHEN r < 0.2 THEN 'manual' ELSE 'file' END, 'f' || g, 1,
+             date '2026-01-01' + (g % 40), -1 - (g % 7), 'Zakup 11 1140 2004 0000 3002 0000 0002', 'Sklep',
+             g % 11 = 0, CASE WHEN g % 11 = 0 THEN 'auto' END, CASE WHEN g % 22 = 0 AND a <> 4 THEN 2 END,
+             g % 13 = 0, CASE WHEN g % 3 = 0 THEN CASE WHEN a = 4 THEN 902 ELSE 901 END END
+      FROM (SELECT g, 1 + g % 4 AS a, random() AS r FROM generate_series(1, 1600) g) x`);
+    await sql(`
+      INSERT INTO tx_hidden (tx_id, user_id, hidden_by, until)
+      SELECT id, 2, 1, CASE id % 3 WHEN 0 THEN NULL WHEN 1 THEN current_date + 5 ELSE current_date - 5 END
+      FROM bank_tx WHERE account_id IN (1, 3) AND id % 5 = 0`);
+    await sql(`
+      INSERT INTO bank_tx_splits (tx_id, category_id, amount)
+      SELECT id, 901, amount / 2 FROM bank_tx, generate_series(1, 2) WHERE account_id = 1 AND id % 17 = 0`);
+
+    for (const viewer of [1, 2, 3, 4]) {
+      const [{ n }] = await sql<{ n: number }>(`SELECT count(*)::int AS n FROM possible_duplicates($1)`, [
+        viewer,
+      ]);
+      expect(n, `viewer ${viewer}`).toBeGreaterThan(50);
+      const home = viewer === 4 ? '(4)' : '(1, 2, 3)';
+      const sides: [string, string, string][] = [
+        [
+          'duplicates',
+          `SELECT id FROM possible_duplicates($1) AS id`,
+          `SELECT id FROM bank_tx WHERE account_id IN ${home} AND maybe_duplicate(id, $1)`,
+        ],
+        ...['seen_tx', 'seen_tx_parts', 'counted_tx', 'counted_tx_parts'].map(
+          (name): [string, string, string] => {
+            const row = (f: string) =>
+              `SELECT (to_jsonb(x) - 'created_at')::text AS id FROM ${f}($1) x WHERE x.account_id IN ${home}`;
+            return [name, row(name), row(`old_${name}`)];
+          },
+        ),
+      ];
+      for (const [name, now, before] of sides) {
+        const differ = await sql(`(${now} EXCEPT ALL ${before}) UNION ALL (${before} EXCEPT ALL ${now})`, [
+          viewer,
+        ]);
+        expect(differ, `${name} of viewer ${viewer}`).toEqual([]);
+      }
+    }
+  } finally {
+    await server.stop();
+  }
+});

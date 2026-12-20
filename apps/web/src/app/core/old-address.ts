@@ -80,6 +80,9 @@ const VALUES: Record<string, string> = {
   nowe: 'new',
 };
 
+/** Screens joined with another since. */
+const GONE: Record<string, string> = { '/bills/balance': '/bills', '/budget/flow': '/budget' };
+
 /** Where an unknown address leads: the same screen under its present name, otherwise the start. */
 export function currentAddress(path: readonly string[], query: Params): string {
   if (!path[0] || !Object.hasOwn(PATHS, path[0])) return '/';
@@ -93,7 +96,8 @@ export function currentAddress(path: readonly string[], query: Params): string {
       return [known ? PARAMS[k]! : k, known && Object.hasOwn(VALUES, value) ? VALUES[value]! : value];
     }),
   ).toString();
-  return `/${at.join('/')}${params ? `?${params}` : ''}`;
+  const now = `/${at.join('/')}`;
+  return `${GONE[now] ?? now}${params ? `?${params}` : ''}`;
 }
 
 /** `/tax?limits=2027` was the address of the limits while they were under taxes. */

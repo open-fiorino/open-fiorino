@@ -13,6 +13,8 @@ import {
   checkpoints,
   categories,
   flow,
+  flowOver,
+  lastYear,
   loanYears,
   type MonthSum,
   netWorth,
@@ -31,6 +33,8 @@ export const ReportQuery = z.object({ day: day.optional() });
 export const CsvQuery = z.object({
   day: day.optional(),
   tab: z.enum(TABS, { error: tr('reports.pickTab') }),
+  /** Income and spending of the last 12 months instead of the year. */
+  range: z.literal('12m').optional(),
 });
 
 const MONTH = new Intl.DateTimeFormat('pl', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -177,6 +181,8 @@ export class ReportsService {
       },
       net,
       flow: cash,
+      /** The last 12 months; only with the present year, as other years end in December. */
+      rolling: year === Number(asked.slice(0, 4)) ? flowOver(lastYear(end), end, dataStart, months) : null,
       categories: spending,
       loans: { ...loan, year: thisYear },
       method,
@@ -222,12 +228,16 @@ export class ReportsService {
     return Array.from({ length: last - first + 1 }, (_, i) => last - i);
   }
 
-  async csv(m: Member, year: number, tab: Tab, asked?: string): Promise<string> {
+  async csv(m: Member, year: number, tab: Tab, asked?: string, range?: '12m'): Promise<string> {
     const r = await this.report(m, year, asked);
-    const head = [
-      tr('reports.title', { year }),
-      r.inProgress ? tr('reports.asOf', { end: r.end }) : tr('reports.wholeYear'),
-    ];
+    const rolling = tab === 'flow' && range ? r.rolling : null;
+    const cash = rolling ?? r.flow;
+    const head = rolling
+      ? [tr('reports.lastTwelve'), tr('reports.asOf', { end: r.end })]
+      : [
+          tr('reports.title', { year }),
+          r.inProgress ? tr('reports.asOf', { end: r.end }) : tr('reports.wholeYear'),
+        ];
     const lines: (string | number)[][] = [head, []];
     if (tab === 'wealth') {
       lines.push([
@@ -277,7 +287,7 @@ export class ReportsService {
         tr('reports.savedShare'),
         tr('reports.notes'),
       ]);
-      for (const x of r.flow.months) {
+      for (const x of cash.months) {
         lines.push([
           monthName(x.month),
           money(x.income),
@@ -287,7 +297,7 @@ export class ReportsService {
           x.inProgress ? tr('reports.monthInProgressInline') : '',
         ]);
       }
-      const t = r.flow.total;
+      const t = cash.total;
       lines.push([
         tr('reports.total'),
         plMoney(t.income),
@@ -296,7 +306,7 @@ export class ReportsService {
         pct(t.share),
         '',
       ]);
-      const a = r.flow.average;
+      const a = cash.average;
       if (a) {
         lines.push([
           tr('reports.averageOf', { from: monthName(a.from), to: monthName(a.to) }),

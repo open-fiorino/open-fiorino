@@ -189,7 +189,7 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
   ];
   expect((await uploadBank(page.request, mbankFile(rows))).ok()).toBe(true);
   await page.goto('/bills');
-  await expect(page.getByRole('heading', { name: 'Rachunki i płatności' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Płatności', level: 1 })).toBeVisible();
 
   // The calendar only counts them; the list to confirm stands where the confirmed ones are.
   await expect(page.getByText('nowe stałe płatności do potwierdzenia: 2 propozycje.')).toBeVisible();
@@ -212,7 +212,7 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
   await expect(page.locator('app-bill-proposal')).toHaveCount(0);
   await expect(page.locator('ui-table').getByRole('button', { name: 'NETFLIX.COM' })).toBeVisible();
 
-  await viewLink(page, 'Kalendarz').click();
+  await viewLink(page, 'Najbliższe 30 dni').click();
   await expect(page.getByText(/do potwierdzenia/)).toHaveCount(0);
   const days = page.getByRole('group', { name: 'Dni' });
   const chosen = days.locator('[aria-pressed=true]');
@@ -236,7 +236,7 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
 test('add a regular payment by hand and remove it', async ({ page }) => {
   await signUp(page);
   await page.goto('/bills');
-  await page.getByRole('button', { name: 'Dodaj stały rachunek' }).first().click();
+  await page.getByRole('button', { name: 'Dodaj stałą płatność' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nazwa').fill('Czynsz');
   await dialog.getByLabel('Kwota').fill('820');

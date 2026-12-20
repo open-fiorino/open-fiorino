@@ -250,11 +250,23 @@ const covered = (month: string, dataStart: string | null) =>
   dataStart !== null && dataStart <= monthStart(month);
 
 /** Income and spending month by month; saved is income minus spending, the same as on Transactions. */
-export function flow(year: number, end: string, dataStart: string | null, sums: MonthSum[]) {
+export const flow = (year: number, end: string, dataStart: string | null, sums: MonthSum[]) =>
+  flowOver(monthsOf(year, end), end, dataStart, sums);
+
+/** The month of `end` and the 11 before it. */
+export function lastYear(end: string): string[] {
+  const [year, month] = end.split('-').map(Number) as [number, number];
+  return Array.from({ length: 12 }, (_, i) =>
+    new Date(Date.UTC(year, month - 12 + i, 1)).toISOString().slice(0, 7),
+  );
+}
+
+export function flowOver(keys: string[], end: string, dataStart: string | null, sums: MonthSum[]) {
   const by = new Map(sums.map((s) => [s.month, s]));
-  const months: FlowMonth[] = monthsOf(year, end).map((month) => {
-    const has = dataStart !== null && dataStart <= monthEnd(year, Number(month.slice(5)));
-    const inProgress = end < monthEnd(year, Number(month.slice(5)));
+  const months: FlowMonth[] = keys.map((month) => {
+    const last = monthEnd(Number(month.slice(0, 4)), Number(month.slice(5)));
+    const has = dataStart !== null && dataStart <= last;
+    const inProgress = end < last;
     if (!has)
       return { month, income: null, expenses: null, saved: null, share: null, inProgress, complete: false };
     const s = by.get(month);

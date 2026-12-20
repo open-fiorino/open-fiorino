@@ -63,6 +63,22 @@ export interface LoanYear {
   overpayment: number;
 }
 
+export interface Flow {
+  months: FlowMonth[];
+  total: { income: number; expenses: number; saved: number; share: number | null };
+  average: {
+    months: number;
+    from: string;
+    to: string;
+    income: number;
+    expenses: number;
+    saved: number;
+    share: number | null;
+  } | null;
+  best: { month: string; saved: number; income: number; expenses: number } | null;
+  costliest: { month: string; expenses: number } | null;
+}
+
 export interface Report {
   year: number;
   end: string;
@@ -91,21 +107,9 @@ export interface Report {
     gains: number | null;
     quarters: GrowthRow[];
   };
-  flow: {
-    months: FlowMonth[];
-    total: { income: number; expenses: number; saved: number; share: number | null };
-    average: {
-      months: number;
-      from: string;
-      to: string;
-      income: number;
-      expenses: number;
-      saved: number;
-      share: number | null;
-    } | null;
-    best: { month: string; saved: number; income: number; expenses: number } | null;
-    costliest: { month: string; expenses: number } | null;
-  };
+  flow: Flow;
+  /** The last 12 months; null for a year other than the present one. */
+  rolling: Flow | null;
   categories: {
     months: string[];
     earlier: string[];
@@ -123,8 +127,8 @@ export interface Report {
     saved: number | null;
     share: number | null;
     previousShare: number | null;
-    best: Report['flow']['best'];
-    costliest: Report['flow']['costliest'];
+    best: Flow['best'];
+    costliest: Flow['costliest'];
     typical: number | null;
     change: number | null;
     gains: number | null;

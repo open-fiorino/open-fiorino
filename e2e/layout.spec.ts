@@ -205,7 +205,7 @@ test('a switched off pillar takes its screens and add-ons out of the menu', asyn
   await page.request.patch('/api/layout/features', { data: { loans: false } });
   await page.reload();
   await expect(nav.getByRole('link', { name: 'Transakcje' })).toBeVisible();
-  for (const name of ['Kredyty', 'Rachunki', 'Firmy'])
+  for (const name of ['Kredyty', 'Płatności', 'Firmy'])
     await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
 
   await page.request.post('/api/bills', {
@@ -280,7 +280,7 @@ test('screens of a section are in the menu: investing always, the others while o
   );
   await page.goto('/dashboard');
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  await expect(nav.getByRole('link', { name: 'Przepływy' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Wydatki' })).toHaveCount(0);
   await nav.getByRole('link', { name: 'Aktywa' }).click();
   await expect(page).toHaveURL(/\/investments\/assets$/);
   await expect(page.getByRole('heading', { name: 'Aktywa', level: 1 })).toBeVisible();
@@ -294,7 +294,7 @@ test('screens of a section are in the menu: investing always, the others while o
 
   await nav.getByRole('link', { name: 'Budżet' }).click();
   await expect(page).toHaveURL(/\/budget$/);
-  await nav.getByRole('link', { name: 'Przepływy' }).click();
-  await expect(page).toHaveURL(/\/budget\/flow$/);
-  await expect(nav.locator('[aria-current=page]')).toHaveText('Przepływy');
+  await nav.getByRole('link', { name: 'Wydatki' }).click();
+  await expect(page).toHaveURL(/\/budget\/spending$/);
+  await expect(nav.locator('[aria-current=page]')).toHaveText('Wydatki');
 });

@@ -169,7 +169,7 @@ test('every tab tells its year, with charts readable by keyboard on a phone @pho
   const tabs = page.getByRole('group', { name: 'Zakładka raportu' });
   await tabs.getByRole('button', { name: 'Wpływy i wydatki' }).click();
   await expect(page).toHaveURL(/view=flow/);
-  const chart = page.getByRole('slider', { name: `Wpływy i wydatki w każdym miesiącu ${last}` });
+  const chart = page.getByRole('slider', { name: `Wpływy i wydatki w każdym miesiącu roku ${last}` });
   await chart.focus();
   await page.keyboard.press('Home');
   await expect(chart).toHaveAttribute(
@@ -195,6 +195,39 @@ test('every tab tells its year, with charts readable by keyboard on a phone @pho
   await expect(page.getByText('Najdroższy miesiąc')).toBeVisible();
   await expect(page.getByText(/^grudzień \d{4}$/).first()).toBeVisible();
   await noSidewaysScroll(page);
+});
+
+test('income and spending also show the last 12 months, in the file too', async ({ page }) => {
+  await seed(page);
+  const r = await report(page, thisYear);
+  expect(r.rolling.months).toHaveLength(12);
+  expect(r.rolling.months.at(-1).month).toBe(today.slice(0, 7));
+  expect(r.rolling.months[0].month).toBe(
+    new Date(Date.UTC(thisYear, Number(today.slice(5, 7)) - 12, 1)).toISOString().slice(0, 7),
+  );
+  expect((await report(page, last)).rolling).toBeNull();
+  const month = r.flow.months.at(-1);
+  expect(r.rolling.months.at(-1)).toEqual(month);
+
+  await page.goto('/reports?view=flow');
+  const years = page.getByRole('group', { name: 'Rok' });
+  await years.getByRole('button', { name: 'Ostatnie 12 miesięcy' }).click();
+  await expect(page).toHaveURL(/range=12m/);
+  await expect(page.getByRole('row', { name: /^Razem/ })).toContainText(
+    r.rolling.total.income.toLocaleString('pl-PL', { minimumFractionDigits: 2 }),
+  );
+  const link = page.locator('a[download]');
+  const text = await (await page.request.get((await link.getAttribute('href'))!)).text();
+  expect(text).toContain('Raport za ostatnie 12 miesięcy');
+  expect(text).toContain(r.rolling.total.expenses.toFixed(2).replace('.', ','));
+
+  // Another report tells of a year again.
+  await page
+    .getByRole('group', { name: 'Zakładka raportu' })
+    .getByRole('button', { name: 'Kategorie' })
+    .click();
+  await expect(years.getByRole('button', { name: 'Ostatnie 12 miesięcy' })).toHaveCount(0);
+  await expect(years.getByRole('button', { name: String(thisYear) })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('each tab downloads as CSV with the numbers shown', async ({ page }) => {

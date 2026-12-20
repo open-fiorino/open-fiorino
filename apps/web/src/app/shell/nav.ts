@@ -18,9 +18,8 @@ export interface NavItem {
 
 /** Tabs of the sections, the first at the section's own address. */
 export const BUDGET_TABS = [
-  { path: '/budget', label: tr('shell.overview') },
+  { path: '/budget', label: tr('common.month') },
   { path: '/budget/spending', label: tr('common.spending') },
-  { path: '/budget/flow', label: tr('shell.flow') },
 ];
 export const TRANSACTION_TABS = [
   { path: '/transactions', label: tr('common.list') },
@@ -31,9 +30,8 @@ export const LOAN_TABS = [
   { path: '/loans/plan', label: tr('shell.payoffPlan') },
 ];
 export const BILL_TABS = [
-  { path: '/bills', label: tr('common.calendar') },
+  { path: '/bills', label: tr('bills.next30Days') },
   { path: '/bills/regular', label: tr('common.regularPayments') },
-  { path: '/bills/balance', label: tr('shell.balanceForecast') },
 ];
 export const INVESTMENT_TABS = [
   { path: '/investments', label: tr('shell.overview') },
@@ -127,7 +125,7 @@ export const NAV: NavGroup[] = [
       { path: '/loans', label: tr('common.loans'), icon: 'home', feature: 'loans', tabs: LOAN_TABS },
       {
         path: '/bills',
-        label: tr('bills.bills'),
+        label: tr('bills.heading'),
         icon: 'receipt',
         feature: 'loans',
         tabs: BILL_TABS,

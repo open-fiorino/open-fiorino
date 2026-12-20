@@ -1,6 +1,6 @@
 # Bills and payments
 
-The `/bills` screen: what leaves the accounts in the next 30 days, and when. Code: `apps/api/src/bills/engine.ts`.
+The `/bills` screen, called Payments: what leaves the accounts in the next 30 days, and when. Code: `apps/api/src/bills/engine.ts`.
 
 ## A regular payment from a statement
 
@@ -38,7 +38,7 @@ A payment with an account is seen by whoever sees the account in full; without o
 
 ## Balance forecast
 
-The `/bills/balance` screen: money on the home's accounts for 30 days from tomorrow.
+Under the calendar: money on the home's accounts for the same 30 days. Without any known balance it is one line with a link to set it.
 
 - It starts with today's balances of accounts seen in full, in PLN. Accounts without a balance are left out, and the screen says how many.
 - The line "regular payments only" subtracts payments and installments on their days and adds regular income.

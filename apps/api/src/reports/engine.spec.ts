@@ -6,6 +6,8 @@ import {
   categories,
   checkpoints,
   flow,
+  flowOver,
+  lastYear,
   investAt,
   knownSince,
   loanYears,
@@ -178,6 +180,16 @@ describe('flow', () => {
     expect(f.months[0]).toMatchObject({ income: null, expenses: null, saved: null, complete: false });
     expect(f.months[1]).toMatchObject({ income: 10000, complete: false });
     expect(f.average).toMatchObject({ months: 1, from: '2026-03' });
+  });
+
+  it('takes 12 months up to the asked day, over the turn of the year', () => {
+    const keys = lastYear('2026-03-10');
+    expect([keys[0], keys[9], keys[11], keys.length]).toEqual(['2025-04', '2026-01', '2026-03', 12]);
+    expect(lastYear('2026-12-31')[0]).toBe('2026-01');
+    const f = flowOver(keys, '2026-03-10', '2026-01-01', sums);
+    expect(f.months[8]).toMatchObject({ month: '2025-12', income: null });
+    expect(f.months[11]).toMatchObject({ month: '2026-03', saved: 5000, inProgress: true });
+    expect(f.average).toMatchObject({ months: 2, from: '2026-01', to: '2026-02' });
   });
 
   it('has nothing without statements', () => {

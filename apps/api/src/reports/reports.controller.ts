@@ -32,6 +32,6 @@ export class ReportsController {
     @Res({ passthrough: true }) res: Response,
   ) {
     res.setHeader('Content-Disposition', `attachment; filename="report-${year}-${q.tab}.csv"`);
-    return this.reports.csv(user, year, q.tab, q.day);
+    return this.reports.csv(user, year, q.tab, q.day, q.range);
   }
 }

@@ -6,8 +6,6 @@ import { thisMonth } from '../../core/today';
 import {
   Button,
   Card,
-  type CompareRow,
-  CompareBars,
   Details,
   Legend,
   type LegendItem,
@@ -16,30 +14,31 @@ import {
   MoneyPipe,
   percent,
   plural,
+  Sankey,
   Stat,
   Stats,
   TimeChart,
 } from '../../ui';
 import { EventList } from '../bills/event-list';
 import type { Overview } from '../bills/model';
-import { againstPrevious, before, inMonth, spendingLines, top } from './model';
+import { againstPrevious, before, flowSides, inMonth, spendingLines } from './model';
 import { BudgetStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
-/** The month in one look: the pace of spending, what is left over and what is still to be paid. */
+/** The month in one look: the pace of spending, where the money came from and went, and what is still to be paid. */
 @Component({
   selector: 'app-budget-overview',
   imports: [
     TranslocoPipe,
     Button,
     Card,
-    CompareBars,
     Details,
     EventList,
     Legend,
     MoneyPipe,
     RouterLink,
+    Sankey,
     Stat,
     Stats,
     TimeChart,
@@ -93,43 +92,36 @@ import { tr } from '../../core/i18n';
         </ui-details>
       </ui-card>
 
-      <div class="pair">
-        @if (categories().length) {
-          <ui-card [heading]="'budget.whereItWent' | transloco">
-            <a uiCardActions uiButton="link" routerLink="/budget/spending" [queryParams]="store.scope()">{{
-              'budget.allSpending' | transloco
-            }}</a>
-            <ui-compare-bars
-              [label]="'budget.topCategories' | transloco"
-              [previousName]="'budget.usualInline' | transloco"
-              [rows]="categories()"
-            />
-          </ui-card>
-        }
-        @if (coming(); as c) {
-          <ui-card [heading]="'budget.upcomingPayments' | transloco" [lead]="c.text">
-            <a uiCardActions uiButton="link" routerLink="/bills">{{ 'common.calendar' | transloco }}</a>
-            <app-event-list [events]="c.events" [dated]="true" />
-          </ui-card>
-        }
-      </div>
-    }
-  `,
-  styles: `
-    .pair {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
-      gap: var(--gap);
-      align-items: start;
-    }
-    .pair:empty {
-      display: none;
+      @if (b.income > 0 || b.expenses > 0) {
+        <ui-card [heading]="flowTitle()">
+          @if (features.on('reports')) {
+            <a
+              uiCardActions
+              uiButton="link"
+              routerLink="/reports"
+              [queryParams]="{ view: 'flow', range: '12m' }"
+              >{{ 'budget.monthByMonth' | transloco }}</a
+            >
+          }
+          <ui-sankey
+            [label]="'budget.flowOfMonth' | transloco: { month: longMonth(b.month) }"
+            [sources]="sides().sources"
+            [uses]="sides().uses"
+          />
+        </ui-card>
+      }
+      @if (coming(); as c) {
+        <ui-card [heading]="'budget.upcomingPayments' | transloco" [lead]="c.text">
+          <a uiCardActions uiButton="link" routerLink="/bills">{{ 'common.calendar' | transloco }}</a>
+          <app-event-list [events]="c.events" [dated]="true" />
+        </ui-card>
+      }
     }
   `,
 })
 export class BudgetOverviewPage {
   protected readonly store = inject(BudgetStore);
-  private readonly features = inject(Features);
+  protected readonly features = inject(Features);
   protected readonly longMonth = longMonth;
   protected readonly whole = (x: number) => money(x, { digits: 0 });
 
@@ -172,10 +164,11 @@ export class BudgetOverviewPage {
       ? plural(n, 'common.monthCount')
       : tr('budget.monthFraction', { replace: String(n).replace('.', ',') });
   });
-  protected readonly categories = computed<CompareRow[]>(() => {
-    const b = this.store.b()!;
-    const usual = new Map(b.categories.map((c) => [c.name, c.usual]));
-    return top(b.categories, 5).map((c) => ({ ...c, previous: usual.get(c.name) ?? null }));
+  protected readonly sides = computed(() => flowSides(this.store.b()!));
+  protected readonly flowTitle = computed(() => {
+    const { saved } = this.store.b()!;
+    const amount = this.whole(Math.abs(saved));
+    return saved < 0 ? tr('budget.overspent', { amount }) : tr('budget.savedAmount', { amount });
   });
 
   private readonly bills = get<Overview>(() =>

@@ -1,11 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  Button,
   Card,
   dayOfMonth,
   Details,
-  Empty,
   Legend,
   money,
   MoneyPipe,
@@ -14,33 +12,16 @@ import {
   Stats,
   TimeChart,
 } from '../../ui';
-import { EventList } from './event-list';
 import { lowest } from './model';
 import { BillsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
-const BIG = 5;
-
-/** How the money on the accounts will go: with the known payments, and with everyday spending too. */
+/** How the money on the accounts will go in the days of the calendar: with the known payments, and with everyday spending too. */
 @Component({
-  selector: 'app-bills-balance',
-  imports: [
-    TranslocoPipe,
-    Button,
-    Card,
-    Details,
-    Empty,
-    EventList,
-    Legend,
-    MoneyPipe,
-    RouterLink,
-    Stat,
-    Stats,
-    TimeChart,
-  ],
+  selector: 'app-balance-forecast',
+  imports: [TranslocoPipe, Card, Details, Legend, MoneyPipe, RouterLink, Stat, Stats, TimeChart],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'stack' },
   template: `
     @if (b(); as b) {
       <ui-card [heading]="title()" [lead]="lead()">
@@ -87,28 +68,23 @@ const BIG = 5;
           </p>
         </ui-details>
       </ui-card>
-      @if (biggest().length) {
-        <ui-card [heading]="'bills.biggestChanges' | transloco">
-          <app-event-list [events]="biggest()" [dated]="true" />
-        </ui-card>
-      }
     } @else {
-      <ui-card>
-        <ui-empty
-          small
-          icon="chart"
-          [heading]="'bills.balanceUnknown' | transloco"
-          [text]="'bills.balanceUnknownText' | transloco"
-        >
-          <a uiButton="secondary" routerLink="/transactions/accounts">{{
-            'bills.seeAccounts' | transloco
-          }}</a>
-        </ui-empty>
-      </ui-card>
+      <p class="unknown">
+        {{ 'bills.balanceUnknown' | transloco }}
+        <a routerLink="/transactions/accounts">{{ 'bills.setBalance' | transloco }}</a>
+      </p>
+    }
+  `,
+  styles: `
+    :host {
+      display: block;
+    }
+    .unknown {
+      margin: 0;
     }
   `,
 })
-export class BalancePage {
+export class BalanceForecast {
   protected readonly store = inject(BillsStore);
   protected readonly whole = (x: number) => money(x, { digits: 0 });
   protected readonly accounts = (n: number) => plural(n, 'bills.accountCount');
@@ -126,10 +102,4 @@ export class BalancePage {
     const low = lowest(this.b()!);
     return tr('bills.lowestOn', { date: dayOfMonth(low.date) });
   });
-  protected readonly biggest = computed(() =>
-    [...(this.store.data()?.events ?? [])]
-      .sort((a, b) => b.amount - a.amount)
-      .slice(0, BIG)
-      .sort((a, b) => a.date.localeCompare(b.date)),
-  );
 }

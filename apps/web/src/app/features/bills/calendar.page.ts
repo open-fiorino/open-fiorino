@@ -14,6 +14,7 @@ import {
 } from '../../ui';
 import { BufferCover } from '../envelopes/buffer-cover';
 import type { Covered } from '../envelopes/model';
+import { BalanceForecast } from './balance-forecast';
 import { EventList } from './event-list';
 import { calendarDays, type Shortfall } from './model';
 import { PaymentCalendar } from './payment-calendar';
@@ -27,10 +28,11 @@ const VIEWS: Option<View>[] = [
   { value: 'list', label: tr('common.list') },
 ];
 
-/** What leaves the accounts in the next 30 days and what needs a look. */
+/** What leaves the accounts in the next 30 days, what needs a look and whether the money will be enough. */
 @Component({
   selector: 'app-bills-calendar',
   imports: [
+    BalanceForecast,
     TranslocoPipe,
     BufferCover,
     Button,

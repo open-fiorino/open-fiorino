@@ -17,6 +17,7 @@ A report counts accounts and loans seen in full. "Balance only" accounts, accoun
 ## Income and spending
 
 - The same amounts as in Transactions: without own transfers, other currencies at the NBP rate of the day ([bank-statements.md](bank-statements.md)).
+- Besides a year, the last 12 months up to today (`rolling` in the answer of the present year, `?range=12m` for the file).
 - Saved = income − spending; the saved part = saved ÷ income.
 - A month before the first statement has no data. The month in progress is hatched.
 - The average, the best and the most expensive month take only finished months the statements cover in full.

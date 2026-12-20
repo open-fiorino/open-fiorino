@@ -18,7 +18,7 @@
         <ui-segmented
           [label]="'common.year' | transloco"
           [options]="yearOptions()"
-          [value]="year()"
+          [value]="rolling() ? rollingYear : year()"
           (valueChange)="pickYear($event)"
         />
       }
@@ -215,7 +215,7 @@
       @case ('flow') {
         <ui-card
           [heading]="'reports.tabFlow' | transloco"
-          [lead]="'reports.everyMonth' | transloco: { year: r.year }"
+          [lead]="'reports.everyMonth' | transloco: { period: period() }"
         >
           @if (lateStart(); as from) {
             <ui-notice kind="warning">
@@ -243,25 +243,25 @@
             </ui-empty>
           } @else {
             <ui-stats>
-              <ui-stat [label]="'reports.received' | transloco">{{ r.flow.total.income | money }}</ui-stat>
-              <ui-stat [label]="'common.spent' | transloco">{{ r.flow.total.expenses | money }}</ui-stat>
+              <ui-stat [label]="'reports.received' | transloco">{{ flow().total.income | money }}</ui-stat>
+              <ui-stat [label]="'common.spent' | transloco">{{ flow().total.expenses | money }}</ui-stat>
               <ui-stat
                 [label]="'common.saved' | transloco"
                 [note]="
-                  r.flow.total.share === null
+                  flow().total.share === null
                     ? ''
-                    : ('reports.ofIncome' | transloco: { share: (r.flow.total.share | pct) })
+                    : ('reports.ofIncome' | transloco: { share: (flow().total.share | pct) })
                 "
-                >{{ r.flow.total.saved | money: 'sign' }}</ui-stat
+                >{{ flow().total.saved | money: 'sign' }}</ui-stat
               >
-              @if (r.flow.average; as a) {
+              @if (flow().average; as a) {
                 <ui-stat [label]="'reports.averageSpent' | transloco" [note]="monthRange(a.from, a.to)">{{
                   a.expenses | money
                 }}</ui-stat>
               }
             </ui-stats>
             <ui-bar-chart
-              [label]="'reports.flowChart' | transloco: { year: r.year }"
+              [label]="'reports.flowChart' | transloco: { period: period() }"
               [bars]="flowBars()"
               [valueName]="'common.incomeInline' | transloco"
               [partName]="'common.spendingInline' | transloco"
@@ -293,7 +293,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (m of flowSort.rows(r.flow.months); track m.month) {
+                  @for (m of flowSort.rows(flow().months); track m.month) {
                     <tr>
                       <th scope="row" class="lead">
                         {{ longMonth(m.month) }}
@@ -340,25 +340,25 @@
                         'reports.flowLine'
                           | transloco
                             : {
-                                income: (r.flow.total.income | money: '' : 'PLN' : 0),
-                                spending: (r.flow.total.expenses | money: '' : 'PLN' : 0),
+                                income: (flow().total.income | money: '' : 'PLN' : 0),
+                                spending: (flow().total.expenses | money: '' : 'PLN' : 0),
                               }
                       }}</span>
                     </th>
                     <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
-                      {{ r.flow.total.income | money }}
+                      {{ flow().total.income | money }}
                     </td>
                     <td class="right num nowrap" [attr.data-label]="'common.spending' | transloco">
-                      {{ r.flow.total.expenses | money }}
+                      {{ flow().total.expenses | money }}
                     </td>
                     <td class="right num nowrap key" [attr.data-label]="'common.saved' | transloco">
-                      {{ r.flow.total.saved | money: 'sign' }}
+                      {{ flow().total.saved | money: 'sign' }}
                     </td>
                     <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
-                      {{ r.flow.total.share | pct }}
+                      {{ flow().total.share | pct }}
                     </td>
                   </tr>
-                  @if (r.flow.average; as a) {
+                  @if (flow().average; as a) {
                     <tr>
                       <th scope="row" class="lead">
                         {{ 'reports.monthlyAverage' | transloco
@@ -395,7 +395,7 @@
         @if (r.dataStart) {
           <ui-card [heading]="'reports.savedShare' | transloco" [lead]="'reports.savedShareLead' | transloco">
             <ui-bar-chart
-              [label]="'reports.savedShareChart' | transloco: { year: r.year }"
+              [label]="'reports.savedShareChart' | transloco: { period: period() }"
               [bars]="shareBars()"
               [valueName]="'reports.ofIncomeInline' | transloco"
               [format]="pct"
@@ -411,7 +411,7 @@
           </ui-card>
         }
 
-        @if (r.method.split; as s) {
+        @if (rolling() ? null : r.method.split; as s) {
           <ui-card
             [heading]="'reports.splitOfYear' | transloco: { year: r.year }"
             [lead]="'reports.splitOfIncome' | transloco: { ratio: ratioName(s.ratio) }"

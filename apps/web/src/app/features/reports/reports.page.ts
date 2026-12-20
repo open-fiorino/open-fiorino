@@ -51,6 +51,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 
+/** Stands among the years for the last 12 months. */
+const ROLLING = 0;
+
 @Component({
   selector: 'app-reports-page',
   imports: [
@@ -90,7 +93,7 @@ export class ReportsPage {
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly canImport = inject(Auth).canImport;
   private readonly today = today();
-  private readonly view = urlState({ year: '', view: 'wealth' });
+  private readonly view = urlState({ year: '', view: 'wealth', range: '' });
   protected readonly tabs = TABS;
   protected readonly year = computed(() => {
     const asked = Number(this.view().year);
@@ -110,11 +113,22 @@ export class ReportsPage {
     source: () => this.r()?.years,
     computation: (now, before) => now ?? before?.value ?? [],
   });
-  protected readonly yearOptions = computed<Option<number>[]>(() =>
-    this.years().map((y) => ({ value: y, label: String(y) })),
-  );
+  protected readonly yearOptions = computed<Option<number>[]>(() => [
+    ...(this.tab() === 'flow' ? [{ value: ROLLING, label: tr('reports.lastTwelve') }] : []),
+    ...this.years().map((y) => ({ value: y, label: String(y) })),
+  ]);
   protected readonly csvUrl = computed(
-    () => `/api/reports/${this.year()}/csv?tab=${this.tab()}&day=${this.today}`,
+    () =>
+      `/api/reports/${this.year()}/csv?tab=${this.tab()}&day=${this.today}${this.rolling() ? '&range=12m' : ''}`,
+  );
+  /** Income and spending may also show the last 12 months; the other reports tell of a year. */
+  protected readonly rolling = computed(
+    () =>
+      this.tab() === 'flow' && this.view().range === '12m' && this.year() === Number(this.today.slice(0, 4)),
+  );
+  protected readonly flow = computed(() => (this.rolling() ? this.r()?.rolling : null) ?? this.r()!.flow);
+  protected readonly period = computed(() =>
+    this.rolling() ? tr('reports.inLastTwelve') : tr('reports.inYear', { year: this.year() }),
   );
 
   protected readonly errorText = errorText;
@@ -125,6 +139,7 @@ export class ReportsPage {
   protected readonly k = (x: number) => money(x / 1000, { digits: 0, currency: 'tys.' });
   protected readonly zl = (x: number) => money(x, { digits: 0 });
   protected readonly pct = (x: number) => percent(x, { digits: 0 });
+  protected readonly rollingYear = ROLLING;
   protected readonly ratioName = ratioName;
   protected readonly methodNames = computed(() => {
     const m = this.r()?.method;
@@ -158,6 +173,7 @@ export class ReportsPage {
   protected readonly lead = computed(() => {
     const r = this.r();
     if (!r) return '';
+    if (this.rolling()) return tr('reports.lastTwelveSoFar', { end: dayMonth(r.end) });
     return r.inProgress
       ? tr('reports.yearSoFar', { year: r.year, end: dayMonth(r.end) })
       : tr('reports.wholeYear', { year: r.year });
@@ -166,7 +182,9 @@ export class ReportsPage {
   /** Statements begin after the first day of the year. */
   protected readonly lateStart = computed(() => {
     const r = this.r();
-    return r?.dataStart && r.dataStart > `${r.year}-01-01` ? r.dataStart : null;
+    if (!r?.dataStart) return null;
+    const first = this.rolling() ? this.flow().months[0]!.month : `${r.year}-01`;
+    return r.dataStart > `${first}-01` ? r.dataStart : null;
   });
 
   protected readonly netPoints = computed(() => {
@@ -185,13 +203,13 @@ export class ReportsPage {
     () => (this.r()?.loans.loans ?? []).reduce((s, l) => s + Math.round(l.balance * 100), 0) / 100,
   );
 
-  protected readonly flowBars = computed(() => flowBars(this.r()?.flow.months ?? []));
+  protected readonly flowBars = computed(() => flowBars(this.r() ? this.flow().months : []));
   protected readonly flowLegend = computed<LegendItem[]>(() => [
     { kind: 'outline', label: tr('common.income') },
     { kind: 'bar', label: tr('common.spending') },
     ...(this.r()?.inProgress ? [{ kind: 'hatched' as const, label: tr('reports.monthInProgress') }] : []),
   ]);
-  protected readonly shareBars = computed(() => shareBars(this.r()?.flow.months ?? []));
+  protected readonly shareBars = computed(() => shareBars(this.r() ? this.flow().months : []));
   protected readonly categoryRows = computed(() => categoryRows(this.r()?.categories.rows ?? []));
   protected readonly loanBars = computed(() => {
     const r = this.r();
@@ -199,7 +217,9 @@ export class ReportsPage {
   });
 
   protected pickYear(year: number) {
-    this.view.update((v) => ({ ...v, year: String(year) }));
+    this.view.update((v) =>
+      year === ROLLING ? { ...v, year: '', range: '12m' } : { ...v, year: String(year), range: '' },
+    );
   }
   protected pickTab(tab: Tab) {
     this.view.update((v) => ({ ...v, view: tab }));

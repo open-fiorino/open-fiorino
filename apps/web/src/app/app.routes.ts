@@ -81,11 +81,7 @@ export const routes: Routes = [
             title: tr('common.spending'),
             loadComponent: () => import('./features/budget/spending.page').then((m) => m.SpendingPage),
           },
-          {
-            path: 'flow',
-            title: tr('app.flow'),
-            loadComponent: () => import('./features/budget/flow.page').then((m) => m.FlowPage),
-          },
+          { path: 'flow', pathMatch: 'full', redirectTo: '' },
         ],
       },
       {
@@ -111,13 +107,13 @@ export const routes: Routes = [
       },
       {
         path: 'bills',
-        title: tr('app.bills'),
+        title: tr('bills.heading'),
         loadComponent: () => import('./features/bills/section').then((m) => m.BillsSection),
         children: [
           {
             path: '',
             pathMatch: 'full',
-            title: tr('app.bills'),
+            title: tr('bills.heading'),
             loadComponent: () => import('./features/bills/calendar.page').then((m) => m.CalendarPage),
           },
           {
@@ -125,11 +121,7 @@ export const routes: Routes = [
             title: tr('common.regularPayments'),
             loadComponent: () => import('./features/bills/regular.page').then((m) => m.RegularPage),
           },
-          {
-            path: 'balance',
-            title: tr('app.balanceForecast'),
-            loadComponent: () => import('./features/bills/balance.page').then((m) => m.BalancePage),
-          },
+          { path: 'balance', pathMatch: 'full', redirectTo: '' },
         ],
       },
       {

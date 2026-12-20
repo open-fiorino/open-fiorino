@@ -46,13 +46,26 @@ test('the budget compares the month, its categories and flows @phone', async ({ 
   await expect(page.locator('ui-table').getByText('BIEDRONKA', { exact: false }).first()).toBeVisible();
   await page.goBack();
 
-  await viewLink(page, 'Przepływy').click();
+  await page.goto('/budget/flow');
+  await expect(page).toHaveURL(/\/budget$/);
   await expect(page.getByRole('heading', { name: '840 zł odłożone' })).toBeVisible();
   await expect(page.getByRole('img', { name: /Skąd przyszły i na co poszły/ })).toContainText('Odłożone');
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Poprzedni miesiąc' }).click();
-  await expect(page).toHaveURL(/\/budget\/flow\?month=/);
+  await expect(page).toHaveURL(/\/budget\?month=/);
   await expect(page.getByRole('heading', { name: '900 zł odłożone' })).toBeVisible();
+
+  // Months side by side are in Reports; without them there is nowhere to go.
+  await expect(page.getByRole('link', { name: 'Miesiąc po miesiącu' })).toHaveCount(0);
+  await page.request.patch('/api/layout/features', { data: { reports: true } });
+  await page.reload();
+  await page.getByRole('link', { name: 'Miesiąc po miesiącu' }).click();
+  await expect(page).toHaveURL(/\/reports\?view=flow&range=12m$/);
+  await expect(
+    page.getByRole('slider', { name: 'Wpływy i wydatki w każdym miesiącu ostatnich 12 miesięcy' }),
+  ).toBeVisible();
+  await expect(page.getByRole('row', { name: /^Razem/ })).toContainText(/3\s?200,00/);
+  await noSidewaysScroll(page);
 });
 
 test('the balance forecast takes regular payments and everyday spending', async ({ page }) => {
@@ -60,13 +73,20 @@ test('the balance forecast takes regular payments and everyday spending', async 
   const { accountId } = await (
     await uploadBank(page.request, mbankFile([[day(1), 'Sklep', '', -90]]))
   ).json();
-  await page.goto('/bills/balance');
-  await page.request.patch(`/api/bank/accounts/${accountId}`, {
-    data: { balance: 1000, balanceDate: day(now.getUTCDate()) },
-  });
   const soon = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
   await page.request.post('/api/bills', {
     data: { name: 'Czynsz', kind: 'payment', amount: 1500, cycle: 'monthly', anchor: soon },
+  });
+  // Without a balance there is one line, not an empty card; the old address still leads here.
+  await page.goto('/bills/balance');
+  await expect(page).toHaveURL(/\/bills$/);
+  await expect(page.getByRole('heading', { name: /Kalendarz płatności/ })).toBeVisible();
+  await expect(page.getByText(/Nie znamy salda kont/).getByRole('link')).toHaveAttribute(
+    'href',
+    '/transactions/accounts',
+  );
+  await page.request.patch(`/api/bank/accounts/${accountId}`, {
+    data: { balance: 1000, balanceDate: day(now.getUTCDate()) },
   });
   const { balance } = await (await page.request.get('/api/bills')).json();
   expect(balance.start).toBe(1000);

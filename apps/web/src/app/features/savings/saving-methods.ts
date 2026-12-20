@@ -199,7 +199,7 @@ export class SavingMethods {
       ...(week52Start && week52Start !== now?.week52Start ? { week52Start } : {}),
       ...(week52Down !== now?.week52Down ? { week52Down } : {}),
     };
-    if (await this.form.run(() => this.api.put('savings', body))) {
+    if (await this.act.run(() => this.api.put('savings', body))) {
       this.previous.set(null);
       this.message.set(tr('savings.previousRestored'));
       this.data.reload();

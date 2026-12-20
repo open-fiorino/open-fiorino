@@ -145,6 +145,44 @@ test('mail from the bank and the broker lands in Bilans @phone', async ({ page }
   await imap.stop();
 });
 
+test('a password in the vault is changed without showing the old one, and removed after a second click @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/import?source=mail');
+  const vault = page.locator('app-pdf-vault');
+  await vault.getByLabel('Nazwa').fill('XTB');
+  await vault.getByLabel('Hasło do PDF').fill(PDF_PASSWORD);
+  await vault.getByRole('button', { name: 'Dodaj hasło' }).click();
+  const saved = vault.getByRole('row', { name: /XTB/ });
+  await expect(saved).toContainText('każdy');
+  const [{ id }] = await (await page.request.get('/api/mail/passwords')).json();
+  const secret = async () =>
+    (await sql('SELECT password_secret FROM pdf_passwords WHERE id = $1', [id]))[0]['password_secret'];
+  const before = await secret();
+
+  await saved.getByRole('button', { name: 'Zmień hasło XTB' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Zmień hasło XTB' });
+  await expect(dialog.getByLabel('Nowe hasło do PDF')).toHaveValue('');
+  await dialog.getByLabel('Nazwa').fill('XTB potwierdzenia');
+  await dialog.getByLabel('Nadawca').fill('xtb.example');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(vault.getByRole('row', { name: /XTB potwierdzenia/ })).toContainText('xtb.example');
+  expect(await secret()).toBe(before);
+
+  await vault.getByRole('button', { name: 'Zmień hasło XTB potwierdzenia' }).click();
+  await page.getByLabel('Nowe hasło do PDF').fill('inne-haslo-456');
+  await page.getByRole('dialog').getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  expect(await secret()).not.toBe(before);
+
+  await vault.getByRole('button', { name: 'Usuń hasło XTB potwierdzenia' }).click();
+  await vault.getByRole('button', { name: 'Usuń hasło XTB potwierdzenia' }).click();
+  await expect(vault.getByRole('row')).toHaveCount(0);
+  expect(await (await page.request.get('/api/mail/passwords')).json()).toEqual([]);
+});
+
 test('a PDF that unpacks past the limit is refused and the next mail still lands', async ({ page }) => {
   const imap = new FakeImap(LOGIN.username, LOGIN.password);
   const port = await imap.start();

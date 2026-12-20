@@ -146,3 +146,140 @@ test('undo after a method change keeps the ticked weeks of the 52-week challenge
   expect(methods.jars).toBe(false);
   expect(methods.week52Done).toEqual([1, 2]);
 });
+
+/** This month in the real calendar, for screens that count to today. */
+const NOW = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
+const methodsOf = async (page: Page) => (await (await page.request.get('/api/savings')).json()).methods;
+
+test('three questions end with a method and its preview', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/savings');
+  const quiz = page.getByTestId('quiz');
+  await quiz.getByRole('button', { name: 'Zostaje mało albo nic' }).click();
+  await quiz.getByRole('button', { name: 'Wstecz' }).click();
+  await quiz.getByRole('button', { name: 'Odkładamy regularnie' }).click();
+  await quiz.getByRole('button', { name: '5 minut w miesiącu' }).click();
+  await expect(quiz.getByText('Pytanie 3 z 3')).toBeVisible();
+  await quiz.getByRole('button', { name: 'Odłożyć na konkretny cel' }).click();
+  await expect(quiz.getByText('Polecamy: Skarbonki celowe')).toBeVisible();
+  await quiz.getByRole('button', { name: 'Pokaż podgląd' }).click();
+  await expect(page.getByTestId('preview').getByRole('heading', { name: 'Skarbonki celowe' })).toBeVisible();
+  expect((await methodsOf(page)).jars).toBe(false);
+  await quiz.getByRole('button', { name: 'Od nowa' }).click();
+  await expect(quiz.getByText('Pytanie 1 z 3')).toBeVisible();
+});
+
+test('pay yourself first: percent and payday are saved, ticked on the dashboard and switched off @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  const salary = mbankFile([[`${NOW.slice(0, 8)}01`, 'Wynagrodzenie', 'Firma Przykład', 7200]]);
+  expect((await uploadBank(page.request, salary)).ok()).toBe(true);
+  await page.goto('/savings?method=payFirst');
+  const preview = page.getByTestId('preview');
+  await preview.getByRole('button', { name: '15%' }).click();
+  await expect(preview.getByText(/^\s*1\s080,00\szł/)).toBeVisible();
+  await expect(preview.getByText(/^\s*6\s120,00\szł/)).toBeVisible();
+  await preview.getByLabel('Dzień wypłaty').fill('1');
+  await preview.getByRole('button', { name: 'Włącz dodatek' }).click();
+  await expect(page.getByText('Włączono dodatek „Najpierw odłóż”.')).toBeVisible();
+  await expect(page.getByLabel('Teraz włączone')).toContainText('Dodatek: Najpierw odłóż');
+  expect(await methodsOf(page)).toMatchObject({ payFirst: true, payFirstPercent: 15, payFirstDay: 1 });
+
+  await preview.getByRole('button', { name: '20%' }).click();
+  await preview.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByText('Ustawienia zapisane.')).toBeVisible();
+  await noSidewaysScroll(page);
+
+  await page.goto('/');
+  const reminders = page.getByRole('list', { name: 'Przypomnienia o odkładaniu' });
+  await expect(reminders).toContainText(/Najpierw odłóż: 1\s440,00\szł/);
+  await reminders.getByRole('button', { name: 'Odłożone' }).click();
+  await expect(reminders).toBeHidden();
+  expect((await methodsOf(page)).payFirstDone).toBe(NOW.slice(0, 7));
+
+  await page.goto('/savings?method=payFirst');
+  await preview.getByRole('button', { name: 'Wyłącz dodatek' }).click();
+  await expect(page.getByText('Wyłączono „Najpierw odłóż”.')).toBeVisible();
+  expect((await methodsOf(page)).payFirst).toBe(false);
+  await page.getByRole('button', { name: 'Cofnij' }).click();
+  await expect(page.getByText('Przywrócono poprzednie ustawienia.')).toBeVisible();
+  expect(await methodsOf(page)).toMatchObject({ payFirst: true, payFirstPercent: 20, payFirstDay: 1 });
+});
+
+test('the 52 weeks start on a chosen day from the highest amount, and a week is ticked @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  const statement = mbankFile([[NOW, 'BIEDRONKA 1234', '', -30]]);
+  expect((await uploadBank(page.request, statement)).ok()).toBe(true);
+  await page.goto('/savings?method=week52');
+  const preview = page.getByTestId('preview');
+  await expect(preview.getByText(/Tygodnie 1–13: 910\szł/)).toBeVisible();
+  await preview.getByLabel('Start wyzwania').fill(NOW);
+  await preview.getByRole('button', { name: 'Malejąco' }).click();
+  await expect(preview.getByText(/Tygodnie 1–13: 5\s980\szł/)).toBeVisible();
+  await preview.getByRole('button', { name: 'Włącz dodatek' }).click();
+  await expect(page.getByText('Włączono dodatek „Wyzwanie 52 tygodni”.')).toBeVisible();
+  await expect(preview.getByText(/Teraz tydzień 1: 520\szł; odłożone 0\szł/)).toBeVisible();
+  await noSidewaysScroll(page);
+
+  await page.goto('/');
+  const reminders = page.getByRole('list', { name: 'Przypomnienia o odkładaniu' });
+  await expect(reminders).toContainText(/52 tygodnie, tydzień 1: odłóż 520,00\szł/);
+  await reminders.getByRole('button', { name: 'Odłożone' }).click();
+  await expect(reminders).toBeHidden();
+  expect(await methodsOf(page)).toMatchObject({ week52: true, week52Down: true, week52Done: [1] });
+});
+
+test('a piggy bank is added, filled, emptied, changed and removed on its screen @phone', async ({ page }) => {
+  await signUp(page);
+  const jars = async () => (await (await page.request.get(`/api/savings/jars?day=${NOW}`)).json()).items;
+  await page.goto('/savings?method=jars');
+  await page.getByTestId('preview').getByRole('button', { name: 'Włącz dodatek' }).click();
+  await expect(page.getByText('Włączono dodatek „Skarbonki celowe”.')).toBeVisible();
+
+  await page.goto('/savings/jars');
+  await page.locator('ui-empty').getByRole('button', { name: 'Dodaj skarbonkę' }).click();
+  const form = page.getByRole('dialog', { name: 'Nowa skarbonka' });
+  await form.getByLabel('Na co').fill('Rower');
+  await form.getByLabel('Cel').fill('2400');
+  await form.getByLabel('Termin').fill(`${Number(NOW.slice(0, 4)) + 1}-12`);
+  await form.getByLabel('Co miesiąc').fill('200');
+  await form.getByLabel('Już odłożone').fill('300');
+  await form.getByRole('button', { name: 'Dodaj skarbonkę' }).click();
+  await expect(page.getByText('Skarbonka Rower dodana.')).toBeVisible();
+  const jar = page.getByTestId('jar-Rower');
+  await expect(jar).toContainText(/300,00\szł/);
+
+  const move = page.getByRole('dialog', { name: 'Skarbonka Rower' });
+  await jar.getByRole('button', { name: 'Odłóż albo wyjmij' }).click();
+  await expect(move.getByLabel('Kwota')).toHaveValue('200');
+  await move.getByRole('button', { name: 'Odłóż', exact: true }).click();
+  await expect(page.getByText(/Odłożone 200,00\szł do skarbonki Rower\./)).toBeVisible();
+  await expect(jar).toContainText(/500,00\szł/);
+
+  await jar.getByRole('button', { name: 'Odłóż albo wyjmij' }).click();
+  await move.getByRole('button', { name: 'Wyjmuję' }).click();
+  await move.getByLabel('Kwota').fill('9000');
+  await move.getByRole('button', { name: 'Wyjmij', exact: true }).click();
+  await expect(move.getByLabel('Kwota')).toHaveAccessibleDescription(/Za dużo/);
+  await move.getByLabel('Kwota').fill('50.5');
+  await move.getByRole('button', { name: 'Wyjmij', exact: true }).click();
+  await expect(page.getByText(/Wyjęte 50,50\szł ze skarbonki Rower\./)).toBeVisible();
+  expect((await jars())[0].saved).toBe(449.5);
+
+  await jar.getByRole('button', { name: 'Zmień' }).click();
+  const edit = page.getByRole('dialog', { name: 'Zmień skarbonkę' });
+  await edit.getByLabel('Cel').fill('3000');
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByText('Skarbonka zapisana.')).toBeVisible();
+  expect((await jars())[0]).toMatchObject({ target: 3000, saved: 449.5 });
+  await noSidewaysScroll(page);
+
+  await jar.getByRole('button', { name: 'Zmień' }).click();
+  await edit.getByRole('button', { name: 'Usuń skarbonkę' }).click();
+  await edit.getByRole('button', { name: 'Usuń na pewno' }).click();
+  await expect(page.getByText('Skarbonka Rower usunięta.')).toBeVisible();
+  expect(await jars()).toEqual([]);
+});

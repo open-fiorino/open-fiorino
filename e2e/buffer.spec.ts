@@ -176,6 +176,30 @@ test('income split and the next month keep the sums of the plan', async ({ page 
   expect(feb.buffer!.plan).toBe(kept.buffer!.plan);
 });
 
+test('income without an envelope is split on the screen: gaps first, then own amounts @phone', async ({
+  page,
+}) => {
+  await start(page);
+  await page.goto('/envelopes?month=2026-12');
+  await page.getByRole('button', { name: 'Rozdziel', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Rozdziel wpływy bez koperty' });
+  await dialog.getByRole('button', { name: 'Pokryj braki w planie' }).click();
+  await expect(dialog.getByLabel('Dołóż do: Transport')).toHaveValue('20');
+  await expect(dialog.getByRole('status')).toContainText(/5\s813,50\szł/);
+
+  await dialog.getByLabel('Dołóż do: Bufor').fill('6000');
+  await expect(dialog.getByRole('status')).toContainText(/−186,50\szł/);
+  await expect(dialog.getByRole('button', { name: 'Rozdziel' })).toBeDisabled();
+  await dialog.getByLabel('Dołóż do: Bufor').fill('13.5');
+  await dialog.getByRole('button', { name: 'Rozdziel' }).click();
+  await expect(page.getByText(/Rozdzielone 60,00\szł\. Bez koperty zostaje 5\s800,00\szł\./)).toBeVisible();
+  await noSidewaysScroll(page);
+  const m = await month(page);
+  expect(m.totals.over).toBe(0);
+  expect(m.buffer!.plan).toBe(313.5);
+  expect(m.inflow!.free).toBe(5800);
+});
+
 test('a household without a Buffer sees no change', async ({ page }) => {
   await start(page, null);
   const m = await month(page);
@@ -223,7 +247,7 @@ test('undo the plan of the next month from the keyboard, also when there was no 
   await dialog.getByLabel('Plan na styczeń 2027: Transport').fill('260');
   await dialog.getByText('Trafia do Bufora').click();
   await dialog.getByRole('button', { name: 'Ustaw plan na styczeń 2027' }).click();
-  const notice = page.getByRole('status').filter({ hasText: 'Plan na styczeń 2027 ustawiony' });
+  const notice = page.locator('ui-notice').filter({ hasText: 'Plan na styczeń 2027 ustawiony' });
   await expect(notice).toBeVisible();
   expect((await janRows(page)).length).toBeGreaterThan(0);
   await noSidewaysScroll(page);

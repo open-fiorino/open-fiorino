@@ -258,6 +258,73 @@ test('a possible duplicate stays out of every sum until decided and the screens 
   expect((await report()).skipped.duplicates).toBe(0);
 });
 
+test('a possible duplicate is kept as a payment of its own or removed in the panel @phone', async ({
+  page,
+}) => {
+  const r = await start(page, [
+    ['2026-12-10', 'Restauracja Przykład', '', -80],
+    ['2026-12-08', 'Kino Przykład', '', -64],
+  ]);
+  const second = mbankFile(
+    [
+      ['2026-12-10', 'RESTAURACJA PRZYKLAD 12', '', -80],
+      ['2026-12-08', 'KINO PRZYKLAD 7', '', -64],
+    ],
+    undefined,
+    'drugi.csv',
+  );
+  expect((await uploadBank(r, second)).ok()).toBe(true);
+  await page.goto('/transactions?from=2026-12-01&to=2026-12-31');
+  const panel = page.getByRole('dialog', { name: 'Transakcja' });
+
+  await page.getByRole('button', { name: 'Szczegóły: RESTAURACJA PRZYKLAD 12' }).click();
+  await panel.getByRole('button', { name: 'To osobna transakcja' }).click();
+  await expect(page.getByText('Zapisane. To osobna transakcja.')).toBeVisible();
+  expect((await find(r, 'RESTAURACJA PRZYKLAD 12')).duplicate).toBeNull();
+
+  await page.getByRole('button', { name: 'Szczegóły: KINO PRZYKLAD 7' }).click();
+  await panel.getByRole('button', { name: 'Usuń duplikat' }).click();
+  await expect(page.getByText('Duplikat usunięty.')).toBeVisible();
+  expect((await list(r)).items.map((t) => t.description).sort()).toEqual([
+    'Kino Przykład',
+    'RESTAURACJA PRZYKLAD 12',
+    'Restauracja Przykład',
+  ]);
+});
+
+test('a split gets a third part with the rest, loses one and is taken back in the panel', async ({
+  page,
+}) => {
+  const r = await start(page, [['2026-12-10', 'Hipermarket Przykład', '', -300]]);
+  await page.goto('/transactions?from=2026-12-01&to=2026-12-31');
+  const panel = page.getByRole('dialog', { name: 'Transakcja' });
+  const open = () => page.getByRole('button', { name: 'Szczegóły: Hipermarket Przykład' }).click();
+  await open();
+  await panel.getByRole('button', { name: 'Podziel' }).click();
+  await panel.getByLabel('Kategoria części 1').selectOption({ label: 'Jedzenie i zakupy' });
+  await panel.getByLabel('Kwota części 1').fill('200');
+  await panel.getByLabel('Kategoria części 2').selectOption({ label: 'Dzieci' });
+  await panel.getByLabel('Kwota części 2').fill('60');
+  await panel.getByRole('button', { name: 'Dodaj część' }).click();
+  await expect(panel.getByLabel('Kwota części 3')).toHaveValue('40');
+  await panel.getByRole('button', { name: 'Usuń część 2' }).click();
+  await expect(panel.getByText(/Zostało do podziału: 60,00\szł/)).toBeVisible();
+  await panel.getByLabel('Kategoria części 2').selectOption({ label: 'Ubrania' });
+  await panel.getByLabel('Kwota części 2').fill('100');
+  await panel.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(panel).toBeHidden();
+  expect((await find(r, 'Hipermarket Przykład')).splits.map((s) => [s.category, s.amount])).toEqual([
+    ['Jedzenie i zakupy', -200],
+    ['Ubrania', -100],
+  ]);
+
+  await open();
+  await panel.getByRole('button', { name: 'Cofnij podział' }).click();
+  await panel.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(panel).toBeHidden();
+  expect((await find(r, 'Hipermarket Przykład')).splits).toEqual([]);
+});
+
 test('categories proposed from history are taken at once and can be taken back', async ({ page }) => {
   const r = await start(page, [
     ['2026-11-20', 'Kwiaciarnia Róża', '', -40],

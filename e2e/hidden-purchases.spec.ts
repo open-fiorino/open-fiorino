@@ -565,3 +565,65 @@ test('the summary before removing an account counts what the person sees on its 
   expect((await jan.post(`/api/bank/accounts/${h.account}/restore`)).status()).toBe(204);
   expect(await rows()).toEqual(before);
 });
+
+test('hide, set a day and reveal on the household screen, and hide new gifts by themselves @phone', async ({
+  browser,
+}) => {
+  const h = await household(browser);
+  const { page } = h.ola;
+  const viewport = test.info().project.use.viewport;
+  if (viewport) await page.setViewportSize(viewport);
+  const hidden = async (p: Person) =>
+    (await json(p.page.request, '/api/bank/hidden')).map(
+      (x: { description: string; until: string | null }) => [x.description, x.until],
+    );
+  const janSees = async () =>
+    (await json(h.jan.page.request, '/api/bank/transactions?q=allegro')).items.length as number;
+
+  await page.goto('/household');
+  const card = page.locator('app-hidden-card');
+  await expect(card.getByText('Nic nie jest ukryte')).toBeVisible();
+  await card.getByRole('button', { name: 'Ukryj zakup…' }).click();
+  await card.getByLabel('Znajdź zakup').fill('nie ma takiego');
+  await expect(card.getByText('Brak wydatków do ukrycia')).toBeVisible();
+  await card.getByLabel('Znajdź zakup').fill('allegro');
+  await card.getByRole('button', { name: 'Ukryj: ALLEGRO zestaw klocków' }).click();
+  await expect(card.getByText('Ukryte: ALLEGRO zestaw klocków.')).toBeVisible();
+  await expect(card.getByText('przed: Jan do odkrycia')).toBeVisible();
+  expect(await hidden(h.ola)).toEqual([['ALLEGRO zestaw klocków', null]]);
+  expect(await janSees()).toBe(0);
+
+  const until = `${Number(prev.slice(0, 4)) + 1}-12-24`;
+  await card.getByRole('button', { name: 'Zmień datę' }).click();
+  await card.getByLabel('Odkryj dnia').fill(until);
+  await card.getByRole('button', { name: 'Zapisz datę' }).click();
+  await expect(card.getByText('Data odkrycia zapisana.')).toBeVisible();
+  await expect(card.getByLabel('Odkryj dnia')).toBeHidden();
+  await expect(card.getByText(/przed: Jan do 24/)).toBeVisible();
+  expect(await hidden(h.ola)).toEqual([['ALLEGRO zestaw klocków', until]]);
+
+  await card.getByRole('button', { name: 'Odkryj teraz' }).click();
+  await expect(card.getByText('Odkryte: ALLEGRO zestaw klocków.')).toBeVisible();
+  expect(await hidden(h.ola)).toEqual([]);
+  expect(await janSees()).toBe(1);
+
+  const rule = card.locator('form').filter({ hasText: 'Ukrywaj nowe zakupy z kategorii' });
+  await rule.getByText('Ukrywaj nowe zakupy z kategorii').click();
+  await rule.getByLabel('Kategoria').selectOption({ label: 'Prezenty' });
+  await rule.getByLabel('Odkryj').selectOption({ label: '30 dni po zakupie' });
+  await rule.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(card.getByText('Nowe zakupy z tej kategorii ukryją się same.')).toBeVisible();
+  expect(await json(page.request, '/api/bank/hide-rule')).toEqual({
+    on: true,
+    categoryId: h.gifts,
+    hiddenFrom: [h.jan.id],
+    days: 30,
+  });
+
+  await page.reload();
+  await expect(rule.getByLabel('Kategoria').locator('option:checked')).toHaveText('Prezenty');
+  await rule.getByText('Ukrywaj nowe zakupy z kategorii').click();
+  await rule.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(card.getByText('Nic nie ukrywa się samo.')).toBeVisible();
+  expect((await json(page.request, '/api/bank/hide-rule')).on).toBe(false);
+});

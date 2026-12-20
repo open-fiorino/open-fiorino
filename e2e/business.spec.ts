@@ -235,6 +235,13 @@ test('a business is added on its page and shows the safe payout and the lease @p
   await lease.getByRole('button', { name: 'Dodaj leasing' }).click();
   await expect(page.getByRole('heading', { name: 'Samochód dostawczy' })).toBeVisible();
   await expect(page.getByText(/z 36 rat/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Usuń leasing: Samochód dostawczy' }).click();
+  await page.getByRole('button', { name: 'Anuluj' }).click();
+  await page.getByRole('button', { name: 'Usuń leasing: Samochód dostawczy' }).click();
+  await page.getByRole('button', { name: 'Usuń leasing na pewno' }).click();
+  await expect(page.getByText('Leasing Samochód dostawczy usunięty.')).toBeVisible();
+  await expect(page.getByText(/z 36 rat/)).toHaveCount(0);
 });
 
 test('a lease shows on the loans list marked as a business one, outside the household sums @phone', async ({

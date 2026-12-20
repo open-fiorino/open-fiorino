@@ -174,6 +174,29 @@ test('a rate change recalculates the installment', async ({ page }) => {
   expect(schedule.at(-1).balance).toBe(0);
 });
 
+test('a new rate and the balance from the bank are recorded in the dialog', async ({ page }) => {
+  await signUp(page);
+  const id = await addLoan(page);
+  await page.goto(`/loans/${id}`);
+  const dialog = page.getByRole('dialog', { name: 'Zapisz zmianę w kredycie' });
+  const record = async (kind: string, day: string, field: string, value: string) => {
+    await (await headerAction(page, 'Nadpłata lub zmiana stopy')).click();
+    await dialog.getByRole('button', { name: kind, exact: true }).click();
+    await dialog.getByLabel('Data').fill(day);
+    await dialog.getByLabel(field, { exact: true }).fill(value);
+    await dialog.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await record('Oprocentowanie', '2024-07-01', 'Nowe oprocentowanie', '9');
+  await record('Saldo z banku', '2024-08-20', 'Saldo z banku', '290000');
+  const { events, schedule } = await (await page.request.get(`/api/loans/${id}`)).json();
+  expect(events).toMatchObject([
+    { type: 'rate', date: '2024-07-01', rate: 9 },
+    { type: 'balance', date: '2024-08-20', amount: 290000 },
+  ]);
+  expect(schedule[6].rate).toBe(9);
+});
+
 test('a future overpayment is refused with a hint', async ({ page }) => {
   await signUp(page);
   const id = await addLoan(page);

@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 /** Percent of lines each app must keep: a point below what was measured. */
-const FLOORS = { api: 96.8, web: 94.2 };
+const FLOORS = { api: 96.8, web: 96 };
 /** Files with most lines that never ran are listed, so many of them. */
 const LISTED = 10;
 

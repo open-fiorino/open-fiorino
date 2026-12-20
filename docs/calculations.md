@@ -99,7 +99,7 @@ An account without trades has entries "value of the whole account" for a day. A 
 
 ## Treasury bonds
 
-EDO and COI are valued by the interest tables of the Ministry of Finance ([bonds.md](bonds.md)). Yearly COI interest is income of the position, like a dividend, and on the day of redemption bonds sell themselves.
+Treasury bonds are valued by the interest tables of the Ministry of Finance ([bonds.md](bonds.md)). Interest paid out (ROR, DOR, COI) is income of the position, like a dividend, and on the day of redemption bonds sell themselves.
 
 ## What is not counted
 

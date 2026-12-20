@@ -12,7 +12,7 @@ import {
   QuantityPipe,
   Table,
 } from '../../ui';
-import type { Holding } from './model';
+import { bondGap, bondRate, type Holding } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -80,17 +80,11 @@ import { TranslocoPipe } from '@jsverse/transloco';
                   }}</span>
                   @if (h.quantity > 0) {
                     @if (b.rate !== null) {
-                      <span class="sub">{{
-                        'investments.bondYear'
-                          | transloco
-                            : { rate: (b.rate / 100 | pct: '' : 2), period: b.period, periods: b.periods }
-                      }}</span>
+                      <span class="sub">{{ bondRate(b) }}</span>
                     } @else {
                       <span class="problem"
                         ><ui-pill kind="warn">{{ 'investments.noInterestTable' | transloco }}</ui-pill
-                        ><span class="sub">{{
-                          'investments.yearWithoutInterest' | transloco: { period: b.period }
-                        }}</span></span
+                        ><span class="sub">{{ bondGap(b) }}</span></span
                       >
                     }
                   }
@@ -213,6 +207,8 @@ export class HoldingsTable {
   protected readonly store = inject(InvestmentsStore);
   readonly fix = output<Holding>();
   protected readonly withSold = signal(false);
+  protected readonly bondRate = bondRate;
+  protected readonly bondGap = bondGap;
   protected readonly sold = computed(() => this.holdings().filter((h) => h.quantity === 0));
   /** In the currency of sums, as the rows may keep their own. */
   protected readonly totals = computed(() => ({

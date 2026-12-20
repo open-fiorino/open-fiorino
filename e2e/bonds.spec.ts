@@ -47,7 +47,7 @@ test('EDO bought by hand is valued day by day as in the Ministry tables @phone',
   await page.goto('/investments/assets');
   await page.getByRole('button', { name: 'Dodaj transakcję' }).first().click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Rodzaj').selectOption({ label: 'Zakup obligacji skarbowych (EDO, COI)' });
+  await dialog.getByLabel('Rodzaj').selectOption({ label: 'Zakup obligacji skarbowych' });
   await dialog.getByLabel('Data').fill('2024-05-15');
   await dialog.getByLabel('Seria').fill('EDO0534');
   await dialog.getByLabel('Liczba obligacji').fill('30');
@@ -98,6 +98,43 @@ test('COI pays its yearly interest into the result and counts as bonds in the mi
 
   const mix = await (await page.request.get('/api/investments/mix')).json();
   expect(JSON.stringify(mix)).toContain('"bond"');
+});
+
+test('bonds with monthly and quarterly interest say their period, and the page what they give today', async ({
+  page,
+}) => {
+  await signUp(page);
+  const accountId = await bondAccount(page);
+  const month = today().slice(0, 7);
+  test.skip(month > '2027-01', 'the rates in the file end with January 2027');
+  const add = await page.request.post('/api/investments/operations', {
+    data: {
+      accountId,
+      items: [
+        { type: 'buy', date: '2026-05-31', symbol: 'ROR0527', quantity: 10 },
+        { type: 'buy', date: '2026-12-01', symbol: 'OTS0327', quantity: 5 },
+        { type: 'buy', date: '2024-05-31', symbol: 'ROS0530', quantity: 2 },
+      ],
+    },
+  });
+  expect((await add.json()).rows.map((r: { status: string }) => r.status)).toEqual([
+    'added',
+    'added',
+    'added',
+  ]);
+  const { holdings } = await portfolio(page);
+  const held = (series: string) =>
+    holdings.find((h: { bond: { series: string } }) => h.bond.series === series);
+  expect(held('ROR0527').bond).toMatchObject({ maturity: '2027-05-31', periods: 12, every: 1 });
+  expect(held('ROR0527').income).toBeGreaterThan(0);
+  expect(held('OTS0327')).toMatchObject({ price: 100, bond: { every: 3, early: { price: 100, fee: 0 } } });
+  expect(held('ROS0530').bond.early.fee).toBe(0.7);
+
+  await page.goto('/investments/assets');
+  await expect(page.getByText(/% w miesiącu \d+ z 12/)).toBeVisible();
+  await expect(page.getByText('2,00% w skali roku')).toBeVisible();
+  await page.getByRole('link', { name: 'ROS0530, zakup 31.05.2024' }).click();
+  await expect(page.getByText(/Wcześniejszy wykup dziś: .* w tym potrącona opłata 0,70\szł/)).toBeVisible();
 });
 
 test('a bond outside its month of sale is refused with a reason', async ({ page }) => {

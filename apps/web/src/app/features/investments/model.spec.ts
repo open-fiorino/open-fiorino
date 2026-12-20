@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bondEarly,
+  bondGap,
+  bondRate,
   byYear,
   lasting,
   markerOf,
@@ -129,5 +132,23 @@ describe('investment model', () => {
     expect(lasting('2026-01-01', '2026-01-01')).toBe('1\u00a0dzień');
     expect(lasting('2026-01-01', '2026-06-30')).toBe('6\u00a0miesięcy');
     expect(lasting('2024-01-01', '2025-12-31')).toBe('2\u00a0lata');
+  });
+});
+
+describe('treasury bonds', () => {
+  const bond = { rate: 4.25, period: 3, periods: 12, every: 1 as const };
+  it('names the period by its length', () => {
+    expect(bondRate(bond)).toBe('4,25% w miesiącu 3 z 12');
+    expect(bondRate({ ...bond, periods: 10, every: 12 })).toBe('4,25% w roku 3 z 10');
+    expect(bondRate({ ...bond, periods: 1, every: 3 })).toBe('4,25% w skali roku');
+    expect(bondGap(bond)).toBe('miesiąc 3 liczony bez odsetek');
+    expect(bondGap({ ...bond, every: 12 })).toBe('rok 3 liczony bez odsetek');
+    expect(bondGap({ ...bond, every: 3 })).toBe('liczone bez odsetek');
+  });
+
+  it('says what an early redemption gives, or nothing', () => {
+    expect(bondEarly({ early: { price: 104.8, fee: 2 } })).toMatch(/104,80\szł .* opłata 2,00\szł/);
+    expect(bondEarly({ early: { price: 100, fee: 0 } })).toMatch(/100,00\szł za obligację, bez odsetek/);
+    expect(bondEarly({ early: null })).toBe('');
   });
 });

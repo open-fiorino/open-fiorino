@@ -8,7 +8,7 @@ The app speaks Polish and knows Polish banks, brokers and taxes. Code and docume
 
 - Broker history: XTB (XLSX, CSV, MHTML), Bossa (CSV) and Interactive Brokers (Flex Query), the last two still being tried on real files, and any CSV with columns you point to. The broker is recognized by itself and uploading a file again duplicates nothing.
 - Accounts at any broker: regular, IKE, IKZE, OKI and PPK. A PPK may have only its value on a day.
-- Polish treasury bonds EDO and COI: give the series, the number and the day of purchase, and the value, interest and redemption follow the Ministry of Finance tables every day.
+- Polish treasury bonds of every kind sold to people (OTS, ROR, DOR, TOS, COI, EDO, ROS, ROD): give the series, the number and the day of purchase, and the value, interest and redemption follow the Ministry of Finance tables every day.
 - Past share prices and NBP exchange rates are fetched by themselves. Splits are taken into account.
 - The result in money and percent, for the whole portfolio, an account or one company, also after inflation. One switch shows everything in the quote currency, PLN, USD or EUR.
 - Comparison with the market (the same purchases put in a world fund), the mix of the portfolio against your own plan, currencies and regions, dividends by month with the tax.
@@ -87,7 +87,7 @@ The pictures on the welcome page come from `npm run build && npm run shots`, mad
 | [docs/budget.md](docs/budget.md) | the month of the household |
 | [docs/loans.md](docs/loans.md) | schedule, overpayments, variable rates, grace period, annex, payoff plan |
 | [docs/brokers.md](docs/brokers.md) | brokers, account types, import adapters and how to add one |
-| [docs/bonds.md](docs/bonds.md) | treasury bonds EDO and COI |
+| [docs/bonds.md](docs/bonds.md) | treasury bonds: valuation, rates, early redemption |
 | [docs/xtb-format.md](docs/xtb-format.md) | layouts of XTB files |
 | [docs/bank-statements.md](docs/bank-statements.md) | statements, duplicates, rules, own transfers |
 | [docs/dashboard.md](docs/dashboard.md) | where the numbers of the dashboard come from |

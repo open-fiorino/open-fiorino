@@ -1,5 +1,5 @@
 import type { ChartMarker, IconName, Option } from '../../ui';
-import { money, plural, quantity } from '../../ui';
+import { money, percent, plural, quantity } from '../../ui';
 import { tr } from '../../core/i18n';
 
 export type Wrapper = 'regular' | 'ike' | 'ikze' | 'oki' | 'ppk';
@@ -49,9 +49,13 @@ export interface Holding {
     maturity: string;
     period: number;
     periods: number;
+    /** Months in one period. */
+    every: 1 | 3 | 12;
     /** Percent a year in the current period; null while its interest table is not known. */
     rate: number | null;
     matured: boolean;
+    /** Early redemption of one bond today, after the fee; null when it cannot be asked for now. */
+    early: { price: number; fee: number } | null;
   } | null;
   yahooSymbol: string | null;
   priceStatus: 'pending' | 'ok' | 'missing' | 'error';
@@ -224,6 +228,28 @@ export interface Series {
 
 export type AssetClass = 'stock' | 'fund' | 'bond' | 'cash';
 export type Region = 'pl' | 'us' | 'eu' | 'em' | 'world' | 'other';
+
+type Bond = NonNullable<Holding['bond']>;
+/** `6,80% w roku 3 z 10`; a bond of one period only has its rate. */
+export function bondRate(b: Pick<Bond, 'rate' | 'period' | 'periods' | 'every'>): string {
+  const said = { rate: percent((b.rate ?? 0) / 100, { digits: 2 }), period: b.period, periods: b.periods };
+  if (b.every === 3) return tr('investments.bondOnce', said);
+  return b.every === 1 ? tr('investments.bondMonth', said) : tr('investments.bondYear', said);
+}
+/** The period counted without interest, because its table is not known. */
+export function bondGap(b: Pick<Bond, 'period' | 'every'>): string {
+  if (b.every === 3) return tr('investments.noInterestTableOnce');
+  return b.every === 1
+    ? tr('investments.noInterestTableMonth', { period: b.period })
+    : tr('investments.yearWithoutInterest', { period: b.period });
+}
+/** What one bond would give today if redeemed early; empty when that cannot be asked for now. */
+export function bondEarly({ early }: Pick<Bond, 'early'>): string {
+  if (!early) return '';
+  return early.fee
+    ? tr('investments.earlyRedemption', { price: money(early.price), fee: money(early.fee) })
+    : tr('investments.earlyRedemptionFree', { price: money(early.price) });
+}
 
 export const CLASS_NAMES: Record<AssetClass, string> = {
   stock: tr('investments.classStock'),

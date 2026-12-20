@@ -33,6 +33,7 @@ import {
   TimeChart,
 } from '../../ui';
 import {
+  bondEarly,
   markerOf,
   type Operation,
   type OperationTotals,
@@ -123,6 +124,9 @@ import { tr } from '../../core/i18n';
             <p>
               <ui-pill>{{ 'investments.sold' | transloco }}</ui-pill>
             </p>
+          }
+          @if (h.bond && h.quantity > 0 && early(h.bond); as text) {
+            <p class="meta">{{ text }}</p>
           }
         }
       </ui-card>
@@ -295,6 +299,7 @@ export class AssetPage {
   readonly id = input.required<string>();
   protected readonly instrument = computed(() => Number(this.id()));
   protected readonly tone = toneOf;
+  protected readonly early = bondEarly;
   protected readonly whole = (x: number) =>
     money(x, { digits: 0, currency: this.h()?.shown.currency ?? 'PLN' });
   protected readonly days = (n: number) => (n ? plural(n, 'common.dayCount') : tr('investments.todayInline'));

@@ -9,17 +9,20 @@ import {
   bondPrices,
   bondSeries,
   bondValue,
+  earlyRedemption,
   parseBondSymbol,
   type BondSeries,
 } from './bonds.js';
 import type { EngineOp } from './engine.js';
 
-/** Interest of one bond bought on the first day of sale, day by day, copied from the MF tables. */
+/** Interest of one bond day by day, copied from the MF tables. */
 interface Table {
   series: string;
   period: number;
   rate: number;
   from: string;
+  /** Tables of monthly periods are for one day of purchase; the others for the first day of sale. */
+  purchase?: string;
   interest: number[];
 }
 const TABLES: Table[] = JSON.parse(
@@ -32,11 +35,12 @@ describe('bondValue matches the Ministry of Finance interest tables', () => {
       const s = bondSeries(t.series)!;
       expect(s.rates[t.period - 1]).toBe(t.rate);
       const end = addDays(t.from, t.interest.length - 1);
-      const paid = bondPayments(s, s.firstDay, end).find((p) => p.date === end && p.kind === 'interest');
+      const bought = t.purchase ?? s.firstDay;
+      const paid = bondPayments(s, bought, end).find((p) => p.date === end && p.kind === 'interest');
       const wrong = t.interest.flatMap((interest, i) => {
         const day = addDays(t.from, i);
-        // COI pays the year's interest on its last day, so the bond is worth 100 zł again.
-        const v = paid && day === end ? paid.amount : bondValue(s, s.firstDay, day)!.value - 100;
+        // Interest paid out leaves on the last day of its period, so the bond is worth 100 zł again.
+        const v = paid && day === end ? paid.amount : bondValue(s, bought, day)!.value - 100;
         return Math.abs(v - interest) < 0.001 ? [] : [`${day}: ${v} ≠ ${interest}`];
       });
       expect(wrong).toEqual([]);
@@ -101,7 +105,14 @@ describe('bond series and symbols', () => {
     });
     expect(bondSeries('COI0228')).toMatchObject({ firstDay: '2024-02-01', lastDay: '2024-02-29' });
     expect(bondSeries('COI1328')).toBeNull();
-    expect(bondSeries('ROR0127')).toBeNull();
+    expect(bondSeries('ROR1227')).toMatchObject({
+      type: 'ROR',
+      firstDay: '2026-12-01',
+      lastDay: '2026-12-31',
+    });
+    expect(bondSeries('OTS0227')).toMatchObject({ firstDay: '2026-11-01', lastDay: '2026-11-30' });
+    expect(bondSeries('ROD0139')).toMatchObject({ firstDay: '2027-01-01' });
+    expect(bondSeries('POS0427')).toBeNull();
   });
 
   it('accepts a purchase day only inside the month of sale', () => {
@@ -259,5 +270,72 @@ describe('bonds: edge cases', () => {
     ];
     const out = bondOps(ops, 7, { series, purchase: '2024-05-10' }, '2025-12-31', -10);
     expect(out.map((o) => [o.id, o.accountId, o.amount])).toEqual([[-10, 3, 19.65]]);
+  });
+});
+
+describe('bonds with periods other than a year', () => {
+  it('ROR pays every month on the day of the purchase, or the last day of a shorter month', () => {
+    const s = made({ ...bondSeries('ROR1227')!, rates: Array(12).fill(4) });
+    const paid = bondPayments(s, '2026-12-31', '2028-01-01');
+    expect(paid.slice(0, 4).map((p) => p.date)).toEqual([
+      '2027-01-31',
+      '2027-02-28',
+      '2027-03-31',
+      '2027-04-30',
+    ]);
+    expect(paid.filter((p) => p.kind === 'interest').every((p) => p.amount === 0.33)).toBe(true);
+    expect(paid.at(-1)).toEqual({ date: '2027-12-31', kind: 'redemption', amount: 100 });
+    expect(bondInfo('ROR1227@2026-12-31', '2027-01-05')).toMatchObject({
+      maturity: '2027-12-31',
+      period: 1,
+      periods: 12,
+      every: 1,
+    });
+  });
+
+  it('OTS owes interest on the day of redemption alone', () => {
+    const s = bondSeries('OTS0327')!;
+    expect(s.rates).toEqual([2]);
+    expect(bondValue(s, '2026-12-10', '2027-03-09')!.value).toBe(100);
+    expect(bondValue(s, '2026-12-10', '2027-03-10')).toMatchObject({ value: 100.49, matured: true });
+    expect(bondPayments(s, '2026-12-10', '2027-04-01')).toEqual([
+      { date: '2027-03-10', kind: 'redemption', amount: 100.49 },
+    ]);
+  });
+
+  it('TOS gives at the end what its issue letter says', () => {
+    const s = bondSeries('TOS1229')!;
+    expect(bondValue(s, s.firstDay, '2029-12-01')!.value).toBe(113.79);
+  });
+});
+
+describe('earlyRedemption', () => {
+  const early = (name: string, purchase: string, day: string) =>
+    earlyRedemption(bondSeries(name)!, purchase, day);
+
+  it('takes the fee of the series, but never more than the interest', () => {
+    // 6.8% for 100 of 365 days is 1.86 zł, less than the fee of 2 zł.
+    expect(early('EDO0534', '2024-05-01', '2024-08-09')).toEqual({ price: 100, fee: 1.86 });
+    expect(early('EDO0534', '2024-05-01', '2025-05-01')).toEqual({ price: 104.8, fee: 2 });
+    expect(early('EDO0934', '2024-09-01', '2025-09-01')!.fee).toBe(3);
+    expect(early('EDO0834', '2024-08-01', '2025-08-01')!.fee).toBe(2);
+  });
+
+  it('may go below 100 zł once the interest of a period was paid out', () => {
+    expect(early('ROR1227', '2026-12-01', '2026-12-20')).toEqual({ price: 100, fee: 0.2 });
+    expect(early('ROR1227', '2026-12-01', '2027-01-01')).toEqual({ price: 99.5, fee: 0.5 });
+  });
+
+  it('gives OTS back without interest and without a fee', () => {
+    expect(early('OTS0327', '2026-12-01', '2027-01-10')).toEqual({ price: 100, fee: 0 });
+  });
+
+  it('is there from the 7th day to the 20th before the redemption, for a known fee and rate', () => {
+    expect(early('OTS0327', '2026-12-01', '2026-12-07')).toBeNull();
+    expect(early('OTS0327', '2026-12-01', '2026-12-08')).not.toBeNull();
+    expect(early('OTS0327', '2026-12-01', '2027-02-09')).not.toBeNull();
+    expect(early('OTS0327', '2026-12-01', '2027-02-10')).toBeNull();
+    expect(early('COI0124', '2020-01-01', '2021-02-01')).toBeNull();
+    expect(early('EDO0534', '2024-05-01', '2030-02-01')).toBeNull();
   });
 });

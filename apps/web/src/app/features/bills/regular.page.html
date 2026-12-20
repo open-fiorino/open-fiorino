@@ -1,4 +1,25 @@
 @if (store.data(); as d) {
+  @if (d.proposals.length) {
+    <ui-card
+      [heading]="'bills.proposals' | transloco"
+      [lead]="
+        store.canWrite() ? ('bills.proposalsLead' | transloco) : ('bills.proposalsLeadShort' | transloco)
+      "
+    >
+      <div class="proposals">
+        @for (p of d.proposals; track p.accountId + p.pattern + p.anchor + p.amount) {
+          @if (store.canWrite()) {
+            <app-bill-proposal [proposal]="p" (saved)="store.refresh($event)" />
+          } @else {
+            <p>
+              <strong>{{ p.name }}</strong> <span class="meta num">{{ p.amount | money }}</span>
+            </p>
+          }
+        }
+      </div>
+    </ui-card>
+  }
+
   <ui-card [heading]="'common.regularPayments' | transloco" [lead]="billsText()">
     @if (d.totals.payments) {
       <ui-stats>
@@ -89,7 +110,7 @@
       </ui-table>
     } @else {
       <p class="meta">
-        {{ store.canWrite() ? ('bills.emptyHint' | transloco) : ('bills.emptyList' | transloco) }}
+        {{ emptyText() }}
       </p>
     }
 

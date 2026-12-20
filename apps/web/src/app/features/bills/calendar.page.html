@@ -37,24 +37,10 @@
   </ui-card>
 
   @if (d.proposals.length) {
-    <ui-card
-      [heading]="'bills.proposals' | transloco"
-      [lead]="
-        store.canWrite() ? ('bills.proposalsLead' | transloco) : ('bills.proposalsLeadShort' | transloco)
-      "
-    >
-      <div class="proposals">
-        @for (p of d.proposals; track p.accountId + p.pattern + p.anchor + p.amount) {
-          @if (store.canWrite()) {
-            <app-bill-proposal [proposal]="p" (saved)="store.refresh($event)" />
-          } @else {
-            <p>
-              <strong>{{ p.name }}</strong> <span class="meta num">{{ p.amount | money }}</span>
-            </p>
-          }
-        }
-      </div>
-    </ui-card>
+    <p class="found">
+      {{ proposalText(d.proposals.length) }}
+      <a routerLink="/bills/regular">{{ 'bills.seeProposals' | transloco }}</a>
+    </p>
   }
 
   @if (d.warnings.prices.length || shortfalls().length) {

@@ -14,7 +14,6 @@ import {
 } from '../../ui';
 import { BufferCover } from '../envelopes/buffer-cover';
 import type { Covered } from '../envelopes/model';
-import { BillProposal } from './bill-proposal';
 import { EventList } from './event-list';
 import { calendarDays, type Shortfall } from './model';
 import { PaymentCalendar } from './payment-calendar';
@@ -28,12 +27,11 @@ const VIEWS: Option<View>[] = [
   { value: 'list', label: tr('common.list') },
 ];
 
-/** What leaves the accounts in the next 30 days, payments found on statements and what needs a look. */
+/** What leaves the accounts in the next 30 days and what needs a look. */
 @Component({
   selector: 'app-bills-calendar',
   imports: [
     TranslocoPipe,
-    BillProposal,
     BufferCover,
     Button,
     Card,
@@ -79,6 +77,8 @@ export class CalendarPage {
     const key = (w: Shortfall) => w.envelopeId + w.date;
     return [...now, ...this.kept().filter((k) => !now.some((w) => key(w) === key(k)))];
   });
+  protected readonly proposalText = (n: number) =>
+    tr('bills.proposalsFound', { count: plural(n, 'bills.proposalCount') });
   protected readonly dayName = weekday;
   protected readonly dayOfMonth = dayOfMonth;
 

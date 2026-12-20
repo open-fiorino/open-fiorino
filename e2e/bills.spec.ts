@@ -191,6 +191,15 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
   await page.goto('/bills');
   await expect(page.getByRole('heading', { name: 'Rachunki i płatności' })).toBeVisible();
 
+  // The calendar only counts them; the list to confirm stands where the confirmed ones are.
+  await expect(page.getByText('nowe stałe płatności do potwierdzenia: 2 propozycje.')).toBeVisible();
+  await expect(page.locator('app-bill-proposal')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Zobacz propozycje' }).click();
+  await expect(page).toHaveURL(/\/bills\/regular$/);
+  await expect(page.locator('app-bill-proposal')).toHaveCount(2);
+  await expect(page.getByText('Potwierdzone płatności pojawią się tutaj.')).toBeVisible();
+  await noSidewaysScroll(page);
+
   const proposal = page.locator('app-bill-proposal').filter({ hasText: 'NETFLIX.COM' });
   await proposal.getByRole('button', { name: 'Zatwierdź' }).click();
   await expect(page.getByText('NETFLIX.COM jest na liście stałych płatności.')).toBeVisible();
@@ -201,7 +210,10 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
     .click();
   await expect(page.getByText('SILOWNIA KARNET nie wróci jako propozycja.')).toBeVisible();
   await expect(page.locator('app-bill-proposal')).toHaveCount(0);
+  await expect(page.locator('ui-table').getByRole('button', { name: 'NETFLIX.COM' })).toBeVisible();
 
+  await page.getByRole('link', { name: 'Kalendarz', exact: true }).click();
+  await expect(page.getByText(/do potwierdzenia/)).toHaveCount(0);
   const days = page.getByRole('group', { name: 'Dni' });
   const chosen = days.locator('[aria-pressed=true]');
   await expect(chosen).toContainText(/Płatność NETFLIX\.COM −60,00/);
@@ -219,9 +231,6 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
   await page.getByRole('button', { name: 'Lista' }).click();
   await expect(page).toHaveURL(/view=list/);
   await expect(page.locator('.chosen app-event-list')).toContainText('NETFLIX.COM');
-
-  await page.getByRole('link', { name: 'Stałe płatności', exact: true }).click();
-  await expect(page.locator('ui-table').getByRole('button', { name: 'NETFLIX.COM' })).toBeVisible();
 });
 
 test('add a regular payment by hand and remove it', async ({ page }) => {

@@ -15,16 +15,31 @@ import {
   Stats,
   Table,
 } from '../../ui';
+import { BillProposal } from './bill-proposal';
 import { type BillView, cycleLabel } from './model';
 import { BillsStore } from './store';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-/** Every regular payment with what it costs a month and a year, the dearest first. */
+/** Payments found on statements to confirm, then every regular one with what it costs a month and a year, the dearest first. */
 @Component({
   selector: 'app-bills-regular',
-  imports: [TranslocoPipe, Button, Card, DayPipe, Details, MoneyPipe, Pill, Stat, Stats, SortHead, Table],
+  imports: [
+    TranslocoPipe,
+    BillProposal,
+    Button,
+    Card,
+    DayPipe,
+    Details,
+    MoneyPipe,
+    Pill,
+    Stat,
+    Stats,
+    SortHead,
+    Table,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'stack' },
   templateUrl: './regular.page.html',
   styleUrl: './bills.css',
 })
@@ -44,6 +59,12 @@ export class RegularPage {
       count: plural(t.payments, 'bills.paymentCount'),
       monthly: money(t.monthly),
     });
+  });
+
+  /** With proposals above there is nothing to explain; without them, how a payment gets here. */
+  protected readonly emptyText = computed(() => {
+    if (!this.store.canWrite()) return tr('bills.emptyList');
+    return this.store.data()?.proposals.length ? tr('bills.confirmHint') : tr('bills.emptyHint');
   });
 
   /** Income less payments. */

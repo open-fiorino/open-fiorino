@@ -47,7 +47,7 @@ li {
   gap: 4px;
   width: 100%;
   flex: 1 0 auto;
-  padding: 8px;
+  padding: 8px 0;
   border: 0;
   border-radius: var(--radius-s);
   background: none;

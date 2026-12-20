@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, request, test } from '@playwright/test';
 import { ownServer } from './own-server';
 
 /**
@@ -9,14 +9,25 @@ import { ownServer } from './own-server';
 
 const MIGRATIONS = 'apps/api/migrations';
 
-/** A function of an earlier migration under another name. */
+const REWRITTEN = [
+  ['202612221630_hidden_accounts.sql', 'bank_account_seen'],
+  ['202612221630_hidden_accounts.sql', 'tx_transfer_seen'],
+  ['202612222050_hidden_account_numbers.sql', 'hidden_numbers'],
+  ['202612222050_hidden_account_numbers.sql', 'seen_tx'],
+  ['202612221630_hidden_accounts.sql', 'seen_tx_parts'],
+  ['202612221710_possible_duplicates.sql', 'counted_tx'],
+  ['202612221710_possible_duplicates.sql', 'counted_tx_parts'],
+] as const;
+
+/** A function of an earlier migration under another name, calling the earlier ones too. */
 function earlier(file: string, name: string): string {
   const text = readFileSync(`${MIGRATIONS}/${file}`, 'utf8');
-  const start = text.lastIndexOf(`FUNCTION ${name}(viewer bigint)`);
+  const start = text.lastIndexOf(`FUNCTION ${name}(`);
   const end = text.indexOf('\n$$;', start) + 4;
-  return `CREATE ${text.slice(start, end).replaceAll(`FUNCTION ${name}(`, `FUNCTION old_${name}(`)}`
-    .replaceAll('FROM seen_tx(', 'FROM old_seen_tx(')
-    .replaceAll('FROM seen_tx_parts(', 'FROM old_seen_tx_parts(');
+  return REWRITTEN.reduce(
+    (sql, [, called]) => sql.replaceAll(new RegExp(`\\b${called}\\(`, 'g'), `old_${called}(`),
+    `CREATE ${text.slice(start, end)}`,
+  );
 }
 
 test('sums found at once are the same as asked about one by one', async () => {
@@ -24,13 +35,7 @@ test('sums found at once are the same as asked about one by one', async () => {
   const server = await ownServer('sums');
   try {
     const { sql } = server;
-    for (const [file, name] of [
-      ['202612222050_hidden_account_numbers.sql', 'seen_tx'],
-      ['202612221630_hidden_accounts.sql', 'seen_tx_parts'],
-      ['202612221710_possible_duplicates.sql', 'counted_tx'],
-      ['202612221710_possible_duplicates.sql', 'counted_tx_parts'],
-    ] as const)
-      await sql(earlier(file, name));
+    for (const [file, name] of REWRITTEN) await sql(earlier(file, name));
     await sql(`
       INSERT INTO households (id) OVERRIDING SYSTEM VALUE VALUES (1), (2);
       INSERT INTO users (id, household_id, email, name, password_hash, role) OVERRIDING SYSTEM VALUE VALUES
@@ -84,6 +89,10 @@ test('sums found at once are the same as asked about one by one', async () => {
           },
         ),
       ];
+      const [numbers] = await sql('SELECT hidden_numbers($1) AS now, old_hidden_numbers($1) AS before', [
+        viewer,
+      ]);
+      expect(numbers!['now'], `hidden numbers of viewer ${viewer}`).toBe(numbers!['before']);
       // Not one row of another home, so the time of a screen does not grow with the server.
       for (const name of ['seen_tx', 'seen_tx_parts', 'counted_tx', 'counted_tx_parts']) {
         const [outside] = await sql<{ n: number }>(
@@ -139,6 +148,41 @@ test('every foreign key has an index, so removing something does not read whole 
       WHERE f.contype = 'f' AND NOT EXISTS (
         SELECT 1 FROM pg_index i WHERE i.indrelid = f.conrelid AND i.indkey[0] = f.conkey[1])`);
     expect(missing).toEqual([]);
+  } finally {
+    await server.stop();
+  }
+});
+
+test('rates come for the own currency of a share whose borrowed prices have none', async () => {
+  const server = await ownServer('rates');
+  try {
+    const { sql } = server;
+    await sql(`
+      INSERT INTO households (id) OVERRIDING SYSTEM VALUE VALUES (901);
+      INSERT INTO users (id, household_id, email, name, password_hash, role) OVERRIDING SYSTEM VALUE VALUES
+        (901, 901, 'ola@example.com', 'Ola', 'x', 'owner');
+      INSERT INTO instruments (id, symbol, name, currency) OVERRIDING SYSTEM VALUE VALUES
+        (101, 'AAA.UK', 'AAA.UK', 'SEK'), (102, 'BRAK.UK', 'BRAK.UK', NULL);
+      INSERT INTO instrument_notes (household_id, instrument_id, source_id) VALUES (901, 101, 102);
+      INSERT INTO broker_accounts (id, household_id, user_id, broker, number, name) OVERRIDING SYSTEM VALUE VALUES
+        (901, 901, 901, 'xtb', '1000001', 'A');
+      INSERT INTO broker_ops (account_id, instrument_id, source, external_id, type, time, quantity, price, amount)
+        VALUES (901, 101, 'manual', '1', 'buy', '2026-01-02T10:00:00', 1, 10, -10);`);
+    const page = await request.newContext({ baseURL: server.baseURL });
+    const data = { email: 'ewa@example.com', password: 'correct-horse', name: 'Ewa' };
+    expect((await page.post('/api/auth/register', { data })).ok()).toBe(true);
+    // Any new trade starts fetching prices and rates for the whole server.
+    const trade = await page.post('/api/investments/operations', {
+      data: {
+        newAccount: { name: 'B', broker: 'other', wrapper: 'regular' },
+        items: [{ type: 'buy', date: '2026-02-02', symbol: 'AAA.PL', quantity: 1, price: 10 }],
+      },
+    });
+    expect(trade.ok(), await trade.text()).toBe(true);
+    await expect
+      .poll(async () => (await sql(`SELECT 1 FROM fx_rates WHERE currency = 'SEK' LIMIT 1`)).length)
+      .toBe(1);
+    await page.dispose();
   } finally {
     await server.stop();
   }

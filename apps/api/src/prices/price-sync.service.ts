@@ -204,6 +204,13 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
        SELECT currency, min(d)::date AS "from" FROM (
          SELECT i.currency, u."from" AS d FROM (${firstUses('true')}) u JOIN instruments i ON i.id = u.id
          UNION ALL
+         -- Prices borrowed from an instrument without a currency: a home counts in that of its own one.
+         SELECT i.currency, min(o.time) FROM instrument_notes n
+         JOIN instruments s ON s.id = n.source_id AND s.currency IS NULL
+         JOIN instruments i ON i.id = n.instrument_id
+         JOIN broker_accounts a ON a.household_id = n.household_id
+         JOIN broker_ops o ON o.account_id = a.id AND o.instrument_id = i.id GROUP BY 1
+         UNION ALL
          SELECT currency, d FROM accounts
          UNION ALL
          SELECT i.currency, (SELECT min(d) FROM accounts) FROM instruments i WHERE i.id IN (${BENCHMARKS})

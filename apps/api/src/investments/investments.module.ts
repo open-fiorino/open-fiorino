@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PricesModule } from '../prices/prices.module.js';
 import { BondRates } from './bond-rates.service.js';
 import { BondTables, FakeBondTables, PublicBondTables } from './bond-tables.js';
+import { GoalService } from './goal.service.js';
 import { InvestmentsController } from './investments.controller.js';
 import { InvestmentsService } from './investments.service.js';
 import { MixService } from './mix.service.js';
@@ -19,6 +20,7 @@ import { TradesService } from './trades.service.js';
       useFactory: () => (process.env['FAKE_PRICES'] === '1' ? new FakeBondTables() : new PublicBondTables()),
     },
     InvestmentsService,
+    GoalService,
     TradesService,
     MixService,
     PayoutsService,

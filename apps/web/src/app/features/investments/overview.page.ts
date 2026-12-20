@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { getPage, latest } from '../../core/api';
 import { Button, Card, money, percent } from '../../ui';
 import { AssetList, type AssetLine } from './asset-list';
+import { GoalCard } from './goal-card';
 import type { Holding, Operation } from './model';
 import { OperationsTable } from './operations-table';
 import { ResultChart } from './result-chart';
@@ -15,11 +16,12 @@ const ROWS = 5;
 /** How the portfolio is doing in one look; every short list leads to its full screen. */
 @Component({
   selector: 'app-investments-overview',
-  imports: [TranslocoPipe, AssetList, Button, Card, OperationsTable, ResultChart, RouterLink],
+  imports: [TranslocoPipe, AssetList, Button, Card, GoalCard, OperationsTable, ResultChart, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
     <app-result-chart />
+    <app-goal-card />
 
     <div class="pair">
       @if (largest().length) {

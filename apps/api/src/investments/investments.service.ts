@@ -485,6 +485,30 @@ export class InvestmentsService {
     };
   }
 
+  /**
+   * What every account the member sees is worth in zloty, and the money paid into those seen in full: `flows` is null
+   * when some account in `silent` does not say what was paid in, or none says it at all.
+   */
+  async deposits(scope: Scope) {
+    const accounts = await this.accounts(scope);
+    const full = scope.ids('broker');
+    const others = scope.ids('broker', 'balance').filter((id) => !full.includes(id));
+    const [data, rest] = await Promise.all([
+      this.load(full, {}),
+      others.length ? this.load(others, {}) : undefined,
+    ]);
+    const { points } = data.result;
+    const { lines, missing } = this.money(data, points, null);
+    const names = new Map(accounts.map((a) => [a.id, a.name]));
+    const end = (r?: EngineResult) => r?.points.at(-1)?.value ?? 0;
+    return {
+      value: round(end(data.result) + end(rest?.result)),
+      flows: lines?.flows ?? null,
+      since: data.ops.find((o) => o.type !== 'value')?.date ?? null,
+      silent: missing.map((id) => names.get(id)!),
+    };
+  }
+
   /** Cash and paid-in money beside the points of the chart, in the currency they are in. */
   private money(
     data: Awaited<ReturnType<InvestmentsService['load']>>,

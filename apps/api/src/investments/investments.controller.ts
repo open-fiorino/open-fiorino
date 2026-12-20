@@ -4,8 +4,10 @@ import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { ListParams, type ListQuery } from '../common/list.js';
 import { Once } from '../common/once.js';
-import { ValidBody, ValidQuery } from '../common/zod.js';
+import { today } from '../common/dates.js';
+import { month, ValidBody, ValidQuery } from '../common/zod.js';
 import { ACCOUNT_TYPE_NAMES, ACCOUNT_TYPES, BROKER_IDS, BROKERS } from './brokers.js';
+import { GoalService } from './goal.service.js';
 import { InvestmentsService, MONEY, OPERATIONS } from './investments.service.js';
 import { ASSET_CLASSES, REGIONS } from './mix.js';
 import { MixService } from './mix.service.js';
@@ -62,6 +64,19 @@ const Plan = z
     message: tr('investments.sharesSum'),
     path: ['stock'],
   });
+const NewGoal = z.object({
+  amount: z
+    .number(tr('common.giveAmount'))
+    .min(0.01, tr('investments.amountAboveZero'))
+    .max(999_999_999_999, tr('common.amountTooLarge')),
+  month: month.refine((x) => x > today().slice(0, 7), { error: tr('investments.goalInFuture') }),
+  monthly: z
+    .number()
+    .min(0, tr('common.amountNegative'))
+    .max(999_999_999, tr('common.amountTooLarge'))
+    .nullable(),
+  yearly: z.number().min(0).max(30).default(0),
+});
 const Benchmark = z.object({ yahooSymbol: PriceSymbol.shape.yahooSymbol });
 const Note = z.object({
   assetClass: z.enum(ASSET_CLASSES.filter((c) => c !== 'cash') as ['stock', 'fund', 'bond']).nullable(),
@@ -88,6 +103,7 @@ export class InvestmentsController {
     private readonly mixes: MixService,
     private readonly positions: PositionsService,
     private readonly payouts: PayoutsService,
+    private readonly goals: GoalService,
   ) {}
 
   @Get('mix')
@@ -105,6 +121,24 @@ export class InvestmentsController {
   @HttpCode(204)
   clearPlan(@CurrentUser() user: User) {
     return this.mixes.setPlan(user, null);
+  }
+
+  /** The home's goal and whether it will be reached at the present pace. */
+  @Get('goal')
+  goal(@CurrentUser() user: User) {
+    return this.goals.get(user);
+  }
+
+  @Put('goal')
+  @HttpCode(204)
+  setGoal(@CurrentUser() user: User, @ValidBody(NewGoal) b: z.infer<typeof NewGoal>) {
+    return this.goals.set(user, b);
+  }
+
+  @Delete('goal')
+  @HttpCode(204)
+  clearGoal(@CurrentUser() user: User) {
+    return this.goals.set(user, null);
   }
 
   @Put('benchmark')

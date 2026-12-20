@@ -128,3 +128,12 @@ Code: `apps/api/src/envelopes/engine.ts`. Amounts are in grosze.
 - Income: dividends and interest received, with the tax taken the same day for the same security or for free cash, shared by size (`investments/payouts.ts`). Interest of treasury bonds counted by the app is there too.
 - Costs: fees with a security are commissions, the rest other fees; interest the holder paid stands apart. Refunds lower them. Tax is shown beside, outside the sum.
 - Share of turnover: costs divided by purchases and sales, without redemptions of bonds. The cost of currency exchange hidden in a broker's rate is not known, so it is not counted.
+
+## Investment goal
+
+One goal for a home: an amount by a month (`investments/goal.ts`). Everybody sees it against the investments they see; a child does not.
+
+- **Today**: all investments seen, also as a balance only, with PPK and without free cash. "Whose money" does not narrow it.
+- **Pace**: deposits less withdrawals of the last 12 months ÷ 12, or ÷ the months of a shorter history, at least one. Moves between own accounts are left out, as in "Money paid in". With an account whose history has no deposits the pace is not known and the amount has to be typed. PPK does not say what was paid in, so it is not in the pace.
+- **Later**: `value × (1 + i)ⁿ + monthly × ((1 + i)ⁿ − 1) ÷ i`, where `i = (1 + yearly)^(1/12) − 1` and payments come at the end of each month, from the next one on. The yearly return is 0% until typed.
+- **Needed**: the monthly payment that gives exactly the amount in the chosen month, rounded up to a grosz.

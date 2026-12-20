@@ -18,7 +18,7 @@ The page behind the link says what goes with the person and what does not, and a
 - Their bank and brokerage accounts, loans and businesses go with them, with the whole history, uploads, payments made from those accounts, tax settings and own badges. Someone who lives alone takes the shared accounts too.
 - All of it is hidden from everyone in the new home until the person shows it. "New accounts by default" becomes hidden as well, which also covers people who come later and a business without an account.
 - A category that only the person used comes along but stays unknown to the others until they see a transaction with it (`categories.user_id`, SQL `category_seen`). Somebody who adds a category of the same name makes it common and learns nothing.
-- Envelopes, jars, payments without an account, category rules, the portfolio plan and badges of the home belong to the old home. They stay with its people, or go away with it when nobody else lives there; the page counts the first four and offers a copy of the data.
+- Envelopes, jars, payments without an account, category rules, the portfolio plan and goal, and badges of the home belong to the old home. They stay with its people, or go away with it when nobody else lives there; the page counts the first four and offers a copy of the data.
 - What the person set for a share (its price source, class or name) comes along unless somebody in the new home has the same share.
 - The only administrator of a home with other people first gives the role to somebody else.
 

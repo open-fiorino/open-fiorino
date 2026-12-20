@@ -106,7 +106,7 @@
         <div class="lines">
           @if (d.totals.over) {
             <p class="line">
-              <span class="dot err" aria-hidden="true">!</span>
+              <span class="dot err"><ui-icon name="warning" [size]="16" /></span>
               <span class="grow"
                 ><strong class="down">{{
                   'envelopes.overPlanCount' | transloco: { over: overLabel(d.totals.over) }
@@ -145,18 +145,18 @@
           }
           @if (d.noRate) {
             <p class="line">
-              <span class="dot warn" aria-hidden="true">!</span>
+              <span class="dot warn"><ui-icon name="warning" [size]="16" /></span>
               <span class="grow">{{ noRateText(d.noRate) }}</span>
             </p>
           }
           @if (d.duplicates) {
             <p class="line">
-              <span class="dot warn" aria-hidden="true">!</span>
+              <span class="dot warn"><ui-icon name="warning" [size]="16" /></span>
               <span class="grow">{{ duplicatesText(d.duplicates) }}</span>
             </p>
           }
           <p class="line">
-            <span class="dot" aria-hidden="true">+</span>
+            <span class="dot"><ui-icon name="plus" [size]="14" /></span>
             <span class="grow"
               ><strong>{{
                 'envelopes.withoutEnvelope' | transloco: { amount: (d.unassigned.amount | money) }
@@ -176,7 +176,7 @@
           @if (d.inflow; as f) {
             @if (f.free > 0) {
               <p class="line">
-                <span class="dot" aria-hidden="true">+</span>
+                <span class="dot"><ui-icon name="plus" [size]="14" /></span>
                 <span class="grow"
                   ><strong>{{
                     'envelopes.incomeWithoutEnvelope' | transloco: { free: (f.free | money) }
@@ -195,7 +195,7 @@
           }
           @for (x of d.personal; track x.userId) {
             <p class="line">
-              <span class="dot" aria-hidden="true">+</span>
+              <span class="dot"><ui-icon name="plus" [size]="14" /></span>
               <span class="grow"
                 ><strong>{{
                   'envelopes.personalSpending' | transloco: { amount: (x.amount | money), name: x.name }

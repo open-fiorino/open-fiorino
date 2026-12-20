@@ -399,3 +399,23 @@ test('the invitation offers three roles, each with what it may do, and a switch 
   }
   await expect(page.getByText(/^Tylko odczyt, konto dziecka · link ważny do/)).toBeVisible();
 });
+
+test('the switch of a child goes back when the change was refused, and asks once', async ({
+  browser,
+  page,
+}) => {
+  await signUp(page);
+  await join(browser, (await invite(page, 'viewer')).token, 'Ewa');
+  await page.goto('/household');
+  let asked = 0;
+  await page.route('**/api/household/members/*', (r) => {
+    asked++;
+    return r.fulfill({ status: 500, json: {} });
+  });
+  const child = page.getByLabel('Konto dziecka');
+  await child.click();
+  await expect(page.locator('ui-notice').filter({ hasText: 'Coś poszło nie tak' })).toBeVisible();
+  await expect(child).not.toBeChecked();
+  await page.waitForTimeout(300);
+  expect(asked).toBe(1);
+});

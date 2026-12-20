@@ -94,6 +94,8 @@ export class ProfilePage {
 
   /** A switch goes back when the change was not kept. */
   protected async show(group: Group, on: boolean, box: Check) {
+    // Going back says so too.
+    if (on === this.settings()?.[group]) return;
     if (!(await this.change({ [group]: on }))) box.checked.set(!on);
   }
 

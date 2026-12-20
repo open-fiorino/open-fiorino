@@ -99,6 +99,8 @@ test('pictures for the welcome page', async ({ page }) => {
     })
     .toBe(false);
 
+  // Sums say more here than the first news of badges.
+  await page.request.get('/api/badges');
   await open(page, '/dashboard');
   await save(page, 'dashboard', await page.screenshot());
 

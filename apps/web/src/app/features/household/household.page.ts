@@ -160,6 +160,8 @@ export class HouseholdPage {
 
   /** `revert` puts the control back when the change did not happen. */
   protected async setRole(p: Person, role: Role, revert: () => void) {
+    // A switch that goes back says so too.
+    if (p.role === role) return;
     if (p.role === 'child' && role !== 'child') {
       this.password.set('');
       this.growForm.reset();

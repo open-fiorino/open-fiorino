@@ -48,7 +48,7 @@
       <div class="lines rows">
         @for (w of d.warnings.prices; track w.billId) {
           <p class="line">
-            <span class="dot err" aria-hidden="true">!</span>
+            <span class="dot err"><ui-icon name="warning" [size]="16" /></span>
             <span class="grow"
               ><strong>{{
                 'bills.priceMoved'
@@ -72,7 +72,9 @@
         @for (w of shortfalls(); track w.envelopeId + w.date) {
           @let c = covers()[w.envelopeId + w.date];
           <p class="line">
-            <span class="dot" [class.err]="!c" [class.ok]="c" aria-hidden="true">{{ c ? '✓' : '!' }}</span>
+            <span class="dot" [class.err]="!c" [class.ok]="c"
+              ><ui-icon [name]="c ? 'check' : 'warning'" [size]="16"
+            /></span>
             <span class="grow"
               ><strong>{{
                 'bills.envelopeShort'

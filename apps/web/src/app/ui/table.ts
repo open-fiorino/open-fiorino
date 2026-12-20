@@ -66,16 +66,16 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     }
     ui-table .sort svg {
       position: absolute;
-      top: calc(50% - 4px);
-      right: 3px;
-      width: 8px;
-      height: 8px;
-      fill: currentcolor;
+      top: calc(50% - 6px);
+      right: 0;
+      width: 12px;
+      height: 12px;
+      stroke-width: 3;
       opacity: 0;
     }
     ui-table .right .sort svg {
       right: auto;
-      left: 3px;
+      left: 0;
     }
     ui-table .right .sort {
       margin: 0 0 0 -14px;
@@ -252,7 +252,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
         border-radius: var(--round);
       }
       ui-table thead :is(.sort, .right .sort) svg {
-        right: 9px;
+        right: 7px;
         left: auto;
       }
       ui-table [aria-sort] .sort {

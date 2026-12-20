@@ -11,6 +11,7 @@ import {
   plural,
   Segmented,
   weekday,
+  Icon,
 } from '../../ui';
 import { BufferCover } from '../envelopes/buffer-cover';
 import type { Covered } from '../envelopes/model';
@@ -32,6 +33,7 @@ const VIEWS: Option<View>[] = [
 @Component({
   selector: 'app-bills-calendar',
   imports: [
+    Icon,
     BalanceForecast,
     TranslocoPipe,
     BufferCover,

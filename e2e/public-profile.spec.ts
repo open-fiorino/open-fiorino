@@ -410,6 +410,7 @@ test('the switches, the picks and the link work from the keyboard, and the page 
   browser,
 }) => {
   const { page } = await ola(browser);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/badges/profile');
   const preview = page.getByTestId('profile-preview');
   await expect(preview.getByText('Ola', { exact: true })).toBeVisible();
@@ -438,10 +439,33 @@ test('the switches, the picks and the link work from the keyboard, and the page 
   await guest.goto(address);
   await expect(guest.getByRole('heading', { name: 'Olka' })).toBeVisible();
   await expect(guest.getByRole('listitem')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Kopiuj link' }).click();
+  await expect(page.getByRole('button', { name: 'Skopiowany' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
   await page.getByRole('button', { name: 'Wyłącz link' }).click();
   await expect(page.getByRole('button', { name: 'Utwórz link do profilu' })).toBeVisible();
   await guest.reload();
   await expect(guest.getByRole('heading', { name: 'Ten profil nie jest już dostępny' })).toBeVisible();
+});
+
+test('a waiting invitation is taken back on the screen, and a switch that was not kept goes back', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.request.post('/api/profile/invites');
+  await page.goto('/badges/profile');
+  await expect(page.getByText(/^Link z .*, ważny do/)).toBeVisible();
+  await page.getByRole('button', { name: 'Cofnij' }).click();
+  await expect(page.getByText('Zaproszenie cofnięte.')).toBeVisible();
+  await expect(page.getByText(/^Link z .*, ważny do/)).toHaveCount(0);
+
+  await page.route('**/api/profile', (r) =>
+    r.request().method() === 'PATCH' ? r.fulfill({ status: 500, json: {} }) : r.continue(),
+  );
+  const crest = page.getByLabel('Herb i nazwa poziomu');
+  await crest.click();
+  await expect(page.locator('ui-notice').filter({ hasText: 'Coś' })).toBeVisible();
+  await expect(crest).not.toBeChecked();
 });
 
 test('pages for people outside hold at every width, without accessibility violations', async ({

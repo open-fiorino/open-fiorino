@@ -92,7 +92,7 @@ export class UiInput {
     ui-field select.ui-input {
       padding-right: 40px;
       background: var(--card)
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364615A' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364615A' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M5.5 9.1L7.4 11.4 8.7 13.2 10.3 14.7 11.7 15.4 12.8 14.8 14.3 13.4 16.8 11.1 18.7 9.2'/%3E%3C/svg%3E")
         no-repeat right 14px center;
       cursor: pointer;
     }

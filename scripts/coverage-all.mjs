@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 /** Percent of lines each app must keep: a point below what was measured. */
-const FLOORS = { api: 96.8, web: 96 };
+const FLOORS = { api: 97.9, web: 96.4 };
 /** Files with most lines that never ran are listed, so many of them. */
 const LISTED = 10;
 
@@ -32,10 +32,20 @@ const mark = (file, line, ran) => {
   lines.set(line, lines.get(line) || ran);
 };
 
+/** Statements and functions of a file with how often unit tests ran them, for `throughout`. */
+const pieces = new Map();
 // Unit tests: vitest says it by statements of the source.
 for (const report of ['apps/api/coverage/coverage-final.json', 'apps/web/coverage/web/coverage-final.json'])
-  for (const [file, c] of Object.entries(JSON.parse(readFileSync(at(report), 'utf8'))))
+  for (const [file, c] of Object.entries(JSON.parse(readFileSync(at(report), 'utf8')))) {
     for (const [id, where] of Object.entries(c.statementMap)) mark(file, where.start.line, c.s[id] > 0);
+    pieces.set(
+      file,
+      [
+        ...Object.entries(c.statementMap).map(([id, w]) => [w.start.line, w.end.line, c.s[id]]),
+        ...Object.entries(c.fnMap).map(([id, { loc }]) => [loc.start.line, loc.end.line, c.f[id]]),
+      ].toSorted((a, b) => a[1] - a[0] - (b[1] - b[0])),
+    );
+  }
 
 const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 /** Calls back with every place of a built file that has a place in a source. */
@@ -110,6 +120,15 @@ for (const name of readdirSync(at('coverage/server'))) {
   }
 }
 for (const [file, ran] of servers) built(file, ran);
+
+/** The build tells of every line of a long statement, a unit test only of its first: the smallest piece around says. */
+function throughout(file, lines) {
+  for (const [line, ran] of lines) {
+    const around = ran ? undefined : pieces.get(file)?.find(([from, to]) => from <= line && line <= to);
+    if (around?.[2]) lines.set(line, true);
+  }
+}
+for (const [file, lines] of files) throughout(file, lines);
 
 /** Lines that say nothing on their own: brackets, imports, comments. */
 const EMPTY = /^\s*([\])}>;,(`]*|import .*|\} from .*|\/\/.*|\/?\*.*)\s*$/;

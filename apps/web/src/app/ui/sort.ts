@@ -10,6 +10,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { Icon } from './icon';
 
 type Value = string | number | boolean | null | undefined;
 /** Sum of one column, for the row under a table; empty values count as nothing. */
@@ -72,6 +73,7 @@ export class Sort {
  */
 @Component({
   selector: 'th[uiSort]',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.aria-sort]': 'state()' },
   template: `<button
@@ -80,9 +82,7 @@ export class Sort {
     [attr.tabindex]="seen() ? null : -1"
     (click)="uiSort().pick(key(), down() || right())"
   >
-    <ng-content /><svg viewBox="0 0 8 8" aria-hidden="true">
-      <path [attr.d]="state() === 'ascending' ? 'M4 1.5 7 6H1z' : 'M4 6.5 1 2h6z'" />
-    </svg>
+    <ng-content /><ui-icon [name]="state() === 'ascending' ? 'up' : 'chevron'" />
   </button>`,
 })
 export class SortHead {

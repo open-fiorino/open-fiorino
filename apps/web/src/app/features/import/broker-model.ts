@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n';
 import type { IconName } from '../../ui';
 import type { OperationType, Wrapper } from '../investments/model';
 
@@ -16,8 +17,12 @@ export interface FileSource {
     brings: string;
     steps: string[];
     accept: string;
-    /** Checked on a real file. */
-    verified: boolean;
+    /** How to tell the right file; empty for any file. */
+    looks: string;
+    /** Month the layout was last checked on a real file, `2026-12`; null: known from descriptions only. */
+    checked: string | null;
+    /** Any layout: the person points at the columns, so there is nothing to check. */
+    any?: boolean;
     hint?: string;
   }[];
 }
@@ -71,4 +76,32 @@ export interface Mapping {
   quantity?: number;
   price?: number;
   comment?: number;
+}
+
+const FORMATS: Record<string, string> = {
+  csv: 'CSV',
+  xlsx: 'Excel',
+  xml: 'XML',
+  mhtml: 'HTML',
+  mht: 'HTML',
+  html: 'HTML',
+  htm: 'HTML',
+  txt: 'MT940',
+  sta: 'MT940',
+  mt940: 'MT940',
+  '940': 'MT940',
+};
+/** `Excel, CSV` of `.xlsx,.csv`. */
+export const formats = (accept: string): string =>
+  [...new Set(accept.split(',').map((x) => FORMATS[x.replace('.', '')] ?? x))].join(', ');
+
+const TARGETS = {
+  bank: tr('import.targetBank'),
+  loan: tr('import.targetLoan'),
+  broker: tr('import.targetBroker'),
+};
+/** `konto, kredyt · CSV`: what the app reads from a bank or a broker, in short. */
+export function supported(s: FileSource): string {
+  const what = [...new Set(s.kinds.map((k) => TARGETS[k.target]))].join(', ');
+  return what && `${what} · ${formats(s.kinds.map((k) => k.accept).join(','))}`;
 }

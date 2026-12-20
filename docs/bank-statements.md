@@ -12,7 +12,7 @@
 | Millennium | CSV `,` | `…;Obciążenia;Uznania;Saldo;Waluta` |
 | any bank | MT940 (`.sta`, `.txt`) | fields `:20:` and `:61:` |
 
-Encoding: UTF-8, and when the file is not, Windows-1250. CSV layouts follow descriptions, without real statements. When a file does not fit, the app shows its start and asks for the columns of date, amount and description.
+Encoding: UTF-8, and when the file is not, Windows-1250. CSV layouts of all but Pekao follow descriptions, without real statements, and the import screen says so. When a file does not fit, the app shows its start and asks for the columns of date, amount and description.
 
 ## Upload
 

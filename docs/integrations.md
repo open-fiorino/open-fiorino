@@ -79,7 +79,7 @@ One integration may read a few kinds (Bossa has two). Each has its own `detect` 
 1. Copy a folder such as `integrations/bossa/`, change the id and add it to `integrations/index.ts`. A new broker also needs a line in `apps/api/src/investments/brokers.ts`.
 2. Put an invented example of each kind in `examples/`. No real people, account numbers or amounts from someone's file.
 3. Run `npm test`. The first run writes the expected JSON beside the example. Read it line by line, then commit it.
-4. Set `verified: false` until the parser was checked on a real file; the screen says so.
+4. Set `checked` to the month the layout was last read from a real file, `2026-12`, or `null` while it follows descriptions. The screen says which. `looks` in `pl.json` tells how to recognise the file.
 5. Write in the README where to click to get the file and what is unusual in it.
 
 Interactive Brokers still has the older kind of adapter in `apps/api/src/imports/adapters/ibkr/`.

@@ -8,7 +8,8 @@
         "Zaloguj się do Pekao24 i otwórz historię rachunku.",
         "Wybierz okres. Gdy bank ucina długi, pobierz go w częściach, nic się nie zdubluje.",
         "Zapisz historię jako CSV."
-      ]
+      ],
+      "looks": "Pierwszy wiersz: Data księgowania;Data waluty;Nadawca / Odbiorca;…;Typ operacji"
     },
     "loan": {
       "name": "Historia kredytu",
@@ -17,7 +18,8 @@
         "Zaloguj się do Pekao24 i otwórz historię kredytu.",
         "Wybierz cały okres od wypłaty kredytu.",
         "Zapisz historię jako CSV."
-      ]
+      ],
+      "looks": "Pierwszy wiersz: Data księgowania;Typ operacji;Wartość;Kapitał do spłaty"
     }
   }
 }

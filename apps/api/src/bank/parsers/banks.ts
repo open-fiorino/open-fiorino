@@ -1,4 +1,5 @@
 import { round2 } from '../../common/money.js';
+import { tr } from '../../i18n/texts.js';
 import {
   type BankId,
   clean,
@@ -24,6 +25,8 @@ interface Context {
 interface Layout {
   bank: BankId;
   bankName: string;
+  /** The start of its header, as the bank writes it. */
+  looks: string;
   sep: Sep;
   /** The first one is the date column; rows without a digit there are footers or blanks. */
   columns: string[];
@@ -58,6 +61,7 @@ const LAYOUTS: Layout[] = [
   {
     bank: 'mbank',
     bankName: 'mBank',
+    looks: '#Data operacji;#Data księgowania;#Opis operacji;#Tytuł;…',
     sep: ';',
     columns: ['data operacji', 'data ksiegowania', 'opis operacji', 'tytul', 'nadawca/odbiorca', 'kwota'],
     row: (get) => ({
@@ -76,6 +80,7 @@ const LAYOUTS: Layout[] = [
   {
     bank: 'pko',
     bankName: 'PKO BP',
+    looks: 'Data operacji,Data waluty,Typ transakcji,Kwota,Waluta,…',
     sep: ',',
     columns: ['data operacji', 'typ transakcji', 'kwota', 'waluta', 'opis transakcji'],
     row: (get, cells, map) => {
@@ -102,6 +107,7 @@ const LAYOUTS: Layout[] = [
   {
     bank: 'ing',
     bankName: 'ING',
+    looks: 'Data transakcji;Data księgowania;Dane kontrahenta;Tytuł;…',
     sep: ';',
     columns: [
       'data transakcji',
@@ -132,6 +138,7 @@ const LAYOUTS: Layout[] = [
   {
     bank: 'millennium',
     bankName: 'Millennium',
+    looks: 'Numer rachunku/karty,Data transakcji,Data rozliczenia,Rodzaj transakcji,…',
     sep: ',',
     decimal: '.',
     columns: ['data transakcji', 'numer rachunku/karty', 'obciazenia', 'uznania', 'saldo'],
@@ -163,8 +170,8 @@ const LAYOUTS: Layout[] = [
 
 /** Banks whose statements are read here, without an integration of their own. */
 export const PLAIN_BANKS = [
-  ...LAYOUTS.map((l) => ({ id: l.bank, name: l.bankName })),
-  { id: 'santander', name: 'Santander' },
+  ...LAYOUTS.map((l) => ({ id: l.bank, name: l.bankName, looks: l.looks })),
+  { id: 'santander', name: 'Santander', looks: tr('imports.looksSantander') },
 ];
 
 const looksLikeRow = (dateCell: string) => /^\s*\d/.test(dateCell);

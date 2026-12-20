@@ -8,7 +8,8 @@
         "Zaloguj się na bossa.pl i wybierz Portfel → Historia finansowa.",
         "Ustaw zakres od otwarcia rachunku.",
         "Zaznacz „Eksportuj do CSV” i kliknij Wykonaj."
-      ]
+      ],
+      "looks": "Pierwszy wiersz: data;tytuł operacji;szczegóły;kwota"
     },
     "securities": {
       "name": "Historia papierów",
@@ -17,7 +18,8 @@
         "Zaloguj się na bossa.pl i wybierz Portfel → Historia papierów.",
         "Ustaw zakres od otwarcia rachunku.",
         "Zaznacz „Eksportuj do CSV” i kliknij Wykonaj."
-      ]
+      ],
+      "looks": "Pierwszy wiersz: data;papier;isin;ilość;-;cena;wartość;prowizja;po prowizji"
     }
   }
 }

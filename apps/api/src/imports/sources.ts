@@ -17,7 +17,10 @@ export interface Source {
     brings: string;
     steps: string[];
     accept: string;
-    verified: boolean;
+    /** How to tell the right file. */
+    looks: string;
+    /** Month the layout was last checked on a real file; null: it follows public descriptions. */
+    checked: string | null;
   }[];
 }
 
@@ -26,7 +29,7 @@ export function sources(): Source[] {
   const brokers = new Map<string, Source>();
   for (const a of ADAPTERS) {
     const one = brokers.get(a.integration) ?? { id: a.integration, name: brokerOf(a.broker).name, kinds: [] };
-    one.kinds.push({ ...a.kind, id: a.id, target: 'broker', verified: a.verified, accept: a.accept });
+    one.kinds.push({ ...a.kind, id: a.id, target: 'broker', checked: a.checked, accept: a.accept });
     brokers.set(a.integration, one);
   }
   const banks = INTEGRATIONS.filter((i) => i.kinds.some((k) => k.target !== 'broker')).map((i) => ({
@@ -37,11 +40,12 @@ export function sources(): Source[] {
       id: `${i.id}:${k.id}`,
       target: k.target,
       accept: k.accept.join(','),
-      verified: k.verified,
+      checked: k.checked,
     })),
   }));
   const plain = PLAIN_BANKS.map((b): Source => ({
-    ...b,
+    id: b.id,
+    name: b.name,
     kinds: [
       {
         id: `${b.id}:account`,
@@ -50,7 +54,9 @@ export function sources(): Source[] {
         brings: tr('imports.bankBrings'),
         steps: [tr('imports.bankStep1'), tr('imports.bankStep2'), tr('imports.bankStep3')],
         accept: '.csv',
-        verified: true,
+        looks: b.looks,
+        // Written from descriptions: nobody has read a real statement with them yet.
+        checked: null,
       },
     ],
   }));

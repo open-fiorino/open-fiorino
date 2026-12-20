@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Button, Card, FileDrop, Icon, Pill } from '../../ui';
-import type { FileSource } from './broker-model';
+import { Button, Card, FileDrop, Icon, month, Pill } from '../../ui';
+import { type FileSource, formats, supported } from './broker-model';
 
 /** Brokers or banks to pick from, as tiles. */
 @Component({
@@ -19,7 +19,12 @@ import type { FileSource } from './broker-model';
               {{ initials(s.name) }}
             }
           </span>
-          <strong>{{ s.name }}</strong>
+          <span class="what">
+            <strong>{{ s.name }}</strong>
+            @if (supported(s); as text) {
+              <span class="meta">{{ text }}</span>
+            }
+          </span>
         </button>
       }
     </div>
@@ -27,7 +32,7 @@ import type { FileSource } from './broker-model';
   styles: `
     .tiles {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(145px, 100%), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
       gap: 12px;
     }
     .tiles button {
@@ -61,11 +66,20 @@ import type { FileSource } from './broker-model';
     strong {
       font-weight: 500;
     }
+    .what {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .what .meta {
+      font-size: var(--type-s);
+    }
   `,
 })
 export class SourceTiles {
   readonly sources = input.required<FileSource[]>();
   readonly pick = output<string>();
+  protected readonly supported = supported;
 
   protected initials(name: string) {
     const words = name
@@ -91,9 +105,7 @@ export class SourceTiles {
           <section [attr.aria-label]="k.name">
             <h3>
               {{ k.name }}
-              @if (!k.verified) {
-                <ui-pill kind="warn">{{ 'import.inTesting' | transloco }}</ui-pill>
-              }
+              <ui-pill>{{ formats(k.accept) }}</ui-pill>
             </h3>
             <p class="meta">{{ k.brings }}</p>
             <ol>
@@ -101,8 +113,21 @@ export class SourceTiles {
                 <li>{{ step }}</li>
               }
             </ol>
-            @if (!k.verified) {
-              <p class="meta">{{ 'import.testingText' | transloco }}</p>
+            @if (k.looks) {
+              <p class="looks">
+                <span class="meta">{{ 'import.howToTell' | transloco }}</span>
+                <span>{{ k.looks }}</span>
+              </p>
+            }
+            @if (!k.any) {
+              <p class="state" [class.warn]="!k.checked">
+                <ui-icon [name]="k.checked ? 'success' : 'warning'" [size]="18" />
+                {{
+                  k.checked
+                    ? ('import.layoutChecked' | transloco: { month: month(k.checked + '-01') })
+                    : ('import.layoutUnchecked' | transloco)
+                }}
+              </p>
             }
             <ui-file-drop
               [heading]="'import.dropHere' | transloco"
@@ -139,6 +164,28 @@ export class SourceTiles {
     h3 {
       font-size: var(--type-base);
     }
+    h3 {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .looks {
+      display: flex;
+      flex-direction: column;
+      font-size: var(--type-m);
+      overflow-wrap: anywhere;
+    }
+    .state {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      color: var(--ok);
+      font-size: var(--type-m);
+    }
+    .state.warn {
+      color: var(--warn);
+    }
     ol {
       display: flex;
       flex-direction: column;
@@ -153,4 +200,6 @@ export class FileSteps {
   readonly busy = input(false);
   readonly files = output<{ files: File[]; kind: string; target: FileSource['kinds'][number]['target'] }>();
   readonly back = output();
+  protected readonly formats = formats;
+  protected readonly month = month;
 }

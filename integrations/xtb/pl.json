@@ -9,7 +9,8 @@
         "Wybierz zakres od początku konta.",
         "Kliknij Eksport do Excela. Potrzebny jest arkusz „Cash Operations”.",
         "Masz kilka rachunków, na przykład IKE? Wyeksportuj osobny plik dla każdego."
-      ]
+      ],
+      "looks": "Arkusz „Cash Operations” z historią rachunku"
     }
   }
 }

@@ -20,7 +20,7 @@ const kind = (id: string, layouts: BossaTable['layout'][]): FileKind => ({
   id,
   accept: ['.csv'],
   target: 'broker',
-  verified: true,
+  checked: '2026-12',
   detect(file) {
     const rows = rowsOf(file.sheets);
     const table = findTable(rows);

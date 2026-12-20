@@ -80,7 +80,7 @@ export const account: FileKind = {
   id: 'account',
   target: 'bank',
   accept: ['.csv'],
-  verified: true,
+  checked: '2026-12',
   detect: (file) => (headerOf(rowsOf(file)) >= 0 ? 1 : 0),
   parse,
 };

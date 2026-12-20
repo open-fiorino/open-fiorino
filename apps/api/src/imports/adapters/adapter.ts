@@ -85,6 +85,8 @@ export interface KindInfo {
   /** What it brings, in one sentence. */
   brings: string;
   steps: string[];
+  /** How to tell the right file. */
+  looks: string;
 }
 
 /**
@@ -100,8 +102,8 @@ export interface BrokerAdapter {
   /** With the broker, to tell files apart: "Bossa (DM BOŚ): Historia finansowa". */
   name: string;
   kind: KindInfo;
-  /** False while the layout comes from public descriptions, not from a real file. */
-  verified: boolean;
+  /** Month the layout was last checked on a real file, `2026-12`; null: it follows public descriptions. */
+  checked: string | null;
   /** File types offered in the picker, e.g. `.xlsx,.csv`. */
   accept: string;
   /** 0: not this format; 1: certainly this format. Must not throw. */

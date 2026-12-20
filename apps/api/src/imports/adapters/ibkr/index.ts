@@ -17,8 +17,9 @@ export const ibkr: BrokerAdapter = {
       tr('imports.ibkrStep3'),
       tr('imports.ibkrStep4'),
     ],
+    looks: tr('imports.ibkrLooks'),
   },
-  verified: false,
+  checked: null,
   accept: '.xml,.csv',
   detect(file) {
     try {

@@ -206,8 +206,8 @@ export function adapterOf(integration: Integration, kind: FileKind): BrokerAdapt
     integration: integration.id,
     broker: integration.broker as BrokerId,
     name: `${integration.texts.name}: ${texts.name}`,
-    kind: { id: kind.id, name: texts.name, brings: texts.brings, steps: texts.steps },
-    verified: kind.verified,
+    kind: { id: kind.id, name: texts.name, brings: texts.brings, steps: texts.steps, looks: texts.looks },
+    checked: kind.checked,
     accept: kind.accept.join(','),
     detect(file) {
       try {

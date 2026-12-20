@@ -104,8 +104,8 @@ export interface FileKind {
   target: 'broker' | 'bank' | 'loan';
   /** For the file picker: `['.csv']`. */
   accept: string[];
-  /** Checked on a real file, not only on a description of the layout. */
-  verified: boolean;
+  /** Month the layout was last checked on a real file, `2026-12`; null while it follows descriptions only. */
+  checked: string | null;
   /** From 0, surely not this file, to 1, surely this one. */
   detect(file: ReadFile): number;
   parse(file: ReadFile): Parsed;
@@ -118,6 +118,8 @@ export interface KindTexts {
   brings: string;
   /** Where to click to get it, step by step. */
   steps: string[];
+  /** How to tell the right file: its first line or sheets, in the words of the file. */
+  looks: string;
 }
 
 export interface Integration {

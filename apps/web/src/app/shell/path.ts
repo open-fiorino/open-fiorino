@@ -1,5 +1,5 @@
 import type { Params } from '@angular/router';
-import { at, entriesOf, groupOf, type NavItem, type Pillar } from './nav';
+import { at, groupOf, type NavItem, type Pillar } from './nav';
 
 export interface Level {
   label: string;
@@ -13,7 +13,7 @@ const here = (url: string) => url.split(/[?#]/)[0] ?? '';
 
 /** The menu entry the screen at `url` belongs to. */
 function entryOf(url: string): NavItem | undefined {
-  return entriesOf(groupOf(url)?.items ?? [])
+  return (groupOf(url)?.items ?? [])
     .filter((i) => at(url, i.path))
     .sort((a, b) => b.path.length - a.path.length)[0];
 }
@@ -22,17 +22,17 @@ function entryOf(url: string): NavItem | undefined {
 export function levelsAbove(url: string): Level[] {
   const group = groupOf(url);
   const entry = entryOf(url);
-  const first = entriesOf(group?.items ?? [])[0]?.path;
+  const first = group?.items[0]?.path;
   const levels: Level[] = [];
   if (group?.heading)
     levels.push({ label: group.heading, path: here(url) === first ? null : first!, pillar: group.pillar });
-  if (entry && here(url) !== entry.path && !entry.tabs?.some((t) => t.path === here(url)))
+  if (entry && here(url) !== entry.path && !entry.views?.some((t) => t.path === here(url)))
     levels.push({ label: entry.label, path: entry.path });
   return levels;
 }
 
 /** Picks kept while moving inside a section, such as the month or the accounts. */
 export function keptFrom(url: string, query: Params): Params {
-  const keep = groupOf(url)?.items.find((i) => at(url, i.path))?.keep ?? [];
+  const keep = entryOf(url)?.keep ?? [];
   return Object.fromEntries(keep.filter((k) => query[k]).map((k) => [k, query[k]]));
 }

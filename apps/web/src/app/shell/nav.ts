@@ -8,32 +8,32 @@ export interface NavItem {
   icon: IconName;
   /** The pillar or add-on the screen belongs to; without one it is always in the menu. */
   feature?: FeatureId;
-  /** Screens of a section: they unfold under its entry when it is open; on a phone they are views in the header. */
-  tabs?: { path: string; label: string }[];
-  /** The screens stand in the menu instead of the entry, as the pillar holds little else. */
-  flat?: boolean;
-  /** Query parameters kept while moving between the screens of the section. */
+  /** Views of the screen, switched in its header; the menu says nothing about them. */
+  views?: { path: string; label: string }[];
+  /** Query parameters kept while moving between its views, and between entries with the same list. */
   keep?: string[];
 }
 
-/** Tabs of the sections, the first at the section's own address. */
-export const BUDGET_TABS = [
+/** Views of the screens, the first at the screen's own address; at most four. */
+export const BUDGET_VIEWS = [
   { path: '/budget', label: tr('common.month') },
   { path: '/budget/spending', label: tr('common.spending') },
 ];
-export const TRANSACTION_TABS = [
+export const TRANSACTION_VIEWS = [
   { path: '/transactions', label: tr('common.list') },
   { path: '/transactions/accounts', label: tr('common.accounts') },
 ];
-export const LOAN_TABS = [
-  { path: '/loans', label: tr('common.list') },
+export const LOAN_VIEWS = [
+  { path: '/loans', label: tr('common.loans') },
   { path: '/loans/plan', label: tr('shell.payoffPlan') },
 ];
-export const BILL_TABS = [
+export const BILL_VIEWS = [
   { path: '/bills', label: tr('bills.next30Days') },
   { path: '/bills/regular', label: tr('common.regularPayments') },
 ];
-export const INVESTMENT_TABS = [
+/** Accounts picked in Investments show on every screen of theirs. */
+const PICKS = ['account', 'wrapper'];
+export const INVESTMENTS = [
   { path: '/investments', label: tr('shell.overview') },
   { path: '/investments/assets', label: tr('shell.assets') },
   { path: '/investments/operations', label: tr('shell.operations') },
@@ -81,7 +81,7 @@ export const NAV: NavGroup[] = [
         label: tr('common.budget'),
         icon: 'bars',
         feature: 'saving',
-        tabs: BUDGET_TABS,
+        views: BUDGET_VIEWS,
         keep: ['month'],
       },
       { path: '/envelopes', label: tr('common.envelopes'), icon: 'envelope', feature: 'saving' },
@@ -90,7 +90,7 @@ export const NAV: NavGroup[] = [
         label: tr('common.transactions'),
         icon: 'list',
         feature: 'saving',
-        tabs: TRANSACTION_TABS,
+        views: TRANSACTION_VIEWS,
       },
       { path: '/savings/jars', label: tr('common.jars'), icon: 'jar', feature: 'saving' },
     ],
@@ -102,15 +102,12 @@ export const NAV: NavGroup[] = [
     feature: 'investing',
     settings: { path: '/settings/investing', label: tr('common.investingSettings'), icon: 'settings' },
     items: [
-      {
-        path: '/investments',
-        label: tr('common.investments'),
-        icon: 'chart',
-        feature: 'investing',
-        tabs: INVESTMENT_TABS,
-        flat: true,
-        keep: ['account', 'wrapper'],
-      },
+      ...INVESTMENTS.map((i) => ({
+        ...i,
+        icon: 'chart' as const,
+        feature: 'investing' as const,
+        keep: PICKS,
+      })),
       { path: '/limits', label: tr('shell.limitsAndDates'), icon: 'bell', feature: 'tax' },
       { path: '/tax', label: tr('shell.taxes'), icon: 'receipt', feature: 'tax' },
     ],
@@ -122,13 +119,13 @@ export const NAV: NavGroup[] = [
     feature: 'loans',
     settings: { path: '/settings/debts', label: tr('common.debtSettings'), icon: 'settings' },
     items: [
-      { path: '/loans', label: tr('common.loans'), icon: 'home', feature: 'loans', tabs: LOAN_TABS },
+      { path: '/loans', label: tr('common.loans'), icon: 'home', feature: 'loans', views: LOAN_VIEWS },
       {
         path: '/bills',
         label: tr('bills.heading'),
         icon: 'receipt',
         feature: 'loans',
-        tabs: BILL_TABS,
+        views: BILL_VIEWS,
       },
       { path: '/businesses', label: tr('shell.businesses'), icon: 'briefcase', feature: 'business' },
     ],
@@ -155,14 +152,14 @@ export const at = (url: string, path: string) => {
   return here === path || here.startsWith(`${path}/`);
 };
 
-/** The entries as the menu shows them: a flat section gives its screens. */
-export const entriesOf = (items: NavItem[]): NavItem[] =>
-  items.flatMap((i) => (i.flat && i.tabs ? i.tabs.map((t) => ({ ...i, ...t, tabs: undefined })) : [i]));
-
 /** The entry of the screen at `url`: the longest address that leads to it. */
 export function currentOf(url: string, items: NavItem[]): string | null {
-  const paths = items.flatMap((i) => [i.path, ...(i.tabs ?? []).map((t) => t.path)]);
-  return paths.filter((p) => at(url, p)).sort((a, b) => b.length - a.length)[0] ?? null;
+  return (
+    items
+      .map((i) => i.path)
+      .filter((p) => at(url, p))
+      .sort((a, b) => b.length - a.length)[0] ?? null
+  );
 }
 
 export const groupOf = (url: string) =>

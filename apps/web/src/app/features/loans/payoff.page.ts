@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { errorText, get, latest } from '../../core/api';
 import { debounce } from '../../core/debounce';
 import { urlState } from '../../core/url-state';
-import { LOAN_TABS } from '../../shell/nav';
+import { LOAN_VIEWS } from '../../shell/nav';
 import {
   sumOf,
   Sort,
@@ -66,7 +66,7 @@ import { Header } from '../../shell/header';
     <app-header
       [heading]="'loans.heading' | transloco"
       [lead]="'loans.payoffLead' | transloco"
-      [views]="views"
+      [views]="(d()?.loans?.length ?? 0) > 1 ? views : []"
     />
     @if (data.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
@@ -75,7 +75,7 @@ import { Header } from '../../shell/header';
       @if (d.skipped) {
         <ui-notice kind="info">{{ 'loans.payoffSkipped' | transloco: { count: d.skipped } }}</ui-notice>
       }
-      @if (d.loans.length) {
+      @if (d.loans.length > 1) {
         <ui-card [heading]="title()" [lead]="lead()">
           <div class="controls">
             <ui-field [label]="'loans.extraMonthly' | transloco" [suffix]="'common.currency' | transloco">
@@ -90,18 +90,17 @@ import { Header } from '../../shell/header';
                 (ngModelChange)="typed.set($event === null ? '' : '' + $event)"
               />
             </ui-field>
-            @if (d.loans.length > 1) {
-              <ui-segmented
-                [label]="'loans.payoffOrder' | transloco"
-                [options]="orders"
-                [value]="order()"
-                (valueChange)="set({ order: $event })"
-              />
-            }
+
+            <ui-segmented
+              [label]="'loans.payoffOrder' | transloco"
+              [options]="orders"
+              [value]="order()"
+              (valueChange)="set({ order: $event })"
+            />
           </div>
-          @if (d.loans.length > 1) {
-            <p class="meta">{{ orderText() }}</p>
-          }
+
+          <p class="meta">{{ orderText() }} {{ 'loans.installmentsPassOn' | transloco }}</p>
+
           <ui-time-chart
             [label]="'loans.payoffChart' | transloco"
             [name]="'loans.withPlanInline' | transloco"
@@ -197,60 +196,57 @@ import { Header } from '../../shell/header';
                   </tr>
                 }
               </tbody>
-              @if (d.loans.length > 1) {
-                <tfoot>
-                  <tr>
-                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
-                    <td></td>
-                    <td class="right" [attr.data-label]="'loans.installment' | transloco">
-                      {{ sum(d.loans, payment) | money: '' }}
-                    </td>
-                    <td class="right" [attr.data-label]="'loans.leftToPay' | transloco">
-                      {{ sum(d.loans, balance) | money: '' }}
-                    </td>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                </tfoot>
-              }
+
+              <tfoot>
+                <tr>
+                  <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                  <td></td>
+                  <td class="right" [attr.data-label]="'loans.installment' | transloco">
+                    {{ sum(d.loans, payment) | money: '' }}
+                  </td>
+                  <td class="right" [attr.data-label]="'loans.leftToPay' | transloco">
+                    {{ sum(d.loans, balance) | money: '' }}
+                  </td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </tfoot>
             </table>
           </ui-table>
         </ui-card>
 
-        @if (d.loans.length > 1) {
-          <ui-card [heading]="'loans.comparison' | transloco">
-            <ui-table class="compact">
-              <table>
-                <thead>
+        <ui-card [heading]="'loans.comparison' | transloco">
+          <ui-table class="compact">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'loans.way' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'loans.end' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'loans.interestAndFees' | transloco }}</th>
+                  <th scope="col" class="right">{{ 'loans.saving' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of comparison(); track c.name) {
                   <tr>
-                    <th scope="col">{{ 'loans.way' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'loans.end' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'loans.interestAndFees' | transloco }}</th>
-                    <th scope="col" class="right">{{ 'loans.saving' | transloco }}</th>
+                    <th scope="row" class="lead">
+                      {{ c.name
+                      }}<span class="sub phone-only">{{ 'loans.endAt' | transloco: { end: c.end } }}</span>
+                    </th>
+                    <td class="right nowrap" [attr.data-label]="'loans.end' | transloco">{{ c.end }}</td>
+                    <td class="right" [attr.data-label]="'loans.interestAndFees' | transloco">
+                      {{ c.cost | money }}
+                    </td>
+                    <td class="right key nowrap">
+                      <strong [class.up]="c.saved > 0">{{ c.saved | money }}</strong>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  @for (c of comparison(); track c.name) {
-                    <tr>
-                      <th scope="row" class="lead">
-                        {{ c.name
-                        }}<span class="sub phone-only">{{ 'loans.endAt' | transloco: { end: c.end } }}</span>
-                      </th>
-                      <td class="right nowrap" [attr.data-label]="'loans.end' | transloco">{{ c.end }}</td>
-                      <td class="right" [attr.data-label]="'loans.interestAndFees' | transloco">
-                        {{ c.cost | money }}
-                      </td>
-                      <td class="right key nowrap">
-                        <strong [class.up]="c.saved > 0">{{ c.saved | money }}</strong>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </ui-table>
-          </ui-card>
-        }
-      } @else if (!d.skipped) {
+                }
+              </tbody>
+            </table>
+          </ui-table>
+        </ui-card>
+      } @else if (!d.skipped && !d.loans.length) {
         <ui-card>
           <ui-empty
             small
@@ -286,12 +282,13 @@ import { Header } from '../../shell/header';
 export class PayoffPage {
   protected readonly sort = new Sort('key');
   protected readonly errorText = errorText;
-  protected readonly views = LOAN_TABS;
+  protected readonly views = LOAN_VIEWS;
   protected readonly orders = ORDERS;
   protected readonly capital = capital;
   protected readonly ending = ending;
   protected readonly whole = (x: number) => money(x, { digits: 0 });
 
+  private readonly router = inject(Router);
   private readonly state = urlState({ amount: '500', order: 'avalanche' });
   protected readonly typed = signal(this.state().amount);
   private readonly extra = computed(() => {
@@ -305,6 +302,18 @@ export class PayoffPage {
 
   protected readonly data = get<Payoff>(() => ({ url: 'loans/payoff', query: { extra: this.extra() } }));
   protected readonly d = latest(this.data);
+  constructor() {
+    debounce(this.typed, { set: (amount) => this.set({ amount: amount || '0' }) });
+    // One loan has nothing to plan against another; its own calculators answer the same question.
+    effect(() => {
+      const loans = this.d()?.loans;
+      if (loans?.length === 1)
+        void this.router.navigate(['/loans', loans[0]!.id], {
+          queryParams: { view: 'calculators' },
+          replaceUrl: true,
+        });
+    });
+  }
   protected readonly plan = computed(() => this.d()![this.order()]);
   protected readonly total = computed(() => this.d()!.loans.reduce((s, l) => s + l.balance, 0));
   protected readonly chart = computed(() => lines(this.d()!.now, this.plan()));
@@ -343,10 +352,6 @@ export class PayoffPage {
       saved: gain(d.now, plan).saved,
     }));
   });
-
-  constructor() {
-    debounce(this.typed, { set: (kwota) => this.set({ amount: kwota || '0' }) });
-  }
 
   protected readonly sum = sumOf;
   protected readonly payment = (l: { payment: number }) => l.payment;

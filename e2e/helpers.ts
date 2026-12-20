@@ -197,7 +197,7 @@ export async function apiToken(request: APIRequestContext, scope: 'read' | 'writ
 }
 
 /** Opens one of the views of a loan. */
-export const loanView = (page: Page, name: 'Przegląd' | 'Harmonogram' | 'Nadpłaty' | 'Umowa') =>
+export const loanView = (page: Page, name: 'Przegląd' | 'Harmonogram' | 'Kalkulatory' | 'Umowa i zmiany') =>
   viewLink(page, name).click();
 
 /** One of the views in the header of a screen. */

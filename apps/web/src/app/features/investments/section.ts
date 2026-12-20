@@ -4,7 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter, map } from 'rxjs';
 import { errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
-import { INVESTMENT_TABS } from '../../shell/nav';
+import { INVESTMENTS } from '../../shell/nav';
 import { Button, Card, day, Empty, Notice, Segmented, Skeleton } from '../../ui';
 import { AccountSelect } from './account-select';
 import { AddTradeDialog } from './add-trade-dialog';
@@ -157,7 +157,7 @@ export class InvestmentsSection {
   protected readonly title = computed(
     () =>
       this.store.share() ??
-      INVESTMENT_TABS.find((t) => this.url().split(/[?#]/)[0] === t.path)?.label ??
+      INVESTMENTS.find((t) => this.url().split(/[?#]/)[0] === t.path)?.label ??
       tr('common.investments'),
   );
   protected readonly currencies = MONEY;

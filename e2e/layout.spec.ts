@@ -272,7 +272,9 @@ test('cards move from the keyboard and each move is read out', async ({ page }) 
     .toEqual(['investments', 'loans', 'budget', 'savings', 'recent', 'todo', 'accounts']);
 });
 
-test('screens of a section are in the menu: investing always, the others while open', async ({ page }) => {
+test('the menu has the same entries on every screen, and views are switched on the screen', async ({
+  page,
+}) => {
   await signUp(page);
   await upload(
     page.request,
@@ -280,21 +282,44 @@ test('screens of a section are in the menu: investing always, the others while o
   );
   await page.goto('/dashboard');
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  await expect(nav.getByRole('link', { name: 'Wydatki' })).toHaveCount(0);
-  await nav.getByRole('link', { name: 'Aktywa' }).click();
-  await expect(page).toHaveURL(/\/investments\/assets$/);
-  await expect(page.getByRole('heading', { name: 'Aktywa', level: 1 })).toBeVisible();
-  await expect(nav.locator('[aria-current=page]')).toHaveText('Aktywa');
-  await expect(page.locator('ui-tabs')).toBeHidden();
+  await expect(nav.getByRole('link', { name: 'Skarbonki' })).toBeVisible();
+  const entries = () => nav.locator('.group').getByRole('link').allInnerTexts();
+  const all = await entries();
+  for (const [url, open] of [
+    ['/budget', 'Budżet'],
+    ['/budget/spending', 'Budżet'],
+    ['/transactions/accounts', 'Transakcje'],
+    ['/transactions/rules', 'Transakcje'],
+    ['/bills/regular', 'Płatności'],
+    ['/loans/new', 'Kredyty'],
+    ['/investments/costs', 'Koszty'],
+  ]) {
+    await page.goto(url!);
+    await expect(nav.locator('[aria-current=page]')).toHaveText(open!);
+    expect(await entries(), url).toEqual(all);
+  }
 
-  // The picked kind of account goes along to the next screen.
+  // The picked kind of account goes along to the next screen of Investments.
   await page.goto('/investments/assets?wrapper=regular');
+  await expect(page.getByRole('heading', { name: 'Aktywa', level: 1 })).toBeVisible();
   await nav.getByRole('link', { name: 'Wyniki' }).click();
   await expect(page).toHaveURL(/\/investments\/results\?wrapper=regular$/);
+  await expect(nav.getByRole('link', { name: 'Budżet' })).toHaveAttribute('href', '/budget');
+});
 
-  await nav.getByRole('link', { name: 'Budżet' }).click();
-  await expect(page).toHaveURL(/\/budget$/);
-  await nav.getByRole('link', { name: 'Wydatki' }).click();
-  await expect(page).toHaveURL(/\/budget\/spending$/);
-  await expect(nav.locator('[aria-current=page]')).toHaveText('Wydatki');
+test('every view has an address, the picked month goes along and Back returns to the one before', async ({
+  page,
+}) => {
+  await signUp(page);
+  await uploadBank(page.request, mbankFile([['2026-11-01', 'BIEDRONKA', '', -50]]));
+  await page.goto('/budget?month=2026-11');
+  const views = page.getByRole('navigation', { name: 'Widoki: Budżet' });
+  await views.getByRole('link', { name: 'Miesiąc' }).focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/budget\/spending\?month=2026-11$/);
+  await expect(views.locator('[aria-current=page]')).toHaveText('Wydatki');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/budget\?month=2026-11$/);
+  await expect(views.locator('[aria-current=page]')).toHaveText('Miesiąc');
 });

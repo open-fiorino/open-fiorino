@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
-import { TRANSACTION_TABS } from '../../shell/nav';
+import { TRANSACTION_VIEWS } from '../../shell/nav';
 import { Button, Card, Empty, Notice, Skeleton } from '../../ui';
 import { RemovedNotice } from '../removal/removal';
 import { BankAccounts } from './bank-accounts';
@@ -85,7 +85,7 @@ import { HeaderAction } from '../../shell/header-action';
 export class BankAccountsPage {
   protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
-  protected readonly views = TRANSACTION_TABS;
+  protected readonly views = TRANSACTION_VIEWS;
   protected readonly message = signal('');
   protected readonly list = get<BankAccount[]>(() => ({ url: 'bank/accounts' }));
   protected readonly accounts = latest(this.list);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { errorText, get } from '../../core/api';
 import { Auth } from '../../core/auth';
@@ -18,9 +18,9 @@ import {
   Stat,
   Stats,
 } from '../../ui';
-import { LOAN_TABS } from '../../shell/nav';
+import { LOAN_VIEWS } from '../../shell/nav';
 import { type Lease, leaseLeft } from '../business/model';
-import type { LoanSummary } from './model';
+import { activeLoans, type LoanSummary } from './model';
 import { RemovedNotice, RemoveDialog } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -63,7 +63,7 @@ interface BusinessLease extends Lease {
       <app-header
         [heading]="'loans.heading' | transloco"
         [lead]="'loans.asOf' | transloco: { today: today }"
-        [views]="loans.value()?.length ? views : []"
+        [views]="several() ? views : []"
       >
         @if (canWrite()) {
           <a appMain icon="plus" [label]="'common.addLoan' | transloco" routerLink="/loans/new"></a>
@@ -215,7 +215,10 @@ export class LoansPage {
   protected readonly errorText = errorText;
   protected readonly picked = signal<LoanSummary | null>(null);
   protected readonly removing = signal(false);
-  protected readonly views = LOAN_TABS;
+  protected readonly views = LOAN_VIEWS;
+  protected readonly several = computed(
+    () => activeLoans(this.loans.hasValue() ? this.loans.value() : []) > 1,
+  );
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly today = day(new Date().toISOString());
   protected readonly loans = get<LoanSummary[]>(() => ({ url: 'loans' }));

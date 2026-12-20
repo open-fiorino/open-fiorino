@@ -18,7 +18,7 @@ import { Auth } from '../core/auth';
 import { Features } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Dialog, Glass, Icon, type IconName, plural } from '../ui';
-import { currentOf, entriesOf, featuresOf, FEEDBACK, type NavGroup, type NavItem, type Pillar } from './nav';
+import { currentOf, featuresOf, FEEDBACK, type NavGroup, type NavItem, type Pillar } from './nav';
 import { Phone } from './phone';
 import { WhoseMenu } from './whose';
 
@@ -152,9 +152,7 @@ export class PhoneMenu {
   private readonly pillars = computed(() => this.groups().filter((g) => g.pillar));
   protected readonly places = computed<Place[]>(() => [
     this.place(null, this.groups()[0]!.items[0]!),
-    ...this.pillars().map((g) =>
-      this.place(g.pillar!, { label: g.heading!, icon: g.icon! }, entriesOf(g.items)),
-    ),
+    ...this.pillars().map((g) => this.place(g.pillar!, { label: g.heading!, icon: g.icon! }, g.items)),
   ]);
   /** Everything of no pillar but the dashboard, which is in the bar. */
   protected readonly rest = computed(() => [
@@ -177,10 +175,7 @@ export class PhoneMenu {
   protected readonly current = computed(() =>
     currentOf(
       this.url(),
-      this.groups().flatMap((g) => [
-        ...entriesOf(g.items).map((i) => ({ ...i, tabs: undefined })),
-        ...(g.settings ? [g.settings] : []),
-      ]),
+      this.groups().flatMap((g) => [...g.items, ...(g.settings ? [g.settings] : [])]),
     ),
   );
 
@@ -222,7 +217,7 @@ export class PhoneMenu {
 
   protected first(p: Place): string {
     const group = this.pillars().find((g) => g.pillar === p.pillar);
-    return group ? entriesOf(group.items)[0]!.path : DASHBOARD;
+    return group ? group.items[0]!.path : DASHBOARD;
   }
 
   protected go(p: Place) {
@@ -235,7 +230,7 @@ export class PhoneMenu {
   }
 
   protected screens(g: NavGroup): NavItem[] {
-    return [...entriesOf(g.items), ...(g.settings ? [g.settings] : [])];
+    return [...g.items, ...(g.settings ? [g.settings] : [])];
   }
 
   protected close() {

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
-import { BUDGET_TABS } from '../../shell/nav';
+import { BUDGET_VIEWS } from '../../shell/nav';
 import { Button, Card, Empty, MonthPicker, Notice, Skeleton } from '../../ui';
 import { BudgetStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -70,7 +70,7 @@ export class BudgetSection {
   protected readonly store = inject(BudgetStore);
   protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
-  protected readonly views = BUDGET_TABS;
+  protected readonly views = BUDGET_VIEWS;
   /** Not one transaction in the last year. */
   protected readonly blank = computed(() => this.store.b()!.flow.every((f) => f.income === null));
 }

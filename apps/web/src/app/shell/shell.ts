@@ -23,7 +23,7 @@ import { Auth } from '../core/auth';
 import { feature, Features, type FeatureId } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Avatar, Button, Dialog, Icon, Notice, plural } from '../ui';
-import { ACCOUNT, at, currentOf, entriesOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
+import { ACCOUNT, currentOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
 import { keptFrom } from './path';
 import { Phone } from './phone';
 import { PhoneMenu } from './phone-menu';
@@ -83,13 +83,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
                 }
               </span>
             }
-            @for (i of entries(g.items); track i.path) {
+            @for (i of g.items; track i.path) {
               <a
                 [routerLink]="i.path"
-                [queryParams]="i.flat ? kept() : null"
-                [class.on]="i.path === current() && !i.tabs"
-                [class.open]="i.tabs && within(i.path)"
-                [attr.aria-current]="i.path === current() && !i.tabs ? 'page' : null"
+                [queryParams]="picksFor(i)"
+                [class.on]="i.path === current()"
+                [attr.aria-current]="i.path === current() ? 'page' : null"
               >
                 @if (!g.pillar) {
                   <ui-icon [name]="i.icon" />
@@ -107,18 +106,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
                 >
                   <ui-icon name="bell" [size]="16" />{{ due.length }}
                 </button>
-              }
-              @if (i.tabs && within(i.path)) {
-                @for (t of i.tabs; track t.path) {
-                  <a
-                    class="sub"
-                    [routerLink]="t.path"
-                    [queryParams]="kept()"
-                    [class.on]="t.path === current()"
-                    [attr.aria-current]="t.path === current() ? 'page' : null"
-                    >{{ t.label }}</a
-                  >
-                }
               }
             }
           </div>
@@ -389,14 +376,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
       color: var(--text);
       font-weight: 500;
     }
-    .group a.open {
-      color: var(--text);
-      font-weight: 500;
-    }
-    .pillar > a.sub {
-      min-height: 34px;
-      padding-left: 36px;
-    }
     .user {
       display: flex;
       align-items: center;
@@ -549,7 +528,7 @@ export class Shell {
   /** Reminders not opened yet by the menu entry they are about; those without one in the menu, by the dashboard. */
   protected readonly dueIn = computed(() => {
     const lists = new Map<string, DueReminder[]>();
-    const entries = this.nav().flatMap((g) => entriesOf(g.items).map((i) => ({ ...i, tabs: undefined })));
+    const entries = this.nav().flatMap((g) => g.items);
     for (const r of this.unseen()) {
       const key = (r.link && currentOf(r.link, entries)) || '/dashboard';
       lists.set(key, [...(lists.get(key) ?? []), r]);
@@ -584,14 +563,13 @@ export class Shell {
     this.features.proposals().filter((f) => f.id !== this.offHere()?.id),
   );
   protected readonly switchError = signal('');
-  protected readonly entries = entriesOf;
   protected readonly current = computed(() => currentOf(this.url(), this.screens()));
-  /** Picks of the open section, so its screens show the same accounts or month. */
-  protected readonly kept = computed<Params>(() =>
-    keptFrom(this.url(), this.router.parseUrl(this.url()).queryParams),
-  );
-  protected within(path: string) {
-    return at(this.url(), path);
+  /** Picks of the open screen, for the entries that show the same accounts. */
+  protected picksFor(i: NavItem): Params | null {
+    const here = this.all().find((x) => x.path === this.current());
+    return i !== here && i.keep && i.keep === here?.keep
+      ? keptFrom(this.url(), this.router.parseUrl(this.url()).queryParams)
+      : null;
   }
 
   constructor() {

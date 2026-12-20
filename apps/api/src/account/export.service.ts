@@ -52,7 +52,11 @@ export class ExportService {
     const tables: Record<string, unknown[]> = {};
     for (const { table, where } of exportPlan(links, m)) {
       const row = table === 'bank_tx' ? txJson('t', '{user}') : 'to_jsonb(t)';
-      const q = bindParams(`SELECT ${row} AS row FROM ${table} t WHERE ${where}`, values);
+      // In one order every time, so two files can be compared.
+      const q = bindParams(
+        `SELECT ${row} AS row FROM ${table} t WHERE ${where} ORDER BY to_jsonb(t) -> 'id', to_jsonb(t)`,
+        values,
+      );
       const rows = await this.db.query<{ row: Record<string, unknown> }>(q.sql, q.params);
       tables[table] = rows.map((r) =>
         hideSecrets(blankHidden(table, table === 'bank_tx' ? asSeen(r.row, seen) : r.row, refs, visible)),

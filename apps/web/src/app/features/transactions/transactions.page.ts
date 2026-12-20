@@ -28,7 +28,7 @@ import {
   UiInput,
   Stats,
 } from '../../ui';
-import { TRANSACTION_TABS } from '../../shell/nav';
+import { TRANSACTION_VIEWS } from '../../shell/nav';
 import { today } from '../../core/today';
 import { AddTransactionDialog } from './add-transaction-dialog';
 import { AssignPanel } from './assign-panel';
@@ -130,7 +130,7 @@ export class TransactionsPage {
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
-  protected readonly views = TRANSACTION_TABS;
+  protected readonly views = TRANSACTION_VIEWS;
   protected readonly kinds = KINDS;
   protected readonly size = 50;
   /** Filters and search words, also from links such as spending without an envelope or the app-wide search. */

@@ -142,6 +142,10 @@ export interface Totals {
   end: string | null;
 }
 
+/** Loans with installments left that the person sees in full: those a plan can cover. */
+export const activeLoans = (loans: LoanSummary[]) =>
+  loans.filter((l) => l.level === 'full' && l.leftCount > 0).length;
+
 export interface LoanDetails {
   loan: Loan;
   events: LoanEvent[];

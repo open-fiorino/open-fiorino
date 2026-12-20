@@ -44,7 +44,9 @@ export function screens(q: string, items: NavItem[]): NavItem[] {
   const words = plain(q).split(/\s+/).filter(Boolean);
   const all = items.flatMap((i) => [
     i,
-    ...(i.tabs ?? []).slice(1).map((t) => ({ ...i, ...t, label: `${i.label}: ${t.label}`, tabs: undefined })),
+    ...(i.views ?? [])
+      .slice(1)
+      .map((t) => ({ ...i, ...t, label: `${i.label}: ${t.label}`, views: undefined })),
   ]);
   return all.filter((i) => words.every((w) => plain(i.label).includes(w)));
 }

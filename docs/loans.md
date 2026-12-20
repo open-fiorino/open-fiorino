@@ -79,9 +79,13 @@ Code: `apps/web/src/app/features/loans/model.ts`, `overpaymentEffect` in `engine
 - **Rate history**: consecutive installments with the same rate are one period, with its lowest and highest installment.
 - **Effect of an overpayment**: the schedule with all changes minus the schedule without this one.
 
+## Views
+
+Overview, Schedule, Calculators (nothing there is saved) and Contract and changes: the terms, overpayments and other events, and the history of rates. A paid-off loan has no calculators. The calculators count one loan, so with more loans they link to the payoff plan, which ends earlier, as it passes on installments of loans already paid off.
+
 ## Overpay or save
 
-One card on the loan's page. It adds an overpayment to a copy of the schedule: once today, or every month after each installment. Nothing is saved. Code: `simulate` in `engine.ts`, `saving.ts`.
+One card on the Calculators view. It adds an overpayment to a copy of the schedule: once today, or every month after each installment. Nothing is saved. Code: `simulate` in `engine.ts`, `saving.ts`.
 
 - **Fee**: a percent of each overpayment up to a chosen day (without one: always). "Net" is less interest minus the fee. While the fee still applies, an overpayment right after its end can be counted.
 - **Rates side by side**: the rate of the loan, and a deposit and ten-year bonds after 19% tax. The deposit that equals the loan is the loan's rate ÷ 0.81.
@@ -101,7 +105,7 @@ A new fixed rate holds from the next installment for 3, 5 or 7 years; then the l
 
 ## Payoff plan
 
-The `/loans/plan` screen: all loans together, code `apps/api/src/loans/payoff.ts`.
+The second view of `/loans`, with two or more loans left to pay; with one the address leads to its calculators. All loans together, code `apps/api/src/loans/payoff.ts`.
 
 - Every loan gets its scheduled installment. Without an extra amount the result agrees with the schedules to a grosz.
 - The extra monthly amount overpays one loan, shortening it. The installment of a paid-off loan goes to the next one.

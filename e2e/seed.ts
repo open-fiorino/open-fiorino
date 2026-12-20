@@ -216,7 +216,7 @@ export async function seed(page: Page): Promise<string[]> {
   return [
     `/loans/${loanId}`,
     `/loans/${loanId}?view=schedule`,
-    `/loans/${loanId}?view=overpayments`,
+    `/loans/${loanId}?view=calculators`,
     `/loans/${loanId}?view=terms`,
     `/loans/${loanId}/edit`,
     `/ask?thread=${(await chat.json()).threadId}`,

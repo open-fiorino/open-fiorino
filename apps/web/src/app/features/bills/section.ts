@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { errorText, get } from '../../core/api';
-import { BILL_TABS } from '../../shell/nav';
+import { BILL_VIEWS } from '../../shell/nav';
 import { Button, Card, Empty, Notice, Skeleton } from '../../ui';
 import { BillDialog } from './bill-dialog';
 import { BillForm } from './bill-form';
@@ -114,7 +114,7 @@ export class BillsSection {
   protected readonly store = inject(BillsStore);
   protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
-  protected readonly views = BILL_TABS;
+  protected readonly views = BILL_VIEWS;
   private readonly accounts = get<{ id: number; name: string; level: string }[]>(() => ({
     url: 'bank/accounts',
   }));

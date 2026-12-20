@@ -151,8 +151,12 @@ test('a loan shared as its balance shows the balance and the next installment, n
   await expect(card.getByText('Widzisz tylko saldo i najbliższą ratę')).toBeVisible();
   await expect(card.getByRole('link', { name: 'Szczegóły' })).toHaveCount(0);
   await expect(card.getByText('Spłacone')).toHaveCount(0);
+  // One loan in full is no plan of several; without any the screen says what it leaves out.
   await importer.page.goto('/loans/plan');
-  await expect(importer.page.getByText(/Plan nie obejmuje kredytów.*\(1\)/)).toBeVisible();
+  await expect(importer.page).toHaveURL(new RegExp(`/loans/${open.id}\\?view=calculators$`));
+  await expect(importer.page.getByRole('link', { name: 'Zobacz plan spłaty wszystkich' })).toHaveCount(0);
+  await child.page.goto('/loans/plan');
+  await expect(child.page.getByText(/Plan nie obejmuje kredytów.*\(1\)/)).toBeVisible();
   await child.page.goto('/');
   await expect(child.page.getByTestId('loans')).toContainText('Mieszkanie');
   await expect(child.page.getByTestId('loans')).not.toContainText(/odsetki|spłacony/i);

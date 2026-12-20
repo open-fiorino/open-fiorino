@@ -120,6 +120,13 @@ test('the payoff plan compares the orders and an extra amount @phone', async ({ 
   expect(p.avalanche.interest).toBeLessThan(p.snowball.interest);
   expect(p.snowball.loans[0].id).toBe(p.loans.find((l: { name: string }) => l.name === 'Pralka').id);
 
+  // The calculator of one loan says that the plan of all is counted another way.
+  await page.goto(`/loans/${p.loans[0].id}?view=calculators`);
+  await expect(page.getByText(/To tylko obliczenia/)).toBeVisible();
+  await page.getByRole('link', { name: 'Zobacz plan spłaty wszystkich' }).click();
+  await expect(page).toHaveURL(/\/loans\/plan$/);
+  await expect(page.getByText(/Rata spłaconego kredytu przechodzi na następny/)).toBeVisible();
+
   await page.goto('/loans');
   await viewLink(page, 'Plan spłaty').click();
   await expect(page.getByRole('heading', { name: /^Bez kredytów: / })).toBeVisible();

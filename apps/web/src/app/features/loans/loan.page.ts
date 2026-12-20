@@ -39,6 +39,8 @@ import {
 import { AnnexCalculator } from './annex-calculator';
 import { LoanEventDialog } from './event-dialog';
 import {
+  activeLoans,
+  type LoanSummary,
   capitalFrom,
   type LoanDetails,
   type LoanEvent,
@@ -59,12 +61,12 @@ import { tr } from '../../core/i18n';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 
-type LoanView = '' | 'schedule' | 'overpayments' | 'terms';
+type LoanView = '' | 'schedule' | 'calculators' | 'terms';
 const VIEWS: { value: LoanView; label: string }[] = [
   { value: '', label: tr('loans.overview') },
   { value: 'schedule', label: tr('loans.schedule') },
-  { value: 'overpayments', label: tr('loans.overpayments') },
-  { value: 'terms', label: tr('loans.contract') },
+  { value: 'calculators', label: tr('loans.calculators') },
+  { value: 'terms', label: tr('loans.contractAndChanges') },
 ];
 
 @Component({
@@ -297,8 +299,15 @@ const VIEWS: { value: LoanView; label: string }[] = [
               (changed)="data.reload()"
             />
           }
-          @case ('overpayments') {
+          @case ('calculators') {
             @if (d.status.leftCount) {
+              <p class="meta">
+                {{ 'loans.nothingSaved' | transloco }}
+                @if (several()) {
+                  {{ 'loans.oneLoanOnly' | transloco }}
+                  <a routerLink="/loans/plan">{{ 'loans.payoffPlanOfAll' | transloco }}</a>
+                }
+              </p>
               <ui-card
                 [heading]="'loans.overpaymentCalculator' | transloco"
                 [lead]="'loans.overpaymentCalculatorLead' | transloco"
@@ -320,62 +329,6 @@ const VIEWS: { value: LoanView; label: string }[] = [
                 <app-annex-calculator [loanId]="d.loan.id" />
               </ui-card>
             }
-
-            <ui-card [heading]="'loans.events' | transloco">
-              @if (d.events.length) {
-                <ui-table>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th scope="col" [uiSort]="eventSort" key="date" down>
-                          {{ 'loans.when' | transloco }}
-                        </th>
-                        <th scope="col" [uiSort]="eventSort" key="type">{{ 'loans.what' | transloco }}</th>
-                        <th scope="col" class="right">{{ 'loans.amountOrRate' | transloco }}</th>
-                        <th scope="col">{{ 'loans.effect' | transloco }}</th>
-                        <th scope="col">
-                          <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (e of eventSort.rows(d.events); track e.id) {
-                        <tr>
-                          <th scope="row" class="lead">{{ e.date | day }}</th>
-                          <td [attr.data-label]="'loans.what' | transloco">{{ what(e) }}</td>
-                          <td class="right" [attr.data-label]="'loans.amountOrRate' | transloco">
-                            {{ e.type === 'rate' ? (e.rate | qty) + '%' : (e.amount | money) }}
-                          </td>
-                          <td [attr.data-label]="'loans.effect' | transloco">{{ effect(e) }}</td>
-                          <td class="right actions">
-                            @if (d.loan.canChange) {
-                              <button
-                                uiButton="link"
-                                [small]="true"
-                                type="button"
-                                [attr.aria-label]="
-                                  'loans.removeEvent' | transloco: { e: what(e), date: day(e.date) }
-                                "
-                                (click)="removeEvent(e)"
-                              >
-                                <ui-icon name="trash" [size]="16" />{{ 'loans.remove' | transloco }}
-                              </button>
-                            }
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </ui-table>
-              } @else {
-                <p class="meta">
-                  {{
-                    'loans.noEvents'
-                      | transloco: { more: d.loan.canChange ? ('loans.noEventsHint' | transloco) : '' }
-                  }}
-                </p>
-              }
-            </ui-card>
           }
           @case ('terms') {
             <ui-card [heading]="'loans.contract' | transloco">
@@ -516,6 +469,62 @@ const VIEWS: { value: LoanView; label: string }[] = [
                 </p>
               } @else if (d.loan.homeValue) {
                 <p class="meta">{{ 'loans.homeValueNotCounted' | transloco }}</p>
+              }
+            </ui-card>
+
+            <ui-card [heading]="'loans.events' | transloco">
+              @if (d.events.length) {
+                <ui-table>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col" [uiSort]="eventSort" key="date" down>
+                          {{ 'loans.when' | transloco }}
+                        </th>
+                        <th scope="col" [uiSort]="eventSort" key="type">{{ 'loans.what' | transloco }}</th>
+                        <th scope="col" class="right">{{ 'loans.amountOrRate' | transloco }}</th>
+                        <th scope="col">{{ 'loans.effect' | transloco }}</th>
+                        <th scope="col">
+                          <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (e of eventSort.rows(d.events); track e.id) {
+                        <tr>
+                          <th scope="row" class="lead">{{ e.date | day }}</th>
+                          <td [attr.data-label]="'loans.what' | transloco">{{ what(e) }}</td>
+                          <td class="right" [attr.data-label]="'loans.amountOrRate' | transloco">
+                            {{ e.type === 'rate' ? (e.rate | qty) + '%' : (e.amount | money) }}
+                          </td>
+                          <td [attr.data-label]="'loans.effect' | transloco">{{ effect(e) }}</td>
+                          <td class="right actions">
+                            @if (d.loan.canChange) {
+                              <button
+                                uiButton="link"
+                                [small]="true"
+                                type="button"
+                                [attr.aria-label]="
+                                  'loans.removeEvent' | transloco: { e: what(e), date: day(e.date) }
+                                "
+                                (click)="removeEvent(e)"
+                              >
+                                <ui-icon name="trash" [size]="16" />{{ 'loans.remove' | transloco }}
+                              </button>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </ui-table>
+              } @else {
+                <p class="meta">
+                  {{
+                    'loans.noEvents'
+                      | transloco: { more: d.loan.canChange ? ('loans.noEventsHint' | transloco) : '' }
+                  }}
+                </p>
               }
             </ui-card>
 
@@ -673,10 +682,21 @@ export class LoanPage {
   protected readonly router = inject(Router);
   readonly id = input.required<string>();
 
+  protected readonly paidOff = computed(() => this.d()?.status.leftCount === 0);
+  /** Nothing is left to try out on a loan paid off. */
   protected readonly views = computed(() =>
-    VIEWS.map((v) => ({ path: `/loans/${this.id()}`, label: v.label, query: { view: v.value || null } })),
+    VIEWS.filter((v) => v.value !== 'calculators' || !this.paidOff()).map((v) => ({
+      path: `/loans/${this.id()}`,
+      label: v.label,
+      query: { view: v.value || null },
+    })),
   );
-  protected readonly state = urlState<{ view: LoanView }>({ view: '' });
+  private readonly loans = get<LoanSummary[]>(() =>
+    this.view() === 'calculators' ? { url: 'loans' } : undefined,
+  );
+  /** With more loans there is a plan for all of them. */
+  protected readonly several = computed(() => this.loans.hasValue() && activeLoans(this.loans.value()) > 1);
+  protected readonly state = urlState<{ view: string }>({ view: '' });
   protected readonly view = computed(() => VIEWS.find((v) => v.value === this.state().view)?.value ?? '');
   protected readonly errorText = errorText;
   protected readonly day = day;
@@ -698,6 +718,12 @@ export class LoanPage {
   protected readonly d = computed(() => (this.data.hasValue() ? this.data.value() : undefined));
 
   constructor() {
+    // Overpayments shared a view with the calculators once.
+    effect(() => {
+      const { view } = this.state();
+      if (view === 'overpayments') this.state.set({ view: 'calculators' });
+      else if (view === 'calculators' && this.paidOff()) this.state.set({ view: 'terms' });
+    });
     effect(() => this.indexRate.set(this.d()?.loan.indexRate ?? null));
   }
 

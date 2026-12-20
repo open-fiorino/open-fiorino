@@ -97,6 +97,8 @@ export interface View {
           <div #list (scroll)="fade()">
             @for (v of shown(); track v.label) {
               <a
+                #link
+                (focus)="reveal(link)"
                 [routerLink]="v.path"
                 [queryParams]="v.params"
                 [class.on]="v.on"
@@ -165,7 +167,7 @@ export class Header {
       this.shown();
       const list = this.list()?.nativeElement;
       const on = list?.querySelector<HTMLElement>('.on');
-      if (list && on) list.scrollLeft = on.offsetLeft - (list.clientWidth - on.offsetWidth) / 2;
+      if (on) this.reveal(on);
       this.measure();
     });
   }
@@ -176,6 +178,12 @@ export class Header {
     const strip = this.list()?.nativeElement.parentElement;
     band.style.top = strip ? `${8 - strip.offsetTop}px` : '';
     this.fade();
+  }
+
+  /** Browsers leave a link that got the focus half beyond the edge. */
+  protected reveal(view: HTMLElement) {
+    const list = this.list()!.nativeElement;
+    list.scrollLeft = view.offsetLeft - (list.clientWidth - view.offsetWidth) / 2;
   }
 
   /** Soft edges say there is more to scroll to. */

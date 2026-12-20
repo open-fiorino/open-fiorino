@@ -46,6 +46,7 @@ Every signed-in screen starts with one `app-header` (`shell/header.ts`), and not
 - The levels come from the menu by themselves (`shell/path.ts`). The title is not repeated in them.
 - `appMain` is the one main action, on a phone only its icon. Every other action is `appMore`: a single one is an icon, more of them share one menu.
 - `[views]` are two to four pictures of the same thing, each with an address of its own. They always stand below the title and stay at the top while the page scrolls.
+- Views never unfold in the menu. A screen that needs a fifth is two screens.
 - Pickers of a month, year, account or currency go inside `<app-header>` and stand in a row under the band.
 - A title takes at most two lines.
 

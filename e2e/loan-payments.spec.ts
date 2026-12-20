@@ -81,7 +81,7 @@ test('a loan with an account and a day recognises the installment and shows its 
   await expect(page.getByText('Zeszła', { exact: true })).toBeVisible();
   await expect(page.getByText(/Rata za \S+, pobrana/)).toBeVisible();
   await expect(page.getByText(/kapitał .+, odsetki .+ Z wyciągu: .+, Konto na raty/)).toBeVisible();
-  await loanView(page, 'Umowa');
+  await loanView(page, 'Umowa i zmiany');
   await expect(page.getByText(`rata pobierana ${dueDay()}. dnia miesiąca`)).toBeVisible();
   await expect(page.getByText('Wspólnie', { exact: true })).toBeVisible();
   await expect(page.getByText('Rata kredytu', { exact: true })).toBeVisible();
@@ -209,7 +209,7 @@ test('a loan without the new fields looks and counts as before', async ({ page }
   await page.goto(`/loans/${id}`);
   await expect(page.getByRole('heading', { name: /Dziś do spłaty/ })).toBeVisible();
   await expect(page.getByText(/Rata za \S+,/)).toHaveCount(0);
-  await loanView(page, 'Umowa');
+  await loanView(page, 'Umowa i zmiany');
   await expect(page.getByRole('heading', { name: 'Umowa' })).toBeVisible();
   await expect(page.getByText('Kto spłaca')).toHaveCount(0);
   await expect(page.getByText('Konto raty')).toHaveCount(0);

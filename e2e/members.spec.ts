@@ -56,7 +56,7 @@ test('an invitation link works once, runs out and can be taken back', async ({ b
 
   const fresh = await invite(page, 'child');
   await page.goto(`/invite/${fresh.token}`);
-  await expect(page.getByRole('heading', { name: /Dołącz do domu/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /zaprasza Cię do wspólnego domu$/ })).toBeVisible();
   const expiry = await sql<{ days: number }>(
     `SELECT round(extract(epoch FROM expires_at - created_at) / 86400) AS days FROM invites WHERE id = $1`,
     [fresh.id],
@@ -391,7 +391,7 @@ test('the invitation offers three roles, each with what it may do, and a switch 
       await dialog.getByLabel('E-mail').fill(`${role}-${child}@example.com`);
       await noSidewaysScroll(page);
       await dialog.getByRole('button', { name: 'Utwórz link' }).click();
-      const link = await dialog.getByTestId('invite-link').innerText();
+      const link = await dialog.getByTestId('invite-link').locator('pre').innerText();
       const shown = await (await page.request.get(`/api/auth/invite/${link.split('/').at(-1)}`)).json();
       expect(shown.role).toBe(child ? 'child' : role);
       await dialog.getByRole('button', { name: 'Gotowe' }).click();

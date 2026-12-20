@@ -15,6 +15,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/join.page').then((m) => m.JoinPage),
   },
   {
+    path: 'join/:token',
+    title: tr('app.invite'),
+    loadComponent: () => import('./features/auth/app-invite.page').then((m) => m.AppInvitePage),
+  },
+  {
+    path: 'p/:link',
+    title: tr('badges.profile'),
+    loadComponent: () => import('./features/badges/public.page').then((m) => m.PublicPage),
+  },
+  {
     path: 'welcome',
     title: tr('app.welcome'),
     canActivate: [visitor],
@@ -194,6 +204,11 @@ export const routes: Routes = [
         path: 'badges',
         title: tr('badges.title'),
         loadComponent: () => import('./features/badges/badges.page').then((m) => m.BadgesPage),
+      },
+      {
+        path: 'badges/profile',
+        title: tr('badges.profileAndInvites'),
+        loadComponent: () => import('./features/badges/profile.page').then((m) => m.ProfilePage),
       },
       {
         path: 'feedback',

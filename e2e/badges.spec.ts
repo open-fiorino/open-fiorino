@@ -185,3 +185,25 @@ test('streaks to choose and switching it all off are kept for the person alone',
   expect(await (await r.get('/api/badges/news')).json()).toEqual({ first: false, items: [] });
   expect((await screen(ola.page.request)).off).toBe(false);
 });
+
+test('a person whose access was withdrawn and given back keeps points and badges', async ({ browser }) => {
+  const [ola, jan] = [await person(browser, 'Ola'), await person(browser, 'Jan')];
+  const { email } = await (await jan.page.request.get('/api/auth/me')).json();
+  await joinHousehold(jan.page, ola.householdId, 'importer');
+  await upload(jan.page.request, XTB);
+  const before = await screen(jan.page.request);
+  expect(before.points).toBeGreaterThan(0);
+  const members = `/api/household/members/${jan.id}`;
+  expect((await ola.page.request.post(`${members}/revoke`)).ok()).toBe(true);
+  expect((await jan.page.request.get('/api/badges')).status()).toBe(401);
+  // The home goes on without them.
+  await ola.page.request.get('/api/account/export');
+  await screen(ola.page.request);
+  expect((await ola.page.request.post(`${members}/restore`)).ok()).toBe(true);
+  expect(
+    (await jan.page.request.post('/api/auth/login', { data: { email, password: 'correct-horse' } })).ok(),
+  ).toBe(true);
+  const after = await screen(jan.page.request);
+  expect(after.points).toBeGreaterThanOrEqual(before.points);
+  expect(earned(after)).toEqual(expect.arrayContaining(earned(before)));
+});

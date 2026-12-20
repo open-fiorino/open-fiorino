@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -12,17 +12,16 @@ import { detectTransfers } from '../bank/transfers.js';
 import { lookOnly, type Member, type Role, type Whose } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { type MemberRow, onLeave } from '../household/engine.js';
+import { AppInvites, signupMode } from './app-invites.js';
 import { Attempts } from './attempts.js';
 import { checkPassword, guessable, hashPassword } from './password.js';
 import { note } from './journal.js';
 import { deviceName } from './device.js';
 import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from './totp.js';
+import { sha } from './tokens.js';
 import { plural, problem, tr } from '../i18n/texts.js';
 
-export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
-
 export const SESSION_DAYS = 30;
-export const INVITE_DAYS = 7;
 
 /** What the link of an invitation shows before the new person sets a password. */
 export interface Invitation {
@@ -55,13 +54,13 @@ export interface Session {
 
 const MINUTE = 60_000;
 /** Accounts one address may make in an hour; opening and using invitations have three times as many tries. */
-const NEW_ACCOUNTS = Number(process.env['NEW_ACCOUNTS_PER_HOUR'] || 10);
+export const NEW_ACCOUNTS = Number(process.env['NEW_ACCOUNTS_PER_HOUR'] || 10);
 /** A session nobody uses ends after this many days, before its last day. */
 export const IDLE_DAYS = 14;
 const LOCKED = tr('auth.tooManyTries');
 
 /** Counts one try of a limited action or answers 429 with when to come back. */
-function takeOr429(attempts: Attempts, client: string): void {
+export function takeOr429(attempts: Attempts, client: string): void {
   if (attempts.take(client)) return;
   const minutes = plural(attempts.minutes(client), 'auth.minuteCount');
   throw new HttpException(
@@ -96,26 +95,37 @@ export class AuthService {
   private readonly newAccounts = new Attempts(NEW_ACCOUNTS, 60 * MINUTE);
   private readonly invites = new Attempts(3 * NEW_ACCOUNTS, 60 * MINUTE);
 
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly appInvites: AppInvites,
+  ) {}
 
   /** SIGNUP: `first` (default) stops after the first account, `open` lets anyone in, `closed` nobody. */
   async signup(): Promise<{ open: boolean; first: boolean }> {
     const first = !(await this.db.one('SELECT 1 FROM users LIMIT 1'));
-    return { open: process.env['SIGNUP'] === 'open' || (this.onlyFirst() && first), first };
+    return { open: signupMode() === 'open' || (this.onlyFirst() && first), first };
   }
 
   private onlyFirst(): boolean {
-    return (process.env['SIGNUP'] || 'first') === 'first';
+    return signupMode() === 'first';
   }
 
-  async register(email: string, password: string, name: string, client: string): Promise<User> {
-    const open = await this.signup();
-    if (!open.open) throw new ForbiddenException(problem('auth.signupClosed'));
+  /** A new account with a home of its own. An invitation to the app opens it also where sign-up is closed, once. */
+  async register(
+    email: string,
+    password: string,
+    name: string,
+    client: string,
+    invite?: string,
+  ): Promise<User> {
+    if (invite !== undefined) {
+      if (!(await this.appInvites.from(invite))) throw new NotFoundException(problem('auth.inviteExpired'));
+    } else if (!(await this.signup()).open) throw new ForbiddenException(problem('auth.signupClosed'));
     requireStrong(password, [email, name]);
     takeOr429(this.newAccounts, client);
     const hash = await hashPassword(password);
     return this.db.tx(async (q) => {
-      if (this.onlyFirst()) {
+      if (invite === undefined && this.onlyFirst()) {
         // Of several sign-ups at the same moment one gets here first; the others see its account.
         await q.query('SELECT pg_advisory_xact_lock(4401)');
         const [taken] = await q.query('SELECT 1 FROM users LIMIT 1');
@@ -129,7 +139,13 @@ export class AuthService {
         [email, name, hash],
       );
       if (!user) throw new ConflictException(problem('auth.accountExists'));
-      note('account created', user.id);
+      // Two people with one link at the same moment: the second finds it used, and their account is undone.
+      if (invite !== undefined && !(await this.appInvites.use(q, invite, user.id)))
+        throw new NotFoundException(problem('auth.inviteExpired'));
+      note(
+        invite === undefined ? 'account created' : 'account created from an invitation to the app',
+        user.id,
+      );
       return user;
     });
   }

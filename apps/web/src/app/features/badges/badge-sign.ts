@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Icon, Picture, type PictureOf } from '../../ui';
 import { type Badge, drawnLevel, levelOf } from './model';
 
@@ -50,8 +50,8 @@ import { type Badge, drawnLevel, levelOf } from './model';
   `,
 })
 export class BadgeSign {
-  readonly badge = input.required<Badge>();
-  readonly drawn = input(false);
+  readonly badge = input.required<Pick<Badge, 'id' | 'home' | 'private' | 'levels'>>();
+  readonly drawn = input(false, { transform: booleanAttribute });
   readonly again = input(0);
   protected readonly earned = computed(() => levelOf(this.badge()) > 0);
   protected readonly of = computed<PictureOf>(() => ({

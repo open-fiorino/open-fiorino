@@ -37,6 +37,8 @@ const Register = Login.extend({
     .min(MIN_PASSWORD, tr('auth.passwordTooShort', { min: String(MIN_PASSWORD) }))
     .max(200),
   name: z.string().trim().min(1, tr('auth.giveFirstName')).max(60),
+  /** From the link of an invitation to the app. */
+  invite: z.string().min(1).max(200).optional(),
 });
 const Profile = z
   .object({
@@ -88,7 +90,11 @@ export class AuthController {
     @ValidBody(Register) b: z.infer<typeof Register>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.start(await this.auth.register(b.email, b.password, b.name, clientOf(req)), req, res);
+    return this.start(
+      await this.auth.register(b.email, b.password, b.name, clientOf(req), b.invite),
+      req,
+      res,
+    );
   }
 
   /** What an invitation link offers; also with sign-up closed. */

@@ -60,7 +60,7 @@ export class Auth {
   /** False when the password was right and the server waits for the code from the app. */
   async enter(
     kind: 'login' | 'register',
-    data: { email: string; password: string; name?: string; code?: string },
+    data: { email: string; password: string; name?: string; code?: string; invite?: string },
   ): Promise<boolean> {
     const user = await this.api.post<User | { twoFactor: true }>(`auth/${kind}`, data);
     if (!('id' in user)) return false;

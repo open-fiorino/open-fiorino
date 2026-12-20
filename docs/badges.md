@@ -33,6 +33,20 @@ When someone opens the app or the screen, if anything of the home changed since 
 
 The first time everything from the past comes at once, as one message. Later ones come as they are earned, several in one message.
 
+## What others see
+
+`/badges/profile`, for adults. Everything is off at first: others see the first name or a nickname.
+
+- Four switches: the crest, own badges, badges of the home, streaks. Up to six badges are picked to be shown by name; an invitation shows the first three.
+- `public.ts` builds the only answer that ever leaves for people outside (`PublicProfile`): a name, the level of the crest, the number of open badges in the groups switched on, those picked, and streaks with their months. Never points, sums, institutions, names of others in the home, or word of a private badge.
+- The page of the profile, `/p/…`, opens with a long random link that works a year. A new link ends the one before. A link that is unknown, taken back or expired and one of a person without access give the same answer.
+- Public pages are limited for each address (12 times `NEW_ACCOUNTS_PER_HOUR` an hour) and marked `noindex`. They read what is worked out already, so opening them costs little.
+- With badges hidden only the name is shown. A child has no profile.
+
+Invitations carry the same card, also to a home ([household.md](household.md)). With the first one the person is asked once whether it shows the crest and badges.
+
+A link sent in a messenger gets a title, one line and one of seven pictures (`pictures/link-*.jpg`, made by `e2e/links.shots.ts`). `web.ts` writes them into the head of the page.
+
 ## Not yet
 
 - "Karta pod kontrolą" from the design is not in the catalogue: the app does not know which account is a credit card.

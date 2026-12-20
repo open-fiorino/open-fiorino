@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, model, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, model, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import type { Role } from '../../core/auth';
-import { Api } from '../../core/api';
+import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import {
   Actions,
@@ -12,10 +13,12 @@ import {
   Dialog,
   Field,
   Form,
-  Icon,
+  LinkBox,
   Notice,
   UiInput,
 } from '../../ui';
+import { AskShow } from '../badges/ask-show';
+import type { ProfileSettings } from '../badges/public-model';
 import { inviteLink, ROLE_CHOICES } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -25,6 +28,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   imports: [
     TranslocoPipe,
     Actions,
+    AskShow,
     Button,
     Check,
     Choices,
@@ -33,8 +37,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Field,
     Form,
     FormsModule,
-    Icon,
+    LinkBox,
     Notice,
+    RouterLink,
     UiInput,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,12 +51,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
             <strong>{{ 'household.linkReady' | transloco }}</strong>
           </p>
           <p class="meta">{{ 'household.linkOnce' | transloco: { expires: (expires() | day) } }}</p>
-          <pre tabindex="0" data-testid="invite-link">{{ l }}</pre>
-          <button uiButton="secondary" [small]="true" type="button" (click)="copy(l)">
-            <ui-icon name="copy" />{{
-              copied() ? ('household.copied' | transloco) : ('household.copyLink' | transloco)
-            }}
-          </button>
+          <ui-link-box data-testid="invite-link" [link]="l" />
         </ui-notice>
         <ui-actions
           ><button uiButton type="button" (click)="open.set(false)">
@@ -71,8 +71,15 @@ import { TranslocoPipe } from '@jsverse/transloco';
               [(checked)]="child"
             />
           }
+          <app-ask-show [settings]="profile.value()" />
           <p class="meta">
             {{ 'household.inviteExplained' | transloco }}
+            @if (profile.value()?.invites) {
+              {{ 'household.otherInvite' | transloco }}
+              <a routerLink="/badges/profile" (click)="open.set(false)">{{
+                'badges.inviteApp' | transloco
+              }}</a>
+            }
           </p>
           <ui-actions
             ><button uiButton [busy]="form.busy()">
@@ -89,42 +96,33 @@ import { TranslocoPipe } from '@jsverse/transloco';
       flex-direction: column;
       gap: 16px;
     }
-    pre {
-      margin: 10px 0;
-      padding: 12px;
-      overflow-x: auto;
-      border-radius: var(--radius-s);
-      background: var(--card);
-      font-size: var(--type-s);
-      white-space: pre-wrap;
-      word-break: break-all;
-    }
   `,
 })
 export class InviteDialog {
   private readonly api = inject(Api);
   readonly open = model(false);
   readonly invited = output();
+  protected readonly profile = get<ProfileSettings>(() => (this.open() ? { url: 'profile' } : undefined));
+  private readonly ask = viewChild(AskShow);
   protected readonly form = new Submit();
   protected readonly roles = ROLE_CHOICES;
   protected readonly email = signal('');
-  protected readonly role = signal<Role>('importer');
+  protected readonly role = signal<Role>('viewer');
   protected readonly child = signal(false);
   protected readonly link = signal<string | null>(null);
   protected readonly expires = signal('');
-  protected readonly copied = signal(false);
 
   reset() {
     this.email.set('');
-    this.role.set('importer');
+    this.role.set('viewer');
     this.child.set(false);
     this.link.set(null);
-    this.copied.set(false);
     this.form.reset();
   }
 
   protected async send() {
     const ok = await this.form.run(async () => {
+      await this.ask()?.save();
       const r = await this.api.post<{ token: string; expiresAt: string }>('household/invites', {
         email: this.email().trim(),
         role: this.role() === 'viewer' && this.child() ? 'child' : this.role(),
@@ -133,10 +131,5 @@ export class InviteDialog {
       this.expires.set(r.expiresAt);
     });
     if (ok) this.invited.emit();
-  }
-
-  protected async copy(link: string) {
-    await navigator.clipboard.writeText(link);
-    this.copied.set(true);
   }
 }

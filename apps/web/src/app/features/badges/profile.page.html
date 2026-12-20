@@ -1,0 +1,129 @@
+<div class="stack">
+  <app-header
+    [heading]="'badges.profileAndInvites' | transloco"
+    [lead]="'badges.profileLead' | transloco"
+    [views]="views"
+  />
+  @if (data.error()) {
+    <app-failure [of]="data" />
+  } @else {
+    @if (note(); as n) {
+      <ui-notice [kind]="n.kind" role="status">{{ n.text }}</ui-notice>
+    }
+    @if (settings(); as s) {
+      <div class="two">
+        <div class="stack">
+          <ui-card [heading]="'badges.whatOthersSee' | transloco">
+            <ui-field [label]="'badges.nickname' | transloco" [hint]="'badges.nicknameHint' | transloco">
+              <input
+                uiInput
+                name="nickname"
+                autocomplete="off"
+                maxlength="40"
+                [(ngModel)]="nickname"
+                (change)="rename()"
+              />
+            </ui-field>
+            @if (s.off) {
+              <p class="meta">{{ 'badges.offForOthers' | transloco }}</p>
+            } @else {
+              <div>
+                @for (g of groups; track g.id) {
+                  <ui-check
+                    [label]="g.label"
+                    [checked]="s[g.id]"
+                    [disabled]="busy()"
+                    #box
+                    (checkedChange)="show(g.id, $event, box)"
+                  />
+                }
+              </div>
+              <p class="meta">{{ 'badges.neverShown' | transloco }}</p>
+            }
+          </ui-card>
+          @if (choices().length) {
+            <ui-card
+              [heading]="'badges.top' | transloco"
+              [lead]="'badges.topLead' | transloco: { picked: picked(), max }"
+            >
+              <ul class="pick">
+                @for (b of choices(); track b.id) {
+                  <li>
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="isTop(b)"
+                      [disabled]="busy() || (!isTop(b) && picked() >= max)"
+                      (click)="pick(b)"
+                    >
+                      <app-badge-sign [badge]="signed(b)" />{{ texts[b.id].name }}
+                      @if (b.home) {
+                        <span class="visually-hidden">{{ 'badges.signHome' | transloco }}</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            </ui-card>
+          }
+        </div>
+        <div class="stack">
+          <ui-card [heading]="'badges.preview' | transloco" data-testid="profile-preview">
+            <app-person-card [profile]="s.shown" />
+            @if (s.shown.streaks; as streaks) {
+              <h3>{{ 'badges.streaks' | transloco }}</h3>
+              <app-streak-list [streaks]="streaks" />
+            }
+          </ui-card>
+          <ui-card [heading]="'badges.link' | transloco" [lead]="'badges.linkLead' | transloco">
+            @if (s.link; as l) {
+              <ui-link-box data-testid="profile-link" [link]="address()" />
+              <p class="meta">{{ 'badges.linkUntil' | transloco: { until: (l.until | day) } }}</p>
+              <div class="row">
+                <button uiButton="danger" [small]="true" type="button" [busy]="busy()" (click)="removeLink()">
+                  {{ 'badges.removeLink' | transloco }}
+                </button>
+              </div>
+            } @else {
+              <div class="row">
+                <button uiButton="secondary" type="button" [busy]="busy()" (click)="makeLink()">
+                  {{ 'badges.makeLink' | transloco }}
+                </button>
+              </div>
+            }
+          </ui-card>
+          @if (invites.value(); as v) {
+            @if (v.allowed || v.invites.length) {
+              <ui-card [heading]="'badges.inviteApp' | transloco" [lead]="'badges.inviteAppText' | transloco">
+                @if (v.invites.length) {
+                  <ul class="rows">
+                    @for (i of v.invites; track i.id) {
+                      <li>
+                        <span>{{
+                          'badges.inviteWaiting'
+                            | transloco: { made: (i.createdAt | day), until: (i.expiresAt | day) }
+                        }}</span>
+                        <button uiButton="secondary" [small]="true" type="button" (click)="cancel(i.id)">
+                          {{ 'household.undoInvite' | transloco }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (v.allowed) {
+                  <div class="row">
+                    <button uiButton type="button" aria-haspopup="dialog" (click)="inviting.set(true)">
+                      {{ 'badges.inviteApp' | transloco }}
+                    </button>
+                  </div>
+                }
+              </ui-card>
+            }
+          }
+        </div>
+      </div>
+    } @else {
+      <ui-card><ui-skeleton [block]="220" /></ui-card>
+    }
+  }
+</div>
+<app-app-invite-dialog [settings]="settings()" [(open)]="inviting" (invited)="invited()" />

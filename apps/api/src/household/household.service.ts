@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { note } from '../auth/journal.js';
-import { AuthService, INVITE_DAYS, sha, type User } from '../auth/auth.service.js';
+import { AuthService, type User } from '../auth/auth.service.js';
+import { INVITE_DAYS, sha } from '../auth/tokens.js';
 import {
   Access,
   type Account,

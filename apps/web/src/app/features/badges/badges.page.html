@@ -1,5 +1,9 @@
 <div class="stack">
-  <app-header [heading]="'badges.title' | transloco" [lead]="'badges.lead' | transloco">
+  <app-header
+    [heading]="'badges.title' | transloco"
+    [lead]="'badges.lead' | transloco"
+    [views]="auth.adult() ? views : []"
+  >
     @if (view()) {
       <button
         appMore

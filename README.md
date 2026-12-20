@@ -28,6 +28,7 @@ The app speaks Polish and knows Polish banks, brokers and taxes. Code and docume
 - Statements from a mailbox: Bilans reads one folder over IMAP, read-only, and imports CSV, MT940 and XLSX attachments and trade confirmations in PDF (the XTB layout for now), also with a password from the vault. Needs `BILANS_SECRET_KEY`.
 - Ask Bilans: questions in plain words, answers with the app's own numbers and "how it was counted". Off by default; the administrator turns it on with a Claude API key.
 - Household: invitations by a link valid for 7 days, roles, access withdrawn at once on every device, who sees which account, a preview of what another person sees, hidden purchases.
+- Badges for habits, not for wealth, with streaks and a crest; a public profile that shows only what you switch on, and invitations to an account of one's own.
 - Two-step sign-in, a list of devices, download of all your data as JSON, removal of the account.
 - Reminders with a date of your own, and about deposit limits, tax returns, payments, installments, envelopes and old statements; help with search.
 - Search across the whole app (Ctrl+K or ⌘K).
@@ -41,7 +42,7 @@ You need Docker with Docker Compose.
 docker compose up -d
 ```
 
-Open <http://localhost:4400> and create an account. The first account closes sign-up, so nobody else can join; you invite your household with a link from the Household screen. After signing up you name your home, pick what to start with and upload the first file. Every step can be skipped.
+Open <http://localhost:4400> and create an account. The first account closes sign-up, so nobody else can join without you; you invite your household with a link from the Household screen. After signing up you name your home, pick what to start with and upload the first file. Every step can be skipped.
 
 Just looking? Upload `integrations/xtb/examples/cash.xlsx` on the Import screen: invented trades at real prices.
 

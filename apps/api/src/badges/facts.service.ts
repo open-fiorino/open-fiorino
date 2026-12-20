@@ -420,8 +420,9 @@ export class BadgeFacts {
         [scope.own('bank'), broker],
       ),
       this.db.query<{ on: string }>(
-        `SELECT min(i.created_at)::date::text AS on FROM invites v JOIN imports i ON i.user_id = v.used_by
-         WHERE v.created_by = $1 GROUP BY v.used_by`,
+        `SELECT min(i.created_at)::date::text AS on
+         FROM (SELECT used_by, created_by FROM invites UNION ALL SELECT used_by, created_by FROM app_invites) v
+         JOIN imports i ON i.user_id = v.used_by WHERE v.created_by = $1 GROUP BY v.used_by`,
         [m.id],
       ),
       this.db.first<{ on: string | null }>(

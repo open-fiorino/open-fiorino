@@ -6,10 +6,11 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module.js';
-import { trustedProxies } from './auth/client.js';
+import { clientOf, trustedProxies } from './auth/client.js';
+import { ProfileService } from './badges/profile.service.js';
 import { migrate } from './db/migrate.js';
 import { logLine } from './common/log.js';
-import { serveWeb } from './web.js';
+import { OUTSIDE, serveWeb } from './web.js';
 
 const WEB = fileURLToPath(new URL('../../web/dist/web/browser/', import.meta.url));
 
@@ -36,9 +37,10 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   }
   // Financial data must not stay in the browser cache after signing out.
   if (req.path.startsWith('/api')) res.setHeader('Cache-Control', 'no-store');
+  if (OUTSIDE.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   next();
 });
-if (existsSync(WEB)) serveWeb(app, WEB);
+if (existsSync(WEB)) serveWeb(app, WEB, (req) => app.get(ProfileService).preview(req.path, clientOf(req)));
 
 const port = Number(process.env['PORT'] ?? 4400);
 await app.listen(port, process.env['HOST'] ?? '127.0.0.1');

@@ -24,6 +24,7 @@ export type Data = 'none' | 'self' | 'household' | 'accounts' | 'app';
 /** Tables whose ids appear in paths, queries, bodies and tool arguments. */
 export type Table =
   | 'api_tokens'
+  | 'app_invites'
   | 'bank_accounts'
   | 'bank_tx'
   | 'bills'
@@ -328,6 +329,18 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/badges/prefs': at('self'),
   'PATCH /api/badges/prefs': personal(),
   'POST /api/badges/seen': personal(),
+  // What the person shows others, and their invitations to the app.
+  'GET /api/profile': at('self', { roles: 'adults' }),
+  'PATCH /api/profile': at('self', { roles: 'adults' }),
+  'POST /api/profile/link': at('self', { roles: 'adults' }),
+  'DELETE /api/profile/link': at('self', { roles: 'adults' }),
+  'GET /api/profile/invites': at('self', { roles: 'adults' }),
+  'POST /api/profile/invites': at('self', { roles: 'adults' }),
+  'DELETE /api/profile/invites/:id': at('self', { roles: 'adults', ids: { id: 'app_invites' } }),
+  // Without a login only what the person chose to show, behind a long random link.
+  'GET /api/public/profiles/:link': { ...open(), values: { link: 'x' } },
+  'GET /api/public/home-invites/:token': { ...open(), values: { token: 'x' } },
+  'GET /api/public/app-invites/:token': { ...open(), values: { token: 'x' } },
 };
 
 export interface ToolAccess {

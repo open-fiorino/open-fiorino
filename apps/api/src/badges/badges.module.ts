@@ -10,6 +10,8 @@ import { BadgesController } from './badges.controller.js';
 import { BadgesService } from './badges.service.js';
 import { DeedsModule } from './deeds.js';
 import { BadgeFacts } from './facts.service.js';
+import { ProfileController, PublicController } from './profile.controller.js';
+import { ProfileService } from './profile.service.js';
 
 @Module({
   imports: [
@@ -22,8 +24,8 @@ import { BadgeFacts } from './facts.service.js';
     PricesModule,
     TaxModule,
   ],
-  controllers: [BadgesController],
-  providers: [BadgesService, BadgeFacts],
+  controllers: [BadgesController, ProfileController, PublicController],
+  providers: [BadgesService, BadgeFacts, ProfileService],
   exports: [BadgesService],
 })
 export class BadgesModule {}

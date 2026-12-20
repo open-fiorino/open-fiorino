@@ -43,3 +43,4 @@ export { type FlowItem, Sankey } from './chart/sankey';
 export { Stats } from './stats';
 export { Facts } from './facts';
 export { type MapItem, Treemap } from './chart/treemap';
+export { LinkBox } from './link-box';

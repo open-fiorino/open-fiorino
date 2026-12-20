@@ -9,6 +9,13 @@ The `/household` screen. The rule of access to accounts is in [architecture.md](
 - The link works once, for 7 days, and an administrator can withdraw it. It works also when sign-up is closed.
 - The invited person gives a first name and a password and signs in with the invited address. An address that already has an account gets no invitation.
 - The database holds only a hash of the link.
+- The page says who invites, that the common data of the home becomes visible, and which role the person gets. The narrowest role, looking only, is the one offered first.
+
+### To the app, not to the home
+
+- `/badges/profile` makes a different link, `/join/…`: the invited person gets an account and a home of their own, and neither sees the other's money. It works once, for 7 days, and whoever made it can withdraw it.
+- The two kinds are in separate tables, so a link of one never opens the other.
+- With `SIGNUP=open` every adult may invite to the app. With `first` only who made the first account of the server, so a guest cannot let others in. With `closed` nobody.
 
 ## Roles and access
 

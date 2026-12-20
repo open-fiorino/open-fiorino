@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "db": "docker compose -f compose.dev.yml up -d --wait",
-    "build": "npm run build:integrations && npm run build -w web && npm run build -w api",
+    "build": "npm run build:integrations && npm run build -w web && node scripts/compress-web.mjs && npm run build -w api",
     "start": "npm run start -w api",
     "local": "npm run db && npm run build && npm start",
     "dev": "npm run db && npm run build:integrations && concurrently -k -n api,web \"npm:dev -w api\" \"npm:start -w web\"",

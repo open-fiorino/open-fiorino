@@ -1165,3 +1165,40 @@ test('the server answers at once while a file as large as allowed is being read'
   expect(waits.length).toBeGreaterThan(3);
   expect(Math.max(...waits)).toBeLessThan(200);
 });
+
+test('the files of the app come compressed, with the long cache; answers of the API do not', async ({
+  playwright,
+  baseURL,
+}) => {
+  const as = async (path: string, accept: string) => {
+    // A client that shows the headers as they came.
+    const r = await fetch(`${baseURL}${path}`, { headers: { 'accept-encoding': accept } });
+    const plain = await r.text();
+    return { status: r.status, headers: r.headers, length: Number(r.headers.get('content-length')), plain };
+  };
+  const page = await as('/', 'identity');
+  const script = /src="(main-[\w-]+\.js)"/.exec(page.plain)![1];
+  const [none, gzip, br] = await Promise.all(
+    ['identity', 'gzip', 'br, gzip'].map((a) => as(`/${script}`, a)),
+  );
+  expect(none!.headers.get('content-encoding')).toBeNull();
+  expect(gzip!.headers.get('content-encoding')).toBe('gzip');
+  expect(br!.headers.get('content-encoding')).toBe('br');
+  expect(br!.length).toBeLessThan(gzip!.length);
+  expect(gzip!.length).toBeLessThan(none!.length / 2);
+  for (const r of [none!, gzip!, br!]) {
+    expect(r.plain).toBe(none!.plain);
+    expect(r.headers.get('content-type')).toContain('javascript');
+    expect(r.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(r.headers.get('vary')).toContain('Accept-Encoding');
+  }
+  const opened = await as('/loans', 'br');
+  expect(opened.headers.get('content-type')).toContain('text/html');
+  expect(opened.plain).toBe(page.plain);
+
+  expect((await as('/main-AAAAAAAA.js', 'br')).status).toBe(404);
+  const api = await playwright.request.newContext({ baseURL });
+  const answer = await api.get('/api/auth/signup', { headers: { 'accept-encoding': 'br, gzip' } });
+  expect(answer.headers()['content-encoding']).toBeUndefined();
+  await api.dispose();
+});

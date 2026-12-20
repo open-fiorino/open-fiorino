@@ -9,6 +9,7 @@ import { AppModule } from './app.module.js';
 import { trustedProxies } from './auth/client.js';
 import { migrate } from './db/migrate.js';
 import { logLine } from './common/log.js';
+import { serveWeb } from './web.js';
 
 const WEB = fileURLToPath(new URL('../../web/dist/web/browser/', import.meta.url));
 
@@ -37,22 +38,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   if (req.path.startsWith('/api')) res.setHeader('Cache-Control', 'no-store');
   next();
 });
-if (existsSync(WEB)) {
-  // File names of the bundle carry a hash of their content.
-  app.useStaticAssets(WEB, {
-    index: false,
-    setHeaders: (res, path) => {
-      if (/-[A-Za-z0-9_]{8}\.\w+$/.test(path))
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    },
-  });
-  app.use((req: Request, res: Response, next: NextFunction) => {
-    // A file of an older bundle is gone: say so instead of answering with the page.
-    if (/\.(js|css|map|woff2?|svg|png|ico)$/.test(req.path)) return void res.sendStatus(404);
-    if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
-    res.sendFile('index.html', { root: WEB });
-  });
-}
+if (existsSync(WEB)) serveWeb(app, WEB);
 
 const port = Number(process.env['PORT'] ?? 4400);
 await app.listen(port, process.env['HOST'] ?? '127.0.0.1');

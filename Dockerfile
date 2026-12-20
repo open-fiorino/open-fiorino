@@ -7,6 +7,7 @@ COPY apps/web/package.json apps/web/
 RUN npm ci
 COPY integrations integrations
 COPY apps apps
+COPY scripts/compress-web.mjs scripts/
 RUN npm run build
 
 FROM node:24-alpine AS deps

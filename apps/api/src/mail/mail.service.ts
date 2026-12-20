@@ -293,7 +293,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
   async checkAll() {
     const boxes = await this.db.query<Box & { householdId: number; role: Member['role'] }>(
       `SELECT ${BOX}, u.household_id AS "householdId", u.role
-       FROM mailboxes b JOIN users u ON u.id = b.user_id ORDER BY b.id`,
+       FROM mailboxes b JOIN users u ON u.id = b.user_id WHERE u.disabled_at IS NULL ORDER BY b.id`,
     );
     for (const b of boxes) {
       await this.run(b, { id: b.userId, householdId: b.householdId, role: b.role }).catch((e) =>
@@ -320,11 +320,17 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
     return p;
   }
 
+  /** Asked again before every mail: access may be withdrawn while a check waits or runs. */
+  private async hasAccess(m: Member): Promise<boolean> {
+    return !!(await this.db.one('SELECT 1 FROM users WHERE id = $1 AND disabled_at IS NULL', [m.id]));
+  }
+
   private async pass(box: Box, m: Member) {
     let folder: MailFolder | null = null;
     let fetched = 0;
     let imported = 0;
     try {
+      if (!(await this.hasAccess(m))) return { fetched, imported };
       if (!mayWrite(m)) {
         throw new MailError(tr('mail.viewerNotChecked'));
       }
@@ -347,6 +353,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
       );
       const heads = (await folder.heads(uids.filter((u) => !known.has(u)))).sort((a, b) => a.uid - b.uid);
       for (const head of heads) {
+        if (!(await this.hasAccess(m))) return { fetched, imported };
         const h = parseHead(head.header);
         const done = await this.handle(box, m, folder, head.uid, h.from, h.messageId, head.size);
         await this.db.query(
@@ -375,6 +382,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
         [box.id, folder.uidValidity, BATCH],
       );
       for (const w of waiting) {
+        if (!(await this.hasAccess(m))) return { fetched, imported };
         const done = await this.handle(box, m, folder, w.uid, w.sender, '', 0);
         await this.db.query(
           `UPDATE mail_messages SET status = $2, reason = $3, attachments = $4, updated_at = now() WHERE id = $1`,

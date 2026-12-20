@@ -14,6 +14,8 @@ export type Order = 'avalanche' | 'snowball';
 /** From `loans/payoff?extra=500`. */
 export interface Payoff {
   loans: { id: number; name: string; balance: number; rate: number; payment: number }[];
+  /** Unpaid loans the person sees only by their balance. */
+  skipped: number;
   now: Plan;
   avalanche: Plan;
   snowball: Plan;

@@ -121,8 +121,8 @@ export class ReliefService {
          FROM tax_years t JOIN users u ON u.id = t.user_id WHERE t.year = $1 AND u.household_id = $2`,
         [year, m.householdId],
       ),
-      this.db.query<{ userId: number; tax: TaxForm; lumpRate: number | null }>(
-        'SELECT user_id AS "userId", tax, lump_rate::float8 AS "lumpRate" FROM businesses WHERE household_id = $1 ORDER BY id',
+      this.db.query<{ id: number; userId: number; tax: TaxForm; lumpRate: number | null }>(
+        'SELECT id, user_id AS "userId", tax, lump_rate::float8 AS "lumpRate" FROM businesses WHERE household_id = $1 ORDER BY id',
         [m.householdId],
       ),
     ]);
@@ -137,13 +137,15 @@ export class ReliefService {
 
     const person = (p: { id: number; name: string }, tone: number) => {
       const own = accounts.filter((a) => a.owner === p.id);
-      const firm = businesses.find((b) => b.userId === p.id);
-      const saved = settingsOf.get(p.id);
+      const me = p.id === m.id;
+      const firms = businesses.filter((b) => b.userId === p.id);
+      const firm = firms.find((b) => me || scope.whole.allows('business', b.id, 'full'));
+      // A business the member does not see leaves no trace: its owner looks like a person without one.
+      const saved = firms.length && !firm ? undefined : settingsOf.get(p.id);
       const { form, rate } = saved?.form
         ? taxOf(saved.form, saved.rate)
         : taxOf(firm?.tax ?? 'scale', firm?.lumpRate ?? null);
       const business = rules.ikze.business !== null && (businessOnly(form) || (saved?.business ?? !!firm));
-      const me = p.id === m.id;
       const wrap = (kind: Kind, limit: number) => {
         const list = own.filter((a) => a.wrapper === kind);
         if (!list.length && !me) return null;

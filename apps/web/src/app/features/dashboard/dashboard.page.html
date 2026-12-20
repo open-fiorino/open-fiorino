@@ -398,10 +398,10 @@
                   <div class="stack tight loan">
                     <div class="row between">
                       <strong
-                        ><a [routerLink]="['/loans', l.id]">{{ l.name }}</a
+                        ><a [routerLink]="l.terms ? ['/loans', l.id] : ['/loans']">{{ l.name }}</a
                         >{{ d.loans.length > 1 ? ': ' + (l.balance | money) : '' }}</strong
                       >
-                      @if (l.leftCount) {
+                      @if (l.balance > 0) {
                         <span class="num"
                           >{{
                             'dashboard.installmentOf' | transloco: { more: l.dueDate ? month(l.dueDate) : '' }
@@ -410,21 +410,23 @@
                         >
                       }
                     </div>
-                    @if (l.leftCount && l.payment > 0) {
+                    @if (l.balance <= 0) {
+                      <p class="meta">{{ 'dashboard.paidOff' | transloco }}</p>
+                    } @else if (l.terms; as t) {
                       <ui-meter
                         [parts]="[
-                          { share: l.principal / l.payment, tone: 'dark' },
-                          { share: l.interest / l.payment, tone: 'light' },
+                          { share: t.principal / l.payment, tone: 'dark' },
+                          { share: t.interest / l.payment, tone: 'light' },
                         ]"
                       />
                       <p class="meta legend">
                         <span
                           ><i class="dark"></i
-                          >{{ 'dashboard.principal' | transloco: { principal: (l.principal | money) } }}</span
+                          >{{ 'dashboard.principal' | transloco: { principal: (t.principal | money) } }}</span
                         >
                         <span
                           ><i class="light"></i
-                          >{{ 'dashboard.interest' | transloco: { interest: (l.interest | money) } }}</span
+                          >{{ 'dashboard.interest' | transloco: { interest: (t.interest | money) } }}</span
                         >
                       </p>
                       <p class="meta">
@@ -432,15 +434,13 @@
                           'dashboard.installmentsLeft'
                             | transloco
                               : {
-                                  leftCount: installments(l.leftCount),
-                                  more: l.end
-                                    ? ('dashboard.lastInstallment' | transloco: { end: month(l.end) })
+                                  leftCount: installments(t.leftCount),
+                                  more: t.end
+                                    ? ('dashboard.lastInstallment' | transloco: { end: month(t.end) })
                                     : '',
                                 }
                         }}
                       </p>
-                    } @else {
-                      <p class="meta">{{ 'dashboard.paidOff' | transloco }}</p>
                     }
                   </div>
                 }

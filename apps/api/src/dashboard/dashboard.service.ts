@@ -97,14 +97,14 @@ export class DashboardService {
         id: l.id,
         name: l.name,
         bank: l.bank,
-        amount: l.amount,
         balance: l.balance,
         payment: l.payment,
-        principal: l.principal,
-        interest: l.interest,
         dueDate: l.dueDate,
-        leftCount: l.leftCount,
-        end: l.end,
+        /** Only of a loan seen in full. */
+        terms:
+          l.level === 'full'
+            ? { principal: l.principal, interest: l.interest, leftCount: l.leftCount, end: l.end }
+            : null,
       })),
       savings: savings(accounts, ((totals ? grosze(totals.value) : 0) + valueOnly - ppk) / 100),
       accounts: [

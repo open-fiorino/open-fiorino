@@ -51,14 +51,11 @@ export interface Dashboard {
     id: number;
     name: string;
     bank: string;
-    amount: number;
     balance: number;
     payment: number;
-    principal: number;
-    interest: number;
     dueDate: string | null;
-    leftCount: number;
-    end: string | null;
+    /** Null for a loan shared by its balance only. */
+    terms: { principal: number; interest: number; leftCount: number; end: string | null } | null;
   }[];
   savings: { total: number; bank: number; investments: number; skipped: number };
   accounts: {

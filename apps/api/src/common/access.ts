@@ -279,6 +279,9 @@ export class Access {
 export const seesPersonal = (column: string, m: Member) =>
   m.role === 'child' ? `${column} = ${Number(m.id)}` : 'true';
 
+/** SQL: a regular payment without an account belongs to the whole home; a child sees only those of accounts. */
+export const seesHomeBills = (m: Member) => (m.role === 'child' ? 'false' : 'true');
+
 /** SQL: person `user` (a column or `$n`) is the administrator, the first account on the server. */
 export const serverAdmin = (user: string) => `${user} = (SELECT min(id) FROM users)`;
 

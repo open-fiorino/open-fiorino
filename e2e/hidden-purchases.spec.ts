@@ -514,7 +514,8 @@ test('a regular payment accepted from hidden purchases is hidden with them; one 
     charges[1],
     others.map((p) => p.id),
   );
-  for (const p of others) {
+  // A payment without an account is not shown to a child at all.
+  for (const p of others.slice(0, 2)) {
     const seen = await answers(p, baseURL!);
     expect(seen).toContain('basen');
     const { bills, events } = await json(p.page.request, '/api/bills');
@@ -523,6 +524,7 @@ test('a regular payment accepted from hidden purchases is hidden with them; one 
     const { bills: saved } = (await json(p.page.request, '/api/account/export')).tables;
     expect(saved.map((b: { name: string }) => b.name)).toEqual(['Basen']);
   }
+  expect(await answers(others[2], baseURL!)).not.toMatch(/szachowy|basen/);
   const { bills } = await json(ola, '/api/bills');
   const secret = bills.find((b: { name: string }) => b.name.includes('SZACHOWY'));
   expect((await h.jan.page.request.delete(`/api/bills/${secret.id}`)).status()).toBe(404);

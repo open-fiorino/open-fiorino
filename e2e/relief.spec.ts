@@ -1,22 +1,6 @@
-import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { joinHousehold, noSidewaysScroll, setLevel, signUp } from './helpers';
-
-type Item = { type: string; date: string; amount: number; comment?: string; payer?: string };
-
-/** A new account of a type with operations; gives its id. */
-export async function reliefAccount(
-  request: APIRequestContext,
-  wrapper: 'ike' | 'ikze' | 'ppk' | 'oki',
-  items: Item[],
-  name = `Konto ${wrapper.toUpperCase()}`,
-): Promise<number> {
-  const r = await request.post('/api/investments/operations', {
-    data: { newAccount: { name, broker: 'other', brokerName: 'Dom Maklerski', wrapper }, items },
-  });
-  expect(r.ok(), await r.text()).toBe(true);
-  const p = await (await request.get('/api/investments/portfolio')).json();
-  return p.accounts.find((a: { name: string }) => a.name === name).id;
-}
+import { reliefAccount } from './relief.helpers';
 
 const relief = async (page: Page, year = 2026) => (await page.request.get(`/api/tax/relief/${year}`)).json();
 const plain = (s: string) => s.replace(/\s/g, ' ');

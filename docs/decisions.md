@@ -43,7 +43,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | Interest by month (balance × rate ÷ 12), not by days | `loans/engine.ts` |
 | An overpayment is recorded after it is paid; the calculator counts a future one | `loans.service.ts` |
 | A variable loan without recorded changes counts past installments at the assumed index too | `loans.service.ts` |
-| A loan seen as "balance only" shows the balance and the nearest installment, without schedule, changes and calculators | `loans.service.ts` |
+| A loan seen as "balance only" shows the balance and the nearest installment, without terms, schedule, changes and calculators; the payoff plan leaves it out and says so | `loans.service.ts` |
 
 ## Taxes and businesses
 

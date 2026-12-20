@@ -89,25 +89,41 @@ interface BusinessLease extends Lease {
                   <ui-icon name="trash" />
                 </button>
               }
-              <a uiButton="secondary" [small]="true" [routerLink]="['/loans', l.id]"
-                >{{ 'loans.details' | transloco }}<ui-icon name="right"
-              /></a>
+              @if (l.level === 'full') {
+                <a uiButton="secondary" [small]="true" [routerLink]="['/loans', l.id]"
+                  >{{ 'loans.details' | transloco }}<ui-icon name="right"
+                /></a>
+              }
             </span>
             <ui-stats>
-              <ui-stat
-                [label]="'loans.leftToPay' | transloco"
-                [note]="'loans.borrowedNote' | transloco: { amount: plain(l.amount) }"
-                >{{ l.balance | money }}</ui-stat
-              >
-              <ui-stat
-                [label]="'loans.installment' | transloco"
-                [note]="l.leftCount ? ('loans.nextInline' | transloco) : ('loans.lastInline' | transloco)"
-                >{{ l.payment | money }}</ui-stat
-              >
-              <ui-stat [label]="'loans.repaid' | transloco" [note]="ending(l)">{{
-                1 - l.balance / l.amount | pct
-              }}</ui-stat>
+              @if (l.level === 'full') {
+                <ui-stat
+                  [label]="'loans.leftToPay' | transloco"
+                  [note]="'loans.borrowedNote' | transloco: { amount: plain(l.amount) }"
+                  >{{ l.balance | money }}</ui-stat
+                >
+                <ui-stat
+                  [label]="'loans.installment' | transloco"
+                  [note]="l.leftCount ? ('loans.nextInline' | transloco) : ('loans.lastInline' | transloco)"
+                  >{{ l.payment | money }}</ui-stat
+                >
+                <ui-stat [label]="'loans.repaid' | transloco" [note]="ending(l.leftCount, l.end)">{{
+                  1 - l.balance / l.amount | pct
+                }}</ui-stat>
+              } @else {
+                <ui-stat [label]="'loans.leftToPay' | transloco">{{ l.balance | money }}</ui-stat>
+                @if (l.balance > 0) {
+                  <ui-stat
+                    [label]="'loans.installment' | transloco"
+                    [note]="l.dueDate ? ('loans.nextOn' | transloco: { date: dayOf(l.dueDate) }) : ''"
+                    >{{ l.payment | money }}</ui-stat
+                  >
+                }
+              }
             </ui-stats>
+            @if (l.level === 'balance') {
+              <p class="meta note">{{ 'loans.balanceOnly' | transloco }}</p>
+            }
           </ui-card>
         } @empty {
           @if (leases.error() || (leases.hasValue() && !leases.value().length)) {
@@ -198,12 +214,11 @@ export class LoansPage {
   protected readonly plain = (x: number) => money(x, { digits: 0 });
   protected readonly leaseLeft = leaseLeft;
   protected readonly month = month;
+  protected readonly dayOf = day;
   protected readonly leaseLead = (l: BusinessLease) => [l.lessor, l.business].filter(Boolean).join(' · ');
 
-  protected ending(l: LoanSummary): string {
-    if (!l.end) return '';
-    return l.leftCount
-      ? tr('loans.endsOn', { end: month(l.end) })
-      : tr('loans.paidOffOn', { end: month(l.end) });
+  protected ending(left: number, end: string | null): string {
+    if (!end) return '';
+    return left ? tr('loans.endsOn', { end: month(end) }) : tr('loans.paidOffOn', { end: month(end) });
   }
 }

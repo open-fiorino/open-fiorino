@@ -96,13 +96,20 @@ export interface Preview {
   totalInterest: number;
 }
 
-export interface LoanSummary extends Loan {
+/** A loan on the list; one shared by its balance only has nothing more than this. */
+interface LoanGlance {
+  id: number;
+  name: string;
+  bank: string;
   balance: number;
   payment: number;
-  paidCount: number;
-  leftCount: number;
-  end: string | null;
+  dueDate: string | null;
+  canChange: boolean;
 }
+export type LoanSummary =
+  | (LoanGlance & { level: 'balance' })
+  | (LoanGlance &
+      Loan & { payment: number; level: 'full'; paidCount: number; leftCount: number; end: string | null });
 
 export interface LoanEvent {
   id: number;

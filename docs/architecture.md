@@ -63,7 +63,7 @@ Data belongs to a household (`households`). A person belongs to one household an
 - A bank account, a brokerage account and a loan have an owner (`user_id`) or are shared (`user_id` empty).
 - The owner sees their own account in full. Adults see a shared account in full.
 - Someone else's account: the level in `account_access` for this person; without an entry an adult sees everything, a child nothing.
-- Levels: `full`; `balance` (balance or value, without transactions, operations, schedule and changes of a loan); `hidden` (for this person the account does not exist: not in lists, sums or the export, and a question about it ends with 404).
+- Levels: `full`; `balance` (balance or value; of a loan also the next installment; without transactions, operations, the terms, schedule and changes of a loan); `hidden` (for this person the account does not exist: not in lists, sums or the export, and a question about it ends with 404).
 - Only the owner of an account may change it; a shared one, anyone whose role may write. A visible account of someone else answers 403.
 - Sums counted from transactions take only accounts seen in full. Balances and savings also count `balance` accounts.
 - A business is seen like its account (`Scope` with the kind `business`), without one like an account of its owner. Business accounts are outside the household budget: envelopes, reports, bills, 50/30/20 and savings take `Scope.home()`.
@@ -88,7 +88,7 @@ In code:
 
 - Changing the password needs the current one and ends all other sessions. MCP tokens stay; revoke them separately in Settings.
 - Removing the account needs the password. Own accounts and loans go with it (`ON DELETE CASCADE` from `users`). Shared accounts, envelopes, categories and rules stay for the rest. When the only owner with access leaves, they name a successor among people with access (`onLeave` in `household/engine.ts`). The last person takes the whole home. Shared prices and rates stay.
-- The export follows foreign keys with `ON DELETE CASCADE` from the person, the household, and the accounts and loans seen in full, so a new table gets into the file by itself. A row goes in when all its parents do. It leaves out sessions, backup codes and the columns `*_hash`, `*_secret`, `user_id` and `household_id`. The id of an account or loan hidden from the person is empty in every table.
+- The export follows foreign keys with `ON DELETE CASCADE` from the person, the household, and the accounts and loans seen in full, so a new table gets into the file by itself. A row goes in when all its parents do. It leaves out sessions, backup codes, invitations, envelopes and jars a child does not see, and the columns `*_hash`, `*_secret`, `user_id` and `household_id`. The id of an account or loan hidden from the person is empty in every table.
 - Five wrong passwords in a row block checking for a minute, as with signing in.
 - Two-step sign-in, backup codes, devices and the change of address: [sign-in.md](sign-in.md).
 - A form that adds something sends an `Idempotency-Key`; routes marked `@Once()` (`apps/api/src/common/once.ts`) add it once and repeat the first answer for a day. New routes that add something get the mark, unless they answer with a secret.

@@ -71,6 +71,9 @@ import { tr } from '../../core/i18n';
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     }
     @if (d(); as d) {
+      @if (d.skipped) {
+        <ui-notice kind="info">{{ 'loans.payoffSkipped' | transloco: { count: d.skipped } }}</ui-notice>
+      }
       @if (d.loans.length) {
         <ui-card [heading]="title()" [lead]="lead()">
           <div class="controls">
@@ -246,7 +249,7 @@ import { tr } from '../../core/i18n';
             </ui-table>
           </ui-card>
         }
-      } @else {
+      } @else if (!d.skipped) {
         <ui-card>
           <ui-empty
             small

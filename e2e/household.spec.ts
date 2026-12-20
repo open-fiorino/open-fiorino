@@ -483,7 +483,10 @@ test('regular payments follow the account they are paid from', async () => {
   for (const p of people) {
     const r = p.page.request;
     const inHome = p.householdId === ola.householdId;
-    const visible = made.filter((b) => (b.account ? seen(p, b.account) === 'full' : inHome));
+    // A payment without an account is the whole home's, so not a child's.
+    const visible = made.filter((b) =>
+      b.account ? seen(p, b.account) === 'full' : inHome && p.role !== 'child',
+    );
     const names = (await (await r.get('/api/bills')).json()).bills.map((b: { name: string }) => b.name);
     expect(names.sort(), p.name).toEqual(visible.map((b) => b.name).sort());
     for (const a of accounts.filter((x) => x.kind === 'bank')) {

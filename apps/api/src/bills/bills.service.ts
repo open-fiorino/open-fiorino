@@ -11,6 +11,7 @@ import {
   personalRow,
   type Scope,
   seenTx,
+  seesHomeBills,
   Writes,
 } from '../common/access.js';
 import { addDays, daysBetween, today } from '../common/dates.js';
@@ -112,7 +113,8 @@ export class BillsService {
       this.db.query<BillRow>(
         `SELECT id, account_id AS "accountId", category_id AS "categoryId", status, kind, name, pattern,
                 amount, cycle, anchor
-         FROM bills b WHERE household_id = $1 AND (account_id IS NULL OR account_id = ANY($2::bigint[]))
+         FROM bills b WHERE household_id = $1
+           AND (account_id IS NULL AND ${seesHomeBills(m)} OR account_id = ANY($2::bigint[]))
            AND NOT ${originHidden('b', '$3')}
          ORDER BY name, id`,
         [scope.householdId, ids, scope.member.id],

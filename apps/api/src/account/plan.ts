@@ -1,4 +1,4 @@
-import { originHidden } from '../common/access.js';
+import { type Member, originHidden, seesHomeBills, seesPersonal } from '../common/access.js';
 
 /** A foreign key with ON DELETE CASCADE: `table.column` points at `parent.key`. */
 export interface Link {
@@ -25,12 +25,16 @@ const ROOTS: Record<string, (id: string) => string> = {
 /**
  * Rows a table keeps out although their parents are taken: purchases hidden from the person and what was made
  * from them, uploads of other
- * people that brought no account (only their author sees them), and notes on shares held only in hidden accounts.
+ * people that brought no account (only their author sees them), notes on shares held only in hidden accounts, and
+ * envelopes, jars and payments a child does not see.
  */
-const EXCEPT: Record<string, (alias: string) => string> = {
+const EXCEPT: Record<string, (alias: string, m: Member) => string> = {
   bank_tx: (alias) => `NOT tx_hidden_from(${alias}.id, {user}::bigint)`,
   category_rules: (alias) => `NOT ${originHidden(alias, '{user}')}`,
-  bills: (alias) => `NOT ${originHidden(alias, '{user}')}`,
+  bills: (alias, m) =>
+    `NOT ${originHidden(alias, '{user}')} AND (${alias}.account_id IS NOT NULL OR ${seesHomeBills(m)})`,
+  envelopes: (alias, m) => seesPersonal(`${alias}.user_id`, m),
+  jars: (alias, m) => seesPersonal(`${alias}.user_id`, m),
   imports: (alias) =>
     `(${alias}.bank_account_id IS NOT NULL OR ${alias}.broker_account_id IS NOT NULL OR ${alias}.user_id = {user}::bigint)`,
   instrument_notes: (alias) =>
@@ -38,8 +42,18 @@ const EXCEPT: Record<string, (alias: string) => string> = {
 };
 /** Described in the export's header, not as tables. */
 const HEADER = new Set(['users', 'households']);
-/** Sign-in sessions, recovery codes, answers kept for repeated requests and what can still be undone only make sense on this server. */
-const SKIP = new Set(['sessions', 'recovery_codes', 'request_answers', 'removed_things']);
+/**
+ * Sign-in sessions, recovery codes, answers kept for repeated requests and what can still be undone only make sense
+ * on this server; invitations are for the owner's screen alone.
+ */
+const SKIP = new Set([
+  'sessions',
+  'recovery_codes',
+  'request_answers',
+  'removed_things',
+  'envelope_next_undo',
+  'invites',
+]);
 
 /**
  * Which rows of which table belong in a person's export: the roots, then every table that cascades
@@ -47,7 +61,7 @@ const SKIP = new Set(['sessions', 'recovery_codes', 'request_answers', 'removed_
  * transaction of a hidden account stays out even though its upload is the household's.
  * Each `where` is a SQL condition on alias `t` with `{param}` placeholders.
  */
-export function exportPlan(links: Link[]): { table: string; where: string }[] {
+export function exportPlan(links: Link[], m: Member): { table: string; where: string }[] {
   const taken = new Set(Object.keys(ROOTS));
   const order: string[] = [...taken];
   for (let grew = true; grew;) {
@@ -62,7 +76,7 @@ export function exportPlan(links: Link[]): { table: string; where: string }[] {
   const where = (table: string, alias: string, depth: number): string => {
     const root = ROOTS[table];
     if (root) return root(`${alias}.id`);
-    const except = EXCEPT[table] ? [EXCEPT[table](alias)] : [];
+    const except = EXCEPT[table] ? [EXCEPT[table](alias, m)] : [];
     return links
       .filter((l) => l.table === table && taken.has(l.parent))
       .map((l) => {

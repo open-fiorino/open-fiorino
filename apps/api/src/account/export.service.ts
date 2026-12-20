@@ -50,7 +50,7 @@ export class ExportService {
       loan: new Set(scope.ids('loan', 'balance')),
     };
     const tables: Record<string, unknown[]> = {};
-    for (const { table, where } of exportPlan(links)) {
+    for (const { table, where } of exportPlan(links, m)) {
       const row = table === 'bank_tx' ? txJson('t', '{user}') : 'to_jsonb(t)';
       const q = bindParams(`SELECT ${row} AS row FROM ${table} t WHERE ${where}`, values);
       const rows = await this.db.query<{ row: Record<string, unknown> }>(q.sql, q.params);

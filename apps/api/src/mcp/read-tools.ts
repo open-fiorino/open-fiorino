@@ -202,7 +202,7 @@ export class ReadTools {
       ),
       tool(
         'list_loans',
-        'Loans the user sees: balance left, next payment split into principal and interest, payments left, who repays it, the installment account and envelope.',
+        'Loans the user sees: balance left, next payment split into principal and interest, payments left, who repays it, the installment account and envelope. Of a loan shared by its balance only (level "balance"): the balance and the next payment.',
         z.object({}),
         async (user) => ({
           data: await loans.list(user),

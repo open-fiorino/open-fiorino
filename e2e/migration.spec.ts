@@ -23,6 +23,9 @@ async function admin(sql: string) {
   await db.end();
 }
 
+// One worker, so the cleanup of one test never drops the database of the other.
+test.describe.configure({ mode: 'serial' });
+
 let app: ChildProcess | undefined;
 
 test.afterAll(async () => {
@@ -53,7 +56,7 @@ test('an old database keeps every sum after moving to households', async () => {
 
   app = spawn('node', ['apps/api/dist/main.js'], {
     env: { ...process.env, PORT: String(port), DATABASE_URL: url, FAKE_PRICES: '1', SIGNUP: 'open' },
-    stdio: 'ignore',
+    stdio: ['ignore', 'ignore', 'inherit'],
   });
   const baseURL = `http://127.0.0.1:${port}`;
   await expect

@@ -3,7 +3,6 @@ import { z } from 'zod';
 import {
   Access,
   countedParts,
-  type Level,
   type Member,
   type Need,
   type Scope,
@@ -457,7 +456,10 @@ export class LoansService {
     private readonly access: Access,
   ) {}
 
-  /** Loans seen at least by their balance: the summary of each, its changes only on the loan's page. */
+  /**
+   * Loans seen at least by their balance: the summary of each, its changes only on the loan's page. Of a loan
+   * seen by its balance alone: that balance and the next installment, nothing its terms could be told from.
+   */
   async list(m: Member | Scope) {
     const scope = 'member' in m ? m : await this.access.scope(m);
     const ids = scope.ids('loan', 'balance');
@@ -472,20 +474,29 @@ export class LoansService {
     );
     const day = today();
     return (await this.present(scope, loans)).map((loan) => {
+      const s = summary(
+        loan,
+        events.filter((e) => e.loanId === loan.id),
+        day,
+      );
+      if (scope.level('loan', loan.id) === 'full') return { ...loan, ...s, level: 'full' as const };
       return {
-        ...loan,
-        ...summary(
-          loan,
-          events.filter((e) => e.loanId === loan.id),
-          day,
-        ),
-        level: scope.level('loan', loan.id) as Level,
+        id: loan.id,
+        name: loan.name,
+        bank: loan.bank,
+        balance: s.balance,
+        payment: s.payment,
+        dueDate: s.dueDate,
+        canChange: false,
+        level: 'balance' as const,
       };
     });
   }
 
-  /** Installments from `from` to `to` of the loans seen at least by their balance, like the next one on the list. */
-  /** `debits` stand in for the loan's account when the member does not see one on the loan. */
+  /**
+   * Installments from `from` to `to` of the loans seen at least by their balance, like the next one on the list;
+   * their principal and interest only with the loan in full. `debits` stand in for the loan's account when the member does not see one on the loan.
+   */
   async installments(scope: Scope, from: string, to: string, debits: Debit[] = []) {
     const loans = await this.schedules(scope, 'balance');
     const found = await Promise.all(
@@ -502,8 +513,8 @@ export class LoansService {
             bank: loan.bank,
             date: p.due,
             payment: p.row.payment,
-            principal: p.row.principal,
-            interest: p.row.interest,
+            principal: scope.allows('loan', loan.id, 'full') ? p.row.principal : null,
+            interest: scope.allows('loan', loan.id, 'full') ? p.row.interest : null,
             txId: p.txId,
           }));
       }),
@@ -511,16 +522,20 @@ export class LoansService {
     return found.flat();
   }
 
-  /** The loans together: as they go now, and with `extra` a month by the highest rate or the smallest balance. */
+  /**
+   * The loans seen in full together: as they go now, and with `extra` a month by the highest rate or the smallest
+   * balance. `skipped`: unpaid loans seen only by their balance.
+   */
   async payoff(m: Member, extra: number) {
     const scope = await this.access.scope(m);
     const day = today();
-    const loans = (await this.schedules(scope, 'balance')).map((l) => ({
+    const all = (await this.schedules(scope, 'balance')).map((l) => ({
       loan: l,
       now: status(termsOf(l), l.rows, day),
       left: l.rows.filter((r) => r.date > day),
     }));
-    const open = loans.filter((l) => l.now.balance > 0 && l.left.length);
+    const unpaid = all.filter((l) => l.now.balance > 0 && l.left.length);
+    const open = unpaid.filter((l) => scope.allows('loan', l.loan.id, 'full'));
     const debts = open.map(({ loan, now, left }) => ({
       id: loan.id,
       kind: loan.kind,
@@ -536,6 +551,7 @@ export class LoansService {
         rate: left[0]!.rate,
         payment: left[0]!.payment,
       })),
+      skipped: unpaid.length - open.length,
       now: payoff(debts),
       avalanche: payoff(debts, extra, 'avalanche'),
       snowball: payoff(debts, extra, 'snowball'),

@@ -207,6 +207,8 @@ export const viewLink = (page: Page, name: string) =>
 /** An action from the header of a screen: on its own there, or in the menu of more actions. */
 export async function headerAction(page: Page, name: string) {
   const header = page.locator('app-header header');
+  // Some actions wait for the data of the screen, and a second one moves the first into the menu.
+  await page.waitForLoadState('networkidle');
   await expect(header.locator('[appMain], [appMore]').first()).toBeAttached();
   const action = header.locator('[appMain], [appMore]').filter({ hasText: name });
   await expect(action).toBeAttached();

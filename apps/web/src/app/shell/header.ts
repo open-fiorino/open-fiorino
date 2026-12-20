@@ -6,6 +6,7 @@ import {
   computed,
   contentChildren,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
@@ -16,7 +17,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, type Params, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
-import { Icon } from '../ui';
+import { Glass, Icon } from '../ui';
 import { HeaderAction } from './header-action';
 import { Phone } from './phone';
 import { keptFrom, levelsAbove } from './path';
@@ -35,7 +36,7 @@ export interface View {
  */
 @Component({
   selector: 'app-header',
-  imports: [Icon, RouterLink, TranslocoPipe],
+  imports: [Glass, Icon, RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header #band [class.views]="shown().length">
@@ -66,6 +67,7 @@ export interface View {
             #menuButton
             type="button"
             class="round"
+            uiGlass="dark"
             aria-haspopup="true"
             [attr.aria-expanded]="open()"
             [attr.aria-label]="'shell.moreActions' | transloco"
@@ -78,7 +80,6 @@ export interface View {
         <div
           #menu
           class="more"
-          [class.alone]="more().length === 1"
           [attr.popover]="more().length > 1 ? 'auto' : null"
           (toggle)="open.set(menu.matches(':popover-open'))"
           (click)="close()"
@@ -88,7 +89,11 @@ export interface View {
         <ng-content select="[appMain]" />
       </div>
       @if (shown().length) {
-        <nav class="strip" [attr.aria-label]="'shell.viewsOf' | transloco: { screen: heading() }">
+        <nav
+          class="strip"
+          uiGlass="dark"
+          [attr.aria-label]="'shell.viewsOf' | transloco: { screen: heading() }"
+        >
           <div #list (scroll)="fade()">
             @for (v of shown(); track v.label) {
               <a
@@ -154,6 +159,7 @@ export class Header {
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.measure());
     inject(DestroyRef).onDestroy(() => size?.disconnect());
     afterNextRender(() => size?.observe(this.band().nativeElement));
+    effect(() => this.more().forEach((a, _, all) => a.alone.set(all.length === 1)));
     // On a phone the open view may lie beyond the edge.
     afterRenderEffect(() => {
       this.shown();

@@ -1,7 +1,10 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+import { contrasts } from './contrast.helpers';
 import { headerAction, loanView, noSidewaysScroll, signUp, viewLink } from './helpers';
 import { seed, VIEWS } from './seed';
 
+const BAND = 'app-header header';
+const WORDS = 'h1, .path a, .path span, [appMain], [appMore].alone, .round, .strip a';
 const addLoan = async (page: Page, name = 'Mieszkanie') => {
   const r = await page.request.post('/api/loans', {
     data: { name, amount: 420000, firstDue: '2024-03-15', months: 300, rate: 7, kind: 'equal' },
@@ -9,79 +12,6 @@ const addLoan = async (page: Page, name = 'Mieszkanie') => {
   return (await r.json()).id as number;
 };
 const views = (page: Page) => page.getByRole('navigation', { name: /^Widoki: / });
-
-/** The lowest contrast of the words on the band with the pixels really drawn under them. */
-async function contrasts(browser: Browser, page: Page): Promise<string[]> {
-  await page.evaluate(() => scrollTo(0, 0));
-  const texts = await page.locator('app-header header').evaluate((band) =>
-    [
-      ...band.querySelectorAll<HTMLElement>(
-        'h1, .path a, .path span, [appMain], .alone [appMore], .round, .strip a',
-      ),
-    ]
-      .filter((e) => e.checkVisibility())
-      .map((e) => {
-        // Where only the icon shows, the icon is what must stand out.
-        const word = e.querySelector('span');
-        const drawn =
-          word && getComputedStyle(word).position !== 'absolute' ? word : (e.querySelector('svg') ?? e);
-        const range = document.createRange();
-        range.selectNodeContents(drawn);
-        const inside = e.closest('.strip')?.getBoundingClientRect();
-        const lines = drawn.matches('svg') ? [drawn.getBoundingClientRect()] : [...range.getClientRects()];
-        const own = e.getBoundingClientRect();
-        const rects = lines.map((r) => ({
-          x: Math.max(r.x, inside ? inside.x + 6 : 0),
-          y: r.y,
-          right: Math.min(r.right, inside ? inside.right - 6 : innerWidth),
-          bottom: Math.min(r.bottom, own.bottom),
-        }));
-        const color = getComputedStyle(e)
-          .color.match(/[\d.]+/g)!
-          .map(Number);
-        return { name: e.textContent!.trim(), rects, color };
-      }),
-  );
-  const style = await page.addStyleTag({
-    content:
-      'app-header header * { color: transparent !important; text-decoration: none !important; stroke: transparent !important; }',
-  });
-  const image = (await page.screenshot({ scale: 'css' })).toString('base64');
-  await style.evaluate((e) => (e as HTMLElement).remove());
-  // Read in an empty page: the app's own policy lets no images in from data.
-  const reader = await browser.newPage();
-  const worst = await reader.evaluate(
-    async ([png, list]) => {
-      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
-      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
-      canvas.drawImage(bitmap, 0, 0);
-      const light = (c: ArrayLike<number>) => {
-        const [r, g, b] = [c[0]!, c[1]!, c[2]!].map((v) => {
-          const x = v / 255;
-          return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-      };
-      return list.map((t) => {
-        let low = 21;
-        for (const r of t.rects) {
-          const [w, h] = [Math.floor(r.right - r.x), Math.floor(r.bottom - r.y)];
-          if (w < 1 || h < 1) continue;
-          const { data } = canvas.getImageData(Math.ceil(r.x), Math.ceil(r.y), w, h);
-          for (let i = 0; i < data.length; i += 4) {
-            const [a, b] = [light(t.color), light(data.subarray(i, i + 3))];
-            low = Math.min(low, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
-          }
-        }
-        return { name: t.name, low };
-      });
-    },
-    [image, texts] as const,
-  );
-  await reader.close();
-  expect(worst.length).toBeGreaterThan(0);
-  return worst.filter((w) => w.low < 4.5).map((w) => `${w.name}: ${w.low.toFixed(2)}`);
-}
 
 test('every screen has one low header with its views under the title, at every width', async ({ page }) => {
   test.setTimeout(180_000);
@@ -129,7 +59,7 @@ test('words on the band are readable where they stand', async ({ page, browser }
     for (const url of ['/dashboard', '/transactions', '/limits', `/loans/${long}`, '/settings/account']) {
       await page.goto(url);
       await page.waitForLoadState('networkidle');
-      for (const f of await contrasts(browser, page)) found.push(`${url} @${width}: ${f}`);
+      for (const f of await contrasts(browser, page, BAND, WORDS)) found.push(`${url} @${width}: ${f}`);
     }
   }
   expect(found).toEqual([]);
@@ -236,15 +166,14 @@ test('other actions of a screen are in one menu, closed by Escape and by a choic
 });
 
 test('with less transparency asked for in the system the glass is solid', async ({ page }) => {
-  await signUp(page);
-  await page.goto('/transactions');
-  const strip = views(page);
-  const look = () =>
-    strip.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backdropFilter]);
-  expect(await look()).toEqual(['rgba(16, 14, 54, 0.42)', 'blur(14px) saturate(1.7)']);
   const session = await page.context().newCDPSession(page);
   await session.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
   });
-  expect((await look())[0]).toBe('rgb(28, 30, 84)');
+  await signUp(page);
+  await page.goto('/transactions');
+  const look = (e: Element) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backdropFilter];
+  expect(await views(page).evaluate(look)).toEqual(['rgb(28, 30, 84)', 'none']);
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.locator('app-phone-menu .bar').evaluate(look)).toEqual(['rgb(255, 255, 255)', 'none']);
 });

@@ -113,9 +113,11 @@
     var(--neon-band);
   /* How far to the right white text may go on that band. */
   --neon-text: 74cqi;
-  /* Glass on the neon: dark enough for white text on the pink end. */
+  /* Glass on the neon: dark enough for white text on the pink end. Over the content: light enough for navy text on
+     the darkest chart. */
   --glass: rgb(16 14 54 / 0.42);
   --glass-hover: rgb(16 14 54 / 0.62);
+  --glass-light: rgb(255 255 255 / 0.62);
   --glass-edge: rgb(255 255 255 / 0.34);
   --on-neon: #fff;
   --on-neon-2: #e6def5;
@@ -154,6 +156,12 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 /* The views of a screen stay at the top; what gets the focus stops below them. */
+/* The last of a list and what gets the focus clear the bottom menu of a phone. */
+@media (max-width: 960px) {
+  html:has(app-phone-menu) {
+    scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
 html:has(header.views) {
   scroll-padding-top: 76px;
 }
@@ -247,6 +255,45 @@ a:hover {
 .num {
   font-variant-numeric: tabular-nums;
 }
+/* Glass of `ui/glass.ts`: blur and stronger colours, a tint, and an edge lit from the upper left. */
+.glass {
+  position: relative;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--glass);
+  box-shadow:
+    inset 0 2px 6px rgb(255 255 255 / 0.16),
+    inset 0 -3px 8px rgb(16 14 54 / 0.25);
+  color: #fff;
+  backdrop-filter: blur(9px) saturate(1.85);
+}
+.glass.light {
+  background: var(--glass-light);
+  box-shadow:
+    inset 0 2px 5px rgb(255 255 255 / 0.9),
+    inset 0 -4px 10px rgb(255 255 255 / 0.45),
+    0 0 0 0.5px rgb(6 27 49 / 0.14),
+    0 6px 18px rgb(6 27 49 / 0.14);
+  color: var(--text);
+}
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    150deg,
+    rgb(255 255 255 / 0.75),
+    rgb(255 255 255 / 0.22) 32%,
+    rgb(255 255 255 / 0.18) 62%,
+    rgb(255 255 255 / 0.6)
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
 /* A chart that says there is nothing yet needs no legend. */
 ui-bar-chart.empty + ui-legend {
   display: none;
@@ -309,6 +356,16 @@ ui-bar-chart.empty + ui-legend {
   :root {
     --glass: var(--night);
     --glass-hover: var(--household);
+    --glass-light: var(--card);
+  }
+  .glass {
+    backdrop-filter: none !important;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass: var(--night);
+    --glass-light: var(--card);
   }
 }
 @media (prefers-reduced-motion: reduce) {

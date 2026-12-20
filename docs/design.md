@@ -49,7 +49,16 @@ Every signed-in screen starts with one `app-header` (`shell/header.ts`), and not
 - Pickers of a month, year, account or currency go inside `<app-header>` and stand in a row under the band.
 - A title takes at most two lines.
 
-Controls on the band are glass: `--glass`, `--glass-edge` and a blur. The open view is solid white, so it is found at a glance. With less transparency set in the system the glass is solid.
+Controls on the band are glass (below). The open view is solid white, so it is found at a glance.
+
+## Glass
+
+Only controls over something else are glass: the bottom menu of a phone, and the buttons and the strip of views in the header. Never cards or tables, and never glass on glass, so the open place and the open view have a flat fill.
+
+- `uiGlass="light"` over the content, `uiGlass="dark"` on the neon (`ui/glass.ts`, `.glass` in `styles.css`).
+- Chromium bends what is under the edges with an SVG displacement map, made once for a size. Other browsers accept the value and draw nothing (WebKit bug 245510), so they get blur, stronger colours and a lit edge.
+- The tint keeps names at 4.5:1 also without the blur: dark on the pink end, light over the darkest chart (`e2e/glass.spec.ts`).
+- With less transparency set in the system, or without support for blur, it is solid.
 
 ## The menu of a phone
 

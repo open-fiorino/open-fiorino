@@ -9,6 +9,7 @@ export { Form } from './form';
 export { FormState } from './form-state';
 export { FileDrop } from './file-drop';
 export * from './format';
+export { Glass, glass } from './glass';
 export { Icon, type IconName } from './icon';
 export { Notice } from './notice';
 export { Pagination } from './pagination';

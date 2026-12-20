@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input } from '@angular/core';
-import { Icon, type IconName } from '../ui';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, input, signal } from '@angular/core';
+import { glass, Icon, type IconName } from '../ui';
 
 /**
  * An action in the header of a screen. `appMain` is its one main action: a glass button on the right, on a phone
@@ -10,47 +10,34 @@ import { Icon, type IconName } from '../ui';
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ui-icon [name]="icon()" /><span>{{ label() }}</span>`,
-  host: { '[attr.title]': 'label()' },
+  host: { '[attr.title]': 'label()', '[class.alone]': 'alone()' },
   styles: `
     :host {
       display: inline-flex;
       flex: none;
       align-items: center;
       gap: 8px;
-      border: 0;
-      background: none;
       font-size: var(--type-m);
       text-decoration: none;
       white-space: nowrap;
     }
-    :host([appMain]),
-    :host-context(.alone) {
+    :host(.glass) {
       justify-content: center;
       min-width: 42px;
       height: 42px;
-      border: 1px solid var(--glass-edge);
-      border-radius: var(--round);
-      background: var(--glass);
-      box-shadow: inset 0 1px 0 var(--glass-edge);
-      color: #fff;
+      padding: 0;
       font-weight: 500;
-      backdrop-filter: blur(14px) saturate(1.7);
     }
     :host([appMain]) {
       padding: 0 18px 0 14px;
     }
-    :host-context(.alone) {
-      padding: 0;
-    }
-    :host([appMain]:hover),
-    :host-context(.alone):hover {
+    :host(.glass:hover) {
       background: var(--glass-hover);
     }
-    :host([appMain]:focus-visible),
-    :host-context(.alone):focus-visible {
+    :host(.glass:focus-visible) {
       outline-color: #fff;
     }
-    :host-context(.alone) span {
+    :host(.alone) span {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -58,6 +45,8 @@ import { Icon, type IconName } from '../ui';
       clip-path: inset(50%);
     }
     :host-context([popover]) {
+      border: 0;
+      background: none;
       width: 100%;
       min-height: 44px;
       padding: 0 12px;
@@ -92,5 +81,12 @@ import { Icon, type IconName } from '../ui';
 export class HeaderAction {
   readonly icon = input.required<IconName>();
   readonly label = input.required<string>();
-  readonly main = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.hasAttribute('appMain');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  readonly main = this.host.hasAttribute('appMain');
+  /** The only one beside the main action: an icon on the band, not a row of the menu. Set by the header. */
+  readonly alone = signal(false);
+
+  constructor() {
+    glass(this.host, 'dark', () => this.main || this.alone());
+  }
 }

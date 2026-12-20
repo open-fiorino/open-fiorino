@@ -17,7 +17,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Auth } from '../core/auth';
 import { Features } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
-import { Dialog, Icon, type IconName, plural } from '../ui';
+import { Dialog, Glass, Icon, type IconName, plural } from '../ui';
 import { currentOf, entriesOf, featuresOf, FEEDBACK, type NavGroup, type NavItem, type Pillar } from './nav';
 import { Phone } from './phone';
 import { WhoseMenu } from './whose';
@@ -39,11 +39,11 @@ interface Place {
  */
 @Component({
   selector: 'app-phone-menu',
-  imports: [Dialog, Icon, RouterLink, TranslocoPipe, WhoseMenu],
+  imports: [Dialog, Glass, Icon, RouterLink, TranslocoPipe, WhoseMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav class="dock" [attr.aria-label]="'shell.navigation' | transloco" [class.short]="short()">
-      <div #bar class="bar" [style.--places]="places().length">
+      <div #bar class="bar" uiGlass="light" [style.--places]="places().length">
         @for (p of places(); track p.pillar) {
           <a
             [attr.href]="first(p)"
@@ -65,6 +65,7 @@ interface Place {
       <button
         type="button"
         class="rest"
+        uiGlass="light"
         aria-haspopup="dialog"
         [attr.aria-label]="'shell.more' | transloco"
         (click)="phone.sheet.set('rest')"

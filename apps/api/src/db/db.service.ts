@@ -1,5 +1,6 @@
-import { Injectable, type OnApplicationShutdown } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import pg from 'pg';
+import { logLine } from '../common/log.js';
 
 const { types } = pg;
 types.setTypeParser(types.builtins.NUMERIC, Number);
@@ -21,6 +22,11 @@ const wrap = (c: pg.Pool | pg.PoolClient): Queryable => ({
 @Injectable()
 export class Db implements Queryable, OnApplicationShutdown {
   private readonly pool = new pg.Pool({ connectionString: databaseUrl() });
+
+  constructor() {
+    // The database went away while a connection was idle, e.g. it restarted: the next query opens a new one.
+    this.pool.on('error', (e) => new Logger('Db').warn(logLine`connection lost: ${e.message}`));
+  }
 
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]> {
     return wrap(this.pool).query<T>(sql, params);

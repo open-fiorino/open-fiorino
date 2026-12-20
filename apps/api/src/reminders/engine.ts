@@ -138,7 +138,7 @@ export function paymentReminders(events: Payment[], day: string): Reminder[] {
         text: `${loan ? tr('reminders.loanInstallment') : tr('reminders.payment')} ${e.name}: ${zl(e.amount)}, ${dayText(e.date, day)}`,
         from: addDays(e.date, -PAYMENT_LEAD),
         until: e.date,
-        feature: 'loans' as const,
+        feature: loan ? ('loans' as const) : ('saving' as const),
         link: loan ? '/loans' : '/bills',
         action: tr('reminders.see'),
       };

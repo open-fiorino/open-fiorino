@@ -25,7 +25,7 @@ The `/bills` screen, called Payments: what leaves the accounts in the next 30 da
 - 30 days from tomorrow. A payment is a circle, a price change a diamond, income a triangle, always with a word beside it.
 - Dates run from the last charge on the statement. A charge up to 7 days before or after a date pays it.
 - When the statement reaches 7 days past the date and there is no charge, the payment is marked as missed.
-- Loan installments come from the schedule, on the day of collection. Their transactions are matched as on the loan page ([loans.md](loans.md)) and make no regular payment of their own, so an installment counts once.
+- Payments belong to the saving pillar. Loan installments stand in the calendar and count in the forecast while the person has debts on; they come from the schedule, on the day of collection. Their transactions are matched as on the loan page ([loans.md](loans.md)) and make no regular payment of their own, so an installment counts once.
 
 ## Warnings
 

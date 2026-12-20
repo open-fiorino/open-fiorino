@@ -165,28 +165,16 @@ export const routes: Routes = [
         title: tr('settings.yourAccount'),
         loadComponent: () => import('./features/settings/account.page').then((m) => m.AccountPage),
       },
+      // The settings of the pillars stood here before they moved to the screens they are about.
+      { path: 'settings/savings', pathMatch: 'full', redirectTo: 'savings' },
+      { path: 'settings/investing', pathMatch: 'full', redirectTo: 'investments/accounts' },
+      { path: 'settings/debts', pathMatch: 'full', redirectTo: 'loans' },
       {
-        path: 'settings/savings',
-        title: tr('common.savingSettings'),
-        data: { pillar: 'saving' },
-        loadComponent: () =>
-          import('./features/settings/pillar-settings.page').then((m) => m.PillarSettingsPage),
+        path: 'savings',
+        pathMatch: 'full',
+        title: tr('savings.methods'),
+        loadComponent: () => import('./features/savings/methods.page').then((m) => m.MethodsPage),
       },
-      {
-        path: 'settings/investing',
-        title: tr('common.investingSettings'),
-        data: { pillar: 'investing' },
-        loadComponent: () =>
-          import('./features/settings/pillar-settings.page').then((m) => m.PillarSettingsPage),
-      },
-      {
-        path: 'settings/debts',
-        title: tr('common.debtSettings'),
-        data: { pillar: 'loans' },
-        loadComponent: () =>
-          import('./features/settings/pillar-settings.page').then((m) => m.PillarSettingsPage),
-      },
-      { path: 'savings', pathMatch: 'full', redirectTo: 'settings/savings' },
       {
         path: 'savings/50-30-20',
         title: '50/30/20',

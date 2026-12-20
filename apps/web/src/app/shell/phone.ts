@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Auth } from '../core/auth';
-import { at, groupOf, type Pillar } from './nav';
+import { groupOf, type Pillar } from './nav';
 
 /** What the sheet over the bottom menu of a phone lists: a pillar first, every pillar or the rest of the menu. */
 export type Sheet = Pillar | 'pillars' | 'rest';
@@ -27,7 +27,7 @@ export class Phone {
 
   visit(url: string) {
     const group = groupOf(url);
-    if (!group?.pillar || (group.settings && at(url, group.settings.path))) return;
+    if (!group?.pillar) return;
     try {
       sessionStorage.setItem(this.key(), JSON.stringify({ ...this.read(), [group.pillar]: url }));
     } catch {

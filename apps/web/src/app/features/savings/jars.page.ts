@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
+import { Features } from '../../core/features';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import {
@@ -57,6 +58,7 @@ import { HeaderAction } from '../../shell/header-action';
 })
 export class JarsPage {
   private readonly api = inject(Api);
+  private readonly features = inject(Features);
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly day = today();
   protected readonly list = get<JarList>(() => ({ url: 'savings/jars', query: { day: this.day } }));
@@ -92,6 +94,7 @@ export class JarsPage {
     if (!(await this.act.run(() => this.api.put('savings', { jars: true })))) return;
     this.message.set(tr('savings.jarsAddonOn'));
     this.overview.reload();
+    void this.features.load();
   }
 
   protected share = (j: Jar) => Math.min(1, j.saved / j.target);

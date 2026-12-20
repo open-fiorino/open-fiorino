@@ -7,7 +7,7 @@ import { ReminderOptions } from './reminder-options';
 
 /** Larger settings with a screen of their own. */
 const LINKS = {
-  methods: { label: 'savings.methods', path: '/settings/savings' },
+  methods: { label: 'savings.methods', path: '/savings' },
   rules: { label: 'common.categoriesAndRules', path: '/transactions/rules' },
 } as const;
 

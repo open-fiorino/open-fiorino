@@ -137,7 +137,7 @@ test('a pillar switched off leaves the bar, and reminders stand by the pillar th
     data: { name: 'Prąd', amount: 120.5, cycle: 'monthly', anchor: '2026-12-23', accountId: null },
   });
   await page.goto('/budget');
-  await expect(place(page, 'Zobowiązania').getByTestId('bar-reminders')).toContainText('1');
+  await expect(place(page, 'Oszczędzanie').getByTestId('bar-reminders')).toContainText('1');
   await expect(page.getByTestId('bar-reminders').filter({ visible: true })).toHaveCount(1);
   await page.getByRole('main').getByRole('button', { name: 'Oszczędzanie' }).click();
   await sheet(page)

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { Features } from '../../core/features';
 import { urlState } from '../../core/url-state';
 import { Submit } from '../../core/submit';
 import {
@@ -82,6 +83,7 @@ const KINDS: Option<Kind>[] = [
 export class SplitPage {
   protected readonly sort = new Sort();
   private readonly api = inject(Api);
+  private readonly features = inject(Features);
   protected readonly canWrite = inject(Auth).canWrite;
   private readonly day = today();
   /** `?month=2026-12`; the back button returns to the month shown before. */
@@ -244,6 +246,7 @@ export class SplitPage {
     this.confirming.set(false);
     this.message.set(tr('savings.splitIsMethod'));
     this.view.reload();
+    void this.features.load();
   }
 }
 

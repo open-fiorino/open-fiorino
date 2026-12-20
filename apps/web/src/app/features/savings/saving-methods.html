@@ -1,11 +1,4 @@
 <div class="stack">
-  <div>
-    <h2 id="metody">{{ 'savings.methods' | transloco }}</h2>
-    <p class="meta">
-      {{ 'savings.methodsLead' | transloco }}
-    </p>
-  </div>
-
   @if (data.error(); as e) {
     <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
   }

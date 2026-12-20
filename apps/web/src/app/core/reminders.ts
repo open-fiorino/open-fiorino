@@ -14,7 +14,7 @@ export const REMINDER_KINDS: { id: ReminderKind; feature: FeatureId; label: stri
     label: tr('core.remindEnvelope'),
     text: tr('core.remindEnvelopeText'),
   },
-  { id: 'payment', feature: 'loans', label: tr('core.remindBill'), text: tr('core.remindBillText') },
+  { id: 'payment', feature: 'saving', label: tr('core.remindBill'), text: tr('core.remindBillText') },
   {
     id: 'statement',
     feature: 'saving',

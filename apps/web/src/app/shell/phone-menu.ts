@@ -104,7 +104,7 @@ interface Place {
               <h3>{{ g.heading }}</h3>
             }
             <div class="list" [class.tiles]="!first || phone.sheet() === 'pillars'">
-              @for (i of screens(g); track i.path) {
+              @for (i of g.items; track i.path) {
                 <span class="entry">
                   <a
                     [routerLink]="i.path"
@@ -175,7 +175,7 @@ export class PhoneMenu {
   protected readonly current = computed(() =>
     currentOf(
       this.url(),
-      this.groups().flatMap((g) => [...g.items, ...(g.settings ? [g.settings] : [])]),
+      this.groups().flatMap((g) => g.items),
     ),
   );
 
@@ -227,10 +227,6 @@ export class PhoneMenu {
     const last = p.pillar && this.phone.last(p.pillar);
     const open = last && featuresOf(last).every((f) => this.features.on(f)) ? last : this.first(p);
     void this.router.navigateByUrl(open);
-  }
-
-  protected screens(g: NavGroup): NavItem[] {
-    return [...g.items, ...(g.settings ? [g.settings] : [])];
   }
 
   protected close() {

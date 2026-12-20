@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, errorText, get, latest } from '../../core/api';
+import { Features } from '../../core/features';
 import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
 import {
@@ -84,6 +85,21 @@ import { HeaderAction } from '../../shell/header-action';
   styleUrl: './envelopes.page.css',
 })
 export class EnvelopesPage {
+  protected readonly features = inject(Features);
+  protected readonly switching = signal(false);
+  /** Another budget method is in use; plans and envelopes waited for this one. */
+  protected async turnOn() {
+    this.switching.set(true);
+    try {
+      await this.api.put('savings', { budget: 'envelopes' });
+      await this.features.load();
+      this.view.reload();
+    } catch (e) {
+      this.error.set(errorText(e));
+    } finally {
+      this.switching.set(false);
+    }
+  }
   private readonly api = inject(Api);
   protected readonly canWrite = inject(Auth).canWrite;
   /** `?envelope=3` from a link opens that envelope once the month is loaded. */

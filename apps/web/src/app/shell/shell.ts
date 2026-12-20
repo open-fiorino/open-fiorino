@@ -23,7 +23,7 @@ import { Auth } from '../core/auth';
 import { feature, Features, type FeatureId } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Avatar, Button, Dialog, Icon, Notice, plural } from '../ui';
-import { ACCOUNT, currentOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
+import { ACCOUNT, ASIDE, currentOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
 import { keptFrom } from './path';
 import { Phone } from './phone';
 import { PhoneMenu } from './phone-menu';
@@ -70,17 +70,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
                   <ui-icon [name]="g.icon" />
                 }
                 <strong>{{ g.heading }}</strong>
-                @if (g.settings; as s) {
-                  <a
-                    class="gear"
-                    [routerLink]="s.path"
-                    routerLinkActive="on"
-                    ariaCurrentWhenActive="page"
-                    [attr.aria-label]="s.label"
-                    [title]="s.label"
-                    ><ui-icon name="gear"
-                  /></a>
-                }
               </span>
             }
             @for (i of g.items; track i.path) {
@@ -314,17 +303,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
     .heading strong {
       font-size: var(--type-m);
     }
-    .group .gear {
-      justify-content: center;
-      width: 36px;
-      min-height: 36px;
-      margin-left: auto;
-      padding: 0;
-      color: var(--text-2);
-    }
-    .group .gear.on {
-      color: var(--accent);
-    }
     .group a {
       display: flex;
       align-items: center;
@@ -513,13 +491,16 @@ export class Shell {
   protected readonly pillar = computed(() => pillarOf(this.url()));
   protected readonly nav = computed(() =>
     NAV.filter((g) => this.features.on(g.feature))
-      .map((g) => ({ ...g, items: g.items.filter((i) => this.features.on(i.feature)) }))
+      .map((g) => ({
+        ...g,
+        items: g.items.filter((i) => this.features.on(i.feature) && this.features.uses(i.method)),
+      }))
       .filter((g) => g.items.length),
   );
   protected readonly all = computed(() => this.nav().flatMap((g) => g.items));
   protected readonly screens = computed(() => [
     ...this.all(),
-    ...this.nav().flatMap((g): NavItem[] => (g.settings ? [g.settings] : [])),
+    ...ASIDE.filter((i) => this.features.on(i.feature)),
     ACCOUNT,
     FEEDBACK,
   ]);
@@ -563,7 +544,7 @@ export class Shell {
     this.features.proposals().filter((f) => f.id !== this.offHere()?.id),
   );
   protected readonly switchError = signal('');
-  protected readonly current = computed(() => currentOf(this.url(), this.screens()));
+  protected readonly current = computed(() => currentOf(this.url(), [...this.all(), ACCOUNT, FEEDBACK]));
   /** Picks of the open screen, for the entries that show the same accounts. */
   protected picksFor(i: NavItem): Params | null {
     const here = this.all().find((x) => x.path === this.current());

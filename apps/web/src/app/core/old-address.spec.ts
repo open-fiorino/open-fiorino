@@ -11,6 +11,9 @@ describe('currentAddress', () => {
     expect(currentAddress(['inwestycje', 'sklad'], { konto: '3' })).toBe(
       '/investments/assets?view=mix&account=3',
     );
+    expect(currentAddress(['ustawienia', 'oszczedzanie'], { metoda: '503020' })).toBe(
+      '/savings?method=503020',
+    );
     expect(currentAddress(['skarbonki'], {})).toBe('/savings/jars');
     expect(currentAddress(['zaproszenie', 'a/b'], {})).toBe('/invite/a%2Fb');
   });

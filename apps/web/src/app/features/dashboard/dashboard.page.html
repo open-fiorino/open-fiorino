@@ -100,9 +100,7 @@
           <ui-pill>{{ n }}</ui-pill>
         }
         @if (canWrite()) {
-          <a uiButton="link" [small]="true" routerLink="/settings/savings">{{
-            'common.change' | transloco
-          }}</a>
+          <a uiButton="link" [small]="true" routerLink="/savings">{{ 'common.change' | transloco }}</a>
         }
       </p>
     }

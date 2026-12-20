@@ -1,6 +1,6 @@
 # Saving methods
 
-The settings of the saving pillar (`/settings/savings`). A home has one budget method and any add-ons.
+The screen `/savings`, outside the menu: it opens from the settings of Envelopes and 50/30/20, from Jars and from the main Settings. The menu shows the method in use, and Jars when they are on; the others open by their address and offer to switch on. A home has one budget method and any add-ons.
 
 ## Budget method and add-ons
 

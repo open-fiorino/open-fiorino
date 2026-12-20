@@ -172,7 +172,7 @@ export class BudgetOverviewPage {
   });
 
   private readonly bills = get<Overview>(() =>
-    this.features.on('loans') && this.store.month() === thisMonth() ? { url: 'bills' } : undefined,
+    this.store.month() === thisMonth() ? { url: 'bills' } : undefined,
   );
   protected readonly coming = computed(() => {
     const d = this.bills.hasValue() ? this.bills.value() : undefined;

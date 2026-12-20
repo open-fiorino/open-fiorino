@@ -6,11 +6,11 @@ import { Button, Card, Check, Icon, Notice } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
-/** The accent and the settings of each pillar. */
-const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: string }>> = {
-  saving: { accent: 'saving', settings: '/settings/savings', of: tr('settings.ofSaving') },
-  investing: { accent: 'investing', settings: '/settings/investing', of: tr('settings.ofInvesting') },
-  loans: { accent: 'debts', settings: '/settings/debts', of: tr('settings.ofDebts') },
+/** The accent of each pillar. */
+const ACCENT: Partial<Record<FeatureId, string>> = {
+  saving: 'saving',
+  investing: 'investing',
+  loans: 'debts',
 };
 
 /** Switches the pillars and all add-ons; an add-on of one pillar shows while the pillar is on. */
@@ -29,11 +29,7 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
           <section>
             <h3>{{ group.heading }}</h3>
             @for (f of group.items; track f.id + epoch()) {
-              <div
-                class="feature"
-                [attr.data-pillar]="pillar[f.id]?.accent"
-                [attr.data-testid]="'feature-' + f.id"
-              >
+              <div class="feature" [attr.data-pillar]="accent[f.id]" [attr.data-testid]="'feature-' + f.id">
                 <span class="mark" [class.off]="!l.features[f.id].on"
                   ><ui-icon [name]="f.icon" [size]="20"
                 /></span>
@@ -46,16 +42,10 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
                     (checkedChange)="toggle(f, $event)"
                   />
                 </div>
-                @if (pillar[f.id]; as p) {
-                  @if (l.features[f.id].on) {
-                    <a
-                      uiButton="secondary"
-                      [small]="true"
-                      [routerLink]="p.settings"
-                      [attr.aria-label]="'settings.settingsOf' | transloco: { of: p.of }"
-                      ><ui-icon name="gear" />{{ 'common.settings' | transloco }}</a
-                    >
-                  }
+                @if (f.id === 'saving' && l.features[f.id].on) {
+                  <a uiButton="link" [small]="true" routerLink="/savings">{{
+                    'savings.methods' | transloco
+                  }}</a>
                 }
               </div>
             }
@@ -108,6 +98,16 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
       min-width: 0;
     }
     @media (max-width: 760px) {
+      .feature {
+        flex-wrap: wrap;
+        gap: 0 14px;
+      }
+      .body {
+        flex-basis: 100%;
+      }
+      .feature > a {
+        margin-left: 30px;
+      }
       .mark {
         display: none;
       }
@@ -116,7 +116,7 @@ const PILLAR: Partial<Record<FeatureId, { accent: string; settings: string; of: 
 })
 export class FeaturesCard {
   protected readonly features = inject(Features);
-  protected readonly pillar = PILLAR;
+  protected readonly accent = ACCENT;
   protected readonly groups = computed(() => [
     { heading: tr('settings.pillars'), items: PILLARS },
     {

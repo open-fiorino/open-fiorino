@@ -32,7 +32,7 @@ test('switch to 50/30/20 and back, envelopes come back unchanged @phone', async 
   const before = await envelopes(page);
   expect(before.envelopes.length).toBeGreaterThan(0);
 
-  await page.goto('/settings/savings?method=503020');
+  await page.goto('/savings?method=503020');
   await expect(page.getByTestId('preview')).toBeVisible();
   await page.getByTestId('preview').getByRole('button', { name: 'Włącz', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Tak, włącz 50/30/20' }).click();
@@ -44,7 +44,7 @@ test('switch to 50/30/20 and back, envelopes come back unchanged @phone', async 
   await noSidewaysScroll(page);
   expect((await dashboard(page)).methods.budget).toBe('503020');
 
-  await page.goto('/settings/savings?method=envelopes');
+  await page.goto('/savings?method=envelopes');
   await page.getByTestId('preview').getByRole('button', { name: 'Włącz', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Tak, włącz Koperty' }).click();
   await expect(page.getByLabel('Teraz włączone')).toContainText('Budżet: Koperty');
@@ -137,7 +137,7 @@ test('undo after a method change keeps the ticked weeks of the 52-week challenge
     expect((await page.request.post('/api/savings/week52', { data: { week, done: true } })).ok()).toBe(true);
   }
 
-  await page.goto('/settings/savings?method=jars');
+  await page.goto('/savings?method=jars');
   await page.getByRole('button', { name: 'Włącz dodatek' }).click();
   await page.getByRole('button', { name: 'Cofnij' }).click();
   await expect(page.getByText('Przywrócono poprzednie ustawienia.')).toBeVisible();

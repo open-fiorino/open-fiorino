@@ -1,4 +1,4 @@
-import type { FeatureId } from '../core/features';
+import type { FeatureId, Method } from '../core/features';
 import type { IconName } from '../ui';
 import { tr } from '../core/i18n';
 
@@ -8,6 +8,8 @@ export interface NavItem {
   icon: IconName;
   /** The pillar or add-on the screen belongs to; without one it is always in the menu. */
   feature?: FeatureId;
+  /** A saving method the screen belongs to: in the menu only while the household uses it. */
+  method?: Method;
   /** Views of the screen, switched in its header; the menu says nothing about them. */
   views?: { path: string; label: string }[];
   /** Query parameters kept while moving between its views, and between entries with the same list. */
@@ -48,12 +50,11 @@ export type Pillar = 'saving' | 'investing' | 'debts';
 
 export interface NavGroup {
   items: NavItem[];
-  /** One of the three pillars: its accent, the feature that switches the whole group and its settings. */
+  /** One of the three pillars: its accent and the feature that switches the whole group. */
   heading?: string;
   icon?: IconName;
   pillar?: Pillar;
   feature?: FeatureId;
-  settings?: NavItem;
   /** Address of screens that are not in the menu but belong here. */
   also?: string;
 }
@@ -73,7 +74,6 @@ export const NAV: NavGroup[] = [
     pillar: 'saving',
     feature: 'saving',
     also: '/savings',
-    settings: { path: '/settings/savings', label: tr('common.savingSettings'), icon: 'settings' },
     items: [
       {
         path: '/budget',
@@ -83,7 +83,14 @@ export const NAV: NavGroup[] = [
         views: BUDGET_VIEWS,
         keep: ['month'],
       },
-      { path: '/envelopes', label: tr('common.envelopes'), icon: 'envelope', feature: 'saving' },
+      {
+        path: '/envelopes',
+        label: tr('common.envelopes'),
+        icon: 'envelope',
+        feature: 'saving',
+        method: 'envelopes',
+      },
+      { path: '/savings/50-30-20', label: '50/30/20', icon: 'scale', feature: 'saving', method: '503020' },
       {
         path: '/transactions',
         label: tr('common.transactions'),
@@ -91,7 +98,14 @@ export const NAV: NavGroup[] = [
         feature: 'saving',
         views: TRANSACTION_VIEWS,
       },
-      { path: '/savings/jars', label: tr('common.jars'), icon: 'jar', feature: 'saving' },
+      {
+        path: '/bills',
+        label: tr('bills.heading'),
+        icon: 'receipt',
+        feature: 'saving',
+        views: BILL_VIEWS,
+      },
+      { path: '/savings/jars', label: tr('common.jars'), icon: 'jar', feature: 'saving', method: 'jars' },
     ],
   },
   {
@@ -99,7 +113,6 @@ export const NAV: NavGroup[] = [
     icon: 'chart',
     pillar: 'investing',
     feature: 'investing',
-    settings: { path: '/settings/investing', label: tr('common.investingSettings'), icon: 'settings' },
     items: [
       ...INVESTMENTS.map((i) => ({
         ...i,
@@ -115,16 +128,8 @@ export const NAV: NavGroup[] = [
     icon: 'home',
     pillar: 'debts',
     feature: 'loans',
-    settings: { path: '/settings/debts', label: tr('common.debtSettings'), icon: 'settings' },
     items: [
       { path: '/loans', label: tr('common.loans'), icon: 'home', feature: 'loans', views: LOAN_VIEWS },
-      {
-        path: '/bills',
-        label: tr('bills.heading'),
-        icon: 'receipt',
-        feature: 'loans',
-        views: BILL_VIEWS,
-      },
       { path: '/businesses', label: tr('shell.businesses'), icon: 'briefcase', feature: 'business' },
     ],
   },
@@ -145,6 +150,12 @@ export const ACCOUNT: NavItem = {
 };
 export const FEEDBACK: NavItem = { path: '/feedback', label: tr('common.feedback'), icon: 'help' };
 
+/** Screens set up rarely: outside the menu, opened from the settings of a screen, and found by the search. */
+export const ASIDE: NavItem[] = [
+  { path: '/savings', label: tr('savings.methods'), icon: 'scale', feature: 'saving' },
+  { path: '/transactions/rules', label: tr('common.categoriesAndRules'), icon: 'filter', feature: 'saving' },
+];
+
 export const at = (url: string, path: string) => {
   const here = url.split(/[?#]/)[0] ?? '';
   return here === path || here.startsWith(`${path}/`);
@@ -161,8 +172,7 @@ export function currentOf(url: string, items: NavItem[]): string | null {
 }
 
 export const groupOf = (url: string) =>
-  NAV.find((g) => (g.settings && at(url, g.settings.path)) || (g.also && at(url, g.also))) ??
-  NAV.find((g) => g.items.some((i) => at(url, i.path)));
+  NAV.find((g) => g.also && at(url, g.also)) ?? NAV.find((g) => g.items.some((i) => at(url, i.path)));
 
 /** The accent of the screen at `url`. */
 export const pillarOf = (url: string) => groupOf(url)?.pillar ?? null;

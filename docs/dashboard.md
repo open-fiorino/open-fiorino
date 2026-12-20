@@ -4,8 +4,8 @@ The first screen after signing in (`/dashboard`). It answers three questions: ho
 
 ## Pillars, add-ons and layout
 
-- Pillars: saving, investing, debts (loans, bills, businesses). Add-ons: reports, taxes, businesses, Ask Bilans. Everyone picks their own, at the start and in Settings. Dashboard, Import, Household, Settings and Feedback are always there.
-- The menu has a part for each pillar (`NAV` in `shell/nav.ts`) with its settings behind a gear (`/settings/savings`, `/settings/investing`, `/settings/debts`). It has two levels: a pillar and its screens. Views of a screen (`views`, at most four) are switched in its header, and the menu says nothing about them. An add-on with the field `pillar` is turned on there and disappears with the pillar. A pillar gives its screens a colour (`data-pillar`).
+- Pillars: saving (with payments), investing, debts (loans, businesses). Add-ons: reports, taxes, businesses, Ask Bilans. Everyone picks their own, at the start and in Settings. Dashboard, Import, Household, Settings and Feedback are always there.
+- The menu has a part for each pillar (`NAV` in `shell/nav.ts`) without settings of its own: reminders are switched on the screen they are about, saving methods at `/savings`, brokerage accounts at `/investments/accounts`, add-ons in the main Settings. It has two levels: a pillar and its screens. Views of a screen (`views`, at most four) are switched in its header, and the menu says nothing about them. An add-on with the field `pillar` disappears with the pillar. An entry with the field `method` shows only while the household uses that saving method: Envelopes or 50/30/20, and Jars when they are on. A pillar gives its screens a colour (`data-pillar`).
 - One description in `core/features.ts` (name, sentence, icon) serves the start, Settings, the menu (`feature` in `nav.ts`) and the dashboard (`CARDS` in `dashboard/model.ts`).
 - Turning one off removes nothing. A screen of a pillar that is off opens at its address and offers to turn it on.
 - When a pillar or add-on that is off gets new data, every screen offers "Turn on" or "Not now", which waits for the next data.

@@ -20,6 +20,7 @@ import { date } from '../common/zod.js';
 import { Db } from '../db/db.service.js';
 import { addMonths } from '../envelopes/engine.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
+import { LayoutService } from '../layout/layout.service.js';
 import { LoansService } from '../loans/loans.service.js';
 import {
   assign,
@@ -98,6 +99,7 @@ export class BillsService {
     private readonly loans: LoansService,
     private readonly envelopes: EnvelopesService,
     private readonly bank: BankService,
+    private readonly layout: LayoutService,
   ) {}
 
   /**
@@ -216,7 +218,9 @@ export class BillsService {
         });
       }
     }
-    for (const i of installments) {
+    // Installments stand in the calendar while the person has debts on; matched ones never look like a bill.
+    const debts = (await this.layout.get(m)).features.loans.on;
+    for (const i of debts ? installments : []) {
       if (i.date < from || i.txId !== null) continue;
       events.push({
         date: i.date,

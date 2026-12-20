@@ -89,9 +89,13 @@ export interface DashboardLayout {
   hidden: string[];
 }
 
+/** An entry of the menu that depends on the saving method of the household. */
+export type Method = 'envelopes' | '503020' | 'jars';
+
 export interface Layout {
   features: Record<FeatureId, FeatureState>;
   dashboard: DashboardLayout | null;
+  saving: { budget: 'envelopes' | '503020'; jars: boolean };
 }
 
 /** The signed-in person's pillars, add-ons and dashboard layout, shared by the whole app. */
@@ -106,6 +110,12 @@ export class Features {
   /** Whether a screen or card of a feature shows; things without a feature always do. */
   on(id: FeatureId | undefined): boolean {
     return !id || !!this.layout()?.features[id]?.on;
+  }
+
+  /** Whether the household uses a method; anything without one always shows. */
+  uses(method: Method | undefined): boolean {
+    const saving = this.layout()?.saving;
+    return !method || !saving || (method === 'jars' ? saving.jars : saving.budget === method);
   }
 
   async load(): Promise<void> {

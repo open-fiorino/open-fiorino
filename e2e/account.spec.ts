@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import { mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
+import { headerAction, mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
 
 const PASSWORD = 'correct-horse';
 const FILE = xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]);
@@ -69,8 +69,9 @@ test('settings change the name and the household', async ({ page }) => {
 test('a new category is on the screen of categories and at once in the transactions', async ({ page }) => {
   await signUp(page);
   await uploadBank(page.request, mbankFile([['2024-02-01', 'Karma', 'Sklep', -20]]));
-  await page.goto('/settings/savings');
-  await page.getByRole('main').getByRole('link', { name: 'Kategorie i reguły' }).click();
+  await page.goto('/transactions');
+  await (await headerAction(page, 'Ustawienia')).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Kategorie i reguły' }).click();
   await expect(page.getByRole('heading', { name: 'Kategorie i reguły', level: 1 })).toBeVisible();
   await page.getByLabel('Nowa kategoria').fill('Zwierzęta');
   await page.getByRole('button', { name: 'Dodaj kategorię' }).click();

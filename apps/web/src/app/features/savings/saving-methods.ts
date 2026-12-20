@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
+import { Features } from '../../core/features';
 import { urlState } from '../../core/url-state';
 import {
   Actions,
@@ -79,6 +80,7 @@ const IDS = METHODS.map((m) => m.id) as string[];
 })
 export class SavingMethods {
   private readonly api = inject(Api);
+  private readonly features = inject(Features);
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly day = today();
   protected readonly data = get<Overview>(() => ({ url: 'savings', query: { day: this.day } }));
@@ -201,6 +203,7 @@ export class SavingMethods {
       this.previous.set(null);
       this.message.set(tr('savings.previousRestored'));
       this.data.reload();
+      void this.features.load();
     }
   }
 
@@ -223,6 +226,7 @@ export class SavingMethods {
     this.previous.set(before);
     this.message.set(message);
     this.data.reload();
+    void this.features.load();
     return true;
   }
 }

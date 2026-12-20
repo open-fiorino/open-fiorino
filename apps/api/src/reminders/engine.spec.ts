@@ -93,7 +93,7 @@ describe('paymentReminders', () => {
         text: 'Płatność Prąd: 120,50 zł, 24 grudnia',
         from: '2026-12-21',
         until: '2026-12-24',
-        feature: 'loans',
+        feature: 'saving',
         link: '/bills',
       }),
       expect.objectContaining({

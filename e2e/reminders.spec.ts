@@ -88,27 +88,14 @@ test('reminders made from data come on their days and each kind can be switched 
   expect((await due(page, '2027-04-20')).map((r) => r.kind)).toEqual(['pit']);
 });
 
-test('each pillar has its own reminder options, kept after a reload', async ({ page }) => {
-  await signUp(page);
-  const options = page.getByRole('group', { name: 'Przypominaj, gdy' });
-  await page.goto('/settings/savings');
-  await expect(options.getByRole('checkbox')).toHaveCount(2);
-  await page.goto('/settings/debts');
-  await options.getByLabel(/zbliża się rata kredytu/).uncheck();
-  await expect(page.getByText('Nie przypomnimy, gdy zbliża się rata kredytu.')).toBeVisible();
-  await page.reload();
-  await expect(options.getByLabel(/zbliża się rata kredytu/)).not.toBeChecked();
-  await expect(options.getByLabel(/zbliża się stała płatność/)).toBeChecked();
-});
-
 /** Screens with a settings button, the reminders behind it and the larger settings it leads to. */
 const SCREENS: { path: string; kinds: Record<string, RegExp>; link?: [string, RegExp] }[] = [
   {
     path: '/envelopes',
     kinds: { envelope: /koperta przekroczy plan/ },
-    link: ['Metody oszczędzania', /\/settings\/savings$/],
+    link: ['Metody oszczędzania', /\/savings$/],
   },
-  { path: '/savings/50-30-20', kinds: {}, link: ['Metody oszczędzania', /\/settings\/savings$/] },
+  { path: '/savings/50-30-20', kinds: {}, link: ['Metody oszczędzania', /\/savings$/] },
   {
     path: '/transactions',
     kinds: { statement: /wyciąg z konta jest stary/ },
@@ -167,11 +154,11 @@ test('each screen has its own reminders behind one button, also for a person who
       }
     }
     expect(seen).toHaveLength(7);
-    // The old place shows the same choice.
-    await p.goto('/settings/debts');
-    const old = p.getByRole('group', { name: 'Przypominaj, gdy' });
-    await expect(old.getByRole('checkbox')).toHaveCount(3);
-    await expect(old.locator('input:checked')).toHaveCount(0);
+    // The choice stays after a reload.
+    await p.goto('/loans');
+    await (await headerAction(p, 'Ustawienia')).click();
+    await expect(p.getByRole('dialog').getByRole('checkbox')).toHaveCount(2);
+    await expect(p.getByRole('dialog').locator('input:checked')).toHaveCount(0);
   }
   await viewer.close();
 });
@@ -201,6 +188,8 @@ test('a switched off pillar gives no reminders', async ({ page }) => {
   await page.request.patch('/api/layout/features', { data: { investing: false } });
   expect(await kinds()).toEqual(['own', 'payment']);
   await page.request.patch('/api/layout/features', { data: { investing: true, loans: false } });
+  expect(await kinds()).toEqual(['ike', 'own', 'payment']);
+  await page.request.patch('/api/layout/features', { data: { loans: true, saving: false } });
   expect(await kinds()).toEqual(['ike', 'own']);
 
   await at(page, '2026-12-21');

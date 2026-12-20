@@ -26,6 +26,15 @@
     [links]="['methods']"
   />
 
+  @if (!features.uses('envelopes')) {
+    <ui-notice
+      kind="info"
+      [action]="canWrite() ? ('envelopes.turnOn' | transloco) : ''"
+      [busy]="switching()"
+      (act)="turnOn()"
+      >{{ 'envelopes.notInUse' | transloco }}</ui-notice
+    >
+  }
   @if (message()) {
     <ui-notice
       kind="success"

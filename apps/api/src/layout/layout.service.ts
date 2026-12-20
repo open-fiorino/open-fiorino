@@ -29,8 +29,8 @@ export class LayoutService {
   ) {}
 
   async get(m: Member) {
-    const [row, counts] = await Promise.all([this.row(m), this.counts(m)]);
-    return { features: resolve(row.features, counts, row.fromData), dashboard: row.dashboard };
+    const [row, counts, saving] = await Promise.all([this.row(m), this.counts(m), this.saving(m)]);
+    return { features: resolve(row.features, counts, row.fromData), dashboard: row.dashboard, saving };
   }
 
   async setFeatures(m: Member, patch: Partial<Record<FeatureId, boolean>>) {
@@ -38,19 +38,29 @@ export class LayoutService {
     const next = choose(row.features, counts, patch, row.fromData);
     if (!next) throw new BadRequestException(problem('layout.keepOnePillar'));
     await this.save(m, 'features', next);
-    return { features: resolve(next, counts, row.fromData), dashboard: row.dashboard };
+    return this.get(m);
   }
 
   async later(m: Member, id: FeatureId) {
     const [row, counts] = await Promise.all([this.row(m), this.counts(m)]);
     const next = later(row.features, counts, id);
     await this.save(m, 'features', next);
-    return { features: resolve(next, counts, row.fromData), dashboard: row.dashboard };
+    return this.get(m);
   }
 
   async setDashboard(m: Member, dashboard: Dashboard | null) {
     await this.save(m, 'dashboard', dashboard);
     return this.get(m);
+  }
+
+  /** What of the saving methods has an entry in the menu: the budget in use, and jars when they are on. */
+  private async saving(m: Member): Promise<{ budget: 'envelopes' | '503020'; jars: boolean }> {
+    return (
+      (await this.db.one<{ budget: 'envelopes' | '503020'; jars: boolean }>(
+        'SELECT budget, jars FROM saving_methods WHERE household_id = $1',
+        [m.householdId],
+      )) ?? { budget: 'envelopes', jars: false }
+    );
   }
 
   private async row(m: Member): Promise<Row> {
@@ -78,12 +88,12 @@ export class LayoutService {
          cardinality($2::bigint[])
            + (SELECT count(*) FROM bank_tx WHERE account_id = ANY($3::bigint[]))
            + (SELECT count(*) FROM envelopes e WHERE household_id = $1 AND ${seesPersonal('e.user_id', m)})
-           + (SELECT count(*) FROM jars j WHERE household_id = $1 AND ${seesPersonal('j.user_id', m)}) AS saving,
+           + (SELECT count(*) FROM jars j WHERE household_id = $1 AND ${seesPersonal('j.user_id', m)})
+           + (SELECT count(*) FROM bills b WHERE household_id = $1 AND status = 'active' AND NOT ${originHidden('b', '$8')}
+                AND (account_id IS NULL AND ${seesHomeBills(m)} OR account_id = ANY($3::bigint[]))) AS saving,
          cardinality($4::bigint[])
            + (SELECT count(*) FROM broker_ops WHERE account_id = ANY($5::bigint[])) AS investing,
-         cardinality($6::bigint[]) + cardinality($7::bigint[])
-           + (SELECT count(*) FROM bills b WHERE household_id = $1 AND status = 'active' AND NOT ${originHidden('b', '$8')}
-                AND (account_id IS NULL AND ${seesHomeBills(m)} OR account_id = ANY($3::bigint[]))) AS loans,
+         cardinality($6::bigint[]) + cardinality($7::bigint[]) AS loans,
          cardinality($7::bigint[]) AS business,
          (SELECT count(*) FROM tax_years WHERE user_id = $8)
            + (SELECT count(*) FROM tax_losses WHERE user_id = $8) AS tax,

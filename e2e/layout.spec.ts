@@ -8,7 +8,7 @@ async function menu(page: Page): Promise<string[]> {
   if (await side.isVisible())
     return (await side.locator('.group').getByRole('link').allInnerTexts()).filter(Boolean);
   const bar = page.getByRole('navigation', { name: 'Nawigacja' });
-  const links = page.getByRole('dialog').locator('a:not([href^="/settings/"])');
+  const links = page.getByRole('dialog').locator('a:not([href="/settings/account"])');
   const names = ['Pulpit'];
   // A second tap on the open dashboard lists the screens of every pillar.
   for (const open of [
@@ -158,40 +158,85 @@ test('settings switch pillars and add-ons and keep one pillar on', async ({ page
   await expect(nav.getByRole('link', { name: 'Transakcje' })).toHaveCount(0);
 });
 
-test('each pillar has its settings behind the gear beside its name @phone', async ({ page }) => {
+test('old settings of the pillars lead to the screens that hold them now, and the menu has no gears @phone', async ({
+  page,
+}) => {
   await signUp(page);
-  await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  const open = async (name: string) => {
-    const bar = page.getByRole('navigation', { name: 'Nawigacja', exact: true });
-    const phone = await bar.isVisible();
-    if (phone) {
-      const home = bar.getByRole('link', { name: 'Pulpit' });
-      if ((await home.getAttribute('aria-current')) === null) await home.click();
-      await expect(home).toHaveAttribute('aria-current', 'true');
-      await home.click();
-    }
-    const menu = phone
-      ? page.getByRole('dialog')
-      : page.getByRole('navigation', { name: 'Główna nawigacja' });
-    await menu.getByRole('link', { name, exact: true }).click();
-    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
-  };
-  await open('Ustawienia Oszczędzania');
-  await expect(page.getByRole('heading', { name: 'Metody oszczędzania' })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('link', { name: 'Kategorie i reguły' })).toBeVisible();
+  for (const [old, now] of [
+    ['/settings/savings?method=503020', '/savings?method=503020'],
+    ['/settings/investing', '/investments/accounts'],
+    ['/settings/debts', '/loans'],
+  ]) {
+    await page.goto(old!);
+    await expect(page).toHaveURL((u) => u.pathname + u.search === now);
+  }
+  const phone = page.viewportSize()!.width < 960;
+  const settings = page.locator('app-shell a[href^="/settings"]').filter({ visible: true });
+  await expect
+    .poll(async () =>
+      [...new Set(await settings.evaluateAll((all) => all.map((a) => a.getAttribute('href'))))].sort(),
+    )
+    .toEqual(phone ? [] : ['/settings', '/settings/account']);
+  await page.goto('/settings');
+  await page.getByRole('main').getByRole('link', { name: 'Metody oszczędzania' }).click();
+  await expect(page).toHaveURL(/\/savings$/);
+  await expect(page.getByRole('heading', { name: 'Metody oszczędzania', level: 1 })).toBeVisible();
+});
 
-  await open('Ustawienia Inwestowania');
-  await expect(page.getByRole('main').getByRole('link', { name: 'Konta i limity' })).toBeVisible();
-  await page.getByRole('checkbox', { name: /^Podatki/ }).check();
-  await expect(page.getByText('Podatki: włączone.')).toBeVisible();
-
-  await open('Ustawienia Zobowiązań');
-  await expect(page.getByRole('group', { name: 'Przypominaj, gdy' }).getByRole('checkbox')).toHaveCount(3);
-
-  // Old address of the saving methods.
+test('the menu shows the saving method in use, at once after a change', async ({ page }) => {
+  await signUp(page);
   await page.goto('/savings?method=503020');
-  await expect(page).toHaveURL(/\/settings\/savings\?method=503020/);
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await expect(nav.getByRole('link', { name: 'Koperty' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Skarbonki' })).toHaveCount(0);
+  await page.getByTestId('preview').getByRole('button', { name: 'Włącz', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Tak, włącz 50/30/20' }).click();
+  await expect(nav.getByRole('link', { name: '50/30/20' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Koperty' })).toHaveCount(0);
+
+  // Its own address still opens the method switched off and offers to switch it on.
+  await page.goto('/envelopes');
+  await expect(page.getByText(/^Budżet prowadzi teraz 50\/30\/20/)).toBeVisible();
+  await page.getByRole('button', { name: 'Włącz koperty' }).click();
+  await expect(nav.getByRole('link', { name: 'Koperty' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: '50/30/20' })).toHaveCount(0);
+  await expect(page.getByText(/^Budżet prowadzi teraz/)).toHaveCount(0);
+
+  await page.goto('/savings/jars');
+  await page.getByRole('button', { name: 'Włącz dodatek' }).click();
+  await expect(nav.getByRole('link', { name: 'Skarbonki' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('payments work with debts off, without installments, and offer saving when it is off', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.request.post('/api/loans', {
+    data: { name: 'Auto', amount: 40000, firstDue: '2025-01-05', months: 60, rate: 9, kind: 'equal' },
+  });
+  await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
+  const soon = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+  await page.request.post('/api/bills', {
+    data: { name: 'Prąd', amount: 120.5, cycle: 'monthly', anchor: soon, accountId: null },
+  });
+  const kinds = async () =>
+    (await (await page.request.get('/api/bills')).json()).events.map((e: { kind: string }) => e.kind).sort();
+  expect(await kinds()).toEqual(['loan', 'payment']);
+  await page.request.patch('/api/layout/features', { data: { loans: false } });
+  expect(await kinds()).toEqual(['payment']);
+  await page.goto('/bills');
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await expect(nav.locator('[aria-current=page]')).toHaveText('Płatności');
+  await expect(page.locator('app-event-list').first()).toContainText('Prąd');
+  await expect(page.getByTestId('feature-off')).toHaveCount(0);
+  await page.goto('/budget');
+  await expect(page.getByRole('heading', { name: 'Najbliższe płatności' })).toBeVisible();
+
+  await page.request.patch('/api/layout/features', { data: { loans: true, saving: false } });
+  await page.goto('/bills');
+  await expect(
+    page.getByTestId('feature-off').getByRole('button', { name: 'Włącz Oszczędzanie' }),
+  ).toBeVisible();
 });
 
 test('a switched off pillar takes its screens and add-ons out of the menu', async ({ page }) => {
@@ -203,11 +248,12 @@ test('a switched off pillar takes its screens and add-ons out of the menu', asyn
   await page.request.patch('/api/layout/features', { data: { loans: false } });
   await page.reload();
   await expect(nav.getByRole('link', { name: 'Transakcje' })).toBeVisible();
-  for (const name of ['Kredyty', 'Płatności', 'Firmy'])
+  await expect(nav.getByRole('link', { name: 'Płatności' })).toBeVisible();
+  for (const name of ['Kredyty', 'Firmy'])
     await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
 
-  await page.request.post('/api/bills', {
-    data: { name: 'Prąd', amount: 120.5, cycle: 'monthly', anchor: '2026-12-23', accountId: null },
+  await page.request.post('/api/loans', {
+    data: { name: 'Auto', amount: 40000, firstDue: '2025-01-05', months: 60, rate: 9, kind: 'equal' },
   });
   await page.goto('/dashboard');
   await expect(page.getByTestId('feature-proposal')).toContainText('„Zobowiązania”');
@@ -280,7 +326,7 @@ test('the menu has the same entries on every screen, and views are switched on t
   );
   await page.goto('/dashboard');
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  await expect(nav.getByRole('link', { name: 'Skarbonki' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Domownicy' })).toBeVisible();
   const entries = () => nav.locator('.group').getByRole('link').allInnerTexts();
   const all = await entries();
   for (const [url, open] of [

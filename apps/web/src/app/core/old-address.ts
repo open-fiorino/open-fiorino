@@ -82,6 +82,9 @@ const VALUES: Record<string, string> = {
 /** Screens joined with another since. */
 const GONE: Record<string, string> = {
   '/bills/balance': '/bills',
+  '/settings/savings': '/savings',
+  '/settings/investing': '/investments/accounts',
+  '/settings/debts': '/loans',
   '/budget/flow': '/budget',
   '/investments/mix': '/investments/assets?view=mix',
 };

@@ -234,3 +234,6 @@ export function labelsThatFit(count: number, column: number, label: number, gap 
   if (count) out.add(last);
   return out;
 }
+
+/** Nothing to draw: every value is zero or not there. */
+export const allZero = (values: (number | null | undefined)[]): boolean => values.every((v) => !v);

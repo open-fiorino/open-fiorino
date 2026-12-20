@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { money, short } from '../format';
 import { Readout, type ReadoutData } from './readout';
-import { barDomain, labelsThatFit } from './geometry';
+import { allZero, barDomain, labelsThatFit } from './geometry';
 import { tr } from '../../core/i18n';
 
 export interface Segment {
@@ -52,7 +52,8 @@ const LETTER = 8;
 
 /**
  * Bars that start at zero, in columns of equal width. Pointer, touch and arrow keys move the readout.
- * Give `part` to draw an outlined whole with a dark part inside; name both with `valueName` and `partName`.
+ * When every value is zero or missing,
+ * a sentence stands in place of the chart and its legend. Give `part` to draw an outlined whole with a dark part inside; name both with `valueName` and `partName`.
  * Give `previous` to draw a muted bar before each one, e.g. the year before.
  * Give `stack` to draw the parts of each bar one on another; the readout lists them and the sum.
  */
@@ -63,98 +64,103 @@ const LETTER = 8;
   host: {
     '[class.many]': 'bars().length > 8',
     '[class.twin]': 'twin()',
+    '[class.empty]': 'blank()',
   },
   template: `
-    <div
-      class="plot"
-      role="slider"
-      tabindex="0"
-      [style.height.px]="height()"
-      [attr.aria-label]="label()"
-      aria-valuemin="0"
-      [attr.aria-valuemax]="bars().length - 1"
-      [attr.aria-valuenow]="active() ?? bars().length - 1"
-      [attr.aria-valuetext]="spoken()"
-      (keydown)="key($event)"
-      (pointerleave)="hover.set(null)"
-      (blur)="hover.set(null)"
-    >
-      <div class="area">
-        @for (t of yTicks(); track t.value) {
-          <span class="tick" [class.zero]="t.value === 0" [style.top.%]="t.top" aria-hidden="true"
-            ><span>{{ t.label }}</span></span
-          >
-        }
-        <div class="cols" aria-hidden="true">
-          @for (s of shapes(); track $index) {
-            <div
-              class="col"
-              [class.on]="active() === $index"
-              (pointerenter)="hover.set($index)"
-              (pointerdown)="hover.set($index)"
+    @if (blank()) {
+      <p class="meta">{{ emptyText() }}</p>
+    } @else {
+      <div
+        class="plot"
+        role="slider"
+        tabindex="0"
+        [style.height.px]="height()"
+        [attr.aria-label]="label()"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="bars().length - 1"
+        [attr.aria-valuenow]="active() ?? bars().length - 1"
+        [attr.aria-valuetext]="spoken()"
+        (keydown)="key($event)"
+        (pointerleave)="hover.set(null)"
+        (blur)="hover.set(null)"
+      >
+        <div class="area">
+          @for (t of yTicks(); track t.value) {
+            <span class="tick" [class.zero]="t.value === 0" [style.top.%]="t.top" aria-hidden="true"
+              ><span>{{ t.label }}</span></span
             >
-              @if (s.previous; as p) {
-                <span class="previous" [style.top.%]="p.top" [style.bottom.%]="p.bottom"></span>
-              }
-              @if (s.bar && s.stack.length) {
-                @for (g of s.stack; track $index) {
-                  <span
-                    [class]="'bar seg ' + g.tone"
-                    [class.top]="$last"
-                    [class.faded]="s.faded"
-                    [style.top.%]="g.top"
-                    [style.bottom.%]="g.bottom"
-                  ></span>
+          }
+          <div class="cols" aria-hidden="true">
+            @for (s of shapes(); track $index) {
+              <div
+                class="col"
+                [class.on]="active() === $index"
+                (pointerenter)="hover.set($index)"
+                (pointerdown)="hover.set($index)"
+              >
+                @if (s.previous; as p) {
+                  <span class="previous" [style.top.%]="p.top" [style.bottom.%]="p.bottom"></span>
                 }
-                @if (s.text) {
-                  <span class="text num" [style.bottom.%]="100 - s.bar.top">{{ s.text }}</span>
-                }
-              } @else if (s.bar; as b) {
-                <span
-                  class="bar"
-                  [class]="'bar ' + s.tone"
-                  [class.outline]="s.part"
-                  [class.pending]="s.pending"
-                  [style.top.%]="b.top"
-                  [style.bottom.%]="b.bottom"
-                ></span>
-                @if (s.part; as p) {
+                @if (s.bar && s.stack.length) {
+                  @for (g of s.stack; track $index) {
+                    <span
+                      [class]="'bar seg ' + g.tone"
+                      [class.top]="$last"
+                      [class.faded]="s.faded"
+                      [style.top.%]="g.top"
+                      [style.bottom.%]="g.bottom"
+                    ></span>
+                  }
+                  @if (s.text) {
+                    <span class="text num" [style.bottom.%]="100 - s.bar.top">{{ s.text }}</span>
+                  }
+                } @else if (s.bar; as b) {
                   <span
-                    class="part"
+                    class="bar"
+                    [class]="'bar ' + s.tone"
+                    [class.outline]="s.part"
                     [class.pending]="s.pending"
-                    [style.top.%]="p.top"
-                    [style.bottom.%]="p.bottom"
+                    [style.top.%]="b.top"
+                    [style.bottom.%]="b.bottom"
                   ></span>
+                  @if (s.part; as p) {
+                    <span
+                      class="part"
+                      [class.pending]="s.pending"
+                      [style.top.%]="p.top"
+                      [style.bottom.%]="p.bottom"
+                    ></span>
+                  }
+                  @if (s.text) {
+                    <span class="text num" [style.bottom.%]="100 - b.top">{{ s.text }}</span>
+                  }
+                } @else {
+                  <span class="none" [style.top.%]="zero()"></span>
                 }
-                @if (s.text) {
-                  <span class="text num" [style.bottom.%]="100 - b.top">{{ s.text }}</span>
-                }
-              } @else {
-                <span class="none" [style.top.%]="zero()"></span>
-              }
-            </div>
+              </div>
+            }
+          </div>
+          @if (tip(); as t) {
+            <ui-readout
+              class="tip"
+              [class.flip]="t.flip"
+              [style.left.%]="t.left"
+              [data]="t.data"
+              aria-hidden="true"
+            />
           }
         </div>
-        @if (tip(); as t) {
-          <ui-readout
-            class="tip"
-            [class.flip]="t.flip"
-            [style.left.%]="t.left"
-            [data]="t.data"
-            aria-hidden="true"
-          />
+      </div>
+      <div class="x" aria-hidden="true">
+        @for (b of bars(); track $index) {
+          <span [class.on]="active() === $index">
+            @if (labelled().has($index)) {
+              <span>{{ b.label }}</span>
+            }
+          </span>
         }
       </div>
-    </div>
-    <div class="x" aria-hidden="true">
-      @for (b of bars(); track $index) {
-        <span [class.on]="active() === $index">
-          @if (labelled().has($index)) {
-            <span>{{ b.label }}</span>
-          }
-        </span>
-      }
-    </div>
+    }
   `,
   styles: `
     :host {
@@ -349,6 +355,14 @@ export class BarChart {
   /** Name of the outlined rest above the part, e.g. "saved". */
   readonly restName = input('');
   readonly previousName = input(tr('ui.earlier'));
+
+  /** Said instead of a chart in which every value is zero or missing. */
+  readonly emptyText = input(tr('ui.nothingInChart'));
+  protected readonly blank = computed(() =>
+    allZero(
+      this.bars().flatMap((b) => [b.value, b.part, b.previous, ...(b.stack ?? []).map((g) => g.value)]),
+    ),
+  );
 
   private readonly width = signal(0);
   /** The labels under the bars that fit side by side; the others are told by the readout. */

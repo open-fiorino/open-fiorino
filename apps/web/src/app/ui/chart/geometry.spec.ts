@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allZero,
   barDomain,
   between,
   labelsThatFit,
@@ -19,6 +20,14 @@ describe('chart geometry', () => {
     ]);
     expect(r.aboveLine).toBe('M0.0 0.0L5.0 10.0');
     expect(r.belowLine).toBe('M5.0 10.0L10.0 20.0');
+  });
+
+  it('has nothing to draw only when no value differs from zero', () => {
+    expect(allZero([0, 0, 0])).toBe(true);
+    expect(allZero([null, 0, undefined])).toBe(true);
+    expect(allZero([])).toBe(true);
+    expect(allZero([0, null, 0.01])).toBe(false);
+    expect(allZero([-5, 0])).toBe(false);
   });
 
   it('makes round ticks that include zero', () => {

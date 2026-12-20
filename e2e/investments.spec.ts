@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { noSidewaysScroll, signUp, upload, xtbFile, importBrokerFile } from './helpers';
+import {
+  importBrokerFile,
+  mbankFile,
+  noSidewaysScroll,
+  signUp,
+  upload,
+  uploadBank,
+  xtbFile,
+} from './helpers';
 
 const HISTORY: Parameters<typeof xtbFile>[0] = [
   ['Deposit', null, '2020-01-02T08:00:00', 5000, 'Blik'],
@@ -388,4 +396,36 @@ test('the percentage counts money put into the next purchase once', async ({ pag
   await expect(page.getByText('+10,0% z 1 000 zł własnych pieniędzy')).toBeVisible();
   const { totals } = await (await page.request.get('/api/investments/portfolio')).json();
   expect(totals).toMatchObject({ total: 100, own: 1000, share: 0.1 });
+});
+
+test('costs of nothing and a business without income say so instead of an empty chart @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.request.post('/api/investments/operations', {
+    data: {
+      newAccount: { name: 'Konto', broker: 'other', wrapper: 'regular' },
+      items: [
+        { type: 'deposit', date: '2026-03-01', amount: 1000 },
+        { type: 'buy', date: '2026-03-02', symbol: 'CDR.PL', quantity: 1, price: 100 },
+      ],
+    },
+  });
+  await page.goto('/investments/costs');
+  await expect(page.getByText('W tym czasie nie było żadnych opłat.')).toBeVisible();
+  await expect(page.getByRole('slider')).toHaveCount(0);
+  await expect(page.locator('ui-legend')).toBeHidden();
+
+  const file = mbankFile([
+    ['2026-12-10', 'Biuro rachunkowe', 'Biuro', -250],
+    ['2026-09-10', 'Biuro rachunkowe', 'Biuro', -250],
+  ]);
+  const { accountId } = await (await uploadBank(page.request, file)).json();
+  await page.request.post('/api/businesses', {
+    data: { name: 'JDG', accountId, tax: 'linear', zus: 'full', vat: 'monthly' },
+  });
+  await page.goto('/businesses');
+  await expect(page.getByText('W tych miesiącach nie było przychodu ani wypłat do domu.')).toBeVisible();
+  await expect(page.getByRole('slider')).toHaveCount(0);
+  await noSidewaysScroll(page);
 });

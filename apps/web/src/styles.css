@@ -232,6 +232,10 @@ a:hover {
 .num {
   font-variant-numeric: tabular-nums;
 }
+/* A chart that says there is nothing yet needs no legend. */
+ui-bar-chart.empty + ui-legend {
+  display: none;
+}
 .meta {
   font-size: var(--type-m);
   color: var(--text-2);

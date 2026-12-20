@@ -89,6 +89,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
             [bars]="bars()"
             [height]="180"
             [format]="format"
+            [emptyText]="'investments.noCostsYet' | transloco"
           />
           <ui-legend [items]="legend" />
           <ui-details [label]="'common.howWeCount' | transloco">

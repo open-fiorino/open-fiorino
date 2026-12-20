@@ -1111,3 +1111,28 @@ test('an owner cannot hand the household to a person of another household', asyn
   expect((await kid.request.get('/api/household/visibility')).status()).toBe(403);
   await Promise.all([a.close(), b.close(), kid.close()]);
 });
+
+test('a file too large to read is refused at every door, and the server lives', async ({ page }) => {
+  await signUp(page);
+  const files = {
+    csv: `${';'.repeat(9)}\n`.repeat(60_000),
+    rows: 'a;b\n'.repeat(100_001),
+    html: `<html><table>${'<tr><td>1'.repeat(130_000)}`,
+    mt940: `:20:A\n${':61:2612011201D1,00NTRF\n'.repeat(100_001)}`,
+  };
+  for (const [kind, text] of Object.entries(files)) {
+    for (const url of [
+      'imports/recognise',
+      'imports/broker',
+      'bank/preview',
+      'bank/import',
+      'loans/history',
+    ]) {
+      const file = { name: `${kind}.csv`, mimeType: 'text/csv', buffer: Buffer.from(text) };
+      const r = await page.request.post(`/api/${url}`, { multipart: { file } });
+      expect(r.status(), `${kind} ${url}`).toBe(400);
+      expect((await r.json()).message).toContain('Pobierz krótszy okres');
+    }
+  }
+  expect((await page.request.get('/api/health')).ok()).toBe(true);
+});

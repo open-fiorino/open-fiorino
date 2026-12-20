@@ -1,36 +1,13 @@
+import { readCsv } from '../../imports/sheets.js';
+
 export type Sep = ';' | ',' | '\t';
 const SEPARATORS: Sep[] = [';', ',', '\t'];
 
+/** Cells of a text file without the empty ones at the ends of rows. */
 export function splitCsv(text: string, sep: Sep): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (quoted) {
-      if (ch !== '"') cell += ch;
-      else if (text[i + 1] === '"') {
-        cell += '"';
-        i++;
-      } else quoted = false;
-    } else if (ch === '"' && cell.trim() === '') {
-      quoted = true;
-      cell = '';
-    } else if (ch === sep) {
-      row.push(cell);
-      cell = '';
-    } else if (ch === '\n') {
-      row.push(cell.replace(/\r$/, ''));
-      rows.push(row);
-      row = [];
-      cell = '';
-    } else cell += ch;
-  }
-  if (cell || row.length) rows.push([...row, cell.replace(/\r$/, '')]);
-  return rows.map((r) => {
+  return readCsv(text, sep).map((r) => {
     let end = r.length;
-    while (end > 1 && r[end - 1].trim() === '') end--;
+    while (end > 1 && r[end - 1]!.trim() === '') end--;
     return r.slice(0, end);
   });
 }

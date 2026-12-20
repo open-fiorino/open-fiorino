@@ -115,52 +115,62 @@ export function readXlsx(buf: Uint8Array): Sheets {
   return out;
 }
 
-export function readCsv(text: string): Cell[][] {
-  const src = text.replace(/^﻿/, '');
+const SEPARATORS = [';', '\t', ',', '|'];
+
+/** Cells of a text file; `separator` is told by the first line unless given. */
+export function readCsv(text: string, separator?: string): string[][] {
+  const src = text.replace(/^\ufeff/, '');
   const first = src.slice(0, src.search(/\r?\n|$/));
-  const sep = [';', '\t', ',', '|'].reduce((a, b) => (first.split(b).length > first.split(a).length ? b : a));
-  const rows: Cell[][] = [];
-  let row: Cell[] = [];
+  const sep =
+    separator ?? SEPARATORS.reduce((a, b) => (first.split(b).length > first.split(a).length ? b : a));
+  const rows: string[][] = [];
+  let row: string[] = [];
+  // A cell is cut out of the text in pieces: adding character by character keeps every step in memory.
   let cell = '';
+  let from = 0;
   let quoted = false;
   /** Opened with a quote that closed before the end: some banks leave quotes inside a text as they are. */
   let loose = false;
-  const end = (s: string) => {
-    if (!loose) return s;
+  const take = (to: number) => {
+    const whole = cell + src.slice(from, to);
+    cell = '';
+    from = to + 1;
+    if (!loose) return whole;
     loose = false;
-    const text = s.trimEnd();
-    return text.endsWith('"') ? text.slice(0, -1) : `"${s}`;
+    const trimmed = whole.trimEnd();
+    return trimmed.endsWith('"') ? trimmed.slice(0, -1) : `"${whole}`;
   };
-  const endsHere = (i: number) =>
-    /^[^\S\n]*(\n|$)/.test(src.slice(i, i + 50)) ||
-    src.slice(i, i + 50).trimStart()[0] === sep ||
-    src[i] === sep;
+  const endsHere = (at: number) => {
+    let i = at;
+    while (src[i] === ' ' || src[i] === '\r') i++;
+    return i >= src.length || src[i] === '\n' || src[i] === sep;
+  };
   for (let i = 0; i < src.length; i++) {
-    const ch = src[i];
+    const ch = src[i]!;
     if (quoted) {
-      if (ch !== '"') cell += ch;
-      else if (src[i + 1] === '"') {
-        cell += '"';
-        i++;
-      } else {
+      if (ch !== '"') continue;
+      const doubled = src[i + 1] === '"';
+      cell += src.slice(from, doubled ? i + 1 : i);
+      from = i + (doubled ? 2 : 1);
+      if (doubled) i++;
+      else {
         quoted = false;
         if (!endsHere(i + 1)) {
           cell += '"';
           loose = true;
         }
       }
-    } else if (ch === '"' && cell === '') quoted = true;
-    else if (ch === sep) {
-      row.push(end(cell));
-      cell = '';
-    } else if (ch === '\n') {
-      row.push(end(cell.replace(/\r$/, '')));
+    } else if (ch === '"' && !cell && !src.slice(from, i).trim()) {
+      quoted = true;
+      from = i + 1;
+    } else if (ch === sep) row.push(take(i));
+    else if (ch === '\n') {
+      row.push(take(i).replace(/\r$/, ''));
       rows.push(row);
       row = [];
-      cell = '';
-    } else cell += ch;
+    }
   }
-  if (cell || row.length) rows.push([...row, end(cell)]);
+  if (cell || from < src.length || row.length) rows.push([...row, take(src.length)]);
   return rows;
 }
 

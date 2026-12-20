@@ -117,6 +117,7 @@
   "common.atMost": "Najwięcej {{maximum}}",
   "common.dateFormat": "Podaj datę jako RRRR-MM-DD",
   "common.dayFormat": "Podaj dzień jako RRRR-MM-DD",
+  "common.fileTooLarge": "Ten plik ma za dużo wierszy lub kolumn. Pobierz krótszy okres i wgraj plik w częściach.",
   "common.fillIn": "Uzupełnij to pole",
   "common.giveAmount": "Podaj kwotę",
   "common.giveDate": "Podaj datę",

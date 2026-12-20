@@ -35,6 +35,7 @@ import { CONFIRMATIONS } from '../imports/adapters/index.js';
 import { readPdf } from './pdf.js';
 import { Secrets } from './secrets.js';
 import { addDays, today } from '../common/dates.js';
+import { checkFile } from '../common/file-limits.js';
 import { logLine } from '../common/log.js';
 import { problem, tr } from '../i18n/texts.js';
 
@@ -463,6 +464,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
         if (r.needs) throw new BadRequestException(r.message);
         return saved(r);
       };
+      if (f.kind !== 'pdf') checkFile(file.data);
       if (f.kind === 'xlsx') return await brokerFile();
       if (f.kind === 'mt940') return saved(await this.bank.import(m, file, {}));
       if (f.kind === 'csv') {

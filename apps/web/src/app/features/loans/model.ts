@@ -68,6 +68,8 @@ export interface LoanChoices {
   people: { id: number; name: string }[];
   accounts: { id: number; name: string }[];
   envelopes: { id: number; name: string }[];
+  /** Monthly averages of WIBOR 1M, 3M and 6M; empty when the server does not fetch them. */
+  wibor: { months: number; rate: number; month: string }[];
 }
 
 export type PaymentState = 'paid' | 'waiting' | 'late';
@@ -174,6 +176,12 @@ export interface LoanDetails {
   /** Their transactions; null without a kept list or an account the person sees. */
   links: Links | null;
   withoutOverpayments: { totals: Totals; dates: string[]; balance: number[] } | null;
+  /** The NBP reference rate since the loan was given out, from the oldest; none for a fixed rate. */
+  reference: { since: string; rate: number }[];
+  /** It moved on `since` and no rate of the loan was recorded after that. */
+  unrecorded: { since: string; from: number; to: number } | null;
+  /** The average rate of new home loans; null without a home value or once it is paid off. */
+  average: MarketRate | null;
 }
 
 export interface Simulation {
@@ -318,6 +326,23 @@ export function ratePeriods(rows: Installment[]): RatePeriod[] {
 }
 
 const pct = (x: number) => `${quantity(x)}%`;
+
+/** `5,75%`, or `4% – 5,75%` when the reference rate moved within the period; empty before the first known one. */
+export function referenceIn(list: LoanDetails['reference'], p: Pick<RatePeriod, 'from' | 'to'>): string {
+  const first = list.findLast((r) => r.since <= p.from);
+  const rates = [first, ...list.filter((r) => r.since > p.from && r.since <= p.to)].flatMap((r) =>
+    r ? [r.rate] : [],
+  );
+  if (!rates.length) return '';
+  const [low, high] = [Math.min(...rates), Math.max(...rates)];
+  return low === high ? pct(low) : `${pct(low)} – ${pct(high)}`;
+}
+
+/** The months of WIBOR an index is for: 3 for `WIBOR 3M` or `wibor3m`; null for any other index. */
+export function wiborMonths(name: string): number | null {
+  const said = /^\s*wibor\s*-?\s*([136])\s*m\s*$/i.exec(name);
+  return said ? Number(said[1]) : null;
+}
 
 /** `Stałe 7,05% do 30 czerwca 2028, potem WIBOR 6M plus marża 2,1%` style rate of a loan. */
 export function rateText(l: Loan): string {

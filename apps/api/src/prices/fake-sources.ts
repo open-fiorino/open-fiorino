@@ -1,7 +1,7 @@
-import { addMonths, today } from '../common/dates.js';
+import { addDays, addMonths, today } from '../common/dates.js';
 import { catalystName } from './catalyst.js';
 import { cleanIsin } from './isin.js';
-import { type SavingRate, SavingRates } from './saving-rates.js';
+import { type RateSource, type SharedRate, SharedRates } from './shared-rates.js';
 import { type Found, FxSource, type History, InflationSource, PriceSource } from './sources.js';
 
 /** Offline, repeatable sources for end-to-end tests: FAKE_PRICES=1. */
@@ -65,13 +65,35 @@ export class FakeFx extends FxSource {
   }
 }
 
-/** 3% on deposits two months ago, 5.35% on this month's bonds. */
-export class FakeSavingRates extends SavingRates {
-  async read(kind: SavingRate['kind']): Promise<SavingRate> {
-    const month = today().slice(0, 7);
-    return kind === 'bond'
-      ? { kind, rate: 5.35, month }
-      : { kind, rate: 3, month: addMonths(`${month}-01`, -2).slice(0, 7) };
+/**
+ * 3% on deposits and 6.01% on new home loans two months ago, 5.35% on this month's bonds, WIBOR of the month before,
+ * and a reference rate that went from 5.75% to 4% on the first of July and to 3.75% forty days ago.
+ */
+export class FakeSharedRates extends SharedRates {
+  async read(source: RateSource): Promise<SharedRate[]> {
+    const month = (n: number) => addMonths(`${today().slice(0, 7)}-01`, n);
+    const year = Number(today().slice(0, 4)) - 1;
+    switch (source) {
+      case 'bond':
+        return [{ kind: 'bond', rate: 5.35, since: month(0) }];
+      case 'deposit':
+        return [{ kind: 'deposit', rate: 3, since: month(-2) }];
+      case 'homeLoan':
+        return [{ kind: 'home_loan', rate: 6.01, since: month(-2) }];
+      case 'wibor':
+        return [
+          { kind: 'wibor_1m', rate: 3.79, since: month(-1) },
+          { kind: 'wibor_3m', rate: 3.9, since: month(-1) },
+          { kind: 'wibor_6m', rate: 3.98, since: month(-1) },
+        ];
+      case 'nbp':
+        return [
+          { kind: 'nbp_ref', rate: 24, since: '1998-02-26' },
+          { kind: 'nbp_ref', rate: 5.75, since: '2023-10-05' },
+          { kind: 'nbp_ref', rate: 4, since: `${year}-07-01` },
+          { kind: 'nbp_ref', rate: 3.75, since: addDays(today(), -40) },
+        ];
+    }
   }
 }
 

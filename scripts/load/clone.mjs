@@ -17,7 +17,7 @@ const SHARED = new Set([
   'migrations',
   'fx_rates',
   'price_index',
-  'market_rates',
+  'shared_rates',
   'isin_symbols',
   'bond_rates',
 ]);

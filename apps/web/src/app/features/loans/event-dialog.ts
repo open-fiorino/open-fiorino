@@ -119,6 +119,7 @@ export class LoanEventDialog {
   protected readonly form = new Submit();
   readonly loanId = input.required<number>();
   readonly open = model(false);
+  readonly start = input<Kind>('overpayment');
   readonly saved = output();
 
   protected readonly kinds: { value: Kind; label: string }[] = [
@@ -140,7 +141,9 @@ export class LoanEventDialog {
 
   constructor() {
     effect(() => {
-      if (this.open()) this.form.reset();
+      if (!this.open()) return;
+      this.form.reset();
+      this.type.set(this.start());
     });
   }
 

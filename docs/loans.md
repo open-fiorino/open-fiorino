@@ -34,9 +34,17 @@ Code: `apps/api/src/loans/engine.ts`. Inside, amounts are in whole grosze.
 | Periodically fixed | a fixed rate up to a day, then an index plus margin |
 | Variable | an index plus margin from the start |
 
-- The person types the value of the index, such as WIBOR 6M: it is an assumption of the forecast. Bilans fetches no indexes.
+- The person types the value of the index, such as WIBOR 6M: it is an assumption of the forecast. With `WIBOR_RATES=on` the form offers a monthly average, see below.
 - From tomorrow on the forecast counts the assumed index plus margin. Recorded rate changes count up to today and from their own day when later; a change recorded for the day of moving to a variable rate wins over the assumption.
 - The assumption is changed in the loan form or in the terms on its page.
+
+### Public rates beside a loan
+
+All stand in one table for the whole server (`shared_rates`: a kind, a day, a rate). Each source is asked once a day; one that fails or sends nonsense changes nothing and is asked again after three hours. None of them ever changes the rate of a loan: the contract decides.
+
+- **NBP reference rate**: every change since 1998 from the [archive of the National Bank of Poland](https://static.nbp.pl/dane/stopy/stopy_procentowe_archiwum.xml). The history of rates of a loan that follows the market shows it for the same periods. When it moved after the last recorded rate, within the time the loan has a variable one, the page says so and leads to recording a new rate (`loans/reference.ts`).
+- **Average of new home loans**: all new ones in zloty, from the European Central Bank (`MIR.M.PL.B.A2C.A.R.A.2250.PLN.N`), which allows reuse with its name. The calculators of a loan with a home value show it beside the rate of the next installment. It comes about two months late and is marked old after four.
+- **WIBOR, off by default** (`WIBOR_RATES=on`): monthly averages of 1M, 3M and 6M from [Eurostat](https://ec.europa.eu/eurostat/databrowser/view/irt_st_m). The form offers one next to an index named like that; nothing is saved until the person saves the form. A bank takes the value of one day, so its letter wins. The administrator of WIBOR, GPW Benchmark, wants a licence for passing it on, and Eurostat gives rights only to its own data. So whoever hosts the app for others for money has to settle this first. POLSTR has no free source.
 
 ## Changes
 
@@ -90,7 +98,7 @@ One card on the Calculators view. It adds an overpayment to a copy of the schedu
 - **Fee**: a percent of each overpayment up to a chosen day (without one: always). "Net" is less interest minus the fee. While the fee still applies, an overpayment right after its end can be counted.
 - **Rates side by side**: the rate of the loan, and a deposit and ten-year bonds after 19% tax. The deposit that equals the loan is the loan's rate ÷ 0.81.
 - **The same money both ways**: every month spends the installment as it goes now plus the extra money. Overpaying, whatever is left once installments fall or end is put aside. Saving, the extra money is put aside. What is put aside earns the chosen rate after tax, every month. The lines are what each way earned so far.
-- **Where rates come from**: `apps/api/src/prices/saving-rates.ts`, once a day into `market_rates`. Deposits: the average of new ones up to a year from the European Central Bank. Bonds: the first year of the series sold this month, from the page of the Ministry of Finance. Each has its month and is marked when it is old; a person can type their own.
+- **Where rates come from**: `apps/api/src/prices/shared-rates.ts`, once a day into `shared_rates`. Deposits: the average of new ones up to a year from the European Central Bank. Bonds: the first year of the series sold this month, from the page of the Ministry of Finance. Each has its month and is marked when it is old; a person can type their own.
 - **Rainy-day money**: three to six months of spending. Spending is the average of the last three full months, savings are the balances in zloty; both can be typed.
 - The sentence at the top compares today's rates only. It is a calculation, not advice.
 

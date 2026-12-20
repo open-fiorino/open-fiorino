@@ -14,12 +14,14 @@ import {
   Field,
   Form,
   Icon,
+  longMonth,
   money,
   MoneyPipe,
   Notice,
   plural,
   quantity,
   Segmented,
+  QuantityPipe,
   shortDay,
   Skeleton,
   Stat,
@@ -46,6 +48,7 @@ import {
   RATE_TYPES,
   type RateType,
   today,
+  wiborMonths,
 } from './model';
 import { RemoveDialog } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -71,6 +74,7 @@ import { Header } from '../../shell/header';
     Icon,
     MoneyPipe,
     Notice,
+    QuantityPipe,
     PayoutsField,
     RemoveDialog,
     RouterLink,
@@ -246,6 +250,17 @@ import { Header } from '../../shell/header';
                       [(ngModel)]="indexRate"
                     />
                   </ui-field>
+                  @if (wibor(); as w) {
+                    <p class="meta offer" data-testid="wibor">
+                      {{
+                        'loans.wiborAverage'
+                          | transloco: { months: w.months, month: longMonth(w.month), rate: (w.rate | qty) }
+                      }}
+                      <button uiButton="link" [small]="true" type="button" (click)="indexRate.set(w.rate)">
+                        {{ 'loans.wiborUse' | transloco }}
+                      </button>
+                    </p>
+                  }
                   <ui-field
                     [label]="'loans.margin' | transloco"
                     suffix="%"
@@ -588,6 +603,12 @@ export class LoanFormPage {
   protected readonly choices = get<LoanChoices>(() =>
     this.canWrite() ? { url: 'loans/choices' } : undefined,
   );
+  /** The monthly average of the typed index, when it is WIBOR and the server fetches it. */
+  protected readonly wibor = computed(() => {
+    const months = wiborMonths(this.indexName());
+    return this.choices.value()?.wibor.find((w) => w.months === months);
+  });
+  protected readonly longMonth = longMonth;
   /** Accounts seen in full, plus the saved one when it is seen only by its balance. */
   protected readonly accounts = computed(() => {
     const list = this.choices.value()?.accounts ?? [];

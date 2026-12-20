@@ -20,6 +20,7 @@ import {
   Icon,
   Legend,
   type LegendItem,
+  longMonth,
   money,
   MoneyPipe,
   month,
@@ -50,7 +51,9 @@ import {
   costText,
   payerText,
   paymentText,
+  rateGap,
   ratePeriods,
+  referenceIn,
   rateText,
   yearBars,
 } from './model';
@@ -131,7 +134,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
             icon="plus"
             [label]="'loans.addEvent' | transloco"
             type="button"
-            (click)="adding.set(true)"
+            (click)="addKind.set('overpayment'); adding.set(true)"
           ></button>
         }
         @if (d()?.loan?.canChange) {
@@ -151,6 +154,23 @@ const VIEWS: { value: LoanView; label: string }[] = [
         <ui-notice kind="error">{{ error() }}</ui-notice>
       }
       @if (d(); as d) {
+        @if (d.unrecorded; as u) {
+          @if (view() === '' || view() === 'terms') {
+            <ui-notice data-testid="reference-moved">
+              <div class="moved">
+                <span>{{
+                  'loans.referenceMoved'
+                    | transloco: { day: (u.since | day), from: (u.from | qty), to: (u.to | qty) }
+                }}</span>
+                @if (d.loan.canChange) {
+                  <button uiButton="secondary" [small]="true" type="button" (click)="recordRate()">
+                    {{ 'loans.recordRate' | transloco }}
+                  </button>
+                }
+              </div>
+            </ui-notice>
+          }
+        }
         @switch (view()) {
           @case ('') {
             <ui-card [heading]="title()" [lead]="subtitle()">
@@ -335,6 +355,26 @@ const VIEWS: { value: LoanView; label: string }[] = [
               >
                 <app-annex-calculator [loanId]="d.loan.id" />
               </ui-card>
+              @if (d.average; as a) {
+                <ui-card
+                  [heading]="'loans.averageHeading' | transloco"
+                  [lead]="'loans.averageLead' | transloco"
+                  data-testid="average-rate"
+                >
+                  <ui-stats>
+                    <ui-stat [label]="'loans.averageYours' | transloco">{{ yours() | qty }}%</ui-stat>
+                    <ui-stat
+                      [label]="'loans.averageNew' | transloco"
+                      [note]="longMonth(a.month) + (a.old ? ', ' + ('loans.averageOld' | transloco) : '')"
+                      >{{ a.rate | qty }}%</ui-stat
+                    >
+                    <ui-stat [label]="'loans.averageGap' | transloco" [note]="gapNote(a.rate)">{{
+                      gapText(a.rate)
+                    }}</ui-stat>
+                  </ui-stats>
+                  <p class="meta">{{ 'loans.averageExplained' | transloco }}</p>
+                </ui-card>
+              }
             }
           }
           @case ('terms') {
@@ -564,6 +604,11 @@ const VIEWS: { value: LoanView; label: string }[] = [
                         <td [attr.data-label]="'common.to' | transloco">{{ p.to | day }}</td>
                         <td class="right" [attr.data-label]="'loans.rateShort' | transloco">
                           {{ p.rate | qty }}%
+                          @if (p.from <= d.today && referenceIn(d.reference, p); as nbp) {
+                            <span class="sub nowrap">{{
+                              'loans.referenceRate' | transloco: { rate: nbp }
+                            }}</span>
+                          }
                         </td>
                         <td class="right" [attr.data-label]="'loans.installment' | transloco">
                           {{ p.min === p.max ? (p.min | money) : (p.min | money) + ' – ' + (p.max | money) }}
@@ -573,11 +618,19 @@ const VIEWS: { value: LoanView; label: string }[] = [
                   </tbody>
                 </table>
               </ui-table>
+              @if (d.reference.length) {
+                <p class="meta">{{ 'loans.referenceSource' | transloco }}</p>
+              }
             </ui-card>
           }
         }
         @if (d.loan.canChange) {
-          <app-loan-event-dialog [loanId]="d.loan.id" [(open)]="adding" (saved)="data.reload()" />
+          <app-loan-event-dialog
+            [loanId]="d.loan.id"
+            [(open)]="adding"
+            [start]="addKind()"
+            (saved)="data.reload()"
+          />
           <app-remove-dialog
             [thing]="{ kind: 'loan', id: d.loan.id, name: d.loan.name }"
             [(open)]="removing"
@@ -590,6 +643,15 @@ const VIEWS: { value: LoanView; label: string }[] = [
     </div>
   `,
   styles: `
+    .moved {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 20px;
+    }
+    .moved span {
+      flex: 1 1 260px;
+    }
     .paid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(max(150px, 9rem), 100%), 1fr));
@@ -685,6 +747,29 @@ const VIEWS: { value: LoanView; label: string }[] = [
 export class LoanPage {
   protected readonly eventSort = new Sort('date');
   protected readonly rateSort = new Sort('from');
+  protected readonly referenceIn = referenceIn;
+  protected readonly longMonth = longMonth;
+  /** What the window of a change opens on. */
+  protected readonly addKind = signal<'overpayment' | 'rate'>('overpayment');
+  protected recordRate() {
+    this.addKind.set('rate');
+    this.adding.set(true);
+  }
+  /** The rate of the next installment. */
+  protected readonly yours = computed(() => {
+    const d = this.d()!;
+    return (d.status.next ?? d.status.current)?.rate ?? d.loan.rate;
+  });
+  protected gapText(average: number) {
+    const gap = rateGap(this.yours(), average);
+    return tr('loans.averagePoints', {
+      gap: `${gap > 0 ? '+' : gap < 0 ? '−' : ''}${quantity(Math.abs(gap))}`,
+    });
+  }
+  protected gapNote(average: number) {
+    const gap = rateGap(this.yours(), average);
+    return gap ? tr(gap > 0 ? 'loans.averageAbove' : 'loans.averageBelow') : '';
+  }
   private readonly api = inject(Api);
   protected readonly router = inject(Router);
   readonly id = input.required<string>();

@@ -1,7 +1,7 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { Db } from '../db/db.service.js';
 import { FxSource, InflationSource, PriceSource } from './sources.js';
-import { SavingRates } from './saving-rates.js';
+import { RATE_SOURCES, type RateSource, SharedRates, wiborOn } from './shared-rates.js';
 import { toYahoo } from './symbols.js';
 
 import { majorOf } from './currency.js';
@@ -59,19 +59,24 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   private again = false;
   private timer?: NodeJS.Timeout;
   private inflationAt = 0;
-  private readonly ratesAt = { deposit: 0, bond: 0 };
+  private readonly ratesAt = new Map<RateSource, number>();
+  private ratesRunning = false;
 
   constructor(
     private readonly db: Db,
     private readonly prices: PriceSource,
     private readonly fx: FxSource,
     private readonly inflation: InflationSource,
-    private readonly saving: SavingRates,
+    private readonly shared: SharedRates,
   ) {}
 
   onApplicationBootstrap() {
-    void this.run();
-    this.timer = setInterval(() => void this.run(), 3 * HOURS);
+    const pass = () => {
+      void this.run();
+      void this.syncSharedRates();
+    };
+    pass();
+    this.timer = setInterval(pass, 3 * HOURS);
   }
 
   onApplicationShutdown() {
@@ -120,25 +125,31 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
     for (const i of due) await this.syncInstrument(i);
     await this.syncFx();
     await this.syncInflation();
-    await this.syncSavingRates();
   }
 
-  /** Once a day each; a source that fails keeps what is stored, with the month it was for. */
-  private async syncSavingRates() {
-    for (const kind of ['deposit', 'bond'] as const) {
-      if (Date.now() - this.ratesAt[kind] < 24 * HOURS) continue;
+  /**
+   * Once a day each; a source that fails keeps what is stored and is asked again on the next pass. Apart from prices,
+   * so that an office that does not answer never makes the screens wait.
+   */
+  private async syncSharedRates() {
+    if (this.ratesRunning) return;
+    this.ratesRunning = true;
+    for (const source of RATE_SOURCES) {
+      if (Date.now() - (this.ratesAt.get(source) ?? 0) < 24 * HOURS) continue;
+      if (source === 'wibor' && !wiborOn()) continue;
       try {
-        const r = await this.saving.read(kind);
+        const rates = await this.shared.read(source);
         await this.db.query(
-          `INSERT INTO market_rates (kind, rate, month) VALUES ($1, $2, $3)
-           ON CONFLICT (kind) DO UPDATE SET rate = excluded.rate, month = excluded.month`,
-          [kind, r.rate, r.month],
+          `INSERT INTO shared_rates (kind, since, rate) SELECT * FROM unnest($1::text[], $2::date[], $3::float8[])
+           ON CONFLICT (kind, since) DO UPDATE SET rate = excluded.rate`,
+          [rates.map((r) => r.kind), rates.map((r) => r.since), rates.map((r) => r.rate)],
         );
-        this.ratesAt[kind] = Date.now();
+        this.ratesAt.set(source, Date.now());
       } catch (e) {
-        this.log.warn(logLine`saving rates: ${e}`);
+        this.log.warn(logLine`rates of ${source}: ${e}`);
       }
     }
+    this.ratesRunning = false;
   }
 
   /** Once a day; a failed attempt keeps what is stored and tries again on the next pass. */

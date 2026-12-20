@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { span } from '../../ui';
 import {
+  referenceIn,
+  wiborMonths,
   afterTax,
   beforeTax,
   byYear,
@@ -280,5 +282,30 @@ describe('tax on savings', () => {
   it('takes 19% off and adds it back', () => {
     expect(afterTax(5.35)).toBe(4.33);
     expect(beforeTax(4.05)).toBe(5);
+  });
+});
+
+describe('the reference rate in a period', () => {
+  const list = [
+    { since: '2025-01-01', rate: 5.75 },
+    { since: '2025-07-03', rate: 4 },
+  ];
+  const plain = (from: string, to: string) => referenceIn(list, { from, to }).replace(/\u00a0/g, ' ');
+  it('is one rate, a range when it moved, or nothing before the first known', () => {
+    expect(plain('2025-02-10', '2025-06-10')).toBe('5,75%');
+    expect(plain('2025-02-10', '2025-07-03')).toBe('4% – 5,75%');
+    expect(plain('2025-08-10', '2026-06-10')).toBe('4%');
+    expect(plain('2024-02-10', '2024-06-10')).toBe('');
+    expect(plain('2024-12-10', '2025-06-10')).toBe('5,75%');
+  });
+});
+
+describe('the length of WIBOR an index is for', () => {
+  it('knows the ways people write it and refuses the rest', () => {
+    for (const name of ['WIBOR 3M', 'wibor3m', ' Wibor 3 M ', 'WIBOR-3M'])
+      expect(wiborMonths(name), name).toBe(3);
+    expect([wiborMonths('WIBOR 1M'), wiborMonths('WIBOR 6M')]).toEqual([1, 6]);
+    for (const name of ['POLSTR 1M', 'WIBOR 1Y', 'WIBOR', 'WIBOR 2M', 'WIBOR 13M', 'WIBOR 3M + marża', ''])
+      expect(wiborMonths(name), name).toBeNull();
   });
 });

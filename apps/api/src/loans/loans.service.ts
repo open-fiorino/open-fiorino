@@ -49,6 +49,8 @@ import { adoptAccounts } from './adopt.js';
 import { payoff } from './payoff.js';
 import { lines } from './saving.js';
 import type { BankInstallment, LoanHistory } from './history.js';
+import { type Reference, startOf, unrecorded } from './reference.js';
+import { type RateKind, wiborOn } from '../prices/shared-rates.js';
 import { readSent } from '../reading/reader.js';
 import { problem, tr } from '../i18n/texts.js';
 
@@ -733,6 +735,9 @@ export class LoansService {
     const plan = ratePlan(loan);
     const kept = await this.kept(id);
     const own = all.slice(all.length - events.length);
+    const now = status(terms, rows, day);
+    const reference = await this.reference(loan);
+    const compared = loan.homeValue && now.leftCount ? await this.newest(['home_loan']) : null;
     return {
       loan,
       events: events.map((e, i) => ({
@@ -748,7 +753,19 @@ export class LoansService {
       history: kept,
       links: await this.links(scope, row, rows, kept),
       installment: due && (await this.describe(scope, due, day)),
-      status: status(terms, rows, day),
+      status: now,
+      reference,
+      /** The reference rate moved and no rate was recorded since. */
+      unrecorded: now.leftCount
+        ? unrecorded(
+            loan,
+            events.filter((e) => e.type === 'rate').map((e) => e.date),
+            reference,
+            day,
+          )
+        : null,
+      /** The average rate of new home loans, to compare a home loan with. */
+      average: compared?.get('home_loan') ?? null,
       totals: totals(rows),
       costs: costSums(loan.costs, rows.at(-1)?.date ?? null),
       withoutOverpayments: events.some((e) => e.type === 'overpayment')
@@ -847,6 +864,37 @@ export class LoansService {
     };
   }
 
+  /** The newest monthly rate of each kind; `old`: its office should have given a newer one by now. */
+  private async newest(kinds: RateKind[]) {
+    const month = `${today().slice(0, 7)}-01`;
+    const rows = await this.db.query<{ kind: RateKind; since: string; rate: number }>(
+      `SELECT DISTINCT ON (kind) kind, since, rate FROM shared_rates WHERE kind = ANY($1::text[])
+       ORDER BY kind, since DESC`,
+      [kinds],
+    );
+    // Averages of a month come some weeks after it; bonds change every month.
+    return new Map(
+      rows.map((r) => [
+        r.kind,
+        {
+          rate: r.rate,
+          month: r.since.slice(0, 7),
+          old: r.since < addMonths(month, r.kind === 'bond' ? 0 : -4),
+        },
+      ]),
+    );
+  }
+
+  /** The NBP reference rate since the loan was given out, for a loan that follows the market. */
+  private async reference(l: Terms): Promise<Reference[]> {
+    if (l.rateType === 'fixed') return [];
+    return this.db.query<Reference>(
+      `SELECT since, rate FROM shared_rates WHERE kind = 'nbp_ref' AND since <= $2 AND since >= coalesce(
+         (SELECT max(since) FROM shared_rates WHERE kind = 'nbp_ref' AND since <= $1), $1::date) ORDER BY since`,
+      [startOf(l), today()],
+    );
+  }
+
   /**
    * What saving pays today, and the money set aside for a rainy day: what the home spends a month, as in the last
    * three full months, and what stands on its accounts in zloty. Null where nothing is known.
@@ -855,9 +903,7 @@ export class LoansService {
     const scope = await this.access.scope(m);
     const month = `${today().slice(0, 7)}-01`;
     const [rates, spent, held] = await Promise.all([
-      this.db.query<{ kind: 'deposit' | 'bond'; rate: number; month: string }>(
-        'SELECT kind, rate, month FROM market_rates',
-      ),
+      this.newest(['deposit', 'bond']),
       this.db.one<{ spent: number; months: number }>(
         `SELECT coalesce(sum(-t.pln), 0) AS spent, count(DISTINCT date_trunc('month', t.date))::int AS months
          FROM ${countedParts('$4')} t WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING}`,
@@ -869,20 +915,9 @@ export class LoansService {
         [scope.home()],
       ),
     ]);
-    const rate = (kind: 'deposit' | 'bond') => {
-      const r = rates.find((x) => x.kind === kind);
-      // The ECB says a month's average about five weeks after it; bonds change every month.
-      return r
-        ? {
-            rate: r.rate,
-            month: r.month,
-            old: r.month < addMonths(month, kind === 'bond' ? 0 : -4).slice(0, 7),
-          }
-        : null;
-    };
     return {
-      deposit: rate('deposit'),
-      bond: rate('bond'),
+      deposit: rates.get('deposit') ?? null,
+      bond: rates.get('bond') ?? null,
       monthlySpending: spent?.months ? Math.round(spent.spent / spent.months) : null,
       savings: held?.held ?? null,
     };
@@ -914,7 +949,18 @@ export class LoansService {
         [scope.householdId],
       ),
     ]);
-    return { people, accounts, envelopes };
+    // Switched off, also an average stored earlier is not offered.
+    const wibor = await this.newest(wiborOn() ? ['wibor_1m', 'wibor_3m', 'wibor_6m'] : []);
+    return {
+      people,
+      accounts,
+      envelopes,
+      wibor: [...wibor].map(([kind, r]) => ({
+        months: Number(kind.slice(6, 7)),
+        rate: r.rate,
+        month: r.month,
+      })),
+    };
   }
 
   /** The installment of a bank transaction, and the loans it could be pinned to. */

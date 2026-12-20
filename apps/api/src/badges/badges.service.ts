@@ -15,6 +15,7 @@ import {
   type StreakId,
   STREAKS,
 } from './catalogue.js';
+import { Turns } from '../common/turns.js';
 import { Deeds } from './deeds.js';
 import { crestOf, type Earned, streakOf, total } from './engine.js';
 import { BadgeFacts, type Person } from './facts.service.js';
@@ -47,6 +48,8 @@ interface Award {
 export class BadgesService {
   /** Homes being worked out now, so two requests share one run. */
   private readonly running = new Map<number, Promise<void>>();
+  /** The first visit of a day works the badges out; many such at once wait here, so that screens go before them. */
+  private readonly turns = new Turns(2);
   /** Homes whose prices were still on their way: they are asked about again, and the first news wait. */
   private readonly waiting = new Set<number>();
 
@@ -185,7 +188,9 @@ export class BadgesService {
     const started = this.running.get(householdId);
     if (started) return started;
     if (!row?.due) return;
-    const run = this.workOut(householdId).finally(() => this.running.delete(householdId));
+    const run = this.turns
+      .take(() => this.workOut(householdId))
+      .finally(() => this.running.delete(householdId));
     this.running.set(householdId, run);
     return run;
   }

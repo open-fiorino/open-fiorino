@@ -4,7 +4,7 @@ import {
   cleanTags,
   findTransfers,
   normalizeText,
-  proposeCategory,
+  categoryProposer,
   splitError,
   personalLines,
   revealDay,
@@ -279,7 +279,7 @@ describe('cleanTags', () => {
   });
 });
 
-describe('proposeCategory', () => {
+describe('categoryProposer', () => {
   const h = (description: string, categoryId: number, date = '2026-11-01') => ({
     description,
     counterparty: '',
@@ -289,18 +289,18 @@ describe('proposeCategory', () => {
 
   it('takes the category used most often for the same words', () => {
     const history = [h('SUMUP *KAWIARNIA 12', 2), h('SUMUP *KAWIARNIA 77', 2), h('SUMUP *KAWIARNIA 1', 3)];
-    expect(proposeCategory({ description: 'SUMUP *KAWIARNIA 99', counterparty: '' }, history)).toBe(2);
+    expect(categoryProposer(history)({ description: 'SUMUP *KAWIARNIA 99', counterparty: '' })).toBe(2);
   });
 
   it('settles a tie by the latest use, then falls back to the first word', () => {
     const tie = [h('Teatr Roma bilety', 4, '2026-10-01'), h('Teatr Roma bilety', 5, '2026-11-01')];
-    expect(proposeCategory({ description: 'Teatr Roma bilety', counterparty: '' }, tie)).toBe(5);
-    expect(proposeCategory({ description: 'Teatr Nowy', counterparty: '' }, tie)).toBe(5);
+    expect(categoryProposer(tie)({ description: 'Teatr Roma bilety', counterparty: '' })).toBe(5);
+    expect(categoryProposer(tie)({ description: 'Teatr Nowy', counterparty: '' })).toBe(5);
   });
 
   it('proposes nothing without history', () => {
     expect(
-      proposeCategory({ description: 'PAYPAL *STEAM', counterparty: '' }, [h('Biedronka', 1)]),
+      categoryProposer([h('Biedronka', 1)])({ description: 'PAYPAL *STEAM', counterparty: '' }),
     ).toBeNull();
   });
 });

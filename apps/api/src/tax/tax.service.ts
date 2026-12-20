@@ -49,7 +49,7 @@ export class TaxService {
     const rows = await this.db.query<{ year: number }>(
       `SELECT DISTINCT extract(year FROM o.time)::int AS year
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-       LEFT JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id
+       LEFT JOIN LATERAL instrument_of(a.household_id, o.instrument_id) i ON true
        WHERE o.account_id = ANY($1::bigint[]) AND a.wrapper = 'regular' AND o.type IN ('sell', 'dividend')
          AND ${IN_PIT38}`,
       [await this.accounts(m)],
@@ -229,7 +229,7 @@ export class TaxService {
               coalesce(i.symbol, '') AS symbol, coalesce(i.name, '') AS name, o.type, o.time::date::text AS date,
               o.time, o.quantity, o.price, o.amount, a.currency
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-       LEFT JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id
+       LEFT JOIN LATERAL instrument_of(a.household_id, o.instrument_id) i ON true
        WHERE o.account_id = ANY($1::bigint[]) AND a.wrapper = 'regular' AND o.time < make_date($2 + 1, 1, 1)
          AND o.type IN ('buy', 'sell', 'fee', 'dividend', 'tax') AND ${IN_PIT38}
        ORDER BY o.time, o.id`,

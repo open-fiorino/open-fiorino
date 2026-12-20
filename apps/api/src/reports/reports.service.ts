@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, countedParts, maybeDuplicate, type Member, seenTx } from '../common/access.js';
+import { Access, countedParts, inPln, maybeDuplicate, type Member, seenTx } from '../common/access.js';
 import { csv, plMoney } from '../common/csv.js';
 import { today } from '../common/dates.js';
 import { Db } from '../db/db.service.js';
@@ -95,9 +95,9 @@ export class ReportsService {
       ),
       this.db.query<MonthSum & { noRate: number; duplicates: number }>(
         `SELECT to_char(t.date, 'YYYY-MM') AS month,
-                coalesce(sum(pln(t)) FILTER (WHERE ${COUNTED} AND t.amount > 0), 0) AS income,
-                coalesce(sum(-pln(t)) FILTER (WHERE ${COUNTED} AND t.amount < 0), 0) AS expenses,
-                count(*) FILTER (WHERE ${COUNTED} AND pln(t) IS NULL) AS "noRate",
+                coalesce(sum(${inPln('t', '$4')}) FILTER (WHERE ${COUNTED} AND t.amount > 0), 0) AS income,
+                coalesce(sum(-${inPln('t', '$4')}) FILTER (WHERE ${COUNTED} AND t.amount < 0), 0) AS expenses,
+                count(*) FILTER (WHERE ${COUNTED} AND ${inPln('t', '$4')} IS NULL) AS "noRate",
                 count(*) FILTER (WHERE NOT t.transfer AND ${maybeDuplicate('t.id', '$4')}) AS duplicates
          FROM ${seenTx('$4')} t WHERE t.account_id = ANY($1::bigint[]) AND t.date > $2 AND t.date <= $3 GROUP BY 1`,
         [full, `${year - 2}-12-31`, end, m.id],

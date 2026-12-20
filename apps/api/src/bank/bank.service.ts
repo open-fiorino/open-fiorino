@@ -33,7 +33,7 @@ import {
   DEFAULT_CATEGORIES,
   DEFAULT_RULES,
   normalizeText,
-  proposeCategory,
+  categoryProposer,
   type Rule,
   splitError,
   type SplitPart,
@@ -689,11 +689,12 @@ export class BankService {
         )
       ).map((c) => [c.id, c.name]),
     );
+    const propose = categoryProposer(history);
     return {
       count: open.length,
       amount: open.reduce((sum, t) => sum + (t.pln ?? 0), 0),
       items: open.slice(0, PROPOSALS).map((t) => {
-        const categoryId = proposeCategory(t, history);
+        const categoryId = propose(t);
         return { ...t, categoryId, category: categoryId ? (names.get(categoryId) ?? null) : null };
       }),
     };
@@ -704,7 +705,7 @@ export class BankService {
     const scope = await this.access.scope(m);
     const rows = await this.db.query<{ tag: string }>(
       `SELECT DISTINCT unnest(tags) AS tag FROM bank_tx
-       WHERE account_id = ANY($1::bigint[]) AND NOT ${hiddenFrom('id', '$2')} ORDER BY 1`,
+       WHERE account_id = ANY($1::bigint[]) AND tags <> '{}' AND NOT ${hiddenFrom('id', '$2')} ORDER BY 1`,
       [scope.ids('bank'), m.id],
     );
     return rows.map((r) => r.tag);

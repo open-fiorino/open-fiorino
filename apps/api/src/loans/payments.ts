@@ -1,5 +1,5 @@
 /** Which bank transaction paid which installment. Pure: no database, no clock. */
-import { daysBetween } from '../common/dates.js';
+import { addDays, daysBetween } from '../common/dates.js';
 import { round2 } from '../common/money.js';
 import type { Installment } from './engine.js';
 import type { BankInstallment } from './history.js';
@@ -79,6 +79,8 @@ export function match(
 ): Paid[] {
   const pinned = new Map(pins.map((p) => [p.month, p.txId]));
   const used = new Set(pins.flatMap((p) => (p.txId === null ? [] : [p.txId])));
+  // A person has thousands of debits and each installment looks at a few days of them.
+  const byDay = Map.groupBy(debits, (d) => d.date);
   return counted.map((own) => {
     const bank = real(own, history);
     const row = withBank(own, bank);
@@ -95,7 +97,8 @@ export function match(
       const maybe = exact.length ? exact : free.filter((d) => fits(d, bank.payment, bank.date));
       return { row, due, txId, pinned: false, ...(txId === null ? { maybe: maybe.map((d) => d.id) } : {}) };
     }
-    const best = debits
+    const best = Array.from({ length: 2 * DAY_TOLERANCE + 1 }, (_, i) => addDays(due, i - DAY_TOLERANCE))
+      .flatMap((day) => byDay.get(day) ?? [])
       .filter((d) => !used.has(d.id) && fits(d, row.payment, due))
       .sort(
         (a, b) =>

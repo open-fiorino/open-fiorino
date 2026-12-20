@@ -5,6 +5,7 @@ import {
   Access,
   countedParts,
   countedTx,
+  inPln,
   type Member,
   personalRow,
   type Role,
@@ -213,8 +214,8 @@ export class BadgeFacts {
     if (!bank.length) return [];
     const [sums, parts, span] = await Promise.all([
       this.db.query<{ month: string; income: number; expenses: number }>(
-        `SELECT to_char(t.date, 'YYYY-MM') AS month, coalesce(sum(pln(t)) FILTER (WHERE t.amount > 0), 0) AS income,
-                coalesce(sum(-pln(t)) FILTER (WHERE t.amount < 0), 0) AS expenses
+        `SELECT to_char(t.date, 'YYYY-MM') AS month, coalesce(sum(${inPln('t', '$2')}) FILTER (WHERE t.amount > 0), 0) AS income,
+                coalesce(sum(-${inPln('t', '$2')}) FILTER (WHERE t.amount < 0), 0) AS expenses
          FROM ${countedTx('$2')} t WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer GROUP BY 1 ORDER BY 1`,
         [bank, viewer],
       ),
@@ -432,13 +433,13 @@ export class BadgeFacts {
       this.rates.load(['EUR'], true),
       this.months(bank, m.id, day),
       this.db.query<{ date: string; amount: number }>(
-        `SELECT t.date, -pln(t) AS amount FROM ${seenTx('$2')} t
-         WHERE t.account_id = ANY($1::bigint[]) AND t.transfer AND t.amount < 0 AND pln(t) IS NOT NULL ORDER BY 1`,
+        `SELECT t.date, -${inPln('t', '$2')} AS amount FROM ${seenTx('$2')} t
+         WHERE t.account_id = ANY($1::bigint[]) AND t.transfer AND t.amount < 0 AND ${inPln('t', '$2')} IS NOT NULL ORDER BY 1`,
         [bank, m.id],
       ),
       this.db.query<{ date: string; amount: number }>(
-        `SELECT t.date, pln(t) AS amount FROM ${countedTx('$2')} t
-         WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount > 0 AND pln(t) IS NOT NULL`,
+        `SELECT t.date, ${inPln('t', '$2')} AS amount FROM ${countedTx('$2')} t
+         WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount > 0 AND ${inPln('t', '$2')} IS NOT NULL`,
         [bank, m.id],
       ),
       this.db.query<{ bank: string; balance: number | null; on: string }>(

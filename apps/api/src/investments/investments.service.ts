@@ -97,7 +97,7 @@ export const OPERATION_COLUMNS = `o.id, o.time, o.type, o.raw_type AS "rawType",
            o.account_id AS "accountId", a.name AS account, a.currency, o.currency AS "priceCurrency", o.instrument_id AS "instrumentId", i.symbol, i.name,
            ${REDEMPTION} AS redemption`;
 export const OPERATION_TABLES = `broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-  LEFT JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id`;
+  LEFT JOIN LATERAL instrument_of(a.household_id, o.instrument_id) i ON true`;
 
 /** Zloty for one unit of `currency` on the day of the operation, so amounts of many currencies compare. */
 const inPln = (currency: string) => `(SELECT CASE c.code WHEN 'PLN' THEN 1 ELSE (
@@ -725,7 +725,7 @@ export class InvestmentsService {
               o.time, o.quantity, o.price, o.amount, a.currency, o.currency AS "priceCurrency",
               o.fx_rate AS "fxRate", o.fx_source AS "fxSource", ${REDEMPTION} AS redemption
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-       LEFT JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id
+       LEFT JOIN LATERAL instrument_of(a.household_id, o.instrument_id) i ON true
        WHERE o.account_id = ANY($1::bigint[]) AND ($2::bigint IS NULL OR o.instrument_id = $2)
        ORDER BY o.time, o.id`,
       [accountIds, f.instrumentId ?? null],
@@ -742,8 +742,10 @@ export class InvestmentsService {
     );
     const sources = (of: typeof rows) => [...new Set(of.map((r) => r.sourceId))];
     const [prices, splits] = await Promise.all([
-      this.db.query<{ id: number; dates: string[]; closes: number[] }>(
-        `SELECT instrument_id AS id, array_agg(date::text ORDER BY date) AS dates, array_agg(close ORDER BY date) AS closes
+      // Thousands of days: one text split here is read many times faster than an array.
+      this.db.query<{ id: number; dates: string; closes: string }>(
+        `SELECT instrument_id AS id, string_agg(date::text, ',' ORDER BY date) AS dates,
+                string_agg(close::text, ',' ORDER BY date) AS closes
          FROM prices WHERE instrument_id = ANY($1) GROUP BY 1`,
         [sources(rows.filter((r) => traded.has(r.id)))],
       ),
@@ -752,7 +754,12 @@ export class InvestmentsService {
         [sources(rows)],
       ),
     ]);
-    const quotes = new Map(prices.map((p) => [p.id, p]));
+    const quotes = new Map(
+      prices.map((p) => {
+        const closes = p.closes.split(',');
+        return [p.id, p.dates.split(',').map((date, i) => ({ date, close: Number(closes[i]) }))];
+      }),
+    );
     const instruments = new Map<number, InstrumentRow>();
     for (const { sourceId, percent, ...r } of rows) {
       const p = traded.has(r.id) ? quotes.get(sourceId) : undefined;
@@ -760,7 +767,7 @@ export class InvestmentsService {
       instruments.set(r.id, {
         ...r,
         priceStatus: traded.has(r.id) ? r.priceStatus : 'ok',
-        prices: p ? p.dates.map((date, i) => ({ date, close: p.closes[i]! * unit })) : [],
+        prices: (p ?? []).map((x) => ({ date: x.date, close: x.close * unit })),
         splits: splits.filter((s) => s.id === sourceId),
       });
     }

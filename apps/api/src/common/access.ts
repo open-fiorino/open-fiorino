@@ -91,7 +91,7 @@ export const Writes = () => Only(WRITERS);
 export const Imports = () => Only(IMPORTERS);
 
 /**
- * Level of one account for a member; SQL `bank_account_seen` mirrors it. `owner` null: shared. `chosen`: the level set for this person.
+ * Level of one account for a member; SQL `seen_accounts` mirrors it. `owner` null: shared. `chosen`: the level set for this person.
  * Own and shared accounts are whole for adults; a child sees at most the balance, hidden unless chosen.
  */
 export function levelOf(m: Member, owner: number | null, chosen: Level | null): Level {
@@ -394,10 +394,17 @@ export const seenTransfer = (t: string, viewer: string) =>
 
 /** SQL: transaction id `tx` is a possible duplicate for `viewer`, not yet decided; it counts in no sum. */
 export const maybeDuplicate = (tx: string, viewer: string) =>
-  `${tx} IN (SELECT possible_duplicates(${viewer}::bigint))`;
+  `${tx} = ANY (ARRAY(SELECT possible_duplicates(${viewer}::bigint)))`;
 
 /** SQL: `seenTx` without possible duplicates, for sums of income and expenses. */
 export const countedTx = (viewer: string) => `counted_tx(${viewer}::bigint)`;
+
+/**
+ * SQL: the amount of transaction `t` of `seenTx` or `countedTx` in zloty, null without a rate. The accounts in zloty are
+ * found once, so only the other transactions ask for a rate.
+ */
+export const inPln = (t: string, viewer: string) =>
+  `(CASE WHEN ${t}.account_id = ANY (ARRAY(SELECT zloty_accounts(${viewer}::bigint))) THEN ${t}.amount ELSE pln(${t}) END)`;
 
 /** SQL: the parts `viewer` sees, without those of possible duplicates, for sums by category. */
 export const countedParts = (viewer: string) => `counted_tx_parts(${viewer}::bigint)`;

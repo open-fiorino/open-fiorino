@@ -52,6 +52,16 @@ describe('match', () => {
     expect(paid[1].due).toBe('2026-12-15');
   });
 
+  it('finds a debit up to 5 days away on both sides, not further', () => {
+    for (const [date, id] of [
+      ['2026-12-10', 1],
+      ['2026-12-20', 1],
+      ['2026-12-09', null],
+      ['2026-12-21', null],
+    ] as const)
+      expect(match([row('2026-12-15')], null, [{ id: 1, date, amount: -2650 }], [])[0]!.txId, date).toBe(id);
+  });
+
   it('takes the older debit when day and amount are equally close', () => {
     const debits = [
       { id: 9, date: '2026-11-14', amount: -2660 },

@@ -21,7 +21,11 @@ const wrap = (c: pg.Pool | pg.PoolClient): Queryable => ({
 
 @Injectable()
 export class Db implements Queryable, OnApplicationShutdown {
-  private readonly pool = new pg.Pool({ connectionString: databaseUrl() });
+  /**
+   * Compiling a query (JIT) pays off only for ones that run for seconds. With many homes on the server Postgres
+   * takes ours for such and spends up to 0.3 s on compiling what then runs in a few milliseconds.
+   */
+  private readonly pool = new pg.Pool({ options: '-c jit=off', connectionString: databaseUrl() });
 
   constructor() {
     // The database went away while a connection was idle, e.g. it restarted: the next query opens a new one.

@@ -5,6 +5,7 @@ import {
   Access,
   countedParts,
   countedTx,
+  inPln,
   maybeDuplicate,
   type Member,
   type Scope,
@@ -256,7 +257,7 @@ export class EnvelopesService {
   /** Income of a period from home accounts seen in full, as 50/30/20 counts it. */
   private async income(q: Queryable, scope: Scope, from: string, to: string): Promise<number> {
     const [row] = await q.query<{ income: number }>(
-      `SELECT coalesce(sum(pln(t)), 0) AS income FROM ${countedTx('$4')} t
+      `SELECT coalesce(sum(${inPln('t', '$4')}), 0) AS income FROM ${countedTx('$4')} t
        WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount > 0
          AND t.date BETWEEN $2::date AND $3::date`,
       [scope.home(), from, to, scope.member.id],

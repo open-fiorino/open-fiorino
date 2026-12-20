@@ -16,6 +16,13 @@ describe('money', () => {
     expect(round2(1234567.125)).toBe(1234567.13);
   });
 
+  it('gives whole amounts without the slow way and the same as it', () => {
+    const slow = (x: number) => Math.sign(x) * Math.round(Number((Math.abs(x) * 100).toPrecision(15))) || 0;
+    for (let i = -20_000; i <= 20_000; i++) {
+      for (const x of [i / 100, i / 1000, i * 1.17, i / 3]) expect(grosze(x)).toBe(slow(x));
+    }
+  });
+
   it('never gives minus zero', () => {
     expect(Object.is(round2(-0.001), 0)).toBe(true);
     expect(Object.is(grosze(-0), 0)).toBe(true);

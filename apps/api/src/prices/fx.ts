@@ -42,12 +42,19 @@ export class FxRates {
   /** The stored tables of the major currencies behind `currencies`, PLN left out. */
   async tables(currencies: string[]): Promise<Map<string, RateTable>> {
     const need = [...new Set(currencies.map(majorOf))].filter((c) => c !== 'PLN');
-    const rows = await this.db.query<RateTable & { currency: string }>(
-      `SELECT currency, array_agg(date::text ORDER BY date) AS dates, array_agg(rate ORDER BY date) AS rates
-       FROM fx_rates WHERE currency = ANY($1) GROUP BY 1`,
+    if (!need.length) return new Map();
+    // Thousands of days: one text split here is read many times faster than an array.
+    const rows = await this.db.query<{ currency: string; dates: string; rates: string }>(
+      `SELECT currency, string_agg(date::text, ',' ORDER BY date) AS dates,
+              string_agg(rate::text, ',' ORDER BY date) AS rates FROM fx_rates WHERE currency = ANY($1) GROUP BY 1`,
       [need],
     );
-    return new Map(rows.map((r) => [r.currency.trim(), r]));
+    return new Map(
+      rows.map((r) => [
+        r.currency.trim(),
+        { dates: r.dates.split(','), rates: r.rates.split(',').map(Number) },
+      ]),
+    );
   }
 
   async load(currencies: string[], clamp = false): Promise<PlnRate> {

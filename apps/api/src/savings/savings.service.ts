@@ -4,6 +4,7 @@ import {
   Access,
   countedParts,
   countedTx,
+  inPln,
   type Member,
   mayWrite,
   type Scope,
@@ -296,8 +297,8 @@ export class SavingsService {
       this.categories(scope, from, end),
       this.db.query<{ month: string; income: number; expenses: number }>(
         `SELECT to_char(t.date, 'YYYY-MM') AS month,
-                coalesce(sum(pln(t)) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
-                coalesce(sum(-pln(t)) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses
+                coalesce(sum(${inPln('t', '$4')}) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
+                coalesce(sum(-${inPln('t', '$4')}) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses
          FROM ${countedTx('$4')} t WHERE t.account_id = ANY($1::bigint[]) AND t.date BETWEEN $2::date AND $3::date
          GROUP BY 1`,
         [scope.home(), `${first}-01`, end, scope.member.id],
@@ -371,7 +372,7 @@ export class SavingsService {
 
   private async incomeBetween(scope: Scope, from: string, to: string): Promise<number> {
     const row = await this.db.one<{ income: number }>(
-      `SELECT coalesce(sum(pln(t)), 0) AS income FROM ${countedTx('$4')} t
+      `SELECT coalesce(sum(${inPln('t', '$4')}), 0) AS income FROM ${countedTx('$4')} t
        WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount > 0
          AND t.date BETWEEN $2::date AND $3::date`,
       [scope.home(), from, to, scope.member.id],

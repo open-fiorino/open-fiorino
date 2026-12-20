@@ -500,11 +500,12 @@ export class LoansService {
    */
   async installments(scope: Scope, from: string, to: string, debits: Debit[] = []) {
     const loans = await this.schedules(scope, 'balance');
+    const [first, last] = [addDays(from, -40), addDays(to, 40)];
     const found = await Promise.all(
       loans.map(async (loan) => {
         const rows = loan.rows.filter((r) => {
           const due = dueDate(r.date, loan.dueDay);
-          return due >= addDays(from, -40) && due <= addDays(to, 40);
+          return due >= first && due <= last;
         });
         return (await this.matched(scope, loan, rows, from, to, debits))
           .filter((p) => p.due >= from && p.due <= to)

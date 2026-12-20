@@ -44,6 +44,16 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 
 The web app is Angular with signals and no zone: `ui` (looks), `core` (API, texts, signing in), `shell` (layout) and `features` (screens). Its texts come through Transloco from `src/i18n/pl.json`, loaded before the rest of the app. Addresses are English; `core/old-address.ts` leads the first, Polish ones to the same screens.
 
+## Speed with many homes
+
+A screen must not get slower with other homes on the server.
+
+- `seen_tx` and the functions built on it start from the accounts of one home. What is the same for every row (accounts, hidden purchases and numbers) is an array found once, never a function called per row. Rows a person sees changed come from `changed_tx`, apart, so that ordinary questions stay short to plan.
+- Amounts in zloty go through `inPln` (`common/access.ts`), which asks for a rate only for other currencies.
+- One instrument of a home is `instrument_of`; `instruments_of` reads all instruments of the server.
+- Every foreign key has an index (`e2e/fast-sums.spec.ts` checks it), and work for the whole server, such as fetching prices, reads the first row of an index per account.
+- JIT of Postgres is off for the app: compiling took longer than running.
+
 ## After a file is uploaded
 
 1. The file becomes operations in `broker_ops`. The key `(account, operation id, kind)` refuses repetitions.
@@ -84,7 +94,7 @@ In code:
 - Someone whose access was withdrawn (`users.disabled_at`) cannot sign in, and their sessions and tokens are gone.
 - "Whose money" (`sessions.whose`) narrows `Scope.ids`, `home` and `own` to one person's accounts or the shared ones; a single account (`level`, `need`) works as before. Changes, and whatever must cover everything (export, rules, PIT-38, menu counters), take `Scope.whole`.
 - Database triggers save the default level of new accounts (`users.default_level`) when an account or a person is added and when a child becomes an adult.
-- A hidden account does not give itself away indirectly: an own transfer paired with it counts as a plain expense (`seen_tx`; SQL `bank_account_seen` mirrors `levelOf`), and its number in a file is answered like an unknown one. Its number disappears from transactions in `seen_tx` (SQL `hidden_numbers`); text read from `bank_tx` past `seen_tx` goes through `withoutNumbers`, and the export through `txJson`.
+- A hidden account does not give itself away indirectly: an own transfer paired with it counts as a plain expense (`seen_tx`; SQL `seen_accounts` mirrors `levelOf`), and its number in a file is answered like an unknown one. Its number disappears from transactions in `seen_tx` (SQL `hidden_numbers`); text read from `bank_tx` past `seen_tx` goes through `withoutNumbers`, and the export through `txJson`.
 
 ## A user's account
 

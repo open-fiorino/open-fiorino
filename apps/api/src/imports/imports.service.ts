@@ -214,7 +214,7 @@ async function knownNames(q: Queryable, accountId: number, ops: ParsedOp[]): Pro
   if (!ops.some((o) => o.dayOnly && o.symbol && !o.isin)) return ops;
   const known = await q.query<{ name: string; symbol: string }>(
     `SELECT DISTINCT x.name, i.symbol FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-     JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id
+     JOIN LATERAL instrument_of(a.household_id, o.instrument_id) i ON true
      CROSS JOIN LATERAL (VALUES (i.name), (split_part(i.symbol, '.', 1))) AS x(name)
      WHERE o.account_id = $1 AND o.type = 'buy'`,
     [accountId],

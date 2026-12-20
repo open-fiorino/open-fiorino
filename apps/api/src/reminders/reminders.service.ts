@@ -176,7 +176,7 @@ export class RemindersService {
   /** Reminders made from the data the person sees, as the screens they lead to show it. */
   private async made(m: Member, day: string) {
     const scope = await this.access.scope(m);
-    const [wrappers, statements, overview, month, methods, fixed] = await Promise.all([
+    const [wrappers, statements, events, month, methods, fixed] = await Promise.all([
       this.db.query<{ kind: 'ike' | 'ikze' }>(
         `SELECT DISTINCT wrapper AS kind FROM broker_accounts WHERE id = ANY($1::bigint[]) AND wrapper IN ('ike', 'ikze')`,
         [scope.own('broker')],
@@ -188,7 +188,7 @@ export class RemindersService {
         [scope.ids('bank'), scope.member.id],
       ),
       // From yesterday, so the calendar includes today's payments.
-      this.bills.overview(m, addDays(day, -1)),
+      this.bills.coming(scope, addDays(day, -1)),
       this.envelopes.month(scope, day.slice(0, 7)),
       this.savings.methods(m.householdId),
       this.db.query<{ id: number; name: string; fixedUntil: string }>(
@@ -197,7 +197,7 @@ export class RemindersService {
         [scope.ids('loan'), day],
       ),
     ]);
-    const soon = overview.events.filter((e) => e.date >= day && e.date <= addDays(day, PAYMENT_LEAD));
+    const soon = events.filter((e) => e.date >= day && e.date <= addDays(day, PAYMENT_LEAD));
     return [
       ikeReminder(
         day,

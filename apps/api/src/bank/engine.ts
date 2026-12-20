@@ -265,30 +265,34 @@ export interface Categorized {
 }
 
 /**
- * A category for a transaction nobody categorized: the one used most often for transactions with the same
+ * Gives a category to transactions nobody categorized: the one used most often for transactions with the same
  * telling words (then the same first word); between equal counts, the one used last. Null without history.
  */
-export function proposeCategory(
-  tx: { description: string; counterparty: string },
-  history: Categorized[],
-): number | null {
-  const key = suggestPattern(tx.description, tx.counterparty);
-  const first = key.split(' ')[0];
-  const keys = history.map((h) => suggestPattern(h.description, h.counterparty));
-  for (const match of [(k: string) => k === key, (k: string) => !!first && k.split(' ')[0] === first]) {
-    const votes = new Map<number, { n: number; last: string }>();
-    history.forEach((h, i) => {
-      if (!match(keys[i])) return;
-      const v = votes.get(h.categoryId) ?? { n: 0, last: '' };
-      votes.set(h.categoryId, { n: v.n + 1, last: h.date > v.last ? h.date : v.last });
-    });
+export function categoryProposer(history: Categorized[]) {
+  type Votes = Map<number, { n: number; last: string }>;
+  const byKey = new Map<string, Votes>();
+  const byFirst = new Map<string, Votes>();
+  const vote = (all: Map<string, Votes>, key: string, h: Categorized) => {
+    let votes = all.get(key);
+    if (!votes) all.set(key, (votes = new Map()));
+    const v = votes.get(h.categoryId) ?? { n: 0, last: '' };
+    votes.set(h.categoryId, { n: v.n + 1, last: h.date > v.last ? h.date : v.last });
+  };
+  for (const h of history) {
+    const key = suggestPattern(h.description, h.counterparty);
+    vote(byKey, key, h);
+    vote(byFirst, key.split(' ')[0]!, h);
+  }
+  return (tx: { description: string; counterparty: string }): number | null => {
+    const key = suggestPattern(tx.description, tx.counterparty);
+    const first = key.split(' ')[0]!;
+    const votes = byKey.get(key) ?? (first ? byFirst.get(first) : undefined);
     let best: [number, { n: number; last: string }] | null = null;
-    for (const e of votes) {
+    for (const e of votes ?? []) {
       if (!best || e[1].n > best[1].n || (e[1].n === best[1].n && e[1].last > best[1].last)) best = e;
     }
-    if (best) return best[0];
-  }
-  return null;
+    return best && best[0];
+  };
 }
 
 /** The day a purchase made on `date` shows again when hidden for `days` (null: until shown by hand). */

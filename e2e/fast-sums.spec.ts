@@ -103,3 +103,43 @@ test('sums found at once are the same as asked about one by one', async () => {
     await server.stop();
   }
 });
+
+test('one instrument as a home sees it is the same as on the list of all of them', async () => {
+  const server = await ownServer('instrument');
+  try {
+    const { sql } = server;
+    await sql(`
+      INSERT INTO households (id) OVERRIDING SYSTEM VALUE VALUES (1), (2);
+      INSERT INTO instruments (id, symbol, name, currency, yahoo_symbol, isin) OVERRIDING SYSTEM VALUE VALUES
+        (101, 'AAA.PL', 'AAA.PL', 'PLN', NULL, NULL), (102, 'BBB.PL', 'Bbb', 'EUR', 'BBB.DE', NULL),
+        (103, '=CCC.US|US0000000001', '=CCC.US|US0000000001', 'USD', 'CCC', 'US0000000001'),
+        (104, 'CCC.US', 'CCC.US', NULL, NULL, NULL);
+      INSERT INTO instrument_notes (household_id, instrument_id, name, source_id) VALUES
+        (1, 101, 'Own name', NULL), (1, 102, NULL, 103), (1, 104, NULL, 103), (2, 101, NULL, 102);`);
+    for (const home of [1, 2, 3]) {
+      const all = await sql('SELECT i.* FROM instruments_of($1) i WHERE i.id > 100 ORDER BY i.id', [home]);
+      const each = await sql(
+        'SELECT i.* FROM instruments x CROSS JOIN LATERAL instrument_of($1, x.id) i WHERE x.id > 100 ORDER BY i.id',
+        [home],
+      );
+      expect(all).toHaveLength(4);
+      expect(each, `home ${home}`).toEqual(all);
+    }
+  } finally {
+    await server.stop();
+  }
+});
+
+test('every foreign key has an index, so removing something does not read whole tables', async () => {
+  const server = await ownServer('keys');
+  try {
+    const missing = await server.sql(`
+      SELECT f.conrelid::regclass::text AS "table", a.attname AS "column" FROM pg_constraint f
+      JOIN pg_attribute a ON a.attrelid = f.conrelid AND a.attnum = f.conkey[1]
+      WHERE f.contype = 'f' AND NOT EXISTS (
+        SELECT 1 FROM pg_index i WHERE i.indrelid = f.conrelid AND i.indkey[0] = f.conkey[1])`);
+    expect(missing).toEqual([]);
+  } finally {
+    await server.stop();
+  }
+});

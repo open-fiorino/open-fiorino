@@ -102,16 +102,21 @@ export class BillsService {
     private readonly layout: LayoutService,
   ) {}
 
+  /** What is due in the next 30 days from tomorrow, for reminders: the calendar without proposals and forecasts. */
+  async coming(scope: Scope, day: string): Promise<CalendarEvent[]> {
+    return (await this.calendar(scope, day)).events;
+  }
+
   /**
-   * Regular payments and incomes, proposals from transactions and the next 30 days from tomorrow.
+   * Regular payments and incomes with the next 30 days from tomorrow, and what they were counted from.
    * Bills of an account need it in full; bills without an account are the household's.
    */
-  async overview(m: Member, day = today()) {
-    const scope = await this.access.scope(m);
+  private async calendar(scope: Scope, day: string) {
+    const m = scope.member;
     const ids = scope.home();
     const from = addDays(day, 1);
     const to = addDays(day, 30);
-    const [rows, txRows, accounts, months] = await Promise.all([
+    const [rows, txRows, accounts, categoryRows, layout] = await Promise.all([
       this.db.query<BillRow>(
         `SELECT id, account_id AS "accountId", category_id AS "categoryId", status, kind, name, pattern,
                 amount, cycle, anchor
@@ -137,14 +142,16 @@ export class BillsService {
         [ids, addDays(day, -HISTORY_DAYS), to, scope.member.id],
       ),
       this.db.query<{ id: number; name: string; end: string | null }>(
-        `SELECT a.id, a.name, (SELECT max(t.date) FROM ${seenTx('$2')} t WHERE t.account_id = a.id) AS end
-         FROM bank_accounts a WHERE a.id = ANY($1::bigint[])`,
+        `SELECT a.id, a.name, e.end FROM bank_accounts a
+         LEFT JOIN (SELECT t.account_id, max(t.date) AS end FROM ${seenTx('$2')} t
+                    WHERE t.account_id = ANY($1::bigint[]) GROUP BY 1) e ON e.account_id = a.id
+         WHERE a.id = ANY($1::bigint[])`,
         [ids, scope.member.id],
       ),
-
-      Promise.all(
-        [day.slice(0, 7), shiftMonth(day.slice(0, 7), 1)].map((x) => this.envelopes.month(scope, x)),
-      ),
+      this.db.query<{ id: number; name: string }>('SELECT id, name FROM categories WHERE household_id = $1', [
+        scope.householdId,
+      ]),
+      this.layout.get(m),
     ]);
     const txs: Tx[] = txRows.map((t) => ({
       id: t.id,
@@ -158,14 +165,7 @@ export class BillsService {
     }));
     const installments = await this.loans.installments(scope, addDays(day, -HISTORY_DAYS), to, txs);
     const account = new Map(accounts.map((a) => [a.id, a]));
-    const categories = new Map(
-      (
-        await this.db.query<{ id: number; name: string }>(
-          'SELECT id, name FROM categories WHERE household_id = $1',
-          [scope.householdId],
-        )
-      ).map((c) => [c.id, c.name]),
-    );
+    const categories = new Map(categoryRows.map((c) => [c.id, c.name]));
 
     const active = rows.filter((b) => b.status === 'active');
     const charges = assign(active, txs);
@@ -219,7 +219,7 @@ export class BillsService {
       }
     }
     // Installments stand in the calendar while the person has debts on; matched ones never look like a bill.
-    const debts = (await this.layout.get(m)).features.loans.on;
+    const debts = layout.features.loans.on;
     for (const i of debts ? installments : []) {
       if (i.date < from || i.txId !== null) continue;
       events.push({
@@ -238,6 +238,18 @@ export class BillsService {
       });
     }
     events.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+    return { from, to, rows, txs, installments, account, categories, charges, bills, events };
+  }
+
+  /** The calendar with proposals from transactions, warnings, totals and the money left day by day. */
+  async overview(m: Member, day = today()) {
+    const scope = await this.access.scope(m);
+    const [calendar, ...months] = await Promise.all([
+      this.calendar(scope, day),
+      this.envelopes.month(scope, day.slice(0, 7)),
+      this.envelopes.month(scope, shiftMonth(day.slice(0, 7), 1)),
+    ]);
+    const { from, to, rows, txs, installments, account, categories, charges, bills, events } = calendar;
 
     const proposals = detect(txs, new Set(installments.flatMap((i) => (i.txId === null ? [] : [i.txId]))))
       .filter(
@@ -334,7 +346,8 @@ export class BillsService {
     const known = accounts.filter((a) => a.balance !== null && a.rate);
     if (!known.length) return null;
     const rate = new Map(known.map((a) => [a.id, a.rate!]));
-    const spent = other.filter((t) => t.amount < 0 && t.date > addDays(day, -EVERYDAY_DAYS) && t.date <= day);
+    const since = addDays(day, -EVERYDAY_DAYS);
+    const spent = other.filter((t) => t.amount < 0 && t.date > since && t.date <= day);
     const first = other.reduce((min, t) => (t.date < min ? t.date : min), day);
     const span = Math.min(EVERYDAY_DAYS, daysBetween(first, day) + 1);
     const everyday =

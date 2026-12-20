@@ -13,6 +13,24 @@ const HOURS = 3_600_000;
 
 /** The fund the portfolio is compared with when the household has not picked one. */
 export const DEFAULT_BENCHMARK = 'VWCE.DE';
+/**
+ * SQL: each instrument whose prices some home uses, with the day of its first operation there (`which`: a condition
+ * on `o`). A home may take the prices of another instrument, `source_id`. The first operation is read from the start
+ * of an index: going through the operations of everybody takes seconds on a large server.
+ */
+const firstUses = (which: string) => `
+  SELECT i.id, f.time AS "from" FROM instruments i CROSS JOIN LATERAL (
+    SELECT o.time FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
+    WHERE o.instrument_id = i.id AND ${which} AND NOT EXISTS (
+      SELECT 1 FROM instrument_notes n
+      WHERE n.household_id = a.household_id AND n.instrument_id = i.id AND n.source_id IS NOT NULL)
+    ORDER BY o.time LIMIT 1) f
+  UNION ALL
+  SELECT n.source_id, min(o.time) FROM instrument_notes n
+  JOIN broker_accounts a ON a.household_id = n.household_id
+  JOIN broker_ops o ON o.account_id = a.id AND o.instrument_id = n.instrument_id AND ${which}
+  WHERE n.source_id IS NOT NULL GROUP BY 1`;
+const TRADES = `o.type IN ('buy', 'sell')`;
 /** Ids of every fund some household compares with, the default included. */
 const BENCHMARKS = `SELECT coalesce(n.source_id, p.benchmark_id) AS id FROM portfolio_plans p
   LEFT JOIN instrument_notes n ON n.household_id = p.household_id AND n.instrument_id = p.benchmark_id
@@ -76,13 +94,10 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
 
   private async pass() {
     const due = await this.db.query<Due>(
-      `WITH used AS (
-         SELECT coalesce(n.source_id, o.instrument_id) AS id, min(o.time)::date AS "from"
-         FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-         LEFT JOIN instrument_notes n ON n.household_id = a.household_id AND n.instrument_id = o.instrument_id
-         WHERE o.type IN ('buy', 'sell') GROUP BY 1
+      `WITH traded AS (${firstUses(TRADES)}), used AS (
+         SELECT id, "from"::date AS "from" FROM traded
          UNION ALL
-         SELECT b.id, (SELECT min(time)::date FROM broker_ops WHERE type IN ('buy', 'sell')) FROM (${BENCHMARKS}) b
+         SELECT b.id, (SELECT min("from")::date FROM traded) FROM (${BENCHMARKS}) b
        )
        SELECT i.id, i.symbol, i.yahoo_symbol AS yahoo, min(u."from") AS "from", i.isin
        FROM instruments i JOIN used u ON u.id = i.id AND u."from" IS NOT NULL
@@ -182,15 +197,20 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
 
   private async syncFx() {
     const need = await this.db.query<{ currency: string; from: string }>(
-      `SELECT currency, min(d)::date AS "from" FROM (
-         SELECT i.currency, o.time AS d FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-         JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id
+      `WITH accounts AS (
+         SELECT a.currency, f.time AS d FROM broker_accounts a
+         CROSS JOIN LATERAL (SELECT o.time FROM broker_ops o WHERE o.account_id = a.id ORDER BY o.time LIMIT 1) f
+       )
+       SELECT currency, min(d)::date AS "from" FROM (
+         SELECT i.currency, u."from" AS d FROM (${firstUses('true')}) u JOIN instruments i ON i.id = u.id
          UNION ALL
-         SELECT a.currency, o.time FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
+         SELECT currency, d FROM accounts
          UNION ALL
-         SELECT i.currency, (SELECT min(time) FROM broker_ops) FROM instruments i WHERE i.id IN (${BENCHMARKS})
+         SELECT i.currency, (SELECT min(d) FROM accounts) FROM instruments i WHERE i.id IN (${BENCHMARKS})
          UNION ALL
-         SELECT a.currency, t.date FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
+         SELECT a.currency, f.date FROM bank_accounts a
+         CROSS JOIN LATERAL (SELECT t.date FROM bank_tx t WHERE t.account_id = a.id ORDER BY t.date LIMIT 1) f
+         WHERE a.currency <> 'PLN'
        ) x WHERE currency IS NOT NULL AND d IS NOT NULL GROUP BY currency`,
     );
     const from = new Map<string, string>();

@@ -41,7 +41,7 @@ Technical things are done once. Only the logic in services differs.
 | Dates and money | `common/dates.ts` (`today`, `addDays`, `daysBetween`, `monthEnd`), `common/money.ts` (`grosze`, `round2`, `sumMoney`) |
 | File upload | `upload` and `fileOf` from `common/upload.ts`, a JSON field through `jsonField` |
 | A log line | a plain literal or ``logLine`…` `` from `common/log.ts` |
-| A database change | a new file `migrations/YYYYMMDDHHMM_name.sql`; existing ones never change |
+| A database change | a new file `migrations/YYYYMMDDHHMM_name.sql`; existing ones never change; every foreign key gets an index |
 | An outside source | an abstract class + the real version + a fake one (`FAKE_PRICES=1`) |
 
 A list with filters is one description:

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { suggestPattern } from '../bank/engine.js';
 import { BankService } from '../bank/bank.service.js';
-import { Access, countedParts, countedTx, type Member, personalRow } from '../common/access.js';
+import { Access, countedParts, countedTx, inPln, type Member, personalRow } from '../common/access.js';
 import { monthRange, shiftMonth, today } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 import { Db } from '../db/db.service.js';
@@ -50,15 +50,15 @@ export class BudgetService {
 
     const [days, flow, categories, payees, sources, accounts] = await Promise.all([
       this.db.query<DaySum>(
-        `SELECT t.date, sum(-pln(t)) AS expenses FROM ${countedTx('$4')} t
-         WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount < 0 AND pln(t) IS NOT NULL
+        `SELECT t.date, sum(-${inPln('t', '$4')}) AS expenses FROM ${countedTx('$4')} t
+         WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount < 0 AND ${inPln('t', '$4')} IS NOT NULL
            AND t.date BETWEEN $2 AND $3 GROUP BY t.date`,
         [ids, monthRange(previous).from, to, m.id],
       ),
       this.db.query<MonthFlow>(
         `SELECT to_char(t.date, 'YYYY-MM') AS month,
-                coalesce(sum(pln(t)) FILTER (WHERE t.amount > 0), 0) AS income,
-                coalesce(sum(-pln(t)) FILTER (WHERE t.amount < 0), 0) AS expenses
+                coalesce(sum(${inPln('t', '$4')}) FILTER (WHERE t.amount > 0), 0) AS income,
+                coalesce(sum(-${inPln('t', '$4')}) FILTER (WHERE t.amount < 0), 0) AS expenses
          FROM ${countedTx('$4')} t
          WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.date BETWEEN $2 AND $3
          GROUP BY 1 ORDER BY 1`,
@@ -123,9 +123,9 @@ export class BudgetService {
   /** Who the money went to (`<`) or came from (`>`), without purchases hidden from the member. */
   private async payees(period: unknown[], sign: '<' | '>') {
     const rows = await this.db.query<{ description: string; counterparty: string; amount: number }>(
-      `SELECT t.description, t.counterparty, abs(pln(t)) AS amount FROM ${countedTx('$4')} t
-       WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount ${sign} 0 AND pln(t) IS NOT NULL
-         AND NOT ${personalRow('t')} AND t.date BETWEEN $2 AND $3`,
+      `SELECT t.description, t.counterparty, abs(${inPln('t', '$4')}) AS amount FROM ${countedTx('$4')} t
+       WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount ${sign} 0 AND ${inPln('t', '$4')} IS NOT NULL
+         AND NOT ${personalRow('t')} AND t.date BETWEEN $2 AND $3 ORDER BY t.date, t.id`,
       period,
     );
     return byPayee(

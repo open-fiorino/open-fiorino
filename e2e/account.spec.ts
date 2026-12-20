@@ -66,13 +66,25 @@ test('settings change the name and the household', async ({ page }) => {
   await expect(page.getByLabel('Nazwa domu')).toHaveValue('Mieszkanie');
 });
 
-test('a new category shows in settings', async ({ page }) => {
+test('a new category is on the screen of categories and at once in the transactions', async ({ page }) => {
   await signUp(page);
+  await uploadBank(page.request, mbankFile([['2024-02-01', 'Karma', 'Sklep', -20]]));
   await page.goto('/settings/savings');
+  await page.getByRole('main').getByRole('link', { name: 'Kategorie i reguły' }).click();
+  await expect(page.getByRole('heading', { name: 'Kategorie i reguły', level: 1 })).toBeVisible();
   await page.getByLabel('Nowa kategoria').fill('Zwierzęta');
   await page.getByRole('button', { name: 'Dodaj kategorię' }).click();
   await expect(page.getByText('Kategoria dodana.')).toBeVisible();
   await expect(page.getByText('Zwierzęta', { exact: true })).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Główna nawigacja' })
+    .getByRole('link', { name: 'Transakcje' })
+    .click();
+  await page
+    .getByRole('button', { name: /zmień kategorię: Karma|Karma/ })
+    .last()
+    .click();
+  await page.getByRole('dialog').getByLabel('Kategoria', { exact: true }).selectOption('Zwierzęta');
 });
 
 test('changing the password ends the other sessions', async ({ page, browser }) => {

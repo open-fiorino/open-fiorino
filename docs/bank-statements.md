@@ -36,6 +36,8 @@ Until decided it enters no sum of income and spending: Transactions, Envelopes, 
 
 ## Categories and rules
 
+One screen, `/transactions/rules`, opened from the settings of Transactions. It is not in the menu, as it is set rarely; people who only look see it without adding and removing.
+
 - Every home gets a few categories and rules once, at the start.
 - A rule is a word or a few from the description. The longest match wins; case and Polish letters do not matter.
 - "Always so for similar ones" saves a rule and applies it at once to all transactions. A category chosen by hand without a rule stays.

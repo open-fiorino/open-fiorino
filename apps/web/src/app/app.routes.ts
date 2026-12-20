@@ -95,7 +95,7 @@ export const routes: Routes = [
       },
       {
         path: 'transactions/rules',
-        title: tr('app.categoryRules'),
+        title: tr('common.categoriesAndRules'),
         loadComponent: () => import('./features/transactions/rules.page').then((m) => m.RulesPage),
       },
       {

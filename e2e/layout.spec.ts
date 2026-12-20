@@ -171,7 +171,7 @@ test('each pillar has its settings behind the gear beside its name @phone', asyn
   };
   await open('Ustawienia Oszczędzania');
   await expect(page.getByRole('heading', { name: 'Metody oszczędzania' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Kategorie i reguły' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Kategorie i reguły' })).toBeVisible();
 
   await open('Ustawienia Inwestowania');
   await expect(page.getByRole('heading', { name: 'Rachunki maklerskie' })).toBeVisible();

@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Auth } from '../../core/auth';
 import { feature } from '../../core/features';
 import { Button, Icon, PageHeader } from '../../ui';
 import { SavingMethods } from '../savings/saving-methods';
 import { AccountsCard } from './accounts-card';
-import { CategoriesCard } from './categories-card';
 import { PillarOptions } from './pillar-options';
 import { tr } from '../../core/i18n';
 
@@ -31,7 +31,7 @@ const PAGES = {
 /** Everything that can be set within one pillar, in one place. */
 @Component({
   selector: 'app-pillar-settings-page',
-  imports: [AccountsCard, Button, CategoriesCard, Icon, PageHeader, PillarOptions, RouterLink, SavingMethods],
+  imports: [TranslocoPipe, AccountsCard, Button, Icon, PageHeader, PillarOptions, RouterLink, SavingMethods],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -47,10 +47,17 @@ const PAGES = {
         <app-accounts-card />
       }
       <app-pillar-options [pillar]="pillar" />
-      @if (id === 'saving' && canWrite()) {
-        <app-categories-card />
+      @if (id === 'saving') {
+        <a uiButton="link" class="more" routerLink="/transactions/rules"
+          >{{ 'common.categoriesAndRules' | transloco }}<ui-icon name="arrow"
+        /></a>
       }
     </div>
+  `,
+  styles: `
+    .more {
+      align-self: flex-start;
+    }
   `,
 })
 export class PillarSettingsPage {

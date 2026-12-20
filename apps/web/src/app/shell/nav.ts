@@ -27,7 +27,6 @@ export const BUDGET_TABS = [
 export const TRANSACTION_TABS = [
   { path: '/transactions', label: tr('common.list') },
   { path: '/transactions/accounts', label: tr('common.accounts') },
-  { path: '/transactions/rules', label: tr('shell.rules') },
 ];
 export const LOAN_TABS = [
   { path: '/loans', label: tr('common.list') },

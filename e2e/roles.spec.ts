@@ -94,6 +94,28 @@ test('a person who only looks finds no action that writes and no download on any
   await ewa.page.close();
 });
 
+test('a person who only looks sees categories and rules without adding and removing', async ({
+  browser,
+  page,
+}) => {
+  await signUp(page);
+  await uploadBank(page.request, mbankFile([['2026-12-01', 'Apteka', '', -10]]));
+  const ewa = await join(browser, page, 'viewer', 'Ewa');
+  for (const [p, changes] of [
+    [page, true],
+    [ewa.page, false],
+  ] as const) {
+    await settle(p, '/transactions/rules');
+    await expect(p.getByRole('listitem').getByText('Zdrowie', { exact: true })).toBeVisible();
+    const rules = p.locator('app-rules-list');
+    await expect(rules.getByRole('listitem').first()).toContainText('→');
+    await expect(p.getByLabel('Nowa kategoria')).toHaveCount(changes ? 1 : 0);
+    if (changes) await expect(rules.getByRole('button').first()).toBeVisible();
+    else await expect(rules.getByRole('button')).toHaveCount(0);
+  }
+  await ewa.page.close();
+});
+
 /** What an importer may do: upload, take back own uploads, keep a mailbox, own tax settings and own privacy. */
 const IMPORTER =
   /^(wgraj (wyciąg|plik|plik od maklera|historię do pit-38)|importuj wyciąg|dodaj hasło|usuń regułę ukrywania|ukryj zakup…|zapisz|zapisz (stratę|datę)|dodaj stratę.*|cofnij|sprawdź teraz|porównaj)$/i;

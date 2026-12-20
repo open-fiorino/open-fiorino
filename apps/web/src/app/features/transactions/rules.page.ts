@@ -1,48 +1,111 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
-import { attempt, type Note } from '../../core/submit';
-import { TRANSACTION_TABS } from '../../shell/nav';
-import { Card, Empty, Notice, PageHeader, Skeleton, Tabs } from '../../ui';
-import type { Rule } from './model';
-import { RulesList } from './rules-list';
-import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
+import { attempt, type Note, Submit } from '../../core/submit';
+import {
+  Actions,
+  Button,
+  Card,
+  Empty,
+  Field,
+  Form,
+  Notice,
+  PageHeader,
+  Pill,
+  Skeleton,
+  UiInput,
+} from '../../ui';
+import type { Category, Rule } from './model';
+import { RulesList } from './rules-list';
 
+/** Categories of bank transactions and the rules that fill them in; opened from the settings of Transactions. */
 @Component({
   selector: 'app-rules-page',
-  imports: [TranslocoPipe, Card, Empty, Notice, PageHeader, RulesList, Skeleton, Tabs],
+  imports: [
+    Actions,
+    Button,
+    Card,
+    Empty,
+    Field,
+    Form,
+    FormsModule,
+    Notice,
+    PageHeader,
+    Pill,
+    RulesList,
+    Skeleton,
+    TranslocoPipe,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ui-page-header [heading]="'shell.rules' | transloco" [lead]="'transactions.rulesLead' | transloco" />
-    <ui-tabs [label]="'transactions.heading' | transloco" [tabs]="tabs" />
-    @if (note(); as n) {
-      <ui-notice [kind]="n.kind">{{ n.text }}</ui-notice>
-    }
-    @if (list.error(); as e) {
-      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
-    }
-    @if (rules(); as r) {
-      @if (r.length) {
-        <ui-card
-          [heading]="'transactions.rules' | transloco"
-          [lead]="'transactions.rulesExplained' | transloco"
-        >
+    <ui-page-header
+      [heading]="'common.categoriesAndRules' | transloco"
+      [lead]="'transactions.rulesLead' | transloco"
+    />
+    <ui-card [heading]="'transactions.categories' | transloco">
+      @if (categories.error(); as e) {
+        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      }
+      <ul class="names">
+        @for (c of names() ?? []; track c.id) {
+          <li>
+            <ui-pill>{{ c.name }}</ui-pill>
+          </li>
+        }
+      </ul>
+      @if (canWrite()) {
+        <form class="inline" [uiForm]="form" (submitted)="add()">
+          <ui-field [label]="'transactions.newCategory' | transloco"
+            ><input uiInput name="name" maxlength="40" required [(ngModel)]="name"
+          /></ui-field>
+          <ui-actions
+            ><button uiButton="secondary" [busy]="form.busy()">
+              {{ 'transactions.addCategory' | transloco }}
+            </button></ui-actions
+          >
+        </form>
+      }
+    </ui-card>
+
+    <ui-card
+      [heading]="'transactions.rules' | transloco"
+      [lead]="rules()?.length ? ('transactions.rulesExplained' | transloco) : ''"
+    >
+      @if (note(); as n) {
+        <ui-notice [kind]="n.kind">{{ n.text }}</ui-notice>
+      }
+      @if (list.error(); as e) {
+        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      }
+      @if (rules(); as r) {
+        @if (r.length) {
           <app-rules-list [rules]="r" [editable]="canWrite()" (remove)="remove($event)" />
-        </ui-card>
-      } @else {
-        <ui-card>
+        } @else {
           <ui-empty
             small
             icon="filter"
             [heading]="'transactions.noRules' | transloco"
-            [text]="'transactions.noRulesText' | transloco"
+            [text]="canWrite() ? ('transactions.noRulesText' | transloco) : ''"
           />
-        </ui-card>
+        }
+      } @else if (!list.error()) {
+        <ui-skeleton [block]="120" />
       }
-    } @else if (!list.error()) {
-      <ui-card><ui-skeleton [block]="200" /></ui-card>
+    </ui-card>
+  `,
+  styles: `
+    .names {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
   `,
 })
@@ -50,10 +113,21 @@ export class RulesPage {
   private readonly api = inject(Api);
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly errorText = errorText;
-  protected readonly tabs = TRANSACTION_TABS;
+  protected readonly form = new Submit();
+  protected readonly name = signal('');
+  protected readonly categories = get<Category[]>(() => ({ url: 'bank/categories' }));
+  protected readonly names = latest(this.categories);
   protected readonly note = signal<Note | null>(null);
   protected readonly list = get<Rule[]>(() => ({ url: 'bank/rules' }));
   protected readonly rules = latest(this.list);
+
+  protected async add() {
+    const name = this.name().trim();
+    if (!(await this.form.run(() => this.api.post('bank/categories', { name })))) return;
+    this.name.set('');
+    this.form.success.set(tr('transactions.categoryAdded'));
+    this.categories.reload();
+  }
 
   protected async remove(id: number) {
     await attempt(this.note, () => this.api.delete(`bank/rules/${id}`), tr('transactions.ruleRemoved'));

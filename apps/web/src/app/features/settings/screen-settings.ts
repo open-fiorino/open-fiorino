@@ -8,7 +8,7 @@ import { ReminderOptions } from './reminder-options';
 /** Larger settings with a screen of their own. */
 const LINKS = {
   methods: { label: 'savings.methods', path: '/settings/savings' },
-  rules: { label: 'settings.categoriesAndRules', path: '/transactions/rules' },
+  rules: { label: 'common.categoriesAndRules', path: '/transactions/rules' },
 } as const;
 
 /** The one button for what a screen lets set once in a while: its reminders and links to larger settings, never a form. */

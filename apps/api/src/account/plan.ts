@@ -21,13 +21,15 @@ const ROOTS: Record<string, (id: string) => string> = {
   loans: (id) => `${id} = ANY({loan}::bigint[])`,
 };
 /**
- * Rows a table keeps out although their parents are taken: purchases hidden from the person, and
- * uploads of other people that brought no account (only their author sees them).
+ * Rows a table keeps out although their parents are taken: purchases hidden from the person, uploads of other
+ * people that brought no account (only their author sees them), and notes on shares held only in hidden accounts.
  */
 const EXCEPT: Record<string, (alias: string) => string> = {
   bank_tx: (alias) => `NOT tx_hidden_from(${alias}.id, {user}::bigint)`,
   imports: (alias) =>
     `(${alias}.bank_account_id IS NOT NULL OR ${alias}.broker_account_id IS NOT NULL OR ${alias}.user_id = {user}::bigint)`,
+  instrument_notes: (alias) =>
+    `${alias}.instrument_id IN (SELECT o.instrument_id FROM broker_ops o WHERE o.account_id = ANY({broker}::bigint[]))`,
 };
 /** Described in the export's header, not as tables. */
 const HEADER = new Set(['users', 'households']);

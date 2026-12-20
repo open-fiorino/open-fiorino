@@ -116,6 +116,17 @@ test('an old database keeps every sum after moving to households', async () => {
   });
   expect(portfolio.accounts.map((a: { value: number }) => a.value)).toEqual([600, 550]);
   expect((await ola('investments/operations')).total).toBe(5);
+  // The price source Ola changed before stays with her home, with the same quotes.
+  expect(
+    portfolio.holdings.map((h: { symbol: string; yahooSymbol: string | null; name: string }) => [
+      h.symbol,
+      h.yahooSymbol,
+      h.name,
+    ]),
+  ).toEqual([
+    ['AAA.PL', null, 'AAA'],
+    ['BBB.PL', 'BBQ.WA', 'BBB'],
+  ]);
   expect(portfolio.accounts.map((a: { broker: string; wrapper: string }) => [a.broker, a.wrapper])).toEqual([
     ['xtb', 'regular'],
     ['other', 'ike'],
@@ -151,4 +162,62 @@ test('an old database keeps every sum after moving to households', async () => {
   ]);
   expect((await tomek('loans')).map((l: { name: string }) => l.name)).toEqual(['Auto']);
   expect((await tomek('investments/portfolio')).accounts).toEqual([]);
+});
+
+test('names, price sources and ISINs move from the shared table to the homes that hold the share', async () => {
+  const file = '202612241500_household_instruments.sql';
+  const target = `${name.replace(/_e2e$/, '')}_names_e2e`;
+  await admin(`DROP DATABASE IF EXISTS ${target} WITH (FORCE)`);
+  await admin(`CREATE DATABASE ${target}`);
+  const db = new pg.Client({ connectionString: new URL(`/${target}`, base).href });
+  await db.connect();
+  try {
+    for (const f of readdirSync(MIGRATIONS)
+      .sort()
+      .filter((f) => f.endsWith('.sql') && f < file))
+      await db.query(readFileSync(`${MIGRATIONS}/${f}`, 'utf8'));
+    await db.query(`
+      INSERT INTO households (id, name) OVERRIDING SYSTEM VALUE VALUES (1, 'Holds'), (2, 'Holds too'), (3, 'Holds nothing');
+      INSERT INTO broker_accounts (id, household_id, broker, number, name, currency) OVERRIDING SYSTEM VALUE
+        VALUES (1, 1, 'xtb', '1', 'A', 'PLN'), (2, 2, 'xtb', '2', 'B', 'PLN');
+      INSERT INTO instruments (id, symbol, name, currency, yahoo_symbol, price_status) OVERRIDING SYSTEM VALUE VALUES
+        (11, 'AAA.PL', 'Name from a file', 'PLN', NULL, 'ok'), (12, 'BBB.PL', 'BBB.PL', 'EUR', 'bbb.de', 'ok'),
+        (13, 'ABC0628.PL', 'ABC0628', 'PLN', NULL, 'ok'), (14, 'CCC.PL', 'CCC.PL', 'PLN', NULL, 'ok');
+      INSERT INTO prices (instrument_id, date, close) VALUES (11, '2026-01-02', 10), (12, '2026-01-02', 20),
+        (13, '2026-01-02', 1010), (14, '2026-01-02', 5);
+      INSERT INTO isin_symbols (isin, symbol) VALUES ('PLABC0000011', 'ABC0628.PL'), ('US0378331005', 'AAPL.US');
+      INSERT INTO broker_ops (account_id, instrument_id, source, external_id, type, time, quantity, price, amount)
+        SELECT a, i, 'file', a || '-' || i, 'buy', '2026-01-02', 1, 10, -10
+        FROM (VALUES (1, 11), (1, 12), (1, 13), (2, 11), (2, 14)) AS t(a, i);`);
+    await db.query(readFileSync(`${MIGRATIONS}/${file}`, 'utf8'));
+
+    const seen = async (home: number) =>
+      (
+        await db.query(
+          `SELECT i.symbol, i.name, i.yahoo_symbol AS yahoo, i.currency, i.price_status AS status, p.close::float8
+           FROM instruments_of($1) i LEFT JOIN prices p ON p.instrument_id = i.source_id
+           WHERE i.id IN (11, 12, 13, 14) ORDER BY i.id`,
+          [home],
+        )
+      ).rows.map((r) => Object.values(r));
+    expect(await seen(1)).toEqual([
+      ['AAA.PL', 'Name from a file', null, 'PLN', 'ok', 10],
+      ['BBB.PL', 'BBB.PL', 'bbb.de', 'EUR', 'ok', 20],
+      ['ABC0628.PL', 'ABC0628', null, 'PLN', 'ok', 1010],
+      ['CCC.PL', 'CCC.PL', null, 'PLN', 'ok', 5],
+    ]);
+    expect((await seen(2))[0]).toEqual(['AAA.PL', 'Name from a file', null, 'PLN', 'ok', 10]);
+    expect(await seen(3)).toEqual([
+      ['AAA.PL', 'AAA.PL', null, 'PLN', 'ok', 10],
+      ['BBB.PL', 'BBB.PL', null, null, 'pending', null],
+      ['ABC0628.PL', 'ABC0628.PL', null, 'PLN', 'pending', null],
+      ['CCC.PL', 'CCC.PL', null, 'PLN', 'ok', 5],
+    ]);
+    expect((await db.query('SELECT isin, symbol FROM isin_symbols')).rows).toEqual([
+      { isin: 'US0378331005', symbol: 'AAPL.US' },
+    ]);
+  } finally {
+    await db.end();
+    await admin(`DROP DATABASE IF EXISTS ${target} WITH (FORCE)`);
+  }
 });

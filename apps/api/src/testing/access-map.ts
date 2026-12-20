@@ -128,7 +128,7 @@ export const ROUTES: Record<string, RouteAccess> = {
     ids: { id: 'broker_accounts' },
     body: { name: 'Konto' },
   }),
-  'PATCH /api/investments/instruments/:id': at('app', { values: { id: '1' } }),
+  'PATCH /api/investments/instruments/:id': at('household', { values: { id: '1' } }),
 
   'POST /api/mcp': { login: 'token', roles: 'everyone', data: 'accounts' },
   'GET /api/mcp': { login: 'token', roles: 'everyone', data: 'none' },

@@ -48,9 +48,10 @@ Their files are read by integrations: [integrations/bossa](../integrations/bossa
 
 An adapter that knows only the name of a security also gives `isin`. The import then looks for the symbol:
 
-1. In the table of the largest GPW companies in `prices/isin.ts`.
-2. In remembered answers of the price source, table `isin_symbols` (a miss is asked again after 30 days).
-3. In the search of the price source, which gets the ISIN alone; at most 10 questions a file, and none after the first error.
+1. In what earlier files of the household said about listed bonds.
+2. In the table of the largest GPW companies in `prices/isin.ts`.
+3. In remembered answers of the price source, table `isin_symbols` (a miss is asked again after 30 days). What a file says never goes there.
+4. In the search of the price source, which gets the ISIN alone; at most 10 questions a file, and none after the first error.
 
 - The same security from two brokers becomes one share, because it has the same symbol.
 - A price source set by hand wins. Otherwise a new upload moves earlier operations of the account to the symbol found.

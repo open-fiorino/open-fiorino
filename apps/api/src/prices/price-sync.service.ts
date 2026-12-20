@@ -1,6 +1,5 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { Db } from '../db/db.service.js';
-import { nominalOf } from './catalyst.js';
 import { FxSource, InflationSource, PriceSource } from './sources.js';
 import { SavingRates } from './saving-rates.js';
 import { toYahoo } from './symbols.js';
@@ -15,7 +14,9 @@ const HOURS = 3_600_000;
 /** The fund the portfolio is compared with when the household has not picked one. */
 export const DEFAULT_BENCHMARK = 'VWCE.DE';
 /** Ids of every fund some household compares with, the default included. */
-const BENCHMARKS = `SELECT benchmark_id AS id FROM portfolio_plans WHERE benchmark_id IS NOT NULL
+const BENCHMARKS = `SELECT coalesce(n.source_id, p.benchmark_id) AS id FROM portfolio_plans p
+  LEFT JOIN instrument_notes n ON n.household_id = p.household_id AND n.instrument_id = p.benchmark_id
+  WHERE p.benchmark_id IS NOT NULL
   UNION SELECT id FROM instruments WHERE symbol = '${DEFAULT_BENCHMARK}'`;
 
 interface Due {
@@ -76,13 +77,14 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   private async pass() {
     const due = await this.db.query<Due>(
       `WITH used AS (
-         SELECT instrument_id AS id, min(time)::date AS "from" FROM broker_ops
-         WHERE type IN ('buy', 'sell') GROUP BY 1
+         SELECT coalesce(n.source_id, o.instrument_id) AS id, min(o.time)::date AS "from"
+         FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
+         LEFT JOIN instrument_notes n ON n.household_id = a.household_id AND n.instrument_id = o.instrument_id
+         WHERE o.type IN ('buy', 'sell') GROUP BY 1
          UNION ALL
          SELECT b.id, (SELECT min(time)::date FROM broker_ops WHERE type IN ('buy', 'sell')) FROM (${BENCHMARKS}) b
        )
-       SELECT i.id, i.symbol, i.yahoo_symbol AS yahoo, min(u."from") AS "from",
-              (SELECT min(s.isin) FROM isin_symbols s WHERE s.symbol = i.symbol) AS isin
+       SELECT i.id, i.symbol, i.yahoo_symbol AS yahoo, min(u."from") AS "from", i.isin
        FROM instruments i JOIN used u ON u.id = i.id AND u."from" IS NOT NULL
        WHERE i.symbol NOT LIKE '%@%'
        GROUP BY i.id
@@ -152,23 +154,22 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
         await status('missing');
         return;
       }
-      const unit = h.percent ? (await this.nominal(i.id)) / 100 : 1;
       await this.db.tx(async (q) => {
         await q.query('DELETE FROM prices WHERE instrument_id = $1', [i.id]);
         await q.query('DELETE FROM splits WHERE instrument_id = $1', [i.id]);
         await q.query('INSERT INTO prices SELECT $1, * FROM unnest($2::date[], $3::float8[])', [
           i.id,
           h.prices.map((p) => p.date),
-          h.prices.map((p) => p.close * unit),
+          h.prices.map((p) => p.close),
         ]);
         await q.query(
           'INSERT INTO splits SELECT $1, * FROM unnest($2::date[], $3::float8[]) ON CONFLICT DO NOTHING',
           [i.id, h.splits.map((s) => s.date), h.splits.map((s) => s.ratio)],
         );
         await q.query(
-          `UPDATE instruments SET currency = $2, kind = coalesce($4, kind),
+          `UPDATE instruments SET currency = $2, kind = coalesce($4, kind), percent = $5,
                   name = CASE WHEN name = symbol THEN coalesce($3, name) ELSE name END WHERE id = $1`,
-          [i.id, h.currency, h.name, h.kind ?? null],
+          [i.id, h.currency, h.name, h.kind ?? null, h.percent ?? false],
         );
       });
       await status('ok');
@@ -179,20 +180,11 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
     }
   }
 
-  /** Nominal value of a listed bond, told by what was paid for one. */
-  private async nominal(id: number): Promise<number> {
-    const row = await this.db.one<{ price: number | null }>(
-      `SELECT percentile_disc(0.5) WITHIN GROUP (ORDER BY price)::float8 AS price FROM broker_ops
-       WHERE instrument_id = $1 AND type IN ('buy', 'sell') AND price > 0`,
-      [id],
-    );
-    return nominalOf(row?.price);
-  }
-
   private async syncFx() {
     const need = await this.db.query<{ currency: string; from: string }>(
       `SELECT currency, min(d)::date AS "from" FROM (
-         SELECT i.currency, o.time AS d FROM broker_ops o JOIN instruments i ON i.id = o.instrument_id
+         SELECT i.currency, o.time AS d FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
+         JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id
          UNION ALL
          SELECT a.currency, o.time FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
          UNION ALL

@@ -202,7 +202,7 @@ export class TradesService {
         return e as Error;
       }
     });
-    const known = await this.checkSymbols([
+    const known = await this.checkSymbols(m, [
       ...new Set(prepared.flatMap((i) => (!(i instanceof Error) && i.symbol ? [cleanSymbol(i.symbol)] : []))),
     ]);
     const rows: TradeOutcome[] = [];
@@ -233,6 +233,7 @@ export class TradesService {
       const ready = rows.filter((r) => r.status === 'ready');
       const ids = await upsertInstruments(
         q,
+        m.householdId,
         ready.flatMap((r) => {
           const symbol = (prepared[r.index] as TradeInput).symbol;
           return symbol ? [{ symbol }] : [];
@@ -307,11 +308,16 @@ export class TradesService {
     return row;
   }
 
-  /** symbol -> quote currency; null when the currency is not certain. Missing entry: unknown symbol. */
-  private async checkSymbols(symbols: string[]): Promise<Map<string, string | null>> {
+  /**
+   * symbol -> quote currency; null when the currency is not certain. Missing entry: unknown symbol. It asks only what
+   * the person sees at home, so the answer never tells whether a stranger holds the symbol.
+   */
+  private async checkSymbols(m: Member, symbols: string[]): Promise<Map<string, string | null>> {
+    const scope = await this.access.scope(m);
     const rows = await this.db.query<{ symbol: string; currency: string | null }>(
-      'SELECT symbol, currency FROM instruments WHERE symbol = ANY($1)',
-      [symbols],
+      `SELECT i.symbol, i.currency FROM instruments_of($2) i WHERE i.symbol = ANY($1)
+         AND EXISTS (SELECT 1 FROM broker_ops o WHERE o.instrument_id = i.id AND o.account_id = ANY($3::bigint[]))`,
+      [symbols, m.householdId, scope.whole.ids('broker', 'full')],
     );
     const out = new Map(rows.map((r) => [r.symbol, r.currency ?? marketCurrency(r.symbol)]));
     for (const s of symbols) if (!out.has(s) && toYahoo(s)) out.set(s, marketCurrency(s));

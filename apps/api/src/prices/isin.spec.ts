@@ -44,13 +44,14 @@ describe('IsinSymbols', () => {
       return hit ? [{ symbol: hit, name: hit, exchange: '' }] : [];
     }
   }
-  const db = (stored: Record<string, string | null>) => {
+  const db = (stored: Record<string, string | null>, own: Record<string, string> = {}) => {
     const saved: unknown[][] = [];
     const query = async (sql: string, params: unknown[]) => {
       if (sql.startsWith('SELECT')) {
-        return (params[0] as string[])
-          .filter((i) => i in stored)
-          .map((isin) => ({ isin, symbol: stored[isin] }));
+        const known = sql.includes('instrument_notes') ? own : stored;
+        return (params.at(-1) as string[])
+          .filter((i) => i in known)
+          .map((isin) => ({ isin, symbol: known[isin] }));
       }
       saved.push(params);
       return [];
@@ -61,7 +62,7 @@ describe('IsinSymbols', () => {
   it('takes the table, then what is stored, then asks the source with the ISIN alone', async () => {
     const { db: d, saved } = db({ US0378331005: 'AAPL.US', DE0007164600: null });
     const source = new Source({ IE00BK5BQT80: 'VWCE.DE' });
-    const out = await new IsinSymbols(d, source).resolve([
+    const out = await new IsinSymbols(d, source).resolve(1, [
       { isin: 'PLPKN0000018', market: 'PL' },
       { isin: 'US0378331005', market: 'US' },
       { isin: 'DE0007164600', market: 'DE' },
@@ -81,10 +82,18 @@ describe('IsinSymbols', () => {
     ]);
   });
 
+  it('takes what the files of the household said before the shared answers', async () => {
+    const { db: d, saved } = db({ PLNIEZN00014: 'OTHER.PL' }, { PLNIEZN00014: 'ABC0628.PL' });
+    const source = new Source({});
+    const out = await new IsinSymbols(d, source).resolve(1, [{ isin: 'PLNIEZN00014', market: 'PL' }]);
+    expect([...out]).toEqual([['PLNIEZN00014', 'ABC0628.PL']]);
+    expect([source.asked, saved]).toEqual([[], []]);
+  });
+
   it('stops asking after an error and remembers nothing for it', async () => {
     const { db: d, saved } = db({});
     const source = new Source({ IE00BK5BQT80: new Error('down') });
-    const out = await new IsinSymbols(d, source).resolve([
+    const out = await new IsinSymbols(d, source).resolve(1, [
       { isin: 'IE00BK5BQT80', market: 'IE' },
       { isin: 'GB0002634946', market: 'UK' },
     ]);

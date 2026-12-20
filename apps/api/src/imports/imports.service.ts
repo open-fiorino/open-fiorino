@@ -5,6 +5,7 @@ import { Access, type Member, mayWrite, type Scope, Writes } from '../common/acc
 import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
+import { catalystName } from '../prices/catalyst.js';
 import { cleanIsin } from '../prices/isin.js';
 import { IsinSymbols } from '../prices/isin-symbols.service.js';
 import { cleanSymbol } from '../prices/symbols.js';
@@ -107,9 +108,14 @@ class Preview extends Error {
 }
 const PREVIEW_ROWS = 8;
 
-/** Creates missing instruments and returns symbol -> id. */
+/**
+ * Creates missing instruments and returns symbol -> id. The instrument is shared by the whole server, so it gets only
+ * its symbol; a name from a file is private and stays with the household. Rows go in by symbol and existing ones are
+ * not locked, so uploads of two households at once never wait for each other in a circle.
+ */
 export async function upsertInstruments(
   q: Queryable,
+  householdId: number,
   items: { symbol: string; name?: string | null }[],
 ): Promise<Map<string, number>> {
   const names = new Map<string, string | null>();
@@ -117,29 +123,40 @@ export async function upsertInstruments(
     const s = cleanSymbol(i.symbol);
     names.set(s, i.name ?? names.get(s) ?? null);
   }
-  const symbols = [...names.keys()];
+  const symbols = [...names.keys()].sort();
   const bonds = symbols.map(parseBondSymbol);
-  const rows = await q.query<{ id: number; symbol: string }>(
-    `INSERT INTO instruments AS i (symbol, name, kind, currency, price_status)
-     SELECT s, coalesce(n, s), CASE WHEN b THEN 'bond' END, CASE WHEN b THEN 'PLN' END,
-            CASE WHEN b THEN 'ok' ELSE 'pending' END
+  await q.query(
+    `INSERT INTO instruments (symbol, name, kind, currency, price_status)
+     SELECT s, n, CASE WHEN b THEN 'bond' END, CASE WHEN b THEN 'PLN' END, CASE WHEN b THEN 'ok' ELSE 'pending' END
      FROM unnest($1::text[], $2::text[], $3::bool[]) AS t(s, n, b)
-     ON CONFLICT (symbol) DO UPDATE SET name = CASE WHEN i.name = i.symbol THEN excluded.name ELSE i.name END
-     RETURNING id, symbol`,
-    [
-      symbols,
-      symbols.map((s, k) => (bonds[k] ? bondName(bonds[k]) : names.get(s))),
-      bonds.map((b) => b !== null),
-    ],
+     ON CONFLICT (symbol) DO NOTHING`,
+    [symbols, symbols.map((s, k) => (bonds[k] ? bondName(bonds[k]) : s)), bonds.map((b) => b !== null)],
   );
-  return new Map(rows.map((r) => [r.symbol, r.id]));
+  const rows = await q.query<{ id: number; symbol: string }>(
+    'SELECT id, symbol FROM instruments WHERE symbol = ANY($1)',
+    [symbols],
+  );
+  const ids = new Map(rows.map((r) => [r.symbol, r.id]));
+  const named = symbols.flatMap((s, k) => {
+    const name = names.get(s);
+    return name && name !== s && !bonds[k] ? [{ id: ids.get(s)!, name }] : [];
+  });
+  if (named.length) {
+    await q.query(
+      `INSERT INTO instrument_notes AS n (household_id, instrument_id, name)
+       SELECT $1, * FROM unnest($2::bigint[], $3::text[])
+       ON CONFLICT (household_id, instrument_id) DO UPDATE SET name = coalesce(n.name, excluded.name)`,
+      [householdId, named.map((n) => n.id), named.map((n) => n.name)],
+    );
+  }
+  return ids;
 }
 
 /**
  * Operations with the ticker found for their ISIN instead of the name-made symbol, unless someone set the
  * price source of the name-made instrument by hand. `moved`: name-made symbol -> ticker.
  */
-async function withTickers(q: Queryable, ops: ParsedOp[], tickers: Map<string, string>) {
+async function withTickers(q: Queryable, householdId: number, ops: ParsedOp[], tickers: Map<string, string>) {
   const moved = new Map<string, string>();
   for (const o of ops) {
     const ticker = tickers.get(cleanIsin(o.isin) ?? '');
@@ -147,8 +164,8 @@ async function withTickers(q: Queryable, ops: ParsedOp[], tickers: Map<string, s
   }
   if (!moved.size) return { ops, moved };
   const manual = await q.query<{ symbol: string }>(
-    'SELECT symbol FROM instruments WHERE symbol = ANY($1) AND yahoo_symbol IS NOT NULL',
-    [[...moved.keys()]],
+    'SELECT symbol FROM instruments_of($2) WHERE symbol = ANY($1) AND yahoo_symbol IS NOT NULL',
+    [[...moved.keys()], householdId],
   );
   for (const r of manual) moved.delete(r.symbol);
   return {
@@ -160,13 +177,42 @@ async function withTickers(q: Queryable, ops: ParsedOp[], tickers: Map<string, s
   };
 }
 
+/**
+ * Quotes of a listed bond are asked for by its ISIN, which only the file of the household says. The household gets
+ * the quotes of that ISIN, unless it picked a source by hand; others with the same name are not touched.
+ */
+async function linkBonds(q: Queryable, householdId: number, ops: ParsedOp[]) {
+  const links = new Map<string, string>();
+  for (const o of ops) {
+    const [name, isin] = [catalystName(o.symbol ?? ''), cleanIsin(o.isin)];
+    if (name && isin) links.set(cleanSymbol(o.symbol!), isin);
+  }
+  if (!links.size) return;
+  const symbols = [...links.keys()].sort();
+  const isins = symbols.map((s) => links.get(s)!);
+  await q.query(
+    `INSERT INTO instruments (symbol, name, yahoo_symbol, isin)
+     SELECT '=' || s || '|' || x, '=' || s || '|' || x, s, x FROM unnest($1::text[], $2::text[]) AS t(s, x)
+     ON CONFLICT (symbol) DO NOTHING`,
+    [symbols, isins],
+  );
+  await q.query(
+    `INSERT INTO instrument_notes AS n (household_id, instrument_id, source_id)
+     SELECT $1, i.id, m.id FROM unnest($2::text[], $3::text[]) AS t(s, x)
+     JOIN instruments m ON m.symbol = '=' || s || '|' || x JOIN instruments i ON i.symbol = s
+     ON CONFLICT (household_id, instrument_id) DO UPDATE SET source_id = excluded.source_id
+       WHERE n.source_id IS NULL OR EXISTS (SELECT 1 FROM instruments o WHERE o.id = n.source_id AND o.isin IS NOT NULL)`,
+    [householdId, symbols, isins],
+  );
+}
+
 /** Operations saved before the ticker was known follow it, so one security stays one holding. */
 async function moveToTickers(q: Queryable, accountId: number, moved: Map<string, string>) {
   if (!moved.size) return;
   await q.query(
     `UPDATE broker_ops o SET instrument_id = t.id
      FROM unnest($2::text[], $3::text[]) AS m(old, new)
-     JOIN instruments f ON f.symbol = m.old AND f.yahoo_symbol IS NULL
+     JOIN instruments f ON f.symbol = m.old
      JOIN instruments t ON t.symbol = m.new
      WHERE o.account_id = $1 AND o.instrument_id = f.id`,
     [accountId, [...moved.keys()], [...moved.values()]],
@@ -180,7 +226,8 @@ async function moveToTickers(q: Queryable, accountId: number, moved: Map<string,
 async function knownNames(q: Queryable, accountId: number, ops: ParsedOp[]): Promise<ParsedOp[]> {
   if (!ops.some((o) => o.dayOnly && o.symbol && !o.isin)) return ops;
   const known = await q.query<{ name: string; symbol: string }>(
-    `SELECT DISTINCT x.name, i.symbol FROM broker_ops o JOIN instruments i ON i.id = o.instrument_id
+    `SELECT DISTINCT x.name, i.symbol FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
+     JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id
      CROSS JOIN LATERAL (VALUES (i.name), (split_part(i.symbol, '.', 1))) AS x(name)
      WHERE o.account_id = $1 AND o.type = 'buy'`,
     [accountId],
@@ -440,6 +487,7 @@ export class ImportsService {
 
     const scope = await this.access.scope(m);
     const tickers = await this.isins.resolve(
+      m.householdId,
       parsed.ops.flatMap((o) =>
         o.isin && o.symbol
           ? [{ isin: o.isin, symbol: o.symbol, market: /\.([A-Z]{2})$/.exec(o.symbol)?.[1] ?? null }]
@@ -461,14 +509,18 @@ export class ImportsService {
       );
       const { ops: named, moved } = await withTickers(
         q,
+        m.householdId,
         await knownNames(q, account.id, parsed.ops),
         tickers,
       );
-      const insert = (ops: ParsedOp[]) => this.insertOps(q, account.id, imp.id, ops, source, o.adapter);
+      const insert = (ops: ParsedOp[]) =>
+        this.insertOps(q, m.householdId, account.id, imp.id, ops, source, o.adapter);
       await upsertInstruments(
         q,
+        m.householdId,
         named.flatMap((x) => (x.symbol ? [{ symbol: x.symbol, name: x.name }] : [])),
       );
+      await linkBonds(q, m.householdId, named);
       await moveToTickers(q, account.id, moved);
       const { ops, replaced } = await joinExports(q, account.id, named);
       const added = await insert(ops.filter((x) => !x.redemption));
@@ -586,6 +638,7 @@ export class ImportsService {
 
   private async insertOps(
     q: Queryable,
+    householdId: number,
     accountId: number,
     importId: number,
     ops: ParsedOp[],
@@ -593,7 +646,7 @@ export class ImportsService {
     adapter: string,
   ): Promise<string[]> {
     const withSymbol = ops.filter((o) => o.symbol).map((o) => ({ symbol: o.symbol!, name: o.name }));
-    const ids = await upsertInstruments(q, withSymbol);
+    const ids = await upsertInstruments(q, householdId, withSymbol);
     const rows = ops.map((o) => ({ ...o, instrument: o.symbol ? ids.get(cleanSymbol(o.symbol)) : null }));
     const added = await q.query<{ type: string }>(
       `INSERT INTO broker_ops (account_id, import_id, source, adapter, instrument_id, external_id, type, raw_type,
@@ -603,11 +656,11 @@ export class ImportsService {
               CASE WHEN r.rate IS NULL THEN 'nbp' ELSE 'account' END
        FROM jsonb_to_recordset($3::jsonb) AS x(instrument bigint, "externalId" text, type text, "rawType" text,
               time timestamp, quantity numeric, price numeric, "priceCurrency" text, amount numeric, comment text)
-       LEFT JOIN instruments i ON i.id = x.instrument
+       LEFT JOIN instruments_of($6) i ON i.id = x.instrument
        CROSS JOIN LATERAL (SELECT CASE WHEN x.type IN ('buy', 'sell') AND x.quantity > 0 AND x.price > 0
               AND x.amount <> 0 THEN abs(x.amount) / (x.quantity * x.price) END AS rate) r
        ON CONFLICT DO NOTHING RETURNING type`,
-      [accountId, importId, JSON.stringify(rows), source, adapter],
+      [accountId, importId, JSON.stringify(rows), source, adapter, householdId],
     );
     return added.map((r) => r.type);
   }

@@ -49,7 +49,7 @@ export class TaxService {
     const rows = await this.db.query<{ year: number }>(
       `SELECT DISTINCT extract(year FROM o.time)::int AS year
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-       LEFT JOIN instruments i ON i.id = o.instrument_id
+       LEFT JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id
        WHERE o.account_id = ANY($1::bigint[]) AND a.wrapper = 'regular' AND o.type IN ('sell', 'dividend')
          AND ${IN_PIT38}`,
       [await this.accounts(m)],
@@ -224,18 +224,22 @@ export class TaxService {
    * bonds and the redemption of listed ones: their tax is withheld, they are no part of PIT-38.
    */
   private async load(accounts: number[], year: number) {
-    const ops = await this.db.query<TaxOp>(
-      `SELECT o.id, o.account_id AS "accountId", a.name AS account, o.instrument_id AS "instrumentId",
+    const ops = await this.db.query<TaxOp & { sourceId: number | null }>(
+      `SELECT o.id, o.account_id AS "accountId", a.name AS account, o.instrument_id AS "instrumentId", i.source_id AS "sourceId",
               coalesce(i.symbol, '') AS symbol, coalesce(i.name, '') AS name, o.type, o.time::date::text AS date,
               o.time, o.quantity, o.price, o.amount, a.currency
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-       LEFT JOIN instruments i ON i.id = o.instrument_id
+       LEFT JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id
        WHERE o.account_id = ANY($1::bigint[]) AND a.wrapper = 'regular' AND o.time < make_date($2 + 1, 1, 1)
          AND o.type IN ('buy', 'sell', 'fee', 'dividend', 'tax') AND ${IN_PIT38}
        ORDER BY o.time, o.id`,
       [accounts, year],
     );
-    const ids = [...new Set(ops.map((o) => o.instrumentId).filter((x): x is number => x !== null))];
+    // Quotes stand under the price source of the household.
+    const sourceOf = new Map(
+      ops.flatMap((o) => (o.instrumentId === null ? [] : [[o.instrumentId, o.sourceId!]])),
+    );
+    const ids = [...new Set(sourceOf.values())];
     const [splits, prices] = await Promise.all([
       this.db.query<{ id: number; date: string; ratio: number }>(
         'SELECT instrument_id AS id, date, ratio FROM splits WHERE instrument_id = ANY($1) ORDER BY date',
@@ -250,13 +254,13 @@ export class TaxService {
       ),
     ]);
     const instruments = new Map<number, EngineInstrument>(
-      ids.map((id) => [
+      [...sourceOf].map(([id, source]) => [
         id,
         {
           id,
           currency: null,
-          prices: prices.filter((p) => p.id === id),
-          splits: splits.filter((s) => s.id === id),
+          prices: prices.filter((p) => p.id === source),
+          splits: splits.filter((s) => s.id === source),
         },
       ]),
     );

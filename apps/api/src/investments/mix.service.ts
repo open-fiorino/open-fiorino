@@ -163,7 +163,7 @@ export class MixService {
       const own = fromYahoo(symbol);
       const row = await this.db.one<{ id: number }>(
         `WITH found AS (
-           SELECT id FROM instruments WHERE yahoo_symbol = $1 OR symbol = $2 ORDER BY symbol = $2 DESC LIMIT 1
+           SELECT id FROM instruments WHERE symbol NOT LIKE '=%' AND (yahoo_symbol = $1 OR symbol = $2) ORDER BY symbol = $2 DESC LIMIT 1
          ), made AS (
            INSERT INTO instruments (symbol, name, yahoo_symbol)
            SELECT coalesce($2, $1), $1, CASE WHEN $2::text IS NULL THEN $1 END

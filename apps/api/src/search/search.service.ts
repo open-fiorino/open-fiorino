@@ -69,11 +69,11 @@ export class SearchService {
         filters: {},
       }),
       this.db.query<SearchResult['instruments'][number]>(
-        `SELECT i.id, i.symbol, i.name FROM instruments i
+        `SELECT i.id, i.symbol, i.name FROM instruments_of($${n + 2}) i
          WHERE EXISTS (SELECT 1 FROM broker_ops o WHERE o.instrument_id = i.id AND o.account_id = ANY($1::bigint[]))
            AND ${everyWord(['i.symbol', 'i.name'], n, 2)}
          ORDER BY i.symbol LIMIT ${LIMIT}`,
-        [scope.ids('broker', 'full'), ...words],
+        [scope.ids('broker', 'full'), ...words, scope.householdId],
       ),
       this.db.query<SearchResult['envelopes'][number]>(
         `SELECT e.id, e.name FROM envelopes e

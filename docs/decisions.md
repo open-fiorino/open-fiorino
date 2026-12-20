@@ -18,7 +18,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | Investments show PLN by default; the switch is remembered on the device, not on the account | `features/investments/store.ts` |
 | The last session is the change since the previous quote of each share; shares bought on that day count from their cost | `investments/engine.ts`, `lastSession` |
 | A name with ETF, UCITS or "fund" is a fund when the source gives no class; the rest are shares | `investments/mix.ts`, `classOf` |
-| The plan of the portfolio, the market fund, and classes and regions of shares are shared by the home | `portfolio_plans`, `instrument_notes` |
+| The plan of the portfolio, the market fund, and classes, regions, names and price sources of shares are shared by the home, and never leave it | `portfolio_plans`, `instrument_notes` |
 | Withheld tax belongs to a dividend of the same company on the same day | `DIVIDENDS` in `mix.service.ts` |
 | A portfolio with accounts known by value is shown only in PLN; the mix and the yearly average leave such accounts out | `investments.service.ts`, `mix.ts` |
 | The value of an account holds until the next one; days between are not interpolated | `investments/engine.ts` |

@@ -6,6 +6,7 @@ import { Db } from '../db/db.service.js';
 import { FxRates } from '../prices/fx.js';
 import { majorSql, unitSql, unitOf } from '../prices/currency.js';
 import { DEFAULT_BENCHMARK, PriceSync } from '../prices/price-sync.service.js';
+import { nominalOf } from '../prices/catalyst.js';
 import { toYahoo } from '../prices/symbols.js';
 import { ACCOUNT_TYPES, type AccountType, brokerLabel, type BrokerId } from './brokers.js';
 import { moneyLines } from './paid-in.js';
@@ -96,7 +97,7 @@ export const OPERATION_COLUMNS = `o.id, o.time, o.type, o.raw_type AS "rawType",
            o.account_id AS "accountId", a.name AS account, a.currency, o.currency AS "priceCurrency", o.instrument_id AS "instrumentId", i.symbol, i.name,
            ${REDEMPTION} AS redemption`;
 export const OPERATION_TABLES = `broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-  LEFT JOIN instruments i ON i.id = o.instrument_id`;
+  LEFT JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id`;
 
 /** Zloty for one unit of `currency` on the day of the operation, so amounts of many currencies compare. */
 const inPln = (currency: string) => `(SELECT CASE c.code WHEN 'PLN' THEN 1 ELSE (
@@ -199,6 +200,15 @@ function unquoted(ops: EngineOp[], instruments: Map<number, InstrumentRow>): str
     if (!first || Date.parse(first) - Date.parse(o.date) > STALE_DAYS * 86_400_000) names.add(i.name);
   }
   return [...names];
+}
+
+/** What was usually paid for one unit; the nominal value of a listed bond follows from it. */
+function usualPrice(ops: EngineOp[], instrumentId: number): number | null {
+  const paid = ops
+    .filter((o) => o.instrumentId === instrumentId && (o.type === 'buy' || o.type === 'sell') && o.price)
+    .map((o) => o.price!)
+    .sort((a, b) => a - b);
+  return paid[Math.ceil(paid.length / 2) - 1] ?? null;
 }
 
 @Injectable()
@@ -506,10 +516,11 @@ export class InvestmentsService {
       yahooSymbol: string | null;
       priceStatus: InstrumentRow['priceStatus'];
       picked: boolean;
+      sourceId: number;
     }>(
-      `SELECT i.id, i.symbol, i.name, i.currency, i.yahoo_symbol AS "yahooSymbol", i.price_status AS "priceStatus",
+      `SELECT i.id, i.source_id AS "sourceId", i.symbol, i.name, i.currency, i.yahoo_symbol AS "yahooSymbol", i.price_status AS "priceStatus",
               p.benchmark_id IS NOT NULL AS picked
-       FROM instruments i LEFT JOIN portfolio_plans p ON p.household_id = $1
+       FROM instruments_of($1) i LEFT JOIN portfolio_plans p ON p.household_id = $1
        WHERE i.id = coalesce(p.benchmark_id, (SELECT id FROM instruments WHERE symbol = $2))`,
       [householdId, DEFAULT_BENCHMARK],
     );
@@ -527,7 +538,7 @@ export class InvestmentsService {
     const [prices, fx] = await Promise.all([
       this.db.query<{ date: string; close: number }>(
         'SELECT date::text, close FROM prices WHERE instrument_id = $1 ORDER BY date',
-        [fund.id],
+        [fund.sourceId],
       ),
       this.fx([currency ?? 'PLN', into]),
     ]);
@@ -630,17 +641,34 @@ export class InvestmentsService {
     return row;
   }
 
-  /** Points an instrument at another symbol of the price source; null goes back to the automatic one. */
+  /**
+   * Points an instrument of the household at another symbol of the price source; null goes back to the automatic one.
+   * The choice is the household's; the quotes of that symbol are fetched once for everyone who picked it.
+   */
   @Writes()
   async setPriceSymbol(m: Member, id: number, yahooSymbol: string | null) {
     const scope = await this.access.scope(m);
-    const rows = await this.db.query(
-      `UPDATE instruments i SET yahoo_symbol = $3, price_status = 'pending', synced_at = NULL
-       WHERE id = $1 AND EXISTS (SELECT 1 FROM broker_ops o WHERE o.instrument_id = i.id AND o.account_id = ANY($2::bigint[]))
-       RETURNING id`,
-      [id, scope.ids('broker', 'write'), yahooSymbol],
+    const held = await this.db.one(
+      'SELECT 1 FROM broker_ops WHERE instrument_id = $1 AND account_id = ANY($2::bigint[]) LIMIT 1',
+      [id, scope.ids('broker', 'write')],
     );
-    if (!rows.length) throw new NotFoundException(problem('investments.noAsset'));
+    if (!held) throw new NotFoundException(problem('investments.noAsset'));
+    await this.db.tx(async (q) => {
+      const symbol = yahooSymbol?.toUpperCase();
+      const [source] = symbol
+        ? await q.query<{ id: number }>(
+            `INSERT INTO instruments AS i (symbol, name, yahoo_symbol) VALUES ('=' || $1, '=' || $1, $1)
+             ON CONFLICT (symbol) DO UPDATE SET
+               price_status = CASE WHEN i.price_status = 'ok' THEN 'ok' ELSE 'pending' END RETURNING id`,
+            [symbol],
+          )
+        : [];
+      await q.query(
+        `INSERT INTO instrument_notes (household_id, instrument_id, source_id) VALUES ($1, $2, $3)
+         ON CONFLICT (household_id, instrument_id) DO UPDATE SET source_id = excluded.source_id`,
+        [m.householdId, id, source?.id ?? null],
+      );
+    });
     void this.sync.run();
   }
 
@@ -697,7 +725,7 @@ export class InvestmentsService {
               o.time, o.quantity, o.price, o.amount, a.currency, o.currency AS "priceCurrency",
               o.fx_rate AS "fxRate", o.fx_source AS "fxSource", ${REDEMPTION} AS redemption
        FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
-       LEFT JOIN instruments i ON i.id = o.instrument_id
+       LEFT JOIN LATERAL instruments_of(a.household_id) i ON i.id = o.instrument_id
        WHERE o.account_id = ANY($1::bigint[]) AND ($2::bigint IS NULL OR o.instrument_id = $2)
        ORDER BY o.time, o.id`,
       [accountIds, f.instrumentId ?? null],
@@ -705,33 +733,36 @@ export class InvestmentsService {
     const traded = new Set(ops.filter((o) => o.quantity).map((o) => o.instrumentId!));
     // Dividends of shares never bought here (e.g. a cut export) still need their instrument.
     const ids = [...new Set(ops.map((o) => o.instrumentId).filter((x): x is number => x !== null))];
-    const [rows, prices, splits] = await Promise.all([
-      this.db.query<InstrumentRow>(
-        `SELECT id, symbol, name, kind, currency, yahoo_symbol AS "yahooSymbol", price_status AS "priceStatus"
-         FROM instruments WHERE id = ANY($1)`,
-        [ids],
-      ),
+    const rows = await this.db.query<InstrumentRow & { sourceId: number; percent: boolean }>(
+      `SELECT i.id, i.symbol, i.name, i.kind, i.currency, i.yahoo_symbol AS "yahooSymbol",
+              i.price_status AS "priceStatus", i.source_id AS "sourceId", i.percent
+       FROM instruments_of((SELECT household_id FROM broker_accounts WHERE id = ANY($2::bigint[]) LIMIT 1)) i
+       WHERE i.id = ANY($1)`,
+      [ids, accountIds],
+    );
+    const sources = (of: typeof rows) => [...new Set(of.map((r) => r.sourceId))];
+    const [prices, splits] = await Promise.all([
       this.db.query<{ id: number; dates: string[]; closes: number[] }>(
         `SELECT instrument_id AS id, array_agg(date::text ORDER BY date) AS dates, array_agg(close ORDER BY date) AS closes
          FROM prices WHERE instrument_id = ANY($1) GROUP BY 1`,
-        [[...traded]],
+        [sources(rows.filter((r) => traded.has(r.id)))],
       ),
       this.db.query<{ id: number; date: string; ratio: number }>(
         'SELECT instrument_id AS id, date, ratio FROM splits WHERE instrument_id = ANY($1) ORDER BY date',
-        [ids],
+        [sources(rows)],
       ),
     ]);
+    const quotes = new Map(prices.map((p) => [p.id, p]));
     const instruments = new Map<number, InstrumentRow>();
-    for (const r of rows) {
+    for (const { sourceId, percent, ...r } of rows) {
+      const p = traded.has(r.id) ? quotes.get(sourceId) : undefined;
+      const unit = percent ? nominalOf(usualPrice(ops, r.id)) / 100 : 1;
       instruments.set(r.id, {
         ...r,
         priceStatus: traded.has(r.id) ? r.priceStatus : 'ok',
-        prices: [],
-        splits: splits.filter((s) => s.id === r.id),
+        prices: p ? p.dates.map((date, i) => ({ date, close: p.closes[i]! * unit })) : [],
+        splits: splits.filter((s) => s.id === sourceId),
       });
-    }
-    for (const p of prices) {
-      instruments.get(p.id)!.prices = p.dates.map((date, i) => ({ date, close: p.closes[i] }));
     }
     const wanted = f.money && f.money !== 'original' ? f.money : 'PLN';
     const currencies = [...ops.map((o) => o.currency), ...rows.map((r) => r.currency ?? 'PLN')];

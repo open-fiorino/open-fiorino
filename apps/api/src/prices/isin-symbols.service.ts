@@ -18,12 +18,13 @@ export class IsinSymbols {
   ) {}
 
   /**
-   * Our symbol for each ISIN: the table in code, then what the price source said earlier, then the price
-   * source itself (only the ISIN is sent). `market` is the one the broker's own symbol points at.
-   * A listed bond keeps the broker's name, which is the name on the exchange; its ISIN is remembered,
-   * because Catalyst prices are asked for by it.
+   * Our symbol for each ISIN: the name of a listed bond in the file, then what the household's files said earlier,
+   * the table in code, what the price source said earlier, and the price source itself (only the ISIN is sent).
+   * `market` is the one the broker's own symbol points at. What a file says stays with its household; the shared
+   * table holds only answers of the price source.
    */
   async resolve(
+    householdId: number,
     items: { isin: string; symbol?: string; market: string | null }[],
   ): Promise<Map<string, string>> {
     const out = new Map<string, string>();
@@ -34,12 +35,23 @@ export class IsinSymbols {
       const bond = catalystName(i.symbol ?? '');
       if (bond) {
         out.set(isin, `${bond}.PL`);
-        await this.rememberBond(isin, `${bond}.PL`);
         continue;
       }
-      const known = knownIsin(isin);
-      if (known) out.set(isin, known);
-      else asked.set(isin, i.market);
+      asked.set(isin, i.market);
+    }
+    if (!asked.size) return out;
+    const own = await this.db.query<{ isin: string; symbol: string }>(
+      `SELECT s.isin, i.symbol FROM instrument_notes n JOIN instruments s ON s.id = n.source_id
+       JOIN instruments i ON i.id = n.instrument_id
+       WHERE n.household_id = $1 AND s.isin = ANY($2) ORDER BY i.id`,
+      [householdId, [...asked.keys()]],
+    );
+    for (const o of own) out.set(o.isin, o.symbol);
+    for (const isin of asked.keys()) {
+      const known = out.get(isin) ?? knownIsin(isin);
+      if (!known) continue;
+      out.set(isin, known);
+      asked.delete(isin);
     }
     if (!asked.size) return out;
     const stored = await this.db.query<{ isin: string; symbol: string | null }>(
@@ -67,17 +79,5 @@ export class IsinSymbols {
       if (symbol) out.set(isin, symbol);
     }
     return out;
-  }
-
-  private async rememberBond(isin: string, symbol: string) {
-    await this.db.query(
-      `INSERT INTO isin_symbols (isin, symbol) VALUES ($1, $2)
-       ON CONFLICT (isin) DO UPDATE SET symbol = excluded.symbol, checked_at = now()`,
-      [isin, symbol],
-    );
-    await this.db.query(
-      "UPDATE instruments SET price_status = 'pending' WHERE symbol = $1 AND price_status = 'missing'",
-      [symbol],
-    );
   }
 }

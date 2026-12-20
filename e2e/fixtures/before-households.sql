@@ -19,6 +19,9 @@ INSERT INTO instruments (id, symbol, name, currency, price_status, prices_from, 
   (1, 'AAA.PL', 'AAA', 'PLN', 'ok', '2024-01-02', now() + interval '10 years'),
   (2, 'BBB.PL', 'BBB', 'PLN', 'ok', '2024-03-01', now() + interval '10 years');
 
+-- Ola pointed BBB at another symbol, whose quotes are stored above and below.
+UPDATE instruments SET yahoo_symbol = 'BBQ.WA' WHERE id = 2;
+
 INSERT INTO prices (instrument_id, date, close) VALUES
   (1, '2024-01-02', 100), (1, '2024-06-03', 120), (1, '2025-01-02', 150),
   (2, '2024-03-01', 40), (2, '2025-06-02', 55);

@@ -1,23 +1,24 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { detectTransfers } from '../bank/transfers.js';
 import { lookOnly, type Member, type Role, type Whose } from '../common/access.js';
-import { Db } from '../db/db.service.js';
+import { Db, type Queryable } from '../db/db.service.js';
 import { type MemberRow, onLeave } from '../household/engine.js';
 import { Attempts } from './attempts.js';
+import { checkPassword, guessable, hashPassword } from './password.js';
+import { note } from './journal.js';
 import { deviceName } from './device.js';
 import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from './totp.js';
-import { problem, tr } from '../i18n/texts.js';
+import { plural, problem, tr } from '../i18n/texts.js';
 
-const kdf = promisify(scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 export const SESSION_DAYS = 30;
@@ -48,46 +49,78 @@ export interface Session {
   id: number;
   device: string;
   createdAt: string;
+  usedAt: string;
   current: boolean;
 }
 
+const MINUTE = 60_000;
+/** Accounts one address may make in an hour; opening and using invitations have three times as many tries. */
+const NEW_ACCOUNTS = Number(process.env['NEW_ACCOUNTS_PER_HOUR'] || 10);
+/** A session nobody uses ends after this many days, before its last day. */
+export const IDLE_DAYS = 14;
 const LOCKED = tr('auth.tooManyTries');
+
+/** Counts one try of a limited action or answers 429 with when to come back. */
+function takeOr429(attempts: Attempts, client: string): void {
+  if (attempts.take(client)) return;
+  const minutes = plural(attempts.minutes(client), 'auth.minuteCount');
+  throw new HttpException(
+    { message: tr('auth.tooManyRequests', { minutes }), code: 'auth.tooManyRequests' },
+    429,
+  );
+}
+
+/** A new password is not one anybody would try first; its length is checked with the form. */
+function requireStrong(password: string, own: string[]): void {
+  if (!guessable(password, own)) return;
+  const message = tr('auth.passwordGuessable');
+  throw new BadRequestException({ message, code: 'auth.passwordGuessable', fields: { password: message } });
+}
 
 const FIELDS =
   'u.id, u.email, u.name, h.name AS household, u.household_id AS "householdId", u.role, u.totp_secret IS NOT NULL AS "twoFactor"';
+/** SQL: a session is neither past its last day nor unused for long. */
+const LIVE = `(expires_at > now() AND used_at > now() - interval '${IDLE_DAYS} days')`;
 const USERS = 'users u JOIN households h ON h.id = u.household_id AND u.disabled_at IS NULL';
 const OPEN_INVITE = 'i.used_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()';
-
-async function hashPassword(pw: string): Promise<string> {
-  const salt = randomBytes(16);
-  return `${salt.toString('hex')}:${(await kdf(pw, salt, 64)).toString('hex')}`;
-}
-
-async function checkPassword(pw: string, stored: string): Promise<boolean> {
-  const [salt, hash] = stored.split(':').map((x) => Buffer.from(x, 'hex'));
-  return timingSafeEqual(await kdf(pw, salt, 64), hash);
-}
 
 @Injectable()
 export class AuthService {
   private readonly dummy = hashPassword('unknown-user');
+  /** Wrong passwords of one e-mail from one address, and codes and passwords inside a session: five a minute. */
   private readonly attempts = new Attempts();
+  /** Wrong passwords from one address for any e-mail; fewer than `byEmail`, so one address never locks a person out. */
+  private readonly byClient = new Attempts(30, 60 * MINUTE);
+  /** Wrong passwords for one e-mail from any address, so that many addresses together cannot guess freely. */
+  private readonly byEmail = new Attempts(100, 60 * MINUTE);
+  private readonly newAccounts = new Attempts(NEW_ACCOUNTS, 60 * MINUTE);
+  private readonly invites = new Attempts(3 * NEW_ACCOUNTS, 60 * MINUTE);
 
   constructor(private readonly db: Db) {}
 
   /** SIGNUP: `first` (default) stops after the first account, `open` lets anyone in, `closed` nobody. */
   async signup(): Promise<{ open: boolean; first: boolean }> {
-    const mode = process.env['SIGNUP'] ?? 'first';
     const first = !(await this.db.one('SELECT 1 FROM users LIMIT 1'));
-    return { open: mode === 'open' || (mode === 'first' && first), first };
+    return { open: process.env['SIGNUP'] === 'open' || (this.onlyFirst() && first), first };
   }
 
-  async register(email: string, password: string, name: string): Promise<User> {
-    if (!(await this.signup()).open) {
-      throw new ForbiddenException(problem('auth.signupClosed'));
-    }
+  private onlyFirst(): boolean {
+    return (process.env['SIGNUP'] || 'first') === 'first';
+  }
+
+  async register(email: string, password: string, name: string, client: string): Promise<User> {
+    const open = await this.signup();
+    if (!open.open) throw new ForbiddenException(problem('auth.signupClosed'));
+    requireStrong(password, [email, name]);
+    takeOr429(this.newAccounts, client);
     const hash = await hashPassword(password);
     return this.db.tx(async (q) => {
+      if (this.onlyFirst()) {
+        // Of several sign-ups at the same moment one gets here first; the others see its account.
+        await q.query('SELECT pg_advisory_xact_lock(4401)');
+        const [taken] = await q.query('SELECT 1 FROM users LIMIT 1');
+        if (taken) throw new ForbiddenException(problem('auth.signupClosed'));
+      }
       const [user] = await q.query<User>(
         `WITH h AS (INSERT INTO households DEFAULT VALUES RETURNING id, name),
               u AS (INSERT INTO users (email, name, password_hash, household_id, role)
@@ -96,26 +129,58 @@ export class AuthService {
         [email, name, hash],
       );
       if (!user) throw new ConflictException(problem('auth.accountExists'));
+      note('account created', user.id);
       return user;
     });
   }
 
   /** With two-step sign-in on, a right password without a code gives `twoFactor` and no user. */
-  async login(email: string, password: string, code?: string): Promise<User | { twoFactor: true }> {
-    const key = email.toLowerCase();
-    if (!this.attempts.take(key)) throw new UnauthorizedException(LOCKED);
+  async login(
+    email: string,
+    password: string,
+    client: string,
+    code?: string,
+  ): Promise<User | { twoFactor: true }> {
+    const address = email.toLowerCase();
+    const key = `${address}|${client}`;
+    const limits = [
+      [this.attempts, key],
+      [this.byClient, client],
+      [this.byEmail, address],
+    ] as const;
+    // A refused try is not counted further on, or a blocked address could still use up the limit of the person.
+    const locked = !limits.every(([a, k]) => a.take(k));
     const row = await this.db.one<User & { password_hash: string }>(
       `SELECT ${FIELDS}, u.password_hash FROM ${USERS} WHERE lower(u.email) = $1`,
-      [key],
+      [address],
     );
-    const ok = await checkPassword(password, row?.password_hash ?? (await this.dummy));
-    if (!row || !ok) throw new UnauthorizedException(problem('auth.wrongCredentials'));
+    if (locked) {
+      note('sign-in blocked after too many tries', row?.id);
+      throw new UnauthorizedException(LOCKED);
+    }
+    const { ok, old } = await checkPassword(password, row?.password_hash ?? (await this.dummy));
+    if (!row || !ok) {
+      note('sign-in failed: wrong password', row?.id);
+      throw new UnauthorizedException(problem('auth.wrongCredentials'));
+    }
     this.attempts.succeeded(key);
+    this.byClient.undo(client);
+    this.byEmail.undo(address);
+    if (old) await this.setPassword(this.db, row.id, password);
     const { password_hash: _, ...user } = row;
-    if (!user.twoFactor) return user;
-    if (!code) return { twoFactor: true };
-    await this.checkCode(user.id, code, UnauthorizedException);
+    if (user.twoFactor) {
+      if (!code) return { twoFactor: true };
+      await this.checkCode(user.id, code, UnauthorizedException);
+    }
+    note('signed in', user.id);
     return user;
+  }
+
+  private async setPassword(q: Queryable, userId: number, password: string): Promise<void> {
+    await q.query('UPDATE users SET password_hash = $2 WHERE id = $1', [
+      userId,
+      await hashPassword(password),
+    ]);
   }
 
   /**
@@ -128,8 +193,12 @@ export class AuthService {
     Fail: typeof UnauthorizedException | typeof ForbiddenException,
   ): Promise<void> {
     const key = `code:${userId}`;
-    if (!this.attempts.take(key)) throw new Fail(LOCKED);
+    if (!this.attempts.take(key)) {
+      note('code blocked after too many tries', userId);
+      throw new Fail(LOCKED);
+    }
     if (!(await this.useCode(userId, code))) {
+      note('wrong code', userId);
       throw new Fail(tr('auth.wrongCode'));
     }
     this.attempts.succeeded(key);
@@ -156,8 +225,9 @@ export class AuthService {
   }
 
   /** A new secret waits until a code from the app confirms it; it is only ever shown here. */
-  async startTwoFactor(user: User): Promise<{ secret: string; uri: string }> {
+  async startTwoFactor(user: User, password: string): Promise<{ secret: string; uri: string }> {
     if (user.twoFactor) throw new ConflictException(problem('auth.twoFactorAlreadyOn'));
+    await this.verifyPassword(user.id, password);
     const secret = newSecret();
     await this.db.query('UPDATE users SET totp_pending_secret = $2 WHERE id = $1', [user.id, secret]);
     return { secret, uri: otpauthUri(secret, user.email) };
@@ -191,6 +261,7 @@ export class AuthService {
         codes.map((c) => sha(normalizeCode(c))),
       ]);
     });
+    note('two-step sign-in turned on', userId);
     return { recoveryCodes: codes };
   }
 
@@ -204,6 +275,7 @@ export class AuthService {
       );
       await q.query('DELETE FROM recovery_codes WHERE user_id = $1', [userId]);
     });
+    note('two-step sign-in turned off', userId);
   }
 
   async changeEmail(userId: number, password: string, email: string): Promise<User | undefined> {
@@ -214,18 +286,23 @@ export class AuthService {
     ]);
     if (taken) throw new ConflictException(problem('auth.emailTaken'));
     await this.db.query('UPDATE users SET email = $2 WHERE id = $1', [userId, email]);
+    note('e-mail changed', userId);
     return this.db.one<User>(`SELECT ${FIELDS} FROM ${USERS} WHERE u.id = $1`, [userId]);
   }
 
   /** Same lockout as login, so a stolen session cannot guess the password. */
   async verifyPassword(userId: number, password: string): Promise<void> {
     const key = `user:${userId}`;
-    if (!this.attempts.take(key)) throw new UnauthorizedException(LOCKED);
+    if (!this.attempts.take(key)) {
+      note('password blocked after too many tries', userId);
+      throw new UnauthorizedException(LOCKED);
+    }
     const row = await this.db.one<{ password_hash: string }>(
       'SELECT password_hash FROM users WHERE id = $1',
       [userId],
     );
-    if (!row || !(await checkPassword(password, row.password_hash))) {
+    if (!row || !(await checkPassword(password, row.password_hash)).ok) {
+      note('wrong password inside a session', userId);
       throw new ForbiddenException(problem('auth.wrongPassword'));
     }
     this.attempts.succeeded(key);
@@ -250,14 +327,26 @@ export class AuthService {
     });
   }
 
-  /** Ends every other session; the one in `keepToken` stays signed in. */
-  async changePassword(userId: number, current: string, next: string, keepToken: string): Promise<void> {
-    await this.verifyPassword(userId, current);
+  /** Ends every other session, the one in `keepToken` stays; `agents` also revokes the MCP tokens. */
+  async changePassword(
+    user: User,
+    current: string,
+    next: string,
+    keepToken: string,
+    agents: boolean,
+  ): Promise<void> {
+    requireStrong(next, [user.email, user.name]);
+    await this.verifyPassword(user.id, current);
     const hash = await hashPassword(next);
     await this.db.tx(async (q) => {
-      await q.query('UPDATE users SET password_hash = $2 WHERE id = $1', [userId, hash]);
-      await q.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [userId, sha(keepToken)]);
+      await q.query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, hash]);
+      await q.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [
+        user.id,
+        sha(keepToken),
+      ]);
+      if (agents) await q.query('DELETE FROM api_tokens WHERE user_id = $1', [user.id]);
     });
+    note(agents ? 'password changed, MCP tokens revoked' : 'password changed', user.id);
   }
 
   /**
@@ -288,7 +377,7 @@ export class AuthService {
 
   async openSession(userId: number, userAgent?: string): Promise<string> {
     const token = randomBytes(32).toString('base64url');
-    await this.db.query('DELETE FROM sessions WHERE expires_at < now()');
+    await this.db.query(`DELETE FROM sessions WHERE NOT ${LIVE}`);
     await this.db.query(
       `INSERT INTO sessions (token_hash, user_id, expires_at, user_agent)
        VALUES ($1, $2, now() + make_interval(days => $3), $4)`,
@@ -298,15 +387,22 @@ export class AuthService {
   }
 
   async listSessions(userId: number, currentToken: string): Promise<Session[]> {
-    const rows = await this.db.query<{ id: string; ua: string | null; createdAt: string; current: boolean }>(
-      `SELECT id, user_agent AS ua, created_at AS "createdAt", token_hash = $2 AS current
-       FROM sessions WHERE user_id = $1 AND expires_at > now() ORDER BY current DESC, created_at DESC`,
+    const rows = await this.db.query<{
+      id: string;
+      ua: string | null;
+      createdAt: string;
+      usedAt: string;
+      current: boolean;
+    }>(
+      `SELECT id, user_agent AS ua, created_at AS "createdAt", used_at AS "usedAt", token_hash = $2 AS current
+       FROM sessions WHERE user_id = $1 AND ${LIVE} ORDER BY current DESC, created_at DESC`,
       [userId, sha(currentToken)],
     );
     return rows.map((r) => ({
       id: Number(r.id),
       device: deviceName(r.ua),
       createdAt: r.createdAt,
+      usedAt: r.usedAt,
       current: r.current,
     }));
   }
@@ -320,8 +416,11 @@ export class AuthService {
     return !!row?.current;
   }
 
-  async closeAllSessions(userId: number): Promise<void> {
+  /** Every device; `agents` also revokes the MCP tokens. */
+  async closeAllSessions(userId: number, agents: boolean): Promise<void> {
     await this.db.query('DELETE FROM sessions WHERE user_id = $1', [userId]);
+    if (agents) await this.db.query('DELETE FROM api_tokens WHERE user_id = $1', [userId]);
+    note(agents ? 'signed out everywhere, MCP tokens revoked' : 'signed out everywhere', userId);
   }
 
   async closeSession(token: string): Promise<void> {
@@ -329,12 +428,16 @@ export class AuthService {
   }
 
   async userBySession(token: string): Promise<User | undefined> {
-    const row = await this.db.one<User & { whose: string | null }>(
-      `SELECT ${FIELDS}, s.whose FROM sessions s JOIN ${USERS} ON u.id = s.user_id
-       WHERE s.token_hash = $1 AND s.expires_at > now()`,
+    const row = await this.db.one<User & { whose: string | null; stale: boolean }>(
+      `SELECT ${FIELDS}, s.whose, s.used_at < now() - interval '1 hour' AS stale
+       FROM sessions s JOIN ${USERS} ON u.id = s.user_id WHERE s.token_hash = $1 AND ${LIVE}`,
       [sha(token)],
     );
-    return row && { ...row, whose: parseWhose(row.whose) };
+    if (!row) return undefined;
+    const { stale, whose, ...user } = row;
+    // Once an hour is enough to tell an unused session, and keeps reading from writing.
+    if (stale) await this.db.query('UPDATE sessions SET used_at = now() WHERE token_hash = $1', [sha(token)]);
+    return { ...user, whose: parseWhose(whose) };
   }
 
   /** "Whose money" belongs to this device only, so another device keeps its own choice. */
@@ -346,13 +449,15 @@ export class AuthService {
   }
 
   /** An invitation still open: not used, not taken back and not expired. Anything else is unknown. */
-  async invitation(token: string): Promise<Invitation> {
+  async invitation(token: string, client: string): Promise<Invitation> {
+    takeOr429(this.invites, client);
     const row = await this.db.one<Invitation>(
       `SELECT h.name AS household, i.email, i.role FROM invites i JOIN households h ON h.id = i.household_id
        WHERE i.token_hash = $1 AND ${OPEN_INVITE}`,
       [sha(token)],
     );
     if (!row) throw new NotFoundException(problem('auth.inviteExpired'));
+    this.invites.undo(client);
     return row;
   }
 
@@ -360,7 +465,10 @@ export class AuthService {
    * Makes the invited person's account in the household; works with sign-up closed. The link works once:
    * the row is locked and marked as used in the same transaction.
    */
-  async join(token: string, password: string, name: string): Promise<User> {
+  async join(token: string, password: string, name: string, client: string): Promise<User> {
+    const { email } = await this.invitation(token, client);
+    requireStrong(password, [email, name]);
+    takeOr429(this.invites, client);
     const hash = await hashPassword(password);
     return this.db.tx(async (q) => {
       const [invite] = await q.query<{ id: number; householdId: number; email: string; role: Role }>(
@@ -380,6 +488,7 @@ export class AuthService {
         created.id,
       ]);
       const [user] = await q.query<User>(`SELECT ${FIELDS} FROM ${USERS} WHERE u.id = $1`, [created.id]);
+      note('account created from an invitation', created.id);
       return user;
     });
   }
@@ -402,17 +511,23 @@ export class AuthService {
     );
   }
 
-  /** The plain token is returned once; only its hash is stored. */
-  async createToken(userId: number, name: string, scope: TokenScope) {
+  /** The plain token is returned once; only its hash is stored. It outlives the session, so it needs the password. */
+  async createToken(userId: number, password: string, name: string, scope: TokenScope) {
+    await this.verifyPassword(userId, password);
     const token = `bilans_${randomBytes(32).toString('base64url')}`;
     const row = await this.db.first<{ id: number }>(
       'INSERT INTO api_tokens (user_id, name, token_hash, scope) VALUES ($1, $2, $3, $4) RETURNING id',
       [userId, name, sha(token), scope],
     );
+    note(`MCP token ${row.id} created (${scope})`, userId);
     return { id: row.id, name, scope, token };
   }
 
   async deleteToken(userId: number, id: number): Promise<void> {
-    await this.db.query('DELETE FROM api_tokens WHERE id = $1 AND user_id = $2', [id, userId]);
+    const gone = await this.db.query('DELETE FROM api_tokens WHERE id = $1 AND user_id = $2 RETURNING id', [
+      id,
+      userId,
+    ]);
+    if (gone.length) note(`MCP token ${id} revoked`, userId);
   }
 }

@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module.js';
+import { trustedProxies } from './auth/client.js';
 import { migrate } from './db/migrate.js';
 import { logLine } from './common/log.js';
 
@@ -18,6 +19,7 @@ const app = await NestFactory.create<NestExpressApplication>(AppModule);
 app.setGlobalPrefix('api');
 app.enableShutdownHooks();
 app.disable('x-powered-by');
+app.set('trust proxy', trustedProxies(process.env['TRUST_PROXY']));
 app.useBodyParser('json', { limit: '1mb' });
 app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');

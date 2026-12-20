@@ -56,7 +56,7 @@ interface Invitation {
                 name="password"
                 autocomplete="new-password"
                 required
-                minlength="8"
+                minlength="12"
                 [(ngModel)]="password"
               />
             </ui-field>

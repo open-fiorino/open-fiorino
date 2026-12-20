@@ -16,6 +16,8 @@ import { EVERYONE, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
 import { COOKIE, CurrentUser, Public, sessionToken } from './auth.guard.js';
 import { AuthService, SESSION_DAYS, TOKEN_SCOPES, type User } from './auth.service.js';
+import { MIN_PASSWORD } from './password.js';
+import { clientOf } from './client.js';
 import { tr } from '../i18n/texts.js';
 
 const Login = z.object({
@@ -30,7 +32,10 @@ const Email = z.object({
   password: z.string().min(1, tr('auth.givePassword')).max(200),
 });
 const Register = Login.extend({
-  password: z.string().min(8, tr('auth.passwordTooShort')).max(200),
+  password: z
+    .string()
+    .min(MIN_PASSWORD, tr('auth.passwordTooShort', { min: String(MIN_PASSWORD) }))
+    .max(200),
   name: z.string().trim().min(1, tr('auth.giveFirstName')).max(60),
 });
 const Profile = z
@@ -39,18 +44,28 @@ const Profile = z
     household: z.string().trim().min(1, tr('auth.giveHouseholdName')).max(60),
   })
   .partial();
+/** Also ends the MCP tokens; only a person who has some is asked. */
+const agents = z.boolean().default(true);
 const NewPassword = z.object({
   current: z.string().min(1, tr('auth.giveCurrentPassword')).max(200),
-  password: z.string().min(8, tr('auth.newPasswordTooShort')).max(200),
+  password: z
+    .string()
+    .min(MIN_PASSWORD, tr('auth.newPasswordTooShort', { min: String(MIN_PASSWORD) }))
+    .max(200),
+  agents,
 });
 const Join = z.object({
   token: z.string().min(1).max(200),
-  password: z.string().min(8, tr('auth.passwordTooShort')).max(200),
+  password: z
+    .string()
+    .min(MIN_PASSWORD, tr('auth.passwordTooShort', { min: String(MIN_PASSWORD) }))
+    .max(200),
   name: z.string().trim().min(1, tr('auth.giveFirstName')).max(60),
 });
 const Confirm = z.object({ password: z.string().min(1, tr('auth.givePassword')).max(200) });
+const Everywhere = z.object({ agents });
 const Leave = Confirm.extend({ successor: z.number().int().positive().optional() });
-const Token = z.object({
+const Token = Confirm.extend({
   name: z.string().trim().min(1, tr('auth.nameToken')).max(60),
   scope: z.enum(TOKEN_SCOPES).default('write'),
 });
@@ -73,14 +88,14 @@ export class AuthController {
     @ValidBody(Register) b: z.infer<typeof Register>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.start(await this.auth.register(b.email, b.password, b.name), req, res);
+    return this.start(await this.auth.register(b.email, b.password, b.name, clientOf(req)), req, res);
   }
 
   /** What an invitation link offers; also with sign-up closed. */
   @Public()
   @Get('invite/:token')
-  invitation(@Param('token') token: string) {
-    return this.auth.invitation(token);
+  invitation(@Param('token') token: string, @Req() req: Request) {
+    return this.auth.invitation(token, clientOf(req));
   }
 
   @Public()
@@ -90,7 +105,7 @@ export class AuthController {
     @ValidBody(Join) b: z.infer<typeof Join>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.start(await this.auth.join(b.token, b.password, b.name), req, res);
+    return this.start(await this.auth.join(b.token, b.password, b.name, clientOf(req)), req, res);
   }
 
   @Public()
@@ -101,7 +116,7 @@ export class AuthController {
     @ValidBody(SignIn) b: z.infer<typeof SignIn>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.auth.login(b.email, b.password, b.code);
+    const result = await this.auth.login(b.email, b.password, clientOf(req), b.code);
     return 'id' in result ? this.start(result, req, res) : result;
   }
 
@@ -133,7 +148,7 @@ export class AuthController {
     @Req() req: Request,
     @ValidBody(NewPassword) b: z.infer<typeof NewPassword>,
   ) {
-    return this.auth.changePassword(user.id, b.current, b.password, sessionToken(req) ?? '');
+    return this.auth.changePassword(user, b.current, b.password, sessionToken(req) ?? '', b.agents);
   }
 
   @Post('delete')
@@ -159,8 +174,8 @@ export class AuthController {
   @Post('two-factor/setup')
   @Roles(...EVERYONE)
   @HttpCode(200)
-  startTwoFactor(@CurrentUser() user: User) {
-    return this.auth.startTwoFactor(user);
+  startTwoFactor(@CurrentUser() user: User, @ValidBody(Confirm) b: z.infer<typeof Confirm>) {
+    return this.auth.startTwoFactor(user, b.password);
   }
 
   @Post('two-factor/enable')
@@ -200,8 +215,12 @@ export class AuthController {
   @Post('sessions/logout-all')
   @Roles(...EVERYONE)
   @HttpCode(204)
-  async logoutEverywhere(@CurrentUser() user: User, @Res({ passthrough: true }) res: Response) {
-    await this.auth.closeAllSessions(user.id);
+  async logoutEverywhere(
+    @CurrentUser() user: User,
+    @ValidBody(Everywhere) b: z.infer<typeof Everywhere>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.auth.closeAllSessions(user.id, b.agents);
     res.clearCookie(COOKIE, { path: '/' });
   }
 
@@ -213,7 +232,7 @@ export class AuthController {
   @Post('tokens')
   @Roles(...EVERYONE)
   createToken(@CurrentUser() user: User, @ValidBody(Token) b: z.infer<typeof Token>) {
-    return this.auth.createToken(user.id, b.name, b.scope);
+    return this.auth.createToken(user.id, b.password, b.name, b.scope);
   }
 
   @Delete('tokens/:id')

@@ -49,6 +49,6 @@ Only from data; every item opens a screen with the same number:
 | Expenses outside envelopes | there are envelopes and this month has some | Transactions, without an envelope |
 | No current prices | a share without quotes or with old ones | Investments |
 
-Transfers between own accounts are not expenses. The first and the last item count only what the person can fix: own and shared accounts. Someone who only looks does not see them. An item with zero disappears.
+Transfers between own accounts are not expenses. The first and the last item count only what the person can fix: accounts an administrator sees in full. The other roles do not see them. An item with zero disappears.
 
 Today's reminders stand above them, with "put off" and "close" ([reminders.md](reminders.md)).

@@ -6,9 +6,13 @@ Do not describe it in a public issue. Use a private security report in the repos
 
 ## What the app does
 
-- Passwords are stored as scrypt with a salt of their own. After five failed attempts sign-in to that account waits a minute.
+- Passwords are stored as scrypt (N=2^14, r=8, p=5) with a salt of their own; the cost is written with the hash, and an older hash is made again at the next sign-in. A new password has at least 12 characters and is not one anybody would try first: that is checked on the server, without asking anyone (`auth/password.ts`).
+- Wrong passwords have three limits: five in a minute for an e-mail from one client address, 30 in an hour from one address for any e-mail, and 100 in an hour for one e-mail from all addresses. So nobody can lock another person out from a single address. Behind a proxy set `TRUST_PROXY`, or everyone counts as one address.
+- One client address may create 10 accounts in an hour (`NEW_ACCOUNTS_PER_HOUR`) and has three times as many tries with invitation links.
 - Two-step sign-in (TOTP) can be turned on in Settings. A code works once, five wrong codes block the account for a minute, and backup codes are stored as hashes. The TOTP key is in the database in plain form, because the server must count codes from it; the API never returns it once it is on, and it is not exported. See [docs/sign-in.md](docs/sign-in.md).
-- Settings list the open sessions; close one or all of them.
+- Settings list the open sessions with their last use; close one or all of them. A session ends after 30 days, or after 14 days without use.
+- Creating an MCP token and turning on two-step sign-in need the password. A change of password ends the other sessions and, unless the person unticks it, the MCP tokens.
+- The log of the server has a line for each sign-in, failed one, block, change of password, e-mail, two-step sign-in, tokens, roles and access, with the id of the person and never their e-mail, password, code or token: `docker compose logs app | grep Access`.
 - The session is in an `HttpOnly`, `SameSite=Strict` cookie, `Secure` under HTTPS. The database holds only hashes of session and MCP tokens.
 - Every request needs a signed-in user unless the route says `@Public()` or `@TokenAuth()`.
 - Data belongs to a household. One module decides who sees and changes what (`apps/api/src/common/access.ts`, described in [docs/architecture.md](docs/architecture.md)). `e2e/security.spec.ts`, `e2e/household.spec.ts` and an access map of every route guard it ([docs/access-tests.md](docs/access-tests.md)).
@@ -31,7 +35,7 @@ When someone connects a mailbox, Bilans signs in to the given IMAP server with t
 
 ## What depends on you
 
-- Access from outside your home: a VPN, or a proxy with HTTPS that sets `X-Forwarded-Proto`.
+- Access from outside your home: a VPN, or a proxy with HTTPS that sets `X-Forwarded-Proto` and `X-Forwarded-For`, with `TRUST_PROXY` set to the number of proxies.
 - Keep `BILANS_SECRET_KEY` apart from the database backup. Whoever has both can read the mailbox passwords.
 - Encryption of the disk and of backups. The app does not encrypt data in the database.
 - Accounts on one server (`SIGNUP=open`) have separate data. They share only tickers and public quotes: a changed price source, a name or an ISIN from a file stays in the household. One joins a home by a link from the Household screen; it works once, for 7 days, and the database holds only its hash. Withdrawing access ends that person's sessions and MCP tokens at once.

@@ -586,8 +586,11 @@ test('a yearly report counts what the person sees in full and says what it leave
 
 test('an MCP token sees and changes exactly what its owner may', async ({ baseURL }) => {
   for (const p of people) {
-    const token = (await (await p.page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).json())
-      .token;
+    const token = (
+      await (
+        await p.page.request.post('/api/auth/tokens', { data: { name: 'Agent', password: 'correct-horse' } })
+      ).json()
+    ).token;
     const client = new Client({ name: 'test', version: '1' });
     await client.connect(
       new StreamableHTTPClientTransport(new URL('/api/mcp', baseURL), {

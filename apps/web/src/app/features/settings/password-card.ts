@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Field, Form, UiInput } from '../../ui';
+import { Actions, Button, Card, Check, Field, Form, UiInput } from '../../ui';
+import { agentCount, AgentTokens } from './agent-tokens';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
 @Component({
   selector: 'app-password-card',
-  imports: [TranslocoPipe, Actions, Button, Card, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Card, Check, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="'common.password' | transloco" [lead]="'settings.passwordLead' | transloco">
@@ -29,11 +30,18 @@ import { tr } from '../../core/i18n';
               type="password"
               name="password"
               autocomplete="new-password"
-              minlength="8"
+              minlength="12"
               required
               [(ngModel)]="password"
           /></ui-field>
         </div>
+        @if (agents(); as n) {
+          <ui-check
+            [label]="'settings.alsoAgents' | transloco: { count: agentCount(n) }"
+            [hint]="'settings.alsoAgentsHint' | transloco"
+            [(checked)]="revoke"
+          />
+        }
         <ui-actions
           ><button uiButton="secondary" [busy]="form.busy()">
             {{ 'settings.changePassword' | transloco }}
@@ -48,12 +56,18 @@ export class PasswordCard {
   protected readonly form = new Submit();
   protected readonly current = signal('');
   protected readonly password = signal('');
+  private readonly tokens = inject(AgentTokens);
+  protected readonly agents = this.tokens.count;
+  protected readonly agentCount = agentCount;
+  protected readonly revoke = signal(true);
 
   protected async change() {
-    const body = { current: this.current(), password: this.password() };
+    const body = { current: this.current(), password: this.password(), agents: this.revoke() };
     if (!(await this.form.run(() => this.api.post('auth/password', body)))) return;
     this.current.set('');
     this.password.set('');
+    this.revoke.set(true);
+    this.tokens.reload();
     this.form.success.set(tr('settings.passwordChanged'));
   }
 }

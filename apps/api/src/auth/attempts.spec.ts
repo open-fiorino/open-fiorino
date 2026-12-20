@@ -37,4 +37,28 @@ describe('attempts', () => {
     for (let i = 0; i < 1000; i++) a.take(`random-${i}@example.com`);
     expect(a.take('victim')).toBe(false);
   });
+
+  test('an attempt taken back leaves the others of the key', () => {
+    const a = new Attempts(3, 60_000);
+    for (let i = 0; i < 10; i++) {
+      expect(a.take('address')).toBe(true);
+      a.undo('address');
+    }
+    a.take('address');
+    a.take('address');
+    a.take('address');
+    expect(a.take('address')).toBe(false);
+  });
+
+  test('says how long a lock still takes', () => {
+    const c = clock();
+    const a = new Attempts(1, 3_600_000, 10_000, c.now);
+    a.take('address');
+    expect(a.take('address')).toBe(false);
+    expect(a.minutes('address')).toBe(60);
+    c.pass(59.5 * 60_000);
+    expect(a.minutes('address')).toBe(1);
+    c.pass(60_000);
+    expect(a.take('address')).toBe(true);
+  });
 });

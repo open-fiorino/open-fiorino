@@ -1,9 +1,8 @@
-import { type ChildProcess, spawn } from 'node:child_process';
 import { type APIRequestContext, type Browser, expect, type Page, request, test } from '@playwright/test';
-import pg from 'pg';
 import { FakeImap } from '../apps/api/src/testing/imap-server';
 import { writeMail } from '../apps/api/src/testing/mail';
 import { apiToken, joinHousehold, mbankFile, mcp, type Role, setLevel, signUp } from './helpers';
+import { ownServer } from './own-server';
 import { reliefAccount } from './relief.helpers';
 
 /** What one person at home must not learn about another from any answer, though they share the home. */
@@ -192,57 +191,9 @@ test('a hidden business changes nothing on the IKZE screen of another person', a
   expect(await seen(importer.page.request)).toMatchObject({ settings: { form: 'linear', business: true } });
 });
 
-/** The app on its own empty database, checking mail every half a second. */
-async function mailServer() {
-  const base = new URL(
-    process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e',
-  );
-  const name = `${base.pathname.slice(1).replace(/_e2e$/, '')}_mailtimer_e2e`;
-  const admin = async (query: string) => {
-    const db = new pg.Client({ connectionString: new URL('/postgres', base).href });
-    await db.connect();
-    await db.query(query);
-    await db.end();
-  };
-  await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
-  await admin(`CREATE DATABASE ${name}`);
-  const port = Number(process.env['E2E_PORT'] ?? 4410) + 200;
-  const app: ChildProcess = spawn('node', ['apps/api/dist/main.js'], {
-    env: {
-      ...process.env,
-      PORT: String(port),
-      DATABASE_URL: new URL(`/${name}`, base).href,
-      FAKE_PRICES: '1',
-      SIGNUP: 'open',
-      BILANS_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
-      MAIL_ALLOW_INTERNAL: '127.0.0.1',
-      MAIL_CHECK_MINUTES: '0.01',
-    },
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
-  const baseURL = `http://127.0.0.1:${port}`;
-  await expect
-    .poll(
-      () =>
-        fetch(`${baseURL}/api/health`).then(
-          (r) => r.ok,
-          () => false,
-        ),
-      { timeout: 30_000 },
-    )
-    .toBe(true);
-  return {
-    baseURL,
-    stop: async () => {
-      app.kill();
-      await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
-    },
-  };
-}
-
 test('the mailbox of a person without access is not read until the access is back', async () => {
   test.setTimeout(60_000);
-  const server = await mailServer();
+  const server = await ownServer('mailtimer', { MAIL_CHECK_MINUTES: '0.01' });
   const imap = new FakeImap('jan@example.com', 'haslo-aplikacji');
   const port = await imap.start();
   const statement = (day: string, title: string) =>

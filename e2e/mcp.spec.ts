@@ -36,6 +36,7 @@ async function connect(
   await page.goto('/settings');
   await page.getByLabel('Nazwa tokenu').fill('Test');
   await page.getByRole('group', { name: 'Zakres tokenu' }).getByRole('button', { name: scope }).click();
+  await page.getByLabel('Hasło').fill('correct-horse');
   await page.getByRole('button', { name: 'Utwórz token' }).click();
   const token = /Bearer (bilans_[\w-]+)/.exec(await page.locator('pre').innerText())![1];
   return mcp(baseURL, token);
@@ -308,7 +309,9 @@ test('a viewer and a child with a write token change nothing through MCP', async
     const page = await browser.newPage();
     await signUp(page);
     await joinHousehold(page, householdId, role);
-    const made = await page.request.post('/api/auth/tokens', { data: { name: 'Agent' } });
+    const made = await page.request.post('/api/auth/tokens', {
+      data: { name: 'Agent', password: 'correct-horse' },
+    });
     const { token, scope } = await made.json();
     expect(scope).toBe('write');
     const { client, call } = await mcp(baseURL!, token);

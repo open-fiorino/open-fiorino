@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, get } from '../../core/api';
+import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import {
   Sort,
@@ -19,23 +19,14 @@ import {
   Table,
   UiInput,
 } from '../../ui';
+import { AgentTokens, type TokenScope } from './agent-tokens';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
-type Scope = 'read' | 'write';
-
-const SCOPES: Option<Scope>[] = [
+const SCOPES: Option<TokenScope>[] = [
   { value: 'read', label: tr('settings.readOnly') },
   { value: 'write', label: tr('settings.readWrite') },
 ];
-
-interface Token {
-  id: number;
-  name: string;
-  scope: Scope;
-  createdAt: string;
-  lastUsedAt: string | null;
-}
 
 @Component({
   selector: 'app-agent-access',
@@ -62,6 +53,15 @@ interface Token {
       <form class="inline" [uiForm]="form" (submitted)="create()">
         <ui-field [label]="'settings.tokenName' | transloco" [hint]="'settings.tokenNameExample' | transloco"
           ><input uiInput name="name" required [(ngModel)]="name"
+        /></ui-field>
+        <ui-field [label]="'common.password' | transloco" [hint]="'settings.provesItsYou' | transloco"
+          ><input
+            uiInput
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            required
+            [(ngModel)]="password"
         /></ui-field>
         <ui-segmented [label]="'settings.tokenScope' | transloco" [options]="scopes" [(value)]="scope" />
         <ui-actions
@@ -161,25 +161,32 @@ export class AgentAccess {
   protected readonly url = `${location.origin}/api/mcp`;
   protected readonly name = signal('');
   protected readonly scopes = SCOPES;
-  protected readonly scope = signal<Scope>('read');
+  protected readonly scope = signal<TokenScope>('read');
   protected readonly fresh = signal<string | null>(null);
   protected readonly copied = signal(false);
   protected readonly command = computed(
     () =>
       `claude mcp add --transport http bilans ${this.url} --header "Authorization: Bearer ${this.fresh()}"`,
   );
-  protected readonly tokens = get<Token[]>(() => ({ url: 'auth/tokens' }));
+  protected readonly password = signal('');
+  protected readonly tokens = inject(AgentTokens).list;
 
   protected async create() {
     this.copied.set(false);
     const ok = await this.form.run(async () => {
       this.fresh.set(
-        (await this.api.post<{ token: string }>('auth/tokens', { name: this.name(), scope: this.scope() }))
-          .token,
+        (
+          await this.api.post<{ token: string }>('auth/tokens', {
+            name: this.name(),
+            scope: this.scope(),
+            password: this.password(),
+          })
+        ).token,
       );
     });
     if (!ok) return;
     this.name.set('');
+    this.password.set('');
     this.tokens.reload();
   }
 

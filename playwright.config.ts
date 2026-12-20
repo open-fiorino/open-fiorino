@@ -28,6 +28,10 @@ export default defineConfig({
       DATABASE_URL: db,
       FAKE_PRICES: '1',
       SIGNUP: 'open',
+      // Hundreds of accounts from one address; the limits have tests of their own.
+      NEW_ACCOUNTS_PER_HOUR: '100000',
+      // Tests that guess passwords say another address, so they do not block the rest.
+      TRUST_PROXY: '1',
       CHAT_PROVIDER: 'fake',
       BILANS_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
       MAIL_ALLOW_INTERNAL: '127.0.0.1',

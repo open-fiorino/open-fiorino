@@ -4,7 +4,7 @@
 
 - It is turned on in Settings. The browser draws the QR code; the key goes to no outside service.
 - The code is TOTP (RFC 6238): SHA-1, 6 digits, 30 seconds. Any code app works, such as Aegis, Google Authenticator or 1Password.
-- Turning it on needs a code from the app. The server gives the key only before that; later it is neither in the API nor in the export.
+- Turning it on needs the password and a code from the app. The server gives the key only before that; later it is neither in the API nor in the export.
 - Settings then show 10 backup codes once. The database holds only their hashes. Each works once.
 - Signing in: the password first, then the code. The password alone opens no session.
 - A code from the app works once: the server remembers the last time step used. It also accepts one step earlier and later, for a phone clock that is off.
@@ -24,8 +24,8 @@ docker compose exec -T db psql -U bilans bilans -c \
 
 ## Devices
 
-- Settings show open sessions: browser and system (from `User-Agent`) and the time of signing in.
-- Each can be closed on its own. "Sign out everywhere" closes all, this one included. MCP tokens are not affected.
+- Settings show open sessions: browser and system (from `User-Agent`) the time of signing in and of the last use, saved at most once an hour. One unused for 14 days ends.
+- Each can be closed on its own. "Sign out everywhere" closes all, this one included. A box, ticked by default, also ends the MCP tokens; the same box is beside a change of password.
 
 ## E-mail address
 

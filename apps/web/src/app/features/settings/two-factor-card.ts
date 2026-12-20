@@ -133,6 +133,18 @@ import { tr } from '../../core/i18n';
         </form>
       } @else {
         <form [uiForm]="form" (submitted)="start()">
+          <ui-field
+            class="narrow"
+            [label]="'common.password' | transloco"
+            [hint]="'settings.provesItsYou' | transloco"
+            ><input
+              uiInput
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              required
+              [(ngModel)]="password"
+          /></ui-field>
           <ui-actions
             ><button uiButton="secondary" [busy]="form.busy()">
               {{ 'settings.turnOn' | transloco }}
@@ -143,6 +155,9 @@ import { tr } from '../../core/i18n';
     </ui-card>
   `,
   styles: `
+    .narrow {
+      max-width: 380px;
+    }
     .codes {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(11ch, 1fr));
@@ -176,9 +191,14 @@ export class TwoFactorCard {
   protected readonly on = () => !!this.auth.user()?.twoFactor;
 
   protected async start() {
-    await this.form.run(async () =>
-      this.setup.set(await this.api.post<{ secret: string; uri: string }>('auth/two-factor/setup')),
+    const ok = await this.form.run(async () =>
+      this.setup.set(
+        await this.api.post<{ secret: string; uri: string }>('auth/two-factor/setup', {
+          password: this.password(),
+        }),
+      ),
     );
+    if (ok) this.password.set('');
   }
 
   protected async enable() {

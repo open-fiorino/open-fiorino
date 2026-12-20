@@ -28,6 +28,17 @@ export class Attempts {
     this.keys.delete(key);
   }
 
+  /** Takes back one attempt that turned out to be fine; the others of the key stay. */
+  undo(key: string): void {
+    const seen = this.keys.get(key);
+    if (seen && --seen.count <= 0) this.keys.delete(key);
+  }
+
+  /** Minutes until a locked key may try again, at least one. */
+  minutes(key: string): number {
+    return Math.max(1, Math.ceil(((this.keys.get(key)?.until ?? 0) - this.now()) / 60_000));
+  }
+
   /** Makes room without ever forgetting a lock: expired keys go first, then keys that are not locked. */
   private prune(now: number): void {
     for (const [k, v] of this.keys) if (v.until <= now) this.keys.delete(k);

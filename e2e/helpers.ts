@@ -189,7 +189,9 @@ export async function mcp(baseURL: string, token: string) {
 
 /** An API token of the signed-in person, made through the API. */
 export async function apiToken(request: APIRequestContext, scope: 'read' | 'write' = 'write') {
-  const r = await request.post('/api/auth/tokens', { data: { name: 'Agent', scope } });
+  const r = await request.post('/api/auth/tokens', {
+    data: { name: 'Agent', scope, password: 'correct-horse' },
+  });
   expect(r.ok()).toBe(true);
   return (await r.json()).token as string;
 }

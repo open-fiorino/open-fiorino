@@ -779,19 +779,24 @@ test('one user cannot see or sign out the devices of another', async ({ browser 
 });
 
 test('guessing a password gets blocked', async ({ request }) => {
+  const headers = { 'X-Forwarded-For': '203.0.113.1' };
   const email = `block-${Date.now()}@example.com`;
   await request.post('/api/auth/register', { data: { email, password: 'correct-horse', name: 'T' } });
-  for (let i = 0; i < 5; i++) await request.post('/api/auth/login', { data: { email, password: 'wrong' } });
-  const r = await request.post('/api/auth/login', { data: { email, password: 'correct-horse' } });
+  for (let i = 0; i < 5; i++)
+    await request.post('/api/auth/login', { data: { email, password: 'wrong' }, headers });
+  const r = await request.post('/api/auth/login', { data: { email, password: 'correct-horse' }, headers });
   expect(r.status()).toBe(401);
   expect((await r.json()).message).toContain('Za dużo');
 });
 
 test('guesses sent all at once are blocked too', async ({ request }) => {
+  const headers = { 'X-Forwarded-For': '203.0.113.2' };
   const email = `burst-${Date.now()}@example.com`;
   await request.post('/api/auth/register', { data: { email, password: 'correct-horse', name: 'T' } });
   const answers = await Promise.all(
-    Array.from({ length: 20 }, () => request.post('/api/auth/login', { data: { email, password: 'wrong' } })),
+    Array.from({ length: 20 }, () =>
+      request.post('/api/auth/login', { data: { email, password: 'wrong' }, headers }),
+    ),
   );
   const messages = await Promise.all(answers.map(async (r) => (await r.json()).message as string));
   expect(messages.filter((m) => m.includes('Za dużo')).length).toBeGreaterThanOrEqual(15);
@@ -974,7 +979,11 @@ test('a viewer and a child of a household can change nothing in it', async ({ br
       expect((await page.request[method](`/api/${url}`, { data: {} })).status(), `${role} ${url}`).toBe(403);
     }
     expect((await page.request.get('/api/bank/accounts')).status()).toBe(200);
-    expect((await page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).status()).toBe(201);
+    expect(
+      (
+        await page.request.post('/api/auth/tokens', { data: { name: 'Agent', password: 'correct-horse' } })
+      ).status(),
+    ).toBe(201);
     const sent = await page.request.post('/api/feedback', {
       data: { kind: 'idea', title: `Pomysł od ${role}`, public: true },
     });

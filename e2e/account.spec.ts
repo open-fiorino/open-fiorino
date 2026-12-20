@@ -105,7 +105,7 @@ test('the data download holds everything of the user and no secrets', async ({ p
   await newAccount(page);
   await upload(page.request, FILE);
   await uploadBank(page.request, mbankFile([['2024-02-01', 'Zakupy', 'Sklep', -20]]));
-  await page.request.post('/api/auth/tokens', { data: { name: 'Agent' } });
+  await page.request.post('/api/auth/tokens', { data: { name: 'Agent', password: 'correct-horse' } });
   await page.goto('/settings/account');
   const [download] = await Promise.all([
     page.waitForEvent('download'),

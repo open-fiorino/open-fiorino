@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
+import { note } from '../auth/journal.js';
 import { AuthService, INVITE_DAYS, sha, type User } from '../auth/auth.service.js';
 import {
   Access,
@@ -174,6 +175,7 @@ export class HouseholdService {
       if (!keepsOwner(members, id, { role })) throw new ConflictException(problem('household.ownerNeeded'));
       await q.query('UPDATE users SET role = $2 WHERE id = $1', [id, role]);
     });
+    note(`role changed from ${person.role} to ${role}`, id, user.id);
   }
 
   /** Ends every session and token of the person at once; their data stays in the household. */
@@ -188,6 +190,7 @@ export class HouseholdService {
       await q.query('DELETE FROM sessions WHERE user_id = $1', [id]);
       await q.query('DELETE FROM api_tokens WHERE user_id = $1', [id]);
     });
+    note('access withdrawn', id, user.id);
   }
 
   @Writes()
@@ -197,6 +200,7 @@ export class HouseholdService {
       [id, user.householdId],
     );
     if (!row) throw new NotFoundException(problem('common.noPerson'));
+    note('access given back', id, user.id);
   }
 
   /**

@@ -1,0 +1,74 @@
+import { spawn } from 'node:child_process';
+import { expect } from '@playwright/test';
+import pg from 'pg';
+
+let next = 0;
+
+/** The app on its own empty database, for settings the shared server does not have. Call `stop` in `finally`. */
+export async function ownServer(label: string, env: Record<string, string> = {}) {
+  const base = new URL(
+    process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e',
+  );
+  const name = `${base.pathname.slice(1).replace(/_e2e$/, '')}_${label}_e2e`;
+  const admin = async (query: string) => {
+    const db = new pg.Client({ connectionString: new URL('/postgres', base).href });
+    await db.connect();
+    await db.query(query);
+    await db.end();
+  };
+  const url = new URL(`/${name}`, base).href;
+  await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+  await admin(`CREATE DATABASE ${name}`);
+  // Apart from the other workers of the run, each of which may start servers too.
+  const port =
+    Number(process.env['E2E_PORT'] ?? 4410) +
+    200 +
+    20 * Number(process.env['TEST_PARALLEL_INDEX'] ?? 0) +
+    next++;
+  const lines: string[] = [];
+  const app = spawn('node', ['apps/api/dist/main.js'], {
+    env: {
+      ...process.env,
+      PORT: String(port),
+      DATABASE_URL: url,
+      FAKE_PRICES: '1',
+      SIGNUP: 'open',
+      BILANS_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
+      MAIL_ALLOW_INTERNAL: '127.0.0.1',
+      MAIL_CHECK_MINUTES: '0',
+      NO_COLOR: '1',
+      ...env,
+    },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  app.stdout.on('data', (chunk: Buffer) => lines.push(...chunk.toString().split('\n').filter(Boolean)));
+  const baseURL = `http://127.0.0.1:${port}`;
+  await expect
+    .poll(
+      () =>
+        fetch(`${baseURL}/api/health`).then(
+          (r) => r.ok,
+          () => false,
+        ),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  return {
+    baseURL,
+    /** What the server has written to its log. */
+    lines,
+    sql: async <T = Record<string, unknown>>(query: string, params: unknown[] = []): Promise<T[]> => {
+      const db = new pg.Client({ connectionString: url });
+      await db.connect();
+      try {
+        return (await db.query(query, params)).rows as T[];
+      } finally {
+        await db.end();
+      }
+    },
+    stop: async () => {
+      app.kill();
+      await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+    },
+  };
+}

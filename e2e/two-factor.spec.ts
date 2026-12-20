@@ -16,7 +16,9 @@ async function newAccount(request: APIRequestContext) {
 
 /** Turns two-step sign-in on over the API; gives the key and the recovery codes. */
 async function enable(request: APIRequestContext) {
-  const { secret } = await (await request.post('/api/auth/two-factor/setup')).json();
+  const { secret } = await (
+    await request.post('/api/auth/two-factor/setup', { data: { password: 'correct-horse' } })
+  ).json();
   const used = code(secret);
   const r = await request.post('/api/auth/two-factor/enable', { data: { code: used } });
   expect(r.status()).toBe(200);
@@ -27,6 +29,7 @@ test('two-step sign-in from settings to the next login @phone', async ({ page })
   const { email } = await newAccount(page.request);
   await page.goto('/settings/account');
   const card = page.locator('app-two-factor-card');
+  await card.getByLabel('Hasło').fill(PASSWORD);
   await card.getByRole('button', { name: 'Włącz' }).click();
   await expect(card.getByRole('img', { name: 'Kod QR z kluczem do aplikacji' })).toBeVisible();
   await card.getByText('Nie możesz zeskanować?').click();
@@ -122,7 +125,9 @@ test('the key does not come back from the API once it is on', async ({ page }) =
     expect(body, url).not.toContain(secret);
   }
   expect((await (await page.request.get('/api/auth/me')).json()).twoFactor).toBe(true);
-  const again = await page.request.post('/api/auth/two-factor/setup');
+  const again = await page.request.post('/api/auth/two-factor/setup', {
+    data: { password: 'correct-horse' },
+  });
   expect(again.status()).toBe(409);
   expect(await again.text()).not.toContain(secret);
   const twice = await page.request.post('/api/auth/two-factor/enable', { data: { code: code(secret, 1) } });

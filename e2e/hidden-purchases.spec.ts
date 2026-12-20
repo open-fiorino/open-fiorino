@@ -142,7 +142,9 @@ test('a hidden purchase reaches nobody it is hidden from, on any route or in MCP
   ]);
   expect(Number(sorted.category_id)).toBe(h.gifts);
 
-  const { token } = await (await jan.post('/api/auth/tokens', { data: { name: 'Agent' } })).json();
+  const { token } = await (
+    await jan.post('/api/auth/tokens', { data: { name: 'Agent', password: 'correct-horse' } })
+  ).json();
   const client = new Client({ name: 'test', version: '1' });
   await client.connect(
     new StreamableHTTPClientTransport(new URL('/api/mcp', baseURL), {

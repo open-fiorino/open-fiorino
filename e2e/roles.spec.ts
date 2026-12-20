@@ -1,13 +1,27 @@
 import { randomUUID } from 'node:crypto';
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { apiToken, mbankFile, mcp, type Role, signUp, uploadBank } from './helpers';
-import { seed, VIEWS } from './seed';
+import { SCREENS } from './seed';
+import { test as onSeeded } from './seeded';
 
 /** Labels of actions that change household data; personal settings, feedback and the chat are allowed. */
 const WRITE =
   /^(\+\s*)?(dodaj|zapisz|usuń|wgraj|importuj|zaimportuj|utwórz|załóż|nowa|nowy|przenieś|skopiuj|edytuj|zmień|popraw|zaproś|odbierz|przywróć|ukryj|odkryj|nadpłata|dołóż|ustal|ustaw|przypisz|przyjmij|zatwierdź|odrzuć|cofnij|podziel|wpłać|zaznacz|oznacz|wskaż|sprawdź teraz|porównaj|rozpocznij|zacznij)(?=[\s…:]|$)/i;
 const PERSONAL =
   /^(zapisz zmiany w profilu|zmień hasło|zmień e-mail|zmień adres|utwórz token|usuń token|usuń konto|wyloguj|dodaj aplikację|wyłącz|włącz|zapisz układ|przywróć domyślny|przywróć układ domyślny|dodaj zgłoszenie|zgłoś|wyślij|nowa rozmowa|usuń rozmowę|cofnij zgodę|dodaj przypomnienie|dodaj do kalendarza)/i;
+
+/** What an importer may do: upload, take back own uploads, keep a mailbox, own tax settings and own privacy. */
+const IMPORTER =
+  /^(wgraj (wyciąg|plik|plik od maklera|historię do pit-38)|importuj wyciąg|dodaj hasło|usuń regułę ukrywania|ukryj zakup…|zapisz|zapisz (stratę|datę)|dodaj stratę.*|cofnij|sprawdź teraz|porównaj)$/i;
+
+/** Data an importer may download, by screen. */
+const FILES: Record<string, string[]> = {
+  '/settings/account': ['/api/account/export'],
+  '/reports': ['/api/reports//csv'],
+  '/tax': ['/api/tax/pit38//csv'],
+};
+const asViewer = onSeeded.extend({ storageState: async ({ guests }, use) => use(guests.viewer) });
+const asImporter = onSeeded.extend({ storageState: async ({ guests }, use) => use(guests.importer) });
 
 const mail = () => `${randomUUID()}@example.com`;
 
@@ -53,49 +67,65 @@ const downloads = (page: Page) =>
 async function settle(page: Page, url: string) {
   await page.goto(url);
   await page.waitForLoadState('networkidle');
+  await openMore(page);
+}
+
+/** Actions in the menu of the header count too. */
+async function openMore(page: Page) {
   await expect(page.locator('ui-skeleton')).toHaveCount(0);
-  // Actions in the menu of the header count too.
   const more = page.getByRole('button', { name: 'Więcej działań' });
   if (await more.isVisible()) await more.click();
 }
 
-test('a person who only looks finds no action that writes and no download on any screen', async ({
-  browser,
-  page,
-}) => {
-  test.setTimeout(180_000);
-  const views = [...VIEWS, ...(await seed(page))];
-  const ewa = await join(browser, page, 'viewer', 'Ewa');
-  await ewa.page.request.patch('/api/layout/features', {
-    data: {
-      saving: true,
-      investing: true,
-      loans: true,
-      reports: true,
-      tax: true,
-      business: true,
-      chat: true,
-    },
-  });
+onSeeded(
+  'the administrator has actions that write, so the two lists below have something to miss',
+  async ({ page, open }) => {
+    const own: Record<string, RegExp> = {
+      '/transactions': /^Dodaj transakcję$/,
+      '/envelopes': /^Nowa koperta$/,
+      '/transactions/accounts': /^Ustaw saldo: /,
+      '/investments/operations?operation={typed}': /^Usuń operację$/,
+      '/import': /^Cofnij$/,
+      '/loans/{loan}': /^Edytuj$/,
+      '/loans/{loan}?view=terms': /^Usuń kredyt$/,
+      '/loans': /^Usuń kredyt .+/,
+    };
+    for (const [url, action] of Object.entries(own)) {
+      await open(url);
+      await openMore(page);
+      expect(await writeActions(page), url).toContainEqual(expect.stringMatching(action));
+    }
+  },
+);
 
-  for (const url of ['/transactions', '/envelopes', '/loans']) {
-    await settle(page, url);
-    expect(await writeActions(page), `the owner writes on ${url}`).not.toEqual([]);
-  }
-  const writes: string[] = [];
-  ewa.page.on('request', (r) => {
-    if (r.method() !== 'GET' && r.url().includes('/api/')) writes.push(`${r.method()} ${r.url()}`);
+for (const view of SCREENS) {
+  asViewer(
+    `a person who only looks finds nothing that writes and no download on ${view}`,
+    async ({ page, open }) => {
+      const writes: string[] = [];
+      page.on('request', (r) => {
+        if (r.method() !== 'GET' && r.url().includes('/api/')) writes.push(`${r.method()} ${r.url()}`);
+      });
+      await open(view);
+      await openMore(page);
+      expect([...(await writeActions(page)), ...(await downloads(page))]).toEqual([]);
+      expect(writes).toEqual([]);
+    },
+  );
+
+  asImporter(`an importer finds nothing to edit or remove on ${view}`, async ({ page, open }) => {
+    const refused: string[] = [];
+    page.on('response', (r) => {
+      if (r.status() === 403) refused.push(`${r.request().method()} ${r.url()}`);
+    });
+    await open(view);
+    await openMore(page);
+    expect((await writeActions(page)).filter((a) => !IMPORTER.test(a))).toEqual([]);
+    expect(refused).toEqual([]);
+    const files = (await downloads(page)).map((f) => f.replace(/[?].*|\d{4}/g, ''));
+    expect(files).toEqual(FILES[view.split('?')[0]!] ?? []);
   });
-  const left: Record<string, string[]> = {};
-  for (const url of views) {
-    await settle(ewa.page, url);
-    const found = [...(await writeActions(ewa.page)), ...(await downloads(ewa.page))];
-    if (found.length) left[url] = found;
-  }
-  expect(left).toEqual({});
-  expect(writes).toEqual([]);
-  await ewa.page.close();
-});
+}
 
 test('a person who only looks sees categories and rules without adding and removing', async ({
   browser,
@@ -117,62 +147,6 @@ test('a person who only looks sees categories and rules without adding and remov
     else await expect(rules.getByRole('button')).toHaveCount(0);
   }
   await ewa.page.close();
-});
-
-/** What an importer may do: upload, take back own uploads, keep a mailbox, own tax settings and own privacy. */
-const IMPORTER =
-  /^(wgraj (wyciąg|plik|plik od maklera|historię do pit-38)|importuj wyciąg|dodaj hasło|usuń regułę ukrywania|ukryj zakup…|zapisz|zapisz (stratę|datę)|dodaj stratę.*|cofnij|sprawdź teraz|porównaj)$/i;
-
-const ALL_FEATURES = {
-  saving: true,
-  investing: true,
-  loans: true,
-  reports: true,
-  tax: true,
-  business: true,
-  chat: true,
-};
-
-test('an importer uploads and downloads, and finds nothing to edit or remove on any screen', async ({
-  browser,
-  page,
-}) => {
-  test.setTimeout(180_000);
-  const [loan, ...more] = await seed(page);
-  const views = [...VIEWS, loan, ...more];
-  const jan = await join(browser, page, 'importer', 'Jan');
-  await jan.page.request.patch('/api/layout/features', { data: ALL_FEATURES });
-
-  const own: Record<string, RegExp> = {
-    '/transactions/accounts': /^Ustaw saldo: /,
-    [more.find((v) => v.includes('operation='))!]: /^Usuń operację$/,
-    '/import': /^Cofnij$/,
-    [loan]: /^Edytuj$/,
-    [more.find((v) => v.includes('view=terms'))!]: /^Usuń kredyt$/,
-    '/loans': /^Usuń kredyt .+/,
-  };
-  for (const [url, action] of Object.entries(own)) {
-    await settle(page, url);
-    expect(await writeActions(page), `the administrator changes on ${url}`).toContainEqual(
-      expect.stringMatching(action),
-    );
-  }
-  const refused: string[] = [];
-  jan.page.on('response', (r) => {
-    if (r.status() === 403) refused.push(`${r.request().method()} ${r.url()}`);
-  });
-  const left: Record<string, string[]> = {};
-  const files = new Set<string>();
-  for (const url of views) {
-    await settle(jan.page, url);
-    const found = (await writeActions(jan.page)).filter((a) => !IMPORTER.test(a));
-    if (found.length) left[url] = found;
-    for (const f of await downloads(jan.page)) files.add(f.replace(/[?].*|\d{4}/g, ''));
-  }
-  expect(left).toEqual({});
-  expect(refused).toEqual([]);
-  expect([...files].sort()).toEqual(['/api/account/export', '/api/reports//csv', '/api/tax/pit38//csv']);
-  await jan.page.close();
 });
 
 test('an importer uploads, takes back only own uploads, and decides who sees what is theirs', async ({

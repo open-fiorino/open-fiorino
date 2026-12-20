@@ -1,0 +1,72 @@
+import { type Browser, type BrowserContext, test as base } from '@playwright/test';
+import type { Role } from './helpers';
+import { type Ids, seedIds, viewAt } from './seed';
+
+type State = Awaited<ReturnType<BrowserContext['storageState']>>;
+interface Home {
+  state: State;
+  ids: Ids;
+}
+interface Seeded {
+  /** The household with everyday data, made once for each worker. Tests that use it only look. */
+  home: Home;
+  /** Signed-in people of that household who may do less; everything is switched on for them. */
+  guests: Record<'viewer' | 'importer', State>;
+}
+
+const EVERYTHING = {
+  saving: true,
+  investing: true,
+  loans: true,
+  reports: true,
+  tax: true,
+  business: true,
+  chat: true,
+};
+
+async function guest(browser: Browser, baseURL: string, home: Home, role: Role): Promise<State> {
+  const owner = await browser.newContext({ baseURL, storageState: home.state });
+  const invite = await (
+    await owner.request.post('/api/household/invites', {
+      data: { email: `${crypto.randomUUID()}@example.com`, role },
+    })
+  ).json();
+  const context = await browser.newContext({ baseURL });
+  await context.request.post('/api/auth/join', {
+    data: { token: invite.token, name: role, password: 'correct-horse' },
+  });
+  await context.request.patch('/api/layout/features', { data: EVERYTHING });
+  const state = await context.storageState();
+  await owner.close();
+  await context.close();
+  return state;
+}
+
+/** Tests that start signed in to the household with everyday data; `open` takes an address from `SCREENS`. */
+export const test = base.extend<{ open: (view: string) => Promise<void> }, Seeded>({
+  home: [
+    async ({ browser }, use, worker) => {
+      const context = await browser.newContext({ baseURL: worker.project.use.baseURL });
+      const ids = await seedIds(await context.newPage());
+      await use({ state: await context.storageState(), ids });
+      await context.close();
+    },
+    { scope: 'worker' },
+  ],
+  guests: [
+    async ({ browser, home }, use, worker) => {
+      const url = worker.project.use.baseURL!;
+      await use({
+        viewer: await guest(browser, url, home, 'viewer'),
+        importer: await guest(browser, url, home, 'importer'),
+      });
+    },
+    { scope: 'worker' },
+  ],
+  storageState: async ({ home }, use) => use(home.state),
+  open: async ({ page, home }, use) =>
+    use(async (view) => {
+      await page.goto(viewAt(view, home.ids));
+      await page.waitForLoadState('networkidle');
+    }),
+});

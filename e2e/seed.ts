@@ -4,7 +4,7 @@ import { mbankFile, signUp, upload, uploadBank, xtbFile } from './helpers';
 export const LONG =
   'Przedsiębiorstwo Handlowo-Usługowe Konstantynopolitańczykowianeczka i Wspólnicy sp. z o.o.';
 
-/** Every view with everyday data. New views belong here (`ui-quality`, `roles`). */
+/** Every view with everyday data. New views belong here: each gets its own tests in `ui-quality` and `roles`. */
 export const VIEWS = [
   '/dashboard',
   '/budget',
@@ -47,8 +47,33 @@ export const VIEWS = [
   '/household',
 ];
 
-/** A household with everyday data on every screen; answers the views that need an id. */
+/** Views of one thing; `{loan}` is its id in the seeded household. */
+const DETAILS = [
+  '/loans/{loan}',
+  '/loans/{loan}?view=schedule',
+  '/loans/{loan}?view=calculators',
+  '/loans/{loan}?view=terms',
+  '/loans/{loan}/edit',
+  '/ask?thread={thread}',
+  '/household?preview={person}',
+  '/investments/operations?operation={typed}',
+  '/investments/assets/{asset}',
+  '/investments/assets/{asset}?operation={bought}',
+];
+export const SCREENS = [...VIEWS, ...DETAILS];
+
+export type Ids = Record<'loan' | 'thread' | 'person' | 'typed' | 'asset' | 'bought', number>;
+export const viewAt = (view: string, ids: Ids) =>
+  view.replace(/\{(\w+)\}/g, (_, name: keyof Ids) => String(ids[name]));
+
+/** The same household for one test; answers the views that need an id. */
 export async function seed(page: Page): Promise<string[]> {
+  const ids = await seedIds(page);
+  return DETAILS.map((view) => viewAt(view, ids));
+}
+
+/** A household with everyday data on every screen. */
+export async function seedIds(page: Page): Promise<Ids> {
   await signUp(page);
   await page.request.patch('/api/auth/me', {
     data: { name: 'Konstancja Maria', household: LONG.slice(0, 60) },
@@ -193,12 +218,14 @@ export async function seed(page: Page): Promise<string[]> {
   await page.request.post('/api/chat/ask', {
     data: { question: `Wydatki na ${LONG} miesięcznie`, threadId: (await chat.json()).threadId },
   });
-  const invite = await (
-    await page.request.post('/api/household/invites', {
-      data: { email: `${Date.now()}@example.com`, role: 'child' },
-    })
-  ).json();
-  const guest = await page.context().browser()!.newContext();
+  const invited = await page.request.post('/api/household/invites', {
+    data: { email: `${Date.now()}@example.com`, role: 'child' },
+  });
+  const invite = await invited.json();
+  const guest = await page
+    .context()
+    .browser()!
+    .newContext({ baseURL: new URL(invited.url()).origin });
   const kid = await (
     await guest.request.post('/api/auth/join', {
       data: { token: invite.token, name: 'Bartłomiej-Konstanty Wielkopolski', password: 'correct-horse' },
@@ -211,16 +238,12 @@ export async function seed(page: Page): Promise<string[]> {
   const loanId = (await loan.json()).id;
   const [typed] = (await (await page.request.get('/api/investments/operations?source=manual')).json()).items;
   const [bought] = (await (await page.request.get('/api/investments/operations?type=buy')).json()).items;
-  return [
-    `/loans/${loanId}`,
-    `/loans/${loanId}?view=schedule`,
-    `/loans/${loanId}?view=calculators`,
-    `/loans/${loanId}?view=terms`,
-    `/loans/${loanId}/edit`,
-    `/ask?thread=${(await chat.json()).threadId}`,
-    `/household?preview=${kid.id}`,
-    `/investments/operations?operation=${typed.id}`,
-    `/investments/assets/${bought.instrumentId}`,
-    `/investments/assets/${bought.instrumentId}?operation=${bought.id}`,
-  ];
+  return {
+    loan: loanId,
+    thread: (await chat.json()).threadId,
+    person: kid.id,
+    typed: typed.id,
+    asset: bought.instrumentId,
+    bought: bought.id,
+  };
 }

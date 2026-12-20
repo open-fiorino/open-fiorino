@@ -1,9 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
-import { LONG, seed, VIEWS } from './seed';
+import { LONG, SCREENS } from './seed';
+import { test as onSeeded } from './seeded';
 
-const WIDTHS = [360, 390, 768, 1024, 1280, 1680];
+const WIDTHS = [360, 390, 768, 1024, 1280, 1920];
 
 /** What a careful eye would object to. Runs in the page. */
 function flaws(): string[] {
@@ -78,45 +79,58 @@ function flaws(): string[] {
   return [...new Set(out)];
 }
 
-test('layout holds at every width with long names and large amounts', async ({ page }) => {
-  test.setTimeout(120_000);
-  const views = [...VIEWS, ...(await seed(page))];
-  const found: string[] = [];
-  for (const view of views) {
-    await page.goto(view);
-    await page.waitForLoadState('networkidle');
+/** The header every screen shares: one, from edge to edge, low, with the views under the title. */
+function headerFlaws(): string[] {
+  const bands = document.querySelectorAll('app-header header');
+  const titles = document.querySelectorAll('h1');
+  if (bands.length !== 1 || titles.length !== 1) return [`${bands.length} headers, ${titles.length} titles`];
+  const out: string[] = [];
+  const band = bands[0]!.getBoundingClientRect();
+  const strip = bands[0]!.querySelector('.strip')?.getBoundingClientRect();
+  const main = document.querySelector('main')!.getBoundingClientRect();
+  if (Math.abs(band.left - main.left) > 1 || Math.abs(band.right - main.right) > 1)
+    out.push('the header does not reach the edges');
+  if (strip && strip.top < titles[0]!.getBoundingClientRect().bottom) out.push('views beside the title');
+  if (innerWidth >= 1280 && band.height > (strip ? 130 : 60)) out.push(`the header is ${band.height}px high`);
+  return out;
+}
+
+for (const view of SCREENS) {
+  onSeeded(`${view} holds at every width with long names and large amounts`, async ({ page, open }) => {
+    await open(view);
+    const found: string[] = [];
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(60);
-      for (const f of await page.evaluate(flaws)) found.push(`${view} @${width}: ${f}`);
+      // The start asks its questions on an empty page, without the menu and the header.
+      const all = [
+        ...(await page.evaluate(flaws)),
+        ...(view === '/start' ? [] : await page.evaluate(headerFlaws)),
+      ];
+      found.push(...all.map((f) => `@${width}: ${f}`));
     }
-  }
-  expect(found.join('\n')).toBe('');
-});
+    expect(found).toEqual([]);
+  });
 
-test('no accessibility violations', async ({ page }) => {
-  test.setTimeout(120_000);
-  const views = [...VIEWS, ...(await seed(page))];
-  const found: string[] = [];
-  for (const width of [390, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const view of views) {
-      await page.goto(view);
-      await page.waitForLoadState('networkidle');
+  onSeeded(`${view} has no accessibility violations`, async ({ page, open }) => {
+    const found: string[] = [];
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(view);
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
         .analyze();
       for (const v of violations)
         found.push(
-          `${view} @${width}: ${v.id} ${v.nodes
+          `@${width}: ${v.id} ${v.nodes
             .slice(0, 3)
             .map((n) => n.target.join(' '))
             .join(' | ')}`,
         );
     }
-  }
-  expect(found.join('\n')).toBe('');
-});
+    expect(found).toEqual([]);
+  });
+}
 
 test('the welcome page for visitors holds at every width without accessibility violations', async ({
   page,

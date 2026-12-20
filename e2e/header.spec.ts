@@ -1,7 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { contrasts } from './contrast.helpers';
 import { headerAction, loanView, noSidewaysScroll, signUp, viewLink } from './helpers';
-import { seed, VIEWS } from './seed';
 
 const BAND = 'app-header header';
 const WORDS = 'h1, .path a, .path span, [appMain], [appMore].alone, .round, .strip a';
@@ -12,42 +11,6 @@ const addLoan = async (page: Page, name = 'Mieszkanie') => {
   return (await r.json()).id as number;
 };
 const views = (page: Page) => page.getByRole('navigation', { name: /^Widoki: / });
-
-test('every screen has one low header with its views under the title, at every width', async ({ page }) => {
-  test.setTimeout(180_000);
-  const found: string[] = [];
-  // The start asks its questions on an empty page, without the menu and this header.
-  const screens = [...VIEWS, ...(await seed(page))].filter((v) => v !== '/start');
-  for (const url of screens) {
-    await page.goto(url);
-    await page.waitForLoadState('networkidle');
-    for (const width of [390, 768, 1280, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.waitForTimeout(50);
-      found.push(
-        ...(await page.evaluate(
-          ([at, w]) => {
-            const out: string[] = [];
-            const bands = document.querySelectorAll('app-header header');
-            if (bands.length !== 1 || document.querySelectorAll('h1').length !== 1)
-              return [`${at} @${w}: ${bands.length} headers`];
-            const band = bands[0]!.getBoundingClientRect();
-            const title = document.querySelector('h1')!.getBoundingClientRect();
-            const strip = bands[0]!.querySelector('.strip')?.getBoundingClientRect();
-            const main = document.querySelector('main')!.getBoundingClientRect();
-            if (Math.abs(band.left - main.left) > 1 || Math.abs(band.right - main.right) > 1)
-              out.push('the band does not reach the edges');
-            if (strip && strip.top < title.bottom) out.push('views beside the title');
-            if (w >= 1280 && band.height > (strip ? 130 : 60)) out.push(`${band.height} px high`);
-            return out.map((o) => `${at} @${w}: ${o}`);
-          },
-          [url, width] as const,
-        )),
-      );
-    }
-  }
-  expect(found).toEqual([]);
-});
 
 test('words on the band are readable where they stand', async ({ page, browser }) => {
   test.setTimeout(120_000);

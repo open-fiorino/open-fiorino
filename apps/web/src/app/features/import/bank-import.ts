@@ -143,7 +143,7 @@ export class BankImport {
     decimal: ',',
   });
   protected readonly accounts = get<BankAccount[]>(() => ({ url: 'bank/accounts' }));
-  protected readonly writable = computed(() => (this.accounts.value() ?? []).filter((a) => a.canChange));
+  protected readonly writable = computed(() => (this.accounts.value() ?? []).filter((a) => a.canUpload));
   protected readonly accountId = signal<number | null>(null);
   protected readonly accountName = signal('');
   readonly busy = signal(false);

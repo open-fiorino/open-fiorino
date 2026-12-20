@@ -61,26 +61,28 @@ export interface Preview {
   jars: string[];
 }
 
+/** A child is the read-only role with a narrower view, so both have one name. */
 export const ROLE_NAMES: Record<Role, string> = {
   owner: tr('household.owner'),
-  manager: tr('household.manager'),
+  importer: tr('household.importer'),
   viewer: tr('household.viewer'),
-  child: tr('household.child'),
+  child: tr('household.viewer'),
 };
 
-/** What each role may do, in the words of the people list and the invitation. */
+/** What each role may do, in the words of the people list, the invitation and the change of a role. */
 export const ROLE_CAN: Record<Role, string> = {
   owner: tr('household.ownerCan'),
-  manager: tr('household.managerCan'),
+  importer: tr('household.importerCan'),
   viewer: tr('household.viewerCan'),
-  child: tr('household.viewerCan'),
+  child: tr('household.childCan'),
 };
 
-export const INVITE_ROLES: { value: Role; label: string; note: string }[] = [
-  { value: 'manager', label: tr('household.manager'), note: tr('household.managerNote') },
-  { value: 'viewer', label: tr('household.viewer'), note: tr('household.viewerNote') },
-  { value: 'child', label: tr('household.child'), note: tr('household.childNote') },
-];
+/** The three roles to pick from; a child is a switch beside the last one. */
+export const ROLE_CHOICES = (['owner', 'importer', 'viewer'] as const).map((value) => ({
+  value: value as Role,
+  label: ROLE_NAMES[value],
+  note: ROLE_CAN[value],
+}));
 
 export const LEVEL_NAMES: Record<Level, string> = {
   full: tr('household.fullView'),

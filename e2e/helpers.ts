@@ -125,7 +125,7 @@ export function mbankFile(
 export const uploadBank = (request: APIRequestContext, file: ReturnType<typeof mbankFile>) =>
   request.post('/api/bank/import', { multipart: { file } });
 
-export type Role = 'owner' | 'manager' | 'viewer' | 'child';
+export type Role = 'owner' | 'importer' | 'viewer' | 'child';
 export type Level = 'full' | 'balance' | 'hidden';
 export type Kind = 'bank' | 'broker' | 'loan';
 

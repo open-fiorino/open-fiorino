@@ -12,8 +12,10 @@ export interface BankAccount {
   balanceSource: 'file' | 'manual' | null;
   count: number;
   business: boolean;
-  /** Only its owner changes an own account; a shared one every writer. */
+  /** An administrator changes accounts they see in full. */
   canChange: boolean;
+  /** Files go to own and shared accounts. */
+  canUpload: boolean;
 }
 
 export interface Category {
@@ -57,6 +59,8 @@ export interface Transaction {
   privacy: Privacy | null;
   /** The member may change it: a whole transaction on an account they may change. */
   canChange: boolean;
+  /** The member may hide it from others: an expense on their own or a shared account. */
+  canHide: boolean;
 }
 
 export interface Privacy {

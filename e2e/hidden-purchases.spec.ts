@@ -43,7 +43,7 @@ async function json(request: APIRequestContext, url: string) {
 async function household(browser: Browser) {
   const ola = await person(browser, 'Ola');
   const jan = await person(browser, 'Jan');
-  await joinHousehold(jan.page, ola.householdId, 'manager');
+  await joinHousehold(jan.page, ola.householdId, 'owner');
   const r = ola.page.request;
   const account = await (await r.post('/api/bank/accounts', { data: { name: 'Konto Oli' } })).json();
   const categories: { id: number; name: string }[] = await json(r, '/api/bank/categories');
@@ -274,7 +274,7 @@ test('only the person who hid a purchase changes who sees it, and only an expens
   // Jan may change the shared account, but not undo what Ola hid on it.
   await sql('UPDATE bank_accounts SET user_id = NULL WHERE id = $1', [h.account]);
   const third = await person(browser, 'Kuba');
-  await joinHousehold(third.page, h.ola.householdId, 'manager');
+  await joinHousehold(third.page, h.ola.householdId, 'importer');
   await hide(h.ola, h.allegro, [third.id]);
   expect((await hide(h.jan, h.allegro, [])).status()).toBe(403);
   expect((await hide(h.ola, h.allegro, [])).status()).toBe(204);
@@ -374,7 +374,7 @@ test('Ola hides a gift in the transaction panel and Jan sees only her monthly su
   await expect(jan.getByText('Kwiaty').first()).toBeVisible();
 });
 
-/** Jan as a manager, and two more people of the home who only look: one with the viewer role, one a child. */
+/** Jan as another administrator, and two more people of the home who only look: one with the viewer role, one a child. */
 async function everyRole(browser: Browser, h: Awaited<ReturnType<typeof household>>) {
   const [viewer, child] = [await person(browser, 'Ewa'), await person(browser, 'Kuba')];
   await joinHousehold(viewer.page, h.ola.householdId, 'viewer');
@@ -385,15 +385,9 @@ async function everyRole(browser: Browser, h: Awaited<ReturnType<typeof househol
 /** Every answer that could name a rule or a regular payment. */
 async function answers(p: Person, baseURL: string): Promise<string> {
   const r = p.page.request;
-  const urls = [
-    'bank/rules',
-    'bank/categories',
-    'bills',
-    'reminders',
-    'dashboard',
-    'account/export',
-    'layout',
-  ];
+  const urls = ['bank/rules', 'bank/categories', 'bills', 'reminders', 'dashboard', 'layout'];
+  // Who only looks downloads nothing.
+  if ((await r.get('/api/account/export')).ok()) urls.push('account/export');
   const texts = await Promise.all(urls.map(async (u) => JSON.stringify(await json(r, `/api/${u}`))));
   const { client, call } = await mcp(baseURL, await apiToken(r, 'read'));
   for (const tool of ['list_categories', 'list_bank_accounts'])
@@ -514,6 +508,8 @@ test('a regular payment accepted from hidden purchases is hidden with them; one 
     charges[1],
     others.map((p) => p.id),
   );
+  const { bills: saved } = (await json(h.jan.page.request, '/api/account/export')).tables;
+  expect(saved.map((b: { name: string }) => b.name)).toEqual(['Basen']);
   // A payment without an account is not shown to a child at all.
   for (const p of others.slice(0, 2)) {
     const seen = await answers(p, baseURL!);
@@ -521,8 +517,6 @@ test('a regular payment accepted from hidden purchases is hidden with them; one 
     const { bills, events } = await json(p.page.request, '/api/bills');
     expect(JSON.stringify([bills, events]).toLowerCase()).not.toMatch(/szachowy|77\.13/);
     expect((await totals(p)).monthly).toBe(55.44);
-    const { bills: saved } = (await json(p.page.request, '/api/account/export')).tables;
-    expect(saved.map((b: { name: string }) => b.name)).toEqual(['Basen']);
   }
   expect(await answers(others[2], baseURL!)).not.toMatch(/szachowy|basen/);
   const { bills } = await json(ola, '/api/bills');
@@ -548,6 +542,7 @@ test('the summary before removing an account counts what the person sees on its 
   const list = await json(jan, `/api/bank/transactions?account=${h.account}`);
   expect(list.total).toBe(2);
   expect(summary).toEqual({
+    others: true,
     transactions: 2,
     files: 0,
     payments: 0,

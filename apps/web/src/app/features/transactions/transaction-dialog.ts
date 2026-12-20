@@ -256,11 +256,11 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
               </dd>
             </dl>
           </ui-details>
-          @if (!canChange()) {
+          @if (!canHide()) {
             @if (t.privacy) {
               <p class="meta">{{ 'transactions.hiddenFromNames' | transloco: { names: names(t) } }}</p>
             }
-          } @else if (t.amount < 0 && people().length) {
+          } @else if (people().length) {
             <fieldset class="who">
               <legend>{{ 'transactions.whoSees' | transloco }}</legend>
               @if (t.privacy && t.privacy.byId !== me()) {
@@ -289,10 +289,12 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
               }
             </fieldset>
           }
-          @if (canChange()) {
+          @if (canChange() || (canHide() && people().length)) {
             <ui-actions>
               <button uiButton [busy]="form.busy()">{{ 'common.save' | transloco }}</button>
-              @if (confirming()) {
+              @if (!canChange()) {
+                <!-- An importer decides only who sees it. -->
+              } @else if (confirming()) {
                 <button uiButton="danger" type="button" (click)="remove(t)">
                   {{ 'common.confirmRemove' | transloco }}
                 </button>
@@ -404,6 +406,7 @@ export class TransactionDialog {
   protected readonly until = signal('');
   private readonly auth = inject(Auth);
   protected readonly canChange = computed(() => !!this.tx()?.canChange);
+  protected readonly canHide = computed(() => !!this.tx()?.canHide);
   protected readonly me = computed(() => this.auth.user()?.id);
   protected readonly myName = computed(() => this.auth.user()?.name ?? '');
   protected readonly tomorrow = today(1);
@@ -535,7 +538,7 @@ export class TransactionDialog {
           until: hiddenFrom.length && this.until() ? this.until() : null,
         });
       }
-      if (Object.keys(body).length || !privacy)
+      if (this.canChange() && (Object.keys(body).length || !privacy))
         changed = (await this.api.patch<{ changed: number }>(`bank/transactions/${t.id}`, body)).changed;
     });
     if (!ok) return;

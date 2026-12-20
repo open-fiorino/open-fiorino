@@ -59,7 +59,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       <ui-field [label]="'loans.pasteSchedule' | transloco" [hint]="'loans.pasteHint' | transloco">
         <textarea uiInput rows="4" [ngModel]="text()" (ngModelChange)="paste($event)"></textarea>
       </ui-field>
-      @if (canChange()) {
+      @if (canUpload()) {
         <div class="row">
           <button uiButton="secondary" type="button" [busy]="busy()" (click)="file.click()">
             <ui-icon name="import" />{{ 'loans.readHistory' | transloco }}
@@ -67,7 +67,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
           <input #file type="file" hidden accept=".csv" (change)="read(file.files); file.value = ''" />
         </div>
       }
-      @if (canChange() && unsaved().length) {
+      @if (canUpload() && unsaved().length) {
         <div class="row">
           <button uiButton type="button" [busy]="busy()" (click)="keep()">
             {{ 'loans.keepHistory' | transloco }}
@@ -154,6 +154,7 @@ export class BankCompare {
   readonly kept = input<BankRow[]>([]);
   readonly links = input<Links | null>(null);
   readonly canChange = input(false);
+  readonly canUpload = input(false);
   readonly changed = output();
   protected readonly sort = new Sort();
   protected readonly text = signal('');

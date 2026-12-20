@@ -76,7 +76,7 @@ const NAMES = { ike: 'IKE', ikze: 'IKZE' } as const;
             </li>
           }
         </ul>
-        @if (kind() === 'ikze' && person().me && canWrite()) {
+        @if (kind() === 'ikze' && person().me && canImport()) {
           <app-ikze-settings
             [year]="year()"
             [person]="person()"
@@ -156,6 +156,7 @@ export class LimitCard {
   readonly changed = output();
 
   protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
   protected readonly editing = signal<ReliefAccount | null>(null);
   protected readonly editOpen = signal(false);
 

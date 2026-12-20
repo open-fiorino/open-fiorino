@@ -120,6 +120,7 @@ const STARTS: {
 export class DashboardPage {
   private readonly auth = inject(Auth);
   protected readonly canWrite = this.auth.canWrite;
+  protected readonly canImport = this.auth.canImport;
   private readonly api = inject(Api);
   protected readonly features = inject(Features);
   private readonly day = today();

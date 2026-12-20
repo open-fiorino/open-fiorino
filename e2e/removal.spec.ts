@@ -138,7 +138,7 @@ test('access of the others to a removed account comes back as it was', async ({ 
   const other = await browser.newPage();
   await signUp(other);
   const { householdId } = await json(page, 'auth/me');
-  const jan = await joinHousehold(other, householdId, 'manager');
+  const jan = await joinHousehold(other, householdId, 'owner');
   const access = () =>
     sql(
       `SELECT bank_account_id, loan_id, level FROM account_access

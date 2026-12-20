@@ -37,57 +37,30 @@ async function home<R extends Exclude<Role, 'owner'>>(browser: Browser, ola: Pag
   return others;
 }
 
-test('a child downloads only what its screens show: own envelopes, jars and no payments of the home', async ({
+test('a child sees no payment of the home, and only the administrator and the importer download anything', async ({
   browser,
   page,
 }) => {
-  const { child, viewer } = await home(browser, page, ['child', 'viewer']);
-  const ola = page.request;
-  for (const [name, userId] of [
-    ['Kieszonkowe', child.id],
-    ['Tajne wakacje', null],
-  ] as const) {
-    await post(ola, 'envelopes', {
-      month: '2026-12',
-      name,
-      group: 'fixed',
-      plan: 123,
-      categoryIds: [],
-      userId,
-    });
-    const jar = await post(ola, 'savings/jars', {
-      name: `Słoik ${name}`,
-      target: 900,
-      monthly: 50,
-      due: '2030-12',
-      userId,
-    });
-    await post(ola, `savings/jars/${jar.id}/deposits`, { amount: userId ? 11 : 77, date: '2026-12-01' });
-  }
-  await post(ola, 'bills', { name: 'Czynsz tajny', amount: 88, cycle: 'monthly', anchor: '2030-01-10' });
+  const others = await home(browser, page, ['importer', 'viewer', 'child']);
+  await post(page.request, 'bills', { name: 'Czynsz', amount: 88, cycle: 'monthly', anchor: '2030-01-10' });
+  const count = async (p: Page) => (await json(p.request, 'bills')).bills.length;
+  expect(await count(others.viewer.page)).toBe(1);
+  expect(await count(others.child.page)).toBe(0);
 
-  const own = (await json(child.page.request, 'account/export')).tables;
-  expect(own.envelopes.map((e: { name: string }) => e.name)).toEqual(['Kieszonkowe']);
-  expect(own.envelope_plans).toHaveLength(1);
-  expect(own.jars.map((j: { name: string }) => j.name)).toEqual(['Słoik Kieszonkowe']);
-  expect(own.jar_deposits.map((d: { amount: number }) => d.amount)).toEqual([11]);
-  expect(own.bills).toEqual([]);
-  expect(JSON.stringify([own, await json(child.page.request, 'bills')])).not.toMatch(/tajn/i);
-
-  for (const r of [ola, viewer.page.request]) {
-    const all = (await json(r, 'account/export')).tables;
-    expect([all.envelopes, all.envelope_plans, all.jars, all.jar_deposits].map((t) => t.length)).toEqual([
-      2, 2, 2, 2,
-    ]);
-    expect(all.bills.map((b: { name: string }) => b.name)).toEqual(['Czynsz tajny']);
-    expect((await json(r, 'bills')).bills).toHaveLength(1);
+  const files = ['account/export', 'reports/2026/csv?tab=year', 'tax/pit38/2025/csv'];
+  for (const file of files) {
+    const status = async (p: Page) => (await p.request.get(`/api/${file}`)).status();
+    expect(await status(page), file).toBe(200);
+    expect(await status(others.importer.page), file).toBe(200);
+    expect(await status(others.viewer.page), file).toBe(403);
+    expect(await status(others.child.page), file).toBe(403);
   }
 });
 
 test('an invited address is in no download', async ({ browser, page }) => {
-  const others = await home(browser, page, ['manager', 'viewer', 'child']);
+  const others = await home(browser, page, ['importer']);
   await post(page.request, 'household/invites', { email: 'tajna.zaproszona@example.com', role: 'viewer' });
-  for (const p of [page, ...Object.values(others).map((o) => o.page)]) {
+  for (const p of [page, others.importer.page]) {
     const text = JSON.stringify(await json(p.request, 'account/export'));
     expect(text).not.toContain('tajna.zaproszona');
   }
@@ -98,7 +71,7 @@ test('a loan shared as its balance shows the balance and the next installment, n
   page,
   baseURL,
 }) => {
-  const { manager, child } = await home(browser, page, ['manager', 'child']);
+  const { importer, child } = await home(browser, page, ['importer', 'child']);
   const ola = page.request;
   const envelope = await post(ola, 'envelopes', {
     month: '2026-12',
@@ -130,12 +103,12 @@ test('a loan shared as its balance shows the balance and the next installment, n
     }),
   );
   const open = await post(ola, 'loans', loan({ name: 'Auto', amount: 9000, months: 60, rate: 5 }));
-  for (const p of [manager, child]) await setLevel(p.id, 'loan', secret.id, 'balance');
+  for (const p of [importer, child]) await setLevel(p.id, 'loan', secret.id, 'balance');
 
   const mine = (await json(ola, 'loans')).find((l: { id: number }) => l.id === secret.id);
   const left =
     /312345|"rate":7\.13|654321|2\.75|2027-05-17|987\.65|"months":347|Koperta raty|totalInterest":[^0]/;
-  for (const p of [manager, child]) {
+  for (const p of [importer, child]) {
     const r = p.page.request;
     const list = await json(r, 'loans');
     expect(list.find((l: { id: number }) => l.id === secret.id)).toEqual({
@@ -146,10 +119,11 @@ test('a loan shared as its balance shows the balance and the next installment, n
       payment: mine.payment,
       dueDate: mine.dueDate,
       canChange: false,
+      canUpload: false,
       level: 'balance',
     });
     const payoff = await json(r, 'loans/payoff?extra=500');
-    expect(payoff.loans.map((l: { id: number }) => l.id)).toEqual(p === manager ? [open.id] : []);
+    expect(payoff.loans.map((l: { id: number }) => l.id)).toEqual(p === importer ? [open.id] : []);
     expect(payoff.skipped).toBe(1);
     const dashboard = await json(r, 'dashboard');
     expect(dashboard.loans.find((l: { id: number }) => l.id === secret.id).terms).toBeNull();
@@ -173,29 +147,29 @@ test('a loan shared as its balance shows the balance and the next installment, n
   expect(mine).toMatchObject({ level: 'full', rate: 7.13, homeValue: 654_321, envelopeName: 'Koperta raty' });
   expect((await json(ola, 'loans/payoff')).skipped).toBe(0);
 
-  await manager.page.goto('/loans');
-  const card = manager.page.locator('ui-card', { hasText: 'Mieszkanie' });
+  await importer.page.goto('/loans');
+  const card = importer.page.locator('ui-card', { hasText: 'Mieszkanie' });
   await expect(card.getByText('Widzisz tylko saldo i najbliższą ratę')).toBeVisible();
   await expect(card.getByRole('link', { name: 'Szczegóły' })).toHaveCount(0);
   await expect(card.getByText('Spłacone')).toHaveCount(0);
-  await manager.page.goto('/loans/plan');
-  await expect(manager.page.getByText(/Plan nie obejmuje kredytów.*\(1\)/)).toBeVisible();
+  await importer.page.goto('/loans/plan');
+  await expect(importer.page.getByText(/Plan nie obejmuje kredytów.*\(1\)/)).toBeVisible();
   await child.page.goto('/');
   await expect(child.page.getByTestId('loans')).toContainText('Mieszkanie');
   await expect(child.page.getByTestId('loans')).not.toContainText(/odsetki|spłacony/i);
 });
 
 test('a hidden business changes nothing on the IKZE screen of another person', async ({ browser, page }) => {
-  const { manager } = await home(browser, page, ['manager']);
+  const { importer } = await home(browser, page, ['importer']);
   const ola = page.request;
   await reliefAccount(ola, 'ikze', [{ type: 'deposit', date: '2026-03-02', amount: 2000 }]);
   const me = await json(ola, 'auth/me');
   const seen = async (r: APIRequestContext) =>
     (await json(r, 'tax/relief/2026')).people.find((p: { id: number }) => p.id === me.id);
-  const without = await seen(manager.page.request);
+  const without = await seen(importer.page.request);
 
   const account = await post(ola, 'bank/accounts', { name: 'Konto firmy' });
-  await setLevel(manager.id, 'bank', account.id, 'hidden');
+  await setLevel(importer.id, 'bank', account.id, 'hidden');
   await post(ola, 'businesses', {
     name: 'JDG',
     accountId: account.id,
@@ -203,7 +177,7 @@ test('a hidden business changes nothing on the IKZE screen of another person', a
     zus: 'full',
     vat: 'monthly',
   });
-  expect(await seen(manager.page.request)).toEqual(without);
+  expect(await seen(importer.page.request)).toEqual(without);
   expect(await seen(ola)).toMatchObject({
     settings: { form: 'linear', rate: 19, business: true },
     ikze: { limit: 16_956 },
@@ -212,10 +186,10 @@ test('a hidden business changes nothing on the IKZE screen of another person', a
     data: { form: 'linear', rate: 19, business: true },
   });
   expect(save.ok()).toBe(true);
-  expect(await seen(manager.page.request)).toEqual(without);
+  expect(await seen(importer.page.request)).toEqual(without);
 
-  await setLevel(manager.id, 'bank', account.id, 'full');
-  expect(await seen(manager.page.request)).toMatchObject({ settings: { form: 'linear', business: true } });
+  await setLevel(importer.id, 'bank', account.id, 'full');
+  expect(await seen(importer.page.request)).toMatchObject({ settings: { form: 'linear', business: true } });
 });
 
 /** The app on its own empty database, checking mail every half a second. */
@@ -282,7 +256,7 @@ test('the mailbox of a person without access is not read until the access is bac
   try {
     const [ola, jan] = await Promise.all([1, 2].map(() => request.newContext({ baseURL: server.baseURL })));
     await post(ola!, 'auth/register', { email: 'ola@example.com', password: 'correct-horse', name: 'Ola' });
-    const invite = await post(ola!, 'household/invites', { email: 'jan@example.com', role: 'manager' });
+    const invite = await post(ola!, 'household/invites', { email: 'jan@example.com', role: 'importer' });
     const { id } = await post(jan!, 'auth/join', {
       token: invite.token,
       name: 'Jan',

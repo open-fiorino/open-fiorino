@@ -88,7 +88,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
                     {{ l.used | money }}
                   </td>
                   <td class="right no-print">
-                    @if (l.source === 'manual' && canWrite()) {
+                    @if (l.source === 'manual' && canImport()) {
                       <button
                         uiButton="ghost"
                         type="button"
@@ -108,7 +108,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         <p class="meta">{{ 'tax.noLosses' | transloco }}</p>
       }
 
-      @if (canWrite()) {
+      @if (canImport()) {
         <form class="no-print" [uiForm]="form" (submitted)="save()">
           <p class="meta">{{ 'tax.addLossHint' | transloco }}</p>
           <div class="form-grid">
@@ -168,7 +168,7 @@ export class LossesCard {
   readonly data = input.required<Pit38>();
   readonly changed = output();
   private readonly api = inject(Api);
-  protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
   protected readonly lossYears = computed(() => [1, 2, 3, 4, 5].map((n) => this.data().year - n));
   protected readonly lossYear = linkedSignal(() => this.lossYears()[0]);
   protected readonly amount = signal<number | null>(null);

@@ -38,7 +38,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         </div>
         <a uiButton="link" routerLink="/">{{ 'start.finishLater' | transloco }}</a>
       </header>
-      @if (canWrite()) {
+      @if (canImport()) {
         <ol class="steps" [attr.aria-label]="'start.steps' | transloco">
           <li [class.on]="step() === 1" [attr.aria-current]="step() === 1 ? 'step' : null">
             {{ 'start.stepHousehold' | transloco }}
@@ -209,7 +209,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 export class StartPage {
   protected readonly auth = inject(Auth);
   protected readonly canWrite = this.auth.canWrite;
-  /** Only the owner renames the household. */
+  protected readonly canImport = this.auth.canImport;
+  /** Only an administrator renames the household. */
   protected readonly owner = computed(() => this.auth.user()?.role === 'owner');
   private readonly api = inject(Api);
   private readonly router = inject(Router);
@@ -247,8 +248,8 @@ export class StartPage {
       if (!(await this.form.run(() => this.features.set(patch)))) return;
     }
     const first = this.first();
-    if (!this.canWrite()) await this.go('/');
-    else if (first === 'loans') await this.go('/loans/new');
+    if (!this.canImport()) await this.go('/');
+    else if (first === 'loans' && this.canWrite()) await this.go('/loans/new');
     else if (first) this.step.set(2);
     else await this.go('/');
   }

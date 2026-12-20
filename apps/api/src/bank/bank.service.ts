@@ -9,6 +9,7 @@ import {
 import {
   Access,
   hiddenFrom,
+  Imports,
   originHidden,
   type Level,
   maybeDuplicate,
@@ -164,6 +165,8 @@ export interface BankAccountView {
   count: number | null;
   level: Level;
   canChange: boolean;
+  /** Files may go to it: own, shared, or the administrator's to change. */
+  canUpload: boolean;
   /** The account of a business: outside the household budget. */
   business: boolean;
 }
@@ -214,6 +217,7 @@ export class BankService {
       description: string;
       counterparty: string;
       accountId: number;
+      amount: number;
       personal: boolean;
     }>(TRANSACTIONS, scope, query);
     return {
@@ -222,6 +226,7 @@ export class BankService {
         ...t,
         pattern: suggestPattern(t.description, t.counterparty),
         canChange: !t.personal && scope.allows('bank', t.accountId, 'write'),
+        canHide: !t.personal && t.amount < 0 && scope.allows('bank', t.accountId, 'upload'),
       })),
     };
   }
@@ -255,7 +260,7 @@ export class BankService {
   /** Accounts seen at least by their balance; the number of transactions only with the whole account. */
   async accounts(m: Member | Scope): Promise<BankAccountView[]> {
     const scope = await this.scopeOf(m);
-    const rows = await this.db.query<Omit<BankAccountView, 'level' | 'canChange' | 'business'>>(
+    const rows = await this.db.query<Omit<BankAccountView, 'level' | 'canChange' | 'canUpload' | 'business'>>(
       `SELECT a.id, a.name, a.bank, a.number, a.currency, a.cash,
               a.balance_date AS "balanceDate", a.balance_source AS "balanceSource",
               CASE WHEN a.balance IS NULL THEN NULL ELSE a.balance + coalesce(
@@ -273,6 +278,7 @@ export class BankService {
         count: level === 'full' ? a.count : null,
         level,
         canChange: scope.allows('bank', a.id, 'write'),
+        canUpload: scope.allows('bank', a.id, 'upload'),
         business: scope.isBusiness(a.id),
       };
     });
@@ -444,7 +450,7 @@ export class BankService {
     };
   }
 
-  @Writes()
+  @Imports()
   async import(m: Member, file: Upload, target: Target & { part?: number }, mapping?: ColumnMapping) {
     const statements = this.read(file, mapping);
     if (!statements) throw new BadRequestException(problem('bank.layoutUnknown'));
@@ -859,7 +865,7 @@ export class BankService {
   ): Promise<Account | undefined> {
     const cols = `id, name, number, balance_date AS "balanceDate"`;
     if (accountId) {
-      scope.need('bank', accountId, 'write');
+      scope.need('bank', accountId, 'upload');
       const [a] = await q.query<Account>(`SELECT ${cols} FROM bank_accounts WHERE id = $1`, [accountId]);
       return a;
     }
@@ -871,25 +877,28 @@ export class BankService {
       const exact = all.filter((f) => f.number === s.account);
       const similar = all.filter((f) => sameAccount(f.number, s.account!));
       const found = exact.length ? exact : similar.length === 1 ? similar : [];
-      const a = found.find((f) => scope.allows('bank', f.id, 'write'));
+      const a =
+        found.find((f) => scope.likely('bank', f.id)) ??
+        found.find((f) => scope.allows('bank', f.id, 'upload'));
       if (a) return a;
       // An account hidden from the member answers like a number the household does not know.
       if (found.some((f) => scope.level('bank', f.id) !== 'hidden')) throw new ForbiddenException(NOT_YOURS);
       return undefined;
     }
     if (!guess) return undefined;
+    const likely = scope.ids('bank', 'upload').filter((id) => scope.likely('bank', id));
     const [a] = await q.query<Account>(
       `SELECT ${cols} FROM bank_accounts a WHERE a.id = (
          SELECT t.account_id FROM bank_tx t WHERE t.account_id = ANY($1::bigint[]) AND t.source = 'file'
            AND t.fingerprint = ANY($2::text[])
          GROUP BY t.account_id ORDER BY count(*) DESC, t.account_id LIMIT 1)`,
-      [scope.ids('bank', 'write'), rows.map((r) => r.fingerprint)],
+      [likely, rows.map((r) => r.fingerprint)],
     );
     if (a || !s.label) return a;
     const [named] = await q.query<Account>(
       `SELECT ${cols} FROM bank_accounts
        WHERE id = ANY($1::bigint[]) AND bank = $2 AND name = $3 AND currency = $4 AND number = '' ORDER BY id LIMIT 1`,
-      [scope.ids('bank', 'write'), s.bankName, accountName(s), s.currency],
+      [likely, s.bankName, accountName(s), s.currency],
     );
     return named;
   }
@@ -932,7 +941,7 @@ export class BankService {
   private async cashAccount(q: Queryable, scope: Scope): Promise<number> {
     const [a] = await q.query<{ id: number }>(
       'SELECT id FROM bank_accounts WHERE id = ANY($1::bigint[]) AND cash ORDER BY id LIMIT 1',
-      [scope.ids('bank', 'write')],
+      [scope.ids('bank', 'write').filter((id) => scope.likely('bank', id))],
     );
     if (a) return a.id;
     const [created] = await q.query<{ id: number }>(

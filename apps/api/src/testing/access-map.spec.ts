@@ -5,7 +5,7 @@ import { RequestMethod } from '@nestjs/common';
 import { describe, expect, test } from 'vitest';
 import { AppModule } from '../app.module.js';
 import type { User } from '../auth/auth.service.js';
-import { ADULTS, EVERYONE, type Role } from '../common/access.js';
+import { ADULTS, EVERYONE, IMPORTERS, type Role } from '../common/access.js';
 import { McpTools } from '../mcp/mcp-tools.service.js';
 import { ReadTools } from '../mcp/read-tools.js';
 import { type RoleRule, ROUTES, TOOLS } from './access-map.js';
@@ -18,6 +18,7 @@ interface Found {
 
 const ROLE_RULES: [RoleRule, readonly Role[]][] = [
   ['everyone', EVERYONE],
+  ['importers', IMPORTERS],
   ['owner', ['owner']],
   ['adults', ADULTS],
 ];
@@ -125,6 +126,7 @@ describe('access map of the MCP tools', () => {
 
   test.each([
     ['a read-only token', member('owner', 'read')],
+    ['an importer', member('importer', 'write')],
     ['a viewer', member('viewer', 'write')],
     ['a child', member('child', 'write')],
   ])('%s gets only the tools that read', async (_, user) => {

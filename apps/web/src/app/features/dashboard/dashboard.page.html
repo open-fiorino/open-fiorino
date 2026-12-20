@@ -10,7 +10,7 @@
       >
         <ui-icon name="edit" />{{ 'dashboard.customizeShort' | transloco }}
       </button>
-      @if (canWrite()) {
+      @if (canImport()) {
         <a uiButton routerLink="/import"
           ><ui-icon name="import" />{{ 'dashboard.importStatement' | transloco }}</a
         >
@@ -67,7 +67,7 @@
   }
 
   @if (fresh()) {
-    @if (canWrite()) {
+    @if (canImport()) {
       <ui-card
         [heading]="'dashboard.whereToStart' | transloco"
         [lead]="'dashboard.whereToStartText' | transloco"
@@ -165,10 +165,10 @@
                     [heading]="'dashboard.noIncome' | transloco"
                     [text]="
                       'dashboard.splitFromIncome'
-                        | transloco: { more: canWrite() ? ('dashboard.uploadSalary' | transloco) : '' }
+                        | transloco: { more: canImport() ? ('dashboard.uploadSalary' | transloco) : '' }
                     "
                   >
-                    @if (canWrite()) {
+                    @if (canImport()) {
                       <a uiButton="secondary" routerLink="/import">{{
                         'common.uploadStatement' | transloco
                       }}</a>
@@ -359,13 +359,13 @@
                   small
                   icon="chart"
                   [heading]="
-                    canWrite()
+                    canImport()
                       ? ('dashboard.uploadBroker' | transloco)
                       : ('dashboard.noInvestments' | transloco)
                   "
                   [text]="'dashboard.noInvestmentsText' | transloco"
                 >
-                  @if (canWrite()) {
+                  @if (canImport()) {
                     <a uiButton="secondary" routerLink="/import">{{
                       'dashboard.uploadBrokerFile' | transloco
                     }}</a>
@@ -525,17 +525,17 @@
                   small
                   icon="dashboard"
                   [heading]="
-                    canWrite()
+                    canImport()
                       ? ('dashboard.addFirstAccount' | transloco)
                       : ('dashboard.noAccounts' | transloco)
                   "
                   [text]="
-                    canWrite()
+                    canImport()
                       ? ('dashboard.noAccountsText' | transloco)
                       : ('dashboard.noAccountsViewer' | transloco)
                   "
                 >
-                  @if (canWrite()) {
+                  @if (canImport()) {
                     <a uiButton="secondary" routerLink="/import">{{ 'dashboard.goToImport' | transloco }}</a>
                   }
                 </ui-empty>
@@ -566,7 +566,7 @@
                 <p class="meta">
                   {{
                     'dashboard.noTransactions'
-                      | transloco: { more: canWrite() ? ('dashboard.noTransactionsHint' | transloco) : '' }
+                      | transloco: { more: canImport() ? ('dashboard.noTransactionsHint' | transloco) : '' }
                   }}
                 </p>
               }
@@ -692,7 +692,7 @@
                 }
               } @else {
                 <p class="meta">{{ 'dashboard.accountsEmpty' | transloco }}</p>
-                @if (canWrite()) {
+                @if (canImport()) {
                   <a uiButton="secondary" [small]="true" routerLink="/import" class="start">{{
                     'common.uploadStatement' | transloco
                   }}</a>

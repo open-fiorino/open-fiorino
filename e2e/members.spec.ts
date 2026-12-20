@@ -31,13 +31,13 @@ async function mcp(baseURL: string, token: string) {
 
 test('an invitation link works once, runs out and can be taken back', async ({ browser, page }) => {
   await signUp(page);
-  const first = await invite(page, 'manager');
+  const first = await invite(page, 'importer');
   const shown = await (await page.request.get(`/api/auth/invite/${first.token}`)).json();
-  expect(shown).toMatchObject({ email: first.email, role: 'manager' });
+  expect(shown).toMatchObject({ email: first.email, role: 'importer' });
 
   const jan = await join(browser, first.token, 'Jan');
   const me = await (await jan.page.request.get('/api/auth/me')).json();
-  expect(me).toMatchObject({ email: first.email, role: 'manager', household: shown.household });
+  expect(me).toMatchObject({ email: first.email, role: 'importer', household: shown.household });
   const again = await jan.page.request.post('/api/auth/join', {
     data: { token: first.token, name: 'Drugi', password: 'correct-horse' },
   });
@@ -67,7 +67,7 @@ test('an invitation link works once, runs out and can be taken back', async ({ b
 
 test('only the owner invites and changes roles', async ({ browser, page }) => {
   await signUp(page);
-  const jan = await join(browser, (await invite(page, 'manager')).token, 'Jan');
+  const jan = await join(browser, (await invite(page, 'importer')).token, 'Jan');
   const r = jan.page.request;
   expect((await r.post('/api/household/invites', { data: { email: mail(), role: 'viewer' } })).status()).toBe(
     403,
@@ -116,9 +116,9 @@ test('taking access away ends the sessions and tokens of that person at once @ph
 test('the last owner can be neither removed nor demoted', async ({ browser, page }) => {
   await signUp(page);
   const me = await (await page.request.get('/api/auth/me')).json();
-  const jan = await join(browser, (await invite(page, 'manager')).token, 'Jan');
+  const jan = await join(browser, (await invite(page, 'importer')).token, 'Jan');
   const o = page.request;
-  expect((await o.patch(`/api/household/members/${me.id}`, { data: { role: 'manager' } })).status()).toBe(
+  expect((await o.patch(`/api/household/members/${me.id}`, { data: { role: 'importer' } })).status()).toBe(
     409,
   );
   expect((await o.post(`/api/household/members/${me.id}/revoke`)).status()).toBe(400);
@@ -142,7 +142,7 @@ test('balance only takes the transactions of an account away in the app and thro
   const account = (
     await (await uploadBank(page.request, mbankFile([['2026-12-01', 'Zakupy Oli', '', -42]]))).json()
   ).accountId;
-  const jan = await join(browser, (await invite(page, 'manager')).token, 'Jan');
+  const jan = await join(browser, (await invite(page, 'importer')).token, 'Jan');
   const token = (await (await jan.page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).json())
     .token;
   const client = await mcp(baseURL!, token);
@@ -186,7 +186,7 @@ test('balance only takes the transactions of an account away in the app and thro
 
 test('new accounts start at the default level, also for people who join later', async ({ browser, page }) => {
   await signUp(page);
-  const jan = await join(browser, (await invite(page, 'manager')).token, 'Jan');
+  const jan = await join(browser, (await invite(page, 'importer')).token, 'Jan');
   expect(
     (await page.request.put('/api/household/default', { data: { defaultLevel: 'hidden' } })).status(),
   ).toBe(204);
@@ -212,7 +212,7 @@ test('the preview shows what a person sees without what they hide from the owner
   page,
 }) => {
   await signUp(page);
-  const jan = await join(browser, (await invite(page, 'manager')).token, 'Jan');
+  const jan = await join(browser, (await invite(page, 'importer')).token, 'Jan');
   await uploadBank(
     page.request,
     mbankFile([['2026-12-01', 'Wspólne', '', -10]], '11 1140 2004 0000 3002 0000 0001'),
@@ -242,7 +242,7 @@ test('the preview shows what a person sees without what they hide from the owner
 test('whose money narrows every list to one person or the shared accounts', async ({ browser, page }) => {
   await signUp(page);
   const me = await (await page.request.get('/api/auth/me')).json();
-  const jan = await join(browser, (await invite(page, 'manager')).token, 'Jan');
+  const jan = await join(browser, (await invite(page, 'importer')).token, 'Jan');
   const mine = (await (await uploadBank(page.request, mbankFile([['2026-12-01', 'Moje', '', -10]]))).json())
     .accountId;
   const his = (
@@ -282,7 +282,7 @@ test('whose money leaves the export, a category rule and removing a bill whole',
 }) => {
   await signUp(page);
   const me = await (await page.request.get('/api/auth/me')).json();
-  const jan = await join(browser, (await invite(page, 'manager')).token, 'Jan');
+  const jan = await join(browser, (await invite(page, 'importer')).token, 'Jan');
   const mine = (
     await (await uploadBank(page.request, mbankFile([['2026-12-01', 'Piekarnia Kłos', '', -10]]))).json()
   ).accountId;
@@ -358,4 +358,38 @@ test('the invitation page lets a new person in @phone', async ({ browser, page }
   await guest.goto(`/invite/${token}`);
   await expect(guest.getByRole('heading', { name: 'Ten link już nie działa' })).toBeVisible();
   await guest.close();
+});
+
+test('the invitation offers three roles, each with what it may do, and a switch for a child @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/household');
+  const roles: [string, string, string][] = [
+    ['Administrator', 'Dodaje, zmienia i usuwa dane, zaprasza i nadaje role', 'owner'],
+    ['Import i eksport', 'Ogląda, wgrywa pliki i pobiera dane, niczego nie zmienia ręcznie', 'importer'],
+    ['Tylko odczyt', 'Tylko ogląda, niczego nie zmienia i nie pobiera', 'viewer'],
+  ];
+  for (const child of [false, true]) {
+    for (const [name, can, role] of child ? roles.slice(2) : roles) {
+      await page.getByRole('button', { name: 'Zaproś osobę' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Zaproś osobę' });
+      const picker = dialog.getByRole('group', { name: 'Rola' });
+      await expect(picker.getByRole('button')).toHaveCount(3);
+      const choice = picker.getByRole('button', { name: new RegExp(`^${name}`) });
+      await expect(choice).toContainText(can);
+      await choice.click();
+      const kid = dialog.getByLabel('Konto dziecka');
+      await expect(kid).toHaveCount(role === 'viewer' ? 1 : 0);
+      if (child) await kid.check();
+      await dialog.getByLabel('E-mail').fill(`${role}-${child}@example.com`);
+      await noSidewaysScroll(page);
+      await dialog.getByRole('button', { name: 'Utwórz link' }).click();
+      const link = await dialog.getByTestId('invite-link').innerText();
+      const shown = await (await page.request.get(`/api/auth/invite/${link.split('/').at(-1)}`)).json();
+      expect(shown.role).toBe(child ? 'child' : role);
+      await dialog.getByRole('button', { name: 'Gotowe' }).click();
+    }
+  }
+  await expect(page.getByText(/^Tylko odczyt, konto dziecka · link ważny do/)).toBeVisible();
 });

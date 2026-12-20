@@ -88,7 +88,7 @@
     @if (unpaid().length) {
       <p class="meta">
         {{ 'investments.depositsUnknown' | transloco: { names: unpaid().join(', ') } }}
-        @if (canWrite()) {
+        @if (canImport()) {
           <a routerLink="/import">{{ 'investments.uploadFile' | transloco }}</a>
         }
       </p>

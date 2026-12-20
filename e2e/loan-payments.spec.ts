@@ -221,7 +221,7 @@ test('a person without access to the installment account sees neither its name n
 }) => {
   const ola = await person(browser, 'Ola');
   const jan = await person(browser, 'Jan');
-  await joinHousehold(jan.page, ola.householdId, 'manager');
+  await joinHousehold(jan.page, ola.householdId, 'owner');
   const o = ola.page.request;
   const { accountId } = await (await uploadBank(o, statement('11 1140 2004 0000 3002 0000 7002'))).json();
   await o.patch(`/api/bank/accounts/${accountId}`, { data: { name: 'Tajne konto Oli' } });

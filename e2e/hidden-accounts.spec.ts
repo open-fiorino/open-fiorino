@@ -73,7 +73,7 @@ const savingsFile = () =>
 test.beforeAll(async ({ browser }) => {
   ola = await person(browser, 'Ola');
   jan = await person(browser, 'Jan');
-  await joinHousehold(jan.page, ola.householdId, 'manager');
+  await joinHousehold(jan.page, ola.householdId, 'owner');
   const o = ola.page.request;
   daily = (
     await (
@@ -264,7 +264,10 @@ test('a statement with the number of a hidden account answers like an unknown nu
   expect(await totals(jan.page.request, daily)).toEqual({ expenses: 720, transfers: 0 });
   expect((await totals(ola.page.request, daily)).transfers).toBe(2);
 
+  // One Jan sees is refused in words, unless they run the home.
+  await sql("UPDATE users SET role = 'importer' WHERE id = $1", [jan.id]);
   const visible = await uploadBank(j, mbankFile([['2026-12-01', 'Coś', '', -1]], DAILY));
+  await sql("UPDATE users SET role = 'owner' WHERE id = $1", [jan.id]);
   expect(visible.status()).toBe(403);
 });
 

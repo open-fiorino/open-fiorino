@@ -17,7 +17,7 @@ In another program give the same address and header. It must run on a computer t
 | Scope | What it may do |
 |---|---|
 | Read only | every reading tool; it does not see writing tools, and its role in the home acts as a viewer |
-| Read and write | the same and writing tools, within the role of the token's owner |
+| Read and write | the same and, for an administrator, writing tools |
 
 Tokens from before scopes read and write, as they did. A scope cannot be changed; create a new token. In the API it is the field `scope` (`read` or `write`, `write` by default).
 

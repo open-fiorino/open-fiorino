@@ -3,13 +3,13 @@ import { z } from 'zod';
 import {
   Access,
   hiddenFrom,
+  Imports,
   type Member,
   personalRow,
   type Role,
   type Scope,
   seenTx,
   withoutNumbers,
-  Writes,
 } from '../common/access.js';
 import { today } from '../common/dates.js';
 import { Db, type Queryable } from '../db/db.service.js';
@@ -54,7 +54,7 @@ export class PrivacyService {
   ) {}
 
   /** Who does not see a purchase and until when; an empty list shows it to everyone again. */
-  @Writes()
+  @Imports()
   async set(m: Member, txId: number, p: Privacy): Promise<void> {
     const scope = await this.access.scope(m);
     const day = today();
@@ -68,7 +68,7 @@ export class PrivacyService {
          FROM bank_tx t WHERE t.id = $1 AND NOT ${hiddenFrom('t.id', '$2')} FOR UPDATE OF t`,
         [txId, m.id],
       );
-      scope.needRow('bank', tx?.accountId, 'write', tr('bank.noTransaction'));
+      scope.needRow('bank', tx?.accountId, 'upload', tr('bank.noTransaction'));
       if (tx!.by !== null && Number(tx!.by) !== m.id) throw new ForbiddenException(NOT_HIDDEN_BY_YOU);
       if (p.hiddenFrom.length && Number(tx!.amount) >= 0)
         throw new BadRequestException(problem('bank.onlyExpenseHidden'));
@@ -134,7 +134,7 @@ export class PrivacyService {
     return { on: false, categoryId: gifts?.id ?? null, hiddenFrom: [], days: null };
   }
 
-  @Writes()
+  @Imports()
   async setRule(m: Member, r: HideRule): Promise<void> {
     if (!r.on) {
       await this.db.query('DELETE FROM hide_rules WHERE user_id = $1', [m.id]);
@@ -191,7 +191,7 @@ export class PrivacyService {
         `SELECT t.id, to_char(t.date, 'YYYY-MM-DD') AS date FROM bank_tx t
          WHERE t.id = ANY($1::bigint[]) AND $2 IN (SELECT p.category_id FROM bank_tx_parts p WHERE p.tx_id = t.id) AND t.amount < 0 AND NOT t.transfer
            AND t.account_id = ANY($3::bigint[]) AND NOT EXISTS (SELECT 1 FROM tx_hidden h WHERE h.tx_id = t.id)`,
-        [ids, r.categoryId, scope.whole.ids('bank', 'write')],
+        [ids, r.categoryId, scope.whole.ids('bank', 'upload')],
       );
       for (const t of txs) {
         await q.query(

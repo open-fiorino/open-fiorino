@@ -50,7 +50,7 @@ import { tr } from '../../core/i18n';
             [heading]="'transactions.noAccounts' | transloco"
             [text]="'transactions.noAccountsText' | transloco"
           >
-            @if (canWrite()) {
+            @if (canImport()) {
               <a uiButton routerLink="/import" [queryParams]="{ from: 'bank' }">{{
                 'common.uploadStatement' | transloco
               }}</a>
@@ -64,7 +64,7 @@ import { tr } from '../../core/i18n';
   `,
 })
 export class BankAccountsPage {
-  protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
   protected readonly tabs = TRANSACTION_TABS;
   protected readonly message = signal('');

@@ -290,6 +290,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
               [kept]="d.history"
               [links]="d.links"
               [canChange]="d.loan.canChange"
+              [canUpload]="d.loan.canUpload"
               (changed)="data.reload()"
             />
           }

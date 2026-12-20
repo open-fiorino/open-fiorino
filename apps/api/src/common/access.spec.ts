@@ -2,6 +2,9 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import {
   canChange,
+  canShare,
+  canUpload,
+  Imports,
   levelOf,
   lookOnly,
   type Member,
@@ -16,21 +19,21 @@ const as = (role: Role, id = 1): Member => ({ id, householdId: 10, role });
 
 describe('levelOf', () => {
   it('gives the owner the whole account, whatever is set', () => {
-    for (const role of ['owner', 'manager', 'viewer', 'child'] as const) {
+    for (const role of ['owner', 'importer', 'viewer', 'child'] as const) {
       expect(levelOf(as(role), 1, 'hidden')).toBe('full');
     }
   });
 
   it('shows shared accounts whole to adults and hides them from a child unless chosen', () => {
     expect(levelOf(as('viewer'), null, null)).toBe('full');
-    expect(levelOf(as('manager'), null, 'hidden')).toBe('full');
+    expect(levelOf(as('importer'), null, 'hidden')).toBe('full');
     expect(levelOf(as('child'), null, null)).toBe('hidden');
     expect(levelOf(as('child'), null, 'balance')).toBe('balance');
   });
 
   it('uses the chosen level on another person’s account, whole by default for adults', () => {
-    expect(levelOf(as('manager'), 2, null)).toBe('full');
-    expect(levelOf(as('manager'), 2, 'balance')).toBe('balance');
+    expect(levelOf(as('importer'), 2, null)).toBe('full');
+    expect(levelOf(as('importer'), 2, 'balance')).toBe('balance');
     expect(levelOf(as('owner'), 2, 'hidden')).toBe('hidden');
   });
 
@@ -40,24 +43,36 @@ describe('levelOf', () => {
   });
 });
 
-describe('canChange', () => {
-  it('lets writers change shared and own accounts only', () => {
-    expect(canChange(as('owner'), null)).toBe(true);
-    expect(canChange(as('manager'), 1)).toBe(true);
-    expect(canChange(as('owner'), 2)).toBe(false);
+describe('what a role may do with an account', () => {
+  it('lets the administrator change every account seen in full, and nobody else any', () => {
+    expect(canChange(as('owner'), 'full')).toBe(true);
+    expect(canChange(as('owner'), 'balance')).toBe(false);
+    expect(canChange(as('owner'), 'hidden')).toBe(false);
+    for (const role of ['importer', 'viewer', 'child'] as const)
+      expect(canChange(as(role), 'full'), role).toBe(false);
   });
 
-  it('never lets a viewer or a child change anything', () => {
-    for (const role of ['viewer', 'child'] as const) {
-      expect(canChange(as(role), 1)).toBe(false);
-      expect(canChange(as(role), null)).toBe(false);
-    }
+  it('lets an importer upload to own and shared accounts only', () => {
+    expect(canUpload(as('importer'), 1, 'full')).toBe(true);
+    expect(canUpload(as('importer'), null, 'full')).toBe(true);
+    expect(canUpload(as('importer'), 2, 'full')).toBe(false);
+    expect(canUpload(as('owner'), 2, 'full')).toBe(true);
+    expect(canUpload(as('owner'), 2, 'balance')).toBe(false);
+    for (const role of ['viewer', 'child'] as const) expect(canUpload(as(role), 1, 'full')).toBe(false);
+  });
+
+  it('leaves who sees an account to its owner, of a shared one to the administrator', () => {
+    expect(canShare(as('owner'), 2)).toBe(false);
+    expect(canShare(as('owner'), null)).toBe(true);
+    expect(canShare(as('importer'), 1)).toBe(true);
+    expect(canShare(as('importer'), null)).toBe(false);
+    expect(canShare(as('viewer'), 1)).toBe(false);
   });
 });
 
 describe('lookOnly', () => {
-  it('turns writers into viewers and keeps the roles that only look', () => {
-    expect(['owner', 'manager', 'viewer', 'child'].map((r) => lookOnly(r as Role))).toEqual([
+  it('turns whoever changes or uploads into viewers and keeps the roles that only look', () => {
+    expect(['owner', 'importer', 'viewer', 'child'].map((r) => lookOnly(r as Role))).toEqual([
       'viewer',
       'viewer',
       'viewer',
@@ -67,8 +82,8 @@ describe('lookOnly', () => {
 
   it('leaves a read-only member nothing to change, while seeing the same', () => {
     const member: Member = { id: 1, householdId: 1, role: lookOnly('owner') };
-    expect(canChange(member, 1)).toBe(false);
-    expect(canChange(member, null)).toBe(false);
+    expect(canChange(member, 'full')).toBe(false);
+    expect(canUpload(member, 1, 'full')).toBe(false);
     expect(levelOf(member, 2, null)).toBe(levelOf({ ...member, role: 'owner' }, 2, null));
   });
 });
@@ -76,25 +91,32 @@ describe('lookOnly', () => {
 describe('rolesFor', () => {
   it('lets everyone read and only writers write unless a route says otherwise', () => {
     expect(rolesFor('GET', undefined)).toContain('child');
-    expect(rolesFor('POST', undefined)).toEqual(['owner', 'manager']);
+    expect(rolesFor('POST', undefined)).toEqual(['owner']);
     expect(rolesFor('DELETE', ['viewer'])).toEqual(['viewer']);
   });
 });
 
 describe('Scope', () => {
-  const scope = new Scope(as('manager'), [
-    { kind: 'bank', id: 1, owner: 1, chosen: null },
-    { kind: 'bank', id: 2, owner: 2, chosen: 'balance' },
-    { kind: 'bank', id: 3, owner: 2, chosen: 'hidden' },
-    { kind: 'bank', id: 4, owner: null, chosen: null },
-    { kind: 'loan', id: 1, owner: 2, chosen: null },
-  ]);
+  const accounts = [
+    { kind: 'bank' as const, id: 1, owner: 1, chosen: null },
+    { kind: 'bank' as const, id: 2, owner: 2, chosen: 'balance' as const },
+    { kind: 'bank' as const, id: 3, owner: 2, chosen: 'hidden' as const },
+    { kind: 'bank' as const, id: 4, owner: null, chosen: null },
+    { kind: 'loan' as const, id: 1, owner: 2, chosen: null },
+  ];
+  const scope = new Scope(as('importer'), accounts);
+  const admin = new Scope(as('owner'), accounts);
 
   it('lists ids by what a request needs', () => {
     expect(scope.ids('bank', 'balance')).toEqual([1, 2, 4]);
     expect(scope.ids('bank')).toEqual([1, 4]);
-    expect(scope.ids('bank', 'write')).toEqual([1, 4]);
-    expect(scope.ids('loan', 'write')).toEqual([]);
+    expect(scope.ids('bank', 'write')).toEqual([]);
+    expect(scope.ids('bank', 'upload')).toEqual([1, 4]);
+    expect(scope.ids('loan', 'upload')).toEqual([]);
+    expect(admin.ids('bank', 'write')).toEqual([1, 4]);
+    expect(admin.ids('bank', 'share')).toEqual([1, 4]);
+    expect(admin.ids('loan', 'write')).toEqual([1]);
+    expect(admin.ids('loan', 'share')).toEqual([]);
   });
 
   it('lists only accounts the member owns alone, not shared ones', () => {
@@ -107,28 +129,42 @@ describe('Scope', () => {
     expect(() => scope.need('bank', 99, 'write')).toThrow(NotFoundException);
   });
 
-  it('refuses changes to a visible account of someone else', () => {
-    expect(() => scope.need('bank', 2, 'write')).toThrow(ForbiddenException);
-    expect(() => scope.need('loan', 1, 'write')).toThrow(ForbiddenException);
-    expect(() => scope.need('bank', 4, 'write')).not.toThrow();
+  it('says why a visible account cannot be changed', () => {
+    expect(() => admin.need('bank', 2, 'write')).toThrow('Widzisz tylko saldo tego konta');
+    expect(() => admin.need('bank', 3, 'write')).toThrow(NotFoundException);
+    expect(() => admin.need('loan', 1, 'share')).toThrow('O tym decyduje tylko właściciel konta.');
+    expect(() => admin.need('loan', 1, 'write')).not.toThrow();
+    expect(() => scope.need('bank', 1, 'write')).toThrow('importować i pobierać');
+    expect(() => scope.need('loan', 1, 'upload')).toThrow(ForbiddenException);
+    expect(() => scope.need('bank', 4, 'upload')).not.toThrow();
   });
 
   it('keeps rows of a balance-only account out of sight', () => {
     expect(() => scope.needRow('bank', 2, 'full', 'Nie ma.')).toThrow(NotFoundException);
     expect(() => scope.needRow('bank', undefined, 'full', 'Nie ma.')).toThrow(NotFoundException);
-    expect(() => scope.needRow('bank', 1, 'write', 'Nie ma.')).not.toThrow();
+    expect(() => scope.needRow('bank', 1, 'upload', 'Nie ma.')).not.toThrow();
+    expect(() => scope.needRow('bank', 1, 'write', 'Nie ma.')).toThrow(ForbiddenException);
+  });
+
+  it('takes only own and shared accounts for the ones a file without a number could mean', () => {
+    expect([1, 2, 3, 4].filter((id) => admin.likely('bank', id))).toEqual([1, 4]);
+    expect(admin.likely('loan', 1)).toBe(false);
+    expect(scope.likely('bank', 4)).toBe(true);
+    expect(new Scope(as('viewer'), accounts).likely('bank', 1)).toBe(false);
   });
 
   it('narrows to the accounts the member may change', () => {
     const rows = [
       { kind: 'bank' as const, id: 1, owner: 1, chosen: null },
-      { kind: 'bank' as const, id: 2, owner: 2, chosen: null },
+      { kind: 'bank' as const, id: 2, owner: 2, chosen: 'balance' as const },
       { kind: 'bank' as const, id: 3, owner: null, chosen: null },
     ];
-    const s = new Scope(as('manager'), rows, [{ id: 10, owner: 2, accountId: null }]);
-    expect(s.ids('bank')).toEqual([1, 2, 3]);
-    expect(s.changeable.ids('bank')).toEqual([1, 3]);
+    const businesses = [{ id: 10, owner: 2, accountId: 2 }];
+    const s = new Scope(as('owner'), rows, businesses);
+    expect(s.ids('bank', 'balance')).toEqual([1, 2, 3]);
+    expect(s.changeable.ids('bank', 'balance')).toEqual([1, 3]);
     expect(s.changeable.level('business', 10)).toBe('hidden');
+    expect(new Scope(as('importer'), rows).changeable.ids('bank')).toEqual([]);
     expect(new Scope(as('viewer'), rows).changeable.ids('bank', 'balance')).toEqual([]);
   });
 
@@ -137,7 +173,7 @@ describe('Scope', () => {
       { kind: 'bank' as const, id: 1, owner: 1, chosen: null },
       { kind: 'bank' as const, id: 3, owner: null, chosen: null },
     ];
-    expect(new Scope({ ...as('manager'), whose: 'shared' }, rows).changeable.ids('bank')).toEqual([3]);
+    expect(new Scope({ ...as('owner'), whose: 'shared' }, rows).changeable.ids('bank')).toEqual([3]);
   });
 });
 
@@ -156,7 +192,7 @@ describe('Scope with businesses', () => {
   ];
 
   it('shows a business as its account is seen', () => {
-    const s = new Scope(as('manager'), rows, businesses);
+    const s = new Scope(as('importer'), rows, businesses);
     expect(s.level('business', 10)).toBe('full');
     expect(s.level('business', 11)).toBe('balance');
     expect(s.level('business', 12)).toBe('hidden');
@@ -164,10 +200,11 @@ describe('Scope with businesses', () => {
     expect(() => s.need('business', 12, 'balance')).toThrow(NotFoundException);
   });
 
-  it('lets only the owner change a business', () => {
-    const s = new Scope(as('manager'), rows, businesses);
-    expect(s.ids('business', 'write')).toEqual([10]);
-    expect(() => s.need('business', 13, 'write')).toThrow(ForbiddenException);
+  it('lets the administrator change a business seen in full', () => {
+    const s = new Scope(as('owner'), rows, businesses);
+    expect(s.ids('business', 'write')).toEqual([10, 13]);
+    expect(() => s.need('business', 11, 'write')).toThrow(ForbiddenException);
+    expect(new Scope(as('importer'), rows, businesses).ids('business', 'write')).toEqual([]);
   });
 
   it('hides a business without an account from a child', () => {
@@ -175,7 +212,7 @@ describe('Scope with businesses', () => {
   });
 
   it('keeps business accounts out of the household budget for everyone', () => {
-    const s = new Scope(as('manager'), rows, businesses);
+    const s = new Scope(as('importer'), rows, businesses);
     expect(s.ids('bank')).toEqual([1, 4]);
     expect(s.home()).toEqual([4]);
     expect(s.home('balance')).toEqual([4]);
@@ -192,7 +229,7 @@ describe('Scope with whose money', () => {
   ];
 
   it('narrows lists to the picked person and keeps the whole view for changes', () => {
-    const s = new Scope({ ...as('manager'), whose: 2 }, rows);
+    const s = new Scope({ ...as('importer'), whose: 2 }, rows);
     expect(s.ids('bank')).toEqual([2]);
     expect(s.own('broker')).toEqual([]);
     expect(s.whole.ids('bank')).toEqual([1, 2, 3]);
@@ -201,50 +238,45 @@ describe('Scope with whose money', () => {
   });
 
   it('keeps only shared accounts for shared', () => {
-    expect(new Scope({ ...as('manager'), whose: 'shared' }, rows).ids('bank')).toEqual([3]);
+    expect(new Scope({ ...as('importer'), whose: 'shared' }, rows).ids('bank')).toEqual([3]);
   });
 
   it('is already whole without a pick', () => {
-    const s = new Scope(as('manager'), rows);
+    const s = new Scope(as('importer'), rows);
     expect(s.whole).toBe(s);
   });
 });
 
-describe('Writes', () => {
+describe('Writes and Imports', () => {
   class Service {
-    calls = 0;
+    calls: string[] = [];
     @Writes()
-    async change(_m: Member, value: number) {
-      this.calls += value;
+    async change(m: Member) {
+      this.calls.push(`change ${m.role}`);
     }
-    @Writes('owner')
-    async household(_m: Member) {
-      this.calls += 1;
+    @Imports()
+    async upload(m: Member) {
+      this.calls.push(`upload ${m.role}`);
     }
   }
 
-  it('lets the writers through and refuses whoever only looks, from any caller', async () => {
+  it('let through only their roles, from any caller, and say why not', async () => {
     const s = new Service();
-    await s.change(as('owner'), 1);
-    await s.change(as('manager'), 2);
-    expect(s.calls).toBe(3);
+    await s.change(as('owner'));
+    await s.upload(as('owner'));
+    await s.upload(as('importer'));
+    await expect(s.change(as('importer'))).rejects.toThrow('importować i pobierać');
     for (const role of ['viewer', 'child'] as const) {
-      await expect(s.change(as(role), 5)).rejects.toThrow(ForbiddenException);
+      await expect(s.change(as(role))).rejects.toThrow('tylko oglądać');
+      await expect(s.upload(as(role))).rejects.toThrow(ForbiddenException);
     }
-    expect(s.calls).toBe(3);
-  });
-
-  it('narrows to the roles given', async () => {
-    const s = new Service();
-    await expect(s.household(as('manager'))).rejects.toThrow('To zmienia tylko właściciel domu.');
-    await s.household(as('owner'));
-    expect(s.calls).toBe(1);
+    expect(s.calls).toEqual(['change owner', 'upload owner', 'upload importer']);
   });
 });
 
 describe('requireAdult', () => {
   it('lets adults through and stops a child', () => {
-    for (const role of ['owner', 'manager', 'viewer'] as const)
+    for (const role of ['owner', 'importer', 'viewer'] as const)
       expect(() => requireAdult(as(role))).not.toThrow();
     expect(() => requireAdult(as('child'))).toThrow(ForbiddenException);
   });

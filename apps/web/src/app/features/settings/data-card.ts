@@ -20,18 +20,23 @@ interface Person {
   imports: [TranslocoPipe, Actions, Button, Card, Dialog, Field, Form, FormsModule, Icon, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card [heading]="'settings.yourData' | transloco" [lead]="'settings.dataLead' | transloco">
-      <div class="item">
-        <div>
-          <strong>{{ 'settings.downloadData' | transloco }}</strong>
-          <p class="meta">
-            {{ 'settings.downloadDataText' | transloco }}
-          </p>
+    <ui-card
+      [heading]="'settings.yourData' | transloco"
+      [lead]="(auth.canImport() ? 'settings.dataLead' : 'settings.dataLeadViewer') | transloco"
+    >
+      @if (auth.canImport()) {
+        <div class="item">
+          <div>
+            <strong>{{ 'settings.downloadData' | transloco }}</strong>
+            <p class="meta">
+              {{ 'settings.downloadDataText' | transloco }}
+            </p>
+          </div>
+          <a uiButton="secondary" href="/api/account/export" download
+            ><ui-icon name="import" />{{ 'settings.downloadJson' | transloco }}</a
+          >
         </div>
-        <a uiButton="secondary" href="/api/account/export" download
-          ><ui-icon name="import" />{{ 'settings.downloadJson' | transloco }}</a
-        >
-      </div>
+      }
       <div class="item">
         <div>
           <strong>{{ 'settings.removeAccount' | transloco }}</strong>

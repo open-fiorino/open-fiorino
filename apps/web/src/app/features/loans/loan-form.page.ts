@@ -90,15 +90,6 @@ import { tr } from '../../core/i18n';
       </div>
     } @else if (saved.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
-    } @else if (saved.hasValue() && saved.value()?.loan?.canChange === false) {
-      <div class="stack">
-        <ui-notice>{{ 'loans.notYours' | transloco }}</ui-notice>
-        <ui-actions
-          ><a uiButton="secondary" [routerLink]="['/loans', id()]">{{
-            'loans.backToLoan' | transloco
-          }}</a></ui-actions
-        >
-      </div>
     } @else if (id() && !filled()) {
       <ui-card><ui-skeleton [block]="260" /></ui-card>
     } @else {

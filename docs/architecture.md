@@ -54,8 +54,8 @@ Data belongs to a household (`households`). A person belongs to one household an
 
 | Role | Sees | Changes |
 |---|---|---|
-| `owner` | as an adult | own and shared accounts, household data, the name of the home |
-| `manager` | as an adult | own and shared accounts, household data |
+| `owner` (administrator) | as an adult | accounts seen in full, household data, people and roles |
+| `importer` | as an adult | uploads to own and shared accounts, own privacy and tax settings; downloads |
 | `viewer` | as an adult | nothing |
 | `child` | own accounts; others' and shared ones at most as a balance, hidden by default | nothing |
 
@@ -64,7 +64,7 @@ Data belongs to a household (`households`). A person belongs to one household an
 - The owner sees their own account in full. Adults see a shared account in full.
 - Someone else's account: the level in `account_access` for this person; without an entry an adult sees everything, a child nothing.
 - Levels: `full`; `balance` (balance or value; of a loan also the next installment; without transactions, operations, the terms, schedule and changes of a loan); `hidden` (for this person the account does not exist: not in lists, sums or the export, and a question about it ends with 404).
-- Only the owner of an account may change it; a shared one, anyone whose role may write. A visible account of someone else answers 403.
+- An administrator changes every account they see in full; one seen as a balance answers 403. An importer uploads to own and shared accounts. Who sees an account is set by its owner, of a shared one by an administrator (needs `write`, `upload` and `share` of `Scope`).
 - Sums counted from transactions take only accounts seen in full. Balances and savings also count `balance` accounts.
 - A business is seen like its account (`Scope` with the kind `business`), without one like an account of its owner. Business accounts are outside the household budget: envelopes, reports, bills, 50/30/20 and savings take `Scope.home()`.
 - PIT-38 is personal: it counts only brokerage accounts the person alone owns (`Scope.own`). Everyone records their own past losses and PIT-8C amounts.
@@ -75,8 +75,8 @@ In code:
 - `common/access.ts` is the only place with this rule. `Access.scope(person)` reads the accounts of the home with their levels once, and `Scope` answers: `level`, `ids(kind, 'balance' | 'full' | 'write')`, `own(kind)`, `need(...)` and `needRow(...)`.
 - `ListSpec.scope` describes a list with `household`, `accounts` and `member`; `Lists` builds the condition.
 - Accounts, loans, businesses, jars, and transactions, operations, uploads and shares on them carry `canChange` from `Scope.allows(..., 'write')`. A screen shows a button only with `canChange`, not by the role alone, so no visible button ends in 403 (`e2e/roles.spec.ts`).
-- The guard of routes checks the role: GET is for everyone, writing for `owner` and `manager`. Personal routes have `@Roles(...EVERYONE)`.
-- Services check it too: every method that changes household data has `@Writes()`, so a route, an MCP tool and the chat get the same 403. A role that only looks gets no writing tools in MCP, even with a writing token.
+- The guard of routes checks the role: GET is for everyone, changes are for `owner`. Uploads and downloads have `@Roles(...IMPORTERS)`, personal routes `@Roles(...EVERYONE)`.
+- Services check it too: every method that changes household data has `@Writes()` or, for uploads and own settings, `@Imports()`, so a route, an MCP tool and the chat get the same 403. Only an administrator gets writing tools in MCP, whatever the token.
 - Only adults get the table of who sees which account (`ADULTS`, `requireAdult`).
 - An MCP token acts as its owner. A read-only token acts as a `viewer` (a child stays a child, `lookOnly`), so no service lets it write.
 - Someone whose access was withdrawn (`users.disabled_at`) cannot sign in, and their sessions and tokens are gone.

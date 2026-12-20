@@ -13,6 +13,7 @@ import {
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { IMPORTERS, Roles } from '../common/access.js';
 import { fileOf, upload } from '../common/upload.js';
 import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
@@ -71,6 +72,7 @@ export class LoansController {
 
   /** Reads a bank's list of operations; nothing is saved. */
   @Post('history')
+  @Roles(...IMPORTERS)
   @HttpCode(200)
   @UseInterceptors(upload)
   history(@UploadedFile() file: Express.Multer.File | undefined) {
@@ -116,6 +118,7 @@ export class LoansController {
 
   /** Keeps the installments of the bank's list, so transactions are matched with what really went through. */
   @Put(':id/history')
+  @Roles(...IMPORTERS)
   @HttpCode(204)
   keepHistory(
     @CurrentUser() user: User,

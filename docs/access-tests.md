@@ -9,7 +9,7 @@ What the app promises is in [SECURITY.md](../SECURITY.md). This is how it is che
 | Field | Meaning |
 |---|---|
 | `login` | `public` (no sign-in), `session` (cookie), `token` (MCP token) |
-| `roles` | `default` (everyone reads, owner and manager write), `everyone` (personal matters), `owner`, `adults` |
+| `roles` | `default` (everyone reads, the administrator changes), `importers` (uploads, downloads, own privacy and tax settings), `everyone` (personal matters), `owner`, `adults` |
 | `data` | `none`, `self` (the person's), `household`, `accounts` (by the level from `Access`), `app` (shared by the server) |
 | `ids` | the table of every id in the path or in the arguments of a tool |
 | `query`, `body`, `args` | a correct request, so that a refusal comes from access and not from the schema |
@@ -55,7 +55,7 @@ What the app promises is in [SECURITY.md](../SECURITY.md). This is how it is che
 - Whoever knows an e-mail address can block that person's sign-in every minute. A block by IP address would need trust in proxy headers; access from outside should go through a VPN or a proxy.
 - A stolen session cookie is enough to create an MCP token or turn on two-step sign-in; a token survives a change of password.
 - A session lasts 30 days without an idle limit.
-- With `SIGNUP=open` sign-up tells that an address has an account; an invitation tells it to the owner of the home.
+- With `SIGNUP=open` sign-up tells that an address has an account; an invitation tells it to an administrator of the home.
 - With `SIGNUP=first` two sign-ups at the same moment on an empty server may both succeed. Create your account before you open the server to others.
 - The memory limit of PDF reading is checked in `/proc` (Linux, also in Docker); elsewhere only the time limit and the V8 heap limit work.
 - The Docker image was scanned once, by hand. The base `node:24-alpine` is refreshed at every build.

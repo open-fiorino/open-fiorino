@@ -5,6 +5,7 @@ import { AuthService, INVITE_DAYS, sha, type User } from '../auth/auth.service.j
 import {
   Access,
   type Account,
+  Imports,
   type Level,
   levelOf,
   type Member,
@@ -24,7 +25,7 @@ const KINDS = ['bank', 'broker', 'loan'] as const;
 
 export const NewInvite = z.object({
   email: z.email(tr('household.validEmail')).max(200),
-  role: z.enum(['manager', 'viewer', 'child'], tr('household.pickRole')),
+  role: z.enum(['owner', 'importer', 'viewer', 'child'], tr('household.pickRole')),
 });
 export type NewInvite = z.infer<typeof NewInvite>;
 export const RoleChange = z.object({
@@ -122,7 +123,7 @@ export class HouseholdService {
   }
 
   /** The plain token is returned once, inside the link; only its hash is stored. */
-  @Writes('owner')
+  @Writes()
   async invite(user: User, b: NewInvite): Promise<{ id: number; token: string; expiresAt: Date }> {
     const taken = await this.db.one('SELECT 1 FROM users WHERE lower(email) = lower($1)', [b.email]);
     if (taken) throw new ConflictException(problem('household.alreadyHasAccount'));
@@ -136,7 +137,7 @@ export class HouseholdService {
     return { id: row.id, token, expiresAt };
   }
 
-  @Writes('owner')
+  @Writes()
   async revokeInvite(user: User, id: number): Promise<void> {
     const row = await this.db.one(
       `UPDATE invites SET revoked_at = now() WHERE id = $1 AND household_id = $2 AND used_at IS NULL
@@ -150,7 +151,7 @@ export class HouseholdService {
    * A new role works on the next request of every device, because the role is read each time. A child
    * grows up only with the owner's password; their levels then become the owners' defaults (a trigger).
    */
-  @Writes('owner')
+  @Writes()
   async setRole(user: User, id: number, role: Role, password?: string): Promise<void> {
     const person = await this.db.one<{ role: Role }>(
       'SELECT role FROM users WHERE id = $1 AND household_id = $2',
@@ -176,7 +177,7 @@ export class HouseholdService {
   }
 
   /** Ends every session and token of the person at once; their data stays in the household. */
-  @Writes('owner')
+  @Writes()
   async revoke(user: User, id: number): Promise<void> {
     if (id === user.id) throw new BadRequestException(problem('household.notYourself'));
     await this.db.tx(async (q) => {
@@ -189,7 +190,7 @@ export class HouseholdService {
     });
   }
 
-  @Writes('owner')
+  @Writes()
   async restore(user: User, id: number): Promise<void> {
     const row = await this.db.one(
       'UPDATE users SET disabled_at = NULL WHERE id = $1 AND household_id = $2 RETURNING id',
@@ -200,7 +201,7 @@ export class HouseholdService {
 
   /**
    * Who sees which account: every account the member sees, with each person's level and whether the member
-   * may change it. Only the owner of an account sets it; shared ones every writer of the household.
+   * may change it. Only the owner of an account sets it; shared ones an administrator.
    */
   async visibility(user: User) {
     requireAdult(user);
@@ -222,7 +223,7 @@ export class HouseholdService {
           owner: a.owner,
           currency: a.currency,
           balance: a.balance === null ? null : Number(a.balance),
-          canChange: scope.allows(a.kind, a.id, 'write'),
+          canChange: scope.allows(a.kind, a.id, 'share'),
           levels: active.map((p) => ({
             userId: p.id,
             level: levelOf(
@@ -236,10 +237,10 @@ export class HouseholdService {
     };
   }
 
-  @Writes()
+  @Imports()
   async setVisibility(user: User, b: Visibility): Promise<void> {
     const scope = await this.access.scope({ ...user, whose: null });
-    scope.need(b.kind, b.id, 'write');
+    scope.need(b.kind, b.id, 'share');
     const [account, person] = await Promise.all([
       this.db.first<{ owner: number | null }>(
         `SELECT user_id AS owner FROM ${{ bank: 'bank_accounts', broker: 'broker_accounts', loan: 'loans' }[b.kind]}

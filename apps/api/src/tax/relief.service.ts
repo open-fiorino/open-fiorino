@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, type Scope, Writes } from '../common/access.js';
+import { Access, Imports, type Member, type Scope, Writes } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { brokerLabel } from '../investments/brokers.js';
 import { InvestmentsService } from '../investments/investments.service.js';
@@ -263,7 +263,7 @@ export class ReliefService {
   }
 
   /** The person's own rate and business: they decide the IKZE deduction and limit only for them. */
-  @Writes()
+  @Imports()
   async saveSettings(m: Member, year: number, b: ReliefSettings) {
     if (!reliefFor(year)) throw new NotFoundException(problem('tax.noLimits', { year }));
     await this.db.query(

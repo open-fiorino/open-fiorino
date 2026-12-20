@@ -63,7 +63,8 @@ Choices that could have gone another way, and where to change them. Rules descri
 |---|---|
 | An adult without a level set sees someone else's account in full, a child not at all | `common/access.ts` |
 | A child and a viewer change nothing, their own accounts included | `common/access.ts` |
-| Only the owner of the home invites, changes roles and withdraws access | `household.controller.ts` |
+| Only an administrator invites, changes roles and withdraws access | `household.controller.ts` |
+| An importer changes nothing by hand, also on own accounts, but keeps own privacy and tax settings | `common/access.ts` |
 | An invitation is for a new address; someone with an account in another home does not move by a link | `household.service.ts` |
 | Changing a role to a child needs no password; changing a child's role does | `household.service.ts` |
 | Pillars and the dashboard layout belong to a person, not the home | `layout/` |
@@ -81,7 +82,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | A question from the search is asked at once when the person has agreed, otherwise only filled in | `features/chat/chat.page.ts` |
 | A dry run over MCP does the change in a database transaction and rolls it back | `db.service.ts` |
 | An empty list of senders refuses everything; a domain covers its subdomains | `mail/engine.ts` |
-| A mailbox is checked only when its owner's role may write | `mail/mail.service.ts` |
+| A mailbox is checked only when its owner's role may import and they have access | `mail/mail.service.ts` |
 | Trades from a PDF give way to the same trades from a broker file | `imports.service.ts` |
 | A reminder is always put off to tomorrow, without a choice of the day | `reminders/reminders.service.ts` |
 | The welcome page shows at `/` only to visitors and only with open sign-up | `core/auth.ts` |

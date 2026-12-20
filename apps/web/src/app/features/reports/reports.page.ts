@@ -88,6 +88,7 @@ export class ReportsPage {
   protected readonly categorySort = new Sort();
   protected readonly loanSort = new Sort('year');
   protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
   private readonly today = today();
   private readonly view = urlState({ year: '', view: 'wealth' });
   protected readonly tabs = TABS;

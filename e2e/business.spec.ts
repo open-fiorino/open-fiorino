@@ -173,7 +173,7 @@ test('other people see a business as they see its account', async ({ browser }) 
   const ola = await person(browser, 'Ola');
   const jan = await person(browser, 'Jan');
   const kuba = await person(browser, 'Kuba');
-  await joinHousehold(jan.page, ola.me.householdId, 'manager');
+  await joinHousehold(jan.page, ola.me.householdId, 'importer');
   await joinHousehold(kuba.page, ola.me.householdId, 'child');
   const { firmId } = await accounts(ola.page);
   const { id } = await (await ola.page.request.post('/api/businesses', { data: firm(firmId) })).json();

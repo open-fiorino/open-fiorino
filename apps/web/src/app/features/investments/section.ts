@@ -46,6 +46,8 @@ import { tr } from '../../core/i18n';
           <button uiButton="secondary" type="button" (click)="store.adding.set(true)">
             <ui-icon name="plus" />{{ 'investments.addTransaction' | transloco }}
           </button>
+        }
+        @if (canImport()) {
           <a uiButton routerLink="/import"
             ><ui-icon name="import" />{{ 'investments.uploadFile' | transloco }}</a
           >
@@ -94,11 +96,13 @@ import { tr } from '../../core/i18n';
               icon="chart"
               [heading]="'investments.emptyHeading' | transloco"
               [text]="
-                canWrite() ? ('investments.emptyText' | transloco) : ('investments.emptyViewer' | transloco)
+                canImport() ? ('investments.emptyText' | transloco) : ('investments.emptyViewer' | transloco)
               "
             >
-              @if (canWrite()) {
+              @if (canImport()) {
                 <a uiButton routerLink="/import">{{ 'investments.uploadBrokerFile' | transloco }}</a>
+              }
+              @if (canWrite()) {
                 <button uiButton="secondary" type="button" (click)="store.adding.set(true)">
                   {{ 'investments.addManually' | transloco }}
                 </button>
@@ -150,6 +154,7 @@ import { tr } from '../../core/i18n';
 export class InvestmentsSection {
   protected readonly store = inject(InvestmentsStore);
   protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
   protected readonly tabs = INVESTMENT_TABS;
   protected readonly title = sectionTitle(tr('common.investments'), INVESTMENT_TABS);

@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { type Role, rolesFor } from '../common/access.js';
+import { refusal, type Role, rolesFor } from '../common/access.js';
 import { AuthService, type User } from './auth.service.js';
 import { problem } from '../i18n/texts.js';
 
@@ -74,7 +74,7 @@ export class AuthGuard implements CanActivate {
     if (!user) throw new UnauthorizedException(problem('auth.signInFirst'));
     const declared = this.reflector.getAllAndOverride<Role[]>('roles', [ctx.getHandler(), ctx.getClass()]);
     if (!rolesFor(req.method, declared).includes(user.role)) {
-      throw new ForbiddenException(problem('auth.viewerOnly'));
+      throw new ForbiddenException({ message: refusal(user.role) });
     }
     req.user = user;
     return true;

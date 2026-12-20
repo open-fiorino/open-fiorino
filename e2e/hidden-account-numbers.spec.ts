@@ -51,7 +51,7 @@ const descriptions = async (p: Person) =>
 test.beforeAll(async ({ browser }) => {
   ola = await person(browser, 'Ola');
   jan = await person(browser, 'Jan');
-  await joinHousehold(jan.page, ola.householdId, 'manager');
+  await joinHousehold(jan.page, ola.householdId, 'owner');
   const o = ola.page.request;
   const savings = (
     await (

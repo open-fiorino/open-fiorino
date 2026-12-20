@@ -14,6 +14,7 @@ import { Once } from '../common/once.js';
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { IMPORTERS, Roles } from '../common/access.js';
 import { ListParams, type ListQuery } from '../common/list.js';
 import { fileOf, upload } from '../common/upload.js';
 import { jsonField, ValidBody } from '../common/zod.js';
@@ -218,6 +219,7 @@ export class BankController {
   }
 
   @Post('preview')
+  @Roles(...IMPORTERS)
   @UseInterceptors(upload)
   preview(
     @CurrentUser() user: User,
@@ -228,6 +230,7 @@ export class BankController {
   }
 
   @Post('import')
+  @Roles(...IMPORTERS)
   @UseInterceptors(upload)
   import(
     @CurrentUser() user: User,

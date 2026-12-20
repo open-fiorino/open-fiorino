@@ -152,7 +152,7 @@ test('to-dos count only what the person may fix: not another adult’s own accou
   await signUp(owner);
   await signUp(manager);
   const me = await (await owner.request.get('/api/auth/me')).json();
-  await joinHousehold(manager, me.householdId, 'manager');
+  await joinHousehold(manager, me.householdId, 'importer');
   expect(
     (await uploadBank(owner.request, mbankFile([[firstOfMonth, 'Zakup Przykład 77', '', -30]]))).ok(),
   ).toBe(true);

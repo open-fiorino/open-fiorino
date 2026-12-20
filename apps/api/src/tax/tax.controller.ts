@@ -2,6 +2,7 @@ import { Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, Put, Re
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { IMPORTERS, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
 import { ReliefPaid, ReliefService, ReliefSettings } from './relief.service.js';
 import { LossInput, Pit8c, TaxService } from './tax.service.js';
@@ -26,6 +27,7 @@ export class TaxController {
   }
 
   @Get('pit38/:year/csv')
+  @Roles(...IMPORTERS)
   @Header('Content-Type', 'text/csv; charset=utf-8')
   csv(
     @CurrentUser() user: User,
@@ -37,18 +39,21 @@ export class TaxController {
   }
 
   @Put('pit38/:year/pit8c')
+  @Roles(...IMPORTERS)
   @HttpCode(204)
   pit8c(@CurrentUser() user: User, @Param('year', Year) year: number, @ValidBody(Pit8c) b: Pit8c) {
     return this.tax.savePit8c(user, year, b);
   }
 
   @Put('losses/:year')
+  @Roles(...IMPORTERS)
   @HttpCode(204)
   loss(@CurrentUser() user: User, @Param('year', Year) year: number, @ValidBody(LossInput) b: LossInput) {
     return this.tax.saveLoss(user, year, b);
   }
 
   @Delete('losses/:year')
+  @Roles(...IMPORTERS)
   @HttpCode(204)
   removeLoss(@CurrentUser() user: User, @Param('year', Year) year: number) {
     return this.tax.removeLoss(user, year);
@@ -60,6 +65,7 @@ export class TaxController {
   }
 
   @Put('relief/:year/settings')
+  @Roles(...IMPORTERS)
   @HttpCode(204)
   reliefSettings(
     @CurrentUser() user: User,

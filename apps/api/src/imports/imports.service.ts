@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { restoreBalance } from '../bank/balance.js';
 import { detectTransfers } from '../bank/transfers.js';
-import { Access, type Member, mayWrite, type Scope, Writes } from '../common/access.js';
+import { Access, Imports, mayImport, type Member, type Scope } from '../common/access.js';
 import { Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
@@ -26,7 +26,7 @@ import { problem, tr } from '../i18n/texts.js';
 export const IMPORTS: ListSpec = {
   select: `i.id, i.kind, i.adapter, i.filename, i.rows_new AS "rowsNew", i.rows_dup AS "rowsDup",
            i.date_from AS "dateFrom", i.date_to AS "dateTo", i.warnings, i.created_at AS "createdAt",
-           i.bank_account_id AS bank, i.broker_account_id AS broker`,
+           i.bank_account_id AS bank, i.broker_account_id AS broker, i.user_id AS "userId"`,
   from: 'imports i',
   scope: (s) =>
     `${s.accounts('bank', 'i.bank_account_id')} OR ${s.accounts('broker', 'i.broker_account_id')}
@@ -280,6 +280,21 @@ async function heldBefore(q: Queryable, accountId: number, o: ParsedOp) {
   return row;
 }
 
+/** Whose upload it is and where it went. */
+interface Upload {
+  bank: number | null;
+  broker: number | null;
+  userId: number | null;
+}
+
+/** The administrator takes back every upload of an account they may change, an importer only their own. */
+function mayUndo(scope: Scope, u: Upload): boolean {
+  const need = scope.mine(u.userId) ? 'upload' : 'write';
+  if (u.bank) return scope.allows('bank', u.bank, need);
+  if (u.broker) return scope.allows('broker', u.broker, need);
+  return scope.mine(u.userId) && mayImport(scope.member);
+}
+
 /** Where an upload goes and what it is. */
 export interface ImportTarget {
   wrapper?: AccountType;
@@ -302,39 +317,31 @@ export class ImportsService {
 
   async list(m: Member, query: ListQuery) {
     const scope = await this.access.scope(m);
-    const page = await this.lists.page<{ bank: number | null; broker: number | null }>(IMPORTS, scope, query);
+    const page = await this.lists.page<Upload>(IMPORTS, scope, query);
     return {
       ...page,
-      items: page.items.map(({ bank, broker, ...u }) => ({
+      items: page.items.map(({ bank, broker, userId, ...u }) => ({
         ...u,
-        canChange: bank
-          ? scope.allows('bank', bank, 'write')
-          : broker
-            ? scope.allows('broker', broker, 'write')
-            : mayWrite(m),
+        canChange: mayUndo(scope, { bank, broker, userId }),
       })),
     };
   }
 
   /** Takes back one upload together with every operation it brought. */
-  @Writes()
+  @Imports()
   async undo(m: Member, id: number): Promise<void> {
     const scope = await this.access.scope(m);
     await this.db.tx(async (q) => {
-      const [row] = await q.query<{
-        kind: string;
-        bank: number | null;
-        broker: number | null;
-        userId: number | null;
-      }>(
+      const [row] = await q.query<Upload & { kind: string }>(
         `SELECT kind, bank_account_id AS bank, broker_account_id AS broker, user_id AS "userId"
          FROM imports WHERE id = $1 AND household_id = $2 FOR UPDATE`,
         [id, m.householdId],
       );
       const missing = tr('imports.noImport');
-      if (row?.bank) scope.needRow('bank', row.bank, 'write', missing);
-      else if (row?.broker) scope.needRow('broker', row.broker, 'write', missing);
+      if (row?.bank) scope.needRow('bank', row.bank, 'upload', missing);
+      else if (row?.broker) scope.needRow('broker', row.broker, 'upload', missing);
       else if (!row || !scope.mine(row.userId)) throw new NotFoundException(missing);
+      if (!mayUndo(scope, row)) throw new ForbiddenException(problem('imports.onlyOwnUploads'));
       await q.query('DELETE FROM broker_ops WHERE import_id = $1', [id]);
       if (row.bank) await restoreBalance(q, row.bank, id);
       await q.query('DELETE FROM imports WHERE id = $1', [id]);
@@ -346,7 +353,7 @@ export class ImportsService {
    * Reads a brokerage file with the adapter that recognises it, or asks: which adapter, when two fit
    * equally; which columns, when none does.
    */
-  @Writes()
+  @Imports()
   async importFile(
     m: Member,
     upload: { name: string; data: Uint8Array },
@@ -408,11 +415,13 @@ export class ImportsService {
     const accounts = await this.db.query<ImportPreview['accounts'][number] & { number: string }>(
       `SELECT id, name, number, wrapper, kind_confirmed AS confirmed FROM broker_accounts
        WHERE id = ANY($1::bigint[]) AND broker = $2 ORDER BY id`,
-      [scope.ids('broker', 'write'), o.broker],
+      [scope.ids('broker', 'upload'), o.broker],
     );
     const byNumber = parsed.account ? accounts.find((a) => a.number === parsed.account) : undefined;
-    // Without a number in the file the only account at the broker is the likely one; the person may change it.
-    const match = byNumber ?? (!parsed.account && accounts.length === 1 ? accounts[0] : undefined);
+    // Without a number in the file the only own or shared account at the broker is the likely one; the person may
+    // change it.
+    const likely = accounts.filter((a) => scope.likely('broker', a.id));
+    const match = byNumber ?? (!parsed.account && likely.length === 1 ? likely[0] : undefined);
     const accountId = o.newAccount ? undefined : (o.accountId ?? match?.id);
     let result: ImportResult | undefined;
     try {
@@ -588,13 +597,14 @@ export class ImportsService {
         [m.householdId, broker, number],
       );
       return (
-        found.find((f) => scope.allows('broker', f.id, 'write')) ??
+        found.find((f) => scope.likely('broker', f.id)) ??
+        found.find((f) => scope.allows('broker', f.id, 'upload')) ??
         found.find((f) => scope.level('broker', f.id) !== 'hidden')
       );
     };
     let number = parsed.account ?? `plik-${kind}`;
     let found = await byNumber(number);
-    if (!parsed.account && !(found && scope.allows('broker', found.id, 'write'))) {
+    if (!parsed.account && !(found && scope.likely('broker', found.id))) {
       number = `plik-${kind}-${m.id}`;
       found = await byNumber(number);
     }
@@ -602,7 +612,7 @@ export class ImportsService {
       number = `plik-${kind}-${m.id}-${Date.now()}`;
       found = undefined;
     }
-    if (found && !scope.allows('broker', found.id, 'write')) {
+    if (found && !scope.allows('broker', found.id, 'upload')) {
       throw new ForbiddenException(problem('imports.notYourAccount'));
     }
     if (found) {
@@ -627,7 +637,7 @@ export class ImportsService {
 
   /** An account the person picked for a file without an account number. */
   private async chosenAccount(q: Queryable, scope: Scope, id: number, wrapper?: AccountType) {
-    scope.need('broker', id, 'write');
+    scope.need('broker', id, 'upload');
     const [account] = await q.query<{ id: number; name: string; currency: string }>(
       `UPDATE broker_accounts SET wrapper = coalesce($2, wrapper), kind_confirmed = kind_confirmed OR $2 IS NOT NULL
        WHERE id = $1 RETURNING id, name, currency`,

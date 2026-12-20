@@ -4,33 +4,40 @@ The `/household` screen. The rule of access to accounts is in [architecture.md](
 
 ## Invitation
 
-- Only the owner of the home invites: an e-mail address and a role (manager, viewer, child).
+- Only an administrator invites: an e-mail address and a role.
 - Bilans sends no mail. It makes a link `/invite/…` to copy and hand over yourself.
-- The link works once, for 7 days, and the owner can withdraw it. It works also when sign-up is closed.
+- The link works once, for 7 days, and an administrator can withdraw it. It works also when sign-up is closed.
 - The invited person gives a first name and a password and signs in with the invited address. An address that already has an account gets no invitation.
 - The database holds only a hash of the link.
 
 ## Roles and access
 
-- The owner changes roles. A new role works from the next click on every device.
-- To change a child's role the owner types their own password. An adult who was a child sees others' accounts the way their owners set in "New accounts by default"; levels set for the child disappear.
-- Someone who only looks (viewer, child) sees no buttons or fields that write. They keep personal settings, the layout of the dashboard, "Whose money", Ask Bilans and Feedback.
-- Withdrawing access ends all sessions and MCP tokens of that person at once. Their accounts and data stay in the home, and they cannot sign in until the owner gives the access back.
-- A home always has an owner with access: the last one cannot lose the role or the access.
-- The only owner who removes their account names who takes over the home, among people with access.
+| Role | In the app | May |
+|---|---|---|
+| `owner` | Administrator | everything: add, change and remove data, also other adults' accounts and loans seen in full; invite and give roles |
+| `importer` | Import i eksport | look, upload files, undo own uploads, keep a mailbox, download data; own tax settings; hide own purchases and say who sees own accounts |
+| `viewer` | Tylko odczyt | look; downloads nothing |
+| `child` | Tylko odczyt with the switch "Konto dziecka" | look at own accounts, envelopes and jars |
+
+- Administrators change roles, and a home may have several. A new role works from the next click on every device.
+- An administrator changes only what they see: a hidden account does not exist for them, a balance-only one refuses, and who sees an account is still set by its owner. Purchases hidden from them stay hidden; the window before removing an account that others use says there may be some.
+- To change a child's role an administrator types their own password. An adult who was a child sees others' accounts the way their owners set in "New accounts by default"; levels set for the child disappear.
+- Someone who only looks (viewer, child) sees no buttons or fields that write and no download links; an importer sees only those of uploads, downloads and their own privacy. They keep personal settings, the layout of the dashboard, "Whose money", Ask Bilans and Feedback.
+- Withdrawing access ends all sessions and MCP tokens of that person at once. Their accounts and data stay in the home, and they cannot sign in until an administrator gives the access back.
+- A home always has an administrator with access: the last one cannot lose the role or the access.
+- The only administrator who removes their account names who takes over the home, among people with access.
 
 ## Who sees which account
 
 - Only adults see the table. It shows accounts visible to the viewer and everyone's level: full, balance only, hidden.
-- Only the owner of an account changes a level; for a shared one, anyone who may write.
-- An adult who may write only looks at someone else's own account, brokerage account or loan: there are no edit, delete, set balance or undo buttons and no selecting of transactions. Editing someone else's loan opened from an address says that only the person who added it can change it.
+- Only the owner of an account changes a level; for a shared one, an administrator.
 - The owner always sees their account in full and adults see shared ones in full. A child can be shown a balance at most.
 - "New accounts by default" is a personal setting. It covers accounts added from now on and adults who join later. It does not concern a child.
 
 ## Preview of what someone sees
 
-- For the owner of the home only: which accounts the person sees in full, as a balance or not at all, and their envelopes and jars.
-- Accounts the owner does not see do not appear, so the preview does not tell what the person hid from the owner.
+- For administrators only: which accounts the person sees in full, as a balance or not at all, and their envelopes and jars.
+- Accounts the administrator does not see do not appear, so the preview does not tell what the person hid from them.
 
 ## Whose money
 
@@ -50,7 +57,7 @@ The `/household` screen. The rule of access to accounts is in [architecture.md](
 - That person's category rule still sorts a hidden purchase on a shared account but does not count it among the changed ones.
 - The card "Hidden purchases" on `/household` shows your own hidden purchases and the rule "hide new ones in the category …": from whom and for how many days. The rule works at import, when typed by hand and when a category is set, also in bulk or by a split.
 - The rule never hides a purchase from the person who typed, imported or categorized it: they already know it.
-- The app does not know who made a purchase on a shared account. Whoever may change the account may hide a purchase from its owner too, and the owner cannot undo it.
+- The app does not know who made a purchase on a shared account. Whoever may upload to the account may hide a purchase from its owner too, and the owner cannot undo it.
 
 ## Hidden accounts
 

@@ -8,10 +8,11 @@
 export type Login = 'public' | 'session' | 'token';
 
 /**
- * Which roles pass the route guard. `default`: everyone reads (GET), owner and manager change;
- * `everyone`: a personal route every role may use; `owner`: the household owner; `adults`: not a child.
+ * Which roles pass the route guard. `default`: everyone reads (GET), the administrator changes; `importers`: uploads,
+ * downloads and settings of the person, also for the importer; `everyone`: a personal route every role may use;
+ * `owner`: only the administrator, also to read; `adults`: not a child.
  */
-export type RoleRule = 'default' | 'everyone' | 'owner' | 'adults';
+export type RoleRule = 'default' | 'importers' | 'everyone' | 'owner' | 'adults';
 
 /**
  * What the route reaches. `none`: no stored data; `self`: rows of the signed-in person;
@@ -65,6 +66,7 @@ const at = (data: Data, more: Partial<RouteAccess> = {}): RouteAccess => ({
   ...more,
 });
 const personal = (more: Partial<RouteAccess> = {}) => at('self', { roles: 'everyone', ...more });
+const imports = (data: Data, more: Partial<RouteAccess> = {}) => at(data, { roles: 'importers', ...more });
 const open = (): RouteAccess => ({ login: 'public', roles: 'default', data: 'none' });
 
 const YEAR = { year: '2026' };
@@ -98,9 +100,9 @@ export const ROUTES: Record<string, RouteAccess> = {
 
   'GET /api/imports': at('accounts'),
   'GET /api/imports/sources': at('none'),
-  'POST /api/imports/recognise': at('none'),
-  'POST /api/imports/broker': at('accounts'),
-  'DELETE /api/imports/:id': at('accounts', { ids: { id: 'imports' } }),
+  'POST /api/imports/recognise': imports('none'),
+  'POST /api/imports/broker': imports('accounts'),
+  'DELETE /api/imports/:id': imports('accounts', { ids: { id: 'imports' } }),
 
   'GET /api/investments/mix': at('accounts'),
   'PUT /api/investments/plan': at('household'),
@@ -154,16 +156,16 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/bank/categories': at('household'),
   'GET /api/bank/rules': at('household'),
   'DELETE /api/bank/rules/:id': at('household', { ids: { id: 'category_rules' } }),
-  'POST /api/bank/preview': at('accounts'),
-  'POST /api/bank/import': at('accounts'),
-  'PUT /api/bank/transactions/:id/privacy': at('accounts', {
+  'POST /api/bank/preview': imports('accounts'),
+  'POST /api/bank/import': imports('accounts'),
+  'PUT /api/bank/transactions/:id/privacy': imports('accounts', {
     ids: { id: 'bank_tx' },
     body: { hiddenFrom: [], until: null },
   }),
   'GET /api/bank/hidden': at('self'),
   'GET /api/bank/personal': at('self', { query: MONTH }),
   'GET /api/bank/hide-rule': at('self'),
-  'PUT /api/bank/hide-rule': at('self'),
+  'PUT /api/bank/hide-rule': imports('self'),
 
   'GET /api/envelopes': at('household', { query: MONTH }),
   'GET /api/envelopes/proposal': at('household', { query: MONTH }),
@@ -184,7 +186,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/loans/preview': at('none', {
     query: 'amount=1000&firstDue=2024-01-15&months=12&rate=5&kind=equal&name=x',
   }),
-  'POST /api/loans/history': at('none'),
+  'POST /api/loans/history': imports('none'),
   'GET /api/loans/:id/preview': at('accounts', {
     ids: { id: 'loans' },
     query: 'amount=1000&firstDue=2024-01-15&months=12&rate=5&kind=equal&name=x',
@@ -194,7 +196,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/loans/:id': at('accounts', { ids: { id: 'loans' } }),
   'GET /api/loans/:id/removal': at('accounts', { ids: { id: 'loans' } }),
   'POST /api/loans/:id/restore': at('accounts', { ids: { id: 'loans' } }),
-  'PUT /api/loans/:id/history': at('accounts', { ids: { id: 'loans' }, body: { installments: [] } }),
+  'PUT /api/loans/:id/history': imports('accounts', { ids: { id: 'loans' }, body: { installments: [] } }),
   'POST /api/loans/:id/events': at('accounts', {
     ids: { id: 'loans' },
     body: { type: 'rate', date: '2024-06-01', rate: 6 },
@@ -210,7 +212,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/loans/:id/payments/:txId': at('accounts', { ids: { id: 'loans', txId: 'bank_tx' } }),
 
   'GET /api/reports/:year': at('accounts', { values: YEAR }),
-  'GET /api/reports/:year/csv': at('accounts', { values: YEAR, query: 'tab=rok' }),
+  'GET /api/reports/:year/csv': imports('accounts', { values: YEAR, query: 'tab=rok' }),
 
   'GET /api/savings': at('household'),
   'PUT /api/savings': at('household'),
@@ -227,17 +229,17 @@ export const ROUTES: Record<string, RouteAccess> = {
     body: { amount: 10, date: '2026-12-01' },
   }),
 
-  'GET /api/account/export': at('self'),
+  'GET /api/account/export': imports('self'),
   'GET /api/dashboard': at('accounts'),
 
   'GET /api/tax/years': at('self'),
   'GET /api/tax/pit38/:year': at('self', { values: YEAR }),
-  'GET /api/tax/pit38/:year/csv': at('self', { values: YEAR }),
-  'PUT /api/tax/pit38/:year/pit8c': at('self', { values: YEAR }),
-  'PUT /api/tax/losses/:year': at('self', { values: { year: '2024' } }),
-  'DELETE /api/tax/losses/:year': at('self', { values: { year: '2024' } }),
+  'GET /api/tax/pit38/:year/csv': imports('self', { values: YEAR }),
+  'PUT /api/tax/pit38/:year/pit8c': imports('self', { values: YEAR }),
+  'PUT /api/tax/losses/:year': imports('self', { values: { year: '2024' } }),
+  'DELETE /api/tax/losses/:year': imports('self', { values: { year: '2024' } }),
   'GET /api/tax/relief/:year': at('accounts', { values: YEAR }),
-  'PUT /api/tax/relief/:year/settings': at('household', { values: YEAR }),
+  'PUT /api/tax/relief/:year/settings': imports('household', { values: YEAR }),
   'PUT /api/tax/relief/:year/accounts/:id': at('accounts', {
     values: YEAR,
     ids: { id: 'broker_accounts' },
@@ -266,15 +268,15 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/bills/:id': at('household', { ids: { id: 'bills' } }),
 
   'GET /api/mail': at('self'),
-  'POST /api/mail/test': at('self'),
-  'PUT /api/mail/mailbox': at('self'),
-  'DELETE /api/mail/mailbox': at('self'),
-  'POST /api/mail/check': at('self'),
+  'POST /api/mail/test': imports('self'),
+  'PUT /api/mail/mailbox': imports('self'),
+  'DELETE /api/mail/mailbox': imports('self'),
+  'POST /api/mail/check': imports('self'),
   'GET /api/mail/messages': at('self'),
   'GET /api/mail/passwords': at('self'),
-  'POST /api/mail/passwords': at('self'),
-  'PATCH /api/mail/passwords/:id': at('self', { ids: { id: 'pdf_passwords' }, body: { label: 'Bank' } }),
-  'DELETE /api/mail/passwords/:id': at('self', { ids: { id: 'pdf_passwords' } }),
+  'POST /api/mail/passwords': imports('self'),
+  'PATCH /api/mail/passwords/:id': imports('self', { ids: { id: 'pdf_passwords' }, body: { label: 'Bank' } }),
+  'DELETE /api/mail/passwords/:id': imports('self', { ids: { id: 'pdf_passwords' } }),
 
   'GET /api/businesses': at('accounts'),
   'POST /api/businesses': at('accounts'),
@@ -294,18 +296,17 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/layout/dashboard': personal(),
 
   'GET /api/household': at('household'),
-  'POST /api/household/invites': at('household', { roles: 'owner' }),
-  'DELETE /api/household/invites/:id': at('household', { roles: 'owner', ids: { id: 'invites' } }),
+  'POST /api/household/invites': at('household'),
+  'DELETE /api/household/invites/:id': at('household', { ids: { id: 'invites' } }),
   'PATCH /api/household/members/:id': at('household', {
-    roles: 'owner',
     ids: { id: 'users' },
     body: { role: 'viewer' },
   }),
-  'POST /api/household/members/:id/revoke': at('household', { roles: 'owner', ids: { id: 'users' } }),
-  'POST /api/household/members/:id/restore': at('household', { roles: 'owner', ids: { id: 'users' } }),
+  'POST /api/household/members/:id/revoke': at('household', { ids: { id: 'users' } }),
+  'POST /api/household/members/:id/restore': at('household', { ids: { id: 'users' } }),
   'GET /api/household/members/:id/preview': at('household', { roles: 'owner', ids: { id: 'users' } }),
   'GET /api/household/visibility': at('household', { roles: 'adults' }),
-  'PUT /api/household/visibility': at('household'),
+  'PUT /api/household/visibility': imports('household'),
   'PUT /api/household/default': personal(),
   'PUT /api/household/whose': personal(),
 

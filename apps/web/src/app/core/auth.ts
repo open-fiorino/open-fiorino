@@ -6,10 +6,11 @@ import { Api } from './api';
 import { Features } from './features';
 import { Reminders } from './reminders';
 
-export type Role = 'owner' | 'manager' | 'viewer' | 'child';
+/** `owner` is the administrator of the home. */
+export type Role = 'owner' | 'importer' | 'viewer' | 'child';
 
-/** Roles that may add and change household data, as on the server; the others only look. */
-export const WRITERS: readonly Role[] = ['owner', 'manager'];
+/** Roles that upload files, download data and decide on the privacy of what is theirs, as on the server. */
+export const IMPORTERS: readonly Role[] = ['owner', 'importer'];
 
 export interface User {
   id: number;
@@ -30,7 +31,9 @@ export class Auth {
   private readonly reminders = inject(Reminders);
   readonly user = signal<User | null>(null);
   /** Whether the person may add and change household data; screens hide every write action otherwise. */
-  readonly canWrite = computed(() => WRITERS.includes(this.user()?.role ?? 'viewer'));
+  readonly canWrite = computed(() => this.user()?.role === 'owner');
+  /** Whether the person may upload files and download data. */
+  readonly canImport = computed(() => IMPORTERS.includes(this.user()?.role ?? 'viewer'));
   /** Children see neither the visibility table nor other adults' settings. */
   readonly adult = computed(() => (this.user()?.role ?? 'child') !== 'child');
   private checked?: Promise<User | null>;

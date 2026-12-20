@@ -1,9 +1,11 @@
 <div class="stack">
   <ui-page-header [heading]="'shell.taxes' | transloco" [lead]="'tax.pit38Lead' | transloco">
     @if (d()?.complete) {
-      <a class="no-print" uiButton="secondary" [href]="'/api/tax/pit38/' + year() + '/csv'" download
-        ><ui-icon name="import" />{{ 'tax.downloadCsv' | transloco }}</a
-      >
+      @if (canImport()) {
+        <a class="no-print" uiButton="secondary" [href]="'/api/tax/pit38/' + year() + '/csv'" download
+          ><ui-icon name="import" />{{ 'tax.downloadCsv' | transloco }}</a
+        >
+      }
       <button class="no-print" uiButton="secondary" type="button" (click)="print()">
         <ui-icon name="file" />{{ 'tax.print' | transloco }}
       </button>
@@ -28,7 +30,7 @@
       <ui-notice kind="warning">
         <p>
           <strong>{{ 'tax.cannotCount' | transloco: { year: d.year } }}</strong>
-          {{ canWrite() ? ('tax.fillIn' | transloco) : ('tax.willShowAfter' | transloco) }}
+          {{ canImport() ? ('tax.fillIn' | transloco) : ('tax.willShowAfter' | transloco) }}
         </p>
         <ul class="missing">
           @for (m of d.missing; track $index) {
@@ -40,7 +42,7 @@
             </li>
           }
         </ul>
-        @if (canWrite()) {
+        @if (canImport()) {
           <a uiButton="link" routerLink="/import" class="no-print">{{ 'tax.uploadHistory' | transloco }}</a>
         }
       </ui-notice>

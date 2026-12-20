@@ -120,7 +120,7 @@ test('a member without access to the account does not download the names of its 
   const [a, b] = await people(browser, 2);
   await importFile(a.request, bossa(PRIVATE_NAME, 'PLPKN0000018'));
   const me = await json(a.request, 'auth/me');
-  const id = await joinHousehold(b, me.householdId, 'manager');
+  const id = await joinHousehold(b, me.householdId, 'importer');
   const [account] = await sql<{ id: number }>('SELECT id FROM broker_accounts WHERE household_id = $1', [
     me.householdId,
   ]);

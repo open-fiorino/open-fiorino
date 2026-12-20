@@ -263,7 +263,7 @@ test('undo keeps a change another person made after the plan was set', async ({ 
   await start(ola);
   const { householdId } = await (await ola.request.get('/api/auth/me')).json();
   await signUp(jan);
-  await joinHousehold(jan, householdId, 'manager');
+  await joinHousehold(jan, householdId, 'owner');
 
   const dec = await month(ola);
   const plans = dec.envelopes.map((e) => ({ id: e.id, plan: e.plan }));

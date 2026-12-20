@@ -14,7 +14,7 @@ import type { Request } from 'express';
 import type { z } from 'zod';
 import { CurrentUser, sessionToken } from '../auth/auth.guard.js';
 import { AuthService, type User } from '../auth/auth.service.js';
-import { ADULTS, EVERYONE, Roles } from '../common/access.js';
+import { ADULTS, EVERYONE, IMPORTERS, Roles, WRITERS } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
 import {
   Defaults,
@@ -38,20 +38,17 @@ export class HouseholdController {
   }
 
   @Post('invites')
-  @Roles('owner')
   invite(@CurrentUser() user: User, @ValidBody(NewInvite) b: NewInvite) {
     return this.household.invite(user, b);
   }
 
   @Delete('invites/:id')
-  @Roles('owner')
   @HttpCode(204)
   revokeInvite(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.household.revokeInvite(user, id);
   }
 
   @Patch('members/:id')
-  @Roles('owner')
   @HttpCode(204)
   setRole(
     @CurrentUser() user: User,
@@ -62,21 +59,19 @@ export class HouseholdController {
   }
 
   @Post('members/:id/revoke')
-  @Roles('owner')
   @HttpCode(204)
   revoke(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.household.revoke(user, id);
   }
 
   @Post('members/:id/restore')
-  @Roles('owner')
   @HttpCode(204)
   restore(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.household.restore(user, id);
   }
 
   @Get('members/:id/preview')
-  @Roles('owner')
+  @Roles(...WRITERS)
   preview(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.household.preview(user, id);
   }
@@ -88,6 +83,7 @@ export class HouseholdController {
   }
 
   @Put('visibility')
+  @Roles(...IMPORTERS)
   @HttpCode(204)
   setVisibility(@CurrentUser() user: User, @ValidBody(Visibility) b: Visibility) {
     return this.household.setVisibility(user, b);

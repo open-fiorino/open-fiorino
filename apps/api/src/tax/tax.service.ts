@@ -1,7 +1,7 @@
 import { REDEMPTION } from '../investments/investments.service.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { Access, type Member, Writes } from '../common/access.js';
+import { Access, type Member, Imports } from '../common/access.js';
 import { csv, plMoney, plNum } from '../common/csv.js';
 import { DAY_MS, thisYear } from '../common/dates.js';
 import { round2 } from '../common/money.js';
@@ -190,7 +190,7 @@ export class TaxService {
     return csv(lines);
   }
 
-  @Writes()
+  @Imports()
   async savePit8c(m: Member, year: number, b: Pit8c) {
     checkYear(year);
     await this.db.query(
@@ -200,7 +200,7 @@ export class TaxService {
     );
   }
 
-  @Writes()
+  @Imports()
   async saveLoss(m: Member, year: number, b: LossInput) {
     checkYear(year);
     await this.db.query(
@@ -210,7 +210,7 @@ export class TaxService {
     );
   }
 
-  @Writes()
+  @Imports()
   async removeLoss(m: Member, year: number) {
     const rows = await this.db.query(
       'DELETE FROM tax_losses WHERE user_id = $1 AND year = $2 RETURNING year',

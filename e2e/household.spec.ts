@@ -19,7 +19,7 @@ import {
 } from './helpers';
 
 /**
- * One household: Ola owns it, Jan co-manages, Ewa only looks, Kuba is a child. Ola's accounts are
+ * One household: Ola and Ela run it, Jan imports and exports, Ewa only looks, Kuba is a child. Ola's accounts are
  * open to the others in full, by balance only, or hidden; one bank account is shared; Jan has his own.
  * Tomek lives in another household. Every person and every account is checked on every route.
  */
@@ -47,7 +47,8 @@ interface Account {
 }
 
 const LEVELS: Level[] = ['full', 'balance', 'hidden'];
-const WRITERS: Role[] = ['owner', 'manager'];
+const WRITERS: Role[] = ['owner'];
+const IMPORTERS: Role[] = ['owner', 'importer'];
 
 let people: Person[] = [];
 let accounts: Account[] = [];
@@ -73,13 +74,16 @@ function seen(p: Person, a: Account): Level {
   return a.owner === null ? 'full' : (a.level ?? 'full');
 }
 
-const writes = (p: Person, a: Account) =>
-  p.householdId === people[0].householdId &&
-  WRITERS.includes(p.role) &&
-  (a.owner === null || a.owner === p.id);
+/** An administrator changes every account they see in full, also of another adult. */
+const writes = (p: Person, a: Account) => WRITERS.includes(p.role) && seen(p, a) === 'full';
+/** An importer uploads to own and shared accounts, and takes back only own uploads. */
+const uploads = (p: Person, a: Account) =>
+  writes(p, a) || (p.role === 'importer' && (a.owner === null || a.owner === p.id));
 
 /** What a refused change of the account answers: the role first, then a hidden account stays unknown. */
 const refused = (p: Person, a: Account) => (WRITERS.includes(p.role) && seen(p, a) === 'hidden' ? 404 : 403);
+const refusedUpload = (p: Person, a: Account) =>
+  IMPORTERS.includes(p.role) && seen(p, a) === 'hidden' ? 404 : 403;
 /** Rows of an account are only seen in full, so a balance-only account answers like a missing row. */
 const refusedRow = (p: Person, a: Account) =>
   !WRITERS.includes(p.role) ? 403 : seen(p, a) === 'full' ? 403 : 404;
@@ -89,13 +93,15 @@ test.beforeAll(async ({ browser }) => {
   const h = ola.householdId;
   people = [
     ola,
-    await person(browser, 'Jan', 'manager', h),
+    // An administrator until his own accounts are there.
+    await person(browser, 'Jan', 'owner', h),
+    await person(browser, 'Ela', 'owner', h),
     await person(browser, 'Ewa', 'viewer', h),
     await person(browser, 'Kuba', 'child', h),
     await person(browser, 'Tomek', 'owner'),
   ];
-  const [, jan, ewa, kuba] = people;
-  const others = [jan, ewa, kuba];
+  const [, jan, ela, ewa, kuba] = people;
+  const others = [jan, ela, ewa, kuba];
   const o = ola.page.request;
   accounts = [];
 
@@ -207,6 +213,8 @@ test.beforeAll(async ({ browser }) => {
     spent: 16,
     balance: 1600,
   });
+  await sql("UPDATE users SET role = 'importer' WHERE id = $1", [jan.id]);
+  jan.role = 'importer';
   expect(ewa.id).toBeGreaterThan(0);
   expect(kuba.id).toBeGreaterThan(0);
 });
@@ -263,13 +271,13 @@ test('bank accounts and transactions follow the role and the level', async () =>
       const into = await r.post('/api/bank/preview', {
         multipart: { file: mbankFile([['2026-12-02', 'X', '', -1]]), accountId: String(a.id) },
       });
-      expect(into.status(), at).toBe(writes(p, a) ? 201 : refused(p, a));
+      expect(into.status(), at).toBe(uploads(p, a) ? 201 : refusedUpload(p, a));
     }
   }
 });
 
 test('the search finds only what each person sees', async () => {
-  const [ola, , , kuba] = people;
+  const [ola, , , , kuba] = people;
   for (const userId of [null, kuba.id])
     await ola.page.request.post('/api/envelopes', {
       data: {
@@ -342,7 +350,9 @@ test('brokerage accounts show only their value below the full level', async () =
       }
       if (!writes(p, a)) {
         expect((await r.delete(`/api/investments/operations/${a.row}`)).status(), at).toBe(refusedRow(p, a));
-        expect((await r.delete(`/api/imports/${a.importId}`)).status(), at).toBe(refusedRow(p, a));
+        // An importer gets past the role, but takes back only own uploads.
+        const undo = p.role === 'importer' && level !== 'full' ? 404 : refusedRow(p, a);
+        expect((await r.delete(`/api/imports/${a.importId}`)).status(), at).toBe(undo);
       }
     }
     const instrument =
@@ -350,7 +360,7 @@ test('brokerage accounts show only their value below the full level', async () =
     const symbol = await r.patch(`/api/investments/instruments/${instrument}`, {
       data: { yahooSymbol: null },
     });
-    expect(symbol.status(), p.name).toBe(p === people[0] ? 204 : WRITERS.includes(p.role) ? 404 : 403);
+    expect(symbol.status(), p.name).toBe(!WRITERS.includes(p.role) ? 403 : p.name === 'Tomek' ? 404 : 204);
   }
 });
 
@@ -462,7 +472,7 @@ test('envelopes, categories and rules belong to the household; spending counts w
 });
 
 test('regular payments follow the account they are paid from', async () => {
-  const [ola, jan] = people;
+  const [ola] = people;
   const bill = (name: string, accountId: number | null) => ({
     name,
     amount: 10,
@@ -472,8 +482,7 @@ test('regular payments follow the account they are paid from', async () => {
   });
   const made: { name: string; account: Account | null; id: number }[] = [];
   for (const a of accounts.filter((x) => x.kind === 'bank')) {
-    const owner = a.owner === jan.id ? jan : ola;
-    const r = await owner.page.request.post('/api/bills', { data: bill(`Płatność ${a.label}`, a.id) });
+    const r = await ola.page.request.post('/api/bills', { data: bill(`Płatność ${a.label}`, a.id) });
     expect(r.status(), a.label).toBe(201);
     made.push({ name: `Płatność ${a.label}`, account: a, id: (await r.json()).id });
   }
@@ -505,10 +514,10 @@ test('regular payments follow the account they are paid from', async () => {
 });
 
 test('payment reminders follow the account they are paid from', async () => {
-  const [ola, jan] = people;
+  const [ola] = people;
   const made: { name: string; account: Account }[] = [];
   for (const a of accounts.filter((x) => x.kind === 'bank')) {
-    const owner = a.owner === jan.id ? jan : ola;
+    const owner = ola;
     const name = `Przypomnij ${a.label}`;
     const r = await owner.page.request.post('/api/bills', {
       data: { name, amount: 10, cycle: 'monthly', anchor: '2027-01-10', accountId: a.id },
@@ -545,7 +554,10 @@ test('the dashboard and the data download show what the person sees', async () =
       expect(ids.includes(`${a.kind}:${a.id}`), `${p.name} / ${a.label}`).toBe(seen(p, a) !== 'hidden');
     }
 
-    const data = (await (await r.get('/api/account/export')).json()).tables;
+    const download = await r.get('/api/account/export');
+    expect(download.status(), p.name).toBe(IMPORTERS.includes(p.role) ? 200 : 403);
+    if (!download.ok()) continue;
+    const data = (await download.json()).tables;
     for (const [kind, table] of [
       ['bank', 'bank_accounts'],
       ['broker', 'broker_accounts'],
@@ -655,7 +667,7 @@ test('leaving a household keeps shared data for the others and hands over the ho
   browser,
 }) => {
   const ola = await person(browser, 'Ola', 'owner');
-  const jan = await person(browser, 'Jan', 'manager', ola.householdId);
+  const jan = await person(browser, 'Jan', 'importer', ola.householdId);
   const o = ola.page.request;
   const own = await (
     await uploadBank(
@@ -710,11 +722,22 @@ test('leaving a household keeps shared data for the others and hands over the ho
   await jan.page.close();
 });
 
-test('a brokerage file without a number goes to the account of the person who sends it', async ({
+test('files and entries that name no account go to the account of the person who sends them', async ({
   browser,
 }) => {
   const ola = await person(browser, 'Ola', 'owner');
-  const jan = await person(browser, 'Jan', 'manager', ola.householdId);
+  const jan = await person(browser, 'Jan', 'importer', ola.householdId);
+  // Another administrator may change Ola's accounts, but nothing lands there by a guess.
+  const ela = await person(browser, 'Ela', 'owner', ola.householdId);
+  const cash = async (p: Person) => {
+    const data = { date: '2026-12-01', amount: -3, description: 'Bułki' };
+    const r = await p.page.request.post('/api/bank/transactions', { data });
+    const [row] = await sql<{ account_id: string }>('SELECT account_id FROM bank_tx WHERE id = $1', [
+      (await r.json()).id,
+    ]);
+    return row.account_id;
+  };
+  expect(await cash(ola)).not.toBe(await cash(ela));
   const file = () => xtbFile([['Deposit', null, '2024-01-02T10:00:00', 100, 'Wpłata']], '');
   const mine = await (await upload(ola.page.request, file())).json();
   await sql(`UPDATE broker_accounts SET number = 'plik-regular' WHERE id = $1`, [mine.accountId]);
@@ -723,6 +746,9 @@ test('a brokerage file without a number goes to the account of the person who se
   const again = await upload(ola.page.request, file());
   expect(again.status()).toBe(201);
   expect((await again.json()).accountId).toBe(mine.accountId);
+  const hers = await upload(ela.page.request, file());
+  expect(hers.status()).toBe(201);
+  expect((await hers.json()).accountId).not.toBe(mine.accountId);
 
   const his = await upload(jan.page.request, file());
   expect(his.status()).toBe(201);
@@ -730,7 +756,9 @@ test('a brokerage file without a number goes to the account of the person who se
   expect(hisAccount).not.toBe(mine.accountId);
   expect((await upload(jan.page.request, file())).status()).toBe(201);
   const portfolio = await (await jan.page.request.get('/api/investments/portfolio')).json();
-  expect(portfolio.accounts.map((a: { id: number }) => a.id)).toEqual([hisAccount]);
+  expect(portfolio.accounts.map((a: { id: number }) => a.id)).toContain(hisAccount);
+  expect(portfolio.accounts.map((a: { id: number }) => a.id)).not.toContain(mine.accountId);
+  await ela.page.close();
   await ola.page.close();
   await jan.page.close();
 });
@@ -738,7 +766,7 @@ test('a brokerage file without a number goes to the account of the person who se
 test('a tax return counts only the brokerage accounts the person owns alone', async ({ browser }) => {
   const ola = await person(browser, 'Ola', 'owner');
   const others = [
-    await person(browser, 'Jan', 'manager', ola.householdId),
+    await person(browser, 'Jan', 'importer', ola.householdId),
     await person(browser, 'Ewa', 'viewer', ola.householdId),
     await person(browser, 'Kuba', 'child', ola.householdId),
   ];
@@ -767,9 +795,9 @@ test('a tax return counts only the brokerage accounts the person owns alone', as
     expect(theirs.sales, p.name).toEqual([]);
     expect(theirs.manualLosses, p.name).toEqual([]);
     expect((await r.get('/api/tax/years')).status(), p.name).toBe(200);
-    expect((await put(p)).status(), p.name).toBe(WRITERS.includes(p.role) ? 204 : 403);
+    expect((await put(p)).status(), p.name).toBe(IMPORTERS.includes(p.role) ? 204 : 403);
     expect((await r.delete('/api/tax/losses/2024')).status(), p.name).toBe(
-      WRITERS.includes(p.role) ? 204 : 403,
+      IMPORTERS.includes(p.role) ? 204 : 403,
     );
   }
   expect((await (await ola.page.request.get('/api/tax/pit38/2026')).json()).manualLosses).toHaveLength(1);

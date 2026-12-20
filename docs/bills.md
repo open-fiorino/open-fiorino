@@ -34,7 +34,7 @@ The `/bills` screen: what leaves the accounts in the next 30 days, and when. Cod
 
 ## Who sees what
 
-A payment with an account is seen by whoever sees the account in full; without one, by the whole home. The owner or a manager adds and removes it.
+A payment with an account is seen by whoever sees the account in full; without one, by the whole home except a child. An administrator adds and removes it.
 
 ## Balance forecast
 

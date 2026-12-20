@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { IMPORTERS, Roles } from '../common/access.js';
 import { ValidQuery } from '../common/zod.js';
 import { CsvQuery, ReportQuery, ReportsService } from './reports.service.js';
 
@@ -22,6 +23,7 @@ export class ReportsController {
   }
 
   @Get(':year/csv')
+  @Roles(...IMPORTERS)
   @Header('Content-Type', 'text/csv; charset=utf-8')
   csv(
     @CurrentUser() user: User,

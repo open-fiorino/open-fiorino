@@ -4,7 +4,7 @@ import { asSeen, bindParams, blankHidden, exportPlan, type Link } from './plan.j
 
 const link = (table: string, column: string, parent: string): Link => ({ table, column, parent, key: 'id' });
 
-const adult: Member = { id: 1, householdId: 2, role: 'manager' };
+const adult: Member = { id: 1, householdId: 2, role: 'importer' };
 
 describe('exportPlan', () => {
   it('starts from the person, the household and the accounts seen in full, without sessions', () => {

@@ -1,9 +1,11 @@
 <div class="stack">
   <ui-page-header [heading]="'transactions.heading' | transloco" [lead]="'transactions.lead' | transloco">
-    @if (canWrite()) {
+    @if (canImport()) {
       <a uiButton="secondary" routerLink="/import" [queryParams]="{ from: 'bank' }"
         ><ui-icon name="import" />{{ 'common.uploadStatement' | transloco }}</a
       >
+    }
+    @if (canWrite()) {
       <button uiButton type="button" (click)="adding.set(true)">
         <ui-icon name="plus" />{{ 'transactions.add' | transloco }}
       </button>
@@ -291,7 +293,7 @@
         <ui-pagination [(page)]="page" [total]="r.total" [pageSize]="size" />
       } @else {
         @if (blank()) {
-          @if (canWrite()) {
+          @if (canImport()) {
             <ui-empty
               icon="receipt"
               [heading]="'transactions.empty' | transloco"
@@ -300,9 +302,11 @@
               <a uiButton routerLink="/import" [queryParams]="{ from: 'bank' }">{{
                 'common.uploadStatement' | transloco
               }}</a>
-              <button uiButton="secondary" type="button" (click)="adding.set(true)">
-                {{ 'transactions.addCash' | transloco }}
-              </button>
+              @if (canWrite()) {
+                <button uiButton="secondary" type="button" (click)="adding.set(true)">
+                  {{ 'transactions.addCash' | transloco }}
+                </button>
+              }
             </ui-empty>
           } @else {
             <ui-empty small icon="receipt" [heading]="'transactions.none' | transloco" />
@@ -324,7 +328,7 @@
         <ui-details [label]="'transactions.whatIsThis' | transloco">
           <p class="meta">
             {{ 'transactions.personalExplained' | transloco }}
-            @if (canWrite()) {
+            @if (canImport()) {
               {{ 'transactions.hideYourOwn' | transloco }}
             }
           </p>

@@ -58,8 +58,9 @@ export interface Loan {
   payerName: string | null;
   accountName: string | null;
   envelopeName: string | null;
-  /** The member may change the loan: shared, or their own. */
   canChange: boolean;
+  /** The member may add the bank's history: the loan is shared or their own. */
+  canUpload: boolean;
 }
 
 /** People, accounts and envelopes the loan form offers. */
@@ -105,6 +106,7 @@ interface LoanGlance {
   payment: number;
   dueDate: string | null;
   canChange: boolean;
+  canUpload: boolean;
 }
 export type LoanSummary =
   | (LoanGlance & { level: 'balance' })

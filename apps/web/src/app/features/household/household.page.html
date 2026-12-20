@@ -40,6 +40,9 @@
                 <ui-pill kind="warn">{{ 'household.noAccess' | transloco }}</ui-pill>
               } @else {
                 <ui-pill>{{ roleNames[p.role] }}</ui-pill>
+                @if (p.role === 'child') {
+                  <ui-pill>{{ 'household.childAccount' | transloco }}</ui-pill>
+                }
               }
               <dl>
                 @if (adult()) {
@@ -57,12 +60,22 @@
                     uiInput
                     [attr.aria-label]="'household.roleOf' | transloco: { name: p.name }"
                     #role
-                    (change)="setRole(p, role)"
+                    (change)="pickRole(p, role)"
                   >
                     @for (r of roles; track r.value) {
-                      <option [value]="r.value" [selected]="r.value === p.role">{{ r.label }}</option>
+                      <option [value]="r.value" [selected]="r.value === shownRole(p)">{{ r.label }}</option>
                     }
                   </select>
+                  @if (shownRole(p) === 'viewer' && !p.you) {
+                    <ui-check
+                      [label]="'household.childAccount' | transloco"
+                      [checked]="p.role === 'child'"
+                      #kid
+                      (checkedChange)="
+                        setRole(p, $event ? 'child' : 'viewer', kid.checked.set.bind(kid.checked, !$event))
+                      "
+                    />
+                  }
                 }
                 @if (!p.you) {
                   @if (!p.disabled) {
@@ -104,7 +117,7 @@
                 ><strong>{{ i.email }}</strong
                 ><span class="meta">{{
                   'household.inviteLine'
-                    | transloco: { roleNames: roleNames[i.role], expiresAt: (i.expiresAt | day) }
+                    | transloco: { roleNames: inviteRole(i.role), expiresAt: (i.expiresAt | day) }
                 }}</span></span
               >
               <button uiButton="secondary" [small]="true" type="button" (click)="cancelInvite(i.id)">

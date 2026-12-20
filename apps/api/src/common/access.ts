@@ -2,14 +2,20 @@ import { ForbiddenException, Injectable, NotFoundException, SetMetadata } from '
 import { Db } from '../db/db.service.js';
 import { problem, tr } from '../i18n/texts.js';
 
-export const ROLES = ['owner', 'manager', 'viewer', 'child'] as const;
+/** `owner` is the administrator of the home, `importer` uploads and downloads, the others only look. */
+export const ROLES = ['owner', 'importer', 'viewer', 'child'] as const;
 export type Role = (typeof ROLES)[number];
 export type Level = 'full' | 'balance' | 'hidden';
 export type Account = 'bank' | 'broker' | 'loan';
 /** A business is seen through its bank account; without one, like an account of its owner. */
 export type Kind = Account | 'business';
-/** What a request needs of an account: its balance, everything in it, or the right to change it. */
-export type Need = 'balance' | 'full' | 'write';
+/**
+ * What a request needs of an account: its balance, everything in it, the right to change it, to upload files to it
+ * (and hide own purchases on it), or to say who sees it.
+ */
+export type Need = 'balance' | 'full' | 'write' | 'upload' | 'share';
+/** Needs that change something: they cover every account, not only those of "whose money". */
+const CHANGES: readonly Need[] = ['write', 'upload', 'share'];
 
 /** The signed-in person as far as access goes. */
 export interface Member {
@@ -28,10 +34,12 @@ export function picked(whose: Whose | undefined, owner: number | null): boolean 
   return whose === 'shared' ? owner === null : owner === whose;
 }
 
-/** Roles that may add and change data; the others only look. */
-export const WRITERS: readonly Role[] = ['owner', 'manager'];
+/** Roles that may add, change and remove data by hand. */
+export const WRITERS: readonly Role[] = ['owner'];
+/** Roles that upload files, download data and decide on the privacy of what is theirs. */
+export const IMPORTERS: readonly Role[] = ['owner', 'importer'];
 
-/** Roles allowed on a route. Without it: everyone may read (GET), only `WRITERS` may write. */
+/** Roles allowed on a route. Without it: everyone may read (GET), only `WRITERS` may change. */
 export const Roles = (...roles: Role[]) => SetMetadata('roles', roles);
 export const EVERYONE = ROLES;
 
@@ -43,37 +51,44 @@ export function mayWrite(m: Member): boolean {
   return WRITERS.includes(m.role);
 }
 
-/** The role someone acts with when they may only look, e.g. through a read-only token. */
-export function lookOnly(role: Role): Role {
-  return WRITERS.includes(role) ? 'viewer' : role;
+export function mayImport(m: Member): boolean {
+  return IMPORTERS.includes(m.role);
 }
 
-const LOOK_ONLY = tr('common.viewerOnly');
-const OWNER_ONLY = tr('common.ownerOnly');
+/** The role someone acts with when they may only look, e.g. through a read-only token. */
+export function lookOnly(role: Role): Role {
+  return IMPORTERS.includes(role) ? 'viewer' : role;
+}
+
+/** Why a role that may not change data was refused. */
+export const refusal = (role: Role): string =>
+  role === 'importer' ? tr('common.importerOnly') : tr('common.viewerOnly');
 
 /** Roles that are not children: they get the visibility table and other adults' settings. */
-export const ADULTS: readonly Role[] = ['owner', 'manager', 'viewer'];
+export const ADULTS: readonly Role[] = ['owner', 'importer', 'viewer'];
 
 export function requireAdult(m: Member): void {
   if (!ADULTS.includes(m.role)) throw new ForbiddenException(problem('common.adultsOnly'));
 }
 
 /**
- * A service method that changes household data, whoever calls it: a route, an MCP tool or the chat.
- * Its first argument is the member; one who only looks gets 403. `roles` narrows it, e.g. to `owner`.
+ * A service method that changes data, whoever calls it: a route, an MCP tool or the chat.
+ * Its first argument is the member; one whose role is not in `roles` gets 403.
  */
-export function Writes(...roles: Role[]): MethodDecorator {
-  return (_target, _key, descriptor: PropertyDescriptor) => {
+const Only =
+  (roles: readonly Role[]): MethodDecorator =>
+  (_target, _key, descriptor: PropertyDescriptor) => {
     const run = descriptor.value as (m: Member, ...rest: unknown[]) => unknown;
     descriptor.value = function (this: unknown, m: Member, ...rest: unknown[]) {
-      if (roles.length > 0 && !roles.includes(m.role)) {
-        return Promise.reject(new ForbiddenException(OWNER_ONLY));
-      }
-      if (!mayWrite(m)) return Promise.reject(new ForbiddenException(LOOK_ONLY));
+      if (!roles.includes(m.role)) return Promise.reject(new ForbiddenException(refusal(m.role)));
       return run.call(this, m, ...rest);
     };
   };
-}
+
+/** Changes by hand: only the administrator. */
+export const Writes = () => Only(WRITERS);
+/** Uploads, the own mailbox, and the privacy and tax settings of the person: also the importer. */
+export const Imports = () => Only(IMPORTERS);
 
 /**
  * Level of one account for a member; SQL `bank_account_seen` mirrors it. `owner` null: shared. `chosen`: the level set for this person.
@@ -86,9 +101,19 @@ export function levelOf(m: Member, owner: number | null, chosen: Level | null): 
   return chosen ?? 'full';
 }
 
-/** Only the owner changes an own account; shared ones every writer of the household. */
-export function canChange(m: Member, owner: number | null): boolean {
-  return mayWrite(m) && (owner === null || owner === m.id);
+/** The administrator changes every account they see in full, also of another person. */
+export function canChange(m: Member, level: Level): boolean {
+  return mayWrite(m) && level === 'full';
+}
+
+/** Files go to own and shared accounts; the administrator's to every account they may change. */
+export function canUpload(m: Member, owner: number | null, level: Level): boolean {
+  return canChange(m, level) || (mayImport(m) && (owner === null || owner === m.id));
+}
+
+/** Who sees an account is set only by its owner, of a shared one by an administrator. */
+export function canShare(m: Member, owner: number | null): boolean {
+  return owner === null ? mayWrite(m) : owner === m.id && mayImport(m);
 }
 
 const TABLE: Record<Account, string> = { bank: 'bank_accounts', broker: 'broker_accounts', loan: 'loans' };
@@ -122,7 +147,10 @@ export interface BusinessRow {
 export class Scope {
   private readonly levels = new Map<
     string,
-    { level: Level; write: boolean; own: boolean; picked: boolean }
+    { level: Level; own: boolean; shared: boolean; picked: boolean } & Record<
+      'write' | 'upload' | 'share',
+      boolean
+    >
   >();
 
   /** Bank accounts of a business, wherever they are seen: outside the household budget for everyone. */
@@ -138,8 +166,11 @@ export class Scope {
       if (level !== 'hidden') {
         this.levels.set(`${r.kind}:${r.id}`, {
           level,
-          write: canChange(member, r.owner),
+          write: canChange(member, level),
+          upload: canUpload(member, r.owner, level),
+          share: canShare(member, r.owner),
           own: r.owner === member.id,
+          shared: r.owner === null,
           picked: picked(member.whose, r.owner),
         });
       }
@@ -151,8 +182,11 @@ export class Scope {
       if (level === 'hidden') continue;
       this.levels.set(`business:${b.id}`, {
         level,
-        write: canChange(member, b.owner) && (b.accountId === null || !!account?.write),
+        write: canChange(member, level),
+        upload: false,
+        share: false,
         own: b.owner === member.id,
+        shared: false,
         picked: account?.picked ?? picked(member.whose, b.owner),
       });
     }
@@ -172,11 +206,10 @@ export class Scope {
 
   /** The same access with only the accounts the member may change, e.g. for what they are asked to fix. */
   get changeable(): Scope {
-    const m = this.member;
     return new Scope(
-      m,
-      this.rows.filter((r) => canChange(m, r.owner)),
-      this.businesses.filter((b) => canChange(m, b.owner)),
+      this.member,
+      this.rows.filter((r) => this.levels.get(`${r.kind}:${r.id}`)?.write),
+      this.businesses.filter((b) => this.levels.get(`business:${b.id}`)?.write),
     );
   }
 
@@ -193,7 +226,7 @@ export class Scope {
   allows(kind: Kind, id: number, need: Need): boolean {
     const a = this.levels.get(`${kind}:${id}`);
     if (!a) return false;
-    if (need === 'write') return a.write;
+    if (need === 'write' || need === 'upload' || need === 'share') return a[need];
     return need === 'balance' || a.level === 'full';
   }
 
@@ -205,7 +238,7 @@ export class Scope {
     const out: number[] = [];
     for (const [key, a] of this.levels) {
       const [k, id] = key.split(':');
-      if (k === kind && (need === 'write' || a.picked) && this.allows(kind, Number(id), need))
+      if (k === kind && (CHANGES.includes(need) || a.picked) && this.allows(kind, Number(id), need))
         out.push(Number(id));
     }
     return out;
@@ -228,11 +261,23 @@ export class Scope {
       .map(([key]) => Number(key.split(':')[1]));
   }
 
+  /**
+   * Whether a file or an entry that names no account may be taken for this one: only the member's own or a shared
+   * account, though an administrator may change those of other people.
+   */
+  likely(kind: Account, id: number): boolean {
+    const a = this.levels.get(`${kind}:${id}`);
+    return !!a && a.upload && (a.own || a.shared);
+  }
+
   /** Throws unless allowed. A hidden account answers like a missing one, so its existence stays secret. */
   need(kind: Kind, id: number, need: Need): void {
     if (this.allows(kind, id, need)) return;
-    if (need === 'write' && this.level(kind, id) !== 'hidden') {
-      throw new ForbiddenException(mayWrite(this.member) ? tr('common.accountOwnerOnly') : LOOK_ONLY);
+    const level = this.level(kind, id);
+    if (CHANGES.includes(need) && level !== 'hidden') {
+      const allowed = need === 'write' ? mayWrite(this.member) : mayImport(this.member);
+      const why = need !== 'write' || level === 'full' ? 'common.accountOwnerOnly' : 'common.balanceOnly';
+      throw new ForbiddenException(allowed ? tr(why) : refusal(this.member.role));
     }
     throw new NotFoundException(MISSING[kind]);
   }
@@ -241,10 +286,15 @@ export class Scope {
    * For one row of an account (a transaction, an operation, a loan change): it is seen only with the
    * account in full, so anything less answers `missing`. `write` then also needs the right to change it.
    */
-  needRow(kind: Kind, accountId: number | undefined, need: 'full' | 'write', missing: string): void {
+  needRow(
+    kind: Kind,
+    accountId: number | undefined,
+    need: 'full' | 'write' | 'upload',
+    missing: string,
+  ): void {
     if (accountId === undefined || !this.allows(kind, accountId, 'full'))
       throw new NotFoundException(missing);
-    if (need === 'write') this.need(kind, accountId, 'write');
+    if (need !== 'full') this.need(kind, accountId, need);
   }
 }
 

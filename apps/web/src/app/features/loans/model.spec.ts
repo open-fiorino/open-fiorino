@@ -172,6 +172,7 @@ describe('rate', () => {
     accountName: null,
     envelopeName: null,
     canChange: true,
+    canUpload: true,
     ...o,
   });
 

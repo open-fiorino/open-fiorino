@@ -3,8 +3,20 @@ import { FormsModule } from '@angular/forms';
 import type { Role } from '../../core/auth';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Choices, DayPipe, Dialog, Field, Form, Icon, Notice, UiInput } from '../../ui';
-import { INVITE_ROLES, inviteLink } from './model';
+import {
+  Actions,
+  Button,
+  Check,
+  Choices,
+  DayPipe,
+  Dialog,
+  Field,
+  Form,
+  Icon,
+  Notice,
+  UiInput,
+} from '../../ui';
+import { inviteLink, ROLE_CHOICES } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Makes a one-time link for a new person; the owner copies it and hands it over. */
@@ -14,6 +26,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     TranslocoPipe,
     Actions,
     Button,
+    Check,
     Choices,
     DayPipe,
     Dialog,
@@ -51,6 +64,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
             <input uiInput type="email" name="email" required maxlength="200" [(ngModel)]="email" />
           </ui-field>
           <ui-choices [label]="'household.role' | transloco" [options]="roles" [(value)]="role" />
+          @if (role() === 'viewer') {
+            <ui-check
+              [label]="'household.childAccount' | transloco"
+              [hint]="'household.childAccountHint' | transloco"
+              [(checked)]="child"
+            />
+          }
           <p class="meta">
             {{ 'household.inviteExplained' | transloco }}
           </p>
@@ -86,16 +106,18 @@ export class InviteDialog {
   readonly open = model(false);
   readonly invited = output();
   protected readonly form = new Submit();
-  protected readonly roles = INVITE_ROLES;
+  protected readonly roles = ROLE_CHOICES;
   protected readonly email = signal('');
-  protected readonly role = signal<Role>('manager');
+  protected readonly role = signal<Role>('importer');
+  protected readonly child = signal(false);
   protected readonly link = signal<string | null>(null);
   protected readonly expires = signal('');
   protected readonly copied = signal(false);
 
   reset() {
     this.email.set('');
-    this.role.set('manager');
+    this.role.set('importer');
+    this.child.set(false);
     this.link.set(null);
     this.copied.set(false);
     this.form.reset();
@@ -105,7 +127,7 @@ export class InviteDialog {
     const ok = await this.form.run(async () => {
       const r = await this.api.post<{ token: string; expiresAt: string }>('household/invites', {
         email: this.email().trim(),
-        role: this.role(),
+        role: this.role() === 'viewer' && this.child() ? 'child' : this.role(),
       });
       this.link.set(inviteLink(location.origin, r.token));
       this.expires.set(r.expiresAt);

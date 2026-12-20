@@ -1,8 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, get } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Field, Form, Notice, plural, shortDay, UiInput } from '../../ui';
 import { tr } from '../../core/i18n';
@@ -26,24 +36,35 @@ import { type History, ReadHistory } from '../loans/read-history';
       <ui-notice kind="success">
         <strong>{{ file() }}</strong><br />{{ summary() }}
       </ui-notice>
-      <form [uiForm]="form" (submitted)="save()">
-        <ui-field [label]="'import.whichLoan' | transloco" [hint]="'import.whichLoanHint' | transloco">
-          <select uiInput name="loan" [(ngModel)]="loan">
-            <option [ngValue]="null">{{ 'import.newLoan' | transloco }}</option>
-            @for (l of mine(); track l.id) {
-              <option [ngValue]="l.id">{{ l.name }}</option>
-            }
-          </select>
-        </ui-field>
+      @if (canWrite() || mine().length) {
+        <form [uiForm]="form" (submitted)="save()">
+          <ui-field [label]="'import.whichLoan' | transloco" [hint]="'import.whichLoanHint' | transloco">
+            <select uiInput name="loan" [(ngModel)]="loan">
+              @if (canWrite()) {
+                <option [ngValue]="null">{{ 'import.newLoan' | transloco }}</option>
+              }
+              @for (l of mine(); track l.id) {
+                <option [ngValue]="l.id">{{ l.name }}</option>
+              }
+            </select>
+          </ui-field>
+          <ui-actions>
+            <button uiButton [busy]="form.busy()">
+              {{ (loan() === null ? 'import.startLoan' : 'import.addToLoan') | transloco }}
+            </button>
+            <button uiButton="link" type="button" (click)="cancelled.emit()">
+              {{ 'common.cancel' | transloco }}
+            </button>
+          </ui-actions>
+        </form>
+      } @else {
+        <ui-notice kind="warning">{{ 'import.noLoanYet' | transloco }}</ui-notice>
         <ui-actions>
-          <button uiButton [busy]="form.busy()">
-            {{ (loan() === null ? 'import.startLoan' : 'import.addToLoan') | transloco }}
-          </button>
-          <button uiButton="link" type="button" (click)="cancelled.emit()">
+          <button uiButton="secondary" type="button" (click)="cancelled.emit()">
             {{ 'common.cancel' | transloco }}
           </button>
         </ui-actions>
-      </form>
+      }
     }
   `,
   styles: `
@@ -69,8 +90,12 @@ export class LoanFile {
   readonly saved = output();
 
   private readonly loans = get<LoanSummary[]>(() => ({ url: 'loans' }));
-  protected readonly mine = computed(() => (this.loans.value() ?? []).filter((l) => l.canChange));
-  protected readonly loan = signal<number | null>(null);
+  protected readonly mine = computed(() => (this.loans.value() ?? []).filter((l) => l.canUpload));
+  protected readonly canWrite = inject(Auth).canWrite;
+  /** Null: a new loan, which only an administrator adds. */
+  protected readonly loan = linkedSignal<number | null>(() =>
+    this.canWrite() ? null : (this.mine()[0]?.id ?? null),
+  );
   protected readonly done = signal<{ id: number; name: string } | null>(null);
 
   protected readonly summary = computed(() => {

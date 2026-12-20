@@ -49,24 +49,25 @@ test('the session cookie does not open MCP and a token does not open the screens
   await agent.dispose();
 });
 
-async function member(page: Page, householdId: number, role: 'manager' | 'viewer' | 'child') {
+async function member(page: Page, householdId: number, role: 'importer' | 'viewer' | 'child') {
   await signUp(page);
   await joinHousehold(page, householdId, role);
 }
 
 test('the route guard keeps each role to what the map allows', async ({ browser }) => {
-  const [owner, manager, viewer, child] = await Promise.all([1, 2, 3, 4].map(() => browser.newPage()));
+  const [owner, importer, viewer, child] = await Promise.all([1, 2, 3, 4].map(() => browser.newPage()));
   await signUp(owner);
   const { householdId } = await (await owner.request.get('/api/auth/me')).json();
-  await member(manager, householdId, 'manager');
+  await member(importer, householdId, 'importer');
   await member(viewer, householdId, 'viewer');
   await member(child, householdId, 'child');
 
   for (const r of ROUTE_LIST.filter((x) => x.access.login === 'session')) {
     const path = url(r.path, r.access);
     const refused: Page[] = [];
-    if (r.access.roles === 'default' && r.method !== 'GET') refused.push(viewer, child);
-    if (r.access.roles === 'owner') refused.push(manager, viewer, child);
+    if (r.access.roles === 'default' && r.method !== 'GET') refused.push(importer, viewer, child);
+    if (r.access.roles === 'importers') refused.push(viewer, child);
+    if (r.access.roles === 'owner') refused.push(importer, viewer, child);
     if (r.access.roles === 'adults') refused.push(child);
     for (const p of refused) expect((await send(p.request, r.method, path)).status(), r.key).toBe(403);
   }

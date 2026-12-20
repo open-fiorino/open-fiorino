@@ -3,8 +3,8 @@ import { z } from 'zod';
 import {
   Access,
   countedParts,
+  Imports,
   type Member,
-  type Need,
   type Scope,
   seenTx,
   seesPersonal,
@@ -488,6 +488,7 @@ export class LoansService {
         payment: s.payment,
         dueDate: s.dueDate,
         canChange: false,
+        canUpload: false,
         level: 'balance' as const,
       };
     });
@@ -559,7 +560,7 @@ export class LoansService {
   }
 
   /** Schedules of the loans seen in full (or at least by `need`), built like on the loan's page. */
-  async schedules(scope: Scope, need: Exclude<Need, 'write'> = 'full') {
+  async schedules(scope: Scope, need: 'balance' | 'full' = 'full') {
     const ids = scope.ids('loan', need);
     const [loans, events] = await Promise.all([
       this.db.query<LoanRow>(
@@ -594,9 +595,9 @@ export class LoansService {
   }
 
   /** Keeps the installments of the bank's list with the loan, in place of those kept before. */
-  @Writes()
+  @Imports()
   async keepHistory(m: Member, id: number, rows: BankInstallment[]): Promise<void> {
-    (await this.access.scope(m)).needRow('loan', id, 'write', tr('loans.noLoan'));
+    (await this.access.scope(m)).needRow('loan', id, 'upload', tr('loans.noLoan'));
     await this.db.tx((q) => this.saveHistory(q, m.householdId, id, rows));
   }
 
@@ -1000,6 +1001,7 @@ export class LoansService {
         envelopeId: envelope === null ? null : l.envelopeId,
         envelopeName: envelope,
         canChange: scope.allows('loan', l.id, 'write'),
+        canUpload: scope.allows('loan', l.id, 'upload'),
       };
     });
   }
@@ -1128,7 +1130,7 @@ export class LoansService {
   private async load(
     m: Member | Scope,
     id: number,
-    need: Exclude<Need, 'balance'>,
+    need: 'full' | 'write',
   ): Promise<{ loan: LoanTerms & LoanRow; events: EventRow[] }> {
     const scope = 'member' in m ? m : await this.access.scope(m);
     scope.needRow('loan', id, need, tr('loans.noLoan'));

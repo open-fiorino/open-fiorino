@@ -48,7 +48,7 @@ import { tr } from '../../core/i18n';
               [heading]="'budget.empty' | transloco"
               [text]="'budget.emptyText' | transloco"
             >
-              @if (canWrite()) {
+              @if (canImport()) {
                 <a uiButton routerLink="/import" [queryParams]="{ from: 'bank' }">{{
                   'common.uploadStatement' | transloco
                 }}</a>
@@ -71,7 +71,7 @@ import { tr } from '../../core/i18n';
 })
 export class BudgetSection {
   protected readonly store = inject(BudgetStore);
-  protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
   protected readonly tabs = BUDGET_TABS;
   protected readonly title = sectionTitle(tr('budget.heading'), BUDGET_TABS);

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { type Browser, expect, type Page, test } from '@playwright/test';
-import { apiToken, mbankFile, mcp, type Role, signUp, uploadBank, loanView } from './helpers';
+import { apiToken, mbankFile, mcp, type Role, signUp, uploadBank } from './helpers';
 import { seed, VIEWS } from './seed';
 
 /** Labels of actions that change household data; personal settings, feedback and the chat are allowed. */
@@ -11,7 +11,7 @@ const PERSONAL =
 
 const mail = () => `${randomUUID()}@example.com`;
 
-async function join(browser: Browser, owner: Page, role: Exclude<Role, 'owner'>, name: string) {
+async function join(browser: Browser, owner: Page, role: Role, name: string) {
   const invite = await (
     await owner.request.post('/api/household/invites', { data: { email: mail(), role } })
   ).json();
@@ -46,13 +46,20 @@ async function writeActions(page: Page): Promise<string[]> {
   return found.filter((t) => WRITE.test(t) && !PERSONAL.test(t));
 }
 
+/** Links that give a file with data. */
+const downloads = (page: Page) =>
+  page.locator('a[download]').evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''));
+
 async function settle(page: Page, url: string) {
   await page.goto(url);
   await page.waitForLoadState('networkidle');
   await expect(page.locator('ui-skeleton')).toHaveCount(0);
 }
 
-test('a person who only looks finds no action that writes on any screen', async ({ browser, page }) => {
+test('a person who only looks finds no action that writes and no download on any screen', async ({
+  browser,
+  page,
+}) => {
   test.setTimeout(180_000);
   const views = [...VIEWS, ...(await seed(page))];
   const ewa = await join(browser, page, 'viewer', 'Ewa');
@@ -79,7 +86,7 @@ test('a person who only looks finds no action that writes on any screen', async 
   const left: Record<string, string[]> = {};
   for (const url of views) {
     await settle(ewa.page, url);
-    const found = await writeActions(ewa.page);
+    const found = [...(await writeActions(ewa.page)), ...(await downloads(ewa.page))];
     if (found.length) left[url] = found;
   }
   expect(left).toEqual({});
@@ -87,9 +94,9 @@ test('a person who only looks finds no action that writes on any screen', async 
   await ewa.page.close();
 });
 
-/** Actions on the household as a whole or on what the person adds as their own; nobody's account in particular. */
-const HOUSEHOLD =
-  /^(dodaj wypłatę|dodaj koszt|usuń regułę .+|dodaj (kategorię|rachunek|transakcję|kredyt|firmę|stały rachunek|hasło)|nowa (koperta|skarbonka)|wgraj (wyciąg|plik|plik od maklera)|importuj wyciąg|zapisz|zapisz (stratę|kredyt)|porównaj|zmień|zmień fundusz rynku|ustal plan|przypisz|popraw|ukryj zakup…)$/i;
+/** What an importer may do: upload, take back own uploads, keep a mailbox, own tax settings and own privacy. */
+const IMPORTER =
+  /^(wgraj (wyciąg|plik|plik od maklera|historię do pit-38)|importuj wyciąg|dodaj hasło|usuń regułę ukrywania|ukryj zakup…|zapisz|zapisz (stratę|datę)|dodaj stratę.*|cofnij|sprawdź teraz|porównaj)$/i;
 
 const ALL_FEATURES = {
   saving: true,
@@ -101,14 +108,14 @@ const ALL_FEATURES = {
   chat: true,
 };
 
-test("a manager finds no change to another adult's own account or loan on any screen", async ({
+test('an importer uploads and downloads, and finds nothing to edit or remove on any screen', async ({
   browser,
   page,
 }) => {
   test.setTimeout(180_000);
   const [loan, ...more] = await seed(page);
   const views = [...VIEWS, loan, ...more];
-  const jan = await join(browser, page, 'manager', 'Jan');
+  const jan = await join(browser, page, 'importer', 'Jan');
   await jan.page.request.patch('/api/layout/features', { data: ALL_FEATURES });
 
   const own: Record<string, RegExp> = {
@@ -121,7 +128,7 @@ test("a manager finds no change to another adult's own account or loan on any sc
   };
   for (const [url, action] of Object.entries(own)) {
     await settle(page, url);
-    expect(await writeActions(page), `the owner changes on ${url}`).toContainEqual(
+    expect(await writeActions(page), `the administrator changes on ${url}`).toContainEqual(
       expect.stringMatching(action),
     );
   }
@@ -130,67 +137,148 @@ test("a manager finds no change to another adult's own account or loan on any sc
     if (r.status() === 403) refused.push(`${r.request().method()} ${r.url()}`);
   });
   const left: Record<string, string[]> = {};
+  const files = new Set<string>();
   for (const url of views) {
     await settle(jan.page, url);
-    const found = (await writeActions(jan.page)).filter((a) => !HOUSEHOLD.test(a));
+    const found = (await writeActions(jan.page)).filter((a) => !IMPORTER.test(a));
     if (found.length) left[url] = found;
+    for (const f of await downloads(jan.page)) files.add(f.replace(/[?].*|\d{4}/g, ''));
   }
   expect(left).toEqual({});
   expect(refused).toEqual([]);
+  expect([...files].sort()).toEqual(['/api/account/export', '/api/reports//csv', '/api/tax/pit38//csv']);
   await jan.page.close();
 });
 
-test('a manager changes their own loan and only looks at the loan of another adult @phone', async ({
+test('an importer uploads, takes back only own uploads, and decides who sees what is theirs', async ({
   browser,
   page,
 }) => {
   await signUp(page);
-  const terms = {
-    bank: 'Bank Przykład',
-    amount: 300_000,
-    firstDue: '2024-01-15',
-    months: 240,
-    rate: 7,
-    kind: 'equal',
-    rateType: 'fixed',
-  };
-  const olas = await (
-    await page.request.post('/api/loans', { data: { ...terms, name: 'Kredyt Oli' } })
-  ).json();
-  const jan = await join(browser, page, 'manager', 'Jan');
-  await jan.page.request.patch('/api/layout/features', { data: ALL_FEATURES });
-  const jans = await (
-    await jan.page.request.post('/api/loans', { data: { ...terms, name: 'Kredyt Jana' } })
-  ).json();
-  const list = await (await jan.page.request.get('/api/loans')).json();
-  expect(list.map((l: { name: string; canChange: boolean }) => [l.name, l.canChange])).toEqual([
-    ['Kredyt Oli', false],
-    ['Kredyt Jana', true],
+  const file = (number: string, title: string) => mbankFile([['2026-12-01', title, '', -10]], number);
+  const olas = await (await uploadBank(page.request, file('11 1140 2004 0000 3002 0000 0001', 'Ola'))).json();
+  const jan = await join(browser, page, 'importer', 'Jan');
+  const j = jan.page.request;
+  const jans = await (await uploadBank(j, file('22 1140 2004 0000 3002 0000 0002', 'Jan'))).json();
+  expect(jans.accountId).not.toBe(olas.accountId);
+
+  expect((await uploadBank(j, file('11 1140 2004 0000 3002 0000 0001', 'Inny'))).status()).toBe(403);
+  const theirs = await j.delete(`/api/imports/${olas.id}`);
+  expect(theirs.status()).toBe(403);
+  const list = (await (await j.get('/api/imports')).json()).items;
+  expect(list.map((u: { id: number; canChange: boolean }) => [u.id, u.canChange])).toEqual([
+    [jans.id, true],
+    [olas.id, false],
   ]);
 
-  await jan.page.goto(`/loans/${jans.id}`);
-  await expect(jan.page.getByRole('heading', { name: 'Kredyt Jana' })).toBeVisible();
-  await expect(jan.page.getByRole('link', { name: 'Edytuj' })).toBeVisible();
-  await loanView(jan.page, 'Umowa');
-  await expect(jan.page.getByRole('button', { name: 'Usuń kredyt' })).toBeVisible();
+  // By hand nothing, also on the own account.
+  const [tx] = (await (await j.get(`/api/bank/transactions?account=${jans.accountId}`)).json()).items;
+  expect(tx).toMatchObject({ canChange: false, canHide: true });
+  const edit = await j.patch(`/api/bank/transactions/${tx.id}`, { data: { note: 'x' } });
+  expect(edit.status()).toBe(403);
+  expect((await edit.json()).message).toContain('importować i pobierać dane');
 
-  await jan.page.goto(`/loans/${olas.id}?view=terms`);
-  await expect(jan.page.getByRole('heading', { name: 'Kredyt Oli' })).toBeVisible();
-  await expect(jan.page.getByRole('link', { name: 'Edytuj' })).toHaveCount(0);
-  await expect(jan.page.getByRole('button', { name: /Nadpłata|Usuń kredyt/ })).toHaveCount(0);
+  // Privacy: the purchase in its window, the account in the table.
+  const me = await (await page.request.get('/api/auth/me')).json();
+  await jan.page.goto(`/transactions?account=${jans.accountId}`);
+  await jan.page.getByRole('button', { name: 'Szczegóły: Jan', exact: true }).click();
+  const panel = jan.page.getByRole('dialog', { name: 'Transakcja' });
+  await expect(panel.getByRole('button', { name: /Usuń|Podziel/ })).toHaveCount(0);
+  await panel.getByRole('group', { name: 'Kto widzi' }).getByLabel('Test').uncheck();
+  await panel.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(panel).toBeHidden();
+  const seen = (await (await page.request.get(`/api/bank/transactions?account=${jans.accountId}`)).json())
+    .items;
+  expect(seen[0].description).toBe('Wydatki osobiste: Jan');
+  const level = (id: number) =>
+    j.put('/api/household/visibility', { data: { kind: 'bank', id, userId: me.id, level: 'hidden' } });
+  expect((await level(jans.accountId)).status()).toBe(204);
+  expect((await level(olas.accountId)).status()).toBe(403);
 
-  await jan.page.goto(`/loans/${olas.id}/edit`);
-  await expect(jan.page.getByText('Ten kredyt zmienia tylko osoba, która go dodała.')).toBeVisible();
-  await expect(jan.page.getByRole('button', { name: /Zapisz/ })).toHaveCount(0);
-  await jan.page.getByRole('link', { name: 'Wróć do kredytu' }).click();
-  await expect(jan.page).toHaveURL(new RegExp(`/loans/${olas.id}$`));
-  expect((await jan.page.request.delete(`/api/loans/${olas.id}`)).status()).toBe(403);
+  expect((await j.delete(`/api/imports/${jans.id}`)).status()).toBe(204);
   await jan.page.close();
 });
 
-test('only the owner changes the role of a child, with the password', async ({ browser, page }) => {
+test('an administrator changes and removes what another adult has, but not who sees it @phone', async ({
+  browser,
+  page,
+}) => {
   await signUp(page);
-  const jan = await join(browser, page, 'manager', 'Jan');
+  const ela = await join(browser, page, 'owner', 'Ela');
+  const jan = await join(browser, page, 'owner', 'Jan');
+  const terms = { amount: 300_000, firstDue: '2024-01-15', months: 240, rate: 7, kind: 'equal' };
+  const loan = await (
+    await jan.page.request.post('/api/loans', { data: { ...terms, name: 'Kredyt Jana' } })
+  ).json();
+  const bank = await (
+    await uploadBank(
+      jan.page.request,
+      mbankFile([
+        ['2026-12-01', 'Zegarek', '', -10],
+        ['2026-12-02', 'Chleb', '', -5],
+      ]),
+    )
+  ).json();
+  const account = bank.accountId;
+  const [, watch] = (await (await jan.page.request.get(`/api/bank/transactions?account=${account}`)).json())
+    .items;
+  await jan.page.request.put(`/api/bank/transactions/${watch.id}/privacy`, {
+    data: { hiddenFrom: [ela.id], until: null },
+  });
+  // The rest does not change anything, whatever the owner of the account may do.
+  const demoted = await page.request.patch(`/api/household/members/${jan.id}`, {
+    data: { role: 'importer' },
+  });
+  expect(demoted.status()).toBe(204);
+  expect((await jan.page.request.delete(`/api/loans/${loan.id}`)).status()).toBe(403);
+
+  const e = ela.page.request;
+  expect((await e.patch(`/api/bank/accounts/${account}`, { data: { name: 'Konto Jana' } })).status()).toBe(
+    204,
+  );
+  await ela.page.goto(`/loans/${loan.id}/edit`);
+  await ela.page.getByLabel('Nazwa').fill('Mieszkanie Jana');
+  await ela.page.getByRole('button', { name: 'Zapisz zmiany' }).click();
+  await expect(ela.page.getByRole('heading', { name: 'Mieszkanie Jana' })).toBeVisible();
+
+  // The purchase hidden from Ela stays hidden, and the window says there may be such ones.
+  expect((await e.delete(`/api/bank/transactions/${watch.id}`)).status()).toBe(404);
+  await ela.page.goto('/transactions/accounts');
+  await ela.page.getByRole('button', { name: 'Usuń konto Konto Jana' }).first().click();
+  const dialog = ela.page.getByRole('dialog');
+  await expect(dialog.getByText('Zniknie: 2 transakcje.')).toBeVisible();
+  await expect(dialog.getByText(/mogą być też zakupy, których nie widzisz/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Usuń konto' }).click();
+  await expect(ela.page.getByText(/usunięte\. Możesz to cofnąć/)).toBeVisible();
+  await ela.page.getByRole('button', { name: 'Cofnij' }).click();
+  await expect(ela.page.getByRole('button', { name: 'Usuń konto Konto Jana' }).first()).toBeVisible();
+  const [back] = (await (await jan.page.request.get(`/api/bank/transactions?q=zegarek`)).json()).items;
+  expect(back.privacy.from).toEqual([{ id: ela.id, name: 'Ela' }]);
+  for (const url of [`loans/${loan.id}`, `loans/${loan.id}/restore`])
+    expect(
+      (url.endsWith('restore') ? await e.post(`/api/${url}`) : await e.delete(`/api/${url}`)).status(),
+    ).toBe(204);
+
+  // Who sees the account is Jan's to say; balance only cannot be changed, hidden does not exist.
+  const share = (r: typeof e, level: string) =>
+    r.put('/api/household/visibility', { data: { kind: 'bank', id: account, userId: ela.id, level } });
+  expect((await share(e, 'full')).status()).toBe(403);
+  expect((await share(jan.page.request, 'balance')).status()).toBe(204);
+  const only = await e.delete(`/api/bank/accounts/${account}`);
+  expect(only.status()).toBe(403);
+  expect((await only.json()).message).toContain('Widzisz tylko saldo');
+  expect((await share(jan.page.request, 'hidden')).status()).toBe(204);
+  expect((await e.delete(`/api/bank/accounts/${account}`)).status()).toBe(404);
+  await ela.page.close();
+  await jan.page.close();
+});
+
+test('only an administrator makes a child account an adult one, with the password', async ({
+  browser,
+  page,
+}) => {
+  await signUp(page);
+  const jan = await join(browser, page, 'importer', 'Jan');
   const kuba = await join(browser, page, 'child', 'Kuba');
   const promote = (p: Page, data: Record<string, unknown>) =>
     p.request.patch(`/api/household/members/${kuba.id}`, { data });
@@ -203,20 +291,27 @@ test('only the owner changes the role of a child, with the password', async ({ b
   expect((await (await kuba.page.request.get('/api/auth/me')).json()).role).toBe('child');
 
   await page.goto('/household');
-  await page.getByLabel('Rola: Kuba').selectOption({ label: 'Tylko podgląd' });
+  const kid = page.getByRole('listitem').filter({ hasText: 'Kuba' }).getByLabel('Konto dziecka');
+  await expect(page.getByLabel('Rola: Kuba').locator('option:checked')).toHaveText('Tylko odczyt');
+  await kid.uncheck();
   const dialog = page.getByRole('dialog', { name: /Zmienić rolę dziecka: Kuba/ });
+  await dialog.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(kid).toBeChecked();
+  await kid.uncheck();
   await dialog.getByLabel('Twoje hasło').fill('correct-horse');
   await dialog.getByRole('button', { name: 'Zmień rolę' }).click();
-  await expect(page.getByText('Kuba: Tylko podgląd.')).toBeVisible();
+  await expect(page.getByText('Kuba: Tylko odczyt.')).toBeVisible();
   expect((await (await kuba.page.request.get('/api/auth/me')).json()).role).toBe('viewer');
-  expect((await promote(page, { role: 'child' })).status()).toBe(204);
+  await kid.check();
+  await expect(page.getByText('Kuba: Tylko odczyt, konto dziecka.')).toBeVisible();
+  expect((await (await kuba.page.request.get('/api/auth/me')).json()).role).toBe('child');
   await jan.page.close();
   await kuba.page.close();
 });
 
 test('a grown-up child sees the accounts as their owners set for new people', async ({ browser, page }) => {
   await signUp(page);
-  const jan = await join(browser, page, 'manager', 'Jan');
+  const jan = await join(browser, page, 'importer', 'Jan');
   const kuba = await join(browser, page, 'child', 'Kuba');
   await page.request.put('/api/household/default', { data: { defaultLevel: 'balance' } });
   const olas = (await (await uploadBank(page.request, mbankFile([['2026-12-01', 'Ola', '', -1]]))).json())
@@ -243,7 +338,7 @@ test('a grown-up child sees the accounts as their owners set for new people', as
   expect(await levels()).toEqual(['hidden', 'hidden']);
 
   const r = await page.request.patch(`/api/household/members/${kuba.id}`, {
-    data: { role: 'manager', password: 'correct-horse' },
+    data: { role: 'importer', password: 'correct-horse' },
   });
   expect(r.status()).toBe(204);
   expect(await levels()).toEqual(['balance', 'full']);
@@ -257,7 +352,7 @@ test('a grown-up child sees the accounts as their owners set for new people', as
 
 test('the household goes only to a successor with access whom the owner names', async ({ browser, page }) => {
   await signUp(page);
-  const jan = await join(browser, page, 'manager', 'Jan');
+  const jan = await join(browser, page, 'importer', 'Jan');
   const ewa = await join(browser, page, 'viewer', 'Ewa');
   await page.request.post(`/api/household/members/${jan.id}/revoke`);
   const leave = (data: Record<string, unknown>) =>

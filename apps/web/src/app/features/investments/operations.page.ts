@@ -80,12 +80,12 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
               icon="list"
               [heading]="'investments.operationsEmpty' | transloco"
               [text]="
-                canWrite()
+                canImport()
                   ? ('investments.operationsEmptyText' | transloco)
                   : ('investments.operationsEmptyViewer' | transloco)
               "
             >
-              @if (canWrite()) {
+              @if (canImport()) {
                 <a uiButton="secondary" routerLink="/import">{{
                   'investments.uploadBrokerFile' | transloco
                 }}</a>
@@ -105,7 +105,7 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
 })
 export class OperationsPage {
   protected readonly store = inject(InvestmentsStore);
-  protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
   protected readonly types = Object.entries(OPERATION_NAMES);
   protected readonly sources = Object.entries(SOURCE_NAMES);

@@ -17,6 +17,7 @@ import {
   Avatar,
   Button,
   Card,
+  Check,
   Choices,
   DayPipe,
   Details,
@@ -40,6 +41,7 @@ import {
   type Person,
   type Preview,
   ROLE_CAN,
+  ROLE_CHOICES,
   ROLE_NAMES,
   seesLine,
   type Visibility,
@@ -56,6 +58,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Avatar,
     Button,
     Card,
+    Check,
     Choices,
     DayPipe,
     Details,
@@ -92,16 +95,17 @@ export class HouseholdPage {
   protected readonly roleNames = ROLE_NAMES;
   protected readonly roleCan = ROLE_CAN;
   protected readonly levelNames = LEVEL_NAMES;
-  protected readonly roles = Object.entries(ROLE_NAMES).map(([value, label]) => ({
-    value: value as Role,
-    label,
-  }));
+  protected readonly roles = ROLE_CHOICES;
+  /** A child's role is the read-only one with the switch on. */
+  protected readonly shownRole = (p: Person): Role => (p.role === 'child' ? 'viewer' : p.role);
+  protected readonly inviteRole = (r: Role) =>
+    r === 'child' ? `${ROLE_NAMES.child}, ${tr('household.childAccountInline')}` : ROLE_NAMES[r];
   protected readonly inviting = signal(false);
   protected readonly message = signal<Note | null>(null);
   protected readonly revoking = signal<Person | null>(null);
   protected readonly confirm = signal(false);
-  /** A child's new role waits for the owner's password. */
-  protected readonly growing = signal<{ person: Person; role: Role; select: HTMLSelectElement } | null>(null);
+  /** A child's new role waits for the administrator's password. */
+  protected readonly growing = signal<{ person: Person; role: Role; revert: () => void } | null>(null);
   protected readonly growOpen = signal(false);
   protected readonly password = signal('');
   protected readonly growForm = new Submit();
@@ -146,20 +150,24 @@ export class HouseholdPage {
     if (this.previewId()) this.preview.reload();
   }
 
-  protected async setRole(p: Person, select: HTMLSelectElement) {
-    const role = select.value as Role;
+  protected pickRole(p: Person, select: HTMLSelectElement) {
+    return this.setRole(p, select.value as Role, () => (select.value = this.shownRole(p)));
+  }
+
+  /** `revert` puts the control back when the change did not happen. */
+  protected async setRole(p: Person, role: Role, revert: () => void) {
     if (p.role === 'child' && role !== 'child') {
       this.password.set('');
       this.growForm.reset();
-      this.growing.set({ person: p, role, select });
+      this.growing.set({ person: p, role, revert });
       this.growOpen.set(true);
       return;
     }
     const ok = await this.act(
       () => this.api.patch(`household/members/${p.id}`, { role }),
-      `${p.name}: ${ROLE_NAMES[role]}.`,
+      `${p.name}: ${this.inviteRole(role)}.`,
     );
-    if (!ok) select.value = p.role;
+    if (!ok) revert();
   }
 
   protected async grow() {
@@ -171,15 +179,14 @@ export class HouseholdPage {
     if (!ok) return;
     this.growing.set(null);
     this.growOpen.set(false);
-    this.message.set({ kind: 'success', text: `${g.person.name}: ${ROLE_NAMES[g.role]}.` });
+    this.message.set({ kind: 'success', text: `${g.person.name}: ${this.inviteRole(g.role)}.` });
     this.reloadAll();
   }
 
   protected keepChild(open: boolean) {
     this.growOpen.set(open);
     if (open) return;
-    const g = this.growing();
-    if (g) g.select.value = g.person.role;
+    this.growing()?.revert();
     this.growing.set(null);
   }
 

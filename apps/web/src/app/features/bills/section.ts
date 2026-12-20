@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { Auth } from '../../core/auth';
 import { errorText, get } from '../../core/api';
 import { BILL_TABS } from '../../shell/nav';
 import { sectionTitle } from '../../shell/section-title';
@@ -53,12 +54,14 @@ import { tr } from '../../core/i18n';
             <ui-empty
               icon="receipt"
               [heading]="'bills.none' | transloco"
-              [text]="store.canWrite() ? ('bills.noneText' | transloco) : ''"
+              [text]="canImport() ? ('bills.noneText' | transloco) : ''"
             >
-              @if (store.canWrite()) {
+              @if (canImport()) {
                 <a uiButton="secondary" routerLink="/import" [queryParams]="{ from: 'bank' }">{{
                   'common.uploadStatement' | transloco
                 }}</a>
+              }
+              @if (store.canWrite()) {
                 <button uiButton type="button" (click)="store.adding.set(true)">
                   {{ 'bills.addBill' | transloco }}
                 </button>
@@ -96,6 +99,7 @@ import { tr } from '../../core/i18n';
 })
 export class BillsSection {
   protected readonly store = inject(BillsStore);
+  protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
   protected readonly tabs = BILL_TABS;
   protected readonly title = sectionTitle(tr('bills.heading'), BILL_TABS);

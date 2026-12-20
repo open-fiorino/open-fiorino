@@ -74,7 +74,10 @@ async function loosened(
 }
 
 /** What goes or changes with the thing, as far as the person sees it: nothing here hints at what is hidden from them. */
-export type Removal = Partial<
+export type Removal = {
+  /** Others use the account too, so it may hold purchases hidden from the person. Never says whether it does. */
+  others?: boolean;
+} & Partial<
   Record<
     | 'transactions'
     | 'operations'
@@ -94,7 +97,9 @@ export type Removal = Partial<
 export const accountRemoval = (q: Queryable, scope: Scope, id: number): Promise<Removal> =>
   q
     .query<Removal>(
-      `SELECT (SELECT count(*)::int FROM ${seenTx('$2')} t WHERE t.account_id = $1) AS transactions,
+      `SELECT (SELECT a.user_id IS DISTINCT FROM $2 AND EXISTS (SELECT 1 FROM users u WHERE u.household_id = a.household_id
+                 AND u.id <> $2) FROM bank_accounts a WHERE a.id = $1) AS others,
+              (SELECT count(*)::int FROM ${seenTx('$2')} t WHERE t.account_id = $1) AS transactions,
               (SELECT count(*)::int FROM imports WHERE bank_account_id = $1) AS files,
               (SELECT count(*)::int FROM bills b WHERE account_id = $1 AND NOT ${originHidden('b', '$2')}) AS payments,
               (SELECT count(*)::int FROM bank_tx t WHERE t.transfer_account_id = $1 AND t.account_id = ANY($3::bigint[])

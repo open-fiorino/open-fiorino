@@ -128,6 +128,7 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
 export class TransactionsPage {
   protected readonly sort = new Sort('-date');
   protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
   protected readonly tabs = TRANSACTION_TABS;
   protected readonly kinds = KINDS;

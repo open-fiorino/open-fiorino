@@ -29,7 +29,7 @@ The same as the reading tools of MCP: `list_accounts`, `get_portfolio`, `list_tr
 ## Who sees what
 
 - Tools see what the person who asks sees: a `balance` account without transactions, a hidden one not at all ([architecture.md](architecture.md)).
-- Only the person who had a conversation sees it, nobody else in the home, the owner included. It can be deleted.
+- Only the person who had a conversation sees it, nobody else in the home, administrators included. It can be deleted.
 - Conversations are in the person's data export and disappear with their account.
 
 ## Limits

@@ -16,9 +16,9 @@ import { tr } from '../../core/i18n';
   template: `
     <ui-card
       [heading]="'tax.pit8cComparison' | transloco"
-      [lead]="canWrite() ? ('tax.pit8cLead' | transloco) : ('tax.pit8cViewer' | transloco)"
+      [lead]="canImport() ? ('tax.pit8cLead' | transloco) : ('tax.pit8cViewer' | transloco)"
     >
-      @if (canWrite()) {
+      @if (canImport()) {
         <form class="no-print" [uiForm]="form" (submitted)="save()">
           <div class="form-grid">
             <ui-field [label]="'tax.pit8cRevenue' | transloco" [suffix]="'common.currency' | transloco">
@@ -102,7 +102,7 @@ export class Pit8cCard {
   readonly data = input.required<Pit38>();
   readonly changed = output();
   private readonly api = inject(Api);
-  protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
   protected readonly revenue = signal<number | null>(null);
   protected readonly cost = signal<number | null>(null);
   protected readonly form = new Submit();

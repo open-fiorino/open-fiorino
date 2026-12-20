@@ -33,7 +33,7 @@ interface Invitation {
                 | transloco
                   : {
                       roleNames: roleNames[i.role],
-                      pl: roleCan[i.role].toLocaleLowerCase('pl'),
+                      can: roleCan[i.role],
                       email: i.email,
                     }
             }}

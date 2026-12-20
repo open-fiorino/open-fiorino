@@ -2,9 +2,11 @@
   <ui-page-header [heading]="'reports.heading' | transloco" [lead]="lead()">
     @if (r()) {
       <div class="row no-print">
-        <a uiButton="secondary" [href]="csvUrl()" download
-          ><ui-icon name="import" />{{ 'reports.download' | transloco }}</a
-        >
+        @if (canImport()) {
+          <a uiButton="secondary" [href]="csvUrl()" download
+            ><ui-icon name="import" />{{ 'reports.download' | transloco }}</a
+          >
+        }
         <button uiButton="secondary" type="button" (click)="print()">
           <ui-icon name="file" />{{ 'reports.print' | transloco }}
         </button>
@@ -228,12 +230,12 @@
               icon="receipt"
               [heading]="'reports.noStatements' | transloco"
               [text]="
-                canWrite()
+                canImport()
                   ? ('reports.noStatementsText' | transloco)
                   : ('reports.noStatementsViewer' | transloco)
               "
             >
-              @if (canWrite()) {
+              @if (canImport()) {
                 <a uiButton="secondary" routerLink="/import" class="no-print">{{
                   'common.uploadStatement' | transloco
                 }}</a>

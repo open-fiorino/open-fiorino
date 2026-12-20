@@ -87,7 +87,7 @@ export class TaxPage {
     (this.years.value() ?? []).filter((y) => !y.supported).map((y) => y.year),
   );
   protected readonly errorText = errorText;
-  protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
   protected readonly countries = COUNTRIES;
 
   protected readonly lead = computed(() => {

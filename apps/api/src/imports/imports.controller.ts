@@ -12,6 +12,7 @@ import {
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { IMPORTERS, Roles } from '../common/access.js';
 import { ListParams, type ListQuery } from '../common/list.js';
 import { fileOf, upload } from '../common/upload.js';
 import { jsonField, ValidBody } from '../common/zod.js';
@@ -55,6 +56,7 @@ export class ImportsController {
 
   /** Whose file it is, before a bank or a broker was picked; nothing is saved. */
   @Post('recognise')
+  @Roles(...IMPORTERS)
   @HttpCode(200)
   @UseInterceptors(upload)
   recognise(@UploadedFile() file: Express.Multer.File | undefined) {
@@ -62,6 +64,7 @@ export class ImportsController {
   }
 
   @Post('broker')
+  @Roles(...IMPORTERS)
   @UseInterceptors(upload)
   broker(
     @CurrentUser() user: User,
@@ -72,6 +75,7 @@ export class ImportsController {
   }
 
   @Delete(':id')
+  @Roles(...IMPORTERS)
   @HttpCode(204)
   undo(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.imports.undo(user, id);

@@ -35,9 +35,9 @@ interface Upload {
     <div class="stack">
       <ui-page-header
         [heading]="'import.heading' | transloco"
-        [lead]="canWrite() ? ('import.lead' | transloco) : ('import.uploadsLead' | transloco)"
+        [lead]="canImport() ? ('import.lead' | transloco) : ('import.uploadsLead' | transloco)"
       />
-      @if (canWrite()) {
+      @if (canImport()) {
         <app-source-import (imported)="uploads.reload()" />
       } @else if (uploads.hasValue() && !uploads.value().total) {
         <ui-card
@@ -63,7 +63,7 @@ interface Upload {
                   <th scope="col" class="right" [uiSort]="sort" key="dup">
                     {{ 'import.duplicates' | transloco }}
                   </th>
-                  @if (canWrite()) {
+                  @if (canImport()) {
                     <th scope="col">
                       <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
                     </th>
@@ -80,10 +80,10 @@ interface Upload {
                     </td>
                     <td class="right" [attr.data-label]="'import.new' | transloco">{{ u.rowsNew }}</td>
                     <td class="right" [attr.data-label]="'import.duplicates' | transloco">{{ u.rowsDup }}</td>
-                    @if (canWrite()) {
+                    @if (canImport()) {
                       <td class="right">
                         @if (!u.canChange) {
-                          <span class="meta">{{ 'import.ownerOnly' | transloco }}</span>
+                          <span class="meta">{{ 'import.notYours' | transloco }}</span>
                         } @else if (confirming() === u.id) {
                           <button uiButton="danger" [small]="true" type="button" (click)="undo(u.id)">
                             {{ 'import.removeOperations' | transloco: { rowsNew: u.rowsNew } }}
@@ -109,7 +109,7 @@ interface Upload {
 export class ImportPage {
   protected readonly sort = new Sort('-createdAt');
   private readonly api = inject(Api);
-  protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
   protected readonly error = signal('');
   protected readonly confirming = signal<number | null>(null);
   protected readonly page = linkedSignal<unknown, number>({

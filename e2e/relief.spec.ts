@@ -201,7 +201,7 @@ test('deposits of another person follow the access to their account', async ({ b
 
   const jan = await browser.newPage();
   await signUp(jan);
-  const janId = await joinHousehold(jan, me.householdId, 'manager');
+  const janId = await joinHousehold(jan, me.householdId, 'importer');
 
   const people = async () => (await relief(jan)).people as { name: string; ike: { paid: number } | null }[];
   const olaSeen = async () => (await people()).find((p) => p.name === 'Ola');
@@ -213,7 +213,7 @@ test('deposits of another person follow the access to their account', async ({ b
   expect(await olaSeen()).toBeUndefined();
   expect(
     (await jan.request.put(`/api/tax/relief/2026/accounts/${olaIke}`, { data: { amount: 5 } })).status(),
-  ).toBe(404);
+  ).toBe(403);
 
   await setLevel(janId, 'broker', olaIke, 'full');
   await jan.goto('/limits');

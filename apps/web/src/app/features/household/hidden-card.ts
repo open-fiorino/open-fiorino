@@ -301,7 +301,7 @@ const REVEAL = [
 export class HiddenCard {
   private readonly api = inject(Api);
   private readonly auth = inject(Auth);
-  protected readonly writer = computed(() => ['owner', 'manager'].includes(this.auth.user()?.role ?? ''));
+  protected readonly writer = this.auth.canImport;
   protected readonly myName = computed(() => this.auth.user()?.name ?? '');
   protected readonly month = longMonth;
   protected readonly reveals = REVEAL;
@@ -327,7 +327,7 @@ export class HiddenCard {
       : undefined,
   );
   protected readonly candidates = computed(() =>
-    (this.found.hasValue() ? this.found.value().items : []).filter((t) => t.canChange && !t.privacy),
+    (this.found.hasValue() ? this.found.value().items : []).filter((t) => t.canHide && !t.privacy),
   );
 
   protected readonly editing = signal<number | null>(null);

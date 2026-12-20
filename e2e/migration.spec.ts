@@ -167,7 +167,7 @@ test('an old database keeps every sum after moving to households', async () => {
   expect((await tomek('investments/portfolio')).accounts).toEqual([]);
 });
 
-test('names, price sources and ISINs move from the shared table to the homes that hold the share', async () => {
+test('names, price sources and ISINs move from the shared table to the homes that hold the share; managers import', async () => {
   const file = '202612241500_household_instruments.sql';
   const target = `${name.replace(/_e2e$/, '')}_names_e2e`;
   await admin(`DROP DATABASE IF EXISTS ${target} WITH (FORCE)`);
@@ -216,6 +216,21 @@ test('names, price sources and ISINs move from the shared table to the homes tha
       ['ABC0628.PL', 'ABC0628.PL', null, 'PLN', 'pending', null],
       ['CCC.PL', 'CCC.PL', null, 'PLN', 'ok', 5],
     ]);
+    // Who managed the home together with its owner only imports and exports now; nobody gains a right.
+    await db.query(`
+      INSERT INTO users (household_id, email, name, password_hash, role)
+        VALUES (1, 'a@example.com', 'A', 'x', 'owner'), (1, 'b@example.com', 'B', 'x', 'manager'),
+               (1, 'c@example.com', 'C', 'x', 'viewer'), (1, 'd@example.com', 'D', 'x', 'child');
+      INSERT INTO invites (household_id, token_hash, email, role, created_by, expires_at)
+        SELECT 1, 'x', 'e@example.com', 'manager', min(id), now() FROM users;`);
+    await db.query(readFileSync(`${MIGRATIONS}/202612241700_three_roles.sql`, 'utf8'));
+    expect((await db.query('SELECT role FROM users ORDER BY id')).rows.map((r) => r.role)).toEqual([
+      'owner',
+      'importer',
+      'viewer',
+      'child',
+    ]);
+    expect((await db.query('SELECT role FROM invites')).rows).toEqual([{ role: 'importer' }]);
     expect((await db.query('SELECT isin, symbol FROM isin_symbols')).rows).toEqual([
       { isin: 'US0378331005', symbol: 'AAPL.US' },
     ]);

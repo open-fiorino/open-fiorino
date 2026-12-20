@@ -1,6 +1,7 @@
 import { Controller, Get, HttpCode, Param, ParseIntPipe, Put } from '@nestjs/common';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { IMPORTERS, Roles } from '../common/access.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import { HideRule, PersonalQuery, Privacy, PrivacyService } from './privacy.service.js';
 
@@ -9,6 +10,7 @@ export class PrivacyController {
   constructor(private readonly privacy: PrivacyService) {}
 
   @Put('transactions/:id/privacy')
+  @Roles(...IMPORTERS)
   @HttpCode(204)
   set(@CurrentUser() user: User, @Param('id', ParseIntPipe) txId: number, @ValidBody(Privacy) b: Privacy) {
     return this.privacy.set(user, txId, b);
@@ -30,6 +32,7 @@ export class PrivacyController {
   }
 
   @Put('hide-rule')
+  @Roles(...IMPORTERS)
   @HttpCode(204)
   setRule(@CurrentUser() user: User, @ValidBody(HideRule) b: HideRule) {
     return this.privacy.setRule(user, b);

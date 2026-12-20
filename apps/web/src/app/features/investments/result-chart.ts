@@ -127,6 +127,7 @@ export class ResultChart {
   ]);
   protected readonly errorText = errorText;
   protected readonly canWrite = inject(Auth).canWrite;
+  protected readonly canImport = inject(Auth).canImport;
 
   private readonly url = urlState({ view: 'profit', range: 'all', from: '', to: '' });
   protected readonly view = computed(() => (this.url().view === 'value' ? 'value' : 'profit'));

@@ -84,6 +84,14 @@ test('sums found at once are the same as asked about one by one', async () => {
           },
         ),
       ];
+      // Not one row of another home, so the time of a screen does not grow with the server.
+      for (const name of ['seen_tx', 'seen_tx_parts', 'counted_tx', 'counted_tx_parts']) {
+        const [outside] = await sql<{ n: number }>(
+          `SELECT count(*)::int AS n FROM ${name}($1) x WHERE x.account_id NOT IN ${home}`,
+          [viewer],
+        );
+        expect(outside!.n, `${name} of viewer ${viewer} outside the home`).toBe(0);
+      }
       for (const [name, now, before] of sides) {
         const differ = await sql(`(${now} EXCEPT ALL ${before}) UNION ALL (${before} EXCEPT ALL ${now})`, [
           viewer,

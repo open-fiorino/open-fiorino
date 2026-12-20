@@ -45,6 +45,16 @@ h1 {
   padding: 8px 4px 6px;
   text-decoration-color: var(--glass-edge);
 }
+.path button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: -10px -6px -8px;
+  padding: 10px 6px 8px;
+  border: 0;
+  background: none;
+  line-height: inherit;
+}
 .path i {
   font-style: normal;
 }
@@ -58,6 +68,7 @@ h1 {
   -webkit-line-clamp: 2;
 }
 a:focus-visible,
+.path button:focus-visible,
 .round:focus-visible {
   outline-color: #fff;
 }

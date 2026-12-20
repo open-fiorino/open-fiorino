@@ -36,6 +36,7 @@ const ICONS = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   key: 'M8 10a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l9-8M17 6.5l2.5 2.5',
   calendar: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4M12 13v4M10 15h4',
+  menu: 'M4 7h16M4 12h16M4 17h16',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   up: 'M6 15l6-6 6 6',
   lock: 'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',

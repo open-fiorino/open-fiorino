@@ -1,10 +1,12 @@
 import type { Params } from '@angular/router';
-import { at, entriesOf, groupOf, type NavItem } from './nav';
+import { at, entriesOf, groupOf, type NavItem, type Pillar } from './nav';
 
 export interface Level {
   label: string;
   /** None on the first screen of a pillar: it is the one the name would lead to. */
   path: string | null;
+  /** Set for a pillar: on a phone its name opens the list of its screens. */
+  pillar?: Pillar;
 }
 
 const here = (url: string) => url.split(/[?#]/)[0] ?? '';
@@ -22,7 +24,8 @@ export function levelsAbove(url: string): Level[] {
   const entry = entryOf(url);
   const first = entriesOf(group?.items ?? [])[0]?.path;
   const levels: Level[] = [];
-  if (group?.heading) levels.push({ label: group.heading, path: here(url) === first ? null : first! });
+  if (group?.heading)
+    levels.push({ label: group.heading, path: here(url) === first ? null : first!, pillar: group.pillar });
   if (entry && here(url) !== entry.path && !entry.tabs?.some((t) => t.path === here(url)))
     levels.push({ label: entry.label, path: entry.path });
   return levels;

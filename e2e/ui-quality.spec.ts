@@ -150,7 +150,7 @@ test('the app-wide search holds with long names and has no accessibility violati
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/dashboard');
     if (width < 960) {
-      await page.getByRole('button', { name: 'Więcej' }).click();
+      await page.getByRole('button', { name: 'Więcej', exact: true }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Szukaj albo zapytaj' }).click();
     } else {
       await page.locator('app-shell main').waitFor();

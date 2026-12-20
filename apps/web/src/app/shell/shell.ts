@@ -25,6 +25,8 @@ import { type DueReminder, Reminders } from '../core/reminders';
 import { Avatar, Button, Dialog, Icon, Notice, plural } from '../ui';
 import { ACCOUNT, at, currentOf, entriesOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
 import { keptFrom } from './path';
+import { Phone } from './phone';
+import { PhoneMenu } from './phone-menu';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -41,6 +43,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Button,
     Dialog,
     Notice,
+    PhoneMenu,
     WhoseMenu,
     Search,
   ],
@@ -206,69 +209,14 @@ import { TranslocoPipe } from '@jsverse/transloco';
         <router-outlet />
       </div>
     </main>
-    <nav class="bar" [attr.aria-label]="'shell.navigation' | transloco">
-      @for (i of bar(); track i.path) {
-        <a [routerLink]="i.path" routerLinkActive="on" ariaCurrentWhenActive="page" (click)="readDue(i.path)"
-          ><ui-icon [name]="i.icon" [size]="22" /><span>{{ i.label }}</span>
-          @if (i.path === '/dashboard' && dueCount()) {
-            <span class="dot" data-testid="bar-reminders"
-              ><span aria-hidden="true">{{ dueCount() }}</span
-              ><span class="visually-hidden">{{ remindersText(dueCount()) }}</span></span
-            >
-          }
-        </a>
-      }
-      <button type="button" (click)="more.set(true)">
-        <ui-icon name="more" [size]="22" /><span>{{ 'shell.more' | transloco }}</span>
-      </button>
-    </nav>
-    <ui-dialog [heading]="user()?.household ?? ('shell.menu' | transloco)" [(open)]="more">
-      <div class="sheet">
-        <app-whose />
-        <button type="button" (click)="more.set(false); searching.set(true)">
-          <ui-icon name="search" />{{ 'shell.searchOrAsk' | transloco }}
-        </button>
-      </div>
-      @for (g of rest(); track g.heading ?? g.items[0]?.path) {
-        <div class="sheet group" [class.pillar]="g.pillar" [attr.data-pillar]="g.pillar">
-          @if (g.heading) {
-            <span class="heading">
-              @if (g.icon) {
-                <ui-icon [name]="g.icon" />
-              }
-              <strong>{{ g.heading }}</strong>
-              @if (g.settings; as s) {
-                <a class="gear" [routerLink]="s.path" [attr.aria-label]="s.label" (click)="more.set(false)"
-                  ><ui-icon name="gear"
-                /></a>
-              }
-            </span>
-          }
-          <div class="tiles">
-            @for (i of g.items; track i.path) {
-              <a [routerLink]="i.path" (click)="more.set(false)">
-                @if (!g.pillar) {
-                  <ui-icon [name]="i.icon" />
-                }
-                {{ i.label }}</a
-              >
-            }
-          </div>
-        </div>
-      }
-      <div class="sheet sheet-foot">
-        <a routerLink="/settings/account" (click)="more.set(false)"
-          ><ui-icon name="gear" />{{ 'shell.accountSettings' | transloco }}
-          <span class="meta mail">{{ user()?.email }}</span></a
-        >
-        <a [routerLink]="feedback.path" (click)="more.set(false)"
-          ><ui-icon [name]="feedback.icon" />{{ feedback.label }}</a
-        >
-        <button type="button" (click)="more.set(false); auth.logout()">
-          <ui-icon name="logout" />{{ 'shell.signOut' | transloco }}
-        </button>
-      </div>
-    </ui-dialog>
+    <app-phone-menu
+      [groups]="nav()"
+      [url]="url()"
+      [pillar]="pillar()"
+      [due]="dueIn()"
+      (search)="searching.set(true)"
+      (openDue)="openDue($event)"
+    />
     <ui-dialog [heading]="'dashboard.reminders' | transloco" [(open)]="pickingOpen">
       <ul class="due">
         @for (r of picking(); track r.key) {
@@ -360,8 +308,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       font-weight: 500;
       text-decoration: none;
     }
-    .group,
-    .sheet {
+    .group {
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -391,9 +338,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     .group .gear.on {
       color: var(--accent);
     }
-    .group a,
-    .sheet a,
-    .sheet button {
+    .group a {
       display: flex;
       align-items: center;
       gap: 10px;
@@ -418,21 +363,17 @@ import { TranslocoPipe } from '@jsverse/transloco';
         min-height: 34px;
       }
     }
-    .group a:hover,
-    .sheet a:hover,
-    .sheet button:hover {
+    .group a:hover {
       background: var(--sunk);
       color: var(--text);
     }
-    .pillar > a,
-    .pillar .tiles a {
+    .pillar > a {
       position: relative;
       margin-left: 18px;
       padding-left: 20px;
       border-radius: 0 var(--radius-s) var(--radius-s) 0;
     }
-    .pillar > a::before,
-    .pillar .tiles a::before {
+    .pillar > a::before {
       content: '';
       position: absolute;
       inset: -1px auto -1px 0;
@@ -537,28 +478,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
       justify-content: space-between;
       gap: 12px;
     }
-    .sheet-foot {
-      position: sticky;
-      bottom: 0;
-      margin: 0 calc(-1 * var(--dialog-pad)) calc(-1 * var(--dialog-pad));
-      padding: 8px var(--dialog-pad) 12px;
-      background: var(--card);
-      border-top: 1px solid var(--line);
-    }
-    .tiles {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
-    .sheet-foot button {
-      white-space: nowrap;
-    }
-    .mail {
-      min-width: 0;
-      margin-left: auto;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
     /* The header of a screen reaches the edges, so the space beside the content is inside. */
     main {
       container-type: inline-size;
@@ -568,9 +487,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
     .page {
       --edge: max(36px, (100cqi - 1208px) / 2);
       padding: 0 var(--edge) 56px;
-    }
-    .bar {
-      display: none;
     }
     .switch {
       margin-block: 20px;
@@ -589,66 +505,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
         --edge: 16px;
         padding-bottom: calc(104px + env(safe-area-inset-bottom));
       }
-      .bar {
-        position: fixed;
-        right: 16px;
-        bottom: calc(12px + env(safe-area-inset-bottom));
-        left: 16px;
-        z-index: 5;
-        display: flex;
-        max-width: 520px;
-        margin: 0 auto;
-        padding: 6px;
-        border: 1px solid rgb(255 255 255 / 0.7);
-        border-radius: var(--radius-l);
-        background: rgb(255 255 255 / 0.72);
-        box-shadow:
-          0 8px 30px rgb(23 21 28 / 0.16),
-          inset 0 1px 0 rgb(255 255 255 / 0.9);
-        backdrop-filter: blur(18px) saturate(1.6);
-      }
-      .bar > * {
-        display: flex;
-        flex: 1 1 0;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 2px;
-        min-width: 0;
-        min-height: 50px;
-        padding: 0 2px;
-        border: 0;
-        border-radius: var(--radius-l);
-        background: none;
-        color: var(--text-2);
-        font-size: var(--type-xs);
-        text-decoration: none;
-      }
-      .bar > a {
-        position: relative;
-      }
-      .dot {
-        position: absolute;
-        top: 0;
-        left: calc(50% + 10px);
-        min-width: 18px;
-        padding: 0 5px;
-        border-radius: var(--round);
-        background: var(--warn-soft);
-        color: var(--warn);
-        font-size: var(--type-xs);
-        font-weight: 500;
-        line-height: 18px;
-        text-align: center;
-      }
-      .bar > .on ui-icon {
-        color: var(--accent);
-      }
-      .bar > .on {
-        background: color-mix(in srgb, var(--accent) 12%, transparent);
-        color: var(--text);
-        font-weight: 500;
-      }
     }
   `,
 })
@@ -658,16 +514,17 @@ export class Shell {
   private readonly whoseMenu = viewChild(WhoseMenu);
   protected readonly tone = computed(() => this.whoseMenu()?.myTone() ?? 0);
   protected readonly features = inject(Features);
-  protected readonly more = signal(false);
   protected readonly searching = signal(false);
+  private readonly phone = inject(Phone);
   private readonly router = inject(Router);
   /** Every navigation also asks again for the layout, so data added elsewhere shows its proposal. */
-  private readonly url = toSignal(
+  protected readonly url = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
       tap(() => {
         void this.features.load();
         void this.reminders.load();
+        this.phone.visit(this.router.url);
       }),
       map((e) => e.urlAfterRedirects),
     ),
@@ -699,7 +556,6 @@ export class Shell {
     }
     return lists;
   });
-  protected readonly dueCount = computed(() => this.unseen().length);
   /** Several reminders of one place, to pick from. */
   protected readonly picking = signal<DueReminder[]>([]);
   protected readonly pickingOpen = signal(false);
@@ -716,10 +572,6 @@ export class Shell {
       this.pickingOpen.set(true);
     }
   }
-  /** The bar of a phone counts them on the dashboard, which lists every one in full. */
-  protected readDue(path: string) {
-    if (path === '/dashboard') void this.reminders.see(this.unseen().map((r) => r.key));
-  }
   protected remindersText(n: number) {
     return plural(n, 'shell.reminderCount');
   }
@@ -732,33 +584,19 @@ export class Shell {
     this.features.proposals().filter((f) => f.id !== this.offHere()?.id),
   );
   protected readonly switchError = signal('');
-  protected readonly bar = computed(() =>
-    this.all()
-      .filter((i) => i.phone)
-      .slice(0, 4),
-  );
-  /** The menu without what the bar already shows; a flat section in the bar leaves its other screens. */
-  protected readonly rest = computed(() => {
-    const shown = new Set(this.bar().map((i) => i.path));
-    return (
-      this.nav()
-        .map((g) => ({ ...g, items: entriesOf(g.items).filter((i) => !shown.has(i.path)) }))
-        // A group with nothing left keeps its settings here.
-        .filter((g) => g.items.length || g.settings)
-    );
-  });
   protected readonly entries = entriesOf;
   protected readonly current = computed(() => currentOf(this.url(), this.screens()));
   /** Picks of the open section, so its screens show the same accounts or month. */
-  protected readonly kept = computed<Params>(() => {
-    return keptFrom(this.url(), this.router.parseUrl(this.url()).queryParams);
-  });
+  protected readonly kept = computed<Params>(() =>
+    keptFrom(this.url(), this.router.parseUrl(this.url()).queryParams),
+  );
   protected within(path: string) {
     return at(this.url(), path);
   }
 
   constructor() {
     void this.reminders.load(true);
+    this.phone.visit(this.router.url);
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     // The menu scrolls on a low screen; the open entry stays in sight.
     afterRenderEffect(() => {
@@ -769,7 +607,7 @@ export class Shell {
   protected shortcut(e: KeyboardEvent) {
     if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
       e.preventDefault();
-      this.more.set(false);
+      this.phone.sheet.set(null);
       this.searching.set(true);
     }
   }

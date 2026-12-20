@@ -7,12 +7,20 @@ async function menu(page: Page): Promise<string[]> {
   const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
   if (await side.isVisible())
     return (await side.locator('.group').getByRole('link').allInnerTexts()).filter(Boolean);
-  const bar = await page.getByRole('navigation', { name: 'Nawigacja' }).getByRole('link').allInnerTexts();
-  await page.getByRole('button', { name: 'Więcej' }).click();
-  await expect(page.getByRole('dialog').getByRole('link').first()).toBeVisible();
-  const more = await page.getByRole('dialog').locator('a:not([href="/settings/account"])').allInnerTexts();
-  await page.keyboard.press('Escape');
-  return [...bar, ...more].map((t) => t.trim()).filter(Boolean);
+  const bar = page.getByRole('navigation', { name: 'Nawigacja' });
+  const links = page.getByRole('dialog').locator('a:not([href^="/settings/"])');
+  const names = ['Pulpit'];
+  // A second tap on the open dashboard lists the screens of every pillar.
+  for (const open of [
+    bar.getByRole('link', { name: 'Pulpit' }),
+    bar.getByRole('button', { name: 'Więcej' }),
+  ]) {
+    await open.click();
+    await expect(links.first()).toBeVisible();
+    names.push(...(await links.allInnerTexts()));
+    await page.keyboard.press('Escape');
+  }
+  return names.map((t) => t.trim()).filter(Boolean);
 }
 
 const order = (page: Page) =>
@@ -31,17 +39,14 @@ test('a new person who picks only investing sees just its screens @phone', async
   await expect(page.getByRole('heading', { name: 'Inwestycje u maklera' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Wydatki z banku' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Kredyt', exact: true })).toHaveCount(0);
-  const names = await menu(page);
-  const phone = names.includes('Inwestycje');
-  expect(names.sort()).toEqual(
+  expect((await menu(page)).sort()).toEqual(
     [
       'Domownicy',
       'Feedback',
       'Import',
       'Pulpit',
       'Ustawienia',
-      // The bar of a phone names the section; a computer has its first screen under the pillar.
-      phone ? 'Inwestycje' : 'Przegląd',
+      'Przegląd',
       'Aktywa',
       'Operacje',
       'Wyniki',
@@ -160,9 +165,14 @@ test('each pillar has its settings behind the gear beside its name @phone', asyn
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const open = async (name: string) => {
-    const more = page.getByRole('button', { name: 'Więcej', exact: true });
-    const phone = await more.isVisible();
-    if (phone) await more.click();
+    const bar = page.getByRole('navigation', { name: 'Nawigacja', exact: true });
+    const phone = await bar.isVisible();
+    if (phone) {
+      const home = bar.getByRole('link', { name: 'Pulpit' });
+      if ((await home.getAttribute('aria-current')) === null) await home.click();
+      await expect(home).toHaveAttribute('aria-current', 'true');
+      await home.click();
+    }
     const menu = phone
       ? page.getByRole('dialog')
       : page.getByRole('navigation', { name: 'Główna nawigacja' });

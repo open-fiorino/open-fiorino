@@ -18,6 +18,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { Icon } from '../ui';
 import { HeaderAction } from './header-action';
+import { Phone } from './phone';
 import { keptFrom, levelsAbove } from './path';
 
 /** One view of a screen: an address of its own, or the same one with `query`. */
@@ -43,7 +44,11 @@ export interface View {
           @if (levels().length) {
             <nav class="path" [attr.aria-label]="'shell.path' | transloco">
               @for (l of levels(); track l.label) {
-                @if (l.path) {
+                @if (phone.on() && l.pillar) {
+                  <button type="button" aria-haspopup="dialog" (click)="phone.sheet.set(l.pillar)">
+                    {{ l.label }}<ui-icon name="chevron" [size]="14" />
+                  </button>
+                } @else if (l.path) {
                   <a [routerLink]="l.path" [queryParams]="kept()">{{ l.label }}</a>
                 } @else {
                   <span>{{ l.label }}</span>
@@ -113,6 +118,7 @@ export class Header {
   /** Up to four; one alone is no choice, so it does not show. */
   readonly views = input<View[]>([]);
 
+  protected readonly phone = inject(Phone);
   private readonly router = inject(Router);
   private readonly url = toSignal(
     this.router.events.pipe(

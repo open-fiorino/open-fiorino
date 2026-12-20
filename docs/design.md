@@ -8,6 +8,7 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 
 | Name | Size | Used for |
 |---|---|---|
+| `--type-menu` | 10.5 | names in the bottom menu of a phone only |
 | `--type-xs` | 12 | chart axes, the label inside a field |
 | `--type-s` | 13 | second line in a table, pills |
 | `--type-m` | 14 | tables, buttons, descriptions |
@@ -49,6 +50,14 @@ Every signed-in screen starts with one `app-header` (`shell/header.ts`), and not
 - A title takes at most two lines.
 
 Controls on the band are glass: `--glass`, `--glass-edge` and a blur. The open view is solid white, so it is found at a glance. With less transparency set in the system the glass is solid.
+
+## The menu of a phone
+
+At the bottom stand the dashboard, every pillar that is on, and a round button with the rest (`shell/phone-menu.ts`).
+
+- A pillar opens the screen left in it during this visit. Tapped again, or by its name above the title, it lists its screens; the other pillars follow below, so any screen is two taps away.
+- Every place has its name under the icon. When a name would be cut, only the open place keeps it.
+- The count of reminders stands by the pillar they are about.
 
 ## Numbers in tables
 

@@ -6,8 +6,6 @@ export interface NavItem {
   path: string;
   label: string;
   icon: IconName;
-  /** Shown in the bar at the bottom of a phone screen; the rest goes under "More". */
-  phone?: boolean;
   /** The pillar or add-on the screen belongs to; without one it is always in the menu. */
   feature?: FeatureId;
   /** Screens of a section: they unfold under its entry when it is open; on a phone they are views in the header. */
@@ -67,7 +65,7 @@ export interface NavGroup {
 export const NAV: NavGroup[] = [
   {
     items: [
-      { path: '/dashboard', label: tr('shell.dashboard'), icon: 'dashboard', phone: true },
+      { path: '/dashboard', label: tr('shell.dashboard'), icon: 'dashboard' },
       { path: '/reports', label: tr('shell.reports'), icon: 'bars', feature: 'reports', keep: ['year'] },
       { path: '/ask', label: tr('shell.ask'), icon: 'chat', feature: 'chat' },
     ],
@@ -88,12 +86,11 @@ export const NAV: NavGroup[] = [
         tabs: BUDGET_TABS,
         keep: ['month'],
       },
-      { path: '/envelopes', label: tr('common.envelopes'), icon: 'envelope', phone: true, feature: 'saving' },
+      { path: '/envelopes', label: tr('common.envelopes'), icon: 'envelope', feature: 'saving' },
       {
         path: '/transactions',
         label: tr('common.transactions'),
         icon: 'list',
-        phone: true,
         feature: 'saving',
         tabs: TRANSACTION_TABS,
       },
@@ -111,7 +108,6 @@ export const NAV: NavGroup[] = [
         path: '/investments',
         label: tr('common.investments'),
         icon: 'chart',
-        phone: true,
         feature: 'investing',
         tabs: INVESTMENT_TABS,
         flat: true,

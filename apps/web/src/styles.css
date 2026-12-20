@@ -59,7 +59,8 @@
   --radius-l: 16px;
   --round: 99px;
   --gap: 20px;
-  /* Type: captions, small print, controls and tables, reading text, card titles, numbers, page titles. */
+  /* Type: names in the bottom menu of a phone, captions, small print, controls and tables, reading text, card titles, numbers, page titles. */
+  --type-menu: 0.6563rem;
   --type-xs: 0.75rem;
   --type-s: 0.8125rem;
   --type-m: 0.875rem;

@@ -12,18 +12,18 @@ import { Router } from '@angular/router';
 import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Field, Form, Picture, Segmented, UiInput } from '../../ui';
+import { Actions, Button, Field, Form, Picture, Segmented, UiInput, Logo } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
 @Component({
   selector: 'app-auth-page',
-  imports: [TranslocoPipe, Actions, Button, Field, Form, FormsModule, Picture, Segmented, UiInput],
+  imports: [Logo, TranslocoPipe, Actions, Button, Field, Form, FormsModule, Picture, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
       <div class="brand">
-        <img src="favicon.svg" width="32" height="32" alt="" /><span>{{ 'common.brand' | transloco }}</span>
+        <ui-logo /><span>{{ 'common.brand' | transloco }}</span>
       </div>
       <div class="enter">
         <h1>{{ register() ? ('auth.createAccount' | transloco) : ('auth.signIn' | transloco) }}</h1>

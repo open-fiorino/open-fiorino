@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button, Donut, Icon, type IconName, Meter, Picture, Pill, type SceneName } from '../../ui';
+import { Button, Donut, Icon, type IconName, Meter, Picture, Pill, type SceneName, Logo } from '../../ui';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -137,7 +137,7 @@ const QUESTIONS: { q: string; a: string }[] = [
 /** The page for visitors: what Bilans does and how to start. Only reachable while sign-up is open. */
 @Component({
   selector: 'app-welcome-page',
-  imports: [TranslocoPipe, Button, Donut, Icon, Meter, Picture, Pill, RouterLink],
+  imports: [Logo, TranslocoPipe, Button, Donut, Icon, Meter, Picture, Pill, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './welcome.page.html',
   styleUrl: './welcome.page.css',

@@ -1,7 +1,7 @@
 <a class="skip" href="/welcome#content">{{ 'welcome.skipToContent' | transloco }}</a>
 <header class="top wrap">
   <a class="brand" routerLink="/welcome" [attr.aria-label]="'welcome.brandHome' | transloco">
-    <img src="favicon.svg" width="32" height="32" alt="" /><span>{{ 'common.brand' | transloco }}</span>
+    <ui-logo /><span>{{ 'common.brand' | transloco }}</span>
   </a>
   <nav [attr.aria-label]="'welcome.onThisPage' | transloco">
     @for (p of pillars; track p.id) {
@@ -176,9 +176,7 @@
 </main>
 
 <footer class="wrap foot">
-  <span class="brand small"
-    ><img src="favicon.svg" width="20" height="20" alt="" />{{ 'common.brand' | transloco }}</span
-  >
+  <span class="brand small"><ui-logo [size]="20" />{{ 'common.brand' | transloco }}</span>
   <p class="meta">
     {{ 'welcome.disclaimer' | transloco }}
   </p>

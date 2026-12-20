@@ -93,7 +93,8 @@ export function serveWeb(
   });
   app.use((req: Request, res: Response, next: NextFunction) => {
     // A file of an older bundle is gone: say so instead of answering with the page.
-    if (/\.(js|css|map|woff2?|svg|png|jpg|webp|ico)$/.test(req.path)) return void res.sendStatus(404);
+    if (/\.(js|css|map|woff2?|svg|png|jpg|webp|webmanifest|ico)$/.test(req.path))
+      return void res.sendStatus(404);
     if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
     if (!OUTSIDE.test(req.path)) return res.sendFile(pick(req, res, 'index.html'), { root });
     // The page of a link that does not work is the same as of one that never did.

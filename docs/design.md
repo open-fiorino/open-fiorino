@@ -120,6 +120,7 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 
 Every icon, picture and badge is drawn by hand, by the code in `ui/drawing`: lines on a sheet of 200 x 200, the same every time. No icon library, no emoji, no copied pictures.
 
+- `ui-logo`: a circle drawn by one hand, from `drawing/logo.ts`, simpler below 64 px. The first one after the page loads draws itself in 1.1 s with CSS alone; later ones and people who want less motion get it finished. The files in `public/` (tab, phone, manifest) are the same drawing and never move.
 - `ui-icon`: lines in the colour of the text. New ones go to `icons.ts`.
 - `ui-scene`: a picture of an empty place, an answer or a first step, in one colour with hatching. They are in `scenes.ts` and load in a file of their own.
 - `ui-picture`: the only drawings with a gradient, for badges, the crest, streaks and the welcome page. On neon they are white. A new badge is drawn line by line in 1.7 s, never for a person who asks for less motion.

@@ -5,7 +5,7 @@ import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Auth, type User } from '../../core/auth';
 import { type FeatureId, Features, PILLARS } from '../../core/features';
-import { Actions, Button, Card, Field, Form, Icon, Scene, type SceneName, UiInput } from '../../ui';
+import { Actions, Button, Card, Field, Form, Icon, Scene, type SceneName, UiInput, Logo } from '../../ui';
 import { type Brought, SourceImport } from '../import/source-import';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -16,6 +16,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 @Component({
   selector: 'app-start-page',
   imports: [
+    Logo,
     TranslocoPipe,
     Actions,
     Button,
@@ -34,7 +35,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     <main>
       <header>
         <div class="brand">
-          <img src="favicon.svg" width="32" height="32" alt="" /><span>{{ 'common.brand' | transloco }}</span>
+          <ui-logo /><span>{{ 'common.brand' | transloco }}</span>
         </div>
         <a uiButton="link" routerLink="/">{{ 'start.finishLater' | transloco }}</a>
       </header>

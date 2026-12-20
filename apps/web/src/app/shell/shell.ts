@@ -23,7 +23,7 @@ import { Auth } from '../core/auth';
 import { focusOn } from '../core/focus';
 import { feature, Features, type FeatureId } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
-import { Announcer, Avatar, Button, Dialog, Icon, Notice, plural } from '../ui';
+import { Announcer, Avatar, Button, Dialog, Icon, Notice, plural, Logo } from '../ui';
 import { ACCOUNT, ASIDE, currentOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
 import { keptFrom, screenOf } from './path';
 import { Phone } from './phone';
@@ -35,6 +35,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 @Component({
   selector: 'app-shell',
   imports: [
+    Logo,
     TranslocoPipe,
     Avatar,
     RouterOutlet,
@@ -56,7 +57,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     }}</a>
     <nav class="side" [attr.aria-label]="'shell.mainNavigation' | transloco">
       <a class="brand" routerLink="/"
-        ><img src="favicon.svg" width="32" height="32" alt="" /><span
+        ><ui-logo /><span
           >{{ 'common.brand' | transloco
           }}<small [title]="user()?.household ?? ''">{{ user()?.household }}</small></span
         ></a

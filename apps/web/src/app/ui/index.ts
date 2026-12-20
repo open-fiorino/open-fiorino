@@ -45,3 +45,4 @@ export { Facts } from './facts';
 export { type MapItem, Treemap } from './chart/treemap';
 export { LinkBox } from './link-box';
 export { Sign } from './sign';
+export { Logo } from './logo';

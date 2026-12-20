@@ -588,6 +588,35 @@ export class LoansService {
     }));
   }
 
+  /**
+   * Each loan seen in full with its schedule, and the one it would have without what was overpaid; that is not known
+   * (`plain` is empty) when a balance from the bank was typed in after an overpayment.
+   */
+  async outcomes(scope: Scope) {
+    const ids = scope.ids('loan', 'full');
+    const [loans, events] = await Promise.all([
+      this.schedules(scope),
+      this.db.query<EventRow & { loanId: number }>(
+        `SELECT e.id, e.loan_id AS "loanId", e.type, e.date, e.amount, e.rate, e.effect
+         FROM loan_events e WHERE e.loan_id = ANY($1::bigint[]) ORDER BY e.date, e.id`,
+        [ids],
+      ),
+    ]);
+    const day = today();
+    return loans.map((loan) => {
+      const own = events.filter((e) => e.loanId === loan.id);
+      const overpaid = own.filter((e) => e.type === 'overpayment');
+      const mixed = own.some((e) => e.type === 'balance' && overpaid.some((o) => o.date <= e.date));
+      const without = own.filter((e) => e.type !== 'overpayment');
+      return {
+        loan,
+        overpaid: overpaid.map((e) => ({ date: e.date, amount: e.amount! })),
+        rates: own.filter((e) => e.type === 'rate').map((e) => ({ date: e.date, rate: e.rate! })),
+        plain: !overpaid.length || mixed ? [] : schedule(termsOf(loan), eventsOf(loan, without, day)),
+      };
+    });
+  }
+
   /** Tranches and installments from a bank's file, for the form and for comparing with the schedule. */
   async history(file: { name: string; data: Uint8Array }): Promise<LoanHistory> {
     const read = await readSent('loan', file);

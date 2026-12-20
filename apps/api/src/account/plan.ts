@@ -44,7 +44,7 @@ const EXCEPT: Record<string, (alias: string, m: Member) => string> = {
 const HEADER = new Set(['users', 'households']);
 /**
  * Sign-in sessions, recovery codes, answers kept for repeated requests and what can still be undone only make sense
- * on this server; invitations are for the owner's screen alone.
+ * on this server; invitations are for the owner's screen alone. Notes for badges change by the export itself.
  */
 const SKIP = new Set([
   'sessions',
@@ -53,6 +53,7 @@ const SKIP = new Set([
   'removed_things',
   'envelope_next_undo',
   'invites',
+  'badge_deeds',
 ]);
 
 /**

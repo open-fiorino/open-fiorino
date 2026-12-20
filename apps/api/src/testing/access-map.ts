@@ -321,6 +321,13 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/reminders/close': personal(),
   'POST /api/reminders/seen': personal(),
   'PUT /api/reminders/kinds': personal(),
+
+  // Own badges and those of the home; what others earned for themselves never comes out.
+  'GET /api/badges': at('household'),
+  'GET /api/badges/news': at('household'),
+  'GET /api/badges/prefs': at('self'),
+  'PATCH /api/badges/prefs': personal(),
+  'POST /api/badges/seen': personal(),
 };
 
 export interface ToolAccess {

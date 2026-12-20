@@ -213,6 +213,16 @@ export class Scope {
     );
   }
 
+  /** Only the accounts that every one of `others` sees in full too, for what is said to all of them. */
+  seenByAll(others: readonly Scope[]): Scope {
+    const all = (kind: Kind, id: number) => [this, ...others].every((s) => s.allows(kind, id, 'full'));
+    return new Scope(
+      { ...this.member, whose: null },
+      this.rows.filter((r) => all(r.kind, r.id)),
+      this.businesses.filter((b) => all('business', b.id)),
+    );
+  }
+
   /** Whether a row stamped with a person's id (an upload, a token) is the member's own. */
   mine(userId: number | null): boolean {
     return userId === this.member.id;

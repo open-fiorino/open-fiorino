@@ -9,5 +9,6 @@ import { TaxService } from './tax.service.js';
   imports: [InvestmentsModule, PricesModule],
   controllers: [TaxController],
   providers: [TaxService, ReliefService],
+  exports: [ReliefService],
 })
 export class TaxModule {}

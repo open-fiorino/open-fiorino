@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AccountModule } from './account/account.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BadgesModule } from './badges/badges.module.js';
+import { ChangesInterceptor } from './badges/changes.interceptor.js';
 import { BankModule } from './bank/bank.module.js';
 import { BudgetModule } from './budget/budget.module.js';
 import { BillsModule } from './bills/bills.module.js';
@@ -30,6 +32,7 @@ import { RemindersModule } from './reminders/reminders.module.js';
   imports: [
     DbModule,
     AuthModule,
+    BadgesModule,
     ImportsModule,
     InvestmentsModule,
     McpModule,
@@ -53,6 +56,9 @@ import { RemindersModule } from './reminders/reminders.module.js';
     RemindersModule,
   ],
   controllers: [HealthController],
-  providers: [{ provide: APP_INTERCEPTOR, useClass: OnceInterceptor }],
+  providers: [
+    { provide: APP_INTERCEPTOR, useClass: OnceInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: ChangesInterceptor },
+  ],
 })
 export class AppModule {}

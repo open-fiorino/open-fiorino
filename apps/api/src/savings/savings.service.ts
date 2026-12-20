@@ -419,9 +419,19 @@ export class SavingsService {
     await forPerson(this.db, who.householdId, j.userId);
     const [row] = await this.unique(() =>
       this.db.query<{ id: number }>(
-        `INSERT INTO jars (household_id, name, target, monthly, start, due, initial, user_id)
-         VALUES ($1, $2, $3, $4, $5::date, $6::date, $7, $8) RETURNING id`,
-        [who.householdId, j.name, j.target, j.monthly, `${start}-01`, `${j.due}-01`, j.initial, j.userId],
+        `INSERT INTO jars (household_id, name, target, monthly, start, due, initial, user_id, created_by)
+         VALUES ($1, $2, $3, $4, $5::date, $6::date, $7, $8, $9) RETURNING id`,
+        [
+          who.householdId,
+          j.name,
+          j.target,
+          j.monthly,
+          `${start}-01`,
+          `${j.due}-01`,
+          j.initial,
+          j.userId,
+          who.id,
+        ],
       ),
     );
     return { id: row.id };
@@ -471,11 +481,10 @@ export class SavingsService {
           fields: { amount: tr('savings.notEnough') },
         });
       }
-      await q.query('INSERT INTO jar_deposits (jar_id, date, amount) VALUES ($1, $2::date, $3)', [
-        id,
-        d.date,
-        d.amount,
-      ]);
+      await q.query(
+        'INSERT INTO jar_deposits (jar_id, date, amount, user_id) VALUES ($1, $2::date, $3, $4)',
+        [id, d.date, d.amount, who.id],
+      );
     });
   }
 

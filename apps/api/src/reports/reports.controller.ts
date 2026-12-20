@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
+import { Deeds } from '../badges/deeds.js';
 import { IMPORTERS, Roles } from '../common/access.js';
 import { ValidQuery } from '../common/zod.js';
 import { CsvQuery, ReportQuery, ReportsService } from './reports.service.js';
@@ -11,15 +12,20 @@ const Year = new ParseIntPipe();
 
 @Controller('reports')
 export class ReportsController {
-  constructor(private readonly reports: ReportsService) {}
+  constructor(
+    private readonly reports: ReportsService,
+    private readonly deeds: Deeds,
+  ) {}
 
   @Get(':year')
-  report(
+  async report(
     @CurrentUser() user: User,
     @Param('year', Year) year: number,
     @ValidQuery(ReportQuery) q: z.infer<typeof ReportQuery>,
   ) {
-    return this.reports.report(user, year, q.day);
+    const report = await this.reports.report(user, year, q.day);
+    if (!report.inProgress && report.dataStart) await this.deeds.did(user, 'year', String(year));
+    return report;
   }
 
   @Get(':year/csv')

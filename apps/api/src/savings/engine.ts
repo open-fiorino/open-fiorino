@@ -1,5 +1,5 @@
+import { shiftMonth } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
-import { addMonths } from '../envelopes/engine.js';
 
 export const BUDGETS = ['envelopes', '503020'] as const;
 export type Budget = (typeof BUDGETS)[number];
@@ -107,7 +107,7 @@ export function shares(
   n = 6,
 ): MonthShare[] {
   return Array.from({ length: n }, (_, i) => {
-    const month = addMonths(last, i - n + 1);
+    const month = shiftMonth(last, i - n + 1);
     const r = rows.find((x) => x.month === month);
     const income = grosze(r?.income ?? 0);
     const saved = income - grosze(r?.expenses ?? 0);
@@ -172,7 +172,7 @@ export function jarStatus(j: JarInput, day: string): JarStatus {
     };
   }
   const paid = grosze(j.savedThisMonth) >= grosze(j.monthly) ? 1 : 0;
-  const finish = addMonths(month, paid + Math.ceil(left / grosze(j.monthly)) - 1);
+  const finish = shiftMonth(month, paid + Math.ceil(left / grosze(j.monthly)) - 1);
   const late = Math.max(0, monthsBetween(j.due, finish));
   const available = monthsBetween(month, j.due) + 1 - paid;
   return {

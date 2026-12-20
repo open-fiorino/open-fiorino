@@ -1,7 +1,8 @@
+import { addMonths } from '../common/dates.js';
 import { describe, expect, it } from 'vitest';
 import { BADGE_IDS, BADGES, CREST, STREAK_IDS } from './catalogue.js';
 import { crestOf, levels, pointsOf, streakOf, total } from './engine.js';
-import { addYears, inARow, monthsBetween } from './months.js';
+import { inARow, monthsBetween } from './months.js';
 
 describe('points and the crest', () => {
   it('gives no points for profit, sums of money and frequent trading', () => {
@@ -101,8 +102,8 @@ describe('streaks', () => {
 
 describe('months', () => {
   it('counts years from a leap day', () => {
-    expect(addYears('2024-02-29', 1)).toBe('2025-02-28');
-    expect(addYears('2024-02-29', 4)).toBe('2028-02-29');
+    expect(addMonths('2024-02-29', 12)).toBe('2025-02-28');
+    expect(addMonths('2024-02-29', 48)).toBe('2028-02-29');
     expect(monthsBetween('2025-11', '2026-02')).toEqual(['2025-11', '2025-12', '2026-01', '2026-02']);
   });
 

@@ -14,11 +14,10 @@ import {
   seesHomeBills,
   Writes,
 } from '../common/access.js';
-import { addDays, daysBetween, today } from '../common/dates.js';
+import { addDays, daysBetween, shiftMonth, today } from '../common/dates.js';
 import { sumMoney } from '../common/money.js';
 import { date } from '../common/zod.js';
 import { Db } from '../db/db.service.js';
-import { addMonths } from '../envelopes/engine.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { LayoutService } from '../layout/layout.service.js';
 import { LoansService } from '../loans/loans.service.js';
@@ -143,7 +142,7 @@ export class BillsService {
       ),
 
       Promise.all(
-        [day.slice(0, 7), addMonths(day.slice(0, 7), 1)].map((x) => this.envelopes.month(scope, x)),
+        [day.slice(0, 7), shiftMonth(day.slice(0, 7), 1)].map((x) => this.envelopes.month(scope, x)),
       ),
     ]);
     const txs: Tx[] = txRows.map((t) => ({

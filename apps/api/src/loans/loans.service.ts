@@ -10,12 +10,11 @@ import {
   seesPersonal,
   Writes,
 } from '../common/access.js';
-import { addDays, daysBetween, today } from '../common/dates.js';
+import { addDays, addMonths, daysBetween, today } from '../common/dates.js';
 import { round, sumMoney } from '../common/money.js';
 import { loanRemoval, removeKept, restoreKept } from '../common/removal.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import {
-  addMonths,
   annex,
   type Fee,
   type Installment,

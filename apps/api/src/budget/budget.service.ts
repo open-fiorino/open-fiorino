@@ -3,10 +3,9 @@ import { z } from 'zod';
 import { suggestPattern } from '../bank/engine.js';
 import { BankService } from '../bank/bank.service.js';
 import { Access, countedParts, countedTx, type Member, personalRow } from '../common/access.js';
-import { today } from '../common/dates.js';
+import { monthRange, shiftMonth, today } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 import { Db } from '../db/db.service.js';
-import { addMonths, monthRange } from '../envelopes/engine.js';
 import {
   average,
   byPayee,
@@ -44,9 +43,9 @@ export class BudgetService {
     const ids = scope.home();
     const day = today();
     const month = asked ?? day.slice(0, 7);
-    const previous = addMonths(month, -1);
+    const previous = shiftMonth(month, -1);
     const { from, to } = monthRange(month);
-    const flowFrom = monthRange(addMonths(month, 1 - MONTHS_BACK)).from;
+    const flowFrom = monthRange(shiftMonth(month, 1 - MONTHS_BACK)).from;
     const period = [ids, from, to, m.id];
 
     const [days, flow, categories, payees, sources, accounts] = await Promise.all([
@@ -71,7 +70,7 @@ export class BudgetService {
          FROM ${countedParts('$4')} t LEFT JOIN categories c ON c.id = t.category_id
          WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND t.amount < 0
            AND t.date BETWEEN $2 AND $3 GROUP BY 1, 2, 3`,
-        [ids, monthRange(addMonths(month, -3)).from, to, m.id],
+        [ids, monthRange(shiftMonth(month, -3)).from, to, m.id],
       ),
       this.payees(period, '<'),
       this.payees(period, '>'),

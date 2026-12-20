@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { addDays } from '../common/dates.js';
+import { addDays, addMonths } from '../common/dates.js';
 import {
   bondInfo,
   bondOps,
@@ -309,6 +309,13 @@ describe('bonds with periods other than a year', () => {
     ]);
   });
 
+  it('redeems on the very day, not before', () => {
+    const s = bondSeries('OTS0327')!;
+    expect(bondPayments(s, '2026-12-10', '2027-03-09')).toEqual([]);
+    expect(bondPayments(s, '2026-12-10', '2027-03-10')).toHaveLength(1);
+    expect(bondValue(s, '2026-12-10', '2027-03-10')!.period).toBe(2);
+  });
+
   it('TOS gives at the end what its issue letter says', () => {
     const s = bondSeries('TOS1229')!;
     expect(bondValue(s, s.firstDay, '2029-12-01')!.value).toBe(113.79);
@@ -334,6 +341,21 @@ describe('earlyRedemption', () => {
 
   it('gives OTS back without interest and without a fee', () => {
     expect(early('OTS0327', '2026-12-01', '2027-01-10')).toEqual({ price: 100, fee: 0 });
+  });
+
+  it('takes what the issue letters of each kind say, before and from September 2024', () => {
+    const paid = (kind: string, sold: string, months: number) => {
+      const s = made({ ...bondSeries(`${kind}0199`)!, firstDay: sold, rates: Array(24).fill(12) });
+      return earlyRedemption(s, sold, addMonths(sold, months))?.fee;
+    };
+    expect(['TOS', 'COI', 'EDO', 'ROS', 'ROD'].map((k) => paid(k, '2024-08-01', 14))).toEqual([
+      0.7, 0.7, 2, 0.7, 2,
+    ]);
+    expect(['TOS', 'COI', 'EDO', 'ROS', 'ROD'].map((k) => paid(k, '2024-09-01', 14))).toEqual([
+      1, 2, 3, 2, 3,
+    ]);
+    expect([paid('ROR', '2026-01-01', 3), paid('DOR', '2026-01-01', 3)]).toEqual([0.5, 0.7]);
+    expect([paid('EDO', '2016-10-01', 14), paid('ROD', '2016-10-01', 14)]).toEqual([undefined, 2]);
   });
 
   it('is there from the 7th day to the 20th before the redemption, for a known fee and rate', () => {

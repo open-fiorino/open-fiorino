@@ -1,6 +1,6 @@
 import type { EngineOp } from './engine.js';
 import { BOND_RATES } from './bond-rates.js';
-import { addDays, daysBetween, monthEnd } from '../common/dates.js';
+import { addDays, addMonths, daysBetween, monthEnd } from '../common/dates.js';
 import { tr } from '../i18n/texts.js';
 
 /**
@@ -72,14 +72,6 @@ export interface BondSeries {
   rates: (number | null)[];
 }
 
-/** The same day `n` months later, or the last day of a month that is shorter. */
-function addMonths(d: string, n: number): string {
-  const month = Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)) - 1 + n;
-  const [y, m] = [Math.floor(month / 12), (month % 12) + 1];
-  const last = monthEnd(y, m);
-  const day = `${last.slice(0, 8)}${d.slice(8)}`;
-  return day < last ? day : last;
-}
 /** Rounds to the grosz the way the tables do, half up. */
 const grosz = (x: number) => Math.round(x * 100 + 1e-9) / 100;
 
@@ -238,7 +230,6 @@ export function earlyRedemption(s: BondSeries, purchase: string, day: string) {
   if (day < addDays(purchase, EARLY.after) || day > addDays(maturityOf(s, purchase), -EARLY.before))
     return null;
   const { value, period, rate } = bondValue(s, purchase, day)!;
-  if (s.type === 'OTS') return { price: BOND_NOMINAL, fee: 0 };
   const fee = FEES[s.type].find(([from]) => s.firstDay >= from)?.[1];
   if (fee === undefined || rate === null) return null;
   const least = TYPES[s.type].capitalized || period === 1 ? BOND_NOMINAL : 0;

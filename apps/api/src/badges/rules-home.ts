@@ -1,7 +1,7 @@
-import { addDays, daysBetween } from '../common/dates.js';
+import { addDays, addMonths, daysBetween } from '../common/dates.js';
 import { FOR_CHILDREN, LIMITS } from './catalogue.js';
 import { type Earned, levels, once } from './engine.js';
-import { addYears, inARow, lastDay, monthOf } from './months.js';
+import { inARow, lastDay, monthOf } from './months.js';
 
 /** Beginnings, the home, habits, saving and wealth. Pure: no database, no clock. What is not known is not guessed. */
 
@@ -286,7 +286,7 @@ export function personBadges(f: PersonFacts): Earned[] {
       'perfectZero',
       firstOf(f.balances.map((b) => (b.balance && b.balance > 0 && b.balance % 1000 === 0 ? b.on : null))),
     ),
-    ...once('anniversary', addYears(f.since, 1) <= f.today ? addYears(f.since, 1) : null),
+    ...once('anniversary', addMonths(f.since, 12) <= f.today ? addMonths(f.since, 12) : null),
   ];
   return f.child ? all.filter((e) => FOR_CHILDREN.includes(e.badge)) : all;
 }

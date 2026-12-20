@@ -1,6 +1,5 @@
-import { today } from '../common/dates.js';
+import { addMonths, today } from '../common/dates.js';
 import { catalystName } from './catalyst.js';
-import { addMonths } from '../loans/engine.js';
 import { cleanIsin } from './isin.js';
 import { type SavingRate, SavingRates } from './saving-rates.js';
 import { type Found, FxSource, type History, InflationSource, PriceSource } from './sources.js';

@@ -1,4 +1,3 @@
-import { monthEnd } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 import { tr } from '../i18n/texts.js';
 
@@ -10,18 +9,6 @@ const PLN = new Intl.NumberFormat('pl-PL', {
   maximumFractionDigits: 2,
   useGrouping: 'always',
 });
-
-/** `2026-12` -> `2026-11`. */
-export function addMonths(month: string, n: number): string {
-  const [y, m] = month.split('-').map(Number);
-  const i = y * 12 + (m - 1) + n;
-  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
-}
-
-/** First and last day of a `YYYY-MM` month. */
-export function monthRange(month: string): { from: string; to: string } {
-  return { from: `${month}-01`, to: monthEnd(Number(month.slice(0, 4)), Number(month.slice(5, 7))) };
-}
 
 export interface EnvelopeInput {
   id: number;

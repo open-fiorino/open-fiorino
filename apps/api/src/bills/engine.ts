@@ -1,6 +1,5 @@
-import { addDays, daysBetween } from '../common/dates.js';
+import { addDays, addMonths, daysBetween } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
-import { addMonths } from '../loans/engine.js';
 
 export const CYCLES = ['monthly', 'bimonthly', 'quarterly', 'yearly'] as const;
 export type Cycle = (typeof CYCLES)[number];

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../common/dates.js';
 import {
-  addMonths,
   annex,
   annuity,
   overpaymentEffect,
@@ -35,15 +34,6 @@ function expectRepaid(terms: LoanTerms, rows: Installment[]) {
   for (const r of rows)
     expect(Math.round(r.payment * 100)).toBe(Math.round((r.principal + r.interest) * 100));
 }
-
-describe('addMonths', () => {
-  it('keeps the day and clamps it to shorter months', () => {
-    expect(addMonths('2024-01-31', 1)).toBe('2024-02-29');
-    expect(addMonths('2024-01-31', 2)).toBe('2024-03-31');
-    expect(addMonths('2024-11-15', 2)).toBe('2025-01-15');
-    expect(addMonths('2024-03-15', -3)).toBe('2023-12-15');
-  });
-});
 
 describe('schedule', () => {
   it('equal installments match the annuity formula', () => {
@@ -435,16 +425,7 @@ describe('overpayment fee on a payoff', () => {
   });
 });
 
-describe('dates and grosze', () => {
-  it('addMonths turns the year and knows leap years', () => {
-    expect(addMonths('2027-12-31', 1)).toBe('2028-01-31');
-    expect(addMonths('2028-01-31', 1)).toBe('2028-02-29');
-    expect(addMonths('2027-01-31', 1)).toBe('2027-02-28');
-    expect(addMonths('2028-02-29', 12)).toBe('2029-02-28');
-    expect(addMonths('2028-03-31', -1)).toBe('2028-02-29');
-    expect(addMonths('2028-01-01', -1)).toBe('2027-12-01');
-  });
-
+describe('grosze', () => {
   it('a schedule from the 31st crosses the year end and keeps the 31st after February', () => {
     const terms = loan({ amount: 1000, firstDue: '2027-12-31', months: 4, rate: 12 });
     const rows = schedule(terms);

@@ -15,9 +15,6 @@ export class Deeds {
       [m.householdId, m.id, deed, key],
     );
   }
-  async undone(m: Pick<Member, 'id'>, deed: string): Promise<void> {
-    await this.db.query('DELETE FROM badge_deeds WHERE user_id = $1 AND deed = $2', [m.id, deed]);
-  }
 }
 
 @Module({ providers: [Deeds], exports: [Deeds] })

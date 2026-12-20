@@ -11,10 +11,9 @@ import {
   type Scope,
   seenTx,
 } from '../common/access.js';
-import { addDays, today } from '../common/dates.js';
+import { addDays, shiftMonth, today } from '../common/dates.js';
 import { Db } from '../db/db.service.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
-import { addMonths } from '../envelopes/engine.js';
 import { quoteOf, valuate } from '../investments/engine.js';
 import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
 import { type AssetClass, cashOf, classOf, deviation, type Region, regionOf } from '../investments/mix.js';
@@ -158,7 +157,7 @@ export class BadgeFacts {
 
     const loans: LoanFacts[] = outcomes.map(({ loan, plain, overpaid, rates }) => ({
       amount: loan.amount,
-      from: loan.signed ?? loan.payouts[0]?.date ?? `${addMonths(monthOf(loan.firstDue), -1)}-01`,
+      from: loan.signed ?? loan.payouts[0]?.date ?? `${shiftMonth(monthOf(loan.firstDue), -1)}-01`,
       rows: loan.rows,
       plain,
       overpaid,

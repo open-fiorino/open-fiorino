@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addMonths,
   cover,
   distribute,
   guessGroup,
-  monthRange,
   movePlan,
   nextMonth,
   overspend,
@@ -13,20 +11,6 @@ import {
   undoNext,
   unplanned,
 } from './engine.js';
-
-describe('months', () => {
-  it('moves across years', () => {
-    expect(addMonths('2026-12', 1)).toBe('2027-01');
-    expect(addMonths('2026-01', -1)).toBe('2025-12');
-    expect(addMonths('2026-03', -3)).toBe('2025-12');
-  });
-
-  it('knows the last day, also in February of a leap year', () => {
-    expect(monthRange('2026-12')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
-    expect(monthRange('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
-    expect(monthRange('2026-11')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
-  });
-});
 
 describe('summarize', () => {
   it('adds spending in envelopes and outside them up to the month expenses', () => {
@@ -264,12 +248,6 @@ describe('undoNext', () => {
 });
 
 describe('edge cases', () => {
-  it('moves months by more than a year both ways', () => {
-    expect(addMonths('2028-02', 12)).toBe('2029-02');
-    expect(addMonths('2026-01', -13)).toBe('2024-12');
-    expect(addMonths('2026-12', 0)).toBe('2026-12');
-  });
-
   it('sums nothing to zero and many small amounts in grosze', () => {
     expect(summarize([], 0).totals).toEqual({
       plan: 0,

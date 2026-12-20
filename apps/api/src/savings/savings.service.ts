@@ -10,10 +10,9 @@ import {
   seesPersonal,
   Writes,
 } from '../common/access.js';
-import { today } from '../common/dates.js';
+import { monthRange, shiftMonth, today } from '../common/dates.js';
 import { day, month } from '../common/zod.js';
 import { Db, type Queryable } from '../db/db.service.js';
-import { addMonths, monthRange } from '../envelopes/engine.js';
 import { EnvelopesService, forPerson } from '../envelopes/envelopes.service.js';
 import {
   BUDGETS,
@@ -290,7 +289,7 @@ export class SavingsService {
     const scope = await this.access.scope(who);
     const { from, to } = monthRange(m);
     const end = to < d ? to : d;
-    const first = addMonths(m, -5);
+    const first = shiftMonth(m, -5);
     const [methods, cats, months] = await Promise.all([
       this.methods(who.householdId),
       this.categories(scope, from, end),

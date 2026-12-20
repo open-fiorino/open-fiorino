@@ -1,5 +1,5 @@
 /** Loan schedule month by month. Money in and out in zloty; inside everything is whole grosze. */
-import { addDays } from '../common/dates.js';
+import { addDays, addMonths } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 import { type DayCount, workingDay, yearPart } from './calendar.js';
 
@@ -52,16 +52,6 @@ export interface Installment {
 }
 
 const MAX_MONTHS = 1200;
-
-/** Same day `k` months later; the 31st becomes the last day of a shorter month. */
-export function addMonths(iso: string, k: number): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const total = y * 12 + (m - 1) + k;
-  const year = Math.floor(total / 12);
-  const month = (total % 12) + 1;
-  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
-}
 
 /** Day of installment `n`, counted from 1. */
 export function dueOn(terms: Pick<LoanTerms, 'firstDue' | 'workingDays'>, n: number): string {

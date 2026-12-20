@@ -1,7 +1,6 @@
 /** A month of the household budget in numbers. Pure: no database, no clock. */
-import { addDays, daysBetween } from '../common/dates.js';
+import { addDays, daysBetween, monthRange, shiftMonth } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
-import { addMonths, monthRange } from '../envelopes/engine.js';
 
 export interface DaySum {
   date: string;
@@ -33,7 +32,7 @@ export interface MonthFlow {
 export function lastMonths(rows: MonthFlow[], last: string, n: number) {
   const known = new Map(rows.map((r) => [r.month, r]));
   return Array.from({ length: n }, (_, i) => {
-    const month = addMonths(last, i - n + 1);
+    const month = shiftMonth(last, i - n + 1);
     const r = known.get(month);
     return {
       month,
@@ -46,7 +45,7 @@ export function lastMonths(rows: MonthFlow[], last: string, n: number) {
 
 /** Months the usual spending is taken from: up to 3 before `month` that have transactions. */
 export const usualMonths = (rows: MonthFlow[], month: string): MonthFlow[] => {
-  const from = addMonths(month, -3);
+  const from = shiftMonth(month, -3);
   return rows.filter((r) => r.month >= from && r.month < month);
 };
 

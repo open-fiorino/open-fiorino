@@ -1,3 +1,4 @@
+import { monthRange, shiftMonth } from '../common/dates.js';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import {
@@ -15,11 +16,9 @@ import { personalLines } from '../bank/engine.js';
 import { householdOthers } from '../bank/privacy.service.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import {
-  addMonths,
   cover,
   distribute,
   GROUPS,
-  monthRange,
   movePlan,
   nextMonth,
   overspend,
@@ -199,7 +198,7 @@ export class EnvelopesService {
       `SELECT 1 FROM envelope_plans p JOIN envelopes e ON e.id = p.envelope_id
        WHERE e.household_id = $1 AND p.month = $2::date AND NOT e.buffer
          AND ${seesPersonal('e.user_id', scope.member)} LIMIT 1`,
-      [householdId, `${addMonths(m, -1)}-01`],
+      [householdId, `${shiftMonth(m, -1)}-01`],
     );
     return {
       month: m,
@@ -277,8 +276,8 @@ export class EnvelopesService {
   /** Starting envelopes from the average of the 3 months before `m`, for categories without one. */
   async proposal(who: Member, m: string) {
     const scope = await this.access.scope(who);
-    const first = addMonths(m, -3);
-    const last = addMonths(m, -1);
+    const first = shiftMonth(m, -3);
+    const last = shiftMonth(m, -1);
     const spending = await this.db.query<{ categoryId: number; name: string; spent: number }>(
       `SELECT c.id AS "categoryId", c.name, coalesce(sum(-t.pln), 0) AS spent
        FROM ${countedParts('$4')} t JOIN categories c ON c.id = t.category_id
@@ -461,7 +460,7 @@ export class EnvelopesService {
         buffer,
         n.rest,
       );
-      const m = addMonths(n.month, 1);
+      const m = shiftMonth(n.month, 1);
       const before = await this.rowsOf(q, who.householdId, m);
       for (const r of out) {
         await q.query(
@@ -586,7 +585,7 @@ export class EnvelopesService {
        SELECT p.envelope_id, $2::date, p.amount FROM envelope_plans p JOIN envelopes e ON e.id = p.envelope_id
        WHERE e.household_id = $1 AND p.month = $3::date AND NOT e.buffer
        ON CONFLICT (envelope_id, month) DO UPDATE SET amount = excluded.amount RETURNING envelope_id`,
-      [who.householdId, `${m}-01`, `${addMonths(m, -1)}-01`],
+      [who.householdId, `${m}-01`, `${shiftMonth(m, -1)}-01`],
     );
     if (!rows.length) throw new BadRequestException(problem('envelopes.noPreviousPlan'));
     return { copied: rows.length };

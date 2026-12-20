@@ -1,6 +1,5 @@
+import { addMonths, shiftMonth } from '../common/dates.js';
 import { grosze, round2, sumMoney } from '../common/money.js';
-import { addMonths } from '../envelopes/engine.js';
-import { addMonths as shiftDate } from '../loans/engine.js';
 import type { BusinessRules } from './rules.js';
 
 export const TAX_FORMS = ['scale', 'linear', 'lump'] as const;
@@ -36,7 +35,7 @@ export interface Due {
   period: string;
 }
 
-const dueOn = (month: string, day: number) => `${addMonths(month, 1)}-${String(day).padStart(2, '0')}`;
+const dueOn = (month: string, day: number) => `${shiftMonth(month, 1)}-${String(day).padStart(2, '0')}`;
 const quarterEnd = (month: string) => {
   const m = Number(month.slice(5, 7));
   return `${month.slice(0, 4)}-${String(Math.ceil(m / 3) * 3).padStart(2, '0')}`;
@@ -110,7 +109,7 @@ export function settle(rules: BusinessRules, s: Settings, flows: MonthFlow[], mo
   const net = (gross: number) => (s.vat === 'exempt' ? gross : gross / (1 + rules.vat));
   const social = socialOf(rules, s);
   const months: string[] = [];
-  for (let m = `${year}-01`; m <= month; m = addMonths(m, 1)) {
+  for (let m = `${year}-01`; m <= month; m = shiftMonth(m, 1)) {
     if (months.length || byMonth.has(m) || m === month) months.push(m);
   }
   const y = { revenue: 0, costs: 0, social: 0, labourFund: 0, health: 0 };
@@ -136,7 +135,7 @@ export function settle(rules: BusinessRules, s: Settings, flows: MonthFlow[], mo
     return round2(Math.max(0, (balance * rules.vat) / (1 + rules.vat)));
   };
   const end = quarterEnd(month);
-  const quarter = [addMonths(end, -2), addMonths(end, -1), end].filter((m) => m <= month);
+  const quarter = [shiftMonth(end, -2), shiftMonth(end, -1), end].filter((m) => m <= month);
   const dues: Due[] = [
     {
       kind: 'zus',
@@ -211,7 +210,7 @@ export function payoutHistory(
 ) {
   const first = [...flows.keys()].sort()[0];
   const months: PayoutMonth[] = [...Array(count)].map((_, i) => {
-    const m = addMonths(month, i - count + 1);
+    const m = shiftMonth(month, i - count + 1);
     if (!first || m < first) return { month: m, revenue: null, payouts: null };
     const f = flows.get(m);
     const rate = vat(Number(m.slice(0, 4)));
@@ -229,7 +228,7 @@ export function payoutHistory(
 
 /** Average costs of the full months before `month`, at most `count` of them, plus monthly ZUS. */
 export function monthlyCosts(flows: Map<string, MonthFlow>, month: string, zus: number, count = 3) {
-  const past = [...Array(count)].map((_, i) => flows.get(addMonths(month, -1 - i))?.costs ?? 0);
+  const past = [...Array(count)].map((_, i) => flows.get(shiftMonth(month, -1 - i))?.costs ?? 0);
   return round2(sumMoney(past) / count + zus);
 }
 
@@ -259,7 +258,7 @@ export interface Lease {
 
 /** Installments paid by `day`, those left, what is left to pay without VAT and the dates. */
 export function leaseStatus(l: Lease, day: string) {
-  const dates = [...Array(l.months)].map((_, i) => shiftDate(l.firstDue, i));
+  const dates = [...Array(l.months)].map((_, i) => addMonths(l.firstDue, i));
   const paid = dates.filter((d) => d <= day).length;
   return {
     paid,

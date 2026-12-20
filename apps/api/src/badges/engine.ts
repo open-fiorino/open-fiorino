@@ -1,4 +1,4 @@
-import { addMonths } from '../envelopes/engine.js';
+import { shiftMonth } from '../common/dates.js';
 import { BADGES, type BadgeId, CREST, POINTS_A_MONTH } from './catalogue.js';
 
 /** Points, the crest and streaks. Pure: no database, no clock. */
@@ -33,13 +33,13 @@ export const total = (awards: { badge: BadgeId; level: number }[], months: numbe
  */
 export function streakOf(done: string[], present: string) {
   const months = [...new Set(done)].sort();
-  const last = addMonths(present, -1);
+  const last = shiftMonth(present, -1);
   const first = months[0];
   if (first === undefined || first > last) return { from: null, count: 0, missed: [] as number[], done: 0 };
   const has = new Set(months);
   const missed: number[] = [];
   let count = 0;
-  for (let m = first; m <= last; m = addMonths(m, 1)) {
+  for (let m = first; m <= last; m = shiftMonth(m, 1)) {
     if (!has.has(m)) missed.push(count);
     count++;
   }

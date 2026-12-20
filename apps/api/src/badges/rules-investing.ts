@@ -1,8 +1,8 @@
-import { addDays, daysBetween } from '../common/dates.js';
+import { addDays, addMonths, daysBetween } from '../common/dates.js';
 import type { AssetClass, Region } from '../investments/mix.js';
 import { LIMITS } from './catalogue.js';
 import { type Earned, levels, once } from './engine.js';
-import { addYears, inARow, lastDay, monthOf } from './months.js';
+import { inARow, lastDay, monthOf } from './months.js';
 
 /** Investing of one person, only on accounts they own. Pure: no database, no clock. */
 
@@ -103,7 +103,9 @@ export function investingBadges(f: InvestingFacts): Earned[] {
   return [
     ...levels(
       'investingYears',
-      LIMITS.yearsInvesting.map((n) => (first && addYears(first, n) <= today ? addYears(first, n) : null)),
+      LIMITS.yearsInvesting.map((n) =>
+        first && addMonths(first, 12 * n) <= today ? addMonths(first, 12 * n) : null,
+      ),
     ),
     ...levels(
       'paidIn',
@@ -172,7 +174,7 @@ export function investingBadges(f: InvestingFacts): Earned[] {
     ...once('yearWithoutSale', yearWithout(f, sells)),
     ...once(
       'longDistance',
-      firstOf(assets.flatMap((a) => a.lots.map((l) => addYears(l.date, LIMITS.yearsHeld)))),
+      firstOf(assets.flatMap((a) => a.lots.map((l) => addMonths(l.date, 12 * LIMITS.yearsHeld)))),
     ),
     ...once('fridayThirteenth', buys.find((b) => b.date.endsWith('-13') && weekday(b.date) === 5)?.date),
     ...once('hotMonth', hotMonth(trades)),
@@ -252,7 +254,7 @@ function yearWithout({ days }: InvestingFacts, sells: { date: string }[]): strin
   for (const d of days) {
     if (d.value - d.stated <= 0.005 || sold.has(d.date)) from = null;
     else from ??= d.date;
-    if (from && d.date >= addYears(from, 1)) return addYears(from, 1);
+    if (from && d.date >= addMonths(from, 12)) return addMonths(from, 12);
   }
   return null;
 }

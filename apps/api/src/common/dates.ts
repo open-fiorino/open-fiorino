@@ -15,3 +15,20 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** Last day of a month (1–12) as `YYYY-MM-DD`. */
 export const monthEnd = (year: number, month: number) =>
   `${year}-${pad(month)}-${pad(new Date(Date.UTC(year, month, 0)).getUTCDate())}`;
+
+/** The same day `n` months later; the 31st becomes the last day of a shorter month. */
+export function addMonths(day: string, n: number): string {
+  const month = shiftMonth(day.slice(0, 7), n);
+  const last = monthRange(month).to;
+  const same = `${month}${day.slice(7)}`;
+  return same < last ? same : last;
+}
+/** `2026-12` and -1: `2026-11`. */
+export function shiftMonth(month: string, n: number): string {
+  const i = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + n;
+  return `${String(Math.floor(i / 12)).padStart(4, '0')}-${pad((i % 12) + 1)}`;
+}
+/** First and last day of a `YYYY-MM` month. */
+export function monthRange(month: string): { from: string; to: string } {
+  return { from: `${month}-01`, to: monthEnd(Number(month.slice(0, 4)), Number(month.slice(5, 7))) };
+}

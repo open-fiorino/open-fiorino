@@ -63,6 +63,21 @@ describe('PublicBondTables', () => {
     }
   });
 
+  it('asks for twenty at once at most, and opens no large file', async () => {
+    const many = Array.from({ length: 25 }, (_, i) => ({ id: i + 1, label: `${2000 + i}-01-01 -> x` }));
+    const files: Record<string, unknown> = {
+      [LIST]: [{ name: 'ROD1028', tables: many }],
+      '/api/public/a.pdf': table('ROD1028', 11, '5,40'),
+    };
+    for (const t of many)
+      files[`/api/modules/treasury-bond-table-search?table_id=${t.id}`] = { file_url: '/api/public/a.pdf' };
+    const all = many.map((_, i) => ({ series: 'ROD1028', period: 11, from: `${2000 + i}-01-01` }));
+    site(files);
+    expect(await reader().read(all)).toHaveLength(20);
+    files['/api/public/a.pdf'] = table('ROD1028', 11, '5,40') + ' '.repeat(3_000_000);
+    expect(await reader().read(all.slice(0, 1))).toEqual([]);
+  });
+
   it('gives up when the site refuses', async () => {
     site({});
     await expect(reader().read([wanted])).rejects.toThrow('HTTP 404');

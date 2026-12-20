@@ -5,7 +5,6 @@ import { BankService } from '../bank/bank.service.js';
 import { detectTransfers } from '../bank/transfers.js';
 import { Access, type Level, mayWrite, type Member, type Scope, seenTx, Writes } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
-import { addMonths, monthRange } from '../envelopes/engine.js';
 import {
   coverage,
   type Due,
@@ -21,7 +20,7 @@ import {
   ZUS_KINDS,
 } from './engine.js';
 import { DISCLAIMER, RULES } from './rules.js';
-import { today } from '../common/dates.js';
+import { monthRange, shiftMonth, today } from '../common/dates.js';
 import { sumMoney } from '../common/money.js';
 import { date } from '../common/zod.js';
 import { problem, tr } from '../i18n/texts.js';
@@ -175,7 +174,7 @@ export class BusinessService {
     };
     if (scope.level('business', id) !== 'full') return { ...base, full: null };
 
-    const previous = addMonths(month, -1);
+    const previous = shiftMonth(month, -1);
     const rules = RULES[Number(month.slice(0, 4))];
     const rulesBefore = RULES[Number(previous.slice(0, 4))];
     const list = [...flows.values()];
@@ -191,7 +190,7 @@ export class BusinessService {
       ),
       ...(now?.dues ?? []),
     ].map((d) => ({ kind: d.kind, date: d.date, amount: d.amount, name: '', period: d.period }));
-    const until = monthRange(addMonths(month, 1)).to;
+    const until = monthRange(shiftMonth(month, 1)).to;
     const leases = await this.db.query<LeaseRow>(
       `SELECT id, name, lessor, first_due AS "firstDue", months, installment, buyout
        FROM leases WHERE business_id = $1 ORDER BY first_due, id`,
@@ -350,7 +349,7 @@ export class BusinessService {
    * month's settlement and three months of costs. A payout goes to a home account of the household.
    */
   private async transactions(accountId: number, householdId: number, month: string, viewer: number) {
-    const from = `${addMonths(`${Number(month.slice(0, 4)) - 1}-01`, -3)}-01`;
+    const from = `${shiftMonth(`${Number(month.slice(0, 4)) - 1}-01`, -3)}-01`;
     const to = monthRange(month).to;
     const [rows, home] = await Promise.all([
       this.db.query<{

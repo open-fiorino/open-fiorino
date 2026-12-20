@@ -65,7 +65,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | A child and a viewer change nothing, their own accounts included | `common/access.ts` |
 | Only an administrator invites, changes roles and withdraws access | `household.controller.ts` |
 | An importer changes nothing by hand, also on own accounts, but keeps own privacy and tax settings | `common/access.ts` |
-| An invitation is for a new address; someone with an account in another home does not move by a link | `household.service.ts` |
+| Someone with an account moves by an invitation with what is theirs, hidden from the new home; what is only of the old home does not come | `household/moving.service.ts` |
 | Changing a role to a child needs no password; changing a child's role does | `household.service.ts` |
 | Pillars and the dashboard layout belong to a person, not the home | `layout/` |
 | New data of a pillar that is off means more rows than when it was turned off or put aside | `layout/engine.ts` |

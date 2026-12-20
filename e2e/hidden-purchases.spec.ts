@@ -416,13 +416,15 @@ test('a rule made from a hidden purchase is hidden with it, before and after, an
   await rule(h.allegro, 'allegro');
   await rule(h.empik, 'empik');
   await rule(h.visible, 'kwiaty');
-  for (const p of others) expect(await answers(p, baseURL!)).toContain('empik');
+  // A child does not see the account, so no word from it either.
+  const [child, adults] = [others.at(-1)!, others.slice(0, -1)];
+  for (const p of adults) expect(await answers(p, baseURL!)).toContain('empik');
   // Hidden after the rule was made.
   await hide(h.ola, h.empik, ids);
 
   for (const p of others) {
     const seen = await answers(p, baseURL!);
-    expect(seen).toContain('kwiaty');
+    expect(seen.includes('kwiaty')).toBe(p !== child);
     for (const word of ['allegro', 'empik']) expect(seen).not.toContain(word);
   }
   const rules = await json(ola, '/api/bank/rules');
@@ -449,7 +451,7 @@ test('a rule made from a hidden purchase is hidden with it, before and after, an
   await hide(h.ola, h.allegro, []);
   for (const p of others) {
     const seen = await answers(p, baseURL!);
-    expect(seen).toContain('allegro');
+    expect(seen.includes('allegro')).toBe(p !== child);
     expect(seen).not.toContain('empik');
   }
 });
@@ -474,9 +476,9 @@ test('a word others know stays on their list when it is used for a hidden purcha
   await hide(h.ola, h.empik, [h.jan.id]);
   await rule(h.allegro);
   await rule(h.empik);
-  await hide(h.ola, h.allegro, []);
   expect(await words()).not.toContain('sklep');
-  await rule(h.visible);
+  // One of the two is shown: its word is no secret any more, and nothing tells of the other.
+  await hide(h.ola, h.allegro, []);
   expect(await words()).toContain('sklep');
 });
 

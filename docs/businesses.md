@@ -46,4 +46,4 @@ Payments to the end of the next month: ZUS, the advance, VAT and lease installme
 
 ## Who sees what
 
-A business is seen like its account: in full with the reserve, dates and leases; "balance only" shows the balance and this month's payout; a hidden account hides the business. Without an account it is like an account of its owner. An administrator who sees it in full changes it.
+A business is seen like its account: in full with the reserve, dates and leases; "balance only" shows the balance and this month's payout; a hidden account hides the business. Without an account the owner's "New accounts by default" says who sees it. An administrator who sees it in full changes it.

@@ -7,6 +7,7 @@ import {
   type Member,
   mayWrite,
   type Scope,
+  seesCategory,
   seesPersonal,
   Writes,
 } from '../common/access.js';
@@ -328,9 +329,9 @@ export class SavingsService {
   async setKind(who: Member, categoryId: number, kind: Kind): Promise<void> {
     const [row] = await this.db.query(
       `INSERT INTO category_kinds (category_id, kind)
-       SELECT id, $3 FROM categories WHERE id = $1 AND household_id = $2
+       SELECT id, $3 FROM categories WHERE id = $1 AND household_id = $2 AND ${seesCategory('id', '$4')}
        ON CONFLICT (category_id) DO UPDATE SET kind = excluded.kind RETURNING category_id`,
-      [categoryId, who.householdId, kind],
+      [categoryId, who.householdId, kind, who.id],
     );
     if (!row) throw new NotFoundException(problem('common.noCategory'));
   }
@@ -348,7 +349,7 @@ export class SavingsService {
          WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} GROUP BY t.category_id)
        SELECT c.id, c.name, k.kind, coalesce(s.spent, 0) AS spent
        FROM categories c LEFT JOIN s ON s.category_id = c.id LEFT JOIN category_kinds k ON k.category_id = c.id
-       WHERE c.household_id = $4
+       WHERE c.household_id = $4 AND ${seesCategory('c.id', '$5')}
        UNION ALL
        SELECT NULL, NULL, NULL, s.spent FROM s WHERE s.category_id IS NULL
        ORDER BY 4 DESC, 2`,

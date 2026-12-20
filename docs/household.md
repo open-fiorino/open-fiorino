@@ -7,9 +7,20 @@ The `/household` screen. The rule of access to accounts is in [architecture.md](
 - Only an administrator invites: an e-mail address and a role.
 - Bilans sends no mail. It makes a link `/invite/…` to copy and hand over yourself.
 - The link works once, for 7 days, and an administrator can withdraw it. It works also when sign-up is closed.
-- The invited person gives a first name and a password and signs in with the invited address. An address that already has an account gets no invitation.
+- The invited person gives a first name and a password and signs in with the invited address. Someone who already has an account signs in instead and moves, see below. Whoever invites is not told which it is.
 - The database holds only a hash of the link.
 - The page says who invites, that the common data of the home becomes visible, and which role the person gets. Before joining it shows neither the name of the home nor the whole address, only `e•••@e•••.com`, because anyone who has the link can open it. The narrowest role, looking only, is the one offered first.
+
+### Someone who already has an account
+
+The page behind the link says what goes with the person and what does not, and asks for their password. They may refuse. Nothing changes before that (`household/moving.service.ts`).
+
+- Their bank and brokerage accounts, loans and businesses go with them, with the whole history, uploads, payments made from those accounts, tax settings and own badges. Someone who lives alone takes the shared accounts too.
+- All of it is hidden from everyone in the new home until the person shows it. "New accounts by default" becomes hidden as well, which also covers people who come later and a business without an account.
+- A category that only the person used comes along but stays unknown to the others until they see a transaction with it (`categories.user_id`, SQL `category_seen`). Somebody who adds a category of the same name makes it common and learns nothing.
+- Envelopes, jars, payments without an account, category rules, the portfolio plan and badges of the home belong to the old home. They stay with its people, or go away with it when nobody else lives there; the page counts the first four and offers a copy of the data.
+- What the person set for a share (its price source, class or name) comes along unless somebody in the new home has the same share.
+- The only administrator of a home with other people first gives the role to somebody else.
 
 ### To the app, not to the home
 
@@ -60,7 +71,7 @@ The `/household` screen. The rule of access to accounts is in [architecture.md](
 - A person it is hidden from sees one row for an account and a month instead: "Personal spending: <name>", dated the 1st, without shop, description, category, note or tags. The row cannot be opened or changed.
 - The card of personal spending on Transactions shows every other person every month, also with zero, so the fact of hiding does not come out when a row appears.
 - Sums and balances agree: hidden purchases count in spending and in the balance, but in envelopes and categories only as personal spending, outside any of them. The difference of envelope sums does not tell the amount or the category, also when a purchase is split.
-- A hidden purchase reaches nothing the person sees: lists, filters, category proposals, tags, duplicates, reports and CSV, dashboard, bills, saving, data export or an MCP agent. Changing it ends with "no such transaction". A category rule and a regular payment made from it are hidden with it (`tx_ids`, SQL `origin_hidden_from`); a payment typed by hand is not.
+- A hidden purchase reaches nothing the person sees: lists, filters, category proposals, tags, duplicates, reports and CSV, dashboard, bills, saving, data export or an MCP agent. Changing it ends with "no such transaction". A regular payment made from it is hidden with it (`tx_ids`, SQL `origin_hidden_from`); one typed by hand is not. The word of a category rule is known to whoever sees at least one purchase it was made from (SQL `rule_hidden_from`).
 - That person's category rule still sorts a hidden purchase on a shared account but does not count it among the changed ones.
 - The card "Hidden purchases" on `/household` shows your own hidden purchases and the rule "hide new ones in the category …": from whom and for how many days. The rule works at import, when typed by hand and when a category is set, also in bulk or by a split.
 - The rule never hides a purchase from the person who typed, imported or categorized it: they already know it.
@@ -71,6 +82,7 @@ The `/household` screen. The rule of access to accounts is in [architecture.md](
 - A hidden account does not give itself away: an own transfer between it and a visible one is a plain expense or income for that person.
 - A statement or a broker file with the number of a hidden account works as with an unknown number; the data does not go to the hidden account.
 - The person sees the number of a hidden account in no transaction: the field of the other side is empty, and the number disappears from descriptions and payee names, also written with spaces, dashes or "PL". This covers lists, details, search, proposals, export, chat and MCP. A number the person also has on an account they see stays.
+- A category rule or a regular payment made from purchases of a hidden account is hidden too, also after the account is removed.
 - An upload without an account, such as an old empty one, is seen, undone and exported only by its author.
 
 ## A child

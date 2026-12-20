@@ -34,6 +34,7 @@ export const RoleChange = z.object({
   role: z.enum(ROLES, tr('household.pickRole')),
   password: z.string().max(200).optional(),
 });
+export const Password = z.object({ password: z.string().min(1, tr('household.givePassword')).max(200) });
 export const Visibility = z.object({
   kind: z.enum(KINDS),
   id: z.number().int().positive(),
@@ -127,8 +128,12 @@ export class HouseholdService {
   /** The plain token is returned once, inside the link; only its hash is stored. */
   @Writes()
   async invite(user: User, b: NewInvite): Promise<{ id: number; token: string; expiresAt: Date }> {
-    const taken = await this.db.one('SELECT 1 FROM users WHERE lower(email) = lower($1)', [b.email]);
-    if (taken) throw new ConflictException(problem('household.alreadyHasAccount'));
+    // Nothing is said of an account in another home: whoever invites has no business knowing of it.
+    const here = await this.db.one(
+      'SELECT 1 FROM users WHERE lower(email) = lower($1) AND household_id = $2',
+      [b.email, user.householdId],
+    );
+    if (here) throw new ConflictException(problem('household.livesHere'));
     const token = randomBytes(24).toString('base64url');
     const expiresAt = inviteExpiry(new Date(), INVITE_DAYS);
     const row = await this.db.first<{ id: number }>(

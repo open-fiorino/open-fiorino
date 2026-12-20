@@ -1,4 +1,11 @@
-import { type Member, originHidden, seesHomeBills, seesPersonal } from '../common/access.js';
+import {
+  type Member,
+  originHidden,
+  ruleHidden,
+  seesCategory,
+  seesHomeBills,
+  seesPersonal,
+} from '../common/access.js';
 
 /** A foreign key with ON DELETE CASCADE: `table.column` points at `parent.key`. */
 export interface Link {
@@ -26,11 +33,12 @@ const ROOTS: Record<string, (id: string) => string> = {
  * Rows a table keeps out although their parents are taken: purchases hidden from the person and what was made
  * from them, uploads of other
  * people that brought no account (only their author sees them), notes on shares held only in hidden accounts, and
- * envelopes, jars and payments a child does not see.
+ * envelopes, jars and payments a child does not see, and categories only somebody else knows of.
  */
 const EXCEPT: Record<string, (alias: string, m: Member) => string> = {
+  categories: (alias) => seesCategory(`${alias}.id`, '{user}'),
   bank_tx: (alias) => `NOT tx_hidden_from(${alias}.id, {user}::bigint)`,
-  category_rules: (alias) => `NOT ${originHidden(alias, '{user}')}`,
+  category_rules: (alias) => `NOT ${ruleHidden(alias, '{user}')}`,
   bills: (alias, m) =>
     `NOT ${originHidden(alias, '{user}')} AND (${alias}.account_id IS NOT NULL OR ${seesHomeBills(m)})`,
   envelopes: (alias, m) => seesPersonal(`${alias}.user_id`, m),

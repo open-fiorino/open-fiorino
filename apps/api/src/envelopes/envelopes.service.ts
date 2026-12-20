@@ -9,6 +9,7 @@ import {
   type Member,
   type Scope,
   seenTx,
+  seesCategory,
   seesPersonal,
   Writes,
 } from '../common/access.js';
@@ -291,7 +292,7 @@ export class EnvelopesService {
 
   @Writes()
   create(who: Member, e: NewEnvelope) {
-    return this.db.tx((q) => this.insert(q, who.householdId, e));
+    return this.db.tx((q) => this.insert(q, who, e));
   }
 
   /** Accepts the proposal: one envelope per picked category. */
@@ -299,7 +300,7 @@ export class EnvelopesService {
   start(who: Member, s: Start) {
     return this.db.tx(async (q) => {
       for (const i of s.items) {
-        await this.insert(q, who.householdId, {
+        await this.insert(q, who, {
           month: s.month,
           name: i.name,
           group: i.group,
@@ -333,7 +334,7 @@ export class EnvelopesService {
       if (p.buffer !== undefined) {
         await this.unique(() => q.query('UPDATE envelopes SET buffer = $2 WHERE id = $1', [id, p.buffer]));
       }
-      if (p.categoryIds) await this.assign(q, who.householdId, id, p.categoryIds);
+      if (p.categoryIds) await this.assign(q, who, id, p.categoryIds);
       await this.bufferWithoutCategories(q, id);
       if (p.plan !== undefined && p.month) await this.setPlan(q, id, p.month, p.plan);
     });
@@ -591,7 +592,8 @@ export class EnvelopesService {
     return { copied: rows.length };
   }
 
-  private async insert(q: Queryable, householdId: number, e: NewEnvelope) {
+  private async insert(q: Queryable, who: Member, e: NewEnvelope) {
+    const { householdId } = who;
     await forPerson(q, householdId, e.userId);
     const [row] = await this.unique(() =>
       q.query<{ id: number }>(
@@ -599,7 +601,7 @@ export class EnvelopesService {
         [householdId, e.name, e.group, e.userId, e.buffer],
       ),
     );
-    await this.assign(q, householdId, row.id, e.categoryIds);
+    await this.assign(q, who, row.id, e.categoryIds);
     await this.bufferWithoutCategories(q, row.id);
     await this.setPlan(q, row.id, e.month, e.plan);
     return { id: row.id };
@@ -633,13 +635,13 @@ export class EnvelopesService {
   }
 
   /** Sets the categories of an envelope. A category belongs to at most one envelope. */
-  private async assign(q: Queryable, householdId: number, id: number, categoryIds: number[]) {
+  private async assign(q: Queryable, who: Member, id: number, categoryIds: number[]) {
     const wanted = [...new Set(categoryIds)];
     const found = await q.query<{ id: number; name: string; envelopeId: number | null; envelope: string }>(
       `SELECT c.id, c.name, ec.envelope_id AS "envelopeId", e.name AS envelope FROM categories c
        LEFT JOIN envelope_categories ec ON ec.category_id = c.id LEFT JOIN envelopes e ON e.id = ec.envelope_id
-       WHERE c.household_id = $1 AND c.id = ANY($2::bigint[])`,
-      [householdId, wanted],
+       WHERE c.household_id = $1 AND c.id = ANY($2::bigint[]) AND ${seesCategory('c.id', '$3')}`,
+      [who.householdId, wanted, who.id],
     );
     if (found.length !== wanted.length) throw new NotFoundException(problem('common.noCategory'));
     const taken = found.find((c) => c.envelopeId !== null && c.envelopeId !== id);

@@ -301,6 +301,13 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/household': at('household'),
   'POST /api/household/invites': at('household'),
   'DELETE /api/household/invites/:id': at('household', { ids: { id: 'invites' } }),
+  'GET /api/household/moving/:token': at('self', { roles: 'adults', values: { token: 'x' } }),
+  'POST /api/household/moving/:token': at('self', {
+    roles: 'adults',
+    values: { token: 'x' },
+    body: { password: 'correct-horse' },
+  }),
+  'DELETE /api/household/moving/:token': at('self', { roles: 'adults', values: { token: 'x' } }),
   'PATCH /api/household/members/:id': at('household', {
     ids: { id: 'users' },
     body: { role: 'viewer' },

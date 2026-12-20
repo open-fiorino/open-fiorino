@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { get } from '../../core/api';
 import { Auth, type Role } from '../../core/auth';
@@ -9,6 +9,7 @@ import { Card, Empty, Skeleton } from '../../ui';
 import { PersonCard } from '../badges/person-card';
 import { IN_INVITATION, type PublicProfile } from '../badges/public-model';
 import { ROLE_FOR_YOU } from '../household/model';
+import { MoveIn } from './move-in';
 import { NewPerson } from './new-person';
 import { Outside } from './outside';
 import { type Point, Points } from './points';
@@ -21,27 +22,39 @@ interface Invitation {
 /** The page behind an invitation to a home: who invites, what the person will see and do there, and the form. */
 @Component({
   selector: 'app-join-page',
-  imports: [Card, Empty, NewPerson, Outside, PersonCard, Points, Skeleton, TranslocoPipe],
+  imports: [Card, Empty, MoveIn, NewPerson, Outside, PersonCard, Points, RouterLink, Skeleton, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-outside [heading]="heading()">
-      @if (shown(); as i) {
+      @if (refused()) {
+        <ui-card>
+          <p>{{ 'auth.refused' | transloco }}</p>
+          <a class="meta" routerLink="/">{{ 'auth.yourHome' | transloco }}</a>
+        </ui-card>
+      } @else if (shown() && known()) {
         @if (from.hasValue()) {
           <ui-card><app-person-card [profile]="from.value()!" [limit]="limit" /></ui-card>
         }
         <ui-card [heading]="'auth.afterJoining' | transloco">
           <app-points [points]="points()" />
         </ui-card>
-        <ui-card>
-          <app-new-person
-            [form]="form"
-            [button]="'auth.joinHome' | transloco"
-            invited
-            [(name)]="name"
-            [(password)]="password"
-            (sent)="submit()"
-          />
-        </ui-card>
+        @if (signedIn()) {
+          <app-move-in [token]="token()" (refused)="refused.set(true)" />
+        } @else {
+          <ui-card>
+            <app-new-person
+              [form]="form"
+              [button]="'auth.joinHome' | transloco"
+              invited
+              [(name)]="name"
+              [(password)]="password"
+              (sent)="submit()"
+            />
+            <a class="meta" routerLink="/sign-in" [queryParams]="{ next: '/invite/' + token() }">{{
+              'auth.alreadyHaveAccount' | transloco
+            }}</a>
+          </ui-card>
+        }
         <p class="meta">{{ 'auth.strangerInvites' | transloco }}</p>
       } @else if (invitation.error()) {
         <ui-card>
@@ -91,12 +104,22 @@ export class JoinPage {
     return [
       ...(i.role === 'child' ? [] : [{ icon: 'loans' as const, text: tr('auth.seesShared') }]),
       { icon: 'person', text: ROLE_FOR_YOU[i.role] },
-      { icon: 'mail', text: tr('auth.signsInWith', { email: i.email }) },
+      ...(this.signedIn()
+        ? []
+        : [{ icon: 'mail' as const, text: tr('auth.signsInWith', { email: i.email }) }]),
       { icon: 'badge', text: tr('auth.ownCrest') },
     ];
   });
+  /** Whether it is known yet if somebody is signed in, and if so. */
+  protected readonly known = signal(false);
+  protected readonly signedIn = computed(() => !!this.auth.user());
+  protected readonly refused = signal(false);
   protected readonly name = signal('');
   protected readonly password = signal('');
+
+  constructor() {
+    void this.auth.check().finally(() => this.known.set(true));
+  }
 
   protected async submit() {
     const ok = await this.form.run(() =>

@@ -113,6 +113,52 @@ test('no answer to a stranger holds anything of another home', async ({ browser,
   for (const p of [early, late, ola.page]) await p.close();
 });
 
+test('a person who moves in with their data shows nothing of it to the new home', async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  const jan = await browser.newPage();
+  const ids = await seedHome(jan);
+  const { householdId } = await call<{ householdId: number }>(jan.request, 'GET', '/api/auth/me');
+  const viewer = await browser.newPage();
+  await signUp(viewer);
+  await joinHousehold(viewer, householdId, 'viewer');
+  const ola = await marked(browser);
+  // The name of a person is known in their home; nothing else is.
+  await call(ola.page.request, 'PATCH', '/api/auth/me', { name: 'Nowa' });
+  const me = await call<{ id: number; email: string }>(ola.page.request, 'GET', '/api/auth/me');
+  const { token } = await call<{ token: string }>(jan.request, 'POST', '/api/household/invites', {
+    email: me.email,
+    role: 'owner',
+  });
+  await call(ola.page.request, 'POST', `/api/household/moving/${token}`, { password: 'correct-horse' });
+
+  // One who comes later sees no more than those who were there.
+  const late = await browser.newPage();
+  await signUp(late);
+  await joinHousehold(late, householdId, 'viewer');
+  await sql('SELECT give_default_levels(id) FROM users WHERE household_id = $1 AND id <> $2', [
+    householdId,
+    me.id,
+  ]);
+  for (const page of [jan, viewer, late]) {
+    const answers = [
+      ...(await reads(page.request, ids, ola.ids)),
+      ...(await tools(baseURL!, page.request, ids)),
+      ...(await tools(baseURL!, page.request, ola.ids)),
+    ];
+    for (const [url, text] of answers) expect.soft(text, url).not.toMatch(SECRET);
+  }
+
+  // She still has it all, but what was only of the old home.
+  const own = (await reads(ola.page.request, ola.ids)).map(([, text]) => text).join('\n');
+  for (const kind of 'rachunek wpłata zakupy sklep konto kategoria notatka kredyt firma auto'.split(' '))
+    expect.soft(own, kind).toContain(`${MARK} ${kind}`);
+  for (const kind of ['dom', 'koperta', 'słoik']) expect.soft(own, kind).not.toContain(`${MARK} ${kind}`);
+  for (const p of [jan, viewer, late, ola.page]) await p.close();
+});
+
 type Json = Record<string, unknown>;
 
 /** Sets the value at a place such as `items[].id`; a missing list gets one row with a small amount. */

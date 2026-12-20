@@ -9,6 +9,7 @@ import {
   type Role,
   type Scope,
   seenTx,
+  seesCategory,
   withoutNumbers,
 } from '../common/access.js';
 import { today } from '../common/dates.js';
@@ -128,8 +129,8 @@ export class PrivacyService {
     );
     if (rule) return rule;
     const [gifts] = await this.db.query<{ id: number }>(
-      `SELECT id FROM categories WHERE household_id = $1 AND name = 'Prezenty'`,
-      [m.householdId],
+      `SELECT id FROM categories WHERE household_id = $1 AND name = 'Prezenty' AND ${seesCategory('id', '$2')}`,
+      [m.householdId, m.id],
     );
     return { on: false, categoryId: gifts?.id ?? null, hiddenFrom: [], days: null };
   }
@@ -143,10 +144,10 @@ export class PrivacyService {
     if (r.categoryId === null) throw new BadRequestException(problem('bank.pickCategoryDot'));
     if (!r.hiddenFrom.length) throw new BadRequestException(problem('bank.pickFromWhom'));
     await this.db.tx(async (q) => {
-      const [c] = await q.query('SELECT 1 FROM categories WHERE id = $1 AND household_id = $2', [
-        r.categoryId,
-        m.householdId,
-      ]);
+      const [c] = await q.query(
+        `SELECT 1 FROM categories WHERE id = $1 AND household_id = $2 AND ${seesCategory('id', '$3')}`,
+        [r.categoryId, m.householdId, m.id],
+      );
       if (!c) throw new NotFoundException(problem('common.noCategory'));
       const others = await this.others(q, m);
       if (r.hiddenFrom.some((id) => !others.some((o) => o.id === id)))

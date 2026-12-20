@@ -388,6 +388,15 @@ export class AuthService {
       if ('error' in next)
         throw new BadRequestException({ message: next.error, fields: { successor: next.error } });
       if ('owner' in next) await q.query(`UPDATE users SET role = 'owner' WHERE id = $1`, [next.owner]);
+      // A category only they knew of goes too, unless something of the others uses it.
+      await q.query(
+        `DELETE FROM categories c WHERE c.user_id = $1
+           AND NOT EXISTS (SELECT 1 FROM bank_tx_parts p JOIN bank_tx t ON t.id = p.tx_id
+                           JOIN bank_accounts a ON a.id = t.account_id
+                           WHERE a.household_id = $2 AND a.user_id IS DISTINCT FROM $1 AND p.category_id = c.id)
+           AND NOT EXISTS (SELECT 1 FROM envelope_categories e WHERE e.category_id = c.id)`,
+        [user.id, user.householdId],
+      );
       await q.query('DELETE FROM users WHERE id = $1', [user.id]);
       if ('household' in next && next.household === 'goes') {
         await q.query('DELETE FROM households WHERE id = $1', [user.householdId]);

@@ -8,6 +8,7 @@ import {
   mayWrite,
   type Member,
   originHidden,
+  seesCategory,
   personalRow,
   type Scope,
   seenTx,
@@ -365,10 +366,10 @@ export class BillsService {
     const scope = await this.access.scope(m);
     if (b.accountId !== null) scope.need('bank', b.accountId, 'full');
     if (b.categoryId !== null) {
-      const [c] = await this.db.query('SELECT 1 FROM categories WHERE id = $1 AND household_id = $2', [
-        b.categoryId,
-        m.householdId,
-      ]);
+      const [c] = await this.db.query(
+        `SELECT 1 FROM categories WHERE id = $1 AND household_id = $2 AND ${seesCategory('id', '$3')}`,
+        [b.categoryId, m.householdId, m.id],
+      );
       if (!c) throw new NotFoundException(problem('common.noCategory'));
     }
     const txIds = [...new Set(b.txIds)];

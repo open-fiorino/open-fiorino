@@ -418,7 +418,7 @@ test('the loan form offers accounts seen in full; an installment answers like it
   }
 });
 
-test('envelopes, categories and rules belong to the household; spending counts what each sees', async () => {
+test('envelopes and categories belong to the household; spending counts what each sees', async () => {
   const [ola] = people;
   await ola.page.request.post('/api/envelopes', {
     data: { month: '2026-12', name: 'Dom', group: 'fixed', plan: 100, categoryIds: [] },
@@ -445,7 +445,8 @@ test('envelopes, categories and rules belong to the household; spending counts w
     const names = (await (await r.get('/api/bank/categories')).json()).map((c: { id: number }) => c.id);
     expect(names.includes(categories[0].id), p.name).toBe(home);
     const rules = (await (await r.get('/api/bank/rules')).json()).map((x: { pattern: string }) => x.pattern);
-    expect(rules.includes('zakupy full'), p.name).toBe(home);
+    // The word comes from a purchase, so it is known to whoever sees that one.
+    expect(rules.includes('zakupy full'), p.name).toBe(seen(p, accounts[0]) === 'full');
 
     const create = await r.post('/api/envelopes', {
       data: { month: '2026-12', name: `Próba ${p.name}`, group: 'daily', plan: 1, categoryIds: [] },

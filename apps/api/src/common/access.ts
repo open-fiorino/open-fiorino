@@ -141,6 +141,8 @@ export interface BusinessRow {
   id: number;
   owner: number;
   accountId: number | null;
+  /** What its owner chose for new accounts; it says who sees a business without an account. */
+  defaultLevel?: Level;
 }
 
 /** What one member may see and change in the household, read once per request. */
@@ -178,7 +180,8 @@ export class Scope {
     for (const b of businesses) {
       if (b.accountId !== null) this.businessAccounts.add(b.accountId);
       const account = b.accountId === null ? null : this.levels.get(`bank:${b.accountId}`);
-      const level = b.accountId === null ? levelOf(member, b.owner, null) : (account?.level ?? 'hidden');
+      const chosen = member.role === 'child' ? null : (b.defaultLevel ?? null);
+      const level = b.accountId === null ? levelOf(member, b.owner, chosen) : (account?.level ?? 'hidden');
       if (level === 'hidden') continue;
       this.levels.set(`business:${b.id}`, {
         level,
@@ -324,7 +327,8 @@ export class Access {
         m.id,
       ]),
       this.db.query<BusinessRow>(
-        'SELECT id, user_id AS owner, account_id AS "accountId" FROM businesses WHERE household_id = $1',
+        `SELECT b.id, b.user_id AS owner, b.account_id AS "accountId", u.default_level AS "defaultLevel"
+         FROM businesses b JOIN users u ON u.id = b.user_id WHERE b.household_id = $1`,
         [m.householdId],
       ),
     ]);
@@ -338,6 +342,9 @@ export class Access {
  */
 export const seesPersonal = (column: string, m: Member) =>
   m.role === 'child' ? `${column} = ${Number(m.id)}` : 'true';
+
+/** SQL: category `id` is known to person `viewer`; one that came with somebody only once they see it in use. */
+export const seesCategory = (id: string, viewer: string) => `category_seen(${id}, ${viewer}::bigint)`;
 
 /** SQL: a regular payment without an account belongs to the whole home; a child sees only those of accounts. */
 export const seesHomeBills = (m: Member) => (m.role === 'child' ? 'false' : 'true');
@@ -373,9 +380,13 @@ export const personalRow = (t: string) => `${t}.source = 'personal'`;
 /** SQL: transaction id `tx` is hidden from person `viewer` today, so for them it does not exist. */
 export const hiddenFrom = (tx: string, viewer: string) => `tx_hidden_from(${tx}, ${viewer}::bigint)`;
 
-/** SQL: row `r` of `category_rules` or `bills` was made from a purchase hidden from person `viewer`. */
+/** SQL: regular payment `r` was made from a purchase that person `viewer` does not see. */
 export const originHidden = (r: string, viewer: string) =>
   `origin_hidden_from(${r}.tx_ids, ${r}.gone_from, ${viewer}::bigint)`;
+
+/** SQL: person `viewer` sees none of the purchases that category rule `r` was made from. */
+export const ruleHidden = (r: string, viewer: string) =>
+  `rule_hidden_from(${r}.tx_ids, ${r}.gone_from, ${viewer}::bigint)`;
 
 /** SQL: row `t` of `bank_tx` is an own transfer for person `viewer`: not when its other side is hidden from them. */
 export const seenTransfer = (t: string, viewer: string) =>

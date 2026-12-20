@@ -21,15 +21,18 @@ import {
   HouseholdService,
   NewInvite,
   RoleChange,
+  Password,
   Visibility,
   WhoseBody,
 } from './household.service.js';
+import { MovingService } from './moving.service.js';
 
 @Controller('household')
 export class HouseholdController {
   constructor(
     private readonly household: HouseholdService,
     private readonly auth: AuthService,
+    private readonly moving: MovingService,
   ) {}
 
   @Get()
@@ -46,6 +49,31 @@ export class HouseholdController {
   @HttpCode(204)
   revokeInvite(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.household.revokeInvite(user, id);
+  }
+
+  /** An invitation opened by a person who has an account: what goes with them to the new home and what does not. */
+  @Get('moving/:token')
+  @Roles(...ADULTS)
+  lookAtMoving(@CurrentUser() user: User, @Param('token') token: string) {
+    return this.moving.look(user, token);
+  }
+
+  @Post('moving/:token')
+  @Roles(...ADULTS)
+  @HttpCode(204)
+  move(
+    @CurrentUser() user: User,
+    @Param('token') token: string,
+    @ValidBody(Password) b: z.infer<typeof Password>,
+  ) {
+    return this.moving.accept(user, token, b.password);
+  }
+
+  @Delete('moving/:token')
+  @Roles(...ADULTS)
+  @HttpCode(204)
+  refuseToMove(@CurrentUser() user: User, @Param('token') token: string) {
+    return this.moving.refuse(user, token);
   }
 
   @Patch('members/:id')

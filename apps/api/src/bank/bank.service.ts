@@ -10,7 +10,8 @@ import {
   Access,
   hiddenFrom,
   Imports,
-  originHidden,
+  ruleHidden,
+  seesCategory,
   type Level,
   maybeDuplicate,
   type Member,
@@ -339,17 +340,21 @@ export class BankService {
 
   async categories(m: Member) {
     await this.db.tx((q) => this.setup(q, m.householdId));
-    return this.db.query('SELECT id, name FROM categories WHERE household_id = $1 ORDER BY name', [
-      m.householdId,
-    ]);
+    return this.db.query(
+      `SELECT id, name FROM categories WHERE household_id = $1 AND ${seesCategory('id', '$2')} ORDER BY name`,
+      [m.householdId, m.id],
+    );
   }
 
   @Writes()
   async createCategory(m: Member, name: string) {
     await this.db.tx((q) => this.setup(q, m.householdId));
+    // One that only somebody else knows of becomes common, so nobody learns that it was there.
     const row = await this.db.one(
-      `INSERT INTO categories (household_id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id, name`,
-      [m.householdId, name],
+      `INSERT INTO categories AS c (household_id, name) VALUES ($1, $2)
+       ON CONFLICT (household_id, name) DO UPDATE SET user_id = NULL WHERE NOT ${seesCategory('c.id', '$3')}
+       RETURNING id, name`,
+      [m.householdId, name, m.id],
     );
     if (!row) throw new BadRequestException(problem('bank.categoryExists'));
     return row;
@@ -358,7 +363,7 @@ export class BankService {
   rules(m: Member) {
     return this.db.query(
       `SELECT r.id, r.pattern, r.category_id AS "categoryId", c.name AS category FROM category_rules r
-       JOIN categories c ON c.id = r.category_id WHERE r.household_id = $1 AND NOT ${originHidden('r', '$2')} ORDER BY r.pattern`,
+       JOIN categories c ON c.id = r.category_id WHERE r.household_id = $1 AND NOT ${ruleHidden('r', '$2')} ORDER BY r.pattern`,
       [m.householdId, m.id],
     );
   }
@@ -368,7 +373,7 @@ export class BankService {
     await this.db.tx(async (q) => {
       const [row] = await q.query(
         `DELETE FROM category_rules r WHERE id = $1 AND household_id = $2
-           AND NOT ${originHidden('r', '$3')} RETURNING id`,
+           AND NOT ${ruleHidden('r', '$3')} RETURNING id`,
         [id, m.householdId, m.id],
       );
       if (!row) throw new NotFoundException(problem('bank.noRule'));
@@ -548,7 +553,7 @@ export class BankService {
     const result = await this.db.tx(async (q) => {
       await this.setup(q, m.householdId);
       const accountId = item.accountId ?? (await this.cashAccount(q, scope));
-      if (item.categoryId) await this.ownCategory(q, m.householdId, item.categoryId);
+      if (item.categoryId) await this.ownCategory(q, m, item.categoryId);
       const [row] = await q.query<{ id: number }>(
         `INSERT INTO bank_tx (account_id, source, fingerprint, date, amount, description, category_id, category_by)
          VALUES ($1, 'manual', $2, $3, $4, $5, $6, CASE WHEN $6::bigint IS NULL THEN NULL ELSE 'user' END)
@@ -589,7 +594,7 @@ export class BankService {
       if ('categoryId' in action) {
         const changed = await this.setCategories(
           q,
-          m.householdId,
+          m,
           ids.map((id) => ({ id, categoryId: action.categoryId })),
         );
         await this.privacy.hideByRule(q, m.householdId, ids, m.id, true);
@@ -634,7 +639,7 @@ export class BankService {
         items.map((i) => i.id),
         m.id,
       );
-      const changed = await this.setCategories(q, m.householdId, items);
+      const changed = await this.setCategories(q, m, items);
       await this.privacy.hideByRule(
         q,
         m.householdId,
@@ -736,24 +741,22 @@ export class BankService {
         [id, patch.note ?? null, patch.tags ? cleanTags(patch.tags) : null, patch.notDuplicate ?? null],
       );
       if (patch.split !== undefined) {
-        await this.split(q, m.householdId, id, tx!.amount, patch.split);
+        await this.split(q, m, id, tx!.amount, patch.split);
         await this.privacy.hideByRule(q, m.householdId, [id], m.id, true);
         return { changed: 0 };
       }
       if (patch.categoryId === undefined) return { changed: 0 };
       await q.query('DELETE FROM bank_tx_splits WHERE tx_id = $1', [id]);
-      if (patch.categoryId !== null) await this.ownCategory(q, m.householdId, patch.categoryId);
+      if (patch.categoryId !== null) await this.ownCategory(q, m, patch.categoryId);
       const rule = patch.rule === undefined ? '' : normalizeText(patch.rule);
       if (patch.rule !== undefined) {
         if (!rule) throw new BadRequestException(problem('bank.giveRuleWord'));
         if (patch.categoryId === null) throw new BadRequestException(problem('bank.pickRuleCategory'));
         await q.query(
-          // A word others already know stays known; one made only from hidden purchases stays hidden.
+          // It keeps every purchase it was made from, because each lets in whoever sees it; a rule of the app is common.
           `INSERT INTO category_rules AS r (household_id, pattern, category_id, tx_ids) VALUES ($1, $2, $3, ARRAY[$4::bigint])
            ON CONFLICT (household_id, pattern) DO UPDATE SET category_id = excluded.category_id, created_at = now(),
-             gone_from = CASE WHEN origin_hidden(excluded.tx_ids, '{}') THEN r.gone_from ELSE '{}' END,
-             tx_ids = CASE WHEN NOT origin_hidden(excluded.tx_ids, '{}') THEN excluded.tx_ids
-                           WHEN NOT origin_hidden(r.tx_ids, r.gone_from) THEN r.tx_ids
+             tx_ids = CASE WHEN r.tx_ids = '{}' OR r.tx_ids @> excluded.tx_ids THEN r.tx_ids
                            ELSE r.tx_ids || excluded.tx_ids END`,
           [m.householdId, rule, patch.categoryId, id],
         );
@@ -777,22 +780,16 @@ export class BankService {
   }
 
   /** Parts in different categories instead of one category; `null` takes the split back. */
-  private async split(
-    q: Queryable,
-    householdId: number,
-    id: number,
-    amount: number,
-    parts: SplitPart[] | null,
-  ) {
+  private async split(q: Queryable, m: Member, id: number, amount: number, parts: SplitPart[] | null) {
     await q.query('DELETE FROM bank_tx_splits WHERE tx_id = $1', [id]);
     if (!parts) {
       await q.query('UPDATE bank_tx SET category_by = NULL WHERE id = $1 AND category_id IS NULL', [id]);
-      await this.recategorize(q, householdId, [id]);
+      await this.recategorize(q, m.householdId, [id]);
       return;
     }
     const error = splitError(amount, parts);
     if (error) throw new BadRequestException(error);
-    for (const c of new Set(parts.map((p) => p.categoryId))) await this.ownCategory(q, householdId, c);
+    for (const c of new Set(parts.map((p) => p.categoryId))) await this.ownCategory(q, m, c);
     await q.query(
       `INSERT INTO bank_tx_splits (tx_id, category_id, amount)
        SELECT $1, c, a FROM unnest($2::bigint[], $3::numeric[]) WITH ORDINALITY AS x(c, a, n) ORDER BY n`,
@@ -811,13 +808,8 @@ export class BankService {
     for (const id of ids) scope.needRow('bank', accounts.get(id), 'write', tr('bank.noTransaction'));
   }
 
-  private async setCategories(
-    q: Queryable,
-    householdId: number,
-    items: { id: number; categoryId: number | null }[],
-  ) {
-    for (const c of new Set(items.map((i) => i.categoryId)))
-      if (c !== null) await this.ownCategory(q, householdId, c);
+  private async setCategories(q: Queryable, m: Member, items: { id: number; categoryId: number | null }[]) {
+    for (const c of new Set(items.map((i) => i.categoryId))) if (c !== null) await this.ownCategory(q, m, c);
     const ids = items.map((i) => i.id);
     await q.query('DELETE FROM bank_tx_splits WHERE tx_id = ANY($1::bigint[])', [ids]);
     const rows = await q.query(
@@ -933,11 +925,11 @@ export class BankService {
     return created.id;
   }
 
-  private async ownCategory(q: Queryable, householdId: number, id: number) {
-    const [c] = await q.query('SELECT 1 FROM categories WHERE id = $1 AND household_id = $2', [
-      id,
-      householdId,
-    ]);
+  private async ownCategory(q: Queryable, m: Member, id: number) {
+    const [c] = await q.query(
+      `SELECT 1 FROM categories WHERE id = $1 AND household_id = $2 AND ${seesCategory('id', '$3')}`,
+      [id, m.householdId, m.id],
+    );
     if (!c) throw new NotFoundException(problem('common.noCategory'));
   }
 

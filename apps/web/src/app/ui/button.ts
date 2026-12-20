@@ -34,6 +34,12 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       min-height: 36px;
       padding: 0 12px;
     }
+    /* A long name may take two lines where there is no more room, such as with enlarged text. */
+    :host(.wraps) {
+      max-width: 100%;
+      padding-block: 6px;
+      white-space: normal;
+    }
     :host(.v-secondary) {
       border-color: var(--line);
       background: var(--card);
@@ -57,6 +63,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       margin-block: -9px;
     }
     :host(.v-icon) {
+      flex: none;
       width: 40px;
       min-height: 40px;
       padding: 0;
@@ -75,6 +82,21 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     }
     :host(.v-danger:hover) {
       background: var(--err-soft);
+    }
+    /* A thumb needs more than a pointer. */
+    @media (pointer: coarse) {
+      :host,
+      :host(.small),
+      :host(.v-link) {
+        min-height: 44px;
+      }
+      :host(.v-icon) {
+        width: 44px;
+        min-height: 44px;
+      }
+      :host(.v-link[uiCardActions]) {
+        margin-block: -13px;
+      }
     }
     :host([aria-busy]) {
       opacity: 0.7;

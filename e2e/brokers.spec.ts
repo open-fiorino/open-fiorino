@@ -168,7 +168,7 @@ test('a broker shows where to get its files, the preview saves nothing and the k
 
   await review.getByRole('button', { name: /^IKE / }).click();
   await save.click();
-  await expect(page.getByText(/Dodane: 8\soperacji/)).toBeVisible();
+  await expect(page.locator('main').getByText(/Dodane: 8\soperacji/)).toBeVisible();
   expect((await portfolio(page)).accounts).toMatchObject([
     { broker: 'bossa', wrapper: 'ike', kindConfirmed: true },
   ]);
@@ -194,7 +194,7 @@ test('a broker shows where to get its files, the preview saves nothing and the k
   await expect(review).toContainText(/Nowe: 8\soperacji/);
   await review.getByRole('button', { name: /^IKE / }).click();
   await review.getByRole('button', { name: /^Zapisz 8 nowych/ }).click();
-  await expect(page.getByText(/Dodane: 8\soperacji/)).toBeVisible();
+  await expect(page.locator('main').getByText(/Dodane: 8\soperacji/)).toBeVisible();
   expect((await portfolio(page)).accounts).toHaveLength(2);
 });
 
@@ -247,7 +247,7 @@ test('the kind of an account can wait, a statement of a bank dropped among broke
     .getByTestId('broker-review')
     .getByRole('button', { name: /^Zapisz 8 nowych/ })
     .click();
-  await expect(page.getByText(/Dodane: 8\soperacji/)).toBeVisible();
+  await expect(page.locator('main').getByText(/Dodane: 8\soperacji/)).toBeVisible();
   expect((await portfolio(page)).accounts).toMatchObject([{ wrapper: 'regular', kindConfirmed: false }]);
 
   await page

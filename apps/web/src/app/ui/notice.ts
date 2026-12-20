@@ -1,20 +1,34 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  afterEveryRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
+import { Announcer } from './announcer';
 import { Button } from './button';
 import { Icon, type IconName } from './icon';
 
-/** Message tied to a place on the page, optionally with one action such as "Undo". */
+/**
+ * Message tied to a place on the page, optionally with one action such as "Undo". One that answers an action is said
+ * by the shared region of `Announcer`; one that was there from the start is plain text. Errors interrupt.
+ */
 @Component({
   selector: 'ui-notice',
   imports: [Button, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span class="mark"><ui-icon [name]="icon()" [size]="22" /></span>
-    <div><ng-content /></div>
+    <div #text><ng-content /></div>
     @if (action(); as a) {
       <button uiButton="secondary" [small]="true" type="button" [busy]="busy()" (click)="act.emit()">
         {{ a }}
       </button>
     }`,
-  host: { '[class]': 'kind()', '[attr.role]': 'kind() === "error" ? "alert" : "status"' },
+  host: { '[class]': 'kind()', '[attr.role]': 'kind() === "error" ? "alert" : null' },
   styles: `
     :host {
       display: flex;
@@ -68,6 +82,19 @@ export class Notice {
   readonly action = input<string>('');
   readonly busy = input(false);
   readonly act = output<void>();
+  private readonly text = viewChild.required<ElementRef<HTMLElement>>('text');
+
+  constructor() {
+    const announcer = inject(Announcer);
+    const answers = announcer.afterAction();
+    let said = '';
+    afterEveryRender(() => {
+      const now = this.text().nativeElement.textContent.trim().replace(/\s+/g, ' ');
+      if (!answers || this.kind() === 'error' || now === said) return;
+      said = now;
+      if (now) announcer.say(now);
+    });
+  }
   protected readonly icon = computed<IconName>(
     () =>
       ({ info: 'info', success: 'success', warning: 'warning', error: 'warning' })[this.kind()] as IconName,

@@ -139,7 +139,7 @@ test('each screen has its own reminders behind one button, also for a person who
       for (const [kind, label] of Object.entries(kinds)) {
         await dialog.getByLabel(label).focus();
         await p.keyboard.press('Space');
-        await expect(dialog.getByText(/^Nie przypomnimy, gdy /)).toContainText(label);
+        await expect(dialog.locator('ui-notice').getByText(/^Nie przypomnimy, gdy /)).toContainText(label);
         seen.push(kind);
         expect(await off()).toEqual([...seen].sort());
       }
@@ -245,7 +245,8 @@ test('the bell in the menu says what waits, leads to it and is read after that',
   const [at1, at2] = [(await bell.boundingBox())!, (await entry.boundingBox())!];
   expect(at1.y).toBeGreaterThanOrEqual(at2.y);
   expect(at1.y + at1.height).toBeLessThanOrEqual(at2.y + at2.height);
-  await bell.click();
+  // The reload below would cut off the note that it was read.
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/reminders/seen')), bell.click()]);
   await expect(page).toHaveURL(/\/investments\/accounts$/);
   await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
   await page.goto('/dashboard');

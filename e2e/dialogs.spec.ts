@@ -1,0 +1,82 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page } from '@playwright/test';
+import { flaws, focusFlaws } from './flaws';
+import { headerAction } from './helpers';
+import { test } from './seeded';
+
+/** An action of the header; anything else is a button of the screen, the first of that name. */
+const header = (name: string) => ({ header: name });
+type Opener = string | RegExp | { header: string };
+
+/** Dialogs of the seeded screens, with what opens each. */
+const DIALOGS: [view: string, opener: Opener][] = [
+  ['/dashboard', 'Więcej'],
+  ['/dashboard', 'Pulpit'],
+  ['/transactions', header('Dodaj transakcję')],
+  ['/transactions', /^Szczegóły: BIEDRONKA/],
+  ['/transactions', header('Ustawienia')],
+  ['/transactions/accounts', /^Ustaw saldo: Przed/],
+  ['/transactions/accounts', /^Usuń konto Przed/],
+  ['/envelopes', header('Nowa koperta')],
+  ['/envelopes', /^Przedsiębiorstwo/],
+  ['/bills/regular', header('Dodaj stałą płatność')],
+  ['/bills/regular', /^Przedsiębiorstwo/],
+  ['/savings?method=503020', /^Włącz$/],
+  ['/savings/50-30-20', /^Włącz$/],
+  ['/savings/jars', header('Nowa skarbonka')],
+  ['/savings/jars', 'Odłóż albo wyjmij'],
+  ['/savings/jars', 'Zmień'],
+  ['/loans/{loan}', header('Nadpłata lub zmiana stopy')],
+  ['/loans/{loan}', header('Usuń kredyt')],
+  ['/household', header('Zaproś osobę')],
+  ['/household', 'Odbierz dostęp'],
+  ['/businesses', 'Dodaj firmę'],
+  ['/businesses', 'Zmień ustawienia'],
+  ['/businesses', 'Dodaj leasing'],
+  ['/investments/accounts', 'Dodaj konto'],
+  ['/investments/accounts', /^Zmień konto Przed/],
+  ['/investments/operations', header('Dodaj transakcję')],
+  ['/investments/operations', /^Wpłata/],
+  ['/investments/assets?view=mix', 'Ustal plan'],
+  ['/investments/assets?view=mix', 'Klasy i regiony'],
+  ['/settings/account', /^Usuń konto/],
+];
+
+async function openDialog(page: Page, opener: Opener) {
+  if (typeof opener === 'object' && 'header' in opener)
+    return (await headerAction(page, opener.header)).click();
+  if (opener === 'Pulpit') return page.getByRole('link', { name: opener }).first().click();
+  const button = page.getByRole('button', { name: opener, exact: typeof opener === 'string' });
+  await button.filter({ visible: true }).first().click();
+}
+
+for (const [view, opener] of DIALOGS) {
+  const by = typeof opener === 'object' && 'header' in opener ? opener.header : String(opener);
+  test(`the dialog of ${by} on ${view} is whole on a phone, without accessibility violations`, async ({
+    page,
+    open,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(view);
+    await openDialog(page, opener);
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const found: string[] = [];
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(60);
+      const all = await page.evaluate(flaws);
+      const wide = await dialog.evaluate((d) => d.scrollWidth - d.clientWidth);
+      if (wide > 0) all.push(`the dialog scrolls sideways by ${wide}px`);
+      found.push(...all.map((f) => `@${width}: ${f}`));
+    }
+    found.push(...(await page.evaluate(focusFlaws)));
+    const { violations } = await new AxeBuilder({ page })
+      .include('dialog[open]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze();
+    found.push(...violations.map((v) => `${v.id} ${v.nodes[0]?.target.join(' ')}`));
+    expect(found).toEqual([]);
+  });
+}

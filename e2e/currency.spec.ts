@@ -71,7 +71,7 @@ test('an amount without an NBP rate stays visible and is named, not counted as z
   const lunch = page.getByRole('row', { name: /Obiad w Pradze/ });
   await expect(lunch).toContainText('−300,00 CZK');
   await expect(lunch).toContainText('bez kursu NBP');
-  await expect(page.getByRole('status').filter({ hasText: 'bez kursu NBP (1)' })).toBeVisible();
+  await expect(page.locator('ui-notice').filter({ hasText: 'bez kursu NBP (1)' })).toBeVisible();
 });
 
 test('net worth in the report counts a euro account at the NBP rate of the month end', async ({ page }) => {

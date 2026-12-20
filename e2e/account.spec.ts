@@ -103,7 +103,7 @@ test('changing the password ends the other sessions', async ({ page, browser }) 
 
   await page.getByLabel('Obecne hasło').fill(PASSWORD);
   await page.getByRole('button', { name: 'Zmień hasło' }).click();
-  await expect(page.getByText(/Hasło zmienione/)).toBeVisible();
+  await expect(page.locator('main').getByText(/Hasło zmienione/)).toBeVisible();
 
   expect((await other.request.get('/api/auth/me')).status()).toBe(401);
   expect((await page.request.get('/api/auth/me')).status()).toBe(200);

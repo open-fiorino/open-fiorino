@@ -169,6 +169,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
+  overflow-wrap: break-word;
   font:
     400 1rem/1.5 'Geist Variable',
     system-ui,
@@ -248,6 +249,10 @@ a:hover {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* A title that takes the focus after a change of screen is not a control. */
+:is(h1, h2)[tabindex='-1']:focus {
+  outline: 0;
+}
 ::selection {
   background: #d9dcff;
 }
@@ -293,6 +298,13 @@ a:hover {
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
   pointer-events: none;
+}
+/* Rows of a list keep their space between them; at the edges the card has its own. */
+.rows.rows.rows > :first-child {
+  padding-top: 0;
+}
+.rows.rows.rows > :last-child {
+  padding-bottom: 0;
 }
 /* A chart that says there is nothing yet needs no legend. */
 ui-bar-chart.empty + ui-legend {

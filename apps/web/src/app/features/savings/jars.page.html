@@ -43,7 +43,7 @@
           <ui-stat [label]="'savings.goalsTotal' | transloco">{{ l.totals.target | money }}</ui-stat>
           <ui-stat [label]="'savings.monthly' | transloco">{{ l.totals.monthly | money }}</ui-stat>
         </ui-stats>
-        <ul class="jars">
+        <ul class="jars rows">
           @for (j of l.items; track j.id) {
             <li class="jar" [attr.data-testid]="'jar-' + j.name">
               <span class="stack tight">

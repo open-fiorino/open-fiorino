@@ -71,6 +71,12 @@ import { glass, Icon, type IconName } from '../ui';
         clip-path: inset(50%);
       }
     }
+    @media (pointer: coarse) {
+      :host(.glass) {
+        min-width: 44px;
+        height: 44px;
+      }
+    }
     @media print {
       :host {
         display: none;

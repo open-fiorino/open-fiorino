@@ -29,7 +29,7 @@ import { tr } from '../../core/i18n';
       [lead]="'dashboard.customizeText' | transloco"
       data-testid="arrange"
     >
-      <ol class="cards" [attr.aria-label]="'dashboard.cards' | transloco">
+      <ol class="cards rows" [attr.aria-label]="'dashboard.cards' | transloco">
         @for (p of placed(); track p.card.id; let i = $index; let last = $last) {
           <li>
             <ui-check [label]="p.card.label" [checked]="p.shown" (checkedChange)="show(p.card, $event)" />
@@ -62,7 +62,7 @@ import { tr } from '../../core/i18n';
       }
       <ui-actions>
         <button uiButton type="button" (click)="done.emit()">{{ 'common.done' | transloco }}</button>
-        <button uiButton="secondary" type="button" (click)="reset()">
+        <button uiButton="secondary" class="wraps" type="button" (click)="reset()">
           {{ 'dashboard.restoreDefault' | transloco }}
         </button>
       </ui-actions>

@@ -103,7 +103,7 @@ section h3 {
 }
 @media (max-width: 760px) {
   .big {
-    font-size: var(--type-2xl);
+    font-size: min(var(--type-2xl), 11vw);
   }
 }
 .first {

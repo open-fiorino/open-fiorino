@@ -8,7 +8,11 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   styles: `
     :host {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(var(--stat-min, 144px), 46%), 1fr));
+      /* The part in rem gives a whole line to each number when text is enlarged. */
+      grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(max(min(var(--stat-min, 144px), 46%), 6.6rem), 100%), 1fr)
+      );
       gap: 16px 22px;
     }
     /* Under something else in a card, a hairline sets the row apart. */

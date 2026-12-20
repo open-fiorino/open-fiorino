@@ -20,11 +20,12 @@ import {
 import { filter, map, tap } from 'rxjs';
 import { errorText } from '../core/api';
 import { Auth } from '../core/auth';
+import { focusOn } from '../core/focus';
 import { feature, Features, type FeatureId } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
-import { Avatar, Button, Dialog, Icon, Notice, plural } from '../ui';
+import { Announcer, Avatar, Button, Dialog, Icon, Notice, plural } from '../ui';
 import { ACCOUNT, ASIDE, currentOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
-import { keptFrom } from './path';
+import { keptFrom, screenOf } from './path';
 import { Phone } from './phone';
 import { PhoneMenu } from './phone-menu';
 import { WhoseMenu } from './whose';
@@ -482,6 +483,7 @@ export class Shell {
         void this.features.load();
         void this.reminders.load();
         this.phone.visit(this.router.url);
+        this.arrive();
       }),
       map((e) => e.urlAfterRedirects),
     ),
@@ -551,6 +553,23 @@ export class Shell {
     return i !== here && i.keep && i.keep === here?.keep
       ? keptFrom(this.url(), this.router.parseUrl(this.url()).queryParams)
       : null;
+  }
+
+  private readonly announcer = inject(Announcer);
+  private screen = screenOf(this.router.url);
+  /** A new screen takes the focus to its title, so a screen reader says where one is and Tab goes on from there. */
+  private arrive() {
+    const now = screenOf(this.router.url);
+    const other = now !== this.screen;
+    this.screen = now;
+    if (other) this.announcer.screenOpened();
+    setTimeout(() => {
+      const lost = !document.activeElement || document.activeElement === document.body;
+      const to = document.querySelector<HTMLElement>(
+        other ? 'main h1' : lost ? 'app-header [aria-current=page]' : '#nothing',
+      );
+      if (to) focusOn(to);
+    });
   }
 
   constructor() {

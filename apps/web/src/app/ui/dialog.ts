@@ -41,6 +41,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
             </button>
           </header>
           <ng-content />
+          <div class="visually-hidden" aria-live="polite" data-announcer></div>
         </div>
       }
     </dialog>

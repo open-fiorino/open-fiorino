@@ -79,6 +79,11 @@ export interface Option<T> {
       font-size: var(--type-m);
       white-space: nowrap;
     }
+    @media (pointer: coarse) {
+      button {
+        min-height: 44px;
+      }
+    }
     button:hover {
       color: var(--text);
     }

@@ -183,7 +183,9 @@
                 }
                 <th scope="col" [uiSort]="sort" key="name">{{ 'transactions.transaction' | transloco }}</th>
                 <th scope="col" [uiSort]="sort" key="date" down>{{ 'common.date' | transloco }}</th>
-                <th scope="col" [uiSort]="sort" key="account">{{ 'common.account' | transloco }}</th>
+                <th scope="col" class="extra narrow" [uiSort]="sort" key="account">
+                  {{ 'common.account' | transloco }}
+                </th>
                 <th scope="col" class="right" [uiSort]="sort" key="amount">
                   {{ 'common.amount' | transloco }}
                 </th>
@@ -234,6 +236,7 @@
                       </button>
                     }
                     <span class="sub hide-phone">{{ t.description ? t.counterparty : '' }}</span>
+                    <span class="sub narrow-only">{{ t.account }}</span>
                     <span class="sub phone-only"
                       >{{ t.personal ? longMonth(t.date) : (t.date | day) }} · {{ t.account }}</span
                     >
@@ -256,7 +259,9 @@
                   <td [attr.data-label]="'common.date' | transloco" class="nowrap">
                     {{ t.personal ? longMonth(t.date) : (t.date | day) }}
                   </td>
-                  <td [attr.data-label]="'common.account' | transloco">{{ t.account }}</td>
+                  <td class="extra narrow" [attr.data-label]="'common.account' | transloco">
+                    {{ t.account }}
+                  </td>
                   <td class="right key nowrap">
                     <ui-amount [amount]="t.amount" [currency]="t.currency" [pln]="t.pln" />
                   </td>
@@ -269,7 +274,7 @@
                         <ui-pill>{{ 'transactions.ownTransferInline' | transloco }}</ui-pill>
                       }
                       @if (t.privacy) {
-                        <ui-pill>{{ hiddenLabel(t.privacy) }}</ui-pill>
+                        <ui-pill class="names">{{ hiddenLabel(t.privacy) }}</ui-pill>
                       }
                       @if (t.personal) {
                         <ui-pill>{{ 'transactions.monthTotalInline' | transloco }}</ui-pill>
@@ -304,7 +309,7 @@
                   }
                   <th scope="row" class="lead">{{ 'transactions.totalWithoutTransfers' | transloco }}</th>
                   <td></td>
-                  <td></td>
+                  <td class="extra narrow"></td>
                   <td class="right key nowrap">{{ t.income - t.expenses | money: 'sign' }}</td>
                   @if (foreign()) {
                     <td class="extra"></td>
@@ -358,7 +363,7 @@
             }
           </p>
         </ui-details>
-        <ul class="people">
+        <ul class="people rows">
           @for (x of p.people; track x.userId) {
             <li>
               <span>{{

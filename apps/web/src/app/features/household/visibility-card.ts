@@ -13,7 +13,7 @@ import { tr } from '../../core/i18n';
   template: `
     <ui-card [heading]="'household.whoSeesWhat' | transloco" [lead]="'household.whoSeesWhatLead' | transloco">
       @if (data().accounts.length) {
-        <ui-table>
+        <ui-table [attr.data-scrolls]="data().people.length > 2 || null">
           <table>
             <caption class="visually-hidden">
               {{
@@ -105,8 +105,9 @@ import { tr } from '../../core/i18n';
     </ui-card>
   `,
   styles: `
+    /* A column for each person: with more than two the table may scroll on a small screen. */
     select {
-      min-width: 150px;
+      min-width: 140px;
     }
     .owner {
       display: inline-flex;
@@ -118,6 +119,19 @@ import { tr } from '../../core/i18n';
     }
     .hidden {
       color: var(--text-2);
+    }
+    /* A long name stands above its picker, a short one beside it. */
+    @media (max-width: 760px) {
+      td {
+        flex-wrap: wrap;
+      }
+      td[data-label]::before {
+        flex: 0 1 auto;
+        overflow-wrap: anywhere;
+      }
+      select {
+        margin-left: auto;
+      }
     }
   `,
 })

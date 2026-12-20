@@ -74,7 +74,7 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 - One cell holds one number. A percent, another currency and a share are columns of their own, not a second line.
 - One currency at a time. In Investments the switch at the top picks it: original, PLN, USD or EUR.
 - The first column may have one line of text under the name, such as a symbol. No amounts there.
-- A column that may give way in a narrow table gets `class="extra"`.
+- A column that may give way in a narrow table gets `class="extra"`; `extra wide` goes sooner and `extra narrow` last. What `extra narrow` hides is said under the name with `class="sub narrow-only"`. No table scrolls sideways in its card.
 - On a phone a row has at most two lines: name and amount, below them quantity and percent.
 
 ## Shape
@@ -82,6 +82,15 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 - Corners: `--radius-xs` for pills and bars, `--radius-s` for buttons and fields, `--radius` for cards and dialogs, `--radius-l` for large panels, `--round` for dots and tracks.
 - A thin border instead of a shadow. Only dialogs, the bottom menu on a phone and the chart readout have a shadow.
 - The space between cards is `--gap`.
+- A list with a border between its rows gets `class="rows"`, so its first and last row keep the space of the card.
+- With a finger (`pointer: coarse`) buttons, switches and headings to sort by are 44 px high; with a mouse they stay dense.
+
+## Focus and messages
+
+- A new screen takes the focus to its title; a filter, a view or a month leaves it where it is.
+- When the item with the focus is removed, `core/focus.ts` moves it to the next item, then the one before, then the title of the card. A list that is not `ul`, `ol` or `tbody` gets `data-list`.
+- `ui-notice` says a message through one shared region (`ui/announcer.ts`), so it needs no role. Errors interrupt.
+- Screens hold with text twice as large. A button with a long name gets `class="wraps"`.
 
 ## Which piece
 

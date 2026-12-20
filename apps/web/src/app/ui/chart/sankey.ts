@@ -9,6 +9,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { money } from '../format';
 import { ribbons } from './geometry';
 
@@ -26,13 +27,26 @@ const NODE = 6;
 /** Height of a label of two lines. */
 const LABEL = 38;
 
-/** Money from where it came (left) to where it went (right), as ribbons as thick as the amounts. */
+/** Money from where it came (left) to where it went (right), as ribbons as thick as the amounts. Two lists say the same to a screen reader. */
 @Component({
   selector: 'ui-sankey',
+  imports: [TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="plot" role="img" [attr.aria-label]="label()" [style.height.px]="height()">
-      <svg [attr.width]="width()" [attr.height]="height()" aria-hidden="true">
+    <div class="visually-hidden" role="group" [attr.aria-label]="label()">
+      <ul [attr.aria-label]="'ui.flowIn' | transloco">
+        @for (x of sources(); track $index) {
+          <li>{{ x.name }}: {{ format()(x.value) }}</li>
+        }
+      </ul>
+      <ul [attr.aria-label]="'ui.flowOut' | transloco">
+        @for (x of uses(); track $index) {
+          <li>{{ x.name }}: {{ format()(x.value) }}</li>
+        }
+      </ul>
+    </div>
+    <div class="plot" aria-hidden="true" [style.height.px]="height()">
+      <svg [attr.width]="width()" [attr.height]="height()">
         @for (r of shapes(); track r.key) {
           <path [class]="'ribbon ' + r.tone" [attr.d]="r.path" />
           <rect

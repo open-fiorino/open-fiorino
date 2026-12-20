@@ -155,6 +155,8 @@ import { HeaderAction } from '../../shell/header-action';
     }
     .bar {
       display: flex;
+      min-width: 0;
+      max-width: 100%;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
@@ -163,6 +165,7 @@ import { HeaderAction } from '../../shell/header-action';
     @media (max-width: 760px) {
       .bar > * {
         flex: 1 1 100%;
+        min-width: 0;
       }
     }
   `,

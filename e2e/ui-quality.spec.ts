@@ -1,99 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
+import { flaws, focusFlaws, headerFlaws } from './flaws';
 import { LONG, SCREENS } from './seed';
 import { test as onSeeded } from './seeded';
 
-const WIDTHS = [360, 390, 768, 1024, 1280, 1920];
-
-/** What a careful eye would object to. Runs in the page. */
-function flaws(): string[] {
-  const out: string[] = [];
-  const hidden = (e: Element) => {
-    for (let p: Element | null = e; p; p = p.parentElement)
-      if (getComputedStyle(p).clipPath !== 'none') return true;
-    return false;
-  };
-  const visible = (e: Element) => {
-    const r = e.getBoundingClientRect();
-    const s = getComputedStyle(e);
-    return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && !hidden(e);
-  };
-  const name = (e: Element) =>
-    `<${e.tagName.toLowerCase()}> "${(e.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 50)}"`;
-  const lines = (e: Element) => {
-    const range = document.createRange();
-    range.selectNodeContents(e);
-    const tops = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 6).map((r) => r.top);
-    return tops.length ? Math.round((Math.max(...tops) - Math.min(...tops)) / 14) : 0;
-  };
-
-  const over = document.documentElement.scrollWidth - innerWidth;
-  if (over > 0) out.push(`the page scrolls sideways by ${over}px`);
-
-  for (const e of document.querySelectorAll('button, a[uiButton], [role="button"]')) {
-    if (!visible(e)) continue;
-    const r = e.getBoundingClientRect();
-    if (r.width < 24 || r.height < 24)
-      out.push(`too small to tap (${r.width | 0}x${r.height | 0}): ${name(e)}`);
-    const wraps = getComputedStyle(e).whiteSpace !== 'nowrap';
-    if (!wraps && e.scrollWidth > e.clientWidth + 1) out.push(`text wider than its button: ${name(e)}`);
-  }
-  for (const e of document.querySelectorAll('ui-stat strong, ui-pill, ui-segmented button, .num, td.right')) {
-    if (
-      visible(e) &&
-      lines(e.matches('td') ? (e.querySelector('strong') ?? e) : e) > 1 &&
-      !e.querySelector('.sub')
-    )
-      out.push(`a number or label broken into lines: ${name(e)}`);
-  }
-  const main = document.querySelector('main') ?? document.body;
-  for (const e of main.querySelectorAll('*')) {
-    if (!visible(e) || e.closest('svg') || !e.childNodes.length) continue;
-    const s = getComputedStyle(e);
-    const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
-    if (
-      own &&
-      s.overflow === 'hidden' &&
-      e.scrollWidth > e.clientWidth + 1 &&
-      !e.hasAttribute('title') &&
-      !e.matches('label')
-    )
-      out.push(`cut text without a title: ${name(e)}`);
-    if (own && e.scrollWidth > e.clientWidth + 2 && s.overflow === 'visible' && s.display !== 'inline')
-      out.push(`text sticks out of its box: ${name(e)}`);
-    if (own && parseFloat(s.fontSize) < 12) out.push(`text below 12px: ${name(e)}`);
-  }
-  // Cards of one row should not overlap, and text should not cover text.
-  const cards = [...document.querySelectorAll('ui-card')]
-    .filter(visible)
-    .map((e) => e.getBoundingClientRect());
-  cards.forEach((a, i) =>
-    cards.slice(i + 1).forEach((b) => {
-      const inside = b.left >= a.left && b.right <= a.right && b.top >= a.top && b.bottom <= a.bottom;
-      if (inside) out.push('a card inside a card');
-      else if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
-        out.push('cards overlap');
-    }),
-  );
-  return [...new Set(out)];
-}
-
-/** The header every screen shares: one, from edge to edge, low, with the views under the title. */
-function headerFlaws(): string[] {
-  const bands = document.querySelectorAll('app-header header');
-  const titles = document.querySelectorAll('h1');
-  if (bands.length !== 1 || titles.length !== 1) return [`${bands.length} headers, ${titles.length} titles`];
-  const out: string[] = [];
-  const band = bands[0]!.getBoundingClientRect();
-  const strip = bands[0]!.querySelector('.strip')?.getBoundingClientRect();
-  const main = document.querySelector('main')!.getBoundingClientRect();
-  if (Math.abs(band.left - main.left) > 1 || Math.abs(band.right - main.right) > 1)
-    out.push('the header does not reach the edges');
-  if (strip && strip.top < titles[0]!.getBoundingClientRect().bottom) out.push('views beside the title');
-  if (innerWidth >= 1280 && band.height > (strip ? 130 : 60)) out.push(`the header is ${band.height}px high`);
-  return out;
-}
+const WIDTHS = [320, 360, 390, 768, 961, 1024, 1200, 1280, 1680];
 
 for (const view of SCREENS) {
   onSeeded(`${view} holds at every width with long names and large amounts`, async ({ page, open }) => {
@@ -107,9 +19,18 @@ for (const view of SCREENS) {
         ...(await page.evaluate(flaws)),
         ...(view === '/start' ? [] : await page.evaluate(headerFlaws)),
       ];
+      if (width === 390) all.push(...(await page.evaluate(focusFlaws)));
       found.push(...all.map((f) => `@${width}: ${f}`));
     }
     expect(found).toEqual([]);
+  });
+
+  onSeeded(`${view} does not scroll sideways on a phone with text twice as large`, async ({ page, open }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(view);
+    await page.addStyleTag({ content: 'html { font-size: 200% }' });
+    await page.waitForTimeout(100);
+    await noSidewaysScroll(page);
   });
 
   onSeeded(`${view} has no accessibility violations`, async ({ page, open }) => {

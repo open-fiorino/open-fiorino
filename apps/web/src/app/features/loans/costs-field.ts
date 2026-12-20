@@ -7,6 +7,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 /** Commissions and insurances of a loan: added to the principal, paid once or every month or year. */
 @Component({
   selector: 'app-costs-field',
+  host: { 'data-list': '' },
   imports: [TranslocoPipe, Button, Field, FormsModule, Icon, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

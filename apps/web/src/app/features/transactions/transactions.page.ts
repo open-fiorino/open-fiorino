@@ -98,6 +98,13 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
       flex-wrap: nowrap;
       justify-content: flex-end;
     }
+    /* Long names of the people it is hidden from break into lines instead of widening the table. */
+    ui-pill.names {
+      max-width: 220px;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     .marks {
       display: flex;
       flex-wrap: wrap;

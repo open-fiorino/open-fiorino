@@ -251,7 +251,14 @@
       <ul class="rules">
         @for (s of d.sources; track s.rule) {
           <li>
-            {{ s.rule }}. <a [href]="s.url" target="_blank" rel="noopener">{{ 'tax.source' | transloco }}</a>
+            {{ s.rule }}.
+            <a
+              [href]="s.url"
+              target="_blank"
+              rel="noopener"
+              [attr.aria-label]="'tax.sourceNamed' | transloco: { rule: s.rule }"
+              >{{ 'tax.source' | transloco }}</a
+            >
           </li>
         }
       </ul>

@@ -26,7 +26,7 @@ async function dropAccount(page: Page) {
     .locator('input[type=file]')
     .setInputFiles(FILE('account'));
   await page.getByRole('button', { name: 'Zapisz 10 nowych' }).click();
-  await expect(page.getByText(/10\stransakcji/)).toBeVisible();
+  await expect(page.locator('main').getByText(/10\stransakcji/)).toBeVisible();
 }
 async function dropLoan(page: Page) {
   await openPekao(page);
@@ -34,7 +34,7 @@ async function dropLoan(page: Page) {
     .getByRole('region', { name: 'Historia kredytu' })
     .locator('input[type=file]')
     .setInputFiles(FILE('loan'));
-  await expect(page.getByText(/2\swypłaty i 7\srat/)).toBeVisible();
+  await expect(page.locator('main').getByText(/2\swypłaty i 7\srat/)).toBeVisible();
 }
 
 for (const order of ['account first', 'loan first'] as const) {

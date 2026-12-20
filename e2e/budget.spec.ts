@@ -49,7 +49,7 @@ test('the budget compares the month, its categories and flows @phone', async ({ 
   await page.goto('/budget/flow');
   await expect(page).toHaveURL(/\/budget$/);
   await expect(page.getByRole('heading', { name: '840 zł odłożone' })).toBeVisible();
-  await expect(page.getByRole('img', { name: /Skąd przyszły i na co poszły/ })).toContainText('Odłożone');
+  await expect(page.getByRole('list', { name: 'Na co poszły' })).toContainText(/Odłożone: 840\szł/);
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Poprzedni miesiąc' }).click();
   await expect(page).toHaveURL(/\/budget\?month=/);

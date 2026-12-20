@@ -12,6 +12,7 @@ import { routes } from './app.routes';
 import { sessionInterceptor } from './core/auth';
 import { openNewVersion } from './core/new-version';
 import { provideTexts } from './core/i18n';
+import { provideFocus } from './core/focus';
 import { provideScroll } from './core/scroll';
 import { AppTitle } from './core/title';
 
@@ -26,6 +27,7 @@ export const appConfig: ApplicationConfig = {
       withRouterConfig({ resolveNavigationPromiseOnError: true }),
     ),
     provideScroll(),
+    provideFocus(),
     provideTexts(),
     provideHttpClient(withFetch(), withInterceptors([sessionInterceptor])),
     { provide: LOCALE_ID, useValue: 'pl' },

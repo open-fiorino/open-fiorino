@@ -31,6 +31,12 @@ export function levelsAbove(url: string): Level[] {
   return levels;
 }
 
+/** The screen at `url`: its views, also those with a path of their own, are one screen. */
+export function screenOf(url: string): string {
+  const entry = entryOf(url);
+  return entry?.views?.some((v) => v.path === here(url)) ? entry.path : here(url);
+}
+
 /** Picks kept while moving inside a section, such as the month or the accounts. */
 export function keptFrom(url: string, query: Params): Params {
   const keep = entryOf(url)?.keep ?? [];

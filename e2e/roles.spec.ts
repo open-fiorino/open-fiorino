@@ -299,7 +299,7 @@ test('only an administrator makes a child account an adult one, with the passwor
   await kid.uncheck();
   await dialog.getByLabel('Twoje hasło').fill('correct-horse');
   await dialog.getByRole('button', { name: 'Zmień rolę' }).click();
-  await expect(page.getByText('Kuba: Tylko odczyt.')).toBeVisible();
+  await expect(page.locator('main').getByText('Kuba: Tylko odczyt.')).toBeVisible();
   expect((await (await kuba.page.request.get('/api/auth/me')).json()).role).toBe('viewer');
   await kid.check();
   await expect(page.getByText('Kuba: Tylko odczyt, konto dziecka.')).toBeVisible();

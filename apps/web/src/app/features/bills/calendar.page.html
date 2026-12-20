@@ -45,7 +45,7 @@
 
   @if (d.warnings.prices.length || shortfalls().length) {
     <ui-card [heading]="'bills.worthChecking' | transloco">
-      <div class="lines">
+      <div class="lines rows">
         @for (w of d.warnings.prices; track w.billId) {
           <p class="line">
             <span class="dot err" aria-hidden="true">!</span>

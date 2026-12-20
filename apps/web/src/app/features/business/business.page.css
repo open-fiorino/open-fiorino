@@ -22,7 +22,7 @@
   font-weight: 500;
 }
 .amount {
-  font-size: var(--type-3xl);
+  font-size: min(var(--type-3xl), 11vw);
   font-weight: 500;
   line-height: 1.05;
   letter-spacing: var(--tight);
@@ -136,7 +136,7 @@
 }
 @media (max-width: 760px) {
   .amount {
-    font-size: var(--type-2xl);
+    font-size: min(var(--type-2xl), 11vw);
   }
   .due li {
     grid-template-columns: 48px minmax(0, 1fr);

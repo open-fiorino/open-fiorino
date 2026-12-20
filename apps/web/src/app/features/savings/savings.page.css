@@ -184,3 +184,8 @@
     text-align: left;
   }
 }
+/* Enlarged text: a long name breaks into lines instead of leaving the screen. */
+.combo ui-pill {
+  max-width: 100%;
+  white-space: normal;
+}

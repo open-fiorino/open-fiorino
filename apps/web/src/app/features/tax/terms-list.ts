@@ -44,6 +44,17 @@ import { inDays, type Term } from './relief-model';
       padding-top: 12px;
       border-top: 3px solid var(--action);
     }
+    /* One under another they are a list like any other. */
+    @media (max-width: 480px) {
+      li,
+      li.past {
+        border-top: 1px solid var(--line);
+      }
+      li:first-child {
+        padding-top: 0;
+        border-top: 0;
+      }
+    }
     .past {
       border-top-color: var(--line);
       color: var(--text-2);

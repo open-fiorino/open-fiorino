@@ -53,6 +53,7 @@ const REVEAL = [
 /** "Ukryte zakupy": what the member hid, what others hid from them this month, and hiding new gifts by itself. */
 @Component({
   selector: 'app-hidden-card',
+  host: { class: 'stack' },
   imports: [
     TranslocoPipe,
     Actions,

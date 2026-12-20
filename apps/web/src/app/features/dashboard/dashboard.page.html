@@ -25,7 +25,7 @@
       @if (remindError()) {
         <ui-notice kind="error">{{ remindError() }}</ui-notice>
       }
-      <ul class="lines" [attr.aria-label]="'dashboard.reminders' | transloco" data-testid="reminders">
+      <ul class="lines rows" [attr.aria-label]="'dashboard.reminders' | transloco" data-testid="reminders">
         @for (r of due(); track r.key) {
           <li class="reminder">
             <span class="grow">
@@ -70,7 +70,7 @@
         [heading]="'dashboard.whereToStart' | transloco"
         [lead]="'dashboard.whereToStartText' | transloco"
       >
-        <ul class="first">
+        <ul class="first rows">
           @for (s of starts(); track s.title) {
             <li>
               <ui-icon [name]="s.icon" [size]="24" />
@@ -544,7 +544,7 @@
                 'common.all' | transloco
               }}</a>
               @if (d.recent.length) {
-                <ul class="lines">
+                <ul class="lines rows">
                   @for (t of d.recent; track t.id) {
                     <li>
                       <span class="grow">
@@ -579,7 +579,7 @@
                 <ui-notice kind="error">{{ markError() }}</ui-notice>
               }
               @if (d.methods.payFirst || d.methods.week52) {
-                <ul class="lines" [attr.aria-label]="'dashboard.savingReminders' | transloco">
+                <ul class="lines rows" [attr.aria-label]="'dashboard.savingReminders' | transloco">
                   @if (d.methods.payFirst; as p) {
                     <li>
                       <span class="grow">
@@ -625,7 +625,7 @@
                 </ul>
               }
               @if (todos().length) {
-                <ul class="lines">
+                <ul class="lines rows">
                   @for (t of todos(); track t.text) {
                     <li>
                       <span class="grow">{{ t.text }}</span>
@@ -659,7 +659,7 @@
                 @if (bankAccounts().length) {
                   <section>
                     <h3 class="meta">{{ 'dashboard.bankAndCash' | transloco }}</h3>
-                    <ul class="lines">
+                    <ul class="lines rows">
                       @for (a of bankAccounts(); track a.id) {
                         <li>
                           <span class="grow">{{ a.name }}</span>
@@ -676,7 +676,7 @@
                 @if (brokerAccounts().length) {
                   <section>
                     <h3 class="meta">{{ 'common.investments' | transloco }}</h3>
-                    <ul class="lines">
+                    <ul class="lines rows">
                       @for (a of brokerAccounts(); track a.id) {
                         <li>
                           <span class="grow">{{ a.name }}</span>

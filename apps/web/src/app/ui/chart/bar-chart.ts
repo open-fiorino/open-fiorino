@@ -315,7 +315,9 @@ const LETTER = 8;
     }
     @container (max-width: 380px) {
       .text {
-        font-size: var(--type-xs);
+        left: -6px;
+        right: -6px;
+        font-size: min(var(--type-xs), 4vw);
         letter-spacing: var(--tight);
       }
     }

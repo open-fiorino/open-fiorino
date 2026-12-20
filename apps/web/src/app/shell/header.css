@@ -166,6 +166,9 @@ a:focus-visible,
   header {
     padding-block: 12px;
   }
+  .top {
+    gap: 6px;
+  }
   .strip {
     align-self: stretch;
   }
@@ -184,5 +187,14 @@ a:focus-visible,
   }
   .round {
     display: none;
+  }
+}
+@media (pointer: coarse) {
+  .round {
+    width: 44px;
+    height: 44px;
+  }
+  .strip a {
+    min-height: 44px;
   }
 }

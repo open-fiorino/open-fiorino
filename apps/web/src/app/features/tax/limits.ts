@@ -32,7 +32,13 @@ import { ReliefSection } from './relief-section';
           @for (s of r.sources; track s.rule) {
             <li>
               {{ s.rule }}.
-              <a [href]="s.url" target="_blank" rel="noopener">{{ 'tax.source' | transloco }}</a>
+              <a
+                [href]="s.url"
+                target="_blank"
+                rel="noopener"
+                [attr.aria-label]="'tax.sourceNamed' | transloco: { rule: s.rule }"
+                >{{ 'tax.source' | transloco }}</a
+              >
             </li>
           }
         </ul>

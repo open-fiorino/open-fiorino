@@ -61,7 +61,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       </ui-field>
       @if (canUpload()) {
         <div class="row">
-          <button uiButton="secondary" type="button" [busy]="busy()" (click)="file.click()">
+          <button uiButton="secondary" class="wraps" type="button" [busy]="busy()" (click)="file.click()">
             <ui-icon name="import" />{{ 'loans.readHistory' | transloco }}
           </button>
           <input #file type="file" hidden accept=".csv" (change)="read(file.files); file.value = ''" />

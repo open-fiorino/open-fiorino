@@ -55,6 +55,7 @@
   gap: 8px;
 }
 .prompts button {
+  padding-block: 7px;
   height: auto;
   min-height: 36px;
   white-space: normal;

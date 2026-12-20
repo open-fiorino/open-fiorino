@@ -50,7 +50,7 @@ import { tr } from '../../core/i18n';
             >
           </form>
           @if (s.own.length) {
-            <ul class="own" data-testid="own-reminders">
+            <ul class="own rows" data-testid="own-reminders">
               @for (r of s.own; track r.id) {
                 <li>
                   <span class="grow"

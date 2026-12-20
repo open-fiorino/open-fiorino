@@ -29,7 +29,7 @@
       "
       [lead]="'household.rolesLead' | transloco"
     >
-      <ul class="people">
+      <ul class="people rows">
         @for (p of o.people; track p.id) {
           <li [class.off]="p.disabled">
             <ui-avatar [name]="p.name" [tone]="p.tone" [size]="40" />
@@ -114,7 +114,7 @@
       </ul>
       @if (o.invites.length) {
         <h3>{{ 'household.pendingInvites' | transloco }}</h3>
-        <ul class="invites">
+        <ul class="invites rows">
           @for (i of o.invites; track i.id) {
             <li>
               <span class="who"

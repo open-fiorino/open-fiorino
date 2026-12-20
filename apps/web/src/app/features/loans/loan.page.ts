@@ -585,7 +585,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
   styles: `
     .paid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(max(150px, 9rem), 100%), 1fr));
       gap: 16px 22px;
     }
     .split,

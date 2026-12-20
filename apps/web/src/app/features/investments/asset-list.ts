@@ -39,7 +39,8 @@ export interface AssetLine {
   `,
   styles: `
     ul {
-      margin: 0;
+      /* The links have space of their own above and below. */
+      margin: -8px 0;
       padding: 0;
       list-style: none;
     }

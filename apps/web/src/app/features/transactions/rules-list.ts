@@ -9,7 +9,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   imports: [TranslocoPipe, Button, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ul>
+    <ul class="rows">
       @for (r of rules(); track r.id) {
         <li>
           <span>„{{ r.pattern }}” → {{ r.category }}</span>

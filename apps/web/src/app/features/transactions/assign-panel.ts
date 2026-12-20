@@ -74,7 +74,7 @@ const many = (n: number) => plural(n, 'common.transactionCount');
               </button>
             }
           </div>
-          <ul>
+          <ul class="rows">
             @for (t of whole() ? p.items : p.items.slice(0, 5); track t.id) {
               <li>
                 <div class="what">
@@ -165,7 +165,7 @@ const many = (n: number) => plural(n, 'common.transactionCount');
     }
     li {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 22rem);
+      grid-template-columns: minmax(0, 3fr) auto minmax(0, 2fr);
       gap: 8px 16px;
       align-items: center;
       padding: 10px 0;

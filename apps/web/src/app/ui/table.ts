@@ -7,6 +7,8 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
  * A first cell `class="select"` holds a row checkbox; it stays beside the title on phones.
  * `class="clickable"` makes a whole row the target of the `class="open"` button or link inside it.
  * `class="extra"` marks columns that give way in a narrow table; their numbers are on the row's own screen.
+ * `class="extra wide"` gives way sooner, in a table narrower than 1000 px, `class="extra narrow"` below 680 px,
+ * where `<span class="sub narrow-only">` in the first cell may say what is gone.
  * Headings of columns sort with `uiSort` (sort.ts); a phone shows them above the cards of a longer table.
  * One number in a cell: a second currency or a percentage is a column of its own, not a second line.
  * Long lists use `<ui-table class="compact">`: a phone then shows only the `lead` cell and the `key` cell
@@ -22,6 +24,10 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       container-type: inline-size;
       display: block;
       overflow-x: auto;
+    }
+    /* In a card the first and the last row start and end where its content does. */
+    ui-card ui-table {
+      margin-block: -8px -12px;
     }
     ui-table table {
       width: 100%;
@@ -146,13 +152,31 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       position: relative;
       z-index: 1;
     }
-    @container (max-width: 860px) {
-      ui-table table .extra {
+    @container (max-width: 1000px) {
+      ui-table table .extra.wide {
         display: none;
       }
     }
-    ui-table .phone-only {
+    @container (max-width: 860px) {
+      ui-table table .extra:not(.narrow) {
+        display: none;
+      }
+      ui-table thead th {
+        white-space: normal;
+      }
+    }
+    ui-table :is(.phone-only, .narrow-only) {
       display: none;
+    }
+    @media (min-width: 761px) {
+      @container (max-width: 680px) {
+        ui-table table .extra {
+          display: none;
+        }
+        ui-table .narrow-only {
+          display: block;
+        }
+      }
     }
     ui-table .select {
       width: 44px;
@@ -168,10 +192,27 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       ui-table td {
         padding-inline: 6px;
       }
+      ui-table .sort {
+        margin-right: -12px;
+        padding-right: 12px;
+      }
+      ui-table .right .sort {
+        margin-left: -12px;
+        padding-left: 12px;
+      }
     }
     @media (max-width: 760px) {
       ui-table .phone-only {
         display: block;
+      }
+      ui-card ui-table {
+        margin-block: -16px;
+      }
+      ui-card ui-table.compact {
+        margin-block: -14px;
+      }
+      ui-card ui-table:has(tbody tr:nth-child(6)):has(thead .sort) {
+        margin-top: -4px;
       }
       ui-table thead {
         position: absolute;
@@ -309,6 +350,14 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       }
       ui-table.compact tr:has(> .select) .actions {
         grid-column: 2 / -1;
+      }
+    }
+    @media (pointer: coarse) {
+      ui-table .sort.sort,
+      ui-table thead :is(.sort, .right .sort),
+      ui-table .open,
+      ui-table.compact .actions .small {
+        min-height: 44px;
       }
     }
   `,

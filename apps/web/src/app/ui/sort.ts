@@ -1,4 +1,15 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import {
+  afterNextRender,
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 
 type Value = string | number | boolean | null | undefined;
 /** Sum of one column, for the row under a table; empty values count as nothing. */
@@ -63,7 +74,12 @@ export class Sort {
   selector: 'th[uiSort]',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.aria-sort]': 'state()' },
-  template: `<button type="button" class="sort" (click)="uiSort().pick(key(), down() || right())">
+  template: `<button
+    type="button"
+    class="sort"
+    [attr.tabindex]="seen() ? null : -1"
+    (click)="uiSort().pick(key(), down() || right())"
+  >
     <ng-content /><svg viewBox="0 0 8 8" aria-hidden="true">
       <path [attr.d]="state() === 'ascending' ? 'M4 1.5 7 6H1z' : 'M4 6.5 1 2h6z'" />
     </svg>
@@ -74,9 +90,23 @@ export class SortHead {
   readonly key = input.required<string>();
   readonly down = input(false, { transform: booleanAttribute });
   readonly class = input('');
+  /** A phone hides the headings of a short table: screen readers still get them, the Tab key does not. */
+  protected readonly seen = signal(true);
   protected readonly right = computed(() => /\bright\b/.test(this.class()));
   protected readonly state = computed(() => {
     const order = this.uiSort().order();
     return order === this.key() ? 'ascending' : order === `-${this.key()}` ? 'descending' : null;
   });
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroy = inject(DestroyRef);
+    afterNextRender(() => {
+      const head = host.closest('thead');
+      if (!head || typeof ResizeObserver === 'undefined') return;
+      const size = new ResizeObserver(() => this.seen.set(head.offsetWidth > 1));
+      size.observe(head);
+      destroy.onDestroy(() => size.disconnect());
+    });
+  }
 }

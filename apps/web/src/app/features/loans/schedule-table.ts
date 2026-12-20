@@ -17,7 +17,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
             <th scope="col" class="right" [uiSort]="sort" key="payment">
               {{ 'loans.installments' | transloco }}
             </th>
-            <th scope="col" class="right" [uiSort]="sort" key="principal">
+            <th scope="col" class="right extra narrow" [uiSort]="sort" key="principal">
               {{ 'loans.principal' | transloco }}
             </th>
             <th scope="col" class="right" [uiSort]="sort" key="interest">
@@ -43,6 +43,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
                 >
                   <ui-icon name="chevron" [class.turned]="!open().has(y.year)" />{{ y.year }}
                 </button>
+                <span class="sub narrow-only"
+                  >{{ 'loans.principal' | transloco }}: {{ y.principal | money }}</span
+                >
                 <span class="sub phone-only">{{
                   'loans.yearLine'
                     | transloco: { payment: (y.payment | money), interest: (y.interest | money) }
@@ -51,7 +54,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
               <td class="right" [attr.data-label]="'loans.installments' | transloco">
                 {{ y.payment | money }}
               </td>
-              <td class="right" [attr.data-label]="'loans.principal' | transloco">
+              <td class="right extra narrow" [attr.data-label]="'loans.principal' | transloco">
                 {{ y.principal | money }}
               </td>
               <td class="right" [attr.data-label]="'common.interest' | transloco">
@@ -70,6 +73,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
                     }}<span class="sub">{{
                       'loans.installmentLine' | transloco: { n: m.n, rate: (m.rate | qty) }
                     }}</span>
+                    <span class="sub narrow-only"
+                      >{{ 'loans.principal' | transloco }}: {{ m.principal | money }}</span
+                    >
                     <span class="sub phone-only">{{
                       'loans.installmentDetail'
                         | transloco
@@ -83,7 +89,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
                   <td class="right" [attr.data-label]="'loans.installment' | transloco">
                     {{ m.payment | money }}
                   </td>
-                  <td class="right" [attr.data-label]="'loans.principal' | transloco">
+                  <td class="right extra narrow" [attr.data-label]="'loans.principal' | transloco">
                     {{ m.principal | money }}
                   </td>
                   <td class="right" [attr.data-label]="'common.interest' | transloco">
@@ -100,11 +106,21 @@ import { TranslocoPipe } from '@jsverse/transloco';
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+            <th scope="row" class="lead">
+              {{ 'common.total' | transloco }}
+              <span class="sub narrow-only"
+                >{{ 'loans.principal' | transloco }}: {{ sums().principal | money: '' }}</span
+              >
+              <span class="sub phone-only">{{
+                'loans.yearLine'
+                  | transloco
+                    : { payment: (sums().payment | money: ''), interest: (sums().interest | money: '') }
+              }}</span>
+            </th>
             <td class="right" [attr.data-label]="'loans.installments' | transloco">
               {{ sums().payment | money: '' }}
             </td>
-            <td class="right" [attr.data-label]="'loans.principal' | transloco">
+            <td class="right extra narrow" [attr.data-label]="'loans.principal' | transloco">
               {{ sums().principal | money: '' }}
             </td>
             <td class="right" [attr.data-label]="'common.interest' | transloco">

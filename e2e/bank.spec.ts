@@ -118,7 +118,7 @@ test('an unknown CSV is read after pointing at its columns', async ({ page }) =>
     .locator('app-source-import input[type=file]')
     .setInputFiles({ name: 'inny.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await page.getByRole('button', { name: 'Wyciąg z banku' }).click();
-  await expect(page.getByText('Nie rozpoznaję układu pliku inny.csv')).toBeVisible();
+  await expect(page.locator('main').getByText('Nie rozpoznaję układu pliku inny.csv')).toBeVisible();
   await page.getByLabel('Kolumna z datą').selectOption({ label: 'Kolumna 1: Dzień' });
   await page.getByLabel('Kolumna z kwotą').selectOption({ label: 'Kolumna 2: Ile' });
   await page.getByLabel('Kolumna z opisem').selectOption({ label: 'Kolumna 3: Co' });
@@ -326,7 +326,7 @@ test('a file with several accounts saves each on its own, and their transfer cou
   await page.getByRole('button', { name: 'Zapisz 2 nowych' }).click();
   await expect(page.getByText('Konto 2 z 2 w tym pliku')).toBeVisible();
   await page.getByRole('button', { name: 'Zapisz 1 nowych' }).click();
-  await expect(page.getByText(/Konto: mBank …0002/)).toBeVisible();
+  await expect(page.locator('main').getByText(/Konto: mBank …0002/)).toBeVisible();
 
   const accounts = await (await page.request.get('/api/bank/accounts')).json();
   expect(accounts.map((a: { name: string }) => a.name)).toEqual(['mBank …0001', 'mBank …0002']);

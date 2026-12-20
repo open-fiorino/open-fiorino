@@ -116,10 +116,10 @@
                     <th scope="col" [uiSort]="wealthSort" key="date" down>
                       {{ 'reports.periodEnd' | transloco }}
                     </th>
-                    <th scope="col" class="right" [uiSort]="wealthSort" key="bank">
+                    <th scope="col" class="right extra narrow" [uiSort]="wealthSort" key="bank">
                       {{ 'reports.cash' | transloco }}
                     </th>
-                    <th scope="col" class="right" [uiSort]="wealthSort" key="investments">
+                    <th scope="col" class="right extra narrow" [uiSort]="wealthSort" key="investments">
                       {{ 'common.investments' | transloco }}
                     </th>
                     <th scope="col" class="right" [uiSort]="wealthSort" key="total">
@@ -141,16 +141,28 @@
                     <tr>
                       <th scope="row" class="lead nowrap">
                         {{ q.date | day }}
+                        <span class="sub narrow-only"
+                          >{{ 'reports.cash' | transloco }}: {{ q.bank | money }}</span
+                        >
+                        <span class="sub narrow-only"
+                          >{{ 'common.investments' | transloco }}: {{ q.investments | money }}</span
+                        >
                         @if (q.change !== null) {
                           <span class="sub phone-only">{{
                             'reports.changeOf' | transloco: { change: (q.change | money: 'sign') }
                           }}</span>
                         }
                       </th>
-                      <td class="right num nowrap" [attr.data-label]="'reports.cash' | transloco">
+                      <td
+                        class="right num nowrap extra narrow"
+                        [attr.data-label]="'reports.cash' | transloco"
+                      >
                         {{ q.bank | money }}
                       </td>
-                      <td class="right num nowrap" [attr.data-label]="'common.investments' | transloco">
+                      <td
+                        class="right num nowrap extra narrow"
+                        [attr.data-label]="'common.investments' | transloco"
+                      >
                         {{ q.investments | money }}
                       </td>
                       <td class="right num nowrap key" [attr.data-label]="'common.total' | transloco">
@@ -169,8 +181,8 @@
                   }
                   <tr class="total" data-testid="growth-total">
                     <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
-                    <td class="hide-phone"></td>
-                    <td class="hide-phone"></td>
+                    <td class="hide-phone extra narrow"></td>
+                    <td class="hide-phone extra narrow"></td>
                     <td class="hide-phone"></td>
                     <td class="right num nowrap key" [attr.data-label]="'reports.change' | transloco">
                       {{ r.net.change | money: 'sign' }}

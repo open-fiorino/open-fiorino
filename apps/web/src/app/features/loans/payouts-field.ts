@@ -9,6 +9,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 /** Tranches paid out or planned, typed in or read from the bank's list of operations. */
 @Component({
   selector: 'app-payouts-field',
+  host: { 'data-list': '' },
   imports: [TranslocoPipe, Button, Field, FormsModule, Icon, Notice, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -56,7 +57,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       <button uiButton="secondary" type="button" (click)="add()">
         <ui-icon name="plus" />{{ 'loans.addPayout' | transloco }}
       </button>
-      <button uiButton="secondary" type="button" [busy]="busy()" (click)="file.click()">
+      <button uiButton="secondary" class="wraps" type="button" [busy]="busy()" (click)="file.click()">
         <ui-icon name="import" />{{ 'loans.readHistory' | transloco }}
       </button>
       <input #file type="file" hidden accept=".csv" (change)="read(file.files); file.value = ''" />

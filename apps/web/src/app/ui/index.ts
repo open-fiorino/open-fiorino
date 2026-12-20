@@ -1,4 +1,5 @@
 export { Actions } from './actions';
+export { Announcer } from './announcer';
 export { Button } from './button';
 export { Card } from './card';
 export { Details } from './details';

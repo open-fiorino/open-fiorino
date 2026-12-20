@@ -17,13 +17,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
             <th scope="col" [uiSort]="sort()" key="name">{{ 'investments.operation' | transloco }}</th>
             <th scope="col" [uiSort]="sort()" key="time" down>{{ 'common.date' | transloco }}</th>
             @if (!brief()) {
-              <th scope="col" class="right" [uiSort]="sort()" key="quantity">
+              <th scope="col" class="right extra narrow" [uiSort]="sort()" key="quantity">
                 {{ 'investments.quantityShort' | transloco }}
               </th>
-              <th scope="col" class="right" [uiSort]="sort()" key="price">
+              <th scope="col" class="right extra narrow" [uiSort]="sort()" key="price">
                 {{ 'investments.price' | transloco }}
               </th>
-              <th scope="col" class="extra" [uiSort]="sort()" key="account">
+              <th scope="col" class="extra wide" [uiSort]="sort()" key="account">
                 {{ 'investments.account' | transloco }}
               </th>
             }
@@ -67,13 +67,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
               </th>
               <td [attr.data-label]="'common.date' | transloco" class="nowrap">{{ o.time | day }}</td>
               @if (!brief()) {
-                <td class="right" [attr.data-label]="'investments.quantityShort' | transloco">
+                <td class="right extra narrow" [attr.data-label]="'investments.quantityShort' | transloco">
                   {{ o.quantity | qty }}
                 </td>
-                <td class="right" [attr.data-label]="'investments.price' | transloco">
+                <td class="right extra narrow" [attr.data-label]="'investments.price' | transloco">
                   {{ o.shown.price === null ? '–' : (o.shown.price | money: '' : o.shown.priceCurrency) }}
                 </td>
-                <td class="extra">{{ o.account }}</td>
+                <td class="extra wide">{{ o.account }}</td>
               }
               <td class="right key nowrap">
                 <strong>{{ o.shown.amount | money: 'sign' : o.shown.currency }}</strong>
@@ -99,9 +99,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
               <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
               <td></td>
               @if (!brief()) {
-                <td></td>
-                <td></td>
-                <td class="extra"></td>
+                <td class="extra narrow"></td>
+                <td class="extra narrow"></td>
+                <td class="extra wide"></td>
               }
               <td class="right key nowrap">{{ t.amount | money: 'sign' : t.currency }}</td>
               <td class="right nowrap">{{ t.result | money: 'sign' : t.currency }}</td>

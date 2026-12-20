@@ -28,6 +28,11 @@ import { tr } from '../core/i18n';
       list-style: none;
       cursor: pointer;
     }
+    @media (pointer: coarse) {
+      summary {
+        min-height: 44px;
+      }
+    }
     summary::-webkit-details-marker {
       display: none;
     }

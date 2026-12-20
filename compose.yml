@@ -22,7 +22,9 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
-    mem_limit: 384m
+    # Usually about 60 MB; a very large file takes up to 512 MB more for a few seconds in a process of its own, which
+    # is ended first when the memory runs out.
+    mem_limit: 800m
   db:
     image: postgres:18-alpine
     restart: unless-stopped

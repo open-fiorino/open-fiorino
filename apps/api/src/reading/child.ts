@@ -1,5 +1,5 @@
 import { fork } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 const MB = 1024 * 1024;
 
@@ -66,6 +66,8 @@ function run<T>(worker: URL, job: unknown, limits: Limits): Promise<Outcome<T>> 
       // Nothing of the server's settings, such as the key of the vault, is there to be read.
       env: {},
     });
+    // When the machine or the container runs out of memory, the system ends the reader and never the server.
+    void writeFile(`/proc/${child.pid}/oom_score_adj`, '1000').catch(() => undefined);
     let result: Outcome<T> | null = null;
     const stop = (r: Outcome<T>) => {
       result ??= r;
@@ -81,8 +83,8 @@ function run<T>(worker: URL, job: unknown, limits: Limits): Promise<Outcome<T>> 
     child.once('message', (value: T) => (result ??= { kind: 'done', value }));
     child.once('error', () => stop({ kind: 'failed' }));
     child.once('close', (_code, signal) => {
-      // Node ends itself this way when its heap is full.
-      if (signal === 'SIGABRT') result ??= { kind: 'too-big' };
+      // A full heap, or the system short of memory.
+      if (signal === 'SIGABRT' || signal === 'SIGKILL') result ??= { kind: 'too-big' };
       clearTimeout(timer);
       clearInterval(poll);
       resolve(result ?? { kind: 'failed' });

@@ -122,6 +122,10 @@ export const ROUTES: Record<string, RouteAccess> = {
     body: { direction: 'above', price: 1 },
   }),
   'DELETE /api/investments/alerts/:id': personal({ ids: { id: 'price_alerts' } }),
+  'GET /api/investments/dividends': at('accounts'),
+  'POST /api/investments/dividends/skip': at('accounts', {
+    body: { accountId: 1, instrumentId: 1, date: '2026-06-10' },
+  }),
   'GET /api/investments/income': at('accounts'),
   'GET /api/investments/income/year': at('accounts'),
   'GET /api/investments/costs': at('accounts'),
@@ -452,6 +456,15 @@ export const SENT_IDS: Record<string, SentIds> = {
     body: (own) => ({ accountId: own('broker_accounts') }),
   },
   'GET /api/investments/mix': { fields: VIEW },
+  'GET /api/investments/dividends': { fields: VIEW },
+  'POST /api/investments/dividends/skip': {
+    fields: { accountId: 'broker_accounts', instrumentId: 'instruments' },
+    body: (own) => ({
+      accountId: own('broker_accounts'),
+      instrumentId: own('instruments'),
+      date: '2026-06-10',
+    }),
+  },
   'GET /api/investments/income': { fields: MONEY },
   'GET /api/investments/income/year': { fields: MONEY },
   'GET /api/investments/costs': { fields: MONEY },
@@ -625,4 +638,5 @@ export const SHARED: Record<string, string[]> = {
   price_index: ['month', 'value'],
   prices: ['instrument_id', 'date', 'close'],
   splits: ['instrument_id', 'date', 'ratio'],
+  dividends: ['instrument_id', 'date', 'amount'],
 };

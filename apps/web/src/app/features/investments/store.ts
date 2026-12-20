@@ -4,6 +4,18 @@ import { type Params, Router } from '@angular/router';
 import { get, latest } from '../../core/api';
 import { type Holding, type Money, MONEY, type Portfolio, type Wrapper, WRAPPERS } from './model';
 
+/** A transaction another screen suggests; the person checks it before it is saved. */
+export interface TradeDraft {
+  type: 'dividend';
+  accountId: number;
+  symbol: string;
+  date: string;
+  amount: number | null;
+  exDate: string;
+  /** What to check before saving. */
+  hint: string;
+}
+
 const KEY = 'bilans.investments.currency';
 
 /** The currency picked on this device; without storage zloty. */
@@ -44,6 +56,8 @@ export class InvestmentsStore {
   /** Name of the share whose page is open, for the header. */
   readonly share = signal<string | null>(null);
   readonly adding = signal(false);
+  /** What the form of a new transaction starts with; null: empty. */
+  readonly draft = signal<TradeDraft | null>(null);
   /** A transaction was asked for before there was an account: its window opens once there is one. */
   readonly waiting = signal(false);
   readonly fixing = signal<Holding | null>(null);
@@ -87,7 +101,8 @@ export class InvestmentsStore {
   );
 
   /** A transaction needs an account; without one the first step is to add it. */
-  add() {
+  add(draft: TradeDraft | null = null) {
+    this.draft.set(draft);
     if (this.accounts().some((a) => a.canChange)) return this.adding.set(true);
     this.waiting.set(true);
     void this.router.navigate(['/investments/accounts'], { queryParams: { new: 'regular' } });

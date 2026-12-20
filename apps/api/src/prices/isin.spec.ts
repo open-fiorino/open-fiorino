@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Db } from '../db/db.service.js';
 import { IsinSymbols } from './isin-symbols.service.js';
-import { cleanIsin, knownIsin, pickFound } from './isin.js';
+import { cleanIsin, knownIsin, pickFound, isinOf } from './isin.js';
 import { type Found, PriceSource } from './sources.js';
 
 describe('isin', () => {
@@ -100,5 +100,12 @@ describe('IsinSymbols', () => {
     expect(out.size).toBe(0);
     expect(source.asked).toEqual(['IE00BK5BQT80']);
     expect(saved).toEqual([]);
+  });
+});
+
+describe('isinOf', () => {
+  it('knows the largest Warsaw shares and nothing else', () => {
+    expect(isinOf('PZU.PL')).toBe('PLPZU0000011');
+    expect(isinOf('XYZ.PL')).toBeNull();
   });
 });

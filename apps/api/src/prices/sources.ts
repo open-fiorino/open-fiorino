@@ -17,6 +17,8 @@ export interface History {
   percent?: boolean;
   prices: { date: string; close: number }[];
   splits: { date: string; ratio: number }[];
+  /** For one of today's shares, in `currency`, by the first day without the right to it. */
+  dividends?: { date: string; amount: number }[];
 }
 
 /** Where daily closes come from. Closes must be adjusted for splits but not for dividends. */
@@ -79,7 +81,10 @@ interface YahooResult {
   };
   timestamp?: number[];
   indicators?: { quote?: { close?: (number | null)[] }[] };
-  events?: { splits?: Record<string, { date: number; numerator: number; denominator: number }> };
+  events?: {
+    dividends?: Record<string, { date: number; amount: number }>;
+    splits?: Record<string, { date: number; numerator: number; denominator: number }>;
+  };
 }
 interface NbpTable {
   rates?: { effectiveDate: string; mid: number }[];
@@ -108,6 +113,17 @@ function closesOf(r: YahooResult): { byDay: Map<string, number>; empty: number[]
   return { byDay, empty };
 }
 
+/** Two dividends of one day, such as a usual and an extra one, are one. */
+function dividendsOf(r: YahooResult, offset: number) {
+  const byDay = new Map<string, number>();
+  for (const d of Object.values(r.events?.dividends ?? {})) {
+    if (!(d.amount > 0)) continue;
+    const date = day(d.date * 1000 + offset);
+    byDay.set(date, (byDay.get(date) ?? 0) + d.amount);
+  }
+  return [...byDay].map(([date, amount]) => ({ date, amount })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export class YahooPrices extends PriceSource {
   async search(query: string): Promise<Found[]> {
     const { body } = await getJson<YahooSearch>(
@@ -124,7 +140,7 @@ export class YahooPrices extends PriceSource {
 
   private chart(symbol: string, from: number, to: number, interval: '1d' | '1h') {
     return getJson<YahooChart>(
-      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${from}&period2=${to}&interval=${interval}&events=split`,
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${from}&period2=${to}&interval=${interval}&events=div,split`,
       { 'User-Agent': 'Mozilla/5.0' },
     );
   }
@@ -179,6 +195,7 @@ export class YahooPrices extends PriceSource {
         .filter((s) => s.numerator > 0 && s.denominator > 0)
         .map((s) => ({ date: day(s.date * 1000 + offset), ratio: s.numerator / s.denominator }))
         .sort((a, b) => a.date.localeCompare(b.date)),
+      dividends: dividendsOf(r, offset),
     };
   }
 }

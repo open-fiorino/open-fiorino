@@ -68,6 +68,11 @@ export const TradeInput = z.object({
     .describe(
       'Account currency for 1 unit of the price currency at the moment of the trade, e.g. 3.95 PLN for 1 USD. Left out: implied by amount, without amount the NBP rate of the day',
     ),
+  exDate: day
+    .optional()
+    .describe(
+      'Of a dividend: the first day without the right to it, when known; a broker file then replaces the row',
+    ),
   amount: z
     .number()
     .positive(tr('investments.amountAboveZero'))
@@ -246,8 +251,8 @@ export class TradesService {
         const p = priced[r.index];
         const [row] = await q.query<{ id: number }>(
           `INSERT INTO broker_ops (account_id, instrument_id, source, external_id, type, time, quantity, price, amount,
-                                   comment, currency, fx_rate, fx_source, payer)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+                                   comment, currency, fx_rate, fx_source, payer, ex_date)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id`,
           [
             account.id,
             i.symbol ? ids.get(cleanSymbol(i.symbol)) : null,
@@ -263,6 +268,7 @@ export class TradesService {
             p.fxRate,
             p.fxSource,
             i.type === 'deposit' ? (i.payer ?? null) : null,
+            i.type === 'dividend' ? (i.exDate ?? null) : null,
           ],
         );
         r.id = row.id;

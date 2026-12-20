@@ -21,7 +21,7 @@ const SHARED = new Set([
   'isin_symbols',
   'bond_rates',
 ]);
-const CATALOGUE = new Set(['instruments', 'prices', 'splits']);
+const CATALOGUE = new Set(['instruments', 'prices', 'splits', 'dividends']);
 /** Columns with ids that no foreign key names. */
 const LOOSE = {
   'category_rules.tx_ids': 'bank_tx',

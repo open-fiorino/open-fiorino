@@ -15,10 +15,10 @@ INSERT INTO broker_accounts (id, user_id, broker, number, name, currency, wrappe
   (1, 1, 'XTB', '1000001', 'XTB', 'PLN', 'regular'),
   (2, 1, 'manual', 'reczny', 'IKE', 'PLN', 'ike');
 
--- Fetched from long before the first trade, so nothing is fetched again and the quotes below stay.
+-- Marked as not known to the source and just asked about, so nothing is fetched and the quotes below stay.
 INSERT INTO instruments (id, symbol, name, currency, price_status, prices_from, synced_at) OVERRIDING SYSTEM VALUE VALUES
-  (1, 'AAA.PL', 'AAA', 'PLN', 'ok', '2023-11-01', now() + interval '10 years'),
-  (2, 'BBB.PL', 'BBB', 'PLN', 'ok', '2023-11-01', now() + interval '10 years');
+  (1, 'AAA.PL', 'AAA', 'PLN', 'missing', '2023-11-01', now() + interval '10 years'),
+  (2, 'BBB.PL', 'BBB', 'PLN', 'missing', '2023-11-01', now() + interval '10 years');
 
 -- Ola pointed BBB at another symbol, whose quotes are stored above and below.
 UPDATE instruments SET yahoo_symbol = 'BBQ.WA' WHERE id = 2;

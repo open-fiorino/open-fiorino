@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { PAYOUT_DAYS } from '../investments/dividends.js';
 import { restoreBalance } from '../bank/balance.js';
 import { detectTransfers } from '../bank/transfers.js';
 import { Access, Imports, mayImport, type Member, type Scope } from '../common/access.js';
@@ -634,6 +635,16 @@ export class ImportsService {
        RETURNING o.id`,
       [accountId, importId],
     );
-    return rows.length;
+    // One added from a suggestion had a guessed day and amount, so the dividend it is of tells which row of the file it is.
+    const suggested = await q.query(
+      `DELETE FROM broker_ops o USING broker_ops f
+       WHERE o.account_id = $1 AND o.source <> 'file' AND o.type = 'dividend' AND o.ex_date IS NOT NULL
+         AND f.account_id = $1 AND f.import_id = $2 AND f.source = 'file' AND f.type = 'dividend' AND f.amount > 0
+         AND f.instrument_id = o.instrument_id
+         AND f.time::date BETWEEN o.ex_date AND greatest(o.ex_date + $3::int, o.time::date + 7)
+       RETURNING o.id`,
+      [accountId, importId, PAYOUT_DAYS],
+    );
+    return rows.length + new Set(suggested.map((r) => r.id)).size;
   }
 }

@@ -47,6 +47,10 @@ export function cleanIsin(text: string | null | undefined): string | null {
 
 export const knownIsin = (isin: string): string | null => (GPW[isin] ? `${GPW[isin]}.PL` : null);
 
+const BY_TICKER = new Map(Object.entries(GPW).map(([isin, ticker]) => [`${ticker}.PL`, isin]));
+/** The ISIN of one of the largest Warsaw shares. */
+export const isinOf = (symbol: string): string | null => BY_TICKER.get(symbol) ?? null;
+
 /** The search hit for an ISIN: on the market the broker's symbol points at, else the first one. */
 export function pickFound(found: Found[], market: string | null): string | null {
   const same = market ? found.find((f) => f.symbol.endsWith(`.${market}`)) : undefined;

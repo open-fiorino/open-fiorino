@@ -14,6 +14,7 @@ import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, Notice, UiInput } from '../../ui';
 import type { Account } from './model';
+import type { TradeDraft } from './store';
 import { debounce } from '../../core/debounce';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -49,6 +50,9 @@ const TYPES = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'investments.addTransaction' | transloco" [(open)]="open">
+      @if (draft(); as d) {
+        <ui-notice>{{ d.hint }}</ui-notice>
+      }
       <form [uiForm]="form" (submitted)="save()">
         <div class="form-grid">
           <ui-field [label]="'investments.account' | transloco">
@@ -223,6 +227,7 @@ export class AddTradeDialog {
   protected readonly form = new Submit();
   readonly accounts = input.required<Account[]>();
   protected readonly writable = computed(() => this.accounts().filter((a) => a.canChange));
+  readonly draft = input<TradeDraft | null>(null);
   readonly open = model(false);
   readonly saved = output();
 
@@ -263,6 +268,8 @@ export class AddTradeDialog {
     return this.isTrade() ? tr('investments.rateHintTrade', { unit }) : tr('investments.rateHint', { unit });
   });
 
+  /** The form was opened from a suggestion the last time. */
+  private filled = false;
   private readonly query = signal('');
   protected readonly search = get<{ symbol: string; name: string; exchange: string }[]>(() =>
     this.query().length > 1 ? { url: 'investments/search', query: { q: this.query() } } : undefined,
@@ -277,7 +284,17 @@ export class AddTradeDialog {
   constructor() {
     effect(() => {
       if (!this.open()) return;
-      this.accountId.set(this.writable()[0]?.id ?? 0);
+      const d = this.draft();
+      this.accountId.set(d?.accountId ?? this.writable()[0]?.id ?? 0);
+      // What one suggestion filled in does not stay for the next transaction.
+      if (d || this.filled) {
+        this.type.set(d?.type ?? 'buy');
+        this.date.set(d?.date ?? '');
+        this.symbol.set(d?.symbol ?? '');
+        this.amount.set(d?.amount ?? null);
+        this.form.reset();
+      }
+      this.filled = !!d;
     });
     debounce(this.symbol, this.query, 300);
     effect(() => {
@@ -311,6 +328,7 @@ export class AddTradeDialog {
             currency: this.isBond() ? undefined : this.priceCurrency() || undefined,
             fxRate: this.isBond() ? undefined : (this.fxRate() ?? undefined),
             payer: this.isPpkDeposit() ? this.payer() : undefined,
+            exDate: this.type() === 'dividend' ? this.draft()?.exDate : undefined,
           },
         ],
       });

@@ -5,10 +5,11 @@ import type { User } from '../auth/auth.service.js';
 import { ListParams, type ListQuery } from '../common/list.js';
 import { Once } from '../common/once.js';
 import { today } from '../common/dates.js';
-import { month, ValidBody, ValidQuery } from '../common/zod.js';
+import { day, month, ValidBody, ValidQuery } from '../common/zod.js';
 import { EVERYONE, Roles } from '../common/access.js';
 import { AlertsService } from './alerts.service.js';
 import { ACCOUNT_TYPE_NAMES, ACCOUNT_TYPES, BROKER_IDS, BROKERS } from './brokers.js';
+import { DividendsService } from './dividends.service.js';
 import { GoalService } from './goal.service.js';
 import { InvestmentsService, MONEY, OPERATIONS } from './investments.service.js';
 import { ASSET_CLASSES, REGIONS } from './mix.js';
@@ -79,6 +80,11 @@ const NewGoal = z.object({
     .nullable(),
   yearly: z.number().min(0).max(30).default(0),
 });
+const SkippedDividend = z.object({
+  accountId: z.number().int().positive(),
+  instrumentId: z.number().int().positive(),
+  date: day,
+});
 const NewAlert = z.object({
   direction: z.enum(['above', 'below']),
   price: z
@@ -114,6 +120,7 @@ export class InvestmentsController {
     private readonly payouts: PayoutsService,
     private readonly goals: GoalService,
     private readonly alerts: AlertsService,
+    private readonly dividends: DividendsService,
   ) {}
 
   @Get('mix')
@@ -192,6 +199,18 @@ export class InvestmentsController {
   }
 
   /** Dividends and interest. */
+  /** Dividends of the held shares: missing from the history, and an estimate of the next 12 months. */
+  @Get('dividends')
+  dividendsOverview(@CurrentUser() user: User, @ValidQuery(Scope) q: z.infer<typeof Scope>) {
+    return this.dividends.overview(user, q);
+  }
+
+  @Post('dividends/skip')
+  @HttpCode(204)
+  skipDividend(@CurrentUser() user: User, @ValidBody(SkippedDividend) b: z.infer<typeof SkippedDividend>) {
+    return this.dividends.skip(user, b);
+  }
+
   @Get('income')
   income(@CurrentUser() user: User, @ValidQuery(PayoutsQuery) q: PayoutsQuery) {
     return this.payouts.list(user, q);

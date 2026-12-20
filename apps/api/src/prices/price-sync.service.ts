@@ -15,6 +15,8 @@ const HOURS = 3_600_000;
  * With fewer, a longer chart would tell that somebody else on the server had the share earlier.
  */
 export const LEAD_DAYS = 45;
+/** Every share has at least a year of dividends, for the estimate of the next one, whenever somebody bought it. */
+const DIVIDEND_DAYS = 370;
 
 /** The fund the portfolio is compared with when the household has not picked one. */
 export const DEFAULT_BENCHMARK = 'VWCE.DE';
@@ -100,7 +102,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   private async pass() {
     const due = await this.db.query<Due>(
       `WITH traded AS (${firstUses(TRADES)}), used AS (
-         SELECT id, "from"::date - ${LEAD_DAYS} AS "from" FROM traded
+         SELECT id, least("from"::date - ${LEAD_DAYS}, current_date - ${DIVIDEND_DAYS}) AS "from" FROM traded
          UNION ALL
          SELECT b.id, (SELECT min("from")::date - ${LEAD_DAYS} FROM traded) FROM (${BENCHMARKS}) b
        )
@@ -177,6 +179,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
       await this.db.tx(async (q) => {
         await q.query('DELETE FROM prices WHERE instrument_id = $1', [i.id]);
         await q.query('DELETE FROM splits WHERE instrument_id = $1', [i.id]);
+        await q.query('DELETE FROM dividends WHERE instrument_id = $1', [i.id]);
         await q.query('INSERT INTO prices SELECT $1, * FROM unnest($2::date[], $3::float8[])', [
           i.id,
           h.prices.map((p) => p.date),
@@ -186,6 +189,12 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
           'INSERT INTO splits SELECT $1, * FROM unnest($2::date[], $3::float8[]) ON CONFLICT DO NOTHING',
           [i.id, h.splits.map((s) => s.date), h.splits.map((s) => s.ratio)],
         );
+        const paid = h.dividends ?? [];
+        await q.query('INSERT INTO dividends SELECT $1, * FROM unnest($2::date[], $3::float8[])', [
+          i.id,
+          paid.map((d) => d.date),
+          paid.map((d) => d.amount),
+        ]);
         await q.query(
           `UPDATE instruments SET currency = $2, kind = coalesce($4, kind), percent = $5,
                   name = CASE WHEN name = symbol THEN coalesce($3, name) ELSE name END WHERE id = $1`,

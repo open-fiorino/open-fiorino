@@ -81,6 +81,19 @@ The dashed line shows what the same money would give in a market fund.
 - By month: before tax, in PLN at the NBP rate of the day of payment.
 - The list: amount before tax, the tax withheld on the same day for the same company, and the rate (tax ÷ amount). Several payments of one company on a day share the tax by size.
 
+### Dividends per share
+
+Yahoo sends them with the prices, so they are kept once for the whole server (`dividends`): the first day without the right to a dividend and the amount for one of today's shares, in the currency of the quotes. They only suggest and estimate; results, wealth and taxes take payouts from the history alone (`investments/dividends.ts`).
+
+- Checked on 90 Warsaw companies in 2025 and 2026 against a public list: of 159 dividends in złoty 149 agreed, 6 differed and 4 were missing.
+- A dividend declared in another currency comes in złoty at a rate of Yahoo's own. So the amount of a Warsaw listing whose ISIN is not Polish, or is not known, is marked approximate.
+- There are no announced dividends and no days of payment.
+- A home sees those since its own first trade of a share, and those of the last 12 months, which every share has. Older ones would tell that somebody else had the share before.
+
+**Missing payouts.** A suggestion comes 60 days after the day without the right, for shares held on an account the evening before, when no payout of the share came there in those 60 days. The amount of such a payout does not matter. Shares are counted with splits. A payout added from a suggestion remembers its dividend (`ex_date`), and a payout in a broker's file from that day until 60 days later, or a week after the typed day, takes its place. "Not received" hides the suggestion for the home. Only a person who may change the account gets suggestions.
+
+**Next 12 months.** Dividends of the last 12 months for one share × shares held now, before tax, at the latest NBP rate. Shares the price source does not know are named and left out.
+
 ## Splits
 
 Yahoo gives prices converted to today's shares, and a broker file has numbers of the day of the trade. So shares from before a split are multiplied by its ratio. When the price of the trade matches the converted price, the file is taken as already corrected.

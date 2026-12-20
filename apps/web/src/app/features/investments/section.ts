@@ -140,6 +140,7 @@ import { HeaderAction } from '../../shell/header-action';
     <app-operation-panel />
     <app-add-trade-dialog
       [accounts]="store.p()?.accounts ?? []"
+      [draft]="store.draft()"
       [(open)]="store.adding"
       (saved)="store.reload()"
     />

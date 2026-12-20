@@ -26,6 +26,55 @@ describe('price and rate sources', () => {
     expect(init?.redirect).toBe('error');
   });
 
+  describe('dividends that come with the prices', () => {
+    const noon = (date: string) => Date.parse(`${date}T12:00:00Z`) / 1000;
+    const chart = (currency: string, events?: object) => ({
+      chart: {
+        result: [
+          {
+            meta: { gmtoffset: 3600, currency, instrumentType: 'EQUITY' },
+            timestamp: [noon('2026-06-10')],
+            indicators: { quote: [{ close: [100] }] },
+            ...(events && { events }),
+          },
+        ],
+      },
+    });
+    const history = async (body: object) => {
+      const fetch = answer(body);
+      vi.stubGlobal('fetch', fetch);
+      const h = await new YahooPrices().history('ABC.L', '2026-01-02');
+      expect(String(fetch.mock.calls[0]![0])).toContain('events=div,split');
+      return h!;
+    };
+
+    it('keep their days, amounts and currency, beside the splits', async () => {
+      const h = await history(
+        chart('GBp', {
+          dividends: {
+            b: { date: noon('2026-06-10'), amount: 12.5 },
+            a: { date: noon('2026-03-10'), amount: 3 },
+            c: { date: noon('2026-06-10') + 60, amount: 2.5 },
+            zero: { date: noon('2026-01-10'), amount: 0 },
+          },
+          splits: { s: { date: noon('2026-04-01'), numerator: 10, denominator: 1 } },
+        }),
+      );
+      expect(h.currency).toBe('GBp');
+      expect(h.dividends).toEqual([
+        { date: '2026-03-10', amount: 3 },
+        { date: '2026-06-10', amount: 15 },
+      ]);
+      expect(h.splits).toEqual([{ date: '2026-04-01', ratio: 10 }]);
+    });
+
+    it('may be none, and the prices come as before', async () => {
+      const h = await history(chart('PLN'));
+      expect(h.dividends).toEqual([]);
+      expect(h.prices).toHaveLength(1);
+    });
+  });
+
   describe('a trading day listed without a close', () => {
     const at = (date: string, hour: number) => Date.parse(`${date}T00:00:00Z`) / 1000 + hour * 3600;
     const chart = (rows: [number, number | null][]) => ({

@@ -3,6 +3,7 @@ import { PricesModule } from '../prices/prices.module.js';
 import { AlertsService } from './alerts.service.js';
 import { BondRates } from './bond-rates.service.js';
 import { BondTables, FakeBondTables, PublicBondTables } from './bond-tables.js';
+import { DividendsService } from './dividends.service.js';
 import { GoalService } from './goal.service.js';
 import { InvestmentsController } from './investments.controller.js';
 import { InvestmentsService } from './investments.service.js';
@@ -22,6 +23,7 @@ import { TradesService } from './trades.service.js';
     },
     InvestmentsService,
     AlertsService,
+    DividendsService,
     GoalService,
     TradesService,
     MixService,

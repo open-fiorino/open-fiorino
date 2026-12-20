@@ -18,6 +18,20 @@ const days = (from: string, to: string) => {
 export const fakeClose = (date: string) =>
   100 + 40 * Math.sin(((Date.parse(date) - Date.parse('2015-01-01')) / 86_400_000 / 730) * 2 * Math.PI);
 
+/**
+ * PZU.PL pays 5 zł every 10 June, a share from DIV… listed in Warsaw 2 zł the same day, and one from DIV… in the USA
+ * 0.50 USD every quarter.
+ */
+function fakeDividends(symbol: string, from: string): { date: string; amount: number }[] {
+  const warsaw = symbol.endsWith('.WA');
+  if (symbol !== 'PZU.WA' && !symbol.startsWith('DIV')) return [];
+  const out: { date: string; amount: number }[] = [];
+  for (let y = Number(from.slice(0, 4)); y <= Number(today().slice(0, 4)); y++)
+    for (const month of warsaw ? ['06'] : ['03', '06', '09', '12'])
+      out.push({ date: `${y}-${month}-10`, amount: symbol === 'PZU.WA' ? 5 : warsaw ? 2 : 0.5 });
+  return out.filter((d) => d.date >= from && d.date <= today());
+}
+
 export class FakePrices extends PriceSource {
   async search(query: string): Promise<Found[]> {
     if (cleanIsin(query)) return [];
@@ -26,6 +40,7 @@ export class FakePrices extends PriceSource {
 
   async history(symbol: string, from: string): Promise<History | null> {
     if (symbol.startsWith('BRAK')) return null;
+    if (symbol.startsWith('AWARIA')) throw new Error('the source is down');
     const bond = catalystName(symbol);
     if (bond) {
       const prices = days(from, today()).map((date) => ({ date, close: 101 }));
@@ -37,6 +52,7 @@ export class FakePrices extends PriceSource {
       kind: /^(ETF|VWCE|SWDA|IWDA|EIMI)/.test(symbol) ? 'fund' : 'stock',
       prices: days(from, today()).map((date) => ({ date, close: fakeClose(date) })),
       splits: [],
+      dividends: fakeDividends(symbol, from),
     };
   }
 }

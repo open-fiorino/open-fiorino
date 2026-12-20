@@ -248,6 +248,8 @@ test('no query or body takes the id of another home', async ({ browser }) => {
       expect.soft(fine.ok(), `${route} with own ids: ${await fine.text()}`).toBe(true);
     }
     for (const [field, table] of Object.entries(sent.fields)) {
+      // A share both homes hold has one id for the whole server.
+      if (ola.ids[table] === ids[table]) continue;
       const foreign = await send(route, put(await request(), field, ola.ids[table]), sent.file);
       const text = await foreign.text();
       expect

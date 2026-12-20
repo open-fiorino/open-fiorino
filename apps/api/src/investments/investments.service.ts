@@ -74,6 +74,8 @@ export interface InstrumentRow extends EngineInstrument {
   kind: 'stock' | 'fund' | 'bond' | null;
   yahooSymbol: string | null;
   priceStatus: 'pending' | 'ok' | 'missing' | 'error';
+  /** Whose quotes, splits and dividends it takes; itself unless the home picked another one. */
+  sourceId: number;
 }
 
 const OP_TYPES = [
@@ -758,7 +760,7 @@ export class InvestmentsService {
     const traded = new Set(ops.filter((o) => o.quantity).map((o) => o.instrumentId!));
     // Dividends of shares never bought here (e.g. a cut export) still need their instrument.
     const ids = [...new Set(ops.map((o) => o.instrumentId).filter((x): x is number => x !== null))];
-    const rows = await this.db.query<InstrumentRow & { sourceId: number; percent: boolean }>(
+    const rows = await this.db.query<InstrumentRow & { percent: boolean }>(
       `SELECT i.id, i.symbol, i.name, i.kind, i.currency, i.yahoo_symbol AS "yahooSymbol",
               i.price_status AS "priceStatus", i.source_id AS "sourceId", i.percent
        FROM instruments_of((SELECT household_id FROM broker_accounts WHERE id = ANY($2::bigint[]) LIMIT 1)) i
@@ -791,6 +793,7 @@ export class InvestmentsService {
       const unit = percent ? nominalOf(usualPrice(ops, r.id)) / 100 : 1;
       instruments.set(r.id, {
         ...r,
+        sourceId,
         priceStatus: traded.has(r.id) ? r.priceStatus : 'ok',
         prices: (p ?? []).map((x) => ({ date: x.date, close: x.close * unit })),
         splits: splits.filter((s) => s.id === sourceId),

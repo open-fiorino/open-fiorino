@@ -92,6 +92,19 @@ describe('readXlsx', () => {
 });
 
 describe('readCsv', () => {
+  it('keeps quotes a bank left inside a text as they are', () => {
+    const rows = readCsv(
+      'a;b;c\n1;" Apteka "Pod Sosną"  POL ";x\n2;"Meble" Sp. z o.o.;y\n3;"Jan ""Janek"" K." ;"z"\n',
+    );
+    expect(rows.slice(1)).toEqual([
+      ['1', ' Apteka "Pod Sosną"  POL ', 'x'],
+      ['2', '"Meble" Sp. z o.o.', 'y'],
+      ['3', 'Jan "Janek" K. ', 'z'],
+    ]);
+  });
+  it('reads a file parted by lines', () => {
+    expect(readCsv('a|b|c\n1|2,5|3\n')[1]).toEqual(['1', '2,5', '3']);
+  });
   it('picks the separator from the first line and keeps decimal commas in quotes', () => {
     expect(readCsv('﻿Data,Kwota\r\n2026-01-05,"-1 234,50"\r\n')).toEqual([
       ['Data', 'Kwota'],

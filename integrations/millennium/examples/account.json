@@ -1,0 +1,104 @@
+{
+  "account": {
+    "number": null,
+    "currency": null
+  },
+  "accounts": {
+    "PL11 1160 0000 0000 0000 0000 0001": {
+      "name": "",
+      "number": "PL11 1160 0000 0000 0000 0000 0001",
+      "currency": "PLN"
+    },
+    "5100XXXX0001": {
+      "name": "",
+      "number": "5100XXXX0001",
+      "currency": "PLN"
+    }
+  },
+  "assets": {},
+  "operations": [
+    {
+      "type": "expense",
+      "date": "2026-10-14",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -120
+        }
+      ],
+      "party": {
+        "name": "OLA PRZYKŁADOWA",
+        "account": "98 7654 3210 9876 5432 1098 7654"
+      },
+      "ref": "row:|PL11 1160 0000 0000 0000 0000 0001|2026-10-14|-120|OLA PRZYKŁADOWA|Bilety do teatru|0",
+      "source": "2",
+      "label": "PRZELEW DO INNEGO BANKU",
+      "description": "Bilety do teatru",
+      "balance": 3380,
+      "on": "PL11 1160 0000 0000 0000 0000 0001"
+    },
+    {
+      "type": "income",
+      "date": "2026-10-01",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 3500
+        }
+      ],
+      "party": {
+        "name": "FIRMA PRZYKŁAD",
+        "account": "12 3456 7890 1234 5678 9012 3456"
+      },
+      "ref": "row:|PL11 1160 0000 0000 0000 0000 0001|2026-10-01|3500|FIRMA PRZYKŁAD|Zaliczka|0",
+      "source": "3",
+      "label": "PRZELEW PRZYCHODZĄCY",
+      "description": "Zaliczka",
+      "balance": 3500,
+      "on": "PL11 1160 0000 0000 0000 0000 0001"
+    },
+    {
+      "type": "expense",
+      "date": "2026-10-09",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -158.4
+        }
+      ],
+      "party": {
+        "name": "",
+        "account": null
+      },
+      "ref": "row:|5100XXXX0001|2026-10-09|-158.4||HOTEL PRZYKŁAD , BRNO , CZ -900.00 CZK|0",
+      "source": "4",
+      "label": "",
+      "description": "HOTEL PRZYKŁAD , BRNO , CZ -900.00 CZK",
+      "on": "5100XXXX0001"
+    },
+    {
+      "type": "expense",
+      "date": "2026-10-05",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -39
+        }
+      ],
+      "party": {
+        "name": "",
+        "account": null
+      },
+      "ref": "row:|5100XXXX0001|2026-10-05|-39||KWIACIARNIA PRZYKŁAD , ŁÓDŹ , PL|0",
+      "source": "5",
+      "label": "",
+      "description": "KWIACIARNIA PRZYKŁAD , ŁÓDŹ , PL",
+      "on": "5100XXXX0001"
+    }
+  ],
+  "balances": [],
+  "unrecognized": [],
+  "skipped": {
+    "repeated": 1
+  }
+}

@@ -1,0 +1,8 @@
+"Lista transakcji";;;;;;;;;;;;;;;;;;;;
+"Wybrane rachunki:";
+"KONTO Direct (PLN)";;"11 1050 0000 0000 0000 0000 0001";
+"Otwarte Konto Oszczêdnoœciowe (PLN)";;"11 1050 0000 0000 0000 0000 0002";
+
+"Data transakcji";"Data ksiêgowania";"Dane kontrahenta";"Tytu³";"Nr rachunku";"Nazwa banku";"Szczegó³y";"Nr transakcji";"Kwota transakcji (waluta rachunku)";"Waluta";"Kwota blokady/zwolnienie blokady";"Waluta";"Kwota p³atnoœci w walucie";"Waluta";"Konto";;;;;;
+2026-10-20;2026-10-20;" OLA PRZYK£ADOWA ";" Na wakacje";'11105000000000000000000002 ';"ING";"PRZELEW  ";'202600000000000021';-250,00;PLN;;;;;"KONTO Direct (PLN)";;;;;;;
+2026-10-20;2026-10-20;" OLA PRZYK£ADOWA ";" Na wakacje";'11105000000000000000000001 ';"ING";"PRZELEW  ";'202600000000000022';250,00;PLN;;;;;"Otwarte Konto Oszczêdnoœciowe (PLN)";;;;;;;

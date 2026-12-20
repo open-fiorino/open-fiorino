@@ -1,0 +1,28 @@
+mBank S.A. BankowoúÊ Detaliczna;
+Skrytka Pocztowa 0000;
+
+#Klient;
+OLA PRZYK£ADOWA;
+
+#Za okres:;
+01.10.2026;31.10.2026;
+
+#Rodzaj rachunku;
+eKonto;
+
+#Waluta;
+PLN;
+
+#Numer rachunku;
+11 1140 0000 0000 0000 0000 0001;
+
+#Data ksiÍgowania;#Data operacji;#Opis operacji;#Tytu≥;#Nadawca/Odbiorca;#Numer konta;#Kwota;#Saldo po operacji;
+2026-10-01;2026-10-01;PRZELEW PRZYCHODZ•CY;"PENSJA ZA WRZESIE—";"FIRMA PRZYK£AD SP. Z O.O.  UL. LEåNA 1 00-001 WARSZAWA";'12345678901234567890123456';6 100,00;7 350,20;
+2026-10-05;2026-10-03;ZAKUP PRZY UØYCIU KARTY;"PIEKARNIA PRZYK£AD   /£”Dè       DATA TRANSAKCJI: 2026-10-03";"  ";'';-14,30;7 335,90;
+2026-10-05;2026-10-03;ZAKUP PRZY UØYCIU KARTY;"PIEKARNIA PRZYK£AD   /£”Dè       DATA TRANSAKCJI: 2026-10-03";"  ";'';-14,30;7 321,60;
+2026-10-10;2026-10-10;PRZELEW WYCHODZ•CY;"CZYNSZ 10/2026
+MIESZKANIE 7";"SP”£DZIELNIA ""PRZYK£AD""";'98 7654 3210 9876 5432 1098 7654';-1 720,00;5 601,60;
+
+
+
+;;;;;;#Saldo koÒcowe;5 601,60;

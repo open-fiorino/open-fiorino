@@ -1,0 +1,5 @@
+﻿Kryteria transakcji: od 01-10-2026 do 31-10-2026
+Data transakcji;Data księgowania;Nazwa nadawcy;Nazwa odbiorcy;Szczegóły transakcji;Kwota operacji;Waluta operacji;Kwota w walucie rachunku;Waluta rachunku;Numer rachunku nadawcy;Numer rachunku odbiorcy
+24-10-2026;26-10-2026;OLA PRZYKŁADOWA;KSIĘGARNIA PRZYKŁAD BERLIN;KSIĘGARNIA PRZYKŁAD BERLIN;-10,00;EUR;-43,20;PLN;;
+12-10-2026;12-10-2026;OLA PRZYKŁADOWA;"Meble Przykład" Sp. z o.o.;Zamówienie 77;-640,00;PLN;-640,00;PLN;11249000000000000000000001;12345678901234567890123456
+02-10-2026;02-10-2026;FIRMA PRZYKŁAD;OLA PRZYKŁADOWA;Pensja za wrzesień;5400,00;PLN;5400,00;PLN;98765432109876543210987654;11249000000000000000000001

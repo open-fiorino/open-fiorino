@@ -1,0 +1,5 @@
+Rodzaj,Produkt,Data rozpoczęcia,Data zrealizowania,Opis,Kwota,Opłata,Waluta,State,Saldo
+Zasilenie,Bieżące,2026-10-02 08:15:00,2026-10-02 08:15:04,Zasilenie konta,300.00,0.00,PLN,ZAKOŃCZONO,300.00
+Płatność kartą,Bieżące,2026-10-03 19:40:00,2026-10-04 10:00:00,Pizzeria Przykład,-52.00,0.00,PLN,ZAKOŃCZONO,248.00
+Wypłata z bankomatu,Bieżące,2026-10-10 12:00:00,2026-10-10 12:00:02,Bankomat,-100.00,2.50,PLN,ZAKOŃCZONO,145.50
+Płatność kartą,Bieżące,2026-10-11 09:00:00,,Kawiarnia Przykład,-11.00,0.00,PLN,PENDING,

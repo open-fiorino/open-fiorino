@@ -18,7 +18,7 @@
         "name": "",
         "account": "11124000000000000000000099"
       },
-      "ref": "row:C000000000000014|2026-08-10|-2363.54||Spłata kredytu|0",
+      "ref": "row:C000000000000014||2026-08-10|-2363.54||Spłata kredytu|0",
       "source": "2",
       "label": "SPŁATA KREDYTU",
       "description": "Spłata kredytu"
@@ -36,7 +36,7 @@
         "name": "",
         "account": "11124000000000000000000099"
       },
-      "ref": "row:C000000000000013|2026-07-10|-1025||Spłata kredytu|0",
+      "ref": "row:C000000000000013||2026-07-10|-1025||Spłata kredytu|0",
       "source": "3",
       "label": "SPŁATA KREDYTU",
       "description": "Spłata kredytu"
@@ -54,7 +54,7 @@
         "name": "KAWIARNIA PRZYKŁAD WARSZAWA",
         "account": null
       },
-      "ref": "row:C000000000000012|2026-07-08|-18.5|KAWIARNIA PRZYKŁAD WARSZAWA|400000******0000|0",
+      "ref": "row:C000000000000012||2026-07-08|-18.5|KAWIARNIA PRZYKŁAD WARSZAWA||0",
       "source": "4",
       "label": "TRANSAKCJA KARTĄ PŁATNICZĄ",
       "description": "TRANSAKCJA KARTĄ PŁATNICZĄ"
@@ -72,7 +72,7 @@
         "name": "SKLEP PRZYKŁAD",
         "account": null
       },
-      "ref": "row:C000000000000011|2026-07-07|-129.99|SKLEP PRZYKŁAD|Zamówienie 1001|0",
+      "ref": "row:C000000000000011||2026-07-07|-129.99|SKLEP PRZYKŁAD|Zamówienie 1001|0",
       "source": "5",
       "label": "PŁATNOŚĆ BLIK",
       "description": "Zamówienie 1001"
@@ -90,7 +90,7 @@
         "name": "OLA PRZYKŁADOWA",
         "account": "98765432109876543210987654"
       },
-      "ref": "row:C000000000000010|2026-07-05|45|OLA PRZYKŁADOWA|Zwrot za obiad|0",
+      "ref": "row:C000000000000010||2026-07-05|45|OLA PRZYKŁADOWA|Zwrot za obiad|0",
       "source": "6",
       "label": "PRZELEW BLIK PRZYCHODZĄCY",
       "description": "Zwrot za obiad"
@@ -108,7 +108,7 @@
         "name": "BILETY PRZYKŁAD",
         "account": null
       },
-      "ref": "row:C000000000000009|2026-07-03|-4.4|BILETY PRZYKŁAD|Bilet|0",
+      "ref": "row:C000000000000009||2026-07-03|-4.4|BILETY PRZYKŁAD|Bilet|0",
       "source": "7",
       "label": "TRANSAKCJA PEOPAY",
       "description": "Bilet"
@@ -126,7 +126,7 @@
         "name": "SPÓŁDZIELNIA PRZYKŁAD",
         "account": "12345678901234567890123456"
       },
-      "ref": "row:C000000000000008|2026-07-02|-780|SPÓŁDZIELNIA PRZYKŁAD|Czynsz lipiec|0",
+      "ref": "row:C000000000000008||2026-07-02|-780|SPÓŁDZIELNIA PRZYKŁAD|Czynsz lipiec|0",
       "source": "8",
       "label": "ZLECENIE STAŁE",
       "description": "Czynsz lipiec"
@@ -144,7 +144,7 @@
         "name": "FIRMA PRZYKŁAD SP. Z O.O.",
         "account": "12345678901234567890123456"
       },
-      "ref": "row:C000000000000007|2026-07-01|7200|FIRMA PRZYKŁAD SP. Z O.O.|Wynagrodzenie czerwiec|0",
+      "ref": "row:C000000000000007||2026-07-01|7200|FIRMA PRZYKŁAD SP. Z O.O.|Wynagrodzenie czerwiec|0",
       "source": "9",
       "label": "PRZELEW KRAJOWY MIĘDZYBANKOWY",
       "description": "Wynagrodzenie czerwiec"
@@ -162,7 +162,7 @@
         "name": "",
         "account": "11124000000000000000000099"
       },
-      "ref": "row:C000000000000006|2026-06-10|-710.83||Spłata kredytu|0",
+      "ref": "row:C000000000000006||2026-06-10|-710.83||Spłata kredytu|0",
       "source": "10",
       "label": "SPŁATA KREDYTU",
       "description": "Spłata kredytu"
@@ -180,7 +180,7 @@
         "name": "",
         "account": "11124000000000000000000099"
       },
-      "ref": "row:C000000000000005|2026-05-11|-645.83||Spłata kredytu|0",
+      "ref": "row:C000000000000005||2026-05-11|-645.83||Spłata kredytu|0",
       "source": "11",
       "label": "SPŁATA KREDYTU",
       "description": "Spłata kredytu"

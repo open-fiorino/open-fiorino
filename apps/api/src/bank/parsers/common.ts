@@ -2,8 +2,6 @@ import { round2 } from '../../common/money.js';
 import { plural } from '../../i18n/texts.js';
 import { tr } from '../../i18n/texts.js';
 
-export type BankId = 'mbank' | 'pko' | 'ing' | 'santander' | 'pekao' | 'millennium' | 'mt940' | 'custom';
-
 export interface StatementRow {
   /** `YYYY-MM-DD`, operation date (booking date when the file has no other). */
   date: string;
@@ -16,10 +14,14 @@ export interface StatementRow {
 }
 
 export interface Statement {
-  bank: BankId;
+  /** Id of the integration, or `mt940` and `custom`. */
+  bank: string;
   bankName: string;
   format: 'csv' | 'mt940';
+  /** All its digits, or only the ones the file shows: `1114*0001`. */
   account: string | null;
+  /** Name of the account in a file without its number; empty when the file has none. */
+  label: string;
   currency: string;
   rows: StatementRow[];
   closingBalance: { amount: number; date: string } | null;
@@ -74,6 +76,23 @@ export function normalizeAccount(raw: string): string {
   return digits.length < 10 ? '' : digits;
 }
 
+/** The number of an account in a statement: whole, or with the covered middle left out as `1114*0001`. */
+export function accountKey(raw: string): string | null {
+  const whole = normalizeAccount(raw);
+  if (whole && !/[xX*]/.test(raw)) return whole;
+  const covered = /(\d{4,8})\s*[.*xX]{2,}\s*(\d{4})\s*$/.exec(raw);
+  return covered ? `${covered[1]}*${covered[2]}` : null;
+}
+
+/** Whether two numbers may be the same account; a covered one fits every number with its ends. */
+export function sameAccount(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [covered, other] = a.includes('*') ? [a, b] : [b, a];
+  if (!covered.includes('*') || other.includes('*')) return false;
+  const [start = '', end = ''] = covered.split('*');
+  return other.startsWith(start) && other.endsWith(end);
+}
+
 export function parseAmount(raw: string, decimal?: ',' | '.'): number | null {
   let s = raw
     .replace(/[\u2212\u2013]/g, '-')
@@ -110,7 +129,7 @@ const skipped = (n: number) =>
   n === 1 ? tr('bank.skippedOne') : tr('bank.skippedRows', { count: plural(n, 'bank.rowCount') });
 
 export function finish(
-  head: Pick<Statement, 'bank' | 'bankName' | 'format' | 'account' | 'currency'>,
+  head: Pick<Statement, 'bank' | 'bankName' | 'format' | 'account' | 'currency' | 'label'>,
   drafts: Draft[],
   closing?: Statement['closingBalance'],
 ): Statement {

@@ -1,0 +1,15 @@
+{
+  "name": "Erste (dawniej Santander)",
+  "kinds": {
+    "account": {
+      "name": "Historia rachunku",
+      "brings": "Operacje konta z saldem. Separator w pliku może być dowolny.",
+      "steps": [
+        "Zaloguj się do banku i wejdź w Twoje produkty → Historia.",
+        "Ustaw okres.",
+        "Zapisz historię do pliku CSV."
+      ],
+      "looks": "Plik nie ma nagłówka. Pierwszy wiersz ma datę pobrania, początek okresu i numer konta."
+    }
+  }
+}

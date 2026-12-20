@@ -1,0 +1,62 @@
+{
+  "account": {
+    "number": null,
+    "currency": null
+  },
+  "accounts": {
+    "Konto Przykład PL11 1600 0000 0000 0000 0000 0001": {
+      "name": "Konto Przykład",
+      "number": "PL11 1600 0000 0000 0000 0000 0001",
+      "currency": "PLN"
+    }
+  },
+  "assets": {},
+  "operations": [
+    {
+      "type": "expense",
+      "date": "2026-10-22",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -76.45
+        }
+      ],
+      "party": {
+        "name": "SKLEP PRZYKŁAD",
+        "account": null
+      },
+      "ref": "row:|Konto Przykład PL11 1600 0000 0000 0000 0000 0001|2026-10-22|-76.45|SKLEP PRZYKŁAD|Zakupy karta 0000|0",
+      "source": "3",
+      "label": "Transakcja kartą",
+      "description": "Zakupy karta 0000",
+      "balance": 4123.55,
+      "on": "Konto Przykład PL11 1600 0000 0000 0000 0000 0001"
+    },
+    {
+      "type": "income",
+      "date": "2026-10-01",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 4200
+        }
+      ],
+      "party": {
+        "name": "FIRMA PRZYKŁAD",
+        "account": null
+      },
+      "ref": "row:|Konto Przykład PL11 1600 0000 0000 0000 0000 0001|2026-10-01|4200|FIRMA PRZYKŁAD|Pensja za wrzesień|0",
+      "source": "5",
+      "label": "Przelew przychodzący",
+      "description": "Pensja za wrzesień",
+      "balance": 4200,
+      "on": "Konto Przykład PL11 1600 0000 0000 0000 0000 0001"
+    }
+  ],
+  "balances": [],
+  "unrecognized": [],
+  "skipped": {
+    "pending": 1,
+    "rejected": 1
+  }
+}

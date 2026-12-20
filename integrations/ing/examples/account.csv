@@ -1,0 +1,15 @@
+"Lista transakcji";;;;;"Bank Przyk³ad";;;;;;;;;;;;;;;
+"Dokument nr 0000002";
+"Wygenerowany dnia: 2026-10-31";
+
+"Wybrane rachunki:";
+"KONTO Direct (PLN)";;"11 1050 0000 0000 0000 0000 0001";
+
+"Zakres dat:";"2026-10-01 - 2026-10-31";;;;"Liczba transakcji:";3;
+
+"Data transakcji";"Data ksiêgowania";"Dane kontrahenta";"Tytu³";"Nr rachunku";"Nazwa banku";"Szczegó³y";"Nr transakcji";"Kwota transakcji (waluta rachunku)";"Waluta";"Kwota blokady/zwolnienie blokady";"Waluta";"Kwota p³atnoœci w walucie";"Waluta";"Saldo po transakcji";"Waluta";;;;;
+2026-10-30;;" KINO PRZYK£AD  POZNAÑ  POL ";" P³atnoœæ kart¹";;;"TR.KART  ";'202600000000000013';;;-29,00;PLN;;;;;;;;;
+2026-10-16;2026-10-17;" Apteka "Pod Sosn¹"  POZNAÑ  POL ";" P³atnoœæ kart¹ 16.10.2026";;;"TR.KART  ";'202600000000000012';-23,40;PLN;;;;;1 476,60;PLN;;;;;
+2026-10-02;2026-10-02;" FIRMA PRZYK£AD ";" Zwrot kosztów";'12345678901234567890123456 ';"Bank Przyk³ad";"PRZELEW  ";'202600000000000011';300,00;PLN;;;;;1 500,00;PLN;;;;;
+
+"Dokument ma charakter informacyjny, nie stanowi dowodu ksiêgowego";

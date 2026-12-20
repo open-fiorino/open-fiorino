@@ -1,0 +1,87 @@
+{
+  "account": {
+    "number": "11 1140 0000 0000 0000 0000 0001",
+    "currency": "PLN"
+  },
+  "assets": {},
+  "operations": [
+    {
+      "type": "income",
+      "date": "2026-10-01",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 6100
+        }
+      ],
+      "party": {
+        "name": "FIRMA PRZYKŁAD SP. Z O.O. UL. LEŚNA 1 00-001 WARSZAWA",
+        "account": "12345678901234567890123456"
+      },
+      "ref": "row:||2026-10-01|6100|FIRMA PRZYKŁAD SP. Z O.O. UL. LEŚNA 1 00-001 WARSZAWA|PENSJA ZA WRZESIEŃ|0",
+      "source": "20",
+      "label": "PRZELEW PRZYCHODZĄCY",
+      "description": "PENSJA ZA WRZESIEŃ",
+      "balance": 7350.2
+    },
+    {
+      "type": "expense",
+      "date": "2026-10-03",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -14.3
+        }
+      ],
+      "party": {
+        "name": "",
+        "account": null
+      },
+      "ref": "row:||2026-10-03|-14.3||PIEKARNIA PRZYKŁAD /ŁÓDŹ|0",
+      "source": "21",
+      "label": "ZAKUP PRZY UŻYCIU KARTY",
+      "description": "PIEKARNIA PRZYKŁAD /ŁÓDŹ",
+      "balance": 7335.9
+    },
+    {
+      "type": "expense",
+      "date": "2026-10-03",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -14.3
+        }
+      ],
+      "party": {
+        "name": "",
+        "account": null
+      },
+      "ref": "row:||2026-10-03|-14.3||PIEKARNIA PRZYKŁAD /ŁÓDŹ|1",
+      "source": "22",
+      "label": "ZAKUP PRZY UŻYCIU KARTY",
+      "description": "PIEKARNIA PRZYKŁAD /ŁÓDŹ",
+      "balance": 7321.6
+    },
+    {
+      "type": "expense",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -1720
+        }
+      ],
+      "party": {
+        "name": "SPÓŁDZIELNIA \"PRZYKŁAD\"",
+        "account": "98 7654 3210 9876 5432 1098 7654"
+      },
+      "ref": "row:||2026-10-10|-1720|SPÓŁDZIELNIA \"PRZYKŁAD\"|CZYNSZ 10/2026 MIESZKANIE 7|0",
+      "source": "23",
+      "label": "PRZELEW WYCHODZĄCY",
+      "description": "CZYNSZ 10/2026 MIESZKANIE 7",
+      "balance": 5601.6
+    }
+  ],
+  "balances": [],
+  "unrecognized": []
+}

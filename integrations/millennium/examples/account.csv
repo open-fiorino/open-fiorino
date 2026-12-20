@@ -1,0 +1,6 @@
+﻿"Numer rachunku/karty","Data transakcji","Data rozliczenia","Rodzaj transakcji","Na konto/Z konta","Odbiorca/Zleceniodawca","Opis","Obciążenia","Uznania","Saldo","Waluta"
+"PL11 1160 0000 0000 0000 0000 0001","2026-10-14","2026-10-14","PRZELEW DO INNEGO BANKU","98 7654 3210 9876 5432 1098 7654","OLA PRZYKŁADOWA UL. LEŚNA 2 90-001 ŁÓDŹ","Bilety do teatru","-120.00","","3380.00","PLN"
+"PL11 1160 0000 0000 0000 0000 0001","2026-10-01","2026-10-01","PRZELEW PRZYCHODZĄCY","12 3456 7890 1234 5678 9012 3456","FIRMA PRZYKŁAD","Zaliczka","","3500.00","3500.00","PLN"
+"5100XXXX0001","2026-10-09","2026-10-11","","","","HOTEL PRZYKŁAD , BRNO , CZ -900.00 CZK","-158.40","","","PLN"
+"5100XXXX0001","2026-10-05","2026-10-06","","","","KWIACIARNIA PRZYKŁAD , ŁÓDŹ , PL","-39.00","","","PLN"
+"5100XXXX0002","2026-10-09","2026-10-11","","","","HOTEL PRZYKŁAD , BRNO , CZ -900.00 CZK","-158.40","","","PLN"

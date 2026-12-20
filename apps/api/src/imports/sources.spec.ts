@@ -14,13 +14,15 @@ describe('sources', () => {
     const list = sources();
     const names = list.map((s) => s.name);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'pl')));
-    expect(names).toEqual(expect.arrayContaining(['Pekao', 'XTB', 'mBank', 'Santander', 'Bossa (DM BOŚ)']));
+    expect(names).toEqual(
+      expect.arrayContaining(['Pekao', 'XTB', 'mBank', 'Alior', 'Revolut', 'Bossa (DM BOŚ)']),
+    );
     expect(new Set(list.map((s) => s.id)).size).toBe(list.length);
     const kinds = list.flatMap((s) => s.kinds);
     expect(new Set(kinds.map((k) => k.id)).size).toBe(kinds.length);
     expect(kinds.every((k) => k.steps.length && k.brings && k.accept && k.looks)).toBe(true);
-    // Only layouts read from a real file say so.
-    const checked = list.filter((s) => s.kinds.every((k) => k.checked)).map((s) => s.id);
+    // Only layouts we read from a real file ourselves say so.
+    const checked = list.filter((s) => s.kinds.every((k) => k.checked?.by === 'us')).map((s) => s.id);
     expect(checked.sort()).toEqual(['bossa', 'pekao', 'xtb']);
     expect(list.find((s) => s.id === 'pekao')!.kinds.map((k) => k.target)).toEqual(['bank', 'loan']);
   });

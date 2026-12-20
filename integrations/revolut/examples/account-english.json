@@ -1,0 +1,86 @@
+{
+  "account": {
+    "number": null,
+    "currency": null
+  },
+  "accounts": {
+    "Current EUR": {
+      "name": "Current EUR",
+      "number": null,
+      "currency": "EUR"
+    },
+    "Savings EUR": {
+      "name": "Savings EUR",
+      "number": null,
+      "currency": "EUR"
+    }
+  },
+  "assets": {},
+  "operations": [
+    {
+      "type": "income",
+      "date": "2026-10-02",
+      "changes": [
+        {
+          "currency": "EUR",
+          "amount": 80
+        }
+      ],
+      "party": {
+        "name": "",
+        "account": null
+      },
+      "ref": "row:|Current EUR|2026-10-02|80||Top-up|0",
+      "source": "2",
+      "label": "Topup",
+      "description": "Top-up",
+      "balance": 80,
+      "on": "Current EUR"
+    },
+    {
+      "type": "income",
+      "date": "2026-10-05",
+      "changes": [
+        {
+          "currency": "EUR",
+          "amount": 20
+        }
+      ],
+      "party": {
+        "name": "",
+        "account": null
+      },
+      "ref": "row:|Savings EUR|2026-10-05|20||To savings|0",
+      "source": "3",
+      "label": "Transfer",
+      "description": "To savings",
+      "balance": 20,
+      "on": "Savings EUR"
+    },
+    {
+      "type": "expense",
+      "date": "2026-10-05",
+      "changes": [
+        {
+          "currency": "EUR",
+          "amount": -20
+        }
+      ],
+      "party": {
+        "name": "",
+        "account": null
+      },
+      "ref": "row:|Current EUR|2026-10-05|-20||To savings|0",
+      "source": "4",
+      "label": "Transfer",
+      "description": "To savings",
+      "balance": 60,
+      "on": "Current EUR"
+    }
+  ],
+  "balances": [],
+  "unrecognized": [],
+  "skipped": {
+    "rejected": 1
+  }
+}

@@ -229,7 +229,8 @@ test('a statement with the number of a hidden account answers like an unknown nu
       multipart: { file: mbankFile([['2026-12-10', 'Przelew z konta osobistego', '', 500]], account) },
     });
     expect(r.status()).toBe(201);
-    const { account: _number, ...rest } = await r.json();
+    // The number and the name made of it come from the file.
+    const { account: _number, name: _name, ...rest } = await r.json();
     return rest;
   };
   expect(await preview(SAVINGS)).toEqual(await preview(UNKNOWN));

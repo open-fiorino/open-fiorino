@@ -1,0 +1,30 @@
+{
+  "account": {
+    "number": "11 1090 0000 0000 0000 0000 0001",
+    "currency": "PLN"
+  },
+  "assets": {},
+  "operations": [
+    {
+      "type": "expense",
+      "date": "2026-10-26",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -1034.4
+        }
+      ],
+      "party": {
+        "name": "SKLEP PRZYKŁAD",
+        "account": null
+      },
+      "ref": "row:||2026-10-26|-1034.4|SKLEP PRZYKŁAD|Zakup, prezent|0",
+      "source": "2",
+      "label": "",
+      "description": "Zakup, prezent",
+      "balance": 1215.6
+    }
+  ],
+  "balances": [],
+  "unrecognized": []
+}

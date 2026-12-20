@@ -74,7 +74,7 @@ export function parseMt940(text: string): Statement {
     previous = tag;
   }
   return finish(
-    { bank: 'mt940', bankName: 'MT940', format: 'mt940', account, currency: currency || 'PLN' },
+    { bank: 'mt940', bankName: 'MT940', format: 'mt940', account, label: '', currency: currency || 'PLN' },
     drafts,
     closing,
   );

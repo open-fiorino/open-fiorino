@@ -1,0 +1,61 @@
+{
+  "account": {
+    "number": null,
+    "currency": "PLN"
+  },
+  "accounts": {
+    "KONTO Direct (PLN)": {
+      "name": "KONTO Direct (PLN)",
+      "number": "11 1050 0000 0000 0000 0000 0001",
+      "currency": "PLN"
+    }
+  },
+  "assets": {},
+  "operations": [
+    {
+      "type": "expense",
+      "date": "2026-10-16",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -23.4
+        }
+      ],
+      "party": {
+        "name": "Apteka \"Pod Sosną\" POZNAŃ POL",
+        "account": null
+      },
+      "ref": "row:202600000000000012|KONTO Direct (PLN)|2026-10-16|-23.4|Apteka \"Pod Sosną\" POZNAŃ POL|Płatność kartą 16.10.2026|0",
+      "source": "12",
+      "label": "TR.KART",
+      "description": "Płatność kartą 16.10.2026",
+      "balance": 1476.6,
+      "on": "KONTO Direct (PLN)"
+    },
+    {
+      "type": "income",
+      "date": "2026-10-02",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 300
+        }
+      ],
+      "party": {
+        "name": "FIRMA PRZYKŁAD",
+        "account": "12345678901234567890123456"
+      },
+      "ref": "row:202600000000000011|KONTO Direct (PLN)|2026-10-02|300|FIRMA PRZYKŁAD|Zwrot kosztów|0",
+      "source": "13",
+      "label": "PRZELEW",
+      "description": "Zwrot kosztów",
+      "balance": 1500,
+      "on": "KONTO Direct (PLN)"
+    }
+  ],
+  "balances": [],
+  "unrecognized": [],
+  "skipped": {
+    "pending": 1
+  }
+}

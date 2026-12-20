@@ -1,7 +1,5 @@
-import { INTEGRATIONS } from '@bilans/integrations';
-import { PLAIN_BANKS } from '../bank/parsers/banks.js';
+import { type Checked, INTEGRATIONS } from '@bilans/integrations';
 import { parseStatement, StatementFormatError } from '../bank/parsers/index.js';
-import { tr } from '../i18n/texts.js';
 import { brokerOf } from '../investments/brokers.js';
 import { loanIn } from '../loans/history.js';
 import { RawFile } from './adapters/adapter.js';
@@ -19,8 +17,8 @@ export interface Source {
     accept: string;
     /** How to tell the right file. */
     looks: string;
-    /** Month the layout was last checked on a real file; null: it follows public descriptions. */
-    checked: string | null;
+    /** Who read the layout from a real file and when; null: it follows public descriptions. */
+    checked: Checked | null;
   }[];
 }
 
@@ -43,24 +41,7 @@ export function sources(): Source[] {
       checked: k.checked,
     })),
   }));
-  const plain = PLAIN_BANKS.map((b): Source => ({
-    id: b.id,
-    name: b.name,
-    kinds: [
-      {
-        id: `${b.id}:account`,
-        target: 'bank',
-        name: tr('imports.bankKind'),
-        brings: tr('imports.bankBrings'),
-        steps: [tr('imports.bankStep1'), tr('imports.bankStep2'), tr('imports.bankStep3')],
-        accept: '.csv',
-        looks: b.looks,
-        // Written from descriptions: nobody has read a real statement with them yet.
-        checked: null,
-      },
-    ],
-  }));
-  return [...brokers.values(), ...banks, ...plain].sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+  return [...brokers.values(), ...banks].sort((a, b) => a.name.localeCompare(b.name, 'pl'));
 }
 
 /** Whether a bank or a broker wrote the file; null when neither is known. */

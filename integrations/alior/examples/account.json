@@ -1,0 +1,75 @@
+{
+  "account": {
+    "number": null,
+    "currency": null
+  },
+  "accounts": {
+    "11249000000000000000000001": {
+      "name": "",
+      "number": "11249000000000000000000001",
+      "currency": "PLN"
+    }
+  },
+  "assets": {},
+  "operations": [
+    {
+      "type": "expense",
+      "date": "2026-10-24",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -43.2
+        }
+      ],
+      "party": {
+        "name": "KSIĘGARNIA PRZYKŁAD BERLIN",
+        "account": null
+      },
+      "ref": "row:|11249000000000000000000001|2026-10-24|-43.2|KSIĘGARNIA PRZYKŁAD BERLIN|KSIĘGARNIA PRZYKŁAD BERLIN|0",
+      "source": "3",
+      "label": "",
+      "description": "KSIĘGARNIA PRZYKŁAD BERLIN",
+      "on": "11249000000000000000000001"
+    },
+    {
+      "type": "expense",
+      "date": "2026-10-12",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -640
+        }
+      ],
+      "party": {
+        "name": "\"Meble Przykład\" Sp. z o.o.",
+        "account": "12345678901234567890123456"
+      },
+      "ref": "row:|11249000000000000000000001|2026-10-12|-640|\"Meble Przykład\" Sp. z o.o.|Zamówienie 77|0",
+      "source": "4",
+      "label": "",
+      "description": "Zamówienie 77",
+      "on": "11249000000000000000000001"
+    },
+    {
+      "type": "income",
+      "date": "2026-10-02",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 5400
+        }
+      ],
+      "party": {
+        "name": "FIRMA PRZYKŁAD",
+        "account": "98765432109876543210987654"
+      },
+      "ref": "row:|11249000000000000000000001|2026-10-02|5400|FIRMA PRZYKŁAD|Pensja za wrzesień|0",
+      "source": "5",
+      "label": "",
+      "description": "Pensja za wrzesień",
+      "on": "11249000000000000000000001"
+    }
+  ],
+  "balances": [],
+  "unrecognized": []
+}

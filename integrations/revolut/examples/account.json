@@ -1,0 +1,81 @@
+{
+  "account": {
+    "number": null,
+    "currency": null
+  },
+  "accounts": {
+    "Bieżące PLN": {
+      "name": "Bieżące PLN",
+      "number": null,
+      "currency": "PLN"
+    }
+  },
+  "assets": {},
+  "operations": [
+    {
+      "type": "income",
+      "date": "2026-10-02",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 300
+        }
+      ],
+      "party": {
+        "name": "",
+        "account": null
+      },
+      "ref": "row:|Bieżące PLN|2026-10-02|300||Zasilenie konta|0",
+      "source": "2",
+      "label": "Zasilenie",
+      "description": "Zasilenie konta",
+      "balance": 300,
+      "on": "Bieżące PLN"
+    },
+    {
+      "type": "expense",
+      "date": "2026-10-04",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -52
+        }
+      ],
+      "party": {
+        "name": "",
+        "account": null
+      },
+      "ref": "row:|Bieżące PLN|2026-10-04|-52||Pizzeria Przykład|0",
+      "source": "3",
+      "label": "Płatność kartą",
+      "description": "Pizzeria Przykład",
+      "balance": 248,
+      "on": "Bieżące PLN"
+    },
+    {
+      "type": "expense",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -102.5
+        }
+      ],
+      "party": {
+        "name": "",
+        "account": null
+      },
+      "ref": "row:|Bieżące PLN|2026-10-10|-102.5||Bankomat|0",
+      "source": "4",
+      "label": "Wypłata z bankomatu",
+      "description": "Bankomat",
+      "balance": 145.5,
+      "on": "Bieżące PLN"
+    }
+  ],
+  "balances": [],
+  "unrecognized": [],
+  "skipped": {
+    "pending": 1
+  }
+}

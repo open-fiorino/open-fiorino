@@ -1,0 +1,15 @@
+﻿mBank S.A. Bankowość Detaliczna;
+#Klient;
+OLA PRZYKŁADOWA;
+
+#Lista rachunków;
+eKonto - 1111 ... 0001;
+eMax - 1111 ... 0002;
+
+#Waluta;#Wpływy;#Wydatki;
+PLN;500,00;-514,30;
+
+#Data operacji;#Opis operacji;#Rachunek;#Kategoria;#Kwota;
+2026-10-12;"PRZELEW WŁASNY   11114000000000000000000002  ";"eKonto 1111 ... 0001";"Nieistotne";-500,00 PLN;;
+2026-10-12;"PRZELEW WŁASNY   11114000000000000000000001  ";"eMax 1111 ... 0002";"Nieistotne";500,00 PLN;;
+2026-10-03;"PIEKARNIA PRZYKŁAD   ZAKUP PRZY UŻYCIU KARTY  ";"eKonto 1111 ... 0001";"Żywność";-14,30 PLN;;

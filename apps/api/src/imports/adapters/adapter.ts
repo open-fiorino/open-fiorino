@@ -1,3 +1,4 @@
+import type { Checked } from '@bilans/integrations';
 import type { BrokerId } from '../../investments/brokers.js';
 import type { Unrecognized } from '@bilans/integrations';
 import { readSheets, type Sheets } from '../sheets.js';
@@ -102,8 +103,8 @@ export interface BrokerAdapter {
   /** With the broker, to tell files apart: "Bossa (DM BOŚ): Historia finansowa". */
   name: string;
   kind: KindInfo;
-  /** Month the layout was last checked on a real file, `2026-12`; null: it follows public descriptions. */
-  checked: string | null;
+  /** Who read the layout from a real file and when; null: it follows public descriptions. */
+  checked: Checked | null;
   /** File types offered in the picker, e.g. `.xlsx,.csv`. */
   accept: string;
   /** 0: not this format; 1: certainly this format. Must not throw. */

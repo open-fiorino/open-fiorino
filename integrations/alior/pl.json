@@ -1,0 +1,15 @@
+{
+  "name": "Alior",
+  "kinds": {
+    "account": {
+      "name": "Historia operacji",
+      "brings": "Operacje konta z nadawcą i odbiorcą, bez salda.",
+      "steps": [
+        "Zaloguj się do Alior Banku i otwórz historię operacji.",
+        "Wybierz okres.",
+        "Pobierz plik CSV."
+      ],
+      "looks": "Drugi wiersz: Data transakcji;Data księgowania;Nazwa nadawcy;Nazwa odbiorcy;…"
+    }
+  }
+}

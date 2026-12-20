@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
 
@@ -304,4 +305,67 @@ test('default categories and rules come even after an own category was added fir
   await uploadBank(page.request, mbankFile([['2026-12-05', 'ZABKA Z1234 WARSZAWA', '', -12.5]]));
   const tx = await (await page.request.get('/api/bank/transactions')).json();
   expect(tx.items[0].category).toBe('Jedzenie i zakupy');
+});
+
+test('a file with several accounts saves each on its own, and their transfer counts as own @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/import');
+  await page.getByRole('button', { name: /^mBank/ }).click();
+  await expect(
+    page.getByText(/Układ potwierdzili na prawdziwych plikach autorzy innych projektów/),
+  ).toHaveCount(2);
+  await page
+    .getByRole('region', { name: 'Lista operacji' })
+    .locator('input[type=file]')
+    .setInputFiles('integrations/mbank/examples/operations.csv');
+  await expect(page.getByText('Konto 1 z 2 w tym pliku')).toBeVisible();
+  await expect(page.getByText(/mBank …0001/).first()).toBeVisible();
+  await noSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Zapisz 2 nowych' }).click();
+  await expect(page.getByText('Konto 2 z 2 w tym pliku')).toBeVisible();
+  await page.getByRole('button', { name: 'Zapisz 1 nowych' }).click();
+  await expect(page.getByText(/Konto: mBank …0002/)).toBeVisible();
+
+  const accounts = await (await page.request.get('/api/bank/accounts')).json();
+  expect(accounts.map((a: { name: string }) => a.name)).toEqual(['mBank …0001', 'mBank …0002']);
+  // The whole number from the other file of the bank finds the account and completes its number.
+  const file = {
+    name: 'zestawienie.csv',
+    mimeType: 'text/csv',
+    buffer: readFileSync('integrations/mbank/examples/summary.csv'),
+  };
+  const summary = await (await page.request.post('/api/bank/import', { multipart: { file } })).json();
+  expect(summary.accountId).toBe(accounts[0].id);
+  const [first] = await (await page.request.get('/api/bank/accounts')).json();
+  expect(first.number).toBe('11114000000000000000000001');
+  // The balance of 10 October less the transfer of the 12th from the list.
+  expect(first.balance).toBe(5101.6);
+});
+
+test('every bank on the list reads its own example', async ({ page }) => {
+  await signUp(page);
+  for (const [bank, count] of Object.entries({
+    pko: 3,
+    ing: 2,
+    millennium: 2,
+    alior: 3,
+    erste: 3,
+    bnp: 2,
+    revolut: 3,
+  })) {
+    const name = `account.${bank === 'bnp' ? 'xlsx' : 'csv'}`;
+    const file = {
+      name,
+      mimeType: 'application/octet-stream',
+      buffer: readFileSync(`integrations/${bank}/examples/${name}`),
+    };
+    const seen = await (await page.request.post('/api/imports/recognise', { multipart: { file } })).json();
+    expect(seen, bank).toEqual({ target: 'bank' });
+    const saved = await (await page.request.post('/api/bank/import', { multipart: { file } })).json();
+    expect(saved, bank).toMatchObject({ rowsNew: count, rowsDup: 0 });
+    const again = await (await page.request.post('/api/bank/import', { multipart: { file } })).json();
+    expect(again, bank).toMatchObject({ rowsNew: 0, rowsDup: count, accountId: saved.accountId });
+  }
 });

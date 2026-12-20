@@ -120,13 +120,16 @@ export class SourceTiles {
               </p>
             }
             @if (!k.any) {
-              <p class="state" [class.warn]="!k.checked">
+              <p class="state" [class.warn]="!k.checked" [class.info]="k.checked?.by === 'others'">
                 <ui-icon [name]="k.checked ? 'success' : 'warning'" [size]="18" />
-                {{
-                  k.checked
-                    ? ('import.layoutChecked' | transloco: { month: month(k.checked + '-01') })
-                    : ('import.layoutUnchecked' | transloco)
-                }}
+                @if (k.checked; as c) {
+                  {{
+                    (c.by === 'us' ? 'import.layoutChecked' : 'import.layoutByOthers')
+                      | transloco: { month: month(c.month + '-01') }
+                  }}
+                } @else {
+                  {{ 'import.layoutUnchecked' | transloco }}
+                }
               </p>
             }
             <ui-file-drop
@@ -182,6 +185,9 @@ export class SourceTiles {
       gap: 6px;
       color: var(--ok);
       font-size: var(--type-m);
+    }
+    .state.info {
+      color: var(--info);
     }
     .state.warn {
       color: var(--warn);

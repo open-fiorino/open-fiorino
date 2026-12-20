@@ -118,11 +118,23 @@ export function readXlsx(buf: Uint8Array): Sheets {
 export function readCsv(text: string): Cell[][] {
   const src = text.replace(/^﻿/, '');
   const first = src.slice(0, src.search(/\r?\n|$/));
-  const sep = [';', '\t', ','].reduce((a, b) => (first.split(b).length > first.split(a).length ? b : a));
+  const sep = [';', '\t', ',', '|'].reduce((a, b) => (first.split(b).length > first.split(a).length ? b : a));
   const rows: Cell[][] = [];
   let row: Cell[] = [];
   let cell = '';
   let quoted = false;
+  /** Opened with a quote that closed before the end: some banks leave quotes inside a text as they are. */
+  let loose = false;
+  const end = (s: string) => {
+    if (!loose) return s;
+    loose = false;
+    const text = s.trimEnd();
+    return text.endsWith('"') ? text.slice(0, -1) : `"${s}`;
+  };
+  const endsHere = (i: number) =>
+    /^[^\S\n]*(\n|$)/.test(src.slice(i, i + 50)) ||
+    src.slice(i, i + 50).trimStart()[0] === sep ||
+    src[i] === sep;
   for (let i = 0; i < src.length; i++) {
     const ch = src[i];
     if (quoted) {
@@ -130,19 +142,25 @@ export function readCsv(text: string): Cell[][] {
       else if (src[i + 1] === '"') {
         cell += '"';
         i++;
-      } else quoted = false;
+      } else {
+        quoted = false;
+        if (!endsHere(i + 1)) {
+          cell += '"';
+          loose = true;
+        }
+      }
     } else if (ch === '"' && cell === '') quoted = true;
     else if (ch === sep) {
-      row.push(cell);
+      row.push(end(cell));
       cell = '';
     } else if (ch === '\n') {
-      row.push(cell.replace(/\r$/, ''));
+      row.push(end(cell.replace(/\r$/, '')));
       rows.push(row);
       row = [];
       cell = '';
     } else cell += ch;
   }
-  if (cell || row.length) rows.push([...row, cell]);
+  if (cell || row.length) rows.push([...row, end(cell)]);
   return rows;
 }
 

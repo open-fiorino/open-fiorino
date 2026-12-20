@@ -1,0 +1,15 @@
+{
+  "name": "BNP Paribas",
+  "kinds": {
+    "account": {
+      "name": "Zestawienie operacji",
+      "brings": "Operacje kont z saldem. Pomijamy operacje odrzucone i niezaksięgowane.",
+      "steps": [
+        "Zaloguj się do GOonline i otwórz zestawienie operacji.",
+        "Wybierz konto i okres.",
+        "Pobierz plik Excel (XLSX)."
+      ],
+      "looks": "Pierwszy wiersz: Data transakcji, Data zaksięgowania, Data odrzucenia, Kwota, …"
+    }
+  }
+}

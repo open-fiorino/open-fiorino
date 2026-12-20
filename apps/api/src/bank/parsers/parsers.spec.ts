@@ -70,15 +70,6 @@ const ING = `"Lista transakcji"
 2026-12-10;2026-12-10;"Firma Przykład Sp. z o.o.";"Wynagrodzenie grudzień";"'12345678901234567890123456'";"Bank Przykład";"";"202612100001";5 000,00;PLN;;;;;"'11105010000000000000000001'";"4 050,00";PLN
 `;
 
-/** Santander: first line is the account summary; amounts are quoted with a comma decimal. */
-const SANTANDER = `01-12-2026,'12 1090 0000 0000 0000 0000 0001',Konto Przykład,PLN,"1000,00","3949,55",5,
-02-12-2026,02-12-2026,Wynagrodzenie grudzień,'12 3456 7890 1234 5678 9012 3456',Firma Przykład Sp. z o.o.,"5000,00","6000,00",1,
-05-12-2026,06-12-2026,Opłata za żłobek,'98 7654 3210 9876 5432 1098 7654',Żłobek Przykład,"-1500,00","4500,00",2,
-08-12-2026,08-12-2026,Bilet,,Przewoźnik Przykład,"-250,00","4250,00",3,
-08-12-2026,08-12-2026,Bilet,,Przewoźnik Przykład,"-250,00","4000,00",4,
-10-12-2026,11-12-2026,Zakup kartą,,Sklep Przykład,"-50,45","3949,55",5,
-`;
-
 const PEKAO = `Data księgowania;Data waluty;Nadawca / Odbiorca;Adres nadawcy / odbiorcy;Rachunek źródłowy;Rachunek docelowy;Tytułem;Kwota operacji;Waluta;Numer referencyjny;Typ operacji;Kategoria
 01.12.2026;01.12.2026;Firma Przykład Sp. z o.o.;ul. Przykładowa 1, Warszawa;12 3456 7890 1234 5678 9012 3456;11 1240 0000 0000 0000 0000 0001;Wynagrodzenie grudzień;5 000,00;PLN;REF001;PRZELEW PRZYCHODZĄCY;Wynagrodzenie
 03.12.2026;03.12.2026;Ola Nowak;ul. Leśna 2, Łódź;11 1240 0000 0000 0000 0000 0001;98 7654 3210 9876 5432 1098 7654;Prezent świąteczny;-200,00;PLN;REF002;PRZELEW WYCHODZĄCY;Prezenty
@@ -134,6 +125,7 @@ describe('parseStatement: banks', () => {
     expect(s.closingBalance).toEqual({ amount: 2412.55, date: '2026-12-20' });
     expect(s.warnings).toEqual([
       'Pominięto 1 wiersz, którego nie da się odczytać. Sprawdź go w pliku i dopisz ręcznie.',
+      'Pominięto blokady i operacje w toku: 1. Dojdą z następnym plikiem, gdy bank je zaksięguje.',
     ]);
   });
 
@@ -156,7 +148,7 @@ describe('parseStatement: banks', () => {
       balance: 4150,
     });
     expect(s.rows[1]).toMatchObject({
-      description: 'Płatność kartą Numer karty: 425125******1234',
+      description: 'Płatność kartą',
       counterparty: 'Sklep Przykład',
       counterAccount: '',
     });
@@ -170,7 +162,9 @@ describe('parseStatement: banks', () => {
       bank: 'ing',
       account: '11105010000000000000000001',
       currency: 'PLN',
-      warnings: [],
+      warnings: [
+        'Pominięto blokady i operacje w toku: 1. Dojdą z następnym plikiem, gdy bank je zaksięguje.',
+      ],
     });
     expect(dates(s)).toEqual(['2026-12-10', '2026-12-12', '2026-12-12', '2026-12-19']);
     expect(s.rows.map((r) => r.balance)).toEqual([4050, 4025, 4000, 3912.55]);
@@ -184,21 +178,6 @@ describe('parseStatement: banks', () => {
     });
     expect(s.rows[3].counterparty).toBe('Sklep Przykład Gdańsk');
     expect(s.closingBalance).toEqual({ amount: 3912.55, date: '2026-12-19' });
-  });
-
-  it('reads Santander without a header', () => {
-    const s = parseStatement(utf8(SANTANDER));
-    expect(s).toMatchObject({ bank: 'santander', account: '12109000000000000000000001', currency: 'PLN' });
-    expect(amounts(s)).toEqual([5000, -1500, -250, -250, -50.45]);
-    expect(s.rows[1]).toEqual({
-      date: '2026-12-05',
-      amount: -1500,
-      description: 'Opłata za żłobek',
-      counterparty: 'Żłobek Przykład',
-      counterAccount: '98765432109876543210987654',
-      balance: 4500,
-    });
-    expect(s.closingBalance).toEqual({ amount: 3949.55, date: '2026-12-10' });
   });
 
   it('reads Pekao and picks the counter account by direction', () => {
@@ -380,7 +359,7 @@ describe('helpers', () => {
       'Data księgowania',
       'Dane kontrahenta',
     ]);
-    expect(previewGrid(utf8(SANTANDER), 2)[1][5]).toBe('5000,00');
+    expect(previewGrid(utf8(PKO), 2)[1]?.[3]).toBe('-850.00');
   });
 });
 
@@ -713,31 +692,21 @@ describe('parseStatement: layout edge cases', () => {
       'W pliku nie ma żadnych operacji.',
     );
   });
-
-  const SANT_INFO = '01-12-2026,\'12 1090 0000 0000 0000 0000 0001\',Konto,EUR,"0,00","0,00",2,';
-
-  it('reads the Santander booking date when the operation date is wrong and drops short rows', () => {
-    const s = parseStatement(
-      utf8(
-        `${SANT_INFO}\n31-12-2026,31-12-2026,A,,Ola,"-1,00","1,00",1,\n32-12-2026,02-01-2027,B,,Ola,"2,00","3,00",2,\n2 operacje\n`,
-      ),
-    );
-    expect(s.currency).toBe('EUR');
-    expect(dates(s)).toEqual(['2026-12-31', '2027-01-02']);
-    expect(s.warnings).toEqual([]);
-    expect(s.closingBalance).toEqual({ amount: 3, date: '2027-01-02' });
-  });
-
-  it('does not take a file with an account line and other dates for Santander', () => {
-    const e = failure(() =>
-      parseStatement(utf8(`${SANT_INFO}\n2026-12-31,2026-12-31,A,,Ola,"-1,00","1,00",1,\n`)),
-    );
-    expect(e.unknownLayout).toBe(true);
-    expect(failure(() => parseStatement(utf8(`${SANT_INFO}\n`))).unknownLayout).toBe(true);
-  });
 });
 
 describe('parseStatement: manual mapping edge cases', () => {
+  it('leaves out rows without an amount and takes a missing balance as unknown', () => {
+    const s = parseStatement(
+      utf8('2026-12-01;-5,00;Kawa;Bar;95,00\n2026-12-02;;Blokada;;\n2026-12-03;-1,00;Woda;;\n'),
+      mapping({ counterparty: 3, balance: 4 }),
+    );
+    expect(s.rows.map((r) => [r.amount, r.counterparty, r.balance])).toEqual([
+      [-5, 'Bar', 95],
+      [-1, '', null],
+    ]);
+    expect(s).toMatchObject({ bankName: 'Inny bank', account: null, warnings: [] });
+  });
+
   it('warns about rows with an amount but no date and counts them in Polish', () => {
     const rows = [
       '2026-12-05;1,00;A',

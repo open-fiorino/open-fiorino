@@ -1,0 +1,15 @@
+{
+  "name": "Millennium",
+  "kinds": {
+    "account": {
+      "name": "Historia transakcji",
+      "brings": "Operacje kont i kart. Każde konto i każdą kartę zapiszemy osobno.",
+      "steps": [
+        "Zaloguj się do Millenetu i wejdź w Moje Finanse → Wyciąg z historii transakcji.",
+        "Wybierz okres, najwyżej 36 miesięcy.",
+        "Pobierz plik CSV."
+      ],
+      "looks": "Pierwszy wiersz: Numer rachunku/karty,Data transakcji,Data rozliczenia,…"
+    }
+  }
+}

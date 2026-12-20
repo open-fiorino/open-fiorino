@@ -1,14 +1,14 @@
-import { parseBankCsv, parseMapped } from './banks.js';
 import { type ColumnMapping, type Statement, StatementFormatError } from './common.js';
-import { detectSep, type Sep, splitCsv } from './csv.js';
+import { detectSep, splitCsv } from './csv.js';
 import { parseIntegrated } from './integration.js';
+import { parseMapped } from './mapped.js';
 import { isMt940, parseMt940 } from './mt940.js';
 import { tr } from '../../i18n/texts.js';
 
 export {
-  type BankId,
   type ColumnMapping,
   normalizeAccount,
+  sameAccount,
   parseAmount,
   type Statement,
   StatementFormatError,
@@ -30,18 +30,17 @@ export function previewGrid(buf: Uint8Array, rows = 12): string[][] {
   return splitCsv(text, detectSep(text)).slice(0, rows);
 }
 
-export function parseStatement(buf: Uint8Array, mapping?: ColumnMapping): Statement {
+/** Every statement of a file: one, or one for each account it holds. */
+export function parseStatements(buf: Uint8Array, mapping?: ColumnMapping): Statement[] {
   const text = decodeText(buf);
   if (!text.trim()) throw new StatementFormatError(tr('bank.noOperations'));
-  if (mapping) return parseMapped(splitCsv(text, detectSep(text)), mapping);
-  if (isMt940(text)) return parseMt940(text);
-  const cache = new Map<Sep, string[][]>();
-  const grids = (sep: Sep) => {
-    const grid = cache.get(sep) ?? splitCsv(text, sep);
-    cache.set(sep, grid);
-    return grid;
-  };
-  const found = parseIntegrated(buf) ?? parseBankCsv(grids);
+  if (mapping) return [parseMapped(splitCsv(text, detectSep(text)), mapping)];
+  if (isMt940(text)) return [parseMt940(text)];
+  const found = parseIntegrated(buf);
   if (!found) throw new StatementFormatError(tr('bank.layoutUnknown'), true);
   return found;
 }
+
+/** The only statement of a file, or the first of several. */
+export const parseStatement = (buf: Uint8Array, mapping?: ColumnMapping): Statement =>
+  parseStatements(buf, mapping)[0]!;

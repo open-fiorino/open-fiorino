@@ -1,0 +1,5 @@
+Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance
+Topup,Current,2026-10-02 08:15:00,2026-10-02 08:15:04,Top-up,80.00,0.00,EUR,COMPLETED,80.00
+Transfer,Savings,2026-10-05 10:00:00,2026-10-05 10:00:00,To savings,20.00,0.00,EUR,COMPLETED,20.00
+Transfer,Current,2026-10-05 10:00:00,2026-10-05 10:00:00,To savings,-20.00,0.00,EUR,COMPLETED,60.00
+Card Payment,Current,2026-10-06 18:00:00,,Example Bistro,-9.90,0.00,EUR,REVERTED,

@@ -62,6 +62,10 @@ export interface Operation {
   /** Kind of the operation in the words of the file. */
   label: string;
   description?: string;
+  /** What is left on the account after it, when the file says. */
+  balance?: number;
+  /** Key of `accounts` when the file holds several. */
+  on?: string;
   /** Who is on the other side, on a bank account. */
   party?: { name: string; account: string | null };
 }
@@ -90,11 +94,25 @@ export interface Parsed {
     /** Null when the file does not say. */
     currency: string | null;
   };
+  /** Every account of a file that holds several, by the key used in `on`; `account` is then left empty. */
+  accounts?: Record<string, { name: string; number: string | null; currency: string | null }>;
   /** Assets by the key used in `changes` and `about`. */
   assets: Record<string, Asset>;
   operations: Operation[];
   balances: Balance[];
   unrecognized: Unrecognized[];
+  /** Rows left out on purpose, for the app to say so. */
+  skipped?: Partial<Record<SkipReason, number>>;
+}
+
+/** Not booked yet, so it comes back later; refused or undone; the same row once more under another number. */
+export type SkipReason = 'pending' | 'rejected' | 'repeated';
+
+/** Who read the layout from a real file and when: us, or authors of other open projects. */
+export interface Checked {
+  by: 'us' | 'others';
+  /** `2026-12`. */
+  month: string;
 }
 
 /** One kind of file a broker or a bank gives. */
@@ -104,8 +122,8 @@ export interface FileKind {
   target: 'broker' | 'bank' | 'loan';
   /** For the file picker: `['.csv']`. */
   accept: string[];
-  /** Month the layout was last checked on a real file, `2026-12`; null while it follows descriptions only. */
-  checked: string | null;
+  /** Null while the layout follows descriptions only. */
+  checked: Checked | null;
   /** From 0, surely not this file, to 1, surely this one. */
   detect(file: ReadFile): number;
   parse(file: ReadFile): Parsed;

@@ -1,0 +1,25 @@
+{
+  "name": "mBank",
+  "kinds": {
+    "summary": {
+      "name": "Zestawienie operacji",
+      "brings": "Operacje jednego konta z tytułem, kontrahentem i saldem. To pełniejszy z dwóch plików.",
+      "steps": [
+        "Zaloguj się do mBanku i wejdź w Finanse → Historia → Zestawienie operacji.",
+        "Wybierz konto i okres.",
+        "Pobierz plik w formacie CSV."
+      ],
+      "looks": "W środku jest wiersz: #Data księgowania;#Data operacji;#Opis operacji;#Tytuł;…"
+    },
+    "operations": {
+      "name": "Lista operacji",
+      "brings": "Operacje ze wszystkich kont naraz, bez salda i bez osobnego tytułu.",
+      "steps": [
+        "Zaloguj się do mBanku i wejdź w Finanse → Historia → Lista operacji.",
+        "Ustaw okres i konta.",
+        "Kliknij „eksportuj listę”."
+      ],
+      "looks": "W środku jest wiersz: #Data operacji;#Opis operacji;#Rachunek;#Kategoria;#Kwota;"
+    }
+  }
+}

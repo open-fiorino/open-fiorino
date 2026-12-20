@@ -47,6 +47,9 @@ type Preview =
   | {
       needsMapping: false;
       bankName: string;
+      /** Accounts in the file, and the name for a new one. */
+      parts: number;
+      name: string;
       account: string | null;
       currency: string;
       accountId: number | null;
@@ -58,7 +61,6 @@ type Preview =
       warnings: string[];
       rows: PreviewRow[];
     };
-type Ready = Extract<Preview, { count: number }>;
 interface Result {
   file: string;
   accountName: string;
@@ -150,6 +152,8 @@ export class BankImport {
   protected readonly failed = signal<{ file: string; error: string }[]>([]);
   protected readonly shown = computed(() => this.ready()?.rows.slice(0, SHOWN) ?? []);
   private usedMapping: Mapping | undefined;
+  /** Which account of the file, from 0: one file may hold several. */
+  protected readonly part = signal(0);
 
   /** Takes statements one after another. */
   async send(files: File[]) {
@@ -160,14 +164,26 @@ export class BankImport {
     await this.next();
   }
 
-  /** The next file of the drop, or the end. */
+  /** The next account of the file, the next file of the drop, or the end. */
   protected async next() {
+    const p = this.preview();
+    const more = !!p && 'count' in p && this.part() + 1 < p.parts;
     this.preview.set(null);
     this.error.set('');
-    this.usedMapping = undefined;
-    this.file.set(this.queue.shift() ?? null);
+    if (more) this.part.update((n) => n + 1);
+    else {
+      this.part.set(0);
+      this.usedMapping = undefined;
+      this.file.set(this.queue.shift() ?? null);
+    }
     if (this.file()) await this.load();
     else if (this.ok) this.imported.emit('bank');
+  }
+
+  /** Leaves the file with all its accounts. */
+  protected async cancel() {
+    this.preview.set(null);
+    await this.next();
   }
 
   protected async applyMapping() {
@@ -194,6 +210,7 @@ export class BankImport {
       if (this.accountId()) fields['accountId'] = String(this.accountId());
       else if (this.accountName().trim()) fields['accountName'] = this.accountName().trim();
       if (this.usedMapping) fields['mapping'] = JSON.stringify(this.usedMapping);
+      if (this.part()) fields['part'] = String(this.part());
       const result = await this.api.upload<Omit<Result, 'file'>>('bank/import', file, fields);
       this.results.update((r) => [...r, { ...result, file: file.name }]);
       this.ok = true;
@@ -213,7 +230,6 @@ export class BankImport {
   }
 
   protected count = (n: number) => plural(n, 'import.operationCount');
-  protected last4 = (p: Ready) => (p.account ? ` …${p.account.slice(-4)}` : '');
 
   private async load(accountId?: number) {
     const file = this.file();
@@ -224,11 +240,12 @@ export class BankImport {
       const fields: Record<string, string> = {};
       if (this.usedMapping) fields['mapping'] = JSON.stringify(this.usedMapping);
       if (accountId) fields['accountId'] = String(accountId);
+      if (this.part()) fields['part'] = String(this.part());
       const p = await this.api.upload<Preview>('bank/preview', file, fields);
       this.preview.set(p);
       if ('count' in p) {
         this.accountId.set(p.accountId);
-        this.accountName.set(`${p.bankName}${this.last4(p)}`);
+        this.accountName.set(p.name);
       }
     } catch (e) {
       if (this.preview()) this.error.set(errorText(e));

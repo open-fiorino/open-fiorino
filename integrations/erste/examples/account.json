@@ -1,0 +1,68 @@
+{
+  "account": {
+    "number": "11 1090 0000 0000 0000 0000 0001",
+    "currency": "PLN"
+  },
+  "assets": {},
+  "operations": [
+    {
+      "type": "expense",
+      "date": "2026-10-26",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -34.4
+        }
+      ],
+      "party": {
+        "name": "",
+        "account": null
+      },
+      "ref": "row:||2026-10-26|-34.4||DOP. MC 510000******0001 PŁATNOŚĆ KARTĄ 34.40 PLN SKLEP PRZYKŁAD|0",
+      "source": "2",
+      "label": "",
+      "description": "DOP. MC 510000******0001 PŁATNOŚĆ KARTĄ 34.40 PLN SKLEP PRZYKŁAD",
+      "balance": 2215.6
+    },
+    {
+      "type": "expense",
+      "date": "2026-10-20",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -250
+        }
+      ],
+      "party": {
+        "name": "SKLEP ROWEROWY PRZYKŁAD",
+        "account": "12345678901234567890123456"
+      },
+      "ref": "row:||2026-10-20|-250|SKLEP ROWEROWY PRZYKŁAD|Rata za rower|0",
+      "source": "3",
+      "label": "",
+      "description": "Rata za rower",
+      "balance": 2250
+    },
+    {
+      "type": "income",
+      "date": "2026-10-10",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 1600
+        }
+      ],
+      "party": {
+        "name": "FIRMA PRZYKŁAD SP. Z O.O.",
+        "account": "98765432109876543210987654"
+      },
+      "ref": "row:||2026-10-10|1600|FIRMA PRZYKŁAD SP. Z O.O.|Umowa 3/2026|0",
+      "source": "4",
+      "label": "",
+      "description": "Umowa 3/2026",
+      "balance": 2500
+    }
+  ],
+  "balances": [],
+  "unrecognized": []
+}

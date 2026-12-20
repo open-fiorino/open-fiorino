@@ -6,7 +6,9 @@ export const round2 = (x: number): number =>
 
 export const parseNumber = (c: Cell | undefined): number => {
   if (typeof c === 'number') return c;
-  let s = String(c ?? '').replace(/\s/g, '');
+  let s = String(c ?? '')
+    .replace(/\s/g, '')
+    .replace(/^[\u2212\u2013]/, '-');
   if (!s) return NaN;
   if (s.includes(',') && s.includes('.')) {
     s =

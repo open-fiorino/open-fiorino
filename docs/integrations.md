@@ -58,6 +58,9 @@ integrations/
 - `date` without a time means the file has only days. The same trade from another file of the broker, with a time, then wins.
 - `ref` must be the same for the same row in every export: the broker's number, or `rowRefs()` from the kit. The app uses it to tell duplicates.
 - `party` says who is on the other side of an operation of a bank account.
+- A bank file with several accounts lists them in `accounts`, and `on` of an operation is the key of one. `balance` is what was left after the operation.
+- Rows left out on purpose are counted in `skipped`: `pending`, `rejected` or `repeated`.
+- For bank statements `findTable` and `statement` of the kit do the common part: finding the header, tidying cells, refs and unreadable rows.
 - `source` is the row in the file (`12`, or `Sheet!12`), `label` the kind in the words of the file.
 - A row that is not understood goes to `unrecognized`. Never guess and never drop it silently.
 - The same format holds bank accounts (`income`, `expense`), loans and currency exchange (`exchange` with two changes of money).
@@ -79,7 +82,7 @@ One integration may read a few kinds (Bossa has two). Each has its own `detect` 
 1. Copy a folder such as `integrations/bossa/`, change the id and add it to `integrations/index.ts`. A new broker also needs a line in `apps/api/src/investments/brokers.ts`.
 2. Put an invented example of each kind in `examples/`. No real people, account numbers or amounts from someone's file.
 3. Run `npm test`. The first run writes the expected JSON beside the example. Read it line by line, then commit it.
-4. Set `checked` to the month the layout was last read from a real file, `2026-12`, or `null` while it follows descriptions. The screen says which. `looks` in `pl.json` tells how to recognise the file.
+4. Set `checked` to who read the layout from a real file and when: `{ by: 'us', month: '2026-12' }`, `by: 'others'` for authors of other open projects (with links in the README), or `null` while it follows descriptions. The screen says which. `looks` in `pl.json` tells how to recognise the file.
 5. Write in the README where to click to get the file and what is unusual in it.
 
 Interactive Brokers still has the older kind of adapter in `apps/api/src/imports/adapters/ibkr/`.

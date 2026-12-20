@@ -66,7 +66,7 @@ export const loan: FileKind = {
   id: 'loan',
   target: 'loan',
   accept: ['.csv'],
-  checked: '2026-12',
+  checked: { by: 'us', month: '2026-12' },
   detect: (file) => (headerOf(rowsOf(file)) >= 0 ? 1 : 0),
   parse,
 };

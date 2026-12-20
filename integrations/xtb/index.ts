@@ -11,7 +11,7 @@ export const xtb: Integration = {
       id: 'cash',
       accept: ['.xlsx', '.csv', '.mhtml', '.mht', '.html', '.htm'],
       target: 'broker',
-      checked: '2026-12',
+      checked: { by: 'us', month: '2026-12' },
       detect(file) {
         if (!findCashTable(file.sheets)) return 0;
         return Object.keys(file.sheets).some((n) => /cash operations/i.test(n)) ? 1 : 0.6;

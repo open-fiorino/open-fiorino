@@ -39,8 +39,9 @@ import {
 } from './engine.js';
 import {
   type ColumnMapping,
-  parseStatement,
+  parseStatements,
   previewGrid,
+  sameAccount,
   type Statement,
   StatementFormatError,
 } from './parsers/index.js';
@@ -171,6 +172,16 @@ interface Account {
   name: string;
   number: string;
   balanceDate: string | null;
+}
+
+/** `mBank …0001`, or with the name from a file without a number: `Revolut Bieżące PLN`. */
+const accountName = (s: Statement) =>
+  [s.bankName, s.account ? `…${s.account.slice(-4)}` : s.label].filter(Boolean).join(' ').slice(0, 60);
+
+function partOf(statements: Statement[], part: number): Statement {
+  const one = statements[part];
+  if (!one) throw new BadRequestException(problem('bank.noSuchPart'));
+  return one;
 }
 
 @Injectable()
@@ -362,12 +373,23 @@ export class BankService {
   }
 
   /** What a file would bring, without saving it. `needsMapping` when the layout is unknown. */
-  async preview(m: Member, file: Upload, mapping?: ColumnMapping, accountId?: number) {
+  async preview(
+    m: Member,
+    file: Upload,
+    o: { mapping?: ColumnMapping; accountId?: number; part?: number } = {},
+  ) {
+    const { mapping, accountId, part = 0 } = o;
     const loan = mapping ? null : loanIn(file);
     // The history of a loan goes to a loan, so the page asks which one.
     if (loan) return { needsMapping: false as const, loan };
-    const statement = this.read(file, mapping);
-    if (!statement) return { needsMapping: true as const, grid: previewGrid(file.data) };
+    const statements = this.read(file, mapping);
+    if (!statements) {
+      // Columns can be pointed at in a text file only.
+      if (file.data[0] === 0x50 && file.data[1] === 0x4b)
+        throw new BadRequestException(problem('bank.unknownWorkbook'));
+      return { needsMapping: true as const, grid: previewGrid(file.data) };
+    }
+    const statement = partOf(statements, part);
     const scope = await this.access.scope(m);
     await this.db.tx((q) => this.setup(q, m.householdId));
     const rows = withOccurrence(statement.rows);
@@ -403,6 +425,9 @@ export class BankService {
       needsMapping: false as const,
       bank: statement.bank,
       bankName: statement.bankName,
+      /** Accounts in the file; each is saved on its own. */
+      parts: statements.length,
+      name: accountName(statement),
       account: statement.account,
       currency: statement.currency,
       accountId: account?.id ?? null,
@@ -417,9 +442,10 @@ export class BankService {
   }
 
   @Writes()
-  async import(m: Member, file: Upload, target: Target, mapping?: ColumnMapping) {
-    const statement = this.read(file, mapping);
-    if (!statement) throw new BadRequestException(problem('bank.layoutUnknown'));
+  async import(m: Member, file: Upload, target: Target & { part?: number }, mapping?: ColumnMapping) {
+    const statements = this.read(file, mapping);
+    if (!statements) throw new BadRequestException(problem('bank.layoutUnknown'));
+    const statement = partOf(statements, target.part ?? 0);
     const rows = withOccurrence(statement.rows);
     const scope = await this.access.scope(m);
     const result = await this.db.tx(async (q) => {
@@ -798,9 +824,9 @@ export class BankService {
     return 'member' in m ? m : this.access.scope(m);
   }
 
-  private read(file: Upload, mapping?: ColumnMapping): Statement | null {
+  private read(file: Upload, mapping?: ColumnMapping): Statement[] | null {
     try {
-      return parseStatement(file.data, mapping);
+      return parseStatements(file.data, mapping);
     } catch (e) {
       if (e instanceof StatementFormatError) {
         if (e.unknownLayout && !mapping) return null;
@@ -811,8 +837,9 @@ export class BankService {
   }
 
   /**
-   * The account a file belongs to: the one picked, else the one with the file's number,
-   * else (no number in the file) the one of the member's accounts that already holds most of its rows.
+   * The account a file belongs to: the one picked, else the one with the file's number (a covered one fits the only
+   * number with its ends), else (no number in the file) the one of the member's accounts that already holds most of
+   * its rows, or that was made from a file which named the account the same.
    */
   private async matchAccount(
     q: Queryable,
@@ -829,10 +856,13 @@ export class BankService {
       return a;
     }
     if (s.account) {
-      const found = await q.query<Account>(
-        `SELECT ${cols} FROM bank_accounts WHERE household_id = $1 AND number = $2 ORDER BY id`,
-        [scope.householdId, s.account],
+      const all = await q.query<Account>(
+        `SELECT ${cols} FROM bank_accounts WHERE household_id = $1 AND number <> '' ORDER BY id`,
+        [scope.householdId],
       );
+      const exact = all.filter((f) => f.number === s.account);
+      const similar = all.filter((f) => sameAccount(f.number, s.account!));
+      const found = exact.length ? exact : similar.length === 1 ? similar : [];
       const a = found.find((f) => scope.allows('bank', f.id, 'write'));
       if (a) return a;
       // An account hidden from the member answers like a number the household does not know.
@@ -847,11 +877,17 @@ export class BankService {
          GROUP BY t.account_id ORDER BY count(*) DESC, t.account_id LIMIT 1)`,
       [scope.ids('bank', 'write'), rows.map((r) => r.fingerprint)],
     );
-    return a;
+    if (a || !s.label) return a;
+    const [named] = await q.query<Account>(
+      `SELECT ${cols} FROM bank_accounts
+       WHERE id = ANY($1::bigint[]) AND bank = $2 AND name = $3 AND currency = $4 AND number = '' ORDER BY id LIMIT 1`,
+      [scope.ids('bank', 'write'), s.bankName, accountName(s), s.currency],
+    );
+    return named;
   }
 
   private numberMismatch(account: Account | undefined, s: Statement): string[] {
-    if (!account?.number || !s.account || account.number === s.account) return [];
+    if (!account?.number || !s.account || sameAccount(account.number, s.account)) return [];
     return [tr('bank.wrongAccount', { account: s.account.slice(-4), number: account.number.slice(-4) })];
   }
 
@@ -864,7 +900,9 @@ export class BankService {
   ): Promise<Account> {
     const cols = `id, name, number, balance_date AS "balanceDate"`;
     const a = await this.matchAccount(q, scope, s, rows, target.accountId, !target.accountName);
-    if (a && target.accountId && !a.number && s.account) {
+    // A number the account did not have, or had with its middle covered.
+    const better = !a?.number ? !!target.accountId : a.number.includes('*') && !s.account?.includes('*');
+    if (a && better && s.account) {
       await q.query(
         `UPDATE bank_accounts a SET number = $2, bank = $3 WHERE id = $1
          AND NOT EXISTS (SELECT 1 FROM bank_accounts o WHERE o.household_id = a.household_id
@@ -873,7 +911,7 @@ export class BankService {
       );
     }
     if (a) return a;
-    const name = target.accountName || `${s.bankName}${s.account ? ` …${s.account.slice(-4)}` : ''}`;
+    const name = target.accountName || accountName(s);
     const [created] = await q.query<Account>(
       `INSERT INTO bank_accounts (household_id, user_id, name, bank, number, currency)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${cols}`,

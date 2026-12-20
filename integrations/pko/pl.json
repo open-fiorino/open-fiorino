@@ -1,0 +1,15 @@
+{
+  "name": "PKO BP",
+  "kinds": {
+    "account": {
+      "name": "Historia rachunku",
+      "brings": "Operacje konta z saldem. Pomijamy blokady kart, dojdą po zaksięgowaniu.",
+      "steps": [
+        "Zaloguj się do iPKO i otwórz historię operacji.",
+        "Kliknij „Pobierz zestawienie” i wybierz format CSV.",
+        "Pobierz osobny plik dla każdego konta. Pliku nie da się przypisać samemu, więc zapytamy, które to konto."
+      ],
+      "looks": "Pierwszy wiersz: Data operacji,Data waluty,Typ transakcji,Kwota,…"
+    }
+  }
+}

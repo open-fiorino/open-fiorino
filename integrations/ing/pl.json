@@ -1,0 +1,15 @@
+{
+  "name": "ING",
+  "kinds": {
+    "account": {
+      "name": "Lista transakcji",
+      "brings": "Operacje jednego lub kilku kont. Pomijamy blokady, dojdą po zaksięgowaniu.",
+      "steps": [
+        "Zaloguj się do Mojego ING i otwórz historię transakcji.",
+        "Wybierz konta i okres.",
+        "Pobierz listę transakcji jako CSV."
+      ],
+      "looks": "Na początku „Lista transakcji”, niżej wiersz: Data transakcji;Data księgowania;Dane kontrahenta;…"
+    }
+  }
+}

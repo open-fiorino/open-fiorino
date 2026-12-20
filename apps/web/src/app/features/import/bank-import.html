@@ -27,7 +27,7 @@
       <app-loan-file
         [file]="file()?.name ?? ''"
         [history]="h"
-        (cancelled)="next()"
+        (cancelled)="cancel()"
         (saved)="imported.emit('loan')"
       />
     }
@@ -54,19 +54,21 @@
         <button uiButton type="button" [busy]="busy()" (click)="applyMapping()">
           {{ 'import.showPreview' | transloco }}
         </button>
-        <button uiButton="link" type="button" (click)="next()">{{ 'common.cancel' | transloco }}</button>
+        <button uiButton="link" type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
       </div>
     }
 
     @if (ready(); as p) {
+      @if (p.parts > 1) {
+        <p class="meta">{{ 'import.partOf' | transloco: { part: part() + 1, parts: p.parts } }}</p>
+      }
       <ui-notice kind="success">
         <strong>{{ file()?.name }}</strong><br />
         {{
           'import.previewSummary'
             | transloco
               : {
-                  bankName: p.bankName,
-                  account: last4(p),
+                  name: p.name,
                   dateFrom: (p.dateFrom | day),
                   dateTo: (p.dateTo | day),
                   count: count(p.count),
@@ -147,7 +149,10 @@
               : ('import.saveNew' | transloco: { count: p.count - p.duplicates })
           }}
         </button>
-        <button uiButton="link" type="button" (click)="next()">{{ 'common.cancel' | transloco }}</button>
+        @if (p.parts > 1) {
+          <button uiButton="link" type="button" (click)="next()">{{ 'import.skipPart' | transloco }}</button>
+        }
+        <button uiButton="link" type="button" (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
       </div>
     }
 

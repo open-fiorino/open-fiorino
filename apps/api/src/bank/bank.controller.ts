@@ -37,8 +37,10 @@ const Mapping = z.object({
   decimal: z.enum([',', '.']),
 });
 const mapping = jsonField(Mapping).optional();
-const Preview = z.object({ mapping, accountId: id.optional() });
-const Import = z.object({ mapping, accountId: id.optional(), accountName: name.optional() });
+/** Which account of a file that holds several. */
+const part = z.coerce.number().int().min(0).max(200).default(0);
+const Preview = z.object({ mapping, accountId: id.optional(), part });
+const Import = z.object({ mapping, accountId: id.optional(), accountName: name.optional(), part });
 const NewAccount = z.object({ name, currency: currency.default('PLN') });
 const AccountPatch = z
   .object({ name, balance: money, balanceDate: day })
@@ -222,7 +224,7 @@ export class BankController {
     @UploadedFile() file: Express.Multer.File | undefined,
     @ValidBody(Preview) b: z.infer<typeof Preview>,
   ) {
-    return this.bank.preview(user, fileOf(file), b.mapping, b.accountId);
+    return this.bank.preview(user, fileOf(file), b);
   }
 
   @Post('import')

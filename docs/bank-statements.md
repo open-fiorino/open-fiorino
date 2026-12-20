@@ -2,22 +2,22 @@
 
 ## Formats
 
-| Bank | File | Recognized by |
-|---|---|---|
-| mBank | CSV `;`, usually Windows-1250 | header `#Data operacji;…;#Kwota;#Saldo po operacji` |
-| PKO BP | CSV `,` | `Data operacji, Data waluty, Typ transakcji, Kwota, …, Opis transakcji` |
-| ING | CSV `;` | `Data transakcji;…;Kwota transakcji (waluta rachunku);…` |
-| Santander | CSV `,` without a header | the first row: a date and an account number |
-| Pekao | CSV `;` | `integrations/pekao`, also the history of a loan |
-| Millennium | CSV `,` | `…;Obciążenia;Uznania;Saldo;Waluta` |
-| any bank | MT940 (`.sta`, `.txt`) | fields `:20:` and `:61:` |
+| File | Read by |
+|---|---|
+| Statement of a bank from the import list | its integration in `integrations/`, with a README on the layout, where to get the file and who confirmed it |
+| MT940 (`.sta`, `.txt`) of any bank | `apps/api/src/bank/parsers/mt940.ts`, by the fields `:20:` and `:61:` |
+| Any other CSV | the columns of date, amount and description the person points at |
 
-Encoding: UTF-8, and when the file is not, Windows-1250. CSV layouts of all but Pekao follow descriptions, without real statements, and the import screen says so. When a file does not fit, the app shows its start and asks for the columns of date, amount and description.
+Encoding: UTF-8, and when the file is not, Windows-1250.
+
+The import screen says for every file whether we read its layout from a real file ourselves, authors of other open projects did, or it follows descriptions only.
+
+A file may hold several accounts (mBank's list, ING, Millennium, Alior, BNP Paribas, Revolut). Each is previewed and saved on its own, and undone on its own. Blockades, refused operations and repeated rows of one card are left out, and a warning says how many.
 
 ## Upload
 
 1. A preview: bank, account, period, the number of new operations and of those already there.
-2. The account is told by its number. A file without one goes to the account that already has most of its operations; otherwise you pick an account or make a new one. When the number in the file differs from the chosen account's, a warning shows. The number of an account hidden from the person works like an unknown one.
+2. The account is told by its number. A number with its middle covered fits the only account with the same ends. A file without one goes to the account that already has most of its operations; otherwise you pick an account or make a new one. When the number in the file differs from the chosen account's, a warning shows. The number of an account hidden from the person works like an unknown one.
 3. The balance from the file (MT940 `:62F:` or a balance column) is saved for the day of the last operation. Without it you type one for a chosen day. Today's balance is that one plus later transactions.
 4. A balance from a file replaces the present one unless it is older; a typed one always does.
 5. Undoing a statement that set the balance brings back the one there would be without the file.

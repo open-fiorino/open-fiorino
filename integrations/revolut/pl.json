@@ -1,0 +1,15 @@
+{
+  "name": "Revolut",
+  "kinds": {
+    "account": {
+      "name": "Wyciąg konta",
+      "brings": "Operacje w jednej walucie, razem z opłatami. Pomijamy operacje w toku i cofnięte.",
+      "steps": [
+        "W aplikacji Revolut wejdź w Start → Konta i wybierz walutę.",
+        "Wybierz Więcej → Wyciąg, a potem typ „Excel”.",
+        "Jeśli dostaniesz plik XLSX zamiast CSV, zapisz go jako CSV. Pobierz osobny plik dla każdej waluty."
+      ],
+      "looks": "Pierwszy wiersz: Rodzaj,Produkt,Data rozpoczęcia,… albo Type,Product,Started Date,…"
+    }
+  }
+}

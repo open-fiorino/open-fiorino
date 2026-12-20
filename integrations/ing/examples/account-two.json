@@ -1,0 +1,61 @@
+{
+  "account": {
+    "number": null,
+    "currency": "PLN"
+  },
+  "accounts": {
+    "KONTO Direct (PLN)": {
+      "name": "KONTO Direct (PLN)",
+      "number": "11 1050 0000 0000 0000 0000 0001",
+      "currency": "PLN"
+    },
+    "Otwarte Konto Oszczędnościowe (PLN)": {
+      "name": "Otwarte Konto Oszczędnościowe (PLN)",
+      "number": "11 1050 0000 0000 0000 0000 0002",
+      "currency": "PLN"
+    }
+  },
+  "assets": {},
+  "operations": [
+    {
+      "type": "expense",
+      "date": "2026-10-20",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": -250
+        }
+      ],
+      "party": {
+        "name": "OLA PRZYKŁADOWA",
+        "account": "11105000000000000000000002"
+      },
+      "ref": "row:202600000000000021|KONTO Direct (PLN)|2026-10-20|-250|OLA PRZYKŁADOWA|Na wakacje|0",
+      "source": "7",
+      "label": "PRZELEW",
+      "description": "Na wakacje",
+      "on": "KONTO Direct (PLN)"
+    },
+    {
+      "type": "income",
+      "date": "2026-10-20",
+      "changes": [
+        {
+          "currency": "PLN",
+          "amount": 250
+        }
+      ],
+      "party": {
+        "name": "OLA PRZYKŁADOWA",
+        "account": "11105000000000000000000001"
+      },
+      "ref": "row:202600000000000022|Otwarte Konto Oszczędnościowe (PLN)|2026-10-20|250|OLA PRZYKŁADOWA|Na wakacje|0",
+      "source": "8",
+      "label": "PRZELEW",
+      "description": "Na wakacje",
+      "on": "Otwarte Konto Oszczędnościowe (PLN)"
+    }
+  ],
+  "balances": [],
+  "unrecognized": []
+}

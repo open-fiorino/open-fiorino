@@ -19,8 +19,8 @@ export interface FileSource {
     accept: string;
     /** How to tell the right file; empty for any file. */
     looks: string;
-    /** Month the layout was last checked on a real file, `2026-12`; null: known from descriptions only. */
-    checked: string | null;
+    /** Who read the layout from a real file and when; null: it is known from descriptions only. */
+    checked: { by: 'us' | 'others'; month: string } | null;
     /** Any layout: the person points at the columns, so there is nothing to check. */
     any?: boolean;
     hint?: string;

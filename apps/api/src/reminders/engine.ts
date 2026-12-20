@@ -96,7 +96,7 @@ export function ikeReminder(day: string, kinds: ('ike' | 'ikze')[]): Reminder | 
     from: addDays(end, -IKE_LEAD),
     until: end,
     feature: 'investing',
-    link: '/limits',
+    link: '/investments/accounts',
     action: tr('reminders.limits'),
   };
 }

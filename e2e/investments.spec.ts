@@ -109,8 +109,14 @@ test('add a trade by hand, a repeated one needs a confirmation @phone', async ({
     await page.getByLabel('Cena jednej sztuki').fill('50');
     await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
   };
+  // The first step is an account; the transaction asked for follows.
   await page.getByRole('button', { name: 'Dodaj transakcję ręcznie' }).click();
+  await page.getByLabel('Nazwa konta').fill('Makler');
+  await page.getByRole('dialog').getByRole('button', { name: 'Dodaj konto' }).click();
+  await expect(page.getByRole('dialog', { name: 'Dodaj transakcję' })).toBeVisible();
   await add();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.goto('/investments');
   await expect(page.getByRole('slider', { name: /Zysk i strata/ })).toBeVisible();
   await page.getByRole('button', { name: 'Dodaj transakcję', exact: true }).click();
   await add();
@@ -159,6 +165,7 @@ test('a trade saved while an older answer is on its way shows up', async ({ page
     .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
     .toBe(false);
   await signUp(page);
+  await page.request.post('/api/investments/accounts', { data: { name: 'Makler', broker: 'other' } });
 
   let saved = () => {};
   const afterSave = new Promise<void>((resolve) => (saved = resolve));

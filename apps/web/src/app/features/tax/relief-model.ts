@@ -71,6 +71,8 @@ export interface Oki {
 }
 
 export interface Term {
+  /** Shown with the deposit limits or with the taxes. */
+  about: 'limits' | 'taxes';
   date: string;
   text: string;
   days: number;

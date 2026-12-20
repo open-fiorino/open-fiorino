@@ -7,6 +7,7 @@ const plain = (s: string) => s.replace(/\s/g, ' ');
 
 test('IKE and IKZE limits with a planned deposit and the dates of the year @phone', async ({ page }) => {
   await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { tax: true } });
   await reliefAccount(page.request, 'ike', [
     { type: 'deposit', date: '2026-01-10', amount: 20_000 },
     { type: 'deposit', date: '2026-06-10', amount: 4_000 },
@@ -15,7 +16,7 @@ test('IKE and IKZE limits with a planned deposit and the dates of the year @phon
   await reliefAccount(page.request, 'ikze', [{ type: 'deposit', date: '2026-03-02', amount: 2_000 }]);
 
   await page.goto('/limits');
-  await expect(page.getByRole('heading', { name: 'Terminy 2026' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Terminy wpłat 2026' })).toBeVisible();
   await expect(page.getByTestId('term').first()).toContainText('Ostatni dzień wpłat na IKE i IKZE');
 
   const ike = page.locator('app-limit-card[kind="ike"]');
@@ -39,14 +40,26 @@ test('IKE and IKZE limits with a planned deposit and the dates of the year @phon
   await expect(ike).toContainText(/9\s999,00\s*zł/);
   await expect(ike).toContainText(/wpłacone z 26\s019,00\s*zł/);
 
+  // One screen with the accounts on top; the dates of the return are with the taxes.
+  await expect(page).toHaveURL(/\/investments\/accounts\?limits=2025$/);
+  await expect(page.getByRole('region', { name: 'IKE', exact: true })).toContainText('Konto IKE');
+  await expect(page.getByTestId('term').filter({ hasText: 'PIT-8C' })).toHaveCount(0);
+  await page.goto('/tax');
+  const terms = page.getByTestId('term');
+  await expect(terms).toHaveCount(2);
+  await expect(terms.first()).toContainText('PIT-8C');
+  await expect(terms.last().getByRole('button', { name: /^Dodaj do kalendarza/ })).toBeVisible();
+  await noSidewaysScroll(page);
+
+  await page.request.patch('/api/layout/features', { data: { tax: false } });
   await page.goto('/investments/accounts');
-  const bars = page.locator('app-relief-bars');
-  await expect(bars.getByRole('heading', { name: 'Limity IKE i IKZE 2026' })).toBeVisible();
-  await expect(bars).toContainText(/Zostało 4\s260\s*zł limitu do 31 grudnia/);
+  await expect(page.getByRole('region', { name: 'IKE', exact: true })).toBeVisible();
+  await expect(page.locator('app-limits')).toHaveCount(0);
 });
 
 test('the relief follows the form of taxation, a tax card has none @phone', async ({ page }) => {
   await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { tax: true } });
   await reliefAccount(page.request, 'ikze', [{ type: 'deposit', date: '2026-03-02', amount: 2_000 }]);
   await page.goto('/limits');
   const ikze = page.locator('app-limit-card[kind="ikze"]');
@@ -71,29 +84,30 @@ test('the relief follows the form of taxation, a tax card has none @phone', asyn
   expect((await page.request.put('/api/tax/relief/2026/settings', { data: wrong })).status()).toBe(400);
 });
 
-test('without an account the limits say so and offer to add one @phone', async ({ page }) => {
+test('kinds of accounts a person does not have take one line and lead to adding one @phone', async ({
+  page,
+}) => {
   await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { tax: true } });
   await page.goto('/limits');
-  for (const [kind, name] of [
-    ['ike', 'IKE'],
-    ['ikze', 'IKZE'],
-    ['oki', 'OKI'],
-  ]) {
-    const card = page.getByTestId(`no-${kind}`);
-    await expect(card).toContainText(`Nie masz skonfigurowanego rachunku ${name}`);
-    await expect(card.getByText(`Czym jest ${name}`)).toBeVisible();
-  }
+  await expect(page).toHaveURL(/\/investments\/accounts$/);
+  const missing = page.getByTestId('missing');
+  await expect(page.getByText('Nie masz jeszcze: IKE, IKZE, OKI')).toBeVisible();
   await expect(page.locator('app-limit-card')).toHaveCount(0);
-  await expect(page.getByTestId('no-oki').getByRole('link', { name: 'Dodaj rachunek' })).toHaveCount(0);
-  await page.getByTestId('no-ike').getByRole('link', { name: 'Dodaj rachunek' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Rodzaj rachunku')).toHaveValue('ike');
+  await missing.getByText('Nie masz jeszcze: IKE, IKZE, OKI').click();
+  await expect(missing).toContainText(/Założysz go od 1\s/);
+  await expect(missing.getByRole('link', { name: 'Dodaj OKI' })).toHaveCount(0);
+  await missing.getByRole('link', { name: 'Dodaj IKE' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Dodaj konto' });
+  await expect(dialog.getByLabel('Rodzaj konta')).toHaveValue('ike');
+  await expect(dialog.getByLabel('Nazwa konta')).toHaveValue('IKE');
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/investments\/accounts$/);
 });
 
 test('every year from 2020 has its limit and a source', async ({ page }) => {
   await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { tax: true } });
   const limits: Record<number, [number, number]> = {
     2020: [15_681, 6_272.4],
     2021: [15_777, 6_310.8],
@@ -123,6 +137,7 @@ test('going over the limit is said in words and in red; typed-in deposits replac
   page,
 }) => {
   await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { tax: true } });
   const id = await reliefAccount(page.request, 'ike', [
     { type: 'deposit', date: '2026-02-01', amount: 30_000 },
   ]);
@@ -152,6 +167,7 @@ test('going over the limit is said in words and in red; typed-in deposits replac
 
 test('PPK shows deposits by payer and stays out of savings', async ({ page }) => {
   await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { tax: true } });
   const id = await reliefAccount(page.request, 'ppk', [
     { type: 'deposit', date: '2025-04-15', amount: 250, comment: 'Dopłata powitalna' },
     { type: 'deposit', date: '2026-01-10', amount: 100, payer: 'self' },
@@ -178,6 +194,7 @@ test('PPK shows deposits by payer and stays out of savings', async ({ page }) =>
 
 test('OKI starts in 2027: a date in 2026, a threshold from 2027', async ({ page }) => {
   await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { tax: true } });
   const r2026 = await relief(page);
   expect(r2026.terms.map((t: { text: string }) => t.text)).toContain('Rusza Osobiste Konto Inwestycyjne');
   const id = await reliefAccount(page.request, 'oki', [
@@ -201,6 +218,7 @@ test('deposits of another person follow the access to their account', async ({ b
 
   const jan = await browser.newPage();
   await signUp(jan);
+  await jan.request.patch('/api/layout/features', { data: { tax: true } });
   const janId = await joinHousehold(jan, me.householdId, 'importer');
 
   const people = async () => (await relief(jan)).people as { name: string; ike: { paid: number } | null }[];

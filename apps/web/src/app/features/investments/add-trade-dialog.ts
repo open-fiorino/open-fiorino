@@ -13,9 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, Notice, UiInput } from '../../ui';
-import { wrapperLabel } from './model';
-import { AccountFields } from './account-fields';
-import { type Account, type Wrapper } from './model';
+import type { Account } from './model';
 import { debounce } from '../../core/debounce';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -47,7 +45,7 @@ const TYPES = [
 
 @Component({
   selector: 'app-add-trade-dialog',
-  imports: [TranslocoPipe, AccountFields, Actions, Button, Dialog, Field, Form, FormsModule, Notice, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Notice, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'investments.addTransaction' | transloco" [(open)]="open">
@@ -58,20 +56,8 @@ const TYPES = [
               @for (a of writable(); track a.id) {
                 <option [ngValue]="a.id">{{ a.name }} · {{ a.brokerLabel }} ({{ a.currency }})</option>
               }
-              <option [ngValue]="0">{{ 'investments.newAccount' | transloco }}</option>
             </select>
           </ui-field>
-          @if (accountId() === 0) {
-            <ui-field [label]="'investments.accountName' | transloco"
-              ><input uiInput name="name" required maxlength="60" [(ngModel)]="accountName"
-            /></ui-field>
-            <app-account-fields
-              [(broker)]="broker"
-              [(brokerName)]="brokerName"
-              [(wrapper)]="wrapper"
-              [(currency)]="newCurrency"
-            />
-          }
           <ui-field [label]="'common.kind' | transloco">
             <select uiInput name="type" [(ngModel)]="type">
               @for (t of types; track t.value) {
@@ -238,8 +224,6 @@ export class AddTradeDialog {
   readonly accounts = input.required<Account[]>();
   protected readonly writable = computed(() => this.accounts().filter((a) => a.canChange));
   readonly open = model(false);
-  /** Opens with a new account of this kind and its first deposit. */
-  readonly preset = input<Wrapper | null>(null);
   readonly saved = output();
 
   protected readonly types = TYPES;
@@ -247,11 +231,6 @@ export class AddTradeDialog {
   protected readonly payer = signal('self');
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly accountId = signal(0);
-  protected readonly accountName = signal(tr('investments.brokerAccount'));
-  protected readonly broker = signal('other');
-  protected readonly brokerName = signal('');
-  protected readonly wrapper = signal<Wrapper>('regular');
-  protected readonly newCurrency = signal('PLN');
   protected readonly type = signal('buy');
   protected readonly date = signal('');
   protected readonly symbol = signal('');
@@ -265,20 +244,15 @@ export class AddTradeDialog {
 
   protected readonly isPpkDeposit = computed(
     () =>
-      this.type() === 'deposit' &&
-      (this.accountId()
-        ? this.accounts().find((a) => a.id === this.accountId())?.wrapper === 'ppk'
-        : this.wrapper() === 'ppk'),
+      this.type() === 'deposit' && this.accounts().find((a) => a.id === this.accountId())?.wrapper === 'ppk',
   );
   protected readonly isTrade = computed(() => this.type() === 'buy' || this.type() === 'sell');
   protected readonly isBond = computed(() => this.type() === 'bond');
   protected readonly needsSymbol = computed(
     () => this.isTrade() || ['dividend', 'tax'].includes(this.type()),
   );
-  protected readonly currency = computed(() =>
-    this.accountId()
-      ? (this.accounts().find((a) => a.id === this.accountId())?.currency ?? 'PLN')
-      : this.newCurrency(),
+  protected readonly currency = computed(
+    () => this.accounts().find((a) => a.id === this.accountId())?.currency ?? 'PLN',
   );
 
   protected readonly rateHint = computed(() => {
@@ -303,12 +277,7 @@ export class AddTradeDialog {
   constructor() {
     effect(() => {
       if (!this.open()) return;
-      const kind = this.preset();
-      this.accountId.set(kind ? 0 : (this.writable()[0]?.id ?? 0));
-      if (!kind) return;
-      this.wrapper.set(kind);
-      this.accountName.set(wrapperLabel(kind));
-      this.type.set('deposit');
+      this.accountId.set(this.writable()[0]?.id ?? 0);
     });
     debounce(this.symbol, this.query, 300);
     effect(() => {
@@ -329,17 +298,7 @@ export class AddTradeDialog {
     let outcome: Outcome['rows'][number] | undefined;
     const ok = await this.form.run(async () => {
       const r = await this.api.post<Outcome>('investments/operations', {
-        ...(this.accountId()
-          ? { accountId: this.accountId() }
-          : {
-              newAccount: {
-                name: this.accountName(),
-                broker: this.broker(),
-                brokerName: this.brokerName() || undefined,
-                wrapper: this.wrapper(),
-                currency: this.newCurrency(),
-              },
-            }),
+        accountId: this.accountId(),
         allowDuplicates: this.duplicate(),
         items: [
           {

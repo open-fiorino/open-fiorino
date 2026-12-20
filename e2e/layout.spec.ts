@@ -52,7 +52,7 @@ test('a new person who picks only investing sees just its screens @phone', async
       'Wyniki',
       'Dochód pasywny',
       'Koszty',
-      'Rachunki maklerskie',
+      'Konta i limity',
     ].sort(),
   );
 });
@@ -138,7 +138,7 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
       'Wyniki',
       'Dochód pasywny',
       'Koszty',
-      'Rachunki maklerskie',
+      'Konta i limity',
     ].sort(),
   );
 });
@@ -182,7 +182,7 @@ test('each pillar has its settings behind the gear beside its name @phone', asyn
   await expect(page.getByRole('main').getByRole('link', { name: 'Kategorie i reguły' })).toBeVisible();
 
   await open('Ustawienia Inwestowania');
-  await expect(page.getByRole('heading', { name: 'Rachunki maklerskie' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Konta i limity' })).toBeVisible();
   await page.getByRole('checkbox', { name: /^Podatki/ }).check();
   await expect(page.getByText('Podatki: włączone.')).toBeVisible();
 

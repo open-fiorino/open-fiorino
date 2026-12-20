@@ -25,7 +25,9 @@ import {
 import { LossesCard } from './losses-card';
 import { COUNTRIES, defaultYear, type Pit38, type TaxYear } from './model';
 import { Pit8cCard } from './pit8c-card';
+import type { Relief } from './relief-model';
 import { SalesTable } from './sales-table';
+import { TermsList } from './terms-list';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ScreenSettings } from '../settings/screen-settings';
@@ -57,6 +59,7 @@ import { HeaderAction } from '../../shell/header-action';
     Skeleton,
     Stat,
     Table,
+    TermsList,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tax.page.html',
@@ -79,6 +82,14 @@ export class TaxPage {
     const y = this.year();
     return y === null ? undefined : { url: `tax/pit38/${y}` };
   });
+  private readonly relief = get<Relief>(() => {
+    const y = this.year();
+    return y === null ? undefined : { url: `tax/relief/${y}` };
+  });
+  /** PIT-8C from the broker and the yearly return; none for a year without rules. */
+  protected readonly terms = computed(() =>
+    this.relief.hasValue() ? this.relief.value().terms.filter((t) => t.about === 'taxes') : [],
+  );
   protected readonly d = computed(() => (this.data.hasValue() ? this.data.value() : undefined));
   protected readonly options = computed<Option<number>[]>(() =>
     (this.years.value() ?? [])

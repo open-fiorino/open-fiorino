@@ -16,13 +16,16 @@ test('an IKZE at ING Makler kept by hand and by an agent gets a chart and its gr
   baseURL,
 }) => {
   await signUp(page);
-  await page.goto('/settings/investing');
-  const form = page.locator('form', { has: page.getByRole('heading', { name: 'Nowy rachunek' }) });
-  await form.getByLabel('Nazwa rachunku').fill('Emerytura');
+  await page.goto('/investments/accounts');
+  await expect(page.getByRole('main').getByRole('textbox')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Dodaj konto' }).click();
+  const form = page.getByRole('dialog', { name: 'Dodaj konto' });
+  await form.getByLabel('Nazwa konta').fill('Emerytura');
   await form.getByLabel('Makler', { exact: true }).selectOption({ label: 'ING Makler' });
-  await form.getByLabel('Rodzaj rachunku').selectOption({ label: 'IKZE' });
-  await form.getByRole('button', { name: 'Dodaj rachunek' }).click();
-  await expect(form.getByText('Rachunek dodany.')).toBeVisible();
+  await form.getByLabel('Rodzaj konta').selectOption({ label: 'IKZE' });
+  await form.getByRole('button', { name: 'Dodaj konto' }).click();
+  await expect(page.getByText(/^Konto dodane\./)).toBeVisible();
+  await expect(form).toBeHidden();
 
   const { call } = await mcp(baseURL!, await apiToken(page.request));
   const [account] = (await call('list_accounts')).data;
@@ -42,7 +45,7 @@ test('an IKZE at ING Makler kept by hand and by an agent gets a chart and its gr
   await page.goto('/investments');
   await page.getByRole('button', { name: 'Dodaj transakcję' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Rachunek').selectOption({ label: 'Emerytura · ING Makler (PLN)' });
+  await dialog.getByLabel('Konto').selectOption({ label: 'Emerytura · ING Makler (PLN)' });
   await dialog.getByLabel('Data').fill('2024-03-01');
   await dialog.getByLabel('Symbol waloru').fill('CDR.PL');
   await dialog.getByLabel('Liczba sztuk').fill('1');
@@ -209,15 +212,19 @@ test('a file of another broker is named, an account nobody described asks for it
   // Import asks nothing about accounts from before; Investments say it in one line.
   await page.goto('/import');
   await expect(page.getByText('Skąd masz plik?')).toBeVisible();
-  await expect(page.getByText(/Rodzaj rachunku nie jest ustawiony/)).toHaveCount(0);
+  await expect(page.getByText(/Rodzaj konta nie jest ustawiony/)).toHaveCount(0);
   await page.goto('/investments');
-  await expect(page.getByText(/Rodzaj rachunku nie jest ustawiony: Bossa/)).toBeVisible();
+  await expect(page.getByText(/Rodzaj konta nie jest ustawiony: Bossa/)).toBeVisible();
   await page.getByRole('link', { name: 'Ustaw rodzaj' }).click();
-  await expect(page).toHaveURL(/settings\/investing/);
-  const kind = page.locator('#rachunki .account').getByLabel('Rodzaj');
-  await expect(kind.locator('option:checked')).toHaveText('Wybierz rodzaj');
-  await kind.selectOption({ label: 'IKZE' });
-  await expect(page.getByText('Zapisane.')).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Zmień konto' });
+  await expect(dialog.getByText(/^Sprawdź rodzaj konta/)).toBeVisible();
+  await dialog.getByLabel('Rodzaj konta').selectOption({ label: 'IKZE' });
+  await dialog.getByLabel('Nazwa konta').fill('Emerytura');
+  await dialog.getByRole('button', { name: 'Zapisz konto' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/investments\/accounts$/);
+  await expect(page.getByText(/Rodzaj konta nie jest ustawiony/)).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'IKZE' })).toContainText('Emerytura');
   expect((await portfolio(page)).accounts).toMatchObject([{ wrapper: 'ikze', kindConfirmed: true }]);
 });
 

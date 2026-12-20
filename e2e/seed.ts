@@ -24,7 +24,6 @@ export const VIEWS = [
   '/investments/results?view=sold',
   '/investments/accounts',
   '/tax',
-  '/limits',
   '/loans',
   '/loans/plan',
   '/loans/new',

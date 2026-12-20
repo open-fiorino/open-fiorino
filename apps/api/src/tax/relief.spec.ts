@@ -95,6 +95,7 @@ describe('terms', () => {
   it('lists the dates of a year in order with days from today', () => {
     const t = terms(2026, '2026-12-22', '2027-04-30');
     expect(t.map((x) => x.date)).toEqual(['2026-12-31', '2027-02-28', '2027-04-30']);
+    expect(t.map((x) => x.about)).toEqual(['limits', 'taxes', 'taxes']);
     expect(t[0].days).toBe(9);
     expect(t[0].text).toContain('IKE i IKZE');
   });

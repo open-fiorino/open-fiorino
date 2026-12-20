@@ -36,6 +36,12 @@
     <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
   }
 
+  @if (terms().length) {
+    <ui-card [heading]="'tax.termsOf' | transloco: { year: year() }">
+      <app-terms-list [terms]="terms()" />
+    </ui-card>
+  }
+
   @if (d(); as d) {
     @if (!d.complete) {
       <ui-notice kind="warning">

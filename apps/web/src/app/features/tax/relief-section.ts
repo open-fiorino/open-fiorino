@@ -1,49 +1,30 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { CalendarButton } from '../../shell/calendar-button';
-import { Avatar, Card, DayPipe, Details, Meter, type MeterPart, MoneyPipe, Pill } from '../../ui';
+import { Avatar, Card, Details, Meter, type MeterPart, MoneyPipe } from '../../ui';
 import { LimitCard } from './limit-card';
-import { AboutOki, NoAccount } from './no-account';
-import { ABOUT, inDays, PAYER_NAMES, type Payer, type Relief } from './relief-model';
+import { AboutOki, NoAccounts } from './no-account';
+import { TermsList } from './terms-list';
+import { PAYER_NAMES, type Payer, type Relief } from './relief-model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-/** Tax dates of the year and the IKE, IKZE and PPK of each person the viewer may see. */
+/** Deadlines of deposits and the IKE, IKZE and PPK of each person the viewer may see. */
 @Component({
   selector: 'app-relief-section',
   imports: [
     TranslocoPipe,
     AboutOki,
-    NoAccount,
+    NoAccounts,
+    TermsList,
     Avatar,
-    CalendarButton,
     Card,
-    DayPipe,
     Details,
     LimitCard,
     Meter,
     MoneyPipe,
-    Pill,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="'tax.terms' | transloco: { year: data().year }">
-      <ol class="terms">
-        @for (t of data().terms; track t.date) {
-          <li [class.past]="t.days < 0" data-testid="term">
-            <span class="when">
-              <strong class="num">{{ t.date | day }}</strong>
-              @if (t.days >= 0) {
-                <app-calendar-button [uid]="'term-' + t.date" [title]="t.text" [day]="t.date" />
-              }
-              @if (t.days >= 0 && t.days <= 30) {
-                <ui-pill kind="warn">{{ inDays(t.days) }}</ui-pill>
-              } @else {
-                <span class="meta num">{{ inDays(t.days) }}</span>
-              }
-            </span>
-            <span>{{ t.text }}</span>
-          </li>
-        }
-      </ol>
+      <app-terms-list [terms]="terms()" />
     </ui-card>
 
     @for (p of data().people; track p.id) {
@@ -151,36 +132,10 @@ import { TranslocoPipe } from '@jsverse/transloco';
               </ui-card>
             }
           }
-          @if (p.me) {
-            @if (!p.ike?.accounts?.length) {
-              <app-no-account kind="ike" name="IKE">
-                <p>{{ about.ike }}</p>
-                <p>
-                  {{ 'tax.limitIs' | transloco: { year: data().year, limit: (data().limits.ike | money) } }}
-                </p>
-              </app-no-account>
-            }
-            @if (!p.ikze?.accounts?.length) {
-              <app-no-account kind="ikze" name="IKZE">
-                <p>{{ about.ikze }}</p>
-                <p>
-                  {{ 'tax.limitIs' | transloco: { year: data().year, limit: (data().limits.ikze | money) } }}
-                </p>
-              </app-no-account>
-            }
-            @if (data().oki; as o) {
-              @if (!p.oki.length) {
-                <app-no-account
-                  kind="oki"
-                  name="OKI"
-                  [from]="okiStarted() ? '' : ('tax.okiStarts' | transloco: { start: (o.start | day) })"
-                >
-                  <app-about-oki [oki]="o" [year]="data().year" [bare]="true" />
-                </app-no-account>
-              }
-            }
-          }
         </div>
+        @if (p.me) {
+          <app-no-accounts [data]="data()" [person]="p" />
+        }
       </section>
     } @empty {
       <p class="meta">{{ 'tax.noReliefAccounts' | transloco }}</p>
@@ -191,31 +146,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
       display: flex;
       flex-direction: column;
       gap: var(--gap);
-    }
-    .terms {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
-      gap: 16px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    .terms li {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding-top: 12px;
-      border-top: 3px solid var(--action);
-    }
-    .terms li.past {
-      border-top-color: var(--line);
-      color: var(--text-2);
-    }
-    .when {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 2px 8px;
     }
     .person {
       display: flex;
@@ -279,13 +209,8 @@ export class ReliefSection {
   readonly changed = output();
   protected readonly payers: Payer[] = ['self', 'employer', 'state'];
   protected readonly payerName = PAYER_NAMES;
-  protected readonly inDays = inDays;
-  protected readonly about = ABOUT;
+  protected readonly terms = computed(() => this.data().terms.filter((t) => t.about === 'limits'));
   protected readonly several = computed(() => this.data().people.length > 1);
-  protected readonly okiStarted = computed(() => {
-    const o = this.data().oki;
-    return !!o && this.data().year >= Number(o.start.slice(0, 4));
-  });
 
   protected okiBar(value: number, threshold: number): MeterPart[] {
     return value > threshold ? [{ share: 1, tone: 'err' }] : [{ share: value / threshold, tone: 'dark' }];

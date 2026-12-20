@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { get } from '../../core/api';
 import { Field, UiInput } from '../../ui';
@@ -49,13 +49,15 @@ export class AccountFields {
   readonly brokerName = model('');
   readonly wrapper = model<Wrapper>('regular');
   readonly currency = model('PLN');
+  /** Kind the account has already: offered also when the broker is not known to have it. */
+  readonly own = input<Wrapper | null>(null);
 
   protected readonly currencies = ACCOUNT_CURRENCIES;
   private readonly list = get<{ brokers: Broker[] }>(() => ({ url: 'investments/brokers' }));
   protected readonly brokers = computed(() => (this.list.hasValue() ? this.list.value().brokers : []));
   protected readonly wrappers = computed(() => {
     const types = this.brokers().find((b) => b.id === this.broker())?.types;
-    return types ? WRAPPERS.filter((w) => types.includes(w.value)) : WRAPPERS;
+    return types ? WRAPPERS.filter((w) => types.includes(w.value) || w.value === this.own()) : WRAPPERS;
   });
 
   constructor() {

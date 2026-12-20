@@ -36,7 +36,7 @@ test('the result after inflation follows the account and the period @phone', asy
 
   await page.getByRole('group', { name: 'Okres' }).getByRole('button', { name: 'Rok', exact: true }).click();
   await expect(page.getByRole('slider', { name: /po inflacji/ })).toBeVisible();
-  await page.getByLabel('Rachunki').selectOption({ index: 1 });
+  await page.getByLabel('Konta maklerskie').selectOption({ index: 1 });
   await expect(page).toHaveURL(/account=|wrapper=/);
   await expect(page.getByRole('heading', { name: /po inflacji$/ })).toBeVisible();
 

@@ -63,7 +63,7 @@ export const routes: Routes = [
       },
       {
         path: 'accounts',
-        title: tr('investments.accountsTitle'),
+        title: tr('shell.accountsAndLimits'),
         loadComponent: () => import('./accounts.page').then((m) => m.AccountsPage),
       },
     ],

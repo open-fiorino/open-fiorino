@@ -31,6 +31,9 @@ const LINKS = {
     </ui-dialog>
   `,
   styles: `
+    :host {
+      display: contents;
+    }
     nav {
       display: flex;
       flex-direction: column;

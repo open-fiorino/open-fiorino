@@ -1,11 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Auth } from '../../core/auth';
 import { feature } from '../../core/features';
 import { Button, Icon } from '../../ui';
 import { SavingMethods } from '../savings/saving-methods';
-import { AccountsCard } from './accounts-card';
 import { PillarOptions } from './pillar-options';
 import { tr } from '../../core/i18n';
 import { Header } from '../../shell/header';
@@ -33,17 +31,7 @@ const PAGES = {
 /** Everything that can be set within one pillar, in one place. */
 @Component({
   selector: 'app-pillar-settings-page',
-  imports: [
-    Header,
-    HeaderAction,
-    TranslocoPipe,
-    AccountsCard,
-    Button,
-    Icon,
-    PillarOptions,
-    RouterLink,
-    SavingMethods,
-  ],
+  imports: [Header, HeaderAction, TranslocoPipe, Button, Icon, PillarOptions, RouterLink, SavingMethods],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -53,10 +41,12 @@ const PAGES = {
       @if (id === 'saving') {
         <app-saving-methods />
       }
-      @if (id === 'investing' && canWrite()) {
-        <app-accounts-card />
-      }
       <app-pillar-options [pillar]="pillar" />
+      @if (id === 'investing') {
+        <a uiButton="link" class="more" routerLink="/investments/accounts"
+          >{{ 'shell.accountsAndLimits' | transloco }}<ui-icon name="arrow"
+        /></a>
+      }
       @if (id === 'saving') {
         <a uiButton="link" class="more" routerLink="/transactions/rules"
           >{{ 'common.categoriesAndRules' | transloco }}<ui-icon name="arrow"
@@ -71,7 +61,6 @@ const PAGES = {
   `,
 })
 export class PillarSettingsPage {
-  protected readonly canWrite = inject(Auth).canWrite;
   protected readonly id = inject(ActivatedRoute).snapshot.data['pillar'] as keyof typeof PAGES;
   protected readonly page = PAGES[this.id];
   protected readonly pillar = feature(this.id);

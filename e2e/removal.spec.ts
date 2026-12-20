@@ -101,7 +101,8 @@ test('a brokerage account goes from the portfolio and comes back; the same accou
   const before = await state();
   expect(before.operations).toHaveLength(2);
   await page.goto('/investments/accounts');
-  await page.getByRole('button', { name: 'Usuń konto IKE Ola' }).click();
+  await page.getByRole('button', { name: 'Zmień konto IKE Ola' }).click();
+  await page.getByRole('dialog', { name: 'Zmień konto' }).getByRole('button', { name: 'Usuń konto' }).click();
   const dialog = page.getByRole('dialog', { name: 'Usunąć IKE Ola?' });
   await expect(dialog.getByText('Zniknie: 2 operacje.')).toBeVisible();
   await expect(dialog.getByText(/wyniki, wykresy, dochód pasywny/)).toBeVisible();
@@ -109,7 +110,7 @@ test('a brokerage account goes from the portfolio and comes back; the same accou
   await expect(page.getByText(/IKE Ola: usunięte/)).toBeVisible();
   expect((await state()).operations).toEqual([]);
   await page.getByRole('button', { name: 'Cofnij' }).click();
-  await expect(page.getByRole('button', { name: 'Usuń konto IKE Ola' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zmień konto IKE Ola' })).toBeVisible();
   expect(await state()).toEqual(before);
 });
 

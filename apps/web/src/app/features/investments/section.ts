@@ -4,6 +4,8 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter, map } from 'rxjs';
 import { errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { Features } from '../../core/features';
+import { ScreenSettings } from '../settings/screen-settings';
 import { INVESTMENTS } from '../../shell/nav';
 import { Button, Card, day, Empty, Notice, Segmented, Skeleton } from '../../ui';
 import { AccountSelect } from './account-select';
@@ -33,6 +35,7 @@ import { HeaderAction } from '../../shell/header-action';
     OperationPanel,
     PriceSourceDialog,
     RouterLink,
+    ScreenSettings,
     RouterOutlet,
     Segmented,
     Skeleton,
@@ -52,11 +55,21 @@ import { HeaderAction } from '../../shell/header-action';
             icon="plus"
             [label]="'investments.addTransaction' | transloco"
             type="button"
-            (click)="store.adding.set(true)"
+            (click)="store.add()"
           ></button>
         }
         @if (canImport()) {
           <a appMain icon="import" [label]="'investments.uploadFile' | transloco" routerLink="/import"></a>
+        }
+        @if (limits()) {
+          <button
+            appMore
+            icon="gear"
+            [label]="'common.settings' | transloco"
+            type="button"
+            aria-haspopup="dialog"
+            (click)="settings.open.set(true)"
+          ></button>
         }
         @if (store.p()?.totals) {
           <div class="bar">
@@ -72,11 +85,14 @@ import { HeaderAction } from '../../shell/header-action';
           </div>
         }
       </app-header>
+      <app-screen-settings #settings [screen]="'shell.accountsAndLimits' | transloco" [reminders]="['ike']" />
 
       @if (unsure()) {
         <ui-notice>
-          {{ 'investments.kindsUnknown' | transloco: { names: unsure() } }}
-          <a routerLink="/settings/investing" fragment="rachunki">{{ 'investments.setKinds' | transloco }}</a>
+          {{ 'investments.kindsUnknown' | transloco: { names: unsure()!.names } }}
+          <a routerLink="/investments/accounts" [queryParams]="{ edit: unsure()!.id }">{{
+            'investments.setKinds' | transloco
+          }}</a>
         </ui-notice>
       }
       @if (store.portfolio.error(); as e) {
@@ -107,7 +123,7 @@ import { HeaderAction } from '../../shell/header-action';
                 <a uiButton routerLink="/import">{{ 'investments.uploadBrokerFile' | transloco }}</a>
               }
               @if (canWrite()) {
-                <button uiButton="secondary" type="button" (click)="store.adding.set(true)">
+                <button uiButton="secondary" type="button" (click)="store.add()">
                   {{ 'investments.addManually' | transloco }}
                 </button>
               }
@@ -122,7 +138,6 @@ import { HeaderAction } from '../../shell/header-action';
     <app-operation-panel />
     <app-add-trade-dialog
       [accounts]="store.p()?.accounts ?? []"
-      [preset]="store.newKind()"
       [(open)]="store.adding"
       (saved)="store.reload()"
     />
@@ -181,14 +196,17 @@ export class InvestmentsSection {
       ];
     return [];
   });
+  private readonly features = inject(Features);
+  /** The limits have a reminder of their own. */
+  protected readonly limits = computed(
+    () => this.features.on('tax') && this.url().startsWith('/investments/accounts'),
+  );
   protected readonly currencies = MONEY;
   /** Names of accounts whose kind nobody set yet; they count as regular ones. */
-  protected readonly unsure = computed(() =>
-    (this.store.p()?.accounts ?? [])
-      .filter((a) => !a.kindConfirmed && a.canChange)
-      .map((a) => a.name)
-      .join(', '),
-  );
+  protected readonly unsure = computed(() => {
+    const some = (this.store.p()?.accounts ?? []).filter((a) => !a.kindConfirmed && a.canChange);
+    return some.length ? { id: some[0]!.id, names: some.map((a) => a.name).join(', ') } : null;
+  });
   protected readonly today = day(new Date().toISOString());
 
   private readonly router = inject(Router);

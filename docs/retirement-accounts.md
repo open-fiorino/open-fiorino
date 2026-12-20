@@ -1,6 +1,6 @@
 # Retirement accounts: IKE, IKZE, PPK and OKI
 
-The `/limits` screen shows the dates of the year and the deposit limits of every person. A bar of this year's IKE and IKZE limits is also on Investments. Code: `apps/api/src/tax/relief.ts` (calculations), `relief-rules.ts` (limits with sources), `relief.service.ts`.
+The screen "Konta i limity" (`/investments/accounts`) has the brokerage accounts on top, where they are added, changed and removed in a window, and below them, with the taxes add-on on, the deposit limits of every person and the last day of deposits. Code: `apps/api/src/tax/relief.ts` (calculations), `relief-rules.ts` (limits with sources), `relief.service.ts`.
 
 ## Limits
 
@@ -22,7 +22,7 @@ Sources: pages of the Ministry of Family ([IKE](https://www.gov.pl/web/rodzina/i
 - Deposits of the year on the person's IKE and IKZE accounts count; an account in a foreign currency at the NBP rate of the day. Withdrawals do not free the limit.
 - "Correct deposits" saves the amount from the broker's statement for an account and a year; it replaces the counted one. "Count from operations" removes it.
 - The limit is personal: accounts of one person are added up. Shared IKE and IKZE accounts are left out.
-- A person without an IKE, IKZE or OKI sees that in one sentence with a way to add the account, after the accounts they have; no bar and no zeros.
+- The kinds a person does not have take one line together, which unfolds what they are and a way to add them; no bar and no zeros.
 - Above the limit: a red bar, a mark and a sentence with the surplus.
 
 ## IKZE: tax relief
@@ -43,6 +43,8 @@ Sources: pages of the Ministry of Family ([IKE](https://www.gov.pl/web/rodzina/i
 - If the act were withdrawn, set `OKI` in `relief-rules.ts` to `null` and it disappears from the screen.
 
 ## Dates of the year
+
+The last day of deposits and the start of OKI are with the limits, PIT-8C and the yearly return on Taxes (`about` in the API).
 
 - 31 December: the last day of IKE and IKZE deposits.
 - End of February: PIT-8C from the broker ([podatki.gov.pl](https://podatki.gov.pl/podatki-osobiste/pit/platnik)).

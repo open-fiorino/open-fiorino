@@ -97,6 +97,7 @@ export class RemoveDialog {
 /** Says what was removed from this list and brings it back. */
 @Component({
   selector: 'app-removed-notice',
+  host: { style: 'display: contents' },
   imports: [TranslocoPipe, Notice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

@@ -13,7 +13,7 @@ test('an old Polish address leads to the same screen, also after signing in', as
   await page.goto('/tax/pit-38?year=2024');
   await expect(page).toHaveURL(/\/tax\?year=2024$/);
   await page.goto('/tax?limits=2027');
-  await expect(page).toHaveURL(/\/limits\?limits=2027$/);
+  await expect(page).toHaveURL(/\/investments\/accounts\?limits=2027$/);
 
   await context.clearCookies();
   await page.goto('/kredyty');

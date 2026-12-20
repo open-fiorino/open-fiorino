@@ -56,7 +56,7 @@ test('words on the band are readable where they stand', async ({ page, browser }
   const found: string[] = [];
   for (const width of [360, 390, 768, 1280, 1920]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const url of ['/dashboard', '/transactions', '/limits', `/loans/${long}`, '/settings/account']) {
+    for (const url of ['/dashboard', '/transactions', '/household', `/loans/${long}`, '/settings/account']) {
       await page.goto(url);
       await page.waitForLoadState('networkidle');
       for (const f of await contrasts(browser, page, BAND, WORDS)) found.push(`${url} @${width}: ${f}`);

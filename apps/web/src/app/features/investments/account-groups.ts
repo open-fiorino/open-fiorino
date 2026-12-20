@@ -52,15 +52,15 @@ const GROUP_NAMES: Record<Wrapper, string> = {
                 }
               </span>
             </button>
-            @if (removable() && a.canChange) {
+            @if (editable() && a.canChange) {
               <button
                 uiButton="icon"
                 type="button"
-                [title]="'removal.removeAccount' | transloco"
-                [attr.aria-label]="'removal.removeNamed' | transloco: { name: a.name }"
-                (click)="remove.emit(a)"
+                [title]="'investments.changeAccount' | transloco"
+                [attr.aria-label]="'investments.changeNamed' | transloco: { name: a.name }"
+                (click)="edit.emit(a)"
               >
-                <ui-icon name="trash" />
+                <ui-icon name="edit" />
               </button>
             }
           </div>
@@ -150,9 +150,9 @@ export class AccountGroups {
   readonly selected = input<number | null>(null);
   readonly currency = input('PLN');
   readonly pick = output<number>();
-  /** Offers to remove the accounts the person may change. */
-  readonly removable = input(false);
-  readonly remove = output<Account>();
+  /** Offers to change the accounts the person may change. */
+  readonly editable = input(false);
+  readonly edit = output<Account>();
 
   protected readonly label = wrapperLabel;
   protected readonly groups = computed(() =>

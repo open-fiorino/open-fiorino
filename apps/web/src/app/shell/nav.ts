@@ -40,7 +40,7 @@ export const INVESTMENTS = [
   { path: '/investments/results', label: tr('shell.results') },
   { path: '/investments/income', label: tr('investments.income') },
   { path: '/investments/costs', label: tr('investments.costsWord') },
-  { path: '/investments/accounts', label: tr('shell.brokerAccounts') },
+  { path: '/investments/accounts', label: tr('shell.accountsAndLimits') },
 ];
 
 /** Accents of the pillars in `styles.css`. */
@@ -107,7 +107,6 @@ export const NAV: NavGroup[] = [
         feature: 'investing' as const,
         keep: PICKS,
       })),
-      { path: '/limits', label: tr('shell.limitsAndDates'), icon: 'bell', feature: 'tax' },
       { path: '/tax', label: tr('shell.taxes'), icon: 'receipt', feature: 'tax' },
     ],
   },

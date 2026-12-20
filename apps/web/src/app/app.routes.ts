@@ -43,11 +43,7 @@ export const routes: Routes = [
         loadChildren: () => import('./features/investments/investments.routes').then((m) => m.routes),
       },
       { path: 'operations', pathMatch: 'full', redirectTo: 'investments/operations' },
-      {
-        path: 'limits',
-        title: tr('shell.limitsAndDates'),
-        loadComponent: () => import('./features/tax/relief.page').then((m) => m.ReliefPage),
-      },
+      { path: 'limits', pathMatch: 'full', redirectTo: 'investments/accounts' },
       {
         path: 'tax',
         pathMatch: 'full',

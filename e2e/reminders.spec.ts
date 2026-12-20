@@ -116,7 +116,7 @@ const SCREENS: { path: string; kinds: Record<string, RegExp>; link?: [string, Re
   },
   { path: '/bills', kinds: { payment: /zbliża się stała płatność/ } },
   { path: '/loans', kinds: { loan: /zbliża się rata kredytu/, rate: /kończy się okres stałego/ } },
-  { path: '/limits', kinds: { ike: /kończy się czas na wpłaty/ } },
+  { path: '/investments/accounts', kinds: { ike: /kończy się czas na wpłaty/ } },
   { path: '/tax', kinds: { pit: /zeznania rocznego/ } },
 ];
 
@@ -215,7 +215,7 @@ test('a tax date goes to the calendar of the device as a file', async ({ page })
   await signUp(page);
   await page.request.patch('/api/layout/features', { data: { tax: true } });
   await at(page);
-  await page.goto('/limits');
+  await page.goto('/investments/accounts');
   const term = page.getByTestId('term').filter({ hasText: 'Ostatni dzień wpłat na IKE i IKZE' });
   const [file] = await Promise.all([
     page.waitForEvent('download'),
@@ -252,12 +252,12 @@ test('the bell in the menu says what waits, leads to it and is read after that',
   await expect(bell).toHaveText('1');
   await expect(bell).toHaveAttribute('title', /wpłaty na IKE/);
   // It stands on the entry it is about, not on the heading of the pillar.
-  const entry = page.getByRole('navigation').getByRole('link', { name: 'Limity i terminy' });
+  const entry = page.getByRole('navigation').getByRole('link', { name: 'Konta i limity' });
   const [at1, at2] = [(await bell.boundingBox())!, (await entry.boundingBox())!];
   expect(at1.y).toBeGreaterThanOrEqual(at2.y);
   expect(at1.y + at1.height).toBeLessThanOrEqual(at2.y + at2.height);
   await bell.click();
-  await expect(page).toHaveURL(/\/limits$/);
+  await expect(page).toHaveURL(/\/investments\/accounts$/);
   await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
   await page.goto('/dashboard');
   await expect(page.getByTestId('reminders')).toContainText('wpłaty na IKE');

@@ -106,5 +106,5 @@ export function currentAddress(path: readonly string[], query: Params): string {
 /** `/tax?limits=2027` was the address of the limits while they were under taxes. */
 export const oldLimitsAddress: CanActivateFn = (route) => {
   const { limits } = route.queryParams;
-  return limits ? inject(Router).createUrlTree(['/limits'], { queryParams: { limits } }) : true;
+  return limits ? inject(Router).createUrlTree(['/investments/accounts'], { queryParams: { limits } }) : true;
 };

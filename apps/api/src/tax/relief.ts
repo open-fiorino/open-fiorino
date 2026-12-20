@@ -95,6 +95,8 @@ export function ppkSplit(deposits: PpkDeposit[], year: number): { year: Split; t
 }
 
 export interface Term {
+  /** Shown with the deposit limits or with the taxes. */
+  about: 'limits' | 'taxes';
   date: string;
   text: string;
   /** Days from `today`; negative once it has passed. */
@@ -104,11 +106,12 @@ export interface Term {
 /** Tax dates of a year in order, counted from `today`. `oki`: the day OKI starts, when the act is in force. */
 export function terms(year: number, today: string, pitDeadline: string, oki: string | null = null): Term[] {
   const list: Omit<Term, 'days'>[] = [
-    { date: `${year}-12-31`, text: tr('tax.termDeposits', { year }) },
-    { date: monthEnd(year + 1, 2), text: tr('tax.termPit8c', { year }) },
-    { date: pitDeadline, text: tr('tax.termReturn', { year }) },
+    { about: 'limits', date: `${year}-12-31`, text: tr('tax.termDeposits', { year }) },
+    { about: 'taxes', date: monthEnd(year + 1, 2), text: tr('tax.termPit8c', { year }) },
+    { about: 'taxes', date: pitDeadline, text: tr('tax.termReturn', { year }) },
   ];
-  if (oki && oki.startsWith(String(year + 1))) list.push({ date: oki, text: tr('tax.termOki') });
+  if (oki && oki.startsWith(String(year + 1)))
+    list.push({ about: 'limits', date: oki, text: tr('tax.termOki') });
   return list
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((t) => ({ ...t, days: daysBetween(today, t.date) }));

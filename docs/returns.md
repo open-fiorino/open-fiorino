@@ -30,6 +30,15 @@ The calculations of Investments checked against literature. Code: `apps/web/src/
 - The product of daily rates `(value at the end of the day + withdrawals) ÷ (value of the day before + deposits)`, as in [Portfolio Performance](https://help.portfolio-performance.info/en/concepts/performance/time-weighted).
 - Checked on the example of that manual (25.58%) and of AnalystPrep (8.7% a year).
 
+### Falls from the peak (drawdown)
+
+`the line on a day ÷ its highest point so far − 1`, on the time-weighted line, so a deposit or a withdrawal is neither a rise nor a fall (`falls.ts`).
+
+- A fall starts on the last day of a top and ends on the first day the line is at least as high again. The depth is taken at the lowest close ([maximum drawdown](https://en.wikipedia.org/wiki/Drawdown_(economics))).
+- After a fall of `d` the way back is `1 ÷ (1 − d) − 1`: 25% after 20%.
+- After inflation the line is in the prices of the first day. Days without any money at work keep it still.
+- Accounts known only by value (PPK) are outside. Badges look for falls of 20% on the same kind of line (`drops`).
+
 ## Other calculations
 
 | What | Method | Source | Result |

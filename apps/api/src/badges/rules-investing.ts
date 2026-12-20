@@ -74,10 +74,11 @@ export function drops(line: { date: string; index: number }[]) {
   let peak = 0;
   let low: { from: string; back: string | null } | null = null;
   for (const p of line) {
-    if (p.index >= peak) {
+    // The same price again is the same height, though a long product of daily changes may miss it by a hair.
+    if (p.index >= peak * (1 - 1e-9)) {
       if (low) low.back = p.date;
       low = null;
-      peak = p.index;
+      peak = Math.max(peak, p.index);
     } else if (!low && p.index <= peak * (1 - LIMITS.drop)) {
       low = { from: p.date, back: null };
       out.push(low);

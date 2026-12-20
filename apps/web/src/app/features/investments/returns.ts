@@ -42,22 +42,35 @@ export function rangeResult(s: Series, from: number, to = s.dates.length): Range
 export const shareOf = (gain: number, capital: number) => (capital > 0.005 ? gain / capital : 0);
 
 /**
- * Time-weighted return of the stretch: daily returns linked, with purchases at the start of a day and money
- * from sales and dividends at its end. Payments do not move it, so it is the one to put beside the market.
+ * How many times the money at work grew on day `i`, with purchases at its start and money taken out at its end; null
+ * without any.
+ */
+function grew(s: Series, i: number): number | null {
+  const level = levelAt(s, i);
+  const before = i ? levelAt(s, i - 1) : level;
+  const boughtBefore = i ? s.bought[i - 1]! / before : 0;
+  const paidBefore = i ? paidIn(s, i - 1) : 0;
+  const bought = (s.bought[i]! / level - boughtBefore) * level;
+  const taken = bought - (paidIn(s, i) - paidBefore) * level;
+  const start = (i ? valueAt(s, i - 1) : 0) + bought;
+  return start > 0.005 ? (Math.max(0, valueAt(s, i) + taken) / start) * (before / level) : null;
+}
+
+/**
+ * Time-weighted return of the stretch: daily returns linked. Payments do not move it, so it is the one to put beside
+ * the market.
  */
 export function timeWeighted(s: Series, from: number, to = s.dates.length): number {
   let growth = 1;
-  for (let i = from === 0 ? 0 : from + 1; i < to; i++) {
-    const level = levelAt(s, i);
-    const boughtBefore = i ? s.bought[i - 1]! / levelAt(s, i - 1) : 0;
-    const paidBefore = i ? paidIn(s, i - 1) : 0;
-    const bought = (s.bought[i]! / level - boughtBefore) * level;
-    const taken = bought - (paidIn(s, i) - paidBefore) * level;
-    const start = (i ? valueAt(s, i - 1) : 0) + bought;
-    if (start > 0.005) growth *= Math.max(0, valueAt(s, i) + taken) / start;
-  }
-  const start = from === 0 ? 0 : from;
-  return growth / (levelAt(s, to - 1) / levelAt(s, start)) - 1;
+  for (let i = from === 0 ? 0 : from + 1; i < to; i++)
+    growth *= grew(s, i) ?? (i ? levelAt(s, i - 1) / levelAt(s, i) : 1);
+  return growth - 1;
+}
+
+/** The same day by day: what one zloty put in at the start is worth. A day without any money at work keeps it still. */
+export function growthLine(s: Series): number[] {
+  let growth = 1;
+  return s.dates.map((_, i) => (growth *= grew(s, i) ?? 1));
 }
 
 /**

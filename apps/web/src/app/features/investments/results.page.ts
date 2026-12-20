@@ -18,6 +18,7 @@ import {
   SortHead,
   Table,
 } from '../../ui';
+import { FallsCard } from './falls-card';
 import { AssetList, type AssetLine } from './asset-list';
 import { byMonth, byYear, type Holding, type Period, type Series } from './model';
 import { PeriodsList } from './periods-list';
@@ -37,6 +38,7 @@ const ROWS = 5;
     AssetList,
     BarChart,
     Card,
+    FallsCard,
     MoneyPipe,
     Notice,
     PeriodsList,
@@ -75,6 +77,8 @@ const ROWS = 5;
           [format]="signed"
         />
       </ui-card>
+
+      <app-falls-card [series]="s" />
 
       <div class="pair">
         @if (best().length) {

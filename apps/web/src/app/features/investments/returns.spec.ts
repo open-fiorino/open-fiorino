@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Series } from './model';
-import { marketResult, rangeResult, shareOf, timeWeighted } from './returns';
+import { falls } from './falls';
+import { growthLine, marketResult, rangeResult, shareOf, timeWeighted } from './returns';
 
 interface Day {
   value: number;
@@ -179,5 +180,50 @@ describe('the market with the same payments', () => {
   it('is missing while the fund has no price at the start', () => {
     expect(marketResult(series([{ value: 1, buy: 1 }]), 0)).toBeNull();
     expect(marketResult({ ...fund, market: null }, 0)).toBeNull();
+  });
+});
+
+describe('growth day by day', () => {
+  it('ends where the return of the whole stretch does, also after inflation', () => {
+    const s = series([
+      { value: 1000, buy: 1000 },
+      { value: 1300, buy: 200, level: 1.01 },
+      { value: 900, out: 300, level: 1.02 },
+      { value: 950, level: 1.02 },
+    ]);
+    expect(growthLine(s)).toHaveLength(4);
+    expect(growthLine(s).at(-1)! - 1).toBeCloseTo(timeWeighted(s, 0), 12);
+  });
+
+  it('a payment in or out during a fall does not change its depth or its days', () => {
+    const plain = series([{ value: 1000, buy: 1000 }, { value: 800 }, { value: 600 }, { value: 1000 }]);
+    const paid = series([
+      { value: 1000, buy: 1000 },
+      { value: 800 },
+      { value: 1350, buy: 1000 },
+      { value: 2250 },
+    ]);
+    const taken = series([
+      { value: 1000, buy: 1000 },
+      { value: 400, out: 400 },
+      { value: 300 },
+      { value: 500 },
+    ]);
+    const of = (s: Series) => falls(s.dates, growthLine(s));
+    const [fall] = of(plain);
+    expect(fall!.depth).toBeCloseTo(0.4, 12);
+    for (const s of [paid, taken]) {
+      expect(of(s)).toHaveLength(1);
+      expect(of(s)[0]!.depth).toBeCloseTo(0.4, 12);
+      expect({ ...of(s)[0], depth: 0 }).toEqual({ ...fall, depth: 0 });
+    }
+  });
+
+  it('prices going up alone are a fall after inflation', () => {
+    const s = series([
+      { value: 1000, buy: 1000, level: 1 },
+      { value: 1000, level: 1.25 },
+    ]);
+    expect(falls(s.dates, growthLine(s))[0]!.depth).toBeCloseTo(0.2, 12);
   });
 });

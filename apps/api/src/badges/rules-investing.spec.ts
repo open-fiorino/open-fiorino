@@ -217,6 +217,7 @@ describe('results of an investor', () => {
     expect(drops([1, 0.81, 1].map(p))).toEqual([]);
     expect(drops([1, 0.8, 0.7, 1].map(p))).toEqual([{ from: '2026-01-02', back: '2026-01-04' }]);
     expect(drops([1, 0.8, 0.9].map(p))).toEqual([{ from: '2026-01-02', back: null }]);
+    expect(drops([1, 0.8, 1 - 1e-13].map(p))).toEqual([{ from: '2026-01-02', back: '2026-01-03' }]);
   });
 
   it('rocketMonth: 30% in a month', () => {

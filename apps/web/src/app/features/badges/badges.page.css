@@ -63,6 +63,7 @@ li {
 .badges app-badge-sign {
   width: 96px;
 }
+/* The longest name fits a tile at every width; it breaks only with larger text. */
 .title {
   font-weight: 500;
   overflow-wrap: anywhere;
@@ -112,5 +113,18 @@ h3 {
   }
   .about {
     flex-basis: 0;
+  }
+  .badges {
+    column-gap: 4px;
+  }
+}
+@media (max-width: 380px) {
+  .badges .title {
+    font-size: var(--type-m);
+  }
+}
+@media (max-width: 340px) {
+  .badges .title {
+    font-size: var(--type-s);
   }
 }

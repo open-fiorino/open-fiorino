@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { headerAction, importBrokerFile, noSidewaysScroll, signUp, xtbFile } from './helpers';
+import { headerAction, importBrokerFile, joinHousehold, noSidewaysScroll, signUp, xtbFile } from './helpers';
 
 const XTB = xtbFile([
   ['Deposit', null, '2020-01-02T08:00:00', 5000, 'Blik'],
@@ -114,4 +114,43 @@ test('switched off pillars take their badges along', async ({ page }) => {
   await expect(tile(page, /Pierwsza inwestycja/)).toBeVisible();
   await expect(page.getByText('Bez długów')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Most/ })).toHaveCount(0);
+});
+
+test('names of badges are never broken inside a word, also on the narrowest phone', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/badges');
+  for (const width of [320, 360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const names = page.locator('.badges .title');
+    await expect(names.first()).toBeVisible();
+    const broken = await names.evaluateAll((all) =>
+      all.flatMap((e) => {
+        const text = e.firstChild as Text;
+        return [...text.data.matchAll(/\S+/g)].flatMap((word) => {
+          const r = document.createRange();
+          r.setStart(text, word.index);
+          r.setEnd(text, word.index + word[0].length);
+          // Up to the middle of the gap between two badges.
+          const room = e.closest('li')!.clientWidth + 8;
+          return r.getClientRects().length > 1 || r.getBoundingClientRect().width > room ? [word[0]] : [];
+        });
+      }),
+    );
+    expect(broken, `${width}`).toEqual([]);
+    await noSidewaysScroll(page);
+  }
+});
+
+test('a child sees the badge for a jar of their own, the adults do not', async ({ browser, page }) => {
+  await signUp(page);
+  const { householdId } = await (await page.request.get('/api/auth/me')).json();
+  const kid = await browser.newPage();
+  await signUp(kid);
+  await joinHousehold(kid, householdId, 'child');
+  await kid.goto('/badges');
+  await expect(tile(kid, /^Pierwsza skarbonka dziecka/)).toBeVisible();
+  await page.goto('/badges');
+  await expect(tile(page, /^Pierwszy krok/)).toBeVisible();
+  await expect(tile(page, /^Pierwsza skarbonka dziecka/)).toHaveCount(0);
+  await kid.close();
 });

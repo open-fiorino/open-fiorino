@@ -330,7 +330,7 @@ export function deductLosses(
 ): Loss[] {
   const typed = new Map(manual.map((m) => [m.year, m]));
   const first = year - rules.lossYears;
-  const pool: (Loss & { once: boolean })[] = [];
+  const pool: Loss[] = [];
   const counted = [...bySale.keys()].filter((y) => y < year);
   const start = Math.min(first, ...counted);
   for (let y = start; y <= year; y++) {
@@ -344,7 +344,6 @@ export function deductLosses(
       for (const l of open) {
         if (l.source === 'manual' || room <= 0) continue;
         const take = Math.min(limitOf(l, rules), l.left, room);
-        if (take > l.amount * rules.lossShare + 0.004) l.once = true;
         l.deducted = round2(l.deducted + take);
         l.left = round2(l.left - take);
         room -= take;
@@ -362,7 +361,6 @@ export function deductLosses(
         used: 0,
         source: 'manual',
         gap: null,
-        once: m.deducted > m.amount * rules.lossShare + 0.004,
       });
     } else if (!m && income !== null && income < 0) {
       pool.push({
@@ -374,17 +372,20 @@ export function deductLosses(
         used: 0,
         source: 'computed',
         gap: null,
-        once: false,
       });
     }
   }
   return pool
     .filter((l) => l.year >= first && l.year < year)
-    .map(({ once, ...l }) => ({ ...l, limit: round2(Math.min(l.left, limitOf({ ...l, once }, rules))) }));
+    .map((l) => ({ ...l, limit: round2(Math.min(l.left, limitOf(l, rules))) }));
 }
 
-const limitOf = (l: { amount: number; once: boolean }, rules: Pick<YearRules, 'lossShare' | 'lossOnce'>) =>
-  l.once ? l.amount * rules.lossShare : Math.max(l.amount * rules.lossShare, rules.lossOnce);
+/**
+ * The most of a loss one year may take: its half, or all of it at once up to the one-off sum. The one-off works once
+ * for a loss, which needs no mark: after it less than half is left, so half allows the rest anyway.
+ */
+const limitOf = (l: Pick<Loss, 'amount'>, rules: Pick<YearRules, 'lossShare' | 'lossOnce'>) =>
+  Math.max(l.amount * rules.lossShare, rules.lossOnce);
 
 export function dividends(
   ops: TaxOp[],

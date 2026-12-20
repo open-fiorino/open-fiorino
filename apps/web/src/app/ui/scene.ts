@@ -9,7 +9,7 @@ interface Paths {
 }
 
 /**
- * A picture drawn by hand, in the colour of the text: for empty places, answers and first steps. Decorative: the
+ * A picture drawn by hand, in the accent of its pillar, navy outside them: for empty places, answers and first steps. Decorative: the
  * words beside say the same. The drawings come in a file of their own, and their place is kept until then.
  */
 @Component({
@@ -39,6 +39,7 @@ interface Paths {
   styles: `
     :host {
       display: block;
+      color: var(--accent);
       max-width: 100%;
       aspect-ratio: 1;
     }

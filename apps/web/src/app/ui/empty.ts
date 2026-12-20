@@ -3,7 +3,7 @@ import { Scene, type SceneName } from './scene';
 
 /**
  * What to do when there is no data yet: a picture, a title, a sentence. Actions go inside. Large when the whole
- * screen is empty, in the accent of the place; `small` and grey for one card or section among others.
+ * screen is empty, `small` for one card or section among others.
  */
 @Component({
   selector: 'ui-empty',
@@ -27,9 +27,6 @@ import { Scene, type SceneName } from './scene';
       padding: 40px 16px;
       text-align: center;
     }
-    ui-scene {
-      color: var(--accent);
-    }
     p {
       max-width: 52ch;
       color: var(--text-2);
@@ -37,9 +34,6 @@ import { Scene, type SceneName } from './scene';
     :host(.small) {
       gap: 6px;
       padding: 16px;
-    }
-    :host(.small) ui-scene {
-      color: var(--context);
     }
     :host(.small) h2 {
       font-size: var(--type-base);

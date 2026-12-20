@@ -129,6 +129,6 @@ Every icon, picture and badge is drawn by hand, by the code in `ui/drawing`: lin
 
 ## Empty places
 
-- `ui-empty` has a picture, a short title, one sentence at most and an action. `<ui-empty>` is for a whole screen, in its accent; `<ui-empty small>` is grey, for one card among others, and must not outshine what is there.
+- `ui-empty` has a picture, a short title, one sentence at most and an action. `<ui-empty>` is for a whole screen, in its accent; `<ui-empty small>` is for one card among others. Both take the accent of the pillar of the screen or of the card, navy outside the pillars.
 - A screen whose data did not come shows `app-failure` (`core/failure.ts`): no connection, no access, no such thing or a fault, each with its picture. An unknown address leads to a screen that says so.
 - The month picker opens a year of months under its name; months without data are pale but may be picked.

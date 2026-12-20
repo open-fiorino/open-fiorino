@@ -181,9 +181,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
     .sources button[aria-pressed='true'] {
       border-color: var(--accent);
     }
-    .top ui-scene {
-      color: var(--accent);
-    }
     .top {
       display: flex;
       align-items: flex-start;

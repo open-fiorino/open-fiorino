@@ -189,29 +189,33 @@ test('every earlier version with data upgrades to the same schema as a new datab
   await migrate(fresh);
   const target = await schema(fresh);
 
-  const version = (k: number) => `${prefix}_v${k}_e2e`;
-  await admin(`DROP DATABASE IF EXISTS ${version(0)} WITH (FORCE)`);
-  await admin(`CREATE DATABASE ${version(0)}`);
-  await on(version(0), (c) =>
+  // One database grows version by version with rows in every table; a copy of each version is upgraded.
+  const old = `${prefix}_old_e2e`;
+  await admin(`DROP DATABASE IF EXISTS ${old} WITH (FORCE)`);
+  await admin(`CREATE DATABASE ${old}`);
+  await on(old, (c) =>
     c.query('CREATE TABLE migrations (name text PRIMARY KEY, applied_at timestamptz DEFAULT now())'),
   );
   let empty: string[] = [];
+  const upgrades: Promise<void>[] = [];
+  const check = async (k: number, db: string) => {
+    expect(await migrate(db), `upgrade from ${FILES[k - 1]}`).toEqual(FILES.slice(k));
+    expect(await schema(db), `schema after upgrade from ${FILES[k - 1]}`).toEqual(target);
+    await admin(`DROP DATABASE ${db} WITH (FORCE)`);
+  };
   for (let k = 1; k < FILES.length; k++) {
-    await admin(`DROP DATABASE IF EXISTS ${version(k)} WITH (FORCE)`);
-    await admin(`CREATE DATABASE ${version(k)} TEMPLATE ${version(k - 1)}`);
-    await on(version(k), async (c) => {
+    await on(old, async (c) => {
       await c.query(readFileSync(`${MIGRATIONS}/${FILES[k - 1]}`, 'utf8'));
       await c.query('INSERT INTO migrations (name) VALUES ($1)', [FILES[k - 1]]);
     });
-    empty = await fill(version(k));
-
-    const upgraded = `${prefix}_from${k}_e2e`;
-    await admin(`DROP DATABASE IF EXISTS ${upgraded} WITH (FORCE)`);
-    await admin(`CREATE DATABASE ${upgraded} TEMPLATE ${version(k)}`);
-    expect(await migrate(upgraded), `upgrade from ${FILES[k - 1]}`).toEqual(FILES.slice(k));
-    expect(await schema(upgraded), `schema after upgrade from ${FILES[k - 1]}`).toEqual(target);
-    await admin(`DROP DATABASE ${upgraded} WITH (FORCE)`);
-    if (k > 1) await admin(`DROP DATABASE ${version(k - 1)} WITH (FORCE)`);
+    empty = await fill(old);
+    const copy = `${prefix}_from${k}_e2e`;
+    await admin(`DROP DATABASE IF EXISTS ${copy} WITH (FORCE)`);
+    await admin(`CREATE DATABASE ${copy} TEMPLATE ${old}`);
+    // Upgrades of a few versions at a time; the next version is made meanwhile.
+    upgrades.push(check(k, copy));
+    if (upgrades.length >= 4) await Promise.all(upgrades.splice(0));
   }
+  await Promise.all(upgrades);
   expect(empty, 'tables the invented rows could not reach').toEqual([]);
 });

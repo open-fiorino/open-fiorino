@@ -18,8 +18,9 @@
     "e2e": "playwright test",
     "shots": "playwright test --config playwright.shots.config.ts",
     "check": "npm run check:fast && npm run db && npm run e2e",
-    "check:fast": "npm run lint && npm test && npm run build",
+    "check:fast": "npm run lint && npm run test -w @bilans/integrations && npm run coverage && npm run build",
     "coverage": "node scripts/coverage.mjs",
+    "coverage:all": "npm run db && node scripts/coverage-all.mjs",
     "mutate": "node scripts/mutate.mjs",
     "build:integrations": "npm run build -w @bilans/integrations"
   },

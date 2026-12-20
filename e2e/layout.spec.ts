@@ -326,7 +326,8 @@ test('the menu has the same entries on every screen, and views are switched on t
   );
   await page.goto('/dashboard');
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  await expect(nav.getByRole('link', { name: 'Domownicy' })).toBeVisible();
+  // The pillars come with the first answer about what the person uses.
+  await expect(nav.getByRole('link', { name: 'Kredyty' })).toBeVisible();
   const entries = () => nav.locator('.group').getByRole('link').allInnerTexts();
   const all = await entries();
   for (const [url, open] of [

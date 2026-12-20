@@ -107,6 +107,7 @@ The pictures on the welcome page come from `npm run build && npm run shots`, mad
 | [docs/chat.md](docs/chat.md) | Ask Bilans: turning it on, what leaves the server, limits |
 | [docs/mail-import.md](docs/mail-import.md) | statements from a mailbox, password vault |
 | [docs/access-tests.md](docs/access-tests.md) | how access is tested, route by route |
+| [docs/load-tests.md](docs/load-tests.md) | thousands of invented homes and how fast screens open on them |
 | [docs/decisions.md](docs/decisions.md) | decisions and what they rest on |
 
 Bilans shows data and advises nothing. It is not connected with any broker, Yahoo, GPW or NBP.

@@ -1,0 +1,239 @@
+{
+  "/dashboard": [
+    "auth/me",
+    "layout",
+    "household",
+    "reminders?day={day}",
+    "dashboard?day={day}",
+    "badges/news"
+  ],
+  "/budget": [
+    "auth/me",
+    "layout",
+    "household",
+    "bank/months",
+    "reminders?day={day}",
+    "budget?month={month}",
+    "bills"
+  ],
+  "/budget/spending": [
+    "auth/me",
+    "layout",
+    "household",
+    "bank/months",
+    "budget?month={month}",
+    "reminders?day={day}"
+  ],
+  "/transactions": [
+    "auth/me",
+    "layout",
+    "household",
+    "bank/categories",
+    "bank/personal?month={month}",
+    "bank/accounts",
+    "bank/tags",
+    "bank/transactions/totals",
+    "reminders?day={day}",
+    "bank/transactions?page=1&pageSize=50&sort=-date",
+    "bank/transactions/proposals"
+  ],
+  "/transactions/accounts": ["auth/me", "layout", "household", "bank/accounts", "reminders?day={day}"],
+  "/transactions/rules": [
+    "auth/me",
+    "layout",
+    "household",
+    "bank/categories",
+    "bank/rules",
+    "reminders?day={day}"
+  ],
+  "/envelopes": [
+    "auth/me",
+    "layout",
+    "household",
+    "bank/categories",
+    "envelopes?month={month}",
+    "bank/months",
+    "reminders?day={day}"
+  ],
+  "/investments": [
+    "auth/me",
+    "layout",
+    "household",
+    "reminders?day={day}",
+    "investments/portfolio?money=PLN",
+    "investments/operations?money=PLN&pageSize=5",
+    "investments/series?money=PLN"
+  ],
+  "/investments/assets": [
+    "auth/me",
+    "layout",
+    "household",
+    "reminders?day={day}",
+    "investments/portfolio?money=PLN",
+    "investments/mix?money=PLN"
+  ],
+  "/investments/assets?view=map": [
+    "auth/me",
+    "layout",
+    "household",
+    "reminders?day={day}",
+    "investments/portfolio?money=PLN",
+    "investments/mix?money=PLN"
+  ],
+  "/investments/operations": [
+    "auth/me",
+    "layout",
+    "household",
+    "investments/portfolio?money=PLN",
+    "reminders?day={day}",
+    "investments/operations?money=PLN&page=1&pageSize=25&sort=-time"
+  ],
+  "/investments/results": [
+    "auth/me",
+    "layout",
+    "household",
+    "reminders?day={day}",
+    "investments/portfolio?money=PLN",
+    "investments/series?money=PLN"
+  ],
+  "/investments/income": [
+    "auth/me",
+    "layout",
+    "household",
+    "reminders?day={day}",
+    "investments/portfolio?money=PLN",
+    "investments/income/year?money=PLN",
+    "investments/income?money=PLN&from={year}-01-01&to={year}-12-31&page=1&pageSize=10&sort=-time"
+  ],
+  "/investments/costs": [
+    "auth/me",
+    "layout",
+    "household",
+    "reminders?day={day}",
+    "investments/portfolio?money=PLN",
+    "investments/costs?money=PLN"
+  ],
+  "/investments/assets?view=mix": [
+    "auth/me",
+    "layout",
+    "household",
+    "investments/portfolio?money=PLN",
+    "reminders?day={day}",
+    "investments/mix?money=PLN"
+  ],
+  "/investments/results?view=sold": [
+    "auth/me",
+    "layout",
+    "household",
+    "reminders?day={day}",
+    "investments/portfolio?money=PLN",
+    "investments/sales?money=PLN",
+    "investments/series?money=PLN"
+  ],
+  "/investments/accounts": [
+    "auth/me",
+    "layout",
+    "household",
+    "reminders?day={day}",
+    "investments/portfolio?money=PLN",
+    "investments/brokers",
+    "tax/relief/{year}"
+  ],
+  "/tax": [
+    "auth/me",
+    "layout",
+    "household",
+    "tax/years",
+    "tax/relief/{year}",
+    "tax/pit38/{year}",
+    "reminders?day={day}"
+  ],
+  "/loans": ["auth/me", "layout", "household", "businesses/leases", "loans", "reminders?day={day}"],
+  "/loans/plan": ["auth/me", "layout", "household", "loans/payoff?extra=500", "reminders?day={day}"],
+  "/loans/new": ["auth/me", "layout", "household", "loans/choices", "reminders?day={day}"],
+  "/import": [
+    "auth/me",
+    "layout",
+    "household",
+    "imports/sources",
+    "imports?page=1&pageSize=20&sort=-createdAt",
+    "bank/accounts",
+    "reminders?day={day}"
+  ],
+  "/settings": ["auth/me", "layout", "household", "auth/tokens", "reminders?day={day}"],
+  "/settings/account": [
+    "auth/me",
+    "layout",
+    "household",
+    "auth/sessions",
+    "auth/tokens",
+    "reminders?day={day}"
+  ],
+  "/feedback": [
+    "auth/me",
+    "layout",
+    "household",
+    "feedback/summary",
+    "feedback?public=true&sort=-votes&page=1&pageSize=20",
+    "reminders?day={day}"
+  ],
+  "/reports": ["auth/me", "layout", "household", "reminders?day={day}", "reports/{year}?day={day}"],
+  "/reports?view=flow&range=12m": [
+    "auth/me",
+    "layout",
+    "household",
+    "reminders?day={day}",
+    "reports/{year}?day={day}"
+  ],
+  "/ask": ["auth/me", "layout", "household", "chat", "chat/threads?page=1&pageSize=8", "reminders?day={day}"],
+  "/bills": [
+    "auth/me",
+    "layout",
+    "household",
+    "bank/categories",
+    "bank/accounts",
+    "reminders?day={day}",
+    "bills"
+  ],
+  "/bills/regular": [
+    "auth/me",
+    "layout",
+    "household",
+    "bank/categories",
+    "bank/accounts",
+    "reminders?day={day}",
+    "bills"
+  ],
+  "/savings": ["auth/me", "layout", "household", "savings?day={day}", "reminders?day={day}"],
+  "/savings/50-30-20": [
+    "auth/me",
+    "layout",
+    "household",
+    "bank/months",
+    "savings/split?month={month}&day={day}",
+    "reminders?day={day}"
+  ],
+  "/savings/jars": [
+    "auth/me",
+    "layout",
+    "household",
+    "savings/jars?day={day}",
+    "savings?day={day}",
+    "reminders?day={day}"
+  ],
+  "/businesses": ["auth/me", "layout", "household", "businesses", "reminders?day={day}"],
+  "/household": [
+    "auth/me",
+    "layout",
+    "household",
+    "household/visibility",
+    "reminders?day={day}",
+    "bank/hide-rule",
+    "bank/categories",
+    "bank/hidden",
+    "bank/personal?month={month}"
+  ],
+  "/badges": ["auth/me", "layout", "household", "reminders?day={day}", "badges"],
+  "/badges?whose=home&seen=private": ["auth/me", "layout", "household", "badges", "reminders?day={day}"],
+  "/badges/profile": ["auth/me", "layout", "household", "profile/invites", "profile", "reminders?day={day}"]
+}

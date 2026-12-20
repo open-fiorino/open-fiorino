@@ -27,7 +27,6 @@ import {
   MonthPicker,
   noRateText,
   Notice,
-  PageHeader,
   plural,
   Stat,
   Stats,
@@ -51,10 +50,14 @@ import { thisMonth } from '../../core/today';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ScreenSettings } from '../settings/screen-settings';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 @Component({
   selector: 'app-envelopes-page',
   imports: [
+    Header,
+    HeaderAction,
     ScreenSettings,
     TranslocoPipe,
     Stats,
@@ -73,7 +76,6 @@ import { ScreenSettings } from '../settings/screen-settings';
     MonthPicker,
     NextMonth,
     Notice,
-    PageHeader,
     RouterLink,
     Stat,
   ],

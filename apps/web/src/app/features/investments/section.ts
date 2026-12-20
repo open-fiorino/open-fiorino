@@ -5,8 +5,7 @@ import { filter, map } from 'rxjs';
 import { errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { INVESTMENT_TABS } from '../../shell/nav';
-import { sectionTitle } from '../../shell/section-title';
-import { Button, Card, day, Empty, Icon, Notice, PageHeader, Segmented, Skeleton, Tabs } from '../../ui';
+import { Button, Card, day, Empty, Notice, Segmented, Skeleton } from '../../ui';
 import { AccountSelect } from './account-select';
 import { AddTradeDialog } from './add-trade-dialog';
 import { OperationPanel } from './operation-panel';
@@ -15,59 +14,60 @@ import { MONEY } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
-/** Frame of the section: its title, tabs and picked accounts, and the windows any of its screens may open. */
+/** Frame of the section: its title and picked accounts, and the windows any of its screens may open. */
 @Component({
   selector: 'app-investments-section',
   imports: [
+    Header,
+    HeaderAction,
     TranslocoPipe,
     AccountSelect,
     AddTradeDialog,
     Button,
     Card,
     Empty,
-    Icon,
     Notice,
     OperationPanel,
-    PageHeader,
     PriceSourceDialog,
     RouterLink,
     RouterOutlet,
     Segmented,
     Skeleton,
-    Tabs,
   ],
   providers: [InvestmentsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header [heading]="title()" [lead]="'investments.asOf' | transloco: { today: today }">
+      <app-header [heading]="title()" [lead]="'investments.asOf' | transloco: { today: today }">
         @if (canWrite()) {
-          <button uiButton="secondary" type="button" (click)="store.adding.set(true)">
-            <ui-icon name="plus" />{{ 'investments.addTransaction' | transloco }}
-          </button>
+          <button
+            appMore
+            icon="plus"
+            [label]="'investments.addTransaction' | transloco"
+            type="button"
+            (click)="store.adding.set(true)"
+          ></button>
         }
         @if (canImport()) {
-          <a uiButton routerLink="/import"
-            ><ui-icon name="import" />{{ 'investments.uploadFile' | transloco }}</a
-          >
+          <a appMain icon="import" [label]="'investments.uploadFile' | transloco" routerLink="/import"></a>
         }
-      </ui-page-header>
-
-      <ui-tabs [label]="'common.investments' | transloco" [tabs]="tabs" [query]="store.scope()" />
-      @if (store.p()?.totals) {
-        <div class="bar">
-          @if (store.accounts().length > 1) {
-            <app-account-select />
-          }
-          <ui-segmented
-            [label]="'investments.currency' | transloco"
-            [options]="currencies"
-            [value]="store.money()"
-            (valueChange)="store.pickMoney($event)"
-          />
-        </div>
-      }
+        @if (store.p()?.totals) {
+          <div class="bar">
+            @if (store.accounts().length > 1) {
+              <app-account-select />
+            }
+            <ui-segmented
+              [label]="'investments.currency' | transloco"
+              [options]="currencies"
+              [value]="store.money()"
+              (valueChange)="store.pickMoney($event)"
+            />
+          </div>
+        }
+      </app-header>
 
       @if (unsure()) {
         <ui-notice>
@@ -141,9 +141,6 @@ import { tr } from '../../core/i18n';
       justify-content: space-between;
       gap: 12px 24px;
     }
-    .bar ui-segmented:only-child {
-      margin-left: auto;
-    }
     @media (max-width: 760px) {
       .bar > * {
         flex: 1 1 100%;
@@ -156,8 +153,13 @@ export class InvestmentsSection {
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
-  protected readonly tabs = INVESTMENT_TABS;
-  protected readonly title = sectionTitle(tr('common.investments'), INVESTMENT_TABS);
+  /** The open share by its name, any other screen as the menu calls it. */
+  protected readonly title = computed(
+    () =>
+      this.store.share() ??
+      INVESTMENT_TABS.find((t) => this.url().split(/[?#]/)[0] === t.path)?.label ??
+      tr('common.investments'),
+  );
   protected readonly currencies = MONEY;
   /** Names of accounts whose kind nobody set yet; they count as regular ones. */
   protected readonly unsure = computed(() =>

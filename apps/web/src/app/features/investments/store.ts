@@ -42,6 +42,8 @@ export class InvestmentsStore {
   /** What sums are in; the server falls back to zloty while it has no rates. */
   readonly unit = computed(() => this.p()?.currency ?? 'PLN');
 
+  /** Name of the share whose page is open, for the header. */
+  readonly share = signal<string | null>(null);
   readonly adding = signal(false);
   /** Kind of a new account asked for by the address, e.g. from the limits: `?new=ike`. */
   readonly newKind = computed(

@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from '@angular/core';
 import { Api, errorText, getPage } from '../../core/api';
 import { Auth } from '../../core/auth';
-import { SortHead, Sort, Button, Card, DayPipe, Notice, PageHeader, Pagination, Table } from '../../ui';
+import { SortHead, Sort, Button, Card, DayPipe, Notice, Pagination, Table } from '../../ui';
 import { SourceImport } from './source-import';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Header } from '../../shell/header';
 
 interface Upload {
   id: number;
@@ -18,22 +19,11 @@ interface Upload {
 
 @Component({
   selector: 'app-import-page',
-  imports: [
-    TranslocoPipe,
-    Button,
-    Card,
-    DayPipe,
-    Notice,
-    PageHeader,
-    Pagination,
-    SortHead,
-    SourceImport,
-    Table,
-  ],
+  imports: [Header, TranslocoPipe, Button, Card, DayPipe, Notice, Pagination, SortHead, SourceImport, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header
+      <app-header
         [heading]="'import.heading' | transloco"
         [lead]="canImport() ? ('import.lead' | transloco) : ('import.uploadsLead' | transloco)"
       />

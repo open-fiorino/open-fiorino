@@ -51,7 +51,7 @@ test('an IKZE at ING Makler kept by hand and by an agent gets a chart and its gr
   await expect(dialog).toBeHidden();
 
   await expect(page.locator('ui-time-chart').first()).toBeVisible();
-  await page.locator('a[href="/investments/accounts"]').filter({ visible: true }).click();
+  await page.goto('/investments/accounts');
   const group = page.getByRole('region', { name: 'IKZE' });
   await expect(group.getByRole('button', { name: /^Emerytura/ })).toContainText('ING Makler');
   const series = await (await page.request.get(`/api/investments/series?type=ikze`)).json();

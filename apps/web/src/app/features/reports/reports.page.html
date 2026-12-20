@@ -1,35 +1,35 @@
 <div class="stack">
-  <ui-page-header [heading]="'reports.heading' | transloco" [lead]="lead()">
+  <app-header [heading]="'reports.heading' | transloco" [lead]="lead()">
+    @if (r() && canImport()) {
+      <a appMore icon="import" [label]="'reports.download' | transloco" [href]="csvUrl()" download></a>
+    }
     @if (r()) {
-      <div class="row no-print">
-        @if (canImport()) {
-          <a uiButton="secondary" [href]="csvUrl()" download
-            ><ui-icon name="import" />{{ 'reports.download' | transloco }}</a
-          >
-        }
-        <button uiButton="secondary" type="button" (click)="print()">
-          <ui-icon name="file" />{{ 'reports.print' | transloco }}
-        </button>
-      </div>
+      <button
+        appMore
+        icon="file"
+        [label]="'reports.print' | transloco"
+        type="button"
+        (click)="print()"
+      ></button>
     }
-  </ui-page-header>
 
-  <div class="controls no-print">
-    @if (yearOptions().length > 1) {
+    <div class="controls no-print">
+      @if (yearOptions().length > 1) {
+        <ui-segmented
+          [label]="'common.year' | transloco"
+          [options]="yearOptions()"
+          [value]="year()"
+          (valueChange)="pickYear($event)"
+        />
+      }
       <ui-segmented
-        [label]="'common.year' | transloco"
-        [options]="yearOptions()"
-        [value]="year()"
-        (valueChange)="pickYear($event)"
+        [label]="'reports.tab' | transloco"
+        [options]="tabs"
+        [value]="tab()"
+        (valueChange)="pickTab($event)"
       />
-    }
-    <ui-segmented
-      [label]="'reports.tab' | transloco"
-      [options]="tabs"
-      [value]="tab()"
-      (valueChange)="pickTab($event)"
-    />
-  </div>
+    </div>
+  </app-header>
 
   @if (data.error(); as e) {
     <ui-notice kind="error">{{ errorText(e) }}</ui-notice>

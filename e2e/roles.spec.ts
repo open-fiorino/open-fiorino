@@ -54,6 +54,9 @@ async function settle(page: Page, url: string) {
   await page.goto(url);
   await page.waitForLoadState('networkidle');
   await expect(page.locator('ui-skeleton')).toHaveCount(0);
+  // Actions in the menu of the header count too.
+  const more = page.getByRole('button', { name: 'Więcej działań' });
+  if (await more.isVisible()) await more.click();
 }
 
 test('a person who only looks finds no action that writes and no download on any screen', async ({

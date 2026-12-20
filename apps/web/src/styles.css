@@ -73,7 +73,7 @@
   --type-hero: clamp(2.75rem, 6.4vw, 5rem);
   --tight: -0.02em;
   --tight-display: -0.045em;
-  /* Neon at night, for light text: the welcome page and signing in, nowhere else. The colours of the three
+  /* Neon at night, for light text: the welcome page, signing in and the header of a screen. The colours of the three
      pillars run into each other: the stops are a curve in OKLab and the light eases out, so no edge shows.
      `--neon-band` is for low, wide places, where a light from the corner would look like a stain. */
   --neon-band: linear-gradient(
@@ -106,6 +106,16 @@
       rgb(0 200 245 / 0) 100%
     ),
     var(--neon-band);
+  /* The header of every screen: the band with a faint light in its corner, so white text stays readable on it. */
+  --neon-header:
+    radial-gradient(60% 120% at 0% 130%, rgb(0 200 245 / 0.5) 0%, rgb(0 200 245 / 0.2) 50%, transparent 100%),
+    var(--neon-band);
+  /* How far to the right white text may go on that band. */
+  --neon-text: 74cqi;
+  /* Glass on the neon: dark enough for white text on the pink end. */
+  --glass: rgb(16 14 54 / 0.42);
+  --glass-hover: rgb(16 14 54 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.34);
   --on-neon: #fff;
   --on-neon-2: #e6def5;
 }
@@ -141,6 +151,10 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
+}
+/* The views of a screen stay at the top; what gets the focus stops below them. */
+html:has(header.views) {
+  scroll-padding-top: 76px;
 }
 body {
   margin: 0;
@@ -288,6 +302,12 @@ ui-bar-chart.empty + ui-legend {
   }
   h1 {
     font-size: var(--type-2xl);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--night);
+    --glass-hover: var(--household);
   }
 }
 @media (prefers-reduced-motion: reduce) {

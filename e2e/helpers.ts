@@ -198,7 +198,21 @@ export async function apiToken(request: APIRequestContext, scope: 'read' | 'writ
 
 /** Opens one of the views of a loan. */
 export const loanView = (page: Page, name: 'Przegląd' | 'Harmonogram' | 'Nadpłaty' | 'Umowa') =>
-  page.getByRole('group', { name: 'Widok' }).getByRole('button', { name, exact: true }).click();
+  viewLink(page, name).click();
+
+/** One of the views in the header of a screen. */
+export const viewLink = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: /^Widoki: / }).getByRole('link', { name, exact: true });
+
+/** An action from the header of a screen: on its own there, or in the menu of more actions. */
+export async function headerAction(page: Page, name: string) {
+  const header = page.locator('app-header header');
+  await expect(header.locator('[appMain], [appMore]').first()).toBeAttached();
+  const action = header.locator('[appMain], [appMore]').filter({ hasText: name });
+  await expect(action).toBeAttached();
+  if (!(await action.isVisible())) await header.getByRole('button', { name: 'Więcej działań' }).click();
+  return action;
+}
 
 /** Drops a brokerage file on the Import screen and saves it as an account of the given kind. */
 export async function importBrokerFile(

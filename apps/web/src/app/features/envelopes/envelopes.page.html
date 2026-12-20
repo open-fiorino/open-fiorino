@@ -1,17 +1,30 @@
 <div class="stack">
-  <ui-page-header [heading]="'envelopes.heading' | transloco" [lead]="'envelopes.lead' | transloco">
+  <app-header [heading]="'envelopes.heading' | transloco" [lead]="'envelopes.lead' | transloco">
     <ui-month-picker [known]="months.value() ?? null" [value]="month()" (valueChange)="setMonth($event)" />
-    <app-screen-settings
-      [screen]="'envelopes.heading' | transloco"
-      [reminders]="['envelope']"
-      [links]="['methods']"
-    />
     @if (canWrite()) {
-      <button uiButton type="button" (click)="add()">
-        <ui-icon name="plus" />{{ 'envelopes.new' | transloco }}
-      </button>
+      <button
+        appMain
+        icon="plus"
+        [label]="'envelopes.new' | transloco"
+        type="button"
+        (click)="add()"
+      ></button>
     }
-  </ui-page-header>
+    <button
+      appMore
+      icon="gear"
+      [label]="'common.settings' | transloco"
+      type="button"
+      aria-haspopup="dialog"
+      (click)="settings.open.set(true)"
+    ></button>
+  </app-header>
+  <app-screen-settings
+    #settings
+    [screen]="'envelopes.heading' | transloco"
+    [reminders]="['envelope']"
+    [links]="['methods']"
+  />
 
   @if (message()) {
     <ui-notice

@@ -1,8 +1,16 @@
 <div class="stack">
-  <ui-page-header heading="50/30/20" [lead]="'savings.splitPageLead' | transloco">
+  <app-header heading="50/30/20" [lead]="'savings.splitPageLead' | transloco">
     <ui-month-picker [known]="months.value() ?? null" [value]="month()" (valueChange)="setMonth($event)" />
-    <app-screen-settings screen="50/30/20" [links]="['methods']" />
-  </ui-page-header>
+    <button
+      appMore
+      icon="gear"
+      [label]="'common.settings' | transloco"
+      type="button"
+      aria-haspopup="dialog"
+      (click)="settings.open.set(true)"
+    ></button>
+  </app-header>
+  <app-screen-settings #settings screen="50/30/20" [links]="['methods']" />
 
   @if (view.error(); as e) {
     <ui-notice kind="error">{{ errorText(e) }}</ui-notice>

@@ -11,7 +11,6 @@ import {
   Icon,
   Notice,
   type Option,
-  PageHeader,
   Pagination,
   Pill,
   Segmented,
@@ -24,6 +23,7 @@ import { ago, type Item, KIND_FILTER, KINDS, STATUSES, type Summary, voteLabel }
 import { debounce } from '../../core/debounce';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Header } from '../../shell/header';
 
 type Tab = 'public' | 'mine' | 'private';
 const EMPTY = { tab: 'public', kind: '', status: '', sort: 'votes' };
@@ -36,6 +36,7 @@ const TAB_QUERY: Record<Tab, Record<string, string>> = {
 @Component({
   selector: 'app-feedback-page',
   imports: [
+    Header,
     TranslocoPipe,
     AnswerDialog,
     Button,
@@ -47,7 +48,6 @@ const TAB_QUERY: Record<Tab, Record<string, string>> = {
     FormsModule,
     Icon,
     Notice,
-    PageHeader,
     Pagination,
     Pill,
     Segmented,

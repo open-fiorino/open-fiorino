@@ -12,7 +12,6 @@ import {
   DayPipe,
   Details,
   Empty,
-  Icon,
   Legend,
   type LegendItem,
   longMonth,
@@ -20,7 +19,6 @@ import {
   MoneyPipe,
   Notice,
   type Option,
-  PageHeader,
   percent,
   PercentPipe,
   Pill,
@@ -50,10 +48,14 @@ import {
 import { enabled, ratioName } from '../savings/model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 @Component({
   selector: 'app-reports-page',
   imports: [
+    Header,
+    HeaderAction,
     SortHead,
     TranslocoPipe,
     Stats,
@@ -64,11 +66,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
     DayPipe,
     Details,
     Empty,
-    Icon,
     Legend,
     MoneyPipe,
     Notice,
-    PageHeader,
     PercentPipe,
     Pill,
     RouterLink,

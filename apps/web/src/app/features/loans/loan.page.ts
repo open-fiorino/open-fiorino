@@ -23,13 +23,11 @@ import {
   MoneyPipe,
   month,
   Notice,
-  PageHeader,
   percent,
   Pill,
   plural,
   quantity,
   QuantityPipe,
-  Segmented,
   Skeleton,
   Stat,
   SortHead,
@@ -58,6 +56,8 @@ import { ScheduleTable } from './schedule-table';
 import { RemoveDialog } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 type LoanView = '' | 'schedule' | 'overpayments' | 'terms';
 const VIEWS: { value: LoanView; label: string }[] = [
@@ -70,6 +70,8 @@ const VIEWS: { value: LoanView; label: string }[] = [
 @Component({
   selector: 'app-loan-page',
   imports: [
+    Header,
+    HeaderAction,
     SortHead,
     TranslocoPipe,
     Stats,
@@ -90,13 +92,11 @@ const VIEWS: { value: LoanView; label: string }[] = [
     MoneyPipe,
     Notice,
     OverpaymentCalculator,
-    PageHeader,
     Pill,
     QuantityPipe,
     RemoveDialog,
     RouterLink,
     ScheduleTable,
-    Segmented,
     Skeleton,
     Stat,
     Table,
@@ -106,9 +106,38 @@ const VIEWS: { value: LoanView; label: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <a uiButton="link" routerLink="/loans" class="back"
-        ><ui-icon name="left" />{{ 'loans.heading' | transloco }}</a
+      <app-header
+        [heading]="d()?.loan?.name ?? ('common.loan' | transloco)"
+        [lead]="lead()"
+        [views]="views()"
       >
+        @if (d()?.loan?.canChange) {
+          <a
+            appMore
+            icon="edit"
+            [label]="'loans.edit' | transloco"
+            [routerLink]="['/loans', id(), 'edit']"
+          ></a>
+        }
+        @if (d()?.loan?.canChange) {
+          <button
+            appMain
+            icon="plus"
+            [label]="'loans.addEvent' | transloco"
+            type="button"
+            (click)="adding.set(true)"
+          ></button>
+        }
+        @if (d()?.loan?.canChange) {
+          <button
+            appMore
+            icon="trash"
+            [label]="'loans.removeLoan' | transloco"
+            type="button"
+            (click)="removing.set(true)"
+          ></button>
+        }
+      </app-header>
       @if (data.error(); as e) {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
       }
@@ -116,32 +145,6 @@ const VIEWS: { value: LoanView; label: string }[] = [
         <ui-notice kind="error">{{ error() }}</ui-notice>
       }
       @if (d(); as d) {
-        <ui-page-header [heading]="d.loan.name" [lead]="lead()">
-          @if (d.loan.canChange) {
-            <a uiButton="secondary" [routerLink]="['/loans', d.loan.id, 'edit']">{{
-              'loans.edit' | transloco
-            }}</a>
-            <button uiButton type="button" (click)="adding.set(true)">
-              <ui-icon name="plus" />{{ 'loans.addEvent' | transloco }}
-            </button>
-            <button
-              uiButton="icon"
-              type="button"
-              [title]="'loans.removeLoan' | transloco"
-              [attr.aria-label]="'loans.removeLoan' | transloco"
-              (click)="removing.set(true)"
-            >
-              <ui-icon name="trash" />
-            </button>
-          }
-        </ui-page-header>
-        <ui-segmented
-          [label]="'common.view' | transloco"
-          [options]="views"
-          [value]="view()"
-          (valueChange)="state.set({ view: $event })"
-        />
-
         @switch (view()) {
           @case ('') {
             <ui-card [heading]="title()" [lead]="subtitle()">
@@ -571,9 +574,6 @@ const VIEWS: { value: LoanView; label: string }[] = [
     </div>
   `,
   styles: `
-    .back {
-      align-self: flex-start;
-    }
     .paid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -673,8 +673,10 @@ export class LoanPage {
   protected readonly router = inject(Router);
   readonly id = input.required<string>();
 
-  protected readonly views = VIEWS;
-  protected readonly state = urlState<{ view: LoanView }>({ view: '' }, { push: ['view'] });
+  protected readonly views = computed(() =>
+    VIEWS.map((v) => ({ path: `/loans/${this.id()}`, label: v.label, query: { view: v.value || null } })),
+  );
+  protected readonly state = urlState<{ view: LoanView }>({ view: '' });
   protected readonly view = computed(() => VIEWS.find((v) => v.value === this.state().view)?.value ?? '');
   protected readonly errorText = errorText;
   protected readonly day = day;

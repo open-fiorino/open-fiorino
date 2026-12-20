@@ -1,11 +1,5 @@
 <div class="stack">
-  <ui-page-header [heading]="'chat.heading' | transloco" [lead]="'chat.lead' | transloco" />
-  <ui-segmented
-    [label]="'chat.whereToTalk' | transloco"
-    [options]="views"
-    [value]="view()"
-    (valueChange)="setView($event)"
-  />
+  <app-header [heading]="'chat.heading' | transloco" [lead]="'chat.lead' | transloco" [views]="views" />
 
   @if (view() === 'chat') {
     @if (status.value(); as s) {

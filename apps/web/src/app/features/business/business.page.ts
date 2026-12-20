@@ -20,7 +20,6 @@ import {
   MoneyPipe,
   Notice,
   type Option,
-  PageHeader,
   shortMonth,
   Skeleton,
   Stat,
@@ -50,10 +49,12 @@ import {
 } from './model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Header } from '../../shell/header';
 
 @Component({
   selector: 'app-business-page',
   imports: [
+    Header,
     SortHead,
     TranslocoPipe,
     Facts,
@@ -72,7 +73,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Legend,
     MoneyPipe,
     Notice,
-    PageHeader,
     RouterLink,
     Skeleton,
     Stat,

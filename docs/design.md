@@ -31,10 +31,24 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 Only in these places:
 
 - `--neon`: the scene on the welcome page and the side of the sign-in screen. `--neon-band` is the version for low, wide places: the end of the welcome page and the strip above the sign-in form on a phone.
+- `app-header`, the band at the top of every screen (`--neon-header`). White words stay on its left, dark part (`--neon-text`); on its pink end stand only glass buttons.
 - `ui-avatar`: the person's colour with a neon corner.
 - The fill under the line of `ui-time-chart`.
 
 Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
+
+## The header of a screen
+
+Every signed-in screen starts with one `app-header` (`shell/header.ts`), and nothing else has the title.
+
+- The band holds the levels above the screen, the title and one main action. No amounts there: they belong to the first card, with their label.
+- The levels come from the menu by themselves (`shell/path.ts`). The title is not repeated in them.
+- `appMain` is the one main action, on a phone only its icon. Every other action is `appMore`: a single one is an icon, more of them share one menu.
+- `[views]` are two to four pictures of the same thing, each with an address of its own. They always stand below the title and stay at the top while the page scrolls.
+- Pickers of a month, year, account or currency go inside `<app-header>` and stand in a row under the band.
+- A title takes at most two lines.
+
+Controls on the band are glass: `--glass`, `--glass-edge` and a blur. The open view is solid white, so it is found at a glance. With less transparency set in the system the glass is solid.
 
 ## Numbers in tables
 
@@ -54,8 +68,8 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 
 | Need | Piece |
 |---|---|
-| Subpages of one section | the menu (`tabs` in `shell/nav.ts`); on a phone `ui-tabs` |
-| Switching what a screen shows | `ui-segmented` |
+| Views of one screen, each with an address | `[views]` of `app-header` |
+| Switching what a card shows, or a year and a currency | `ui-segmented` |
 | A few numbers side by side | `ui-stats` with `ui-stat` |
 | Name and value, one under another | `<dl uiFacts>` |
 | A list whose rows open something | `<ui-table class="compact clickable">` with `class="open"` in the first cell |
@@ -65,7 +79,7 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 | Shares and changes of many positions at once | `ui-treemap` |
 | Where money came from and went | `ui-sankey` |
 | An explanation | `ui-details` at the bottom of a card |
-| Something set once in a while | `app-screen-settings` in the heading: reminders and links to larger settings, never a form |
+| Something set once in a while | `app-screen-settings`, opened by an `appMore` action: reminders and links to larger settings, never a form |
 
 ## Tables and marks of trades
 

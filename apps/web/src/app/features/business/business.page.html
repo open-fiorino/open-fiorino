@@ -1,5 +1,5 @@
 <div class="stack">
-  <ui-page-header [heading]="'business.heading' | transloco" [lead]="'business.lead' | transloco" />
+  <app-header [heading]="'business.heading' | transloco" [lead]="'business.lead' | transloco" />
 
   @if (message()) {
     <ui-notice kind="success">{{ message() }}</ui-notice>

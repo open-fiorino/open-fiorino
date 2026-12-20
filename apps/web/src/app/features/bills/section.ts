@@ -3,19 +3,21 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { errorText, get } from '../../core/api';
 import { BILL_TABS } from '../../shell/nav';
-import { sectionTitle } from '../../shell/section-title';
-import { Button, Card, Empty, Icon, Notice, PageHeader, Skeleton, Tabs } from '../../ui';
+import { Button, Card, Empty, Notice, Skeleton } from '../../ui';
 import { BillDialog } from './bill-dialog';
 import { BillForm } from './bill-form';
 import { BillsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { tr } from '../../core/i18n';
 import { ScreenSettings } from '../settings/screen-settings';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 /** Frame of the bills: title, tabs, the message after a change and the windows any screen may open. */
 @Component({
   selector: 'app-bills-section',
   imports: [
+    Header,
+    HeaderAction,
     ScreenSettings,
     TranslocoPipe,
     BillDialog,
@@ -23,27 +25,35 @@ import { ScreenSettings } from '../settings/screen-settings';
     Button,
     Card,
     Empty,
-    Icon,
     Notice,
-    PageHeader,
     RouterLink,
     RouterOutlet,
     Skeleton,
-    Tabs,
   ],
   providers: [BillsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header [heading]="title()" [lead]="'bills.lead' | transloco">
-        <app-screen-settings [screen]="'bills.heading' | transloco" [reminders]="['payment']" />
+      <app-header [heading]="'bills.heading' | transloco" [lead]="'bills.lead' | transloco" [views]="views">
         @if (store.canWrite()) {
-          <button uiButton type="button" (click)="store.adding.set(true)">
-            <ui-icon name="plus" />{{ 'bills.addBill' | transloco }}
-          </button>
+          <button
+            appMain
+            icon="plus"
+            [label]="'bills.addBill' | transloco"
+            type="button"
+            (click)="store.adding.set(true)"
+          ></button>
         }
-      </ui-page-header>
-      <ui-tabs [label]="'bills.bills' | transloco" [tabs]="tabs" />
+        <button
+          appMore
+          icon="gear"
+          [label]="'common.settings' | transloco"
+          type="button"
+          aria-haspopup="dialog"
+          (click)="settings.open.set(true)"
+        ></button>
+      </app-header>
+      <app-screen-settings #settings [screen]="'bills.heading' | transloco" [reminders]="['payment']" />
 
       @if (store.message()) {
         <ui-notice kind="success">{{ store.message() }}</ui-notice>
@@ -104,8 +114,7 @@ export class BillsSection {
   protected readonly store = inject(BillsStore);
   protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
-  protected readonly tabs = BILL_TABS;
-  protected readonly title = sectionTitle(tr('bills.heading'), BILL_TABS);
+  protected readonly views = BILL_TABS;
   private readonly accounts = get<{ id: number; name: string; level: string }[]>(() => ({
     url: 'bank/accounts',
   }));

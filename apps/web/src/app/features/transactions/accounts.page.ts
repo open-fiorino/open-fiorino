@@ -3,17 +3,21 @@ import { RouterLink } from '@angular/router';
 import { errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { TRANSACTION_TABS } from '../../shell/nav';
-import { Button, Card, Empty, Notice, PageHeader, Skeleton, Tabs } from '../../ui';
+import { Button, Card, Empty, Notice, Skeleton } from '../../ui';
 import { RemovedNotice } from '../removal/removal';
 import { BankAccounts } from './bank-accounts';
 import type { BankAccount } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 import { ScreenSettings } from '../settings/screen-settings';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 @Component({
   selector: 'app-bank-accounts-page',
   imports: [
+    Header,
+    HeaderAction,
     ScreenSettings,
     TranslocoPipe,
     BankAccounts,
@@ -21,26 +25,33 @@ import { ScreenSettings } from '../settings/screen-settings';
     Card,
     Empty,
     Notice,
-    PageHeader,
     RemovedNotice,
     RouterLink,
     Skeleton,
-    Tabs,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ui-page-header
-      [heading]="'common.accounts' | transloco"
+    <app-header
+      [heading]="'transactions.heading' | transloco"
       [lead]="'transactions.accountsLead' | transloco"
+      [views]="views"
     >
-      <app-screen-settings
-        [screen]="'transactions.heading' | transloco"
-        [reminders]="['statement']"
-        [links]="['rules']"
-      />
-    </ui-page-header>
-    <ui-tabs [label]="'transactions.heading' | transloco" [tabs]="tabs" />
+      <button
+        appMore
+        icon="gear"
+        [label]="'common.settings' | transloco"
+        type="button"
+        aria-haspopup="dialog"
+        (click)="settings.open.set(true)"
+      ></button>
+    </app-header>
+    <app-screen-settings
+      #settings
+      [screen]="'transactions.heading' | transloco"
+      [reminders]="['statement']"
+      [links]="['rules']"
+    />
     <app-removed-notice kind="bank" (restored)="list.reload()" />
     @if (message()) {
       <ui-notice kind="success">{{ message() }}</ui-notice>
@@ -74,7 +85,7 @@ import { ScreenSettings } from '../settings/screen-settings';
 export class BankAccountsPage {
   protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
-  protected readonly tabs = TRANSACTION_TABS;
+  protected readonly views = TRANSACTION_TABS;
   protected readonly message = signal('');
   protected readonly list = get<BankAccount[]>(() => ({ url: 'bank/accounts' }));
   protected readonly accounts = latest(this.list);

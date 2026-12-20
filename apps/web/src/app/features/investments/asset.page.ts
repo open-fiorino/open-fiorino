@@ -2,19 +2,18 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  effect,
   inject,
   input,
   linkedSignal,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { errorText, get, getPage, latest } from '../../core/api';
 import {
   Sort,
-  Button,
   Card,
   DayPipe,
-  Icon,
   Legend,
   money,
   MoneyPipe,
@@ -55,10 +54,8 @@ import { tr } from '../../core/i18n';
   imports: [
     SortHead,
     TranslocoPipe,
-    Button,
     Card,
     DayPipe,
-    Icon,
     Legend,
     MoneyPipe,
     Notice,
@@ -68,7 +65,6 @@ import { tr } from '../../core/i18n';
     Pill,
     QuantityPipe,
     ResultChart,
-    RouterLink,
     Segmented,
     Skeleton,
     Stat,
@@ -79,9 +75,6 @@ import { tr } from '../../core/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <a uiButton="link" routerLink="/investments/assets" [queryParams]="store.scope()" class="back"
-      ><ui-icon name="left" />{{ 'investments.assets' | transloco }}</a
-    >
     @if (data.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     }
@@ -89,7 +82,6 @@ import { tr } from '../../core/i18n';
       <ui-card>
         <div class="top">
           <div>
-            <h2>{{ d.name }}</h2>
             <p class="meta">{{ d.symbol }}{{ h()?.bond ? ', ' + h()!.bond!.label : '' }}</p>
           </div>
           @if (h(); as h) {
@@ -275,9 +267,6 @@ import { tr } from '../../core/i18n';
     }
   `,
   styles: `
-    .back {
-      align-self: flex-start;
-    }
     .top {
       display: flex;
       flex-wrap: wrap;
@@ -408,4 +397,9 @@ export class AssetPage {
     };
   });
   protected readonly operations = latest(this.list);
+
+  constructor() {
+    effect(() => this.store.share.set(this.d()?.name ?? null));
+    inject(DestroyRef).onDestroy(() => this.store.share.set(null));
+  }
 }

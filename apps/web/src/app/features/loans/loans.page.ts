@@ -12,13 +12,11 @@ import {
   MoneyPipe,
   month,
   Notice,
-  PageHeader,
   PercentPipe,
   Pill,
   Skeleton,
   Stat,
   Stats,
-  Tabs,
 } from '../../ui';
 import { LOAN_TABS } from '../../shell/nav';
 import { type Lease, leaseLeft } from '../business/model';
@@ -27,6 +25,8 @@ import { RemovedNotice, RemoveDialog } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 import { ScreenSettings } from '../settings/screen-settings';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 /** A business's lease as the loans list shows it, beside the household's loans. */
 interface BusinessLease extends Lease {
@@ -38,6 +38,8 @@ interface BusinessLease extends Lease {
 @Component({
   selector: 'app-loans-page',
   imports: [
+    Header,
+    HeaderAction,
     ScreenSettings,
     TranslocoPipe,
     Stats,
@@ -47,7 +49,6 @@ interface BusinessLease extends Lease {
     Icon,
     MoneyPipe,
     Notice,
-    PageHeader,
     PercentPipe,
     Pill,
     RemovedNotice,
@@ -55,23 +56,28 @@ interface BusinessLease extends Lease {
     RouterLink,
     Skeleton,
     Stat,
-    Tabs,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header
+      <app-header
         [heading]="'loans.heading' | transloco"
         [lead]="'loans.asOf' | transloco: { today: today }"
+        [views]="loans.value()?.length ? views : []"
       >
-        <app-screen-settings [screen]="'loans.heading' | transloco" [reminders]="['loan', 'rate']" />
         @if (canWrite()) {
-          <a uiButton routerLink="/loans/new"><ui-icon name="plus" />{{ 'common.addLoan' | transloco }}</a>
+          <a appMain icon="plus" [label]="'common.addLoan' | transloco" routerLink="/loans/new"></a>
         }
-      </ui-page-header>
-      @if (loans.value()?.length) {
-        <ui-tabs [label]="'loans.heading' | transloco" [tabs]="tabs" />
-      }
+        <button
+          appMore
+          icon="gear"
+          [label]="'common.settings' | transloco"
+          type="button"
+          aria-haspopup="dialog"
+          (click)="settings.open.set(true)"
+        ></button>
+      </app-header>
+      <app-screen-settings #settings [screen]="'loans.heading' | transloco" [reminders]="['loan', 'rate']" />
 
       <app-removed-notice kind="loan" (restored)="loans.reload()" />
       @if (loans.error(); as e) {
@@ -209,7 +215,7 @@ export class LoansPage {
   protected readonly errorText = errorText;
   protected readonly picked = signal<LoanSummary | null>(null);
   protected readonly removing = signal(false);
-  protected readonly tabs = LOAN_TABS;
+  protected readonly views = LOAN_TABS;
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly today = day(new Date().toISOString());
   protected readonly loans = get<LoanSummary[]>(() => ({ url: 'loans' }));

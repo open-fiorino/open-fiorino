@@ -11,11 +11,9 @@ import {
   DayPipe,
   Details,
   Empty,
-  Icon,
   MoneyPipe,
   Notice,
   type Option,
-  PageHeader,
   plural,
   Segmented,
   Skeleton,
@@ -31,11 +29,15 @@ import { SalesTable } from './sales-table';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ScreenSettings } from '../settings/screen-settings';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 /** PIT-38 of a chosen year: the tax, the fields of the form and every sale behind them. */
 @Component({
   selector: 'app-tax-page',
   imports: [
+    Header,
+    HeaderAction,
     ScreenSettings,
     SortHead,
     TranslocoPipe,
@@ -45,11 +47,9 @@ import { ScreenSettings } from '../settings/screen-settings';
     DayPipe,
     Details,
     Empty,
-    Icon,
     LossesCard,
     MoneyPipe,
     Notice,
-    PageHeader,
     Pit8cCard,
     RouterLink,
     SalesTable,

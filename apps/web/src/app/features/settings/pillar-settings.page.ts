@@ -3,11 +3,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Auth } from '../../core/auth';
 import { feature } from '../../core/features';
-import { Button, Icon, PageHeader } from '../../ui';
+import { Button, Icon } from '../../ui';
 import { SavingMethods } from '../savings/saving-methods';
 import { AccountsCard } from './accounts-card';
 import { PillarOptions } from './pillar-options';
 import { tr } from '../../core/i18n';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 /** `pillar` in the route's data picks the page. */
 const PAGES = {
@@ -31,15 +33,23 @@ const PAGES = {
 /** Everything that can be set within one pillar, in one place. */
 @Component({
   selector: 'app-pillar-settings-page',
-  imports: [TranslocoPipe, AccountsCard, Button, Icon, PageHeader, PillarOptions, RouterLink, SavingMethods],
+  imports: [
+    Header,
+    HeaderAction,
+    TranslocoPipe,
+    AccountsCard,
+    Button,
+    Icon,
+    PillarOptions,
+    RouterLink,
+    SavingMethods,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header [heading]="page.heading" [lead]="page.lead">
-        <a uiButton="secondary" [routerLink]="page.link.path"
-          >{{ page.link.label }}<ui-icon name="arrow"
-        /></a>
-      </ui-page-header>
+      <app-header [heading]="page.heading" [lead]="page.lead">
+        <a appMore icon="arrow" [label]="page.link.label" [routerLink]="page.link.path"></a>
+      </app-header>
       @if (id === 'saving') {
         <app-saving-methods />
       }

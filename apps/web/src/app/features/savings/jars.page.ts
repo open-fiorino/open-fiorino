@@ -13,7 +13,6 @@ import {
   Meter,
   MoneyPipe,
   Notice,
-  PageHeader,
   Pill,
   plural,
   Skeleton,
@@ -26,11 +25,15 @@ import { JarForm } from './jar-form';
 import { type Jar, type JarList, type Overview } from './model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 /** Piggy banks: a goal, a due month, a monthly amount, where it should be today and how to catch up. */
 @Component({
   selector: 'app-jars-page',
   imports: [
+    Header,
+    HeaderAction,
     TranslocoPipe,
     Stats,
     Button,
@@ -43,7 +46,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Meter,
     MoneyPipe,
     Notice,
-    PageHeader,
     Pill,
     RouterLink,
     Skeleton,

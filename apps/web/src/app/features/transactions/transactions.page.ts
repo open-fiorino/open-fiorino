@@ -14,12 +14,10 @@ import {
   Empty,
   Field,
   FilterBar,
-  Icon,
   longMonth,
   MoneyPipe,
   noRateText,
   Notice,
-  PageHeader,
   Pagination,
   Pill,
   plural,
@@ -29,7 +27,6 @@ import {
   Table,
   UiInput,
   Stats,
-  Tabs,
 } from '../../ui';
 import { TRANSACTION_TABS } from '../../shell/nav';
 import { today } from '../../core/today';
@@ -51,6 +48,8 @@ import { urlState } from '../../core/url-state';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ScreenSettings } from '../settings/screen-settings';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 const EMPTY = { from: '', to: '', account: '', category: '', min: '', max: '', kind: '', tag: '' };
 const NO_FILTER = new Set(['', 'none', 'envelope-none']);
@@ -60,6 +59,8 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
 @Component({
   selector: 'app-transactions-page',
   imports: [
+    Header,
+    HeaderAction,
     ScreenSettings,
     SortHead,
     TranslocoPipe,
@@ -76,16 +77,13 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
     Field,
     FilterBar,
     FormsModule,
-    Icon,
     MoneyPipe,
     Notice,
-    PageHeader,
     Pagination,
     Pill,
     RouterLink,
     Stat,
     Table,
-    Tabs,
     TransactionDialog,
     UiInput,
   ],
@@ -132,7 +130,7 @@ export class TransactionsPage {
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly canImport = inject(Auth).canImport;
   protected readonly errorText = errorText;
-  protected readonly tabs = TRANSACTION_TABS;
+  protected readonly views = TRANSACTION_TABS;
   protected readonly kinds = KINDS;
   protected readonly size = 50;
   /** Filters and search words, also from links such as spending without an envelope or the app-wide search. */

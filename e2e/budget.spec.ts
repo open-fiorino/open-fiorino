@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
+import { mbankFile, noSidewaysScroll, signUp, uploadBank, viewLink } from './helpers';
 
 const now = new Date();
 /** Day `d` of the month `back` months ago. */
@@ -38,7 +38,7 @@ test('the budget compares the month, its categories and flows @phone', async ({ 
   await expect(page.getByText('70% wpływów')).toBeVisible();
   await noSidewaysScroll(page);
 
-  await page.getByRole('link', { name: 'Wydatki', exact: true }).click();
+  await viewLink(page, 'Wydatki').click();
   await expect(page.getByText(/Najbardziej ponad zwykłą kwotę: Jedzenie i zakupy, o 100\szł/)).toBeVisible();
   await noSidewaysScroll(page);
   await page.getByRole('link', { name: 'Jedzenie i zakupy' }).click();
@@ -46,7 +46,7 @@ test('the budget compares the month, its categories and flows @phone', async ({ 
   await expect(page.locator('ui-table').getByText('BIEDRONKA', { exact: false }).first()).toBeVisible();
   await page.goBack();
 
-  await page.getByRole('link', { name: 'Przepływy', exact: true }).click();
+  await viewLink(page, 'Przepływy').click();
   await expect(page.getByRole('heading', { name: '840 zł odłożone' })).toBeVisible();
   await expect(page.getByRole('img', { name: /Skąd przyszły i na co poszły/ })).toContainText('Odłożone');
   await noSidewaysScroll(page);
@@ -101,7 +101,7 @@ test('the payoff plan compares the orders and an extra amount @phone', async ({ 
   expect(p.snowball.loans[0].id).toBe(p.loans.find((l: { name: string }) => l.name === 'Pralka').id);
 
   await page.goto('/loans');
-  await page.getByRole('link', { name: 'Plan spłaty' }).click();
+  await viewLink(page, 'Plan spłaty').click();
   await expect(page.getByRole('heading', { name: /^Bez kredytów: / })).toBeVisible();
   await expect(page.getByText(/wcześniej, .+ oszczędności/)).toBeVisible();
   await noSidewaysScroll(page);

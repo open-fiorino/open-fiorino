@@ -1,11 +1,15 @@
 <div class="stack">
-  <ui-page-header [heading]="'household.heading' | transloco" [lead]="'household.lead' | transloco">
+  <app-header [heading]="'household.heading' | transloco" [lead]="'household.lead' | transloco">
     @if (owner()) {
-      <button uiButton type="button" (click)="openInvite()">
-        <ui-icon name="plus" />{{ 'household.invite' | transloco }}
-      </button>
+      <button
+        appMain
+        icon="plus"
+        [label]="'household.invite' | transloco"
+        type="button"
+        (click)="openInvite()"
+      ></button>
     }
-  </ui-page-header>
+  </app-header>
 
   @if (message(); as m) {
     <ui-notice [kind]="m.kind" role="status">{{ m.text }}</ui-notice>

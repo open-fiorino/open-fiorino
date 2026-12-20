@@ -16,7 +16,6 @@ import {
   money,
   MoneyPipe,
   Notice,
-  PageHeader,
   plural,
   quantity,
   Segmented,
@@ -50,11 +49,13 @@ import {
 import { RemoveDialog } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
+import { Header } from '../../shell/header';
 
 /** Adds a loan, or changes a saved one without touching its overpayments and rate changes. */
 @Component({
   selector: 'app-loan-form-page',
   imports: [
+    Header,
     TranslocoPipe,
     Actions,
     Button,
@@ -68,7 +69,6 @@ import { tr } from '../../core/i18n';
     Icon,
     MoneyPipe,
     Notice,
-    PageHeader,
     PayoutsField,
     RemoveDialog,
     RouterLink,
@@ -94,7 +94,7 @@ import { tr } from '../../core/i18n';
       <ui-card><ui-skeleton [block]="260" /></ui-card>
     } @else {
       <form [uiForm]="form" (submitted)="save()">
-        <ui-page-header
+        <app-header
           [heading]="id() ? ('loans.editLoan' | transloco) : ('common.addLoan' | transloco)"
           [lead]="id() ? ('loans.editLead' | transloco) : ('loans.addLead' | transloco)"
         />

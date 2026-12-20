@@ -25,10 +25,7 @@ import {
   Form,
   Icon,
   Notice,
-  type Option,
-  PageHeader,
   Pagination,
-  Segmented,
   Skeleton,
   UiInput,
 } from '../../ui';
@@ -46,16 +43,18 @@ import {
 } from './model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Header } from '../../shell/header';
 
 type View = 'chat' | 'mcp';
-const VIEWS: Option<View>[] = [
-  { value: 'chat', label: tr('chat.chatTab') },
-  { value: 'mcp', label: tr('chat.connectAgent') },
+const VIEWS = [
+  { path: '/ask', label: tr('chat.chatTab') },
+  { path: '/ask', label: tr('chat.connectAgent'), query: { view: 'mcp' } },
 ];
 
 @Component({
   selector: 'app-chat-page',
   imports: [
+    Header,
     TranslocoPipe,
     Actions,
     AnswerChart,
@@ -69,10 +68,8 @@ const VIEWS: Option<View>[] = [
     FormsModule,
     Icon,
     Notice,
-    PageHeader,
     Pagination,
     RouterLink,
-    Segmented,
     Skeleton,
     UiInput,
   ],

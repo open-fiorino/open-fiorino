@@ -24,7 +24,6 @@ import {
   MonthPicker,
   Notice,
   type Option,
-  PageHeader,
   percent,
   PercentPipe,
   Segmented,
@@ -39,6 +38,8 @@ import { type CategoryKind, type Kind, PRESETS, ratioName, type SplitMonth } fro
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ScreenSettings } from '../settings/screen-settings';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 const KINDS: Option<Kind>[] = [
   { value: 'need', label: tr('savings.need') },
@@ -49,6 +50,8 @@ const KINDS: Option<Kind>[] = [
 @Component({
   selector: 'app-split-page',
   imports: [
+    Header,
+    HeaderAction,
     ScreenSettings,
     SortHead,
     TranslocoPipe,
@@ -65,7 +68,6 @@ const KINDS: Option<Kind>[] = [
     MoneyPipe,
     MonthPicker,
     Notice,
-    PageHeader,
     PercentPipe,
     RouterLink,
     Segmented,

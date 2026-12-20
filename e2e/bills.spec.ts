@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
+import { mbankFile, noSidewaysScroll, signUp, uploadBank, viewLink } from './helpers';
 
 type Row = Parameters<typeof mbankFile>[0][number];
 
@@ -212,7 +212,7 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
   await expect(page.locator('app-bill-proposal')).toHaveCount(0);
   await expect(page.locator('ui-table').getByRole('button', { name: 'NETFLIX.COM' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Kalendarz', exact: true }).click();
+  await viewLink(page, 'Kalendarz').click();
   await expect(page.getByText(/do potwierdzenia/)).toHaveCount(0);
   const days = page.getByRole('group', { name: 'Dni' });
   const chosen = days.locator('[aria-pressed=true]');
@@ -243,7 +243,7 @@ test('add a regular payment by hand and remove it', async ({ page }) => {
   await dialog.getByLabel('Następna płatność').fill(day(3));
   await dialog.getByRole('button', { name: 'Dodaj' }).click();
   await expect(page.getByText('Czynsz jest na liście stałych płatności.')).toBeVisible();
-  await page.getByRole('link', { name: 'Stałe płatności', exact: true }).click();
+  await viewLink(page, 'Stałe płatności').click();
   await expect(page.getByText(/1.płatność, średnio 820,00.zł miesięcznie/)).toBeVisible();
 
   await page.locator('ui-table').getByRole('button', { name: 'Czynsz' }).click();

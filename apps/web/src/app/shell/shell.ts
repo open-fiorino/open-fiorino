@@ -24,6 +24,7 @@ import { feature, Features, type FeatureId } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Avatar, Button, Dialog, Icon, Notice, plural } from '../ui';
 import { ACCOUNT, at, currentOf, entriesOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
+import { keptFrom } from './path';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -155,52 +156,55 @@ import { TranslocoPipe } from '@jsverse/transloco';
       </div>
     </nav>
     <main #main id="content" tabindex="-1" [attr.data-pillar]="pillar()">
-      @if (offHere(); as f) {
-        <ui-notice class="switch" data-testid="feature-off">
-          <p>
-            {{
-              'shell.featureOff'
-                | transloco
-                  : {
-                      word: f.kind === 'pillar' ? ('shell.pillar' | transloco) : ('shell.addon' | transloco),
-                      label: f.label,
-                    }
-            }}
-          </p>
-          <button uiButton="secondary" [small]="true" type="button" (click)="turnOn(f.id)">
-            {{ 'shell.turnOnFeature' | transloco: { label: f.label } }}
-          </button>
-        </ui-notice>
-      }
-      @for (f of proposals(); track f.id) {
-        <ui-notice class="switch" kind="warning" data-testid="feature-proposal">
-          <p>
-            {{
-              'shell.dataForFeatureOff'
-                | transloco
-                  : {
-                      word:
-                        f.kind === 'pillar'
-                          ? ('shell.pillarGenitive' | transloco)
-                          : ('shell.addonGenitive' | transloco),
-                      label: f.label,
-                    }
-            }}
-          </p>
-          <span class="row">
-            <button uiButton [small]="true" type="button" (click)="turnOn(f.id)">
+      <div class="page">
+        @if (offHere(); as f) {
+          <ui-notice class="switch" data-testid="feature-off">
+            <p>
+              {{
+                'shell.featureOff'
+                  | transloco
+                    : {
+                        word:
+                          f.kind === 'pillar' ? ('shell.pillar' | transloco) : ('shell.addon' | transloco),
+                        label: f.label,
+                      }
+              }}
+            </p>
+            <button uiButton="secondary" [small]="true" type="button" (click)="turnOn(f.id)">
               {{ 'shell.turnOnFeature' | transloco: { label: f.label } }}
             </button>
-            <button uiButton="link" [small]="true" type="button" (click)="notNow(f.id)">
-              {{ 'shell.notNow' | transloco }}
-            </button>
-          </span>
-        </ui-notice>
-      }
-      @if (switchError()) {
-        <ui-notice kind="error" class="switch">{{ switchError() }}</ui-notice>
-      }
-      <router-outlet />
+          </ui-notice>
+        }
+        @for (f of proposals(); track f.id) {
+          <ui-notice class="switch" kind="warning" data-testid="feature-proposal">
+            <p>
+              {{
+                'shell.dataForFeatureOff'
+                  | transloco
+                    : {
+                        word:
+                          f.kind === 'pillar'
+                            ? ('shell.pillarGenitive' | transloco)
+                            : ('shell.addonGenitive' | transloco),
+                        label: f.label,
+                      }
+              }}
+            </p>
+            <span class="row">
+              <button uiButton [small]="true" type="button" (click)="turnOn(f.id)">
+                {{ 'shell.turnOnFeature' | transloco: { label: f.label } }}
+              </button>
+              <button uiButton="link" [small]="true" type="button" (click)="notNow(f.id)">
+                {{ 'shell.notNow' | transloco }}
+              </button>
+            </span>
+          </ui-notice>
+        }
+        @if (switchError()) {
+          <ui-notice kind="error" class="switch">{{ switchError() }}</ui-notice>
+        }
+        <router-outlet />
+      </div>
     </main>
     <nav class="bar" [attr.aria-label]="'shell.navigation' | transloco">
       @for (i of bar(); track i.path) {
@@ -555,18 +559,21 @@ import { TranslocoPipe } from '@jsverse/transloco';
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    /* The header of a screen reaches the edges, so the space beside the content is inside. */
     main {
-      width: 100%;
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 28px 36px 56px;
+      container-type: inline-size;
+      min-width: 0;
       outline: 0;
+    }
+    .page {
+      --edge: max(36px, (100cqi - 1208px) / 2);
+      padding: 0 var(--edge) 56px;
     }
     .bar {
       display: none;
     }
     .switch {
-      margin-bottom: 20px;
+      margin-block: 20px;
     }
     .switch p {
       margin: 0 0 8px;
@@ -578,8 +585,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
       .side {
         display: none;
       }
-      main {
-        padding: 20px 16px calc(104px + env(safe-area-inset-bottom));
+      .page {
+        --edge: 16px;
+        padding-bottom: calc(104px + env(safe-area-inset-bottom));
       }
       .bar {
         position: fixed;
@@ -743,9 +751,7 @@ export class Shell {
   protected readonly current = computed(() => currentOf(this.url(), this.screens()));
   /** Picks of the open section, so its screens show the same accounts or month. */
   protected readonly kept = computed<Params>(() => {
-    const keep = this.all().find((i) => at(this.url(), i.path))?.keep ?? [];
-    const query = this.router.parseUrl(this.url()).queryParams;
-    return Object.fromEntries(keep.filter((k) => query[k]).map((k) => [k, query[k]]));
+    return keptFrom(this.url(), this.router.parseUrl(this.url()).queryParams);
   });
   protected within(path: string) {
     return at(this.url(), path);

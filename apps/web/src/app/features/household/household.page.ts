@@ -27,7 +27,6 @@ import {
   Icon,
   MoneyPipe,
   Notice,
-  PageHeader,
   Pill,
   Skeleton,
   UiInput,
@@ -49,10 +48,14 @@ import {
 import { VisibilityCard } from './visibility-card';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 @Component({
   selector: 'app-household-page',
   imports: [
+    Header,
+    HeaderAction,
     TranslocoPipe,
     Actions,
     Avatar,
@@ -71,7 +74,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
     InviteDialog,
     MoneyPipe,
     Notice,
-    PageHeader,
     Pill,
     Skeleton,
     UiInput,

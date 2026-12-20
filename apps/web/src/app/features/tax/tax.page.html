@@ -1,27 +1,37 @@
 <div class="stack">
-  <ui-page-header [heading]="'shell.taxes' | transloco" [lead]="'tax.pit38Lead' | transloco">
-    <app-screen-settings class="no-print" [screen]="'shell.taxes' | transloco" [reminders]="['pit']" />
-    @if (d()?.complete) {
-      @if (canImport()) {
-        <a class="no-print" uiButton="secondary" [href]="'/api/tax/pit38/' + year() + '/csv'" download
-          ><ui-icon name="import" />{{ 'tax.downloadCsv' | transloco }}</a
-        >
-      }
-      <button class="no-print" uiButton="secondary" type="button" (click)="print()">
-        <ui-icon name="file" />{{ 'tax.print' | transloco }}
-      </button>
+  <app-header [heading]="'shell.taxes' | transloco" [lead]="'tax.pit38Lead' | transloco">
+    @if (d()?.complete && canImport()) {
+      <a
+        appMore
+        icon="import"
+        [label]="'tax.downloadCsv' | transloco"
+        [href]="'/api/tax/pit38/' + year() + '/csv'"
+        download
+      ></a>
     }
-  </ui-page-header>
+    @if (d()?.complete) {
+      <button appMore icon="file" [label]="'tax.print' | transloco" type="button" (click)="print()"></button>
+    }
+    <button
+      appMore
+      icon="gear"
+      [label]="'common.settings' | transloco"
+      type="button"
+      aria-haspopup="dialog"
+      (click)="settings.open.set(true)"
+    ></button>
+    @if (options().length > 1) {
+      <ui-segmented
+        class="no-print"
+        [label]="'tax.taxYear' | transloco"
+        [options]="options()"
+        [value]="year()!"
+        (valueChange)="pick($event)"
+      />
+    }
+  </app-header>
+  <app-screen-settings #settings [screen]="'shell.taxes' | transloco" [reminders]="['pit']" />
 
-  @if (options().length > 1) {
-    <ui-segmented
-      class="no-print"
-      [label]="'tax.taxYear' | transloco"
-      [options]="options()"
-      [value]="year()!"
-      (valueChange)="pick($event)"
-    />
-  }
   @if (years.error() || data.error(); as e) {
     <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
   }

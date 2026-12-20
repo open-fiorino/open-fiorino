@@ -10,7 +10,7 @@ export interface NavItem {
   phone?: boolean;
   /** The pillar or add-on the screen belongs to; without one it is always in the menu. */
   feature?: FeatureId;
-  /** Screens of a section: they unfold under its entry when it is open; on a phone they are tabs. */
+  /** Screens of a section: they unfold under its entry when it is open; on a phone they are views in the header. */
   tabs?: { path: string; label: string }[];
   /** The screens stand in the menu instead of the entry, as the pillar holds little else. */
   flat?: boolean;
@@ -68,7 +68,7 @@ export const NAV: NavGroup[] = [
   {
     items: [
       { path: '/dashboard', label: tr('shell.dashboard'), icon: 'dashboard', phone: true },
-      { path: '/reports', label: tr('shell.reports'), icon: 'bars', feature: 'reports' },
+      { path: '/reports', label: tr('shell.reports'), icon: 'bars', feature: 'reports', keep: ['year'] },
       { path: '/ask', label: tr('shell.ask'), icon: 'chat', feature: 'chat' },
     ],
   },
@@ -171,7 +171,7 @@ export function currentOf(url: string, items: NavItem[]): string | null {
   return paths.filter((p) => at(url, p)).sort((a, b) => b.length - a.length)[0] ?? null;
 }
 
-const groupOf = (url: string) =>
+export const groupOf = (url: string) =>
   NAV.find((g) => (g.settings && at(url, g.settings.path)) || (g.also && at(url, g.also))) ??
   NAV.find((g) => g.items.some((i) => at(url, i.path)));
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { signUp } from './helpers';
+import { headerAction, signUp } from './helpers';
 
 const DAY = '2026-12-20';
 const at = (page: Page, day = DAY) => page.clock.setFixedTime(new Date(`${day}T10:00:00`));
@@ -144,7 +144,7 @@ test('each screen has its own reminders behind one button, also for a person who
       (await (await p.request.get(`/api/reminders?day=${DAY}`)).json()).off.sort() as string[];
     for (const { path, kinds, link } of SCREENS) {
       await p.goto(path);
-      const button = p.getByRole('main').getByRole('button', { name: 'Ustawienia', exact: true });
+      const button = await headerAction(p, 'Ustawienia');
       await button.focus();
       await p.keyboard.press('Enter');
       const dialog = p.getByRole('dialog', { name: /^Ustawienia: / });
@@ -163,7 +163,7 @@ test('each screen has its own reminders behind one button, also for a person who
       } else {
         await p.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
-        await expect(button).toBeFocused();
+        await expect(p.locator('app-header header :focus')).toHaveCount(1);
       }
     }
     expect(seen).toHaveLength(7);

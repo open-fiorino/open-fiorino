@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { loanView, mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
+import { headerAction, loanView, mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
 
 const money = (x: number) =>
   new Intl.NumberFormat('pl-PL', {
@@ -214,7 +214,7 @@ test('editing a loan keeps its changes and the form preview matches the saved lo
     data: { type: 'overpayment', date: '2025-03-01', amount: 20000, effect: 'shorter' },
   });
   await page.goto(`/loans/${id}`);
-  await page.getByRole('link', { name: 'Edytuj' }).click();
+  await (await headerAction(page, 'Edytuj')).click();
   await expect(page.getByLabel('Nazwa')).toHaveValue('Mieszkanie');
 
   await page.getByRole('button', { name: 'Okresowo stałe' }).click();
@@ -361,7 +361,7 @@ test('a loan paid out in tranches, with an insurance added to it, agrees with th
   await loanView(page, 'Umowa');
   await expect(page.getByText(/Inny koszt, doliczony do kredytu/)).toBeVisible();
   await noSidewaysScroll(page);
-  await page.getByRole('link', { name: 'Edytuj' }).click();
+  await (await headerAction(page, 'Edytuj')).click();
   await expect(page.getByLabel('Ostatnia rata')).toHaveValue('2036-01-10');
   await expect(page.getByRole('group', { name: 'Wypłata 3' }).getByLabel('Kwota')).toHaveValue('50000');
 });
@@ -401,7 +401,7 @@ test('a removed loan can be brought back with all it had, and its transactions s
   expect(before.links).toMatchObject({ linked: 1 });
 
   await page.goto(`/loans/${id}`);
-  await page.getByRole('button', { name: 'Usuń kredyt' }).click();
+  await (await headerAction(page, 'Usuń kredyt')).click();
   const dialog = page.getByRole('dialog', { name: 'Usunąć Mieszkanie?' });
   await expect(dialog.getByText(/Transakcje na kontach zostaną/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Anuluj' }).click();

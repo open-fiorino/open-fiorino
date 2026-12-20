@@ -1,11 +1,15 @@
 <div class="stack">
-  <ui-page-header [heading]="'savings.jarsTitle' | transloco" [lead]="'savings.jarsLead' | transloco">
+  <app-header [heading]="'savings.jarsTitle' | transloco" [lead]="'savings.jarsLead' | transloco">
     @if (canWrite()) {
-      <button uiButton type="button" (click)="add()">
-        <ui-icon name="plus" />{{ 'savings.newJar' | transloco }}
-      </button>
+      <button
+        appMain
+        icon="plus"
+        [label]="'savings.newJar' | transloco"
+        type="button"
+        (click)="add()"
+      ></button>
     }
-  </ui-page-header>
+  </app-header>
 
   @if (list.error(); as e) {
     <ui-notice kind="error">{{ errorText(e) }}</ui-notice>

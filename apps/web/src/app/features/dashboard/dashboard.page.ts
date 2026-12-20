@@ -34,7 +34,6 @@ import {
   noRateText,
   Notice,
   Packed,
-  PageHeader,
   PercentPipe,
   Pill,
   plural,
@@ -51,6 +50,8 @@ import { DashboardArrange } from './arrange';
 import { arrange, CARDS, type Dashboard, todos } from './model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 const STARTS: {
   icon: IconName;
@@ -89,6 +90,8 @@ const STARTS: {
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    Header,
+    HeaderAction,
     TranslocoPipe,
     Stats,
     BufferCover,
@@ -105,7 +108,6 @@ const STARTS: {
     MoneyPipe,
     Notice,
     Packed,
-    PageHeader,
     PercentPipe,
     Pill,
     RouterLink,

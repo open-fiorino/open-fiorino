@@ -5,26 +5,16 @@ import { Api, errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { tr } from '../../core/i18n';
 import { attempt, type Note, Submit } from '../../core/submit';
-import {
-  Actions,
-  Button,
-  Card,
-  Empty,
-  Field,
-  Form,
-  Notice,
-  PageHeader,
-  Pill,
-  Skeleton,
-  UiInput,
-} from '../../ui';
+import { Actions, Button, Card, Empty, Field, Form, Notice, Pill, Skeleton, UiInput } from '../../ui';
 import type { Category, Rule } from './model';
 import { RulesList } from './rules-list';
+import { Header } from '../../shell/header';
 
 /** Categories of bank transactions and the rules that fill them in; opened from the settings of Transactions. */
 @Component({
   selector: 'app-rules-page',
   imports: [
+    Header,
     Actions,
     Button,
     Card,
@@ -33,7 +23,6 @@ import { RulesList } from './rules-list';
     Form,
     FormsModule,
     Notice,
-    PageHeader,
     Pill,
     RulesList,
     Skeleton,
@@ -43,7 +32,7 @@ import { RulesList } from './rules-list';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ui-page-header
+    <app-header
       [heading]="'common.categoriesAndRules' | transloco"
       [lead]="'transactions.rulesLead' | transloco"
     />

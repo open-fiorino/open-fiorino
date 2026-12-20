@@ -19,7 +19,6 @@ import {
   money,
   MoneyPipe,
   Notice,
-  PageHeader,
   QuantityPipe,
   Segmented,
   Skeleton,
@@ -27,18 +26,19 @@ import {
   Stats,
   SortHead,
   Table,
-  Tabs,
   TimeChart,
   UiInput,
 } from '../../ui';
 import { ending, gain, lines, type Order, ORDERS, type Payoff, span } from './payoff-model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
+import { Header } from '../../shell/header';
 
 /** All loans together: when the last one ends and what some extra money a month would change. */
 @Component({
   selector: 'app-payoff-page',
   imports: [
+    Header,
     SortHead,
     TranslocoPipe,
     Button,
@@ -50,7 +50,6 @@ import { tr } from '../../core/i18n';
     Legend,
     MoneyPipe,
     Notice,
-    PageHeader,
     QuantityPipe,
     RouterLink,
     Segmented,
@@ -58,15 +57,17 @@ import { tr } from '../../core/i18n';
     Stat,
     Stats,
     Table,
-    Tabs,
     TimeChart,
     UiInput,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ui-page-header [heading]="'shell.payoffPlan' | transloco" [lead]="'loans.payoffLead' | transloco" />
-    <ui-tabs [label]="'loans.heading' | transloco" [tabs]="tabs" />
+    <app-header
+      [heading]="'loans.heading' | transloco"
+      [lead]="'loans.payoffLead' | transloco"
+      [views]="views"
+    />
     @if (data.error(); as e) {
       <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
     }
@@ -285,7 +286,7 @@ import { tr } from '../../core/i18n';
 export class PayoffPage {
   protected readonly sort = new Sort('key');
   protected readonly errorText = errorText;
-  protected readonly tabs = LOAN_TABS;
+  protected readonly views = LOAN_TABS;
   protected readonly orders = ORDERS;
   protected readonly capital = capital;
   protected readonly ending = ending;

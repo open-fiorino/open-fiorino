@@ -2,21 +2,24 @@ import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { errorText, get } from '../../core/api';
 import { urlState } from '../../core/url-state';
-import { Card, Details, Notice, type Option, PageHeader, Segmented, Skeleton } from '../../ui';
+import { Card, Details, Notice, type Option, Segmented, Skeleton } from '../../ui';
 import type { Relief } from './relief-model';
 import { ReliefSection } from './relief-section';
 import { ScreenSettings } from '../settings/screen-settings';
+import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 /** Dates of the year and deposit limits of retirement accounts. */
 @Component({
   selector: 'app-relief-page',
   imports: [
+    Header,
+    HeaderAction,
     ScreenSettings,
     TranslocoPipe,
     Card,
     Details,
     Notice,
-    PageHeader,
     ReliefSection,
     Segmented,
     Skeleton,
@@ -24,17 +27,25 @@ import { ScreenSettings } from '../settings/screen-settings';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <ui-page-header [heading]="'shell.limitsAndDates' | transloco" [lead]="'tax.lead' | transloco">
-        <app-screen-settings [screen]="'shell.limitsAndDates' | transloco" [reminders]="['ike']" />
-      </ui-page-header>
-      @if (reliefOptions().length > 1) {
-        <ui-segmented
-          [label]="'tax.depositYear' | transloco"
-          [options]="reliefOptions()"
-          [value]="reliefYear()"
-          (valueChange)="pickRelief($event)"
-        />
-      }
+      <app-header [heading]="'shell.limitsAndDates' | transloco" [lead]="'tax.lead' | transloco">
+        <button
+          appMore
+          icon="gear"
+          [label]="'common.settings' | transloco"
+          type="button"
+          aria-haspopup="dialog"
+          (click)="settings.open.set(true)"
+        ></button>
+        @if (reliefOptions().length > 1) {
+          <ui-segmented
+            [label]="'tax.depositYear' | transloco"
+            [options]="reliefOptions()"
+            [value]="reliefYear()"
+            (valueChange)="pickRelief($event)"
+          />
+        }
+      </app-header>
+      <app-screen-settings #settings [screen]="'shell.limitsAndDates' | transloco" [reminders]="['ike']" />
       @if (relief.error(); as e) {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
       }

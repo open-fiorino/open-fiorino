@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type { ReminderKind } from '../../core/reminders';
-import { Button, Dialog, Icon } from '../../ui';
+import { Dialog, Icon } from '../../ui';
 import { ReminderOptions } from './reminder-options';
 
 /** Larger settings with a screen of their own. */
@@ -11,15 +11,12 @@ const LINKS = {
   rules: { label: 'common.categoriesAndRules', path: '/transactions/rules' },
 } as const;
 
-/** The one button for what a screen lets set once in a while: its reminders and links to larger settings, never a form. */
+/** What a screen lets set once in a while, opened from its header: reminders and links to larger settings, never a form. */
 @Component({
   selector: 'app-screen-settings',
-  imports: [TranslocoPipe, Button, Dialog, Icon, ReminderOptions, RouterLink],
+  imports: [TranslocoPipe, Dialog, Icon, ReminderOptions, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button uiButton="secondary" type="button" aria-haspopup="dialog" (click)="open.set(true)">
-      <ui-icon name="gear" />{{ 'common.settings' | transloco }}
-    </button>
     <ui-dialog [heading]="'settings.ofScreen' | transloco: { screen: screen() }" [(open)]="open">
       @if (reminders().length) {
         <app-reminder-options [kinds]="reminders()" />
@@ -62,5 +59,5 @@ export class ScreenSettings {
   readonly reminders = input<ReminderKind[]>([]);
   readonly links = input<(keyof typeof LINKS)[]>([]);
   protected readonly shown = computed(() => this.links().map((l) => LINKS[l]));
-  protected readonly open = signal(false);
+  readonly open = signal(false);
 }

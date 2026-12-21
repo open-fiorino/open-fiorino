@@ -32,7 +32,7 @@ test('switch to 50/30/20 and back, envelopes come back unchanged @phone', async 
   await expect(page.getByTestId('preview')).toBeVisible();
   await page.getByTestId('preview').getByRole('button', { name: 'Włącz', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Tak, włącz 50/30/20' }).click();
-  await expect(page.getByLabel('Teraz włączone')).toContainText('Budżet: 50/30/20');
+  await expect(page.locator('[data-method="503020"]')).toContainText('Włączona');
   await noSidewaysScroll(page);
 
   await page.goto('/savings/50-30-20?month=2026-12');
@@ -43,7 +43,7 @@ test('switch to 50/30/20 and back, envelopes come back unchanged @phone', async 
   await page.goto('/savings?method=envelopes');
   await page.getByTestId('preview').getByRole('button', { name: 'Włącz', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Tak, włącz Koperty' }).click();
-  await expect(page.getByLabel('Teraz włączone')).toContainText('Budżet: Koperty');
+  await expect(page.locator('[data-method=envelopes]')).toContainText('Włączona');
 
   expect(await envelopes(page)).toEqual(before);
   await page.goto('/envelopes?month=2026-12');
@@ -107,7 +107,12 @@ test('money in piggy banks is not counted again as left to spend', async ({ page
   await page.goto('/savings/jars');
   const row = page.getByTestId('jar-Wakacje');
   await expect(row).toContainText(/1\s200,00\szł/);
-  await expect(row).toContainText('W tym tempie cel');
+  // On time it says nothing; late, one sentence with what to put aside.
+  await expect(row.locator('p')).toHaveCount(0);
+  await page.request.patch(`/api/savings/jars/${jar.id}`, { data: { due: '2027-03' } });
+  await page.reload();
+  await expect(row.locator('p')).toHaveCount(1);
+  await expect(row).toContainText(/Żeby zdążyć \(marzec 2027\), odkładaj .* co miesiąc/);
   await noSidewaysScroll(page);
 });
 
@@ -181,7 +186,7 @@ test('pay yourself first: percent and payday are saved, ticked on the dashboard 
   await preview.getByLabel('Dzień wypłaty').fill('1');
   await preview.getByRole('button', { name: 'Włącz dodatek' }).click();
   await expect(page.getByText('Włączono dodatek „Najpierw odłóż”.')).toBeVisible();
-  await expect(page.getByLabel('Teraz włączone')).toContainText('Dodatek: Najpierw odłóż');
+  await expect(page.locator('[data-method=payFirst]')).toContainText('Włączony');
   expect(await methodsOf(page)).toMatchObject({ payFirst: true, payFirstPercent: 15, payFirstDay: 1 });
 
   await preview.getByRole('button', { name: '20%' }).click();
@@ -280,4 +285,18 @@ test('a piggy bank is added, filled, emptied, changed and removed on its screen 
   await edit.getByRole('button', { name: 'Usuń na pewno' }).click();
   await expect(page.getByText('Skarbonka Rower usunięta.')).toBeVisible();
   expect(await jars()).toEqual([]);
+});
+
+test('50/30/20 has a legend by its bars and marks only what the home chose', async ({ page }) => {
+  await start(page);
+  await page.goto('/savings/50-30-20?month=2026-12');
+  await expect(page.locator('ui-legend')).toHaveText('PotrzebyZachciankiOdłożone');
+  const row = page.getByRole('row', { name: /^Transport/ });
+  await expect(row.locator('ui-pill')).toHaveCount(0);
+  await row.getByRole('button', { name: 'Zachcianka' }).click();
+  await expect(row.locator('ui-pill')).toHaveText('Wasz wybór');
+  await expect(page.locator('app-header').getByRole('link', { name: 'Metody oszczędzania' })).toHaveAttribute(
+    'href',
+    '/savings',
+  );
 });

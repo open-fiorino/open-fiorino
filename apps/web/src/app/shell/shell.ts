@@ -573,6 +573,8 @@ export class Shell {
   }
   /** A screen opened by its address while its pillar or add-on is off: it still works and offers to switch on. */
   protected readonly offHere = computed(() => {
+    // An agent can be connected also without the chat.
+    if (this.url().includes('view=mcp')) return null;
     const id = this.features.layout() && featuresOf(this.url()).find((f) => !this.features.on(f));
     return id ? feature(id) : null;
   });

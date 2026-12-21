@@ -1,37 +1,190 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { DataCard } from './data-card';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { get } from '../../core/api';
+import { Auth } from '../../core/auth';
+import { tr } from '../../core/i18n';
+import { urlState } from '../../core/url-state';
+import { Header } from '../../shell/header';
+import { Card, Dialog, Icon, type IconName, plural } from '../../ui';
 import { EmailCard } from './email-card';
 import { PasswordCard } from './password-card';
 import { ProfileCard } from './profile-card';
+import { RemoveAccount } from './remove-account';
 import { SessionsCard } from './sessions-card';
 import { TwoFactorCard } from './two-factor-card';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { Header } from '../../shell/header';
 
-/** The signed-in person: name, e-mail, password, second step and devices. */
+type Window = 'email' | 'password' | 'two-step' | 'devices' | 'remove';
+
+interface Entry {
+  id: Window;
+  icon: IconName;
+  label: string;
+  state: string;
+}
+
+/** The signed-in person: a list of what can be changed, each in a window of its own (`?open=password`). */
 @Component({
   selector: 'app-account-page',
   imports: [
-    Header,
-    TranslocoPipe,
-    DataCard,
-    ProfileCard,
+    Card,
+    Dialog,
     EmailCard,
+    Header,
+    Icon,
     PasswordCard,
-    TwoFactorCard,
+    ProfileCard,
+    RemoveAccount,
     SessionsCard,
+    TranslocoPipe,
+    TwoFactorCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
       <app-header [heading]="'settings.yourAccount' | transloco" />
       <app-profile-card />
-      <app-email-card />
-      <app-password-card />
-      <app-two-factor-card />
-      <app-sessions-card />
-      <app-data-card />
+      <ui-card>
+        <ul class="rows entries">
+          @for (e of entries(); track e.id) {
+            <li class="whole">
+              <ui-icon [name]="e.icon" />
+              <span>
+                <button class="open" type="button" aria-haspopup="dialog" (click)="show(e.id)">
+                  {{ e.label }}
+                </button>
+                <span class="meta">{{ e.state }}</span>
+              </span>
+              <ui-icon name="right" [size]="18" />
+            </li>
+          }
+          @if (auth.canImport()) {
+            <li class="whole">
+              <ui-icon name="download" />
+              <span>
+                <a class="open" href="/api/account/export" download>{{
+                  'settings.downloadData' | transloco
+                }}</a>
+                <span class="meta">{{ 'settings.downloadDataText' | transloco }}</span>
+              </span>
+            </li>
+          }
+          <li class="whole">
+            <ui-icon name="trash" />
+            <span>
+              <button class="open" type="button" aria-haspopup="dialog" (click)="show('remove')">
+                {{ 'settings.removeAccount' | transloco }}
+              </button>
+              <span class="meta">{{ 'settings.removeAccountText' | transloco }}</span>
+            </span>
+            <ui-icon name="right" [size]="18" />
+          </li>
+        </ul>
+      </ui-card>
+      <p class="meta">
+        {{ (auth.canImport() ? 'settings.dataLead' : 'settings.dataLeadViewer') | transloco }}
+      </p>
     </div>
+
+    <ui-dialog
+      [heading]="'common.email' | transloco"
+      [open]="at('email')"
+      (openChange)="turn('email', $event)"
+    >
+      <app-email-card />
+    </ui-dialog>
+    <ui-dialog
+      [heading]="'common.password' | transloco"
+      [open]="at('password')"
+      (openChange)="turn('password', $event)"
+    >
+      <app-password-card />
+    </ui-dialog>
+    <ui-dialog
+      [heading]="'settings.twoFactor' | transloco"
+      [open]="at('two-step')"
+      (openChange)="turn('two-step', $event)"
+    >
+      <app-two-factor-card />
+    </ui-dialog>
+    <ui-dialog
+      [heading]="'settings.devices' | transloco"
+      [open]="at('devices')"
+      (openChange)="turn('devices', $event)"
+    >
+      <app-sessions-card />
+    </ui-dialog>
+    <ui-dialog
+      [heading]="'settings.confirmRemoveAccount' | transloco"
+      [open]="at('remove')"
+      (openChange)="turn('remove', $event)"
+    >
+      <app-remove-account (closed)="show('')" />
+    </ui-dialog>
+  `,
+  styles: `
+    .entries {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 56px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    li:last-child {
+      border-bottom: 0;
+    }
+    li > ui-icon {
+      flex: none;
+      color: var(--text-2);
+    }
+    li > span {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .open.open {
+      font-weight: 500;
+    }
   `,
 })
-export class AccountPage {}
+export class AccountPage {
+  protected readonly auth = inject(Auth);
+  private readonly url = urlState<{ open: string }>({ open: '' });
+  private readonly sessions = get<unknown[]>(() => ({ url: 'auth/sessions' }));
+
+  protected readonly entries = computed<Entry[]>(() => {
+    const u = this.auth.user();
+    return [
+      { id: 'email', icon: 'mail', label: tr('common.email'), state: u?.email ?? '' },
+      { id: 'password', icon: 'key', label: tr('common.password'), state: tr('settings.changePassword') },
+      {
+        id: 'two-step',
+        icon: 'lock',
+        label: tr('settings.twoFactor'),
+        state: u?.twoFactor ? tr('settings.statusOn') : tr('settings.twoFactorAdvice'),
+      },
+      {
+        id: 'devices',
+        icon: 'phone',
+        label: tr('settings.devices'),
+        state: plural(this.sessions.value()?.length ?? 1, 'settings.deviceCount'),
+      },
+    ];
+  });
+
+  protected at = (w: Window) => this.url().open === w;
+  protected show(w: Window | '') {
+    this.url.set({ open: w });
+  }
+  /** A window that closes must not close the one opened after it. */
+  protected turn(w: Window, open: boolean) {
+    if (!open && this.at(w)) this.show('');
+  }
+}

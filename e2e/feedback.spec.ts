@@ -31,7 +31,7 @@ test('write an idea, see a similar one, vote and find it in the list @phone', as
   await expect(tabs.getByRole('button', { name: /^Moje/, pressed: true })).toBeVisible();
   const mine = page.getByRole('listitem').filter({ hasText: `Chcę ${word} w PDF` });
   await expect(mine).toContainText('Twoje');
-  await expect(mine).toContainText('Nowe');
+  await expect(mine).not.toContainText('Nowe');
 
   await tabs.getByRole('button', { name: /^Publiczne/ }).click();
   await page.getByLabel('Szukaj', { exact: true }).fill(word);

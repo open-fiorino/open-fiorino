@@ -163,7 +163,7 @@ test('settings show the last use of a device and disconnect agents with a new pa
     [await emailOf(page), used],
   );
   const day = used.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
-  await page.goto('/settings/account');
+  await page.goto('/settings/account?open=devices');
   const devices = page.locator('app-sessions-card');
   await expect(devices.getByRole('row', { name: /Firefox/ })).toContainText(day);
   await expect(devices.getByRole('row', { name: /to urządzenie/i })).toContainText('teraz');
@@ -172,7 +172,7 @@ test('settings show the last use of a device and disconnect agents with a new pa
   await expect(box).toHaveCount(0);
 
   const [kept, gone] = [await apiToken(page.request), await apiToken(page.request)];
-  await page.reload();
+  await page.goto('/settings/account?open=password');
   const card = page.locator('app-password-card');
   const agents = card.getByLabel('Odłącz też agenty AI (2 tokeny)');
   await expect(agents).toBeChecked();
@@ -204,7 +204,7 @@ test('signing out everywhere disconnects agents unless told not to', async ({ pa
   await signUp(page);
   const email = await emailOf(page);
   const token = await apiToken(page.request);
-  await page.goto('/settings/account');
+  await page.goto('/settings/account?open=devices');
   const card = page.locator('app-sessions-card');
   await card.getByLabel('Odłącz też agenty AI (1 token)').uncheck();
   await card.getByRole('button', { name: 'Wyloguj wszędzie' }).click();
@@ -232,7 +232,7 @@ test('a token and two-step sign-in need the password @phone', async ({ page }) =
   expect((await (await r.get('/api/auth/me')).json()).twoFactor).toBe(false);
 
   // By keyboard alone.
-  await page.goto('/settings');
+  await page.goto('/ask?view=mcp');
   await expect(page.getByLabel('Nazwa tokenu')).toBeVisible();
   await page.getByLabel('Nazwa tokenu').focus();
   await page.keyboard.type('Laptop');
@@ -242,7 +242,7 @@ test('a token and two-step sign-in need the password @phone', async ({ page }) =
   await expect(page.locator('pre')).toContainText('Bearer bilans_');
   await noSidewaysScroll(page);
 
-  await page.goto('/settings/account');
+  await page.goto('/settings/account?open=two-step');
   const card = page.locator('app-two-factor-card');
   await expect(card.getByLabel('Hasło')).toBeVisible();
   await card.getByLabel('Hasło').focus();

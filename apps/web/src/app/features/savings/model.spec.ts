@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enabled, ratioName, recommend, weeks } from './model';
+import { behind, enabled, ratioName, recommend, weeks } from './model';
 
 describe('recommend', () => {
   it('picks the method with most points', () => {
@@ -30,5 +30,31 @@ describe('weeks', () => {
       expect(q.reduce((s, x) => s + x.sum, 0)).toBe(13780);
     }
     expect(weeks(true)[0].items[0].amount).toBe(520);
+  });
+});
+
+describe('a jar that falls behind', () => {
+  const jar = {
+    target: 6000,
+    done: false,
+    finish: '2028-03',
+    late: 4,
+    overdue: false,
+    due: '2027-11',
+    needed: 540,
+    monthly: 400,
+  };
+  it('says in one sentence how much to put aside, and nothing when it is on time', () => {
+    expect(behind(jar).replace(/\s/g, ' ')).toBe(
+      'Żeby zdążyć (listopad 2027), odkładaj 540,00 zł co miesiąc, czyli o 140,00 zł więcej.',
+    );
+    expect(behind({ ...jar, needed: null, late: 0 })).toBe('');
+    expect(behind({ ...jar, target: null })).toBe('');
+    expect(behind({ ...jar, done: true })).toBe('');
+  });
+  it('says what is known without a day or without deposits', () => {
+    expect(behind({ ...jar, needed: null, due: null })).toBe('W tym tempie cel: marzec 2028.');
+    expect(behind({ ...jar, needed: null, finish: null })).toBe('Bez wpłat cel się nie zbliża.');
+    expect(behind({ ...jar, needed: null, overdue: true })).toContain('Termin minął');
   });
 });

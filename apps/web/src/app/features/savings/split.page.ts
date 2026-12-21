@@ -34,12 +34,14 @@ import {
   SortHead,
   Table,
   UiInput,
+  Legend,
+  Pill,
+  type LegendItem,
 } from '../../ui';
 import { today } from '../../core/today';
 import { type CategoryKind, type Kind, PRESETS, ratioName, type SplitMonth } from './model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ScreenSettings } from '../settings/screen-settings';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 
@@ -52,10 +54,11 @@ const KINDS: Option<Kind>[] = [
 @Component({
   selector: 'app-split-page',
   imports: [
+    Pill,
+    Legend,
     Failure,
     Header,
     HeaderAction,
-    ScreenSettings,
     SortHead,
     TranslocoPipe,
     Actions,
@@ -170,6 +173,11 @@ export class SplitPage {
     ];
   });
   /** Needs dark, wants light; what is left of the bar is saved. */
+  protected readonly legend: LegendItem[] = [
+    { kind: 'bar', label: tr('common.needs') },
+    { kind: 'soft', label: tr('common.wants') },
+    { kind: 'outline', label: tr('common.saved') },
+  ];
   protected readonly planParts = computed<MeterPart[]>(() =>
     this.rows()
       .slice(0, 2)

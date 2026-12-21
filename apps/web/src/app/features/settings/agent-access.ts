@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AgentHowTo } from '../../core/agent-how-to';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import {
@@ -31,7 +30,6 @@ const SCOPES: Option<TokenScope>[] = [
 @Component({
   selector: 'app-agent-access',
   imports: [
-    AgentHowTo,
     SortHead,
     TranslocoPipe,
     Actions,
@@ -49,8 +47,7 @@ const SCOPES: Option<TokenScope>[] = [
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card id="agent" [heading]="'settings.agent' | transloco">
-      <app-agent-how-to uiCardActions />
+    <ui-card id="agent" [heading]="'settings.agentTokens' | transloco">
       <form class="inline" [uiForm]="form" (submitted)="create()">
         <ui-field
           [label]="'settings.tokenName' | transloco"

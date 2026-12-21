@@ -3,42 +3,18 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Details, Field, Form, Icon, Notice, Pill, Qr, UiInput } from '../../ui';
+import { Actions, Button, Details, Field, Form, Icon, Notice, Qr, UiInput } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
 /** Two-step sign-in with a code from an authenticator app; the key is shown only while turning it on. */
 @Component({
   selector: 'app-two-factor-card',
-  imports: [
-    TranslocoPipe,
-    Actions,
-    Button,
-    Card,
-    Details,
-    Field,
-    Form,
-    FormsModule,
-    Icon,
-    Notice,
-    Pill,
-    Qr,
-    UiInput,
-  ],
+  imports: [TranslocoPipe, Actions, Button, Details, Field, Form, FormsModule, Icon, Notice, Qr, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card
-      [heading]="'settings.twoFactor' | transloco"
-      [lead]="on() ? ('settings.twoFactorOn' | transloco) : ('settings.twoFactorOff' | transloco)"
-    >
-      <ng-container uiCardActions>
-        @if (on()) {
-          <ui-pill kind="ok">{{ 'settings.statusOn' | transloco }}</ui-pill>
-        } @else {
-          <ui-pill kind="warn">{{ 'settings.recommended' | transloco }}</ui-pill>
-        }
-      </ng-container>
-
+    <div class="stack">
+      <p>{{ on() ? ('settings.twoFactorOn' | transloco) : ('settings.twoFactorOff' | transloco) }}</p>
       @if (codes(); as list) {
         <ui-notice kind="success">
           <p>
@@ -149,7 +125,7 @@ import { tr } from '../../core/i18n';
           >
         </form>
       }
-    </ui-card>
+    </div>
   `,
   styles: `
     .narrow {

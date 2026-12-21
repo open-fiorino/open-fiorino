@@ -38,6 +38,14 @@ test('a file brings badges: a message on the dashboard, then the screen with det
   await expect(page.getByText(/Do poziomu .+ brakuje \d+/)).toBeVisible();
   const first = tile(page, /^Pierwsza inwestycja/);
   await expect(first).toContainText('2 sty 2020');
+  // The ones to earn wait behind a button, so the screen of a phone stays short.
+  await expect(tile(page, /^Pierwsza obligacja/)).toHaveCount(0);
+  const { height } = page.viewportSize()!;
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(5 * height);
+  await page
+    .getByRole('button', { name: /^Pokaż do zdobycia/ })
+    .first()
+    .click();
   await expect(tile(page, /^Pierwsza obligacja/)).toContainText('Pierwszy zakup obligacji.');
   await expect(page.getByRole('button', { name: /^Sad/ })).toContainText('1 miesiąc z zakupem inwestycji');
   await expect(page.getByText('Prezent pod choinkę')).toHaveCount(0);
@@ -70,6 +78,10 @@ test('filters by whose and who sees stay in the address, and signs are read out'
   await whose.getByRole('button', { name: 'Nasz dom' }).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/whose=home/);
+  await page
+    .getByRole('button', { name: /^Pokaż do zdobycia/ })
+    .first()
+    .click();
   await expect(page.getByTestId('own-badges')).toHaveCount(0);
   await expect(page.getByTestId('home-badges')).toBeVisible();
   await expect(tile(page, /^Poduszka bezpieczeństwa Odznaka domu Tylko dla domowników/)).toBeVisible();
@@ -112,6 +124,10 @@ test('switched off pillars take their badges along', async ({ page }) => {
   await page.request.patch('/api/layout/features', { data: { loans: false } });
   await page.goto('/badges');
   await expect(tile(page, /Pierwsza inwestycja/)).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Pokaż do zdobycia/ })
+    .first()
+    .click();
   await expect(page.getByText('Bez długów')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Most/ })).toHaveCount(0);
 });
@@ -119,6 +135,10 @@ test('switched off pillars take their badges along', async ({ page }) => {
 test('names of badges are never broken inside a word, also on the narrowest phone', async ({ page }) => {
   await signUp(page);
   await page.goto('/badges');
+  await page
+    .getByRole('button', { name: /^Pokaż do zdobycia/ })
+    .first()
+    .click();
   for (const width of [320, 360, 390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     const names = page.locator('.badges .title');
@@ -148,8 +168,16 @@ test('a child sees the badge for a jar of their own, the adults do not', async (
   await signUp(kid);
   await joinHousehold(kid, householdId, 'child');
   await kid.goto('/badges');
+  await kid
+    .getByRole('button', { name: /^Pokaż do zdobycia/ })
+    .first()
+    .click();
   await expect(tile(kid, /^Pierwsza skarbonka dziecka/)).toBeVisible();
   await page.goto('/badges');
+  await page
+    .getByRole('button', { name: /^Pokaż do zdobycia/ })
+    .first()
+    .click();
   await expect(tile(page, /^Pierwszy krok/)).toBeVisible();
   await expect(tile(page, /^Pierwsza skarbonka dziecka/)).toHaveCount(0);
   await kid.close();

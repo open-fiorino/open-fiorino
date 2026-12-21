@@ -1,5 +1,5 @@
 import { tr } from '../../core/i18n';
-import { longMonth, plural } from '../../ui';
+import { longMonth, money, plural } from '../../ui';
 
 export type Budget = 'envelopes' | '503020';
 export type AddOn = 'jars' | 'payFirst' | 'week52';
@@ -135,6 +135,22 @@ export function pace(j: Pick<Jar, 'target' | 'done' | 'finish' | 'late' | 'overd
   return `${when} ${
     j.late ? tr('savings.goalLate', { late: plural(j.late, 'common.monthCount') }) : tr('savings.goalInTime')
   }`;
+}
+
+/** One sentence for a jar that will not make it, best with what to put aside; empty for one on time. */
+export function behind(
+  j: Pick<Jar, 'target' | 'done' | 'finish' | 'late' | 'overdue' | 'due' | 'needed' | 'monthly'>,
+): string {
+  if (j.target === null || j.done) return '';
+  if (j.needed !== null && j.due)
+    return tr('savings.toBeOnTime', {
+      due: longMonth(j.due),
+      needed: money(j.needed),
+      more: money(j.needed - j.monthly),
+    });
+  if (j.overdue) return tr('savings.goalOverdue');
+  if (!j.finish) return tr('savings.goalStandsStill');
+  return j.due ? '' : tr('savings.goalIn', { month: longMonth(j.finish) });
 }
 
 export interface JarList {

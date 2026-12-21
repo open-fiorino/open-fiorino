@@ -137,7 +137,7 @@ test('mail from the bank and the broker lands in Bilans @phone', async ({ page }
   expect(fromMail.total).toBe(2);
   await page.goto('/investments/operations');
   await page.locator('app-operations-table .open').first().click();
-  await expect(page.getByRole('dialog').getByText('Z maila')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Z maila', { exact: true })).toBeVisible();
   const tx = await (await page.request.get('/api/bank/transactions')).json();
   expect(tx.total).toBe(2);
   expect(imap.commands.every((c) => /^(EXAMINE|UID SEARCH|UID FETCH|LOGOUT)/i.test(c))).toBe(true);

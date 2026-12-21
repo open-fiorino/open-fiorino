@@ -112,3 +112,13 @@ export const oldLimitsAddress: CanActivateFn = (route) => {
   const { limits } = route.queryParams;
   return limits ? inject(Router).createUrlTree(['/investments/accounts'], { queryParams: { limits } }) : true;
 };
+
+/** Help and the connection of an agent were cards of the settings: `/settings?question=…`, `/settings#agent`. */
+export const oldSettingsAddress: CanActivateFn = (route) => {
+  const router = inject(Router);
+  if (route.fragment === 'agent') return router.createUrlTree(['/ask'], { queryParams: { view: 'mcp' } });
+  const { question } = route.queryParams;
+  return route.fragment === 'pomoc' || question
+    ? router.createUrlTree(['/help'], { queryParams: question ? { question } : {} })
+    : true;
+};

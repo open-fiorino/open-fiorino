@@ -33,7 +33,7 @@ async function connect(
   baseURL: string,
   scope: 'Tylko odczyt' | 'Odczyt i zapis' = 'Odczyt i zapis',
 ) {
-  await page.goto('/settings');
+  await page.goto('/ask?view=mcp');
   await page.getByLabel('Nazwa tokenu').fill('Test');
   await page.getByRole('group', { name: 'Zakres tokenu' }).getByRole('button', { name: scope }).click();
   await page.getByLabel('Hasło').fill('correct-horse');

@@ -16,7 +16,6 @@ import {
   MoneyPipe,
   Notice,
   Pill,
-  plural,
   Skeleton,
   Stat,
   Stats,
@@ -26,7 +25,7 @@ import {
 import { today } from '../../core/today';
 import { JarDeposit } from './jar-deposit';
 import { JarForm } from './jar-form';
-import { type Jar, type JarList, type Overview, pace } from './model';
+import { type Jar, type JarList, type Overview, behind } from './model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
@@ -68,7 +67,6 @@ export class JarsPage {
   protected readonly day = today();
   protected readonly list = get<JarList>(() => ({ url: 'savings/jars', query: { day: this.day } }));
   protected readonly overview = get<Overview>(() => ({ url: 'savings', query: { day: this.day } }));
-  protected readonly months = (n: number) => plural(n, 'common.monthCount');
 
   protected readonly act = new Submit();
   protected readonly message = signal('');
@@ -100,7 +98,7 @@ export class JarsPage {
     void this.features.load();
   }
 
-  protected readonly pace = pace;
+  protected readonly behind = behind;
   protected share = (j: Jar) => Math.min(1, j.saved / j.target!);
   protected terms(j: Jar) {
     const monthly = tr('savings.monthlyAmount', { amount: money(j.monthly) });

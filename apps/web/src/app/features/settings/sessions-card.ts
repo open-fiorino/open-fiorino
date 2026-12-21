@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Api, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { SortHead, Sort, Actions, Button, Card, Check, Form, moment, Pill, Skeleton, Table } from '../../ui';
+import { SortHead, Sort, Actions, Button, Check, Form, moment, Pill, Skeleton, Table } from '../../ui';
 import { agentCount, AgentTokens } from './agent-tokens';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -17,10 +17,10 @@ interface Session {
 /** Signed-in devices; one or all of them can be signed out. */
 @Component({
   selector: 'app-sessions-card',
-  imports: [TranslocoPipe, Actions, Button, Card, Check, Form, Pill, Skeleton, SortHead, Table],
+  imports: [TranslocoPipe, Actions, Button, Check, Form, Pill, Skeleton, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card [heading]="'settings.devices' | transloco">
+    <div class="stack">
       @if (sessions.isLoading() && !sessions.hasValue()) {
         <ui-skeleton />
       } @else {
@@ -87,7 +87,7 @@ interface Session {
           </button>
         </ui-actions>
       </form>
-    </ui-card>
+    </div>
   `,
 })
 export class SessionsCard {

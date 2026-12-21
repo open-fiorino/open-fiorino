@@ -97,6 +97,8 @@ export class BadgesPage {
   );
   protected readonly running = computed(() => (this.view()?.streaks ?? []).filter((s) => s.on));
   protected readonly optional = computed(() => (this.view()?.streaks ?? []).filter((s) => s.optional));
+  /** The ones still to earn, behind a button. */
+  protected readonly rest = signal(false);
   protected readonly progress = progress;
   protected readonly levelOf = levelOf;
   protected readonly signs = signs;

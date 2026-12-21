@@ -95,7 +95,6 @@ const SCREENS: { path: string; kinds: Record<string, RegExp>; link?: [string, Re
     kinds: { envelope: /w kopercie wydane za dużo/ },
     link: ['Metody oszczędzania', /\/savings$/],
   },
-  { path: '/savings/50-30-20', kinds: {}, link: ['Metody oszczędzania', /\/savings$/] },
   {
     path: '/transactions',
     kinds: { statement: /wyciąg z konta jest stary/ },
@@ -219,7 +218,9 @@ test('a tax date goes to the calendar of the device as a file', async ({ page })
 test('the help finds questions without Polish letters and says when nothing matches', async ({ page }) => {
   await signUp(page);
   await page.goto('/settings');
-  const help = page.locator('#pomoc');
+  await page.getByRole('link', { name: 'Pomoc' }).click();
+  await expect(page).toHaveURL(/\/help$/);
+  const help = page.locator('app-help-page');
   const search = help.getByLabel('Szukaj w pomocy');
   await search.fill('haslo pdf');
   await expect(help.getByTestId('help').locator('details')).toHaveCount(1);
@@ -261,5 +262,5 @@ test('the name at the bottom of the menu opens the settings of the account', asy
   await nav.getByRole('link', { name: /Ustawienia konta/ }).click();
   await expect(page).toHaveURL(/\/settings\/account$/);
   await expect(page.getByRole('heading', { name: 'Twoje konto', level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Hasło' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hasło' })).toBeVisible();
 });

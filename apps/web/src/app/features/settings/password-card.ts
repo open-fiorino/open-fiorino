@@ -2,17 +2,18 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Check, Field, Form, UiInput } from '../../ui';
+import { Actions, Button, Check, Field, Form, UiInput } from '../../ui';
 import { agentCount, AgentTokens } from './agent-tokens';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
 @Component({
   selector: 'app-password-card',
-  imports: [TranslocoPipe, Actions, Button, Card, Check, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Check, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card [heading]="'common.password' | transloco" [lead]="'settings.passwordLead' | transloco">
+    <div class="stack">
+      <p class="meta">{{ 'settings.passwordLead' | transloco }}</p>
       <form [uiForm]="form" (submitted)="change()">
         <div class="form-grid">
           <ui-field [label]="'settings.currentPassword' | transloco"
@@ -48,7 +49,7 @@ import { tr } from '../../core/i18n';
           </button></ui-actions
         >
       </form>
-    </ui-card>
+    </div>
   `,
 })
 export class PasswordCard {

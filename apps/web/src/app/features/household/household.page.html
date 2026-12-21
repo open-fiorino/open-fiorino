@@ -41,7 +41,7 @@
               </strong>
               @if (p.disabled) {
                 <ui-pill kind="warn">{{ 'household.noAccess' | transloco }}</ui-pill>
-              } @else {
+              } @else if (!owner()) {
                 <ui-pill>{{ roleNames[p.role] }}</ui-pill>
                 @if (p.role === 'child') {
                   <ui-pill>{{ 'household.childAccount' | transloco }}</ui-pill>

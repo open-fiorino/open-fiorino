@@ -119,27 +119,45 @@
           'badges.earnedCount' | transloco: { got: shelf.got, all: shelf.all }
         }}</span>
         @for (section of shelf.sections; track section.id) {
-          <section>
-            <h3>{{ sections[section.id] }}</h3>
-            <ul class="badges">
-              @for (b of section.badges; track b.id) {
-                <li>
-                  <button class="tile" type="button" [class.earned]="levelOf(b)" (click)="show(b)">
-                    <app-badge-sign [badge]="b" />
-                    <span class="title">{{ texts[b.id].name }}</span>
-                    @for (sign of signs(b); track sign) {
-                      <span class="visually-hidden">{{ sign }}</span>
-                    }
-                    @if (levelOf(b)) {
-                      <span class="visually-hidden">{{ 'common.done' | transloco }}</span>
-                    }
-                    <span class="meta">{{ stateOf(b) || (b.levels[0] | day) }}</span>
-                    <span class="points num">{{ badgePoints(b) }}</span>
-                  </button>
-                </li>
-              }
-            </ul>
-          </section>
+          @let earned = rest() ? section.badges : section.badges.filter(levelOf);
+          @if (earned.length) {
+            <section>
+              <h3>{{ sections[section.id] }}</h3>
+              <ul class="badges">
+                @for (b of earned; track b.id) {
+                  <li>
+                    <button class="tile" type="button" [class.earned]="levelOf(b)" (click)="show(b)">
+                      <app-badge-sign [badge]="b" />
+                      <span class="title">{{ texts[b.id].name }}</span>
+                      @for (sign of signs(b); track sign) {
+                        <span class="visually-hidden">{{ sign }}</span>
+                      }
+                      @if (levelOf(b)) {
+                        <span class="visually-hidden">{{ 'common.done' | transloco }}</span>
+                      }
+                      <span class="meta">{{ stateOf(b) || (b.levels[0] | day) }}</span>
+                      <span class="points num">{{ badgePoints(b) }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        }
+        @if (shelf.got < shelf.all) {
+          <button
+            uiButton="secondary"
+            class="rest"
+            type="button"
+            [attr.aria-expanded]="rest()"
+            (click)="rest.set(!rest())"
+          >
+            {{
+              rest()
+                ? ('badges.hideRest' | transloco)
+                : ('badges.showRest' | transloco: { count: shelf.all - shelf.got })
+            }}
+          </button>
         }
       </ui-card>
     } @empty {

@@ -1,6 +1,6 @@
 import type { Routes } from '@angular/router';
 import { signedIn, visitor } from './core/auth';
-import { currentAddress, oldLimitsAddress } from './core/old-address';
+import { currentAddress, oldLimitsAddress, oldSettingsAddress } from './core/old-address';
 import { tr } from './core/i18n';
 
 export const routes: Routes = [
@@ -166,8 +166,15 @@ export const routes: Routes = [
         loadComponent: () => import('./features/loans/loan.page').then((m) => m.LoanPage),
       },
       {
+        path: 'help',
+        title: tr('settings.help'),
+        loadComponent: () => import('./features/settings/help.page').then((m) => m.HelpPage),
+      },
+      {
         path: 'settings',
+        pathMatch: 'full',
         title: tr('common.settings'),
+        canActivate: [oldSettingsAddress],
         loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
       },
       {

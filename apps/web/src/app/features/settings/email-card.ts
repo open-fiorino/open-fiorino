@@ -3,19 +3,17 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Auth, type User } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Field, Form, UiInput } from '../../ui';
+import { Actions, Button, Field, Form, UiInput } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
 @Component({
   selector: 'app-email-card',
-  imports: [TranslocoPipe, Actions, Button, Card, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card
-      [heading]="'common.email' | transloco"
-      [lead]="'settings.signInAs' | transloco: { email: auth.user()?.email ?? '' }"
-    >
+    <div class="stack">
+      <p>{{ 'settings.signInAs' | transloco: { email: auth.user()?.email ?? '' } }}</p>
       <form [uiForm]="form" (submitted)="change()">
         <div class="form-grid">
           <ui-field [label]="'settings.newEmail' | transloco"
@@ -44,7 +42,7 @@ import { tr } from '../../core/i18n';
           </button></ui-actions
         >
       </form>
-    </ui-card>
+    </div>
   `,
 })
 export class EmailCard {

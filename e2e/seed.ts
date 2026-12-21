@@ -29,6 +29,7 @@ export const VIEWS = [
   '/import',
   '/settings',
   '/settings/account',
+  '/help',
   '/start',
   '/feedback',
   '/reports',

@@ -72,7 +72,9 @@
                 <div class="body">
                   <div class="head">
                     <strong>{{ i.title }}</strong>
-                    <ui-pill [kind]="statusOf(i.status).tone">{{ statusOf(i.status).label }}</ui-pill>
+                    @if (i.status !== 'new') {
+                      <ui-pill [kind]="statusOf(i.status).tone">{{ statusOf(i.status).label }}</ui-pill>
+                    }
                   </div>
                   @if (i.body) {
                     <p class="text">{{ i.body }}</p>

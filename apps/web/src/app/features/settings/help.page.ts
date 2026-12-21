@@ -3,21 +3,19 @@ import { RouterLink } from '@angular/router';
 import { Features } from '../../core/features';
 import { urlState } from '../../core/url-state';
 import { Card, Field, Icon, UiInput } from '../../ui';
+import { Header } from '../../shell/header';
 import { HELP, searchHelp } from './help';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Questions about the app with a search; a question without an answer goes to the chat or feedback. */
 @Component({
-  selector: 'app-help-card',
-  imports: [TranslocoPipe, Card, Field, Icon, RouterLink, UiInput],
+  selector: 'app-help-page',
+  host: { class: 'stack' },
+  imports: [TranslocoPipe, Header, Card, Field, Icon, RouterLink, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card [heading]="'settings.help' | transloco" id="pomoc">
-      <ng-container uiCardActions>
-        @if (features.on('chat')) {
-          <a routerLink="/ask">{{ 'settings.askBilans' | transloco }}</a>
-        }
-      </ng-container>
+    <app-header [heading]="'settings.help' | transloco" />
+    <ui-card>
       <ui-field [label]="'settings.searchHelp' | transloco">
         <input
           uiInput
@@ -102,7 +100,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     }
   `,
 })
-export class HelpCard {
+export class HelpPage {
   protected readonly features = inject(Features);
   protected readonly view = urlState({ question: '' });
   protected readonly found = computed(() => searchHelp(HELP, this.view().question));

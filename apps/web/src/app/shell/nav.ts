@@ -156,6 +156,7 @@ export const FEEDBACK: NavItem = { path: '/feedback', label: tr('common.feedback
 /** Screens set up rarely: outside the menu, opened from the settings of a screen, and found by the search. */
 export const ASIDE: NavItem[] = [
   { path: '/savings', label: tr('savings.methods'), icon: 'split', feature: 'saving' },
+  { path: '/help', label: tr('settings.help'), icon: 'help' },
 ];
 
 export const at = (url: string, path: string) => {

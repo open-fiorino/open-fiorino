@@ -1,16 +1,8 @@
 <div class="stack">
   <app-header heading="50/30/20">
     <ui-month-picker [known]="months.value() ?? null" [value]="month()" (valueChange)="setMonth($event)" />
-    <button
-      appMore
-      icon="gear"
-      [label]="'common.settings' | transloco"
-      type="button"
-      aria-haspopup="dialog"
-      (click)="settings.open.set(true)"
-    ></button>
+    <a appMore icon="split" [label]="'savings.methods' | transloco" routerLink="/savings"></a>
   </app-header>
-  <app-screen-settings #settings screen="50/30/20" [links]="['methods']" />
 
   @if (view.error()) {
     <app-failure [of]="view" />
@@ -58,7 +50,7 @@
           <ui-meter [parts]="planParts()" />
           <span class="meta">{{ monthLabel() }}</span>
           <ui-meter [parts]="actualParts()" />
-          <p class="meta">{{ 'savings.barLegend' | transloco }}</p>
+          <ui-legend [items]="legend" />
         </div>
       } @else {
         <p class="meta">{{ 'savings.noIncomeYet' | transloco }}</p>
@@ -204,8 +196,8 @@
               <tr>
                 <th scope="row" class="lead">
                   {{ c.name }}
-                  @if (c.guessed) {
-                    <span class="meta"> {{ 'savings.guessedFromName' | transloco }}</span>
+                  @if (!c.guessed && c.id !== null) {
+                    <ui-pill>{{ 'savings.chosenByYou' | transloco }}</ui-pill>
                   }
                 </th>
                 <td class="right num" [attr.data-label]="monthLabel()">{{ c.spent | money }}</td>

@@ -36,7 +36,7 @@ const ACCENT: Partial<Record<FeatureId, string>> = {
                 <div class="body">
                   <ui-check
                     [label]="f.label"
-                    [hint]="f.text"
+                    [hint]="l.features[f.id].on ? '' : f.text"
                     [checked]="l.features[f.id].on"
                     [disabled]="f.kind === 'pillar' && lastPillar() === f.id"
                     (checkedChange)="toggle(f, $event)"

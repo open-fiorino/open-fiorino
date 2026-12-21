@@ -195,10 +195,9 @@ const REVEAL = [
           </p>
         }
       }
-    </ui-card>
 
-    @if (writer() && rule.value()) {
-      <ui-card [heading]="'household.hideNew' | transloco">
+      @if (writer() && rule.value()) {
+        <h3>{{ 'household.hideNew' | transloco }}</h3>
         @if (ruleSaved(); as m) {
           <ui-notice kind="success">{{ m }}</ui-notice>
         }
@@ -236,8 +235,8 @@ const REVEAL = [
             </button></ui-actions
           >
         </form>
-      </ui-card>
-    }
+      }
+    </ui-card>
   `,
   styles: `
     h3 {

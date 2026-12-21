@@ -206,14 +206,12 @@
       <p>
         {{ 'chat.agentText' | transloco }}
       </p>
-      <ui-actions>
-        <a uiButton routerLink="/settings"><ui-icon name="key" />{{ 'chat.createToken' | transloco }}</a>
-      </ui-actions>
       <ui-details [label]="'chat.agentDifference' | transloco">
         <p>
           {{ 'chat.agentExplained' | transloco }}
         </p>
       </ui-details>
     </ui-card>
+    <app-agent-access />
   }
 </div>

@@ -32,6 +32,7 @@ import {
   UiInput,
   Scene,
 } from '../../ui';
+import { AgentAccess } from '../settings/agent-access';
 import { AnswerChart } from './answer-chart';
 import {
   type Message,
@@ -57,6 +58,7 @@ const VIEWS = [
 @Component({
   selector: 'app-chat-page',
   imports: [
+    AgentAccess,
     AgentHowTo,
     Scene,
     Failure,

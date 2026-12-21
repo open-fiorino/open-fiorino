@@ -64,26 +64,13 @@
               @if (j.target) {
                 <ui-meter class="wide" [parts]="[{ share: share(j) }]" />
               }
-              @if (pace(j); as text) {
+              @if (j.done || behind(j)) {
                 <p class="wide row">
                   @if (j.done) {
                     <ui-pill kind="ok">{{ 'common.done' | transloco }}</ui-pill>
-                  } @else if (j.overdue) {
-                    <ui-pill kind="warn">{{ 'savings.overdue' | transloco }}</ui-pill>
-                  } @else if (j.late) {
-                    <ui-pill kind="warn">{{
-                      'savings.behindPlan' | transloco: { late: months(j.late) }
-                    }}</ui-pill>
+                  } @else {
+                    <span>{{ behind(j) }}</span>
                   }
-                  <span>{{ text }}</span>
-                </p>
-              }
-              @if (j.needed !== null) {
-                <p class="wide meta">
-                  {{ 'savings.toMakeIt' | transloco }} <span class="num nowrap">{{ j.needed | money }}</span>
-                  {{ 'savings.monthlyThatIs' | transloco }}
-                  <span class="num nowrap">{{ j.needed - j.monthly | money }}</span>
-                  {{ 'savings.more' | transloco }}
                 </p>
               }
               @if (j.canChange) {

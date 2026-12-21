@@ -19,15 +19,6 @@
   }
 
   @if (data.value(); as d) {
-    <p class="combo" [attr.aria-label]="'savings.nowOn' | transloco">
-      <span class="meta">{{ 'savings.nowOnLabel' | transloco }}</span>
-      @for (n of enabledNames(); track n; let first = $first) {
-        <ui-pill kind="ok"
-          >{{ first ? ('common.budget' | transloco) : ('savings.addon' | transloco) }}: {{ n }}</ui-pill
-        >
-      }
-    </p>
-
     <div class="layout">
       <div class="side stack">
         <ui-card [heading]="'savings.budgetWay' | transloco" [lead]="'savings.oneAtATime' | transloco">
@@ -118,15 +109,9 @@
 
       <ui-card [heading]="info().name" class="preview" data-testid="preview">
         @let on = selOn();
-        <ng-container uiCardActions>
-          <ui-pill [kind]="on ? 'ok' : 'neutral'">{{
-            on
-              ? isBudget(sel())
-                ? ('savings.onFeminine' | transloco)
-                : ('savings.onMasculine' | transloco)
-              : ('common.preview' | transloco)
-          }}</ui-pill>
-        </ng-container>
+        @if (!on) {
+          <ui-pill uiCardActions>{{ 'common.preview' | transloco }}</ui-pill>
+        }
         <p>{{ info().one }}</p>
 
         <section

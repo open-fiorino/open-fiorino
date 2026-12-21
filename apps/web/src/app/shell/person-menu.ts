@@ -1,6 +1,8 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -48,8 +50,8 @@ import { Avatar, Glass, Icon } from '../ui';
       align-items: center;
       gap: 8px;
       max-width: 210px;
-      height: 42px;
-      padding: 0 12px 0 5px;
+      height: 38px;
+      padding: 0 12px 0 3px;
       font-size: var(--type-m);
       font-weight: 500;
     }
@@ -107,6 +109,11 @@ import { Avatar, Glass, Icon } from '../ui';
     [popover] ui-icon {
       color: var(--text-2);
     }
+    @media (pointer: coarse) {
+      button[uiGlass] {
+        height: 44px;
+      }
+    }
   `,
 })
 export class PersonMenu {
@@ -115,6 +122,17 @@ export class PersonMenu {
   protected readonly open = signal(false);
   private readonly opener = viewChild.required<ElementRef<HTMLElement>>('opener');
   private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
+  /** How much of the end of the band it takes, so the buttons of the screen stop before it. */
+  readonly width = signal(0);
+
+  constructor() {
+    const size =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => this.width.set(this.opener().nativeElement.offsetWidth));
+    inject(DestroyRef).onDestroy(() => size?.disconnect());
+    afterNextRender(() => size?.observe(this.opener().nativeElement));
+  }
 
   protected toggle() {
     const menu = this.menu().nativeElement;

@@ -105,7 +105,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
         }
       </div>
     </nav>
-    <main #main id="content" tabindex="-1" [attr.data-pillar]="pillar()">
+    <main #main id="content" tabindex="-1" [attr.data-pillar]="pillar()" [style.--me.px]="person()?.width()">
       <app-person-menu class="person" [tone]="tone()" />
       <div class="page" [class.waiting]="!settled.ready()">
         @if (!settled.ready()) {
@@ -395,11 +395,11 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       flex-direction: column;
       padding: 0 var(--edge) 20px;
     }
-    /* Over the band of the screen, above its buttons, and there while the page scrolls. */
+    /* At the end of the band of the screen, after its buttons, and there while the page scrolls. */
     .person {
       position: sticky;
       z-index: 5;
-      top: 10px;
+      top: calc((var(--band) - 38px) / 2);
       display: flex;
       justify-content: flex-end;
       height: 0;
@@ -425,7 +425,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     .wait {
       visibility: visible;
       position: absolute;
-      inset: 160px var(--edge) auto;
+      inset: calc(var(--band) + 40px) var(--edge) auto;
       animation: come 0.2s 0.15s both;
     }
     @keyframes come {
@@ -452,6 +452,14 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
         --edge: 16px;
         padding-bottom: calc(104px + env(safe-area-inset-bottom));
       }
+      .wait {
+        top: 140px;
+      }
+    }
+    @media (pointer: coarse) {
+      .person {
+        top: calc((var(--band) - 44px) / 2);
+      }
     }
   `,
 })
@@ -459,6 +467,7 @@ export class Shell {
   protected readonly auth = inject(Auth);
   protected readonly user = this.auth.user;
   private readonly whoseMenu = viewChild(WhoseMenu);
+  protected readonly person = viewChild(PersonMenu);
   protected readonly tone = computed(() => this.whoseMenu()?.myTone() ?? 0);
   protected readonly features = inject(Features);
   protected readonly searching = signal(false);

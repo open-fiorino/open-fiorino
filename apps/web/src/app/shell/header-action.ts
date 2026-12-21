@@ -3,7 +3,7 @@ import { glass, Icon, type IconName } from '../ui';
 
 /**
  * An action in the header of a screen. `appMain` is its one main action: a glass button on the right, on a phone
- * only the icon. `appMore` is any other: a row of the menu beside it, or an icon when it is the only one.
+ * and in a window under 1240 px only the icon. `appMore` is any other: a row of the menu beside it, or an icon when it is the only one.
  */
 @Component({
   selector: 'button[appMain], a[appMain], button[appMore], a[appMore]',
@@ -59,7 +59,7 @@ import { glass, Icon, type IconName } from '../ui';
     :host-context([popover]) ui-icon {
       color: var(--text-2);
     }
-    @media (max-width: 760px) {
+    @media (max-width: 760px), (min-width: 961px) and (max-width: 1240px) {
       :host([appMain]) {
         padding: 0;
       }
@@ -69,6 +69,12 @@ import { glass, Icon, type IconName } from '../ui';
         height: 1px;
         overflow: hidden;
         clip-path: inset(50%);
+      }
+    }
+    @media (min-width: 961px) {
+      :host(.glass) {
+        min-width: 38px;
+        height: 38px;
       }
     }
     @media (pointer: coarse) {

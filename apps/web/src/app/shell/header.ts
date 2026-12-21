@@ -34,7 +34,8 @@ export interface View {
 /**
  * The header of every screen: a neon band with the levels above, the title and one main action, and below them the
  * views. Other content (pickers of a month, an account or a currency) stands in a row under the band. On a computer the
- * band has one height, runs over the menu too and stays while the page scrolls; on a phone only the views stay.
+ * band is one row of one height, runs over the menu too and stays while the page scrolls; on a phone only the views
+ * stay.
  */
 @Component({
   selector: 'app-header',
@@ -189,10 +190,12 @@ export class Header {
     const band = this.band().nativeElement;
     const strip = this.list()?.nativeElement.parentElement;
     band.style.top = strip && this.phone.on() ? `${8 - strip.offsetTop}px` : '';
-    // Two lines of a title fit over the views in smaller letters.
+    band.classList.remove('below');
     const title = band.querySelector('h1')!;
-    band.classList.remove('long');
-    band.classList.toggle('long', title.offsetHeight > 1.5 * parseFloat(getComputedStyle(title).lineHeight));
+    band.classList.toggle(
+      'below',
+      this.phone.on() && title.offsetHeight > 1.5 * parseFloat(getComputedStyle(title).lineHeight),
+    );
     this.fade();
   }
 

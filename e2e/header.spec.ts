@@ -28,7 +28,7 @@ test('words on the band are readable where they stand', async ({ page, browser }
   expect(found).toEqual([]);
 });
 
-test('the path leads up, a long title takes two lines and four views scroll on a phone @phone', async ({
+test('the path leads up, a long title takes two lines on a phone and one cut on a computer, and four views scroll @phone', async ({
   page,
 }) => {
   await signUp(page);
@@ -43,7 +43,7 @@ test('the path leads up, a long title takes two lines and four views scroll on a
     lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)),
     cut: e.scrollHeight > e.clientHeight + 2,
   }));
-  expect(lines).toEqual({ lines: phone ? 2 : 1, cut: false });
+  expect(lines).toEqual({ lines: phone ? 2 : 1, cut: !phone });
   await noSidewaysScroll(page);
 
   const links = views(page).getByRole('link');
@@ -145,7 +145,7 @@ test('with less transparency asked for in the system the glass is solid', async 
   expect(await page.locator('app-phone-menu .bar').evaluate(look)).toEqual(['rgb(255, 255, 255)', 'none']);
 });
 
-test('the path has room above the title, and the invitation settings are an entry of the menu @phone', async ({
+test('the path has room above the title or stands beside it, and the invitation settings are an entry of the menu @phone', async ({
   page,
 }) => {
   await signUp(page);
@@ -159,7 +159,9 @@ test('the path has room above the title, and the invitation settings are an entr
       return text.getBoundingClientRect().bottom;
     }));
   await expect(path).toBeVisible();
-  expect(await gap()).toBeGreaterThanOrEqual(6);
+  // On a phone they share a line.
+  if (page.viewportSize()!.width < 500) expect(await gap()).toBeLessThan(0);
+  else expect(await gap()).toBeGreaterThanOrEqual(2);
   await page.goto('/badges');
   await expect(page.locator('app-header .strip')).toHaveCount(0);
   await page.goto('/badges/invitation');

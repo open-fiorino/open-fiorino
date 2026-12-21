@@ -45,16 +45,18 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 Every signed-in screen starts with one `app-header` (`shell/header.ts`), and nothing else has the title.
 
 - The band holds the levels above the screen, the title and one main action. No amounts there: they belong to the first card, with their label.
-- On a computer the band has 120 px on every screen (`--band`) and one gradient over the whole window, also over the left menu, with the logo and the name of the home. It stays while the page scrolls, and so does the menu under it, which starts at the same place everywhere. What sticks or gets the focus stops below the band.
-- The upper row ends with the person on glass (`shell/person-menu.ts`): the e-mail, the account and signing out are behind the name. The lower row has the views on the left and the buttons of the screen on the right; when they do not fit, the views scroll sideways. A title of two lines over views is set in smaller letters.
-- A phone has no person on the band, and only the views stay there while the page scrolls.
+- On a computer the band is one row of 64 px on every screen (`--band`): the levels over the title, a thin line, the views, the buttons of the screen, and the person last. One gradient runs over the whole window, also over the left menu, with the logo and the name of the home. It stays while the page scrolls, and so does the menu under it, which starts at the same place everywhere. What sticks or gets the focus stops below the band.
+- The line parts the title from the views and shows only where there are views. A long title is cut with an ellipsis and shows in full on pointing; when the views do not fit they scroll sideways, and nothing overlaps them.
+- The person stands on glass at the end of the row (`shell/person-menu.ts`): the e-mail, the account and signing out are behind the name. Its width (`--me`) is kept free for it.
+- Under about 1240 px the main action shows only its icon; its name stays for a pointer and a screen reader.
+- On a phone the levels and the title share one line and the views stand below. Under two levels only the nearer one shows; a title that does not fit beside it goes below over the whole width, up to two lines. There is no person on the band, and only the views stay there while the page scrolls.
 - What the shell says about a screen, such as an add-on that is off, stands right under the band.
 - The levels come from the menu by themselves (`shell/path.ts`). The title is not repeated in them.
 - `appMain` is the one main action, on a phone only its icon. Every other action is `appMore`: a single one is an icon, more of them share one menu.
-- `[views]` are two to four pictures of the same thing, each with an address of its own. They always stand below the title.
+- `[views]` are two to four pictures of the same thing, each with an address of its own. On a computer they stand after the title, on a phone below it.
 - Views never unfold in the menu. A screen that needs a fifth is two screens.
 - Pickers of a month, year, account or currency go inside `<app-header>` and stand in a row under the band.
-- A title takes at most two lines.
+- A title takes one line on a computer and at most two on a phone.
 
 Controls on the band are glass (below). The open view is solid white, so it is found at a glance.
 

@@ -182,7 +182,7 @@ html {
 @media (min-width: 961px) {
   :root:has(app-shell) {
     /* The band over a screen, and the menu beside it. */
-    --band: 120px;
+    --band: 64px;
     --side: 248px;
     scroll-padding-top: calc(var(--band) + 16px);
   }

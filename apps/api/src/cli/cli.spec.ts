@@ -39,7 +39,11 @@ let [opened, closed] = [0, 0];
 const start = async (argv: string[], ask: Io['ask'] = null) => {
   const [out, err]: [string[], string[]] = [[], []];
   const io: Io = { out: (t) => out.push(t), err: (t) => err.push(t), ask };
-  const app = { close: async () => void closed++ } as INestApplicationContext;
+  const app = {
+    close: async () => {
+      closed++;
+    },
+  } as INestApplicationContext;
   const code = await run(ALL, argv, io, async () => (opened++, app));
   return { code, out: out.join('\n'), err: err.join('\n') };
 };

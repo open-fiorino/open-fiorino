@@ -85,6 +85,8 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/auth/register': open(),
   'GET /api/auth/invite/:token': { ...open(), values: { token: 'x' } },
   'POST /api/auth/join': open(),
+  'GET /api/auth/access/:token': { ...open(), values: { token: 'x' } },
+  'POST /api/auth/access': open(),
   'POST /api/auth/login': open(),
   'POST /api/auth/logout': open(),
   'GET /api/auth/me': at('self'),

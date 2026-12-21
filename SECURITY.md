@@ -12,6 +12,7 @@ Do not describe it in a public issue. Use a private security report in the repos
 - Two-step sign-in (TOTP) can be turned on in Settings. A code works once, five wrong codes block the account for a minute, and backup codes are stored as hashes. The TOTP key is in the database in plain form, because the server must count codes from it; the API never returns it once it is on, and it is not exported. See [docs/sign-in.md](docs/sign-in.md).
 - Settings list the open sessions with their last use; close one or all of them. A session ends after 30 days, or after 14 days without use.
 - Creating an MCP token and turning on two-step sign-in need the password. A change of password ends the other sessions and, unless the person unticks it, the MCP tokens.
+- A one-time link from the administrator of the server sets a password. It is random, works once and for an hour, only its hash is in the database, and tries are limited like those of invitations. With two-step sign-in on it needs a code too. It ends every session and MCP token of the person (`auth/access-links.ts`).
 - The log of the server has a line for each sign-in, failed one, block, change of password, e-mail, two-step sign-in, tokens, roles and access, with the id of the person and never their e-mail, password, code or token: `docker compose logs app | grep Access`.
 - The session is in an `HttpOnly`, `SameSite=Strict` cookie, `Secure` under HTTPS. The database holds only hashes of session and MCP tokens.
 - Every request needs a signed-in user unless the route says `@Public()` or `@TokenAuth()`.

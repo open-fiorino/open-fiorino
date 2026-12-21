@@ -1,6 +1,7 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { type Account, Administration } from '../auth/administration.js';
-import { CliError, type Command, confirm, YES } from './command.js';
+import { z } from 'zod';
+import { CliError, type Command, confirm, type Io, YES } from './command.js';
 import { table } from './table.js';
 
 /** The account with this e-mail, or an error that names it. */
@@ -59,5 +60,50 @@ export const twoFactorOff: Command = {
     await confirm(io, input, `Turn off two-step sign-in of ${a.email} (person ${a.id})?`);
     await app.get(Administration).turnOffTwoFactor(a.id);
     io.out(`Two-step sign-in of ${a.email} is off.`);
+  },
+};
+
+/** The link goes to standard output alone, so it can be piped; what it is good for goes beside it. */
+async function printLink(app: INestApplicationContext, a: Pick<Account, 'id' | 'email'>, io: Io) {
+  const { url, expiresAt } = await app.get(Administration).link(a.id);
+  io.err(`Send this link only to ${a.email}. It works once, until ${when(expiresAt)} UTC:`);
+  io.out(url);
+}
+
+export const link: Command = {
+  name: 'link',
+  summary: 'Prints a one-time link that lets a person set a new password.',
+  takes: ['e-mail'],
+  help: [
+    'For someone who forgot the password. The link works once, for an hour, and a new one ends the earlier. With',
+    'two-step sign-in on the person also needs a code. Setting the password ends all sessions and MCP tokens.',
+  ],
+  run: async (app, { values }, io) => {
+    const a = await accountOf(app, values['e-mail']!);
+    if (a.disabled)
+      throw new CliError(
+        `Access of ${a.email} was withdrawn. The administrator of the home gives it back on the Household screen.`,
+      );
+    await printLink(app, a, io);
+  },
+};
+
+export const addAccount: Command = {
+  name: 'add-account',
+  summary: 'Makes an account with a home of its own and prints its first link.',
+  takes: ['e-mail'],
+  options: { name: { type: 'string' } },
+  help: [
+    'Works whatever SIGNUP says. The account has no password until the person opens the link and sets one; the link',
+    'works for an hour, and `bilans link` makes another. To let someone into an existing home, invite them from it.',
+  ],
+  run: async (app, { values, options }, io) => {
+    const email = z.email().max(200).safeParse(values['e-mail']!.trim());
+    if (!email.success) throw new CliError(`${values['e-mail']} is not an e-mail address.`, 2);
+    const name = String(options['name'] ?? '').trim();
+    if (!name || name.length > 60) throw new CliError('Give the name of the person: --name Ola', 2);
+    const id = await app.get(Administration).addAccount(email.data, name);
+    if (id === null) throw new CliError(`There is already an account with the e-mail ${email.data}.`);
+    await printLink(app, { id, email: email.data }, io);
   },
 };

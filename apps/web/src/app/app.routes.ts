@@ -20,6 +20,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/app-invite.page').then((m) => m.AppInvitePage),
   },
   {
+    path: 'access/:token',
+    title: tr('auth.setNewPassword'),
+    loadComponent: () => import('./features/auth/access.page').then((m) => m.AccessPage),
+  },
+  {
     path: 'p/:link',
     title: tr('badges.profile'),
     loadComponent: () => import('./features/badges/public.page').then((m) => m.PublicPage),

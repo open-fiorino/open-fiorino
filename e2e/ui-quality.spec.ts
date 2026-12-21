@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
+import { mbankFile, noSidewaysScroll, signUp, sql, uploadBank } from './helpers';
 import { flaws, focusFlaws, headerFlaws } from './flaws';
 import { LONG, SCREENS } from './seed';
 import { test as onSeeded } from './seeded';
@@ -188,4 +188,31 @@ test('the profile and feedback stay in view on a low screen, a dialog keeps its 
   await dialog.evaluate((d) => d.scrollTo(0, 80));
   await expect(dialog.getByRole('heading', { name: 'Nowa koperta' })).toBeInViewport({ ratio: 1 });
   await expect(dialog.getByRole('button', { name: 'Dodaj', exact: true })).toBeInViewport({ ratio: 1 });
+});
+
+test('the page of a one-time link holds at every width without accessibility violations', async ({
+  page,
+}) => {
+  const { id } = await signUp(page);
+  await page.request.post('/api/auth/logout');
+  const token = `quality-${id}`;
+  await sql(
+    `INSERT INTO access_links (user_id, token_hash, expires_at)
+     VALUES ($1, encode(sha256($2::bytea), 'hex'), now() + interval '1 hour')`,
+    [id, token],
+  );
+  // The code of two-step sign-in is the longest form of the page.
+  await sql(`UPDATE users SET totp_secret = 'JBSWY3DPEHPK3PXP' WHERE id = $1`, [id]);
+  for (const link of [token, 'nie-ma']) {
+    await page.goto(`/access/${link}`);
+    await expect(page.locator('ui-card form, ui-card ui-empty').first()).toBeVisible();
+    const found: string[] = [];
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      found.push(...(await page.evaluate(flaws)).map((f) => `@${width}: ${f}`));
+      await noSidewaysScroll(page);
+    }
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect([...found, ...violations.map((v) => v.id)], link).toEqual([]);
+  }
 });

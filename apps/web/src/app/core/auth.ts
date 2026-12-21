@@ -71,6 +71,13 @@ export class Auth {
     return true;
   }
 
+  /** A new password with a one-time link; the person is signed in with it. */
+  async setPassword(data: { token: string; password: string; code?: string }) {
+    const user = await this.api.post<User>('auth/access', data);
+    this.checked = Promise.resolve(user);
+    this.is(user);
+  }
+
   /** Signs up through an invitation link, straight into the inviting household. */
   async join(data: { token: string; name: string; password: string }) {
     const user = await this.api.post<User>('auth/join', data);

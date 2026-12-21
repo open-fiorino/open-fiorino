@@ -64,6 +64,11 @@ const Join = z.object({
     .max(200),
   name: z.string().trim().min(1, tr('auth.giveFirstName')).max(60),
 });
+const Access = z.object({
+  token: z.string().min(1).max(200),
+  password: Join.shape.password,
+  code: z.string().trim().max(20).optional(),
+});
 const Confirm = z.object({ password: z.string().min(1, tr('auth.givePassword')).max(200) });
 const Everywhere = z.object({ agents });
 const Leave = Confirm.extend({ successor: z.number().int().positive().optional() });
@@ -112,6 +117,28 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.start(await this.auth.join(b.token, b.password, b.name, clientOf(req)), req, res);
+  }
+
+  /** What a one-time link from the administrator of the server is for; opening it does not use it. */
+  @Public()
+  @Get('access/:token')
+  accessLink(@Param('token') token: string, @Req() req: Request) {
+    return this.auth.accessLink(token, clientOf(req));
+  }
+
+  @Public()
+  @Post('access')
+  @HttpCode(200)
+  async useAccessLink(
+    @Req() req: Request,
+    @ValidBody(Access) b: z.infer<typeof Access>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.start(
+      await this.auth.useAccessLink(b.token, b.password, clientOf(req), b.code || undefined),
+      req,
+      res,
+    );
   }
 
   @Public()

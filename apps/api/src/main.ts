@@ -10,10 +10,13 @@ import { clientOf, trustedProxies } from './auth/client.js';
 import { ProfileService } from './badges/profile.service.js';
 import { migrate } from './db/migrate.js';
 import { logLine } from './common/log.js';
+import { publicUrl } from './common/public-url.js';
 import { OUTSIDE, serveWeb } from './web.js';
 
 const WEB = fileURLToPath(new URL('../../web/dist/web/browser/', import.meta.url));
 
+// A wrong address stops the start here, before the first link is made with it.
+publicUrl();
 const applied = await migrate();
 if (applied.length) Logger.log(logLine`migrations applied: ${applied.join(', ')}`, 'Db');
 

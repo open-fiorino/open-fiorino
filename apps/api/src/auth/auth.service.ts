@@ -12,6 +12,7 @@ import { detectTransfers } from '../bank/transfers.js';
 import { lookOnly, type Member, type Role, type Whose } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { type MemberRow, onLeave } from '../household/engine.js';
+import { AccessLinks, type LinkOwner } from './access-links.js';
 import { AppInvites, signupMode } from './app-invites.js';
 import { Attempts } from './attempts.js';
 import { checkPassword, guessable, hashPassword } from './password.js';
@@ -82,6 +83,12 @@ function requireStrong(password: string, own: string[]): void {
   throw new BadRequestException({ message, code: 'auth.passwordGuessable', fields: { password: message } });
 }
 
+const fieldProblem = (field: string, code: 'auth.giveCode') => ({
+  message: tr(code),
+  code,
+  fields: { [field]: tr(code) },
+});
+
 const FIELDS =
   'u.id, u.email, u.name, h.name AS household, u.household_id AS "householdId", u.role, u.totp_secret IS NOT NULL AS "twoFactor"';
 /** SQL: a session is neither past its last day nor unused for long. */
@@ -91,7 +98,8 @@ const OPEN_INVITE = 'i.used_at IS NULL AND i.revoked_at IS NULL AND i.expires_at
 
 @Injectable()
 export class AuthService {
-  private readonly dummy = hashPassword('unknown-user');
+  /** Compared with when there is no account or it has no password, so an answer takes as long as any other. */
+  private readonly dummy = hashPassword(randomBytes(32).toString('hex'));
   /** Wrong passwords of one e-mail from one address, and codes and passwords inside a session: five a minute. */
   private readonly attempts = new Attempts();
   /** Wrong passwords from one address for any e-mail; fewer than `byEmail`, so one address never locks a person out. */
@@ -104,6 +112,7 @@ export class AuthService {
   constructor(
     private readonly db: Db,
     private readonly appInvites: AppInvites,
+    private readonly links: AccessLinks,
   ) {}
 
   /** SIGNUP: `first` (default) stops after the first account, `open` lets anyone in, `closed` nobody. */
@@ -172,7 +181,7 @@ export class AuthService {
     ] as const;
     // A refused try is not counted further on, or a blocked address could still use up the limit of the person.
     const locked = !limits.every(([a, k]) => a.take(k));
-    const row = await this.db.one<User & { password_hash: string }>(
+    const row = await this.db.one<User & { password_hash: string | null }>(
       `SELECT ${FIELDS}, u.password_hash FROM ${USERS} WHERE lower(u.email) = $1`,
       [address],
     );
@@ -181,7 +190,7 @@ export class AuthService {
       throw new UnauthorizedException(LOCKED);
     }
     const { ok, old } = await checkPassword(password, row?.password_hash ?? (await this.dummy));
-    if (!row || !ok) {
+    if (!row?.password_hash || !ok) {
       note('sign-in failed: wrong password', row?.id);
       throw new UnauthorizedException(problem('auth.wrongCredentials'));
     }
@@ -324,11 +333,12 @@ export class AuthService {
       note('password blocked after too many tries', userId);
       throw new UnauthorizedException(LOCKED);
     }
-    const row = await this.db.one<{ password_hash: string }>(
+    const row = await this.db.one<{ password_hash: string | null }>(
       'SELECT password_hash FROM users WHERE id = $1',
       [userId],
     );
-    if (!row || !(await checkPassword(password, row.password_hash)).ok) {
+    const { ok } = await checkPassword(password, row?.password_hash ?? (await this.dummy));
+    if (!row?.password_hash || !ok) {
       note('wrong password inside a session', userId);
       throw new ForbiddenException(problem('auth.wrongPassword'));
     }
@@ -482,6 +492,44 @@ export class AuthService {
       sha(token),
       whose === null ? null : String(whose),
     ]);
+  }
+
+  /** What the page of a one-time link shows. A link used, replaced, expired or made up is the same: unknown. */
+  async accessLink(token: string, client: string) {
+    const { email, twoFactor, hasPassword } = await this.linkOwner(token, client);
+    return { email: maskEmail(email), twoFactor, hasPassword };
+  }
+
+  private async linkOwner(token: string, client: string): Promise<LinkOwner> {
+    takeOr429(this.invites, client);
+    const owner = await this.links.owner(token);
+    if (!owner) throw new NotFoundException(problem('auth.linkExpired'));
+    this.invites.undo(client);
+    return owner;
+  }
+
+  /**
+   * Sets a password with a one-time link and signs the person in. With two-step sign-in on it needs a code too, or the
+   * link alone would open what the phone protects. Everything open before ends.
+   */
+  async useAccessLink(token: string, password: string, client: string, code?: string): Promise<User> {
+    const owner = await this.linkOwner(token, client);
+    requireStrong(password, [owner.email, owner.name]);
+    if (owner.twoFactor) {
+      if (!code) throw new BadRequestException(fieldProblem('code', 'auth.giveCode'));
+      await this.checkCode(owner.id, code, ForbiddenException);
+    }
+    const hash = await hashPassword(password);
+    const user = await this.db.tx(async (q) => {
+      if (!(await this.links.use(q, token))) throw new NotFoundException(problem('auth.linkExpired'));
+      await q.query('UPDATE users SET password_hash = $2 WHERE id = $1', [owner.id, hash]);
+      await q.query('DELETE FROM sessions WHERE user_id = $1', [owner.id]);
+      await q.query('DELETE FROM api_tokens WHERE user_id = $1', [owner.id]);
+      const [row] = await q.query<User>(`SELECT ${FIELDS} FROM ${USERS} WHERE u.id = $1`, [owner.id]);
+      return row!;
+    });
+    note('password set with a one-time link, sessions and MCP tokens ended', user.id);
+    return user;
   }
 
   /** What an open invitation says to whoever has its link. */

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Role } from '../common/access.js';
 import { Db } from '../db/db.service.js';
+import { AccessLinks } from './access-links.js';
 import { AuthService } from './auth.service.js';
 import { note } from './journal.js';
 
@@ -27,6 +28,7 @@ export class Administration {
   constructor(
     private readonly db: Db,
     private readonly auth: AuthService,
+    private readonly links: AccessLinks,
   ) {}
 
   accounts(): Promise<Account[]> {
@@ -36,6 +38,29 @@ export class Administration {
               (SELECT max(s.used_at) FROM sessions s WHERE s.user_id = u.id) AS "lastUsedAt"
        FROM users u JOIN households h ON h.id = u.household_id ORDER BY u.id`,
     );
+  }
+
+  /** A link that lets the person in once to set a password. */
+  async link(userId: number): Promise<{ url: string; expiresAt: Date }> {
+    const link = await this.links.make(userId);
+    note('one-time link made by the administrator of the server', userId);
+    return link;
+  }
+
+  /** An account with a home of its own and no password yet; null when the e-mail is taken. SIGNUP does not matter. */
+  async addAccount(email: string, name: string): Promise<number | null> {
+    const row = await this.db.tx(async (q) => {
+      const [taken] = await q.query('SELECT 1 FROM users WHERE lower(email) = lower($1)', [email]);
+      if (taken) return null;
+      const [made] = await q.query<{ id: number }>(
+        `WITH h AS (INSERT INTO households DEFAULT VALUES RETURNING id)
+         INSERT INTO users (email, name, household_id, role) SELECT $1, $2, h.id, 'owner' FROM h RETURNING id`,
+        [email, name],
+      );
+      return made!;
+    });
+    if (row) note('account added by the administrator of the server', row.id);
+    return row && row.id;
   }
 
   async turnOffTwoFactor(userId: number): Promise<void> {

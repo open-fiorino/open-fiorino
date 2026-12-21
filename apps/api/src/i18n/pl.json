@@ -8,6 +8,7 @@
   "auth.giveHouseholdName": "Podaj nazwę domu",
   "auth.givePassword": "Podaj hasło",
   "auth.inviteExpired": "To zaproszenie wygasło albo zostało już użyte. Poproś o nowe.",
+  "auth.linkExpired": "Ten link już nie działa. Poproś administratora serwera o nowy.",
   "auth.minuteCount.few": "minuty",
   "auth.minuteCount.many": "minut",
   "auth.minuteCount.one": "minutę",

@@ -21,6 +21,10 @@ docker compose exec app bilans two-factor off ola@example.com
 
 The person signs in with the password alone and can turn it on again. Old backup codes are deleted; open sessions stay.
 
+## A forgotten password
+
+The app sends no mail. The administrator of the server makes a one-time link with `bilans link <e-mail>` and sends it, and the person sets a new password on its page ([administration.md](administration.md#one-time-links)).
+
 ## Devices
 
 - Settings show open sessions: browser and system (from `User-Agent`) the time of signing in and of the last use, saved at most once an hour. One unused for 14 days ends.

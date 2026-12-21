@@ -1,5 +1,39 @@
 # Contributing
 
+Ideas, bug reports and changes are welcome, in English or Polish.
+
+## Reporting
+
+- **A bug:** open an issue with what you did, what you saw, what you expected, and the version (`git log -1 --format=%h`).
+- **An idea:** open an issue before you write code, so nobody works for nothing.
+- **A security problem:** never in a public issue; see [SECURITY.md](SECURITY.md).
+- **A file that does not import:** describe the headers and make up a few rows in the same layout.
+- **Never attach a real statement, a screenshot with real amounts, an account number or a log with e-mail addresses.** Issues are public and stay in copies.
+
+## Sending a change
+
+1. Fork the repository and make a branch from `main`.
+2. You need Node 24 and Docker:
+
+   ```bash
+   npm install
+   npx playwright install chromium --only-shell
+   npm run dev     # the app with reload: http://localhost:4401
+   ```
+
+3. Make one change at a time, with tests and with the documents it affects.
+4. `npm run check` must pass. It takes a few minutes; `npm run check:fast` leaves out the browser tests.
+5. Open a pull request: what changes for a person, why, and pictures of changed screens with invented data.
+
+Good first changes:
+
+- A bank or broker the app does not read yet: [docs/integrations.md](docs/integrations.md#adding-one).
+- A new language: [Texts](#texts).
+
+An AI agent may write the code; you answer for it, so read it before you send it. Agents start from [AGENTS.md](AGENTS.md).
+
+The rest of this document is the rules of the code.
+
 ## Commits and language
 
 - Conventional commits, one short line in English: `feat: add envelope transfers`. No body and no trailers.

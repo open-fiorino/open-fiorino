@@ -36,21 +36,56 @@ The app speaks Polish and knows Polish banks, brokers and taxes. Code and docume
 
 ## Installation
 
-You need Docker with Docker Compose.
+You need:
 
-```bash
-docker compose up -d
-```
+- A computer or NAS with [Docker](https://docs.docker.com/get-started/get-docker/) and Docker Compose 2, and git.
+- 2 GB of free memory and about 3 GB of disk to build the app. Running, it takes about 100 MB of memory with its database.
 
-Open <http://localhost:4400> and create an account. The first account closes sign-up, so nobody else can join without you; you invite your household with a link from the Household screen. After signing up you name your home, pick what to start with and upload the first file. Every step can be skipped.
+1. Get the code. Take the address from the "Code" button of this repository:
 
-Just looking? Upload `integrations/xtb/examples/cash.xlsx` on the Import screen: invented trades at real prices.
+   ```bash
+   git clone <address of this repository> bilans
+   cd bilans
+   ```
+
+2. Start it. The first start builds the app and takes from half a minute on a fast computer to several minutes on a NAS:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Open <http://localhost:4400> and create an account. It becomes the administrator and closes sign-up, so nobody else can join without you.
+4. Name your home, pick what to start with and upload the first file. Every step can be skipped.
+
+You invite your household with a link from the Household screen. Just looking? Upload `integrations/xtb/examples/cash.xlsx` on the Import screen: invented trades at real prices.
+
+An AI agent can install it for you: open it in this folder and ask it to follow [AGENTS.md](AGENTS.md).
 
 ### NAS and home network
 
-By default the app answers only on this computer. To open it in your home network, copy `.env.example` to `.env`, set `BILANS_BIND=0.0.0.0` and your own `POSTGRES_PASSWORD`, then run `docker compose up -d`.
+By default the app answers only on this computer. To open it to your home network:
+
+1. `cp .env.example .env`
+2. In `.env` set `BILANS_BIND=0.0.0.0` and `PUBLIC_URL=http://<address of the server>:4400`.
+3. Set your own `POSTGRES_PASSWORD` only before the first start; later see the table below.
+4. `docker compose up -d`, then open `http://<address of the server>:4400` on another device.
+
+Every setting is described in [.env.example](.env.example).
 
 Do not expose the app straight to the internet. For access from outside use a VPN or a proxy with HTTPS; see [SECURITY.md](SECURITY.md).
+
+### When something does not work
+
+| What you see | What to do |
+|---|---|
+| The page does not open | `docker compose ps` should say `healthy` for both services; `docker compose logs app` says why not |
+| The build ends with `Killed` or code 137 | there was less than 2 GB of free memory; stop other programs and try again |
+| `port is already allocated` | set another `BILANS_PORT` in `.env` and start again |
+| `auth_failed` in the log, the app keeps restarting | `POSTGRES_PASSWORD` was changed after the first start. Put the old one back, or give the database the new one: `docker compose exec db psql -U bilans -c "ALTER USER bilans PASSWORD 'new'"`, then `docker compose restart app` |
+| It works here, not on another device | `BILANS_BIND` is still `127.0.0.1`, or a firewall blocks the port |
+| Somebody cannot sign in | `docker compose exec app bilans link <e-mail>` prints a one-time link ([docs/administration.md](docs/administration.md)) |
+
+To remove the app: `docker compose down`. With `-v` it also deletes all your data.
 
 ### Update and backup
 
@@ -73,13 +108,14 @@ npm run dev     # database, API and the app with reload: http://localhost:4401
 npm run check   # style, tests, build and browser tests
 ```
 
-Before the first `npm run check` get the browser for tests: `npx playwright install chromium --only-shell`.
+Before the first `npm run check` get the browser for tests: `npx playwright install chromium --only-shell`. How to send a change: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The pictures on the welcome page come from `npm run build && npm run shots`, made of invented data, and land in `apps/web/public/pictures`.
 
 | Document | About |
 |---|---|
-| [CONTRIBUTING.md](CONTRIBUTING.md) | code rules, shared pieces, how to add a screen, a list or a language |
+| [AGENTS.md](AGENTS.md) | instructions for AI agents: installing the app and working on the code |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | how to report and send a change, code rules, shared pieces, how to add a screen, a list or a language |
 | [docs/architecture.md](docs/architecture.md) | what the app is made of |
 | [docs/design.md](docs/design.md) | type, colours, shapes and which piece to use |
 | [docs/calculations.md](docs/calculations.md) | valuation day by day, FIFO, splits, currencies |

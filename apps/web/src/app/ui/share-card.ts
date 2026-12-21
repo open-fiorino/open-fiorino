@@ -1,0 +1,255 @@
+import { logoPieces } from './drawing/logo';
+
+/** The address of the app's site on every card; while empty the card shows the logo alone. */
+export const SITE_ADDRESS = '';
+
+export type CardLook = 'neon' | 'light';
+export type CardShape = 'post' | 'story';
+
+export const CARD_WIDTH = 1080;
+/** The frame is drawn at this height and centred on a taller story. */
+const FRAME = 1350;
+export const cardHeight = (shape: CardShape) => (shape === 'story' ? 1920 : FRAME);
+
+/** Colours of one background. `series` colour the parts of a chart in order. */
+export interface CardInk {
+  text: string;
+  text2: string;
+  label: string;
+  panel: string;
+  edge: string;
+  track: string;
+  pale: string;
+  series: readonly string[];
+}
+const INKS: Record<CardLook, CardInk> = {
+  neon: {
+    text: '#fff',
+    text2: '#d9d5f5',
+    label: '#ece6fb',
+    panel: 'rgb(16 14 54 / 0.5)',
+    edge: 'rgb(255 255 255 / 0.22)',
+    track: 'rgb(255 255 255 / 0.16)',
+    pale: 'rgb(255 255 255 / 0.5)',
+    series: ['#00d5ff', '#ff8fd0', '#ffc83d', '#b3abff'],
+  },
+  light: {
+    text: '#061b31',
+    text2: '#50617a',
+    label: '#50617a',
+    panel: '#fff',
+    edge: '#dfe7f1',
+    track: '#dfe7f1',
+    pale: '#a9bbd2',
+    series: ['#533afd', '#00a08c', '#d9a300', '#c21bb0'],
+  },
+};
+const NEON_STOPS = [
+  '#100e36',
+  '#16124c',
+  '#1d1462',
+  '#25187d',
+  '#321fa5',
+  '#432ae0',
+  '#6238ff',
+  '#943bf4',
+  '#c332d8',
+  '#e332bc',
+  '#ff2e9a',
+];
+const FONT = '"Geist Variable", system-ui, sans-serif';
+
+/** What every card says around its chart. */
+export interface CardFrame {
+  title: string;
+  lead: string;
+  number: string;
+  /** Under the number; without it the number moves down, so no gap is left. */
+  note?: string;
+  /** At most two, label and value. */
+  facts: [string, string][];
+}
+
+/** Box of the panel that holds the chart, in pixels of the card. */
+export interface PanelBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Helpers for drawing the chart of a card inside its panel. */
+export class CardPen {
+  constructor(
+    readonly x: CanvasRenderingContext2D,
+    readonly ink: CardInk,
+    readonly box: PanelBox,
+  ) {}
+
+  font(size: number, weight = 400) {
+    this.x.font = `${weight} ${size}px ${FONT}`;
+  }
+
+  width(s: string) {
+    return this.x.measureText(s).width;
+  }
+
+  /** Cut with an ellipsis to fit `max` pixels. */
+  fit(s: string, max: number) {
+    if (this.width(s) <= max) return s;
+    let n = s.length;
+    while (n > 1 && this.width(`${s.slice(0, n).trimEnd()}…`) > max) n--;
+    return `${s.slice(0, n).trimEnd()}…`;
+  }
+
+  text(s: string, left: number, y: number, color: string, align: CanvasTextAlign = 'left') {
+    this.x.fillStyle = color;
+    this.x.textAlign = align;
+    this.x.fillText(s, left, y);
+  }
+
+  bar(left: number, top: number, w: number, h: number, color: string, round = 8) {
+    if (w <= 0 || h <= 0) return;
+    this.x.beginPath();
+    this.x.roundRect(left, top, w, h, Math.min(round, w / 2, h / 2));
+    this.x.fillStyle = color;
+    this.x.fill();
+  }
+
+  dot(cx: number, cy: number, r: number, color: string) {
+    this.x.beginPath();
+    this.x.arc(cx, cy, r, 0, Math.PI * 2);
+    this.x.fillStyle = color;
+    this.x.fill();
+  }
+}
+
+/** Where the logo and the address go: the address at the right edge, the logo before it, or the logo alone. */
+export function footOf(address: string, addressWidth: number) {
+  const right = CARD_WIDTH - 72;
+  const logo = 48;
+  return address
+    ? { logo: right - addressWidth - logo - 12, address: right - addressWidth }
+    : { logo: right - logo, address: null };
+}
+
+/**
+ * Draws a whole card on a canvas of any width with the proportions of `shape`: the background, the title
+ * and lead in one line, the big number, the note, the panel with `body`, two facts and the logo.
+ */
+export function drawCard(
+  canvas: HTMLCanvasElement,
+  {
+    look,
+    shape,
+    frame,
+    body,
+  }: { look: CardLook; shape: CardShape; frame: CardFrame; body: (pen: CardPen) => void },
+): void {
+  const x = canvas.getContext('2d');
+  if (!x) return;
+  const height = cardHeight(shape);
+  const ink = INKS[look];
+  x.save();
+  x.setTransform(canvas.width / CARD_WIDTH, 0, 0, canvas.width / CARD_WIDTH, 0, 0);
+  background(x, look, height);
+  x.translate(0, (height - FRAME) / 2);
+  x.textBaseline = 'alphabetic';
+  const box = { left: 48, top: 410, width: CARD_WIDTH - 96, height: 610 };
+  const pen = new CardPen(x, ink, box);
+
+  pen.font(46, 500);
+  const leadRoom = CARD_WIDTH - 144 - pen.width(frame.title) - 32;
+  pen.text(frame.title, 72, 112, ink.text);
+  pen.font(36);
+  pen.text(pen.fit(frame.lead, leadRoom), CARD_WIDTH - 72, 112, ink.text2, 'right');
+  pen.font(168, 500);
+  x.letterSpacing = '-5px';
+  pen.text(frame.number, 62, frame.note ? 290 : 320, ink.text);
+  x.letterSpacing = '0px';
+  if (frame.note) {
+    pen.font(36);
+    pen.text(pen.fit(frame.note, CARD_WIDTH - 144), 72, 360, ink.text2);
+  }
+
+  x.beginPath();
+  x.roundRect(box.left, box.top, box.width, box.height, 36);
+  x.fillStyle = ink.panel;
+  x.fill();
+  x.lineWidth = 2;
+  x.strokeStyle = ink.edge;
+  x.stroke();
+  x.save();
+  body(pen);
+  x.restore();
+
+  frame.facts.slice(0, 2).forEach(([label, value], i) => {
+    const left = 72 + i * 480;
+    pen.font(32);
+    pen.text(pen.fit(label, 440), left, 1090, ink.label);
+    pen.font(42, 500);
+    pen.text(pen.fit(value, 440), left, 1146, ink.text);
+  });
+
+  pen.font(28);
+  const foot = footOf(SITE_ADDRESS, SITE_ADDRESS ? pen.width(SITE_ADDRESS) : 0);
+  if (foot.address !== null) pen.text(SITE_ADDRESS, foot.address, 1274, look === 'neon' ? '#fff' : ink.text2);
+  x.save();
+  x.translate(foot.logo, 1236);
+  x.scale(0.24, 0.24);
+  x.lineCap = 'round';
+  x.lineJoin = 'round';
+  for (const p of logoPieces(false)) {
+    x.strokeStyle = look === 'neon' ? '#fff' : p.color;
+    x.lineWidth = p.width;
+    x.stroke(new Path2D(p.d));
+  }
+  x.restore();
+  x.restore();
+}
+
+function background(x: CanvasRenderingContext2D, look: CardLook, height: number) {
+  if (look === 'light') {
+    x.fillStyle = '#f8fafd';
+    x.fillRect(0, 0, CARD_WIDTH, height);
+    return;
+  }
+  const g = x.createLinearGradient(80, -60, 1000, height + 60);
+  NEON_STOPS.forEach((c, i) => g.addColorStop(i / (NEON_STOPS.length - 1), c));
+  x.fillStyle = g;
+  x.fillRect(0, 0, CARD_WIDTH, height);
+  const r = x.createRadialGradient(0, height + 70, 0, 0, height + 70, 820);
+  for (const [at, a] of [
+    [0, 0.6],
+    [0.25, 0.5],
+    [0.5, 0.28],
+    [0.75, 0.08],
+    [1, 0],
+  ])
+    r.addColorStop(at, `rgb(0 200 245 / ${a})`);
+  x.fillStyle = r;
+  x.fillRect(0, 0, CARD_WIDTH, height);
+}
+
+/** Waits for the font of the app, so the first picture is not drawn in a fallback one. */
+export async function cardFonts(): Promise<void> {
+  const fonts = typeof document === 'undefined' ? undefined : document.fonts;
+  if (!fonts) return;
+  await Promise.all([400, 500].map((w) => fonts.load(`${w} 40px ${FONT}`, 'aąćęłńóśżź−+%'))).catch(
+    () => undefined,
+  );
+}
+
+/** The card as a PNG file of its full size. */
+export async function cardFile(
+  name: string,
+  draw: (canvas: HTMLCanvasElement) => void,
+  shape: CardShape,
+): Promise<File | null> {
+  const canvas = document.createElement('canvas');
+  canvas.width = CARD_WIDTH;
+  canvas.height = cardHeight(shape);
+  draw(canvas);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+  return blob && new File([blob], `${name}.png`, { type: 'image/png' });
+}

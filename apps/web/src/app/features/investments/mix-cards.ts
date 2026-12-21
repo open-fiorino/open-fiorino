@@ -1,6 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Auth } from '../../core/auth';
-import { Button, Card, type CompareRow, CompareBars, Details, Donut, money, percent } from '../../ui';
+import {
+  Button,
+  Card,
+  type CompareRow,
+  CompareBars,
+  Details,
+  Donut,
+  money,
+  percent,
+  ShareButton,
+} from '../../ui';
+import { ShareMix } from './share-mix';
 import { PlanDialog, NoteDialog } from './mix-dialogs';
 import { CLASS_ICONS, CLASS_NAMES, type Mix, REGION_NAMES } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -26,7 +37,18 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
 /** Classes against the plan, then currencies and regions on one scale. */
 @Component({
   selector: 'app-mix-cards',
-  imports: [TranslocoPipe, Button, Card, CompareBars, Details, Donut, NoteDialog, PlanDialog],
+  imports: [
+    TranslocoPipe,
+    Button,
+    Card,
+    CompareBars,
+    Details,
+    Donut,
+    NoteDialog,
+    PlanDialog,
+    ShareButton,
+    ShareMix,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
@@ -36,6 +58,11 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
           {{ mix().plan ? ('investments.changePlan' | transloco) : ('investments.makePlan' | transloco) }}
         </button>
       }
+      <ui-share-button
+        uiCardActions
+        [label]="'investments.shareMix' | transloco"
+        (pressed)="sharing.set(true)"
+      />
       <div class="parts">
         <ui-donut [slices]="slices()">
           <strong>{{ total() }}</strong>
@@ -106,6 +133,7 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
       </ui-details>
     </ui-card>
 
+    <app-share-mix [(open)]="sharing" />
     @if (canWrite()) {
       <app-plan-dialog [current]="mix().plan" [(open)]="planning" (saved)="changed.emit()" />
       <app-note-dialog [mix]="mix()" [(open)]="noting" (saved)="changed.emit()" />
@@ -142,6 +170,7 @@ export class MixCards {
   readonly changed = output();
   protected readonly planning = signal(false);
   protected readonly noting = signal(false);
+  protected readonly sharing = signal(false);
   protected readonly share = share;
   protected readonly canWrite = inject(Auth).canWrite;
 

@@ -117,7 +117,8 @@ test('a loan shared as its balance shows the balance and the next installment, n
     expect(payoff.loans.map((l: { id: number }) => l.id)).toEqual(p === importer ? [open.id] : []);
     expect(payoff.skipped).toBe(1);
     const dashboard = await json(r, 'dashboard');
-    expect(dashboard.loans.find((l: { id: number }) => l.id === secret.id).terms).toBeNull();
+    // The trend counts only the loans seen in full.
+    expect(dashboard.loans.change === null).toBe(p === child);
     const bills = await json(r, 'bills');
     const event = bills.events.find((e: { loanId: number | null }) => e.loanId === secret.id);
     expect(event).toMatchObject({ amount: mine.payment, principal: null, interest: null });
@@ -150,8 +151,8 @@ test('a loan shared as its balance shows the balance and the next installment, n
   await child.page.goto('/loans/plan');
   await expect(child.page.getByText(/Plan nie obejmuje kredytów.*\(1\)/)).toBeVisible();
   await child.page.goto('/');
-  await expect(child.page.getByTestId('loans')).toContainText('Mieszkanie');
-  await expect(child.page.getByTestId('loans')).not.toContainText(/odsetki|spłacony/i);
+  await expect(child.page.getByTestId('loans')).toContainText('zostało do spłaty');
+  await expect(child.page.getByTestId('loans')).not.toContainText(/odsetki|spłacone|w tym miesiącu/i);
 });
 
 test('a hidden business changes nothing on the IKZE screen of another person', async ({ browser, page }) => {

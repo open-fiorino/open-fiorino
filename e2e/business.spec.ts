@@ -63,7 +63,7 @@ test('a business keeps its money out of the household budget and pays out as inc
   const report = async () => (await (await page.request.get('/api/reports/2026')).json()).flow.total;
   const envelopes = async () =>
     (await (await page.request.get('/api/envelopes?month=2026-12')).json()).unassigned.amount;
-  const savings = async () => (await (await page.request.get(`/api/dashboard?day=${DAY}`)).json()).savings;
+  const savings = async () => (await (await page.request.get(`/api/dashboard?day=${DAY}`)).json()).accounts;
 
   expect(await report()).toMatchObject({ income: 49_200 });
   const r = await page.request.post('/api/businesses', { data: firm(firmId) });
@@ -285,7 +285,7 @@ test('a lease shows on the loans list marked as a business one, outside the hous
 
   expect(await (await page.request.get('/api/loans')).json()).toEqual([]);
   const dashboard = await (await page.request.get(`/api/dashboard?day=${DAY}`)).json();
-  expect(dashboard.loans).toEqual([]);
+  expect(dashboard.loans).toBeNull();
   const report = await (await page.request.get('/api/reports/2026')).json();
   expect(JSON.stringify(report.loans)).not.toContain('Samochód');
 });

@@ -15,7 +15,7 @@ The app speaks Polish and knows Polish banks, brokers and taxes. Code and docume
 - Budget of the month: the pace of spending, categories against the usual, payees, and where money came from and went.
 - Loans: balance, installment, schedule by year, overpayments, rate changes, periodically fixed and variable rates with a forecast, grace period, the bank's balance, overpayment fee, calculators for an overpayment and an annex, and a payoff plan for all loans. Who repays, the account and day of the installment, and from the statement whether this month's one went through.
 - Bank statements (CSV from six banks, MT940 or any CSV): transactions with categories, "always so" rules and transfers between your own accounts recognized.
-- Dashboard: how much is left to spend this month and at what pace, investments, loans, total savings and things to do.
+- Dashboard: how much is left to spend this month and at what pace, things to do, payments ahead, and what changed on accounts, in investments and in loans.
 - Bills and payments: regular payments found in statements or added by hand, a 30-day calendar, a balance forecast, warnings about higher prices.
 - Sole traders (JDG): how much can safely be paid out, the reserve for taxes and ZUS on the scale, linear tax and lump sum, due dates and leases. The business account stays outside the household budget.
 - Envelopes: income divided among coloured envelopes, regular payments and jars, moving money by dragging, amounts proposed from a 3-month average, and shops that go to their envelope by themselves.

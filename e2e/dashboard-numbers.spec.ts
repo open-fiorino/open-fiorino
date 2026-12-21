@@ -131,14 +131,14 @@ test('accounts: the sum of the month, a line as long as the statements, and none
   const { id: cash } = await post(page.request, '/api/bank/accounts', { name: 'Bez salda' });
   await spend(page, cash, '2026-12-03', -40);
   const one = await dashboard(page);
-  expect(one.trends.accounts).toEqual({ change: 500, line: [900] });
+  expect(one.accounts).toMatchObject({ change: 500, line: [900] });
 
   // Money moved between two accounts changes nothing.
   const other = mbankFile([['2026-11-10', 'Wpływ', '', 50, 250]], SAVINGS, 'drugie.csv');
   expect((await uploadBank(page.request, other)).ok()).toBe(true);
   const two = await dashboard(page);
-  expect(two.savings.bank).toBe(1150);
-  expect(two.trends.accounts).toEqual({ change: 500, line: [1150] });
+  expect(two.accounts.balance).toBe(1150);
+  expect(two.accounts).toMatchObject({ change: 500, line: [1150] });
 });
 
 test('investments: a deposit does not change the result of the month', async ({ page }) => {
@@ -153,14 +153,14 @@ test('investments: a deposit does not change the result of the month', async ({ 
     )
   ).json();
   await settled(page);
-  const before = (await dashboard(page)).trends.investments;
+  const before = (await dashboard(page)).investments;
   expect(before.line).toHaveLength(12);
   expect(before.change).not.toBeNull();
   await post(page.request, '/api/investments/operations', {
     accountId,
     items: [{ type: 'deposit', date: '2026-12-10', amount: 2500 }],
   });
-  expect((await dashboard(page)).trends.investments).toEqual(before);
+  expect((await dashboard(page)).investments).toEqual(before);
 });
 
 test('loans: principal and overpayments of the month; one shared by its balance has no change', async ({
@@ -185,17 +185,16 @@ test('loans: principal and overpayments of the month; one shared by its balance 
     amount: 300,
     effect: 'shorter',
   });
-  const { trends } = await dashboard(ola);
-  expect(trends.loans.change).toBe(-800);
-  expect(trends.loans.line).toHaveLength(12);
-  expect(trends.loans.line.slice(-2)).toEqual([6500, 5700]);
+  const { loans } = await dashboard(ola);
+  expect(loans.change).toBe(-800);
+  expect(loans.line).toHaveLength(12);
+  expect(loans.line.slice(-2)).toEqual([6500, 5700]);
 
   await setLevel(janId, 'loan', id, 'balance');
   const seen = await dashboard(jan);
-  expect(seen.loans).toHaveLength(1);
-  expect(seen.trends.loans).toEqual({ change: null, line: [] });
+  expect(seen.loans).toEqual({ count: 1, balance: 5700, change: null, line: [] });
   await setLevel(janId, 'loan', id, 'hidden');
-  expect((await dashboard(jan)).trends.loans).toEqual({ change: null, line: [] });
+  expect((await dashboard(jan)).loans).toBeNull();
   await ola.close();
   await jan.close();
 });
@@ -227,14 +226,14 @@ test('a hidden purchase stands on no day, and a child is told only of what is th
   expect(new Set(seen.budget.days)).toEqual(new Set([0, 20]));
   expect(seen.budget.spent).toBe(20);
   // The sum of the month still agrees with the balance, as "Wydatki osobiste" do.
-  expect(seen.trends.accounts.change).toBe(-409.37);
+  expect(seen.accounts.change).toBe(-409.37);
   expect(JSON.stringify(seen)).not.toContain('2026-12-17');
 
   await setLevel(kidId, 'bank', account, 'balance');
   const child = await dashboard(kid);
-  expect(child.budget).toMatchObject({ envelopes: 0, pool: null, previous: null });
+  expect(child.budget).toMatchObject({ envelopes: [], pool: null, previous: null });
   expect(child.budget.days.every((x: number) => x === 0)).toBe(true);
   expect(child.ahead).toEqual({ next: [], income: null, amount: 0 });
-  expect(child.trends.accounts).toEqual({ change: null, line: [] });
+  expect(child.accounts).toMatchObject({ change: null, line: [] });
   for (const p of [ola, jan, kid]) await p.close();
 });

@@ -53,6 +53,9 @@ async function seed(page: Page): Promise<number> {
   const month = new Date().toISOString().slice(0, 7);
   await startEnvelopes(page.request, month);
   const { id: accountId } = (await (await page.request.get('/api/bank/accounts')).json())[0];
+  await page.request.patch(`/api/bank/accounts/${accountId}`, {
+    data: { balance: 14_321, balanceDate: new Date().toISOString().slice(0, 10) },
+  });
   for (const [name, amount, d, varies] of [
     ['Czynsz', 780, 2, false],
     ['Netflix', 60, 3, false],

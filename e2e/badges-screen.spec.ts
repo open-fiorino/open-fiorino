@@ -28,10 +28,10 @@ test('a file brings badges: a message on the dashboard, then the screen with det
   await withFile(page);
   await page.goto('/dashboard');
   const news = page.getByTestId('badge-news');
-  await expect(news.getByRole('heading', { name: /^Masz już \d+ odznak/ })).toBeVisible();
-  await expect(news.locator('ui-picture')).toHaveCount(3);
+  await expect(news.getByText(/^Masz już \d+\sodznak/)).toBeVisible();
+  await expect(news.locator('ui-picture')).toHaveCount(1);
   await noSidewaysScroll(page);
-  await news.getByRole('link', { name: 'Zobacz odznaki' }).click();
+  await news.getByRole('link', { name: 'Zobacz' }).click();
 
   await expect(page.getByRole('heading', { name: 'Odznaki', level: 1 })).toBeVisible();
   await expect(page.getByText(/Poziom \d, /)).toBeVisible();
@@ -66,7 +66,7 @@ test('a file brings badges: a message on the dashboard, then the screen with det
 
   // The message was heard: it does not come back.
   await page.goto('/dashboard');
-  await expect(page.locator('.cards > ui-card').first()).toBeVisible();
+  await expect(page.locator('.cards > *').first()).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expect(news).toHaveCount(0);
 });
@@ -109,7 +109,7 @@ test('streaks are chosen and badges switched off in the settings of the screen @
   await expect(page.getByRole('heading', { name: 'Odznaki są ukryte' })).toBeVisible();
 
   await page.goto('/dashboard');
-  await expect(page.locator('.cards > ui-card').first()).toBeVisible();
+  await expect(page.locator('.cards > *').first()).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expect(page.getByTestId('badge-news')).toHaveCount(0);
   await expect(page.locator('app-shell a[href="/badges"]')).toHaveCount(0);

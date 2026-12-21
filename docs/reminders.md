@@ -4,9 +4,9 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 
 ## Where they show
 
-- On the dashboard, in the card of things to do (on a new, empty dashboard in a card of their own).
+- On the dashboard, in the list of things to do. Envelopes over their amount are one row there.
 - As a number beside the part of the menu the reminder leads to; your own beside the dashboard. On a phone, the number of all beside the dashboard in the bottom bar.
-- "Put off to tomorrow" hides a reminder until the next day, "Close" for good. A closed reminder of your own leaves the list.
+- Behind the dots of a row: "Put off to tomorrow" hides a reminder until the next day, "Close" for good. A closed reminder of your own leaves the list.
 - The browser counts the day (`?day=` in the API).
 
 ## Kinds

@@ -24,7 +24,7 @@ async function menu(page: Page): Promise<string[]> {
 }
 
 const order = (page: Page) =>
-  page.locator('.cards > ui-card').evaluateAll((cards) => cards.map((c) => c.getAttribute('data-testid')));
+  page.locator('.cards ui-card').evaluateAll((cards) => cards.map((c) => c.getAttribute('data-testid')));
 
 test('a new person who picks only investing sees just its screens @phone', async ({ page }) => {
   await signUp(page);
@@ -270,11 +270,13 @@ test('the dashboard layout follows the person to another device', async ({ page,
   await page.goto('/dashboard');
   await page.getByRole('button', { name: 'Dostosuj' }).click();
   const arrange = page.getByTestId('arrange');
-  await arrange.getByRole('checkbox', { name: 'Konta' }).uncheck();
-  await arrange.getByRole('button', { name: 'Przesuń wyżej: Kredyty' }).click();
-  await arrange.getByRole('button', { name: 'Przesuń wyżej: Kredyty' }).click();
+  await arrange.getByRole('checkbox', { name: 'Do zrobienia' }).uncheck();
+  await arrange.getByRole('checkbox', { name: 'Ostatnie transakcje' }).check();
+  await arrange.getByRole('button', { name: 'Przesuń wyżej: Ostatnie transakcje' }).click();
+  await arrange.getByRole('button', { name: 'Przesuń wyżej: Ostatnie transakcje' }).click();
+  await arrange.getByRole('button', { name: 'Przesuń wyżej: Ostatnie transakcje' }).click();
   await arrange.getByRole('button', { name: 'Gotowe' }).click();
-  const mine = ['loans', 'budget', 'investments', 'savings', 'recent', 'todo'];
+  const mine = ['budget', 'recent'];
   await expect.poll(() => order(page)).toEqual(mine);
 
   const other = await browser.newPage();
@@ -285,9 +287,7 @@ test('the dashboard layout follows the person to another device', async ({ page,
 
   await page.getByRole('button', { name: 'Dostosuj' }).click();
   await page.getByRole('button', { name: 'Przywróć układ domyślny' }).click();
-  await expect
-    .poll(() => order(page))
-    .toEqual(['budget', 'investments', 'loans', 'savings', 'recent', 'todo', 'accounts']);
+  await expect.poll(() => order(page)).toEqual(['budget', 'todo']);
 });
 
 test('cards move from the keyboard and each move is read out', async ({ page }) => {
@@ -299,15 +299,13 @@ test('cards move from the keyboard and each move is read out', async ({ page }) 
   await down.focus();
   await page.keyboard.press('Enter');
   await expect(down).toBeFocused();
-  await expect(arrange.locator('[aria-live]')).toHaveText('Do wydania: miejsce 2 z 7.');
+  await expect(arrange.locator('[aria-live]')).toHaveText('Do wydania: miejsce 2 z 5.');
   await page.keyboard.press('Space');
-  await expect(arrange.locator('[aria-live]')).toHaveText('Do wydania: miejsce 3 z 7.');
+  await expect(arrange.locator('[aria-live]')).toHaveText('Do wydania: miejsce 3 z 5.');
   await expect(down).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(arrange.getByRole('button', { name: 'Przesuń wyżej: Do wydania' })).toBeFocused();
-  await expect
-    .poll(() => order(page))
-    .toEqual(['investments', 'loans', 'budget', 'savings', 'recent', 'todo', 'accounts']);
+  await expect.poll(() => order(page)).toEqual(['todo', 'budget']);
   // Moves are saved one after another; reload only once the server has the last one.
   await expect
     .poll(async () =>
@@ -315,9 +313,7 @@ test('cards move from the keyboard and each move is read out', async ({ page }) 
     )
     .toBe(2);
   await page.reload();
-  await expect
-    .poll(() => order(page))
-    .toEqual(['investments', 'loans', 'budget', 'savings', 'recent', 'todo', 'accounts']);
+  await expect.poll(() => order(page)).toEqual(['todo', 'budget']);
 });
 
 test('the menu has the same entries on every screen, and views are switched on the screen', async ({

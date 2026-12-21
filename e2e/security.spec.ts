@@ -826,11 +826,10 @@ test('the dashboard of one user shows nothing of another', async ({ browser }) =
   const theirs = await (await b.request.get('/api/dashboard?day=2026-12-22')).json();
   expect(theirs).toMatchObject({
     investments: null,
-    loans: [],
-    accounts: [],
+    loans: null,
+    accounts: { count: 0, balance: 0 },
     recent: [],
-    savings: { total: 0 },
-    budget: { envelopes: 0, spent: 0, amount: 0, pool: 0 },
+    budget: { envelopes: [], spent: 0, amount: 0, pool: 0 },
     todo: { uncategorized: 0, noEnvelope: 0, noPrices: [] },
   });
   expect((await b.request.get('/api/dashboard?day=jutro')).status()).toBe(400);

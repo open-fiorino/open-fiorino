@@ -513,7 +513,7 @@ test('a home from before the change keeps its envelopes, its Buffer becomes a ja
     await expect(tile(page, 'Na niespodzianki')).toContainText(/590\szł/);
     await expect(tile(page, 'Ubrania')).toHaveAccessibleName(/0\szł z 350\szł/);
     await page.goto('/dashboard');
-    await expect(page.getByTestId('budget')).toContainText(/1\s360,00\szł/);
+    await expect(page.getByTestId('budget')).toContainText(/1\s360\szł/);
   } finally {
     await server.stop();
   }

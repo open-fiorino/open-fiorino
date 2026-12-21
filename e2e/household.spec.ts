@@ -552,20 +552,17 @@ test('the dashboard and the data download show what the person sees', async () =
     const bank = accounts.filter((a) => a.kind === 'bank');
     const visible = bank.filter((a) => seen(p, a) !== 'hidden');
     const dashboard = await (await r.get('/api/dashboard?day=2026-12-22')).json();
-    expect(dashboard.savings.bank, p.name).toBe(visible.reduce((s, a) => s + a.balance!, 0));
+    expect(dashboard.accounts.balance, p.name).toBe(visible.reduce((s, a) => s + a.balance!, 0));
     expect(dashboard.recent.length, p.name).toBe(bank.filter((a) => seen(p, a) === 'full').length);
     const open = (kind: Kind) => accounts.filter((a) => a.kind === kind && seen(p, a) === 'full');
-    const { trends } = dashboard;
-    expect(trends.accounts.change, p.name).toBe(
+    expect(dashboard.accounts.change, p.name).toBe(
       open('bank').length ? -open('bank').reduce((s, a) => s + a.spent!, 0) : null,
     );
-    expect(trends.investments !== null, p.name).toBe(open('broker').length > 0);
-    expect(trends.loans.change !== null, p.name).toBe(open('loan').length > 0);
-    const ids = dashboard.accounts.map((a: { kind: string; id: number }) => `${a.kind}:${a.id}`);
-    for (const a of accounts.filter((x) => x.kind !== 'loan')) {
-      expect(ids.includes(`${a.kind}:${a.id}`), `${p.name} / ${a.label}`).toBe(seen(p, a) !== 'hidden');
-    }
-
+    const brokers = accounts.filter((a) => a.kind === 'broker' && seen(p, a) !== 'hidden');
+    expect((dashboard.investments?.change ?? null) !== null, p.name).toBe(open('broker').length > 0);
+    expect(dashboard.investments !== null, p.name).toBe(brokers.length > 0);
+    expect((dashboard.loans?.change ?? null) !== null, p.name).toBe(open('loan').length > 0);
+    expect(dashboard.accounts.count, p.name).toBe(visible.length + brokers.length);
     const download = await r.get('/api/account/export');
     expect(download.status(), p.name).toBe(IMPORTERS.includes(p.role) ? 200 : 403);
     if (!download.ok()) continue;

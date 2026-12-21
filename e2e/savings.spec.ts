@@ -101,8 +101,12 @@ test('money in piggy banks is not counted again as left to spend', async ({ page
   expect(d.methods.jars).toMatchObject({ count: 1, saved: 1200, target: 6000 });
   expect((await envelopes(page)).totals).toEqual(month.totals);
 
+  const [account] = await (await page.request.get('/api/bank/accounts')).json();
+  await page.request.patch(`/api/bank/accounts/${account.id}`, {
+    data: { balance: 2000, balanceDate: DAY },
+  });
   await page.goto(`/dashboard?day=${DAY}`);
-  await expect(page.getByTestId('jars')).toContainText(/1\s200,00\szł/);
+  await expect(page.getByTestId('accounts')).toContainText(/w tym 1\s200\szł w skarbonkach/);
 
   await page.goto('/savings/jars');
   const row = page.getByTestId('jar-Wakacje');
@@ -195,8 +199,11 @@ test('pay yourself first: percent and payday are saved, ticked on the dashboard 
   await noSidewaysScroll(page);
 
   await page.goto('/');
-  const reminders = page.getByRole('list', { name: 'Przypomnienia o odkładaniu' });
-  await expect(reminders).toContainText(/Najpierw odłóż: 1\s440,00\szł/);
+  const reminders = page
+    .getByTestId('todo')
+    .getByRole('listitem')
+    .filter({ hasText: /20% wpływów/ });
+  await expect(reminders).toContainText(/Odłóż 1\s440\szł/);
   await reminders.getByRole('button', { name: 'Odłożone' }).click();
   await expect(reminders).toBeHidden();
   expect((await methodsOf(page)).payFirstDone).toBe(NOW.slice(0, 7));
@@ -228,8 +235,11 @@ test('the 52 weeks start on a chosen day from the highest amount, and a week is 
   await noSidewaysScroll(page);
 
   await page.goto('/');
-  const reminders = page.getByRole('list', { name: 'Przypomnienia o odkładaniu' });
-  await expect(reminders).toContainText(/52 tygodnie, tydzień 1: odłóż 520,00\szł/);
+  const reminders = page
+    .getByTestId('todo')
+    .getByRole('listitem')
+    .filter({ hasText: /52 tygodni, tydzień 1/ });
+  await expect(reminders).toContainText(/Odłóż 520\szł/);
   await reminders.getByRole('button', { name: 'Odłożone' }).click();
   await expect(reminders).toBeHidden();
   expect(await methodsOf(page)).toMatchObject({ week52: true, week52Down: true, week52Done: [1] });

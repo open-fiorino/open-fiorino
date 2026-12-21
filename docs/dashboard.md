@@ -1,6 +1,6 @@
 # Dashboard
 
-The first screen after signing in (`/dashboard`). It answers three questions: how much can still be spent, how investments are doing and how much of the loans is left. Everything comes with one request, `GET /api/dashboard?day=YYYY-MM-DD` (the day from the browser), counted by the same services as the screens the cards lead to.
+The first screen after signing in (`/dashboard`). It opens with one number: how much can still be spent this month. Below stand things to do, payments ahead and what changed this month. Everything comes with one request, `GET /api/dashboard?day=YYYY-MM-DD` (the day from the browser), counted by the same services as the screens the cards lead to.
 
 ## Pillars, add-ons and layout
 
@@ -13,42 +13,53 @@ The first screen after signing in (`/dashboard`). It answers three questions: ho
 - One pillar always stays on.
 - "Customize" (`/dashboard?customize=1`): show or hide a card, move it up or down (keyboard, touch, every move read by a screen reader), restore the default. The layout is saved with the account.
 - A card the saved layout does not know goes to the end with its default visibility.
+- Investments, loans, savings and accounts were four cards once. In an older layout "What has changed" takes the first of their places and is hidden only when all four were.
+- "Latest transactions" is hidden until a person shows it. A hidden card of things to do also hides reminders; their number stays in the menu.
 - API: `GET /api/layout`, `PATCH /api/layout/features`, `POST /api/layout/features/:id/later`, `PUT` and `DELETE /api/layout/dashboard`.
 
-## To spend
+Amounts are in whole złoty. What is left is rounded down, the rest to the nearest; the grosze are on the screens behind. The formulas are in [calculations.md](calculations.md#dashboard).
 
-- The amount is "left" from Envelopes for this month: the amounts of all envelopes minus what they spent.
-- Below it are the money to distribute and the envelopes over their amount, in their colours.
-- Per day: what is left divided by the days to the end of the month with today, down to a grosz.
-- Pace: the spent part of the amounts against the part of the month that has passed.
-  - "On pace": spending is at most 5 percentage points ahead of time.
-  - "Too fast": further ahead.
-  - "Over": more spent than given.
-- Without envelopes the card leads to Envelopes.
+## To spend (`spend-card.ts`)
 
-## Investments
+- The large number is what is left in the envelopes, the same as on Envelopes. Payments, installments and jars are not in it. It is the only number of its size on the screen.
+- One sentence under it: how much a day is left, what to slow down to, or that money to distribute can help.
+- The chart adds up everyday spending day by day against an even pace. Pointing at a day, with a finger or the arrow keys too, says the day and both amounts.
+- States: "On pace", "Too fast" (spending over 5 percentage points ahead of time), "Over the plan" (more spent than given).
+- Up to eight envelopes in their colours; with more, the seven closest to their end and "All". Each opens on Envelopes.
+- Without envelopes: what was spent this month beside the same day of the month before.
+- With 50/30/20 the card has its three bars instead (`split-card.ts`), as that method has no envelopes.
 
-- Value today and the result since the start, as on Investments, and a small chart of the last 12 months.
+## Things to do (`todo-card.ts`)
 
-## Loans
-
-- Left to pay: the sum of balances. For each loan the nearest installment split into principal and interest.
-
-## Savings and investments
-
-- Balances of accounts in PLN plus today's value of investments without PPK. Loans are not subtracted.
-- An account in another currency counts at the last NBP rate. Accounts without a balance or a rate are left out, and the card says how many.
-
-## To do
-
-Only from data; every item opens a screen with the same number:
+One list, three shown and the rest behind "More". In this order:
 
 | Item | When | Where |
 |---|---|---|
-| Expenses without a category | there are any, in all months | Transactions, without a category |
-| Expenses outside envelopes | there are envelopes and this month has some | Transactions, without an envelope |
+| Set what you want to spend | no envelopes, but some spending | Envelopes |
+| Envelopes over their amount, in one row | there are any and the reminder is on | the envelope, or Envelopes |
+| Reminders of the day, by date ([reminders.md](reminders.md)) | | their screens |
+| Steps of saving | pay yourself first, 52 weeks | ticked here |
+| Money to distribute, or too much given | from 1 zł | amounts of the month |
+| Expenses without a category | without envelopes, in all months | Transactions |
+| Expenses outside envelopes | with envelopes, this month | the shops to assign |
+| A balance to set | no account has one | Accounts |
 | No current prices | a share without quotes or with old ones | Investments |
 
-Transfers between own accounts are not expenses. The first and the last item count only what the person can fix: accounts an administrator sees in full. The other roles do not see them. An item with zero disappears.
+- "Put off" and "Close" are behind the dots of a row, only for reminders.
+- Transfers between own accounts are not expenses. The items from "Money to distribute" down show only to those who may change the data, and count only accounts they see in full.
 
-Today's reminders stand above them, with "put off" and "close" ([reminders.md](reminders.md)).
+## Ahead (`ahead-card.ts`)
+
+The next three confirmed payments and installments of the coming 30 days, and what they take before the next known income, or to the end of the month. Without payments there is no card.
+
+## What has changed (`changes-card.ts`)
+
+- A row each for accounts, investments and loans: the amount today, a line of 12 months and the change of this month with its sign. Less debt is good news, so it is green.
+- Accounts: balances in PLN at the last NBP rate, without accounts of a business and those without a balance or a rate; how much of it is in jars. Loans are not subtracted.
+- Investments: the value as on Investments. Loans: the sum of what is left.
+- A change or a line that is not known is absent, never zero. An account or a loan seen only by its balance has neither.
+- A pillar that is off has no row.
+
+## Badges
+
+New ones are one row at the bottom, until it is closed or Badges is opened.

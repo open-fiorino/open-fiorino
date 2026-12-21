@@ -69,15 +69,14 @@ test('the welcome page draws its pictures as they come into view @phone', async 
 test('a picture on an empty card takes the colour of its pillar, navy outside them', async ({ page }) => {
   await signUp(page);
   await page.request.post('/api/bank/accounts', { data: { name: 'Konto' } });
-  await page.goto('/dashboard');
-  const color = (heading: string) =>
-    page
-      .locator('ui-empty', { has: page.getByRole('heading', { name: heading }) })
-      .locator('ui-scene')
-      .evaluate((e) => getComputedStyle(e).color);
-  expect(await color('Załóż koperty')).toBe('rgb(0, 122, 179)');
-  expect(await color('Wgraj historię rachunku od maklera')).toBe('rgb(83, 58, 253)');
-  expect(await color('Dodaj kredyt')).toBe('rgb(194, 27, 176)');
+  for (const [path, color] of [
+    ['/dashboard', 'rgb(0, 122, 179)'],
+    ['/investments', 'rgb(83, 58, 253)'],
+    ['/loans', 'rgb(194, 27, 176)'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator('ui-empty ui-scene').first(), path).toHaveCSS('color', color);
+  }
   await page.goto('/household');
   await expect(page.locator('ui-scene').first()).toHaveCSS('color', 'rgb(43, 58, 85)');
 });

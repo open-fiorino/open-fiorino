@@ -1,4 +1,4 @@
-import { addDays, daysBetween, monthRange, shiftMonth } from '../common/dates.js';
+import { daysBetween, monthRange, shiftMonth } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 
 /** Spending faster than time by more than this share of the plan counts as too fast. */
@@ -41,26 +41,15 @@ export function pace(plan: number, spent: number, day: string, from: string, to:
 }
 
 /**
- * What is counted as savings: bank balances in zloty plus the investments. `rate` is today's PLN per unit of
- * the account currency; an account without a balance or a rate is skipped.
+ * Balances of accounts together. `rate` is today's PLN per unit of the account currency; an account without a balance
+ * or a rate is skipped.
  */
-export function savings(accounts: { balance: number | null; rate: number | null }[], investments: number) {
+export function onAccounts(accounts: { balance: number | null; rate: number | null }[]) {
   const counted = accounts.filter((a) => a.balance !== null && a.rate !== null);
-  const bank = counted.reduce((s, a) => s + grosze(a.balance! * a.rate!), 0);
   return {
-    total: (bank + grosze(investments)) / 100,
-    bank: bank / 100,
-    investments: fromGrosze(grosze(investments)),
+    balance: fromGrosze(counted.reduce((s, a) => s + grosze(a.balance! * a.rate!), 0)),
     skipped: accounts.length - counted.length,
   };
-}
-
-/** The last `n` days of a daily series, as dates and values. */
-export function lastDays(dates: string[], values: number[], day: string, n = 365) {
-  const start = addDays(day, -n);
-  const i = dates.findIndex((d) => d >= start);
-  const from = i < 0 ? dates.length : i;
-  return { dates: dates.slice(from), values: values.slice(from) };
 }
 
 /** Months a line of the dashboard goes back, with the present one. */

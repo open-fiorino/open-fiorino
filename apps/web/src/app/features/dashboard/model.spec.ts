@@ -1,43 +1,241 @@
 import { describe, expect, it } from 'vitest';
 import { weekday } from '../../ui';
-import { arrange, type CardDef, type Dashboard, move, todos, toLayout } from './model';
+import type { DueReminder } from '../../core/reminders';
+import {
+  arrange,
+  CARDS,
+  type CardDef,
+  changes,
+  type Dashboard,
+  dayText,
+  headline,
+  move,
+  type Tile,
+  tilesOf,
+  todos,
+  toLayout,
+} from './model';
 
-const base = (
-  todo: Partial<Dashboard['todo']>,
-  budget: Dashboard['methods']['budget'] = 'envelopes',
-  envelopes = 0,
-): Dashboard =>
+const tile = (id: number, left: number, amount = 100): Tile => ({
+  id,
+  name: `Koperta ${id}`,
+  color: 0,
+  icon: 'food',
+  amount,
+  left,
+  over: left < 0,
+});
+type Parts = { [K in keyof Dashboard]?: Partial<Dashboard[K]> };
+/** The 25th of December, on pace: 700 left of 1,000. */
+const base = (x: Parts = {}): Dashboard =>
   ({
-    budget: { month: '2026-12', envelopes },
-    methods: { budget },
-    todo: { uncategorized: 0, noEnvelope: 0, noPrices: [], ...todo },
+    day: '2026-12-25',
+    budget: {
+      month: '2026-12',
+      pool: 0,
+      envelopes: [tile(1, 700, 1000)],
+      amount: 1000,
+      spent: 300,
+      left: 700,
+      perDay: 100.99,
+      state: 'ok',
+      days: Array.from({ length: 25 }, (_, i) => i * 12.5),
+      previous: null,
+      ...x.budget,
+    },
+    methods: { budget: 'envelopes', jars: null, payFirst: null, week52: null, ...x.methods },
+    accounts: { count: 1, known: 1, skipped: 0, balance: 500, change: 10, line: [1, 2], ...x.accounts },
+    investments: x.investments ?? null,
+    loans: x.loans ?? null,
+    todo: { uncategorized: 0, noEnvelope: 0, noPrices: [], ...x.todo },
   }) as Dashboard;
+const due = (key: string, kind: DueReminder['kind'], day: string): DueReminder => ({
+  key,
+  kind,
+  day,
+  text: `Przypomnienie ${key}`,
+  link: '/bills',
+  action: 'Zobacz',
+  seen: false,
+});
+const NONE = { envelopes: [], amount: 0, left: 0 };
+
+describe('headline', () => {
+  const says = (x: Parts, canWrite = true) => {
+    const h = headline(base(x), canWrite);
+    return [h.heading, h.amount, h.pill?.label ?? null, h.say].map((t) => t?.replace(/\s/g, ' ') ?? null);
+  };
+  it('tells what is left, rounded down, and how much a day', () => {
+    expect(says({ budget: { left: 700.99 } })).toEqual([
+      'Do wydania',
+      '700 zł',
+      'W tempie',
+      '100 zł dziennie do końca grudnia',
+    ]);
+    expect(says({ budget: { state: 'fast', left: 175, perDay: 25 } })).toEqual([
+      'Do wydania',
+      '175 zł',
+      'Za szybko',
+      'Wystarczy, jeśli zejdziesz do 25 zł dziennie',
+    ]);
+    expect(says({ budget: { left: 0.4, perDay: 0.05 } })[3]).toBe('Wszystko w kopertach jest wydane');
+  });
+  it('over the plan it points at money to distribute, only to those who may give it', () => {
+    const over = { state: 'over' as const, left: -120.2, pool: 1022.9 };
+    expect(says({ budget: over })).toEqual([
+      'Ponad plan',
+      '121 zł',
+      null,
+      '1 022 zł czeka na podział, możesz z nich dołożyć',
+    ]);
+    const other = 'Tyle wydatki przekroczyły kwoty w kopertach';
+    expect(says({ budget: over }, false)[3]).toBe(other);
+    expect(says({ budget: { ...over, pool: -5 } })[3]).toBe(other);
+    expect(says({ budget: { ...over, pool: null } })[3]).toBe(other);
+  });
+  it('without envelopes compares with the same day of the month before', () => {
+    const spent = (previous: number[] | null) => says({ budget: { ...NONE, days: [10, 20], previous } });
+    expect(spent([5, 177.2, 400])).toEqual([
+      'Wydane w grudniu',
+      '20 zł',
+      null,
+      '157 zł mniej niż w listopadzie o tej porze',
+    ]);
+    expect(spent([1])[3]).toBe('19 zł więcej niż w listopadzie o tej porze');
+    expect(spent([1, 20.3])[3]).toBe('Tyle samo co w listopadzie o tej porze');
+    expect(spent(null)[3]).toBe('od pierwszego dnia miesiąca do dziś');
+    expect(says({ budget: { ...NONE, days: [], previous: null } })[1]).toBe('0 zł');
+  });
+});
+
+describe('dayText', () => {
+  const text = (x: Parts, i: number) => dayText(base(x), i).replace(/\s/g, ' ');
+  it('gives the day, the spending and what it is compared with', () => {
+    expect(text({}, 9)).toBe('10 grudnia: wydane 113 zł, równe tempo 323 zł');
+    const none = { budget: { ...NONE, month: '2027-01', days: [4, 9], previous: [3] } };
+    expect(text(none, 0)).toBe('1 stycznia: wydane 4 zł, w grudniu 3 zł');
+    expect(text(none, 1)).toBe('2 stycznia: wydane 9 zł');
+    expect(text(none, 5)).toBe('6 stycznia: wydane 0 zł');
+  });
+});
+
+describe('tilesOf', () => {
+  it('shows up to eight as they are', () => {
+    const all = Array.from({ length: 8 }, (_, i) => tile(i, 90 - i));
+    expect(tilesOf(all)).toEqual({ shown: all, more: 0 });
+  });
+  it('of more shows the seven closest to their end, those over their amount first', () => {
+    const all = [90, 80, 70, -1, 60, -30, 50, 40, 30, 0].map((left, i) => tile(i, left));
+    all.push(tile(99, 0, 0));
+    const { shown, more } = tilesOf(all);
+    expect(shown.map((e) => e.left)).toEqual([-30, -1, 0, 30, 40, 50, 60]);
+    expect(more).toBe(4);
+  });
+});
 
 describe('todos', () => {
+  const texts = (x: Parts, list: DueReminder[] = [], canWrite = true) =>
+    todos(base(x), list, canWrite).map((t) => t.text.replace(/\s/g, ' '));
+
   it('is empty when there is nothing to do', () => {
-    expect(todos(base({}))).toEqual([]);
+    expect(texts({})).toEqual([]);
   });
 
-  it('links each item to the screen with the same count', () => {
-    const list = todos(base({ uncategorized: 3, noEnvelope: 1, noPrices: ['AAA', 'BBB'] }));
-    expect(list.map((t) => t.text)).toEqual(['3\u00a0wydatki bez kategorii', 'Bez aktualnych cen: AAA, BBB']);
-    expect(list.map((t) => t.write)).toEqual([true, true]);
-    expect(list[0]!.query).toEqual({ category: 'none', kind: 'expense' });
+  it('puts envelopes first in one row, then reminders by date, saving, money to distribute and the data', () => {
+    const x: Parts = {
+      budget: { envelopes: [tile(1, -20.5), tile(2, 5), tile(3, -88)], pool: 1022.9 },
+      methods: {
+        payFirst: { amount: 1880.4, percent: 20, month: '2026-12' },
+        week52: { amount: 40, week: 4 },
+      } as Partial<Dashboard['methods']>,
+      todo: { uncategorized: 3, noEnvelope: 4, noPrices: ['AAA', 'BBB'] },
+    };
+    const reminders = [
+      due('late', 'own', '2026-12-24'),
+      due('envelope:1', 'envelope', '2026-12-25'),
+      due('early', 'pit', '2026-12-20'),
+      due('envelope:3', 'envelope', '2026-12-25'),
+    ];
+    expect(texts(x, reminders)).toEqual([
+      'W 2 kopertach za dużo: 109 zł',
+      'Przypomnienie early',
+      'Przypomnienie late',
+      'Odłóż 1 880 zł',
+      'Odłóż 40 zł',
+      '1 022 zł czeka na podział',
+      '4 wydatki poza kopertami w tym miesiącu',
+      'Bez aktualnych cen: AAA, BBB',
+    ]);
+    const [over] = todos(base(x), reminders, true);
+    expect(over).toMatchObject({
+      note: 'Koperta 3, Koperta 1',
+      action: 'Dołóż',
+      reminders: ['envelope:1', 'envelope:3'],
+    });
+    // Who only looks is not asked to change anything.
+    expect(texts(x, reminders, false)).toEqual(texts(x, reminders).slice(0, 5));
+    expect(todos(base(x), reminders, false)[0]!.action).toBe('Zobacz');
   });
 
-  it('with envelopes asks for the envelope of a shop instead of the category of each purchase', () => {
-    const list = todos(base({ uncategorized: 3, noEnvelope: 4 }, 'envelopes', 7));
-    expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({ link: '/envelopes', query: { loose: '1' }, write: true });
-    expect(list[0]!.text).toContain('4\u00a0wydatki');
+  it('opens the one envelope over its amount; put off, it is gone', () => {
+    const x = { budget: { envelopes: [tile(7, -66.1)] } };
+    const [row] = todos(base(x), [due('envelope:7', 'envelope', '2026-12-25')], true);
+    expect(row).toMatchObject({ text: 'Koperta 7: za dużo o 67\u00a0zł', query: { envelope: '7' } });
+    expect(texts(x)).toEqual([]);
   });
 
-  it('uses the many form from five', () => {
-    expect(todos(base({ uncategorized: 12 }))[0].text).toBe('12\u00a0wydatków bez kategorii');
+  it('without envelopes asks for them and for categories of purchases', () => {
+    const x = { budget: NONE, todo: { uncategorized: 12, noEnvelope: 4 } };
+    expect(texts(x)).toEqual(['Ustal, ile chcesz wydawać', '12 wydatków bez kategorii']);
+    expect(texts(x, [], false)).toEqual([]);
+    expect(texts({ ...x, methods: { budget: '503020' } })).toEqual(['12 wydatków bez kategorii']);
   });
 
-  it('skips expenses without an envelope when 50/30/20 is on', () => {
-    expect(todos(base({ noEnvelope: 2 }, '503020', 7))).toEqual([]);
+  it('says that too much was distributed, and asks for a balance when none is known', () => {
+    expect(texts({ budget: { pool: -30.2 }, accounts: { known: 0, skipped: 1 } })).toEqual([
+      'Rozdzielone za dużo o 31 zł',
+      'Podaj saldo konta',
+    ]);
+    expect(texts({ budget: { pool: null } })).toEqual([]);
+  });
+
+  it('keeps a reminder without a link as it is', () => {
+    const own = { ...due('own:1', 'own', '2026-12-25'), link: null, action: null };
+    expect(todos(base(), [own], true)).toEqual([
+      { key: 'own:1', text: 'Przypomnienie own:1', reminders: ['own:1'] },
+    ]);
+  });
+});
+
+describe('changes', () => {
+  const all = {
+    investments: { value: 100, syncing: false, change: -5, line: [] },
+    loans: { count: 1, balance: 900, change: -50, line: [] },
+  };
+  const rows = (x: Parts, on = () => true) =>
+    changes(base(x), on).map((c) => [c.id, c.note.replace(/\s/g, ' '), c.good]);
+  it('has a row for each, and less debt is good news', () => {
+    expect(rows(all)).toEqual([
+      ['accounts', 'saldo dziś', true],
+      ['investments', 'wartość dziś', false],
+      ['loans', 'zostało do spłaty', true],
+    ]);
+  });
+  it('leaves out switched off pillars and accounts without a balance', () => {
+    expect(rows({ ...all, accounts: { known: 0 } }, () => false)).toEqual([]);
+  });
+  it('says what is in jars, what was skipped and what is not known yet', () => {
+    const jars = { saved: 5100, target: 9000 } as Dashboard['methods']['jars'];
+    expect(rows({ methods: { jars } })[0]![1]).toBe('w tym 5 100 zł w skarbonkach');
+    expect(rows({ accounts: { skipped: 2 } })[0]![1]).toBe('bez kont, których saldo nie jest znane: 2');
+    const x = {
+      investments: { value: 1, syncing: true, change: null, line: [] },
+      loans: { count: 1, balance: 0, change: null, line: [] },
+    };
+    expect(rows(x).slice(1)).toEqual([
+      ['investments', 'Pobieram ceny. Liczby uzupełnią się za chwilę.', true],
+      ['loans', 'spłacone', true],
+    ]);
   });
 });
 
@@ -74,5 +272,35 @@ describe('arrange', () => {
     const placed = arrange(cards, null);
     expect(move(placed, 'a', -1, () => true)).toBe(placed);
     expect(move(placed, 'c', 1, () => true)).toBe(placed);
+  });
+
+  it('joins four older cards into one where the first of them stood', () => {
+    const saved = (hidden: string[]) =>
+      ids(
+        arrange(CARDS, {
+          order: ['todo', 'loans', 'budget', 'investments', 'recent', 'savings', 'accounts'],
+          hidden,
+        }),
+      );
+    expect(saved([])).toEqual(['todo', 'changes', 'budget', 'recent', 'ahead']);
+    expect(saved(['loans', 'savings', 'recent'])).toEqual(['todo', 'changes', 'budget', 'recent-', 'ahead']);
+    expect(saved(['loans', 'savings', 'accounts', 'investments', 'todo', 'budget', 'recent'])).toEqual([
+      'todo-',
+      'changes-',
+      'budget-',
+      'recent-',
+      'ahead',
+    ]);
+  });
+  it('leaves a layout saved with the joined card alone', () => {
+    const now = { order: ['changes', 'budget', 'todo', 'ahead', 'recent'], hidden: ['changes'] };
+    expect(toLayout(arrange(CARDS, now))).toEqual(now);
+    expect(ids(arrange(CARDS, { order: ['budget'], hidden: [] }))).toEqual([
+      'budget',
+      'todo',
+      'ahead',
+      'changes',
+      'recent-',
+    ]);
   });
 });

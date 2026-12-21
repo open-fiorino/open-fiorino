@@ -92,7 +92,7 @@ test('the numbers match the dashboard, transactions, investments and loans', asy
   const r = await report(page, thisYear);
 
   const dashboard = await (await page.request.get(`/api/dashboard?day=${today}`)).json();
-  expect(r.net.points.at(-1).total).toBe(dashboard.savings.total);
+  expect(r.net.points.at(-1).total).toBeCloseTo(dashboard.accounts.balance + dashboard.investments.value, 2);
 
   const month = `${last}-08`;
   const totals = await (
@@ -349,7 +349,7 @@ test('how long the money lasts follows the dashboard, and numbers typed for a tr
   await seed(page);
   const { runway: w, rolling } = await report(page, thisYear);
   const dashboard = await (await page.request.get(`/api/dashboard?day=${today}`)).json();
-  expect(w.have).toBe(dashboard.savings.total);
+  expect(w.have).toBeCloseTo(dashboard.accounts.balance + dashboard.investments.value, 2);
   expect(w).toMatchObject({ spending: rolling.average.expenses, months: rolling.average.months });
   expect((await report(page, last)).runway).toBeNull();
 

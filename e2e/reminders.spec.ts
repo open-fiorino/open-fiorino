@@ -39,16 +39,24 @@ test('a reminder shows on its day and can be put off or closed @phone', async ({
   }
 
   await page.goto('/dashboard');
-  const list = page.getByTestId('reminders');
+  const list = page.getByTestId('todo');
   await expect(list.getByRole('listitem')).toHaveCount(2);
   await expect(list).toContainText('Zapłacić za przedszkole');
   await expect(list).not.toContainText('Kupić choinkę');
   const count = page.getByTestId(isMobile ? 'bar-reminders' : 'menu-reminders');
   await expect(count).toContainText('2');
 
+  await list.getByRole('button', { name: 'Więcej: Zapłacić za przedszkole' }).click();
   await list.getByRole('button', { name: 'Odłóż na jutro: Zapłacić za przedszkole' }).click();
   await expect(list.getByRole('listitem')).toHaveCount(1);
-  await list.getByRole('button', { name: 'Zamknij: Oddać książki do biblioteki' }).click();
+  // The same from the keyboard.
+  await list.getByRole('button', { name: 'Więcej: Oddać książki do biblioteki' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(list.getByRole('button', { name: /^Zamknij: Oddać/ })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(list.getByRole('button', { name: 'Zamknij: Oddać książki do biblioteki' })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(list).toBeHidden();
   await expect(count).toBeHidden();
 
@@ -193,7 +201,7 @@ test('a switched off pillar gives no reminders', async ({ page }) => {
 
   await at(page, '2026-12-21');
   await page.goto('/dashboard');
-  const list = page.getByTestId('reminders');
+  const list = page.getByTestId('todo');
   await expect(list).toContainText('wpłaty na IKE');
   await expect(list).not.toContainText('Prąd');
   await expect(page.getByTestId('menu-reminders').first()).toBeVisible();
@@ -251,7 +259,7 @@ test('the bell in the menu says what waits, leads to it and is read after that',
   await expect(page).toHaveURL(/\/investments\/accounts$/);
   await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
   await page.goto('/dashboard');
-  await expect(page.getByTestId('reminders')).toContainText('wpłaty na IKE');
+  await expect(page.getByTestId('todo')).toContainText('wpłaty na IKE');
   await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
 });
 

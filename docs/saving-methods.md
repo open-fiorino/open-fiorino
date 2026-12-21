@@ -36,5 +36,5 @@ The screen `/savings`, outside the menu: it opens from the settings of Envelopes
 
 ## Dashboard and reports
 
-- The dashboard shows the chosen budget, jars and reminders.
+- The dashboard shows the chosen budget, how much of the accounts is in jars, and steps of saving among things to do.
 - Reports show the method of the year.

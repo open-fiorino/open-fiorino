@@ -60,6 +60,7 @@ test('a press in the middle of a row opens its thing @phone', async ({ page }) =
   await press(page, year);
   await expect(year.getByRole('button', { name: '2026' })).toHaveAttribute('aria-expanded', 'true');
 
+  await page.request.put('/api/layout/dashboard', { data: { order: ['recent'], hidden: [] } });
   await page.goto('/dashboard');
   await press(page, page.getByTestId('recent').getByRole('listitem').filter({ hasText: 'Kwiaciarnia' }));
   await expect(page).toHaveURL(/\/transactions\?.*Kwiaciarnia/);

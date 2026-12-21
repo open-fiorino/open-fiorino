@@ -4,11 +4,10 @@ import {
   addedUp,
   ahead,
   investmentsTrend,
-  lastDays,
   loansTrend,
   monthEnds,
   pace,
-  savings,
+  onAccounts,
 } from './engine.js';
 
 describe('pace', () => {
@@ -82,62 +81,18 @@ describe('pace', () => {
   });
 });
 
-describe('savings', () => {
-  it('adds zloty balances and investments in grosze', () => {
-    const s = savings(
-      [
-        { balance: 0.1, rate: 1 },
-        { balance: 0.2, rate: 1 },
-        { balance: -50, rate: 1 },
-        { balance: 100, rate: 4.25 },
-        { balance: 100, rate: null },
-        { balance: null, rate: 1 },
-      ],
-      1000.05,
-    );
-    expect(s).toEqual({ total: 1375.35, bank: 375.3, investments: 1000.05, skipped: 2 });
-  });
-
-  it('is zero without accounts', () => {
-    expect(savings([], 0)).toEqual({ total: 0, bank: 0, investments: 0, skipped: 0 });
-  });
-
-  it('gives investments to the grosz like the bank and the total', () => {
-    const s = savings(
-      [
-        { balance: 0.01, rate: 4.5 },
-        { balance: 0.1, rate: 1 },
-        { balance: 0.2, rate: 1 },
-      ],
-      0.1 + 0.2,
-    );
-    expect(s).toEqual({ total: 0.65, bank: 0.35, investments: 0.3, skipped: 0 });
-  });
-});
-
-describe('lastDays', () => {
-  it('keeps one year back from the day', () => {
-    const dates = ['2025-01-01', '2025-12-21', '2025-12-22', '2026-12-22'];
-    expect(lastDays(dates, [1, 2, 3, 4], '2026-12-22')).toEqual({
-      dates: ['2025-12-22', '2026-12-22'],
-      values: [3, 4],
-    });
-  });
-
-  it('reaches back a year from Feb 29 and across the year turn', () => {
-    expect(lastDays(['2027-02-28', '2027-03-01', '2028-02-29'], [1, 2, 3], '2028-02-29')).toEqual({
-      dates: ['2027-03-01', '2028-02-29'],
-      values: [2, 3],
-    });
-    expect(lastDays(['2025-12-30', '2025-12-31', '2026-01-01'], [1, 2, 3], '2026-12-31')).toEqual({
-      dates: ['2025-12-31', '2026-01-01'],
-      values: [2, 3],
-    });
-    expect(lastDays([], [], '2027-01-01')).toEqual({ dates: [], values: [] });
-  });
-
-  it('is empty when everything is older', () => {
-    expect(lastDays(['2020-01-01'], [1], '2026-12-22')).toEqual({ dates: [], values: [] });
+describe('onAccounts', () => {
+  it('adds balances in grosze at the rate of today and counts those it skips', () => {
+    const s = onAccounts([
+      { balance: 0.1, rate: 1 },
+      { balance: 0.2, rate: 1 },
+      { balance: -50, rate: 1 },
+      { balance: 100, rate: 4.25 },
+      { balance: 100, rate: null },
+      { balance: null, rate: 1 },
+    ]);
+    expect(s).toEqual({ balance: 375.3, skipped: 2 });
+    expect(onAccounts([])).toEqual({ balance: 0, skipped: 0 });
   });
 });
 

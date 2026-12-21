@@ -719,9 +719,11 @@ test('one number for the same thing on every screen, in the chat tools and in th
 
   const { budget: card } = await get(r, 'dashboard');
   expect(card).toMatchObject({ pool: m.money.pool, left: m.totals.left, spent: m.totals.spent });
-  expect(card.over.map((e: { name: string; left: number }) => [e.name, e.left])).toEqual([
-    ['Transport', -40],
-  ]);
+  expect(
+    card.envelopes
+      .filter((e: { over: boolean }) => e.over)
+      .map((e: { name: string; left: number }) => [e.name, e.left]),
+  ).toEqual([['Transport', -40]]);
   const saved = (await get(r, 'savings/jars')).items[0];
   expect([saved.saved, saved.monthly]).toEqual([m.jars[0].saved, m.jars[0].monthly]);
   expect(saved.saved).toBe(920.2);

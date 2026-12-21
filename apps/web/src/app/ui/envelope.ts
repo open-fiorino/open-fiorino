@@ -17,9 +17,10 @@ export const envelopeColor = (n: number | null | undefined) =>
     '[style.--c]': 'tone()',
     '[class.over]': 'over()',
     '[class.loose]': 'loose()',
+    '[class.small]': 'small()',
   },
   template: `
-    <span class="seal"><ui-icon [name]="icon()" [size]="22" /></span>
+    <span class="seal"><ui-icon [name]="icon()" [size]="small() ? 18 : 22" /></span>
     <span class="name">{{ name() }}</span>
     <strong class="num">{{ value() }}</strong>
     <span class="note num">{{ note() }}</span>
@@ -124,6 +125,61 @@ export const envelopeColor = (n: number | null | undefined) =>
       text-decoration-color: var(--control);
       text-underline-offset: 3px;
     }
+    /* Five or eight in a row of a card: the amount first, the words for screen readers only. */
+    :host(.small) {
+      padding: 9px 3px 14px;
+      background-size:
+        50% 26px,
+        50% 26px,
+        auto;
+    }
+    :host(.small) .seal {
+      width: 32px;
+      height: 32px;
+    }
+    :host(.small) .name {
+      order: 1;
+      margin: 0;
+      font-size: var(--type-xs);
+      font-weight: 400;
+      line-height: 1.25;
+      hyphens: auto;
+    }
+    :host(.small) strong {
+      margin-top: 5px;
+      font-size: var(--type-m);
+      line-height: 1.3;
+    }
+    :host(.small) .note {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    :host(.small) .level {
+      height: 5px;
+    }
+    @media (min-width: 961px) {
+      :host(.small) {
+        padding: 14px 6px 18px;
+        background-size:
+          50% 36px,
+          50% 36px,
+          auto;
+      }
+      :host(.small) .seal {
+        width: 38px;
+        height: 38px;
+        margin-top: 4px;
+      }
+      :host(.small) strong {
+        font-size: var(--type-l);
+      }
+      :host(.small) .name {
+        font-size: var(--type-s);
+      }
+    }
     @media (prefers-reduced-motion: no-preference) {
       .level i {
         transition: width 0.3s;
@@ -141,6 +197,8 @@ export class Envelope {
   /** Share still left, 0 to 1; null draws no level. */
   readonly level = input<number | null>(null);
   readonly over = input(false);
+  /** One of many in a card. */
+  readonly small = input(false);
   /** Not an envelope: spending in none. */
   readonly loose = input(false);
   protected readonly tone = computed(() => envelopeColor(this.color()));

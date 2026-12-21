@@ -165,7 +165,7 @@ test('going over the limit is said in words and in red; typed-in deposits replac
   await expect(status).toHaveText(/przekroczony/);
 });
 
-test('PPK shows deposits by payer and stays out of savings', async ({ page }) => {
+test('PPK shows deposits by payer', async ({ page }) => {
   await signUp(page);
   await page.request.patch('/api/layout/features', { data: { tax: true } });
   const id = await reliefAccount(page.request, 'ppk', [
@@ -187,9 +187,6 @@ test('PPK shows deposits by payer and stays out of savings', async ({ page }) =>
   const card = page.getByTestId(`ppk-${id}`);
   await expect(card.getByRole('row', { name: /Pracodawca/ })).toContainText(/175,00\s*zł/);
   await expect(card.getByRole('row', { name: /Państwo/ })).toContainText(/250,00\s*zł/);
-
-  const d = await (await page.request.get('/api/dashboard')).json();
-  expect(d.savings.investments).toBe(0);
 });
 
 test('OKI starts in 2027: a date in 2026, a threshold from 2027', async ({ page }) => {

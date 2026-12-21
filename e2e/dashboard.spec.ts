@@ -54,8 +54,6 @@ async function seed(page: Page) {
     .toBe(false);
 }
 
-const big = (page: Page, card: string) => page.getByTestId(card).locator('.big');
-
 test('a new account gets a dashboard that says what to do first @phone', async ({ page }) => {
   await signUp(page);
   await page.goto('/');
@@ -72,50 +70,59 @@ test('a new account gets a dashboard that says what to do first @phone', async (
 test('every number on the dashboard matches the screen it leads to @phone', async ({ page }) => {
   await seed(page);
   await page.goto('/dashboard');
-
   const budget = page.getByTestId('budget');
-  await expect(big(page, 'budget')).toHaveText(/^700,00\szł$/);
-  await expect(budget.getByText('Tempo wydatków')).toBeVisible();
+  await expect(budget.locator('.big')).toHaveText(/^700\szł$/);
+  await expect(page.locator('main .big')).toHaveCount(1);
+  await expect(budget).toContainText(/\d+\szł dziennie do końca|Wystarczy, jeśli zejdziesz do/);
   await noSidewaysScroll(page);
 
-  const debt = (await big(page, 'loans').textContent())!.trim();
-  const value = (await big(page, 'investments').textContent())!.trim();
-  await expect(page.getByTestId('investments').getByRole('slider')).toBeVisible();
-
+  const amount = async (row: string) =>
+    (await page.getByTestId(row).locator('.sum strong').textContent())!.trim();
+  const [debt, value] = [await amount('loans'), await amount('investments')];
   const todo = page.getByTestId('todo');
+  await expect(todo.getByText(/Wyciąg z konta .*0002 kończy się/)).toBeVisible();
+  await expect(todo.getByRole('listitem')).toHaveCount(3);
+  await todo.getByRole('button', { name: /^Jeszcze \d/ }).click();
+  const { pool } = (await (await page.request.get('/api/dashboard')).json()).budget;
+  const said = await todo.getByText(/^Rozdzielone za dużo o/).innerText();
+  expect(Number(said.replace(/\D/g, ''))).toBe(Math.ceil(-pool));
   await expect(todo.getByText(/3\swydatki poza kopertami/)).toBeVisible();
-  await expect(page.getByTestId('due').getByText(/Wyciąg z konta .*0002 kończy się/)).toBeVisible();
-  await expect(page.getByTestId('recent').getByRole('listitem')).toHaveCount(5);
-  await expect(page.getByTestId('accounts').getByRole('listitem')).toHaveCount(3);
+  // Shown to those who want them, not from the start.
+  await expect(page.getByTestId('recent')).toHaveCount(0);
 
-  const pool = (await budget.getByText('Rozdzielone za dużo').locator('..').locator('strong').textContent())!;
-  await budget.getByRole('link', { name: 'Koperty' }).click();
-  await expect(page.getByRole('button', { name: /^Jedzenie/ })).toContainText('700');
-  await expect(page.locator('button.pool')).toContainText(pool.trim());
+  await budget.getByRole('link', { name: /Jedzenie/ }).click();
+  await expect(page).toHaveURL(/\/envelopes/);
+  await expect(page.getByRole('dialog', { name: 'Jedzenie' })).toContainText(/700,00\szł/);
 
   await page.goto('/dashboard');
+  await todo.getByRole('button', { name: /^Jeszcze \d/ }).click();
   await todo.getByRole('link', { name: 'Przypisz' }).click();
   await expect(page.getByRole('dialog', { name: 'Do której koperty?' })).toBeVisible();
   await expect(page).toHaveURL(/\/envelopes\?/);
 
+  // The whole row leads to its screen.
+  const whole = (text: string) => new RegExp(text.replace(/\szł/, '').replace(/\s/g, '\\s') + ',');
   await page.goto('/dashboard');
-  await page.getByTestId('loans').getByRole('link', { name: 'Kredyty' }).click();
-  await expect(page.locator('ui-stat', { hasText: 'Do spłaty' })).toContainText(debt);
+  await page.getByTestId('loans').click();
+  await expect(page).toHaveURL(/\/loans$/);
+  await expect(page.locator('ui-stat', { hasText: 'Do spłaty' })).toBeVisible();
+  const { balance } = (await (await page.request.get('/api/dashboard')).json()).loans;
+  expect(debt).toMatch(/\szł$/);
+  expect(Number(debt.replace(/[^\d]/g, ''))).toBe(Math.round(balance));
 
   await page.goto('/dashboard');
   await page.getByTestId('investments').getByRole('link', { name: 'Inwestycje' }).click();
-  await expect(page.locator('ui-stat', { hasText: 'Wartość dziś' })).toContainText(value);
+  await expect(page.locator('ui-stat', { hasText: 'Wartość dziś' })).toContainText(whole(value));
 });
 
-test('savings add zloty balances and investments; the sum of the api agrees', async ({ page }) => {
+test('the api agrees with the accounts and the portfolio', async ({ page }) => {
   await seed(page);
   const d = await (await page.request.get('/api/dashboard')).json();
   const accounts = await (await page.request.get('/api/bank/accounts')).json();
   const portfolio = await (await page.request.get('/api/investments/portfolio')).json();
   const bank = accounts.reduce((s: number, a: { balance: number | null }) => s + (a.balance ?? 0), 0);
-  expect(d.savings.bank).toBeCloseTo(bank, 2);
-  expect(d.savings.investments).toBeCloseTo(portfolio.totals.value, 2);
-  expect(d.savings.total).toBeCloseTo(bank + portfolio.totals.value, 2);
+  expect(d.accounts.balance).toBeCloseTo(bank, 2);
+  expect(d.investments.value).toBe(portfolio.totals.value);
   expect(d.todo).toMatchObject({ uncategorized: 2, noEnvelope: 3, noPrices: [] });
 });
 
@@ -126,15 +133,13 @@ test('a short card leaves no hole: the next one starts right under it', async ({
   await page.goto('/dashboard');
   await expect(page.locator('.cards.packed')).toBeVisible();
   const gaps = () =>
-    page.locator('.cards > ui-card').evaluateAll((cards) => {
+    page.locator('.cards > *').evaluateAll((cards) => {
       const boxes = cards.map((c) => c.getBoundingClientRect());
       return boxes.flatMap((b) => {
         const above = boxes.filter((a) => a.left === b.left && a.bottom <= b.top);
         return above.length ? [Math.round(b.top - Math.max(...above.map((a) => a.bottom)))] : [];
       });
     });
-  await expect.poll(async () => (await gaps()).every((g) => g >= 20 && g <= 22)).toBe(true);
-  await page.getByText('Co tu liczymy').click();
   await expect.poll(async () => (await gaps()).every((g) => g >= 20 && g <= 22)).toBe(true);
 });
 
@@ -159,9 +164,12 @@ test('to-dos count only what the person may fix: not another adult’s own accou
 
   await owner.goto('/dashboard');
   await expect(owner.getByTestId('todo').getByText(/1\swydatek bez kategorii/)).toBeVisible();
+  await owner
+    .getByTestId('todo')
+    .getByRole('button', { name: /^Jeszcze/ })
+    .click();
   await expect(owner.getByTestId('todo').getByText('Bez aktualnych cen: BRAK.PL')).toBeVisible();
   await manager.goto('/dashboard');
-  await expect(manager.getByTestId('recent').getByRole('listitem')).toHaveCount(1);
   await expect(manager.getByText(/bez kategorii|Bez aktualnych cen/)).toHaveCount(0);
   await owner.close();
   await manager.close();

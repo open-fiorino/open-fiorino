@@ -145,7 +145,8 @@ test('an old database keeps every sum after moving to households', async () => {
     end: '2047-04-15',
   });
   const dashboard = await ola('dashboard?day=2026-12-22');
-  expect(dashboard.savings).toEqual({ total: 10670, bank: 9520, investments: 1150, skipped: 1 });
+  expect(dashboard.accounts).toMatchObject({ balance: 9520, skipped: 1 });
+  expect(dashboard.investments.value).toBe(1150);
   expect(dashboard.budget.spent).toBe(450);
   expect((await ola('imports')).total).toBe(3);
   const data = (await ola('account/export')).tables;

@@ -32,7 +32,7 @@ Sources: pages of the Ministry of Family ([IKE](https://www.gov.pl/web/rodzina/i
 
 ## PPK
 
-- No yearly limit, and outside "savings and investments" on the dashboard.
+- No yearly limit, and outside the savings that "How long the money lasts" in Reports counts.
 - Deposits are split into employee, employer and state: this year and since the start. A deposit typed by hand records who made it (`payer` in MCP). In a file it is told by the description: `pracodawca` is the employer, `dopłata`, `powitalna` or `roczna` the state, the rest the employee.
 - The value is the value of the account from Investments.
 

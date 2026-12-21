@@ -25,6 +25,7 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 - `--tint` (lavender) marks one short card of summary numbers: `<ui-card [tint]="true">`. At most one on a screen, never around a table or a chart.
 - The main button is dark (`--action`). There is one on a screen; the others are `secondary` or `link`.
 - A pillar has its accent, taken from the neon: blue for saving, indigo for investing, fuchsia for debts. `data-pillar` sets `--accent`, `--accent-2` and `--accent-soft`.
+- The tile of an envelope is `ui-envelope`, large on Envelopes and `small` in a card; a month against an even pace is `ui-pace-chart`, a line beside an amount is `ui-spark`.
 - Envelopes have eight colours, `--env-0` to `--env-7`; 0 is payments, `--jar` is for jars. One envelope has one colour everywhere: its tile, the ring of Budget, Reports, the dashboard. Neighbours were checked for people who tell colours apart poorly, so lists and rings keep the order of envelopes, not of amounts. Text on a tile is a mix of its colour with `--text`, never the colour alone.
 - Green and red mean only a gain, a loss or a state. A sign or a word always stands beside them.
 
@@ -35,7 +36,7 @@ Only in these places:
 - `--neon`: the scene on the welcome page and the side of the sign-in screen. `--neon-band` is the version for low, wide places: the end of the welcome page and the strip above the sign-in form on a phone.
 - `app-header`, the band at the top of every screen (`--neon-header`). White words stay on its left, dark part (`--neon-text`); on its pink end stand only glass buttons.
 - `ui-avatar`: the person's colour with a neon corner.
-- The fill under the line of `ui-time-chart`.
+- The fill under the line of `ui-time-chart` and `ui-pace-chart`.
 
 Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 

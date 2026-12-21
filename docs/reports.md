@@ -6,7 +6,7 @@ A report counts accounts and loans seen in full. "Balance only" accounts, accoun
 
 ## Wealth
 
-- Savings and investments: balances and the value of investments, as on the dashboard. Loans are subtracted only in "Net wealth" below.
+- Savings and investments: balances and the value of investments, the same as on the dashboard. Loans are subtracted only in "Net wealth" below.
 - A balance in another currency is in PLN at the average NBP rate of the end of each month (SQL `fx_rate`). The change of the rate goes into "saved".
 - A balance on a day is counted from the known one back or forward through transactions. It is known since the day before the oldest transaction. When counting back gives exactly zero, the account is new and always known.
 - When a balance on 31 December of the previous year is unknown, the report says so. Growth is counted from the first end of a month with all balances known; earlier months are empty, not zero.
@@ -24,7 +24,7 @@ A report counts accounts and loans seen in full. "Balance only" accounts, accoun
 
 ### How long the money lasts (FIRE)
 
-- Only with the present year. Savings and investments of today seen in full, without PPK, as in the savings on the dashboard.
+- Only with the present year. Savings and investments of today seen in full, without PPK.
 - **Lasts**: that sum ÷ spending of a month, in whole months, without any growth or inflation. Spending is the average of the full months among the last 12; the card says how many there are.
 - **FIRE amount**: spending of a year ÷ the part taken out each year, 4% until changed. It is the rule from the [Trinity study](https://en.wikipedia.org/wiki/Trinity_study), shown as an assumption.
 - Both numbers can be typed over for a try; nothing is saved. Without a full month of statements the spending has to be typed.

@@ -165,3 +165,17 @@ One goal for a home: an amount by a month (`investments/goal.ts`). Everybody see
 - **Pace**: deposits less withdrawals of the last 12 months ÷ 12, or ÷ the months of a shorter history, at least one. Moves between own accounts are left out, as in "Money paid in". With an account whose history has no deposits the pace is not known and the amount has to be typed. PPK does not say what was paid in, so it is not in the pace.
 - **Later**: `value × (1 + i)ⁿ + monthly × ((1 + i)ⁿ − 1) ÷ i`, where `i = (1 + yearly)^(1/12) − 1` and payments come at the end of each month, from the next one on. The yearly return is 0% until typed.
 - **Needed**: the monthly payment that gives exactly the amount in the chosen month, rounded up to a grosz.
+
+## Dashboard
+
+Whole amounts are counted in grosze and rounded only on the screen. "This month" is the month of the day the browser sends.
+
+- **Left to spend** = the amounts of all envelopes with what they kept − what they spent. Regular payments, installments and jars are not in it, so an installment changes neither the number nor the pace.
+- **Spent day by day** = spending from envelopes added up from the 1st to today; what is dated later counts today. Even pace on day *d* = amounts × *d* / days of the month.
+- **Too fast** = spent ÷ amounts is more than 5 percentage points above days gone ÷ days of the month.
+- **Without envelopes** = all spending but regular payments, beside the whole month before. A purchase hidden from the person is on no day.
+- **Before the next income** = payments and installments due from tomorrow to the day before the next known income within 30 days; to the end of the month when none is known. An amount in another currency counts at today's rate.
+- **Change on accounts** = the sum of this month's transactions on accounts seen in full that have a balance, at today's rate. It is unknown, not zero, in a month without transactions.
+- **Line of accounts** = the balance of today less what came later, at the end of each of 12 months. It begins where the statements of every account do; an account that began at zero does not hold the others back.
+- **Change in investments** = the total result today − the total result at the end of the month before. A deposit or a withdrawal is no result. The line is the value at the ends of months.
+- **Change in loans** = − (principal of this month's installments up to today + overpayments of this month), of loans seen in full. The line is what was owed at the ends of months.

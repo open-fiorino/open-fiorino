@@ -187,6 +187,33 @@ export class EnvelopesService {
   }
 
   /**
+   * The month for the dashboard, with everyday spending of each day: what the envelopes spent, or without envelopes
+   * everything but regular payments, then with the month before too. Purchases hidden from the member are in neither.
+   */
+  async daily(scope: Scope, m: string, day: string) {
+    const before = shiftMonth(m, -1);
+    const [book, others, duplicates] = await Promise.all([
+      this.book(this.db, scope, m, day, before),
+      householdOthers(this.db, scope.member),
+      this.duplicates(scope, m),
+    ]);
+    const rows = await this.db.query<{ date: string; categoryId: number | null; spent: number }>(
+      `SELECT t.date, t.category_id AS "categoryId", coalesce(sum(-t.pln), 0) AS spent
+       FROM ${countedParts('$4')} t
+       WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} AND t.hidden_by IS NULL
+         AND t.tx_id <> ALL ($5::bigint[]) GROUP BY 1, 2`,
+      [scope.home(), monthRange(before).from, monthRange(m).to, scope.member.id, book.claimed],
+    );
+    const envelopeOf = categoryMap(book);
+    const everyday = rows.filter((r) =>
+      book.rows.length
+        ? r.categoryId !== null && envelopeOf.has(r.categoryId)
+        : r.categoryId === null || r.categoryId !== book.fixedId,
+    );
+    return { month: this.view(scope, book, m, day, others, duplicates), everyday };
+  }
+
+  /**
    * Where spending belongs: categories with an envelope or of payments (`inside`), and transactions that paid a regular
    * payment of the months from `first` (`claimed`; without a month: of the last year).
    */

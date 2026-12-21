@@ -244,7 +244,21 @@ export class InvestmentsService {
    * value to the list of accounts, never its holdings or operations.
    */
   async portfolio(m: Member | Scope, chosen: AccountPick = {}) {
-    const scope = await this.scopeOf(m);
+    return (await this.counted(await this.scopeOf(m), chosen)).portfolio;
+  }
+
+  /** The portfolio with every day it was counted from: its value and total result, as on the chart. */
+  async withHistory(scope: Scope) {
+    const { portfolio, points } = await this.counted(scope);
+    return {
+      portfolio,
+      dates: points.map((p) => p.date),
+      value: points.map((p) => round(p.value)),
+      result: points.map((p) => round(pnlOf(p, 'total'))),
+    };
+  }
+
+  private async counted(scope: Scope, chosen: AccountPick = {}) {
     const accounts = await this.accounts(scope);
     const pick = (need: 'full' | 'balance') => this.pick(scope, accounts, chosen, need);
     const full = pick('full');
@@ -341,7 +355,7 @@ export class InvestmentsService {
           .reduce((s, o) => s + o.amount * data.fx(o.currency, o.date), 0),
       );
 
-    return {
+    const portfolio = {
       /** Currency of the totals and of every amount outside `shown` and `quote`. */
       currency: data.currency,
       accounts: accounts.map((a) => {
@@ -381,6 +395,7 @@ export class InvestmentsService {
       inflation: months.length ? { lastMonth: months.at(-1)!.month } : null,
       syncing: this.sync.busy || [...instruments.values()].some((i) => i.priceStatus === 'pending'),
     };
+    return { portfolio, points: result.points };
   }
 
   /**

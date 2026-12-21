@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from '../common/dates.js';
+import { addDays, daysBetween, monthRange, shiftMonth } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 
 /** Spending faster than time by more than this share of the plan counts as too fast. */
@@ -61,4 +61,119 @@ export function lastDays(dates: string[], values: number[], day: string, n = 365
   const i = dates.findIndex((d) => d >= start);
   const from = i < 0 ? dates.length : i;
   return { dates: dates.slice(from), values: values.slice(from) };
+}
+
+/** Months a line of the dashboard goes back, with the present one. */
+export const LINE_MONTHS = 12;
+
+/** Spending of a month added up day by day, to `day`; what is dated later counts on the last one. */
+export function addedUp(rows: { date: string; spent: number }[], month: string, day: string): number[] {
+  const { from, to } = monthRange(month);
+  const days = Array.from({ length: daysBetween(from, day < to ? day : to) + 1 }, () => 0);
+  for (const r of rows)
+    if (r.date >= from && r.date <= to)
+      days[Math.min(daysBetween(from, r.date), days.length - 1)]! += grosze(r.spent);
+  let sum = 0;
+  return days.map((x) => fromGrosze((sum += x)));
+}
+
+/** The ends of the last months, and `day` as the end of the present one. */
+export const monthEnds = (day: string, n = LINE_MONTHS): string[] =>
+  Array.from({ length: n }, (_, i) =>
+    i === n - 1 ? day : monthRange(shiftMonth(day.slice(0, 7), i - n + 1)).to,
+  );
+
+export interface Trend {
+  /** What this month changed; null when that is not known. */
+  change: number | null;
+  /** Amounts at the ends of the last months, the last one now. */
+  line: number[];
+}
+
+/**
+ * Accounts with a balance and transactions, back from the balance of today. The line begins where the statements of
+ * all of them do; one that began at zero does not hold the others back.
+ */
+export function accountsTrend(
+  accounts: { id: number; balance: number; rate: number }[],
+  sums: { accountId: number; month: string; amount: number }[],
+  day: string,
+): Trend {
+  const now = day.slice(0, 7);
+  const known = accounts.flatMap((a) => {
+    const own = sums.filter((s) => s.accountId === a.id);
+    if (!own.length) return [];
+    const opening = own.reduce((s, x) => s - grosze(x.amount), grosze(a.balance));
+    const first = own.reduce((m, x) => (x.month < m ? x.month : m), now);
+    return [{ ...a, own, first, limits: opening !== 0 }];
+  });
+  if (!known.length) return { change: null, line: [] };
+  const all = known.map((a) => a.first).sort();
+  const start = known.filter((a) => a.limits).reduce((m, a) => (a.first > m ? a.first : m), all[0]!);
+  const inPln = (of: (s: { month: string }) => boolean, base: 0 | 1) =>
+    fromGrosze(
+      known.reduce((s, a) => {
+        const moved = a.own.filter(of).reduce((x, y) => x + grosze(y.amount), 0);
+        return s + Math.round((base ? grosze(a.balance) - moved : moved) * a.rate);
+      }, 0),
+    );
+  return {
+    change: known.some((a) => a.own.some((s) => s.month === now)) ? inPln((s) => s.month === now, 0) : null,
+    line: monthEnds(day)
+      .map((d) => d.slice(0, 7))
+      .filter((m) => m >= start)
+      .map((m) => inPln((s) => s.month > m, 1)),
+  };
+}
+
+/** The value at the ends of months, and the result of this one: a deposit or a withdrawal is none. */
+export function investmentsTrend(dates: string[], value: number[], result: number[], day: string): Trend {
+  const at = (d: string) => dates.findLastIndex((x) => x <= d);
+  const ends = monthEnds(day);
+  const [before, last] = [at(ends.at(-2)!), at(day)];
+  return {
+    change: last < 0 ? null : fromGrosze(grosze(result[last]!) - (before < 0 ? 0 : grosze(result[before]!))),
+    line: ends.map(at).flatMap((i) => (i < 0 ? [] : [value[i]!])),
+  };
+}
+
+/** What is owed at the ends of months, and the principal repaid this month with overpayments. */
+export function loansTrend(
+  loans: {
+    rows: { date: string; principal: number }[];
+    overpaid: { date: string; amount: number }[];
+    owed: (at: string) => number;
+  }[],
+  day: string,
+): Trend {
+  if (!loans.length) return { change: null, line: [] };
+  const from = `${day.slice(0, 7)}-01`;
+  const during = (x: { date: string }) => x.date >= from && x.date <= day;
+  const repaid = loans.reduce(
+    (s, l) =>
+      s +
+      l.rows.filter(during).reduce((x, r) => x + grosze(r.principal), 0) +
+      l.overpaid.filter(during).reduce((x, o) => x + grosze(o.amount), 0),
+    0,
+  );
+  const line = monthEnds(day).map((d) => fromGrosze(loans.reduce((s, l) => s + grosze(l.owed(d)), 0)));
+  const first = line.findIndex((x) => x > 0);
+  return { change: repaid ? -fromGrosze(repaid) : 0, line: first < 0 ? [] : line.slice(first) };
+}
+
+/** Payments ahead: the next ones, and their sum before the next income, or to the end of the month without one. */
+export function ahead<T extends { date: string; kind: string; amount: number }>(
+  events: T[],
+  day: string,
+  count = 3,
+) {
+  const payments = events.filter((e) => e.kind !== 'income');
+  const income = events.find((e) => e.kind === 'income')?.date ?? null;
+  const end = monthRange(day.slice(0, 7)).to;
+  const before = payments.filter((e) => (income === null ? e.date <= end : e.date < income));
+  return {
+    next: payments.slice(0, count),
+    income,
+    amount: fromGrosze(before.reduce((s, e) => s + grosze(e.amount), 0)),
+  };
 }

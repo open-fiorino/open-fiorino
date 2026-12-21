@@ -496,6 +496,13 @@ test('regular payments follow the account they are paid from', async () => {
     );
     const names = (await (await r.get('/api/bills')).json()).bills.map((b: { name: string }) => b.name);
     expect(names.sort(), p.name).toEqual(visible.map((b) => b.name).sort());
+    const { ahead } = await (await r.get('/api/dashboard?day=2027-01-05')).json();
+    expect(ahead.amount, p.name).toBe(10 * visible.length);
+    for (const e of ahead.next)
+      expect(
+        visible.map((b) => b.name),
+        p.name,
+      ).toContain(e.name);
     for (const a of accounts.filter((x) => x.kind === 'bank')) {
       const tried = await r.post('/api/bills', { data: bill(`Próba ${p.name}`, a.id) });
       expect(tried.status(), `${p.name} ${a.label}`).toBe(
@@ -547,6 +554,13 @@ test('the dashboard and the data download show what the person sees', async () =
     const dashboard = await (await r.get('/api/dashboard?day=2026-12-22')).json();
     expect(dashboard.savings.bank, p.name).toBe(visible.reduce((s, a) => s + a.balance!, 0));
     expect(dashboard.recent.length, p.name).toBe(bank.filter((a) => seen(p, a) === 'full').length);
+    const open = (kind: Kind) => accounts.filter((a) => a.kind === kind && seen(p, a) === 'full');
+    const { trends } = dashboard;
+    expect(trends.accounts.change, p.name).toBe(
+      open('bank').length ? -open('bank').reduce((s, a) => s + a.spent!, 0) : null,
+    );
+    expect(trends.investments !== null, p.name).toBe(open('broker').length > 0);
+    expect(trends.loans.change !== null, p.name).toBe(open('loan').length > 0);
     const ids = dashboard.accounts.map((a: { kind: string; id: number }) => `${a.kind}:${a.id}`);
     for (const a of accounts.filter((x) => x.kind !== 'loan')) {
       expect(ids.includes(`${a.kind}:${a.id}`), `${p.name} / ${a.label}`).toBe(seen(p, a) !== 'hidden');

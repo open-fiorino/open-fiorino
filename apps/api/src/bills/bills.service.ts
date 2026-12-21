@@ -143,6 +143,15 @@ export class BillsService {
     return (await this.calendar(scope, day)).events;
   }
 
+  /** The same in zloty, for sums; without what is in a currency that has no rate. */
+  async comingInPln(scope: Scope, day: string): Promise<CalendarEvent[]> {
+    const { events, account } = await this.calendar(scope, day);
+    return events.flatMap((e) => {
+      const rate = e.accountId === null ? 1 : (account.get(e.accountId)?.rate ?? null);
+      return rate === null ? [] : [{ ...e, amount: sumMoney([e.amount * rate]) }];
+    });
+  }
+
   /**
    * Regular payments and incomes with the next 30 days from tomorrow, and what they were counted from.
    * Bills of an account need it in full; bills without an account are the household's.
@@ -177,8 +186,8 @@ export class BillsService {
            AND NOT ${personalRow('t')} AND t.date BETWEEN $2 AND $3`,
         [ids, addDays(day, -HISTORY_DAYS), to, scope.member.id],
       ),
-      this.db.query<{ id: number; name: string; end: string | null }>(
-        `SELECT a.id, a.name, e.end FROM bank_accounts a
+      this.db.query<{ id: number; name: string; end: string | null; rate: number | null }>(
+        `SELECT a.id, a.name, e.end, fx_rate(a.currency, current_date) AS rate FROM bank_accounts a
          LEFT JOIN (SELECT t.account_id, max(t.date) AS end FROM ${seenTx('$2')} t
                     WHERE t.account_id = ANY($1::bigint[]) GROUP BY 1) e ON e.account_id = a.id
          WHERE a.id = ANY($1::bigint[])`,

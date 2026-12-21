@@ -571,7 +571,7 @@ export class LoansService {
       const overpaid = own.flatMap((e) =>
         e.type === 'overpayment' ? [{ date: e.date, amount: e.amount! }] : [],
       );
-      return { ...loan, rows, owed: (at: string) => owedOn(terms, rows, overpaid, at) };
+      return { ...loan, rows, overpaid, owed: (at: string) => owedOn(terms, rows, overpaid, at) };
     });
   }
 

@@ -1,15 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { BankService } from '../bank/bank.service.js';
-import { Access, type Member, type Scope } from '../common/access.js';
-import { today } from '../common/dates.js';
-import { grosze, round2 } from '../common/money.js';
+import { BillsService } from '../bills/bills.service.js';
+import { Access, countedTx, personalRow, type Member, type Scope } from '../common/access.js';
+import { monthRange, shiftMonth, today } from '../common/dates.js';
+import { grosze } from '../common/money.js';
 import { day } from '../common/zod.js';
+import { Db } from '../db/db.service.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
-import { InvestmentsService, pnlOf } from '../investments/investments.service.js';
+import { InvestmentsService } from '../investments/investments.service.js';
 import { LoansService } from '../loans/loans.service.js';
 import { SavingsService } from '../savings/savings.service.js';
-import { lastDays, pace, savings } from './engine.js';
+import {
+  accountsTrend,
+  addedUp,
+  ahead,
+  investmentsTrend,
+  lastDays,
+  loansTrend,
+  pace,
+  savings,
+} from './engine.js';
 
 export const DashboardQuery = z.object({
   day: day.optional(),
@@ -21,6 +32,8 @@ const RECENT = 5;
 @Injectable()
 export class DashboardService {
   constructor(
+    private readonly db: Db,
+    private readonly bills: BillsService,
     private readonly envelopes: EnvelopesService,
     private readonly investments: InvestmentsService,
     private readonly loans: LoansService,
@@ -37,19 +50,38 @@ export class DashboardService {
       sort: '-date',
       filters,
     });
-    const [month, portfolio, loans, allAccounts, recent, uncategorized, methods] = await Promise.all([
-      this.envelopes.month(scope, day.slice(0, 7)),
-      this.investments.portfolio(scope),
+    const thisMonth = day.slice(0, 7);
+    const [
+      { month, everyday },
+      { portfolio, ...history },
+      loans,
+      allAccounts,
+      recent,
+      uncategorized,
+      methods,
+      coming,
+      schedules,
+    ] = await Promise.all([
+      this.envelopes.daily(scope, thisMonth, day),
+      this.investments.withHistory(scope),
       this.loans.list(scope),
       this.bank.accounts(scope),
       this.bank.transactions(scope, list({}, RECENT)),
       this.bank.totals(scope.changeable, list({ uncategorized: true, kind: ['expense'] })),
       this.savings.forDashboard(scope, day),
+      this.bills.comingInPln(scope, day),
+      this.loans.schedules(scope),
     ]);
 
     const accounts = allAccounts.filter((a) => !a.business);
     const totals = portfolio.totals;
-    const chart = totals ? await this.profitChart(scope, day) : null;
+    const kept = accounts.filter((a) => a.balance !== null && a.rate !== null);
+    const sums = await this.monthlySums(
+      scope,
+      kept.filter((a) => a.level === 'full').map((a) => a.id),
+    );
+    const before = shiftMonth(thisMonth, -1);
+    const previous = month.envelopes.length ? [] : addedUp(everyday, before, monthRange(before).to);
     const valueOnly = portfolio.accounts
       .filter((a) => a.level === 'balance')
       .reduce((s, a) => s + grosze(a.value), 0);
@@ -85,8 +117,24 @@ export class DashboardService {
         noRate: month.noRate,
         duplicates: month.duplicates,
         ...pace(month.totals.amount, month.totals.spent, day, month.from, month.to),
+        /** Everyday spending added up from the 1st to today. */
+        days: addedUp(everyday, thisMonth, day),
+        /** Without envelopes: the whole month before, to compare with; null when nothing is known of it. */
+        previous: previous.at(-1) ? previous : null,
       },
       methods,
+      /** The next payments, and what they take before the next income. */
+      ahead: ahead(coming, day),
+      /** What changed this month, each with a line of twelve months. */
+      trends: {
+        accounts: accountsTrend(
+          kept.map((a) => ({ id: a.id, balance: a.balance!, rate: a.rate! })),
+          sums,
+          day,
+        ),
+        investments: totals ? investmentsTrend(history.dates, history.value, history.result, day) : null,
+        loans: loansTrend(schedules, day),
+      },
       investments: totals
         ? {
             value: totals.value,
@@ -95,7 +143,7 @@ export class DashboardService {
             share: totals.share,
             since: totals.since,
             syncing: portfolio.syncing,
-            chart,
+            chart: lastDays(history.dates, history.result, day),
           }
         : null,
       loans: loans.map((l) => ({
@@ -137,21 +185,13 @@ export class DashboardService {
     };
   }
 
-  /** Total result (with sales and dividends) over the last year, as on the investments chart. */
-  private async profitChart(scope: Scope, day: string) {
-    const s = await this.investments.series(scope);
-    const profit = s.dates.map((date, i) => {
-      const point = {
-        date,
-        value: s.value[i],
-        cost: s.cost[i],
-        realized: s.realized[i],
-        income: s.income[i],
-        bought: s.bought[i],
-        stated: s.stated[i],
-      };
-      return round2(pnlOf(point, 'total'));
-    });
-    return lastDays(s.dates, profit, day);
+  /** What came to and left each account in every month; a child is not told of what somebody hid from them. */
+  private monthlySums(scope: Scope, accounts: number[]) {
+    return this.db.query<{ accountId: number; month: string; amount: number }>(
+      `SELECT t.account_id AS "accountId", to_char(t.date, 'YYYY-MM') AS month, sum(t.amount) AS amount
+       FROM ${countedTx('$2')} t WHERE t.account_id = ANY($1::bigint[])
+         ${scope.member.role === 'child' ? `AND NOT ${personalRow('t')}` : ''} GROUP BY 1, 2`,
+      [accounts, scope.member.id],
+    );
   }
 }

@@ -485,12 +485,21 @@ export class InvestmentsService {
     const all = await this.scopeOf(m);
     const scope = chosen.account === undefined ? all : all.whole;
     const ids = this.pick(scope, await this.accounts(all), chosen, 'full');
-    const data = await this.load(ids, { instrumentId, money: chosen.money });
+    return this.seriesOf(all, ids, { instrumentId, real, money: chosen.money });
+  }
+
+  /** The series of the given accounts, which the caller has checked are seen in full. */
+  async seriesOf(
+    all: Scope,
+    ids: number[],
+    { instrumentId, real = false, money: chosen }: { instrumentId?: number; real?: boolean; money?: Money },
+  ) {
+    const data = await this.load(ids, { instrumentId, money: chosen });
     const { instruments } = data;
     const quotes = new Set([...instruments.values()].map(quoteOf));
     const [only] = quotes;
     const stated = data.ops.some((o) => o.type === 'value');
-    const own = chosen.money === 'original' && quotes.size === 1 && only && !stated ? only : null;
+    const own = chosen === 'original' && quotes.size === 1 && only && !stated ? only : null;
     const shown = own ?? data.currency;
     const months = real && shown === 'PLN' ? await this.priceIndex() : [];
     const level = months.length ? priceLevel(months) : undefined;
@@ -535,7 +544,7 @@ export class InvestmentsService {
       estimated: unquoted(data.ops, instruments),
       market:
         shown === data.currency && !level
-          ? await this.marketLine(scope.householdId, result, p, data.currency)
+          ? await this.marketLine(all.householdId, result, p, data.currency)
           : null,
     };
   }

@@ -27,6 +27,7 @@ import { ASSET_CLASSES, REGIONS } from './mix.js';
 import { MixService } from './mix.service.js';
 import { PayoutsQuery, PayoutsService } from './payouts.service.js';
 import { PositionsService } from './positions.service.js';
+import { ShareService } from './share.service.js';
 import { TypedPrices } from './typed-prices.service.js';
 import { TradeInput, TradesService } from './trades.service.js';
 import { problem, tr } from '../i18n/texts.js';
@@ -37,6 +38,8 @@ const money = z.enum(MONEY).optional();
 const Scope = z.object({ account: id, instrument: id, type: accountType.optional(), money });
 const Shown = z.object({ money });
 const CardScope = z.object({ all: z.enum(['0', '1']).optional(), type: accountType.optional() });
+const SeriesCard = CardScope.extend({ since: day.optional(), amounts: z.enum(['0', '1']).optional() });
+const PurchaseCard = z.object({ money, amounts: z.enum(['0', '1']).optional() });
 const SalesScope = Scope.extend({ year: z.coerce.number().int().min(1990).max(2100).optional() });
 const SeriesScope = Scope.extend({
   real: z.enum(['0', '1']).optional(),
@@ -140,6 +143,7 @@ export class InvestmentsController {
     private readonly alerts: AlertsService,
     private readonly dividends: DividendsService,
     private readonly typed: TypedPrices,
+    private readonly shares: ShareService,
   ) {}
 
   @Get('mix')
@@ -265,6 +269,17 @@ export class InvestmentsController {
     return this.investments.series(user, q, q.instrument, q.real === '1');
   }
 
+  /** How the portfolio went, for a picture to share. */
+  @Get('series/card')
+  seriesCard(@CurrentUser() user: User, @ValidQuery(SeriesCard) q: z.infer<typeof SeriesCard>) {
+    return this.shares.portfolio(user, {
+      all: q.all === '1',
+      type: q.type,
+      since: q.since,
+      amounts: q.amounts === '1',
+    });
+  }
+
   @Get('operations')
   operations(@CurrentUser() user: User, @ListParams(OPERATIONS) query: ListQuery) {
     return this.positions.operations(user, query);
@@ -278,6 +293,16 @@ export class InvestmentsController {
     @ValidQuery(Shown) q: z.infer<typeof Shown>,
   ) {
     return this.positions.operation(user, opId, q.money);
+  }
+
+  /** One purchase for a picture to share. */
+  @Get('operations/:id/card')
+  purchaseCard(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) opId: number,
+    @ValidQuery(PurchaseCard) q: z.infer<typeof PurchaseCard>,
+  ) {
+    return this.positions.purchaseCard(user, opId, { amounts: q.amounts === '1', money: q.money });
   }
 
   /** One share: its quotes, what each purchase still held is worth and what it paid. */

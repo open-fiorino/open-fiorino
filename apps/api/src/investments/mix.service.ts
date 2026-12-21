@@ -18,6 +18,7 @@ import {
   shares,
 } from './mix.js';
 import { today } from '../common/dates.js';
+import { coverOf } from './share.service.js';
 import { round } from '../common/money.js';
 import { problem } from '../i18n/texts.js';
 
@@ -57,14 +58,13 @@ export class MixService {
     const full = this.investments
       .pick(scope, accounts, { type })
       .filter((id) => scope.ids('broker').includes(id));
-    const of = (ids: number[]) => full.filter((id) => ids.includes(id));
-    const own = of(scope.own('broker'));
-    let covers: 'all' | 'own' | 'shared' = all ? 'all' : 'own';
-    let counted = await this.count(scope, accounts, all ? full : own);
-    if (!all && counted.mix.total <= 0) {
-      covers = 'shared';
-      counted = await this.count(scope, accounts, of(scope.shared('broker')));
-    }
+    const { covers, more, counted } = await coverOf(
+      scope,
+      full,
+      all,
+      (ids) => this.count(scope, accounts, ids),
+      (c) => c.mix.total <= 0,
+    );
     const { mix, items, since, unknownCurrency } = counted;
     const cash = mix.classes.find((c) => c.key === 'cash')!.value;
     const rows = [
@@ -79,7 +79,7 @@ export class MixService {
     const positionShares = shares(rows.map((r) => r.value));
     return {
       covers,
-      more: full.length > counted.ids.length,
+      more,
       since,
       plan: mix.plan !== null,
       classes: mix.classes.map((c) => ({ key: c.key, share: c.share, target: c.target })),

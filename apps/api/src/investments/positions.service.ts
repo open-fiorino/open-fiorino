@@ -218,21 +218,13 @@ export class PositionsService {
   /** Any operation of an account seen in full, also outside the "whose" view picked now. */
   async operation(m: Member, id: number, money?: Money) {
     const scope = await this.access.scope(m);
-    const op = await this.db.one<OperationRow>(
-      `SELECT ${OPERATION_COLUMNS}, o.time::date::text AS date,
-              o.fx_rate AS "fxRate", o.fx_source AS "fxSource"
-       FROM ${OPERATION_TABLES} WHERE o.id = $1 AND o.account_id = ANY($2::bigint[])`,
-      [id, scope.whole.ids('broker', 'full')],
-    );
-    if (!op) throw new NotFoundException(problem('investments.noOperation'));
-    const data = await this.investments.load([op.accountId], { instrumentId: op.instrumentId ?? 0, money });
-    const i = op.instrumentId === null ? undefined : data.instruments.get(op.instrumentId);
-    const { result, currency, prices } = viewOf(data, i, money);
-    const trade = result.trades.find((t) => t.id === id);
+    const { op, data, i, result, currency, prices, trade } = await this.opened(scope, id, money);
     const { priceCurrency: _, fxRate: __, fxSource: ___, rawType: ____, ...shown } = op;
     return {
       ...shown,
       canChange: op.source !== 'file' && scope.whole.allows('broker', op.accountId, 'write'),
+      /** A purchase has a card to share. */
+      canShare: trade?.type === 'buy',
       shown: this.amounts(op, i, data, money),
       /** Currency of everything below, and what one of today's shares cost or brought. */
       resultCurrency: currency,
@@ -246,6 +238,63 @@ export class PositionsService {
         op.type === 'dividend' || (op.type === 'interest' && op.amount > 0)
           ? this.payout(op, data, money)
           : null,
+    };
+  }
+
+  /** An operation of an account seen in full, with its share valued on that account. */
+  private async opened(scope: Scope, id: number, money?: Money) {
+    const op = await this.db.one<OperationRow>(
+      `SELECT ${OPERATION_COLUMNS}, o.time::date::text AS date,
+              o.fx_rate AS "fxRate", o.fx_source AS "fxSource"
+       FROM ${OPERATION_TABLES} WHERE o.id = $1 AND o.account_id = ANY($2::bigint[])`,
+      [id, scope.whole.ids('broker', 'full')],
+    );
+    if (!op) throw new NotFoundException(problem('investments.noOperation'));
+    const data = await this.investments.load([op.accountId], { instrumentId: op.instrumentId ?? 0, money });
+    const i = op.instrumentId === null ? undefined : data.instruments.get(op.instrumentId);
+    const view = viewOf(data, i, money);
+    return { op, data, i, ...view, trade: view.result.trades.find((t) => t.id === id) };
+  }
+
+  /**
+   * One purchase for a picture: the price around it, the price paid and the price now, or on the day of the last
+   * sale once all of it is sold. Quantity, value and result come only with `amounts`; no account.
+   */
+  async purchaseCard(
+    m: Member,
+    id: number,
+    { amounts = false, money }: { amounts?: boolean; money?: Money },
+  ) {
+    const scope = await this.access.scope(m);
+    const { op, result, currency, prices, trade } = await this.opened(scope, id, money);
+    if (trade?.type !== 'buy') throw new NotFoundException(problem('investments.noOperation'));
+    const bought = this.purchase(result, trade);
+    const sales = result.trades.filter((t) => t.sold?.lots.some((l) => l.id === trade.id));
+    const last = sales.at(-1);
+    const end = bought.quantity > 0 || !last ? null : last.date;
+    const paid = trade.amount / trade.quantity;
+    const price = end ? last!.amount / last!.quantity : bought.price;
+    const line = prices(addDays(op.date, -LEAD_DAYS)).filter((p) => !end || p.date <= end);
+    return {
+      name: op.name || op.symbol,
+      symbol: op.symbol,
+      date: op.date,
+      /** Day of the last sale, when nothing of the purchase is left. */
+      end,
+      priceDate: end ?? bought.priceDate,
+      currency,
+      paid: round(paid, 4),
+      price: round(price, 4),
+      change: paid > 0 ? round(price / paid - 1, 6) : null,
+      prices: line,
+      amounts: amounts
+        ? {
+            quantity: round(trade.quantity, 6),
+            value: bought.value,
+            result: bought.result,
+            resultPct: bought.resultPct,
+          }
+        : null,
     };
   }
 

@@ -10,6 +10,7 @@ import { InvestmentsService } from './investments.service.js';
 import { MixService } from './mix.service.js';
 import { PayoutsService } from './payouts.service.js';
 import { PositionsService } from './positions.service.js';
+import { ShareService } from './share.service.js';
 import { TypedPrices } from './typed-prices.service.js';
 import { TradesService } from './trades.service.js';
 
@@ -31,6 +32,7 @@ import { TradesService } from './trades.service.js';
     MixService,
     PayoutsService,
     PositionsService,
+    ShareService,
   ],
   exports: [AlertsService, InvestmentsService, TradesService],
 })

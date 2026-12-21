@@ -66,3 +66,4 @@ export {
   cardHeight,
   drawCard,
 } from './share-card';
+export { type CardChart, type CardLine, drawLines } from './share-line';

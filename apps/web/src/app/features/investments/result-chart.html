@@ -9,6 +9,13 @@
     [value]="range()"
     (valueChange)="go({ range: $event, from: '', to: '' })"
   />
+  @if (instrument() === null) {
+    <ui-share-button
+      uiCardActions
+      [label]="'investments.sharePortfolio' | transloco"
+      (pressed)="sharing.set(true)"
+    />
+  }
   @if (zoom()) {
     <div class="row">
       <span class="meta">{{ 'investments.customRange' | transloco }}</span>
@@ -294,4 +301,7 @@
     }
   </ui-details>
 </ui-card>
+@if (instrument() === null) {
+  <app-share-portfolio [(open)]="sharing" [since]="shareSince()" />
+}
 <app-benchmark-dialog [current]="s()?.market?.symbol ?? ''" [(open)]="choosing" (saved)="store.reload()" />

@@ -15,10 +15,12 @@ import {
   plural,
   quantity,
   QuantityPipe,
+  ShareButton,
   Skeleton,
   TimeChart,
 } from '../../ui';
 import { lasting, operationName, type OperationDetail, SOURCE_NAMES } from './model';
+import { SharePurchase } from './share-results';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -46,6 +48,8 @@ const RATE_SOURCES = {
     Notice,
     QuantityPipe,
     RouterLink,
+    ShareButton,
+    SharePurchase,
     Skeleton,
     TimeChart,
   ],
@@ -61,7 +65,15 @@ const RATE_SOURCES = {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
       } @else if (o(); as o) {
         <div class="head">
-          <strong class="big num">{{ o.shown.amount | money: 'sign' : o.shown.currency }}</strong>
+          <div class="top">
+            <strong class="big num">{{ o.shown.amount | money: 'sign' : o.shown.currency }}</strong>
+            @if (o.canShare) {
+              <ui-share-button
+                [label]="'investments.sharePurchase' | transloco"
+                (pressed)="sharing.set(true)"
+              />
+            }
+          </div>
           <span class="meta">{{ o.time | day }} · {{ o.account }}</span>
         </div>
 
@@ -213,12 +225,21 @@ const RATE_SOURCES = {
         <ui-skeleton [block]="320" />
       }
     </ui-dialog>
+    @if (o()?.canShare) {
+      <app-share-purchase [(open)]="sharing" [operation]="o()!.id" />
+    }
   `,
   styles: `
     .head {
       display: flex;
       flex-direction: column;
       gap: 4px;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
     .big {
       font-size: var(--type-2xl);
@@ -279,6 +300,10 @@ export class OperationPanel {
   protected readonly errorText = errorText;
   protected readonly sources = SOURCE_NAMES;
   protected readonly rateSources = RATE_SOURCES;
+  protected readonly sharing = linkedSignal<number | null, boolean>({
+    source: () => this.store.operation(),
+    computation: () => false,
+  });
   protected readonly confirming = linkedSignal<number | null, boolean>({
     source: () => this.store.operation(),
     computation: () => false,

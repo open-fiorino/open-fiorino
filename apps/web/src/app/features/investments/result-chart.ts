@@ -21,6 +21,7 @@ import {
   percent,
   PercentPipe,
   Segmented,
+  ShareButton,
   short,
   Skeleton,
   Stat,
@@ -30,6 +31,7 @@ import {
 import { BenchmarkDialog } from './mix-dialogs';
 import { flowOf, markerOf, type Mode, openShareAt, profitAt, RANGES, rangeStart, type Series } from './model';
 import { marketResult, rangeResult, shareOf, timeWeighted } from './returns';
+import { SharePortfolio } from './share-results';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -57,6 +59,8 @@ const MARKS = {
     PercentPipe,
     RouterLink,
     Segmented,
+    ShareButton,
+    SharePortfolio,
     Skeleton,
     Stat,
     Stats,
@@ -143,6 +147,7 @@ export class ResultChart {
   protected readonly money = money;
 
   protected readonly choosing = signal(false);
+  protected readonly sharing = signal(false);
 
   protected readonly series = get<Series>(() => {
     this.store.version();
@@ -202,6 +207,11 @@ export class ResultChart {
     if (!s?.dates.length) return null;
     const from = this.zoom() ? 0 : this.window()[0]!;
     return { s, from, ...rangeResult(s, from) };
+  });
+  /** The card covers the range of the chart. */
+  protected readonly shareSince = computed(() => {
+    const run = this.run();
+    return run?.from ? run.s.dates[run.from] : undefined;
   });
   protected readonly profit = computed(() => {
     const run = this.run();

@@ -552,6 +552,8 @@ export interface OperationTotals {
 export interface OperationDetail extends Omit<Operation, 'outcome'> {
   date: string;
   days: number;
+  /** A purchase has a card to share. */
+  canShare: boolean;
   /** Currency of the results and prices below. */
   resultCurrency: string;
   /** What one of today's shares cost or brought. */

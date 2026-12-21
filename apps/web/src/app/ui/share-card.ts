@@ -21,6 +21,15 @@ export interface CardInk {
   track: string;
   pale: string;
   series: readonly string[];
+  /** The main line of a chart, the ring around its dot, its fill at the top, and the zero level. */
+  line: string;
+  ring: string;
+  fill: string;
+  zero: string;
+  /** A second line, the marked point and the ring around it. */
+  other: string;
+  mark: string;
+  markRing: string;
 }
 const INKS: Record<CardLook, CardInk> = {
   neon: {
@@ -32,6 +41,13 @@ const INKS: Record<CardLook, CardInk> = {
     track: 'rgb(255 255 255 / 0.16)',
     pale: 'rgb(255 255 255 / 0.5)',
     series: ['#00d5ff', '#ff8fd0', '#ffc83d', '#b3abff'],
+    line: '#fff',
+    ring: '#4a2be0',
+    fill: 'rgb(255 255 255 / 0.26)',
+    zero: 'rgb(255 255 255 / 0.45)',
+    other: '#00d5ff',
+    mark: '#00d5ff',
+    markRing: '#1c1650',
   },
   light: {
     text: '#061b31',
@@ -42,6 +58,13 @@ const INKS: Record<CardLook, CardInk> = {
     track: '#dfe7f1',
     pale: '#a9bbd2',
     series: ['#533afd', '#00a08c', '#d9a300', '#c21bb0'],
+    line: '#533afd',
+    ring: '#fff',
+    fill: 'rgb(83 58 253 / 0.2)',
+    zero: '#9aa9bc',
+    other: '#c86a00',
+    mark: '#061b31',
+    markRing: '#fff',
   },
 };
 const NEON_STOPS = [
@@ -158,8 +181,9 @@ export function drawCard(
   const pen = new CardPen(x, ink, box);
 
   pen.font(46, 500);
-  const leadRoom = CARD_WIDTH - 144 - pen.width(frame.title) - 32;
-  pen.text(frame.title, 72, 112, ink.text);
+  const title = pen.fit(frame.title, (CARD_WIDTH - 144) * 0.6);
+  const leadRoom = CARD_WIDTH - 144 - pen.width(title) - 32;
+  pen.text(title, 72, 112, ink.text);
   pen.font(36);
   pen.text(pen.fit(frame.lead, leadRoom), CARD_WIDTH - 72, 112, ink.text2, 'right');
   pen.font(168, 500);

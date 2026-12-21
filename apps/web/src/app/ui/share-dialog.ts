@@ -19,6 +19,7 @@ import { Announcer } from './announcer';
 import { Button } from './button';
 import { Dialog } from './dialog';
 import { Icon } from './icon';
+import { Notice } from './notice';
 import { type Option, Segmented } from './segmented';
 import { Skeleton } from './skeleton';
 import {
@@ -62,7 +63,7 @@ const PREVIEW = 540;
  */
 @Component({
   selector: 'ui-share-dialog',
-  imports: [TranslocoPipe, Button, Dialog, Icon, Segmented, Skeleton],
+  imports: [TranslocoPipe, Button, Dialog, Icon, Notice, Segmented, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="heading()" [(open)]="open">
@@ -92,6 +93,15 @@ const PREVIEW = 540;
           <span>{{ c.label }}</span>
           <ui-segmented [label]="c.label" [options]="c.options" [(value)]="chosen" />
         }
+        @if (offerAmounts()) {
+          <span>{{ 'ui.shareNumbers' | transloco }}</span>
+          <ui-segmented
+            [label]="'ui.shareNumbers' | transloco"
+            [options]="numbers"
+            [value]="amounts() ? 'amounts' : 'percent'"
+            (valueChange)="amounts.set($event === 'amounts')"
+          />
+        }
         <span>{{ 'ui.shareShape' | transloco }}</span>
         <ui-segmented [label]="'ui.shareShape' | transloco" [options]="shapes" [(value)]="shape" />
         <span>{{ 'ui.shareLook' | transloco }}</span>
@@ -105,6 +115,9 @@ const PREVIEW = 540;
           />
         }
       </div>
+      @if (offerAmounts() && amounts()) {
+        <ui-notice kind="warning">{{ 'ui.shareAmountsSeen' | transloco }}</ui-notice>
+      }
       <div class="buttons">
         <button uiButton type="button" [disabled]="!file()" (click)="share()">
           <ui-icon name="share" />
@@ -202,6 +215,11 @@ export class ShareDialog {
   readonly accounts = model<ShareAccounts>('own');
   /** The person has no own accounts, so the card covers the shared ones. */
   readonly sharedOnly = input(false);
+  /** Said under the picture, e.g. why a choice is missing. */
+  readonly remark = input('');
+  /** Whether the card can show amounts; they are off each time the window opens. */
+  readonly offerAmounts = input(false);
+  readonly amounts = model(false);
 
   protected readonly shape = signal<CardShape>('post');
   protected readonly look = signal<CardLook>('neon');
@@ -222,8 +240,14 @@ export class ShareDialog {
     { value: 'own', label: this.sharedOnly() ? tr('ui.shareSharedOnly') : tr('ui.shareOwn') },
     { value: 'all', label: tr('ui.shareAll') },
   ]);
+  protected readonly numbers: Option<'percent' | 'amounts'>[] = [
+    { value: 'percent', label: tr('ui.sharePercent') },
+    { value: 'amounts', label: tr('ui.shareAmounts') },
+  ];
   protected readonly note = computed(() =>
-    this.sharedOnly() && this.accounts() === 'own' ? tr('ui.shareNoOwn') : '',
+    [this.sharedOnly() && this.accounts() === 'own' ? tr('ui.shareNoOwn') : '', this.remark()]
+      .filter(Boolean)
+      .join(' '),
   );
 
   private readonly preview = viewChild<ElementRef<HTMLCanvasElement>>('preview');
@@ -233,6 +257,9 @@ export class ShareDialog {
   private readonly fonts = cardFonts();
 
   constructor() {
+    effect(() => {
+      if (this.open()) untracked(() => this.amounts.set(false));
+    });
     effect((cleanup) => {
       const canvas = this.preview()?.nativeElement;
       const card = this.card();

@@ -118,7 +118,10 @@ export const restore: Command = {
     reading.catch(() => undefined);
     writing.catch(() => undefined);
     try {
-      sql.write('BEGIN;\nDROP SCHEMA public CASCADE;\nCREATE SCHEMA public;\n');
+      // Without the first line the database names every table it drops.
+      sql.write(
+        'SET client_min_messages = warning;\nBEGIN;\nDROP SCHEMA public CASCADE;\nCREATE SCHEMA public;\n',
+      );
       await Promise.race([pipeline(read.stdout!, sql, { end: false }), writing]);
       await reading;
       sql.end(

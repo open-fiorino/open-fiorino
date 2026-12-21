@@ -114,6 +114,20 @@ export async function ownServer(
       app = start();
       await ready();
     },
+    /** Tries to start the app with some settings changed, and says how it ended and what it wrote. */
+    refused: (changed: Record<string, string> = {}) =>
+      new Promise<{ code: number | null; said: string }>((done) => {
+        const run = spawn('node', ['apps/api/dist/main.js'], { env: { ...settings, ...changed } });
+        let said = '';
+        run.stdout.on('data', (chunk: Buffer) => (said += chunk.toString()));
+        run.stderr.on('data', (chunk: Buffer) => (said += chunk.toString()));
+        // One that starts after all would run for ever.
+        const late = setTimeout(() => run.kill(), 20_000);
+        run.on('close', (code) => {
+          clearTimeout(late);
+          done({ code, said });
+        });
+      }),
     /** What the server has written to its log. */
     lines,
     sql: async <T = Record<string, unknown>>(query: string, params: unknown[] = []): Promise<T[]> => {

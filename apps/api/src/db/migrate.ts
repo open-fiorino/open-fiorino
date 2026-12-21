@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import pg from 'pg';
+import { CannotStart } from '../common/cannot-start.js';
 import { databaseUrl } from './db.service.js';
 
 const DIR = new URL('../../migrations/', import.meta.url);
@@ -23,7 +24,7 @@ export async function difference(): Promise<{ missing: string[]; unknown: string
   }
 }
 
-/** Applies every migrations/*.sql not applied yet, by file name, each in its own transaction. */
+/** Applies every migrations/*.sql not applied yet, by file name, each in its own transaction. Leaves a database from a newer app alone. */
 export async function migrate(): Promise<string[]> {
   const client = new pg.Client({ connectionString: databaseUrl() });
   await client.connect();
@@ -33,7 +34,13 @@ export async function migrate(): Promise<string[]> {
       'CREATE TABLE IF NOT EXISTS migrations (name text PRIMARY KEY, applied_at timestamptz DEFAULT now())',
     );
     const done = new Set((await client.query('SELECT name FROM migrations')).rows.map((r) => r.name));
-    const todo = (await known()).filter((f) => !done.has(f));
+    const own = await known();
+    const newer = [...done].filter((f) => !own.includes(f));
+    if (newer.length)
+      throw new CannotStart(
+        `The database is from a newer version of the app (it has ${newer.join(', ')}). Nothing was changed. Update the app, or restore a copy made before the update.`,
+      );
+    const todo = own.filter((f) => !done.has(f));
     for (const name of todo) {
       const sql = await readFile(new URL(name, DIR), 'utf8');
       await client.query('BEGIN');

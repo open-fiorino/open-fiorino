@@ -68,12 +68,15 @@ test('a copy brings everything back, and sessions from before it do not', async 
       const refused = await server.command(['restore', '--yes'], file);
       expect(refused.code, name).toBe(1);
       expect(refused.err, name).toContain('The database is as it was.');
+      expect(refused.err, name).not.toMatch(/NOTICE|cascades/);
       expect(refused.out.toString(), name).toBe('');
       expect(await everything(server), name).toEqual(changed);
     }
 
     const done = await server.command(['restore', '--yes'], copy.out);
-    expect(done.err).toContain('Start the app');
+    expect(done.err).toBe(
+      'Start the app: docker compose start app. An older copy is brought up to date at the start.\n',
+    );
     expect(done).toMatchObject({ code: 0 });
     expect(done.out.toString()).toMatch(
       /^Restored: accounts: 1, homes: 1\. Before: accounts: 1, homes: 1\.$/m,
@@ -104,6 +107,19 @@ test('a copy brings everything back, and sessions from before it do not', async 
     const refused = await server.command(['restore', '--yes'], newer.out);
     expect(refused).toMatchObject({ code: 1, err: expect.stringContaining('newer version of the app') });
     expect(await server.sql(`SELECT 1 FROM migrations WHERE name LIKE '2099%'`)).toEqual([]);
+
+    // An older app does not touch such a database, and a copy from before the update is the way back.
+    await server.sql(`INSERT INTO migrations (name) VALUES ('209901010000_later.sql')`);
+    await server.sql(`DELETE FROM migrations WHERE name = '202612251700_confirmed_sessions.sql'`);
+    const start = await server.refused();
+    expect(start.code).toBe(1);
+    expect(start.said).toContain(
+      'The database is from a newer version of the app (it has 209901010000_later.sql)',
+    );
+    expect(start.said).not.toContain('    at ');
+    expect(await server.sql(`SELECT 1 FROM migrations WHERE name LIKE '202612251700%'`)).toEqual([]);
+    expect((await server.command(['restore', '--yes'], copy.out)).code).toBe(0);
+    await server.resume();
   } finally {
     await context.close();
     await server.stop();

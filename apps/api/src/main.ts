@@ -9,15 +9,25 @@ import { AppModule } from './app.module.js';
 import { clientOf, trustedProxies } from './auth/client.js';
 import { ProfileService } from './badges/profile.service.js';
 import { migrate } from './db/migrate.js';
+import { CannotStart } from './common/cannot-start.js';
 import { logLine } from './common/log.js';
 import { publicUrl } from './common/public-url.js';
 import { OUTSIDE, serveWeb } from './web.js';
 
 const WEB = fileURLToPath(new URL('../../web/dist/web/browser/', import.meta.url));
 
-// A wrong address stops the start here, before the first link is made with it.
-publicUrl();
-const applied = await migrate();
+/** What has to be right before anything starts. */
+async function prepare(): Promise<string[]> {
+  // A wrong address would make links that do not work.
+  publicUrl();
+  return migrate();
+}
+
+const applied = await prepare().catch((e: unknown) => {
+  if (!(e instanceof CannotStart)) throw e;
+  Logger.fatal(logLine`${e.message}`, 'Bilans');
+  process.exit(1);
+});
 if (applied.length) Logger.log(logLine`migrations applied: ${applied.join(', ')}`, 'Db');
 
 const app = await NestFactory.create<NestExpressApplication>(AppModule);

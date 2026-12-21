@@ -43,16 +43,19 @@ docker compose run --rm -T app bilans restore --yes < bilans.dump
 docker compose start app
 ```
 
-`-T` matters: without it Docker makes a terminal and spoils the file. A copy every night, kept for 30 days, in cron:
+Keep `-T`: an older Docker may otherwise make a terminal and spoil the file. A copy every night, kept for 30 days, in cron:
 
 ```cron
-0 3 * * * cd /srv/bilans && docker compose exec -T app bilans backup > copies/$(date +\%F).dump && find copies -name '*.dump' -mtime +30 -delete
+0 3 * * * cd /srv/bilans/copies && docker compose exec -T app bilans backup > new.part && mv new.part $(date +\%F).dump && find . -name '*.dump' -mtime +30 -delete
 ```
+
+The copy gets its name only when it is complete, and old ones go only after that, so a failure never costs a good copy. Docker Compose looks for `compose.yml` in the folders above too.
 
 - The copy holds everything: data of all homes, hashes of passwords, keys of two-step sign-in. It is not encrypted, so keep it like the server itself.
 - `BILANS_SECRET_KEY` is not in it. Keep the key apart: with a lost key saved passwords of mailboxes and PDF files have to be typed again.
 - Restoring is all or nothing. A wrong, cut or empty file, or a copy from a newer app, changes nothing. An older copy is brought up to date when the app starts. Restore only copies you made: a copy is a program for the database.
 - Afterwards everyone signs in again, and one-time links end, as old ones would come back to life. MCP tokens of the copy work again, also those revoked since; look at them in Ask Bilans.
+- An app older than its database does not start and says so. Update it, or restore a copy made before the update.
 - Without `--yes` the command only says how many accounts and homes would be replaced. It refuses while anything is connected to the database.
 - An older copy made as text by `pg_dump` (`backup.sql`) goes into an empty database: `docker compose exec -T db psql -U bilans bilans < backup.sql`.
 

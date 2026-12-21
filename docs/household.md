@@ -22,11 +22,12 @@ The page behind the link says what goes with the person and what does not, and a
 - What the person set for a share (its price source, class or name) comes along unless somebody in the new home has the same share.
 - The only administrator of a home with other people first gives the role to somebody else.
 
-### To the app, not to the home
+### Somebody with money of their own
 
-- `/badges/profile` makes a different link, `/join/…`: the invited person gets an account and a home of their own, and neither sees the other's money. It works once, for 7 days, and whoever made it can withdraw it.
-- The two kinds are in separate tables, so a link of one never opens the other.
-- With `SIGNUP=open` every adult may invite to the app. With `first` only who made the first account of the server, so a guest cannot let others in. With `closed` nobody.
+There is no invitation to the app. Everyone installs Bilans for themselves; a household shares one server.
+
+- To let an independent person onto this server anyway, set `SIGNUP=open`, restart, let them make an account at `/sign-in`, then set it back (`first` or `closed`) and restart. They get a home of their own, and neither sees the other's money.
+- `bilans add-account` does the same without opening sign-up ([administration.md](administration.md)).
 
 ## Roles and access
 

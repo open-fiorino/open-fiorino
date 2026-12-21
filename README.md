@@ -28,7 +28,7 @@ The app speaks Polish and knows Polish banks, brokers and taxes. Code and docume
 - Statements from a mailbox: Bilans reads one folder over IMAP, read-only, and imports CSV, MT940 and XLSX attachments and trade confirmations in PDF (the XTB layout for now), also with a password from the vault. Needs `BILANS_SECRET_KEY`.
 - Ask Bilans: questions in plain words, answers with the app's own numbers and "how it was counted". Off by default; the administrator turns it on with a Claude API key.
 - Household: invitations by a link valid for 7 days, roles, access withdrawn at once on every device, who sees which account, a preview of what another person sees, hidden purchases.
-- Badges for habits, not for wealth, with streaks and a crest; a public profile that shows only what you switch on, and invitations to an account of one's own.
+- Badges for habits, not for wealth, with streaks and a crest; an invitation to a home shows only what you switch on.
 - Two-step sign-in, a list of devices, download of all your data as JSON, removal of the account.
 - Reminders with a date of your own, and about deposit limits, tax returns, payments, installments, envelopes and old statements; help with search.
 - Search across the whole app (Ctrl+K or ⌘K).

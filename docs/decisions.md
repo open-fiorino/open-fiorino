@@ -74,6 +74,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | A forgotten password comes back through a one-time link from the command line; the app sends no mail | `auth/access-links.ts` |
 | The TOTP key is not encrypted, so that two-step sign-in works without `BILANS_SECRET_KEY` | `auth.service.ts` |
 | The JSON export is a copy to look at; reading it back is not planned | `account/` |
+| No invitations to the app and no public profile: everyone installs Bilans for themselves, `SIGNUP=open` lets an independent person in for that time | `auth/auth.service.ts` |
 
 ## Chat, mail and the rest
 

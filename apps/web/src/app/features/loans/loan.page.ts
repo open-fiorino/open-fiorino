@@ -31,6 +31,8 @@ import {
   quantity,
   QuantityPipe,
   Skeleton,
+  type Option,
+  Segmented,
   Stat,
   SortHead,
   Table,
@@ -107,6 +109,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
     RouterLink,
     ScheduleTable,
     Skeleton,
+    Segmented,
     Stat,
     Table,
     TimeChart,
@@ -174,11 +177,6 @@ const VIEWS: { value: LoanView; label: string }[] = [
                 <ui-scene name="loanPaid" [size]="120" />
               }
               <ui-stats>
-                <ui-stat
-                  [label]="'loans.leftToPay' | transloco"
-                  [note]="'loans.ofBorrowed' | transloco: { amount: plain(d.loan.amount) }"
-                  >{{ d.status.balance | money }}</ui-stat
-                >
                 <ui-stat
                   [label]="'loans.installments' | transloco"
                   [note]="'loans.leftInline' | transloco: { left: left() }"
@@ -331,39 +329,53 @@ const VIEWS: { value: LoanView; label: string }[] = [
                   <a routerLink="/loans/plan">{{ 'loans.payoffPlanOfAll' | transloco }}</a>
                 }
               </p>
-              <ui-card [heading]="'loans.overpaymentCalculator' | transloco">
-                <app-overpayment-calculator
-                  [loanId]="d.loan.id"
-                  [today]="d.today"
-                  [rate]="(d.status.next ?? d.status.current)?.rate ?? d.loan.rate"
-                  [balance]="d.status.balance"
-                  [payment]="(d.status.next ?? d.status.current)?.payment ?? 0"
-                  [feePercent]="d.loan.feePercent"
-                  [feeUntil]="d.loan.feeUntil"
-                />
-              </ui-card>
-              <ui-card [heading]="'loans.annexCalculator' | transloco">
-                <app-annex-calculator [loanId]="d.loan.id" />
-              </ui-card>
-              @if (d.average; as a) {
-                <ui-card
-                  [heading]="'loans.averageHeading' | transloco"
-                  [lead]="'loans.averageLead' | transloco"
-                  data-testid="average-rate"
-                >
-                  <ui-stats>
-                    <ui-stat [label]="'loans.averageYours' | transloco">{{ yours() | qty }}%</ui-stat>
-                    <ui-stat
-                      [label]="'loans.averageNew' | transloco"
-                      [note]="longMonth(a.month) + (a.old ? ', ' + ('loans.averageOld' | transloco) : '')"
-                      >{{ a.rate | qty }}%</ui-stat
+              <ui-segmented
+                [label]="'loans.calculator' | transloco"
+                [options]="tools()"
+                [value]="tool()"
+                (valueChange)="state.set({ view: 'calculators', tool: $event })"
+              />
+              @switch (tool()) {
+                @case ('overpay') {
+                  <ui-card [heading]="'loans.overpaymentCalculator' | transloco">
+                    <app-overpayment-calculator
+                      [loanId]="d.loan.id"
+                      [today]="d.today"
+                      [rate]="(d.status.next ?? d.status.current)?.rate ?? d.loan.rate"
+                      [balance]="d.status.balance"
+                      [payment]="(d.status.next ?? d.status.current)?.payment ?? 0"
+                      [feePercent]="d.loan.feePercent"
+                      [feeUntil]="d.loan.feeUntil"
+                    />
+                  </ui-card>
+                }
+                @case ('annex') {
+                  <ui-card [heading]="'loans.annexCalculator' | transloco">
+                    <app-annex-calculator [loanId]="d.loan.id" />
+                  </ui-card>
+                }
+                @case ('average') {
+                  @if (d.average; as a) {
+                    <ui-card
+                      [heading]="'loans.averageHeading' | transloco"
+                      [lead]="'loans.averageLead' | transloco"
+                      data-testid="average-rate"
                     >
-                    <ui-stat [label]="'loans.averageGap' | transloco" [note]="gapNote(a.rate)">{{
-                      gapText(a.rate)
-                    }}</ui-stat>
-                  </ui-stats>
-                  <p class="meta">{{ 'loans.averageExplained' | transloco }}</p>
-                </ui-card>
+                      <ui-stats>
+                        <ui-stat [label]="'loans.averageYours' | transloco">{{ yours() | qty }}%</ui-stat>
+                        <ui-stat
+                          [label]="'loans.averageNew' | transloco"
+                          [note]="longMonth(a.month) + (a.old ? ', ' + ('loans.averageOld' | transloco) : '')"
+                          >{{ a.rate | qty }}%</ui-stat
+                        >
+                        <ui-stat [label]="'loans.averageGap' | transloco" [note]="gapNote(a.rate)">{{
+                          gapText(a.rate)
+                        }}</ui-stat>
+                      </ui-stats>
+                      <p class="meta">{{ 'loans.averageExplained' | transloco }}</p>
+                    </ui-card>
+                  }
+                }
               }
             }
           }
@@ -408,20 +420,18 @@ const VIEWS: { value: LoanView; label: string }[] = [
                     }
                   </div>
                 }
-                <div>
-                  <dt>{{ 'loans.grace' | transloco }}</dt>
-                  <dd>
-                    {{
-                      d.loan.grace
-                        ? ('loans.graceMonths' | transloco: { grace: months(d.loan.grace) })
-                        : ('loans.none' | transloco)
-                    }}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{{ 'loans.overpaymentFee' | transloco }}</dt>
-                  <dd>{{ feeText() }}</dd>
-                </div>
+                @if (d.loan.grace) {
+                  <div>
+                    <dt>{{ 'loans.grace' | transloco }}</dt>
+                    <dd>{{ 'loans.graceMonths' | transloco: { grace: months(d.loan.grace) } }}</dd>
+                  </div>
+                }
+                @if (d.loan.feePercent) {
+                  <div>
+                    <dt>{{ 'loans.overpaymentFee' | transloco }}</dt>
+                    <dd>{{ feeText() }}</dd>
+                  </div>
+                }
                 @if (payerText(d.loan); as who) {
                   <div>
                     <dt>{{ 'loans.whoPays' | transloco }}</dt>
@@ -772,8 +782,17 @@ export class LoanPage {
   );
   /** With more loans there is a plan for all of them. */
   protected readonly several = computed(() => this.loans.hasValue() && activeLoans(this.loans.value()) > 1);
-  protected readonly state = urlState<{ view: string }>({ view: '' });
+  protected readonly state = urlState<{ view: string; tool: string }>({ view: '', tool: 'overpay' });
   protected readonly view = computed(() => VIEWS.find((v) => v.value === this.state().view)?.value ?? '');
+  /** One calculator at a time; the average rate is there once it is known. */
+  protected readonly tools = computed<Option<string>[]>(() => [
+    { value: 'overpay', label: tr('loans.toolOverpay') },
+    { value: 'annex', label: tr('loans.toolAnnex') },
+    ...(this.d()?.average ? [{ value: 'average', label: tr('loans.toolAverage') }] : []),
+  ]);
+  protected readonly tool = computed(
+    () => this.tools().find((t) => t.value === this.state().tool)?.value ?? 'overpay',
+  );
   protected readonly errorText = errorText;
   protected readonly day = day;
   protected readonly rateText = rateText;
@@ -797,8 +816,8 @@ export class LoanPage {
     // Overpayments shared a view with the calculators once.
     effect(() => {
       const { view } = this.state();
-      if (view === 'overpayments') this.state.set({ view: 'calculators' });
-      else if (view === 'calculators' && this.paidOff()) this.state.set({ view: 'terms' });
+      if (view === 'overpayments') this.state.set({ view: 'calculators', tool: 'overpay' });
+      else if (view === 'calculators' && this.paidOff()) this.state.set({ view: 'terms', tool: 'overpay' });
     });
     effect(() => this.indexRate.set(this.d()?.loan.indexRate ?? null));
   }
@@ -810,21 +829,10 @@ export class LoanPage {
   });
   protected readonly feeText = computed(() => {
     const l = this.d()?.loan;
-    if (!l?.feePercent) return tr('loans.none');
+    if (!l?.feePercent) return '';
     return `${quantity(l.feePercent)}%${l.feeUntil ? tr('loans.feeUntilDay', { feeUntil: day(l.feeUntil) }) : tr('loans.feeWholeLoan')}`;
   });
 
-  protected readonly lead = computed(() => {
-    const d = this.d();
-    if (!d) return '';
-    const kind = d.loan.kind === 'equal' ? tr('loans.equalInline') : tr('loans.decreasingInline');
-    return [
-      d.loan.bank,
-      tr('loans.loanSummary', { amount: money(d.loan.amount), kind, months: d.loan.months }),
-    ]
-      .filter(Boolean)
-      .join(' · ');
-  });
   protected readonly left = computed(() =>
     plural(this.d()?.status.leftCount ?? 0, 'loans.installmentCountOf'),
   );

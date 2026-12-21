@@ -79,7 +79,7 @@ test('a home loan stands beside the average of new ones; another loan does not',
   await signUp(page);
   const home = await add(page, { homeValue: 500_000 });
   const car = await add(page, { name: 'Auto' });
-  await page.goto(`/loans/${home}?view=calculators`);
+  await page.goto(`/loans/${home}?view=calculators&tool=average`);
   const card = page.getByTestId('average-rate');
   await expect(card).toContainText('7,85%');
   await expect(card).toContainText('6,01%');

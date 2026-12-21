@@ -67,6 +67,7 @@ test('a loan with an account and a day recognises the installment and shows its 
   await page.getByRole('button', { name: 'Podam liczbę rat' }).click();
   await page.getByLabel('Liczba rat').fill(String(LOAN.months));
   await page.getByLabel('Oprocentowanie').fill(String(LOAN.rate));
+  await page.getByRole('button', { name: 'Więcej szczegółów' }).click();
   await page.getByLabel('Kto spłaca').selectOption({ label: 'Wspólnie' });
   await page.getByLabel('Konto, z którego schodzi rata').selectOption({ label: 'Konto na raty' });
   await page.getByLabel('Dzień pobrania raty').fill(String(dueDay()));

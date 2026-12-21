@@ -246,6 +246,7 @@ test('editing a loan keeps its changes and the form preview matches the saved lo
   await page.getByLabel('Wskaźnik', { exact: true }).fill('WIBOR 6M');
   await page.getByLabel('Wartość wskaźnika w prognozie').fill('3.97');
   await page.getByLabel('Marża banku').fill('2.1');
+  await page.getByRole('button', { name: 'Więcej szczegółów' }).click();
   await page.getByLabel('Wartość mieszkania').fill('650000');
   const preview = page.locator('.preview');
   const expected = await (
@@ -329,6 +330,9 @@ test('the annex calculator says when an annex does not pay', async ({ page }) =>
   expect(better.verdict).toBe('pays');
 
   await page.goto(`/loans/${id}?view=calculators`);
+  await expect(page.getByLabel('Koszt aneksu')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Czy wziąć aneks' }).click();
+  await expect(page).toHaveURL(/tool=annex/);
   await page.getByLabel('Koszt aneksu').fill('2000');
   await page.getByLabel('Nowa stała stopa').fill('7.5');
   await page.getByRole('button', { name: 'Sprawdź aneks' }).click();
@@ -348,6 +352,7 @@ test('a loan paid out in tranches, with an insurance added to it, agrees with th
   await expect(page.getByText('Ostatnia rata jest przed pierwszą')).toBeVisible();
   await page.getByLabel('Ostatnia rata').fill('2036-01-10');
   await page.getByLabel('Oprocentowanie', { exact: true }).fill('6');
+  await page.getByRole('button', { name: 'Więcej szczegółów' }).click();
   await page
     .locator('app-payouts-field input[type=file]')
     .setInputFiles('integrations/pekao/examples/loan.csv');
@@ -524,4 +529,58 @@ test('one loan has no plan, a paid-off one no calculators, and old addresses lea
   await page.goto('/loans');
   await expect(page.getByRole('heading', { name: 'Pralka' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: /^Widoki: / })).toHaveCount(0);
+});
+
+test('the rest of the form opens for a loan that has some of it, and for a mistake inside @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  const more = page.getByRole('button', { name: 'Więcej szczegółów' });
+  const plain = await addLoan(page);
+  await page.goto(`/loans/${plain}/edit`);
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByLabel('Karencja')).toBeHidden();
+  await more.click();
+  await page.getByLabel('Karencja').fill('-1');
+  await more.click();
+  await page.getByRole('button', { name: 'Zapisz zmiany' }).click();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByLabel('Karencja')).toBeVisible();
+  await expect(page.getByLabel('Karencja')).toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel('Karencja').fill('6');
+  await page.getByRole('button', { name: 'Zapisz zmiany' }).click();
+  await expect(page).toHaveURL(new RegExp(`/loans/${plain}$`));
+
+  // The amount left stands once, and the contract leaves out what it has not.
+  const { status } = await (await page.request.get(`/api/loans/${plain}`)).json();
+  const amount = status.balance.toLocaleString('pl-PL', { minimumFractionDigits: 2, useGrouping: 'always' });
+  const words = (text: string) => text.replace(/\s/g, ' ');
+  await expect
+    .poll(async () => words(await page.locator('main').innerText()).split(words(amount)).length - 1)
+    .toBe(1);
+  await loanView(page, 'Umowa i zmiany');
+  await expect(page.getByText('Karencja', { exact: true })).toBeVisible();
+  await expect(page.getByText('Brak', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Prowizja za nadpłatę')).toHaveCount(0);
+  await page.goto(`/loans/${plain}/edit`);
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('orders of paying off that give the same are one row', async ({ page }) => {
+  await signUp(page);
+  const loan = (name: string, amount: number, rate: number) =>
+    page.request.post('/api/loans', {
+      data: { name, amount, firstDue: '2026-01-15', months: 60, rate, kind: 'equal' },
+    });
+  // The dearest one is also the smallest, so both orders begin with it.
+  await loan('Pralka', 5_000, 14);
+  await loan('Auto', 40_000, 6);
+  await page.goto('/loans/plan');
+  const table = page.locator('ui-table').last();
+  await expect(table.getByRole('columnheader', { name: 'Oszczędność' })).toBeVisible();
+  await expect(table.locator('tbody tr')).toHaveCount(2);
+  await expect(table).toContainText('Każda kolejność');
+  await loan('Remont', 20_000, 16);
+  await page.reload();
+  await expect(table.locator('tbody tr')).toHaveCount(3);
 });

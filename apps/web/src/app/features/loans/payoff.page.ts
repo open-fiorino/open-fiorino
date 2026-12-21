@@ -343,9 +343,14 @@ export class PayoffPage {
   });
   protected readonly comparison = computed(() => {
     const d = this.d()!;
+    const same =
+      d.avalanche.end === d.snowball.end &&
+      Math.abs(gain(d.now, d.avalanche).saved - gain(d.now, d.snowball).saved) < 1;
     return [
       { name: tr('loans.onlyInstallments'), plan: d.now },
-      ...ORDERS.map((o) => ({ name: o.label, plan: d[o.value] })),
+      ...(same
+        ? [{ name: tr('loans.anyOrder'), plan: d.avalanche }]
+        : ORDERS.map((o) => ({ name: o.label, plan: d[o.value] }))),
     ].map(({ name, plan }) => ({
       name,
       end: ending(plan),

@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  ElementRef,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Failure } from '../../core/failure';
@@ -271,131 +281,143 @@ import { Header } from '../../shell/header';
               }
             </ui-card>
 
-            <ui-card [heading]="'loans.payoutsAndCosts' | transloco">
-              <app-payouts-field [(payouts)]="payouts" (history)="fromHistory($event)" />
-              @if (split(); as text) {
-                <p class="meta split" [class.over]="over()">{{ text }}</p>
-              }
-              <app-costs-field [(costs)]="costs" />
-            </ui-card>
+            <button
+              uiButton="secondary"
+              class="more"
+              type="button"
+              aria-controls="loan-extra"
+              [attr.aria-expanded]="more()"
+              (click)="more.set(!more())"
+            >
+              {{ 'loans.moreDetails' | transloco }}<ui-icon name="chevron" [size]="18" [class.up]="more()" />
+            </button>
+            <div #extra id="loan-extra" class="stack" [hidden]="!more()">
+              <ui-card [heading]="'loans.payoutsAndCosts' | transloco">
+                <app-payouts-field [(payouts)]="payouts" (history)="fromHistory($event)" />
+                @if (split(); as text) {
+                  <p class="meta split" [class.over]="over()">{{ text }}</p>
+                }
+                <app-costs-field [(costs)]="costs" />
+              </ui-card>
 
-            <ui-card [heading]="'loans.moreOptions' | transloco">
-              <div class="form-grid">
-                <ui-field [label]="'loans.signed' | transloco">
-                  <input uiInput type="date" name="signed" [(ngModel)]="signed" />
-                </ui-field>
-                <ui-field
-                  [label]="'loans.grace' | transloco"
-                  [suffix]="'loans.monthsShort' | transloco"
-                  [hint]="'loans.graceHint' | transloco"
-                >
-                  <input
-                    uiInput
-                    type="number"
-                    name="grace"
-                    min="0"
-                    max="599"
-                    step="1"
-                    inputmode="numeric"
-                    [(ngModel)]="grace"
-                  />
-                </ui-field>
-                <ui-field [label]="'loans.firstFull' | transloco">
-                  <input
-                    uiInput
-                    type="date"
-                    name="firstFull"
-                    [ngModel]="firstFull()"
-                    (ngModelChange)="setFirstFull($event)"
-                  />
-                </ui-field>
-                @if (kind() === 'equal') {
+              <ui-card [heading]="'loans.moreOptions' | transloco">
+                <div class="form-grid">
+                  <ui-field [label]="'loans.signed' | transloco">
+                    <input uiInput type="date" name="signed" [(ngModel)]="signed" />
+                  </ui-field>
                   <ui-field
-                    [label]="'loans.contractPayment' | transloco"
-                    [suffix]="'common.currency' | transloco"
+                    [label]="'loans.grace' | transloco"
+                    [suffix]="'loans.monthsShort' | transloco"
+                    [hint]="'loans.graceHint' | transloco"
                   >
                     <input
                       uiInput
                       type="number"
-                      name="payment"
-                      min="0.01"
-                      step="0.01"
-                      inputmode="decimal"
-                      [(ngModel)]="payment"
+                      name="grace"
+                      min="0"
+                      max="599"
+                      step="1"
+                      inputmode="numeric"
+                      [(ngModel)]="grace"
                     />
                   </ui-field>
-                }
-                <ui-field [label]="'loans.dayCount' | transloco">
-                  <select uiInput name="dayCount" [(ngModel)]="dayCount">
-                    @for (c of dayCounts; track c.value) {
-                      <option [ngValue]="c.value">{{ c.label }}</option>
-                    }
-                  </select>
-                </ui-field>
-                <ui-field [label]="'loans.overpaymentFee' | transloco" suffix="%">
-                  <input
-                    uiInput
-                    type="number"
-                    name="feePercent"
-                    min="0"
-                    max="10"
-                    step="0.01"
-                    inputmode="decimal"
-                    [(ngModel)]="feePercent"
-                  />
-                </ui-field>
-                @if (feePercent()) {
-                  <ui-field [label]="'loans.feeUntil' | transloco">
-                    <input uiInput type="date" name="feeUntil" [(ngModel)]="feeUntil" />
+                  <ui-field [label]="'loans.firstFull' | transloco">
+                    <input
+                      uiInput
+                      type="date"
+                      name="firstFull"
+                      [ngModel]="firstFull()"
+                      (ngModelChange)="setFirstFull($event)"
+                    />
                   </ui-field>
-                }
-                <ui-field [label]="'loans.homeValue' | transloco" [suffix]="'common.currency' | transloco">
-                  <input
-                    uiInput
-                    type="number"
-                    name="homeValue"
-                    min="1"
-                    step="1"
-                    inputmode="decimal"
-                    [(ngModel)]="homeValue"
-                  />
-                </ui-field>
-              </div>
-              <ui-check [label]="'loans.workingDays' | transloco" [(checked)]="workingDays" />
-            </ui-card>
-            <ui-card [heading]="'loans.repayment' | transloco">
-              <div class="form-grid">
-                <ui-field [label]="'loans.whoPays' | transloco">
-                  <select uiInput name="payer" [(ngModel)]="payer">
-                    <option [ngValue]="null">{{ 'loans.notGiven' | transloco }}</option>
-                    @for (p of choices.value()?.people ?? []; track p.id) {
-                      <option [ngValue]="p.id">{{ p.name }}</option>
-                    }
-                    <option ngValue="joint">{{ 'loans.together' | transloco }}</option>
-                  </select>
-                </ui-field>
-                <ui-field [label]="'loans.payingAccount' | transloco">
-                  <select uiInput name="accountId" [(ngModel)]="accountId">
-                    <option [ngValue]="null">{{ 'loans.notGiven' | transloco }}</option>
-                    @for (a of accounts(); track a.id) {
-                      <option [ngValue]="a.id">{{ a.name }}</option>
-                    }
-                  </select>
-                </ui-field>
-                <ui-field [label]="'loans.payingDay' | transloco" [suffix]="'loans.dayUnit' | transloco">
-                  <input
-                    uiInput
-                    type="number"
-                    name="dueDay"
-                    min="1"
-                    max="31"
-                    step="1"
-                    inputmode="numeric"
-                    [(ngModel)]="dueDay"
-                  />
-                </ui-field>
-              </div>
-            </ui-card>
+                  @if (kind() === 'equal') {
+                    <ui-field
+                      [label]="'loans.contractPayment' | transloco"
+                      [suffix]="'common.currency' | transloco"
+                    >
+                      <input
+                        uiInput
+                        type="number"
+                        name="payment"
+                        min="0.01"
+                        step="0.01"
+                        inputmode="decimal"
+                        [(ngModel)]="payment"
+                      />
+                    </ui-field>
+                  }
+                  <ui-field [label]="'loans.dayCount' | transloco">
+                    <select uiInput name="dayCount" [(ngModel)]="dayCount">
+                      @for (c of dayCounts; track c.value) {
+                        <option [ngValue]="c.value">{{ c.label }}</option>
+                      }
+                    </select>
+                  </ui-field>
+                  <ui-field [label]="'loans.overpaymentFee' | transloco" suffix="%">
+                    <input
+                      uiInput
+                      type="number"
+                      name="feePercent"
+                      min="0"
+                      max="10"
+                      step="0.01"
+                      inputmode="decimal"
+                      [(ngModel)]="feePercent"
+                    />
+                  </ui-field>
+                  @if (feePercent()) {
+                    <ui-field [label]="'loans.feeUntil' | transloco">
+                      <input uiInput type="date" name="feeUntil" [(ngModel)]="feeUntil" />
+                    </ui-field>
+                  }
+                  <ui-field [label]="'loans.homeValue' | transloco" [suffix]="'common.currency' | transloco">
+                    <input
+                      uiInput
+                      type="number"
+                      name="homeValue"
+                      min="1"
+                      step="1"
+                      inputmode="decimal"
+                      [(ngModel)]="homeValue"
+                    />
+                  </ui-field>
+                </div>
+                <ui-check [label]="'loans.workingDays' | transloco" [(checked)]="workingDays" />
+              </ui-card>
+              <ui-card [heading]="'loans.repayment' | transloco">
+                <div class="form-grid">
+                  <ui-field [label]="'loans.whoPays' | transloco">
+                    <select uiInput name="payer" [(ngModel)]="payer">
+                      <option [ngValue]="null">{{ 'loans.notGiven' | transloco }}</option>
+                      @for (p of choices.value()?.people ?? []; track p.id) {
+                        <option [ngValue]="p.id">{{ p.name }}</option>
+                      }
+                      <option ngValue="joint">{{ 'loans.together' | transloco }}</option>
+                    </select>
+                  </ui-field>
+                  <ui-field [label]="'loans.payingAccount' | transloco">
+                    <select uiInput name="accountId" [(ngModel)]="accountId">
+                      <option [ngValue]="null">{{ 'loans.notGiven' | transloco }}</option>
+                      @for (a of accounts(); track a.id) {
+                        <option [ngValue]="a.id">{{ a.name }}</option>
+                      }
+                    </select>
+                  </ui-field>
+                  <ui-field [label]="'loans.payingDay' | transloco" [suffix]="'loans.dayUnit' | transloco">
+                    <input
+                      uiInput
+                      type="number"
+                      name="dueDay"
+                      min="1"
+                      max="31"
+                      step="1"
+                      inputmode="numeric"
+                      [(ngModel)]="dueDay"
+                    />
+                  </ui-field>
+                </div>
+              </ui-card>
+            </div>
           </div>
 
           <ui-card
@@ -470,6 +492,15 @@ import { Header } from '../../shell/header';
     .preview {
       position: sticky;
       top: var(--gap);
+    }
+    .more {
+      align-self: flex-start;
+    }
+    .more .up {
+      transform: rotate(180deg);
+    }
+    .stack[hidden] {
+      display: none;
     }
     .choice {
       gap: 8px;
@@ -557,6 +588,9 @@ export class LoanFormPage {
   protected readonly dueDay = signal<number | null>(null);
   protected readonly filled = signal(false);
   protected readonly removing = signal(false);
+  /** Everything a schedule can do without; open when the loan has any of it. */
+  protected readonly more = signal(false);
+  private readonly extra = viewChild<ElementRef<HTMLElement>>('extra');
 
   protected readonly choices = get<LoanChoices>(() =>
     this.canWrite() ? { url: 'loans/choices' } : undefined,
@@ -662,10 +696,17 @@ export class LoanFormPage {
   private readonly read = inject(ReadHistory);
 
   constructor() {
+    // A mistake inside must be seen.
+    effect(() => {
+      const names = Object.keys(this.form.fields());
+      const inside = [...(this.extra()?.nativeElement.querySelectorAll<HTMLInputElement>('[name]') ?? [])];
+      if (inside.some((i) => names.includes(i.name))) this.more.set(true);
+    });
     const read = this.read.history();
     this.read.history.set(null);
     if (read) {
       this.payouts.set(read.payouts);
+      this.more.set(true);
       this.fromHistory(read);
     }
     effect(() => {
@@ -698,6 +739,12 @@ export class LoanFormPage {
       this.payer.set(l.payer);
       this.accountId.set(l.accountId);
       this.dueDay.set(l.dueDay);
+      this.more.set(
+        !!(l.signed ?? l.payment ?? l.feePercent ?? l.homeValue ?? l.payer ?? l.accountId ?? l.dueDay) ||
+          l.workingDays ||
+          l.dayCount !== 'months' ||
+          l.grace + l.payouts.length + l.costs.length > 0,
+      );
       this.filled.set(true);
     });
   }

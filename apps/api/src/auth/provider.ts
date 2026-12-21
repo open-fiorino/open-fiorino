@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   HttpException,
   Injectable,
@@ -13,6 +14,7 @@ import { Db } from '../db/db.service.js';
 import { problem, tr } from '../i18n/texts.js';
 import { Attempts } from './attempts.js';
 import { AuthService, takeOr429, type User } from './auth.service.js';
+import type { Entrance, FirstWay } from './doors.js';
 import { note } from './journal.js';
 import { providerSettings } from './provider-settings.js';
 import { Steps } from './steps.js';
@@ -31,7 +33,16 @@ export interface ProviderAccount {
   usedAt: Date | null;
 }
 
-export type Reason = 'sign-in' | 'connect' | 'confirm';
+export type Reason = 'sign-in' | 'connect' | 'confirm' | 'come-in';
+
+/** Who came back from the provider and waits for the person to accept the form of a new account. */
+interface Newcomer {
+  door: Entrance;
+  sub: string;
+  shown: string;
+  name: string;
+  email: string;
+}
 
 /** What the server remembers while the person is at the provider: their cookie of a session does not come back. */
 interface Trip {
@@ -43,12 +54,14 @@ interface Trip {
   /** The person and the session that connects or confirms. */
   userId?: number;
   session?: string;
+  /** The way in of somebody without an account, or with a one-time link. */
+  door?: Entrance;
   /** Seconds since 1970. */
   since: number;
 }
 
 /** How a trip ended; the page the person lands on says it in words. */
-export type Problem = 'unknown' | 'taken' | 'refused' | 'cancelled';
+export type Problem = 'known' | 'unknown' | 'taken' | 'refused' | 'cancelled';
 export type Landing =
   | { to: string; user?: User; problem?: Problem }
   /** Two-step sign-in is on: the code comes before any session. */
@@ -60,6 +73,20 @@ export function inside(next: string | undefined): string {
   const url = URL.canParse(next, 'http://inside') ? new URL(next, 'http://inside') : undefined;
   return url?.origin === 'http://inside' ? `${url.pathname}${url.search}${url.hash}` : '/';
 }
+
+/** Connects, or says whose the account already is. */
+const CONNECT = `INSERT INTO provider_accounts (user_id, issuer, sub, shown) VALUES ($1, $2, $3, $4)
+  ON CONFLICT (issuer, sub) DO UPDATE SET shown = CASE WHEN provider_accounts.user_id = $1 THEN excluded.shown
+    ELSE provider_accounts.shown END RETURNING user_id AS "userId"`;
+
+/** The page of the door, where the person comes back to. */
+const page = (door: Entrance) =>
+  ({
+    register: () =>
+      door.kind === 'register' && door.invite ? `/join/${encodeURIComponent(door.invite)}` : '/sign-in',
+    join: () => `/invite/${encodeURIComponent('token' in door ? door.token : '')}`,
+    access: () => `/access/${encodeURIComponent('token' in door ? door.token : '')}`,
+  })[door.kind]();
 
 /** Loaded with the first trip, so a server without a provider does not keep it in memory. */
 const library = () => import('openid-client');
@@ -106,7 +133,7 @@ export class Provider {
     why: Reason,
     next: string | undefined,
     client: string,
-    who?: { userId: number; session: string },
+    who?: { userId: number; session: string } | { door: Entrance },
   ): Promise<{ url: string; step: string }> {
     takeOr429(this.starts, client);
     const oidc = await library();
@@ -126,6 +153,51 @@ export class Provider {
     return { url: url.href, step: await this.steps.start('oidc', TRIP_MINUTES, trip) };
   }
 
+  /** Somebody without a way in yet. The door is checked first, with the code of two-step sign-in, and not used up. */
+  async startComingIn(door: Entrance, client: string): Promise<{ url: string; step: string }> {
+    await this.auth.mayEnter(door, client);
+    return this.start('come-in', page(door), client, { door });
+  }
+
+  /** What the provider said about the person, to fill the form in. */
+  async newcomer(step: string | undefined): Promise<Newcomer> {
+    const who = await this.steps.look<Newcomer>(step, 'oidc:new');
+    if (!who) throw new UnauthorizedException(problem('auth.tooLate'));
+    return who;
+  }
+
+  /** The person accepted the form: the account and its connection are made together. */
+  async comeIn(
+    step: string | undefined,
+    { name, email }: { name: string; email?: string },
+    client: string,
+  ): Promise<User> {
+    const who = await this.newcomer(step);
+    const door =
+      who.door.kind === 'register' ? { ...who.door, name, email: email ?? who.email } : { ...who.door, name };
+    try {
+      const user = await this.auth.comeIn(door, this.firstWay(who.sub, who.shown), client, true);
+      await this.steps.take(step, 'oidc:new');
+      return user;
+    } catch (e) {
+      const { code } = (e instanceof ConflictException ? e.getResponse() : {}) as { code?: string };
+      if (code !== 'auth.accountExists') throw e;
+      const told = { message: tr('auth.connectInstead', { name: providerSettings().name }), code };
+      throw new ConflictException(told, { cause: e });
+    }
+  }
+
+  private firstWay(sub: string, shown: string): FirstWay {
+    const { issuer } = providerSettings();
+    return {
+      name: 'account of the provider',
+      ready: async () => async (q, userId) => {
+        const [row] = await q.query<{ userId: number }>(CONNECT, [userId, issuer, sub, shown]);
+        if (row?.userId !== userId) throw new ConflictException(problem('auth.providerTaken'));
+      },
+    };
+  }
+
   /** The person is back; `query` is what the provider added to the address. */
   async back(step: string | undefined, query: string, client: string): Promise<Landing> {
     const trip = await this.steps.take<Trip>(step, 'oidc');
@@ -139,7 +211,7 @@ export class Provider {
     } catch (e) {
       return this.refused(trip, kindOf(e));
     }
-    const landing = await this.settle(trip, said.claims, said.shown);
+    const landing = await this.settle(trip, said.claims, said.shown, client);
     if (!('problem' in landing)) this.auth.forgetTry(client);
     return landing;
   }
@@ -214,26 +286,23 @@ export class Provider {
     if (trip.why === 'confirm' && claims.auth_time !== undefined && claims.auth_time < trip.since - 60)
       throw new Error('an old sign-in');
     const told = [claims['email'], claims['preferred_username'], claims['name']];
-    if (trip.why === 'connect' && typeof told[0] !== 'string') {
+    if (trip.why !== 'sign-in' && trip.why !== 'confirm' && typeof told[0] !== 'string') {
       const more = await oidc.fetchUserInfo(config, tokens.access_token, claims.sub).catch(() => undefined);
       told.unshift(more?.email);
+      Object.assign(claims, { ...more, ...claims });
     }
     const shown = told.find((t) => typeof t === 'string' && t) as string | undefined;
     return { claims, shown: (shown ?? claims.sub).slice(0, 200) };
   }
 
-  private async settle(trip: Trip, { sub }: IDToken, shown: string): Promise<Landing> {
+  private async settle(trip: Trip, claims: IDToken, shown: string, client: string): Promise<Landing> {
+    const { sub } = claims;
     const { issuer } = providerSettings();
     if (trip.why === 'connect') {
       // The session that started it may have been closed meanwhile.
       if (!trip.userId || !(await this.auth.isOpen(trip.userId, trip.session)))
         return this.refused(trip, 'no session');
-      const row = await this.db.first<{ userId: number }>(
-        `INSERT INTO provider_accounts (user_id, issuer, sub, shown) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (issuer, sub) DO UPDATE SET shown = CASE WHEN provider_accounts.user_id = $1 THEN excluded.shown
-           ELSE provider_accounts.shown END RETURNING user_id AS "userId"`,
-        [trip.userId, issuer, sub, shown],
-      );
+      const row = await this.db.first<{ userId: number }>(CONNECT, [trip.userId, issuer, sub, shown]);
       if (row.userId !== trip.userId) {
         note('account of the provider is connected to somebody else', trip.userId);
         return this.end(trip, 'taken');
@@ -246,6 +315,7 @@ export class Provider {
       'SELECT id, user_id AS "userId" FROM provider_accounts WHERE issuer = $1 AND sub = $2',
       [issuer, sub],
     );
+    if (trip.why === 'come-in') return this.arrive(trip.door!, row?.userId, claims, shown, client);
     if (trip.why === 'confirm') {
       if (!trip.session || !row || row.userId !== trip.userId) return this.refused(trip, 'another person');
       await this.used(row.id);
@@ -264,6 +334,40 @@ export class Provider {
     }
     note('signed in through the provider', user.id);
     return { to: trip.next, user };
+  }
+
+  /** With a one-time link the account is known, so there is nothing to fill in; a new one waits for the form. */
+  private async arrive(
+    door: Entrance,
+    owner: number | undefined,
+    claims: IDToken,
+    shown: string,
+    client: string,
+  ): Promise<Landing> {
+    const back = page(door);
+    if (door.kind === 'access') {
+      try {
+        const { isNew } = await this.auth.accessLink(door.token, client);
+        const user = await this.auth.comeIn(door, this.firstWay(claims.sub, shown), client, true);
+        return { to: isNew ? '/start' : '/', user };
+      } catch (e) {
+        if (!(e instanceof HttpException)) throw e;
+        return {
+          to: `${back}?problem=${e instanceof ConflictException ? 'taken' : 'refused'}`,
+          problem: 'taken',
+        };
+      }
+    }
+    if (owner !== undefined) return { to: `${back}?problem=known`, problem: 'known' };
+    const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+    const who: Newcomer = {
+      door,
+      sub: claims.sub,
+      shown,
+      name: text(claims['given_name'], 60) || text(claims['name'], 60),
+      email: text(claims['email'], 200),
+    };
+    return { to: `${back}?step=new`, step: await this.steps.start('oidc:new', TRIP_MINUTES, who) };
   }
 
   private async used(id: number): Promise<void> {

@@ -9,6 +9,7 @@ const now = () => Math.floor(Date.now() / 1000);
 export interface Someone {
   sub: string;
   email?: string;
+  name?: string;
 }
 
 /**
@@ -100,12 +101,13 @@ export class FakeProvider {
       if (!this.knows(req, form)) return json({ error: 'invalid_client' }, 401);
       if (given?.challenge !== verifier || given.to !== form.get('redirect_uri'))
         return json({ error: 'invalid_grant' }, 400);
-      const { sub, email } = given.who;
+      const { sub, email, name } = given.who;
       const claims = {
         iss: this.issuer,
         aud: this.clientId,
         sub,
         email,
+        name,
         nonce: given.nonce,
         iat: now(),
         exp: now() + 300,

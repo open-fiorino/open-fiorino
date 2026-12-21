@@ -5,7 +5,20 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { get } from '../../core/api';
 import { tr } from '../../core/i18n';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Check, DayPipe, Empty, Field, Form, Icon, Skeleton, UiInput } from '../../ui';
+import {
+  Actions,
+  Button,
+  Card,
+  Check,
+  DayPipe,
+  Empty,
+  Field,
+  Form,
+  Icon,
+  Notice,
+  Skeleton,
+  UiInput,
+} from '../../ui';
 import { FirstWay } from './first-way';
 import { NoWayHere } from './no-way-here';
 import { Outside } from './outside';
@@ -33,6 +46,7 @@ interface Link {
     FormsModule,
     Icon,
     NoWayHere,
+    Notice,
     Outside,
     Skeleton,
     TranslocoPipe,
@@ -45,6 +59,9 @@ interface Link {
         @if (link.hasValue()) {
           @let l = link.value()!;
           <p>{{ 'auth.accessFor' | transloco: { email: l.email } }}</p>
+          @if (way.problem(); as said) {
+            <ui-notice [kind]="way.cancelled ? 'info' : 'error'">{{ said }}</ui-notice>
+          }
           @if (way.none()) {
             <app-no-way-here />
           } @else {
@@ -61,7 +78,7 @@ interface Link {
                     [(ngModel)]="way.password"
                   />
                 </ui-field>
-              } @else {
+              } @else if (way.withKey()) {
                 <p class="meta">{{ 'auth.passkeyInstead' | transloco }}</p>
               }
               @if (l.twoFactor) {
@@ -88,16 +105,30 @@ interface Link {
                   }
                 </fieldset>
               }
-              <ui-actions class="wide"
-                ><button uiButton [busy]="form.busy()">
-                  @if (way.withKey()) {
-                    <ui-icon name="key" />
-                  }
-                  {{ (way.withKey() ? 'auth.addAndEnter' : 'auth.saveAndEnter') | transloco }}
-                </button>
+              <ui-actions class="wide">
+                @if (way.typed()) {
+                  <button uiButton [busy]="form.busy()">
+                    @if (way.withKey()) {
+                      <ui-icon name="key" />
+                    }
+                    {{ (way.withKey() ? 'auth.addAndEnter' : 'auth.saveAndEnter') | transloco }}
+                  </button>
+                }
                 @if (way.both()) {
                   <button uiButton="secondary" type="button" (click)="way.swap()">
                     {{ (way.withKey() ? 'auth.usePassword' : 'auth.passkeyUse') | transloco }}
+                  </button>
+                }
+                @if (way.viaProvider()) {
+                  <button
+                    [uiButton]="way.typed() ? 'secondary' : 'primary'"
+                    type="button"
+                    [busy]="form.busy()"
+                    (click)="way.leave(form, door())"
+                  >
+                    <ui-icon name="person" />{{
+                      'auth.providerEnter' | transloco: { name: way.provider.name() }
+                    }}
                   </button>
                 }
               </ui-actions>
@@ -149,11 +180,13 @@ export class AccessPage {
     url: `auth/access/${encodeURIComponent(this.token())}`,
   }));
   protected readonly heading = computed(() =>
-    this.way.withKey()
-      ? tr('auth.addPasskey')
-      : this.link.hasValue() && this.link.value()!.isNew
-        ? tr('auth.setPassword')
-        : tr('auth.setNewPassword'),
+    !this.way.typed()
+      ? tr('auth.setWay')
+      : this.way.withKey()
+        ? tr('auth.addPasskey')
+        : this.link.hasValue() && this.link.value()!.isNew
+          ? tr('auth.setPassword')
+          : tr('auth.setNewPassword'),
   );
   protected readonly code = signal('');
 
@@ -163,15 +196,16 @@ export class AccessPage {
     this.lost.update((ids) => (lost ? [...ids, id] : ids.filter((i) => i !== id)));
   }
 
+  protected readonly door = computed(() => ({
+    kind: 'access' as const,
+    token: this.token(),
+    code: this.code().trim() || undefined,
+    remove: this.lost().length ? this.lost() : undefined,
+  }));
+
   protected async submit() {
     const { isNew } = this.link.value()!;
-    const door = {
-      kind: 'access' as const,
-      token: this.token(),
-      code: this.code() || undefined,
-      remove: this.lost().length ? this.lost() : undefined,
-    };
-    if (await this.way.comeIn(this.form, door, isNew))
+    if (await this.way.comeIn(this.form, this.door(), isNew))
       await this.router.navigateByUrl(isNew ? '/start' : '/');
   }
 }

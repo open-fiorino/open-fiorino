@@ -47,7 +47,7 @@ import { tr } from '../../core/i18n';
       </div>
       <div class="enter">
         <h1>{{ register() ? ('auth.createAccount' | transloco) : ('auth.signIn' | transloco) }}</h1>
-        @if (provider.problem(problem()); as said) {
+        @if (!register() && provider.problem(problem()); as said) {
           <ui-notice [kind]="problem() === 'cancelled' ? 'info' : 'error'">{{ said }}</ui-notice>
         }
         @if (signup.value()?.open && !askCode()) {
@@ -57,6 +57,7 @@ import { tr } from '../../core/i18n';
           <app-new-person
             [button]="'auth.createAccount' | transloco"
             [door]="door"
+            [entrance]="{ kind: 'register' }"
             (entered)="router.navigateByUrl('/start')"
           />
         } @else if (ways.on('password') || askCode()) {
@@ -226,9 +227,11 @@ export class AuthPage {
   readonly step = input<string>();
   protected readonly signup = this.ways.server;
   /** The very first visit starts with creating the account. */
-  protected readonly kind = linkedSignal<'login' | 'register'>(() =>
-    this.signup.hasValue() && this.signup.value()!.open && this.signup.value()!.first ? 'register' : 'login',
-  );
+  protected readonly kind = linkedSignal<'login' | 'register'>(() => {
+    if (this.step() === 'new') return 'register';
+    const now = this.signup.hasValue() ? this.signup.value()! : undefined;
+    return now?.open && now.first ? 'register' : 'login';
+  });
   protected readonly register = computed(() => this.kind() === 'register');
   protected readonly email = signal('');
   protected readonly password = signal('');

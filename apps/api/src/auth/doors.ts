@@ -27,6 +27,14 @@ export const Door = z.discriminatedUnion('kind', [
 ]);
 export type Door = z.infer<typeof Door>;
 
+/** The same doors before the person says who they are: a provider tells the name and the e-mail first. */
+export const Entrance = z.discriminatedUnion('kind', [
+  DOORS.register.pick({ invite: true }).extend({ kind: z.literal('register') }),
+  DOORS.join.pick({ token: true }).extend({ kind: z.literal('join') }),
+  DOORS.access.extend({ kind: z.literal('access') }),
+]);
+export type Entrance = z.infer<typeof Entrance>;
+
 /** What the person will sign in with, written in the same transaction as the account or the use of the link. */
 export interface FirstWay {
   name: string;

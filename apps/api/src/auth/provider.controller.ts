@@ -8,12 +8,16 @@ import { Confirmed, CurrentUser, Public, SignInWay } from './auth.guard.js';
 import { AuthService, type User } from './auth.service.js';
 import { clientOf } from './client.js';
 import { sessionToken, setStep, stepToken } from './cookies.js';
+import { DOORS, Entrance } from './doors.js';
 import { Provider, TRIP_MINUTES } from './provider.js';
 import { sha } from './tokens.js';
 
 /** Where the person was going; anything but an address of the app is left out. */
 const Next = z.object({ next: z.string().max(500).optional() });
 type Next = z.infer<typeof Next>;
+const Start = z.object({ door: Entrance });
+/** An invitation to a home has its own e-mail, so there the person gives only the name. */
+const Accepted = DOORS.register.pick({ name: true, email: true }).partial({ email: true });
 const Code = z.object({ code: z.string().trim().min(1, tr('auth.giveCode')).max(20) });
 
 @Controller('auth/oidc')
@@ -71,6 +75,38 @@ export class ProviderController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.leave(await this.provider.start('confirm', b.next, clientOf(req), who(user, req)), req, res);
+  }
+
+  /** A new account, an invitation or a one-time link: first the trip, then the form. */
+  @Public()
+  @Post('new/options')
+  @SignInWay('oidc')
+  @HttpCode(200)
+  async startComingIn(
+    @Req() req: Request,
+    @ValidBody(Start) b: z.infer<typeof Start>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.leave(await this.provider.startComingIn(b.door, clientOf(req)), req, res);
+  }
+
+  @Public()
+  @Get('new')
+  @SignInWay('oidc')
+  async newcomer(@Req() req: Request) {
+    const { name, email, shown } = await this.provider.newcomer(stepToken(req));
+    return { name, email, shown };
+  }
+
+  @Public()
+  @Post('new')
+  @SignInWay('oidc')
+  async comeIn(
+    @Req() req: Request,
+    @ValidBody(Accepted) b: z.infer<typeof Accepted>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.auth.enter(await this.provider.comeIn(stepToken(req), b, clientOf(req)), req, res);
   }
 
   /** The provider sends the browser here; whatever happened, the person lands on a page of the app. */

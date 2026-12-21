@@ -21,7 +21,7 @@ import { note } from './journal.js';
 import { setSession } from './cookies.js';
 import { deviceName } from './device.js';
 import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from './totp.js';
-import type { Door, FirstWay } from './doors.js';
+import type { Door, Entrance, FirstWay } from './doors.js';
 import { passkeysOf } from './passkey-list.js';
 import { sha } from './tokens.js';
 import { Ways } from './ways.js';
@@ -178,14 +178,20 @@ export class AuthService {
       : this.useAccessLink(door, way, client, proved);
   }
 
+  /** Whether the door is open at all, before anyone says who they are; for a one-time link also whose it is. */
+  async mayEnter(door: Entrance, client: string): Promise<LinkOwner | undefined> {
+    if (door.kind === 'register') await this.mayRegister(door.invite);
+    if (door.kind === 'join') await this.openInvite(door.token, client);
+    if (door.kind !== 'access') return undefined;
+    const owner = await this.linkOwner(door.token, client);
+    await this.linkCode(owner, door.code);
+    return owner;
+  }
+
   /** The same checks without letting anyone in: for a way that needs a step on the device first. Uses nothing up. */
   async lookThrough(door: Door, client: string): Promise<{ email: string; name: string; id?: number }> {
-    if (door.kind === 'access') {
-      const owner = await this.linkOwner(door.token, client);
-      await this.linkCode(owner, door.code);
-      return owner;
-    }
-    if (door.kind === 'register') await this.mayRegister(door.invite);
+    const owner = await this.mayEnter(door, client);
+    if (door.kind === 'access') return owner!;
     const email = door.kind === 'join' ? (await this.openInvite(door.token, client)).email : door.email;
     if (await this.db.one('SELECT 1 FROM users WHERE lower(email) = lower($1)', [email])) {
       // As expensive as an account, so nobody can go through a list of addresses here.

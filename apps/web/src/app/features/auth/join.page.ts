@@ -45,6 +45,7 @@ interface Invitation {
               [button]="'auth.joinHome' | transloco"
               invited
               [door]="door"
+              [entrance]="{ kind: 'join', token: token() }"
               (entered)="router.navigateByUrl('/')"
             />
             <a class="meta" routerLink="/sign-in" [queryParams]="{ next: '/invite/' + token() }">{{

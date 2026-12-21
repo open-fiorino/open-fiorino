@@ -7,7 +7,7 @@ The `/household` screen. The rule of access to accounts is in [architecture.md](
 - Only an administrator invites: an e-mail address and a role.
 - Bilans sends no mail. It makes a link `/invite/…` to copy and hand over yourself.
 - The link works once, for 7 days, and an administrator can withdraw it. It works also when sign-up is closed.
-- The invited person gives a first name and a password, or makes a passkey where they are on, and signs in with the invited address. Someone who already has an account signs in instead and moves, see below. Whoever invites is not told which it is.
+- The invited person gives a first name and a password, or uses a passkey or an account of the provider where they are on, and signs in with the invited address. Someone who already has an account signs in instead and moves, see below. Whoever invites is not told which it is.
 - The database holds only a hash of the link.
 - The page says who invites, that the common data of the home becomes visible, and which role the person gets. Before joining it shows neither the name of the home nor the whole address, only `e•••@e•••.com`, because anyone who has the link can open it. The narrowest role, looking only, is the one offered first.
 

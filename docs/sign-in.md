@@ -50,13 +50,16 @@ One provider at a time, any that keeps to the standard: the code flow with PKCE 
    ```
 
 3. `docker compose up -d`. A missing value stops the start and is named.
-4. Each person signs in as before and connects their account in Your account, "Sposoby logowania". Only then does the button on the sign-in screen let them in.
+4. Each person signs in as before and connects their account in Your account, "Sposoby logowania". Only then does the button on the sign-in screen let them in. New people may start with the provider at once, see below.
 
 For example, in Authentik: Applications, New Application, the provider type OAuth2/OIDC, the return address above in Redirect URIs, and a Signing Key, as without one it signs with the secret and Bilans refuses that. The issuer is `https://<address>/application/o/<slug>/`, with the slash at the end. In Keycloak it is `https://<address>/realms/<realm>`.
 
 - The issuer has to be the one in the provider's own `/.well-known/openid-configuration`, to the letter. It needs HTTPS; plain HTTP works only for the loopback address.
 - A provider at home with a certificate of its own: mount the certificate of its authority into the container and set `NODE_EXTRA_CA_CERTS` to its path.
 - An account is known by the issuer and the number of the person there (`sub`). The e-mail is only shown: the same e-mail in both places connects nothing. An account of the provider belongs to one person here.
+- A new account, an invitation to a home or to the app and a one-time link may start with the provider, without a password. After the return the name and the e-mail it gave fill the form in, and the person may change them; the account is made only when they accept. Leaving the form earlier makes nothing and does not use up the invitation.
+- Joining a home keeps the e-mail of the invitation. An e-mail that has an account already is never joined to it: the person is told to sign in and connect the provider in settings.
+- `SIGNUP` and the limits of new accounts hold: with sign-up closed a stranger from the provider gets no account.
 - Two-step sign-in, when on, still asks for a code after the return, as Bilans cannot tell how the provider checked the person.
 - To confirm that it is you Bilans asks the provider for a new sign-in (`prompt=login`, `max_age=0`). When the provider says when the person signed in (`auth_time`), an old one is refused. One that does not say it gives a weaker proof: a session still open there may be enough.
 - The provider is asked only when somebody uses it. When it does not answer, the other ways work.

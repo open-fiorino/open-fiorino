@@ -25,6 +25,7 @@ import { type Point, Points } from './points';
           <app-new-person
             [button]="'auth.createAccount' | transloco"
             [door]="door"
+            [entrance]="{ kind: 'register', invite: token() }"
             (entered)="router.navigateByUrl('/start')"
           />
         </ui-card>

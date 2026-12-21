@@ -31,6 +31,10 @@ export type Door =
   | { kind: 'join'; token: string; name: string }
   | { kind: 'access'; token: string; code?: string; remove?: number[] };
 
+/** The same before the person says who they are. */
+export type Entrance =
+  { kind: 'register'; invite?: string } | { kind: 'join'; token: string } | Extract<Door, { kind: 'access' }>;
+
 @Injectable({ providedIn: 'root' })
 export class Auth {
   private readonly api = inject(Api);
@@ -84,6 +88,11 @@ export class Auth {
         ? await this.passkeys.make<User>('auth/passkeys/new', { door })
         : await this.api.post<User>(`auth/${kind}`, { ...rest, password }),
     );
+  }
+
+  /** The person is back from the provider and accepted the form filled in with what it said. */
+  async acceptNewcomer(who: { name: string; email?: string }) {
+    this.entered(await this.api.post<User>('auth/oidc/new', who));
   }
 
   private entered(user: User) {

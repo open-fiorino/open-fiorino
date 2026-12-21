@@ -12,7 +12,7 @@ From the code: `npm run -s bilans -- accounts`, after `npm run build`.
 | Command | What it does |
 |---|---|
 | `bilans accounts` | lists accounts: id, e-mail, name, home, role, ways to sign in ("cut off" when all of them are switched off), two-step sign-in, withdrawn access, last use of a session; `--json` for scripts |
-| `bilans link <e-mail>` | prints a one-time link with which the person sets a new password or adds a passkey |
+| `bilans link <e-mail>` | prints a one-time link with which the person sets a new password, adds a passkey or connects an account of the provider |
 | `bilans add-account <e-mail> --name <name>` | makes an account with a home of its own, whatever `SIGNUP` says, and prints its first link |
 | `bilans backup` | writes a copy of the whole database to standard output |
 | `bilans restore --yes` | replaces everything in the database with a copy from standard input |
@@ -27,10 +27,10 @@ From the code: `npm run -s bilans -- accounts`, after `npm run build`.
 
 ## One-time links
 
-- A link works once and for an hour; a new one for the same person ends the earlier. Send it the way you trust: whoever opens it first may set the password or add a passkey. Opening the page does not use it, so a preview in a messenger does no harm.
+- A link works once and for an hour; a new one for the same person ends the earlier. Send it the way you trust: whoever opens it first may set the password, add a passkey or connect an account of the provider. Opening the page does not use it, so a preview in a messenger does no harm.
 - The page shows only a masked e-mail. With two-step sign-in on it also asks for a code; without the phone and the backup codes turn it off first.
 - The page lists the passkeys of the account and lets the person mark the lost ones; the link removes none by itself.
-- Setting the password or adding a passkey signs the person in and ends all their other sessions and MCP tokens.
+- Setting the password, adding a passkey or connecting the provider signs the person in and ends all their other sessions and MCP tokens.
 - An account without access in its home gets no link: the administrator of the home gives access back on the Household screen.
 - An added account has no way to sign in until its link is used. To let someone into an existing home, invite them from Household instead.
 - Passkeys belong to the host in `PUBLIC_URL` too; before changing it read [sign-in.md](sign-in.md#passkeys).

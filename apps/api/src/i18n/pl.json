@@ -1,6 +1,7 @@
 {
   "auth.accountExists": "Konto z tym adresem już istnieje. Zaloguj się.",
   "auth.confirm": "Potwierdź, że to Ty.",
+  "auth.connectInstead": "Konto z tym adresem już istnieje. Zaloguj się jak dotąd i połącz {{name}} w „Sposobach logowania”.",
   "auth.emailTaken": "Ten adres ma już inne konto. Podaj inny.",
   "auth.foreignOrigin": "Żądanie z innej strony zostało odrzucone.",
   "auth.giveCode": "Wpisz kod z aplikacji",
@@ -24,6 +25,7 @@
   "auth.passwordGuessable": "To hasło łatwo zgadnąć. Połącz na przykład kilka niezwiązanych słów.",
   "auth.passwordTooShort": "Hasło musi mieć co najmniej {{min}} znaków",
   "auth.providerDown": "{{name}} teraz nie odpowiada. Wybierz inny sposób albo spróbuj później.",
+  "auth.providerTaken": "To konto jest już połączone z kontem innej osoby.",
   "auth.signInFirst": "Zaloguj się, aby kontynuować.",
   "auth.signupClosed": "Zakładanie nowych kont jest wyłączone na tym serwerze.",
   "auth.startOver": "Zacznij od nowa: kliknij „Włącz” i zeskanuj kod QR.",

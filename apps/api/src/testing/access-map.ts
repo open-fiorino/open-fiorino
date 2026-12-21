@@ -118,6 +118,9 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/auth/oidc/connect': personal({ confirm: 'always', way: 'oidc' }),
   'POST /api/auth/oidc/confirm': personal({ way: 'oidc' }),
   'GET /api/auth/oidc/return': { ...open(), way: 'oidc' },
+  'POST /api/auth/oidc/new/options': { ...open(), way: 'oidc' },
+  'GET /api/auth/oidc/new': { ...open(), way: 'oidc' },
+  'POST /api/auth/oidc/new': { ...open(), way: 'oidc' },
   'POST /api/auth/oidc/code': { ...open(), way: 'oidc' },
   'POST /api/auth/delete': personal({ confirm: 'always' }),
   'POST /api/auth/email': personal({ confirm: 'always' }),
@@ -501,6 +504,10 @@ export const SENT_IDS: Record<string, SentIds> = {
   'POST /api/auth/passkeys/new/options': {
     fields: { 'door.remove[]': 'passkeys' },
     testedIn: 'e2e/first-passkey.spec.ts',
+  },
+  'POST /api/auth/oidc/new/options': {
+    fields: { 'door.remove[]': 'passkeys' },
+    testedIn: 'e2e/first-provider.spec.ts',
   },
   'POST /api/auth/passkeys/new': {
     fields: { 'door.remove[]': 'passkeys' },

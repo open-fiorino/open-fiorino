@@ -500,6 +500,8 @@ test('a home from before the change keeps its envelopes, its Buffer becomes a ja
     await expect(tile(page, 'Ubrania')).toBeVisible();
     // What was left out is asked about once more, and declining ends it.
     await page.getByRole('button', { name: 'Zostaw jak jest' }).click();
+    // The answer is saved before the page opens again.
+    await expect(page.getByRole('heading', { name: 'Połączyć kategorie?' })).toHaveCount(0);
     await page.reload();
     await expect(tile(page, 'Ubrania')).toHaveAccessibleName(/50\szł za dużo/);
     await expect(page.getByRole('heading', { name: 'Połączyć kategorie?' })).toHaveCount(0);

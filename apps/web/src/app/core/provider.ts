@@ -1,10 +1,12 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { Api } from './api';
+import type { Entrance } from './auth';
 import { tr } from './i18n';
 import { SignInWays } from './sign-in-ways';
 
 /** What the server adds to the address when a trip to the provider did not end well. */
 const PROBLEMS = {
+  known: 'auth.providerKnown',
   unknown: 'auth.providerUnknown',
   taken: 'auth.providerTaken',
   refused: 'auth.providerRefused',
@@ -25,8 +27,17 @@ export class Provider {
   );
 
   /** Leaves the page, so nothing after it runs. `next`: where to land afterwards. */
-  async go(why: 'sign-in' | 'connect' | 'confirm', next: string): Promise<void> {
-    const { url } = await this.api.post<{ url: string }>(`auth/oidc/${why}`, { next });
+  go(why: 'sign-in' | 'connect' | 'confirm', next: string): Promise<void> {
+    return this.leave(`auth/oidc/${why}`, { next });
+  }
+
+  /** The same for somebody who cannot sign in yet. */
+  comeIn(door: Entrance): Promise<void> {
+    return this.leave('auth/oidc/new/options', { door });
+  }
+
+  private async leave(path: string, body: object): Promise<void> {
+    const { url } = await this.api.post<{ url: string }>(path, body);
     location.assign(url);
     // The button stays busy until the other page opens.
     await new Promise(() => undefined);

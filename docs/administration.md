@@ -17,6 +17,7 @@ From the code: `npm run -s bilans -- accounts`, after `npm run build`.
 | `bilans backup` | writes a copy of the whole database to standard output |
 | `bilans restore --yes` | replaces everything in the database with a copy from standard input |
 | `bilans two-factor off <e-mail>` | turns off two-step sign-in and deletes the backup codes; the password and sessions stay |
+| `bilans version` | prints the version and the commit the image was made from |
 | `bilans <command> --help` | says more about one of them |
 
 - Before anything that takes something away the command names the account and asks. `--yes` skips the question; without a terminal, as in a script, it is required.

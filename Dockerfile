@@ -27,6 +27,7 @@ RUN apk upgrade --no-cache \
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4400 NODE_OPTIONS=--max-old-space-size=256
 COPY --from=deps /app/node_modules node_modules
+COPY package.json ./
 COPY --from=build /app/integrations/package.json integrations/
 COPY --from=build /app/integrations/dist integrations/dist
 COPY --from=build /app/apps/api/package.json apps/api/
@@ -36,6 +37,9 @@ COPY --from=build /app/apps/web/dist apps/web/dist
 # Administration of the server: `docker compose exec app bilans help`.
 RUN printf '#!/bin/sh\nexec node /app/apps/api/dist/cli/main.js "$@"\n' > /usr/local/bin/bilans \
   && chmod 755 /usr/local/bin/bilans
+# Only `npm run image` knows it; the last thing, as it changes with every commit.
+ARG COMMIT=
+ENV BILANS_COMMIT=$COMMIT
 USER node
 EXPOSE 4400
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD wget -qO- http://127.0.0.1:4400/api/health || exit 1

@@ -4,7 +4,7 @@ Ideas, bug reports and changes are welcome, in English or Polish.
 
 ## Reporting
 
-- **A bug:** open an issue with what you did, what you saw, what you expected, and the version (`git log -1 --format=%h`).
+- **A bug:** open an issue with what you did, what you saw, what you expected, and the version (`docker compose exec app bilans version`, or `git log -1 --format=%h` in the code).
 - **An idea:** open an issue before you write code, so nobody works for nothing.
 - **A security problem:** never in a public issue; see [SECURITY.md](SECURITY.md).
 - **A file that does not import:** describe the headers and make up a few rows in the same layout.
@@ -33,6 +33,12 @@ Good first changes:
 An AI agent may write the code; you answer for it, so read it before you send it. Agents start from [AGENTS.md](AGENTS.md).
 
 The rest of this document is the rules of the code.
+
+## Raising the version
+
+1. Choose the number by [docs/image.md](docs/image.md#what-may-change-between-versions), put it in the root `package.json` and run `npm install --package-lock-only`.
+2. Commit both files alone: `chore: version 0.2.0`.
+3. `npm run image` builds `bilans:0.2.0` from that commit. It refuses a version already made from another one.
 
 ## Commits and language
 

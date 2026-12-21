@@ -9,6 +9,7 @@ import { accounts, addAccount, link, twoFactorOff } from './accounts.js';
 import { backup, restore } from './backup.js';
 import { CliError, type Io } from './command.js';
 import { run } from './run.js';
+import { version } from './version.js';
 
 /** Only what a command needs: nothing here fetches prices, reads mail or counts anything in the background. */
 @Module({ imports: [DbModule, AuthModule] })
@@ -48,7 +49,7 @@ const io: Io = {
 };
 
 process.exitCode = await run(
-  [accounts, link, addAccount, twoFactorOff, backup, restore],
+  [accounts, link, addAccount, twoFactorOff, backup, restore, version],
   process.argv.slice(2),
   io,
   open,

@@ -70,7 +70,7 @@ By default the app answers only on this computer. To open it to your home networ
 3. Set your own `POSTGRES_PASSWORD` only before the first start; later see the table below.
 4. `docker compose up -d`, then open `http://<address of the server>:4400` on another device.
 
-Every setting is described in [.env.example](.env.example).
+Every setting is described in [.env.example](.env.example). To run a chosen version from a ready image, without the code, see [docs/image.md](docs/image.md).
 
 Do not expose the app straight to the internet. For access from outside use a VPN or a proxy with HTTPS; see [SECURITY.md](SECURITY.md).
 

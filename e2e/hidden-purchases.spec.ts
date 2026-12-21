@@ -607,7 +607,7 @@ test('hide, set a day and reveal on the household screen, and hide new gifts by 
 
   const rule = card.locator('form').filter({ hasText: 'Ukrywaj nowe zakupy z kategorii' });
   await rule.getByText('Ukrywaj nowe zakupy z kategorii').click();
-  await rule.getByLabel('Kategoria').selectOption({ label: 'Prezenty' });
+  // Presents are chosen from the start.
   await rule.getByLabel('Odkryj').selectOption({ label: '30 dni po zakupie' });
   await rule.getByRole('button', { name: 'Zapisz' }).click();
   await expect(card.getByText('Nowe zakupy z tej kategorii ukryją się same.')).toBeVisible();

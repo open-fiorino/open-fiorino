@@ -256,6 +256,7 @@ const HABITS: ReadonlySet<Kind> = new Set([
   'taxi',
   'cinema',
   'books',
+  'pharmacy',
 ]);
 const HABIT_CATEGORIES = new Set(['food', 'eatingOut']);
 

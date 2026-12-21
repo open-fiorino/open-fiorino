@@ -229,7 +229,7 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
           [dates]="o.lines.dates"
           [values]="o.lines.overpay"
           [reference]="o.lines.save"
-          [referenceName]="'loans.saving' | transloco"
+          [referenceName]="'loans.puttingAside' | transloco"
           [format]="plain"
           [height]="240"
         />
@@ -377,7 +377,7 @@ export class OverpaymentCalculator {
   protected readonly needed = computed(() => percentText(beforeTax(this.rate())));
   protected readonly gainLegend: LegendItem[] = [
     { kind: 'line', label: tr('loans.overpaying') },
-    { kind: 'dash', label: tr('loans.saving') },
+    { kind: 'dash', label: tr('loans.puttingAside') },
   ];
   /** Where the slider ends: twice the installment, or the whole debt at once. */
   protected readonly top = computed(() =>

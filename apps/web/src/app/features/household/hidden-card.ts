@@ -14,6 +14,7 @@ import {
   Field,
   Form,
   longMonth,
+  plain,
   MoneyPipe,
   Notice,
   Pill,
@@ -337,7 +338,16 @@ export class HiddenCard {
   protected readonly ruleForm = new Submit();
   protected readonly ruleSaved = signal('');
   protected readonly on = linkedSignal(() => this.rule.value()?.on ?? false);
-  protected readonly categoryId = linkedSignal(() => this.rule.value()?.categoryId ?? null);
+  /** Presents until the person picks another one, as they are what is hidden most. */
+  protected readonly categoryId = linkedSignal(() => {
+    const all = this.categories.value() ?? [];
+    const presents = plain(tr('household.presents'));
+    return (
+      this.rule.value()?.categoryId ??
+      (all.find((c) => plain(c.name).startsWith(presents)) ?? all[0])?.id ??
+      null
+    );
+  });
   protected readonly days = linkedSignal(() => {
     const r = this.rule.value();
     return r?.on ? String(r.days ?? '') : '14';

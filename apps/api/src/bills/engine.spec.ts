@@ -514,12 +514,9 @@ describe('everyday shopping', () => {
   const of = (words: string, amount = -50, category: string | null = null) =>
     everyday({ ...tx('2026-12-01', amount), text: words }, category);
   it('is no proposal, though the visits repeat; contracts and pay are', () => {
-    expect(['mcdonalds krakow', 'orlen 123', 'biedronka 5', 'kino helios'].map((x) => of(x))).toEqual([
-      true,
-      true,
-      true,
-      true,
-    ]);
+    expect(
+      ['mcdonalds krakow', 'orlen 123', 'biedronka 5', 'kino helios', 'apteka doz'].map((x) => of(x)),
+    ).toEqual([true, true, true, true, true]);
     expect(['netflix com', 'tauron sprzedaz', 'czynsz wspolnota'].map((x) => of(x))).toEqual([
       false,
       false,

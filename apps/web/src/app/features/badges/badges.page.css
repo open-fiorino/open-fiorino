@@ -114,18 +114,32 @@ h3 {
   .about {
     flex-basis: 0;
   }
+  /* Three in a row and tighter, so the earned ones take a few screens, not many. */
   .badges {
-    column-gap: 4px;
+    grid-template-columns: repeat(auto-fill, minmax(min(104px, 30%), 1fr));
+    gap: 10px 4px;
+  }
+  .badges .tile {
+    gap: 2px;
+    padding: 4px 0;
+    font-size: var(--type-s);
+    line-height: 1.3;
+  }
+  .badges .title {
+    margin-inline: -3px;
+    font-size: var(--type-xs);
+    letter-spacing: var(--tight);
+  }
+  .badges app-badge-sign {
+    width: 68px;
+  }
+  .streaks ui-picture {
+    max-width: 150px;
   }
 }
 @media (max-width: 380px) {
-  .badges .title {
-    font-size: var(--type-m);
-  }
-}
-@media (max-width: 340px) {
-  .badges .title {
-    font-size: var(--type-s);
+  .badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .rest {

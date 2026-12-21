@@ -80,6 +80,7 @@ import { tr } from '../../core/i18n';
       display: flex;
       align-items: center;
       justify-content: flex-end;
+      gap: 12px;
     }
     .last {
       grid-column: 1 / -1;

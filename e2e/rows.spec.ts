@@ -80,13 +80,36 @@ test('days head the list in the order of days only, also on the next page', asyn
     ),
   );
   await page.goto('/transactions');
-  const days = page.locator('tr.day');
-  await expect(days).toHaveText([/5 grudnia/, /4 grudnia/, /5 listopada/, /4 listopada/]);
+  // On a computer the day stands once, in the first row of that day; the list is no longer for it.
+  const heads = page.locator('tr.day');
+  await expect(heads.filter({ visible: true })).toHaveCount(0);
+  const rows = page.locator('tbody tr:not(.day)');
+  await expect(rows).toHaveCount(50);
+  const written = page.locator('tbody td:first-child span:not(.visually-hidden)');
+  await expect(written).toHaveText([/5\sgru/, /4\sgru/, /5\slis/, /4\slis/]);
+  const height = () => page.locator('tbody').evaluate((e) => e.getBoundingClientRect().height);
+  const byDay = await height();
+  const left = async (l: ReturnType<Page['locator']>) => Math.round((await l.boundingBox())!.x);
+  expect(await left(rows.first().getByRole('button', { name: /^Szczegóły/ }))).toBe(
+    await left(page.getByRole('columnheader', { name: 'Transakcja' }).getByRole('button')),
+  );
   await expect(page.getByRole('columnheader', { name: 'Konto' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Następna strona' }).click();
-  await expect(days).toHaveText([/4 listopada/]);
+  await expect(written).toHaveText([/4\slis/]);
   await page.getByRole('button', { name: 'Kwota', exact: true }).click();
-  await expect(days).toHaveCount(0);
+  await expect(heads).toHaveCount(0);
+  await expect(rows).toHaveCount(50);
+  await expect(written).toHaveCount(50);
+  // The same rows with a date in each.
+  expect(byDay).toBeLessThanOrEqual((await height()) + 1);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/transactions');
+  await expect(heads).toHaveText([/5 grudnia/, /4 grudnia/, /5 listopada/, /4 listopada/]);
+  await expect(heads.first()).toBeVisible();
+  await expect(written.first()).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('button', { name: 'Kwota', exact: true }).click();
   await expect(page.getByRole('row').nth(1)).toContainText(/\d{1,2}\s(gru|lis)\s2026/);
 });
 

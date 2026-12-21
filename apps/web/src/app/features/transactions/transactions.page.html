@@ -234,10 +234,12 @@
                       }
                     </td>
                   }
-                  @if (!byDay()) {
-                    <td class="nowrap">{{ t.personal ? longMonth(t.date) : (t.date | day) }}</td>
-                  }
-                  <th scope="row" class="lead" [attr.colspan]="byDay() ? 2 : null">
+                  <td class="nowrap">
+                    <span [class.visually-hidden]="byDay() && t.date === r.items[i - 1]?.date">{{
+                      t.personal ? longMonth(t.date) : (t.date | day)
+                    }}</span>
+                  </td>
+                  <th scope="row" class="lead">
                     @if (t.personal) {
                       {{ t.description }}
                     } @else {

@@ -3364,6 +3364,7 @@
   "transactions.bankDescription": "Opis w banku",
   "transactions.bankStatement": "Wyciąg z banku",
   "transactions.businessInline": "firmowe",
+  "transactions.byBank": "Podpowiedź z pliku banku",
   "transactions.byCompany": "Rozpoznana po nazwie firmy",
   "transactions.byHabit": "Tak jak ostatnio dla tego sklepu",
   "transactions.byHand": "Wybrana ręcznie",

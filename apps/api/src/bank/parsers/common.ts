@@ -11,6 +11,8 @@ export interface StatementRow {
   counterparty: string;
   counterAccount: string;
   balance: number | null;
+  /** The category the bank gave it, in its own words. */
+  bankCategory?: string;
 }
 
 export interface Statement {

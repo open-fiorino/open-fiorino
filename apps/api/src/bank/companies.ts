@@ -43,6 +43,12 @@ export const KINDS: Record<Kind, { category: CategoryKey; only?: 'income' | 'spe
   benefits: { category: 'income', only: 'income' },
 };
 
+/** Whether money of this sign may be of the kind: salary never goes out. */
+export function fits(kind: Kind, amount: number): boolean {
+  const { only } = KINDS[kind];
+  return only === undefined || (only === 'income') === amount > 0;
+}
+
 export interface Company {
   name: string;
   kind: Kind;
@@ -69,8 +75,5 @@ const misleading = phraseFinder(none.map(normalizeText).map((words) => ({ words,
 export function findCompany(text: string, amount: number): Company | null {
   let rest = text;
   for (let m = misleading(rest); m; m = misleading(rest)) rest = ` ${rest} `.replace(` ${m} `, ' | ').trim();
-  return find(rest, ({ kind }) => {
-    const { only } = KINDS[kind];
-    return only === undefined || (only === 'income') === amount > 0;
-  });
+  return find(rest, ({ kind }) => fits(kind, amount));
 }

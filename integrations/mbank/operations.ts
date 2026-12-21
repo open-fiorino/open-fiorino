@@ -47,6 +47,7 @@ function parse(file: ReadFile): Parsed {
       other,
       balance: parseNumber(get('saldo po operacji').replace(/ [A-Z]{3}$/, '')),
       on,
+      category: get('kategoria'),
     });
   }
   return out.done({ number: null, currency: null }, accounts);

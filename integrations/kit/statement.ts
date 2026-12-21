@@ -18,6 +18,8 @@ export interface Entry {
   /** Number the bank gave the operation. */
   number?: string;
   on?: string;
+  /** Category the bank gave it. */
+  category?: string;
 }
 
 /** Collects the rows of a bank statement into `Parsed`, the same way for every bank. */
@@ -43,6 +45,7 @@ export function statement() {
         label: e.label,
         description: e.description || e.label,
         ...(e.balance !== undefined && Number.isFinite(e.balance) ? { balance: e.balance } : {}),
+        ...(e.category ? { category: e.category } : {}),
         ...(e.on === undefined ? {} : { on: e.on }),
       });
     },

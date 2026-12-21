@@ -15,6 +15,7 @@ The bank's guide to Pekao24 says the history of accounts and loans can be saved 
 - The own account is the source of money going out and the target of money coming in.
 - The title of a card payment is only the masked number of the card, so the kind of the operation describes it.
 - `SPŁATA KREDYTU` has the day and the amount of an installment in the history of the loan. The app links the two.
+- A `Kategoria` column, when a file has one, is a hint for transactions the app does not know itself (`categories.ts`). The files checked had none, so its layout is not confirmed.
 - Not used: the address and the value date. The file has no balance.
 
 ## History of a loan (`loan`)

@@ -49,6 +49,7 @@ function parse(file: ReadFile): Parsed {
       party: get('nadawca/odbiorca'),
       other: get(`rachunek ${other}`),
       number: get('numer referencyjny'),
+      category: get('kategoria'),
     });
   }
   return out.done({ number: own, currency });

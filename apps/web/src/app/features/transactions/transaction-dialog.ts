@@ -46,6 +46,7 @@ const ORIGINS = {
   rule: 'transactions.byRule',
   learned: 'transactions.byHabit',
   company: 'transactions.byCompany',
+  bank: 'transactions.byBank',
 } as const;
 const cents = (x: number | null) => Math.round((x ?? 0) * 100);
 

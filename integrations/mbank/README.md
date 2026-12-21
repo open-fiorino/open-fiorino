@@ -16,5 +16,5 @@ Where to get them: [mBank's help](https://www.mbank.pl/indywidualny/aplikacja-i-
 - CSV `;`, UTF-8, amounts with their currency: `-1 500,00 PLN`. Several accounts in one file, each saved on its own.
 - Numbers are covered: `eKonto 1111 ... 0001`. The app finds the account whose number has the same ends.
 - No title and no other side apart: both stand in the description. The number of the other account may end it.
-- The category of the bank is not used.
+- The category of the bank is a hint for transactions the app does not know itself: `categories.ts` says what each means and where its name comes from. mBank's statement has none.
 - An operation from both files comes with other words, so the app marks it as a possible duplicate instead of dropping it.

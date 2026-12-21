@@ -34,7 +34,8 @@
       "source": "13",
       "label": "",
       "description": "PRZELEW WŁASNY",
-      "on": "eKonto 1111 ... 0001"
+      "on": "eKonto 1111 ... 0001",
+      "category": "Nieistotne"
     },
     {
       "type": "income",
@@ -53,7 +54,8 @@
       "source": "14",
       "label": "",
       "description": "PRZELEW WŁASNY",
-      "on": "eMax 1111 ... 0002"
+      "on": "eMax 1111 ... 0002",
+      "category": "Nieistotne"
     },
     {
       "type": "expense",
@@ -72,7 +74,8 @@
       "source": "15",
       "label": "",
       "description": "PIEKARNIA PRZYKŁAD ZAKUP PRZY UŻYCIU KARTY",
-      "on": "eKonto 1111 ... 0001"
+      "on": "eKonto 1111 ... 0001",
+      "category": "Żywność"
     }
   ],
   "balances": [],

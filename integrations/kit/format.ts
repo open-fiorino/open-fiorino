@@ -68,6 +68,8 @@ export interface Operation {
   on?: string;
   /** Who is on the other side, on a bank account. */
   party?: { name: string; account: string | null };
+  /** Category the bank gave it, in its own words. */
+  category?: string;
 }
 
 export interface Asset {
@@ -145,5 +147,7 @@ export interface Integration {
   /** Id of the broker in the app; empty for a bank. */
   broker: string;
   kinds: FileKind[];
+  /** Categories a bank writes in its file, each with the nearest kind of the app's `companies.json`. */
+  categories?: Record<string, string>;
   texts: { name: string; kinds: Record<string, KindTexts> };
 }

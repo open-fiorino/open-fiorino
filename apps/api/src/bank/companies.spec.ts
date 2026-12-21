@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BANK_CATEGORIES, kindOfBank } from './bank-categories.js';
 import { afterRules, afterUpdate, categorizer } from './categorizer.js';
 import { COMPANIES, findCompany, KINDS, type Kind, readEntry } from './companies.js';
 import list from './companies.json' with { type: 'json' };
@@ -167,6 +168,37 @@ describe('categorizer', () => {
       'rule',
     );
     expect(afterUpdate({ categoryId: 7, categoryBy: 'company' }, null).categoryId).toBe(7);
+  });
+});
+
+describe('categories written by banks', () => {
+  it('each means a kind of ours, and the useless ones mean nothing', () => {
+    expect(Object.keys(BANK_CATEGORIES)).toEqual(['Pekao', 'mBank']);
+    for (const table of Object.values(BANK_CATEGORIES))
+      for (const kind of Object.values(table)) expect(KINDS).toHaveProperty(kind);
+    expect(kindOfBank('mBank', 'Żywność i chemia domowa', -5)).toBe('groceries');
+    expect(kindOfBank('mBank', 'WYNAGRODZENIE', 5)).toBe('salary');
+    expect(kindOfBank('mBank', 'Wynagrodzenie', -5)).toBeNull();
+    expect(kindOfBank('Pekao', 'Transport', -5)).toBe('cityTransport');
+    for (const name of ['Zakupy', 'Inne', 'Nieistotne', 'Bez kategorii', '', 'constructor'])
+      expect(kindOfBank('mBank', name, -5), name).toBeNull();
+    expect(kindOfBank('Inny bank', 'Paliwo', -5)).toBeNull();
+  });
+  it('count last', () => {
+    const choose = categorizer(
+      [{ id: 1, pattern: 'bar', categoryId: 9 }],
+      new Map([
+        ['food', 1],
+        ['transport', 2],
+      ]),
+      new Map([['pracownia roza', 7]]),
+    );
+    const at = (description: string) =>
+      choose({ description, counterparty: '', amount: -5, bank: 'mBank', bankCategory: 'Paliwo' });
+    expect(at('Nieznane')).toEqual({ categoryId: 2, by: 'bank' });
+    expect(at('LIDL')).toEqual({ categoryId: 1, by: 'company' });
+    expect(at('PRACOWNIA ROZA')).toEqual({ categoryId: 7, by: 'learned' });
+    expect(at('BAR')).toEqual({ categoryId: 9, by: 'rule' });
   });
 });
 

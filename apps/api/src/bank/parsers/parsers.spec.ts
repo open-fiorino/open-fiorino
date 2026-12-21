@@ -192,6 +192,7 @@ describe('parseStatement: banks', () => {
       counterparty: 'Ola Nowak',
       counterAccount: '98765432109876543210987654',
       balance: null,
+      bankCategory: 'Prezenty',
     });
     expect(amounts(s)).toEqual([5000, -200, -30, -30]);
     expect(s.closingBalance).toBeNull();

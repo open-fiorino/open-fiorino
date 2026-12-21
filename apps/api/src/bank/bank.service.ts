@@ -430,7 +430,7 @@ export class BankService {
       description: r.description,
       counterparty: r.counterparty,
       duplicate: known.has(`${r.fingerprint}:${r.occurrence}`),
-      category: names.get(choose(r)?.categoryId ?? 0) ?? null,
+      category: names.get(choose({ ...r, bank: statement.bankName })?.categoryId ?? 0) ?? null,
     }));
     const duplicates = marked.filter((r) => r.duplicate).length;
     return {
@@ -482,11 +482,12 @@ export class BankService {
       );
       const added = await q.query<{ id: number }>(
         `INSERT INTO bank_tx (account_id, import_id, source, fingerprint, occurrence, date, amount,
-                              description, counterparty, counter_account)
+                              description, counterparty, counter_account, bank_category)
          SELECT $1, $2, 'file', x.fingerprint, x.occurrence, x.date, x.amount,
-                x.description, x.counterparty, x."counterAccount"
+                x.description, x.counterparty, x."counterAccount", coalesce(x."bankCategory", '')
          FROM jsonb_to_recordset($3::jsonb) AS x(fingerprint text, occurrence int, date date, amount numeric,
-                description text, counterparty text, "counterAccount" text)
+                description text, counterparty text, "counterAccount" text,
+                "bankCategory" text)
          WHERE NOT EXISTS (SELECT 1 FROM bank_tx_removed r WHERE r.account_id = $1
                              AND r.fingerprint = x.fingerprint AND r.occurrence = x.occurrence)
          ON CONFLICT DO NOTHING RETURNING id`,

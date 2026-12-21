@@ -116,7 +116,7 @@ export class CategoriesService implements OnApplicationBootstrap {
     const choose = await this.chooser(q, householdId, fresh);
     const rows = await q.query<Row>(
       `SELECT t.id, t.account_id AS "accountId", t.description, t.counterparty, t.amount,
-              t.counter_account AS "counterAccount", t.category_id AS "categoryId", t.category_by AS "categoryBy", ${hiddenFrom('t.id', '$3')} AS hidden
+              t.counter_account AS "counterAccount", t.bank_category AS "bankCategory", a.bank, t.category_id AS "categoryId", t.category_by AS "categoryBy", ${hiddenFrom('t.id', '$3')} AS hidden
        FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
        WHERE a.household_id = $1 AND t.category_by IS DISTINCT FROM 'user' AND ($2::bigint[] IS NULL OR t.id = ANY($2))`,
       [householdId, ids ?? null, seen?.viewer ?? null],
@@ -143,7 +143,8 @@ export class CategoriesService implements OnApplicationBootstrap {
     const choose = await this.chooser(this.db, id);
     for (let last = 0; ;) {
       const rows = await this.db.query<Row>(
-        `SELECT t.id, t.description, t.counterparty, t.amount, t.category_id AS "categoryId",
+        `SELECT t.id, t.description, t.counterparty, t.amount, t.bank_category AS "bankCategory", a.bank,
+                t.category_id AS "categoryId",
                 t.category_by AS "categoryBy"
          FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
          WHERE a.household_id = $1 AND t.id > $2 AND (t.category_by IS NULL OR t.category_by = 'rule')

@@ -37,7 +37,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
               }
             </select>
           </ui-field>
-          <ui-field [label]="'feedback.answer' | transloco" [hint]="'feedback.answerHint' | transloco">
+          <ui-field [label]="'feedback.answer' | transloco">
             <textarea uiInput name="reply" rows="4" maxlength="2000" [(ngModel)]="reply"></textarea>
           </ui-field>
           <ui-actions>

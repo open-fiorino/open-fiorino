@@ -130,7 +130,7 @@ interface PdfPassword {
       }
       <form [uiForm]="form" (submitted)="add()">
         <div class="form-grid">
-          <ui-field [label]="'common.name' | transloco" [hint]="'import.passwordNameHint' | transloco"
+          <ui-field [label]="'common.name' | transloco" [example]="'import.passwordNameHint' | transloco"
             ><input uiInput name="name" autocomplete="off" required [(ngModel)]="name"
           /></ui-field>
           <ui-field [label]="'import.sender' | transloco" [hint]="senderHint"
@@ -165,9 +165,7 @@ interface PdfPassword {
         <ui-field [label]="'import.sender' | transloco" [hint]="senderHint"
           ><input uiInput name="sender" autocomplete="off" [(ngModel)]="editSender"
         /></ui-field>
-        <ui-field
-          [label]="'import.newPdfPassword' | transloco"
-          [hint]="'import.keepPasswordShort' | transloco"
+        <ui-field [label]="'import.newPdfPassword' | transloco"
           ><input
             uiInput
             name="password"

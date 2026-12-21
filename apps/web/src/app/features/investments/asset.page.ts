@@ -167,11 +167,7 @@ import { tr } from '../../core/i18n';
       }
 
       @if (d.lots.length) {
-        <ui-card
-          [heading]="'investments.lotsHeld' | transloco"
-          [lead]="'investments.lotsLead' | transloco"
-          data-testid="lots"
-        >
+        <ui-card [heading]="'investments.lotsHeld' | transloco" data-testid="lots">
           <ui-table class="compact clickable">
             <table>
               <thead>

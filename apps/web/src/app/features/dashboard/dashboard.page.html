@@ -1,5 +1,5 @@
 <div class="stack">
-  <app-header [heading]="greeting()" [lead]="date">
+  <app-header [heading]="greeting()" [over]="date">
     @if (d() && !fresh()) {
       <button
         appMore
@@ -72,10 +72,7 @@
 
   @if (fresh()) {
     @if (canImport()) {
-      <ui-card
-        [heading]="'dashboard.whereToStart' | transloco"
-        [lead]="'dashboard.whereToStartText' | transloco"
-      >
+      <ui-card [heading]="'dashboard.whereToStart' | transloco">
         <ul class="first rows">
           @for (s of starts(); track s.title) {
             <li>

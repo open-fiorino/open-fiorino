@@ -58,7 +58,7 @@ import { tr } from '../../core/i18n';
             <ui-field [label]="'business.name' | transloco">
               <input uiInput name="name" required maxlength="60" [(ngModel)]="name" />
             </ui-field>
-            <ui-field [label]="'business.account' | transloco" [hint]="'business.accountHint' | transloco">
+            <ui-field [label]="'business.account' | transloco">
               <select uiInput name="accountId" [(ngModel)]="accountId">
                 <option [ngValue]="null">{{ 'business.noAccount' | transloco }}</option>
                 @for (a of accounts(); track a.id) {
@@ -68,7 +68,7 @@ import { tr } from '../../core/i18n';
                 }
               </select>
             </ui-field>
-            <ui-field [label]="'business.taxForm' | transloco" [hint]="'business.taxFormHint' | transloco">
+            <ui-field [label]="'business.taxForm' | transloco">
               <select uiInput name="tax" [(ngModel)]="tax">
                 @for (o of taxForms; track o.value) {
                   <option [ngValue]="o.value">{{ o.label }}</option>
@@ -76,10 +76,7 @@ import { tr } from '../../core/i18n';
               </select>
             </ui-field>
             @if (tax() === 'lump') {
-              <ui-field
-                [label]="'business.lumpRate' | transloco"
-                [hint]="'business.lumpRateHint' | transloco"
-              >
+              <ui-field [label]="'business.lumpRate' | transloco">
                 <select uiInput name="lumpRate" required [(ngModel)]="lumpRate">
                   @for (r of lumpRates(); track r) {
                     <option [ngValue]="r">{{ rate(r) }}</option>

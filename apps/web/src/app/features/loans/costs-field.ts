@@ -63,7 +63,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
           />
         </ui-field>
         @if (cyclic(c)) {
-          <ui-field [label]="'loans.costUntil' | transloco" [hint]="'loans.costUntilHint' | transloco">
+          <ui-field [label]="'loans.costUntil' | transloco">
             <input
               uiInput
               type="date"

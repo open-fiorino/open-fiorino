@@ -49,13 +49,15 @@ const SCOPES: Option<TokenScope>[] = [
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card id="agent" [heading]="'settings.agent' | transloco" [lead]="'settings.agentText' | transloco">
+    <ui-card id="agent" [heading]="'settings.agent' | transloco">
       <app-agent-how-to uiCardActions />
       <form class="inline" [uiForm]="form" (submitted)="create()">
-        <ui-field [label]="'settings.tokenName' | transloco" [hint]="'settings.tokenNameExample' | transloco"
+        <ui-field
+          [label]="'settings.tokenName' | transloco"
+          [example]="'settings.tokenNameExample' | transloco"
           ><input uiInput name="name" required [(ngModel)]="name"
         /></ui-field>
-        <ui-field [label]="'common.password' | transloco" [hint]="'settings.provesItsYou' | transloco"
+        <ui-field [label]="'common.password' | transloco"
           ><input
             uiInput
             type="password"

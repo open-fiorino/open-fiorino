@@ -1,5 +1,5 @@
 <div class="stack">
-  <app-header [heading]="'household.heading' | transloco" [lead]="'household.lead' | transloco">
+  <app-header [heading]="'household.heading' | transloco">
     @if (owner()) {
       <button
         appMain
@@ -27,7 +27,6 @@
             ? ('household.people' | transloco)
             : ('household.peopleMany' | transloco))
       "
-      [lead]="'household.rolesLead' | transloco"
     >
       <ul class="people rows">
         @for (p of o.people; track p.id) {
@@ -214,10 +213,7 @@
   }
 
   @if (overview.value()) {
-    <ui-card
-      [heading]="'household.newAccountsDefault' | transloco"
-      [lead]="'household.newAccountsDefaultLead' | transloco"
-    >
+    <ui-card [heading]="'household.newAccountsDefault' | transloco">
       <ui-choices
         [label]="'household.newAccountsDefault' | transloco"
         [options]="defaults"
@@ -262,7 +258,7 @@
           | transloco: { name: growing()?.person?.name, roleNames: roleNames[growing()?.role ?? 'child'] }
       }}
     </p>
-    <ui-field [label]="'household.yourPassword' | transloco" [hint]="'household.confirmHint' | transloco"
+    <ui-field [label]="'household.yourPassword' | transloco"
       ><input
         uiInput
         type="password"

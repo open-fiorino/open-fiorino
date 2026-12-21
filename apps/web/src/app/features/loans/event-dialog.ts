@@ -48,11 +48,7 @@ type Kind = 'overpayment' | 'rate' | 'balance';
               />
             </ui-field>
           } @else if (type() === 'balance') {
-            <ui-field
-              [label]="'loans.bankBalance' | transloco"
-              [suffix]="'common.currency' | transloco"
-              [hint]="'loans.bankBalanceHint' | transloco"
-            >
+            <ui-field [label]="'loans.bankBalance' | transloco" [suffix]="'common.currency' | transloco">
               <input
                 uiInput
                 type="number"
@@ -65,11 +61,7 @@ type Kind = 'overpayment' | 'rate' | 'balance';
               />
             </ui-field>
           } @else {
-            <ui-field
-              [label]="'loans.newRate' | transloco"
-              suffix="%"
-              [hint]="'loans.newRateHint' | transloco"
-            >
+            <ui-field [label]="'loans.newRate' | transloco" suffix="%">
               <input
                 uiInput
                 type="number"

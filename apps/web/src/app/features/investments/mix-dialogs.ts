@@ -197,7 +197,7 @@ export class NoteDialog {
       <form [uiForm]="form" (submitted)="save(symbol().trim() || null)">
         <ui-field
           [label]="'investments.yahooSymbol' | transloco"
-          [hint]="'investments.marketFundHint' | transloco"
+          [example]="'investments.marketFundHint' | transloco"
         >
           <input
             uiInput

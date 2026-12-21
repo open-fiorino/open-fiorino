@@ -65,7 +65,7 @@ interface Person {
             </select>
           </ui-field>
         }
-        <ui-field [label]="'common.password' | transloco" [hint]="'settings.confirmHint' | transloco"
+        <ui-field [label]="'common.password' | transloco"
           ><input
             uiInput
             type="password"

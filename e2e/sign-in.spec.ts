@@ -244,6 +244,7 @@ test('a token and two-step sign-in need the password @phone', async ({ page }) =
 
   await page.goto('/settings/account');
   const card = page.locator('app-two-factor-card');
+  await expect(card.getByLabel('Hasło')).toBeVisible();
   await card.getByLabel('Hasło').focus();
   await page.keyboard.type(PASSWORD);
   await page.keyboard.press('Enter');

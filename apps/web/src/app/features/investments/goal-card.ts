@@ -100,11 +100,7 @@ interface GoalView {
               [(ngModel)]="monthly"
             />
           </ui-field>
-          <ui-field
-            [label]="'investments.goalYearly' | transloco"
-            suffix="%"
-            [hint]="'investments.goalYearlyHint' | transloco"
-          >
+          <ui-field [label]="'investments.goalYearly' | transloco" suffix="%">
             <input
               uiInput
               name="yearly"

@@ -27,7 +27,7 @@ import { Header } from '../../shell/header';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <app-header [heading]="'budget.heading' | transloco" [lead]="'budget.lead' | transloco" [views]="views">
+      <app-header [heading]="'budget.heading' | transloco" [views]="views">
         <ui-month-picker
           [known]="store.months.value() ?? null"
           [value]="store.month()"

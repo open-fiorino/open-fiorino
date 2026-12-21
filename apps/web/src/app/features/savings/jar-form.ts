@@ -33,11 +33,7 @@ import { tr } from '../../core/i18n';
           ><input uiInput name="name" required maxlength="40" [(ngModel)]="name"
         /></ui-field>
         <div class="form-grid">
-          <ui-field
-            [label]="'savings.goal' | transloco"
-            [suffix]="'common.currency' | transloco"
-            [hint]="'savings.optional' | transloco"
-          >
+          <ui-field [label]="'savings.goal' | transloco" [suffix]="'common.currency' | transloco">
             <input
               uiInput
               name="target"
@@ -48,7 +44,7 @@ import { tr } from '../../core/i18n';
               [(ngModel)]="target"
             />
           </ui-field>
-          <ui-field [label]="'savings.due' | transloco" [hint]="'savings.optional' | transloco">
+          <ui-field [label]="'savings.due' | transloco">
             <input uiInput name="due" type="month" [min]="month()" [(ngModel)]="due" />
           </ui-field>
           <ui-field [label]="'savings.monthly' | transloco" [suffix]="'common.currency' | transloco">
@@ -71,11 +67,7 @@ import { tr } from '../../core/i18n';
             </select>
           </ui-field>
           @if (!jar()) {
-            <ui-field
-              [label]="'savings.alreadySaved' | transloco"
-              [suffix]="'common.currency' | transloco"
-              [hint]="'savings.alreadySavedHint' | transloco"
-            >
+            <ui-field [label]="'savings.alreadySaved' | transloco" [suffix]="'common.currency' | transloco">
               <input
                 uiInput
                 name="initial"

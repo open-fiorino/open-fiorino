@@ -41,7 +41,7 @@ export interface ColumnField<K extends string> {
       </ui-table>
     }
     <div class="form-grid">
-      <ui-field [label]="'import.headerRows' | transloco" [hint]="'import.headerRowsHint' | transloco">
+      <ui-field [label]="'import.headerRows' | transloco">
         <input
           uiInput
           type="number"

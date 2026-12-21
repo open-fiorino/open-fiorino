@@ -28,7 +28,7 @@ import { tr } from '../../core/i18n';
               required
               [(ngModel)]="email"
           /></ui-field>
-          <ui-field [label]="'common.password' | transloco" [hint]="'settings.provesItsYou' | transloco"
+          <ui-field [label]="'common.password' | transloco"
             ><input
               uiInput
               type="password"

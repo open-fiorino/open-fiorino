@@ -1,5 +1,5 @@
 <div class="stack">
-  <app-header [heading]="'badges.title' | transloco" [lead]="'badges.lead' | transloco">
+  <app-header [heading]="'badges.title' | transloco">
     @if (view()) {
       <button
         appMore
@@ -50,7 +50,7 @@
     </ui-card>
 
     @if (running().length) {
-      <ui-card [heading]="'badges.streaks' | transloco" [lead]="'badges.streaksLead' | transloco">
+      <ui-card [heading]="'badges.streaks' | transloco">
         <ul class="streaks">
           @for (s of running(); track s.id) {
             @let drawn = months(s);
@@ -113,7 +113,6 @@
     @for (shelf of shelves(); track shelf.home) {
       <ui-card
         [heading]="shelf.home ? ('badges.ourHome' | transloco) : ('badges.mine' | transloco)"
-        [lead]="shelf.home ? ('badges.ourHomeLead' | transloco) : ''"
         [attr.data-testid]="shelf.home ? 'home-badges' : 'own-badges'"
       >
         <span uiCardActions class="meta num">{{

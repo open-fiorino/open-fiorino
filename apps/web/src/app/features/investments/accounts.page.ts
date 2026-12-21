@@ -49,10 +49,7 @@ import { InvestmentsStore } from './store';
         {{ 'investments.statedExplained' | transloco }}
       </ui-notice>
     }
-    <ui-card
-      [heading]="'investments.accounts' | transloco"
-      [lead]="store.accounts().length ? ('investments.accountsLead' | transloco) : ''"
-    >
+    <ui-card [heading]="'investments.accounts' | transloco">
       @if (canWrite()) {
         <button
           uiCardActions

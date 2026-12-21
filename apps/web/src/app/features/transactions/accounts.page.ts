@@ -34,11 +34,7 @@ import { HeaderAction } from '../../shell/header-action';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <app-header
-      [heading]="'transactions.heading' | transloco"
-      [lead]="'transactions.accountsLead' | transloco"
-      [views]="views"
-    >
+    <app-header [heading]="'transactions.heading' | transloco" [views]="views">
       <button
         appMore
         icon="gear"

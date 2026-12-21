@@ -101,7 +101,7 @@ const AMOUNTS: Option<string>[] = [
             <ui-field
               [label]="'bills.realAmount' | transloco: { month: inMonth() }"
               [suffix]="'common.currency' | transloco"
-              [hint]="'bills.realAmountHint' | transloco"
+              [example]="'bills.realAmountHint' | transloco"
             >
               <input
                 uiInput

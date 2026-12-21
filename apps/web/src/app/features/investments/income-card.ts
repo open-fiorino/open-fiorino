@@ -55,10 +55,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   template: `
     @if (summary(); as y) {
       @if (y.years.length) {
-        <ui-card
-          [heading]="'investments.incomeOf' | transloco: { year: y.year }"
-          [lead]="'investments.incomeLead' | transloco"
-        >
+        <ui-card [heading]="'investments.incomeOf' | transloco: { year: y.year }">
           @if (y.years.length > 1) {
             <ui-segmented
               uiCardActions

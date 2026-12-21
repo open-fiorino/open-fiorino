@@ -23,10 +23,7 @@ interface Upload {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <app-header
-        [heading]="'import.heading' | transloco"
-        [lead]="source()?.done() ? '' : ((canImport() ? 'import.lead' : 'import.uploadsLead') | transloco)"
-      />
+      <app-header [heading]="'import.heading' | transloco" />
       @if (canImport()) {
         <app-source-import (imported)="uploads.reload()" />
       } @else if (uploads.hasValue() && !uploads.value().total) {

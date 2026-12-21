@@ -1,5 +1,5 @@
 <div class="stack">
-  <app-header [heading]="'business.heading' | transloco" [lead]="'business.lead' | transloco" />
+  <app-header [heading]="'business.heading' | transloco" />
 
   @if (message()) {
     <ui-notice kind="success">{{ message() }}</ui-notice>
@@ -203,10 +203,7 @@
             }
 
             @if (f.leases.length || b.canChange) {
-              <ui-card
-                [heading]="'business.lease' | transloco"
-                [lead]="f.leases.length ? '' : ('business.leaseLead' | transloco)"
-              >
+              <ui-card [heading]="'business.lease' | transloco">
                 @if (b.canChange) {
                   <button
                     uiCardActions

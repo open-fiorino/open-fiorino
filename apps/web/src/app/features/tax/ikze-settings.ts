@@ -45,10 +45,7 @@ const RATE_NAMES: Record<string, string> = {
           </select>
         </ui-field>
         @if (options().length > 1) {
-          <ui-field
-            [label]="'tax.taxRate' | transloco"
-            [hint]="form() === 'lump' ? ('tax.lumpNote' | transloco) : ''"
-          >
+          <ui-field [label]="'tax.taxRate' | transloco">
             <select uiInput name="rate" [(ngModel)]="rate">
               @for (r of options(); track r.value) {
                 <option [ngValue]="r.value">{{ r.label }}</option>

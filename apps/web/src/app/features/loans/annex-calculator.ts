@@ -45,11 +45,7 @@ interface Ask {
   template: `
     <form [uiForm]="form" (submitted)="count()">
       <div class="controls">
-        <ui-field
-          [label]="'loans.annexCost' | transloco"
-          [suffix]="'common.currency' | transloco"
-          [hint]="'loans.annexCostHint' | transloco"
-        >
+        <ui-field [label]="'loans.annexCost' | transloco" [suffix]="'common.currency' | transloco">
           <input
             uiInput
             type="number"
@@ -61,11 +57,7 @@ interface Ask {
             [(ngModel)]="cost"
           />
         </ui-field>
-        <ui-field
-          [label]="'loans.newFixedRate' | transloco"
-          suffix="%"
-          [hint]="'loans.newFixedRateHint' | transloco"
-        >
+        <ui-field [label]="'loans.newFixedRate' | transloco" suffix="%">
           <input
             uiInput
             type="number"

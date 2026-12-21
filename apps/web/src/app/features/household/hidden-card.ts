@@ -73,7 +73,7 @@ const REVEAL = [
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card [heading]="'household.hiddenPurchases' | transloco" [lead]="'household.hiddenLead' | transloco">
+    <ui-card [heading]="'household.hiddenPurchases' | transloco">
       @if (writer()) {
         <ng-container uiCardActions>
           <button
@@ -198,7 +198,7 @@ const REVEAL = [
     </ui-card>
 
     @if (writer() && rule.value()) {
-      <ui-card [heading]="'household.hideNew' | transloco" [lead]="'household.hideNewLead' | transloco">
+      <ui-card [heading]="'household.hideNew' | transloco">
         @if (ruleSaved(); as m) {
           <ui-notice kind="success">{{ m }}</ui-notice>
         }

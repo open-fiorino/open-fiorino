@@ -1,5 +1,5 @@
 <div class="stack">
-  <app-header [heading]="'reports.heading' | transloco" [lead]="lead()">
+  <app-header [heading]="'reports.heading' | transloco">
     @if (r() && canImport()) {
       <a appMore icon="download" [label]="'reports.download' | transloco" [href]="csvUrl()" download></a>
     }
@@ -65,10 +65,7 @@
             </ui-empty>
           </ui-card>
         } @else {
-          <ui-card
-            [heading]="'reports.savingsAndInvestments' | transloco"
-            [lead]="'reports.wealthLead' | transloco"
-          >
+          <ui-card [heading]="'reports.savingsAndInvestments' | transloco">
             @if (r.net.missing.length) {
               <ui-notice kind="warning">
                 <p>
@@ -209,7 +206,7 @@
         }
 
         @if (r.net.change !== null && !noWealth()) {
-          <ui-card [heading]="'reports.growthSource' | transloco" [lead]="'reports.growthLead' | transloco">
+          <ui-card [heading]="'reports.growthSource' | transloco">
             <ui-bar-chart
               [label]="'reports.growthChart' | transloco"
               [bars]="growth()"
@@ -343,10 +340,7 @@
       }
 
       @case ('flow') {
-        <ui-card
-          [heading]="'reports.tabFlow' | transloco"
-          [lead]="'reports.everyMonth' | transloco: { period: period() }"
-        >
+        <ui-card [heading]="'reports.tabFlow' | transloco">
           @if (lateStart(); as from) {
             <ui-notice kind="warning">
               <p>
@@ -523,7 +517,7 @@
         </ui-card>
 
         @if (r.dataStart) {
-          <ui-card [heading]="'reports.savedShare' | transloco" [lead]="'reports.savedShareLead' | transloco">
+          <ui-card [heading]="'reports.savedShare' | transloco">
             <ui-bar-chart
               [label]="'reports.savedShareChart' | transloco: { period: period() }"
               [bars]="shareBars()"
@@ -711,7 +705,7 @@
       }
 
       @case ('loans') {
-        <ui-card [heading]="'reports.loansByYear' | transloco" [lead]="'reports.loansLead' | transloco">
+        <ui-card [heading]="'reports.loansByYear' | transloco">
           @if (!r.loans.years.length) {
             <ui-empty
               small

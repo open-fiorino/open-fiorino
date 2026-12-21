@@ -36,7 +36,7 @@ import { HeaderAction } from '../../shell/header-action';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <app-header [heading]="'bills.heading' | transloco" [lead]="'bills.lead' | transloco" [views]="views">
+      <app-header [heading]="'bills.heading' | transloco" [views]="views">
         @if (store.canWrite()) {
           <button
             appMain

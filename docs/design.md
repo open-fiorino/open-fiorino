@@ -93,6 +93,13 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 - `ui-notice` says a message through one shared region (`ui/announcer.ts`), so it needs no role. Errors interrupt.
 - Screens hold with text twice as large. A button with a long name gets `class="wraps"`.
 
+## Words around a title and a field
+
+- A title has no sentence under it. "Stan na …" shows only when the data are older than today (`asOf` of `app-header`).
+- The lead of a card is a number or a state, never the heading in other words.
+- A hint stands under a field only where a person would otherwise type a wrong value, or as a warning about privacy, tax or something that cannot be undone. An example goes into the empty field (`example` of `ui-field`).
+- What a person needs once goes behind "Jak to zrobić?", how something is counted behind "Jak liczymy".
+
 ## Waiting for data
 
 - A screen appears once, whole, with its first data (`core/settled.ts`). Until then its header stands and one placeholder is below it; a quick answer shows none. After 4 seconds the screen shows what it has.

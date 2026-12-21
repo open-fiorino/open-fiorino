@@ -59,6 +59,8 @@ export interface View {
                 }
               }
             </nav>
+          } @else if (over()) {
+            <span class="path">{{ over() }}</span>
           }
           <h1 [title]="heading()">{{ heading() }}</h1>
         </div>
@@ -111,8 +113,8 @@ export interface View {
       }
     </header>
     <div class="under">
-      @if (lead()) {
-        <p class="meta">{{ lead() }}</p>
+      @if (asOf()) {
+        <p class="meta">{{ asOf() }}</p>
       }
       <ng-content />
     </div>
@@ -121,7 +123,10 @@ export interface View {
 })
 export class Header {
   readonly heading = input.required<string>();
-  readonly lead = input('');
+  /** A few words above the title of a screen without levels above it, such as today's date. */
+  readonly over = input('');
+  /** The day of the data, only when they are older than today. */
+  readonly asOf = input('');
   /** Up to four; one alone is no choice, so it does not show. */
   readonly views = input<View[]>([]);
 

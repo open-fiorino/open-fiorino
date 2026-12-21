@@ -1,5 +1,5 @@
 <div class="stack">
-  <app-header heading="50/30/20" [lead]="'savings.splitPageLead' | transloco">
+  <app-header heading="50/30/20">
     <ui-month-picker [known]="months.value() ?? null" [value]="month()" (valueChange)="setMonth($event)" />
     <button
       appMore
@@ -184,10 +184,7 @@
       </ui-card>
     </div>
 
-    <ui-card
-      [heading]="'savings.whichIsWhat' | transloco"
-      [lead]="canWrite() ? ('savings.whichIsWhatLead' | transloco) : ''"
-    >
+    <ui-card [heading]="'savings.whichIsWhat' | transloco">
       <ui-table>
         <table>
           <caption class="visually-hidden">

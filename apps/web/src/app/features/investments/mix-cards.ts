@@ -89,19 +89,21 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
           />
         </section>
       </div>
-      @if (unknownRegion().length) {
-        <p class="meta">
-          {{
-            'investments.unknownRegion'
-              | transloco
-                : {
-                    names: unknownRegion().join(', '),
-                    hint: canWrite() ? ('investments.unknownRegionHint' | transloco) : '.',
-                  }
-          }}
-        </p>
-      }
-      <p class="meta">{{ 'investments.regionsExplained' | transloco }}</p>
+      <ui-details [label]="'investments.howToRead' | transloco">
+        @if (unknownRegion().length) {
+          <p>
+            {{
+              'investments.unknownRegion'
+                | transloco
+                  : {
+                      names: unknownRegion().join(', '),
+                      hint: canWrite() ? ('investments.unknownRegionHint' | transloco) : '.',
+                    }
+            }}
+          </p>
+        }
+        <p>{{ 'investments.regionsExplained' | transloco }}</p>
+      </ui-details>
     </ui-card>
 
     @if (canWrite()) {

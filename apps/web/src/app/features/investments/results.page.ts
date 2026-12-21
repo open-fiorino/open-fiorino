@@ -150,7 +150,7 @@ const ROWS = 5;
       </ui-card>
 
       @if (s.periods.total.length) {
-        <ui-card [heading]="'investments.streaks' | transloco" [lead]="'investments.streaksLead' | transloco">
+        <ui-card [heading]="'investments.streaks' | transloco">
           <app-periods-list [periods]="s.periods.total" [currency]="s.currency" (show)="show($event)" />
         </ui-card>
       }

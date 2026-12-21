@@ -21,7 +21,6 @@ import {
   Notice,
   Pagination,
   Pill,
-  plural,
   day,
   Stat,
   SortHead,
@@ -227,7 +226,6 @@ export class TransactionsPage {
   protected readonly duplicatesText = duplicatesText;
   protected readonly longMonth = longMonth;
   protected hiddenLabel = (p: NonNullable<Transaction['privacy']>) => hiddenLabel(p, day);
-  protected countLabel = (n: number) => plural(n, 'common.transactionCount');
 
   protected open(t: Transaction) {
     if (t.personal) return;

@@ -28,7 +28,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       <form [uiForm]="form" (submitted)="save(symbol().trim() || null)">
         <ui-field
           [label]="'investments.yahooSymbol' | transloco"
-          [hint]="'investments.priceSourceHint' | transloco"
+          [example]="'investments.priceSourceHint' | transloco"
         >
           <input
             uiInput

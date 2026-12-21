@@ -82,7 +82,7 @@ interface Answer {
       } @else if (canWrite() && a.loans.length) {
         <ui-details [label]="'loans.isInstallment' | transloco">
           <form [uiForm]="form" (submitted)="pin()">
-            <ui-field [label]="'common.loan' | transloco" [hint]="'loans.isInstallmentText' | transloco">
+            <ui-field [label]="'common.loan' | transloco">
               <select uiInput name="loanId" required [(ngModel)]="loanId">
                 <option [ngValue]="null" disabled>{{ 'loans.choose' | transloco }}</option>
                 @for (l of a.loans; track l.id) {

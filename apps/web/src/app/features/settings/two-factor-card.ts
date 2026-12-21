@@ -113,7 +113,7 @@ import { tr } from '../../core/i18n';
           </p>
         </ui-details>
         <form [uiForm]="form" (submitted)="enable()">
-          <ui-field [label]="'settings.code' | transloco" [hint]="'settings.sixDigits' | transloco"
+          <ui-field [label]="'settings.code' | transloco"
             ><input
               uiInput
               name="code"
@@ -133,10 +133,7 @@ import { tr } from '../../core/i18n';
         </form>
       } @else {
         <form [uiForm]="form" (submitted)="start()">
-          <ui-field
-            class="narrow"
-            [label]="'common.password' | transloco"
-            [hint]="'settings.provesItsYou' | transloco"
+          <ui-field class="narrow" [label]="'common.password' | transloco"
             ><input
               uiInput
               type="password"

@@ -20,7 +20,7 @@ interface Session {
   imports: [TranslocoPipe, Actions, Button, Card, Check, Form, Pill, Skeleton, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card [heading]="'settings.devices' | transloco" [lead]="'settings.devicesLead' | transloco">
+    <ui-card [heading]="'settings.devices' | transloco">
       @if (sessions.isLoading() && !sessions.hasValue()) {
         <ui-skeleton />
       } @else {

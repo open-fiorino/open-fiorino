@@ -1,11 +1,6 @@
 @if (store.data(); as d) {
   @if (d.proposals.length) {
-    <ui-card
-      [heading]="'bills.proposals' | transloco"
-      [lead]="
-        store.canWrite() ? ('bills.proposalsLead' | transloco) : ('bills.proposalsLeadShort' | transloco)
-      "
-    >
+    <ui-card [heading]="'bills.proposals' | transloco">
       <div class="proposals">
         @for (p of d.proposals; track p.accountId + p.pattern + p.anchor + p.amount) {
           @if (store.canWrite()) {

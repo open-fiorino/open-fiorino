@@ -1,9 +1,5 @@
 <div class="stack">
-  <app-header
-    [heading]="'transactions.heading' | transloco"
-    [lead]="'transactions.lead' | transloco"
-    [views]="views"
-  >
+  <app-header [heading]="'transactions.heading' | transloco" [views]="views">
     @if (canImport()) {
       <a
         appMore

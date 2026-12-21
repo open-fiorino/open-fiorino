@@ -173,7 +173,6 @@ test('every tab tells its year, with charts readable by keyboard on a phone @pho
     .getByRole('button', { name: String(last) })
     .click();
   await expect(page).toHaveURL(new RegExp(`year=${last}`));
-  await expect(page.getByText(`Cały rok ${last}`)).toBeVisible();
 
   const tabs = page.getByRole('group', { name: 'Zakładka raportu' });
   await tabs.getByRole('button', { name: 'Wpływy i wydatki' }).click();

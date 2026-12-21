@@ -28,11 +28,7 @@ import { tr } from '../../core/i18n';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card
-      [heading]="'settings.ownReminders' | transloco"
-      [lead]="'settings.ownRemindersLead' | transloco"
-      id="przypomnienia"
-    >
+    <ui-card [heading]="'settings.ownReminders' | transloco" id="przypomnienia">
       @if (reminders.state(); as s) {
         <section>
           <form [uiForm]="form" (submitted)="add()">

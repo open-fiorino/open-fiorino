@@ -145,7 +145,6 @@ export class ReportsPage {
   protected readonly dayMonth = dayMonth;
   protected readonly monthRange = monthRange;
   protected readonly plural = plural;
-  protected readonly k = (x: number) => money(x / 1000, { digits: 0, currency: 'tys.' });
   protected readonly zl = (x: number) => money(x, { digits: 0 });
   protected readonly pct = (x: number) => percent(x, { digits: 0 });
   protected readonly rollingYear = ROLLING;

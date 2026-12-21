@@ -36,7 +36,6 @@ import { HiddenCard } from './hidden-card';
 import { InviteDialog } from './invite-dialog';
 import {
   type Level,
-  LEVEL_NAMES,
   type Overview,
   type Person,
   type Preview,
@@ -98,7 +97,6 @@ export class HouseholdPage {
   protected readonly owner = computed(() => this.auth.user()?.role === 'owner');
   protected readonly roleNames = ROLE_NAMES;
   protected readonly roleCan = ROLE_CAN;
-  protected readonly levelNames = LEVEL_NAMES;
   protected readonly roles = ROLE_CHOICES;
   /** A child's role is the read-only one with the switch on. */
   protected readonly shownRole = (p: Person): Role => (p.role === 'child' ? 'viewer' : p.role);

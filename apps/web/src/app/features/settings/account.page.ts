@@ -24,10 +24,7 @@ import { Header } from '../../shell/header';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <app-header
-        [heading]="'settings.yourAccount' | transloco"
-        [lead]="'settings.accountLead' | transloco"
-      />
+      <app-header [heading]="'settings.yourAccount' | transloco" />
       <app-profile-card />
       <app-email-card />
       <app-password-card />

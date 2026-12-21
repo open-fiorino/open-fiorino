@@ -110,7 +110,7 @@ import { tr } from '../../core/i18n';
           </ui-card>
         }
         @if (b.payees.length) {
-          <ui-card [heading]="'budget.whereMost' | transloco" [lead]="'budget.whereMostLead' | transloco">
+          <ui-card [heading]="'budget.whereMost' | transloco">
             <ui-table class="compact clickable">
               <table>
                 <thead>

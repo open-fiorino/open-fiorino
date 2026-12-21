@@ -60,7 +60,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         >
       } @else {
         <form [uiForm]="form" (submitted)="send()">
-          <ui-field [label]="'common.email' | transloco" [hint]="'household.emailHint' | transloco">
+          <ui-field [label]="'common.email' | transloco">
             <input uiInput type="email" name="email" required maxlength="200" [(ngModel)]="email" />
           </ui-field>
           <ui-choices [label]="'household.role' | transloco" [options]="roles" [(value)]="role" />

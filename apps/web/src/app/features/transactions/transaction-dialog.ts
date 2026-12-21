@@ -226,10 +226,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
               [(checked)]="always"
             />
             @if (always()) {
-              <ui-field
-                [label]="'transactions.pattern' | transloco"
-                [hint]="'transactions.patternHint' | transloco"
-              >
+              <ui-field [label]="'transactions.pattern' | transloco">
                 <input uiInput name="rule" required [(ngModel)]="rule" />
               </ui-field>
             }
@@ -243,7 +240,10 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
             <ui-field [label]="'transactions.note' | transloco">
               <textarea uiInput name="note" rows="2" maxlength="500" [(ngModel)]="note"></textarea>
             </ui-field>
-            <ui-field [label]="'transactions.tags' | transloco" [hint]="'transactions.tagsHint' | transloco">
+            <ui-field
+              [label]="'transactions.tags' | transloco"
+              [example]="'transactions.tagsHint' | transloco"
+            >
               <input uiInput name="tags" [(ngModel)]="tags" autocomplete="off" />
             </ui-field>
           }

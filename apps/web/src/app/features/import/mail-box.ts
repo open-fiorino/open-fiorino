@@ -72,12 +72,10 @@ const settings = (m: Mailbox | null) =>
       }
       <form [uiForm]="form" (submitted)="submit()">
         <div class="form-grid">
-          <ui-field [label]="'import.imapServer' | transloco" [hint]="'import.imapExample' | transloco"
+          <ui-field [label]="'import.imapServer' | transloco" [example]="'import.imapExample' | transloco"
             ><input uiInput name="host" autocomplete="off" required [(ngModel)]="host"
           /></ui-field>
-          <ui-field
-            [label]="'import.port' | transloco"
-            [hint]="tls() ? ('import.portTls' | transloco) : ('import.portPlain' | transloco)"
+          <ui-field [label]="'import.port' | transloco"
             ><input
               uiInput
               name="port"

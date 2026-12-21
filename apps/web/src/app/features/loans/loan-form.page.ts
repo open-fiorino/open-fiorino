@@ -100,15 +100,12 @@ import { Header } from '../../shell/header';
       <ui-card><ui-skeleton [block]="260" /></ui-card>
     } @else {
       <form [uiForm]="form" (submitted)="save()">
-        <app-header
-          [heading]="id() ? ('loans.editLoan' | transloco) : ('common.addLoan' | transloco)"
-          [lead]="id() ? ('loans.editLead' | transloco) : ('loans.addLead' | transloco)"
-        />
+        <app-header [heading]="id() ? ('loans.editLoan' | transloco) : ('common.addLoan' | transloco)" />
         <div class="layout">
           <div class="stack">
             <ui-card [heading]="'loans.contract' | transloco">
               <div class="form-grid">
-                <ui-field [label]="'common.name' | transloco" [hint]="'loans.nameExample' | transloco">
+                <ui-field [label]="'common.name' | transloco" [example]="'loans.nameExample' | transloco">
                   <input uiInput name="name" required maxlength="60" [(ngModel)]="name" />
                 </ui-field>
                 <ui-field [label]="'loans.bank' | transloco"
@@ -222,22 +219,15 @@ import { Header } from '../../shell/header';
                   </ui-field>
                 }
                 @if (rateType() === 'periodic') {
-                  <ui-field
-                    [label]="'loans.fixedUntil' | transloco"
-                    [hint]="'loans.fixedUntilHint' | transloco"
-                  >
+                  <ui-field [label]="'loans.fixedUntil' | transloco">
                     <input uiInput type="date" name="fixedUntil" required [(ngModel)]="fixedUntil" />
                   </ui-field>
                 }
                 @if (rateType() !== 'fixed') {
-                  <ui-field [label]="'loans.index' | transloco" [hint]="'loans.indexExample' | transloco">
+                  <ui-field [label]="'loans.index' | transloco" [example]="'loans.indexExample' | transloco">
                     <input uiInput name="indexName" maxlength="30" [(ngModel)]="indexName" />
                   </ui-field>
-                  <ui-field
-                    [label]="'loans.indexRate' | transloco"
-                    suffix="%"
-                    [hint]="'loans.indexRateHint' | transloco"
-                  >
+                  <ui-field [label]="'loans.indexRate' | transloco" suffix="%">
                     <input
                       uiInput
                       type="number"
@@ -261,11 +251,7 @@ import { Header } from '../../shell/header';
                       </button>
                     </p>
                   }
-                  <ui-field
-                    [label]="'loans.margin' | transloco"
-                    suffix="%"
-                    [hint]="'loans.marginHint' | transloco"
-                  >
+                  <ui-field [label]="'loans.margin' | transloco" suffix="%">
                     <input
                       uiInput
                       type="number"
@@ -285,10 +271,7 @@ import { Header } from '../../shell/header';
               }
             </ui-card>
 
-            <ui-card
-              [heading]="'loans.payoutsAndCosts' | transloco"
-              [lead]="'loans.payoutsAndCostsLead' | transloco"
-            >
+            <ui-card [heading]="'loans.payoutsAndCosts' | transloco">
               <app-payouts-field [(payouts)]="payouts" (history)="fromHistory($event)" />
               @if (split(); as text) {
                 <p class="meta split" [class.over]="over()">{{ text }}</p>
@@ -317,7 +300,7 @@ import { Header } from '../../shell/header';
                     [(ngModel)]="grace"
                   />
                 </ui-field>
-                <ui-field [label]="'loans.firstFull' | transloco" [hint]="'loans.firstFullHint' | transloco">
+                <ui-field [label]="'loans.firstFull' | transloco">
                   <input
                     uiInput
                     type="date"
@@ -330,7 +313,6 @@ import { Header } from '../../shell/header';
                   <ui-field
                     [label]="'loans.contractPayment' | transloco"
                     [suffix]="'common.currency' | transloco"
-                    [hint]="'loans.contractPaymentHint' | transloco"
                   >
                     <input
                       uiInput
@@ -343,18 +325,14 @@ import { Header } from '../../shell/header';
                     />
                   </ui-field>
                 }
-                <ui-field [label]="'loans.dayCount' | transloco" [hint]="'loans.dayCountHint' | transloco">
+                <ui-field [label]="'loans.dayCount' | transloco">
                   <select uiInput name="dayCount" [(ngModel)]="dayCount">
                     @for (c of dayCounts; track c.value) {
                       <option [ngValue]="c.value">{{ c.label }}</option>
                     }
                   </select>
                 </ui-field>
-                <ui-field
-                  [label]="'loans.overpaymentFee' | transloco"
-                  suffix="%"
-                  [hint]="'loans.overpaymentFeeHint' | transloco"
-                >
+                <ui-field [label]="'loans.overpaymentFee' | transloco" suffix="%">
                   <input
                     uiInput
                     type="number"
@@ -367,15 +345,11 @@ import { Header } from '../../shell/header';
                   />
                 </ui-field>
                 @if (feePercent()) {
-                  <ui-field [label]="'loans.feeUntil' | transloco" [hint]="'loans.feeUntilHint' | transloco">
+                  <ui-field [label]="'loans.feeUntil' | transloco">
                     <input uiInput type="date" name="feeUntil" [(ngModel)]="feeUntil" />
                   </ui-field>
                 }
-                <ui-field
-                  [label]="'loans.homeValue' | transloco"
-                  [suffix]="'common.currency' | transloco"
-                  [hint]="'loans.homeValueHint' | transloco"
-                >
+                <ui-field [label]="'loans.homeValue' | transloco" [suffix]="'common.currency' | transloco">
                   <input
                     uiInput
                     type="number"
@@ -389,7 +363,7 @@ import { Header } from '../../shell/header';
               </div>
               <ui-check [label]="'loans.workingDays' | transloco" [(checked)]="workingDays" />
             </ui-card>
-            <ui-card [heading]="'loans.repayment' | transloco" [lead]="'loans.repaymentLead' | transloco">
+            <ui-card [heading]="'loans.repayment' | transloco">
               <div class="form-grid">
                 <ui-field [label]="'loans.whoPays' | transloco">
                   <select uiInput name="payer" [(ngModel)]="payer">
@@ -408,11 +382,7 @@ import { Header } from '../../shell/header';
                     }
                   </select>
                 </ui-field>
-                <ui-field
-                  [label]="'loans.payingDay' | transloco"
-                  [suffix]="'loans.dayUnit' | transloco"
-                  [hint]="'loans.payingDayHint' | transloco"
-                >
+                <ui-field [label]="'loans.payingDay' | transloco" [suffix]="'loans.dayUnit' | transloco">
                   <input
                     uiInput
                     type="number"

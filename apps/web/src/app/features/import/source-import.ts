@@ -96,11 +96,10 @@ export type Brought = 'broker' | 'bank' | 'loan';
       } @else if (source(); as s) {
         <app-file-steps [source]="s" [busy]="busy()" (files)="send($event)" (back)="open('')" />
       } @else {
-        <ui-card [heading]="'import.whereFrom' | transloco" [lead]="'import.whereFromLead' | transloco">
+        <ui-card [heading]="'import.whereFrom' | transloco">
           <app-source-tiles [sources]="tiles()" (pick)="open($event)" />
           <ui-file-drop
             [heading]="'import.dropAny' | transloco"
-            [hint]="'import.dropAnyHint' | transloco"
             [accept]="accept()"
             [multiple]="true"
             [busy]="busy()"

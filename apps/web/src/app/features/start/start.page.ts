@@ -59,10 +59,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
             @if (owner()) {
               <ui-scene name="stepPeople" [size]="96" />
               <h1>{{ 'start.householdQuestion' | transloco }}</h1>
-              <ui-field
-                [label]="'start.householdName' | transloco"
-                [hint]="'start.householdNameHint' | transloco"
-              >
+              <ui-field [label]="'start.householdName' | transloco">
                 <input uiInput name="household" maxlength="60" [(ngModel)]="household" />
               </ui-field>
             } @else {

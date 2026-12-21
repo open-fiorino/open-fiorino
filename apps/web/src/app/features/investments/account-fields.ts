@@ -24,7 +24,7 @@ export const ACCOUNT_CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RO
     @if (broker() === 'other') {
       <ui-field
         [label]="'investments.brokerName' | transloco"
-        [hint]="'investments.brokerNameHint' | transloco"
+        [example]="'investments.brokerNameHint' | transloco"
         ><input uiInput name="brokerName" maxlength="60" [(ngModel)]="brokerName"
       /></ui-field>
     }

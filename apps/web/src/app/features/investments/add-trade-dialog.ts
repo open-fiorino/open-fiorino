@@ -75,7 +75,7 @@ const TYPES = [
           @if (isBond()) {
             <ui-field
               [label]="'investments.series' | transloco"
-              [hint]="'investments.seriesHint' | transloco"
+              [example]="'investments.seriesHint' | transloco"
             >
               <input
                 uiInput
@@ -102,7 +102,7 @@ const TYPES = [
             <ui-field
               [label]="'investments.bondPrice' | transloco"
               [suffix]="'investments.currencyCode' | transloco"
-              [hint]="'investments.bondPriceHint' | transloco"
+              [example]="'investments.bondPriceHint' | transloco"
             >
               <input
                 uiInput
@@ -138,10 +138,7 @@ const TYPES = [
                 [(ngModel)]="quantity"
               />
             </ui-field>
-            <ui-field
-              [label]="'investments.unitPrice' | transloco"
-              [hint]="'investments.quoteCurrencyHint' | transloco"
-            >
+            <ui-field [label]="'investments.unitPrice' | transloco">
               <input
                 uiInput
                 type="number"
@@ -155,10 +152,7 @@ const TYPES = [
             </ui-field>
           }
           @if (needsSymbol()) {
-            <ui-field
-              [label]="'investments.priceCurrency' | transloco"
-              [hint]="'investments.marketCurrencyHint' | transloco"
-            >
+            <ui-field [label]="'investments.priceCurrency' | transloco">
               <select uiInput name="currency" [(ngModel)]="priceCurrency">
                 <option value="">{{ 'investments.marketCurrency' | transloco }}</option>
                 @for (c of currencies; track c) {

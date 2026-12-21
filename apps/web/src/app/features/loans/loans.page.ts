@@ -60,11 +60,7 @@ interface BusinessLease extends Lease {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <app-header
-        [heading]="'loans.heading' | transloco"
-        [lead]="'loans.asOf' | transloco: { today: today }"
-        [views]="several() ? views : []"
-      >
+      <app-header [heading]="'loans.heading' | transloco" [views]="several() ? views : []">
         @if (canWrite()) {
           <a appMain icon="plus" [label]="'common.addLoan' | transloco" routerLink="/loans/new"></a>
         }
@@ -219,7 +215,6 @@ export class LoansPage {
     () => activeLoans(this.loans.hasValue() ? this.loans.value() : []) > 1,
   );
   protected readonly canWrite = inject(Auth).canWrite;
-  protected readonly today = day(new Date().toISOString());
   protected readonly loans = get<LoanSummary[]>(() => ({ url: 'loans' }));
   protected readonly leases = get<BusinessLease[]>(() => ({ url: 'businesses/leases' }));
   protected readonly plain = (x: number) => money(x, { digits: 0 });

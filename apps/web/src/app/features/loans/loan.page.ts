@@ -115,11 +115,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <app-header
-        [heading]="d()?.loan?.name ?? ('common.loan' | transloco)"
-        [lead]="lead()"
-        [views]="views()"
-      >
+      <app-header [heading]="d()?.loan?.name ?? ('common.loan' | transloco)" [views]="views()">
         @if (d()?.loan?.canChange) {
           <a
             appMore
@@ -301,7 +297,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
               <ui-legend [items]="yearLegend()" />
             </ui-card>
 
-            <ui-card [heading]="'loans.scheduleByYear' | transloco" [lead]="'loans.scheduleLead' | transloco">
+            <ui-card [heading]="'loans.scheduleByYear' | transloco">
               <app-schedule-table [rows]="d.schedule" [today]="d.today" />
               <ui-details [label]="'common.howWeCount' | transloco">
                 <p>
@@ -335,10 +331,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
                   <a routerLink="/loans/plan">{{ 'loans.payoffPlanOfAll' | transloco }}</a>
                 }
               </p>
-              <ui-card
-                [heading]="'loans.overpaymentCalculator' | transloco"
-                [lead]="'loans.overpaymentCalculatorLead' | transloco"
-              >
+              <ui-card [heading]="'loans.overpaymentCalculator' | transloco">
                 <app-overpayment-calculator
                   [loanId]="d.loan.id"
                   [today]="d.today"
@@ -349,10 +342,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
                   [feeUntil]="d.loan.feeUntil"
                 />
               </ui-card>
-              <ui-card
-                [heading]="'loans.annexCalculator' | transloco"
-                [lead]="'loans.annexCalculatorLead' | transloco"
-              >
+              <ui-card [heading]="'loans.annexCalculator' | transloco">
                 <app-annex-calculator [loanId]="d.loan.id" />
               </ui-card>
               @if (d.average; as a) {
@@ -569,7 +559,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
               }
             </ui-card>
 
-            <ui-card [heading]="'loans.rateHistory' | transloco" [lead]="'loans.rateHistoryLead' | transloco">
+            <ui-card [heading]="'loans.rateHistory' | transloco">
               <ui-table>
                 <table>
                   <thead>

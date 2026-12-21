@@ -17,6 +17,7 @@ import { MONEY } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
+import { today } from '../../core/today';
 import { Header, type View } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 
@@ -46,11 +47,7 @@ import { HeaderAction } from '../../shell/header-action';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <app-header
-        [heading]="title()"
-        [lead]="'investments.asOf' | transloco: { today: today }"
-        [views]="views()"
-      >
+      <app-header [heading]="title()" [asOf]="asOf()" [views]="views()">
         @if (canWrite()) {
           <button
             appMore
@@ -213,7 +210,14 @@ export class InvestmentsSection {
     const some = (this.store.p()?.accounts ?? []).filter((a) => !a.kindConfirmed && a.canChange);
     return some.length ? { id: some[0]!.id, names: some.map((a) => a.name).join(', ') } : null;
   });
-  protected readonly today = day(new Date().toISOString());
+  /** The day of the newest price, when it is not today's. */
+  protected readonly asOf = computed(() => {
+    const dates = (this.store.p()?.holdings ?? [])
+      .filter((h) => h.priceSource === 'market')
+      .map((h) => h.priceDate);
+    const last = dates.reduce((a, b) => (a > b ? a : b), '');
+    return last && last < today() ? tr('investments.asOf', { today: day(last) }) : '';
+  });
 
   private readonly router = inject(Router);
   private readonly url = toSignal(

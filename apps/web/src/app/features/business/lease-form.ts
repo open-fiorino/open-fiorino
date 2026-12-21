@@ -59,11 +59,7 @@ import { tr } from '../../core/i18n';
               [(ngModel)]="installment"
             />
           </ui-field>
-          <ui-field
-            [label]="'business.buyoutNet' | transloco"
-            [suffix]="'common.currency' | transloco"
-            [hint]="'business.buyoutHint' | transloco"
-          >
+          <ui-field [label]="'business.buyoutNet' | transloco" [suffix]="'common.currency' | transloco">
             <input
               uiInput
               name="buyout"

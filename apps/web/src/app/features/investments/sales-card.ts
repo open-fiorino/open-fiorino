@@ -58,11 +58,7 @@ import { tr } from '../../core/i18n';
             [text]="'investments.nothingSoldText' | transloco"
         /></ui-card>
       } @else {
-        <ui-card
-          [heading]="'investments.sold' | transloco"
-          [lead]="'investments.salesLead' | transloco"
-          data-testid="sales"
-        >
+        <ui-card [heading]="'investments.sold' | transloco" data-testid="sales">
           @if (s.years.length > 1 || url().year) {
             <ui-segmented
               uiCardActions

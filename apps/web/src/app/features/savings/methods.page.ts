@@ -10,7 +10,7 @@ import { SavingMethods } from './saving-methods';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <app-header [heading]="'savings.methods' | transloco" [lead]="'savings.methodsLead' | transloco" />
+    <app-header [heading]="'savings.methods' | transloco" />
     <app-saving-methods />
   `,
 })

@@ -1,5 +1,5 @@
 <div class="stack">
-  <app-header [heading]="'badges.profileAndInvites' | transloco" [lead]="'badges.profileLead' | transloco" />
+  <app-header [heading]="'badges.profileAndInvites' | transloco" />
   @if (data.error()) {
     <app-failure [of]="data" />
   } @else {
@@ -10,7 +10,7 @@
       <div class="two">
         <div class="stack">
           <ui-card [heading]="'badges.whatOthersSee' | transloco">
-            <ui-field [label]="'badges.nickname' | transloco" [hint]="'badges.nicknameHint' | transloco">
+            <ui-field [label]="'badges.nickname' | transloco">
               <input
                 uiInput
                 name="nickname"

@@ -30,7 +30,7 @@ import type { FileOutcome } from './import-done';
     </ui-notice>
     @if (canWrite() || mine().length) {
       <form [uiForm]="form" (submitted)="save()">
-        <ui-field [label]="'import.whichLoan' | transloco" [hint]="'import.whichLoanHint' | transloco">
+        <ui-field [label]="'import.whichLoan' | transloco">
           <select uiInput name="loan" [(ngModel)]="loan">
             @if (canWrite()) {
               <option [ngValue]="null">{{ 'import.newLoan' | transloco }}</option>

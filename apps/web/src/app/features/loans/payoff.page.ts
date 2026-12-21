@@ -68,7 +68,6 @@ import { Header } from '../../shell/header';
   template: `
     <app-header
       [heading]="'loans.heading' | transloco"
-      [lead]="'loans.payoffLead' | transloco"
       [views]="(d()?.loans?.length ?? 0) > 1 ? views : []"
     />
     @if (data.error()) {

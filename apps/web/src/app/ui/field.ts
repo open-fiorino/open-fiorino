@@ -26,7 +26,7 @@ let next = 0;
 /** Marks the native input, select or textarea inside `ui-field`. */
 @Directive({
   selector: 'input[uiInput], select[uiInput], textarea[uiInput]',
-  host: { class: 'ui-input', placeholder: ' ' },
+  host: { class: 'ui-input', '[attr.placeholder]': 'example()' },
 })
 export class UiInput implements DoCheck {
   readonly el = inject<ElementRef<HTMLInputElement>>(ElementRef).nativeElement;
@@ -36,6 +36,8 @@ export class UiInput implements DoCheck {
   /** What a field of a day or a month holds; nothing in other fields. */
   readonly kind = dateKind(this.el);
   readonly date = signal('');
+  /** Stands in the empty field; a space keeps the label in its place there. */
+  readonly example = signal(' ');
   ngDoCheck() {
     if (this.kind) this.date.set(this.el.value);
   }
@@ -102,6 +104,7 @@ export class UiInput implements DoCheck {
   imports: [Calendar, Icon, TranslocoPipe],
   host: {
     '[class.invalid]': '!!problem()',
+    '[class.has-example]': '!!example()',
     '[class.has-suffix]': '!!suffix()',
     '[class.has-date]': '!!control()?.kind',
     '[class.blank]': '!!control()?.kind && !control()!.date()',
@@ -161,6 +164,9 @@ export class UiInput implements DoCheck {
     ui-field .ui-input::placeholder {
       color: transparent;
     }
+    ui-field.has-example .ui-input::placeholder {
+      color: var(--text-2);
+    }
     ui-field .ui-input:hover {
       border-color: var(--control);
     }
@@ -194,6 +200,7 @@ export class UiInput implements DoCheck {
     }
     ui-field .ui-input:focus ~ label,
     ui-field .ui-input:not(:placeholder-shown) ~ label,
+    ui-field.has-example .ui-input ~ label,
     ui-field select.ui-input ~ label,
     ui-field.has-date .ui-input ~ label {
       top: 15px;
@@ -304,6 +311,8 @@ export class UiInput implements DoCheck {
 export class Field {
   readonly label = input.required<string>();
   readonly hint = input('');
+  /** Stands in the empty field, such as "imap.example.com". */
+  readonly example = input('');
   readonly error = input<string | null | undefined>('');
   readonly suffix = input('');
   protected readonly control = contentChild(UiInput);
@@ -313,6 +322,7 @@ export class Field {
   );
 
   constructor() {
+    effect(() => this.control()?.example.set(this.example() || ' '));
     inject(DestroyRef).onDestroy(() => this.unfollow());
     effect(() => {
       const el = this.control()?.el;

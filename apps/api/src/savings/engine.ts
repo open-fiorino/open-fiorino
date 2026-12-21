@@ -216,3 +216,16 @@ export function payFirst(
     done: doneMonth === month,
   };
 }
+
+/**
+ * The way to a goal for a picture: `path` is what a jar had at its start and at the end of each month since,
+ * in grosze. Gives the share of the goal at each point and the month the goal was first reached.
+ */
+export function goalWay(path: number[], target: number, start: string) {
+  const goal = grosze(target);
+  const reached = path.findIndex((x) => x >= goal);
+  return {
+    shares: path.map((x) => (goal > 0 ? Math.round((x / goal) * 10_000) / 10_000 : 0)),
+    reached: reached < 0 ? null : shiftMonth(start, Math.max(0, reached - 1)),
+  };
+}

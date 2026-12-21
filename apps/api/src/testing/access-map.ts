@@ -173,6 +173,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/investments/sales': at('accounts'),
   'GET /api/investments/series': at('accounts'),
   'GET /api/investments/series/card': at('accounts'),
+  'GET /api/investments/series/year-card': at('accounts', { query: 'year=2026' }),
   'GET /api/investments/operations': at('accounts'),
   'GET /api/investments/operations/:id': at('accounts', { ids: { id: 'broker_ops' } }),
   'GET /api/investments/operations/:id/card': at('accounts', { ids: { id: 'broker_ops' } }),
@@ -298,6 +299,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/savings/jars': at('household'),
   'PATCH /api/savings/jars/:id': at('household', { ids: { id: 'jars' }, body: { name: 'Słoik' } }),
   'DELETE /api/savings/jars/:id': at('household', { ids: { id: 'jars' } }),
+  'GET /api/savings/jars/:id/card': at('household', { ids: { id: 'jars' } }),
   'POST /api/savings/jars/:id/deposits': at('household', {
     ids: { id: 'jars' },
     body: { amount: 10, date: '2026-12-01' },

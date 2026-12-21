@@ -105,3 +105,49 @@ export function thin(length: number, most: number): number[] {
   const step = (length - 1) / (most - 1);
   return Array.from({ length: most }, (_, i) => Math.round(i * step));
 }
+
+/** One month of the year card: its time-weighted rate and, with amounts, the change of the result. */
+export interface YearMonth {
+  month: string;
+  rate: number;
+  gain: number;
+}
+
+/**
+ * The months of `year` that the series has days in: the rate of each from the close of the month before, the
+ * rate of the year from the close of the year before (from the first day when the history starts in it), and
+ * the change of the whole result as the results page counts it. Null when the series has no day in the year.
+ */
+export function yearOf(s: CardSeries & { trades: { date: string; type: string }[] }, year: string) {
+  const first = s.dates.findIndex((d) => d.startsWith(year));
+  if (first < 0) return null;
+  let last = first;
+  while (s.dates[last + 1]?.startsWith(year)) last++;
+  const from = first > 0 ? first - 1 : 0;
+  const line = timeWeightedLine(s, from);
+  const growth = (i: number) => 1 + line[i - from]!;
+  const profit = (i: number) => (i < 0 ? 0 : s.value[i]! - s.cost[i]! + s.realized[i]! + s.income[i]!);
+  const months: YearMonth[] = [];
+  for (let a = first; a <= last;) {
+    let b = a;
+    while (b < last && s.dates[b + 1]!.slice(0, 7) === s.dates[a]!.slice(0, 7)) b++;
+    const base = a - 1 >= from ? growth(a - 1) : 1;
+    months.push({
+      month: s.dates[a]!.slice(0, 7),
+      rate: base > 0 ? growth(b) / base - 1 : 0,
+      gain: profit(b) - profit(a - 1),
+    });
+    a = b + 1;
+  }
+  const bought = new Set(
+    s.trades.filter((t) => t.type === 'buy' && t.date.startsWith(year)).map((t) => t.date.slice(0, 7)),
+  );
+  return {
+    from: s.dates[first]!,
+    to: s.dates[last]!,
+    rate: growth(last) - 1,
+    gain: profit(last) - profit(first - 1),
+    months,
+    bought: months.filter((m) => bought.has(m.month)).length,
+  };
+}

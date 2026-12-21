@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Access, type Member, type Scope } from '../common/access.js';
 import { round } from '../common/money.js';
-import { type AccountPick, InvestmentsService } from './investments.service.js';
-import { bestMonth, gainLine, marketLines, startOf, thin, timeWeightedLine } from './share.js';
+import { type AccountPick, InvestmentsService, type Money } from './investments.service.js';
+import { bestMonth, gainLine, marketLines, startOf, thin, timeWeightedLine, yearOf } from './share.js';
 
 /** Points of a line on a card: enough for its shape at 1080 pixels. */
 const POINTS = 260;
@@ -95,6 +95,54 @@ export class ShareService {
         gain: pick(gain, 2),
         market: market && { result: round(market.gain.at(-1)!), gain: pick(market.gain, 2) },
       },
+    };
+  }
+
+  /**
+   * One year of the portfolio, for a picture: the time-weighted rate of the year and of each month it has days
+   * in, and how many of them had a purchase. Amounts (the change of the result, as on the results page) come
+   * only with `amounts`.
+   */
+  async year(
+    m: Member,
+    {
+      year,
+      all = false,
+      type,
+      money,
+      amounts = false,
+    }: { year: string; all?: boolean; type?: AccountPick['type']; money?: Money; amounts?: boolean },
+  ) {
+    const scope = await this.access.scope(m);
+    const accounts = await this.investments.accounts(scope);
+    const full = this.investments
+      .pick(scope, accounts, { type })
+      .filter((id) => scope.ids('broker').includes(id));
+    const {
+      covers,
+      more,
+      counted: s,
+    } = await coverOf(
+      scope,
+      full,
+      all,
+      (ids) => this.investments.seriesOf(scope, ids, { money }),
+      (s) => !s.dates.some((d) => d.startsWith(year)),
+    );
+    const y = yearOf(s, year);
+    return {
+      covers,
+      more,
+      year,
+      from: y?.from ?? null,
+      to: y?.to ?? null,
+      rate: y ? round(y.rate, 6) : null,
+      months: (y?.months ?? []).map((x) => ({ month: x.month, rate: round(x.rate, 6) })),
+      bought: y?.bought ?? 0,
+      amounts:
+        amounts && y
+          ? { currency: s.currency, result: round(y.gain), months: y.months.map((x) => round(x.gain)) }
+          : null,
     };
   }
 }

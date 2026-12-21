@@ -13,7 +13,7 @@ import {
   SplitQuery,
   WeekDone,
 } from './savings.service.js';
-import { Deposit, JarPatch, JarsService, NewJar } from './jars.service.js';
+import { Deposit, JarCard, JarPatch, JarsService, NewJar } from './jars.service.js';
 
 @Controller('savings')
 export class SavingsController {
@@ -62,6 +62,16 @@ export class SavingsController {
   @Get('jars')
   jars(@CurrentUser() user: User, @ValidQuery(DayQuery) q: z.infer<typeof DayQuery>) {
     return this.jarsService.list(user, q.day);
+  }
+
+  /** A jar with a goal, for a picture to share. */
+  @Get('jars/:id/card')
+  jarCard(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) id: number,
+    @ValidQuery(JarCard) q: z.infer<typeof JarCard>,
+  ) {
+    return this.jarsService.card(user, id, { day: q.day, amounts: q.amounts === '1' });
   }
 
   @Post('jars')

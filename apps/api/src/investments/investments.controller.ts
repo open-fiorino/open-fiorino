@@ -39,6 +39,11 @@ const Scope = z.object({ account: id, instrument: id, type: accountType.optional
 const Shown = z.object({ money });
 const CardScope = z.object({ all: z.enum(['0', '1']).optional(), type: accountType.optional() });
 const SeriesCard = CardScope.extend({ since: day.optional(), amounts: z.enum(['0', '1']).optional() });
+const YearCard = CardScope.extend({
+  year: z.string().regex(/^\d{4}$/),
+  money,
+  amounts: z.enum(['0', '1']).optional(),
+});
 const PurchaseCard = z.object({ money, amounts: z.enum(['0', '1']).optional() });
 const SalesScope = Scope.extend({ year: z.coerce.number().int().min(1990).max(2100).optional() });
 const SeriesScope = Scope.extend({
@@ -276,6 +281,18 @@ export class InvestmentsController {
       all: q.all === '1',
       type: q.type,
       since: q.since,
+      amounts: q.amounts === '1',
+    });
+  }
+
+  /** One year of the portfolio, for a picture to share. */
+  @Get('series/year-card')
+  yearCard(@CurrentUser() user: User, @ValidQuery(YearCard) q: z.infer<typeof YearCard>) {
+    return this.shares.year(user, {
+      year: q.year,
+      all: q.all === '1',
+      type: q.type,
+      money: q.money,
       amounts: q.amounts === '1',
     });
   }

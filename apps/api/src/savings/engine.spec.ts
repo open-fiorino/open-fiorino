@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  goalWay,
   guessKind,
   jarStatus,
   monthsBetween,
@@ -205,5 +206,21 @@ describe('payFirst', () => {
     expect(payFirst(0.05, 50, 31, '2028-02-28', null).due).toBe(false);
     expect(payFirst(0.05, 50, 30, '2028-02-29', '2028-02')).toMatchObject({ due: true, done: true });
     expect(payFirst(0, 20, 10, '2026-12-31', '2026-11')).toMatchObject({ amount: 0, done: false });
+  });
+});
+
+describe('goalWay', () => {
+  it('gives the share of the goal at every point and the month it was first reached', () => {
+    const w = goalWay([0, 300_00, 700_00, 1000_00, 1200_00], 1000, '2026-01');
+    expect(w.shares).toEqual([0, 0.3, 0.7, 1, 1.2]);
+    expect(w.reached).toBe('2026-03');
+  });
+
+  it('counts a goal reached by the first amount in the month of the start', () => {
+    expect(goalWay([1000_00], 1000, '2026-05').reached).toBe('2026-05');
+  });
+
+  it('has no month while the goal is not reached', () => {
+    expect(goalWay([0, 100_00], 1000, '2026-01')).toEqual({ shares: [0, 0.1], reached: null });
   });
 });

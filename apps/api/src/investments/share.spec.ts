@@ -7,6 +7,7 @@ import {
   startOf,
   thin,
   timeWeightedLine,
+  yearOf,
 } from './share.js';
 
 interface Day {
@@ -147,5 +148,64 @@ describe('stretch and points', () => {
     expect(thin(3, 260)).toEqual([0, 1, 2]);
     const kept = thin(1000, 5);
     expect(kept).toEqual([0, 250, 500, 749, 999]);
+  });
+});
+
+describe('year card', () => {
+  const days = (rows: [string, number, number?][]) => {
+    const s = series(rows.map(([date, value, buy]) => ({ date, value, buy })));
+    return { ...s, trades: rows.filter((r) => r[2]).map(([date]) => ({ date, type: 'buy' })) };
+  };
+
+  it('counts each month from the close of the month before and the year from the close of the year before', () => {
+    const s = days([
+      ['2025-12-31', 100, 100],
+      ['2026-01-31', 110],
+      ['2026-02-28', 99],
+      ['2026-03-31', 199, 100],
+    ]);
+    const y = yearOf(s, '2026')!;
+    expect(y.from).toBe('2026-01-31');
+    expect(y.to).toBe('2026-03-31');
+    expect(y.months.map((m) => m.month)).toEqual(['2026-01', '2026-02', '2026-03']);
+    expect(y.months[0]!.rate).toBeCloseTo(0.1, 9);
+    expect(y.months[1]!.rate).toBeCloseTo(-0.1, 9);
+    expect(y.months[2]!.rate).toBeCloseTo(0, 9);
+    expect(y.rate).toBeCloseTo(1.1 * 0.9 - 1, 9);
+    expect(y.months.map((m) => m.gain)).toEqual([10, -11, 0]);
+    expect(y.gain).toBe(-1);
+    expect(y.bought).toBe(1);
+  });
+
+  it('keeps only the months a year in progress has', () => {
+    const s = days([
+      ['2026-11-30', 100, 100],
+      ['2026-12-01', 105],
+      ['2026-12-25', 104],
+    ]);
+    const y = yearOf(s, '2026')!;
+    expect(y.months.map((m) => m.month)).toEqual(['2026-11', '2026-12']);
+    expect(y.from).toBe('2026-11-30');
+    expect(y.to).toBe('2026-12-25');
+    expect(y.months[0]!.rate).toBeCloseTo(0, 9);
+    expect(y.rate).toBeCloseTo(0.04, 9);
+    expect(y.bought).toBe(1);
+  });
+
+  it('counts a year with losses only as losses', () => {
+    const s = days([
+      ['2025-12-31', 100, 100],
+      ['2026-01-31', 90],
+      ['2026-02-28', 81],
+    ]);
+    const y = yearOf(s, '2026')!;
+    expect(y.months.every((m) => m.rate < 0 && m.gain < 0)).toBe(true);
+    expect(y.rate).toBeCloseTo(-0.19, 9);
+    expect(y.gain).toBe(-19);
+    expect(y.bought).toBe(0);
+  });
+
+  it('has nothing for a year without days', () => {
+    expect(yearOf(days([['2026-01-02', 100, 100]]), '2024')).toBeNull();
   });
 });

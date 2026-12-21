@@ -8,7 +8,7 @@ import { Db, type Queryable } from '../db/db.service.js';
 import { amountAt } from '../envelopes/engine.js';
 import { forPerson, planFrom, setAmount } from '../envelopes/plans.js';
 import { problem, tr } from '../i18n/texts.js';
-import { jarStatus } from './engine.js';
+import { goalWay, jarStatus } from './engine.js';
 
 const money = (what: string) =>
   z
@@ -57,6 +57,7 @@ export const Deposit = z.object({
     .refine((a) => a !== 0, tr('savings.amountNotZero')),
   date: day,
 });
+export const JarCard = z.object({ day: day.optional(), amounts: z.enum(['0', '1']).optional() });
 export type NewJar = z.infer<typeof NewJar>;
 export type JarPatch = z.infer<typeof JarPatch>;
 export type Deposit = z.infer<typeof Deposit>;
@@ -184,6 +185,38 @@ export class JarsService {
         monthly: sumMoney(items.map((j) => j.monthly)),
         late: items.filter((j) => j.late > 0 || j.overdue).length,
       },
+    };
+  }
+
+  /**
+   * A jar with a goal, for a picture: its share of the goal at the start and at the end of every month up to
+   * `day`, the month at this pace and the month it was reached. Amounts come only with `amounts`.
+   */
+  async card(
+    who: Member,
+    id: number,
+    { day: d = today(), amounts = false }: { day?: string; amounts?: boolean },
+  ) {
+    const j = (await this.money(this.db, who, d)).find((x) => x.jar.id === id);
+    if (!j || j.jar.target === null) throw new NotFoundException(problem('savings.noJar'));
+    const month = d.slice(0, 7);
+    const v = this.view(who, j, month);
+    const path = [j.saved(shiftMonth(j.jar.start, -1))];
+    for (let m = j.jar.start; m <= month; m = shiftMonth(m, 1)) path.push(j.saved(m));
+    const way = goalWay(path, j.jar.target, j.jar.start);
+    return {
+      name: j.jar.name,
+      start: j.jar.start,
+      month,
+      due: j.jar.due,
+      share: way.shares.at(-1)!,
+      shares: way.shares,
+      done: v.done,
+      finish: v.finish,
+      reached: v.done ? way.reached : null,
+      amounts: amounts
+        ? { target: j.jar.target, saved: v.saved, path: path.map(fromGrosze), left: v.left }
+        : null,
     };
   }
 

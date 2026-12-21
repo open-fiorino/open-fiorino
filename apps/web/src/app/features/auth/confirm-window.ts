@@ -12,14 +12,27 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Api } from '../../core/api';
 import { Confirm } from '../../core/confirm';
 import { Passkeys } from '../../core/passkeys';
+import { Provider } from '../../core/provider';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
 import { PasskeyButton } from './passkey-button';
+import { ProviderButton } from './provider-button';
 
 /** The one window that asks for a proof before a sensitive action, with what the account has. */
 @Component({
   selector: 'app-confirm-window',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, PasskeyButton, TranslocoPipe, UiInput],
+  imports: [
+    Actions,
+    Button,
+    Dialog,
+    Field,
+    Form,
+    FormsModule,
+    PasskeyButton,
+    ProviderButton,
+    TranslocoPipe,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'auth.confirmYou' | transloco" [open]="open()" (openChange)="$event || close()">
@@ -31,6 +44,14 @@ import { PasskeyButton } from './passkey-button';
           [main]="!methods().includes('password')"
           [label]="'auth.passkeyUse' | transloco"
           [work]="withPasskey"
+        />
+      }
+      @if (methods().includes('oidc')) {
+        <app-provider-button
+          why="confirm"
+          [next]="here()"
+          [main]="methods().length === 1"
+          [label]="'auth.providerConfirm' | transloco: { name: provider.name() }"
         />
       }
       @if (methods().includes('password')) {
@@ -69,6 +90,8 @@ export class ConfirmWindow {
   private readonly api = inject(Api);
   private readonly confirm = inject(Confirm);
   private readonly passkeys = inject(Passkeys);
+  protected readonly provider = inject(Provider);
+  protected readonly here = () => location.pathname + location.search;
   protected readonly form = new Submit();
   protected readonly password = signal('');
   protected readonly open = computed(() => this.confirm.methods() !== null);

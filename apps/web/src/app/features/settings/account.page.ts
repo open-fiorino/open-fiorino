@@ -109,7 +109,7 @@ interface Entry {
       [open]="at('ways')"
       (openChange)="turn('ways', $event)"
     >
-      <app-ways-card (changePassword)="show('password')" />
+      <app-ways-card [problem]="url().problem" (changePassword)="show('password')" />
     </ui-dialog>
     <ui-dialog
       [heading]="'common.password' | transloco"
@@ -175,7 +175,7 @@ interface Entry {
 })
 export class AccountPage {
   protected readonly auth = inject(Auth);
-  private readonly url = urlState<{ open: string }>({ open: '' });
+  protected readonly url = urlState<{ open: string; problem: string }>({ open: '', problem: '' });
   private readonly confirm = inject(Confirm);
   private readonly sessions = get<unknown[]>(() => ({ url: 'auth/sessions' }));
 
@@ -186,13 +186,20 @@ export class AccountPage {
       !this.ways.server.hasValue() || this.ways.server.value()!.methods.every((m) => m.name === 'password'),
   );
 
+  private readonly wayNames = computed(() =>
+    this.ways.server
+      .value()!
+      .methods.map((m) => m.label ?? tr(m.name === 'password' ? 'common.password' : 'settings.passkeys'))
+      .join(', '),
+  );
+
   protected readonly entries = computed<Entry[]>(() => {
     const u = this.auth.user();
     return [
       { id: 'email', icon: 'mail', label: tr('common.email'), state: u?.email ?? '' },
       this.onlyPassword()
         ? { id: 'password', icon: 'key', label: tr('common.password'), state: tr('settings.changePassword') }
-        : { id: 'ways', icon: 'key', label: tr('settings.ways'), state: tr('settings.waysState') },
+        : { id: 'ways', icon: 'key', label: tr('settings.ways'), state: this.wayNames() },
       {
         id: 'two-step',
         icon: 'lock',
@@ -227,7 +234,7 @@ export class AccountPage {
 
   protected show(w: Window | '') {
     this.proved.set('');
-    this.url.set({ open: w });
+    this.url.set({ open: w, problem: '' });
   }
   /** A window that closes must not close the one opened after it. */
   protected turn(w: Window, open: boolean) {

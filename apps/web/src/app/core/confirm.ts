@@ -3,7 +3,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { Api } from './api';
 
-export type ConfirmMethod = 'password' | 'passkey';
+export type ConfirmMethod = 'password' | 'passkey' | 'oidc';
 
 /**
  * "Confirm it is you" before a sensitive action. Ask before the form opens, so nothing typed is lost when the proof

@@ -297,7 +297,7 @@ export class AuthService {
    * A code from the app or a recovery code, each good once. Five wrong codes in a row wait a minute,
    * like passwords.
    */
-  private async checkCode(
+  async checkCode(
     userId: number,
     code: string,
     Fail: typeof UnauthorizedException | typeof ForbiddenException,
@@ -416,11 +416,24 @@ export class AuthService {
   }
 
   /** Whoever calls it has just checked the person. */
-  async confirmed(userId: number, token: string): Promise<void> {
+  confirmed(userId: number, token: string): Promise<void> {
+    return this.confirmedSession(userId, sha(token));
+  }
+
+  /** The same for a session known by the hash of its token. */
+  async confirmedSession(userId: number, hash: string): Promise<void> {
     await this.db.query('UPDATE sessions SET confirmed_at = now() WHERE token_hash = $1 AND user_id = $2', [
-      sha(token),
+      hash,
       userId,
     ]);
+  }
+
+  async isOpen(userId: number, hash: string | undefined): Promise<boolean> {
+    if (!hash) return false;
+    return !!(await this.db.one(`SELECT 1 FROM sessions WHERE token_hash = $1 AND user_id = $2 AND ${LIVE}`, [
+      hash,
+      userId,
+    ]));
   }
 
   /** Refuses a sensitive action until the person proves again that it is them; the web app then asks. */

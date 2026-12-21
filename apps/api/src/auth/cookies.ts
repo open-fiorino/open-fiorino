@@ -26,5 +26,6 @@ export const setSession = (req: Request, res: Response, token: string, days: num
 export const clearSession = (res: Response) => void res.clearCookie(COOKIE, { path: '/' });
 
 export const stepToken = (req: Request) => read(req, STEP);
-export const setStep = (req: Request, res: Response, token: string, minutes: number) =>
-  void res.cookie(STEP, token, options(req, minutes));
+/** `outside`: the step goes on after a trip to another site, and a strict cookie does not come back from one. */
+export const setStep = (req: Request, res: Response, token: string, minutes: number, outside = false) =>
+  void res.cookie(STEP, token, { ...options(req, minutes), ...(outside && { sameSite: 'lax' as const }) });

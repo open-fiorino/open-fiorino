@@ -4,7 +4,8 @@ import { Db } from '../db/db.service.js';
 import { sha } from './tokens.js';
 
 /** What a step was started for; it ends nothing else. */
-export type Purpose = 'passkey:add' | 'passkey:new' | 'passkey:sign-in' | 'passkey:confirm';
+export type Purpose =
+  'passkey:add' | 'passkey:new' | 'passkey:sign-in' | 'passkey:confirm' | 'oidc' | 'oidc:code';
 
 /**
  * What the server remembers between two steps of one signing in. The browser that started keeps a random value in a
@@ -23,6 +24,16 @@ export class Steps {
       [sha(token), purpose, userId ?? null, JSON.stringify(data), minutes],
     );
     return token;
+  }
+
+  /** What was remembered, still there afterwards: for a step that may be tried a few times. */
+  async look<T>(token: string | undefined, purpose: Purpose): Promise<T | undefined> {
+    if (!token) return undefined;
+    const row = await this.db.one<{ data: T }>(
+      'SELECT data FROM sign_in_steps WHERE token_hash = $1 AND purpose = $2 AND expires_at > now()',
+      [sha(token), purpose],
+    );
+    return row?.data;
   }
 
   /** Gives what was remembered and forgets it, so of two answers at once one finds nothing. */

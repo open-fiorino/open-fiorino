@@ -11,10 +11,12 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Auth, type Door } from '../../core/auth';
 import { Passkeys } from '../../core/passkeys';
+import { Provider } from '../../core/provider';
 import { SignInWays } from '../../core/sign-in-ways';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Field, Form, Picture, Segmented, UiInput, Logo } from '../../ui';
+import { Actions, Button, Field, Form, Picture, Segmented, UiInput, Logo, Notice } from '../../ui';
 import { NewPerson } from './new-person';
+import { ProviderButton } from './provider-button';
 import { PasskeyButton } from './passkey-button';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -31,6 +33,8 @@ import { tr } from '../../core/i18n';
     FormsModule,
     NewPerson,
     PasskeyButton,
+    ProviderButton,
+    Notice,
     Picture,
     Segmented,
     UiInput,
@@ -43,6 +47,9 @@ import { tr } from '../../core/i18n';
       </div>
       <div class="enter">
         <h1>{{ register() ? ('auth.createAccount' | transloco) : ('auth.signIn' | transloco) }}</h1>
+        @if (provider.problem(problem()); as said) {
+          <ui-notice [kind]="problem() === 'cancelled' ? 'info' : 'error'">{{ said }}</ui-notice>
+        }
         @if (signup.value()?.open && !askCode()) {
           <ui-segmented [label]="'auth.whatToDo' | transloco" [options]="kinds" [(value)]="kind" />
         }
@@ -52,7 +59,7 @@ import { tr } from '../../core/i18n';
             [door]="door"
             (entered)="router.navigateByUrl('/start')"
           />
-        } @else if (ways.on('password')) {
+        } @else if (ways.on('password') || askCode()) {
           <form [uiForm]="form" (submitted)="submit()">
             @if (askCode()) {
               <p>{{ 'auth.codeIntro' | transloco }}</p>
@@ -106,6 +113,14 @@ import { tr } from '../../core/i18n';
             [main]="!ways.on('password')"
             [label]="'auth.passkeySignIn' | transloco"
             [work]="withPasskey"
+          />
+        }
+        @if (provider.name() && !register() && !askCode()) {
+          <app-provider-button
+            why="sign-in"
+            [next]="back()"
+            [main]="!ways.on('password') && !passkeys.on()"
+            [label]="'auth.providerSignIn' | transloco: { name: provider.name() }"
           />
         }
         <p class="meta">
@@ -204,6 +219,11 @@ export class AuthPage {
   ];
   protected readonly ways = inject(SignInWays);
   protected readonly passkeys = inject(Passkeys);
+  protected readonly provider = inject(Provider);
+  /** How a trip to the provider ended, when not with signing in. */
+  readonly problem = input<string>();
+  /** `code`: back from the provider, and two-step sign-in is on. */
+  readonly step = input<string>();
   protected readonly signup = this.ways.server;
   /** The very first visit starts with creating the account. */
   protected readonly kind = linkedSignal<'login' | 'register'>(() =>
@@ -213,7 +233,9 @@ export class AuthPage {
   protected readonly email = signal('');
   protected readonly password = signal('');
   protected readonly code = signal('');
-  protected readonly askCode = signal(false);
+  private readonly afterProvider = linkedSignal(() => this.step() === 'code');
+  private readonly afterPassword = signal(false);
+  protected readonly askCode = computed(() => this.afterPassword() || this.afterProvider());
 
   constructor() {
     // Whether new accounts are taken may have changed since the last visit.
@@ -223,6 +245,12 @@ export class AuthPage {
   protected readonly door = (who: { name: string; email: string }): Door => ({ kind: 'register', ...who });
 
   protected async submit() {
+    if (this.afterProvider()) {
+      let to = '/';
+      if (await this.form.run(async () => (to = await this.auth.withCode(this.code().trim()))))
+        await this.router.navigateByUrl(to);
+      return;
+    }
     const data = {
       email: this.email().trim(),
       password: this.password(),
@@ -231,7 +259,7 @@ export class AuthPage {
     let entered = false;
     if (!(await this.form.run(async () => (entered = await this.auth.signIn(data))))) return;
     if (!entered) {
-      this.askCode.set(true);
+      this.afterPassword.set(true);
       return;
     }
     await this.router.navigateByUrl(this.back());
@@ -243,13 +271,14 @@ export class AuthPage {
   };
 
   /** Where the person was going; only a page of this app. */
-  private back(): string {
+  protected back(): string {
     const next = this.next();
     return next?.startsWith('/') && !next.startsWith('//') ? next : '/';
   }
 
   protected leaveCode() {
-    this.askCode.set(false);
+    this.afterPassword.set(false);
+    this.afterProvider.set(false);
     this.code.set('');
     this.password.set('');
     this.form.reset();

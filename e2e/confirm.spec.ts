@@ -7,7 +7,7 @@ const proof = (page: Page) => page.getByRole('dialog', { name: 'Potwierdź, że 
 const confirm = (r: APIRequestContext, password = PASSWORD) =>
   r.post('/api/auth/confirm', { data: { password } });
 
-/** Every route that needs a proof, apart from those of `passkeys.spec.ts`, with a request that is fine otherwise. */
+/** Every route that needs a proof, apart from those of `passkeys.spec.ts` and `provider.spec.ts`, with a request that is fine otherwise. */
 const ACTIONS: Record<string, object> = {
   'POST /api/auth/two-factor/setup': {},
   'POST /api/auth/two-factor/disable': { code: '000000' },
@@ -22,7 +22,7 @@ const ACTIONS: Record<string, object> = {
 
 test('every sensitive action is refused without a proof and goes on after one', async ({ page }) => {
   const listed = Object.entries(ROUTES)
-    .filter(([, r]) => r.confirm === 'always' && r.way !== 'passkey')
+    .filter(([, r]) => r.confirm === 'always' && (!r.way || r.way === 'password'))
     .map(([key]) => key.replace(':token', 'x'));
   expect(Object.keys(ACTIONS).sort()).toEqual(listed.sort());
 

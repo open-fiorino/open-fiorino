@@ -47,6 +47,7 @@ export type Table =
   | 'passkeys'
   | 'pdf_passwords'
   | 'price_alerts'
+  | 'provider_accounts'
   | 'reminders'
   | 'sessions'
   | 'users';
@@ -58,7 +59,7 @@ export interface RouteAccess {
   /** Needs a proof a moment ago that it is the person: always, or only for some uses. */
   confirm?: 'always' | 'sometimes';
   /** Belongs to one way of signing in and is refused when the server has it switched off. */
-  way?: 'password' | 'passkey';
+  way?: 'password' | 'passkey' | 'oidc';
   /** Table of each id in the path; the e2e test puts ids of another household there. */
   ids?: Partial<Record<string, Table>>;
   /** A path value that is not a row id, e.g. a year or a feature name. */
@@ -111,6 +112,13 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/auth/passkeys/sign-in': { ...open(), way: 'passkey' },
   'POST /api/auth/passkeys/confirm/options': personal({ way: 'passkey' }),
   'POST /api/auth/passkeys/confirm': personal({ way: 'passkey' }),
+  'GET /api/auth/oidc': at('self', { way: 'oidc' }),
+  'DELETE /api/auth/oidc/:id': personal({ confirm: 'always', way: 'oidc', ids: { id: 'provider_accounts' } }),
+  'POST /api/auth/oidc/sign-in': { ...open(), way: 'oidc' },
+  'POST /api/auth/oidc/connect': personal({ confirm: 'always', way: 'oidc' }),
+  'POST /api/auth/oidc/confirm': personal({ way: 'oidc' }),
+  'GET /api/auth/oidc/return': { ...open(), way: 'oidc' },
+  'POST /api/auth/oidc/code': { ...open(), way: 'oidc' },
   'POST /api/auth/delete': personal({ confirm: 'always' }),
   'POST /api/auth/email': personal({ confirm: 'always' }),
   'POST /api/auth/two-factor/setup': personal({ confirm: 'always' }),

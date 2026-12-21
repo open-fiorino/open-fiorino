@@ -3,6 +3,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { CannotStart } from '../common/cannot-start.js';
 import { publicUrl } from '../common/public-url.js';
 import { Db, type Queryable } from '../db/db.service.js';
+import { providerLacks, providerSettings } from './provider-settings.js';
 import { problem } from '../i18n/texts.js';
 
 type Env = Record<string, string | undefined>;
@@ -18,9 +19,11 @@ export interface Way {
   lacks?: (env: Env) => string | undefined;
   /** The one address it works under; screens opened at another one say so. */
   address?: (env: Env) => string;
+  /** The name people see, where the administrator gives it. */
+  label?: (env: Env) => string;
 }
 
-export type WayName = 'password' | 'passkey';
+export type WayName = 'password' | 'passkey' | 'oidc';
 
 const WAYS: readonly Way[] = [
   { name: 'password', has: () => 'u.password_hash IS NOT NULL' },
@@ -40,6 +43,14 @@ const WAYS: readonly Way[] = [
     },
     address: publicUrl,
   },
+  {
+    name: 'oidc',
+    has: (env) =>
+      `EXISTS (SELECT 1 FROM provider_accounts p WHERE p.user_id = u.id AND p.issuer = '${providerSettings(env).issuer.replaceAll("'", "''")}')`,
+    moved: 'EXISTS (SELECT 1 FROM provider_accounts p WHERE p.user_id = u.id)',
+    lacks: providerLacks,
+    label: (env) => providerSettings(env).name,
+  },
 ];
 
 /** The ways switched on, as `SIGN_IN_METHODS` lists them; the password when it says nothing. */
@@ -57,9 +68,9 @@ export function chosenWays(env: Env = process.env, known = WAYS): Way[] {
   });
 }
 
-/** SQL: names of the ways person `u` has, also of those switched off or made for another address. */
+/** SQL: names of the ways person `u` has, also of those switched off or made for another address or provider. */
 export const waysOf = (env: Env = process.env, known = WAYS) =>
-  `array_remove(ARRAY[${known.map((w) => `CASE WHEN ${w.has(env)} THEN '${w.name}'${w.moved ? ` WHEN ${w.moved} THEN '${w.name} for another address'` : ''} END`).join(', ')}], NULL)`;
+  `array_remove(ARRAY[${known.map((w) => `CASE WHEN ${w.has(env)} THEN '${w.name}'${w.moved ? ` WHEN ${w.moved} THEN '${w.name} from before the change of the settings'` : ''} END`).join(', ')}], NULL)`;
 
 /** Has ways to sign in, but none that is on. An account that never had one waits for its first link. */
 export const isCutOff = (has: string[], on: string[]) => has.length > 0 && !has.some((w) => on.includes(w));
@@ -96,11 +107,12 @@ export class Ways {
     return this.chosen.some((w) => w.name === name);
   }
 
-  /** For screens before signing in: names, and the public address where one matters; never another setting. */
-  offered(): { name: string; address?: string }[] {
-    return this.chosen.map(({ name, address }) => ({
+  /** For screens before signing in: names, the public address where one matters, the name of the provider; never another setting. */
+  offered(): { name: string; address?: string; label?: string }[] {
+    return this.chosen.map(({ name, address, label }) => ({
       name,
       ...(address && { address: address(process.env) }),
+      ...(label && { label: label(process.env) }),
     }));
   }
 

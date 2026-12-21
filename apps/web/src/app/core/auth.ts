@@ -69,6 +69,13 @@ export class Auth {
     this.entered(await this.passkeys.use<User>('auth/passkeys/sign-in'));
   }
 
+  /** The code of two-step sign-in after a trip to the provider; gives the page the person was going to. */
+  async withCode(code: string): Promise<string> {
+    const { user, next } = await this.api.post<{ user: User; next: string }>('auth/oidc/code', { code });
+    this.entered(user);
+    return next;
+  }
+
   /** Somebody who could not sign in before; without a password their device makes a passkey. */
   async comeIn(door: Door, password?: string) {
     const { kind, ...rest } = door;

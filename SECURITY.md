@@ -13,7 +13,8 @@ Do not describe it in a public issue. Use a private security report in the repos
 - Settings list the open sessions with their last use; close one or all of them. A session ends after 30 days, or after 14 days without use.
 - `SIGN_IN_METHODS` lists the allowed ways of signing in; the server refuses the routes of the others. Before signing in it tells only their names, and `PUBLIC_URL` when passkeys are on.
 - A passkey is checked by `@simplewebauthn/server`: the address, the host, the check of the person, the signature and its count, which may not go back. Each question works once, for 5 minutes, in the browser that asked and for one purpose (`auth/steps.ts`). A refusal does not say whether the key is known.
-- Sensitive actions (password, e-mail, two-step sign-in, MCP tokens, removing the account, moving to another home, a new role for a child) need a confirmation with the password or a passkey. It lasts 5 minutes and only in the session that gave it. A change of password ends the other sessions and, unless the person unticks it, the MCP tokens.
+- `openid-client` talks to an OpenID Connect provider and checks its answer: state, nonce, PKCE, the issuer, the audience, the time and the signature. An account is connected only by a signed-in person after a confirmation, never by the e-mail. Tokens of the provider are not kept.
+- Sensitive actions (password, e-mail, two-step sign-in, MCP tokens, removing the account, moving to another home, a new role for a child) need a confirmation with the password, a passkey or a new sign-in at the provider. It lasts 5 minutes and only in the session that gave it. A change of password ends the other sessions and, unless the person unticks it, the MCP tokens.
 - A one-time link from the administrator of the server sets a password. It is random, works once and for an hour, only its hash is in the database, and tries are limited like those of invitations. With two-step sign-in on it needs a code too. It ends every session and MCP token of the person (`auth/access-links.ts`).
 - The log of the server has a line for each sign-in, failed one, block, change of password, e-mail, two-step sign-in, tokens, roles and access, with the id of the person and never their e-mail, password, code or token: `docker compose logs app | grep Access`.
 - The session is in an `HttpOnly`, `SameSite=Strict` cookie, `Secure` under HTTPS. The database holds only hashes of session and MCP tokens.
@@ -35,6 +36,8 @@ Only symbols of shares (also of the market fund picked for comparison), company 
 An exception, when the administrator turns the chat on (`CHAT_API_KEY`): Anthropic (api.anthropic.com) gets the questions of a person who agreed to it on the Ask Bilans screen, earlier messages of that conversation, and the results of the reading tools: amounts, dates, descriptions of transactions, names of accounts, envelopes and loans that person sees. Without the key nothing of this leaves. See [docs/chat.md](docs/chat.md).
 
 When someone connects a mailbox, Bilans signs in to the given IMAP server with their login and password and reads one folder, read-only. The mail server gets nothing beyond that. See [docs/mail-import.md](docs/mail-import.md).
+
+When the administrator turns a provider on (`oidc` in `SIGN_IN_METHODS`), the browser goes to its page and the server asks it who came back. The provider learns who signs in to this app and when, and gives an e-mail and a name; it gets nothing else. With `oidc` off nothing is asked. See [docs/sign-in.md](docs/sign-in.md#an-openid-connect-provider).
 
 ## What depends on you
 

@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, get } from '../../core/api';
 import { Passkeys } from '../../core/passkeys';
+import { Provider } from '../../core/provider';
 import { SignInWays } from '../../core/sign-in-ways';
 import { Submit } from '../../core/submit';
-import { Button, DayPipe, Field, Form, Skeleton, UiInput } from '../../ui';
+import { Button, DayPipe, Field, Form, Notice, Skeleton, UiInput } from '../../ui';
 import { PasskeyButton } from '../auth/passkey-button';
+import { ProviderButton } from '../auth/provider-button';
 
 interface Passkey {
   id: number;
@@ -15,10 +17,29 @@ interface Passkey {
   usedAt: string | null;
 }
 
-/** Every way this person can sign in: the password and passkeys. The last one stays, as the server says. */
+/** An account at the provider. */
+interface Account {
+  id: number;
+  shown: string;
+  createdAt: string;
+}
+
+/** Every way this person can sign in: the password, passkeys and the provider. The last one stays, as the server says. */
 @Component({
   selector: 'app-ways-card',
-  imports: [Button, DayPipe, Field, Form, FormsModule, PasskeyButton, Skeleton, TranslocoPipe, UiInput],
+  imports: [
+    Button,
+    DayPipe,
+    Field,
+    Form,
+    FormsModule,
+    Notice,
+    PasskeyButton,
+    ProviderButton,
+    Skeleton,
+    TranslocoPipe,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -41,7 +62,7 @@ interface Passkey {
                 <button uiButton="secondary" [small]="true" type="button" (click)="changePassword.emit()">
                   {{ (password() ? 'common.change' : 'settings.setPassword') | transloco }}
                 </button>
-                @if (password() && keys.value()?.length) {
+                @if (mine.value()!.methods.length > 1 && password()) {
                   <button
                     uiButton="danger"
                     [small]="true"
@@ -99,12 +120,45 @@ interface Passkey {
               }
             </li>
           }
+          @for (a of accounts.value() ?? []; track a.id) {
+            <li>
+              <span>
+                <strong>{{ provider.name() }}</strong>
+                <span class="meta"
+                  >{{ a.shown }},
+                  {{ 'settings.providerConnected' | transloco: { day: a.createdAt | day } }}</span
+                >
+              </span>
+              <span class="do">
+                <button
+                  uiButton="danger"
+                  [small]="true"
+                  type="button"
+                  [attr.aria-label]="'settings.disconnectProvider' | transloco: { name: a.shown }"
+                  (click)="remove('auth/oidc/' + a.id)"
+                >
+                  {{ 'settings.disconnect' | transloco }}
+                </button>
+              </span>
+            </li>
+          }
         </ul>
+        @if (provider.problem(problem()); as said) {
+          <ui-notice [kind]="problem() === 'cancelled' ? 'info' : 'error'">{{ said }}</ui-notice>
+        }
         @if (renaming() === null) {
           <form [uiForm]="form"></form>
         }
         @if (passkeys.on()) {
           <app-passkey-button main [label]="'settings.addPasskey' | transloco" [work]="add" />
+        }
+        @if (provider.name() && !accounts.value()?.length) {
+          <app-provider-button
+            why="connect"
+            next="/settings/account?open=ways"
+            [main]="!passkeys.on()"
+            [label]="'settings.connectProvider' | transloco: { name: provider.name() }"
+          />
         }
       }
     </div>
@@ -152,6 +206,9 @@ export class WaysCard {
   private readonly api = inject(Api);
   protected readonly ways = inject(SignInWays);
   protected readonly passkeys = inject(Passkeys);
+  protected readonly provider = inject(Provider);
+  /** How a trip to the provider ended, when not with a connection. */
+  readonly problem = input('');
   /** The password has a window of its own. */
   readonly changePassword = output();
   protected readonly form = new Submit();
@@ -161,6 +218,9 @@ export class WaysCard {
     () => this.mine.hasValue() && this.mine.value()!.methods.includes('password'),
   );
   protected readonly keys = get<Passkey[]>(() => (this.passkeys.on() ? { url: 'auth/passkeys' } : undefined));
+  protected readonly accounts = get<Account[]>(() =>
+    this.provider.name() ? { url: 'auth/oidc' } : undefined,
+  );
   protected readonly renaming = signal<number | null>(null);
   protected readonly name = signal('');
 
@@ -191,6 +251,7 @@ export class WaysCard {
 
   private refresh() {
     this.keys.reload();
+    this.accounts.reload();
     this.mine.reload();
   }
 }

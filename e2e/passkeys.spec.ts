@@ -296,7 +296,7 @@ test('the start stops over an address without passkeys, and over people a change
     expect(moved.code).toBe(1);
     expect(moved.said).toMatch(
       new RegExp(
-        `nobody could sign in to 1 of the accounts: ${id}\\. They have only: passkey for another address`,
+        `nobody could sign in to 1 of the accounts: ${id}\\. They have only: passkey from before the change of the settings`,
       ),
     );
     // The password off: only who has nothing else is named, and not the one waiting for the first link.

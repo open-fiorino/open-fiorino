@@ -66,7 +66,7 @@ export class ExportService {
   }
 }
 
-/** Where a rule or a payment came from, from whom it was hidden, and what a passkey is: for the server alone. */
+/** Where a rule or a payment came from, from whom it was hidden, and what a passkey or an account of a provider is: for the server alone. */
 const INNER = new Set([
   'user_id',
   'household_id',
@@ -78,6 +78,7 @@ const INNER = new Set([
   'public_key',
   'sign_count',
   'transports',
+  'sub',
 ]);
 
 function hideSecrets(row: Record<string, unknown>) {

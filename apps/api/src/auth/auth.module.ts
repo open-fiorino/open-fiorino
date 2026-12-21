@@ -8,17 +8,20 @@ import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { Passkeys } from './passkeys.js';
 import { PasskeysController } from './passkeys.controller.js';
+import { Provider } from './provider.js';
+import { ProviderController } from './provider.controller.js';
 import { Steps } from './steps.js';
 import { Ways } from './ways.js';
 
 @Module({
-  controllers: [AuthController, PasskeysController],
+  controllers: [AuthController, PasskeysController, ProviderController],
   providers: [
     AccessLinks,
     Administration,
     AppInvites,
     AuthService,
     Passkeys,
+    Provider,
     Steps,
     Ways,
     { provide: APP_GUARD, useClass: AuthGuard },

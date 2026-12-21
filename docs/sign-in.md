@@ -8,6 +8,7 @@
 |---|---|---|
 | `password` | e-mail and password, with two-step sign-in for those who want it | nothing; on by default |
 | `passkey` | a fingerprint, a face or a PIN of a phone, a computer or a hardware key | `PUBLIC_URL` with HTTPS and a domain, or `localhost` |
+| `oidc` | an account at an OpenID Connect provider, such as Authentik, Keycloak or Pocket ID at home | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_NAME` |
 
 To switch one off safely:
 
@@ -19,7 +20,7 @@ An account that never had a way, waiting for its first link, stops nothing. A pe
 
 ## Confirm it is you
 
-- Changing the password or the e-mail, two-step sign-in on and off, a new MCP token, removing the account, moving to another home and a new role for a child ask for a confirmation in one window: the password or a passkey.
+- Changing the password or the e-mail, two-step sign-in on and off, a new MCP token, removing the account, moving to another home and a new role for a child ask for a confirmation in one window: the password, a passkey or the provider.
 - It lasts 5 minutes and belongs to one session, so another device needs its own. Signing in counts as one. An MCP token can neither give nor use it.
 - Five wrong passwords in a row block it for a minute; refused passkeys count to the limit of the address.
 - An account without a password asks the administrator of the server for a one-time link.
@@ -32,6 +33,36 @@ An account that never had a way, waiting for its first link, stops nothing. A pe
 - A passkey belongs to the host in `PUBLIC_URL`. At another address of the same server, such as its IP, the screen gives the right one instead of the button. After a change of the host old passkeys do not work, and the app does not start when somebody has nothing else: let people add a password first.
 - A lost device: sign in another way and remove its passkey. Without another way ask the administrator of the server for a one-time link.
 - The server keeps the public part of a key, its count of signatures and its name. The private part never leaves the device.
+
+## An OpenID Connect provider
+
+One provider at a time, any that keeps to the standard: the code flow with PKCE and an `id_token` signed with a key from its `jwks_uri`.
+
+1. In the provider make a client of the confidential kind, with a secret, and give it one return address: `PUBLIC_URL` followed by `/api/auth/oidc/return`, such as `https://bilans.example.com/api/auth/oidc/return`.
+2. Put its four values into `.env`:
+
+   ```bash
+   SIGN_IN_METHODS=password,oidc
+   OIDC_ISSUER=https://auth.example.com/application/o/bilans/
+   OIDC_CLIENT_ID=…
+   OIDC_CLIENT_SECRET=…
+   OIDC_NAME=Authentik
+   ```
+
+3. `docker compose up -d`. A missing value stops the start and is named.
+4. Each person signs in as before and connects their account in Your account, "Sposoby logowania". Only then does the button on the sign-in screen let them in.
+
+For example, in Authentik: Applications, New Application, the provider type OAuth2/OIDC, the return address above in Redirect URIs, and a Signing Key, as without one it signs with the secret and Bilans refuses that. The issuer is `https://<address>/application/o/<slug>/`, with the slash at the end. In Keycloak it is `https://<address>/realms/<realm>`.
+
+- The issuer has to be the one in the provider's own `/.well-known/openid-configuration`, to the letter. It needs HTTPS; plain HTTP works only for the loopback address.
+- A provider at home with a certificate of its own: mount the certificate of its authority into the container and set `NODE_EXTRA_CA_CERTS` to its path.
+- An account is known by the issuer and the number of the person there (`sub`). The e-mail is only shown: the same e-mail in both places connects nothing. An account of the provider belongs to one person here.
+- Two-step sign-in, when on, still asks for a code after the return, as Bilans cannot tell how the provider checked the person.
+- To confirm that it is you Bilans asks the provider for a new sign-in (`prompt=login`, `max_age=0`). When the provider says when the person signed in (`auth_time`), an old one is refused. One that does not say it gives a weaker proof: a session still open there may be enough.
+- The provider is asked only when somebody uses it. When it does not answer, the other ways work.
+- Changing `OIDC_ISSUER` makes connected accounts useless; `bilans accounts` and the start count only those of the present one.
+
+Outside providers work with the same settings. For Google: a client on the [Clients page](https://console.developers.google.com/auth/clients) of the console, the return address exactly as above, and the issuer `https://accounts.google.com` ([its documentation](https://developers.google.com/identity/openid-connect/openid-connect)). That documentation lists no `login` among the values of `prompt`, and we have not tried it with a real account, so keep another way for confirming.
 
 ## Two-step sign-in
 

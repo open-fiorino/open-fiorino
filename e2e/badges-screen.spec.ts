@@ -55,7 +55,7 @@ test('a file brings badges: a message on the dashboard, then the screen with det
   const dialog = page.getByRole('dialog', { name: 'Pierwsza inwestycja' });
   await expect(dialog).toContainText('zdobyta 2 sty 2020');
   await expect(dialog).toContainText('Daje 25 punktów.');
-  await expect(dialog).toContainText('Możesz ją pokazać w profilu publicznym.');
+  await expect(dialog).toContainText('Możesz ją pokazać w zaproszeniu do domu.');
   await dialog.getByRole('button', { name: 'Narysuj jeszcze raz' }).click();
   await page.keyboard.press('Escape');
   await expect(first).toBeFocused();

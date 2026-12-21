@@ -145,7 +145,7 @@ test('with less transparency asked for in the system the glass is solid', async 
   expect(await page.locator('app-phone-menu .bar').evaluate(look)).toEqual(['rgb(255, 255, 255)', 'none']);
 });
 
-test('the path has room above the title, and the public profile is an entry of the menu @phone', async ({
+test('the path has room above the title, and the invitation settings are an entry of the menu @phone', async ({
   page,
 }) => {
   await signUp(page);

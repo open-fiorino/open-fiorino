@@ -31,9 +31,9 @@ test('an agent gets its key also with the chat off, and old addresses lead there
   await page.request.patch('/api/layout/features', { data: { chat: false } });
   await page.goto('/settings#agent');
   await expect(page).toHaveURL(/\/ask\?view=mcp$/);
-  await page.getByLabel('Nazwa tokenu').fill('Program');
+  await page.getByLabel('Nazwa klucza').fill('Program');
   await page.locator('app-agent-access').getByLabel('Hasło').fill('correct-horse');
-  await page.getByRole('button', { name: 'Utwórz token' }).click();
+  await page.getByRole('button', { name: 'Utwórz klucz' }).click();
   await expect(page.locator('app-agent-access pre')).toContainText('Bearer bilans_');
   const row = page.locator('app-agent-access tbody tr').filter({ hasText: 'Program' });
   await row.getByRole('button', { name: 'Unieważnij' }).click();

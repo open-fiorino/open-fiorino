@@ -98,7 +98,7 @@ test('screens, instruments, envelopes and loans open on their own screens', asyn
 
   box = await openSearch(page);
   await box.fill('AAA');
-  await page.getByRole('group', { name: 'Walory' }).getByRole('option').first().click();
+  await page.getByRole('group', { name: 'Spółki i fundusze' }).getByRole('option').first().click();
   await expect(page).toHaveURL(/\/investments\/assets\/\d+$/);
 
   box = await openSearch(page);
@@ -134,4 +134,16 @@ test('the last result asks the chat, only while it is on', async ({ page }) => {
   await expect(page.getByText('Nic nie pasuje do „zzzz”.')).toBeVisible();
   await box.press('Escape');
   await expect(box).toBeHidden();
+});
+
+test('a screen with a new name is found by the old one too @phone', async ({ page }) => {
+  await signUp(page);
+  for (const words of ['feedback', 'pomysły']) {
+    await page.goto('/dashboard');
+    const box = await openSearch(page);
+    await box.fill(words);
+    await page.getByRole('option', { name: /^Pomysły i błędy/ }).click();
+    await expect(page).toHaveURL(/\/feedback$/);
+    await expect(page.getByRole('heading', { name: 'Pomysły i błędy', level: 1 })).toBeVisible();
+  }
 });

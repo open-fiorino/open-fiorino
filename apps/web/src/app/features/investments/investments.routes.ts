@@ -27,7 +27,7 @@ export const routes: Routes = [
       },
       {
         path: 'assets/:id',
-        title: tr('investments.asset'),
+        title: tr('investments.assetScreen'),
         loadComponent: () => import('./asset.page').then((m) => m.AssetPage),
       },
       {

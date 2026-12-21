@@ -38,6 +38,10 @@ describe('screens', () => {
   it('lists every screen before anything is typed', () => {
     expect(screens('', ITEMS)).toHaveLength(3);
   });
+  it('finds a screen by its other words too', () => {
+    const items: NavItem[] = [{ path: '/ideas', label: 'Pomysły', also: 'feedback', icon: 'feedback' }];
+    for (const q of ['pomysly', 'Feedback']) expect(screens(q, items)).toHaveLength(1);
+  });
   it('matches without Polish marks', () => {
     expect(screens('oszczedz', ITEMS).map((i) => i.path)).toEqual(['/savings']);
   });

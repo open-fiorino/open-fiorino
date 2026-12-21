@@ -104,7 +104,7 @@ test('add a trade by hand, a repeated one needs a confirmation @phone', async ({
   await page.goto('/investments');
   const add = async () => {
     await page.getByLabel('Data').fill('2023-03-01');
-    await page.getByLabel('Symbol waloru').fill('BBB.PL');
+    await page.getByLabel('Symbol spółki lub funduszu').fill('BBB.PL');
     await page.getByLabel('Liczba sztuk').fill('3');
     await page.getByLabel('Cena jednej sztuki').fill('50');
     await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
@@ -181,7 +181,7 @@ test('a trade saved while an older answer is on its way shows up', async ({ page
   await page.goto('/investments');
   await page.getByRole('button', { name: 'Dodaj transakcję ręcznie' }).click();
   await page.getByLabel('Data').fill('2023-03-01');
-  await page.getByLabel('Symbol waloru').fill('CCC.PL');
+  await page.getByLabel('Symbol spółki lub funduszu').fill('CCC.PL');
   await page.getByLabel('Liczba sztuk').fill('3');
   await page.getByLabel('Cena jednej sztuki').fill('50');
   await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
@@ -368,7 +368,7 @@ test('assets as a sorted list and as a map', async ({ page }) => {
   await page.goto('/investments/assets');
   const rows = page.locator('app-holdings-table tbody tr');
   await expect(rows.first()).toContainText('ETFW');
-  await page.getByRole('columnheader', { name: 'Walor' }).getByRole('button').click();
+  await page.getByRole('columnheader', { name: 'Nazwa' }).getByRole('button').click();
   await expect(rows.first()).toContainText('AAA');
   await page.getByRole('button', { name: 'Fundusze' }).click();
   await expect(rows).toHaveCount(1);

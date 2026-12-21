@@ -21,7 +21,7 @@ test('a refresh keeps the transaction filters and the search words @phone', asyn
   await page.goto('/transactions');
   await expect(page.getByRole('row', { name: /Wynagrodzenie/ })).toHaveCount(2);
 
-  await page.getByRole('button', { name: /Zaawansowane filtry/ }).click();
+  await page.getByRole('button', { name: /^Filtry/ }).click();
   await page.getByLabel('Od', { exact: true }).fill('2026-12-01');
   await page.getByLabel('Rodzaj').selectOption({ label: 'Wydatki' });
   await page.getByLabel('Szukaj transakcji').fill('biedronka');
@@ -89,7 +89,7 @@ test('back to filters opens the filter panel again', async ({ page }) => {
   await expect(page.getByLabel('Rodzaj')).toHaveValue('expense');
   await page.getByRole('button', { name: 'Wyczyść filtry' }).first().click();
   await expect(page).not.toHaveURL(/kind=/);
-  await page.getByRole('button', { name: /Zaawansowane filtry/ }).click();
+  await page.getByRole('button', { name: /^Filtry/ }).click();
   await expect(page.getByLabel('Rodzaj')).toBeHidden();
 
   await page.goBack();

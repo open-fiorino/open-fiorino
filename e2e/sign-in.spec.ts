@@ -174,7 +174,7 @@ test('settings show the last use of a device and disconnect agents with a new pa
   const [kept, gone] = [await apiToken(page.request), await apiToken(page.request)];
   await page.goto('/settings/account?open=password');
   const card = page.locator('app-password-card');
-  const agents = card.getByLabel('Odłącz też agenty AI (2 tokeny)');
+  const agents = card.getByLabel('Odłącz też agenty AI (2 klucze)');
   await expect(agents).toBeChecked();
   await noSidewaysScroll(page);
   const change = async (current: string, next: string) => {
@@ -206,7 +206,7 @@ test('signing out everywhere disconnects agents unless told not to', async ({ pa
   const token = await apiToken(page.request);
   await page.goto('/settings/account?open=devices');
   const card = page.locator('app-sessions-card');
-  await card.getByLabel('Odłącz też agenty AI (1 token)').uncheck();
+  await card.getByLabel('Odłącz też agenty AI (1 klucz)').uncheck();
   await card.getByRole('button', { name: 'Wyloguj wszędzie' }).click();
   await expect(page).toHaveURL(/sign-in/);
   await (await mcp(baseURL!, token)).client.close();
@@ -233,8 +233,8 @@ test('a token and two-step sign-in need the password @phone', async ({ page }) =
 
   // By keyboard alone.
   await page.goto('/ask?view=mcp');
-  await expect(page.getByLabel('Nazwa tokenu')).toBeVisible();
-  await page.getByLabel('Nazwa tokenu').focus();
+  await expect(page.getByLabel('Nazwa klucza')).toBeVisible();
+  await page.getByLabel('Nazwa klucza').focus();
   await page.keyboard.type('Laptop');
   await page.keyboard.press('Tab');
   await page.keyboard.type(PASSWORD);

@@ -64,7 +64,7 @@ test('shares add up to 100% and a fund without a region shows as unknown', async
 
   await page.getByRole('button', { name: 'Klasy i regiony' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Walor').selectOption({ label: 'ETFW.WA (test)' });
+  await dialog.getByLabel('Spółka lub fundusz').selectOption({ label: 'ETFW.WA (test)' });
   await dialog.getByLabel('Region').selectOption({ label: 'Cały świat' });
   await dialog.getByRole('button', { name: 'Zapisz' }).click();
   await expect(dialog).toBeHidden();

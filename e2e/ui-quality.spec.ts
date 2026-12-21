@@ -178,7 +178,7 @@ test('the profile and feedback stay in view on a low screen, a dialog keeps its 
   await page.goto('/envelopes');
   const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
   for (const part of [
-    side.getByRole('link', { name: 'Feedback' }),
+    side.getByRole('link', { name: 'Pomysły i błędy' }),
     side.getByRole('button', { name: 'Wyloguj się' }),
   ])
     await expect(part).toBeInViewport({ ratio: 1 });

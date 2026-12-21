@@ -70,10 +70,10 @@ test('a heading sorts its table and turns it round, the address remembers the as
   await expect(names).toHaveCount(3);
   const heading = (name: string) => page.getByRole('columnheader', { name, exact: true });
   await expect(heading('Wartość')).toHaveAttribute('aria-sort', 'descending');
-  await heading('Walor').getByRole('button').click();
-  await expect(heading('Walor')).toHaveAttribute('aria-sort', 'ascending');
+  await heading('Nazwa').getByRole('button').click();
+  await expect(heading('Nazwa')).toHaveAttribute('aria-sort', 'ascending');
   await expect(names).toHaveText([/AAA/, /BBB/, /CCC/]);
-  await heading('Walor').getByRole('button').click();
+  await heading('Nazwa').getByRole('button').click();
   await expect(names).toHaveText([/CCC/, /BBB/, /AAA/]);
   await expect(page).toHaveURL(/order=-name/);
   await page.reload();

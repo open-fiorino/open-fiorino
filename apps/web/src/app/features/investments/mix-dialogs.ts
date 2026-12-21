@@ -115,7 +115,7 @@ export class PlanDialog {
         {{ 'investments.classAndRegionText' | transloco }}
       </p>
       <form [uiForm]="form" (submitted)="save()">
-        <ui-field [label]="'investments.asset' | transloco">
+        <ui-field [label]="'investments.assetScreen' | transloco">
           <select uiInput name="instrument" [ngModel]="id()" (ngModelChange)="id.set($event)">
             @for (i of instruments(); track i.instrumentId) {
               <option [ngValue]="i.instrumentId">{{ i.name }}</option>

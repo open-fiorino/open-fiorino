@@ -133,7 +133,7 @@ test('a new screen takes the focus to its title; a choice on the same screen lea
 
   await nav.getByRole('link', { name: 'Transakcje' }).click();
   await expect(title('Transakcje')).toBeFocused();
-  await page.getByRole('button', { name: 'Zaawansowane filtry' }).click();
+  await page.getByRole('button', { name: /^Filtry/ }).click();
   const kind = page.getByLabel('Rodzaj');
   await kind.focus();
   await kind.selectOption({ label: 'Wydatki' });

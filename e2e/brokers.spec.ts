@@ -47,7 +47,7 @@ test('an IKZE at ING Makler kept by hand and by an agent gets a chart and its gr
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Konto').selectOption({ label: 'Emerytura · ING Makler (PLN)' });
   await dialog.getByLabel('Data').fill('2024-03-01');
-  await dialog.getByLabel('Symbol waloru').fill('CDR.PL');
+  await dialog.getByLabel('Symbol spółki lub funduszu').fill('CDR.PL');
   await dialog.getByLabel('Liczba sztuk').fill('1');
   await dialog.getByLabel('Cena jednej sztuki').fill('110');
   await dialog.getByRole('button', { name: 'Dodaj' }).click();

@@ -20,9 +20,18 @@ const POLISH_DATA =
 const TYPED =
   /\s(data-label|label|heading|lead|hint|placeholder|aria-label|(value|part|rest|compare|previous|reference)Name)="[A-Za-z]/;
 
+/** Words replaced by plain ones; `shell.also…` holds what the search still understands. */
+const REPLACED = /walor(?!yz)|feedback|zaawansowane filtry|pobierz json|odchyleni|\btoken/i;
+/** The one place that says how other programs call an access key. */
+const EXPLAINS = /^settings\.withToken$|^shell\.also/;
+
 const problems = [];
 for (const { dir, texts } of APPS) {
-  const known = Object.keys(JSON.parse(readFileSync(texts, 'utf8')));
+  const all = JSON.parse(readFileSync(texts, 'utf8'));
+  const known = Object.keys(all);
+  for (const [key, text] of Object.entries(all))
+    if (REPLACED.test(text) && !EXPLAINS.test(key))
+      problems.push(`${texts}: ${key} uses a word replaced by a plainer one`);
   const files = readdirSync(dir, { recursive: true })
     .map((f) => join(dir, String(f)))
     .filter((f) => /\.(ts|html)$/.test(f) && !/\.spec\.ts$/.test(f));

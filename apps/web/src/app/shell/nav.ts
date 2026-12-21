@@ -6,6 +6,8 @@ export interface NavItem {
   path: string;
   label: string;
   icon: IconName;
+  /** Other words the search finds it by, such as its name from before. */
+  also?: string;
   /** The pillar or add-on the screen belongs to; without one it is always in the menu. */
   feature?: FeatureId;
   /** A saving method the screen belongs to: in the menu only while the household uses it. */
@@ -151,7 +153,12 @@ export const ACCOUNT: NavItem = {
   label: tr('settings.yourAccount'),
   icon: 'person',
 };
-export const FEEDBACK: NavItem = { path: '/feedback', label: tr('common.feedback'), icon: 'feedback' };
+export const FEEDBACK: NavItem = {
+  path: '/feedback',
+  label: tr('common.feedback'),
+  icon: 'feedback',
+  also: tr('shell.alsoFeedback'),
+};
 
 /** Screens set up rarely: outside the menu, opened from the settings of a screen, and found by the search. */
 export const ASIDE: NavItem[] = [

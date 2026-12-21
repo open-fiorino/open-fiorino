@@ -34,10 +34,10 @@ async function connect(
   scope: 'Tylko odczyt' | 'Odczyt i zapis' = 'Odczyt i zapis',
 ) {
   await page.goto('/ask?view=mcp');
-  await page.getByLabel('Nazwa tokenu').fill('Test');
-  await page.getByRole('group', { name: 'Zakres tokenu' }).getByRole('button', { name: scope }).click();
+  await page.getByLabel('Nazwa klucza').fill('Test');
+  await page.getByRole('group', { name: 'Co może klucz' }).getByRole('button', { name: scope }).click();
   await page.getByLabel('Hasło').fill('correct-horse');
-  await page.getByRole('button', { name: 'Utwórz token' }).click();
+  await page.getByRole('button', { name: 'Utwórz klucz' }).click();
   const token = /Bearer (bilans_[\w-]+)/.exec(await page.locator('pre').innerText())![1];
   return mcp(baseURL, token);
 }

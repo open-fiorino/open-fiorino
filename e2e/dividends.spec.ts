@@ -63,7 +63,7 @@ test('a missing dividend is added from the card, and the same one in a file late
   await card.getByRole('button', { name: /^Dodaj dywidendę: / }).click();
   const dialog = page.getByRole('dialog', { name: 'Dodaj transakcję' });
   await expect(dialog.getByText('Sprawdź dzień i kwotę', { exact: false })).toBeVisible();
-  await expect(dialog.getByLabel('Symbol waloru')).toHaveValue('PZU.PL');
+  await expect(dialog.getByLabel('Symbol spółki lub funduszu')).toHaveValue('PZU.PL');
   await expect(dialog.getByLabel('Data')).toHaveValue(june);
   await expect(dialog.getByLabel(/^Kwota/)).toHaveValue('50');
   await dialog.getByLabel('Data').fill(addDays(june, 20));

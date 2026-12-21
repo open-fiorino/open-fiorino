@@ -39,7 +39,7 @@ export interface HitGroup {
 /** The server is asked from this many characters on; screens are matched from the first one. */
 export const MIN_QUERY = 2;
 
-/** Screens of the menu whose name holds every word typed; all of them before anything is typed. */
+/** Screens of the menu whose names hold every word typed; all of them before anything is typed. */
 export function screens(q: string, items: NavItem[]): NavItem[] {
   const words = plain(q).split(/\s+/).filter(Boolean);
   const all = items.flatMap((i) => [
@@ -48,7 +48,7 @@ export function screens(q: string, items: NavItem[]): NavItem[] {
       .slice(1)
       .map((t) => ({ ...i, ...t, label: `${i.label}: ${t.label}`, views: undefined })),
   ]);
-  return all.filter((i) => words.every((w) => plain(i.label).includes(w)));
+  return all.filter((i) => words.every((w) => plain(`${i.label} ${i.also ?? ''}`).includes(w)));
 }
 
 /**

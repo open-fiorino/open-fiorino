@@ -16,7 +16,7 @@ test('write an idea, see a similar one, vote and find it in the list @phone', as
 
   await signUp(page);
   await page.goto('/feedback');
-  await expect(page.getByRole('heading', { name: 'Feedback' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pomysły i błędy' })).toBeVisible();
   await page.getByLabel('Twój pomysł w jednym zdaniu').fill(`Chcę ${word} w PDF`);
   const similar = page.getByRole('group', { name: 'Podobne zgłoszenia' });
   const vote = similar.getByRole('button', { name: new RegExp(`Zagłosuj: Import wyciągów ${word}`) });
@@ -27,7 +27,7 @@ test('write an idea, see a similar one, vote and find it in the list @phone', as
   await page.getByLabel('Opisz dokładniej').fill('Bank daje tylko plik PDF.');
   await page.getByRole('button', { name: 'Opublikuj' }).click();
   await expect(page.getByText('Dziękujemy! Zgłoszenie jest na liście publicznej.')).toBeVisible();
-  const tabs = page.getByRole('group', { name: 'Który feedback' });
+  const tabs = page.getByRole('group', { name: 'Które zgłoszenia' });
   await expect(tabs.getByRole('button', { name: /^Moje/, pressed: true })).toBeVisible();
   const mine = page.getByRole('listitem').filter({ hasText: `Chcę ${word} w PDF` });
   await expect(mine).toContainText('Twoje');

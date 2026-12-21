@@ -122,7 +122,7 @@ export function headerFlaws(): string[] {
   if (Math.abs(band.left - main.left) > 1 || Math.abs(band.right - main.right) > 1)
     out.push('the header does not reach the edges');
   if (strip && strip.top < titles[0]!.getBoundingClientRect().bottom) out.push('views beside the title');
-  if (innerWidth >= 1280 && band.height > (strip ? 138 : 68)) out.push(`the header is ${band.height}px high`);
+  if (innerWidth > 960 && band.height !== 120) out.push(`the header is ${band.height}px high`);
   return out;
 }
 

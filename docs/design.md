@@ -45,9 +45,13 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 Every signed-in screen starts with one `app-header` (`shell/header.ts`), and nothing else has the title.
 
 - The band holds the levels above the screen, the title and one main action. No amounts there: they belong to the first card, with their label.
+- On a computer the band has 120 px on every screen (`--band`) and one gradient over the whole window, also over the left menu, with the logo and the name of the home. It stays while the page scrolls, and so does the menu under it, which starts at the same place everywhere. What sticks or gets the focus stops below the band.
+- The upper row ends with the person on glass (`shell/person-menu.ts`): the e-mail, the account and signing out are behind the name. The lower row has the views on the left and the buttons of the screen on the right; when they do not fit, the views scroll sideways. A title of two lines over views is set in smaller letters.
+- A phone has no person on the band, and only the views stay there while the page scrolls.
+- What the shell says about a screen, such as an add-on that is off, stands right under the band.
 - The levels come from the menu by themselves (`shell/path.ts`). The title is not repeated in them.
 - `appMain` is the one main action, on a phone only its icon. Every other action is `appMore`: a single one is an icon, more of them share one menu.
-- `[views]` are two to four pictures of the same thing, each with an address of its own. They always stand below the title and stay at the top while the page scrolls.
+- `[views]` are two to four pictures of the same thing, each with an address of its own. They always stand below the title.
 - Views never unfold in the menu. A screen that needs a fifth is two screens.
 - Pickers of a month, year, account or currency go inside `<app-header>` and stand in a row under the band.
 - A title takes at most two lines.

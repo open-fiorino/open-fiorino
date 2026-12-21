@@ -75,7 +75,7 @@
   color: var(--text-2);
 }
 .talk {
-  min-height: calc(100dvh - 220px);
+  min-height: calc(100dvh - var(--band) - 100px);
 }
 .empty {
   display: flex;

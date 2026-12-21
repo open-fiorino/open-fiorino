@@ -13,12 +13,14 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, type Params, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { Glass, Icon } from '../ui';
 import { HeaderAction } from './header-action';
+import { ShellNotices } from './notices';
 import { Phone } from './phone';
 import { keptFrom, levelsAbove } from './path';
 
@@ -31,12 +33,12 @@ export interface View {
 
 /**
  * The header of every screen: a neon band with the levels above, the title and one main action, and below them the
- * views. Other content (pickers of a month, an account or a currency) stands in a row under the band. While the
- * page scrolls, only the views stay.
+ * views. Other content (pickers of a month, an account or a currency) stands in a row under the band. On a computer the
+ * band has one height, runs over the menu too and stays while the page scrolls; on a phone only the views stay.
  */
 @Component({
   selector: 'app-header',
-  imports: [Glass, Icon, RouterLink, TranslocoPipe],
+  imports: [Glass, Icon, NgTemplateOutlet, RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header #band [class.views]="shown().length">
@@ -64,31 +66,33 @@ export interface View {
           }
           <h1 [title]="heading()">{{ heading() }}</h1>
         </div>
-        @if (more().length > 1) {
-          <button
-            #menuButton
-            type="button"
-            class="round"
-            uiGlass="dark"
-            aria-haspopup="true"
-            [attr.aria-expanded]="open()"
-            [attr.aria-label]="'shell.moreActions' | transloco"
-            [title]="'shell.moreActions' | transloco"
-            (click)="toggle()"
+        <div class="acts">
+          @if (more().length > 1) {
+            <button
+              #menuButton
+              type="button"
+              class="round"
+              uiGlass="dark"
+              aria-haspopup="true"
+              [attr.aria-expanded]="open()"
+              [attr.aria-label]="'shell.moreActions' | transloco"
+              [title]="'shell.moreActions' | transloco"
+              (click)="toggle()"
+            >
+              <ui-icon name="more" />
+            </button>
+          }
+          <div
+            #menu
+            class="more"
+            [attr.popover]="more().length > 1 ? 'auto' : null"
+            (toggle)="open.set(menu.matches(':popover-open'))"
+            (click)="close()"
           >
-            <ui-icon name="more" />
-          </button>
-        }
-        <div
-          #menu
-          class="more"
-          [attr.popover]="more().length > 1 ? 'auto' : null"
-          (toggle)="open.set(menu.matches(':popover-open'))"
-          (click)="close()"
-        >
-          <ng-content select="[appMore]" />
+            <ng-content select="[appMore]" />
+          </div>
+          <ng-content select="[appMain]" />
         </div>
-        <ng-content select="[appMain]" />
       </div>
       @if (shown().length) {
         <nav
@@ -112,6 +116,7 @@ export interface View {
         </nav>
       }
     </header>
+    <ng-container [ngTemplateOutlet]="notices.template()" />
     <div class="under">
       @if (asOf()) {
         <p class="meta">{{ asOf() }}</p>
@@ -131,6 +136,7 @@ export class Header {
   readonly views = input<View[]>([]);
 
   protected readonly phone = inject(Phone);
+  protected readonly notices = inject(ShellNotices);
   private readonly router = inject(Router);
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -170,6 +176,7 @@ export class Header {
     // On a phone the open view may lie beyond the edge.
     afterRenderEffect(() => {
       this.shown();
+      this.heading();
       const list = this.list()?.nativeElement;
       const on = list?.querySelector<HTMLElement>('.on');
       if (on) this.reveal(on);
@@ -177,11 +184,15 @@ export class Header {
     });
   }
 
-  /** The band sticks with its views only: the part above them goes past the edge. */
+  /** On a phone the band sticks with its views only: the part above them goes past the edge. */
   private measure() {
     const band = this.band().nativeElement;
     const strip = this.list()?.nativeElement.parentElement;
-    band.style.top = strip ? `${8 - strip.offsetTop}px` : '';
+    band.style.top = strip && this.phone.on() ? `${8 - strip.offsetTop}px` : '';
+    // Two lines of a title fit over the views in smaller letters.
+    const title = band.querySelector('h1')!;
+    band.classList.remove('long');
+    band.classList.toggle('long', title.offsetHeight > 1.5 * parseFloat(getComputedStyle(title).lineHeight));
     this.fade();
   }
 

@@ -11,7 +11,7 @@
 }
 aside {
   position: sticky;
-  top: 24px;
+  top: calc(var(--band) + 24px);
 }
 .items {
   margin: 0;

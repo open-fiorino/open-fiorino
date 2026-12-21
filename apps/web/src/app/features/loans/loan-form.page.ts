@@ -491,7 +491,7 @@ import { Header } from '../../shell/header';
     }
     .preview {
       position: sticky;
-      top: var(--gap);
+      top: calc(var(--band) + var(--gap));
     }
     .more {
       align-self: flex-start;

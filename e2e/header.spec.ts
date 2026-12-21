@@ -89,11 +89,15 @@ test('the views stay at the top while the page scrolls, and nothing in focus hid
   await page.goto(`/loans/${id}?view=schedule`);
   await expect(page.getByRole('heading', { name: 'Harmonogram rok po roku' })).toBeVisible();
   await page.evaluate(() => scrollTo(0, 500));
-  await expect(page.getByRole('heading', { level: 1 })).not.toBeInViewport();
+  // On a phone the title goes; on a computer the whole band stays.
+  const phone = page.viewportSize()!.width < 961;
+  const title = page.getByRole('heading', { level: 1 });
+  if (phone) await expect(title).not.toBeInViewport();
+  else await expect(title).toBeInViewport({ ratio: 1 });
   await expect(viewLink(page, 'Harmonogram')).toBeInViewport({ ratio: 1 });
   const strip = (await views(page).boundingBox())!;
   expect(strip.y).toBeGreaterThanOrEqual(0);
-  expect(strip.y).toBeLessThan(14);
+  expect(strip.y).toBeLessThan(phone ? 14 : 120);
 
   const button = page.locator('main ui-card button').first();
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));

@@ -263,11 +263,11 @@ test('the bell in the menu says what waits, leads to it and is read after that',
   await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
 });
 
-test('the name at the bottom of the menu opens the settings of the account', async ({ page }) => {
+test('the name in the corner opens the settings of the account', async ({ page }) => {
   await signUp(page);
   await page.goto('/dashboard');
-  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  await nav.getByRole('link', { name: /Ustawienia konta/ }).click();
+  await page.getByRole('button', { name: /konto i wylogowanie$/ }).click();
+  await page.getByRole('link', { name: 'Twoje konto' }).click();
   await expect(page).toHaveURL(/\/settings\/account$/);
   await expect(page.getByRole('heading', { name: 'Twoje konto', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Hasło' })).toBeVisible();

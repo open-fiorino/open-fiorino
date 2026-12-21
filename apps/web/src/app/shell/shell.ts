@@ -3,9 +3,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   signal,
+  type TemplateRef,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -24,10 +26,12 @@ import { focusOn } from '../core/focus';
 import { feature, Features, type FeatureId } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Settled } from '../core/settled';
-import { Announcer, Avatar, Button, Dialog, Icon, Notice, plural, Logo, Skeleton } from '../ui';
+import { Announcer, Button, Dialog, Icon, Notice, plural, Logo, Skeleton } from '../ui';
 import { ACCOUNT, ASIDE, currentOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
 import { keptFrom, screenOf } from './path';
 import { Phone } from './phone';
+import { ShellNotices } from './notices';
+import { PersonMenu } from './person-menu';
 import { PhoneMenu } from './phone-menu';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
@@ -40,7 +44,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
   imports: [
     Logo,
     TranslocoPipe,
-    Avatar,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -48,6 +51,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     Button,
     Dialog,
     Notice,
+    PersonMenu,
     PhoneMenu,
     WhoseMenu,
     Search,
@@ -112,88 +116,64 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
             ><ui-icon [name]="feedback.icon" />{{ feedback.label }}</a
           >
         </div>
-        <div class="user">
-          <a
-            class="me"
-            routerLink="/settings/account"
-            routerLinkActive="on"
-            ariaCurrentWhenActive="page"
-            [title]="'shell.accountSettings' | transloco"
-          >
-            <ui-avatar [name]="user()?.name ?? ''" [tone]="tone()" [size]="34" />
-            <span
-              ><strong>{{ user()?.name }}</strong
-              ><span class="meta" [title]="user()?.email ?? ''">{{ user()?.email }}</span></span
-            >
-            <ui-icon name="gear" [size]="18" />
-            <span class="visually-hidden">{{ 'shell.accountSettings' | transloco }}</span>
-          </a>
-          <button
-            uiButton="icon"
-            type="button"
-            [attr.aria-label]="'shell.signOut' | transloco"
-            [title]="'shell.signOut' | transloco"
-            (click)="auth.logout()"
-          >
-            <ui-icon name="logout" />
-          </button>
-        </div>
       </div>
     </nav>
     <main #main id="content" tabindex="-1" [attr.data-pillar]="pillar()">
+      <app-person-menu class="person" [tone]="tone()" />
       <div class="page" [class.waiting]="!settled.ready()">
         @if (!settled.ready()) {
           <ui-skeleton class="wait" [lines]="4" [block]="220" />
         }
-        @if (offHere(); as f) {
-          <ui-notice class="switch" data-testid="feature-off">
-            <p>
-              {{
-                'shell.featureOff'
-                  | transloco
-                    : {
-                        word:
-                          f.kind === 'pillar' ? ('shell.pillar' | transloco) : ('shell.addon' | transloco),
-                        label: f.label,
-                      }
-              }}
-            </p>
-            <button uiButton="secondary" [small]="true" type="button" (click)="turnOn(f.id)">
-              {{ 'shell.turnOnFeature' | transloco: { label: f.label } }}
-            </button>
-          </ui-notice>
-        }
-        @for (f of proposals(); track f.id) {
-          <ui-notice class="switch" kind="warning" data-testid="feature-proposal">
-            <p>
-              {{
-                'shell.dataForFeatureOff'
-                  | transloco
-                    : {
-                        word:
-                          f.kind === 'pillar'
-                            ? ('shell.pillarGenitive' | transloco)
-                            : ('shell.addonGenitive' | transloco),
-                        label: f.label,
-                      }
-              }}
-            </p>
-            <span class="row">
-              <button uiButton [small]="true" type="button" (click)="turnOn(f.id)">
-                {{ 'shell.turnOnFeature' | transloco: { label: f.label } }}
-              </button>
-              <button uiButton="link" [small]="true" type="button" (click)="notNow(f.id)">
-                {{ 'shell.notNow' | transloco }}
-              </button>
-            </span>
-          </ui-notice>
-        }
-        @if (switchError()) {
-          <ui-notice kind="error" class="switch">{{ switchError() }}</ui-notice>
-        }
         <router-outlet />
       </div>
     </main>
+    <ng-template #notices>
+      @if (offHere(); as f) {
+        <ui-notice class="switch" data-testid="feature-off">
+          <p>
+            {{
+              'shell.featureOff'
+                | transloco
+                  : {
+                      word: f.kind === 'pillar' ? ('shell.pillar' | transloco) : ('shell.addon' | transloco),
+                      label: f.label,
+                    }
+            }}
+          </p>
+          <button uiButton="secondary" [small]="true" type="button" (click)="turnOn(f.id)">
+            {{ 'shell.turnOnFeature' | transloco: { label: f.label } }}
+          </button>
+        </ui-notice>
+      }
+      @for (f of proposals(); track f.id) {
+        <ui-notice class="switch" kind="warning" data-testid="feature-proposal">
+          <p>
+            {{
+              'shell.dataForFeatureOff'
+                | transloco
+                  : {
+                      word:
+                        f.kind === 'pillar'
+                          ? ('shell.pillarGenitive' | transloco)
+                          : ('shell.addonGenitive' | transloco),
+                      label: f.label,
+                    }
+            }}
+          </p>
+          <span class="row">
+            <button uiButton [small]="true" type="button" (click)="turnOn(f.id)">
+              {{ 'shell.turnOnFeature' | transloco: { label: f.label } }}
+            </button>
+            <button uiButton="link" [small]="true" type="button" (click)="notNow(f.id)">
+              {{ 'shell.notNow' | transloco }}
+            </button>
+          </span>
+        </ui-notice>
+      }
+      @if (switchError()) {
+        <ui-notice kind="error" class="switch">{{ switchError() }}</ui-notice>
+      }
+    </ng-template>
     <app-phone-menu
       [groups]="nav()"
       [url]="url()"
@@ -221,7 +201,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
   styles: `
     :host {
       display: grid;
-      grid-template-columns: 248px minmax(0, 1fr);
+      grid-template-columns: var(--side) minmax(0, 1fr);
       min-height: 100dvh;
     }
     .skip {
@@ -236,14 +216,23 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       background: var(--card);
     }
     .side {
-      position: sticky;
+      position: fixed;
       top: 0;
+      left: 0;
+      width: var(--side);
       display: flex;
       flex-direction: column;
       gap: 14px;
+      z-index: 4;
       height: 100dvh;
-      padding: 22px 0 0;
-      border-right: 1px solid var(--line);
+    }
+    /* The line beside the menu starts under the band. */
+    .side::after {
+      content: '';
+      position: absolute;
+      inset: var(--band) 0 0 auto;
+      width: 1px;
+      background: var(--line);
     }
     .side > .brand,
     .side > app-whose {
@@ -257,14 +246,14 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     }
     .brand small {
       overflow: hidden;
-      color: var(--text-2);
+      color: var(--on-neon-2);
       font-size: var(--type-s);
       font-weight: 400;
       line-height: 1.3;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    /* The logo above and the profile below stay; only the menu between them scrolls. */
+    /* The logo above and the entry below stay; only the menu between them scrolls. */
     .groups {
       position: relative;
       display: flex;
@@ -288,7 +277,10 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 2px 10px 0;
+      flex: none;
+      height: var(--band);
+      padding: 0 10px;
+      color: var(--on-neon);
       font-size: var(--type-xl);
       font-weight: 500;
       text-decoration: none;
@@ -331,7 +323,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     @media (max-height: 960px) and (pointer: fine) {
       .side {
         gap: 10px;
-        padding-top: 16px;
       }
       .side .group a {
         min-height: 34px;
@@ -362,47 +353,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       background: color-mix(in srgb, var(--text) 6%, transparent);
       color: var(--text);
       font-weight: 500;
-    }
-    .user {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .user button {
-      flex: none;
-    }
-    .me {
-      display: flex;
-      flex: 1;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      padding: 6px 8px 6px 10px;
-      border-radius: var(--radius-s);
-      color: var(--text-2);
-      text-decoration: none;
-    }
-    .me:hover,
-    .me.on {
-      background: var(--sunk);
-    }
-    .me ui-icon {
-      flex: none;
-    }
-    .me strong {
-      color: var(--text);
-    }
-    .me > span:not(.visually-hidden) {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-width: 0;
-      line-height: 1.3;
-    }
-    .me > span > * {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
     .bell {
       display: inline-flex;
@@ -446,13 +396,37 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     }
     /* The header of a screen reaches the edges, so the space beside the content is inside. */
     main {
+      grid-column: 2;
       container-type: inline-size;
       min-width: 0;
       outline: 0;
     }
-    .page {
+    .page,
+    .person {
       --edge: max(36px, (100cqi - 1208px) / 2);
+    }
+    .page {
       padding: 0 var(--edge) 56px;
+    }
+    /* Over the band of the screen, above its buttons, and there while the page scrolls. */
+    .person {
+      position: sticky;
+      z-index: 5;
+      top: 10px;
+      display: flex;
+      justify-content: flex-end;
+      height: 0;
+      padding: 0 var(--edge);
+      pointer-events: none;
+    }
+    /* The band before the first screen brings its own. */
+    :host::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0 0 auto;
+      height: var(--band);
+      background: var(--neon-header);
     }
     .waiting {
       visibility: hidden;
@@ -482,7 +456,9 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       :host {
         display: block;
       }
-      .side {
+      .side,
+      .person,
+      :host::before {
         display: none;
       }
       .page {
@@ -608,10 +584,14 @@ export class Shell {
     });
   }
 
+  private readonly notices = viewChild.required<TemplateRef<unknown>>('notices');
+
   constructor() {
     void this.reminders.load(true);
     this.phone.visit(this.router.url);
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const shown = inject(ShellNotices);
+    effect(() => shown.template.set(this.notices()));
     // The menu scrolls on a low screen; the open entry stays in sight.
     afterRenderEffect(() => {
       if (this.current()) host.querySelector('.groups a.on')?.scrollIntoView({ block: 'nearest' });

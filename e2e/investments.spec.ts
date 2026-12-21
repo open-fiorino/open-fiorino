@@ -390,13 +390,13 @@ test('a choice kept in the address leaves the page where it was, a new screen st
   const whole = page.getByRole('group', { name: 'Okres' }).getByRole('button', { name: 'Całość' });
   const top = async () => (await whole.boundingBox())!.y;
   const before = await top();
-  await page.evaluate(() => scrollTo(0, 120));
+  await page.evaluate(() => scrollTo(0, 80));
   await year.click();
   await expect(page).toHaveURL(/range=1y/);
   await expect(page.getByText(/własnych pieniędzy, od/)).toBeVisible();
-  expect(await page.evaluate(() => scrollY)).toBe(120);
+  expect(await page.evaluate(() => scrollY)).toBe(80);
   // The longer text under the amount does not push the ranges into a new line.
-  expect(await top()).toBeCloseTo(before - 120, 0);
+  expect(await top()).toBeCloseTo(before - 80, 0);
 
   await page.getByRole('link', { name: 'Aktywa', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Co jest w portfelu' })).toBeVisible();

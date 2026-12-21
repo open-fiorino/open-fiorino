@@ -73,6 +73,8 @@
   --radius-l: 16px;
   --round: 99px;
   --gap: 20px;
+  /* Height of what stays at the top of a page; the shell sets it on a computer. */
+  --band: 0px;
   /* Type: names in the bottom menu of a phone, captions, small print, controls and tables, reading text, card titles, numbers, page titles. */
   --type-menu: 0.6563rem;
   --type-xs: 0.75rem;
@@ -175,9 +177,17 @@ html {
   html:has(app-phone-menu) {
     scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom));
   }
+  html:has(header.views) {
+    scroll-padding-top: 76px;
+  }
 }
-html:has(header.views) {
-  scroll-padding-top: 76px;
+@media (min-width: 961px) {
+  :root:has(app-shell) {
+    /* The band over a screen, and the menu beside it. */
+    --band: 120px;
+    --side: 248px;
+    scroll-padding-top: calc(var(--band) + 16px);
+  }
 }
 body {
   margin: 0;
@@ -446,7 +456,8 @@ ui-bar-chart.empty + ui-legend {
   }
   nav,
   .skip,
-  .no-print {
+  .no-print,
+  app-person-menu {
     display: none !important;
   }
   main {

@@ -68,7 +68,10 @@ test('every screen of the computer menu is at most two taps away from any other'
   const hrefs = (links: string[]) => [...new Set(links.map((l) => l.split('?')[0]!))].sort();
   const paths = (scope: ReturnType<typeof sheet>) =>
     scope.getByRole('link').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
-  const wanted = hrefs(await paths(side)).filter((p) => p !== '/' && p !== '/dashboard');
+  // The account is behind the name of the person there.
+  const wanted = [...hrefs(await paths(side)), '/settings/account']
+    .filter((p) => p !== '/' && p !== '/dashboard')
+    .sort();
 
   await page.setViewportSize({ width: 390, height: 844 });
   for (const from of ['/dashboard', '/transactions', '/loans']) {

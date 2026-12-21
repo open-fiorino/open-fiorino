@@ -180,7 +180,7 @@ test('old settings of the pillars lead to the screens that hold them now, and th
     .poll(async () =>
       [...new Set(await settings.evaluateAll((all) => all.map((a) => a.getAttribute('href'))))].sort(),
     )
-    .toEqual(phone ? [] : ['/settings', '/settings/account']);
+    .toEqual(phone ? [] : ['/settings']);
   await page.goto('/settings');
   await page.getByRole('main').getByRole('link', { name: 'Metody oszczędzania' }).click();
   await expect(page).toHaveURL(/\/savings$/);

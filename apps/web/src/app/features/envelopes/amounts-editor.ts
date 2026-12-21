@@ -177,7 +177,7 @@ interface Row {
   styles: `
     .pool {
       position: sticky;
-      top: 0;
+      top: var(--band);
       z-index: 3;
       display: flex;
       flex-direction: column;

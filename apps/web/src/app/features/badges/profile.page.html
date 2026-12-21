@@ -1,9 +1,5 @@
 <div class="stack">
-  <app-header
-    [heading]="'badges.profileAndInvites' | transloco"
-    [lead]="'badges.profileLead' | transloco"
-    [views]="views"
-  />
+  <app-header [heading]="'badges.profileAndInvites' | transloco" [lead]="'badges.profileLead' | transloco" />
   @if (data.error()) {
     <app-failure [of]="data" />
   } @else {

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { SortHead, Sort, DayPipe, money, MoneyPipe, QuantityPipe, shortDay, Table } from '../../ui';
+import { SortHead, Sort, DayPipe, money, MoneyPipe, QuantityPipe, day, Table } from '../../ui';
 import type { Rate, Sale } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -127,7 +127,7 @@ export class SalesTable {
   protected rateText(amount: number, currency: string, rate: Rate | null, short = false) {
     if (!rate) return '';
     const r = rate.rate.toLocaleString('pl-PL', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
-    const at = shortDay(rate.date);
+    const at = day(rate.date);
     return short
       ? tr('tax.rateOn', { rate: r, at })
       : tr('tax.nbpRateOn', { amount: money(Math.abs(amount), { currency }), rate: r, at });

@@ -7,7 +7,7 @@ import {
   monthName,
   type Option,
   percent,
-  shortDay,
+  day,
   shortMonth,
 } from '../../ui';
 import { tr } from '../../core/i18n';
@@ -178,7 +178,7 @@ export function growthBars(net: Report['net'], end: string): Bar[] {
   return [
     {
       label: dayMonth(first.date),
-      name: tr('reports.stateOn', { date: shortDay(first.date) }),
+      name: tr('reports.stateOn', { date: day(first.date) }),
       value: first.total,
       tone: 'muted',
       text: f(first.total),
@@ -201,7 +201,7 @@ export function growthBars(net: Report['net'], end: string): Bar[] {
     },
     {
       label: dayMonth(end),
-      name: tr('reports.stateAtEnd', { end: shortDay(end) }),
+      name: tr('reports.stateAtEnd', { end: day(end) }),
       value: last.total,
       text: f(last.total),
     },

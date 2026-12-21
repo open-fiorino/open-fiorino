@@ -107,6 +107,9 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 | Shares and changes of many positions at once | `ui-treemap` |
 | Where money came from and went | `ui-sankey` |
 | An explanation | `ui-details` at the bottom of a card |
+| What a person needs to know once: where to get a file, how to connect a mailbox | `ui-how-to`: a button "Jak to zrobić?" that opens a window with a picture and steps; the screen keeps only what is needed every time |
+| A day or a month in a form or a filter | `<input uiInput type="date">` or `"month"` in `ui-field`: it shows the date as the rest of the app and opens our calendar, never the one of the browser |
+| The month a screen shows | `ui-month-picker` |
 | Something set once in a while | `app-screen-settings`, opened by an `appMore` action: reminders and links to larger settings, never a form |
 
 ## Tables and marks of trades

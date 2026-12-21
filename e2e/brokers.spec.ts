@@ -152,8 +152,12 @@ test('a broker shows where to get its files, the preview saves nothing and the k
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Bossa (DM BOŚ)' }).click();
   const financial = page.getByRole('region', { name: 'Historia finansowa' });
-  await expect(financial.getByRole('listitem')).toHaveCount(3);
-  await expect(financial).toContainText('Wystarczy sam ten plik.');
+  await expect(financial.getByRole('listitem')).toHaveCount(0);
+  await financial.getByRole('button', { name: 'Jak to zrobić?' }).click();
+  const how = page.getByRole('dialog', { name: 'Historia finansowa' });
+  await expect(how.getByRole('listitem')).toHaveCount(3);
+  await expect(how).toContainText('Wystarczy sam ten plik.');
+  await how.getByRole('button', { name: 'Zamknij' }).click();
   await noSidewaysScroll(page);
   await financial.locator('input[type=file]').setInputFiles(example('financial'));
 
@@ -174,6 +178,8 @@ test('a broker shows where to get its files, the preview saves nothing and the k
   ]);
 
   // The other history lands on the same account and nobody asks about its kind again.
+  await page.getByRole('button', { name: 'Importuj inny plik' }).click();
+  await page.getByRole('button', { name: 'Bossa (DM BOŚ)' }).click();
   await page
     .getByRole('region', { name: 'Historia papierów' })
     .locator('input[type=file]')
@@ -181,10 +187,12 @@ test('a broker shows where to get its files, the preview saves nothing and the k
   await expect(review.getByText('Rodzaj rachunku:')).toBeVisible();
   await expect(review.getByRole('button', { name: /^IKE / })).toHaveCount(0);
   await review.getByRole('button', { name: /^(Zapisz|Wszystko)/ }).click();
-  await expect(page.getByText(/rachunek Bossa/)).toBeVisible();
+  await expect(page.getByText(/Konto: Bossa/)).toBeVisible();
   expect((await portfolio(page)).accounts).toHaveLength(1);
 
   // A new account may be of the same kind.
+  await page.getByRole('button', { name: 'Importuj inny plik' }).click();
+  await page.getByRole('button', { name: 'Bossa (DM BOŚ)' }).click();
   await page
     .getByRole('region', { name: 'Historia finansowa' })
     .locator('input[type=file]')
@@ -250,10 +258,11 @@ test('the kind of an account can wait, a statement of a bank dropped among broke
   await expect(page.locator('main').getByText(/Dodane: 8\soperacji/)).toBeVisible();
   expect((await portfolio(page)).accounts).toMatchObject([{ wrapper: 'regular', kindConfirmed: false }]);
 
+  await page.getByRole('button', { name: 'Importuj inny plik' }).click();
   await page
     .locator('app-source-import input[type=file]')
     .last()
     .setInputFiles('integrations/pekao/examples/account.csv');
   await page.getByRole('button', { name: 'Zapisz 10 nowych' }).click();
-  await expect(page.getByText(/Dodane: 10\stransakcji/)).toBeVisible();
+  await expect(page.getByText(/Dodane: 10\soperacji/)).toBeVisible();
 });

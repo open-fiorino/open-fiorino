@@ -18,7 +18,7 @@ describe('feedback model', () => {
   });
 
   it('shows the date after a month', () => {
-    expect(plain(ago('2026-10-01T10:00:00Z', NOW))).toBe('1 października 2026');
+    expect(plain(ago('2026-10-01T10:00:00Z', NOW))).toBe('1 paź 2026');
   });
 
   it('names the vote action and the count', () => {

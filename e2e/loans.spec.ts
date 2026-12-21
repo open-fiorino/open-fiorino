@@ -101,7 +101,7 @@ test('interest year by year, rate history and what each overpayment saved @phone
     /^2024, kapitał w ratach .+, nadpłaty 30\s000\szł, odsetki/,
   );
   await expect(
-    page.getByText(/^Od \d+ \S+ \d{4} w racie będzie więcej kapitału niż odsetek\.$/),
+    page.getByText(/^Od \d+\s\S+\s\d{4} w racie będzie więcej kapitału niż odsetek\.$/),
   ).toBeVisible();
 
   await loanView(page, 'Umowa i zmiany');

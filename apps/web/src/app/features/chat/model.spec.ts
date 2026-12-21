@@ -31,13 +31,17 @@ describe('chat model', () => {
     expect(period(s)).toBe('stan na dziś');
     expect(sourceText(s)).toBe('stan na dziś');
     expect(sourceText({ ...s, count: 2 })).toBe('cały okres · 2\u00a0transakcje');
-    expect(period({ ...s, from: '2026-12-01', to: '2026-12-01' })).toBe('1 grudnia 2026');
-    expect(period({ ...s, from: '2026-12-01' })).toBe('od 1 grudnia 2026');
-    expect(period({ ...s, from: '2026-12-01', to: '2027-01-03' })).toBe('1 grudnia 2026 – 3 stycznia 2027');
-    expect(sourceText({ ...s, from: '2026-12-01', to: '2026-12-31', count: 5 })).toBe(
-      '1 grudnia 2026 – 31 grudnia 2026 · 5\u00a0transakcji',
+    expect(period({ ...s, from: '2026-12-01', to: '2026-12-01' })).toBe('1\u00a0gru\u00a02026');
+    expect(period({ ...s, from: '2026-12-01' })).toBe('od 1\u00a0gru\u00a02026');
+    expect(period({ ...s, from: '2026-12-01', to: '2027-01-03' })).toBe(
+      '1\u00a0gru\u00a02026 – 3\u00a0sty\u00a02027',
     );
-    expect(sourceText({ ...s, to: '2026-12-31', count: 1 })).toBe('do 31 grudnia 2026 · 1\u00a0transakcja');
+    expect(sourceText({ ...s, from: '2026-12-01', to: '2026-12-31', count: 5 })).toBe(
+      '1\u00a0gru\u00a02026 – 31\u00a0gru\u00a02026 · 5\u00a0transakcji',
+    );
+    expect(sourceText({ ...s, to: '2026-12-31', count: 1 })).toBe(
+      'do 31\u00a0gru\u00a02026 · 1\u00a0transakcja',
+    );
   });
 
   it('says how many questions are left today', () => {
@@ -57,7 +61,11 @@ describe('chat model', () => {
 
   it('lists the months counted so far and totals the same months of both years', () => {
     const { rows, total } = chartTable(chart);
-    expect(rows.map((r) => r.month)).toEqual(['styczeń', 'luty', 'marzec (w toku, do 19 marca 2026)']);
+    expect(rows.map((r) => r.month)).toEqual([
+      'styczeń',
+      'luty',
+      'marzec (w toku, do 19\u00a0mar\u00a02026)',
+    ]);
     expect(rows[1]).toMatchObject({ values: [50.5, 60], diff: -9.5 });
     expect(total).toEqual({
       month: 'Razem, styczeń – marzec',

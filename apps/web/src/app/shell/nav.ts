@@ -10,6 +10,8 @@ export interface NavItem {
   feature?: FeatureId;
   /** A saving method the screen belongs to: in the menu only while the household uses it. */
   method?: Method;
+  /** Not for a child. */
+  adults?: boolean;
   /** Views of the screen, switched in its header; the menu says nothing about them. */
   views?: { path: string; label: string }[];
   /** Query parameters kept while moving between its views, and between entries with the same list. */
@@ -32,10 +34,6 @@ export const LOAN_VIEWS = [
 export const BILL_VIEWS = [
   { path: '/bills', label: tr('bills.next30Days') },
   { path: '/bills/regular', label: tr('common.regularPayments') },
-];
-export const BADGE_VIEWS = [
-  { path: '/badges', label: tr('badges.title') },
-  { path: '/badges/profile', label: tr('badges.profileAndInvites') },
 ];
 /** Accounts picked in Investments show on every screen of theirs. */
 const PICKS = ['account', 'wrapper'];
@@ -140,13 +138,8 @@ export const NAV: NavGroup[] = [
     items: [
       { path: '/import', label: tr('shell.import'), icon: 'import' },
       { path: '/household', label: tr('shell.household'), icon: 'users' },
-      {
-        path: '/badges',
-        label: tr('badges.title'),
-        icon: 'badge',
-        method: 'badges',
-        views: BADGE_VIEWS,
-      },
+      { path: '/badges', label: tr('badges.title'), icon: 'badge', method: 'badges' },
+      { path: '/badges/profile', label: tr('badges.profileAndInvites'), icon: 'share', adults: true },
       { path: '/settings', label: tr('common.settings'), icon: 'gear' },
     ],
   },

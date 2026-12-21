@@ -1,4 +1,4 @@
-import { addDay } from './today';
+import { addDays } from '../ui';
 
 /** An all-day event for a calendar file. `uid` stays the same for the same date, so a second file updates it. */
 export interface CalendarEvent {
@@ -44,7 +44,7 @@ export function calendarFile(e: CalendarEvent, now = new Date()): string {
     `UID:${e.uid}@bilans`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${compact(e.day)}`,
-    `DTEND;VALUE=DATE:${compact(addDay(e.day))}`,
+    `DTEND;VALUE=DATE:${compact(addDays(e.day, 1))}`,
     `SUMMARY:${text(e.title)}`,
     'TRANSP:TRANSPARENT',
     'BEGIN:VALARM',

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { Api, errorText, getPage } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { SortHead, Sort, Button, Card, DayPipe, Notice, Pagination, Table } from '../../ui';
@@ -25,7 +25,7 @@ interface Upload {
     <div class="stack">
       <app-header
         [heading]="'import.heading' | transloco"
-        [lead]="canImport() ? ('import.lead' | transloco) : ('import.uploadsLead' | transloco)"
+        [lead]="source()?.done() ? '' : ((canImport() ? 'import.lead' : 'import.uploadsLead') | transloco)"
       />
       @if (canImport()) {
         <app-source-import (imported)="uploads.reload()" />
@@ -35,7 +35,7 @@ interface Upload {
         >
       }
 
-      @if (uploads.hasValue() && uploads.value().total) {
+      @if (uploads.hasValue() && uploads.value().total && !source()?.done()) {
         <ui-card [heading]="'import.uploads' | transloco">
           @if (error()) {
             <ui-notice kind="error">{{ error() }}</ui-notice>
@@ -63,9 +63,13 @@ interface Upload {
               <tbody>
                 @for (u of uploads.value().items; track u.id) {
                   <tr>
-                    <th scope="row" class="lead">{{ u.filename }}</th>
-                    <td [attr.data-label]="'import.uploadedAt' | transloco">{{ u.createdAt | day }}</td>
-                    <td [attr.data-label]="'import.range' | transloco">
+                    <th scope="row" class="lead file">
+                      <span [title]="u.filename">{{ u.filename }}</span>
+                    </th>
+                    <td class="nowrap" [attr.data-label]="'import.uploadedAt' | transloco">
+                      {{ u.createdAt | day }}
+                    </td>
+                    <td class="nowrap" [attr.data-label]="'import.range' | transloco">
                       {{ u.dateFrom | day }} – {{ u.dateTo | day }}
                     </td>
                     <td class="right" [attr.data-label]="'import.new' | transloco">{{ u.rowsNew }}</td>
@@ -95,8 +99,24 @@ interface Upload {
       }
     </div>
   `,
+  styles: `
+    /* The name takes the room the other columns leave; a longer one is cut, not broken into lines. */
+    @media (min-width: 761px) {
+      .file {
+        width: 100%;
+        max-width: 0;
+      }
+      .file span {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  `,
 })
 export class ImportPage {
+  protected readonly source = viewChild(SourceImport);
   protected readonly sort = new Sort('-createdAt');
   private readonly api = inject(Api);
   protected readonly canImport = inject(Auth).canImport;

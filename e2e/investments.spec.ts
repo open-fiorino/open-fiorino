@@ -40,9 +40,9 @@ test('from sign-up to the chart of an XTB file in three screens @phone', async (
 
   await chart.focus();
   await chart.press('Home');
-  await expect(chart).toHaveAttribute('aria-valuetext', /2 sty 2020.*Zakup: 10/);
+  await expect(chart).toHaveAttribute('aria-valuetext', /2\ssty\s2020.*Zakup: 10/);
   await chart.press('PageUp');
-  await expect(chart).toHaveAttribute('aria-valuetext', /1 cze 2021.*Zakup: 10/);
+  await expect(chart).toHaveAttribute('aria-valuetext', /1\scze\s2021.*Zakup: 10/);
 
   await page.goto('/investments/results');
   await expect(page.getByText(/Na minusie przez/).first()).toBeVisible();

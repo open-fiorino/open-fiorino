@@ -22,7 +22,7 @@ import {
   quantity,
   Segmented,
   QuantityPipe,
-  shortDay,
+  day,
   Skeleton,
   Stat,
   sumOf,
@@ -638,7 +638,7 @@ export class LoanFormPage {
   protected readonly countHint = computed(() => {
     const n = this.months();
     return n && n > 0 && Number.isInteger(n) && this.firstDue()
-      ? tr('loans.lastIs', { span: this.long(), last: shortDay(monthsLater(this.firstDue(), n - 1)) })
+      ? tr('loans.lastIs', { span: this.long(), last: day(monthsLater(this.firstDue(), n - 1)) })
       : this.long();
   });
   protected readonly firstFull = computed(() =>

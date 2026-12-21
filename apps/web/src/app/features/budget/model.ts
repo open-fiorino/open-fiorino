@@ -1,4 +1,4 @@
-import { addMonths, type FlowItem, inMonthNamed } from '../../ui';
+import { addMonths, daysIn, type FlowItem, inMonthNamed } from '../../ui';
 import { tr } from '../../core/i18n';
 
 export interface CategoryRow {
@@ -33,11 +33,6 @@ export interface Budget {
   payees: PayeeRow[];
   sources: PayeeRow[];
 }
-
-export const daysIn = (month: string) => {
-  const [y, m] = month.split('-').map(Number) as [number, number];
-  return new Date(Date.UTC(y, m, 0)).getUTCDate();
-};
 
 /**
  * Lines of the spending chart: this month up to today, then on at the usual daily rate, over the month before.

@@ -9,6 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { isDate, shownDate } from './date-input';
 import { FORM_STATE, type FormState } from './form-state';
 import { Notice } from './notice';
 import { tr } from '../core/i18n';
@@ -16,10 +17,12 @@ import { tr } from '../core/i18n';
 function problem(el: HTMLInputElement): string {
   const v = el.validity;
   if (v.valid) return '';
-  if (v.badInput) return el.type === 'date' ? tr('ui.fullDate') : tr('ui.enterNumber');
-  if (v.valueMissing) return el.type === 'date' ? tr('ui.pickDate') : tr('ui.fillIn');
+  if (v.badInput) return isDate(el) ? tr('ui.fullDate') : tr('ui.enterNumber');
+  if (v.valueMissing) return isDate(el) ? tr('ui.pickDate') : tr('ui.fillIn');
   if (v.typeMismatch) return el.type === 'email' ? tr('ui.validEmail') : tr('ui.checkField');
   if (v.tooShort) return tr('ui.minLength', { minLength: el.minLength });
+  if (v.rangeUnderflow && isDate(el)) return tr('ui.earliest', { min: shownDate(el.min) });
+  if (v.rangeOverflow && isDate(el)) return tr('ui.latest', { max: shownDate(el.max) });
   if (v.rangeUnderflow)
     return Number(el.min) > 0 && Number(el.min) < 1 ? tr('ui.aboveZero') : tr('ui.atLeast', { min: el.min });
   if (v.rangeOverflow) return tr('ui.atMost', { max: el.max });

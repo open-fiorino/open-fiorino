@@ -6,7 +6,6 @@ import { Failure } from '../../core/failure';
 import { tr } from '../../core/i18n';
 import { attempt, type Note } from '../../core/submit';
 import { Header } from '../../shell/header';
-import { BADGE_VIEWS } from '../../shell/nav';
 import { Button, Card, Check, DayPipe, Field, LinkBox, Notice, Skeleton, UiInput } from '../../ui';
 import { AppInviteDialog } from './app-invite-dialog';
 import { BadgeSign } from './badge-sign';
@@ -57,7 +56,6 @@ interface AppInvitesView {
 })
 export class ProfilePage {
   private readonly api = inject(Api);
-  protected readonly views = BADGE_VIEWS;
   protected readonly data = get<ProfileSettings>(() => ({ url: 'profile' }));
   protected readonly settings = latest(this.data);
   protected readonly invites = get<AppInvitesView>(() => ({ url: 'profile/invites' }));

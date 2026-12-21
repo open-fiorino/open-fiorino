@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { Icon } from '../icon';
 
 export interface ReadoutRow {
   label: string;
@@ -31,10 +33,17 @@ export interface ReadoutData {
 /** The card a chart shows for the pointed place: the day, its main number, then the rest in two columns. */
 @Component({
   selector: 'ui-readout',
+  imports: [Icon, TranslocoPipe],
+  host: { '[class.pinned]': 'pinned()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let d = data();
     <span class="title">{{ d.title }}</span>
+    @if (pinned()) {
+      <button type="button" [attr.aria-label]="'common.close' | transloco" (click)="closed.emit()">
+        <ui-icon name="close" [size]="18" />
+      </button>
+    }
     <span class="head"
       ><strong [class.up]="(d.head.tone ?? 0) > 0" [class.down]="(d.head.tone ?? 0) < 0">{{
         d.head.value
@@ -73,6 +82,7 @@ export interface ReadoutData {
   `,
   styles: `
     :host {
+      position: relative;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -86,6 +96,55 @@ export interface ReadoutData {
       font-size: var(--type-s);
       line-height: 1.35;
       pointer-events: none;
+      transition:
+        min-width 0.2s ease-out,
+        padding 0.2s ease-out,
+        font-size 0.2s ease-out;
+    }
+    :host(.pinned) {
+      min-width: 260px;
+      padding: 18px 20px;
+      box-shadow: 0 12px 32px rgb(6 27 49 / 0.22);
+      font-size: var(--type-m);
+      pointer-events: auto;
+    }
+    :host(.pinned) .title:first-child {
+      padding-right: 36px;
+    }
+    :host(.pinned) .head strong {
+      font-size: var(--type-xl);
+    }
+    .head strong {
+      transition: font-size 0.2s ease-out;
+    }
+    button {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: var(--round);
+      background: none;
+      color: var(--text-2);
+      animation: appear 0.2s ease-out;
+    }
+    button:hover {
+      background: var(--sunk);
+      color: var(--text);
+    }
+    :host(.pinned) .marks {
+      max-height: 200px;
+      margin-right: -10px;
+      padding-right: 10px;
+      overflow-y: auto;
+    }
+    @keyframes appear {
+      from {
+        opacity: 0;
+      }
     }
     .title,
     .name,
@@ -158,4 +217,7 @@ export interface ReadoutData {
 })
 export class Readout {
   readonly data = input.required<ReadoutData>();
+  /** Stays, larger and with a button that closes it. */
+  readonly pinned = input(false);
+  readonly closed = output();
 }

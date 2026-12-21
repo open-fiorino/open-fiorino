@@ -26,7 +26,7 @@ import {
   Pagination,
   Pill,
   plural,
-  shortDay,
+  day,
   Skeleton,
   SortHead,
   Table,
@@ -208,7 +208,7 @@ export class MailMessages {
   );
   protected readonly checked = computed(() => {
     const at = this.mailbox().checkedAt;
-    return at ? tr('import.checkedAt', { at: shortDay(at) }) : tr('import.neverChecked');
+    return at ? tr('import.checkedAt', { at: day(at) }) : tr('import.neverChecked');
   });
 
   constructor() {

@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { Api, errorText } from '../../core/api';
-import { tr } from '../../core/i18n';
-import { Card, DayPipe, Notice, plural, Skeleton } from '../../ui';
+import { Card, Skeleton } from '../../ui';
 import { BrokerReview } from './broker-review';
 import type { ImportPreview, ImportResult, Mapping, Question } from './broker-model';
 import { BrokerQuestion } from './broker-question';
+import type { FileOutcome } from './import-done';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** One file on its way: what was sent with it and what came back. */
@@ -16,48 +15,13 @@ interface Current {
   question?: Question;
   preview?: ImportPreview;
 }
-interface Outcome {
-  file: string;
-  result?: ImportResult;
-  error?: string;
-}
-
-/** Account history from a broker: whose account it is, of what kind, and what will be saved; then what was. */
+/** Account history from a broker: whose account it is, of what kind, and what will be saved. */
 @Component({
   selector: 'app-broker-import',
-  imports: [TranslocoPipe, BrokerQuestion, BrokerReview, Card, DayPipe, Notice, RouterLink, Skeleton],
+  imports: [TranslocoPipe, BrokerQuestion, BrokerReview, Card, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    @for (o of outcomes(); track $index) {
-      @if (o.result; as r) {
-        <ui-notice kind="success">
-          <strong>{{ o.file }}</strong><br />
-          {{
-            'import.brokerResult'
-              | transloco
-                : {
-                    summary: summary(r),
-                    dateFrom: (r.dateFrom | day),
-                    dateTo: (r.dateTo | day),
-                    accountName: r.accountName,
-                  }
-          }}
-          @if (chartLink()) {
-            <a routerLink="/investments">{{ 'import.seeChart' | transloco }}</a>
-          }
-        </ui-notice>
-        @for (w of r.warnings; track w) {
-          <ui-notice kind="warning">{{ w }}</ui-notice>
-        }
-      } @else {
-        <ui-notice kind="error"
-          ><strong>{{ o.file }}</strong
-          ><br />{{ o.error }}</ui-notice
-        >
-      }
-    }
-
     @if (current(); as c) {
       @if (c.preview; as p) {
         <app-broker-review
@@ -88,29 +52,20 @@ interface Outcome {
 })
 export class BrokerImport {
   private readonly api = inject(Api);
-  /** Shows "Zobacz wykres" after a successful upload. */
-  readonly chartLink = input(true);
-  /** After all files are done; true when at least one of them was saved. */
-  readonly imported = output<boolean>();
+  /** After all files are done: what came of each. */
+  readonly finished = output<FileOutcome[]>();
 
   /** A file is being read or waits for an answer. */
   readonly active = computed(() => !!this.current());
   readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly current = signal<Current | null>(null);
-  protected readonly outcomes = signal<Outcome[]>([]);
+  private outcomes: FileOutcome[] = [];
   private queue: { file: File; adapter?: string }[] = [];
-  private ok = false;
-
-  protected summary(r: ImportResult): string {
-    const added = tr('import.addedOperations', { count: plural(r.rowsNew, 'import.operationCount') });
-    return r.rowsDup ? tr('import.addedAndSkipped', { added, rowsDup: r.rowsDup }) : added;
-  }
 
   /** Takes files, of a known kind or to be recognised. */
   async send(files: File[], adapter?: string) {
-    this.outcomes.set([]);
-    this.ok = false;
+    this.outcomes = [];
     this.queue = files.map((file) => ({ file, adapter: adapter || undefined }));
     await this.next();
   }
@@ -121,7 +76,7 @@ export class BrokerImport {
     this.error.set('');
     this.current.set(item ?? null);
     if (item) await this.read({});
-    else if (this.ok) this.imported.emit(true);
+    else if (this.outcomes.length) this.finished.emit(this.outcomes);
   }
 
   /** Reads the file and counts what it would add; nothing is saved. */
@@ -160,8 +115,7 @@ export class BrokerImport {
     this.error.set('');
     try {
       const result = await this.api.upload<ImportResult>('imports/broker', c.file, this.fields(c, fields));
-      this.ok = true;
-      this.outcomes.update((o) => [...o, { file: c.file.name, result }]);
+      this.outcomes.push({ file: c.file.name, saved: { kind: 'broker', ...result } });
       this.busy.set(false);
       await this.next();
     } catch (e) {
@@ -181,7 +135,7 @@ export class BrokerImport {
   /** A file that cannot be read steps aside; a mistake in an answer leaves it to be corrected. */
   private fail(c: Current, e: unknown) {
     if (c.question || c.preview) return this.error.set(errorText(e));
-    this.outcomes.update((o) => [...o, { file: c.file.name, error: errorText(e) }]);
+    this.outcomes.push({ file: c.file.name, error: errorText(e) });
     this.current.set(null);
   }
 }

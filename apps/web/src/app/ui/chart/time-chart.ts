@@ -7,10 +7,11 @@ import {
   ElementRef,
   inject,
   input,
-  output,
+  linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
-import { money, quantity, shortDay, short } from '../format';
+import { money, quantity, day, short } from '../format';
 import { tr } from '../../core/i18n';
 import { Readout, type ReadoutData, type ReadoutMark } from './readout';
 import { between, nearest, ticks, timeTicks } from './geometry';
@@ -30,12 +31,6 @@ export interface ChartMarker {
   name?: string;
   quantity?: number;
   currency?: string;
-}
-
-/** Days a click on the chart asks about, both included. */
-export interface PickedDays {
-  from: string;
-  to: string;
 }
 
 let charts = 0;
@@ -79,7 +74,8 @@ const SLOT = 6;
 /**
  * One thin line of daily values: green above zero and red below it, or in the accent when it is `neutral` or
  * has a second series to compare with. The scale stands on the right with the last value marked on it; trades
- * are bars in a strip below, purchases up and sales down, so they never cover the line. Pointer, touch and arrow keys move the readout.
+ * are bars in a strip below, purchases up and sales down, so they never cover the line. Pointer, touch and arrow keys
+ * move the readout; a click or Enter pins it, larger and with every trade of its days, until it is closed.
  */
 @Component({
   selector: 'ui-time-chart',
@@ -87,120 +83,130 @@ const SLOT = 6;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.neutral]': 'neutral()' },
   template: `
-    <div
-      class="plot"
-      role="slider"
-      tabindex="0"
-      [style.height.px]="height()"
-      [attr.aria-label]="label()"
-      aria-valuemin="0"
-      [attr.aria-valuemax]="dates().length - 1"
-      [attr.aria-valuenow]="active() ?? dates().length - 1"
-      [attr.aria-valuetext]="spoken()"
-      (pointermove)="point($event)"
-      (pointerdown)="point($event)"
-      (click)="choose()"
-      (pointerleave)="leave($event)"
-      (keydown)="key($event)"
-      (blur)="hover.set(null)"
-    >
-      @if (width() && dates().length) {
-        <svg [attr.width]="width()" [attr.height]="height()" aria-hidden="true">
-          <defs>
-            @for (g of fades(); track g.id) {
-              <linearGradient
-                [attr.id]="g.id"
-                gradientUnits="userSpaceOnUse"
-                x1="0"
-                x2="0"
-                [attr.y1]="g.from"
-                [attr.y2]="g.to"
-              >
-                <stop [class]="g.tone" [attr.stop-opacity]="g.strong" />
-                <stop [class]="g.tone" offset="1" [attr.stop-opacity]="g.weak" />
-              </linearGradient>
-            }
-          </defs>
-          @for (t of yTicks(); track t.value) {
-            <line
-              class="grid"
-              [class.zero]="t.value === 0"
-              x1="0"
-              [attr.x2]="plotRight()"
-              [attr.y1]="t.y"
-              [attr.y2]="t.y"
-            />
-            @if (!t.covered) {
-              <text [attr.x]="plotRight() + 10" [attr.y]="t.y + 4">{{ t.label }}</text>
-            }
-          }
-          @for (t of xTicks(); track t.t) {
-            <text [attr.x]="t.x" [attr.y]="height() - 6" text-anchor="middle">{{ t.label }}</text>
-          }
-          <path class="fill" [attr.fill]="'url(#' + fades()[0].id + ')'" [attr.d]="areas().above" />
-          <path class="fill" [attr.fill]="'url(#' + fades()[1].id + ')'" [attr.d]="areas().below" />
-          @if (comparePath(); as c) {
-            <path class="compare" [attr.d]="c" />
-          }
-          @if (reference() || forecastFrom()) {
-            @if (reference()) {
-              <path class="reference" [attr.d]="referencePath()" />
-            }
-            <path class="line ink" [attr.d]="linePath()" />
-            @if (forecastPath(); as f) {
-              <path class="line ink forecast" [attr.d]="f" />
-            }
-          } @else {
-            <path class="line up" [attr.d]="areas().aboveLine" />
-            <path class="line down" [attr.d]="areas().belowLine" />
-          }
-          @if (strip().length) {
-            <line class="strip" x1="0" [attr.x2]="plotRight()" [attr.y1]="middle()" [attr.y2]="middle()" />
-          }
-          @for (b of strip(); track $index) {
-            <rect
-              [class]="'trade ' + b.kind"
-              [attr.x]="b.x"
-              [attr.y]="b.y"
-              [attr.width]="b.width"
-              [attr.height]="b.height"
-              rx="1.5"
-            />
-          }
-          @if (last(); as e) {
-            <g [class]="'end ' + e.tone">
-              <circle [attr.cx]="e.x" [attr.cy]="e.y" r="4" />
-              @if (!bare()) {
-                <rect
-                  [attr.x]="plotRight() + 4"
-                  [attr.y]="e.y - 11"
-                  [attr.width]="e.width"
-                  height="22"
-                  rx="6"
-                />
-                <text class="tag" [attr.x]="plotRight() + 10" [attr.y]="e.y + 4">{{ e.label }}</text>
+    <div class="frame">
+      <div
+        #plot
+        class="plot"
+        role="slider"
+        tabindex="0"
+        [style.height.px]="height()"
+        [attr.aria-label]="label()"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="dates().length - 1"
+        [attr.aria-valuenow]="active() ?? dates().length - 1"
+        [attr.aria-valuetext]="spoken()"
+        (pointermove)="point($event)"
+        (pointerdown)="point($event)"
+        (click)="choose()"
+        (pointerleave)="leave($event)"
+        (keydown)="key($event)"
+        (blur)="hover.set(null)"
+      >
+        @if (width() && dates().length) {
+          <svg [attr.width]="width()" [attr.height]="height()" aria-hidden="true">
+            <defs>
+              @for (g of fades(); track g.id) {
+                <linearGradient
+                  [attr.id]="g.id"
+                  gradientUnits="userSpaceOnUse"
+                  x1="0"
+                  x2="0"
+                  [attr.y1]="g.from"
+                  [attr.y2]="g.to"
+                >
+                  <stop [class]="g.tone" [attr.stop-opacity]="g.strong" />
+                  <stop [class]="g.tone" offset="1" [attr.stop-opacity]="g.weak" />
+                </linearGradient>
               }
-            </g>
-          }
-          @if (cursor(); as c) {
-            <line
-              class="cross"
-              [attr.x1]="c.x"
-              [attr.x2]="c.x"
-              [attr.y1]="top"
-              [attr.y2]="height() - bottom()"
-            />
-            <circle class="dot" [attr.cx]="c.x" [attr.cy]="c.y" r="5" />
-          }
-        </svg>
-        @if (!narrow() && cursor(); as c) {
-          <ui-readout class="tip" [class.flip]="c.x > width() / 2" [style.left.px]="c.x" [data]="c.data" />
+            </defs>
+            @for (t of yTicks(); track t.value) {
+              <line
+                class="grid"
+                [class.zero]="t.value === 0"
+                x1="0"
+                [attr.x2]="plotRight()"
+                [attr.y1]="t.y"
+                [attr.y2]="t.y"
+              />
+              @if (!t.covered) {
+                <text [attr.x]="plotRight() + 10" [attr.y]="t.y + 4">{{ t.label }}</text>
+              }
+            }
+            @for (t of xTicks(); track t.t) {
+              <text [attr.x]="t.x" [attr.y]="height() - 6" text-anchor="middle">{{ t.label }}</text>
+            }
+            <path class="fill" [attr.fill]="'url(#' + fades()[0].id + ')'" [attr.d]="areas().above" />
+            <path class="fill" [attr.fill]="'url(#' + fades()[1].id + ')'" [attr.d]="areas().below" />
+            @if (comparePath(); as c) {
+              <path class="compare" [attr.d]="c" />
+            }
+            @if (reference() || forecastFrom()) {
+              @if (reference()) {
+                <path class="reference" [attr.d]="referencePath()" />
+              }
+              <path class="line ink" [attr.d]="linePath()" />
+              @if (forecastPath(); as f) {
+                <path class="line ink forecast" [attr.d]="f" />
+              }
+            } @else {
+              <path class="line up" [attr.d]="areas().aboveLine" />
+              <path class="line down" [attr.d]="areas().belowLine" />
+            }
+            @if (strip().length) {
+              <line class="strip" x1="0" [attr.x2]="plotRight()" [attr.y1]="middle()" [attr.y2]="middle()" />
+            }
+            @for (b of strip(); track $index) {
+              <rect
+                [class]="'trade ' + b.kind"
+                [attr.x]="b.x"
+                [attr.y]="b.y"
+                [attr.width]="b.width"
+                [attr.height]="b.height"
+                rx="1.5"
+              />
+            }
+            @if (last(); as e) {
+              <g [class]="'end ' + e.tone">
+                <circle [attr.cx]="e.x" [attr.cy]="e.y" r="4" />
+                @if (!bare()) {
+                  <rect
+                    [attr.x]="plotRight() + 4"
+                    [attr.y]="e.y - 11"
+                    [attr.width]="e.width"
+                    height="22"
+                    rx="6"
+                  />
+                  <text class="tag" [attr.x]="plotRight() + 10" [attr.y]="e.y + 4">{{ e.label }}</text>
+                }
+              </g>
+            }
+            @if (cursor(); as c) {
+              <line
+                class="cross"
+                [attr.x1]="c.x"
+                [attr.x2]="c.x"
+                [attr.y1]="top"
+                [attr.y2]="height() - bottom()"
+              />
+              <circle class="dot" [attr.cx]="c.x" [attr.cy]="c.y" r="5" />
+            }
+          </svg>
         }
+      </div>
+      @if (!narrow() && !bare() && cursor(); as c) {
+        <ui-readout
+          class="tip"
+          [class.flip]="c.x > width() / 2"
+          [style.left.px]="c.x"
+          [data]="c.data"
+          [pinned]="pinned() !== null"
+          (closed)="unpin()"
+        />
       }
     </div>
     <!-- On a phone it stands under the chart, where it covers neither the line nor the finger. -->
     @if (narrow() && !bare() && cursor(); as c) {
-      <ui-readout class="below" [data]="c.data" />
+      <ui-readout class="below" [data]="c.data" [pinned]="pinned() !== null" (closed)="unpin()" />
     }
   `,
   styles: `
@@ -208,8 +214,10 @@ const SLOT = 6;
       display: block;
       min-width: 0;
     }
-    .plot {
+    .frame {
       position: relative;
+    }
+    .plot {
       border-radius: var(--radius-xs);
       touch-action: pan-y;
       cursor: crosshair;
@@ -342,9 +350,6 @@ export class TimeChart {
   /** Values after this day are a forecast: dotted, with no colour. */
   readonly forecastFrom = input<string | null>(null);
 
-  /** A click on days with trades. */
-  readonly picked = output<PickedDays>();
-
   private readonly uid = `chart-${++charts}`;
   protected readonly top = TOP;
   protected readonly bottom = computed(() => (this.bare() ? 4 : BOTTOM));
@@ -352,8 +357,14 @@ export class TimeChart {
   protected readonly width = signal(0);
   protected readonly narrow = computed(() => this.width() < 480);
   protected readonly hover = signal<number | null>(null);
+  /** The day whose readout stays; other data let it go. */
+  protected readonly pinned = linkedSignal<unknown, number | null>({
+    source: () => this.dates(),
+    computation: () => null,
+  });
+  private readonly plot = viewChild.required<ElementRef<HTMLElement>>('plot');
   protected readonly active = computed(() => {
-    const h = this.hover();
+    const h = this.pinned() ?? this.hover();
     return h === null ? null : Math.min(h, this.dates().length - 1);
   });
 
@@ -557,23 +568,26 @@ export class TimeChart {
     const [first, last] = [days[0], days.at(-1)];
     const marks = readoutMarks(near);
     const data: ReadoutData = {
-      title: shortDay(this.dates()[i]),
+      title: day(this.dates()[i]),
       head: { label: this.name(), value: this.format()(v), tone: ref || this.neutral() ? 0 : v },
       rows: [
         ...(ref ? [{ label: this.referenceName(), value: this.format()(ref[i]) }] : []),
         ...(this.compare() ? [{ label: this.compareName(), value: this.format()(this.compare()![i]) }] : []),
         ...(this.extra()?.(i) ?? []),
       ],
-      marks: marks.slice(0, MARKS),
+      marks: this.pinned() === null ? marks.slice(0, MARKS) : marks,
       marksTitle:
         near.length && !near.some((m) => m.i === i)
           ? first === last
-            ? shortDay(first!)
-            : `${shortDay(first!)} – ${shortDay(last!)}`
+            ? day(first!)
+            : `${day(first!)} – ${day(last!)}`
           : undefined,
-      more: marks.length > MARKS ? tr('ui.andMore', { count: marks.length - MARKS }) : undefined,
+      more:
+        this.pinned() === null && marks.length > MARKS
+          ? tr('ui.andMore', { count: marks.length - MARKS })
+          : undefined,
     };
-    return { x: s.x, y: s.a, data, days: near.length ? { from: first!, to: last! } : null };
+    return { x: s.x, y: s.a, data };
   });
 
   protected readonly spoken = computed(() => {
@@ -582,9 +596,7 @@ export class TimeChart {
     const events = this.placed()
       .filter((m) => m.i === i)
       .map((m) => m.text);
-    return [shortDay(this.dates()[i]), `${this.name()} ${this.format()(this.values()[i])}`, ...events].join(
-      ', ',
-    );
+    return [day(this.dates()[i]), `${this.name()} ${this.format()(this.values()[i])}`, ...events].join(', ');
   });
 
   constructor() {
@@ -610,9 +622,15 @@ export class TimeChart {
     if (e.pointerType !== 'touch') this.hover.set(null);
   }
 
+  /** The pointed day takes the pin, also from another one. */
   protected choose() {
-    const days = this.cursor()?.days;
-    if (days) this.picked.emit(days);
+    if (!this.bare()) this.pinned.set(this.hover() ?? this.active());
+  }
+
+  protected unpin() {
+    this.pinned.set(null);
+    this.hover.set(null);
+    this.plot().nativeElement.focus({ preventScroll: true });
   }
 
   protected key(e: KeyboardEvent) {
@@ -630,10 +648,18 @@ export class TimeChart {
       PageDown: events.filter((i) => i < at).pop(),
       PageUp: events.find((i) => i > at),
     };
-    if (e.key === 'Escape') this.hover.set(null);
+    if (e.key === 'Escape') {
+      // Only the readout goes away, not the window around the chart.
+      if (this.pinned() !== null) e.stopPropagation();
+      this.pinned.set(null);
+      this.hover.set(null);
+    }
     if (e.key === 'Enter') this.choose();
     if (to[e.key] === undefined) return;
     e.preventDefault();
-    this.hover.set(Math.max(0, Math.min(n - 1, to[e.key]!)));
+    const next = Math.max(0, Math.min(n - 1, to[e.key]!));
+    this.hover.set(next);
+    // The keys take the pinned readout along.
+    if (this.pinned() !== null) this.pinned.set(next);
   }
 }

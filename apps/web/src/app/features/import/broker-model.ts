@@ -29,6 +29,7 @@ export interface FileSource {
 
 export interface ImportResult {
   needs?: undefined;
+  accountId: number;
   accountName: string;
   rowsNew: number;
   rowsDup: number;

@@ -20,8 +20,8 @@ test('upload a statement, set a category for similar ones, all by keyboard @phon
   await expect(page.getByText(/mBank …0001.*6\soperacji, nowych 6/)).toBeVisible();
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Zapisz 6 nowych' }).click();
-  await expect(page.getByText('Dodane: 6 transakcji.')).toBeVisible();
-  await page.getByRole('link', { name: 'Zobacz transakcje' }).click();
+  await expect(page.getByText(/Dodane: 6\soperacji\./)).toBeVisible();
+  await page.getByRole('link', { name: 'Przejdź do rachunku' }).click();
 
   await expect(page.getByRole('heading', { name: 'Transakcje', level: 1 })).toBeVisible();
   await expect(page.getByRole('row', { name: /ZABKA/ }).first()).toContainText('Jedzenie i zakupy');
@@ -127,7 +127,7 @@ test('an unknown CSV is read after pointing at its columns', async ({ page }) =>
   await expect(page.getByText(/Inny bank.*2\soperacje/)).toBeVisible();
   await page.getByLabel('Nazwa nowego konta').fill('Konto w innym banku');
   await page.getByRole('button', { name: 'Zapisz 2 nowych' }).click();
-  await expect(page.getByText('Dodane: 2 transakcje.')).toBeVisible();
+  await expect(page.getByText(/Dodane: 2\soperacje\./)).toBeVisible();
   await expect(page.getByText('Konto: Konto w innym banku.')).toBeVisible();
 });
 
@@ -168,8 +168,9 @@ test('a file without an account number goes to the same account the second time'
   const account = page.getByLabel('Konto', { exact: true });
   await expect(account.locator('option:checked')).toHaveText('Nowe konto…');
   await page.getByRole('button', { name: 'Zapisz 2 nowych' }).click();
-  await expect(page.getByText('Dodane: 2 transakcje.')).toBeVisible();
+  await expect(page.getByText(/Dodane: 2\soperacje\./)).toBeVisible();
 
+  await page.getByRole('button', { name: 'Importuj inny plik' }).click();
   await drop.setInputFiles(file);
   await expect(account.locator('option:checked')).toHaveText('PKO BP');
   await expect(page.getByRole('button', { name: 'Wszystko już jest' })).toBeDisabled();
@@ -313,9 +314,14 @@ test('a file with several accounts saves each on its own, and their transfer cou
   await signUp(page);
   await page.goto('/import');
   await page.getByRole('button', { name: /^mBank/ }).click();
-  await expect(
-    page.getByText(/Układ potwierdzili na prawdziwych plikach autorzy innych projektów/),
-  ).toHaveCount(2);
+  await page
+    .getByRole('region', { name: 'Lista operacji' })
+    .getByRole('button', { name: 'Jak to zrobić?' })
+    .click();
+  await expect(page.getByRole('dialog')).toContainText(
+    /Układ potwierdzili na prawdziwych plikach autorzy innych projektów/,
+  );
+  await page.keyboard.press('Escape');
   await page
     .getByRole('region', { name: 'Lista operacji' })
     .locator('input[type=file]')
@@ -326,7 +332,7 @@ test('a file with several accounts saves each on its own, and their transfer cou
   await page.getByRole('button', { name: 'Zapisz 2 nowych' }).click();
   await expect(page.getByText('Konto 2 z 2 w tym pliku')).toBeVisible();
   await page.getByRole('button', { name: 'Zapisz 1 nowych' }).click();
-  await expect(page.locator('main').getByText(/Konto: mBank …0002/)).toBeVisible();
+  await expect(page.getByTestId('import-done').getByRole('link', { name: 'mBank …0002' })).toBeVisible();
 
   const accounts = await (await page.request.get('/api/bank/accounts')).json();
   expect(accounts.map((a: { name: string }) => a.name)).toEqual(['mBank …0001', 'mBank …0002']);

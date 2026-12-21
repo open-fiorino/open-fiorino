@@ -1,4 +1,4 @@
-import { type Bar, day, monthName, quantity } from '../../ui';
+import { addDays, type Bar, day, monthName, quantity } from '../../ui';
 import { tr } from '../../core/i18n';
 
 export type LoanKind = 'equal' | 'decreasing';
@@ -402,9 +402,6 @@ export function paymentText(p: Payment): string {
 
 /** The day here, as `YYYY-MM-DD`. */
 export const today = () => new Date().toLocaleDateString('sv');
-
-const addDays = (iso: string, n: number) =>
-  new Date(Date.parse(iso) + n * 86_400_000).toISOString().slice(0, 10);
 
 export const COST_KINDS: { value: CostKind; label: string }[] = [
   { value: 'commission', label: tr('loans.costCommission') },

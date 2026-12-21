@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  againstPrevious,
-  before,
-  type Budget,
-  daysIn,
-  flowSides,
-  inMonth,
-  spendingLines,
-  top,
-} from './model';
+import { againstPrevious, before, type Budget, flowSides, inMonth, spendingLines, top } from './model';
 
 const budget = (o: Partial<Budget> = {}): Budget => ({
   month: '2026-02',
@@ -74,7 +65,6 @@ describe('budget of a month', () => {
     expect(short.uses.map((u) => u.name)).toEqual(['Jedzenie', 'Auto']);
   });
   it('knows its months', () => {
-    expect(daysIn('2028-02')).toBe(29);
     expect(inMonth('2026-12')).toBe('w grudniu');
     expect(inMonth('2026-09')).toBe('we wrześniu');
     expect(before('2026-01')).toBe('2025-12');

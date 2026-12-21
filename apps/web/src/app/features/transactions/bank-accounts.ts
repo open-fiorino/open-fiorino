@@ -13,7 +13,7 @@ import {
   Icon,
   MoneyPipe,
   Pill,
-  shortDay,
+  day,
   SortHead,
   Table,
   UiInput,
@@ -184,10 +184,10 @@ export class BankAccounts {
   protected source(a: BankAccount): string {
     if (a.balance === null)
       return a.canChange ? tr('transactions.balanceMissing') : tr('transactions.balanceNone');
-    const day = shortDay(a.balanceDate!);
+    const on = day(a.balanceDate!);
     return a.balanceSource === 'file'
-      ? tr('transactions.fromStatementOn', { day })
-      : tr('transactions.typedOn', { day });
+      ? tr('transactions.fromStatementOn', { day: on })
+      : tr('transactions.typedOn', { day: on });
   }
 
   protected edit(a: BankAccount) {

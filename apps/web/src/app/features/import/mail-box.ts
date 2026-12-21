@@ -11,7 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Check, Details, Field, Form, plural, UiInput, Scene } from '../../ui';
+import { Actions, Button, Card, Check, Field, Form, HowTo, plural, UiInput, Scene } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -42,10 +42,31 @@ const settings = (m: Mailbox | null) =>
 /** Connection to the IMAP folder Bilans reads: test, save, disconnect. */
 @Component({
   selector: 'app-mail-box',
-  imports: [TranslocoPipe, Actions, Button, Card, Check, Details, Field, Form, FormsModule, Scene, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Card, Check, Field, Form, FormsModule, HowTo, Scene, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="'import.mailbox' | transloco" [lead]="'import.mailboxLead' | transloco">
+      <ui-how-to
+        uiCardActions
+        [heading]="'import.connectMailbox' | transloco"
+        scene="mailboxReady"
+        [steps]="steps"
+      >
+        <p class="meta">
+          {{
+            'import.mailLimits'
+              | transloco
+                : {
+                    maxMessageMb: limits().maxMessageMb,
+                    attachments: attachments(),
+                    maxAttachmentMb: limits().maxAttachmentMb,
+                  }
+          }}
+        </p>
+        <p class="meta">
+          {{ 'import.mailExplained' | transloco }}
+        </p>
+      </ui-how-to>
       @if (saved()) {
         <ui-scene name="mailboxReady" [size]="88" />
       }
@@ -80,7 +101,7 @@ const settings = (m: Mailbox | null) =>
               [required]="!mailbox()"
               [(ngModel)]="password"
           /></ui-field>
-          <ui-field [label]="'import.folder' | transloco" [hint]="'import.folderHint' | transloco"
+          <ui-field [label]="'import.folder' | transloco"
             ><input uiInput name="folder" autocomplete="off" required [(ngModel)]="folder"
           /></ui-field>
         </div>
@@ -113,26 +134,11 @@ const settings = (m: Mailbox | null) =>
           }
         </ui-actions>
       </form>
-      <ui-details [label]="'import.whatWeRead' | transloco">
-        <p>
-          {{
-            'import.mailLimits'
-              | transloco
-                : {
-                    maxMessageMb: limits().maxMessageMb,
-                    attachments: attachments(),
-                    maxAttachmentMb: limits().maxAttachmentMb,
-                  }
-          }}
-        </p>
-        <p>
-          {{ 'import.mailExplained' | transloco }}
-        </p>
-      </ui-details>
     </ui-card>
   `,
 })
 export class MailBox {
+  protected readonly steps = [tr('import.mailStep1'), tr('import.mailStep2'), tr('import.mailStep3')];
   private readonly api = inject(Api);
   readonly mailbox = input<Mailbox | null>(null);
   readonly limits = input.required<MailLimits>();

@@ -1,21 +1,3 @@
-@for (r of results(); track $index) {
-  <ui-notice kind="success"
-    ><strong>{{ r.file }}</strong
-    ><br />{{ summary(r) }}
-    @if (links()) {
-      <a routerLink="/transactions">{{ 'import.seeTransactions' | transloco }}</a>
-    }
-  </ui-notice>
-  @for (w of r.warnings; track w) {
-    <ui-notice kind="warning">{{ w }}</ui-notice>
-  }
-}
-@for (f of failed(); track $index) {
-  <ui-notice kind="error"
-    ><strong>{{ f.file }}</strong
-    ><br />{{ f.error }}</ui-notice
-  >
-}
 @if (active()) {
   <ui-card [heading]="(loan() ? 'import.loanHistory' : 'import.bankStatement') | transloco">
     @if (!preview() && busy()) {
@@ -28,7 +10,7 @@
         [file]="file()?.name ?? ''"
         [history]="h"
         (cancelled)="cancel()"
-        (saved)="imported.emit('loan')"
+        (saved)="loanSaved($event)"
       />
     }
 
@@ -159,14 +141,5 @@
     @if (error()) {
       <ui-notice kind="error">{{ error() }}</ui-notice>
     }
-
-    <ui-details [label]="'import.whereStatement' | transloco">
-      <p>
-        {{ 'import.whereStatementText' | transloco }}
-      </p>
-      <p>
-        {{ 'import.categoriesText' | transloco }}
-      </p>
-    </ui-details>
   </ui-card>
 }

@@ -20,7 +20,6 @@ import {
   Notice,
   percent,
   PercentPipe,
-  type PickedDays,
   Segmented,
   short,
   Skeleton,
@@ -73,16 +72,6 @@ const MARKS = {
     .stale {
       opacity: 0.5;
       transition: opacity 0.2s 0.2s;
-    }
-    .days {
-      padding: 12px 16px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      font-size: var(--type-m);
-    }
-    .days ul {
-      margin: 4px 0 0;
-      padding-left: 18px;
     }
     label.check {
       display: inline-flex;
@@ -374,17 +363,6 @@ export class ResultChart {
       ...(this.run()?.from ? [row(tr('investments.sinceStart'), profitAt(s, k, 'total'))] : []),
     ];
   }
-
-  /** Days picked on the chart, with their trades or deposits listed under it. */
-  protected readonly days = signal<PickedDays | null>(null);
-  protected readonly daysTitle = computed(() => {
-    const d = this.days();
-    return d ? (d.from === d.to ? day(d.from) : `${day(d.from)} – ${day(d.to)}`) : '';
-  });
-  protected readonly dayRows = computed(() => {
-    const d = this.days();
-    return d ? this.markers().filter((m) => m.date >= d.from && m.date <= d.to) : [];
-  });
 
   protected readonly now = computed(() => {
     const run = this.run();

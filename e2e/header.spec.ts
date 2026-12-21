@@ -140,3 +140,26 @@ test('with less transparency asked for in the system the glass is solid', async 
   await page.setViewportSize({ width: 390, height: 800 });
   expect(await page.locator('app-phone-menu .bar').evaluate(look)).toEqual(['rgb(255, 255, 255)', 'none']);
 });
+
+test('the path has room above the title, and the public profile is an entry of the menu @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/transactions');
+  const path = page.locator('app-header .path > :first-child');
+  const gap = async () =>
+    (await page.locator('app-header h1').boundingBox())!.y -
+    (await path.evaluate((e) => {
+      const text = document.createRange();
+      text.selectNodeContents(e);
+      return text.getBoundingClientRect().bottom;
+    }));
+  await expect(path).toBeVisible();
+  expect(await gap()).toBeGreaterThanOrEqual(6);
+  await page.goto('/badges');
+  await expect(page.locator('app-header .strip')).toHaveCount(0);
+  await page.goto('/badges/profile');
+  const entry = page.locator('a[href="/badges/profile"][aria-current=page]');
+  await expect(entry).toHaveCount(1);
+  await expect(page.locator('a[href="/badges"][aria-current=page]')).toHaveCount(0);
+});

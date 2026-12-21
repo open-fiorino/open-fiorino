@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Button, Card, FileDrop, Icon, month, Pill } from '../../ui';
+import { Button, Card, FileDrop, HowTo, Icon, month, Pill } from '../../ui';
 import { type FileSource, formats, supported } from './broker-model';
 
 /** Brokers or banks to pick from, as tiles. */
@@ -93,7 +93,7 @@ export class SourceTiles {
 /** The kinds of files of one broker or bank: what each brings, how to get it and where to drop it. */
 @Component({
   selector: 'app-file-steps',
-  imports: [TranslocoPipe, Button, Card, FileDrop, Icon, Pill],
+  imports: [TranslocoPipe, Button, Card, FileDrop, HowTo, Icon, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="source().name">
@@ -103,35 +103,34 @@ export class SourceTiles {
       <div class="kinds">
         @for (k of source().kinds; track k.name) {
           <section [attr.aria-label]="k.name">
-            <h3>
-              {{ k.name }}
-              <ui-pill>{{ formats(k.accept) }}</ui-pill>
-            </h3>
-            <p class="meta">{{ k.brings }}</p>
-            <ol>
-              @for (step of k.steps; track step) {
-                <li>{{ step }}</li>
-              }
-            </ol>
-            @if (k.looks) {
-              <p class="looks">
-                <span class="meta">{{ 'import.howToTell' | transloco }}</span>
-                <span>{{ k.looks }}</span>
-              </p>
-            }
-            @if (!k.any) {
-              <p class="state" [class.warn]="!k.checked" [class.info]="k.checked?.by === 'others'">
-                <ui-icon [name]="k.checked ? 'success' : 'warning'" [size]="18" />
-                @if (k.checked; as c) {
-                  {{
-                    (c.by === 'us' ? 'import.layoutChecked' : 'import.layoutByOthers')
-                      | transloco: { month: month(c.month + '-01') }
-                  }}
-                } @else {
-                  {{ 'import.layoutUnchecked' | transloco }}
+            <div class="head">
+              <h3>
+                {{ k.name }}
+                <ui-pill>{{ formats(k.accept) }}</ui-pill>
+              </h3>
+              <ui-how-to [heading]="k.name" scene="fileToChart" [steps]="k.steps">
+                <p class="meta">{{ k.brings }}</p>
+                @if (k.looks) {
+                  <p class="looks">
+                    <span class="meta">{{ 'import.howToTell' | transloco }}</span>
+                    <span>{{ k.looks }}</span>
+                  </p>
                 }
-              </p>
-            }
+                @if (!k.any) {
+                  <p class="state" [class.warn]="!k.checked" [class.info]="k.checked?.by === 'others'">
+                    <ui-icon [name]="k.checked ? 'success' : 'warning'" [size]="18" />
+                    @if (k.checked; as c) {
+                      {{
+                        (c.by === 'us' ? 'import.layoutChecked' : 'import.layoutByOthers')
+                          | transloco: { month: month(c.month + '-01') }
+                      }}
+                    } @else {
+                      {{ 'import.layoutUnchecked' | transloco }}
+                    }
+                  </p>
+                }
+              </ui-how-to>
+            </div>
             <ui-file-drop
               [heading]="'import.dropHere' | transloco"
               [hint]="k.hint ?? ''"
@@ -173,6 +172,13 @@ export class SourceTiles {
       align-items: center;
       gap: 8px;
     }
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 16px;
+    }
     .looks {
       display: flex;
       flex-direction: column;
@@ -191,13 +197,6 @@ export class SourceTiles {
     }
     .state.warn {
       color: var(--warn);
-    }
-    ol {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin: 0;
-      padding-left: 20px;
     }
   `,
 })

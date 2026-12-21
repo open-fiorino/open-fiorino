@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AgentHowTo } from '../../core/agent-how-to';
 import { Failure } from '../../core/failure';
 import { Api, errorText, get, getPage } from '../../core/api';
 import { Submit } from '../../core/submit';
@@ -56,6 +57,7 @@ const VIEWS = [
 @Component({
   selector: 'app-chat-page',
   imports: [
+    AgentHowTo,
     Scene,
     Failure,
     Header,
@@ -94,7 +96,6 @@ export class ChatPage {
   protected readonly route = route;
   protected readonly usageText = usageText;
   protected readonly errorText = errorText;
-  protected readonly mcpUrl = `${location.origin}/api/mcp`;
   protected readonly size = 8;
 
   protected readonly state = urlState({ view: 'chat', thread: '' });

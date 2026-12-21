@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AgentHowTo } from '../../core/agent-how-to';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import {
@@ -8,7 +9,6 @@ import {
   Button,
   Card,
   DayPipe,
-  Details,
   Field,
   Form,
   Icon,
@@ -31,13 +31,13 @@ const SCOPES: Option<TokenScope>[] = [
 @Component({
   selector: 'app-agent-access',
   imports: [
+    AgentHowTo,
     SortHead,
     TranslocoPipe,
     Actions,
     Button,
     Card,
     DayPipe,
-    Details,
     Field,
     Form,
     FormsModule,
@@ -50,6 +50,7 @@ const SCOPES: Option<TokenScope>[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card id="agent" [heading]="'settings.agent' | transloco" [lead]="'settings.agentText' | transloco">
+      <app-agent-how-to uiCardActions />
       <form class="inline" [uiForm]="form" (submitted)="create()">
         <ui-field [label]="'settings.tokenName' | transloco" [hint]="'settings.tokenNameExample' | transloco"
           ><input uiInput name="name" required [(ngModel)]="name"
@@ -127,20 +128,6 @@ const SCOPES: Option<TokenScope>[] = [
           </table>
         </ui-table>
       }
-      <ui-details [label]="'settings.howToUse' | transloco">
-        <p>
-          {{ 'settings.agentStep1' | transloco }}
-          <code>{{ url }}</code> {{ 'settings.andHeader' | transloco }} <code>Authorization: Bearer</code>
-          {{ 'settings.withToken' | transloco }}
-        </p>
-        <p>{{ 'settings.agentStep2' | transloco }}</p>
-        <p>
-          {{ 'settings.agentStep3' | transloco }}
-        </p>
-        <p>
-          {{ 'settings.agentScopes' | transloco }}
-        </p>
-      </ui-details>
     </ui-card>
   `,
   styles: `
@@ -158,7 +145,7 @@ export class AgentAccess {
   protected readonly sort = new Sort('-createdAt');
   private readonly api = inject(Api);
   protected readonly form = new Submit();
-  protected readonly url = `${location.origin}/api/mcp`;
+  private readonly url = `${location.origin}/api/mcp`;
   protected readonly name = signal('');
   protected readonly scopes = SCOPES;
   protected readonly scope = signal<TokenScope>('read');

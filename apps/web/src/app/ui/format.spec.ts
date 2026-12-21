@@ -19,9 +19,9 @@ import {
   quantity,
   QuantityPipe,
   short,
-  shortDay,
   shortMonth,
   weekday,
+  dayFormat,
 } from './format';
 
 const nb = (s: string) => s.replace(/ /g, ' ');
@@ -86,11 +86,11 @@ describe('quantity', () => {
 
 describe('dates', () => {
   it('reads dates as calendar days, whatever the time zone', () => {
-    expect(day('2026-03-29')).toBe('29 marca 2026');
-    expect(day('2026-10-25')).toBe('25 października 2026');
-    expect(shortDay('2028-02-29')).toBe('29 lut 2028');
-    expect(day('2026-12-31T23:30:00Z')).toBe('31 grudnia 2026');
-    expect(day('2027-01-01T00:30:00')).toBe('1 stycznia 2027');
+    expect(day('2026-03-29')).toBe('29\u00a0mar\u00a02026');
+    expect(day('2026-10-25')).toBe('25\u00a0paź\u00a02026');
+    expect(day('2028-02-29')).toBe('29\u00a0lut\u00a02028');
+    expect(day('2026-12-31T23:30:00Z')).toBe('31\u00a0gru\u00a02026');
+    expect(day('2027-01-01T00:30:00')).toBe('1\u00a0sty\u00a02027');
     expect(month('2026-12-31')).toBe('gru 2026');
   });
 
@@ -105,7 +105,7 @@ describe('dates', () => {
   });
 
   it('shows a moment with its time', () => {
-    expect(moment('2026-12-22T13:05:00Z')).toMatch(/^2[12] gru 2026, \d{2}:05$/);
+    expect(moment('2026-12-22T13:05:00Z')).toMatch(/^2[12]\sgru\s2026,\s\d{2}:05$/);
   });
 });
 
@@ -152,7 +152,7 @@ describe('pipes', () => {
     expect(new PercentPipe().transform(0.05, 'sign', 0)).toBe('+5%');
     expect(new PercentPipe().transform(0)).toBe('0,0%');
     expect(new QuantityPipe().transform(0.5)).toBe('0,5');
-    expect(new DayPipe().transform('2026-12-22')).toBe('22 gru 2026');
+    expect(new DayPipe().transform('2026-12-22')).toBe('22\u00a0gru\u00a02026');
   });
 });
 
@@ -169,5 +169,28 @@ describe('pipes in a template', () => {
     const f = TestBed.createComponent(Host);
     f.detectChanges();
     expect(nb(f.nativeElement.textContent)).toBe('1 234,50 zł|−2 EUR|–|12,5%|1,5|22 gru 2026|–');
+  });
+});
+
+describe('the format of a day', () => {
+  const at = (...languages: string[]) => {
+    const f = dayFormat(languages);
+    return f.day(new Date('2026-12-03T00:00:00Z'));
+  };
+  it('has Polish words when Polish is among the languages of the browser', () => {
+    expect(at('pl-PL')).toBe('3\u00a0gru\u00a02026');
+    expect(at('en-US', 'en', 'pl')).toBe('3\u00a0gru\u00a02026');
+  });
+  it('else digits in the order of the first language', () => {
+    expect(at('en-GB', 'en')).toBe('03/12/2026');
+    expect(at('en-US')).toBe('12/03/2026');
+    expect(at('de-DE')).toBe('03.12.2026');
+    expect(at('cs-CZ')).toBe('03.\u00a012.\u00a02026');
+  });
+  it('is Polish for a language nobody knows or none', () => {
+    expect(at('x')).toBe('3\u00a0gru\u00a02026');
+    expect(dayFormat(['pl']).moment(new Date('2026-12-03T10:05:00'))).toBe(
+      '3\u00a0gru\u00a02026,\u00a010:05',
+    );
   });
 });

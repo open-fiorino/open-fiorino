@@ -22,7 +22,7 @@ import {
   Pagination,
   Pill,
   plural,
-  shortDay,
+  day,
   Stat,
   SortHead,
   Table,
@@ -226,7 +226,7 @@ export class TransactionsPage {
   protected readonly noRateText = noRateText;
   protected readonly duplicatesText = duplicatesText;
   protected readonly longMonth = longMonth;
-  protected hiddenLabel = (p: NonNullable<Transaction['privacy']>) => hiddenLabel(p, shortDay);
+  protected hiddenLabel = (p: NonNullable<Transaction['privacy']>) => hiddenLabel(p, day);
   protected countLabel = (n: number) => plural(n, 'common.transactionCount');
 
   protected open(t: Transaction) {

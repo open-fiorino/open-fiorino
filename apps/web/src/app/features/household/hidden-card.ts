@@ -17,7 +17,7 @@ import {
   MoneyPipe,
   Notice,
   Pill,
-  shortDay,
+  day,
   UiInput,
 } from '../../ui';
 import { today } from '../../core/today';
@@ -357,7 +357,7 @@ export class HiddenCard {
     return tr('household.hiddenFrom', {
       names,
       word: h.until
-        ? tr('household.untilDate', { until: shortDay(h.until) })
+        ? tr('household.untilDate', { until: day(h.until) })
         : tr('household.untilRevealedInline'),
     });
   }

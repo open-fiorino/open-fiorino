@@ -79,7 +79,7 @@ describe('groups', () => {
     };
     const hits = groups('kino', ITEMS, found, ALL)[0].hits;
     expect(hits.map((h) => h.label)).toEqual(['Kino Luna', 'Ola', 'Bez opisu']);
-    expect(hits[0].meta).toBe('3 grudnia 2026 · −42,50\u00a0zł · Konto');
+    expect(hits[0].meta).toBe('3\u00a0gru\u00a02026 · −42,50\u00a0zł · Konto');
   });
 
   it('shows only screens below two characters', () => {

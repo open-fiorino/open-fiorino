@@ -182,7 +182,7 @@ describe('rate', () => {
     expect(rateText(loan({}))).toBe('Stałe 7,05%');
     expect(
       rateText(loan({ rateType: 'periodic', fixedUntil: '2028-06-30', indexName: 'WIBOR 6M', margin: 2.1 })),
-    ).toMatch(/^Stałe 7,05% do 30 czerwca 2028, potem WIBOR 6M plus marża 2,1%$/);
+    ).toMatch(/^Stałe 7,05% do 30\u00a0cze\u00a02028, potem WIBOR 6M plus marża 2,1%$/);
     expect(rateText(loan({ rateType: 'variable', margin: 2 }))).toBe('Zmienne: wskaźnik plus marża 2%');
   });
 
@@ -204,9 +204,9 @@ describe('payment', () => {
     tx: null,
   };
   it('says the state of this month’s installment', () => {
-    expect(paymentText(p)).toBe('Rata za grudzień, termin 15 grudnia 2026');
+    expect(paymentText(p)).toBe('Rata za grudzień, termin 15\u00a0gru\u00a02026');
     expect(paymentText({ ...p, state: 'late' })).toBe(
-      'Rata za grudzień, termin 15 grudnia 2026; do 20 grudnia 2026 jej nie było na wyciągu',
+      'Rata za grudzień, termin 15\u00a0gru\u00a02026; do 20\u00a0gru\u00a02026 jej nie było na wyciągu',
     );
     expect(
       paymentText({
@@ -214,7 +214,7 @@ describe('payment', () => {
         state: 'paid',
         tx: { id: 1, date: '2026-12-14', amount: -2650, account: 'Konto' },
       }),
-    ).toBe('Rata za grudzień, pobrana 14 grudnia 2026');
+    ).toBe('Rata za grudzień, pobrana 14\u00a0gru\u00a02026');
   });
   it('names who repays', () => {
     expect(payerText({ payer: 'joint', payerName: null })).toBe('Wspólnie');
@@ -273,8 +273,8 @@ describe('readSchedule and compareSchedules', () => {
 describe('costText', () => {
   it('says what a cost is, how it is paid and when', () => {
     const cost = { kind: 'life', amount: 1, way: 'monthly', date: '2026-01-10', until: null } as const;
-    expect(costText(cost)).toBe('Ubezpieczenie na życie, osobno, co miesiąc, 10 stycznia 2026');
-    expect(costText({ ...cost, until: '2026-05-10' })).toContain('10 maja 2026');
+    expect(costText(cost)).toBe('Ubezpieczenie na życie, osobno, co miesiąc, 10\u00a0sty\u00a02026');
+    expect(costText({ ...cost, until: '2026-05-10' })).toContain('10\u00a0maj\u00a02026');
   });
 });
 

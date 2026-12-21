@@ -202,20 +202,10 @@
     }
   } @else {
     <ui-card [heading]="'chat.connectAiAgent' | transloco" class="mcp">
+      <app-agent-how-to uiCardActions />
       <p>
         {{ 'chat.agentText' | transloco }}
       </p>
-      <ol>
-        <li>
-          {{ 'chat.inWord' | transloco }} <a routerLink="/settings">{{ 'chat.settingsLink' | transloco }}</a>
-          {{ 'chat.createTokenForAgent' | transloco }}
-        </li>
-        <li>
-          {{ 'chat.agentSetup' | transloco }} <code>{{ mcpUrl }}</code> {{ 'chat.andHeader' | transloco }}
-          <code>Authorization: Bearer</code> {{ 'chat.withToken' | transloco }}
-        </li>
-        <li>{{ 'chat.agentExample' | transloco }}</li>
-      </ol>
       <ui-actions>
         <a uiButton routerLink="/settings"><ui-icon name="key" />{{ 'chat.createToken' | transloco }}</a>
       </ui-actions>

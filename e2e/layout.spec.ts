@@ -43,6 +43,7 @@ test('a new person who picks only investing sees just its screens @phone', async
     [
       'Domownicy',
       'Odznaki',
+      'Publiczny profil i zaproszenia',
       'Feedback',
       'Import',
       'Pulpit',
@@ -129,6 +130,7 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
     [
       'Domownicy',
       'Odznaki',
+      'Publiczny profil i zaproszenia',
       'Feedback',
       'Import',
       'Pulpit',

@@ -26,7 +26,7 @@ async function dropAccount(page: Page) {
     .locator('input[type=file]')
     .setInputFiles(FILE('account'));
   await page.getByRole('button', { name: 'Zapisz 10 nowych' }).click();
-  await expect(page.locator('main').getByText(/10\stransakcji/)).toBeVisible();
+  await expect(page.locator('main').getByText(/Dodane: 10\soperacji/)).toBeVisible();
 }
 async function dropLoan(page: Page) {
   await openPekao(page);

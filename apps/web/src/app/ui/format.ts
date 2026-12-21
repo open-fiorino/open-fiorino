@@ -38,19 +38,43 @@ export function percent(x: number, { sign = false, digits = 1 } = {}): string {
 }
 export const quantity = (x: number) => number(0, 6).format(x);
 
+/**
+ * How a reader writes days: with Polish words when Polish is among the languages of their browser, else in digits in
+ * the order of its first language, because an English month would look odd in a Polish sentence.
+ */
+export function dayFormat(languages: readonly string[]) {
+  const polish = languages.find((l) => /^pl\b/i.test(l));
+  const words = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+  const digits = { day: '2-digit', month: '2-digit', year: 'numeric' } as const;
+  const make = (more: Intl.DateTimeFormatOptions) => {
+    try {
+      return new Intl.DateTimeFormat(polish ? 'pl-PL' : languages[0], {
+        ...(polish ? words : digits),
+        ...more,
+      });
+    } catch {
+      // A language the browser itself does not know.
+      return new Intl.DateTimeFormat('pl-PL', { ...words, ...more });
+    }
+  };
+  // A date is one word: it never breaks at the end of a line.
+  const whole = (f: Intl.DateTimeFormat) => (d: Date) => f.format(d).replace(/\s/g, NBSP);
+  return {
+    day: whole(make({ timeZone: 'UTC' })),
+    moment: whole(make({ hour: '2-digit', minute: '2-digit' })),
+  };
+}
+const READER = dayFormat(navigator.languages);
 const date = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('pl-PL', { ...o, timeZone: 'UTC' });
-const DAY = date({ day: 'numeric', month: 'long', year: 'numeric' });
-const SHORT_DAY = date({ day: 'numeric', month: 'short', year: 'numeric' });
 const MONTH = date({ month: 'short', year: 'numeric' });
 const LONG_MONTH = date({ month: 'long', year: 'numeric' });
 const utc = (iso: string) =>
   new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso.endsWith('Z') ? iso : `${iso}Z`);
-export const day = (iso: string) => DAY.format(utc(iso));
-export const shortDay = (iso: string) => SHORT_DAY.format(utc(iso));
+/** The one way to show a day: `24 gru 2026`, or `24/12/2026` as the reader's browser says. Templates use `| day`. */
+export const day = (iso: string) => READER.day(utc(iso));
 export const month = (iso: string) => MONTH.format(utc(iso));
-const MOMENT = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short' });
 /** A moment in the reader's own time zone, like `22 gru 2026, 14:05`, e.g. when someone signed in. */
-export const moment = (iso: string) => MOMENT.format(new Date(iso));
+export const moment = (iso: string) => READER.moment(new Date(iso));
 /** `listopad 2026` from `2026-11` or a full date. */
 export const longMonth = (iso: string) => LONG_MONTH.format(utc(iso.length === 7 ? `${iso}-01` : iso));
 const DAY_OF_MONTH = date({ day: 'numeric', month: 'long' });
@@ -59,6 +83,13 @@ const WEEKDAY = date({ weekday: 'long', day: 'numeric', month: 'long' });
 export const dayOfMonth = (iso: string) => DAY_OF_MONTH.format(utc(iso));
 /** `wtorek, 27 grudnia` */
 export const weekday = (iso: string) => WEEKDAY.format(utc(iso));
+
+/** `pn. wt. śr.` from the day a week starts on: 1 is Monday, 7 is Sunday. */
+export const weekdays = (first: number) => {
+  const short = date({ weekday: 'short' });
+  // 5 January 2026 is a Monday.
+  return Array.from({ length: 7 }, (_, i) => short.format(new Date(Date.UTC(2026, 0, 4 + first + i))));
+};
 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Lower case without Polish marks, so "kredyty" finds "Kredyty" and "oszczedzanie" finds "Oszczędzanie". */
@@ -111,5 +142,5 @@ export class QuantityPipe implements PipeTransform {
 }
 @Pipe({ name: 'day' })
 export class DayPipe implements PipeTransform {
-  transform = (iso: string | null | undefined) => (iso ? shortDay(iso) : '–');
+  transform = (iso: string | null | undefined) => (iso ? day(iso) : '–');
 }

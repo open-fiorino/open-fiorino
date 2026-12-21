@@ -4,6 +4,7 @@ import {
   SortHead,
   Sort,
   Card,
+  daysIn,
   Donut,
   Empty,
   Icon,
@@ -15,7 +16,7 @@ import {
   Table,
 } from '../../ui';
 import { categoryIcon } from '../transactions/category-icon';
-import { type CategoryRow, daysIn, top } from './model';
+import { type CategoryRow, top } from './model';
 import { BudgetStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';

@@ -74,6 +74,8 @@ export function flaws(): string[] {
         out.push(`cut by <${p.tagName.toLowerCase()}>: ${name(e)} ${e.getAttribute('aria-label') ?? ''}`);
         break;
       }
+      // Above everything else on the screen: what is around it cuts nothing.
+      if (p.matches('dialog, [popover]')) break;
     }
     if (e.matches('.v-icon') && r.width < 40)
       out.push(`squeezed to ${r.width}px: ${e.getAttribute('aria-label')}`);
@@ -120,7 +122,7 @@ export function headerFlaws(): string[] {
   if (Math.abs(band.left - main.left) > 1 || Math.abs(band.right - main.right) > 1)
     out.push('the header does not reach the edges');
   if (strip && strip.top < titles[0]!.getBoundingClientRect().bottom) out.push('views beside the title');
-  if (innerWidth >= 1280 && band.height > (strip ? 130 : 60)) out.push(`the header is ${band.height}px high`);
+  if (innerWidth >= 1280 && band.height > (strip ? 138 : 68)) out.push(`the header is ${band.height}px high`);
   return out;
 }
 

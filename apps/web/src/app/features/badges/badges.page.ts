@@ -9,7 +9,6 @@ import { Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
-import { BADGE_VIEWS } from '../../shell/nav';
 import {
   Button,
   Card,
@@ -75,7 +74,6 @@ export class BadgesPage {
   private readonly api = inject(Api);
   private readonly features = inject(Features);
   protected readonly auth = inject(Auth);
-  protected readonly views = BADGE_VIEWS;
   protected readonly data = get<BadgesView>(() => ({ url: 'badges' }));
   protected readonly state = urlState({ whose: '', seen: '' });
   protected readonly view = computed<BadgesOn | null>(() => {

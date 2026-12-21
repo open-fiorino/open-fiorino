@@ -496,7 +496,10 @@ export class Shell {
     NAV.filter((g) => this.features.on(g.feature))
       .map((g) => ({
         ...g,
-        items: g.items.filter((i) => this.features.on(i.feature) && this.features.uses(i.method)),
+        items: g.items.filter(
+          (i) =>
+            this.features.on(i.feature) && this.features.uses(i.method) && (!i.adults || this.auth.adult()),
+        ),
       }))
       .filter((g) => g.items.length),
   );

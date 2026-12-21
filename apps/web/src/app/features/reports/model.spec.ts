@@ -53,7 +53,7 @@ describe('growthBars', () => {
       [237500, 0],
     ]);
     expect(bars[2].text).toBe('−2,4 tys.');
-    expect(bars[0].name).toBe('Stan na 31 gru 2025');
+    expect(bars[0].name).toBe('Stan na 31\u00a0gru\u00a02025');
   });
 
   it('has no bars without a start', () => {

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { Button, money, plural, shortDay } from '../../ui';
+import { Button, money, plural, day } from '../../ui';
 import { lasting, type Period } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -133,8 +133,8 @@ export class PeriodsList {
           word: p.sign > 0 ? tr('investments.inPlus') : tr('investments.inMinus'),
           from: lasting(p.from, p.to),
         }),
-        dates: `${shortDay(p.from)} – ${now ? tr('investments.todayInline') : shortDay(p.to)}`,
-        peak: `${p.sign > 0 ? tr('investments.mostInline') : tr('investments.leastInline')} ${money(p.peak, { digits: 0, sign: true, currency })}, ${shortDay(p.peakDate)}`,
+        dates: `${day(p.from)} – ${now ? tr('investments.todayInline') : day(p.to)}`,
+        peak: `${p.sign > 0 ? tr('investments.mostInline') : tr('investments.leastInline')} ${money(p.peak, { digits: 0, sign: true, currency })}, ${day(p.peakDate)}`,
         moves: moves.join(', '),
       };
     });

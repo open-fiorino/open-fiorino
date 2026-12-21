@@ -17,6 +17,7 @@ import { BankImport } from './bank-import';
 import { BrokerImport } from './broker-import';
 import type { FileSource } from './broker-model';
 import { FileSteps, SourceTiles } from './file-sources';
+import { type FileOutcome, ImportDone } from './import-done';
 import { MailImport } from './mail-import';
 
 const OTHER = 'other';
@@ -40,6 +41,7 @@ export type Brought = 'broker' | 'bank' | 'loan';
     FileDrop,
     FileSteps,
     Icon,
+    ImportDone,
     MailImport,
     Notice,
     SourceTiles,
@@ -47,18 +49,28 @@ export type Brought = 'broker' | 'bank' | 'loan';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <ol class="steps" [attr.aria-label]="'import.steps' | transloco">
-      @for (s of steps; track s; let i = $index) {
-        <li [class.on]="step() === i + 1" [attr.aria-current]="step() === i + 1 ? 'step' : null">
-          {{ s }}
-        </li>
+    @if (links() && done(); as outcomes) {
+      <app-import-done [outcomes]="outcomes" (again)="restart()" />
+    } @else {
+      <ol class="steps" [attr.aria-label]="'import.steps' | transloco">
+        @for (s of steps; track s; let i = $index) {
+          <li [class.on]="step() === i + 1" [attr.aria-current]="step() === i + 1 ? 'step' : null">
+            {{ s }}
+          </li>
+        }
+      </ol>
+    }
+
+    <app-broker-import (finished)="finish($event)" />
+    <app-bank-import (finished)="finish($event)" />
+
+    @if (step() !== 3 && !(links() && done())) {
+      @for (f of failed(); track $index) {
+        <ui-notice kind="error"
+          ><strong>{{ f.file }}</strong
+          ><br />{{ f.error }}</ui-notice
+        >
       }
-    </ol>
-
-    <app-broker-import [chartLink]="links()" (imported)="$event && imported.emit('broker')" />
-    <app-bank-import [links]="links()" (imported)="imported.emit($event)" />
-
-    @if (step() !== 3) {
       @if (error()) {
         <ui-notice kind="error">{{ error() }}</ui-notice>
       }
@@ -130,9 +142,14 @@ export type Brought = 'broker' | 'bank' | 'loan';
 })
 export class SourceImport {
   private readonly api = inject(Api);
-  /** Offers to go and see what was added; the first run goes there by itself. */
+  /** Ends with a screen that leads to what was added; the first run goes there by itself. */
   readonly links = input(true);
   readonly imported = output<Brought>();
+  private readonly outcomes = signal<FileOutcome[]>([]);
+  /** The files are in, at least one of them; the screen then says only that. */
+  readonly done = computed(() => (this.outcomes().some((o) => o.saved) ? this.outcomes() : null));
+  /** None was saved: the reasons stand over the step the person is on. */
+  protected readonly failed = computed(() => (this.done() ? [] : this.outcomes()));
   protected readonly broker = viewChild.required(BrokerImport);
   protected readonly bank = viewChild.required(BankImport);
 
@@ -194,7 +211,21 @@ export class SourceImport {
     return this.state().source ? 2 : 1;
   });
 
+  protected finish(outcomes: FileOutcome[]) {
+    this.outcomes.set(outcomes);
+    const saved = outcomes.findLast((o) => o.saved)?.saved;
+    if (!saved) return;
+    this.imported.emit(saved.kind);
+    scrollTo({ top: 0 });
+  }
+
+  /** Another file: from the first step again. */
+  protected restart() {
+    this.open('');
+  }
+
   protected open(source: string) {
+    this.outcomes.set([]);
     this.error.set('');
     this.unknown.set(null);
     this.state.set({ source });
@@ -202,6 +233,7 @@ export class SourceImport {
 
   protected async send(f: { files: File[]; kind: string; target: string }) {
     this.error.set('');
+    this.outcomes.set([]);
     if (f.target === 'broker') await this.broker().send(f.files, f.kind);
     else await this.bank().send(f.files);
   }
@@ -210,6 +242,7 @@ export class SourceImport {
   protected async recognise(files: File[]) {
     const [first] = files;
     if (!first) return;
+    this.outcomes.set([]);
     this.error.set('');
     this.reading.set(true);
     let target: 'bank' | 'broker' | null = null;

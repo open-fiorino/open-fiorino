@@ -1,12 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { Api, errorText, get } from '../../core/api';
 import {
   Button,
   Card,
   DayPipe,
-  Details,
   Field,
   MoneyPipe,
   Notice,
@@ -19,6 +17,7 @@ import {
 import type { BankAccount } from '../transactions/model';
 import { type ColumnField, ColumnMap } from './column-map';
 import type { History } from '../loans/read-history';
+import type { FileOutcome } from './import-done';
 import { LoanFile } from './loan-file';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -62,11 +61,10 @@ type Preview =
       rows: PreviewRow[];
     };
 interface Result {
-  file: string;
+  accountId: number;
   accountName: string;
   rowsNew: number;
   rowsDup: number;
-  transfers: number;
   warnings: string[];
 }
 
@@ -81,7 +79,6 @@ const SHOWN = 8;
     Card,
     ColumnMap,
     DayPipe,
-    Details,
     Field,
     Skeleton,
     FormsModule,
@@ -89,7 +86,6 @@ const SHOWN = 8;
     MoneyPipe,
     Notice,
     Pill,
-    RouterLink,
     Table,
     UiInput,
   ],
@@ -103,13 +99,12 @@ const SHOWN = 8;
 })
 export class BankImport {
   private readonly api = inject(Api);
-  readonly links = input(true);
-  /** After all files are done, when at least one was saved. */
-  readonly imported = output<'bank' | 'loan'>();
+  /** After all files are done: what came of each. */
+  readonly finished = output<FileOutcome[]>();
   /** A file is being read or waits for an answer. */
   readonly active = computed(() => !!this.file());
   private queue: File[] = [];
-  private ok = false;
+  private outcomes: FileOutcome[] = [];
 
   protected readonly file = signal<File | null>(null);
   protected readonly preview = signal<Preview | null>(null);
@@ -148,8 +143,6 @@ export class BankImport {
   protected readonly accountName = signal('');
   readonly busy = signal(false);
   protected readonly error = signal('');
-  protected readonly results = signal<Result[]>([]);
-  protected readonly failed = signal<{ file: string; error: string }[]>([]);
   protected readonly shown = computed(() => this.ready()?.rows.slice(0, SHOWN) ?? []);
   private usedMapping: Mapping | undefined;
   /** Which account of the file, from 0: one file may hold several. */
@@ -157,9 +150,7 @@ export class BankImport {
 
   /** Takes statements one after another. */
   async send(files: File[]) {
-    this.results.set([]);
-    this.failed.set([]);
-    this.ok = false;
+    this.outcomes = [];
     this.queue = [...files];
     await this.next();
   }
@@ -177,7 +168,12 @@ export class BankImport {
       this.file.set(this.queue.shift() ?? null);
     }
     if (this.file()) await this.load();
-    else if (this.ok) this.imported.emit('bank');
+    else if (this.outcomes.length) this.finished.emit(this.outcomes);
+  }
+
+  protected async loanSaved(saved: NonNullable<FileOutcome['saved']>) {
+    this.outcomes.push({ file: this.file()!.name, saved });
+    await this.cancel();
   }
 
   /** Leaves the file with all its accounts. */
@@ -211,22 +207,14 @@ export class BankImport {
       else if (this.accountName().trim()) fields['accountName'] = this.accountName().trim();
       if (this.usedMapping) fields['mapping'] = JSON.stringify(this.usedMapping);
       if (this.part()) fields['part'] = String(this.part());
-      const result = await this.api.upload<Omit<Result, 'file'>>('bank/import', file, fields);
-      this.results.update((r) => [...r, { ...result, file: file.name }]);
-      this.ok = true;
+      const result = await this.api.upload<Result>('bank/import', file, fields);
+      this.outcomes.push({ file: file.name, saved: { kind: 'bank', ...result } });
       this.accounts.reload();
       await this.next();
     } catch (e) {
       this.error.set(errorText(e));
     }
     this.busy.set(false);
-  }
-
-  protected summary(r: Result): string {
-    const added = tr('import.addedTransactions', { count: plural(r.rowsNew, 'common.transactionCount') });
-    const dup = r.rowsDup ? tr('import.skippedDuplicates', { rowsDup: r.rowsDup }) : '';
-    const own = r.transfers ? tr('import.ownTransfers', { transfers: r.transfers }) : '';
-    return tr('import.bankResult', { added, dup, own, accountName: r.accountName });
   }
 
   protected count = (n: number) => plural(n, 'import.operationCount');
@@ -251,7 +239,7 @@ export class BankImport {
       if (this.preview()) this.error.set(errorText(e));
       else {
         // Nothing to answer about a file that cannot be read.
-        this.failed.update((f) => [...f, { file: file.name, error: errorText(e) }]);
+        this.outcomes.push({ file: file.name, error: errorText(e) });
         this.file.set(null);
       }
     }

@@ -189,7 +189,7 @@ test('an Interactive Brokers report is recognised by itself and a second upload 
   await signUp(page);
   await page.goto('/import');
   await importBrokerFile(page, IBKR_XML);
-  await expect(page.getByText(/rachunek Interactive Brokers\./)).toBeVisible();
+  await expect(page.getByText(/Konto: Interactive Brokers\./)).toBeVisible();
 
   const first = (await (await page.request.get('/api/imports')).json()).items[0];
   expect(first).toMatchObject({ adapter: 'ibkr' });

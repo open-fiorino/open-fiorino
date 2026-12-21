@@ -11,6 +11,7 @@ import {
   Dialog,
   Field,
   Form,
+  HowTo,
   Icon,
   Notice,
   Skeleton,
@@ -42,6 +43,7 @@ interface PdfPassword {
     Field,
     Form,
     FormsModule,
+    HowTo,
     Icon,
     Notice,
     Skeleton,
@@ -55,6 +57,14 @@ interface PdfPassword {
       [heading]="'import.passwordVault' | transloco"
       [lead]="'import.passwordVaultLead' | transloco"
     >
+      <ui-how-to
+        uiCardActions
+        [heading]="'import.passwordVault' | transloco"
+        scene="passwords"
+        [steps]="steps"
+      >
+        <p class="meta">{{ 'import.vaultSafe' | transloco }}</p>
+      </ui-how-to>
       @if (error() || passwords.error(); as e) {
         <ui-notice kind="error">{{ error() || errorText(e) }}</ui-notice>
       }
@@ -179,6 +189,7 @@ interface PdfPassword {
   `,
 })
 export class PdfVault {
+  protected readonly steps = [tr('import.vaultStep1'), tr('import.vaultStep2'), tr('import.vaultStep3')];
   protected readonly sort = new Sort();
   private readonly api = inject(Api);
   protected readonly errorText = errorText;

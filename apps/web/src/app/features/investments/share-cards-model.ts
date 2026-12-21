@@ -8,6 +8,7 @@ import {
   percent,
   quantity,
   span,
+  valueAt,
 } from '../../ui';
 import { ticker } from './model';
 import { monthsBetween } from './share-mix-model';
@@ -92,12 +93,17 @@ export function portfolioView(
   const mine = tr('investments.sharePortfolioTitle');
   const fundName = fund && tr('investments.shareMarketFund', { symbol: ticker(fund.symbol) });
   const other = fund && (a ? a.market?.gain : fund.line);
+  const values = a ? a.gain : data.line;
   const lines = [
-    { values: a ? a.gain : data.line, main: true, label: fund ? mine : undefined },
+    { values, main: true, label: fund ? mine : undefined },
     ...(other ? [{ values: other, label: fundName! }] : []),
   ];
-  const count = (p: number) => (a ? whole(a.result * p, a.currency) : rate(data.rate! * p));
-  const number = count(1);
+  const number = a ? whole(a.result, a.currency) : rate(data.rate);
+  const count = (p: number) => {
+    if (p >= 1) return number;
+    const v = valueAt(values, (values.length - 1) * p);
+    return a ? whole(v, a.currency) : rate(v);
+  };
   return {
     frame: {
       title: mine,
@@ -130,8 +136,8 @@ export function purchaseView(data: PurchaseCardData): CardView {
   const sold = data.end !== null;
   const { points, bought } = purchasePoints(data);
   const price = (x: number) => money(x, { currency: data.currency });
-  const count = (p: number) => (a ? whole(a.result * p, data.currency) : rate((data.change ?? 0) * p));
-  const number = count(1);
+  const number = a ? whole(a.result, data.currency) : rate(data.change ?? 0);
+  const values = points.map((p) => (data.paid > 0 ? p.close / data.paid - 1 : 0));
   const from = dayInWords(data.date);
   const note = sold
     ? tr('investments.shareFromTo', { from, to: dayInWords(data.end!) })
@@ -163,12 +169,16 @@ export function purchaseView(data: PurchaseCardData): CardView {
     },
     chart: {
       dates: points.map((p) => p.date),
-      lines: [{ values: points.map((p) => (data.paid > 0 ? p.close / data.paid - 1 : 0)), main: true }],
+      lines: [{ values, main: true }],
       axis: percentAxis,
       before: bought,
       mark: { index: bought, label: tr('investments.shareBuy') },
     },
     alt: tr('investments.sharePurchaseAlt', { name: data.name, number, note }),
-    count,
+    count: (p) => {
+      if (p >= 1) return number;
+      if (a) return whole(a.result * p, data.currency);
+      return rate(valueAt(values, bought + (values.length - 1 - bought) * p));
+    },
   };
 }

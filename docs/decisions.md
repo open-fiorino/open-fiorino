@@ -89,6 +89,8 @@ Choices that could have gone another way, and where to change them. Rules descri
 | Trades from a PDF give way to the same trades from a broker file | `imports.service.ts` |
 | A reminder is always put off to tomorrow, without a choice of the day | `reminders/reminders.service.ts` |
 | A picture to share is drawn in the browser, never on the server; the window offers the share sheet of the device and downloads the PNG without one | `ui/share-dialog.ts` |
+| A card can also be a silent H.264 MP4 film (1080 px wide, 30 frames a second, 5.4 s) whose first and last frame are the picture, as apps take the first frame for the thumbnail. It is encoded in the browser with WebCodecs and put into MP4 by Mediabunny (MPL-2.0), loaded only when a film is made; no GIF, which weighs three times more. Without HTTPS or an H.264 encoder only the picture is offered | `ui/share-film.ts` |
+| The film is ready before "Udostępnij" can be pressed, as the share sheet needs a fresh tap; a changed setting stops it and starts the right one. The mix starts with the picture, the other cards with the film; with reduced motion the picture comes first and the preview stands still | `ui/share-dialog.ts` |
 | The mix to share has shares only: the API sends no amounts and no names of accounts or people | `investments/mix.service.ts` (`card`) |
 | A card covers own accounts; the shared ones and those of others seen in full come with a switch, hidden ones never. Without own holdings it covers the shared accounts | `investments/mix.service.ts` (`card`) |
 | The mix card names currencies only when the currency of every position is known | `features/investments/share-mix-model.ts` |

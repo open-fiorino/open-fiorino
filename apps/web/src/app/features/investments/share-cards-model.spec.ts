@@ -121,6 +121,20 @@ describe('portfolio card', () => {
     expect(v.chart.lines[0]!.values).toEqual([0, -500, -1234.4]);
     expect(nb(v.chart.axis(-1000))).toBe('−1 000');
   });
+
+  it('says the return of the range picked on the chart', () => {
+    const v = portfolioView({ ...PORTFOLIO, from: '2026-01-02' }, { market: false, today: TODAY })!;
+    expect(v.frame.lead).toBe('Zwrot w tym okresie');
+  });
+
+  it('says the result since the start with amounts and no market', () => {
+    const v = portfolioView(
+      { ...PORTFOLIO, amounts: { currency: 'PLN', result: 500, gain: [0, 200, 500], market: null } },
+      { market: false, today: TODAY },
+    )!;
+    expect(v.frame.lead).toBe('Wynik od początku');
+    expect(v.chart.lines).toEqual([{ values: [0, 200, 500], main: true, label: undefined }]);
+  });
 });
 
 describe('purchase card', () => {
@@ -171,6 +185,22 @@ describe('purchase card', () => {
     const v = purchaseView({ ...PURCHASE, priceDate: PURCHASE.date, price: 48.2, change: 0, prices: [] });
     expect(v.chart.dates).toEqual(['2025-02-03']);
     expect(v.frame.number).toBe('0,0%');
+  });
+
+  it('names the sale price with amounts once all of it is sold', () => {
+    const v = purchaseView({
+      ...PURCHASE,
+      end: '2025-06-02',
+      price: 41,
+      amounts: { quantity: 100, value: 0, result: -720, resultPct: -0.149 },
+    });
+    expect(v.frame.facts[1]!.map(nb)).toEqual(['Cena przy sprzedaży', '41,00 zł']);
+  });
+
+  it('draws a flat line when the price paid is unknown', () => {
+    const v = purchaseView({ ...PURCHASE, paid: 0, change: null });
+    expect(v.frame.number).toBe('0,0%');
+    expect(new Set(v.chart.lines[0]!.values)).toEqual(new Set([0]));
   });
 
   it('names quantity, value and result only with amounts', () => {

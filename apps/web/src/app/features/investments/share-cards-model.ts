@@ -89,15 +89,11 @@ export function portfolioView(
     facts.push([tr('investments.shareBestMonth'), `${monthName(data.best.month)} ${rate(data.best.rate)}`]);
   const mine = tr('investments.sharePortfolioTitle');
   const fundName = fund && tr('investments.shareMarketFund', { symbol: ticker(fund.symbol) });
-  const lines = a
-    ? [
-        { values: a.gain, main: true, label: fund ? mine : undefined },
-        ...(fund && a.market ? [{ values: a.market.gain, label: fundName! }] : []),
-      ]
-    : [
-        { values: data.line, main: true, label: fund ? mine : undefined },
-        ...(fund ? [{ values: fund.line!, label: fundName! }] : []),
-      ];
+  const other = fund && (a ? a.market?.gain : fund.line);
+  const lines = [
+    { values: a ? a.gain : data.line, main: true, label: fund ? mine : undefined },
+    ...(other ? [{ values: other, label: fundName! }] : []),
+  ];
   const number = a ? whole(a.result, a.currency) : rate(data.rate);
   return {
     frame: {

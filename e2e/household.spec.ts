@@ -595,11 +595,8 @@ test('a yearly report counts what the person sees in full and says what it leave
 
 test('an MCP token sees and changes exactly what its owner may', async ({ baseURL }) => {
   for (const p of people) {
-    const token = (
-      await (
-        await p.page.request.post('/api/auth/tokens', { data: { name: 'Agent', password: 'correct-horse' } })
-      ).json()
-    ).token;
+    const token = (await (await p.page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).json())
+      .token;
     const client = new Client({ name: 'test', version: '1' });
     await client.connect(
       new StreamableHTTPClientTransport(new URL('/api/mcp', baseURL), {
@@ -715,9 +712,7 @@ test('leaving a household keeps shared data for the others and hands over the ho
     data: { month: '2026-12', name: 'Dom', amount: 1 },
   });
 
-  expect(
-    (await o.post('/api/auth/delete', { data: { password: 'correct-horse', successor: jan.id } })).status(),
-  ).toBe(204);
+  expect((await o.post('/api/auth/delete', { data: { successor: jan.id } })).status()).toBe(204);
 
   const j = jan.page.request;
   const me = await (await j.get('/api/auth/me')).json();

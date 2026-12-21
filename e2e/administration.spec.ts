@@ -47,9 +47,7 @@ test('accounts of the server are listed, and two-step sign-in is turned off for 
       ].sort(),
     );
 
-    const { secret } = await (
-      await ola.r.post('/api/auth/two-factor/setup', { data: { password: PASSWORD } })
-    ).json();
+    const { secret } = await (await ola.r.post('/api/auth/two-factor/setup')).json();
     const { recoveryCodes } = await (
       await ola.r.post('/api/auth/two-factor/enable', { data: { code: codeAt(secret, stepAt(Date.now())) } })
     ).json();

@@ -397,7 +397,7 @@ async function home(shape: Shape, n: number) {
     assetClass: 'stock',
     region: 'pl',
   });
-  await owner.post('/auth/tokens', { name: 'Agent', scope: 'read', password: PASSWORD });
+  await owner.post('/auth/tokens', { name: 'Agent', scope: 'read' });
   await owner.put('/investments/plan', { stock: 50, fund: 35, bond: 10, cash: 5 });
   const year = now.getUTCFullYear();
   await owner.put(`/tax/losses/${year - 2}`, { amount: 1800, deducted: 0 });

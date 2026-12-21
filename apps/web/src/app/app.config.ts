@@ -13,6 +13,7 @@ import { sessionInterceptor } from './core/auth';
 import { openNewVersion } from './core/new-version';
 import { provideTexts } from './core/i18n';
 import { provideFocus } from './core/focus';
+import { confirmInterceptor } from './core/confirm';
 import { settledInterceptor } from './core/settled';
 import { provideScroll } from './core/scroll';
 import { AppTitle } from './core/title';
@@ -30,7 +31,10 @@ export const appConfig: ApplicationConfig = {
     provideScroll(),
     provideFocus(),
     provideTexts(),
-    provideHttpClient(withFetch(), withInterceptors([sessionInterceptor, settledInterceptor])),
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([confirmInterceptor, sessionInterceptor, settledInterceptor]),
+    ),
     { provide: LOCALE_ID, useValue: 'pl' },
     { provide: TitleStrategy, useClass: AppTitle },
   ],

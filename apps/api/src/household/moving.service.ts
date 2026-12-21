@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { AuthService, type User } from '../auth/auth.service.js';
+import type { User } from '../auth/auth.service.js';
 import { note } from '../auth/journal.js';
 import { sha } from '../auth/tokens.js';
 import { STARTING_CATEGORIES } from '../bank/engine.js';
@@ -31,10 +31,7 @@ const TABLES = ['bank_accounts', 'broker_accounts', 'loans'] as const;
 /** Moves a person who already has an account to the home that invited them, with what is theirs. */
 @Injectable()
 export class MovingService {
-  constructor(
-    private readonly db: Db,
-    private readonly auth: AuthService,
-  ) {}
+  constructor(private readonly db: Db) {}
 
   async look(user: User, token: string): Promise<Moving> {
     const invite = await this.invite(this.db, user, token);
@@ -61,9 +58,8 @@ export class MovingService {
   }
 
   /** Everything or nothing: until this ends well, neither home sees anything of the other. */
-  async accept(user: User, token: string, password: string): Promise<void> {
+  async accept(user: User, token: string): Promise<void> {
     await this.invite(this.db, user, token);
-    await this.auth.verifyPassword(user.id, password);
     await this.db.tx(async (q) => {
       const invite = await this.invite(q, user, token, true);
       const [from, to] = [user.householdId, invite.householdId];

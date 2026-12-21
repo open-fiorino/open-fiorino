@@ -34,9 +34,9 @@ async function connect(
   scope: 'Tylko odczyt' | 'Odczyt i zapis' = 'Odczyt i zapis',
 ) {
   await page.goto('/ask?view=mcp');
+  await page.getByRole('button', { name: 'Nowy klucz' }).click();
   await page.getByLabel('Nazwa klucza').fill('Test');
   await page.getByRole('group', { name: 'Co może klucz' }).getByRole('button', { name: scope }).click();
-  await page.getByLabel('Hasło').fill('correct-horse');
   await page.getByRole('button', { name: 'Utwórz klucz' }).click();
   const token = /Bearer (bilans_[\w-]+)/.exec(await page.locator('pre').innerText())![1];
   return mcp(baseURL, token);
@@ -327,7 +327,7 @@ test('a viewer and a child with a write token change nothing through MCP', async
     await signUp(page);
     await joinHousehold(page, householdId, role);
     const made = await page.request.post('/api/auth/tokens', {
-      data: { name: 'Agent', password: 'correct-horse' },
+      data: { name: 'Agent' },
     });
     const { token, scope } = await made.json();
     expect(scope).toBe('write');

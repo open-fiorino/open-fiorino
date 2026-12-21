@@ -132,7 +132,7 @@ test('a person who moves in with their data shows nothing of it to the new home'
     email: me.email,
     role: 'owner',
   });
-  await call(ola.page.request, 'POST', `/api/household/moving/${token}`, { password: 'correct-horse' });
+  await call(ola.page.request, 'POST', `/api/household/moving/${token}`);
 
   // One who comes later sees no more than those who were there.
   const late = await browser.newPage();

@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import type { z } from 'zod';
-import { CurrentUser, sessionToken } from '../auth/auth.guard.js';
+import { Confirmed, CurrentUser, sessionToken } from '../auth/auth.guard.js';
 import { AuthService, type User } from '../auth/auth.service.js';
 import { ADULTS, EVERYONE, IMPORTERS, Roles, WRITERS } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
@@ -21,7 +21,6 @@ import {
   HouseholdService,
   NewInvite,
   RoleChange,
-  Password,
   Visibility,
   WhoseBody,
 } from './household.service.js';
@@ -59,14 +58,11 @@ export class HouseholdController {
   }
 
   @Post('moving/:token')
+  @Confirmed()
   @Roles(...ADULTS)
   @HttpCode(204)
-  move(
-    @CurrentUser() user: User,
-    @Param('token') token: string,
-    @ValidBody(Password) b: z.infer<typeof Password>,
-  ) {
-    return this.moving.accept(user, token, b.password);
+  move(@CurrentUser() user: User, @Param('token') token: string) {
+    return this.moving.accept(user, token);
   }
 
   @Delete('moving/:token')
@@ -77,13 +73,15 @@ export class HouseholdController {
   }
 
   @Patch('members/:id')
+  @Confirmed('sometimes')
   @HttpCode(204)
   setRole(
     @CurrentUser() user: User,
     @Param('id', ParseIntPipe) id: number,
+    @Req() req: Request,
     @ValidBody(RoleChange) b: z.infer<typeof RoleChange>,
   ) {
-    return this.household.setRole(user, id, b.role, b.password);
+    return this.household.setRole(user, id, b.role, sessionToken(req));
   }
 
   @Post('members/:id/revoke')

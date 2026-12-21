@@ -90,11 +90,8 @@ test('taking access away ends the sessions and tokens of that person at once @ph
   const second = await browser.newPage();
   const { email } = await (await ewa.page.request.get('/api/auth/me')).json();
   await second.request.post('/api/auth/login', { data: { email, password: 'correct-horse' } });
-  const token = (
-    await (
-      await ewa.page.request.post('/api/auth/tokens', { data: { name: 'Agent', password: 'correct-horse' } })
-    ).json()
-  ).token;
+  const token = (await (await ewa.page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).json())
+    .token;
   expect((await second.request.get('/api/auth/me')).status()).toBe(200);
 
   await page.goto('/household');
@@ -147,11 +144,8 @@ test('balance only takes the transactions of an account away in the app and thro
     await (await uploadBank(page.request, mbankFile([['2026-12-01', 'Zakupy Oli', '', -42]]))).json()
   ).accountId;
   const jan = await join(browser, (await invite(page, 'importer')).token, 'Jan');
-  const token = (
-    await (
-      await jan.page.request.post('/api/auth/tokens', { data: { name: 'Agent', password: 'correct-horse' } })
-    ).json()
-  ).token;
+  const token = (await (await jan.page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).json())
+    .token;
   const client = await mcp(baseURL!, token);
   const search = async () => {
     const r = await client.callTool({ name: 'search_bank_transactions', arguments: { account } });

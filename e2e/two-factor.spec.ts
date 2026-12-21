@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import { codeAt, stepAt } from '../apps/api/src/auth/totp';
-import { sql } from './helpers';
+import { confirmIt, proofRunsOut, sql } from './helpers';
 
 const PASSWORD = 'correct-horse';
 /** A code `ahead` steps from now; the server takes one step either side, so tests need not wait. */
@@ -16,9 +16,7 @@ async function newAccount(request: APIRequestContext) {
 
 /** Turns two-step sign-in on over the API; gives the key and the recovery codes. */
 async function enable(request: APIRequestContext) {
-  const { secret } = await (
-    await request.post('/api/auth/two-factor/setup', { data: { password: 'correct-horse' } })
-  ).json();
+  const { secret } = await (await request.post('/api/auth/two-factor/setup')).json();
   const used = code(secret);
   const r = await request.post('/api/auth/two-factor/enable', { data: { code: used } });
   expect(r.status()).toBe(200);
@@ -29,7 +27,6 @@ test('two-step sign-in from settings to the next login @phone', async ({ page })
   const { email } = await newAccount(page.request);
   await page.goto('/settings/account?open=two-step');
   const card = page.locator('app-two-factor-card');
-  await card.getByLabel('Hasło').fill(PASSWORD);
   await card.getByRole('button', { name: 'Włącz' }).click();
   await expect(card.getByRole('img', { name: 'Kod QR z kluczem do aplikacji' })).toBeVisible();
   await card.getByText('Nie możesz zeskanować?').click();
@@ -60,7 +57,6 @@ test('two-step sign-in from settings to the next login @phone', async ({ page })
   await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/settings/account?open=two-step');
-  await card.getByLabel('Hasło').fill(PASSWORD);
   await card.getByLabel('Kod z aplikacji').fill(recovery);
   await card.getByRole('button', { name: 'Wyłącz' }).click();
   await expect(card.getByText(/Dwuetapowe logowanie wyłączone/)).toBeVisible();
@@ -126,25 +122,23 @@ test('the key does not come back from the API once it is on', async ({ page }) =
     expect(body, url).not.toContain(secret);
   }
   expect((await (await page.request.get('/api/auth/me')).json()).twoFactor).toBe(true);
-  const again = await page.request.post('/api/auth/two-factor/setup', {
-    data: { password: 'correct-horse' },
-  });
+  const again = await page.request.post('/api/auth/two-factor/setup');
   expect(again.status()).toBe(409);
   expect(await again.text()).not.toContain(secret);
   const twice = await page.request.post('/api/auth/two-factor/enable', { data: { code: code(secret, 1) } });
   expect(twice.status()).toBe(409);
 });
 
-test('turning it off needs both the password and a code', async ({ page }) => {
+test('turning it off needs both a proof and a code', async ({ page }) => {
   const { id } = await newAccount(page.request);
   const { secret } = await enable(page.request);
   const off = (data: object) => page.request.post('/api/auth/two-factor/disable', { data });
-  expect((await off({ password: 'wrong-password', code: code(secret, 1) })).status()).toBe(403);
-  expect(
-    (await off({ password: PASSWORD, code: '000000' === code(secret, 1) ? '111111' : '000000' })).status(),
-  ).toBe(403);
-  expect((await off({ password: PASSWORD })).status()).toBe(400);
-  expect((await off({ password: PASSWORD, code: code(secret, 1) })).status()).toBe(204);
+  await proofRunsOut(page.request);
+  expect((await off({ code: code(secret, 1) })).status()).toBe(403);
+  await page.request.post('/api/auth/confirm', { data: { password: PASSWORD } });
+  expect((await off({ code: '000000' === code(secret, 1) ? '111111' : '000000' })).status()).toBe(403);
+  expect((await off({})).status()).toBe(400);
+  expect((await off({ code: code(secret, 1) })).status()).toBe(204);
   const [row] = await sql<{ secret: string | null; codes: number }>(
     `SELECT totp_secret AS secret, (SELECT count(*) FROM recovery_codes WHERE user_id = $1)::int AS codes
      FROM users WHERE id = $1`,
@@ -180,24 +174,22 @@ test('the device list signs out one device or all of them', async ({ page, brows
   await laptop.close();
 });
 
-test('the e-mail changes only with the password', async ({ page }) => {
+test('the e-mail changes only after a proof', async ({ page }) => {
   await newAccount(page.request);
   const taken = await newAccountElsewhere(page);
   const next = `${randomUUID()}@example.com`;
+  await proofRunsOut(page.request);
   await page.goto('/settings/account?open=email');
   const card = page.locator('app-email-card');
-  await card.getByLabel('Nowy adres e-mail').fill(next);
-  await card.getByLabel('Hasło').fill('wrong-password');
-  await card.getByRole('button', { name: 'Zmień e-mail' }).click();
-  await expect(card.getByText('Nieprawidłowe hasło.')).toBeVisible();
+  await expect((await confirmIt(page, 'wrong-password')).getByText('Nieprawidłowe hasło.')).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await confirmIt(page);
 
   await card.getByLabel('Nowy adres e-mail').fill(taken.toUpperCase());
-  await card.getByLabel('Hasło').fill(PASSWORD);
   await card.getByRole('button', { name: 'Zmień e-mail' }).click();
   await expect(card.getByText(/ma już inne konto/)).toBeVisible();
 
   await card.getByLabel('Nowy adres e-mail').fill(next);
-  await card.getByLabel('Hasło').fill(PASSWORD);
   await card.getByRole('button', { name: 'Zmień e-mail' }).click();
   await expect(card.getByText(`Zapisane. Od teraz logujesz się adresem ${next}.`)).toBeVisible();
   await page.request.post('/api/auth/logout');

@@ -15,6 +15,9 @@ interface Found {
   key: string;
   login: string;
   roles: string;
+  confirm: string | undefined;
+  /** Fields named `password` in the body. */
+  passwords: string[];
   /** Places of ids in the query and body, read from their schemas. */
   sends: string[];
 }
@@ -55,15 +58,25 @@ function idFields(s: Json, at = ''): string[] {
   ];
 }
 
-/** Ids in what `@ValidBody`, `@ValidQuery` and `@ListParams` of a method check. */
-function sentBy(controller: object, method: string): string[] {
+function passwordFields(s: Json, at = ''): string[] {
+  return [
+    ...Object.entries(s.properties ?? {}).flatMap(([k, x]) =>
+      /password/i.test(k) ? [`${at}${k}`] : passwordFields(x, `${at}${k}.`),
+    ),
+    ...(s.items ? passwordFields(s.items, `${at}[].`) : []),
+    ...[...(s.anyOf ?? []), ...(s.oneOf ?? []), ...(s.allOf ?? [])].flatMap((x) => passwordFields(x, at)),
+  ];
+}
+
+/** Fields found in what `@ValidBody`, `@ValidQuery` and `@ListParams` of a method check. */
+function sentBy(controller: object, method: string, fields: (s: Json) => string[]): string[] {
   const args = (Reflect.getMetadata('__routeArguments__', controller, method) ?? {}) as Record<
     string,
     { pipes?: { schema?: ZodType }[] }
   >;
   const schemas = Object.values(args).flatMap((a) => (a.pipes ?? []).flatMap((p) => p.schema ?? []));
   const found = schemas.flatMap((s) =>
-    idFields(z.toJSONSchema(s, { io: 'input', unrepresentable: 'any' }) as Json),
+    fields(z.toJSONSchema(s, { io: 'input', unrepresentable: 'any' }) as Json),
   );
   return [...new Set(found)].sort();
 }
@@ -88,7 +101,9 @@ function routesOfApp(): Found[] {
           key: `${method} /api/${base}${tail ? `/${tail}` : ''}`,
           login: meta<string>('auth', handler, controller) ?? 'session',
           roles: roleRule(meta<Role[]>('roles', handler, controller)),
-          sends: sentBy(controller, name),
+          confirm: meta<string>('confirmed', handler),
+          sends: sentBy(controller, name, idFields),
+          passwords: sentBy(controller, name, passwordFields),
         });
       }
     }
@@ -121,6 +136,34 @@ describe('access map of the API', () => {
       .filter((r) => ROUTES[r.key].login !== r.login || ROUTES[r.key].roles !== r.roles)
       .map((r) => `${r.key}: app ${r.login}/${r.roles}, map ${ROUTES[r.key].login}/${ROUTES[r.key].roles}`);
     expect(differ).toEqual([]);
+  });
+
+  test('the proof that it is the person is asked for where the map says', () => {
+    const said = (of: [string, string | undefined][]) =>
+      of.flatMap(([key, when]) => (when ? `${key} ${when}` : [])).sort();
+    expect(said(app.map((r) => [r.key, r.confirm]))).toEqual(
+      said(Object.entries(ROUTES).map(([key, r]) => [key, r.confirm])),
+    );
+  });
+
+  test('a password travels only to sign in, to be set, to confirm, and to a mailbox or a file', () => {
+    expect(
+      app
+        .filter((r) => r.passwords.length)
+        .map((r) => r.key)
+        .sort(),
+    ).toEqual([
+      'PATCH /api/mail/passwords/:id',
+      'POST /api/auth/access',
+      'POST /api/auth/confirm',
+      'POST /api/auth/join',
+      'POST /api/auth/login',
+      'POST /api/auth/password',
+      'POST /api/auth/register',
+      'POST /api/mail/passwords',
+      'POST /api/mail/test',
+      'PUT /api/mail/mailbox',
+    ]);
   });
 
   test('every path parameter is a row id with its table or a fixed value', () => {

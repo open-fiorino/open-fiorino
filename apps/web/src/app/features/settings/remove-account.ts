@@ -14,7 +14,7 @@ interface Person {
   you: boolean;
 }
 
-/** Deletes the account with all its data, after the password. */
+/** Deletes the account with all its data. */
 @Component({
   selector: 'app-remove-account',
   imports: [TranslocoPipe, Actions, Button, Field, Form, FormsModule, UiInput],
@@ -37,15 +37,6 @@ interface Person {
           </select>
         </ui-field>
       }
-      <ui-field [label]="'common.password' | transloco"
-        ><input
-          uiInput
-          type="password"
-          name="password"
-          autocomplete="current-password"
-          required
-          [(ngModel)]="password"
-      /></ui-field>
       <ui-actions
         ><button uiButton="danger" [busy]="form.busy()">{{ 'settings.removeForever' | transloco }}</button>
         <button uiButton="secondary" type="button" (click)="closed.emit()">
@@ -61,7 +52,6 @@ export class RemoveAccount {
   protected readonly form = new Submit();
   /** The person changed their mind. */
   readonly closed = output();
-  protected readonly password = signal('');
   protected readonly successor = signal<number | null>(null);
   private readonly household = get<{ people: Person[] }>(() =>
     this.auth.user()?.role === 'owner' ? { url: 'household' } : undefined,
@@ -77,7 +67,6 @@ export class RemoveAccount {
     if (
       !(await this.form.run(() =>
         this.api.post('auth/delete', {
-          password: this.password(),
           successor: this.heirs().length ? (this.successor() ?? undefined) : undefined,
         }),
       ))

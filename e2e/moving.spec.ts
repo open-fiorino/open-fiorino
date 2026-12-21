@@ -1,6 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
-import { apiToken, joinHousehold, mbankFile, setLevel, share, signUp, sql, uploadBank } from './helpers';
+import {
+  apiToken,
+  joinHousehold,
+  mbankFile,
+  setLevel,
+  share,
+  signUp,
+  sql,
+  uploadBank,
+  confirmIt,
+  proofRunsOut,
+} from './helpers';
 import { flaws } from './flaws';
 import { call } from './home';
 
@@ -22,8 +33,7 @@ async function person(browser: Browser, name: string): Promise<Person> {
 }
 const invite = async (by: Person, email: string, role = 'owner') =>
   (await call<{ token: string }>(by.r, 'POST', '/api/household/invites', { email, role })).token;
-const accept = (who: Person, token: string, password = 'correct-horse') =>
-  who.r.post(`/api/household/moving/${token}`, { data: { password } });
+const accept = (who: Person, token: string) => who.r.post(`/api/household/moving/${token}`);
 const me = (p: Person) => call<{ householdId: number; role: string }>(p.r, 'GET', '/api/auth/me');
 
 interface Tx {
@@ -77,8 +87,10 @@ test('an account comes with its history and categories, hidden until its owner s
   expect(await txs(jan)).toEqual([]);
   expect((await call<{ people: unknown[] }>(jan.r, 'GET', '/api/household')).people).toHaveLength(1);
 
-  expect((await accept(ola, token, 'wrong-password')).status()).toBe(403);
+  await proofRunsOut(ola.r);
+  expect((await accept(ola, token)).status()).toBe(403);
   expect((await me(ola)).householdId).toBe(ola.householdId);
+  await call(ola.r, 'POST', '/api/auth/confirm', { password: 'correct-horse' });
   expect((await accept(ola, token)).status()).toBe(204);
   expect(await me(ola)).toMatchObject({ householdId: jan.householdId, role: 'owner' });
   expect(await sql('SELECT 1 FROM households WHERE id = $1', [ola.householdId])).toEqual([]);
@@ -327,11 +339,11 @@ test('the page of an invitation asks a person with an account to sign in, tells 
   expect([...found, ...violations.map((v) => `${v.id} ${v.nodes[0]?.target.join(' ')}`)]).toEqual([]);
 
   await guest.setViewportSize(any.viewportSize()!);
-  await guest.getByLabel('Twoje hasło').fill('nie to haslo');
+  await proofRunsOut(guest.request);
   await guest.getByRole('button', { name: 'Przejdź do tego domu' }).click();
-  await expect(guest.getByText('Nieprawidłowe hasło', { exact: false })).toBeVisible();
-  await guest.getByLabel('Twoje hasło').fill('correct-horse');
-  await guest.getByRole('button', { name: 'Przejdź do tego domu' }).click();
+  await expect((await confirmIt(guest, 'nie to haslo')).getByText(/Nieprawidłowe hasło/)).toBeVisible();
+  // The same request goes on after the proof.
+  await confirmIt(guest);
   await expect(guest).toHaveURL(/\/household$/);
   await expect(guest.getByText('Jan', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   expect((await me(ola)).householdId).toBe(jan.householdId);

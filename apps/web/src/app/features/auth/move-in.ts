@@ -5,7 +5,7 @@ import { Api, errorText, get } from '../../core/api';
 import { Auth, type Role } from '../../core/auth';
 import { tr } from '../../core/i18n';
 import { attempt, type Note, Submit } from '../../core/submit';
-import { Actions, Button, Card, Field, Form, Notice, Skeleton, UiInput } from '../../ui';
+import { Actions, Button, Card, Form, Notice, Skeleton } from '../../ui';
 import { type Point, Points } from './points';
 
 interface Moving {
@@ -35,19 +35,7 @@ const counts = (of: Partial<Record<keyof typeof LABELS, number>>) =>
 /** An invitation to a home opened by a person who has an account: what goes with them, what does not, and the answer. */
 @Component({
   selector: 'app-move-in',
-  imports: [
-    Actions,
-    Button,
-    Card,
-    Field,
-    Form,
-    FormsModule,
-    Notice,
-    Points,
-    Skeleton,
-    TranslocoPipe,
-    UiInput,
-  ],
+  imports: [Actions, Button, Card, Form, FormsModule, Notice, Points, Skeleton, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (moving.hasValue()) {
@@ -60,16 +48,6 @@ const counts = (of: Partial<Record<keyof typeof LABELS, number>>) =>
       <ui-card>
         <form [uiForm]="form" (submitted)="accept()">
           <p>{{ 'auth.signedInAs' | transloco: { email: auth.user()?.email } }}</p>
-          <ui-field [label]="'household.yourPassword' | transloco">
-            <input
-              uiInput
-              type="password"
-              name="password"
-              autocomplete="current-password"
-              required
-              [(ngModel)]="password"
-            />
-          </ui-field>
           <ui-actions class="wide">
             <button uiButton [busy]="form.busy()">{{ 'auth.moveIn' | transloco }}</button>
             <button uiButton="secondary" type="button" (click)="refuse()">
@@ -116,7 +94,6 @@ export class MoveIn {
   readonly refused = output();
   protected readonly form = new Submit();
   protected readonly note = signal<Note | null>(null);
-  protected readonly password = signal('');
   private readonly address = computed(() => `household/moving/${encodeURIComponent(this.token())}`);
   protected readonly moving = get<Moving>(() => ({ url: this.address() }));
   protected readonly problem = computed(() => errorText(this.moving.error()));
@@ -139,8 +116,7 @@ export class MoveIn {
 
   protected async accept() {
     // Everything on the screens belonged to the old home, so the app starts again.
-    if (await this.form.run(() => this.api.post(this.address(), { password: this.password() })))
-      location.assign('/household');
+    if (await this.form.run(() => this.api.post(this.address()))) location.assign('/household');
   }
 
   protected async refuse() {

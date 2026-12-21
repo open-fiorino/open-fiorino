@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
+import { Confirm } from '../../core/confirm';
 import { Submit } from '../../core/submit';
 import {
   Sort,
@@ -48,28 +49,25 @@ const SCOPES: Option<TokenScope>[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card id="agent" [heading]="'settings.agentTokens' | transloco">
-      <form class="inline" [uiForm]="form" (submitted)="create()">
-        <ui-field
-          [label]="'settings.tokenName' | transloco"
-          [example]="'settings.tokenNameExample' | transloco"
-          ><input uiInput name="name" required [(ngModel)]="name"
-        /></ui-field>
-        <ui-field [label]="'common.password' | transloco"
-          ><input
-            uiInput
-            type="password"
-            name="password"
-            autocomplete="current-password"
-            required
-            [(ngModel)]="password"
-        /></ui-field>
-        <ui-segmented [label]="'settings.tokenScope' | transloco" [options]="scopes" [(value)]="scope" />
-        <ui-actions
-          ><button uiButton="secondary" [busy]="form.busy()">
-            {{ 'settings.createToken' | transloco }}
-          </button></ui-actions
-        >
-      </form>
+      @if (!adding()) {
+        <button uiCardActions uiButton="secondary" type="button" (click)="start()">
+          <ui-icon name="plus" />{{ 'settings.newToken' | transloco }}
+        </button>
+      } @else {
+        <form class="inline" [uiForm]="form" (submitted)="create()">
+          <ui-field
+            [label]="'settings.tokenName' | transloco"
+            [example]="'settings.tokenNameExample' | transloco"
+            ><input uiInput name="name" required [(ngModel)]="name"
+          /></ui-field>
+          <ui-segmented [label]="'settings.tokenScope' | transloco" [options]="scopes" [(value)]="scope" />
+          <ui-actions
+            ><button uiButton="secondary" [busy]="form.busy()">
+              {{ 'settings.createToken' | transloco }}
+            </button></ui-actions
+          >
+        </form>
+      }
       @if (fresh(); as t) {
         <ui-notice kind="success">
           <p>
@@ -154,8 +152,15 @@ export class AgentAccess {
     () =>
       `claude mcp add --transport http bilans ${this.url} --header "Authorization: Bearer ${this.fresh()}"`,
   );
-  protected readonly password = signal('');
   protected readonly tokens = inject(AgentTokens).list;
+
+  protected readonly adding = signal(false);
+  private readonly confirm = inject(Confirm);
+
+  /** The proof comes before the form, so nothing typed is lost. */
+  protected async start() {
+    if (await this.confirm.ask()) this.adding.set(true);
+  }
 
   protected async create() {
     this.copied.set(false);
@@ -165,14 +170,13 @@ export class AgentAccess {
           await this.api.post<{ token: string }>('auth/tokens', {
             name: this.name(),
             scope: this.scope(),
-            password: this.password(),
           })
         ).token,
       );
     });
     if (!ok) return;
     this.name.set('');
-    this.password.set('');
+    this.adding.set(false);
     this.tokens.reload();
   }
 

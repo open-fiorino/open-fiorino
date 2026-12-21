@@ -1,6 +1,6 @@
 import { randomBytes, scryptSync } from 'node:crypto';
 import { type APIRequestContext, type Browser, expect, type Page, request, test } from '@playwright/test';
-import { apiToken, mcp, noSidewaysScroll, signUp, sql } from './helpers';
+import { apiToken, mcp, noSidewaysScroll, proofRunsOut, signUp, sql } from './helpers';
 import { ownServer } from './own-server';
 
 /** Passwords, limits of tries, sessions and tokens; what needs other settings runs on a server of its own. */
@@ -177,24 +177,23 @@ test('settings show the last use of a device and disconnect agents with a new pa
   const agents = card.getByLabel('Odłącz też agenty AI (2 klucze)');
   await expect(agents).toBeChecked();
   await noSidewaysScroll(page);
-  const change = async (current: string, next: string) => {
-    await card.getByLabel('Obecne hasło').fill(current);
+  const change = async (next: string) => {
     await card.getByLabel('Nowe hasło').fill(next);
     await card.getByRole('button', { name: 'Zmień hasło' }).click();
   };
   // Refused at the field, before anything changes.
-  await change(PASSWORD, 'Hasło2026!!!');
+  await change('Hasło2026!!!');
   await expect(card.getByText(/To hasło łatwo zgadnąć/).first()).toBeVisible();
 
   await agents.uncheck();
-  await change(PASSWORD, 'zielony-rower');
+  await change('zielony-rower');
   await expect(card.getByText(/Hasło zmienione/)).toBeVisible();
   const agent = await mcp(baseURL!, kept);
   await agent.client.close();
   expect((await other.request.get('/api/auth/me')).status()).toBe(401);
 
   await expect(agents).toBeChecked();
-  await change('zielony-rower', 'czerwony-dom');
+  await change('czerwony-dom');
   await expect(card.getByLabel(/Odłącz też agenty AI/)).toHaveCount(0);
   for (const token of [kept, gone]) await expect(mcp(baseURL!, token)).rejects.toThrow();
   await other.context().close();
@@ -216,37 +215,41 @@ test('signing out everywhere disconnects agents unless told not to', async ({ pa
   await expect(mcp(baseURL!, token)).rejects.toThrow();
 });
 
-test('a token and two-step sign-in need the password @phone', async ({ page }) => {
+test('a token and two-step sign-in need a proof @phone', async ({ page }) => {
   await signUp(page);
   const r = page.request;
-  for (const data of [{ name: 'Agent' }, { name: 'Agent', password: '' }])
-    expect((await r.post('/api/auth/tokens', { data })).status()).toBe(400);
-  expect(
-    (await r.post('/api/auth/tokens', { data: { name: 'Agent', password: 'wrong-horse' } })).status(),
-  ).toBe(403);
+  await proofRunsOut(r);
+  for (const [path, data] of [
+    ['tokens', { name: 'Agent' }],
+    ['two-factor/setup', {}],
+  ] as const) {
+    const refused = await r.post(`/api/auth/${path}`, { data });
+    expect(refused.status(), path).toBe(403);
+    expect((await refused.json()).code, path).toBe('auth.confirm');
+  }
   expect(await (await r.get('/api/auth/tokens')).json()).toEqual([]);
-  expect((await r.post('/api/auth/two-factor/setup')).status()).toBe(400);
-  expect((await r.post('/api/auth/two-factor/setup', { data: { password: 'wrong-horse' } })).status()).toBe(
-    403,
-  );
   expect((await (await r.get('/api/auth/me')).json()).twoFactor).toBe(false);
 
   // By keyboard alone.
   await page.goto('/ask?view=mcp');
-  await expect(page.getByLabel('Nazwa klucza')).toBeVisible();
+  await page.getByRole('button', { name: 'Nowy klucz' }).focus();
+  await page.keyboard.press('Enter');
+  const proof = page.getByRole('dialog', { name: 'Potwierdź, że to Ty' });
+  await proof.getByLabel('Hasło').focus();
+  await noSidewaysScroll(page);
+  await page.keyboard.type(PASSWORD);
+  await page.keyboard.press('Enter');
+  await expect(proof).toHaveCount(0);
   await page.getByLabel('Nazwa klucza').focus();
   await page.keyboard.type('Laptop');
-  await page.keyboard.press('Tab');
-  await page.keyboard.type(PASSWORD);
   await page.keyboard.press('Enter');
   await expect(page.locator('pre')).toContainText('Bearer bilans_');
   await noSidewaysScroll(page);
 
+  // Within a few minutes it is not asked for again.
   await page.goto('/settings/account?open=two-step');
   const card = page.locator('app-two-factor-card');
-  await expect(card.getByLabel('Hasło')).toBeVisible();
-  await card.getByLabel('Hasło').focus();
-  await page.keyboard.type(PASSWORD);
+  await card.getByRole('button', { name: 'Włącz' }).focus();
   await page.keyboard.press('Enter');
   await expect(card.getByRole('img', { name: 'Kod QR z kluczem do aplikacji' })).toBeVisible();
   await noSidewaysScroll(page);

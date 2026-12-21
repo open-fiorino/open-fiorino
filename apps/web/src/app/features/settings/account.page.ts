@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { Confirm } from '../../core/confirm';
 import { tr } from '../../core/i18n';
 import { urlState } from '../../core/url-state';
 import { Header } from '../../shell/header';
@@ -157,6 +166,7 @@ interface Entry {
 export class AccountPage {
   protected readonly auth = inject(Auth);
   private readonly url = urlState<{ open: string }>({ open: '' });
+  private readonly confirm = inject(Confirm);
   private readonly sessions = get<unknown[]>(() => ({ url: 'auth/sessions' }));
 
   protected readonly entries = computed<Entry[]>(() => {
@@ -179,8 +189,25 @@ export class AccountPage {
     ];
   });
 
-  protected at = (w: Window) => this.url().open === w;
+  /** The window whose action the person has proved to be theirs to do. */
+  private readonly proved = signal('');
+  protected at = (w: Window) => this.url().open === w && (w === 'devices' || this.proved() === w);
+  constructor() {
+    // The proof comes before the form, also when the window is opened by its address.
+    effect(() => {
+      const w = this.url().open;
+      if (!w || w === 'devices') return;
+      untracked(async () => {
+        const yes = await this.confirm.ask().catch(() => false);
+        if (this.url().open !== w) return;
+        if (yes) this.proved.set(w);
+        else this.show('');
+      });
+    });
+  }
+
   protected show(w: Window | '') {
+    this.proved.set('');
     this.url.set({ open: w });
   }
   /** A window that closes must not close the one opened after it. */

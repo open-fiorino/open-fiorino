@@ -26,15 +26,6 @@ import { tr } from '../../core/i18n';
               required
               [(ngModel)]="email"
           /></ui-field>
-          <ui-field [label]="'common.password' | transloco"
-            ><input
-              uiInput
-              type="password"
-              name="password"
-              autocomplete="current-password"
-              required
-              [(ngModel)]="password"
-          /></ui-field>
         </div>
         <ui-actions
           ><button uiButton="secondary" [busy]="form.busy()">
@@ -50,15 +41,13 @@ export class EmailCard {
   private readonly api = inject(Api);
   protected readonly form = new Submit();
   protected readonly email = signal('');
-  protected readonly password = signal('');
 
   protected async change() {
-    const body = { email: this.email().trim(), password: this.password() };
+    const body = { email: this.email().trim() };
     let user: User | undefined;
     if (!(await this.form.run(async () => (user = await this.api.post<User>('auth/email', body))))) return;
     this.auth.user.set(user!);
     this.email.set('');
-    this.password.set('');
     this.form.success.set(tr('settings.emailSaved', { email: user!.email }));
   }
 }

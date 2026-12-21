@@ -258,16 +258,6 @@
           | transloco: { name: growing()?.person?.name, roleNames: roleNames[growing()?.role ?? 'child'] }
       }}
     </p>
-    <ui-field [label]="'household.yourPassword' | transloco"
-      ><input
-        uiInput
-        type="password"
-        name="password"
-        autocomplete="current-password"
-        required
-        [ngModel]="password()"
-        (ngModelChange)="password.set($event)"
-    /></ui-field>
     <ui-actions
       ><button uiButton [busy]="growForm.busy()">{{ 'household.changeRole' | transloco }}</button>
       <button uiButton="secondary" type="button" (click)="keepChild(false)">

@@ -189,10 +189,24 @@ export async function mcp(baseURL: string, token: string) {
   return { client, call };
 }
 
+/** As if the last proof that it is the person was longer ago than it lasts, so a sensitive action asks again. */
+export async function proofRunsOut(request: APIRequestContext) {
+  const { id } = await (await request.get('/api/auth/me')).json();
+  await sql(`UPDATE sessions SET confirmed_at = now() - interval '6 minutes' WHERE user_id = $1`, [id]);
+}
+
+/** Gives the proof in the window that asks for it. */
+export async function confirmIt(page: Page, password = 'correct-horse') {
+  const window = page.getByRole('dialog', { name: 'Potwierdź, że to Ty' });
+  await window.getByLabel('Hasło').fill(password);
+  await window.getByRole('button', { name: 'Potwierdź', exact: true }).click();
+  return window;
+}
+
 /** An API token of the signed-in person, made through the API. */
 export async function apiToken(request: APIRequestContext, scope: 'read' | 'write' = 'write') {
   const r = await request.post('/api/auth/tokens', {
-    data: { name: 'Agent', scope, password: 'correct-horse' },
+    data: { name: 'Agent', scope },
   });
   expect(r.ok()).toBe(true);
   return (await r.json()).token as string;

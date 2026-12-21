@@ -16,15 +16,6 @@ import { tr } from '../../core/i18n';
       <p class="meta">{{ 'settings.passwordLead' | transloco }}</p>
       <form [uiForm]="form" (submitted)="change()">
         <div class="form-grid">
-          <ui-field [label]="'settings.currentPassword' | transloco"
-            ><input
-              uiInput
-              type="password"
-              name="current"
-              autocomplete="current-password"
-              required
-              [(ngModel)]="current"
-          /></ui-field>
           <ui-field [label]="'settings.newPassword' | transloco" [hint]="'settings.passwordHint' | transloco"
             ><input
               uiInput
@@ -55,7 +46,6 @@ import { tr } from '../../core/i18n';
 export class PasswordCard {
   private readonly api = inject(Api);
   protected readonly form = new Submit();
-  protected readonly current = signal('');
   protected readonly password = signal('');
   private readonly tokens = inject(AgentTokens);
   protected readonly agents = this.tokens.count;
@@ -63,9 +53,8 @@ export class PasswordCard {
   protected readonly revoke = signal(true);
 
   protected async change() {
-    const body = { current: this.current(), password: this.password(), agents: this.revoke() };
+    const body = { password: this.password(), agents: this.revoke() };
     if (!(await this.form.run(() => this.api.post('auth/password', body)))) return;
-    this.current.set('');
     this.password.set('');
     this.revoke.set(true);
     this.tokens.reload();

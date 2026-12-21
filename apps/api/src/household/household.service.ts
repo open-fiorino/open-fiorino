@@ -32,9 +32,7 @@ export const NewInvite = z.object({
 export type NewInvite = z.infer<typeof NewInvite>;
 export const RoleChange = z.object({
   role: z.enum(ROLES, tr('household.pickRole')),
-  password: z.string().max(200).optional(),
 });
-export const Password = z.object({ password: z.string().min(1, tr('household.givePassword')).max(200) });
 export const Visibility = z.object({
   kind: z.enum(KINDS),
   id: z.number().int().positive(),
@@ -159,20 +157,14 @@ export class HouseholdService {
    * grows up only with the owner's password; their levels then become the owners' defaults (a trigger).
    */
   @Writes()
-  async setRole(user: User, id: number, role: Role, password?: string): Promise<void> {
+  async setRole(user: User, id: number, role: Role, session: string | undefined): Promise<void> {
     const person = await this.db.one<{ role: Role }>(
       'SELECT role FROM users WHERE id = $1 AND household_id = $2',
       [id, user.householdId],
     );
     if (!person) throw new NotFoundException(problem('common.noPerson'));
-    if (person.role === 'child' && role !== 'child') {
-      if (!password)
-        throw new BadRequestException({
-          message: tr('household.passwordForChildRole'),
-          fields: { password: tr('household.givePassword') },
-        });
-      await this.auth.verifyPassword(user.id, password);
-    }
+    // A child who grows up sees much more at once, so somebody at an open computer must not do it.
+    if (person.role === 'child' && role !== 'child') await this.auth.requireConfirmed(session);
     await this.db.tx(async (q) => {
       const members = await this.lockMembers(q, user.householdId);
       const now = members.find((m) => m.id === id);

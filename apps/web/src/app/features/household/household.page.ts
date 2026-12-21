@@ -10,6 +10,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api, get } from '../../core/api';
 import { Auth, type Role } from '../../core/auth';
+import { Confirm } from '../../core/confirm';
 import { attempt, type Note, Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
 import {
@@ -22,7 +23,6 @@ import {
   DayPipe,
   Details,
   Dialog,
-  Field,
   Form,
   Icon,
   MoneyPipe,
@@ -67,7 +67,6 @@ import { HeaderAction } from '../../shell/header-action';
     DayPipe,
     Details,
     Dialog,
-    Field,
     Form,
     FormsModule,
     HiddenCard,
@@ -106,10 +105,10 @@ export class HouseholdPage {
   protected readonly message = signal<Note | null>(null);
   protected readonly revoking = signal<Person | null>(null);
   protected readonly confirm = signal(false);
-  /** A child's new role waits for the administrator's password. */
+  private readonly proof = inject(Confirm);
+  /** A child's new role waits for the administrator to confirm it. */
   protected readonly growing = signal<{ person: Person; role: Role; revert: () => void } | null>(null);
   protected readonly growOpen = signal(false);
-  protected readonly password = signal('');
   protected readonly growForm = new Submit();
 
   protected readonly previewId = computed(() => Number(this.state().preview) || null);
@@ -161,7 +160,7 @@ export class HouseholdPage {
     // A switch that goes back says so too.
     if (p.role === role) return;
     if (p.role === 'child' && role !== 'child') {
-      this.password.set('');
+      if (!(await this.proof.ask())) return revert();
       this.growForm.reset();
       this.growing.set({ person: p, role, revert });
       this.growOpen.set(true);
@@ -178,7 +177,7 @@ export class HouseholdPage {
     const g = this.growing();
     if (!g) return;
     const ok = await this.growForm.run(() =>
-      this.api.patch(`household/members/${g.person.id}`, { role: g.role, password: this.password() }),
+      this.api.patch(`household/members/${g.person.id}`, { role: g.role }),
     );
     if (!ok) return;
     this.growing.set(null);

@@ -34,6 +34,7 @@ Technical things are done once. Only the logic in services differs.
 | Who asks | `@CurrentUser() user`: the person, their household and role |
 | Who sees what | `Access.scope(user)`: level of an account, `ids(kind, need)`, `need(...)`; nothing else decides about access |
 | Role on a route | reading for everyone, writing for owner and manager by default; otherwise `@Roles(...)` |
+| "Confirm it is you" | `@Confirmed()` on the route; `@Confirmed('sometimes')` and `auth.requireConfirmed(session)` where only some requests need it. The web app opens its window by itself after the refusal |
 | Role in a service | `@Writes()` on every method that changes household data (`@Writes('owner')`: owner only); it also covers MCP and the chat |
 | Data of a request | `@ValidBody(Schema)`, `@ValidQuery(Schema)` with a zod schema |
 | A list | `ListSpec` + `@ListParams(SPEC)` + `lists.page(SPEC, user, query)`: pages, sorting, `q` and filters come with it |

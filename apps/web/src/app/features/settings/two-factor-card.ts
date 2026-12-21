@@ -40,15 +40,6 @@ import { tr } from '../../core/i18n';
       } @else if (on()) {
         <form [uiForm]="form" (submitted)="disable()">
           <div class="form-grid">
-            <ui-field [label]="'common.password' | transloco"
-              ><input
-                uiInput
-                type="password"
-                name="password"
-                autocomplete="current-password"
-                required
-                [(ngModel)]="password"
-            /></ui-field>
             <ui-field [label]="'settings.code' | transloco" [hint]="'settings.codeHint' | transloco"
               ><input
                 uiInput
@@ -109,15 +100,6 @@ import { tr } from '../../core/i18n';
         </form>
       } @else {
         <form [uiForm]="form" (submitted)="start()">
-          <ui-field class="narrow" [label]="'common.password' | transloco"
-            ><input
-              uiInput
-              type="password"
-              name="password"
-              autocomplete="current-password"
-              required
-              [(ngModel)]="password"
-          /></ui-field>
           <ui-actions
             ><button uiButton="secondary" [busy]="form.busy()">
               {{ 'settings.turnOn' | transloco }}
@@ -128,9 +110,6 @@ import { tr } from '../../core/i18n';
     </div>
   `,
   styles: `
-    .narrow {
-      max-width: 380px;
-    }
     .codes {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(11ch, 1fr));
@@ -159,19 +138,13 @@ export class TwoFactorCard {
   protected readonly setup = signal<{ secret: string; uri: string } | null>(null);
   protected readonly codes = signal<string[] | null>(null);
   protected readonly copied = signal(false);
-  protected readonly password = signal('');
   protected readonly code = signal('');
   protected readonly on = () => !!this.auth.user()?.twoFactor;
 
   protected async start() {
-    const ok = await this.form.run(async () =>
-      this.setup.set(
-        await this.api.post<{ secret: string; uri: string }>('auth/two-factor/setup', {
-          password: this.password(),
-        }),
-      ),
+    await this.form.run(async () =>
+      this.setup.set(await this.api.post<{ secret: string; uri: string }>('auth/two-factor/setup')),
     );
-    if (ok) this.password.set('');
   }
 
   protected async enable() {
@@ -189,9 +162,8 @@ export class TwoFactorCard {
   }
 
   protected async disable() {
-    const body = { password: this.password(), code: this.code() };
+    const body = { code: this.code() };
     if (!(await this.form.run(() => this.api.post('auth/two-factor/disable', body)))) return;
-    this.password.set('');
     this.code.set('');
     this.setUser(false);
     this.form.success.set(tr('settings.twoFactorDisabled'));

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import { mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
+import { mbankFile, signUp, sql, upload, uploadBank, xtbFile, confirmIt, proofRunsOut } from './helpers';
 
 const PASSWORD = 'correct-horse';
 const FILE = xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]);
@@ -94,15 +94,13 @@ test('changing the password ends the other sessions', async ({ page, browser }) 
   await other.request.post('/api/auth/login', { data: { email, password: PASSWORD } });
   expect((await other.request.get('/api/auth/me')).status()).toBe(200);
 
+  await proofRunsOut(page.request);
   await page.goto('/settings/account');
   await page.getByRole('button', { name: 'Hasło' }).click();
-  await page.getByLabel('Obecne hasło').fill('wrong-password');
+  await expect((await confirmIt(page, 'wrong-password')).getByText('Nieprawidłowe hasło.')).toBeVisible();
+  await expect(page.getByLabel('Nowe hasło')).toHaveCount(0);
+  await confirmIt(page);
   await page.getByLabel('Nowe hasło').fill('battery-staple');
-  await page.getByRole('button', { name: 'Zmień hasło' }).click();
-  await expect(page.getByText('Nieprawidłowe hasło.')).toBeVisible();
-  expect((await other.request.get('/api/auth/me')).status()).toBe(200);
-
-  await page.getByLabel('Obecne hasło').fill(PASSWORD);
   await page.getByRole('button', { name: 'Zmień hasło' }).click();
   await expect(page.locator('main').getByText(/Hasło zmienione/)).toBeVisible();
 
@@ -119,7 +117,7 @@ test('the data download holds everything of the user and no secrets', async ({ p
   await newAccount(page);
   await upload(page.request, FILE);
   await uploadBank(page.request, mbankFile([['2024-02-01', 'Zakupy', 'Sklep', -20]]));
-  await page.request.post('/api/auth/tokens', { data: { name: 'Agent', password: 'correct-horse' } });
+  await page.request.post('/api/auth/tokens', { data: { name: 'Agent' } });
   await page.goto('/settings/account');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -136,10 +134,7 @@ test('the data download holds everything of the user and no secrets', async ({ p
   expect(JSON.stringify(data)).not.toMatch(/_hash|user_id/);
 });
 
-test('deleting the account needs the password and removes only that user @phone', async ({
-  page,
-  browser,
-}) => {
+test('deleting the account needs a proof and removes only that user @phone', async ({ page, browser }) => {
   const other = await browser.newPage();
   const keep = await newAccount(other);
   await upload(other.request, FILE);
@@ -151,14 +146,14 @@ test('deleting the account needs the password and removes only that user @phone'
   });
   expect(await rowsOf(me.householdId)).toEqual({ users: 1, ops: 1, tx: 1, loans: 1 });
 
+  await proofRunsOut(page.request);
   await page.goto('/settings/account');
   await page.getByRole('button', { name: 'Usuń konto', exact: true }).click();
-  await page.getByRole('dialog').getByLabel('Hasło').fill('wrong-password');
-  await page.getByRole('button', { name: 'Usuń konto na zawsze' }).click();
-  await expect(page.getByText('Nieprawidłowe hasło.')).toBeVisible();
+  await expect((await confirmIt(page, 'wrong-password')).getByText('Nieprawidłowe hasło.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Usuń konto na zawsze' })).toHaveCount(0);
   expect((await rowsOf(me.householdId)).users).toBe(1);
 
-  await page.getByRole('dialog').getByLabel('Hasło').fill(PASSWORD);
+  await confirmIt(page);
   await page.getByRole('button', { name: 'Usuń konto na zawsze' }).click();
   await expect(page).toHaveURL(/sign-in/);
   expect(await rowsOf(me.householdId)).toEqual({ users: 0, ops: 0, tx: 0, loans: 0 });

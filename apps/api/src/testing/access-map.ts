@@ -54,6 +54,8 @@ export interface RouteAccess {
   login: Login;
   roles: RoleRule;
   data: Data;
+  /** Needs a proof a moment ago that it is the person: always, or only for some uses. */
+  confirm?: 'always' | 'sometimes';
   /** Table of each id in the path; the e2e test puts ids of another household there. */
   ids?: Partial<Record<string, Table>>;
   /** A path value that is not a row id, e.g. a year or a feature name. */
@@ -91,17 +93,19 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/auth/logout': open(),
   'GET /api/auth/me': at('self'),
   'PATCH /api/auth/me': personal(),
-  'POST /api/auth/password': personal(),
-  'POST /api/auth/delete': personal(),
-  'POST /api/auth/email': personal(),
-  'POST /api/auth/two-factor/setup': personal(),
+  'GET /api/auth/confirm': at('self'),
+  'POST /api/auth/confirm': personal(),
+  'POST /api/auth/password': personal({ confirm: 'always' }),
+  'POST /api/auth/delete': personal({ confirm: 'always' }),
+  'POST /api/auth/email': personal({ confirm: 'always' }),
+  'POST /api/auth/two-factor/setup': personal({ confirm: 'always' }),
   'POST /api/auth/two-factor/enable': personal(),
-  'POST /api/auth/two-factor/disable': personal(),
+  'POST /api/auth/two-factor/disable': personal({ confirm: 'always' }),
   'GET /api/auth/sessions': at('self'),
   'DELETE /api/auth/sessions/:id': personal({ ids: { id: 'sessions' } }),
   'POST /api/auth/sessions/logout-all': personal(),
   'GET /api/auth/tokens': at('self'),
-  'POST /api/auth/tokens': personal(),
+  'POST /api/auth/tokens': personal({ confirm: 'always' }),
   'DELETE /api/auth/tokens/:id': personal({ ids: { id: 'api_tokens' } }),
 
   'GET /api/imports': at('accounts'),
@@ -339,12 +343,13 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/household/invites/:id': at('household', { ids: { id: 'invites' } }),
   'GET /api/household/moving/:token': at('self', { roles: 'adults', values: { token: 'x' } }),
   'POST /api/household/moving/:token': at('self', {
+    confirm: 'always',
     roles: 'adults',
     values: { token: 'x' },
-    body: { password: 'correct-horse' },
   }),
   'DELETE /api/household/moving/:token': at('self', { roles: 'adults', values: { token: 'x' } }),
   'PATCH /api/household/members/:id': at('household', {
+    confirm: 'sometimes',
     ids: { id: 'users' },
     body: { role: 'viewer' },
   }),
@@ -469,7 +474,7 @@ const inMonth = { month: '2026-12' };
 export const SENT_IDS: Record<string, SentIds> = {
   'POST /api/auth/delete': {
     fields: { successor: 'users' },
-    body: () => ({ password: 'correct-horse', successor: 0 }),
+    body: () => ({ successor: 0 }),
   },
   'POST /api/imports/broker': {
     fields: { accountId: 'broker_accounts' },

@@ -102,9 +102,7 @@ test('with two-step sign-in the link needs a code, and a wrong one leaves it as 
   const r = await playwright.request.newContext({ baseURL: server.baseURL });
   try {
     const { email } = await register(r, 'Ola');
-    const { secret } = await (
-      await r.post('/api/auth/two-factor/setup', { data: { password: PASSWORD } })
-    ).json();
+    const { secret } = await (await r.post('/api/auth/two-factor/setup')).json();
     const step = stepAt(Date.now());
     await r.post('/api/auth/two-factor/enable', { data: { code: codeAt(secret, step) } });
     const { path, token } = linkOf(await server.bilans('link', email));

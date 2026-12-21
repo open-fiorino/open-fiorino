@@ -91,6 +91,9 @@ const fieldProblem = (field: string, code: 'auth.giveCode') => ({
 
 const FIELDS =
   'u.id, u.email, u.name, h.name AS household, u.household_id AS "householdId", u.role, u.totp_secret IS NOT NULL AS "twoFactor"';
+/** Minutes a proof that it is the person lasts, in one session. */
+export const CONFIRMED_MINUTES = 5;
+const FRESH = `confirmed_at > now() - interval '${CONFIRMED_MINUTES} minutes'`;
 /** SQL: a session is neither past its last day nor unused for long. */
 const LIVE = `(expires_at > now() AND used_at > now() - interval '${IDLE_DAYS} days')`;
 const USERS = 'users u JOIN households h ON h.id = u.household_id AND u.disabled_at IS NULL';
@@ -256,9 +259,8 @@ export class AuthService {
   }
 
   /** A new secret waits until a code from the app confirms it; it is only ever shown here. */
-  async startTwoFactor(user: User, password: string): Promise<{ secret: string; uri: string }> {
+  async startTwoFactor(user: User): Promise<{ secret: string; uri: string }> {
     if (user.twoFactor) throw new ConflictException(problem('auth.twoFactorAlreadyOn'));
-    await this.verifyPassword(user.id, password);
     const secret = newSecret();
     await this.db.query('UPDATE users SET totp_pending_secret = $2 WHERE id = $1', [user.id, secret]);
     return { secret, uri: otpauthUri(secret, user.email) };
@@ -296,8 +298,8 @@ export class AuthService {
     return { recoveryCodes: codes };
   }
 
-  async disableTwoFactor(userId: number, password: string, code: string): Promise<void> {
-    await this.verifyPassword(userId, password);
+  /** The code is asked for as well: a proof by the password alone must not take the second step away. */
+  async disableTwoFactor(userId: number, code: string): Promise<void> {
     await this.checkCode(userId, code, ForbiddenException);
     await this.removeTwoFactor(userId);
     note('two-step sign-in turned off', userId);
@@ -314,8 +316,7 @@ export class AuthService {
     });
   }
 
-  async changeEmail(userId: number, password: string, email: string): Promise<User | undefined> {
-    await this.verifyPassword(userId, password);
+  async changeEmail(userId: number, email: string): Promise<User | undefined> {
     const taken = await this.db.one('SELECT 1 FROM users WHERE lower(email) = lower($1) AND id <> $2', [
       email,
       userId,
@@ -326,8 +327,34 @@ export class AuthService {
     return this.db.one<User>(`SELECT ${FIELDS} FROM ${USERS} WHERE u.id = $1`, [userId]);
   }
 
+  /** Ways this person can prove that it is them, and whether this session just did. */
+  async confirmation(userId: number, token: string): Promise<{ fresh: boolean; methods: 'password'[] }> {
+    const row = await this.db.first<{ fresh: boolean; password: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM sessions WHERE token_hash = $2 AND ${FRESH}) AS fresh,
+              u.password_hash IS NOT NULL AS password FROM users u WHERE u.id = $1`,
+      [userId, sha(token)],
+    );
+    return { fresh: row.fresh, methods: row.password ? ['password'] : [] };
+  }
+
+  /** The proof belongs to this session alone and lasts a few minutes. */
+  async confirmWithPassword(userId: number, token: string, password: string): Promise<void> {
+    await this.verifyPassword(userId, password);
+    await this.db.query('UPDATE sessions SET confirmed_at = now() WHERE token_hash = $1 AND user_id = $2', [
+      sha(token),
+      userId,
+    ]);
+  }
+
+  /** Refuses a sensitive action until the person proves again that it is them; the web app then asks. */
+  async requireConfirmed(token: string | undefined): Promise<void> {
+    const ok =
+      token && (await this.db.one(`SELECT 1 FROM sessions WHERE token_hash = $1 AND ${FRESH}`, [sha(token)]));
+    if (!ok) throw new ForbiddenException(problem('auth.confirm'));
+  }
+
   /** Same lockout as login, so a stolen session cannot guess the password. */
-  async verifyPassword(userId: number, password: string): Promise<void> {
+  private async verifyPassword(userId: number, password: string): Promise<void> {
     const key = `user:${userId}`;
     if (!this.attempts.take(key)) {
       note('password blocked after too many tries', userId);
@@ -365,15 +392,8 @@ export class AuthService {
   }
 
   /** Ends every other session, the one in `keepToken` stays; `agents` also revokes the MCP tokens. */
-  async changePassword(
-    user: User,
-    current: string,
-    next: string,
-    keepToken: string,
-    agents: boolean,
-  ): Promise<void> {
+  async changePassword(user: User, next: string, keepToken: string, agents: boolean): Promise<void> {
     requireStrong(next, [user.email, user.name]);
-    await this.verifyPassword(user.id, current);
     const hash = await hashPassword(next);
     await this.db.tx(async (q) => {
       await q.query('UPDATE users SET password_hash = $2 WHERE id = $1', [user.id, hash]);
@@ -391,8 +411,7 @@ export class AuthService {
    * the others, whose transfers are matched again without the gone accounts. The last person takes the
    * household with them. An owner who leaves hands it to a `successor` with access.
    */
-  async deleteAccount(user: User, password: string, successor?: number): Promise<void> {
-    await this.verifyPassword(user.id, password);
+  async deleteAccount(user: User, successor?: number): Promise<void> {
     await this.db.tx(async (q) => {
       await q.query('SELECT 1 FROM households WHERE id = $1 FOR UPDATE', [user.householdId]);
       const members = await q.query<MemberRow>(
@@ -421,12 +440,13 @@ export class AuthService {
     });
   }
 
+  /** Signing in is a proof too. */
   async openSession(userId: number, userAgent?: string): Promise<string> {
     const token = randomBytes(32).toString('base64url');
     await this.db.query(`DELETE FROM sessions WHERE NOT ${LIVE}`);
     await this.db.query(
-      `INSERT INTO sessions (token_hash, user_id, expires_at, user_agent)
-       VALUES ($1, $2, now() + make_interval(days => $3), $4)`,
+      `INSERT INTO sessions (token_hash, user_id, expires_at, user_agent, confirmed_at)
+       VALUES ($1, $2, now() + make_interval(days => $3), $4, now())`,
       [sha(token), userId, SESSION_DAYS, userAgent?.slice(0, 300) ?? null],
     );
     return token;
@@ -601,9 +621,8 @@ export class AuthService {
     );
   }
 
-  /** The plain token is returned once; only its hash is stored. It outlives the session, so it needs the password. */
-  async createToken(userId: number, password: string, name: string, scope: TokenScope) {
-    await this.verifyPassword(userId, password);
+  /** The plain token is returned once; only its hash is stored. It outlives the session, so its route needs a fresh proof. */
+  async createToken(userId: number, name: string, scope: TokenScope) {
     const token = `bilans_${randomBytes(32).toString('base64url')}`;
     const row = await this.db.first<{ id: number }>(
       'INSERT INTO api_tokens (user_id, name, token_hash, scope) VALUES ($1, $2, $3, $4) RETURNING id',

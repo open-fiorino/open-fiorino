@@ -22,6 +22,12 @@ export const Public = () => SetMetadata('auth', 'public');
 /** Route opened by an API token (Authorization: Bearer) instead of the session cookie. */
 export const TokenAuth = () => SetMetadata('auth', 'token');
 
+/**
+ * Route of a sensitive action: the session must have proved a moment ago that it is the person. `sometimes`: only some
+ * uses need it, so the service asks `AuthService.requireConfirmed` itself.
+ */
+export const Confirmed = (when: 'always' | 'sometimes' = 'always') => SetMetadata('confirmed', when);
+
 export const CurrentUser = createParamDecorator(
   (_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AuthedRequest>().user,
 );
@@ -76,6 +82,9 @@ export class AuthGuard implements CanActivate {
     if (!rolesFor(req.method, declared).includes(user.role)) {
       throw new ForbiddenException({ message: refusal(user.role) });
     }
+    const confirmed = this.reflector.get<string | undefined>('confirmed', ctx.getHandler());
+    // An MCP token has no session, so it can never pass here.
+    if (confirmed === 'always') await this.auth.requireConfirmed(sessionToken(req));
     req.user = user;
     return true;
   }

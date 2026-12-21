@@ -81,14 +81,11 @@ describe('the log of access', () => {
       [() => auth.login(person.email, PASSWORD, 'a'), /^person 7: signed in$/],
       [() => wrong(auth, 'a'), /^person 7: sign-in failed/],
       [() => wrong(auth, 'a', 'obcy@example.com'), /^unknown person: sign-in failed/],
-      [() => auth.changeEmail(7, PASSWORD, 'nowy@example.com'), /^person 7: e-mail changed$/],
-      [
-        () => auth.changePassword(user, PASSWORD, 'czerwony-dom', '', true),
-        /^person 7: password changed, MCP/,
-      ],
-      [() => auth.createToken(7, PASSWORD, 'Agent', 'read'), /^person 7: MCP token 3 created \(read\)$/],
+      [() => auth.changeEmail(7, 'nowy@example.com'), /^person 7: e-mail changed$/],
+      [() => auth.changePassword(user, 'czerwony-dom', '', true), /^person 7: password changed, MCP/],
+      [() => auth.createToken(7, 'Agent', 'read'), /^person 7: MCP token 3 created \(read\)$/],
       [() => auth.deleteToken(7, 3), /^person 7: MCP token 3 revoked$/],
-      [() => auth.disableTwoFactor(7, 'zle', '123456').catch(() => 0), /^person 7: wrong password/],
+      [() => auth.confirmWithPassword(7, 'sesja', 'zle').catch(() => 0), /^person 7: wrong password/],
       [() => auth.closeAllSessions(7, false), /^person 7: signed out everywhere$/],
     ];
     for (const [act, line] of events) {

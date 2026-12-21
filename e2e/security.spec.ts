@@ -969,11 +969,7 @@ test('a viewer and a child of a household can change nothing in it', async ({ br
       expect((await page.request[method](`/api/${url}`, { data: {} })).status(), `${role} ${url}`).toBe(403);
     }
     expect((await page.request.get('/api/bank/accounts')).status()).toBe(200);
-    expect(
-      (
-        await page.request.post('/api/auth/tokens', { data: { name: 'Agent', password: 'correct-horse' } })
-      ).status(),
-    ).toBe(201);
+    expect((await page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).status()).toBe(201);
     const sent = await page.request.post('/api/feedback', {
       data: { kind: 'idea', title: `Pomysł od ${role}`, public: true },
     });
@@ -1100,12 +1096,12 @@ test('an owner cannot hand the household to a person of another household', asyn
     data: { token: invite.token, name: 'Kuba', password: 'correct-horse' },
   });
   const r = await a.request.post('/api/auth/delete', {
-    data: { password: 'correct-horse', successor: stranger },
+    data: { successor: stranger },
   });
   expect(r.status()).toBe(400);
   expect((await (await b.request.get('/api/auth/me')).json()).role).toBe('owner');
   const kidId = (await (await kid.request.get('/api/auth/me')).json()).id;
-  const promote = { role: 'viewer', password: 'correct-horse' };
+  const promote = { role: 'viewer' };
   expect((await b.request.patch(`/api/household/members/${kidId}`, { data: promote })).status()).toBe(404);
   expect((await kid.request.get('/api/household/visibility')).status()).toBe(403);
   await Promise.all([a.close(), b.close(), kid.close()]);

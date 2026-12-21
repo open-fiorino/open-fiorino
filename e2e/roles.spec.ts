@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { type Browser, expect, type Page, test } from '@playwright/test';
-import { apiToken, mbankFile, mcp, type Role, signUp, uploadBank } from './helpers';
+import { apiToken, confirmIt, proofRunsOut, mbankFile, mcp, type Role, signUp, uploadBank } from './helpers';
 import { SCREENS } from './seed';
 import { test as onSeeded } from './seeded';
 
@@ -8,7 +8,7 @@ import { test as onSeeded } from './seeded';
 const WRITE =
   /^(\+\s*)?(dodaj|zapisz|usuń|wgraj|importuj|zaimportuj|utwórz|załóż|nowa|nowy|przenieś|skopiuj|edytuj|zmień|popraw|zaproś|odbierz|przywróć|ukryj|odkryj|nadpłata|dołóż|ustal|ustaw|przypisz|przyjmij|zatwierdź|odrzuć|cofnij|podziel|wpłać|zaznacz|oznacz|wskaż|sprawdź teraz|porównaj|rozpocznij|zacznij)(?=[\s…:]|$)/i;
 const PERSONAL =
-  /^(zapisz zmiany w profilu|zmień hasło|zmień e-mail|zmień adres|utwórz klucz|usuń klucz|usuń konto|wyloguj|dodaj aplikację|wyłącz|włącz|zapisz układ|przywróć domyślny|przywróć układ domyślny|dodaj zgłoszenie|zgłoś|wyślij|nowa rozmowa|usuń rozmowę|cofnij zgodę|dodaj przypomnienie|dodaj do kalendarza|utwórz link do profilu|zaproś do bilansu|dodaj alert|usuń alert)/i;
+  /^(zapisz zmiany w profilu|zmień hasło|zmień e-mail|zmień adres|utwórz klucz|nowy klucz|usuń klucz|usuń konto|wyloguj|dodaj aplikację|wyłącz|włącz|zapisz układ|przywróć domyślny|przywróć układ domyślny|dodaj zgłoszenie|zgłoś|wyślij|nowa rozmowa|usuń rozmowę|cofnij zgodę|dodaj przypomnienie|dodaj do kalendarza|utwórz link do profilu|zaproś do bilansu|dodaj alert|usuń alert)/i;
 
 /** What an importer may do: upload, take back own uploads, keep a mailbox, own tax settings and own privacy. */
 const IMPORTER =
@@ -290,32 +290,34 @@ test('an administrator changes and removes what another adult has, but not who s
   await jan.page.close();
 });
 
-test('only an administrator makes a child account an adult one, with the password', async ({
-  browser,
-  page,
-}) => {
+test('only an administrator makes a child account an adult one, after a proof', async ({ browser, page }) => {
   await signUp(page);
   const jan = await join(browser, page, 'importer', 'Jan');
   const kuba = await join(browser, page, 'child', 'Kuba');
   const promote = (p: Page, data: Record<string, unknown>) =>
     p.request.patch(`/api/household/members/${kuba.id}`, { data });
 
-  expect((await promote(jan.page, { role: 'viewer', password: 'correct-horse' })).status()).toBe(403);
+  expect((await promote(jan.page, { role: 'viewer' })).status()).toBe(403);
+  await proofRunsOut(page.request);
   const bare = await promote(page, { role: 'viewer' });
-  expect(bare.status()).toBe(400);
-  expect((await bare.json()).fields).toHaveProperty('password');
-  expect((await promote(page, { role: 'viewer', password: 'wrong-horse' })).status()).toBe(403);
+  expect(bare.status()).toBe(403);
+  expect((await bare.json()).code).toBe('auth.confirm');
   expect((await (await kuba.page.request.get('/api/auth/me')).json()).role).toBe('child');
 
   await page.goto('/household');
   const kid = page.getByRole('listitem').filter({ hasText: 'Kuba' }).getByLabel('Konto dziecka');
   await expect(page.getByLabel('Rola: Kuba').locator('option:checked')).toHaveText('Tylko odczyt');
+  // The switch goes back when the window is closed, with a key too.
   await kid.uncheck();
+  await expect(page.getByRole('dialog', { name: 'Potwierdź, że to Ty' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(kid).toBeChecked();
+  await kid.uncheck();
+  await confirmIt(page);
   const dialog = page.getByRole('dialog', { name: /Zmienić rolę dziecka: Kuba/ });
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
   await expect(kid).toBeChecked();
   await kid.uncheck();
-  await dialog.getByLabel('Twoje hasło').fill('correct-horse');
   await dialog.getByRole('button', { name: 'Zmień rolę' }).click();
   await expect(page.locator('main').getByText('Kuba: Tylko odczyt.')).toBeVisible();
   expect((await (await kuba.page.request.get('/api/auth/me')).json()).role).toBe('viewer');
@@ -355,7 +357,7 @@ test('a grown-up child sees the accounts as their owners set for new people', as
   expect(await levels()).toEqual(['hidden', 'hidden']);
 
   const r = await page.request.patch(`/api/household/members/${kuba.id}`, {
-    data: { role: 'importer', password: 'correct-horse' },
+    data: { role: 'importer' },
   });
   expect(r.status()).toBe(204);
   expect(await levels()).toEqual(['balance', 'full']);
@@ -372,8 +374,7 @@ test('the household goes only to a successor with access whom the owner names', 
   const jan = await join(browser, page, 'importer', 'Jan');
   const ewa = await join(browser, page, 'viewer', 'Ewa');
   await page.request.post(`/api/household/members/${jan.id}/revoke`);
-  const leave = (data: Record<string, unknown>) =>
-    page.request.post('/api/auth/delete', { data: { password: 'correct-horse', ...data } });
+  const leave = (data: Record<string, unknown>) => page.request.post('/api/auth/delete', { data });
 
   const none = await leave({});
   expect(none.status()).toBe(400);
@@ -387,7 +388,6 @@ test('the household goes only to a successor with access whom the owner names', 
   const heir = dialog.getByLabel('Kto przejmie dom');
   await expect(heir.locator('option')).toHaveText(['Wybierz osobę', 'Ewa']);
   await heir.selectOption({ label: 'Ewa' });
-  await dialog.getByLabel('Hasło').fill('correct-horse');
   await dialog.getByRole('button', { name: 'Usuń konto na zawsze' }).click();
   await expect(page).toHaveURL(/sign-in/);
   expect((await (await ewa.page.request.get('/api/auth/me')).json()).role).toBe('owner');

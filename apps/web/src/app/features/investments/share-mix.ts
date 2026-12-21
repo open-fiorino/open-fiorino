@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, model, signal } from '@angular/core';
-import { get } from '../../core/api';
+import { errorText, get } from '../../core/api';
 import { tr } from '../../core/i18n';
 import { today } from '../../core/today';
 import { type CardPen, type ShareAccounts, type ShareCard, ShareDialog, type ShareChoice } from '../../ui';
@@ -153,9 +153,11 @@ export class ShareMix {
     const d = this.data();
     return !!d && (d.more || d.covers === 'all');
   });
-  protected readonly empty = computed(() =>
-    this.data() && !this.view() ? tr('investments.shareNothing') : '',
-  );
+  protected readonly empty = computed(() => {
+    const failed = this.answer.error();
+    if (failed) return errorText(failed);
+    return this.data() && !this.view() ? tr('investments.shareNothing') : '';
+  });
   private readonly view = computed(() => {
     const d = this.data();
     return d ? mixView(d, today()) : null;

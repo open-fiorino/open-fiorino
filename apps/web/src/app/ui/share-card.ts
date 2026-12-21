@@ -154,7 +154,6 @@ export function drawCard(
   x.setTransform(canvas.width / CARD_WIDTH, 0, 0, canvas.width / CARD_WIDTH, 0, 0);
   background(x, look, height);
   x.translate(0, (height - FRAME) / 2);
-  x.textBaseline = 'alphabetic';
   const box = { left: 48, top: 410, width: CARD_WIDTH - 96, height: 610 };
   const pen = new CardPen(x, ink, box);
 

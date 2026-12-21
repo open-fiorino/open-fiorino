@@ -17,7 +17,7 @@ import {
   Sort,
   Actions,
   Button,
-  Card,
+  Fold,
   Details,
   Field,
   Form,
@@ -37,7 +37,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     TranslocoPipe,
     Actions,
     Button,
-    Card,
+    Fold,
     Details,
     Field,
     Form,
@@ -51,7 +51,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card
+    <ui-fold
+      [open]="data().losses.length > 0"
       [heading]="'tax.pastLosses' | transloco"
       [lead]="'tax.pastLossesYears' | transloco: { from: data().year - 5, to: data().year - 1 }"
     >
@@ -160,7 +161,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
           {{ 'tax.lossRulesText' | transloco }}
         </p>
       </ui-details>
-    </ui-card>
+    </ui-fold>
   `,
 })
 export class LossesCard {

@@ -41,6 +41,7 @@ test('from the XTB history to the PIT-38 fields @phone', async ({ page }) => {
   await expect(sales).toContainText('16 cze 2025: 5 szt.');
   await noSidewaysScroll(page);
 
+  await page.getByText('Porównanie z PIT-8C').click();
   await page.getByLabel('Przychód z PIT-8C').fill('2250.55');
   await page.getByLabel('Koszty z PIT-8C').fill('1590');
   await page.getByRole('button', { name: 'Porównaj' }).click();
@@ -61,6 +62,7 @@ test('a loss typed in by hand lowers the tax', async ({ page }) => {
   await page.goto('/tax');
   await expect(page.locator('[data-field="base"]')).toHaveText(/651,00\s*zł/);
 
+  await page.getByText('Straty z lat ubiegłych').click();
   await page.getByLabel('Rok straty').selectOption('2023');
   await page.getByLabel('Strata', { exact: true }).fill('2100');
   await page.getByLabel('Odliczone dotąd').fill('1500');
@@ -69,6 +71,9 @@ test('a loss typed in by hand lowers the tax', async ({ page }) => {
   await expect(page.locator('[data-field="deduction"]')).toHaveText(/600,00\s*zł/);
   await expect(page.locator('[data-field="base"]')).toHaveText(/51,00\s*zł/);
   await expect(page.getByRole('row', { name: /2023/ })).toContainText('wpisana');
+  // It holds data now, so it is open by itself.
+  await page.reload();
+  await expect(page.getByRole('row', { name: /2023/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Usuń stratę z 2023' }).click();
   await expect(page.locator('[data-field="base"]')).toHaveText(/651,00\s*zł/);
@@ -137,4 +142,25 @@ test('a year without checked rules is refused', async ({ page }) => {
   const r = await page.request.get('/api/tax/pit38/2019');
   expect(r.status()).toBe(404);
   expect((await r.json()).message).toMatch(/Nie mamy jeszcze sprawdzonych zasad/);
+});
+
+test('fields with an amount come first, the rest after one press', async ({ page }) => {
+  await signUp(page);
+  await upload(page.request, xtbFile(HISTORY.filter((r) => r[1] === 'KO.US')));
+  await page.goto('/tax');
+  const filled = page.locator('[data-field]');
+  await expect(page.locator('[data-field="divDue"]')).toBeVisible();
+  await expect(page.locator('[data-field="revenue"]')).toHaveCount(0);
+  const few = await filled.count();
+  await expect(page.getByRole('list', { name: 'Skąd ta kwota' }).getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByLabel('Przychód z PIT-8C')).toBeHidden();
+  await page.getByRole('button', { name: 'Pokaż wszystkie pola' }).click();
+  await expect(page.locator('[data-field="revenue"]')).toHaveText(/^0,00/);
+  const { fields } = await pit(page);
+  await expect(filled).toHaveCount(fields.length);
+  expect(few).toBeLessThan(fields.length);
+  for (const f of fields)
+    await expect(page.locator(`[data-field="${f.key}"]`)).toHaveText(
+      new RegExp(`^${f.amount.toLocaleString('pl-PL', { minimumFractionDigits: 2 }).replace(/\s/g, '\\s')}`),
+    );
 });

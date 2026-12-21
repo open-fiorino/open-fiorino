@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Failure } from '../../core/failure';
 import { get } from '../../core/api';
@@ -104,6 +104,15 @@ export class TaxPage {
   protected readonly canImport = inject(Auth).canImport;
   protected readonly countries = COUNTRIES;
 
+  /** Fields with nothing to write wait behind a button; the tax stays also when it is zero. */
+  protected readonly everyField = signal(false);
+  protected readonly fields = computed(() => {
+    const all = this.d()?.fields ?? [];
+    return this.everyField() ? all : all.filter((f) => f.amount || f.key === 'total');
+  });
+  protected readonly emptyFields = computed(() =>
+    (this.d()?.fields ?? []).some((f) => !f.amount && f.key !== 'total'),
+  );
   protected readonly lead = computed(() => {
     const d = this.d();
     if (!d) return '';

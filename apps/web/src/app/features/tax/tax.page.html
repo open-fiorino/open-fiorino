@@ -70,32 +70,36 @@
           <span class="meta">{{ 'tax.payUntil' | transloco: { deadline: (d.deadline | day) } }}</span>
         </div>
         <ol class="steps" [attr.aria-label]="'tax.whereAmount' | transloco">
-          <li>
-            <span>{{ 'tax.soldFor' | transloco }}</span><strong class="num nowrap">{{
-              d.revenue | money
-            }}</strong>
-          </li>
-          <li>
-            <span>{{ 'tax.boughtFor' | transloco }}</span><strong class="num nowrap">{{
-              d.cost | money
-            }}</strong>
-          </li>
-          @if (d.deduction) {
+          @if (d.revenue || d.cost) {
             <li>
-              <span>{{ 'tax.pastLossesMinus' | transloco }}</span><strong class="num nowrap">{{
-                d.deduction | money
+              <span>{{ 'tax.soldFor' | transloco }}</span><strong class="num nowrap">{{
+                d.revenue | money
               }}</strong>
             </li>
+            <li>
+              <span>{{ 'tax.boughtFor' | transloco }}</span><strong class="num nowrap">{{
+                d.cost | money
+              }}</strong>
+            </li>
+            @if (d.deduction) {
+              <li>
+                <span>{{ 'tax.pastLossesMinus' | transloco }}</span><strong class="num nowrap">{{
+                  d.deduction | money
+                }}</strong>
+              </li>
+            }
+            <li>
+              <span>{{ 'tax.toTax' | transloco }}</span><strong class="num nowrap">{{
+                d.base | money
+              }}</strong>
+            </li>
+            <li>
+              <span>{{ 'tax.timesRate' | transloco: { ratePct: d.ratePct } }}</span><strong
+                class="num nowrap"
+                >{{ d.taxDue | money }}</strong
+              >
+            </li>
           }
-          <li>
-            <span>{{ 'tax.toTax' | transloco }}</span><strong class="num nowrap">{{ d.base | money }}</strong>
-          </li>
-          <li>
-            <span>{{ 'tax.timesRate' | transloco: { ratePct: d.ratePct } }}</span><strong
-              class="num nowrap"
-              >{{ d.taxDue | money }}</strong
-            >
-          </li>
           @if (d.dividends.rows.length) {
             <li>
               <span>{{ 'tax.dividendTopUp' | transloco }}</span><strong class="num nowrap">{{
@@ -125,7 +129,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (f of d.fields; track f.key) {
+              @for (f of fields(); track f.key) {
                 <tr [class.total]="f.key === 'total'">
                   <th scope="row" class="lead">
                     {{ f.label }}<span class="sub phone-only">{{ f.field ?? '' }}</span>
@@ -137,6 +141,17 @@
             </tbody>
           </table>
         </ui-table>
+        @if (emptyFields()) {
+          <button
+            uiButton="link"
+            type="button"
+            class="no-print"
+            [attr.aria-expanded]="everyField()"
+            (click)="everyField.set(!everyField())"
+          >
+            {{ everyField() ? ('tax.filledFields' | transloco) : ('tax.everyField' | transloco) }}
+          </button>
+        }
         <p class="meta">
           {{ 'tax.fieldsNote' | transloco }}
         </p>

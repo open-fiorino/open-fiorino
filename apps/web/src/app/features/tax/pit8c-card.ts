@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Field, Form, MoneyPipe, UiInput } from '../../ui';
+import { Actions, Button, Fold, Field, Form, MoneyPipe, UiInput } from '../../ui';
 import type { Pit38 } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -11,10 +11,11 @@ import { tr } from '../../core/i18n';
 /** PIT-8C from the broker typed in by hand and set against what the app counted. */
 @Component({
   selector: 'app-pit8c-card',
-  imports: [TranslocoPipe, Actions, Button, Card, Field, Form, FormsModule, MoneyPipe, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Fold, Field, Form, FormsModule, MoneyPipe, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card
+    <ui-fold
+      [open]="!!data().pit8c"
       [heading]="'tax.pit8cComparison' | transloco"
       [lead]="canImport() ? ('tax.pit8cLead' | transloco) : ('tax.pit8cViewer' | transloco)"
     >
@@ -81,7 +82,7 @@ import { tr } from '../../core/i18n';
           </p>
         }
       }
-    </ui-card>
+    </ui-fold>
   `,
   styles: `
     .compare {

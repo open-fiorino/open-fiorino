@@ -21,10 +21,12 @@ import {
   Stats,
   Jar as JarPicture,
   money,
+  ShareButton,
 } from '../../ui';
 import { today } from '../../core/today';
 import { JarDeposit } from './jar-deposit';
 import { JarForm } from './jar-form';
+import { ShareGoal } from './share-goal';
 import { type Jar, type JarList, type Overview, behind } from './model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -53,6 +55,8 @@ import { HeaderAction } from '../../shell/header-action';
     Notice,
     Pill,
     RouterLink,
+    ShareButton,
+    ShareGoal,
     Skeleton,
     Stat,
   ],
@@ -73,6 +77,8 @@ export class JarsPage {
   protected readonly editing = signal(false);
   protected readonly depositing = signal(false);
   protected readonly target = signal<Jar | null>(null);
+  protected readonly sharing = signal<Jar | null>(null);
+  protected readonly sharingOpen = signal(false);
 
   protected add() {
     this.target.set(null);
@@ -81,6 +87,10 @@ export class JarsPage {
   protected edit(j: Jar) {
     this.target.set(j);
     this.editing.set(true);
+  }
+  protected openShare(j: Jar) {
+    this.sharing.set(j);
+    this.sharingOpen.set(true);
   }
   protected deposit(j: Jar) {
     this.target.set(j);

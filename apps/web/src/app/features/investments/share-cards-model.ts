@@ -1,5 +1,6 @@
 import { tr } from '../../core/i18n';
 import {
+  type CardBars,
   type CardChart,
   type CardFrame,
   money,
@@ -180,5 +181,65 @@ export function purchaseView(data: PurchaseCardData): CardView {
       if (a) return whole(a.result * p, data.currency);
       return rate(valueAt(values, bought + (values.length - 1 - bought) * p));
     },
+  };
+}
+
+/** One year of the portfolio as the server gives it for a picture; `amounts` only when asked for. */
+export interface YearCardData {
+  covers: 'own' | 'shared' | 'all';
+  more: boolean;
+  year: string;
+  /** First and last day of the year in the history. */
+  from: string | null;
+  to: string | null;
+  /** Time-weighted return of the year and of each month it has. */
+  rate: number | null;
+  months: { month: string; rate: number }[];
+  /** Months with a purchase. */
+  bought: number;
+  /** The change of the result in the year and in each month, as on the results page. */
+  amounts: { currency: string; result: number; months: number[] } | null;
+}
+
+/** What the year card says and draws. */
+export interface YearView {
+  frame: CardFrame;
+  bars: CardBars;
+  alt: string;
+}
+
+/** The year card; null when the year has no month on the covered accounts. */
+export function yearView(data: YearCardData, today: string): YearView | null {
+  if (!data.months.length || data.rate === null || !data.from || !data.to) return null;
+  const a = data.amounts;
+  const values = data.months.map((m, i) => (a ? a.months[i]! : m.rate));
+  const shown = (v: number) => (a ? whole(v, a.currency) : rate(v));
+  const bars: (number | null)[] = Array.from({ length: 12 }, () => null);
+  data.months.forEach((m, i) => (bars[Number(m.month.slice(5, 7)) - 1] = values[i]!));
+  const best = values.indexOf(Math.max(...values));
+  const going = data.year === today.slice(0, 4);
+  const from = monthsOf()[Number(data.from.slice(5, 7)) - 1]!;
+  const to = going
+    ? dayInWords(data.to).replace(/ \d{4}$/, '')
+    : monthsOf()[Number(data.to.slice(5, 7)) - 1]!;
+  const note = tr('investments.shareFromTo', { from, to });
+  const number = a ? whole(a.result, a.currency) : rate(data.rate);
+  const title = tr('investments.shareYearTitle', { year: data.year });
+  return {
+    frame: {
+      title,
+      lead: a ? tr('investments.shareYearResult') : tr('investments.shareYearReturn'),
+      number,
+      note,
+      facts: [
+        [tr('investments.shareBestMonth'), `${monthName(data.months[best]!.month)} ${shown(values[best]!)}`],
+        [
+          tr('investments.shareMonthsBought'),
+          tr('investments.shareMonthsOf', { count: data.bought, of: data.months.length }),
+        ],
+      ],
+    },
+    bars: { values: bars },
+    alt: tr('investments.shareYearAlt', { title, number, note }),
   };
 }

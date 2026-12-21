@@ -30,7 +30,7 @@ export { Check } from './check';
 export { Envelope, envelopeColor } from './envelope';
 export { Jar } from './jar';
 export { Stepper } from './stepper';
-export { addDays, addMonths, daysIn, isMonth } from './calendar-days';
+export { addDays, addMonths, daysIn, isMonth, monthsApart } from './calendar-days';
 export { MonthPicker } from './month-picker';
 export { type MeterPart, Meter } from './meter';
 export { type Bar, BarChart, type Segment } from './chart/bar-chart';
@@ -62,8 +62,11 @@ export {
   type CardLook,
   CardPen,
   type CardShape,
+  type PanelBox,
   SITE_ADDRESS,
   cardHeight,
   drawCard,
 } from './share-card';
 export { type CardChart, type CardLine, drawLines, valueAt } from './share-line';
+export { type CardBars, drawBars } from './share-bars';
+export { type CardGoal, drawGoal } from './share-goal';

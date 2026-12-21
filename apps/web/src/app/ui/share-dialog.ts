@@ -66,7 +66,8 @@ const stillMotion = () =>
 
 /**
  * The window that makes a picture of a card for social media. The file is made in the browser and goes to
- * the share sheet of the device, or is downloaded where there is none.
+ * the share sheet of the device, or is downloaded where there is none. Content goes above the options, e.g. a
+ * field that changes only the picture.
  */
 @Component({
   selector: 'ui-share-dialog',
@@ -95,6 +96,7 @@ const stillMotion = () =>
       @if (note(); as n) {
         <p class="note">{{ n }}</p>
       }
+      <ng-content />
       <div class="options">
         @if (choice(); as c) {
           <span>{{ c.label }}</span>

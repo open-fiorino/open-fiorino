@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { errorText, get, latest } from '../../core/api';
 import { urlState } from '../../core/url-state';
@@ -12,6 +12,7 @@ import {
   MoneyPipe,
   Notice,
   percent,
+  ShareButton,
   shortMonths,
   Skeleton,
   SortHead,
@@ -23,6 +24,7 @@ import { AssetList, type AssetLine } from './asset-list';
 import { byMonth, byYear, type Holding, type Period, type Series } from './model';
 import { PeriodsList } from './periods-list';
 import { SalesCard } from './sales-card';
+import { ShareYear } from './share-results';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -43,6 +45,8 @@ const ROWS = 5;
     Notice,
     PeriodsList,
     SalesCard,
+    ShareButton,
+    ShareYear,
     Skeleton,
     Table,
     YearPick,
@@ -71,6 +75,13 @@ const ROWS = 5;
           [value]="all() ? ALL : year()"
           (valueChange)="pickYear($event)"
         />
+        @if (!all() && year()) {
+          <ui-share-button
+            uiCardActions
+            [label]="'investments.shareYear' | transloco: { year: year() }"
+            (pressed)="sharing.set(true)"
+          />
+        }
         <ui-bar-chart
           [label]="
             all()
@@ -132,6 +143,10 @@ const ROWS = 5;
         }
       </ui-card>
 
+      @if (year()) {
+        <app-share-year [(open)]="sharing" [year]="year()" />
+      }
+
       <app-falls-card [series]="s" />
 
       <div class="pair">
@@ -178,6 +193,7 @@ export class ResultsPage {
   protected readonly store = inject(InvestmentsStore);
   private readonly router = inject(Router);
   protected readonly errorText = errorText;
+  protected readonly sharing = signal(false);
   protected readonly signed = (x: number) =>
     money(x, { digits: 0, sign: true, currency: this.s()?.currency });
 

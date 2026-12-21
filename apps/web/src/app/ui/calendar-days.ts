@@ -61,3 +61,7 @@ export function place(
     top: Math.max(edge, Math.min(top, screen.height - panel.height - edge)),
   };
 }
+
+/** Months from `a` to `b` (`YYYY-MM`); negative when `b` is earlier. */
+export const monthsApart = (a: string, b: string) =>
+  Number(b.slice(0, 4)) * 12 + Number(b.slice(5, 7)) - Number(a.slice(0, 4)) * 12 - Number(a.slice(5, 7));

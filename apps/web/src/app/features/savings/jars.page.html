@@ -52,6 +52,13 @@
                   <span class="name">{{ j.name }}</span>
                   <span class="meta">{{ terms(j) }}</span>
                 </span>
+                @if (j.target) {
+                  <ui-share-button
+                    class="share"
+                    [label]="'savings.shareGoalOf' | transloco: { name: j.name }"
+                    (pressed)="openShare(j)"
+                  />
+                }
               </span>
               <span class="amount num"
                 ><strong>{{ j.saved | money }}</strong>
@@ -119,4 +126,7 @@
 @if (canWrite()) {
   <app-jar-form [(open)]="editing" [jar]="target()" [day]="day" (saved)="refresh($event)" />
   <app-jar-deposit [(open)]="depositing" [jar]="target()" [day]="day" (saved)="refresh($event)" />
+}
+@if (sharing(); as j) {
+  <app-share-goal [(open)]="sharingOpen" [jar]="j" />
 }

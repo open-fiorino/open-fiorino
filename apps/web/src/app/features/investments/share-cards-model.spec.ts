@@ -6,6 +6,8 @@ import {
   type PurchaseCardData,
   purchasePoints,
   purchaseView,
+  type YearCardData,
+  yearView,
 } from './share-cards-model';
 
 const nb = (s: string) => s.replaceAll(' ', ' ');
@@ -226,4 +228,96 @@ describe('purchase card', () => {
 
 it('writes a day in words for any reader', () => {
   expect(dayInWords('2026-12-05')).toBe('5 grudnia 2026');
+});
+
+describe('year card', () => {
+  const FULL: YearCardData = {
+    covers: 'own',
+    more: false,
+    year: '2025',
+    from: '2025-01-02',
+    to: '2025-12-31',
+    rate: 0.123,
+    months: Array.from({ length: 12 }, (_, i) => ({
+      month: `2025-${String(i + 1).padStart(2, '0')}`,
+      rate: i === 3 ? 0.052 : 0.01,
+    })),
+    bought: 11,
+    amounts: null,
+  };
+
+  it('shows the rate of a whole year, its twelve months, the best one and the months with a purchase', () => {
+    const v = yearView(FULL, TODAY)!;
+    expect(v.frame.title).toBe('Mój rok 2025');
+    expect(v.frame.lead).toBe('Zwrot z portfela');
+    expect(v.frame.number).toBe('+12,3%');
+    expect(v.frame.note).toBe('od stycznia do grudnia');
+    expect(v.frame.facts).toEqual([
+      ['Najlepszy miesiąc', 'kwiecień +5,2%'],
+      ['Miesiące z zakupem', '11 z 12'],
+    ]);
+    expect(v.bars.values).toHaveLength(12);
+    expect(v.bars.values[3]).toBe(0.052);
+    expect(v.alt).toBe('Mój rok 2025: +12,3%, od stycznia do grudnia.');
+  });
+
+  it('keeps only the months of a year in progress begun midway and says from when', () => {
+    const v = yearView(
+      {
+        ...FULL,
+        year: '2026',
+        from: '2026-03-02',
+        to: '2026-12-24',
+        rate: 0.02,
+        months: [
+          { month: '2026-03', rate: 0.01 },
+          { month: '2026-12', rate: 0.01 },
+        ],
+        bought: 1,
+      },
+      TODAY,
+    )!;
+    expect(v.frame.note).toBe('od marca do 24 grudnia');
+    expect(v.bars.values.filter((x) => x !== null)).toHaveLength(2);
+    expect(v.bars.values[0]).toBeNull();
+    expect(v.bars.values[2]).toBe(0.01);
+    expect(v.frame.facts[1]).toEqual(['Miesiące z zakupem', '1 z 2']);
+  });
+
+  it('names the smallest loss the best month of a year with losses only', () => {
+    const v = yearView(
+      {
+        ...FULL,
+        rate: -0.2,
+        months: [
+          { month: '2025-01', rate: -0.05 },
+          { month: '2025-02', rate: -0.01 },
+          { month: '2025-03', rate: -0.08 },
+        ],
+      },
+      TODAY,
+    )!;
+    expect(nb(v.frame.number)).toBe('−20,0%');
+    expect(nb(v.frame.facts[0]![1])).toBe('luty −1,0%');
+    expect(v.frame.note).toBe('od stycznia do grudnia');
+  });
+
+  it('shows the change of the result with amounts, as the results page does', () => {
+    const v = yearView(
+      {
+        ...FULL,
+        months: FULL.months.slice(0, 2),
+        amounts: { currency: 'PLN', result: 1234.4, months: [-200, 1434.4] },
+      },
+      TODAY,
+    )!;
+    expect(v.frame.lead).toBe('Wynik portfela');
+    expect(nb(v.frame.number)).toBe('+1 234 zł');
+    expect(nb(v.frame.facts[0]![1])).toBe('luty +1 434 zł');
+    expect(v.bars.values.slice(0, 2)).toEqual([-200, 1434.4]);
+  });
+
+  it('has no card for a year without months', () => {
+    expect(yearView({ ...FULL, months: [], rate: null, from: null, to: null }, TODAY)).toBeNull();
+  });
 });

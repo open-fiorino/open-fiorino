@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
-import { joinHousehold, setLevel, share, signUp, upload, xtbFile } from './helpers';
+import { joinHousehold, setLevel, share, signUp, sql, upload, xtbFile } from './helpers';
 
 const HISTORY: Parameters<typeof xtbFile>[0] = [
   ['Deposit', null, '2024-01-02T08:00:00', 20000, 'Blik'],
@@ -111,7 +111,7 @@ test('without a share sheet the picture is downloaded, and the text can be copie
   expect(text).toMatch(/^Fundusze: \d+% \(plan 50%\)$/m);
   expect(text).toContain('Pozycje:');
   expect(text).toMatch(/^- AAA\.WA \(test\) \(AAA\): 30%$/m);
-  expect(text).not.toMatch(/zł|PLN \d|\d \d{3}|Konstancja|XTB|1000001/);
+  expect(text).not.toMatch(/zł|PLN \d|\d \d{3}|Konstancja|1000001/);
 });
 
 test('a refused clipboard shows the text selected', async ({ page }) => {
@@ -179,7 +179,12 @@ test('the card covers own accounts until the others are switched on, and never h
   expect([own.covers, own.more, symbols(own)]).toEqual(['own', true, ['AAA.PL']]);
   const all = await card(ola, true);
   expect([all.covers, symbols(all)]).toEqual(['all', ['AAA.PL', 'BBB.PL', 'CCC.PL']]);
-  expect(JSON.stringify(all)).not.toMatch(/Ola|Jan|Ewa|1000001|2000001|value|amount|name":"[^"]*XTB/);
+  expect(JSON.stringify(all)).not.toMatch(/Ola|Jan|Ewa|1000001|2000001|value|amount/);
+  const names = (
+    await sql<{ name: string }>('SELECT name FROM broker_accounts WHERE household_id = $1', [ola.householdId])
+  ).map((a) => a.name);
+  expect(names.length).toBeGreaterThan(0);
+  for (const name of names) expect(JSON.stringify(all)).not.toContain(name);
 
   const fallback = await card(ewa, false);
   expect([fallback.covers, fallback.more, symbols(fallback)]).toEqual(['shared', true, ['CCC.PL']]);

@@ -3,6 +3,8 @@
   display: contents;
 }
 header {
+  /* Stands from the start, also while the rest of the screen waits for its data. */
+  visibility: visible;
   position: relative;
   z-index: 3;
   display: flex;

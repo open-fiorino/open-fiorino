@@ -233,6 +233,7 @@ test('a token and two-step sign-in need the password @phone', async ({ page }) =
 
   // By keyboard alone.
   await page.goto('/settings');
+  await expect(page.getByLabel('Nazwa tokenu')).toBeVisible();
   await page.getByLabel('Nazwa tokenu').focus();
   await page.keyboard.type('Laptop');
   await page.keyboard.press('Tab');

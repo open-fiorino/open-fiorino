@@ -74,6 +74,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
       margin: 0 0 0 auto;
       border-radius: var(--radius) 0 0 var(--radius);
     }
+    /* A panel opened by the address comes together with its screen. */
+    :host-context(.waiting) dialog {
+      visibility: hidden;
+    }
+    :host-context(.waiting) dialog::backdrop {
+      display: none;
+    }
     dialog::backdrop {
       background: rgb(23 21 28 / 0.35);
       backdrop-filter: blur(8px);

@@ -21,11 +21,13 @@ export async function sql<T = Record<string, unknown>>(query: string, params: un
 }
 
 /** A fresh account for every test; the browser is signed in too. */
-export async function signUp(page: Page): Promise<void> {
+export async function signUp(page: Page): Promise<{ email: string }> {
+  const email = `${randomUUID()}@example.com`;
   const r = await page.request.post('/api/auth/register', {
-    data: { email: `${randomUUID()}@example.com`, password: 'correct-horse', name: 'Test' },
+    data: { email, password: 'correct-horse', name: 'Test' },
   });
   expect(r.ok()).toBe(true);
+  return { email };
 }
 
 /** The first account of the test server, made by `admin.setup.ts`; it answers feedback. */

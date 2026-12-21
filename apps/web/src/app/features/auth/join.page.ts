@@ -31,7 +31,7 @@ interface Invitation {
           <p>{{ 'auth.refused' | transloco }}</p>
           <a class="meta" routerLink="/">{{ 'auth.yourHome' | transloco }}</a>
         </ui-card>
-      } @else if (shown() && known()) {
+      } @else if (shown() && known() && !from.isLoading()) {
         @if (from.hasValue()) {
           <ui-card><app-person-card [profile]="from.value()!" [limit]="limit" /></ui-card>
         }

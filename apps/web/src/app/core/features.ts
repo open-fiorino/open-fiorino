@@ -1,7 +1,8 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
 import type { IconName } from '../ui';
 import { Api } from './api';
 import { tr } from './i18n';
+import { remembered } from './remembered';
 
 export type FeatureId = 'saving' | 'investing' | 'loans' | 'reports' | 'tax' | 'business' | 'chat';
 
@@ -103,7 +104,13 @@ export interface Layout {
 @Injectable({ providedIn: 'root' })
 export class Features {
   private readonly api = inject(Api);
-  readonly layout = signal<Layout | null>(null);
+  /** The last menu of this person stands until the server answers. */
+  readonly layout = linkedSignal<number | null, Layout | null>({
+    source: () => this.user(),
+    computation: (user) => (user === null ? null : remembered.get<Layout>(user, 'layout')),
+  });
+  /** Set by `Auth`, which knows who is signed in. */
+  readonly user = signal<number | null>(null);
   private turn = 0;
   private writes: Promise<unknown> = Promise.resolve();
   readonly proposals = computed(() => FEATURES.filter((f) => this.layout()?.features[f.id]?.propose));
@@ -122,18 +129,18 @@ export class Features {
 
   async load(): Promise<void> {
     try {
-      this.layout.set(await this.api.get<Layout>('layout'));
+      this.keep(await this.api.get<Layout>('layout'));
     } catch {
       // The menu keeps what it showed; the next navigation asks again.
     }
   }
 
   async set(patch: Partial<Record<FeatureId, boolean>>): Promise<void> {
-    this.layout.set(await this.api.patch<Layout>('layout/features', patch));
+    this.keep(await this.api.patch<Layout>('layout/features', patch));
   }
 
   async later(id: FeatureId): Promise<void> {
-    this.layout.set(await this.api.post<Layout>(`layout/features/${id}/later`));
+    this.keep(await this.api.post<Layout>(`layout/features/${id}/later`));
   }
 
   /** Shows the new order at once; the server's answer follows. */
@@ -150,14 +157,21 @@ export class Features {
       );
       this.writes = write.catch(() => undefined);
       const saved = await write;
-      if (turn === this.turn) this.layout.set(saved);
+      if (turn === this.turn) this.keep(saved);
     } catch (e) {
       if (turn === this.turn) this.layout.set(before);
       throw e;
     }
   }
 
+  private keep(layout: Layout) {
+    this.layout.set(layout);
+    const user = this.user();
+    if (user !== null) remembered.set(user, 'layout', layout);
+  }
+
   forget(): void {
+    this.user.set(null);
     this.layout.set(null);
   }
 }

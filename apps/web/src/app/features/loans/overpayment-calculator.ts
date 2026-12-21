@@ -6,6 +6,7 @@ import {
   input,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { errorText, get } from '../../core/api';
@@ -481,7 +482,8 @@ export class OverpaymentCalculator {
   constructor() {
     effect((stop) => {
       const wanted = this.wanted();
-      const timer = setTimeout(() => this.ask.set(wanted), 250);
+      // The first question goes at once, with the rest of the screen.
+      const timer = setTimeout(() => this.ask.set(wanted), untracked(this.ask) ? 250 : 0);
       stop(() => clearTimeout(timer));
     });
   }
@@ -489,7 +491,7 @@ export class OverpaymentCalculator {
     const a = this.ask();
     return a ? { url: `loans/${this.loanId()}/simulate`, query: { ...a } } : undefined;
   });
-  protected readonly outcome = computed(() => {
+  private readonly fresh = computed(() => {
     const a = this.ask();
     if (!a || !this.result.hasValue()) return null;
     const r = this.result.value();
@@ -508,5 +510,11 @@ export class OverpaymentCalculator {
       ] satisfies LegendItem[],
       after10: this.sameMoneyText(r.lines),
     };
+  });
+  /** The last result stays while the next one is counted, so nothing below it jumps. */
+  protected readonly outcome = linkedSignal<ReturnType<typeof this.fresh>, ReturnType<typeof this.fresh>>({
+    source: this.fresh,
+    computation: (now, before) =>
+      now ?? (this.ask() && !this.result.error() ? (before?.value ?? null) : null),
   });
 }

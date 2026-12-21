@@ -23,7 +23,8 @@ import { Auth } from '../core/auth';
 import { focusOn } from '../core/focus';
 import { feature, Features, type FeatureId } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
-import { Announcer, Avatar, Button, Dialog, Icon, Notice, plural, Logo } from '../ui';
+import { Settled } from '../core/settled';
+import { Announcer, Avatar, Button, Dialog, Icon, Notice, plural, Logo, Skeleton } from '../ui';
 import { ACCOUNT, ASIDE, currentOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
 import { keptFrom, screenOf } from './path';
 import { Phone } from './phone';
@@ -31,6 +32,8 @@ import { PhoneMenu } from './phone-menu';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
 import { TranslocoPipe } from '@jsverse/transloco';
+
+const pathOf = (url: string) => url.split(/[?#]/)[0]!;
 
 @Component({
   selector: 'app-shell',
@@ -48,6 +51,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     PhoneMenu,
     WhoseMenu,
     Search,
+    Skeleton,
   ],
   host: { '(document:keydown)': 'shortcut($event)', '[attr.data-pillar]': 'pillar()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -137,7 +141,10 @@ import { TranslocoPipe } from '@jsverse/transloco';
       </div>
     </nav>
     <main #main id="content" tabindex="-1" [attr.data-pillar]="pillar()">
-      <div class="page">
+      <div class="page" [class.waiting]="!settled.ready()">
+        @if (!settled.ready()) {
+          <ui-skeleton class="wait" [lines]="4" [block]="220" />
+        }
         @if (offHere(); as f) {
           <ui-notice class="switch" data-testid="feature-off">
             <p>
@@ -447,6 +454,24 @@ import { TranslocoPipe } from '@jsverse/transloco';
       --edge: max(36px, (100cqi - 1208px) / 2);
       padding: 0 var(--edge) 56px;
     }
+    .waiting {
+      visibility: hidden;
+    }
+    .page {
+      position: relative;
+    }
+    /* A quick answer shows no placeholder at all. */
+    .wait {
+      visibility: visible;
+      position: absolute;
+      inset: 160px var(--edge) auto;
+      animation: come 0.2s 0.15s both;
+    }
+    @keyframes come {
+      from {
+        opacity: 0;
+      }
+    }
     .switch {
       margin-block: 20px;
     }
@@ -476,6 +501,9 @@ export class Shell {
   protected readonly searching = signal(false);
   private readonly phone = inject(Phone);
   private readonly router = inject(Router);
+  /** The screen shows at once, when it has its first data; only its header stands from the start. */
+  protected readonly settled = inject(Settled);
+  private path = '';
   /** Every navigation also asks again for the layout, so data added elsewhere shows its proposal. */
   protected readonly url = toSignal(
     this.router.events.pipe(
@@ -484,6 +512,8 @@ export class Shell {
         void this.features.load();
         void this.reminders.load();
         this.phone.visit(this.router.url);
+        if (pathOf(this.router.url) !== this.path) this.settled.begin();
+        this.path = pathOf(this.router.url);
         this.arrive();
       }),
       map((e) => e.urlAfterRedirects),

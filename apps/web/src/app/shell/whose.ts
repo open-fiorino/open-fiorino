@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { Api, get } from '../core/api';
 import { Auth } from '../core/auth';
+import { remembered } from '../core/remembered';
 import { Avatar, Icon } from '../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../core/i18n';
@@ -129,9 +130,14 @@ export class WhoseMenu {
   private readonly api = inject(Api);
   private readonly auth = inject(Auth);
   private readonly household = get<{ household: string; people: Person[] }>(() => ({ url: 'household' }));
+  /** The same people as last time until the server answers, so the menu does not grow. */
+  private readonly people = computed<Person[]>(
+    () =>
+      this.household.value()?.people ?? remembered.get<Person[]>(this.auth.user()?.id ?? 0, 'people') ?? [],
+  );
   protected readonly whose = computed<Whose>(() => this.auth.user()?.whose ?? null);
   protected readonly choices = computed<Choice[]>(() => {
-    const people = (this.household.value()?.people ?? []).filter((p) => !p.disabled);
+    const people = this.people().filter((p) => !p.disabled);
     return [
       {
         value: null,
@@ -161,7 +167,19 @@ export class WhoseMenu {
   );
 
   /** The colour of the signed-in person, for the profile at the bottom of the menu. */
-  readonly myTone = computed(() => this.household.value()?.people.find((p) => p.you)?.tone ?? 0);
+  readonly myTone = computed(() => this.people().find((p) => p.you)?.tone ?? 0);
+
+  constructor() {
+    effect(() => {
+      const [user, people] = [this.auth.user(), this.household.value()?.people];
+      if (user && people)
+        remembered.set(
+          user.id,
+          'people',
+          people.map(({ id, name, disabled, you, tone }) => ({ id, name, disabled, you, tone })),
+        );
+    });
+  }
 
   protected async pick(whose: Whose) {
     if (whose === this.whose()) return;

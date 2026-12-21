@@ -93,6 +93,13 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 - `ui-notice` says a message through one shared region (`ui/announcer.ts`), so it needs no role. Errors interrupt.
 - Screens hold with text twice as large. A button with a long name gets `class="wraps"`.
 
+## Waiting for data
+
+- A screen appears once, whole, with its first data (`core/settled.ts`). Until then its header stands and one placeholder is below it; a quick answer shows none. After 4 seconds the screen shows what it has.
+- The menu is drawn from the last one of this person in this browser, then corrected (`core/remembered.ts`). It is forgotten at signing out.
+- `ui-skeleton` inside a card is for later answers only: something opened, picked or added. A result that is counted again stays until the new one comes (`latest`).
+- `e2e/steady.spec.ts` slows the answers down and measures that nothing moves on any view.
+
 ## Which piece
 
 | Need | Piece |

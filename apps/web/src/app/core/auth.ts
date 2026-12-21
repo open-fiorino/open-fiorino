@@ -4,6 +4,7 @@ import { type CanActivateFn, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { Api } from './api';
 import { Features } from './features';
+import { remembered } from './remembered';
 import { Reminders } from './reminders';
 
 /** `owner` is the administrator of the home. */
@@ -42,7 +43,7 @@ export class Auth {
   /** The signed-in user; asks the server once per page load. */
   check(): Promise<User | null> {
     this.checked ??= this.api.get<User>('auth/me').then(
-      (u) => (this.user.set(u), u),
+      (u) => (this.is(u), u),
       () => null,
     );
     return this.checked;
@@ -66,7 +67,7 @@ export class Auth {
     if (!('id' in user)) return false;
     this.signup = undefined;
     this.checked = Promise.resolve(user);
-    this.user.set(user);
+    this.is(user);
     return true;
   }
 
@@ -74,7 +75,7 @@ export class Auth {
   async join(data: { token: string; name: string; password: string }) {
     const user = await this.api.post<User>('auth/join', data);
     this.checked = Promise.resolve(user);
-    this.user.set(user);
+    this.is(user);
   }
 
   async logout() {
@@ -82,7 +83,13 @@ export class Auth {
     this.forget();
   }
 
+  private is(user: User) {
+    this.user.set(user);
+    this.features.user.set(user.id);
+  }
+
   forget() {
+    remembered.forget();
     this.checked = Promise.resolve(null);
     this.user.set(null);
     this.features.forget();

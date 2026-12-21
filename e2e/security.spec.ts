@@ -252,7 +252,7 @@ test('one user cannot see or change what belongs to another', async ({ browser }
   ).toBe(404);
   expect(
     (
-      await b.request.patch(`/api/investments/instruments/${op.instrumentId}`, { data: { yahooSymbol: 'X' } })
+      await b.request.patch(`/api/investments/instruments/${op.instrumentId}`, { data: { priceSymbol: 'X' } })
     ).status(),
   ).toBe(404);
   const add = await b.request.post('/api/investments/operations', {

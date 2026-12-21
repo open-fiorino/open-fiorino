@@ -22,6 +22,7 @@ import {
   type Region,
   REGION_NAMES,
 } from './model';
+import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 type Plan = Record<AssetClass, number>;
@@ -196,12 +197,15 @@ export class NoteDialog {
       </p>
       <form [uiForm]="form" (submitted)="save(symbol().trim() || null)">
         <ui-field
-          [label]="'investments.yahooSymbol' | transloco"
-          [example]="'investments.marketFundHint' | transloco"
+          [label]="'investments.priceSymbol' | transloco: { name: store.p()?.prices?.name }"
+          [example]="
+            (store.p()?.prices?.source === 'eodhd' ? 'investments.fundEodhd' : 'investments.marketFundHint')
+              | transloco
+          "
         >
           <input
             uiInput
-            name="yahooSymbol"
+            name="priceSymbol"
             autocapitalize="characters"
             autocomplete="off"
             [(ngModel)]="symbol"
@@ -215,6 +219,7 @@ export class NoteDialog {
   `,
 })
 export class BenchmarkDialog {
+  protected readonly store = inject(InvestmentsStore);
   private readonly api = inject(Api);
   protected readonly form = new Submit();
   readonly current = input('');
@@ -230,8 +235,8 @@ export class BenchmarkDialog {
     });
   }
 
-  protected async save(yahooSymbol: string | null) {
-    if (!(await this.form.run(() => this.api.put('investments/benchmark', { yahooSymbol })))) return;
+  protected async save(priceSymbol: string | null) {
+    if (!(await this.form.run(() => this.api.put('investments/benchmark', { priceSymbol })))) return;
     this.open.set(false);
     this.saved.emit();
   }

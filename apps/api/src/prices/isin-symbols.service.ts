@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Db } from '../db/db.service.js';
 import { catalystName } from './catalyst.js';
 import { cleanIsin, knownIsin, pickFound } from './isin.js';
-import { PriceSource } from './sources.js';
+import { PriceSource } from './source.js';
 import { logLine } from '../common/log.js';
 
 /** Remote lookups per call, so one big file does not keep the import waiting. */
@@ -53,7 +53,8 @@ export class IsinSymbols {
       out.set(isin, known);
       asked.delete(isin);
     }
-    if (!asked.size) return out;
+    // Without a source nobody can say, and an empty answer must not be kept for a month.
+    if (!asked.size || this.prices.id === 'off') return out;
     const stored = await this.db.query<{ isin: string; symbol: string | null }>(
       `SELECT isin, symbol FROM isin_symbols
        WHERE isin = ANY($1) AND (symbol IS NOT NULL OR checked_at > now() - interval '30 days')`,

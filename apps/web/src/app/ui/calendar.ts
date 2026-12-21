@@ -1,9 +1,11 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   output,
@@ -180,6 +182,7 @@ interface Cell {
   `,
 })
 export class Calendar {
+  private readonly injector = inject(Injector);
   readonly kind = input.required<'day' | 'month'>();
   /** `YYYY-MM-DD` or `YYYY-MM`; empty when nothing is picked. */
   readonly value = input('');
@@ -286,13 +289,16 @@ export class Calendar {
 
   private go(value: string) {
     this.cursor.set(value);
-    setTimeout(() => this.focus());
+    // Together with the new days: a key pressed in between would go to a day that is gone.
+    afterNextRender(() => this.focus(), { injector: this.injector });
   }
 
   /** From the picked day, or today, every time the panel opens. */
   open() {
     this.year.set(false);
     this.go(this.start());
+    // The panel itself may show only now.
+    setTimeout(() => this.focus());
   }
 
   private focus() {

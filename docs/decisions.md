@@ -4,7 +4,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 
 ## Confirmed
 
-- Past prices come from a free source, today Yahoo Finance and, for bonds listed on Catalyst, the charts of the GPW site. Stooq blocks automatic download. Another source is a new `PriceSource` class.
+- The administrator chooses the source of share prices: none on a new server, Yahoo Finance, or EODHD with an own key, because the terms of Yahoo do not allow collecting its data automatically. There is no silent second source: what the chosen one does not know uses a typed price, then the last trade. Stooq blocks automatic download. Bonds listed on Catalyst come from the charts of the GPW site. See [prices.md](prices.md).
 - The basic version covers investments, bank transactions, envelopes, the dashboard and loans.
 
 ## Open

@@ -242,7 +242,13 @@
       <strong>{{ 'investments.paidIn' | transloco }}.</strong> {{ 'investments.paidInExplained' | transloco }}
     </p>
     <p>
-      <strong>{{ 'investments.prices' | transloco }}</strong> {{ 'investments.pricesExplained' | transloco }}
+      <strong>{{ 'investments.prices' | transloco }}</strong>
+      {{
+        (store.p()?.prices?.source === 'off'
+          ? 'investments.pricesExplainedOff'
+          : 'investments.pricesExplained'
+        ) | transloco: { name: store.p()?.prices?.name }
+      }}
     </p>
     <p>
       <strong>{{ 'investments.currencyDot' | transloco }}</strong>

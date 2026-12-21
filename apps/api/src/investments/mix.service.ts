@@ -3,7 +3,7 @@ import { Access, type Member, Writes } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { majorOf } from '../prices/currency.js';
 import { PriceSync } from '../prices/price-sync.service.js';
-import { fromYahoo } from '../prices/symbols.js';
+import { PriceSource } from '../prices/source.js';
 import { quoteOf } from './engine.js';
 import { type AccountPick, InvestmentsService } from './investments.service.js';
 import {
@@ -30,6 +30,7 @@ export class MixService {
     private readonly access: Access,
     private readonly investments: InvestmentsService,
     private readonly sync: PriceSync,
+    private readonly source: PriceSource,
   ) {}
 
   /**
@@ -138,25 +139,25 @@ export class MixService {
     );
   }
 
-  /** A Yahoo Finance symbol; null goes back to the default fund. Prices come in the background. */
+  /** A symbol of the price source in use; null goes back to the default fund. Prices come in the background. */
   @Writes()
-  async setBenchmark(m: Member, yahooSymbol: string | null) {
+  async setBenchmark(m: Member, priceSymbol: string | null) {
     let id: number | null = null;
-    if (yahooSymbol) {
-      const symbol = yahooSymbol.toUpperCase();
-      const own = fromYahoo(symbol);
+    if (priceSymbol) {
+      const symbol = priceSymbol.toUpperCase();
+      const own = this.source.ourSymbolOf(symbol);
       const row = await this.db.one<{ id: number }>(
         `WITH found AS (
-           SELECT id FROM instruments WHERE symbol NOT LIKE '=%' AND (yahoo_symbol = $1 OR symbol = $2) ORDER BY symbol = $2 DESC LIMIT 1
+           SELECT id FROM instruments WHERE symbol NOT LIKE '=%' AND (source_symbol = $1 AND symbol_of = $3 OR symbol = $2) ORDER BY symbol = $2 DESC LIMIT 1
          ), made AS (
-           INSERT INTO instruments (symbol, name, yahoo_symbol)
-           SELECT coalesce($2, $1), $1, CASE WHEN $2::text IS NULL THEN $1 END
+           INSERT INTO instruments (symbol, name, source_symbol, symbol_of)
+           SELECT coalesce($2, $1), $1, CASE WHEN $2::text IS NULL THEN $1 END, CASE WHEN $2::text IS NULL THEN $3 END
            WHERE NOT EXISTS (SELECT 1 FROM found)
            ON CONFLICT (symbol) DO UPDATE SET symbol = excluded.symbol
            RETURNING id
          )
          SELECT id FROM found UNION ALL SELECT id FROM made`,
-        [symbol, own],
+        [symbol, own, this.source.id],
       );
       id = row!.id;
     }

@@ -6,8 +6,8 @@ import { Db, type Queryable } from '../db/db.service.js';
 import { upsertInstruments } from '../imports/imports.service.js';
 import { majorOf } from '../prices/currency.js';
 import { PriceSync } from '../prices/price-sync.service.js';
-import { PriceSource } from '../prices/sources.js';
-import { cleanSymbol, marketCurrency, toYahoo } from '../prices/symbols.js';
+import { PriceSource } from '../prices/source.js';
+import { cleanSymbol, isKnownMarket, marketCurrency } from '../prices/symbols.js';
 import type { AccountType, BrokerId } from './brokers.js';
 import { BondRates } from './bond-rates.service.js';
 import { BOND_NOMINAL, bondSeries, bondSymbol, parseBondSymbol } from './bonds.js';
@@ -329,7 +329,7 @@ export class TradesService {
       [symbols, m.householdId, scope.whole.ids('broker', 'full')],
     );
     const out = new Map(rows.map((r) => [r.symbol, r.currency ?? marketCurrency(r.symbol)]));
-    for (const s of symbols) if (!out.has(s) && toYahoo(s)) out.set(s, marketCurrency(s));
+    for (const s of symbols) if (!out.has(s) && isKnownMarket(s)) out.set(s, marketCurrency(s));
     for (const s of symbols) if (parseBondSymbol(s)) out.set(s, 'PLN');
     return out;
   }

@@ -33,7 +33,7 @@ async function marked(browser: Browser) {
     '/api/investments/portfolio',
   );
   const share = holdings.find((h) => h.symbol === 'CDR.PL')!;
-  await call(r, 'PATCH', `/api/investments/instruments/${share.instrumentId}`, { yahooSymbol: 'ZNK.WA' });
+  await call(r, 'PATCH', `/api/investments/instruments/${share.instrumentId}`, { priceSymbol: 'ZNK.WA' });
   await r.post('/api/imports/broker', {
     multipart: {
       file: xtbFile([['Stock purchase', 'ZNAK.QQ', '2024-03-02T10:00:00', -100, 'OPEN BUY 1 @ 100']], '9009'),

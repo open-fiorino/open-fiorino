@@ -81,7 +81,7 @@ export class DividendsService {
               .filter((r) => r.id === i.sourceId && (r.date > year || r.date >= first))
               .map((r) => ({ date: r.date, amount: r.amount * unit })),
             approximate: isApproximate(
-              i.yahooSymbol ?? i.symbol,
+              i.priceSymbol ?? i.symbol,
               isinOf(i.symbol) ?? isinBySymbol.get(i.symbol) ?? null,
             ),
           },

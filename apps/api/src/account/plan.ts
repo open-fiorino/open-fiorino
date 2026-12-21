@@ -29,10 +29,13 @@ const ROOTS: Record<string, (id: string) => string> = {
   broker_accounts: (id) => `${id} = ANY({broker}::bigint[])`,
   loans: (id) => `${id} = ANY({loan}::bigint[])`,
 };
+const heldInFull = (alias: string) =>
+  `${alias}.instrument_id IN (SELECT o.instrument_id FROM broker_ops o WHERE o.account_id = ANY({broker}::bigint[]))`;
+
 /**
  * Rows a table keeps out although their parents are taken: purchases hidden from the person and what was made
  * from them, uploads of other
- * people that brought no account (only their author sees them), notes on shares held only in hidden accounts, and
+ * people that brought no account (only their author sees them), notes and typed prices of shares held only in hidden accounts, and
  * envelopes, jars and payments a child does not see, and categories only somebody else knows of.
  */
 const EXCEPT: Record<string, (alias: string, m: Member) => string> = {
@@ -45,8 +48,8 @@ const EXCEPT: Record<string, (alias: string, m: Member) => string> = {
   jars: (alias, m) => seesPersonal(`${alias}.user_id`, m),
   imports: (alias) =>
     `(${alias}.bank_account_id IS NOT NULL OR ${alias}.broker_account_id IS NOT NULL OR ${alias}.user_id = {user}::bigint)`,
-  instrument_notes: (alias) =>
-    `${alias}.instrument_id IN (SELECT o.instrument_id FROM broker_ops o WHERE o.account_id = ANY({broker}::bigint[]))`,
+  instrument_notes: heldInFull,
+  typed_prices: heldInFull,
 };
 /** Described in the export's header, not as tables. */
 const HEADER = new Set(['users', 'households']);

@@ -72,6 +72,7 @@ All of them are variables of the environment. [.env.example](../.env.example) de
 | `DATABASE_URL` | the database: `postgres://<user>:<password>@<host>:<port>/<name>`; characters such as `@` or `/` in the password have to be percent-encoded |
 | `PORT`, `HOST` | where the app listens inside the container: 4400 on every address |
 | `BILANS_SECRET_KEY_FILE` | a file with the key instead of `BILANS_SECRET_KEY`, for Docker secrets |
+| `PRICE_API_KEY_FILE` | the same for `PRICE_API_KEY` |
 | `NODE_OPTIONS` | memory of Node; the image gives it 256 MB |
 | `NODE_EXTRA_CA_CERTS` | certificates of an authority at home, for a provider of sign-in |
 | `BILANS_COMMIT` | set in the image for `bilans version`; leave it |

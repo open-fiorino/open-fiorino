@@ -101,6 +101,9 @@ import { HeaderAction } from '../../shell/header-action';
         @if (p.syncing) {
           <ui-notice>{{ 'investments.loadingPrices' | transloco }}</ui-notice>
         }
+        @if (p.prices.source === 'off' && untyped()) {
+          <ui-notice>{{ 'investments.pricesOff' | transloco }}</ui-notice>
+        }
         @if (p.incomplete.length) {
           <ui-notice kind="warning">
             {{ 'investments.incompleteHistory' | transloco }} <strong>{{ p.incomplete.join(', ') }}</strong>
@@ -143,6 +146,8 @@ import { HeaderAction } from '../../shell/header-action';
     />
     <app-price-source-dialog
       [holding]="store.fixing()"
+      [source]="store.p()?.prices ?? null"
+      [start]="store.fixingBy()"
       [open]="!!store.fixing()"
       (openChange)="$event || store.fixing.set(null)"
       (saved)="store.reload()"
@@ -210,10 +215,14 @@ export class InvestmentsSection {
     const some = (this.store.p()?.accounts ?? []).filter((a) => !a.kindConfirmed && a.canChange);
     return some.length ? { id: some[0]!.id, names: some.map((a) => a.name).join(', ') } : null;
   });
+  /** Nobody is asked about shares here, and some share has neither a quote nor a typed price. */
+  protected readonly untyped = computed(() =>
+    (this.store.p()?.holdings ?? []).some((h) => !h.bond && h.quantity > 0 && h.priceSource === 'traded'),
+  );
   /** The day of the newest price, when it is not today's. */
   protected readonly asOf = computed(() => {
     const dates = (this.store.p()?.holdings ?? [])
-      .filter((h) => h.priceSource === 'market')
+      .filter((h) => h.priceSource !== 'traded')
       .map((h) => h.priceDate);
     const last = dates.reduce((a, b) => (a > b ? a : b), '');
     return last && last < today() ? tr('investments.asOf', { today: day(last) }) : '';

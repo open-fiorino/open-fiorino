@@ -4,7 +4,7 @@ import { majorOf, unitOf } from '../prices/currency.js';
 /**
  * Portfolio valuation day by day. Pure: no database, no clock.
  * Money is in PLN, or with `view: 'quote'` in the quote currency of each instrument. Quantities are in
- * today's units, i.e. adjusted for every split, the way Yahoo adjusts its closing prices.
+ * today's units, i.e. adjusted for every split, the way stored closes are.
  */
 export type FxSource = 'entered' | 'account' | 'nbp';
 
@@ -32,7 +32,8 @@ export interface EngineOp {
 export interface EngineInstrument {
   id: number;
   currency: string | null;
-  prices: { date: string; close: number }[];
+  /** `typed`: by the home, for a day without a quote. */
+  prices: { date: string; close: number; typed?: boolean }[];
   splits: { date: string; ratio: number }[];
 }
 
@@ -138,10 +139,10 @@ export interface Holding {
   value: number;
   realized: number;
   income: number;
-  /** Last known price in PLN per share and its day; `traded` means no market price was available. */
+  /** Last known price in PLN per share and its day; `traded`: neither a quote nor a typed price was there. */
   price: number;
   priceDate: string;
-  priceSource: 'market' | 'traded';
+  priceSource: 'market' | 'typed' | 'traded';
   /** What is still held, purchase by purchase, oldest first. */
   lots: Lot[];
 }
@@ -241,7 +242,7 @@ export function valuate(
       (o.instrumentId !== null && (o.type === 'buy' || o.type === 'sell' || INCOME.has(o.type))),
   );
   const positions = new Map<string, Position>();
-  const quotes = new Map<number, (day: string) => { date: string; close: number } | undefined>();
+  const quotes = new Map<number, (day: string) => EngineInstrument['prices'][number] | undefined>();
   const traded = new Map<number, { date: string; price: number }>();
   const trades: Trade[] = [];
   const points: Point[] = [];
@@ -378,7 +379,11 @@ export function valuate(
     const q = quote(day);
     if (q && ins?.currency) {
       const rate = view === 'PLN' ? fx(ins.currency, day) : unitOf(ins.currency);
-      return { price: q.close * rate, date: q.date, source: 'market' as const };
+      return {
+        price: q.close * rate,
+        date: q.date,
+        source: q.typed ? ('typed' as const) : ('market' as const),
+      };
     }
     const t = traded.get(id);
     if (!t) return { price: 0, date: day, source: 'traded' as const };

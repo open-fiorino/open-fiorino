@@ -174,6 +174,15 @@ export class MovingService {
        ON CONFLICT DO NOTHING`,
       [from, to, broker],
     );
+    await q.query(
+      `INSERT INTO typed_prices SELECT $2, instrument_id, date, price, currency FROM typed_prices
+       WHERE household_id = $1
+         AND instrument_id IN (SELECT instrument_id FROM broker_ops WHERE account_id = ANY($3::bigint[]))
+         AND instrument_id NOT IN (SELECT o.instrument_id FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id
+                                   WHERE a.household_id = $2 AND o.instrument_id IS NOT NULL)
+       ON CONFLICT DO NOTHING`,
+      [from, to, broker],
+    );
     for (const table of TABLES)
       await q.query(`UPDATE ${table} SET household_id = $1, user_id = $2 WHERE id = ANY($3::bigint[])`, [
         to,

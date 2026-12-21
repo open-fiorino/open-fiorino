@@ -1,33 +1,9 @@
 import { catalystName } from './catalyst.js';
 import { cleanIsin } from './isin.js';
-import { fromYahoo } from './symbols.js';
+import { type Found, type History, type Known, PriceSource } from './source.js';
+import { fromSource } from './symbols.js';
 
-export interface Found {
-  symbol: string;
-  name: string;
-  exchange: string;
-}
-
-export interface History {
-  currency: string;
-  name: string | null;
-  /** Share or fund; null when the source does not say. */
-  kind?: 'stock' | 'fund' | 'bond' | null;
-  /** Closes are percent of the nominal value, not money. */
-  percent?: boolean;
-  prices: { date: string; close: number }[];
-  splits: { date: string; ratio: number }[];
-  /** For one of today's shares, in `currency`, by the first day without the right to it. */
-  dividends?: { date: string; amount: number }[];
-}
-
-/** Where daily closes come from. Closes must be adjusted for splits but not for dividends. */
-export abstract class PriceSource {
-  /** null: the source does not know the symbol. `isin` helps sources that ask by it. */
-  abstract history(symbol: string, from: string, isin?: string | null): Promise<History | null>;
-  /** Finds instruments by name or ticker. */
-  abstract search(query: string): Promise<Found[]>;
-}
+export { type Found, type History, PriceSource } from './source.js';
 
 export abstract class FxSource {
   /** Average rates in PLN for one unit of the currency. */
@@ -131,7 +107,7 @@ export class YahooPrices extends PriceSource {
       { 'User-Agent': 'Mozilla/5.0' },
     );
     return (body?.quotes ?? []).flatMap((q) => {
-      const symbol = ['EQUITY', 'ETF'].includes(q.quoteType ?? '') ? fromYahoo(q.symbol) : null;
+      const symbol = ['EQUITY', 'ETF'].includes(q.quoteType ?? '') ? fromSource('yahoo', q.symbol) : null;
       return symbol
         ? [{ symbol, name: q.longname ?? q.shortname ?? symbol, exchange: q.exchDisp ?? '' }]
         : [];
@@ -185,6 +161,7 @@ export class YahooPrices extends PriceSource {
     }
     if (!byDay.size) return null;
     return {
+      source: 'yahoo',
       currency: r.meta.currency,
       name: r.meta.longName ?? r.meta.shortName ?? null,
       kind: KINDS[r.meta.instrumentType] ?? null,
@@ -252,6 +229,7 @@ export class CatalystPrices extends PriceSource {
     for (const p of body[0]?.data ?? []) if (p.c > 0) byDay.set(day((p.t + WARSAW) * 1000), p.c);
     if (!byDay.size) return null;
     return {
+      source: 'gpw',
       currency: 'PLN',
       name,
       kind: 'bond',
@@ -264,18 +242,49 @@ export class CatalystPrices extends PriceSource {
   }
 }
 
-/** Listed bonds from Catalyst, everything else from Yahoo Finance. */
-export class MarketPrices extends PriceSource {
-  private readonly yahoo = new YahooPrices();
-  private readonly catalyst = new CatalystPrices();
+/** Nobody is asked about shares; prices are typed in. */
+export class NoPrices extends PriceSource {
+  override readonly id = 'off';
+  override readonly label = '';
 
-  async search(query: string): Promise<Found[]> {
-    if (!catalystName(`${query}.PL`)) return this.yahoo.search(query);
-    return this.catalyst.search(query);
+  async search(): Promise<Found[]> {
+    return [];
   }
 
-  history(symbol: string, from: string, isin?: string | null): Promise<History | null> {
-    return (catalystName(symbol) ? this.catalyst : this.yahoo).history(symbol, from, isin);
+  async history(): Promise<History | null> {
+    return null;
+  }
+}
+
+/** Listed bonds from Catalyst, everything else from the source the administrator chose. */
+export class MarketPrices extends PriceSource {
+  override readonly id: PriceSource['id'];
+  override readonly label: string;
+  override readonly every: number;
+  override readonly retry: number;
+
+  constructor(
+    private readonly shares: PriceSource,
+    private readonly bonds: PriceSource = new CatalystPrices(),
+  ) {
+    super();
+    this.id = shares.id;
+    this.label = shares.label;
+    this.every = shares.every;
+    this.retry = shares.retry;
+  }
+
+  async search(query: string): Promise<Found[]> {
+    return (catalystName(`${query}.PL`) ? this.bonds : this.shares).search(query);
+  }
+
+  history(symbol: string, from: string, isin?: string | null, known?: Known): Promise<History | null> {
+    return (catalystName(symbol) ? this.bonds : this.shares).history(symbol, from, isin, known);
+  }
+
+  override symbolOf(ours: string): string | null {
+    const bond = catalystName(ours);
+    return bond ? `${bond}.PL` : this.shares.symbolOf(ours);
   }
 }
 

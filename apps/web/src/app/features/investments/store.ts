@@ -60,7 +60,9 @@ export class InvestmentsStore {
   readonly draft = signal<TradeDraft | null>(null);
   /** A transaction was asked for before there was an account: its window opens once there is one. */
   readonly waiting = signal(false);
+  /** The share whose price is being put right, and how. */
   readonly fixing = signal<Holding | null>(null);
+  readonly fixingBy = signal<'symbol' | 'typed'>('symbol');
   /** Goes up when something was saved; reads that watch it load again. */
   readonly version = signal(0);
 
@@ -106,6 +108,11 @@ export class InvestmentsStore {
     if (this.accounts().some((a) => a.canChange)) return this.adding.set(true);
     this.waiting.set(true);
     void this.router.navigate(['/investments/accounts'], { queryParams: { new: 'regular' } });
+  }
+
+  fix(holding: Holding, by: 'symbol' | 'typed') {
+    this.fixingBy.set(by);
+    this.fixing.set(holding);
   }
 
   reload() {

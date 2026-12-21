@@ -50,19 +50,19 @@ test('a changed price source changes only the household that changed it', async 
   const [a, b] = await people(browser, 2);
   for (const p of [a, b]) expect((await upload(p.request, buys('SHR.PL'))).ok()).toBe(true);
   const [mine, theirs] = [await holding(a.request), await holding(b.request)];
-  expect(mine).toMatchObject({ value: theirs.value, yahooSymbol: null, priceStatus: 'ok' });
+  expect(mine).toMatchObject({ value: theirs.value, priceSymbol: null, priceStatus: 'ok' });
   const chart = await json(b.request, 'investments/series');
 
-  const point = async (yahooSymbol: string | null) =>
+  const point = async (priceSymbol: string | null) =>
     expect(
       (
-        await a.request.patch(`/api/investments/instruments/${mine.instrumentId}`, { data: { yahooSymbol } })
+        await a.request.patch(`/api/investments/instruments/${mine.instrumentId}`, { data: { priceSymbol } })
       ).status(),
     ).toBe(204);
   await point('SHR.DE');
   // The test source quotes .DE in euro, 4 zł each.
   const changed = await holding(a.request);
-  expect(changed).toMatchObject({ symbol: 'SHR.PL', yahooSymbol: 'SHR.DE', priceStatus: 'ok' });
+  expect(changed).toMatchObject({ symbol: 'SHR.PL', priceSymbol: 'SHR.DE', priceStatus: 'ok' });
   expect(changed.value).toBeCloseTo(4 * mine.value, 1);
   expect(await holding(b.request)).toEqual(theirs);
   expect(await json(b.request, 'investments/series')).toEqual(chart);
@@ -83,7 +83,7 @@ test('a name from a file is seen at home and in no answer to a stranger', async 
 
   expect((await upload(b.request, buys('PKN.PL'))).ok()).toBe(true);
   expect(
-    (await b.request.put('/api/investments/benchmark', { data: { yahooSymbol: 'PKN.WA' } })).status(),
+    (await b.request.put('/api/investments/benchmark', { data: { priceSymbol: 'PKN.WA' } })).status(),
   ).toBe(204);
   await holding(b.request);
   const answers = [

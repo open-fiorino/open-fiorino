@@ -4,10 +4,11 @@ import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js'
 import { brokerRemoval, removeKept, restoreKept } from '../common/removal.js';
 import { Db } from '../db/db.service.js';
 import { FxRates } from '../prices/fx.js';
-import { majorSql, unitSql, unitOf } from '../prices/currency.js';
+import { majorOf, majorSql, unitSql, unitOf } from '../prices/currency.js';
 import { DEFAULT_BENCHMARK, PriceSync } from '../prices/price-sync.service.js';
 import { nominalOf } from '../prices/catalyst.js';
-import { toYahoo } from '../prices/symbols.js';
+import { sharesSince } from '../prices/merge.js';
+import { PriceSource, type QuotedBy } from '../prices/source.js';
 import { ACCOUNT_TYPES, type AccountType, brokerLabel, type BrokerId } from './brokers.js';
 import { moneyLines } from './paid-in.js';
 import { bondInfo, bondOps, bondPrices, parseBondSymbol } from './bonds.js';
@@ -72,8 +73,10 @@ export interface InstrumentRow extends EngineInstrument {
   symbol: string;
   name: string;
   kind: 'stock' | 'fund' | 'bond' | null;
-  yahooSymbol: string | null;
-  priceStatus: 'pending' | 'ok' | 'missing' | 'error';
+  priceSymbol: string | null;
+  priceStatus: 'pending' | 'ok' | 'missing' | 'error' | 'plan' | 'waiting' | 'off';
+  /** The source its stored quotes came from. */
+  quotedBy: QuotedBy | null;
   /** Whose quotes, splits and dividends it takes; itself unless the home picked another one. */
   sourceId: number;
 }
@@ -205,6 +208,26 @@ function unquoted(ops: EngineOp[], instruments: Map<number, InstrumentRow>): str
   return [...names];
 }
 
+/** Typed prices on the days without a quote, turned into shares of today and the currency of the quotes. */
+export function withTyped(
+  i: EngineInstrument,
+  typed: { date: string; price: number; currency: string }[],
+  fx: Fx,
+): EngineInstrument['prices'] {
+  const quoted = new Set(i.prices.map((p) => p.date));
+  const own = typed
+    .filter((t) => !quoted.has(t.date))
+    .map((t) => {
+      const same = majorOf(i.currency!) === t.currency;
+      const rate = same ? 1 / unitOf(i.currency!) : fx(t.currency, t.date) / fx(i.currency!, t.date);
+      return { date: t.date, close: (t.price * rate) / sharesSince(i.splits, t.date), typed: true };
+    });
+  return own.length ? [...i.prices, ...own].sort((a, b) => a.date.localeCompare(b.date)) : i.prices;
+}
+
+const NAMES: Record<QuotedBy, string> = { yahoo: 'Yahoo Finance', eodhd: 'EODHD', gpw: 'GPW Catalyst' };
+const nameOf = (by: QuotedBy | null) => by && NAMES[by];
+
 /** What was usually paid for one unit; the nominal value of a listed bond follows from it. */
 function usualPrice(ops: EngineOp[], instrumentId: number): number | null {
   const paid = ops
@@ -220,6 +243,7 @@ export class InvestmentsService {
     private readonly db: Db,
     private readonly lists: Lists,
     private readonly sync: PriceSync,
+    private readonly source: PriceSource,
     private readonly access: Access,
     private readonly rates: FxRates,
   ) {}
@@ -283,7 +307,7 @@ export class InvestmentsService {
         const q = quoted.get(h.instrumentId)!;
         const currency = quoteOf(i);
         const stale = h.quantity > 0 && Date.parse(today()) - Date.parse(h.priceDate) > STALE_DAYS * DAY_MS;
-        const session = stale || h.priceSource === 'traded' ? null : lastSession(h, i, data.fx);
+        const session = stale || h.priceSource !== 'market' ? null : lastSession(h, i, data.fx);
         const own = chosen.money === 'original' && currency ? { h: q, fx: unitOf, currency } : null;
         const near = own && session ? lastSession(q, i, (c) => unitOf(c)) : session;
         const split = currency && currency !== 'PLN' && h.quantity > 0 ? fxSplit(h, q) : null;
@@ -293,13 +317,15 @@ export class InvestmentsService {
           name: i.name,
           currency: i.currency,
           bond: i.kind === 'bond' ? bondInfo(i.symbol, today()) : null,
-          yahooSymbol: i.yahooSymbol,
+          priceSymbol: i.priceSymbol,
           priceStatus: i.priceStatus,
           quantity: round(h.quantity, 6),
           avgCost: h.quantity ? round(h.cost / h.quantity) : null,
           price: round(h.price),
           priceDate: h.priceDate,
           priceSource: h.priceSource,
+          /** Whose quotes they are, by name; null for a price typed in or taken from a trade. */
+          quotedBy: h.priceSource === 'market' ? nameOf(i.quotedBy) : null,
           canChange: changeable.has(h.instrumentId),
           stale,
           day: session && {
@@ -356,6 +382,8 @@ export class InvestmentsService {
       );
 
     const portfolio = {
+      /** Where prices of shares come from on this server; `off`: people type them in. */
+      prices: { source: this.source.id, name: this.source.label },
       /** Currency of the totals and of every amount outside `shown` and `quote`. */
       currency: data.currency,
       accounts: accounts.map((a) => {
@@ -564,18 +592,18 @@ export class InvestmentsService {
       symbol: string;
       name: string;
       currency: string | null;
-      yahooSymbol: string | null;
+      priceSymbol: string | null;
       priceStatus: InstrumentRow['priceStatus'];
       picked: boolean;
       sourceId: number;
     }>(
-      `SELECT i.id, i.source_id AS "sourceId", i.symbol, i.name, i.currency, i.yahoo_symbol AS "yahooSymbol", i.price_status AS "priceStatus",
+      `SELECT i.id, i.source_id AS "sourceId", i.symbol, i.name, i.currency, i.source_symbol AS "priceSymbol", i.price_status AS "priceStatus",
               p.benchmark_id IS NOT NULL AS picked
        FROM instruments_of($1) i LEFT JOIN portfolio_plans p ON p.household_id = $1
        WHERE i.id = coalesce(p.benchmark_id, (SELECT id FROM instruments WHERE symbol = $2))`,
       [householdId, DEFAULT_BENCHMARK],
     );
-    return row && { ...row, shown: row.yahooSymbol ?? toYahoo(row.symbol) ?? row.symbol };
+    return row && { ...row, shown: row.priceSymbol ?? this.source.symbolOf(row.symbol) ?? row.symbol };
   }
 
   /**
@@ -697,7 +725,8 @@ export class InvestmentsService {
    * The choice is the household's; the quotes of that symbol are fetched once for everyone who picked it.
    */
   @Writes()
-  async setPriceSymbol(m: Member, id: number, yahooSymbol: string | null) {
+  async setPriceSymbol(m: Member, id: number, priceSymbol: string | null) {
+    if (this.source.id === 'off') throw new ConflictException(problem('investments.pricesOff'));
     const scope = await this.access.scope(m);
     const held = await this.db.one(
       'SELECT 1 FROM broker_ops WHERE instrument_id = $1 AND account_id = ANY($2::bigint[]) LIMIT 1',
@@ -705,13 +734,14 @@ export class InvestmentsService {
     );
     if (!held) throw new NotFoundException(problem('investments.noAsset'));
     await this.db.tx(async (q) => {
-      const symbol = yahooSymbol?.toUpperCase();
+      const symbol = priceSymbol?.toUpperCase();
       const [source] = symbol
         ? await q.query<{ id: number }>(
-            `INSERT INTO instruments AS i (symbol, name, yahoo_symbol) VALUES ('=' || $1, '=' || $1, $1)
+            `INSERT INTO instruments AS i (symbol, name, source_symbol, symbol_of)
+             VALUES (CASE $2 WHEN 'yahoo' THEN '=' ELSE '=' || $2 || ':' END || $1, '=' || $1, $1, $2)
              ON CONFLICT (symbol) DO UPDATE SET
                price_status = CASE WHEN i.price_status = 'ok' THEN 'ok' ELSE 'pending' END RETURNING id`,
-            [symbol],
+            [symbol, this.source.id],
           )
         : [];
       await q.query(
@@ -785,14 +815,14 @@ export class InvestmentsService {
     // Dividends of shares never bought here (e.g. a cut export) still need their instrument.
     const ids = [...new Set(ops.map((o) => o.instrumentId).filter((x): x is number => x !== null))];
     const rows = await this.db.query<InstrumentRow & { percent: boolean }>(
-      `SELECT i.id, i.symbol, i.name, i.kind, i.currency, i.yahoo_symbol AS "yahooSymbol",
-              i.price_status AS "priceStatus", i.source_id AS "sourceId", i.percent
+      `SELECT i.id, i.symbol, i.name, i.kind, i.currency, i.source_symbol AS "priceSymbol",
+              i.price_status AS "priceStatus", i.source_id AS "sourceId", i.percent, i.price_source AS "quotedBy"
        FROM instruments_of((SELECT household_id FROM broker_accounts WHERE id = ANY($2::bigint[]) LIMIT 1)) i
        WHERE i.id = ANY($1)`,
       [ids, accountIds],
     );
     const sources = (of: typeof rows) => [...new Set(of.map((r) => r.sourceId))];
-    const [prices, splits] = await Promise.all([
+    const [prices, splits, typed] = await Promise.all([
       // Thousands of days: one text split here is read many times faster than an array.
       this.db.query<{ id: number; dates: string; closes: string }>(
         `SELECT instrument_id AS id, string_agg(date::text, ',' ORDER BY date) AS dates,
@@ -803,6 +833,12 @@ export class InvestmentsService {
       this.db.query<{ id: number; date: string; ratio: number }>(
         'SELECT instrument_id AS id, date, ratio FROM splits WHERE instrument_id = ANY($1) ORDER BY date',
         [sources(rows)],
+      ),
+      this.db.query<{ id: number; date: string; price: number; currency: string }>(
+        `SELECT instrument_id AS id, date, price, currency FROM typed_prices
+         WHERE household_id = (SELECT household_id FROM broker_accounts WHERE id = ANY($2::bigint[]) LIMIT 1)
+           AND instrument_id = ANY($1) ORDER BY date`,
+        [ids, accountIds],
       ),
     ]);
     const quotes = new Map(
@@ -823,9 +859,19 @@ export class InvestmentsService {
         splits: splits.filter((s) => s.id === sourceId),
       });
     }
+    // A share no source has quoted yet is counted in what its prices were typed in.
+    for (const t of typed) instruments.get(t.id)!.currency ??= t.currency;
     const wanted = f.money && f.money !== 'original' ? f.money : 'PLN';
-    const currencies = [...ops.map((o) => o.currency), ...rows.map((r) => r.currency ?? 'PLN')];
+    const currencies = [
+      ...ops.map((o) => o.currency),
+      ...[...instruments.values()].map((r) => r.currency ?? 'PLN'),
+      ...typed.map((t) => t.currency),
+    ];
     const { fx, currency } = await this.fxInto(wanted, currencies, ops[0]?.date);
+    for (const [id, own] of Map.groupBy(typed, (t) => t.id)) {
+      const i = instruments.get(id)!;
+      i.prices = withTyped(i, own, fx);
+    }
     const to = today();
     let nextId = -1;
     for (const i of instruments.values()) {

@@ -119,7 +119,7 @@ test('one instrument as a home sees it is the same as on the list of all of them
     const { sql } = server;
     await sql(`
       INSERT INTO households (id) OVERRIDING SYSTEM VALUE VALUES (1), (2);
-      INSERT INTO instruments (id, symbol, name, currency, yahoo_symbol, isin) OVERRIDING SYSTEM VALUE VALUES
+      INSERT INTO instruments (id, symbol, name, currency, source_symbol, isin) OVERRIDING SYSTEM VALUE VALUES
         (101, 'AAA.PL', 'AAA.PL', 'PLN', NULL, NULL), (102, 'BBB.PL', 'Bbb', 'EUR', 'BBB.DE', NULL),
         (103, '=CCC.US|US0000000001', '=CCC.US|US0000000001', 'USD', 'CCC', 'US0000000001'),
         (104, 'CCC.US', 'CCC.US', NULL, NULL, NULL);

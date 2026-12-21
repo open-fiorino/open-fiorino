@@ -2,7 +2,8 @@ import { addDays, addMonths, today } from '../common/dates.js';
 import { catalystName } from './catalyst.js';
 import { cleanIsin } from './isin.js';
 import { type RateSource, type SharedRate, SharedRates } from './shared-rates.js';
-import { type Found, FxSource, type History, InflationSource, PriceSource } from './sources.js';
+import { type Found, type History, PriceSource } from './source.js';
+import { FxSource, InflationSource } from './sources.js';
 
 /** Offline, repeatable sources for end-to-end tests: FAKE_PRICES=1. */
 const days = (from: string, to: string) => {
@@ -44,9 +45,10 @@ export class FakePrices extends PriceSource {
     const bond = catalystName(symbol);
     if (bond) {
       const prices = days(from, today()).map((date) => ({ date, close: 101 }));
-      return { currency: 'PLN', name: bond, kind: 'bond', percent: true, prices, splits: [] };
+      return { source: 'gpw', currency: 'PLN', name: bond, kind: 'bond', percent: true, prices, splits: [] };
     }
     return {
+      source: 'yahoo',
       currency: symbol.endsWith('.WA') ? 'PLN' : symbol.includes('.') ? 'EUR' : 'USD',
       name: `${symbol} (test)`,
       kind: /^(ETF|VWCE|SWDA|IWDA|EIMI)/.test(symbol) ? 'fund' : 'stock',

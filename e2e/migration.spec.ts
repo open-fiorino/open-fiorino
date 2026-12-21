@@ -123,9 +123,9 @@ test('an old database keeps every sum after moving to households', async () => {
   expect((await ola('investments/operations')).total).toBe(5);
   // The price source Ola changed before stays with her home, with the same quotes.
   expect(
-    portfolio.holdings.map((h: { symbol: string; yahooSymbol: string | null; name: string }) => [
+    portfolio.holdings.map((h: { symbol: string; priceSymbol: string | null; name: string }) => [
       h.symbol,
-      h.yahooSymbol,
+      h.priceSymbol,
       h.name,
     ]),
   ).toEqual([

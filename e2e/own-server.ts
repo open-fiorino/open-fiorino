@@ -46,6 +46,7 @@ export async function ownServer(
     PORT: String(port),
     DATABASE_URL: url,
     FAKE_PRICES: '1',
+    PRICE_SOURCE: 'yahoo',
     SIGNUP: 'open',
     BILANS_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
     MAIL_ALLOW_INTERNAL: '127.0.0.1',

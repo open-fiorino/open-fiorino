@@ -9,7 +9,7 @@ The app speaks Polish and knows Polish banks, brokers and taxes. Code and docume
 - Broker history: XTB (XLSX, CSV, MHTML), Bossa (CSV) and Interactive Brokers (Flex Query), the last two still being tried on real files, and any CSV with columns you point to. The broker is recognized by itself and uploading a file again duplicates nothing.
 - Accounts at any broker: regular, IKE, IKZE, OKI and PPK. A PPK may have only its value on a day.
 - Polish treasury bonds of every kind sold to people (OTS, ROR, DOR, TOS, COI, EDO, ROS, ROD): give the series, the number and the day of purchase, and the value, interest and redemption follow the Ministry of Finance tables every day.
-- Past share prices and NBP exchange rates are fetched by themselves. Splits are taken into account.
+- Past share prices come from a source you choose (Yahoo Finance, or EODHD with your own key), and you can type a price in for any day. A new server starts without a source; see [docs/prices.md](docs/prices.md). NBP exchange rates are fetched by themselves. Splits are taken into account.
 - The result in money and percent, for the whole portfolio, an account or one company, also after inflation. One switch shows everything in the quote currency, PLN, USD or EUR.
 - Comparison with the market (the same purchases put in a world fund), the mix of the portfolio against your own plan, currencies and regions, dividends by month with the tax.
 - Budget of the month: the pace of spending, categories against the usual, payees, and where money came from and went.
@@ -146,4 +146,4 @@ The chart above comes from `npm run build && npm run shots`, made of invented da
 | [docs/access-tests.md](docs/access-tests.md) | how access is tested, route by route |
 | [docs/decisions.md](docs/decisions.md) | decisions and what they rest on |
 
-Bilans shows data and advises nothing. It is not connected with any broker, Yahoo, GPW or NBP.
+Bilans shows data and advises nothing. It is not connected with any broker, Yahoo, EODHD, GPW or NBP.

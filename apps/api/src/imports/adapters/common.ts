@@ -1,5 +1,5 @@
 import { rowRefs } from '@bilans/integrations';
-import { toYahoo } from '../../prices/symbols.js';
+import { isKnownMarket } from '../../prices/symbols.js';
 
 export { classify, parseNumber, parseTime } from '@bilans/integrations';
 /** Id for a row without one: the same row in the same file always gets the same id. */
@@ -10,7 +10,7 @@ const CURRENCY_MARKET: Record<string, string> = { PLN: 'PL', USD: 'US', EUR: 'DE
 function marketOfIsin(isin?: string | null): string | null {
   const country = /^([A-Z]{2})[A-Z0-9]{9}\d$/.exec(isin?.trim().toUpperCase() ?? '')?.[1];
   const market = country === 'GB' ? 'UK' : country;
-  return market && toYahoo(`X.${market}`) ? market : null;
+  return market && isKnownMarket(`X.${market}`) ? market : null;
 }
 
 /**

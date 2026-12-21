@@ -19,7 +19,7 @@ const bossa = (label: string, isin: string | null) => ({
   ),
 });
 
-type Holding = { instrumentId: number; symbol: string; yahooSymbol: string | null; priceSource: string };
+type Holding = { instrumentId: number; symbol: string; priceSymbol: string | null; priceSource: string };
 
 async function holdings(page: Page): Promise<Holding[]> {
   await expect
@@ -70,14 +70,14 @@ test('a price source set by hand stays after the file comes again with an ISIN',
   const [before] = await holdings(page);
   expect(before.symbol).toBe('KGHM.PL');
   const set = await page.request.patch(`/api/investments/instruments/${before.instrumentId}`, {
-    data: { yahooSymbol: 'KGH.WA' },
+    data: { priceSymbol: 'KGH.WA' },
   });
   expect(set.ok()).toBe(true);
 
   expect(await (await importFile(page, bossa('KGHM', 'PLKGHM000017'))).json()).toMatchObject({ rowsNew: 0 });
   const after = await holdings(page);
   expect(after).toHaveLength(1);
-  expect(after[0]).toMatchObject({ symbol: 'KGHM.PL', yahooSymbol: 'KGH.WA' });
+  expect(after[0]).toMatchObject({ symbol: 'KGHM.PL', priceSymbol: 'KGH.WA' });
 });
 
 test('without a manual source the file with an ISIN moves earlier operations to the ticker', async ({

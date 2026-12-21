@@ -77,7 +77,8 @@ export class DashboardService {
         h.canChange &&
         h.quantity > 0 &&
         (h.priceSource === 'traded' || h.stale) &&
-        h.priceStatus !== 'pending',
+        h.priceStatus !== 'pending' &&
+        h.priceStatus !== 'waiting',
     );
 
     // Accounts seen only by their value count when there is no other, as Investments then shows them.

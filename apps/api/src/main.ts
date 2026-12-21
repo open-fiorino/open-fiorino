@@ -13,6 +13,7 @@ import { Db } from './db/db.service.js';
 import { migrate } from './db/migrate.js';
 import { CannotStart } from './common/cannot-start.js';
 import { logLine } from './common/log.js';
+import { chosenSource } from './prices/choice.js';
 import { publicUrl } from './common/public-url.js';
 import { OUTSIDE, serveWeb } from './web.js';
 
@@ -23,6 +24,7 @@ async function prepare(): Promise<string[]> {
   // A wrong address would make links that do not work.
   publicUrl();
   chosenWays();
+  chosenSource();
   const applied = await migrate();
   const db = new Db();
   const locked = await lockedOut(db).finally(() => db.onApplicationShutdown());

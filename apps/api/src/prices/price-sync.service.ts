@@ -1,8 +1,13 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { Db } from '../db/db.service.js';
-import { FxSource, InflationSource, PriceSource } from './sources.js';
+import { catalystName } from './catalyst.js';
+import { chosenSource } from './choice.js';
+import { type Close, type Dividend, merge, type Split } from './merge.js';
+import { type History, type Known, NotInPlan, PriceSource, Rest } from './source.js';
+import { FxSource, InflationSource } from './sources.js';
 import { RATE_SOURCES, type RateSource, SharedRates, wiborOn } from './shared-rates.js';
-import { toYahoo } from './symbols.js';
+import { fromSource, type SourceId } from './symbols.js';
+import { sha } from '../auth/tokens.js';
 
 import { majorOf } from './currency.js';
 import { addDays, today } from '../common/dates.js';
@@ -47,10 +52,21 @@ const BENCHMARKS = `SELECT coalesce(n.source_id, p.benchmark_id) AS id FROM port
 interface Due {
   id: number;
   symbol: string;
-  yahoo: string | null;
+  /** A symbol picked by hand, the way the source `symbolOf` writes it. */
+  picked: string | null;
+  symbolOf: SourceId | null;
   isin: string | null;
   from: string;
+  status: string;
+  source: string | null;
+  pricesFrom: string | null;
+  currency: string | null;
+  eventsDue: boolean;
 }
+
+const TABLE_OF: Record<string, string> = { close: 'prices', ratio: 'splits', amount: 'dividends' };
+/** Listed on Catalyst, so asked for there whatever the source of shares. */
+const isBond = (i: Pick<Due, 'symbol' | 'picked'>) => catalystName(i.picked ?? i.symbol) !== null;
 
 @Injectable()
 export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -58,6 +74,9 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   private running: Promise<void> | null = null;
   private again = false;
   private timer?: NodeJS.Timeout;
+  private wake?: NodeJS.Timeout;
+  /** No question about a share before this time: the limit of the source is used up. */
+  private restUntil = 0;
   private inflationAt = 0;
   private readonly ratesAt = new Map<RateSource, number>();
   private ratesRunning = false;
@@ -71,6 +90,12 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   ) {}
 
   onApplicationBootstrap() {
+    if (this.prices.id === 'off')
+      this.log.log('share prices are off (PRICE_SOURCE); people may type them in');
+    if (this.prices.id === 'yahoo')
+      this.log.warn(
+        'share prices come from Yahoo Finance, whose terms do not allow collecting them automatically; see docs/prices.md',
+      );
     const pass = () => {
       void this.run();
       void this.syncSharedRates();
@@ -81,6 +106,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
 
   onApplicationShutdown() {
     clearInterval(this.timer);
+    clearTimeout(this.wake);
   }
 
   get busy() {
@@ -105,24 +131,35 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   }
 
   private async pass() {
+    const { id: source, every, retry } = this.prices;
+    if (source !== 'off') {
+      // The source has been switched on since.
+      await this.db.query(`UPDATE instruments SET price_status = 'pending' WHERE price_status = 'off'`);
+      await this.keyChanged();
+    }
     const due = await this.db.query<Due>(
       `WITH traded AS (${firstUses(TRADES)}), used AS (
          SELECT id, least("from"::date - ${LEAD_DAYS}, current_date - ${DIVIDEND_DAYS}) AS "from" FROM traded
          UNION ALL
          SELECT b.id, (SELECT min("from")::date - ${LEAD_DAYS} FROM traded) FROM (${BENCHMARKS}) b
        )
-       SELECT i.id, i.symbol, i.yahoo_symbol AS yahoo, min(u."from") AS "from", i.isin
+       SELECT i.id, i.symbol, i.source_symbol AS picked, i.symbol_of AS "symbolOf", min(u."from") AS "from", i.isin,
+              i.price_status AS status, i.price_source AS source, i.prices_from AS "pricesFrom", i.currency,
+              i.events_at IS NULL OR i.events_at < now() - interval '7 days' AS "eventsDue"
        FROM instruments i JOIN used u ON u.id = i.id AND u."from" IS NOT NULL
-       WHERE i.symbol NOT LIKE '%@%'
+       WHERE i.symbol NOT LIKE '%@%' AND i.price_status <> 'off'
        GROUP BY i.id
-       HAVING i.price_status = 'pending' OR i.synced_at IS NULL
-           OR i.synced_at < now() - CASE WHEN i.price_status = 'missing' THEN interval '7 days'
-                                         WHEN i.price_status = 'error' THEN interval '15 minutes'
-                                         ELSE interval '6 hours' END
-           OR i.prices_from > min(u."from")
-       ORDER BY i.price_status = 'pending' DESC, i.id`,
+       HAVING i.price_status IN ('pending', 'waiting') OR i.synced_at IS NULL
+           OR i.synced_at < now() - CASE WHEN i.price_status IN ('missing', 'plan') THEN interval '7 days'
+                                         WHEN i.price_status = 'error' THEN make_interval(mins => $2)
+                                         ELSE make_interval(hours => $1) END
+           OR i.price_status = 'ok' AND i.prices_from > min(u."from")
+           -- Another source since: its first answer takes over, share by share.
+           OR i.price_status = 'ok' AND i.price_source IS DISTINCT FROM $3 AND i.price_source <> 'gpw'
+       ORDER BY i.price_status = 'pending' DESC, i.synced_at NULLS FIRST, i.id`,
+      [every, retry, source],
     );
-    for (const i of due) await this.syncInstrument(i);
+    await this.syncAll(due);
     await this.syncFx();
     await this.syncInflation();
   }
@@ -172,52 +209,149 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
     }
   }
 
-  private async syncInstrument(i: Due) {
-    const symbol = i.yahoo ?? toYahoo(i.symbol);
+  /** Another key may have another plan: what the last one did not cover is asked for again. Only its hash is kept. */
+  private async keyChanged() {
+    const { key } = chosenSource();
+    if (!key) return;
+    const [row] = await this.db.query<{ old: string | null }>(
+      `WITH old AS (SELECT value FROM server_facts WHERE name = 'price_key'), now AS (
+         INSERT INTO server_facts VALUES ('price_key', $1) ON CONFLICT (name) DO UPDATE SET value = excluded.value)
+       SELECT (SELECT value FROM old) AS old`,
+      [sha(key)],
+    );
+    if (row?.old && row.old !== sha(key))
+      await this.db.query(`UPDATE instruments SET price_status = 'pending' WHERE price_status = 'plan'`);
+  }
+
+  /** One by one. A used-up limit ends the questions about shares until it renews; bonds have a source of their own. */
+  private async syncAll(due: Due[]) {
+    for (const i of due) {
+      const bond = isBond(i);
+      if (!bond && this.prices.id === 'off') {
+        // Stored prices stay, and a share without any is not one whose prices are on their way.
+        if (i.status !== 'ok') await this.mark(i, 'off');
+        continue;
+      }
+      if (!bond && Date.now() < this.restUntil) {
+        if (i.status === 'pending') await this.mark(i, 'waiting');
+        continue;
+      }
+      try {
+        await this.syncInstrument(i, bond);
+      } catch (e) {
+        if (!(e instanceof Rest)) throw e;
+        this.log.warn(
+          logLine`${this.prices.label}: ${e.message}; asked again after ${new Date(e.until).toISOString()}`,
+        );
+        this.restUntil = e.until;
+        clearTimeout(this.wake);
+        this.wake = setTimeout(() => void this.run(), Math.max(1000, e.until - Date.now()));
+        if (i.status === 'pending') await this.mark(i, 'waiting');
+      }
+    }
+  }
+
+  /** Without the time of a question, as nobody was asked. */
+  private mark(i: Due, status: 'off' | 'waiting') {
+    return this.db.query('UPDATE instruments SET price_status = $2 WHERE id = $1', [i.id, status]);
+  }
+
+  /** The way the source in use writes it, also for one picked by hand while another source was in use. */
+  private symbolOf(i: Due): string | null {
+    if (!i.picked) return this.prices.symbolOf(i.symbol);
+    if (!i.symbolOf || i.symbolOf === this.prices.id) return i.picked;
+    const ours = fromSource(i.symbolOf, i.picked);
+    return ours && this.prices.symbolOf(ours);
+  }
+
+  private async syncInstrument(i: Due, bond: boolean) {
+    const symbol = bond ? (i.picked ?? i.symbol) : this.symbolOf(i);
     const status = (s: string) =>
       this.db.query(
-        `UPDATE instruments SET price_status = $2, synced_at = now(), prices_from = $3
-         WHERE id = $1 AND yahoo_symbol IS NOT DISTINCT FROM $4`,
-        [i.id, s, i.from, i.yahoo],
+        `UPDATE instruments SET price_status = $2, synced_at = now(), prices_from = CASE WHEN $2 = 'ok' THEN $3 ELSE prices_from END
+         WHERE id = $1 AND source_symbol IS NOT DISTINCT FROM $4`,
+        [i.id, s, i.from, i.picked],
       );
     try {
-      const h = symbol ? await this.prices.history(symbol, i.from, i.isin) : null;
+      const known = await this.known(i);
+      const h = symbol ? await this.prices.history(symbol, i.from, i.isin, known) : null;
       if (!h) {
         this.log.warn(logLine`no prices for ${i.symbol} (${symbol ?? 'unknown market'})`);
         await status('missing');
         return;
       }
-      await this.db.tx(async (q) => {
-        await q.query('DELETE FROM prices WHERE instrument_id = $1', [i.id]);
-        await q.query('DELETE FROM splits WHERE instrument_id = $1', [i.id]);
-        await q.query('DELETE FROM dividends WHERE instrument_id = $1', [i.id]);
-        await q.query('INSERT INTO prices SELECT $1, * FROM unnest($2::date[], $3::float8[])', [
-          i.id,
-          h.prices.map((p) => p.date),
-          h.prices.map((p) => p.close),
-        ]);
-        await q.query(
-          'INSERT INTO splits SELECT $1, * FROM unnest($2::date[], $3::float8[]) ON CONFLICT DO NOTHING',
-          [i.id, h.splits.map((s) => s.date), h.splits.map((s) => s.ratio)],
-        );
-        const paid = h.dividends ?? [];
-        await q.query('INSERT INTO dividends SELECT $1, * FROM unnest($2::date[], $3::float8[])', [
-          i.id,
-          paid.map((d) => d.date),
-          paid.map((d) => d.amount),
-        ]);
-        await q.query(
-          `UPDATE instruments SET currency = $2, kind = coalesce($4, kind), percent = $5,
-                  name = CASE WHEN name = symbol THEN coalesce($3, name) ELSE name END WHERE id = $1`,
-          [i.id, h.currency, h.name, h.kind ?? null, h.percent ?? false],
-        );
-      });
+      const days = await this.keep(i, h);
       await status('ok');
-      this.log.log(logLine`${i.symbol}: ${h.prices.length} days, ${h.splits.length} splits`);
+      this.log.log(logLine`${i.symbol}: ${h.prices.length} days fetched, ${days} new or changed`);
     } catch (e) {
+      if (e instanceof Rest) throw e;
+      if (e instanceof NotInPlan) {
+        this.log.warn(logLine`the plan of ${this.prices.label} does not cover ${i.symbol}`);
+        await status('plan');
+        return;
+      }
       this.log.warn(logLine`${i.symbol}: ${e}`);
       await status('error');
     }
+  }
+
+  private async known(i: Due): Promise<Known> {
+    const [splits, last] = await Promise.all([
+      this.db.query<Split>('SELECT date, ratio FROM splits WHERE instrument_id = $1 ORDER BY date', [i.id]),
+      this.db.query<Close>(
+        'SELECT date, close FROM prices WHERE instrument_id = $1 ORDER BY date DESC LIMIT 1',
+        [i.id],
+      ),
+    ]);
+    const { source, pricesFrom: from, currency, eventsDue } = i;
+    return { source, from, currency, eventsDue, splits, last: last[0] ?? null };
+  }
+
+  /** Stores what is new; nothing stored goes away. Returns how many days were written. */
+  private keep(i: Due, h: History): Promise<number> {
+    return this.db.tx(async (q) => {
+      const read = <T>(what: string) =>
+        q.query<T>(`SELECT date, ${what} FROM ${TABLE_OF[what]!} WHERE instrument_id = $1 ORDER BY date`, [
+          i.id,
+        ]);
+      const stored = {
+        currency: i.currency,
+        prices: await read<Close>('close'),
+        splits: await read<Split>('ratio'),
+        dividends: await read<Dividend>('amount'),
+      };
+      const next = merge(stored, h);
+      const before = new Map(stored.prices.map((p) => [p.date, p.close]));
+      const changed = next.prices.filter((p) => before.get(p.date) !== p.close);
+      // Only quotes in another currency take the old days away.
+      if (next.prices.length < before.size)
+        await q.query('DELETE FROM prices WHERE instrument_id = $1', [i.id]);
+      const days = next.prices.length < before.size ? next.prices : changed;
+      await q.query(
+        `INSERT INTO prices SELECT $1, * FROM unnest($2::date[], $3::float8[])
+         ON CONFLICT (instrument_id, date) DO UPDATE SET close = excluded.close`,
+        [i.id, days.map((p) => p.date), days.map((p) => p.close)],
+      );
+      await q.query('DELETE FROM splits WHERE instrument_id = $1', [i.id]);
+      await q.query('INSERT INTO splits SELECT $1, * FROM unnest($2::date[], $3::float8[])', [
+        i.id,
+        next.splits.map((s) => s.date),
+        next.splits.map((s) => s.ratio),
+      ]);
+      await q.query('DELETE FROM dividends WHERE instrument_id = $1', [i.id]);
+      await q.query('INSERT INTO dividends SELECT $1, * FROM unnest($2::date[], $3::float8[])', [
+        i.id,
+        next.dividends.map((d) => d.date),
+        next.dividends.map((d) => d.amount),
+      ]);
+      await q.query(
+        `UPDATE instruments SET currency = $2, kind = coalesce($4, kind), percent = $5, price_source = $6,
+                events_at = CASE WHEN $7 THEN now() ELSE events_at END,
+                name = CASE WHEN name = symbol OR name LIKE '=%' THEN coalesce($3, name) ELSE name END WHERE id = $1`,
+        [i.id, h.currency, h.name, h.kind ?? null, h.percent ?? false, h.source, h.splits !== undefined],
+      );
+      return days.length;
+    });
   }
 
   private async syncFx() {
@@ -237,6 +371,8 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
          JOIN broker_ops o ON o.account_id = a.id AND o.instrument_id = i.id GROUP BY 1
          UNION ALL
          SELECT currency, d FROM accounts
+         UNION ALL
+         SELECT currency, min(date) FROM typed_prices GROUP BY 1
          UNION ALL
          SELECT i.currency, (SELECT min(d) FROM accounts) FROM instruments i WHERE i.id IN (${BENCHMARKS})
          UNION ALL

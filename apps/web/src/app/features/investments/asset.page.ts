@@ -13,6 +13,7 @@ import { Failure } from '../../core/failure';
 import { get, getPage, latest } from '../../core/api';
 import {
   Sort,
+  Button,
   Card,
   DayPipe,
   Legend,
@@ -58,6 +59,7 @@ import { tr } from '../../core/i18n';
     Failure,
     SortHead,
     TranslocoPipe,
+    Button,
     Card,
     DayPipe,
     Legend,
@@ -95,7 +97,17 @@ import { tr } from '../../core/i18n';
                   <span [class.up]="p > 0" [class.down]="p < 0">{{ p | pct: 'sign' }}</span>
                 }
                 {{ h.priceDate | day }}
+                @if (h.priceSource === 'typed') {
+                  · {{ 'investments.typedInline' | transloco }}
+                } @else if (h.quotedBy) {
+                  · {{ h.quotedBy }}
+                }
               </span>
+              @if (h.canChange && !h.bond && h.quantity > 0) {
+                <button uiButton="link" [small]="true" type="button" (click)="store.fix(h, 'typed')">
+                  {{ 'investments.typePrice' | transloco }}
+                </button>
+              }
             </div>
           }
         </div>

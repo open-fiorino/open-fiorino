@@ -157,7 +157,7 @@ test('the market fund can be changed and set back', async ({ page }) => {
   expect((await (await page.request.get('/api/investments/series')).json()).market.values).not.toBeNull();
 
   expect(
-    (await page.request.put('/api/investments/benchmark', { data: { yahooSymbol: null } })).status(),
+    (await page.request.put('/api/investments/benchmark', { data: { priceSymbol: null } })).status(),
   ).toBe(204);
   expect((await (await page.request.get('/api/investments/mix')).json()).benchmark.symbol).toBe('VWCE.DE');
 });

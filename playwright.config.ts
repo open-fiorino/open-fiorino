@@ -27,6 +27,7 @@ export default defineConfig({
       PORT: String(port),
       DATABASE_URL: db,
       FAKE_PRICES: '1',
+      PRICE_SOURCE: 'yahoo',
       SIGNUP: 'open',
       // Hundreds of accounts from one address; the limits have tests of their own.
       NEW_ACCOUNTS_PER_HOUR: '100000',

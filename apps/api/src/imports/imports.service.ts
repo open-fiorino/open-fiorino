@@ -152,7 +152,7 @@ async function withTickers(q: Queryable, householdId: number, ops: ParsedOp[], t
   }
   if (!moved.size) return { ops, moved };
   const manual = await q.query<{ symbol: string }>(
-    'SELECT symbol FROM instruments_of($2) WHERE symbol = ANY($1) AND yahoo_symbol IS NOT NULL',
+    'SELECT symbol FROM instruments_of($2) WHERE symbol = ANY($1) AND source_symbol IS NOT NULL',
     [[...moved.keys()], householdId],
   );
   for (const r of manual) moved.delete(r.symbol);
@@ -179,7 +179,7 @@ async function linkBonds(q: Queryable, householdId: number, ops: ParsedOp[]) {
   const symbols = [...links.keys()].sort();
   const isins = symbols.map((s) => links.get(s)!);
   await q.query(
-    `INSERT INTO instruments (symbol, name, yahoo_symbol, isin)
+    `INSERT INTO instruments (symbol, name, source_symbol, isin)
      SELECT '=' || s || '|' || x, '=' || s || '|' || x, s, x FROM unnest($1::text[], $2::text[]) AS t(s, x)
      ON CONFLICT (symbol) DO NOTHING`,
     [symbols, isins],

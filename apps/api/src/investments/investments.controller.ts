@@ -1,4 +1,15 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Put } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  NotFoundException,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
@@ -16,8 +27,9 @@ import { ASSET_CLASSES, REGIONS } from './mix.js';
 import { MixService } from './mix.service.js';
 import { PayoutsQuery, PayoutsService } from './payouts.service.js';
 import { PositionsService } from './positions.service.js';
+import { TypedPrices } from './typed-prices.service.js';
 import { TradeInput, TradesService } from './trades.service.js';
-import { tr } from '../i18n/texts.js';
+import { problem, tr } from '../i18n/texts.js';
 
 const id = z.coerce.number().int().positive().optional();
 const accountType = z.enum(ACCOUNT_TYPES);
@@ -44,11 +56,16 @@ export const NewAccount = z.object({
   currency: currency.default('PLN'),
 });
 const PriceSymbol = z.object({
-  yahooSymbol: z
+  priceSymbol: z
     .string()
     .trim()
     .regex(/^[A-Za-z0-9.^=-]{1,20}$/, tr('investments.symbolCharacters'))
     .nullable(),
+});
+/** In the major unit of the currency of the share, so pounds and not pence. */
+const TypedPrice = z.object({
+  date: day,
+  price: z.number(tr('investments.givePrice')).positive(tr('investments.givePrice')).max(1e9),
 });
 const YearScope = z.object({
   account: id,
@@ -92,7 +109,7 @@ const NewAlert = z.object({
     .min(0.0001, tr('investments.priceAboveZero'))
     .max(99_999_999, tr('common.amountTooLarge')),
 });
-const Benchmark = z.object({ yahooSymbol: PriceSymbol.shape.yahooSymbol });
+const Benchmark = z.object({ priceSymbol: PriceSymbol.shape.priceSymbol });
 const Note = z.object({
   assetClass: z.enum(ASSET_CLASSES.filter((c) => c !== 'cash') as ['stock', 'fund', 'bond']).nullable(),
   region: z.enum(REGIONS).nullable(),
@@ -121,6 +138,7 @@ export class InvestmentsController {
     private readonly goals: GoalService,
     private readonly alerts: AlertsService,
     private readonly dividends: DividendsService,
+    private readonly typed: TypedPrices,
   ) {}
 
   @Get('mix')
@@ -161,7 +179,7 @@ export class InvestmentsController {
   @Put('benchmark')
   @HttpCode(204)
   benchmark(@CurrentUser() user: User, @ValidBody(Benchmark) b: z.infer<typeof Benchmark>) {
-    return this.mixes.setBenchmark(user, b.yahooSymbol);
+    return this.mixes.setBenchmark(user, b.priceSymbol);
   }
 
   /** Prices the person waits for. They are theirs alone, so every role has its own. */
@@ -328,6 +346,34 @@ export class InvestmentsController {
     return this.investments.updateAccount(user, accountId, b);
   }
 
+  /** Prices the home typed in for one share. */
+  @Get('instruments/:id/prices')
+  typedPrices(@CurrentUser() user: User, @Param('id', ParseIntPipe) instrumentId: number) {
+    return this.typed.list(user, instrumentId);
+  }
+
+  @Put('instruments/:id/prices')
+  @HttpCode(204)
+  setTypedPrice(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) instrumentId: number,
+    @ValidBody(TypedPrice) b: z.infer<typeof TypedPrice>,
+  ) {
+    return this.typed.set(user, instrumentId, b.date, b.price);
+  }
+
+  @Delete('instruments/:id/prices/:date')
+  @HttpCode(204)
+  removeTypedPrice(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) instrumentId: number,
+    @Param('date') date: string,
+  ) {
+    const known = day.safeParse(date);
+    if (!known.success) throw new NotFoundException(problem('investments.noAsset'));
+    return this.typed.remove(user, instrumentId, known.data);
+  }
+
   @Patch('instruments/:id')
   @HttpCode(204)
   instrument(
@@ -335,6 +381,6 @@ export class InvestmentsController {
     @Param('id', ParseIntPipe) instrumentId: number,
     @ValidBody(PriceSymbol) b: z.infer<typeof PriceSymbol>,
   ) {
-    return this.investments.setPriceSymbol(user, instrumentId, b.yahooSymbol);
+    return this.investments.setPriceSymbol(user, instrumentId, b.priceSymbol);
   }
 }

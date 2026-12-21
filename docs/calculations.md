@@ -62,7 +62,7 @@ Example: 10 shares at 100 USD with a rate of 4.00 cost 4000 zł. The price stand
 
 The dashed line shows what the same money would give in a market fund.
 
-- **Market fund**: Vanguard FTSE All-World (VWCE.DE) by default; the home can pick another Yahoo Finance symbol.
+- **Market fund**: Vanguard FTSE All-World (VWCE.DE) by default; the home can pick another symbol of the price source in use.
 - **Purchase**: for the same amount in PLN, on the same day, the fund is bought at the closing price and the NBP rate of that day.
 - **Sale**: the fund is sold for the same amount, at most what there is.
 - **Market result**: value of the fund + money from sales − money spent on purchases. In a chosen period the fund first gets the value of the portfolio at its start, then the same purchases and sales. The time-weighted rates of the portfolio and the fund stand beside it. A portfolio of the market fund alone, bought at closing prices without commission, gives the same line.
@@ -70,7 +70,7 @@ The dashed line shows what the same money would give in a market fund.
 
 ## Mix of the portfolio
 
-- **Classes**: shares, funds, bonds, cash. The class comes from Yahoo Finance, without it from the name. The home can change it.
+- **Classes**: shares, funds, bonds, cash. The class comes from the price source, without it from the name. The home can change it.
 - **Shares of the whole** are rounded to 0.1% by the largest remainder, so they always make 100%.
 - **Plan**: class shares in whole percent, 100 together. Deviation is share − plan in percentage points.
 - **Free cash** of an account is the sum of all its operations. It is counted only with a complete history: there is a deposit, nothing was sold above purchases and the sum is not negative.
@@ -83,10 +83,10 @@ The dashed line shows what the same money would give in a market fund.
 
 ### Dividends per share
 
-Yahoo sends them with the prices, so they are kept once for the whole server (`dividends`): the first day without the right to a dividend and the amount for one of today's shares, in the currency of the quotes. They only suggest and estimate; results, wealth and taxes take payouts from the history alone (`investments/dividends.ts`).
+The price source gives them, so they are kept once for the whole server (`dividends`): the first day without the right to a dividend and the amount for one of today's shares, in the currency of the quotes. They only suggest and estimate; results, wealth and taxes take payouts from the history alone (`investments/dividends.ts`).
 
 - Checked on 90 Warsaw companies in 2025 and 2026 against a public list: of 159 dividends in złoty 149 agreed, 6 differed and 4 were missing.
-- A dividend declared in another currency comes in złoty at a rate of Yahoo's own. So the amount of a Warsaw listing whose ISIN is not Polish, or is not known, is marked approximate.
+- A dividend declared in another currency comes in złoty at a rate of Yahoo's own; EODHD gives it in its own currency, and then it is left out. So the amount of a Warsaw listing whose ISIN is not Polish, or is not known, is marked approximate.
 - There are no announced dividends and no days of payment.
 - A home sees those since its own first trade of a share, and those of the last 12 months, which every share has. Older ones would tell that somebody else had the share before.
 
@@ -96,13 +96,13 @@ Yahoo sends them with the prices, so they are kept once for the whole server (`d
 
 ## Splits
 
-Yahoo gives prices converted to today's shares, and a broker file has numbers of the day of the trade. So shares from before a split are multiplied by its ratio. When the price of the trade matches the converted price, the file is taken as already corrected.
+Prices are kept converted to today's shares, and a broker file has numbers of the day of the trade. So shares from before a split are multiplied by its ratio. When the price of the trade matches the converted price, the file is taken as already corrected.
 
 ## No price
 
 Quotes are fetched from 45 days before the first trade on the server, as far back as the charts of a share and of a trade look (`LEAD_DAYS`). So a chart starts by the trades of the home alone and does not tell that somebody else had the share earlier.
 
-The price of the last trade is used and the share is marked. Another symbol can be set with "Fix the price source".
+A price typed in by the home is used, without one the price of the last trade, and the share is marked ([prices.md](prices.md)). Another symbol can be set with "Fix the price source".
 
 ## Periods of profit and loss
 

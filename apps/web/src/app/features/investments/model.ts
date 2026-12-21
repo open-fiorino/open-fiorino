@@ -36,6 +36,12 @@ export interface Account {
   stated: { date: string; since: string; change: number } | null;
 }
 
+/** Where prices of shares come from on this server; `off`: people type them in. */
+export interface PriceSource {
+  source: 'off' | 'yahoo' | 'eodhd';
+  name: string;
+}
+
 export interface Holding {
   instrumentId: number;
   symbol: string;
@@ -57,13 +63,16 @@ export interface Holding {
     /** Early redemption of one bond today, after the fee; null when it cannot be asked for now. */
     early: { price: number; fee: number } | null;
   } | null;
-  yahooSymbol: string | null;
-  priceStatus: 'pending' | 'ok' | 'missing' | 'error';
+  priceSymbol: string | null;
+  /** `plan`: the plan of the key does not cover it; `waiting`: for a limit to renew; `off`: no source on this server. */
+  priceStatus: 'pending' | 'ok' | 'missing' | 'error' | 'plan' | 'waiting' | 'off';
   quantity: number;
   avgCost: number | null;
   price: number;
   priceDate: string;
-  priceSource: 'market' | 'traded';
+  priceSource: 'market' | 'typed' | 'traded';
+  /** Whose quote it is, by name; null for a typed price and one of a trade. */
+  quotedBy: string | null;
   stale: boolean;
   /** Held on an account the member may change, so its price source may be changed too. */
   canChange: boolean;
@@ -144,6 +153,7 @@ export interface Sales {
 }
 
 export interface Portfolio {
+  prices: PriceSource;
   /** Of the totals, the accounts and everything outside `shown` and `quote`. */
   currency: string;
   accounts: Account[];
@@ -611,3 +621,13 @@ export function byMonth(s: Series, mode: Mode, year: string): (number | null)[] 
 
 /** Name without the legal tail and the market, short enough for a tile. */
 export const ticker = (symbol: string) => symbol.replace(/\.[A-Z]{2}$/, '');
+
+/** What is wrong with the price of a share still held, in a few words; empty when nothing is. */
+export function priceTrouble(h: Holding): string {
+  if (h.bond || h.quantity <= 0 || h.priceStatus === 'pending') return '';
+  if (h.priceSource !== 'traded' && !h.stale) return '';
+  if (h.priceStatus === 'waiting') return tr('investments.priceWaits');
+  if (h.priceStatus === 'plan') return tr('investments.priceNotInPlan');
+  if (h.priceSource === 'typed') return tr('investments.staleTyped');
+  return h.stale && h.priceSource === 'market' ? tr('investments.stalePrices') : tr('investments.noPrices');
+}

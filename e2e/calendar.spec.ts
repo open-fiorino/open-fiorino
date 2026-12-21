@@ -69,8 +69,9 @@ test('in a window: days after the limit cannot be picked, typing works, Escape l
   await page.keyboard.press('Space');
   await expect(day(page, 'Dzisiaj')).toBeVisible();
   await expect(day(page, 'Wyczyść')).toHaveCount(0);
-  await page.keyboard.press('PageDown');
   const later = page.locator('ui-calendar [data-value]:focus');
+  await expect(later).toBeVisible();
+  await page.keyboard.press('PageDown');
   await expect(later).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('Enter');
   await expect(day(page, 'Dzisiaj')).toBeVisible();

@@ -357,7 +357,7 @@ test('brokerage accounts show only their value below the full level', async () =
     const instrument =
       (await (await r.get('/api/investments/portfolio')).json()).holdings[0]?.instrumentId ?? 1;
     const symbol = await r.patch(`/api/investments/instruments/${instrument}`, {
-      data: { yahooSymbol: null },
+      data: { priceSymbol: null },
     });
     expect(symbol.status(), p.name).toBe(!WRITERS.includes(p.role) ? 403 : p.name === 'Tomek' ? 404 : 204);
   }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { catalystName, nominalOf } from './catalyst.js';
-import { CatalystPrices, MarketPrices } from './sources.js';
+import { CatalystPrices, MarketPrices, YahooPrices } from './sources.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -68,8 +68,8 @@ describe('CatalystPrices', () => {
   });
   it('is asked only about listed bonds', async () => {
     const asked = net(ISIN);
-    await new MarketPrices().search('ABC0628');
-    await new MarketPrices().history('CDR.WA', '2026-03-02').catch(() => null);
+    await new MarketPrices(new YahooPrices()).search('ABC0628');
+    await new MarketPrices(new YahooPrices()).history('CDR.WA', '2026-03-02').catch(() => null);
     expect(asked[0]).toContain('gpwcatalyst.pl');
     expect(asked[1]).toContain('finance.yahoo.com');
   });

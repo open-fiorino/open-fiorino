@@ -102,7 +102,7 @@ const SORT_BY: Record<string, (h: Holding) => string | number | null> = {
           }
         </div>
         @if (view() === 'list') {
-          <app-holdings-table [holdings]="shown()" [sort]="sort" (fix)="store.fixing.set($event)" />
+          <app-holdings-table [holdings]="shown()" [sort]="sort" />
         } @else {
           <ui-treemap
             [label]="'investments.portfolioMap' | transloco"
@@ -165,7 +165,7 @@ export class AssetsPage {
   protected readonly count = computed(() => tr('investments.heldCount', { length: this.held().length }));
   protected readonly priced = computed(() => {
     const last = this.held().reduce(
-      (d, h) => (h.priceSource === 'market' && h.priceDate > d ? h.priceDate : d),
+      (d, h) => (h.priceSource !== 'traded' && h.priceDate > d ? h.priceDate : d),
       '',
     );
     return last ? tr('investments.pricesOf', { last: day(last) }) : '';

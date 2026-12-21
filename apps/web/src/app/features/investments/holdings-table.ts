@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   sumOf,
@@ -12,7 +12,7 @@ import {
   QuantityPipe,
   Table,
 } from '../../ui';
-import { bondGap, bondRate, type Holding } from './model';
+import { bondGap, bondRate, type Holding, priceTrouble } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -96,21 +96,15 @@ import { TranslocoPipe } from '@jsverse/transloco';
                     'investments.shares' | transloco: { quantity: (h.quantity | qty) }
                   }}</span>
                 }
-                @if (
-                  !h.bond &&
-                  h.quantity > 0 &&
-                  (h.priceSource === 'traded' || h.stale) &&
-                  h.priceStatus !== 'pending'
-                ) {
+                @if (trouble(h); as text) {
                   <span class="problem">
-                    <ui-pill kind="warn">{{
-                      h.stale && h.priceSource === 'market'
-                        ? ('investments.stalePrices' | transloco)
-                        : ('investments.noPrices' | transloco)
-                    }}</ui-pill>
+                    <ui-pill kind="warn">{{ text }}</ui-pill>
                     @if (h.canChange) {
-                      <button uiButton="link" [small]="true" type="button" (click)="fix.emit(h)">
-                        {{ 'investments.fixPriceSource' | transloco }}
+                      <button uiButton="link" [small]="true" type="button" (click)="store.fix(h, byHand(h))">
+                        {{
+                          (byHand(h) === 'typed' ? 'investments.typePrice' : 'investments.fixPriceSource')
+                            | transloco
+                        }}
                       </button>
                     }
                   </span>
@@ -205,8 +199,13 @@ export class HoldingsTable {
   /** Kept by the page, which hands the holdings over in this order. */
   readonly sort = input.required<Sort>();
   protected readonly store = inject(InvestmentsStore);
-  readonly fix = output<Holding>();
   protected readonly withSold = signal(false);
+  protected readonly trouble = priceTrouble;
+  /** Another symbol helps only where a source is asked and may know it. */
+  protected readonly byHand = (h: Holding) =>
+    ['off', 'plan', 'waiting'].includes(h.priceStatus) || this.store.p()?.prices.source === 'off'
+      ? ('typed' as const)
+      : ('symbol' as const);
   protected readonly bondRate = bondRate;
   protected readonly bondGap = bondGap;
   protected readonly sold = computed(() => this.holdings().filter((h) => h.quantity === 0));

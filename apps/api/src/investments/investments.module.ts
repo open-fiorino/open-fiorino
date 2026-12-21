@@ -10,6 +10,7 @@ import { InvestmentsService } from './investments.service.js';
 import { MixService } from './mix.service.js';
 import { PayoutsService } from './payouts.service.js';
 import { PositionsService } from './positions.service.js';
+import { TypedPrices } from './typed-prices.service.js';
 import { TradesService } from './trades.service.js';
 
 @Module({
@@ -19,13 +20,14 @@ import { TradesService } from './trades.service.js';
     BondRates,
     {
       provide: BondTables,
-      useFactory: () => (process.env['FAKE_PRICES'] === '1' ? new FakeBondTables() : new PublicBondTables()),
+      useFactory: () => (process.env['FAKE_PRICES'] ? new FakeBondTables() : new PublicBondTables()),
     },
     InvestmentsService,
     AlertsService,
     DividendsService,
     GoalService,
     TradesService,
+    TypedPrices,
     MixService,
     PayoutsService,
     PositionsService,

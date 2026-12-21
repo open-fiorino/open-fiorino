@@ -6,6 +6,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
  *
  * A first cell `class="select"` holds a row checkbox; it stays beside the title on phones.
  * `class="clickable"` makes a whole row the target of the `class="open"` button or link inside it.
+ * `<tr class="day">` with one `<th scope="colgroup">` over all columns heads the rows of one day.
  * `class="extra"` marks columns that give way in a narrow table; their numbers are on the row's own screen.
  * `class="extra wide"` gives way sooner, in a table narrower than 1000 px, `class="extra narrow"` below 680 px,
  * where `<span class="sub narrow-only">` in the first cell may say what is gone.
@@ -144,11 +145,25 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       outline: 2px solid var(--focus);
       outline-offset: -2px;
     }
-    ui-table.clickable tbody tr:hover {
+    ui-table.clickable tbody tr:has(.open):hover {
       background: var(--bg);
     }
+    ui-table.clickable tbody tr:not(:has(.open)) {
+      cursor: auto;
+    }
+    /* A heading over the rows of one day. */
+    ui-table tbody tr.day > th {
+      padding-top: 20px;
+      padding-bottom: 6px;
+      color: var(--text-2);
+      font-size: var(--type-s);
+      text-align: left;
+    }
+    ui-table tbody tr.day:first-child > th {
+      padding-top: 12px;
+    }
     /* Other controls of the row stay above its target. */
-    ui-table.clickable tbody :is(a, button):not(.open) {
+    ui-table.clickable tbody :is(a, button, input):not(.open) {
       position: relative;
       z-index: 1;
     }
@@ -308,6 +323,14 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       }
       ui-table tfoot td:empty {
         display: none;
+      }
+      ui-table.compact tbody tr.day {
+        display: block;
+        padding: 16px 0 0;
+        border: 0;
+      }
+      ui-table.compact tbody tr.day > th {
+        padding: 0;
       }
       ui-table .hide-phone {
         display: none;

@@ -525,9 +525,14 @@
               @if (d.recent.length) {
                 <ul class="lines rows">
                   @for (t of d.recent; track t.id) {
-                    <li>
+                    <li class="whole">
                       <span class="grow">
-                        <strong>{{ t.description || t.counterparty }}</strong>
+                        <a
+                          class="open"
+                          routerLink="/transactions"
+                          [queryParams]="{ q: t.description || t.counterparty, from: t.date, to: t.date }"
+                          ><strong>{{ t.description || t.counterparty }}</strong></a
+                        >
                         <span class="meta"
                           >{{ t.date | day }} · {{ t.account
                           }}{{ t.category ? ' · ' + t.category : '' }}</span

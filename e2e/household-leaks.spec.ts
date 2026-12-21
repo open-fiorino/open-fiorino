@@ -141,7 +141,7 @@ test('a loan shared as its balance shows the balance and the next installment, n
   await importer.page.goto('/loans');
   const card = importer.page.locator('ui-card', { hasText: 'Mieszkanie' });
   await expect(card.getByText('Widzisz tylko saldo i najbliższą ratę')).toBeVisible();
-  await expect(card.getByRole('link', { name: 'Szczegóły' })).toHaveCount(0);
+  await expect(card.getByRole('link', { name: 'Mieszkanie' })).toHaveCount(0);
   await expect(card.getByText('Spłacone')).toHaveCount(0);
   // One loan in full is no plan of several; without any the screen says what it leaves out.
   await importer.page.goto('/loans/plan');

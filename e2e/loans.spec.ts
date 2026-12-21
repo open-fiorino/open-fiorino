@@ -429,7 +429,8 @@ test('a removed loan can be brought back with all it had, and its transactions s
   await expect(dialog.getByText(/Transakcje na kontach zostaną/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
   await page.goto('/loans');
-  await page.getByRole('button', { name: 'Usuń kredyt Mieszkanie' }).click();
+  await page.getByRole('link', { name: 'Mieszkanie' }).click();
+  await (await headerAction(page, 'Usuń kredyt')).click();
   await dialog.getByRole('button', { name: 'Usuń kredyt' }).click();
   await expect(page.getByText(/Mieszkanie: usunięte/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Mieszkanie' })).toHaveCount(0);

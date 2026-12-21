@@ -267,7 +267,7 @@ test('a lease shows on the loans list marked as a business one, outside the hous
   await expect(card).toContainText('Leasing Przykład · JDG Oli');
   await expect(card).toContainText('nie budżet domu');
   await expect(page.getByText('Zobacz, ile zostało do spłaty')).toHaveCount(0);
-  await card.getByRole('link', { name: 'Szczegóły' }).click();
+  await card.getByRole('link', { name: 'Samochód dostawczy' }).click();
   await expect(page).toHaveURL(new RegExp(`/businesses\\?business=${id}`));
 
   expect(await (await page.request.get('/api/loans')).json()).toEqual([]);

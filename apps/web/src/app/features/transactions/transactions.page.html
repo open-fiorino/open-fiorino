@@ -151,7 +151,18 @@
     }
     @if (rows(); as r) {
       @if (r.total) {
-        @if (canWrite() && checked().length) {
+        @if (changeable().length) {
+          <button
+            uiButton="link"
+            class="choose"
+            type="button"
+            [attr.aria-pressed]="choosing()"
+            (click)="choose()"
+          >
+            {{ choosing() ? ('transactions.endChoosing' | transloco) : ('transactions.choose' | transloco) }}
+          </button>
+        }
+        @if (choosing() && checked().length) {
           <app-bulk-bar
             [ids]="checked()"
             [categories]="categories.value() ?? []"
@@ -160,11 +171,11 @@
             (cleared)="checked.set([])"
           />
         }
-        <ui-table class="compact">
+        <ui-table class="compact clickable">
           <table>
             <thead>
               <tr>
-                @if (canWrite()) {
+                @if (choosing()) {
                   <th scope="col" class="select">
                     @if (changeable().length) {
                       <input
@@ -177,11 +188,13 @@
                     }
                   </th>
                 }
-                <th scope="col" [uiSort]="sort" key="name">{{ 'transactions.transaction' | transloco }}</th>
                 <th scope="col" [uiSort]="sort" key="date" down>{{ 'common.date' | transloco }}</th>
-                <th scope="col" class="extra narrow" [uiSort]="sort" key="account">
-                  {{ 'common.account' | transloco }}
-                </th>
+                <th scope="col" [uiSort]="sort" key="name">{{ 'transactions.transaction' | transloco }}</th>
+                @if (severalAccounts()) {
+                  <th scope="col" class="extra narrow" [uiSort]="sort" key="account">
+                    {{ 'common.account' | transloco }}
+                  </th>
+                }
                 <th scope="col" class="right" [uiSort]="sort" key="amount">
                   {{ 'common.amount' | transloco }}
                 </th>
@@ -196,9 +209,16 @@
               </tr>
             </thead>
             <tbody>
-              @for (t of r.items; track t.id) {
+              @for (t of r.items; track t.id; let i = $index) {
+                @if (byDay() && t.date !== r.items[i - 1]?.date) {
+                  <tr class="day">
+                    <th scope="colgroup" [attr.colspan]="columns()">
+                      {{ t.personal ? longMonth(t.date) : dayOf(t.date) }}
+                    </th>
+                  </tr>
+                }
                 <tr>
-                  @if (canWrite()) {
+                  @if (choosing()) {
                     <td class="select">
                       @if (t.canChange) {
                         <input
@@ -214,13 +234,15 @@
                       }
                     </td>
                   }
-                  <th scope="row" class="lead">
+                  @if (!byDay()) {
+                    <td class="nowrap">{{ t.personal ? longMonth(t.date) : (t.date | day) }}</td>
+                  }
+                  <th scope="row" class="lead" [attr.colspan]="byDay() ? 2 : null">
                     @if (t.personal) {
                       {{ t.description }}
                     } @else {
                       <button
                         class="open"
-                        uiButton="link"
                         type="button"
                         [attr.aria-label]="
                           'transactions.detailsOf'
@@ -232,10 +254,10 @@
                       </button>
                     }
                     <span class="sub hide-phone">{{ t.description ? t.counterparty : '' }}</span>
-                    <span class="sub narrow-only">{{ t.account }}</span>
-                    <span class="sub phone-only"
-                      >{{ t.personal ? longMonth(t.date) : (t.date | day) }} · {{ t.account }}</span
-                    >
+                    @if (severalAccounts()) {
+                      <span class="sub narrow-only">{{ t.account }}</span>
+                    }
+                    <span class="sub phone-only">{{ under(t) }}</span>
                     @if (t.duplicate || t.tags.length || t.note) {
                       <span class="marks">
                         @if (t.duplicate) {
@@ -252,12 +274,9 @@
                       </span>
                     }
                   </th>
-                  <td [attr.data-label]="'common.date' | transloco" class="nowrap">
-                    {{ t.personal ? longMonth(t.date) : (t.date | day) }}
-                  </td>
-                  <td class="extra narrow" [attr.data-label]="'common.account' | transloco">
-                    {{ t.account }}
-                  </td>
+                  @if (severalAccounts()) {
+                    <td class="extra narrow">{{ t.account }}</td>
+                  }
                   <td class="right key nowrap">
                     <ui-amount [amount]="t.amount" [currency]="t.currency" [pln]="t.pln" />
                   </td>
@@ -276,7 +295,7 @@
                         <ui-pill>{{ 'transactions.monthTotalInline' | transloco }}</ui-pill>
                       } @else {
                         <button
-                          class="cat"
+                          class="cat hide-phone"
                           uiButton="link"
                           [small]="true"
                           type="button"
@@ -300,12 +319,15 @@
             @if (totals.value(); as t) {
               <tfoot>
                 <tr>
-                  @if (canWrite()) {
+                  @if (choosing()) {
                     <td class="select"></td>
                   }
-                  <th scope="row" class="lead">{{ 'transactions.totalWithoutTransfers' | transloco }}</th>
-                  <td></td>
-                  <td class="extra narrow"></td>
+                  <th scope="row" class="lead" colspan="2">
+                    {{ 'transactions.totalWithoutTransfers' | transloco }}
+                  </th>
+                  @if (severalAccounts()) {
+                    <td class="extra narrow"></td>
+                  }
                   <td class="right key nowrap">{{ t.income - t.expenses | money: 'sign' }}</td>
                   @if (foreign()) {
                     <td class="extra"></td>

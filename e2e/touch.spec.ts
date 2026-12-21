@@ -16,10 +16,10 @@ const targets = () => {
     const hidden = (e.closest('thead')?.getBoundingClientRect().width ?? 9) <= 1;
     return e.checkVisibility() && !hidden && r.width > 1 && r.height > 1 && e.matches('a, button, summary');
   });
+  // The link of a whole row or card covers all of it.
+  const box = (e: Element) => (e.matches('.open') ? (e.closest('.whole') ?? e) : e).getBoundingClientRect();
   const name = (e: Element) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 40);
-  const low = list
-    .filter((e) => e.getBoundingClientRect().height < 43.5)
-    .map((e) => `${name(e)}: ${e.getBoundingClientRect().height}`);
+  const low = list.filter((e) => box(e).height < 43.5).map((e) => `${name(e)}: ${box(e).height}`);
   const touching: string[] = [];
   list.forEach((a, i) =>
     list.slice(i + 1).forEach((b) => {
@@ -132,7 +132,7 @@ test('a transaction hidden from a long name keeps the table in its card and says
 onSeeded('icon buttons keep their width beside long texts', async ({ page, open }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open('/transactions/accounts');
-  await page.getByRole('button', { name: /^Usuń konto Przedsiębiorstwo/ }).click();
+  await page.getByRole('button', { name: /^Przedsiębiorstwo/ }).click();
   const close = page.getByRole('dialog').getByRole('button', { name: 'Zamknij' });
   expect((await close.boundingBox())!.width).toBeGreaterThanOrEqual(40);
 

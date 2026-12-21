@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import {
@@ -10,7 +11,6 @@ import {
   Dialog,
   Field,
   Form,
-  Icon,
   MoneyPipe,
   Pill,
   day,
@@ -38,16 +38,16 @@ import { tr } from '../../core/i18n';
     Form,
     FormsModule,
     MoneyPipe,
-    Icon,
     Pill,
     RemoveDialog,
+    RouterLink,
     Table,
     UiInput,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="'common.accounts' | transloco">
-      <ui-table>
+      <ui-table class="clickable">
         <table>
           <thead>
             <tr>
@@ -56,18 +56,19 @@ import { tr } from '../../core/i18n';
                 {{ 'transactions.balance' | transloco }}
               </th>
               <th scope="col">{{ 'transactions.balanceSource' | transloco }}</th>
-              @if (anyChange()) {
-                <th scope="col">
-                  <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
-                </th>
-              }
             </tr>
           </thead>
           <tbody>
             @for (a of sort.rows(accounts()); track a.id) {
               <tr>
                 <th scope="row" class="lead">
-                  {{ a.name }}
+                  @if (a.canChange) {
+                    <button class="open" type="button" (click)="edit(a)">{{ a.name }}</button>
+                  } @else {
+                    <a class="open" routerLink="/transactions" [queryParams]="{ account: a.id }">{{
+                      a.name
+                    }}</a>
+                  }
                   @if (a.business) {
                     <ui-pill>{{ 'transactions.businessInline' | transloco }}</ui-pill>
                   }
@@ -77,32 +78,6 @@ import { tr } from '../../core/i18n';
                   <strong>{{ a.balance | money: '' : a.currency }}</strong>
                 </td>
                 <td [attr.data-label]="'transactions.balanceSource' | transloco">{{ source(a) }}</td>
-                @if (anyChange()) {
-                  <td class="right">
-                    @if (a.canChange) {
-                      <span class="acts">
-                        <button
-                          uiButton="link"
-                          [small]="true"
-                          type="button"
-                          [attr.aria-label]="'transactions.setBalanceOf' | transloco: { name: a.name }"
-                          (click)="edit(a)"
-                        >
-                          {{ 'transactions.setBalance' | transloco }}
-                        </button>
-                        <button
-                          uiButton="icon"
-                          type="button"
-                          [title]="'removal.removeAccount' | transloco"
-                          [attr.aria-label]="'removal.removeNamed' | transloco: { name: a.name }"
-                          (click)="picked.set({ kind: 'bank', id: a.id, name: a.name }); removing.set(true)"
-                        >
-                          <ui-icon name="trash" />
-                        </button>
-                      </span>
-                    }
-                  </td>
-                }
               </tr>
             }
           </tbody>
@@ -110,7 +85,7 @@ import { tr } from '../../core/i18n';
       </ui-table>
     </ui-card>
 
-    <ui-dialog [heading]="'transactions.accountBalance' | transloco" [(open)]="open">
+    <ui-dialog [heading]="editing()?.name ?? ''" [(open)]="open">
       @if (editing(); as a) {
         <form [uiForm]="form" (submitted)="save(a)">
           <p class="meta">
@@ -135,24 +110,20 @@ import { tr } from '../../core/i18n';
               ><input uiInput name="balanceDate" type="date" required [(ngModel)]="date"
             /></ui-field>
           </div>
-          <ui-actions
-            ><button uiButton [busy]="form.busy()">
-              {{ 'transactions.saveBalance' | transloco }}
-            </button></ui-actions
-          >
+          <ui-actions>
+            <button uiButton [busy]="form.busy()">{{ 'transactions.saveBalance' | transloco }}</button>
+            <a uiButton="secondary" routerLink="/transactions" [queryParams]="{ account: a.id }">{{
+              'common.transactions' | transloco
+            }}</a>
+            <button uiButton="link" type="button" (click)="remove(a)">
+              {{ 'removal.removeAccount' | transloco }}
+            </button>
+          </ui-actions>
         </form>
       }
     </ui-dialog>
     @if (picked(); as t) {
       <app-remove-dialog [thing]="t" [(open)]="removing" (removed)="removed.emit()" />
-    }
-  `,
-  styles: `
-    .acts {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
     }
   `,
 })
@@ -161,7 +132,6 @@ export class BankAccounts {
   private readonly api = inject(Api);
   protected readonly form = new Submit();
   readonly accounts = input<BankAccount[]>([]);
-  protected readonly anyChange = computed(() => this.accounts().some((a) => a.canChange));
   readonly changed = output();
   readonly removed = output();
   protected readonly picked = signal<Thing | null>(null);
@@ -196,6 +166,12 @@ export class BankAccounts {
     this.date.set(today());
     this.form.reset();
     this.open.set(true);
+  }
+
+  protected remove(a: BankAccount) {
+    this.open.set(false);
+    this.picked.set({ kind: 'bank', id: a.id, name: a.name });
+    this.removing.set(true);
   }
 
   protected async save(a: BankAccount) {

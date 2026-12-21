@@ -85,12 +85,12 @@ onSeeded(
     const own: Record<string, RegExp> = {
       '/transactions': /^Dodaj transakcję$/,
       '/envelopes': /^Nowa koperta$/,
-      '/transactions/accounts': /^Ustaw saldo: /,
+      '/bills': /^Dodaj stałą płatność$/,
       '/investments/operations?operation={typed}': /^Usuń operację$/,
       '/import': /^Cofnij$/,
       '/loans/{loan}': /^Edytuj$/,
       '/loans/{loan}?view=terms': /^Usuń kredyt$/,
-      '/loans': /^Usuń kredyt .+/,
+      '/loans': /^Dodaj kredyt$/,
     };
     for (const [url, action] of Object.entries(own)) {
       await open(url);
@@ -260,14 +260,15 @@ test('an administrator changes and removes what another adult has, but not who s
   // The purchase hidden from Ela stays hidden, and the window says there may be such ones.
   expect((await e.delete(`/api/bank/transactions/${watch.id}`)).status()).toBe(404);
   await ela.page.goto('/transactions/accounts');
-  await ela.page.getByRole('button', { name: 'Usuń konto Konto Jana' }).first().click();
+  await ela.page.getByRole('button', { name: 'Konto Jana' }).first().click();
+  await ela.page.getByRole('dialog').getByRole('button', { name: 'Usuń konto' }).click();
   const dialog = ela.page.getByRole('dialog');
   await expect(dialog.getByText('Zniknie: 2 transakcje.')).toBeVisible();
   await expect(dialog.getByText(/mogą być też zakupy, których nie widzisz/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Usuń konto' }).click();
   await expect(ela.page.getByText(/usunięte\. Możesz to cofnąć/)).toBeVisible();
   await ela.page.getByRole('button', { name: 'Cofnij' }).click();
-  await expect(ela.page.getByRole('button', { name: 'Usuń konto Konto Jana' }).first()).toBeVisible();
+  await expect(ela.page.getByRole('button', { name: 'Konto Jana' }).first()).toBeVisible();
   const [back] = (await (await jan.page.request.get(`/api/bank/transactions?q=zegarek`)).json()).items;
   expect(back.privacy.from).toEqual([{ id: ela.id, name: 'Ela' }]);
   for (const url of [`loans/${loan.id}`, `loans/${loan.id}/restore`])

@@ -57,11 +57,9 @@ test('a bank account goes with its transactions and comes back with every link @
 
   await page.goto('/transactions/accounts');
   const name = before.accounts.find((x: { id: number }) => x.id === a).name;
-  await page
-    .getByRole('button', { name: `Usuń konto ${name}` })
-    .first()
-    .click();
+  await page.getByRole('button', { name, exact: true }).first().click();
   const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Usuń konto' }).click();
   await expect(dialog.getByText('Zniknie: 3 transakcje.')).toBeVisible();
   await expect(dialog.getByText(/Zmienią się budżet, koperty/)).toBeVisible();
   await expect(dialog.getByText(/Raty kredytów płacone z tego konta/)).toBeVisible();
@@ -75,7 +73,7 @@ test('a bank account goes with its transactions and comes back with every link @
   expect((await items(page, b))[0].transfer).toBe(false);
 
   await page.getByRole('button', { name: 'Cofnij' }).click();
-  await expect(page.getByRole('button', { name: `Usuń konto ${name}` })).toHaveCount(name === 'x' ? 0 : 1);
+  await expect(page.getByRole('button', { name, exact: true })).toHaveCount(name === 'x' ? 0 : 1);
   expect(await state()).toEqual(before);
 });
 

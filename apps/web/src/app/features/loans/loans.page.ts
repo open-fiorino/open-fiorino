@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Failure } from '../../core/failure';
 import { get } from '../../core/api';
@@ -21,7 +21,7 @@ import {
 import { LOAN_VIEWS } from '../../shell/nav';
 import { type Lease, leaseLeft } from '../business/model';
 import { activeLoans, type LoanSummary } from './model';
-import { RemovedNotice, RemoveDialog } from '../removal/removal';
+import { RemovedNotice } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 import { ScreenSettings } from '../settings/screen-settings';
@@ -52,7 +52,6 @@ interface BusinessLease extends Lease {
     PercentPipe,
     Pill,
     RemovedNotice,
-    RemoveDialog,
     RouterLink,
     Skeleton,
     Stat,
@@ -81,25 +80,24 @@ interface BusinessLease extends Lease {
       }
       @if (loans.hasValue()) {
         @for (l of loans.value(); track l.id) {
-          <ui-card [heading]="l.name" [lead]="l.bank">
-            <span class="tools" uiCardActions>
-              @if (l.canChange) {
-                <button
-                  uiButton="icon"
-                  type="button"
-                  [title]="'loans.removeLoan' | transloco"
-                  [attr.aria-label]="'loans.removeNamed' | transloco: { name: l.name }"
-                  (click)="picked.set(l); removing.set(true)"
-                >
-                  <ui-icon name="trash" />
-                </button>
-              }
+          <ui-card [class.whole]="l.level === 'full'">
+            <header class="name">
+              <div>
+                <h2>
+                  @if (l.level === 'full') {
+                    <a class="open" [routerLink]="['/loans', l.id]">{{ l.name }}</a>
+                  } @else {
+                    {{ l.name }}
+                  }
+                </h2>
+                @if (l.bank) {
+                  <p class="meta">{{ l.bank }}</p>
+                }
+              </div>
               @if (l.level === 'full') {
-                <a uiButton="secondary" [small]="true" [routerLink]="['/loans', l.id]"
-                  >{{ 'loans.details' | transloco }}<ui-icon name="right"
-                /></a>
+                <ui-icon name="right" />
               }
-            </span>
+            </header>
             <ui-stats>
               @if (l.level === 'full') {
                 <ui-stat
@@ -148,17 +146,21 @@ interface BusinessLease extends Lease {
         @if (leases.hasValue() && leases.value().length) {
           <h2 class="group">{{ 'loans.businessLeases' | transloco }}</h2>
           @for (l of leases.value(); track l.id) {
-            <ui-card [heading]="l.name" [lead]="leaseLead(l)">
-              <span class="tools" uiCardActions>
-                <ui-pill>{{ 'loans.businessInline' | transloco }}</ui-pill>
-                <a
-                  uiButton="secondary"
-                  [small]="true"
-                  routerLink="/businesses"
-                  [queryParams]="{ business: l.businessId }"
-                  >{{ 'loans.details' | transloco }}<ui-icon name="right"
-                /></a>
-              </span>
+            <ui-card class="whole">
+              <header class="name">
+                <div>
+                  <h2>
+                    <a class="open" routerLink="/businesses" [queryParams]="{ business: l.businessId }">{{
+                      l.name
+                    }}</a>
+                  </h2>
+                  <p class="meta">{{ leaseLead(l) }}</p>
+                </div>
+                <span class="tools"
+                  ><ui-pill>{{ 'loans.businessInline' | transloco }}</ui-pill
+                  ><ui-icon name="right"
+                /></span>
+              </header>
               <ui-stats>
                 <ui-stat [label]="'loans.leftLease' | transloco" [note]="'loans.withoutVat' | transloco">{{
                   l.rest | money
@@ -183,16 +185,19 @@ interface BusinessLease extends Lease {
       } @else if (!loans.error()) {
         <ui-card><ui-skeleton [block]="260" /></ui-card>
       }
-      @if (picked(); as l) {
-        <app-remove-dialog
-          [thing]="{ kind: 'loan', id: l.id, name: l.name }"
-          [(open)]="removing"
-          (removed)="loans.reload()"
-        />
-      }
     </div>
   `,
   styles: `
+    .name {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .name > div {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
     .tools {
       display: flex;
       align-items: center;
@@ -208,8 +213,6 @@ interface BusinessLease extends Lease {
   `,
 })
 export class LoansPage {
-  protected readonly picked = signal<LoanSummary | null>(null);
-  protected readonly removing = signal(false);
   protected readonly views = LOAN_VIEWS;
   protected readonly several = computed(
     () => activeLoans(this.loans.hasValue() ? this.loans.value() : []) > 1,

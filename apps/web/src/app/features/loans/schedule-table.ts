@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { sumOf, SortHead, Sort, Button, DayPipe, Icon, MoneyPipe, QuantityPipe, Table } from '../../ui';
+import { sumOf, SortHead, Sort, DayPipe, Icon, MoneyPipe, QuantityPipe, Table } from '../../ui';
 import { byYear, type Installment } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Schedule year by year; a year opens into its months. */
 @Component({
   selector: 'app-schedule-table',
-  imports: [TranslocoPipe, Button, DayPipe, Icon, MoneyPipe, QuantityPipe, SortHead, Table],
+  imports: [TranslocoPipe, DayPipe, Icon, MoneyPipe, QuantityPipe, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-table class="compact">
+    <ui-table class="compact clickable">
       <table>
         <thead>
           <tr>
@@ -36,7 +36,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
             <tr [class.past]="y.months[y.months.length - 1].date <= today()">
               <th scope="row" class="lead">
                 <button
-                  uiButton="link"
+                  class="open"
                   type="button"
                   [attr.aria-expanded]="open().has(y.year)"
                   (click)="toggle(y.year)"

@@ -2,27 +2,31 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { dayOfMonth, money, MoneyPipe } from '../../ui';
 import { type CalendarEvent, EVENT_WORDS, signed } from './model';
-import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
 /** The payments and incomes of one day: shape, word, name, where from and the signed amount. */
 @Component({
   selector: 'app-event-list',
-  imports: [TranslocoPipe, MoneyPipe, RouterLink],
+  imports: [MoneyPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul>
       @for (e of events(); track $index) {
-        <li>
+        <li class="whole">
           <span class="mark {{ e.kind }}" aria-hidden="true"></span>
           <span class="grow">
-            <strong class="name">{{ e.name }}</strong>
+            @if (e.kind === 'loan') {
+              <a class="open" [routerLink]="['/loans', e.loanId]"
+                ><strong class="name">{{ e.name }}</strong></a
+              >
+            } @else {
+              <a class="open" routerLink="/bills/regular" [queryParams]="{ bill: e.billId }"
+                ><strong class="name">{{ e.name }}</strong></a
+              >
+            }
             <span class="meta"> · {{ words[e.kind] }}</span>
             @if (meta(e); as m) {
               <span class="meta sub">{{ m }}</span>
-            }
-            @if (e.kind === 'loan') {
-              <a class="sub" [routerLink]="['/loans', e.loanId]">{{ 'common.loan' | transloco }}</a>
             }
           </span>
           <strong class="num amount" [class.up]="e.kind === 'income'">{{ signed(e) | money: 'sign' }}</strong>

@@ -12,6 +12,7 @@ import {
   DayPipe,
   Details,
   duplicatesText,
+  weekday,
   Empty,
   Field,
   FilterBar,
@@ -91,6 +92,10 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transactions.page.html',
   styles: `
+    .choose {
+      align-self: flex-end;
+      margin-block: -8px;
+    }
     .cat {
       max-width: 100%;
       text-align: left;
@@ -233,6 +238,35 @@ export class TransactionsPage {
     this.editing.set(true);
   }
 
+  /** Days head the list while it is in the order of days; another order has none. */
+  protected readonly byDay = computed(() => /^-?date$/.test(this.sort.order()));
+  /** The account says something only when there is more than one. */
+  protected readonly severalAccounts = computed(
+    () => !this.filters().account && (this.accounts.value()?.length ?? 0) > 1,
+  );
+  protected readonly columns = computed(
+    () => 4 + (this.choosing() ? 1 : 0) + (this.severalAccounts() ? 1 : 0) + (this.foreign() ? 1 : 0),
+  );
+  /** `piątek, 25 grudnia`, with the year when it is another one. */
+  protected dayOf = (d: string) =>
+    d.slice(0, 4) === today().slice(0, 4) ? weekday(d) : `${weekday(d)} ${d.slice(0, 4)}`;
+  /** What a phone shows under the name, where the columns are gone. */
+  protected under(t: Transaction): string {
+    return [
+      this.byDay() ? '' : t.personal ? longMonth(t.date) : day(t.date),
+      this.severalAccounts() ? t.account : '',
+      t.personal ? '' : this.categoryText(t),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  /** Choosing many is rare, so the boxes show on demand. */
+  protected readonly choosing = signal(false);
+  protected choose() {
+    this.choosing.update((on) => !on);
+    this.checked.set([]);
+  }
   protected isChecked = (id: number) => this.checked().includes(id);
   protected readonly changeable = computed(() => (this.rows()?.items ?? []).filter((t) => t.canChange));
   protected allChecked = computed(() => {

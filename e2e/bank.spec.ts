@@ -31,7 +31,7 @@ test('upload a statement, set a category for similar ones, all by keyboard @phon
   await search.focus();
   await page.keyboard.type('modelarz');
   await expect(page.getByRole('row', { name: /PAYPAL/ })).toHaveCount(2);
-  const first = page.getByRole('button', { name: /zmień kategorię: PAYPAL/ }).first();
+  const first = page.getByRole('button', { name: /^Szczegóły: PAYPAL/ }).first();
   await first.focus();
   await page.keyboard.press('Enter');
 
@@ -149,7 +149,7 @@ test('cash spending by hand and a balance typed in for a day', async ({ page }) 
   await expect(page.getByRole('row', { name: /Lody/ })).toContainText('−25,00');
 
   await viewLink(page, 'Konta').click();
-  await page.getByRole('button', { name: 'Ustaw saldo: mBank …0001' }).click();
+  await page.getByRole('button', { name: 'mBank …0001' }).click();
   await page.getByRole('dialog').getByLabel('Saldo', { exact: true }).fill('1000');
   await page.getByRole('dialog').getByLabel('Na dzień').fill('2026-11-30');
   await page.getByRole('button', { name: 'Zapisz saldo' }).click();

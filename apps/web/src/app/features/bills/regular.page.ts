@@ -3,7 +3,6 @@ import {
   sumOf,
   SortHead,
   Sort,
-  Button,
   Card,
   DayPipe,
   Details,
@@ -27,7 +26,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
   imports: [
     TranslocoPipe,
     BillProposal,
-    Button,
     Card,
     DayPipe,
     Details,

@@ -116,6 +116,8 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 | A few numbers side by side | `ui-stats` with `ui-stat` |
 | Name and value, one under another | `<dl uiFacts>` |
 | A list whose rows open something | `<ui-table class="compact clickable">` with `class="open"` in the first cell |
+| A row of a list or a card that opens as a whole | `class="whole"` with `class="open"` on its link or button; other buttons inside keep their own action. Removing is in the details, not in the row |
+| Transactions of a day | `<tr class="day">` over them, only while the list is in the order of days |
 | Details of one thing from a list | `ui-dialog` with `[side]="true"` |
 | A value over time | `ui-time-chart` |
 | Months, years | `ui-bar-chart` |

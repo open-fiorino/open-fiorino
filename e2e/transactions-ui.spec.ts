@@ -29,6 +29,11 @@ test('selected transactions get a category, a tag and are removed, all by keyboa
 }) => {
   await setUp(page);
   await page.goto('/transactions?from=2026-12-01');
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  const choose = page.getByRole('button', { name: 'Wybierz', exact: true });
+  await expect(choose).toBeVisible();
+  await choose.focus();
+  await page.keyboard.press('Enter');
   const blik = page.getByRole('checkbox', { name: 'Zaznacz: Przelew BLIK na telefon' });
   await blik.focus();
   await page.keyboard.press('Space');

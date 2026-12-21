@@ -317,6 +317,40 @@ a:hover {
   pointer-events: none;
 }
 /* Rows of a list keep their space between them; at the edges the card has its own. */
+/* A row or a card that opens something as a whole: the link or the button `open` inside covers it. */
+.whole {
+  position: relative;
+  cursor: pointer;
+}
+.whole .open.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.whole .open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.whole .open:focus-visible {
+  outline: 0;
+}
+.whole .open:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.whole :is(a, button):not(.open) {
+  position: relative;
+  z-index: 1;
+}
+li.whole:hover .open {
+  text-decoration: underline;
+}
 .rows.rows.rows > :first-child {
   padding-top: 0;
 }

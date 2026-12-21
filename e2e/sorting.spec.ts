@@ -83,7 +83,7 @@ test('a heading sorts its table and turns it round, the address remembers the as
 test('sorting a long list starts from its first page @phone', async ({ page }) => {
   await seed(page);
   await page.goto('/transactions');
-  const rows = page.locator('ui-table tbody tr');
+  const rows = page.locator('ui-table tbody tr:not(.day)');
   await expect(rows).toHaveCount(50);
   await page.getByRole('button', { name: 'Następna strona' }).click();
   await expect(rows).toHaveCount(10);

@@ -1,11 +1,23 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { urlState } from '../../core/url-state';
 import type { BillView, Overview } from './model';
 
 /** What the screens of the section share: the overview, the message after a change and the open windows. */
 @Injectable()
 export class BillsStore {
+  /** A payment opened by its address, as from the calendar or the dashboard. */
+  private readonly linked = urlState({ bill: '' });
+  constructor() {
+    effect(() => {
+      const bill = this.data()?.bills.find((b) => String(b.id) === this.linked().bill);
+      if (bill) untracked(() => this.open(bill));
+    });
+    effect(() => {
+      if (!this.details()) untracked(() => this.data() && this.linked.set({ bill: '' }));
+    });
+  }
   readonly canWrite = inject(Auth).canWrite;
   readonly overview = get<Overview>(() => ({ url: 'bills' }));
   readonly data = latest(this.overview);

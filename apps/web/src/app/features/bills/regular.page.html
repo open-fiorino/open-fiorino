@@ -26,7 +26,7 @@
       </ui-stats>
     }
     @if (d.bills.length) {
-      <ui-table class="compact">
+      <ui-table class="compact clickable">
         <table>
           <thead>
             <tr>
@@ -50,7 +50,7 @@
             @for (b of sort.rows(bills(), { monthly: signed }); track b.id) {
               <tr>
                 <th scope="row" class="lead">
-                  <button uiButton="link" class="v-link name" type="button" (click)="store.open(b)">
+                  <button class="open name" type="button" (click)="store.open(b)">
                     {{ b.name }}
                   </button>
                   <span class="pills">

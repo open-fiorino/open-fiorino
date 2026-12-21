@@ -66,8 +66,19 @@ export class ExportService {
   }
 }
 
-/** Where a rule or a payment came from, and from whom it was hidden: for the server alone. */
-const INNER = new Set(['user_id', 'household_id', 'created_by', 'members', 'tx_ids', 'gone_from']);
+/** Where a rule or a payment came from, from whom it was hidden, and what a passkey is: for the server alone. */
+const INNER = new Set([
+  'user_id',
+  'household_id',
+  'created_by',
+  'members',
+  'tx_ids',
+  'gone_from',
+  'key_id',
+  'public_key',
+  'sign_count',
+  'transports',
+]);
 
 function hideSecrets(row: Record<string, unknown>) {
   return Object.fromEntries(

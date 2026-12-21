@@ -1,5 +1,7 @@
+import { isIP } from 'node:net';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { CannotStart } from '../common/cannot-start.js';
+import { publicUrl } from '../common/public-url.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { problem } from '../i18n/texts.js';
 
@@ -10,13 +12,35 @@ export interface Way {
   name: string;
   /** SQL on `users u`: whether the person has it. */
   has: (env: Env) => string;
+  /** SQL on `users u`: whether the person has one that does not work under the present address. */
+  moved?: string;
   /** One sentence about a setting it cannot work without. */
   lacks?: (env: Env) => string | undefined;
+  /** The one address it works under; screens opened at another one say so. */
+  address?: (env: Env) => string;
 }
 
-export type WayName = 'password';
+export type WayName = 'password' | 'passkey';
 
-const WAYS: readonly Way[] = [{ name: 'password', has: () => 'u.password_hash IS NOT NULL' }];
+const WAYS: readonly Way[] = [
+  { name: 'password', has: () => 'u.password_hash IS NOT NULL' },
+  {
+    name: 'passkey',
+    // One made for another host does not work after a change of PUBLIC_URL.
+    has: (env) => {
+      const host = new URL(publicUrl(env)).hostname.replaceAll("'", "''");
+      return `EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = u.id AND k.host = '${host}')`;
+    },
+    moved: 'EXISTS (SELECT 1 FROM passkeys k WHERE k.user_id = u.id)',
+    lacks: (env) => {
+      const { protocol, hostname, href } = new URL(publicUrl(env));
+      const address = isIP(hostname.replace(/^\[|\]$/g, ''));
+      if (!address && (hostname === 'localhost' || protocol === 'https:')) return undefined;
+      return `Browsers allow passkeys only under HTTPS with a domain, or on localhost, and PUBLIC_URL is ${href}`;
+    },
+    address: publicUrl,
+  },
+];
 
 /** The ways switched on, as `SIGN_IN_METHODS` lists them; the password when it says nothing. */
 export function chosenWays(env: Env = process.env, known = WAYS): Way[] {
@@ -33,9 +57,9 @@ export function chosenWays(env: Env = process.env, known = WAYS): Way[] {
   });
 }
 
-/** SQL: names of the ways person `u` has, also of those switched off. */
+/** SQL: names of the ways person `u` has, also of those switched off or made for another address. */
 export const waysOf = (env: Env = process.env, known = WAYS) =>
-  `array_remove(ARRAY[${known.map((w) => `CASE WHEN ${w.has(env)} THEN '${w.name}' END`).join(', ')}], NULL)`;
+  `array_remove(ARRAY[${known.map((w) => `CASE WHEN ${w.has(env)} THEN '${w.name}'${w.moved ? ` WHEN ${w.moved} THEN '${w.name} for another address'` : ''} END`).join(', ')}], NULL)`;
 
 /** Has ways to sign in, but none that is on. An account that never had one waits for its first link. */
 export const isCutOff = (has: string[], on: string[]) => has.length > 0 && !has.some((w) => on.includes(w));
@@ -51,11 +75,11 @@ export async function lockedOut(q: Queryable, env: Env = process.env, known = WA
   );
   const out = people.filter((p) => isCutOff(p.has, on));
   if (out.length && env['SIGN_IN_CUT_OFF'] !== 'allow') {
-    const before = known.map((w) => w.name).filter((w) => out.some((p) => p.has.includes(w)));
+    const before = [...new Set(out.flatMap((p) => p.has))];
     const ids = out.slice(0, 20).map((p) => p.id);
     throw new CannotStart(
       `With SIGN_IN_METHODS=${on.join(',')} nobody could sign in to ${out.length} of the accounts: ${ids.join(', ')}${out.length > ids.length ? '…' : ''}. ` +
-        `They have only: ${before.join(', ')}. Switch it on again, or set SIGN_IN_CUT_OFF=allow when nobody uses these accounts. "bilans accounts" lists them.`,
+        `They have only: ${before.join(', ')}. Put the setting back, or set SIGN_IN_CUT_OFF=allow when nobody uses these accounts. "bilans accounts" lists them.`,
     );
   }
   return out.map((p) => p.id);
@@ -72,9 +96,12 @@ export class Ways {
     return this.chosen.some((w) => w.name === name);
   }
 
-  /** For screens before signing in: names only, never a setting. */
-  offered(): { name: string }[] {
-    return this.chosen.map(({ name }) => ({ name }));
+  /** For screens before signing in: names, and the public address where one matters; never another setting. */
+  offered(): { name: string; address?: string }[] {
+    return this.chosen.map(({ name, address }) => ({
+      name,
+      ...(address && { address: address(process.env) }),
+    }));
   }
 
   /** What the person can sign in with now. */

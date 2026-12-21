@@ -14,10 +14,11 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { EVERYONE, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
-import { Confirmed, COOKIE, CurrentUser, Public, sessionToken, SignInWay } from './auth.guard.js';
-import { AuthService, SESSION_DAYS, TOKEN_SCOPES, type User } from './auth.service.js';
+import { Confirmed, CurrentUser, Public, SignInWay } from './auth.guard.js';
+import { AuthService, TOKEN_SCOPES, type User } from './auth.service.js';
 import { MIN_PASSWORD } from './password.js';
 import { clientOf } from './client.js';
+import { clearSession, sessionToken } from './cookies.js';
 import { tr } from '../i18n/texts.js';
 
 const Login = z.object({
@@ -91,7 +92,7 @@ export class AuthController {
     @ValidBody(Register) b: z.infer<typeof Register>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.start(
+    return this.auth.enter(
       await this.auth.register(b.email, b.password, b.name, clientOf(req), b.invite),
       req,
       res,
@@ -113,7 +114,7 @@ export class AuthController {
     @ValidBody(Join) b: z.infer<typeof Join>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.start(await this.auth.join(b.token, b.password, b.name, clientOf(req)), req, res);
+    return this.auth.enter(await this.auth.join(b.token, b.password, b.name, clientOf(req)), req, res);
   }
 
   /** What a one-time link from the administrator of the server is for; opening it does not use it. */
@@ -132,7 +133,7 @@ export class AuthController {
     @ValidBody(Access) b: z.infer<typeof Access>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.start(
+    return this.auth.enter(
       await this.auth.useAccessLink(b.token, b.password, clientOf(req), b.code || undefined),
       req,
       res,
@@ -149,7 +150,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.auth.login(b.email, b.password, clientOf(req), b.code);
-    return 'id' in result ? this.start(result, req, res) : result;
+    return 'id' in result ? this.auth.enter(result, req, res) : result;
   }
 
   @Public()
@@ -158,7 +159,7 @@ export class AuthController {
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = sessionToken(req);
     if (token) await this.auth.closeSession(token);
-    res.clearCookie(COOKIE, { path: '/' });
+    clearSession(res);
   }
 
   @Get('me')
@@ -199,6 +200,16 @@ export class AuthController {
     return this.auth.changePassword(user, b.password, sessionToken(req) ?? '', b.agents);
   }
 
+  /** Only where another way of signing in stays. */
+  @Delete('password')
+  @SignInWay('password')
+  @Confirmed()
+  @Roles(...EVERYONE)
+  @HttpCode(204)
+  removePassword(@CurrentUser() user: User) {
+    return this.auth.removePassword(user.id);
+  }
+
   @Post('delete')
   @Confirmed()
   @Roles(...EVERYONE)
@@ -209,7 +220,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.auth.deleteAccount(user, b.successor);
-    res.clearCookie(COOKIE, { path: '/' });
+    clearSession(res);
   }
 
   @Post('email')
@@ -259,7 +270,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     if (await this.auth.closeSessionById(user.id, id, sessionToken(req) ?? '')) {
-      res.clearCookie(COOKIE, { path: '/' });
+      clearSession(res);
     }
   }
 
@@ -273,7 +284,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.auth.closeAllSessions(user.id, b.agents);
-    res.clearCookie(COOKIE, { path: '/' });
+    clearSession(res);
   }
 
   @Get('tokens')
@@ -293,16 +304,5 @@ export class AuthController {
   @HttpCode(204)
   deleteToken(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.auth.deleteToken(user.id, id);
-  }
-
-  private async start(user: User, req: Request, res: Response): Promise<User> {
-    res.cookie(COOKIE, await this.auth.openSession(user.id, req.headers['user-agent']), {
-      httpOnly: true,
-      sameSite: 'strict',
-      secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
-      path: '/',
-      maxAge: SESSION_DAYS * 86_400_000,
-    });
-    return user;
   }
 }

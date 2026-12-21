@@ -6,15 +6,20 @@ import { AppInvites } from './app-invites.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
+import { Passkeys } from './passkeys.js';
+import { PasskeysController } from './passkeys.controller.js';
+import { Steps } from './steps.js';
 import { Ways } from './ways.js';
 
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, PasskeysController],
   providers: [
     AccessLinks,
     Administration,
     AppInvites,
     AuthService,
+    Passkeys,
+    Steps,
     Ways,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],

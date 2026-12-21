@@ -41,7 +41,7 @@ export async function ownServer(
   const lines: string[] = [];
   // The runner forces colours, and Node warns about a colour both forced and forbidden.
   const { FORCE_COLOR: _, ...inherited } = process.env;
-  const settings = {
+  let settings: Record<string, string | undefined> = {
     ...inherited,
     PORT: String(port),
     DATABASE_URL: url,
@@ -109,8 +109,9 @@ export async function ownServer(
     command,
     /** Stops the app and leaves the data. */
     halt,
-    /** Starts it again. */
-    resume: async () => {
+    /** Starts it again, also with some settings changed. */
+    resume: async (changed: Record<string, string> = {}) => {
+      settings = { ...settings, ...changed };
       app = start();
       await ready();
     },

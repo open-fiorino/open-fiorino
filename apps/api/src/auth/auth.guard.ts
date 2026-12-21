@@ -10,11 +10,10 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { refusal, type Role, rolesFor } from '../common/access.js';
+import { sessionToken } from './cookies.js';
 import { AuthService, type User } from './auth.service.js';
 import { type WayName, Ways } from './ways.js';
 import { problem } from '../i18n/texts.js';
-
-export const COOKIE = 'bilans_session';
 
 export type AuthedRequest = Request & { user: User };
 
@@ -35,14 +34,6 @@ export const SignInWay = (name: WayName) => SetMetadata('way', name);
 export const CurrentUser = createParamDecorator(
   (_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AuthedRequest>().user,
 );
-
-export function sessionToken(req: Request): string | undefined {
-  return req.headers.cookie
-    ?.split(';')
-    .map((c) => c.trim())
-    .find((c) => c.startsWith(`${COOKIE}=`))
-    ?.slice(COOKIE.length + 1);
-}
 
 /**
  * Browsers send Origin on writes; one from another site, or from another port of the same host, means a
@@ -72,9 +63,7 @@ export class AuthGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
     const mode = this.reflector.getAllAndOverride<string>('auth', [ctx.getHandler(), ctx.getClass()]);
     if (!sameOrigin(req)) throw new ForbiddenException(problem('auth.foreignOrigin'));
-    const way = this.reflector.get<string | undefined>('way', ctx.getHandler());
-    if (way && !this.ways.on(way)) throw new ForbiddenException(problem('auth.wayOff'));
-    if (mode === 'public') return true;
+    if (mode === 'public') return this.wayOn(ctx);
 
     let user: User | undefined;
     if (mode === 'token') {
@@ -89,10 +78,17 @@ export class AuthGuard implements CanActivate {
     if (!rolesFor(req.method, declared).includes(user.role)) {
       throw new ForbiddenException({ message: refusal(user.role) });
     }
+    this.wayOn(ctx);
     const confirmed = this.reflector.get<string | undefined>('confirmed', ctx.getHandler());
     // An MCP token has no session, so it can never pass here.
     if (confirmed === 'always') await this.auth.requireConfirmed(sessionToken(req));
     req.user = user;
+    return true;
+  }
+
+  private wayOn(ctx: ExecutionContext): true {
+    const way = this.reflector.get<string | undefined>('way', ctx.getHandler());
+    if (way && !this.ways.on(way)) throw new ForbiddenException(problem('auth.wayOff'));
     return true;
   }
 }

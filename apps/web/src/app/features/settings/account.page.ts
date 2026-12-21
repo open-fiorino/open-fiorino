@@ -12,6 +12,7 @@ import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Confirm } from '../../core/confirm';
 import { tr } from '../../core/i18n';
+import { SignInWays } from '../../core/sign-in-ways';
 import { urlState } from '../../core/url-state';
 import { Header } from '../../shell/header';
 import { Card, Dialog, Icon, type IconName, plural } from '../../ui';
@@ -21,8 +22,9 @@ import { ProfileCard } from './profile-card';
 import { RemoveAccount } from './remove-account';
 import { SessionsCard } from './sessions-card';
 import { TwoFactorCard } from './two-factor-card';
+import { WaysCard } from './ways-card';
 
-type Window = 'email' | 'password' | 'two-step' | 'devices' | 'remove';
+type Window = 'email' | 'ways' | 'password' | 'two-step' | 'devices' | 'remove';
 
 interface Entry {
   id: Window;
@@ -46,6 +48,7 @@ interface Entry {
     SessionsCard,
     TranslocoPipe,
     TwoFactorCard,
+    WaysCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -100,6 +103,13 @@ interface Entry {
       (openChange)="turn('email', $event)"
     >
       <app-email-card />
+    </ui-dialog>
+    <ui-dialog
+      [heading]="'settings.ways' | transloco"
+      [open]="at('ways')"
+      (openChange)="turn('ways', $event)"
+    >
+      <app-ways-card (changePassword)="show('password')" />
     </ui-dialog>
     <ui-dialog
       [heading]="'common.password' | transloco"
@@ -169,11 +179,20 @@ export class AccountPage {
   private readonly confirm = inject(Confirm);
   private readonly sessions = get<unknown[]>(() => ({ url: 'auth/sessions' }));
 
+  private readonly ways = inject(SignInWays);
+  /** A list of ways makes sense only when there is more than the password. */
+  private readonly onlyPassword = computed(
+    () =>
+      !this.ways.server.hasValue() || this.ways.server.value()!.methods.every((m) => m.name === 'password'),
+  );
+
   protected readonly entries = computed<Entry[]>(() => {
     const u = this.auth.user();
     return [
       { id: 'email', icon: 'mail', label: tr('common.email'), state: u?.email ?? '' },
-      { id: 'password', icon: 'key', label: tr('common.password'), state: tr('settings.changePassword') },
+      this.onlyPassword()
+        ? { id: 'password', icon: 'key', label: tr('common.password'), state: tr('settings.changePassword') }
+        : { id: 'ways', icon: 'key', label: tr('settings.ways'), state: tr('settings.waysState') },
       {
         id: 'two-step',
         icon: 'lock',

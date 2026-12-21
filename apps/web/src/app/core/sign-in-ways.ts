@@ -6,7 +6,7 @@ export interface Signup {
   open: boolean;
   /** Nobody has an account yet. */
   first: boolean;
-  methods: { name: string }[];
+  methods: { name: string; address?: string }[];
 }
 
 /** What the server offers before signing in. Screens draw only the ways that are on. */

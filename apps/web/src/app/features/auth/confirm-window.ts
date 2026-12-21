@@ -11,19 +11,30 @@ import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Api } from '../../core/api';
 import { Confirm } from '../../core/confirm';
+import { Passkeys } from '../../core/passkeys';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
+import { PasskeyButton } from './passkey-button';
 
 /** The one window that asks for a proof before a sensitive action, with what the account has. */
 @Component({
   selector: 'app-confirm-window',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, TranslocoPipe, UiInput],
+  imports: [Actions, Button, Dialog, Field, Form, FormsModule, PasskeyButton, TranslocoPipe, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'auth.confirmYou' | transloco" [open]="open()" (openChange)="$event || close()">
+      @if (methods().length) {
+        <p>{{ 'auth.confirmWhy' | transloco }}</p>
+      }
+      @if (methods().includes('passkey')) {
+        <app-passkey-button
+          [main]="!methods().includes('password')"
+          [label]="'auth.passkeyUse' | transloco"
+          [work]="withPasskey"
+        />
+      }
       @if (methods().includes('password')) {
         <form [uiForm]="form" (submitted)="withPassword()">
-          <p>{{ 'auth.confirmWhy' | transloco }}</p>
           <ui-field [label]="'common.password' | transloco">
             <input
               uiInput
@@ -42,10 +53,12 @@ import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
           </ui-actions>
         </form>
       } @else {
-        <p>{{ 'auth.confirmNoWay' | transloco }}</p>
+        @if (!methods().length) {
+          <p>{{ 'auth.confirmNoWay' | transloco }}</p>
+        }
         <ui-actions>
           <button uiButton="secondary" type="button" (click)="close()">
-            {{ 'common.close' | transloco }}
+            {{ (methods().length ? 'common.cancel' : 'common.close') | transloco }}
           </button>
         </ui-actions>
       }
@@ -55,6 +68,7 @@ import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
 export class ConfirmWindow {
   private readonly api = inject(Api);
   private readonly confirm = inject(Confirm);
+  private readonly passkeys = inject(Passkeys);
   protected readonly form = new Submit();
   protected readonly password = signal('');
   protected readonly open = computed(() => this.confirm.methods() !== null);
@@ -69,6 +83,11 @@ export class ConfirmWindow {
       });
     });
   }
+
+  protected readonly withPasskey = async () => {
+    await this.passkeys.use('auth/passkeys/confirm');
+    this.confirm.answer(true);
+  };
 
   protected async withPassword() {
     const body = { password: this.password() };

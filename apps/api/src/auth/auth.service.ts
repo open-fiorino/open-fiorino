@@ -8,6 +8,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { detectTransfers } from '../bank/transfers.js';
 import { lookOnly, type Member, type Role, type Whose } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
@@ -17,6 +18,7 @@ import { AppInvites, signupMode } from './app-invites.js';
 import { Attempts } from './attempts.js';
 import { checkPassword, guessable, hashPassword } from './password.js';
 import { note } from './journal.js';
+import { setSession } from './cookies.js';
 import { deviceName } from './device.js';
 import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from './totp.js';
 import { sha } from './tokens.js';
@@ -121,13 +123,36 @@ export class AuthService {
   ) {}
 
   /** SIGNUP: `first` (default) stops after the first account, `open` lets anyone in, `closed` nobody. */
-  async signup(): Promise<{ open: boolean; first: boolean; methods: { name: string }[] }> {
+  async signup(): Promise<{ open: boolean; first: boolean; methods: ReturnType<Ways['offered']> }> {
     const first = !(await this.db.one('SELECT 1 FROM users LIMIT 1'));
     return {
       open: signupMode() === 'open' || (this.onlyFirst() && first),
       first,
       methods: this.ways.offered(),
     };
+  }
+
+  /** Opens a session for the person and gives its cookie. */
+  async enter(user: User, req: Request, res: Response): Promise<User> {
+    setSession(req, res, await this.openSession(user.id, req.headers['user-agent']), SESSION_DAYS);
+    return user;
+  }
+
+  /** Counts a try to sign in from this address, whatever the way; refuses after too many. */
+  countTry(client: string): void {
+    if (this.byClient.take(client)) return;
+    note('sign-in blocked after too many tries');
+    throw new UnauthorizedException(LOCKED);
+  }
+
+  /** The try was fine after all. */
+  forgetTry(client: string): void {
+    this.byClient.undo(client);
+  }
+
+  /** Undefined also when access in the home was withdrawn. */
+  person(userId: number): Promise<User | undefined> {
+    return this.db.one<User>(`SELECT ${FIELDS} FROM ${USERS} WHERE u.id = $1`, [userId]);
   }
 
   private onlyFirst(): boolean {
@@ -330,7 +355,7 @@ export class AuthService {
     if (taken) throw new ConflictException(problem('auth.emailTaken'));
     await this.db.query('UPDATE users SET email = $2 WHERE id = $1', [userId, email]);
     note('e-mail changed', userId);
-    return this.db.one<User>(`SELECT ${FIELDS} FROM ${USERS} WHERE u.id = $1`, [userId]);
+    return this.person(userId);
   }
 
   /** Ways this person can prove that it is them, and whether this session just did. */
@@ -342,6 +367,11 @@ export class AuthService {
   /** The proof belongs to this session alone and lasts a few minutes. */
   async confirmWithPassword(userId: number, token: string, password: string): Promise<void> {
     await this.verifyPassword(userId, password);
+    await this.confirmed(userId, token);
+  }
+
+  /** Whoever calls it has just checked the person. */
+  async confirmed(userId: number, token: string): Promise<void> {
     await this.db.query('UPDATE sessions SET confirmed_at = now() WHERE token_hash = $1 AND user_id = $2', [
       sha(token),
       userId,
@@ -408,6 +438,13 @@ export class AuthService {
       if (agents) await q.query('DELETE FROM api_tokens WHERE user_id = $1', [user.id]);
     });
     note(agents ? 'password changed, MCP tokens revoked' : 'password changed', user.id);
+  }
+
+  async removePassword(userId: number): Promise<void> {
+    await this.ways.remove(userId, (q) =>
+      q.query('UPDATE users SET password_hash = NULL WHERE id = $1', [userId]),
+    );
+    note('password removed', userId);
   }
 
   /**

@@ -32,6 +32,7 @@ From the code: `npm run -s bilans -- accounts`, after `npm run build`.
 - Setting the password signs the person in and ends all their other sessions and MCP tokens.
 - An account without access in its home gets no link: the administrator of the home gives access back on the Household screen.
 - An added account has no password until its link is used. To let someone into an existing home, invite them from Household instead.
+- Passkeys belong to the host in `PUBLIC_URL` too; before changing it read [sign-in.md](sign-in.md#passkeys).
 - Links begin with `PUBLIC_URL`, the address people open the app at, such as `https://bilans.example.com`. Without it they lead to `http://localhost`, which works only on the server itself. Invitations take the address from the browser and do not need it.
 
 ## Backup and restore

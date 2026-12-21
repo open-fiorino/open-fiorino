@@ -7,6 +7,7 @@
 | Name | What it is | Needs |
 |---|---|---|
 | `password` | e-mail and password, with two-step sign-in for those who want it | nothing; on by default |
+| `passkey` | a fingerprint, a face or a PIN of a phone, a computer or a hardware key | `PUBLIC_URL` with HTTPS and a domain, or `localhost` |
 
 To switch one off safely:
 
@@ -18,10 +19,18 @@ An account that never had a way, waiting for its first link, stops nothing. A pe
 
 ## Confirm it is you
 
-- Changing the password or the e-mail, two-step sign-in on and off, a new MCP token, removing the account, moving to another home and a new role for a child ask for a confirmation in one window: the password.
+- Changing the password or the e-mail, two-step sign-in on and off, a new MCP token, removing the account, moving to another home and a new role for a child ask for a confirmation in one window: the password or a passkey.
 - It lasts 5 minutes and belongs to one session, so another device needs its own. Signing in counts as one. An MCP token can neither give nor use it.
-- Five wrong passwords in a row block it for a minute.
+- Five wrong passwords in a row block it for a minute; refused passkeys count to the limit of the address.
 - An account without a password asks the administrator of the server for a one-time link.
+
+## Passkeys
+
+- Switch them on with `SIGN_IN_METHODS=password,passkey`. People add them in Your account, "Sposoby logowania"; each has a name, the day it was added and the last use. The same window sets or removes the password.
+- Signing in asks for no e-mail: the device shows the passkeys it has for this address. It always checks the finger, the face or the PIN, so a passkey stands for both steps and no code follows.
+- A passkey belongs to the host in `PUBLIC_URL`. At another address of the same server, such as its IP, the screen gives the right one instead of the button. After a change of the host old passkeys do not work, and the app does not start when somebody has nothing else: let people add a password first.
+- A lost device: sign in another way and remove its passkey. Without another way ask the administrator of the server for a one-time link.
+- The server keeps the public part of a key, its count of signatures and its name. The private part never leaves the device.
 
 ## Two-step sign-in
 

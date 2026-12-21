@@ -12,7 +12,8 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import type { z } from 'zod';
-import { Confirmed, CurrentUser, sessionToken } from '../auth/auth.guard.js';
+import { Confirmed, CurrentUser } from '../auth/auth.guard.js';
+import { sessionToken } from '../auth/cookies.js';
 import { AuthService, type User } from '../auth/auth.service.js';
 import { ADULTS, EVERYONE, IMPORTERS, Roles, WRITERS } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';

@@ -44,6 +44,7 @@ export type Table =
   | 'leases'
   | 'loan_events'
   | 'loans'
+  | 'passkeys'
   | 'pdf_passwords'
   | 'price_alerts'
   | 'reminders'
@@ -57,7 +58,7 @@ export interface RouteAccess {
   /** Needs a proof a moment ago that it is the person: always, or only for some uses. */
   confirm?: 'always' | 'sometimes';
   /** Belongs to one way of signing in and is refused when the server has it switched off. */
-  way?: 'password';
+  way?: 'password' | 'passkey';
   /** Table of each id in the path; the e2e test puts ids of another household there. */
   ids?: Partial<Record<string, Table>>;
   /** A path value that is not a row id, e.g. a year or a feature name. */
@@ -98,6 +99,16 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/auth/confirm': at('self'),
   'POST /api/auth/confirm': personal({ way: 'password' }),
   'POST /api/auth/password': personal({ confirm: 'always', way: 'password' }),
+  'DELETE /api/auth/password': personal({ confirm: 'always', way: 'password' }),
+  'GET /api/auth/passkeys': at('self', { way: 'passkey' }),
+  'POST /api/auth/passkeys/options': personal({ confirm: 'always', way: 'passkey' }),
+  'POST /api/auth/passkeys': personal({ confirm: 'always', way: 'passkey' }),
+  'PATCH /api/auth/passkeys/:id': personal({ way: 'passkey', ids: { id: 'passkeys' }, body: { name: 'x' } }),
+  'DELETE /api/auth/passkeys/:id': personal({ confirm: 'always', way: 'passkey', ids: { id: 'passkeys' } }),
+  'POST /api/auth/passkeys/sign-in/options': { ...open(), way: 'passkey' },
+  'POST /api/auth/passkeys/sign-in': { ...open(), way: 'passkey' },
+  'POST /api/auth/passkeys/confirm/options': personal({ way: 'passkey' }),
+  'POST /api/auth/passkeys/confirm': personal({ way: 'passkey' }),
   'POST /api/auth/delete': personal({ confirm: 'always' }),
   'POST /api/auth/email': personal({ confirm: 'always' }),
   'POST /api/auth/two-factor/setup': personal({ confirm: 'always' }),

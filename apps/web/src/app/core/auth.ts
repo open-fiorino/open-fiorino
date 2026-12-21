@@ -4,6 +4,7 @@ import { type CanActivateFn, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { Api } from './api';
 import { Features } from './features';
+import { Passkeys } from './passkeys';
 import { remembered } from './remembered';
 import { Reminders } from './reminders';
 
@@ -28,6 +29,7 @@ export interface User {
 export class Auth {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly passkeys = inject(Passkeys);
   private readonly features = inject(Features);
   private readonly reminders = inject(Reminders);
   readonly user = signal<User | null>(null);
@@ -69,6 +71,13 @@ export class Auth {
     this.checked = Promise.resolve(user);
     this.is(user);
     return true;
+  }
+
+  /** The person proved to have a passkey; no e-mail and no code are asked for. */
+  async withPasskey() {
+    const user = await this.passkeys.use<User>('auth/passkeys/sign-in');
+    this.checked = Promise.resolve(user);
+    this.is(user);
   }
 
   /** A new password with a one-time link; the person is signed in with it. */

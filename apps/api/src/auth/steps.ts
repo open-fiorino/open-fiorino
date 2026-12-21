@@ -1,0 +1,38 @@
+import { randomBytes } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
+import { Db } from '../db/db.service.js';
+import { sha } from './tokens.js';
+
+/** What a step was started for; it ends nothing else. */
+export type Purpose = 'passkey:add' | 'passkey:sign-in' | 'passkey:confirm';
+
+/**
+ * What the server remembers between two steps of one signing in. The browser that started keeps a random value in a
+ * cookie; the step works once, for a few minutes, for the same purpose and the same person.
+ */
+@Injectable()
+export class Steps {
+  constructor(private readonly db: Db) {}
+
+  async start(purpose: Purpose, minutes: number, data: object, userId?: number): Promise<string> {
+    const token = randomBytes(32).toString('base64url');
+    await this.db.query('DELETE FROM sign_in_steps WHERE expires_at < now()');
+    await this.db.query(
+      `INSERT INTO sign_in_steps (token_hash, purpose, user_id, data, expires_at)
+       VALUES ($1, $2, $3, $4, now() + make_interval(mins => $5))`,
+      [sha(token), purpose, userId ?? null, JSON.stringify(data), minutes],
+    );
+    return token;
+  }
+
+  /** Gives what was remembered and forgets it, so of two answers at once one finds nothing. */
+  async take<T>(token: string | undefined, purpose: Purpose, userId?: number): Promise<T | undefined> {
+    if (!token) return undefined;
+    const row = await this.db.one<{ data: T }>(
+      `DELETE FROM sign_in_steps WHERE token_hash = $1 AND purpose = $2 AND user_id IS NOT DISTINCT FROM $3
+         AND expires_at > now() RETURNING data`,
+      [sha(token), purpose, userId ?? null],
+    );
+    return row?.data;
+  }
+}

@@ -11,14 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import {
-  NavigationEnd,
-  type Params,
-  Router,
-  RouterLink,
-  RouterLinkActive,
-  RouterOutlet,
-} from '@angular/router';
+import { NavigationEnd, type Params, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map, tap } from 'rxjs';
 import { errorText } from '../core/api';
 import { Auth } from '../core/auth';
@@ -27,12 +20,13 @@ import { feature, Features, type FeatureId } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Settled } from '../core/settled';
 import { Announcer, Button, Dialog, Icon, Notice, plural, Logo, Skeleton } from '../ui';
-import { ACCOUNT, ASIDE, currentOf, featuresOf, FEEDBACK, NAV, type NavItem, pillarOf } from './nav';
+import { ACCOUNT, ASIDE, currentOf, featuresOf, NAV, type NavItem, pillarOf } from './nav';
 import { keptFrom, screenOf } from './path';
 import { Phone } from './phone';
 import { ShellNotices } from './notices';
 import { PersonMenu } from './person-menu';
 import { PhoneMenu } from './phone-menu';
+import { VersionLine } from './version-line';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -46,7 +40,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     TranslocoPipe,
     RouterOutlet,
     RouterLink,
-    RouterLinkActive,
     Icon,
     Button,
     Dialog,
@@ -56,6 +49,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     WhoseMenu,
     Search,
     Skeleton,
+    VersionLine,
   ],
   host: { '(document:keydown)': 'shortcut($event)', '[attr.data-pillar]': 'pillar()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,13 +104,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
           </div>
         }
       </div>
-      <div class="foot">
-        <div class="group">
-          <a [routerLink]="feedback.path" routerLinkActive="on" ariaCurrentWhenActive="page"
-            ><ui-icon [name]="feedback.icon" />{{ feedback.label }}</a
-          >
-        </div>
-      </div>
     </nav>
     <main #main id="content" tabindex="-1" [attr.data-pillar]="pillar()">
       <app-person-menu class="person" [tone]="tone()" />
@@ -125,6 +112,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
           <ui-skeleton class="wait" [lines]="4" [block]="220" />
         }
         <router-outlet />
+        <app-version-line />
       </div>
     </main>
     <ng-template #notices>
@@ -253,7 +241,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    /* The logo above and the entry below stay; only the menu between them scrolls. */
+    /* The logo above stays; only the menu scrolls. */
     .groups {
       position: relative;
       display: flex;
@@ -265,13 +253,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       overflow-y: auto;
       overscroll-behavior: contain;
       scrollbar-width: thin;
-    }
-    .foot {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 10px 16px 14px;
-      border-top: 1px solid var(--line);
     }
     .brand {
       display: flex;
@@ -396,6 +377,9 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     }
     /* The header of a screen reaches the edges, so the space beside the content is inside. */
     main {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
       grid-column: 2;
       container-type: inline-size;
       min-width: 0;
@@ -406,7 +390,10 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       --edge: max(36px, (100cqi - 1208px) / 2);
     }
     .page {
-      padding: 0 var(--edge) 56px;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      padding: 0 var(--edge) 20px;
     }
     /* Over the band of the screen, above its buttons, and there while the page scrolls. */
     .person {
@@ -496,7 +483,6 @@ export class Shell {
     ),
     { initialValue: this.router.url },
   );
-  protected readonly feedback = FEEDBACK;
   protected readonly pillar = computed(() => pillarOf(this.url()));
   protected readonly nav = computed(() =>
     NAV.filter((g) => this.features.on(g.feature))
@@ -514,7 +500,6 @@ export class Shell {
     ...this.all(),
     ...ASIDE.filter((i) => this.features.on(i.feature)),
     ACCOUNT,
-    FEEDBACK,
   ]);
   protected readonly reminders = inject(Reminders);
   private readonly unseen = computed(() => (this.reminders.state()?.due ?? []).filter((r) => !r.seen));
@@ -558,7 +543,7 @@ export class Shell {
     this.features.proposals().filter((f) => f.id !== this.offHere()?.id),
   );
   protected readonly switchError = signal('');
-  protected readonly current = computed(() => currentOf(this.url(), [...this.all(), ACCOUNT, FEEDBACK]));
+  protected readonly current = computed(() => currentOf(this.url(), [...this.all(), ACCOUNT]));
   /** Picks of the open screen, for the entries that show the same accounts. */
   protected picksFor(i: NavItem): Params | null {
     const here = this.all().find((x) => x.path === this.current());

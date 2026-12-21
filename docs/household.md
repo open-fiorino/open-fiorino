@@ -41,7 +41,7 @@ There is no invitation to the app. Everyone installs Bilans for themselves; a ho
 - Administrators change roles, and a home may have several. A new role works from the next click on every device.
 - An administrator changes only what they see: a hidden account does not exist for them, a balance-only one refuses, and who sees an account is still set by its owner. Purchases hidden from them stay hidden; the window before removing an account that others use says there may be some.
 - To change a child's role an administrator types their own password. An adult who was a child sees others' accounts the way their owners set in "New accounts by default"; levels set for the child disappear.
-- Someone who only looks (viewer, child) sees no buttons or fields that write and no download links; an importer sees only those of uploads, downloads and their own privacy. They keep personal settings, the layout of the dashboard, "Whose money", Ask Bilans and Feedback.
+- Someone who only looks (viewer, child) sees no buttons or fields that write and no download links; an importer sees only those of uploads, downloads and their own privacy. They keep personal settings, the layout of the dashboard, "Whose money" and Ask Bilans.
 - Withdrawing access ends all sessions and MCP tokens of that person at once. Their accounts and data stay in the home, and they cannot sign in until an administrator gives the access back.
 - A home always has an administrator with access: the last one cannot lose the role or the access.
 - The only administrator who removes their account names who takes over the home, among people with access.

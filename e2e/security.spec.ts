@@ -183,28 +183,6 @@ test('regular payments of one user stay with that user', async ({ browser }) => 
   await b.close();
 });
 
-test('feedback of one user stays private and only the administrator answers', async ({ browser }) => {
-  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
-  await signUp(a);
-  await signUp(b);
-  const add = (pub: boolean) =>
-    a.request.post('/api/feedback', { data: { kind: 'bug', title: 'Coś nie działa', public: pub } });
-  const hidden = await (await add(false)).json();
-  const open = await (await add(true)).json();
-
-  expect((await (await b.request.get('/api/feedback?mine=true')).json()).total).toBe(0);
-  expect((await (await b.request.get('/api/feedback/summary')).json()).mine).toBe(0);
-  expect((await b.request.put(`/api/feedback/${hidden.id}/vote`)).status()).toBe(404);
-  expect((await b.request.delete(`/api/feedback/${hidden.id}/vote`)).status()).toBe(404);
-  for (const id of [hidden.id, open.id]) {
-    expect((await b.request.patch(`/api/feedback/${id}`, { data: { status: 'done' } })).status()).toBe(403);
-    expect((await a.request.patch(`/api/feedback/${id}`, { data: { status: 'done' } })).status()).toBe(403);
-  }
-  expect((await a.request.put(`/api/feedback/${hidden.id}/vote`)).status()).toBe(403);
-  await a.close();
-  await b.close();
-});
-
 test('the data download of one user holds nothing of another', async ({ browser }) => {
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await signUp(a);
@@ -971,13 +949,6 @@ test('a viewer and a child of a household can change nothing in it', async ({ br
     }
     expect((await page.request.get('/api/bank/accounts')).status()).toBe(200);
     expect((await page.request.post('/api/auth/tokens', { data: { name: 'Agent' } })).status()).toBe(201);
-    const sent = await page.request.post('/api/feedback', {
-      data: { kind: 'idea', title: `Pomysł od ${role}`, public: true },
-    });
-    expect(sent.status(), role).toBe(201);
-    const { id } = await sent.json();
-    expect((await page.request.put(`/api/feedback/${id}/vote`)).status(), role).toBe(200);
-    expect((await page.request.patch(`/api/feedback/${id}`, { data: { reply: 'x' } })).status()).toBe(403);
     await page.close();
   }
   await owner.close();

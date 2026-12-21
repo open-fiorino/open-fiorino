@@ -17,7 +17,7 @@ export type RoleRule = 'default' | 'importers' | 'everyone' | 'owner' | 'adults'
 /**
  * What the route reaches. `none`: no stored data; `self`: rows of the signed-in person;
  * `household`: rows of the household; `accounts`: accounts, by the level `Access` gives;
- * `app`: shared by the whole server (public feedback, the catalogue of instruments).
+ * `app`: shared by the whole server (the catalogue of instruments).
  */
 export type Data = 'none' | 'self' | 'household' | 'accounts' | 'app';
 
@@ -35,7 +35,6 @@ export type Table =
   | 'chat_threads'
   | 'envelope_moves'
   | 'envelopes'
-  | 'feedback'
   | 'imports'
   | 'instruments'
   | 'invites'
@@ -86,6 +85,7 @@ const LEASE = { name: 'Auto', lessor: 'Leasing', firstDue: '2025-06-15', months:
 
 export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/health': open(),
+  'GET /api/project': at('none'),
   'GET /api/auth/signup': open(),
   'POST /api/auth/register': { ...open(), way: 'password' },
   'GET /api/auth/invite/:token': { ...open(), values: { token: 'x' } },
@@ -317,14 +317,6 @@ export const ROUTES: Record<string, RouteAccess> = {
     ids: { id: 'broker_accounts' },
     body: { amount: 1 },
   }),
-
-  'GET /api/feedback': at('app'),
-  'GET /api/feedback/summary': at('app'),
-  'GET /api/feedback/similar': at('app', { query: 'title=kredyt' }),
-  'POST /api/feedback': personal({ data: 'app' }),
-  'PUT /api/feedback/:id/vote': personal({ data: 'app', ids: { id: 'feedback' } }),
-  'DELETE /api/feedback/:id/vote': personal({ data: 'app', ids: { id: 'feedback' } }),
-  'PATCH /api/feedback/:id': personal({ data: 'app', ids: { id: 'feedback' }, body: { reply: 'x' } }),
 
   'GET /api/chat': personal(),
   'POST /api/chat/consent': personal(),

@@ -63,7 +63,7 @@ export interface NavGroup {
   also?: string;
 }
 
-/** Overview, the three pillars, then what serves all of them. Feedback and the profile are always below. */
+/** Overview, the three pillars, then what serves all of them. */
 export const NAV: NavGroup[] = [
   {
     items: [
@@ -152,12 +152,6 @@ export const ACCOUNT: NavItem = {
   path: '/settings/account',
   label: tr('settings.yourAccount'),
   icon: 'person',
-};
-export const FEEDBACK: NavItem = {
-  path: '/feedback',
-  label: tr('common.feedback'),
-  icon: 'feedback',
-  also: tr('shell.alsoFeedback'),
 };
 
 /** Screens set up rarely: outside the menu, opened from the settings of a screen, and found by the search. */

@@ -31,7 +31,6 @@ export const VIEWS = [
   '/settings/account',
   '/help',
   '/start',
-  '/feedback',
   '/reports',
   '/reports?view=flow&range=12m',
   '/ask',
@@ -128,11 +127,6 @@ export async function seedIds(page: Page): Promise<Ids> {
     data: { nickname: LONG.slice(0, 40), crest: true, badges: true, homeBadges: true },
   });
   await page.request.post('/api/reminders', { data: { title: LONG, day: `${month}-01` } });
-  for (const pub of [true, false]) {
-    await page.request.post('/api/feedback', {
-      data: { kind: 'idea', title: LONG.slice(0, 120), body: LONG, public: pub },
-    });
-  }
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   for (const [kind, amount] of [
     ['payment', 123456.78],

@@ -18,7 +18,7 @@ import { Auth } from '../core/auth';
 import { Features } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Dialog, Glass, Icon, type IconName, plural } from '../ui';
-import { currentOf, featuresOf, FEEDBACK, type NavGroup, type NavItem, type Pillar } from './nav';
+import { currentOf, featuresOf, type NavGroup, type NavItem, type Pillar } from './nav';
 import { Phone } from './phone';
 import { WhoseMenu } from './whose';
 
@@ -155,13 +155,12 @@ export class PhoneMenu {
     ...this.pillars().map((g) => this.place(g.pillar!, { label: g.heading!, icon: g.icon! }, g.items)),
   ]);
   /** Everything of no pillar but the dashboard, which is in the bar. */
-  protected readonly rest = computed(() => [
-    ...this.groups()
+  protected readonly rest = computed(() =>
+    this.groups()
       .filter((g) => !g.pillar)
       .flatMap((g) => g.items)
       .filter((i) => i.path !== DASHBOARD),
-    FEEDBACK,
-  ]);
+  );
   /** The pillar asked for, then the others: any screen is two taps away from any other. */
   protected readonly lists = computed(() => {
     const asked = this.phone.sheet();

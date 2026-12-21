@@ -42,7 +42,7 @@ On the screen of a share a person sets a price "at least" or "at most", in the c
 
 - In Settings: questions and answers with a search that also works without Polish letters. The searched word is in the address (`?question=`).
 - Questions are listed in `apps/web/src/app/features/settings/help.ts` and their texts are in `pl.json`; a change in how the app works changes them too.
-- Without an answer it leads to Ask Bilans or Feedback, when they are on.
+- Without an answer it leads to Ask Bilans, when it is on.
 
 ## API
 

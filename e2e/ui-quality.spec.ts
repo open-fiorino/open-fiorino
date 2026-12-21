@@ -168,7 +168,7 @@ test('a loan installment in the transaction panel holds with long names', async 
   expect(violations.map((v) => v.id)).toEqual([]);
 });
 
-test('the profile and feedback stay in view on a low screen, a dialog keeps its title and buttons', async ({
+test('the profile and the logo stay in view on a low screen, a dialog keeps its title and buttons', async ({
   page,
 }) => {
   await signUp(page);
@@ -176,7 +176,7 @@ test('the profile and feedback stay in view on a low screen, a dialog keeps its 
   await page.goto('/envelopes');
   const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
   for (const part of [
-    side.getByRole('link', { name: 'Pomysły i błędy' }),
+    side.getByRole('link', { name: /^Bilans/ }),
     page.getByRole('button', { name: /konto i wylogowanie$/ }),
   ])
     await expect(part).toBeInViewport({ ratio: 1 });

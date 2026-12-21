@@ -32,7 +32,6 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 | `business` | sole traders: reserve for taxes and ZUS, safe payout, due dates, leases (`engine.ts`; rates with year and source in `rules.ts`) |
 | `dashboard` | one request gathers numbers from envelopes, investments, loans and the bank (`engine.ts`) |
 | `tax` | PIT-38: FIFO at NBP rates, losses, dividends, form fields (`engine.ts`, `rules.ts`); retirement accounts (`relief.ts`, `relief-rules.ts`) |
-| `feedback` | items, votes, answers of the administrator, hourly limit (`engine.ts`) |
 | `reports` | yearly reports: wealth, income and spending, categories, loans (`engine.ts`) |
 | `mcp` | tools for an agent, on the same services as the app; reading tools shared with the chat (`read-tools.ts`) |
 | `mail` | the IMAP mailbox, read-only, the password vault for PDF files, the guard of internal addresses |

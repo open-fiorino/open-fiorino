@@ -207,11 +207,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/badges/profile.page').then((m) => m.ProfilePage),
       },
       {
-        path: 'feedback',
-        title: tr('common.feedback'),
-        loadComponent: () => import('./features/feedback/feedback.page').then((m) => m.FeedbackPage),
-      },
-      {
         path: 'not-found',
         title: tr('core.notFound'),
         loadComponent: () => import('./features/not-found/not-found.page').then((m) => m.NotFoundPage),

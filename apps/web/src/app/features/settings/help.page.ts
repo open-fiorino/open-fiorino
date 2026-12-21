@@ -7,7 +7,7 @@ import { Header } from '../../shell/header';
 import { HELP, searchHelp } from './help';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-/** Questions about the app with a search; a question without an answer goes to the chat or feedback. */
+/** Questions about the app with a search; a question without an answer goes to the chat, when it is on. */
 @Component({
   selector: 'app-help-page',
   host: { class: 'stack' },
@@ -44,9 +44,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
           @if (features.on('chat')) {
             {{ 'settings.askAboutItIn' | transloco }}
             <a routerLink="/ask">{{ 'settings.askBilans' | transloco }}</a>.
-          } @else {
-            {{ 'settings.askQuestionIn' | transloco }}
-            <a routerLink="/feedback">{{ 'common.feedback' | transloco }}</a>.
           }
         </p>
       }

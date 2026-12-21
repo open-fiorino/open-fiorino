@@ -4,7 +4,7 @@ The first screen after signing in (`/dashboard`). It opens with one number: how 
 
 ## Pillars, add-ons and layout
 
-- Pillars: saving (with payments), investing, debts (loans, businesses). Add-ons: reports, taxes, businesses, Ask Bilans. Everyone picks their own, at the start and in Settings. Dashboard, Import, Household, Settings and Feedback are always there.
+- Pillars: saving (with payments), investing, debts (loans, businesses). Add-ons: reports, taxes, businesses, Ask Bilans. Everyone picks their own, at the start and in Settings. Dashboard, Import, Household and Settings are always there. The last line of every screen has the version and the site of the project, from `version` and `homepage` in the root `package.json`; without `homepage` there is no link.
 - The menu has a part for each pillar (`NAV` in `shell/nav.ts`) without settings of its own: reminders are switched on the screen they are about, saving methods at `/savings`, brokerage accounts at `/investments/accounts`, add-ons in the main Settings. It has two levels: a pillar and its screens. Views of a screen (`views`, at most four) are switched in its header, and the menu says nothing about them. An add-on with the field `pillar` disappears with the pillar. An entry with the field `method` shows only while the household uses that saving method: Envelopes or 50/30/20, and Jars when they are on. A pillar gives its screens a colour (`data-pillar`).
 - One description in `core/features.ts` (name, sentence, icon) serves the start, Settings, the menu (`feature` in `nav.ts`) and the dashboard (`CARDS` in `dashboard/model.ts`).
 - Turning one off removes nothing. A screen of a pillar that is off opens at its address and offers to turn it on.

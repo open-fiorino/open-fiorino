@@ -11,8 +11,8 @@ import { DashboardModule } from './dashboard/dashboard.module.js';
 import { OnceInterceptor } from './common/once.js';
 import { DbModule } from './db/db.module.js';
 import { EnvelopesModule } from './envelopes/envelopes.module.js';
-import { FeedbackModule } from './feedback/feedback.module.js';
 import { HealthController } from './health.controller.js';
+import { ProjectController } from './project.controller.js';
 import { ImportsModule } from './imports/imports.module.js';
 import { InvestmentsModule } from './investments/investments.module.js';
 import { LoansModule } from './loans/loans.module.js';
@@ -42,7 +42,6 @@ import { RemindersModule } from './reminders/reminders.module.js';
     EnvelopesModule,
     DashboardModule,
     TaxModule,
-    FeedbackModule,
     ReportsModule,
     ChatModule,
     BillsModule,
@@ -55,7 +54,7 @@ import { RemindersModule } from './reminders/reminders.module.js';
     SearchModule,
     RemindersModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, ProjectController],
   providers: [
     { provide: APP_INTERCEPTOR, useClass: OnceInterceptor },
     { provide: APP_INTERCEPTOR, useClass: ChangesInterceptor },

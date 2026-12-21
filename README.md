@@ -23,7 +23,6 @@ The app speaks Polish and knows Polish banks, brokers and taxes. Code and docume
 - Yearly reports: where the growth of savings and investments came from, income and spending by month, categories against the year before, loan interest by year; CSV and print.
 - Retirement accounts: IKE and IKZE limits since 2020 with sources, a planned deposit with a preview, the IKZE tax relief, PPK deposits by payer, OKI from 2027 and the tax dates of the year.
 - PIT-38 for a chosen year: sales with their purchases (FIFO) and NBP rates, losses of past years, foreign dividends, comparison with PIT-8C, CSV and print.
-- Feedback: ideas, bugs and questions with votes, public without the author's name or private to the administrator.
 - MCP server: an AI agent answers questions about your data, and with a writing token adds transactions (also from screenshots), changes categories and envelopes, and records overpayments and rate changes.
 - Statements from a mailbox: Bilans reads one folder over IMAP, read-only, and imports CSV, MT940 and XLSX attachments and trade confirmations in PDF (the XTB layout for now), also with a password from the vault. Needs `BILANS_SECRET_KEY`.
 - Ask Bilans: questions in plain words, answers with the app's own numbers and "how it was counted". Off by default; the administrator turns it on with a Claude API key.
@@ -139,7 +138,6 @@ The chart above comes from `npm run build && npm run shots`, made of invented da
 | [docs/administration.md](docs/administration.md) | the `bilans` command: accounts, access given back, backup and restore |
 | [docs/sign-in.md](docs/sign-in.md) | two-step sign-in and devices |
 | [docs/search.md](docs/search.md) | search across the app |
-| [docs/feedback.md](docs/feedback.md) | who sees what, votes, limits |
 | [docs/mcp.md](docs/mcp.md) | connecting an AI agent |
 | [docs/chat.md](docs/chat.md) | Ask Bilans: turning it on, what leaves the server, limits |
 | [docs/mail-import.md](docs/mail-import.md) | statements from a mailbox, password vault |

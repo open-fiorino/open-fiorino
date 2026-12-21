@@ -59,7 +59,7 @@ async function reads(r: APIRequestContext, mine: Ids, theirs?: Ids): Promise<[st
     '/api/investments/operations?q=znak',
     '/api/reminders?day=2026-12-27',
   );
-  urls.push('/api/tax/pit38/2024/csv', '/api/feedback?mine=true');
+  urls.push('/api/tax/pit38/2024/csv');
   const out: [string, string][] = [];
   for (const url of new Set(urls)) out.push([url, await (await r.get(url)).text()]);
   return out;
@@ -93,7 +93,7 @@ test('no answer to a stranger holds anything of another home', async ({ browser,
     .map(([, text]) => text)
     .join('\n');
   const kinds =
-    'Ola dom rachunek wpłata spółka zakupy sklep konto kategoria notatka znacznik kredyt bank słoik prąd firma auto leasing przypomnienie pomysł hasło pytanie';
+    'Ola dom rachunek wpłata spółka zakupy sklep konto kategoria notatka znacznik kredyt bank słoik prąd firma auto leasing przypomnienie hasło pytanie';
   for (const kind of [...kinds.split(' '), '-makler.xlsx', '-bank.csv'])
     expect.soft(own, kind).toContain(kind.startsWith('-') ? `${MARK}${kind}` : `${MARK} ${kind}`);
   for (const other of ['ZNK.WA', 'ZNAK.QQ', String(AMOUNT)]) expect.soft(own, other).toContain(other);

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { z, type ZodType } from 'zod';
 import { Db } from '../db/db.service.js';
-import { Access, type Kind, type Member, type Need, Scope, seenTx, seesFeedback } from './access.js';
+import { Access, type Kind, type Member, type Need, Scope, seenTx } from './access.js';
 import { ValidQuery } from './zod.js';
 import { tr } from '../i18n/texts.js';
 
@@ -80,8 +80,6 @@ export interface ScopeSql {
   accounts(kind: Kind, column: string, need?: Need): string;
   /** Rows of the member as a person. */
   member(column: string): string;
-  /** Feedback (table alias) the member may read. */
-  feedback(alias: string): string;
   /** Bank transactions as the member sees them, in place of `bank_tx`. */
   bankTx(): string;
   /** The member's id as a bigint value. */
@@ -169,7 +167,6 @@ export class Lists {
       household: (c) => `${c} = ${bind(scope.householdId)}::bigint`,
       accounts: (kind, c, need) => `${c} = ANY(${bind(scope.ids(kind, need))}::bigint[])`,
       member: (c) => `${c} = ${bind(scope.member.id)}::bigint`,
-      feedback: (f) => seesFeedback(f, `${bind(scope.member.id)}::bigint`),
       bankTx: () => seenTx(bind(scope.member.id)),
       viewer: () => `${bind(scope.member.id)}::bigint`,
     };

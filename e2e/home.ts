@@ -32,10 +32,9 @@ const OWN: Record<Table, string> = {
   chat_threads: 'user_id = $1',
   envelope_moves: 'household_id = $2',
   envelopes: 'household_id = $2',
-  feedback: 'user_id = $1',
   imports: 'household_id = $2',
   instruments:
-    'id IN (SELECT o.instrument_id FROM broker_ops o JOIN broker_accounts a ON a.id = o.account_id WHERE a.household_id = $2)',
+    'id IN (SELECT o.instrument_id FROM broker_ops o WHERE o.account_id = (SELECT max(id) FROM broker_accounts WHERE household_id = $2))',
   invites: 'household_id = $2',
   jars: 'household_id = $2',
   leases: 'business_id IN (SELECT id FROM businesses WHERE household_id = $2)',
@@ -174,7 +173,6 @@ export async function fillHome(page: Page, mark = 'Przykład', amount = 1000) {
     installment: 1000,
   });
   await call(r, 'POST', '/api/reminders', { title: `${mark} przypomnienie`, day: '2026-12-01' });
-  await call(r, 'POST', '/api/feedback', { kind: 'idea', title: `${mark} pomysł`, public: false });
   await call(r, 'POST', '/api/mail/passwords', { name: `${mark} hasło`, password: 'pdf-password' });
   await call(r, 'PATCH', '/api/profile', { nickname: `${mark} pseudonim` });
   await call(r, 'POST', '/api/household/invites', {

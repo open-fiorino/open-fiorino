@@ -356,13 +356,6 @@ export const seesCategory = (id: string, viewer: string) => `category_seen(${id}
 /** SQL: a regular payment without an account belongs to the whole home; a child sees only those of accounts. */
 export const seesHomeBills = (m: Member) => (m.role === 'child' ? 'false' : 'true');
 
-/** SQL: person `user` (a column or `$n`) is the administrator, the first account on the server. */
-export const serverAdmin = (user: string) => `${user} = (SELECT min(id) FROM users)`;
-
-/** SQL: person `user` may see feedback `f`: public ones on the server, own ones, and all as administrator. */
-export const seesFeedback = (f: string, user: string) =>
-  `(${f}.public OR ${f}.user_id = ${user} OR ${serverAdmin(user)})`;
-
 /** SQL: row with person column `column` belongs to person `user` alone, e.g. a chat; nobody else sees it. */
 export const personal = (column: string, user: string) => `${column} = ${user}`;
 

@@ -1,3 +1,4 @@
+import { findCompany, type Kind } from '../bank/companies.js';
 import { addDays, addMonths, daysBetween } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 
@@ -243,6 +244,26 @@ export function detect(txs: Tx[], loanTxs: ReadonlySet<number>): Series[] {
     }
   }
   return out.sort((a, b) => a.next.localeCompare(b.next) || a.name.localeCompare(b.name));
+}
+
+/** Bought by habit, not by contract, even when the visits happen to come monthly. */
+const HABITS: ReadonlySet<Kind> = new Set([
+  'groceries',
+  'restaurants',
+  'delivery',
+  'fuel',
+  'parking',
+  'taxi',
+  'cinema',
+  'books',
+]);
+const HABIT_CATEGORIES = new Set(['food', 'eatingOut']);
+
+/** Everyday shopping is no proposal of a regular payment: known by its company, else by its category. */
+export function everyday(t: Tx, categoryKey: string | null): boolean {
+  if (t.amount > 0) return false;
+  const company = findCompany(t.text, t.amount);
+  return company ? HABITS.has(company.kind) : categoryKey !== null && HABIT_CATEGORIES.has(categoryKey);
 }
 
 export interface Bill {

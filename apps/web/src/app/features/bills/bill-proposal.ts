@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, DayPipe, Form, MoneyPipe, Pill } from '../../ui';
+import { Button, DayPipe, Form, MoneyPipe, Pill } from '../../ui';
 import { cycleLabel, type Proposal } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -9,64 +9,80 @@ import { tr } from '../../core/i18n';
 /** One payment found in transactions: accept it as a regular one or reject it for good. */
 @Component({
   selector: 'app-bill-proposal',
-  imports: [TranslocoPipe, Actions, Button, DayPipe, Form, MoneyPipe, Pill],
+  imports: [TranslocoPipe, Button, DayPipe, Form, MoneyPipe, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'whole' },
   template: `
     @let p = proposal();
     <form [uiForm]="form" (submitted)="decide('active')">
-      <div class="head">
-        <strong class="name">{{ p.name }}</strong>
-        <ui-pill>{{ cycle() }}</ui-pill>
-        @if (p.kind === 'income') {
-          <ui-pill kind="ok">{{ 'bills.incomeInline' | transloco }}</ui-pill>
+      <button class="open" type="button" [attr.aria-expanded]="shown()" (click)="shown.set(!shown())">
+        <strong class="name" [title]="p.name">{{ p.name }}</strong>
+      </button>
+      <strong class="amount num"
+        >{{ p.estimated ? ('bills.approx' | transloco) : ''
+        }}{{ p.amount | money: (p.kind === 'income' ? 'sign' : '') }}</strong
+      >
+      <span class="meta"
+        >{{ 'bills.onDay' | transloco: { day: dayNumber() } }}
+        @if (p.cycle !== 'monthly') {
+          <ui-pill>{{ cycle() }}</ui-pill>
         }
-        <strong class="amount num"
-          >{{ p.estimated ? ('bills.approx' | transloco) : ''
-          }}{{ p.amount | money: (p.kind === 'income' ? 'sign' : '') }}</strong
-        >
-      </div>
-      <p class="meta">
-        {{
-          'bills.proposalSource'
-            | transloco: { account: p.account, more: p.category ? ', ' + p.category : '' }
-        }}
-        @for (c of p.charges; track $index; let last = $last) {
-          <span class="nowrap num">{{ c.date | day }} {{ abs(c.amount) | money }}</span
-          >{{ last ? '.' : ', ' }}
-        }
-        {{ 'bills.nextAround' | transloco: { next: (p.next | day) } }}
-      </p>
-      <ui-actions>
+      </span>
+      <span class="acts">
         <button uiButton="secondary" [small]="true" [busy]="form.busy()">
           {{ 'bills.accept' | transloco }}
         </button>
         <button uiButton="link" [small]="true" type="button" (click)="decide('rejected')">
           {{ 'bills.reject' | transloco }}
         </button>
-      </ui-actions>
+      </span>
+      @if (shown()) {
+        <p class="meta last">
+          {{
+            'bills.proposalSource'
+              | transloco: { account: p.account, more: p.category ? ', ' + p.category : '' }
+          }}
+          @for (c of p.charges; track $index; let last = $last) {
+            <span class="nowrap num">{{ c.date | day }} {{ abs(c.amount) | money }}</span
+            >{{ last ? '.' : ', ' }}
+          }
+          {{ 'bills.nextAround' | transloco: { next: (p.next | day) } }}
+        </p>
+      }
     </form>
   `,
   styles: `
+    :host {
+      display: block;
+    }
     form {
-      gap: 8px;
-      padding: 14px 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 4px 12px;
+      padding: 12px 0;
       border-bottom: 1px solid var(--line);
     }
-    .head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px 10px;
+    .open {
+      overflow: hidden;
     }
     .name {
-      min-width: 0;
-      overflow-wrap: anywhere;
-    }
-    .amount {
-      margin-left: auto;
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
-    p {
+    .amount {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .acts {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .last {
+      grid-column: 1 / -1;
       margin: 0;
     }
   `,
@@ -79,6 +95,8 @@ export class BillProposal {
 
   protected readonly cycle = computed(() => cycleLabel(this.proposal().cycle).toLowerCase());
   protected readonly abs = Math.abs;
+  protected readonly shown = signal(false);
+  protected readonly dayNumber = computed(() => Number(this.proposal().next.slice(8)));
 
   protected async decide(status: 'active' | 'rejected') {
     const p = this.proposal();

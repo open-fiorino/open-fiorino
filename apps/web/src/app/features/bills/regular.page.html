@@ -54,9 +54,8 @@
                     {{ b.name }}
                   </button>
                   <span class="pills">
-                    <ui-pill>{{ cycle(b) }}</ui-pill>
-                    @if (b.kind === 'income') {
-                      <ui-pill kind="ok">{{ 'bills.incomeInline' | transloco }}</ui-pill>
+                    @if (b.cycle !== 'monthly') {
+                      <ui-pill>{{ cycle(b) }}</ui-pill>
                     }
                     @if (b.previous !== null) {
                       <ui-pill kind="err">{{ 'bills.newPrice' | transloco }}</ui-pill>

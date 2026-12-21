@@ -11,6 +11,7 @@ import {
   detect,
   forecast,
   ended,
+  everyday,
   monthly,
   nearestDue,
   occurrences,
@@ -506,5 +507,32 @@ describe('a shop visited often', () => {
     const started = performance.now();
     detect(txs, none);
     expect(performance.now() - started).toBeLessThan(1000);
+  });
+});
+
+describe('everyday shopping', () => {
+  const of = (words: string, amount = -50, category: string | null = null) =>
+    everyday({ ...tx('2026-12-01', amount), text: words }, category);
+  it('is no proposal, though the visits repeat; contracts and pay are', () => {
+    expect(['mcdonalds krakow', 'orlen 123', 'biedronka 5', 'kino helios'].map((x) => of(x))).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(['netflix com', 'tauron sprzedaz', 'czynsz wspolnota'].map((x) => of(x))).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(of('biedronka zwrot', 50)).toBe(false);
+    expect(of('wynagrodzenie firma', 9000)).toBe(false);
+  });
+  it('is told by the category when the company is not known', () => {
+    expect(of('smaczny kat', -50, 'eatingOut')).toBe(true);
+    expect(of('smaczny kat')).toBe(false);
+    expect(of('silownia karnet', -50, 'fun')).toBe(false);
+    // A subscription put into an envelope of food stays one.
+    expect(of('netflix com', -50, 'food')).toBe(false);
   });
 });

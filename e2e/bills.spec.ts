@@ -166,6 +166,12 @@ test('accept a proposal and walk the calendar with the keyboard @phone', async (
   await noSidewaysScroll(page);
 
   const proposal = page.locator('app-bill-proposal').filter({ hasText: 'NETFLIX.COM' });
+  // Two lines: the name with the amount, the day with the choice; the last amounts after a press.
+  await expect(proposal).not.toContainText('Ostatnio');
+  await expect(proposal.locator('ui-pill')).toHaveCount(0);
+  expect((await proposal.boundingBox())!.height).toBeLessThan(100);
+  await proposal.getByRole('button', { name: 'NETFLIX.COM' }).click();
+  await expect(proposal).toContainText(/Ostatnio: .*Następna około/);
   await proposal.getByRole('button', { name: 'Zatwierdź' }).click();
   await expect(page.getByText('NETFLIX.COM jest na liście stałych płatności.')).toBeVisible();
   await page

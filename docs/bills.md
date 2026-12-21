@@ -10,6 +10,7 @@ The `/bills` screen, called Payments: what leaves the accounts in the next 30 da
 - The cycle follows from the gaps: a month 24–38 days, 2 months 52–70, a quarter 80–100, a year 340–390.
 - A series becomes a proposal after 3 charges in one cycle.
 - Shopping in one store is not a regular payment: between two charges of a series there can be at most 2 others of the group.
+- Groceries, eating out, fuel, parking, taxis, cinemas and books are not proposed either, even when the visits come monthly: they repeat by habit, not by contract. The list of companies says what a shop sells, else its category does. One can still be added by hand.
 - A series has ended when the statement reaches past the next charge plus a third of the cycle and there is none.
 - A proposal is accepted or rejected; a rejected one does not return. A payment can also be added by hand, with or without an account.
 

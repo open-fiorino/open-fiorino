@@ -28,6 +28,7 @@ import {
   claims,
   CYCLES,
   detect,
+  everyday,
   forecast,
   monthly,
   occurrences,
@@ -183,9 +184,10 @@ export class BillsService {
          WHERE a.id = ANY($1::bigint[])`,
         [ids, scope.member.id],
       ),
-      this.db.query<{ id: number; name: string }>('SELECT id, name FROM categories WHERE household_id = $1', [
-        scope.householdId,
-      ]),
+      this.db.query<{ id: number; name: string; key: string | null }>(
+        'SELECT id, name, key FROM categories WHERE household_id = $1',
+        [scope.householdId],
+      ),
       this.layout.get(m),
     ]);
     const txs: Tx[] = txRows.map((t) => ({
@@ -201,6 +203,7 @@ export class BillsService {
     const installments = await this.loans.installments(scope, addDays(day, -HISTORY_DAYS), to, txs);
     const account = new Map(accounts.map((a) => [a.id, a]));
     const categories = new Map(categoryRows.map((c) => [c.id, c.name]));
+    const keys = new Map(categoryRows.map((c) => [c.id, c.key]));
 
     const active = rows.filter((b) => b.status === 'active');
     const charges = assign(active, txs);
@@ -279,7 +282,7 @@ export class BillsService {
       });
     }
     events.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
-    return { from, to, rows, txs, installments, account, categories, charges, bills, events };
+    return { from, to, rows, txs, installments, account, categories, keys, charges, bills, events };
   }
 
   /**
@@ -413,18 +416,16 @@ export class BillsService {
   async overview(m: Member, day = today()) {
     const scope = await this.access.scope(m);
     const calendar = await this.calendar(scope, day);
-    const { from, to, rows, txs, installments, account, categories, charges, bills, events } = calendar;
+    const { from, to, rows, txs, installments, account, categories, keys, charges, bills, events } = calendar;
 
     const proposals = detect(txs, new Set(installments.flatMap((i) => (i.txId === null ? [] : [i.txId]))))
-      .filter(
-        (s) =>
-          !rows.some((b) =>
-            claims(
-              b,
-              txs.find((t) => t.id === s.charges.at(-1)!.id)!,
-            ),
-          ),
-      )
+      .filter((s) => {
+        const t = txs.find((x) => x.id === s.charges.at(-1)!.id)!;
+        return (
+          !rows.some((b) => claims(b, t)) &&
+          !everyday(t, s.categoryId === null ? null : (keys.get(s.categoryId) ?? null))
+        );
+      })
       .map((s) => ({
         name: s.name,
         kind: s.kind,

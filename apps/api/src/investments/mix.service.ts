@@ -1,11 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Access, type Member, Writes } from '../common/access.js';
+import { Access, type Member, type Scope, Writes } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { majorOf } from '../prices/currency.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { PriceSource } from '../prices/source.js';
 import { quoteOf } from './engine.js';
-import { type AccountPick, InvestmentsService } from './investments.service.js';
+import { type AccountPick, type AccountView, InvestmentsService, type Money } from './investments.service.js';
 import {
   ASSET_CLASSES,
   type AssetClass,
@@ -43,8 +43,54 @@ export class MixService {
     const ids = this.investments
       .pick(scope, accounts, chosen)
       .filter((id) => scope.ids('broker').includes(id));
+    return (await this.count(scope, accounts, ids, chosen.money)).mix;
+  }
+
+  /**
+   * The mix for a picture to share: shares only, no amounts and no names of accounts. It covers the
+   * person's own accounts, or with `all` every account they see in full; someone without own holdings
+   * gets the shared accounts.
+   */
+  async card(m: Member, { all = false, type }: { all?: boolean; type?: AccountPick['type'] }) {
+    const scope = await this.access.scope(m);
+    const accounts = await this.investments.accounts(scope);
+    const full = this.investments
+      .pick(scope, accounts, { type })
+      .filter((id) => scope.ids('broker').includes(id));
+    const of = (ids: number[]) => full.filter((id) => ids.includes(id));
+    const own = of(scope.own('broker'));
+    let covers: 'all' | 'own' | 'shared' = all ? 'all' : 'own';
+    let counted = await this.count(scope, accounts, all ? full : own);
+    if (!all && counted.mix.total <= 0) {
+      covers = 'shared';
+      counted = await this.count(scope, accounts, of(scope.shared('broker')));
+    }
+    const { mix, items, since, unknownCurrency } = counted;
+    const cash = mix.classes.find((c) => c.key === 'cash')!.value;
+    const rows = [
+      ...items.map((it) => ({
+        symbol: it.symbol,
+        name: it.name,
+        assetClass: it.assetClass,
+        value: it.value,
+      })),
+      ...(cash > 0 ? [{ symbol: '', name: '', assetClass: 'cash' as const, value: cash }] : []),
+    ];
+    const positionShares = shares(rows.map((r) => r.value));
+    return {
+      covers,
+      more: full.length > counted.ids.length,
+      since,
+      plan: mix.plan !== null,
+      classes: mix.classes.map((c) => ({ key: c.key, share: c.share, target: c.target })),
+      positions: rows.map(({ value: _, ...r }, i) => ({ ...r, share: positionShares[i] })),
+      currencies: unknownCurrency ? null : mix.currencies.map((c) => ({ key: c.key, share: c.share })),
+    };
+  }
+
+  private async count(scope: Scope, accounts: AccountView[], ids: number[], money?: Money) {
     const [data, notes, plan, fund] = await Promise.all([
-      this.investments.load(ids, { money: chosen.money }),
+      this.investments.load(ids, { money }),
       this.db.query<{ id: number; assetClass: AssetClass | null; region: Region | null }>(
         `SELECT instrument_id AS id, asset_class AS "assetClass", region FROM instrument_notes
          WHERE household_id = $1`,
@@ -72,7 +118,7 @@ export class MixService {
         value: round(value),
         assetClass,
         region: regionOf(i.symbol, assetClass, note?.region ?? null),
-        currency: quoteOf(i) ?? 'PLN',
+        currency: quoteOf(i),
         noted: { assetClass: note?.assetClass ?? null, region: note?.region ?? null },
       };
     });
@@ -95,7 +141,7 @@ export class MixService {
     const classShares = shares([...sums.values()]);
     const total = [...sums.values()].reduce((s, v) => s + v, 0);
 
-    return {
+    const mix = {
       currency: data.currency,
       total: round(total),
       plan,
@@ -107,7 +153,7 @@ export class MixService {
         deviation: deviation(classShares[i], plan?.[key] ?? null),
       })),
       currencies: breakdown([
-        ...items.map((it) => ({ key: it.currency, value: it.value })),
+        ...items.map((it) => ({ key: it.currency ?? 'PLN', value: it.value })),
         ...known.map((c) => ({ key: c.currency, value: c.value! })),
       ]).map((r) => ({ ...r, value: round(r.value) })),
       regions: breakdown(items.map((it) => ({ key: it.region ?? 'unknown', value: it.value }))).map((r) => ({
@@ -115,8 +161,17 @@ export class MixService {
         value: round(r.value),
       })),
       cash,
-      instruments: items.sort((a, b) => b.value - a.value),
+      instruments: items
+        .sort((a, b) => b.value - a.value)
+        .map((it) => ({ ...it, currency: it.currency ?? 'PLN' })),
       benchmark: fund && { symbol: fund.shown, name: fund.name, picked: fund.picked },
+    };
+    return {
+      mix,
+      ids,
+      items,
+      since: ops[0]?.date ?? null,
+      unknownCurrency: items.some((it) => it.currency === null),
     };
   }
 

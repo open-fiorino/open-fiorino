@@ -36,6 +36,7 @@ const accountType = z.enum(ACCOUNT_TYPES);
 const money = z.enum(MONEY).optional();
 const Scope = z.object({ account: id, instrument: id, type: accountType.optional(), money });
 const Shown = z.object({ money });
+const CardScope = z.object({ all: z.enum(['0', '1']).optional(), type: accountType.optional() });
 const SalesScope = Scope.extend({ year: z.coerce.number().int().min(1990).max(2100).optional() });
 const SeriesScope = Scope.extend({
   real: z.enum(['0', '1']).optional(),
@@ -144,6 +145,11 @@ export class InvestmentsController {
   @Get('mix')
   mix(@CurrentUser() user: User, @ValidQuery(Scope) q: z.infer<typeof Scope>) {
     return this.mixes.mix(user, q);
+  }
+
+  @Get('mix/card')
+  mixCard(@CurrentUser() user: User, @ValidQuery(CardScope) q: z.infer<typeof CardScope>) {
+    return this.mixes.card(user, { all: q.all === '1', type: q.type });
   }
 
   @Put('plan')

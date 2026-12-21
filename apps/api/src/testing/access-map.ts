@@ -140,6 +140,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/imports/:id': imports('accounts', { ids: { id: 'imports' } }),
 
   'GET /api/investments/mix': at('accounts'),
+  'GET /api/investments/mix/card': at('accounts'),
   'PUT /api/investments/plan': at('household'),
   'DELETE /api/investments/plan': at('household'),
   'GET /api/investments/goal': at('accounts'),

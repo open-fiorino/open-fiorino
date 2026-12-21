@@ -274,6 +274,13 @@ export class Scope {
       .map(([key]) => Number(key.split(':')[1]));
   }
 
+  /** Ids of the accounts of a kind that belong to the whole household, not to one person. */
+  shared(kind: Kind): number[] {
+    return [...this.levels]
+      .filter(([key, a]) => a.shared && a.picked && key.startsWith(`${kind}:`))
+      .map(([key]) => Number(key.split(':')[1]));
+  }
+
   /**
    * Whether a file or an entry that names no account may be taken for this one: only the member's own or a shared
    * account, though an administrator may change those of other people.

@@ -124,6 +124,11 @@ describe('Scope', () => {
     expect(scope.own('loan')).toEqual([]);
   });
 
+  it('lists the shared accounts apart', () => {
+    expect(scope.shared('bank')).toEqual([4]);
+    expect(scope.shared('loan')).toEqual([]);
+  });
+
   it('answers a hidden or missing account like one that does not exist', () => {
     expect(() => scope.need('bank', 3, 'balance')).toThrow(NotFoundException);
     expect(() => scope.need('bank', 99, 'write')).toThrow(NotFoundException);

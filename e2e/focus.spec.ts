@@ -161,6 +161,11 @@ test('after removing a reminder or a rule the focus goes to its neighbour', asyn
   await expect(page.locator('#przypomnienia').getByRole('heading', { level: 2 }).first()).toBeFocused();
 
   await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
+  const { items } = await (await page.request.get('/api/bank/transactions')).json();
+  for (const rule of ['biedronka', 'przykład'])
+    await page.request.patch(`/api/bank/transactions/${items[0].id}`, {
+      data: { categoryId: items[0].categoryId, rule },
+    });
   await page.goto('/transactions/rules');
   const rules = page.getByRole('button', { name: /^Usuń regułę / });
   await expect(rules.first()).toBeVisible();

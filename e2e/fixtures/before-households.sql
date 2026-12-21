@@ -46,7 +46,7 @@ INSERT INTO categories (id, user_id, name) OVERRIDING SYSTEM VALUE VALUES
   (1, 1, 'Jedzenie i zakupy'), (2, 1, 'Dom'), (3, 1, 'Transport'), (4, 2, 'Jedzenie i zakupy');
 
 INSERT INTO category_rules (id, user_id, pattern, category_id) OVERRIDING SYSTEM VALUE VALUES
-  (1, 1, 'biedronka', 1), (2, 2, 'biedronka', 4);
+  (1, 1, 'biedronka', 1), (2, 2, 'biedronka', 4), (3, 1, 'lidl', 3), (4, 1, 'warzywniak', 1);
 
 INSERT INTO bank_tx (id, user_id, account_id, import_id, source, fingerprint, date, amount, description, counterparty,
                      category_id, category_by, transfer, transfer_by)

@@ -4,10 +4,10 @@ import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
 const DECEMBER: Parameters<typeof mbankFile>[0] = [
   ['2026-12-11', 'Przelew BLIK na telefon', '', -150],
   ['2026-12-09', 'BIEDRONKA 1234 KRAKOW', '', -250.4],
-  ['2026-12-04', 'PAYPAL *STEAM', '', -64.99],
-  ['2026-12-01', 'Teatr Roma bilety', '', -120],
-  ['2026-11-21', 'Teatr Roma bilety', '', -90],
-  ['2026-11-05', 'PAYPAL *STEAM', '', -20],
+  ['2026-12-04', 'PAYPAL *MODELARZ', '', -64.99],
+  ['2026-12-01', 'Galeria Roma bilety', '', -120],
+  ['2026-11-21', 'Galeria Roma bilety', '', -90],
+  ['2026-11-05', 'PAYPAL *MODELARZ', '', -20],
 ];
 
 async function setUp(page: import('@playwright/test').Page) {
@@ -30,7 +30,7 @@ test('selected transactions get a category, a tag and are removed, all by keyboa
   const blik = page.getByRole('checkbox', { name: 'Zaznacz: Przelew BLIK na telefon' });
   await blik.focus();
   await page.keyboard.press('Space');
-  await page.getByRole('checkbox', { name: 'Zaznacz: PAYPAL *STEAM' }).first().focus();
+  await page.getByRole('checkbox', { name: 'Zaznacz: PAYPAL *MODELARZ' }).first().focus();
   await page.keyboard.press('Space');
   const bar = page.getByRole('region', { name: 'Zaznaczone transakcje' });
   await expect(bar).toContainText('Zaznaczone: 2');
@@ -50,7 +50,7 @@ test('selected transactions get a category, a tag and are removed, all by keyboa
   await page.keyboard.type('święta');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Tag „święta” dodany do: 4 transakcje.')).toBeVisible();
-  await expect(page.getByRole('row', { name: /Teatr/ }).first()).toContainText('święta');
+  await expect(page.getByRole('row', { name: /Galeria Roma/ }).first()).toContainText('święta');
 
   await page.getByRole('checkbox', { name: 'Zaznacz: Przelew BLIK na telefon' }).focus();
   await page.keyboard.press('Space');
@@ -105,7 +105,7 @@ test('proposals from similar transactions are taken all at once and taken back',
   await setUp(page);
   await page.goto('/transactions');
   await expect(page.getByRole('heading', { name: '3 transakcje bez kategorii' })).toBeVisible();
-  await page.getByRole('button', { name: 'Przyjmij Rozrywka: Teatr Roma bilety' }).click();
+  await page.getByRole('button', { name: 'Przyjmij Rozrywka: Galeria Roma bilety' }).click();
   await expect(page.getByRole('heading', { name: '2 transakcje bez kategorii' })).toBeVisible();
   await page.getByRole('button', { name: 'Przyjmij wszystkie (1)' }).click();
   await expect(page.getByText('Przypisano 1 transakcję.')).toBeVisible();

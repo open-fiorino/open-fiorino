@@ -41,6 +41,11 @@ interface Part {
   amount: number | null;
 }
 
+const ORIGINS = {
+  user: 'transactions.byHand',
+  rule: 'transactions.byRule',
+  company: 'transactions.byCompany',
+} as const;
 const cents = (x: number | null) => Math.round((x ?? 0) * 100);
 
 /**
@@ -121,6 +126,9 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
                   >
                 } @empty {
                   {{ t.category ?? ('transactions.withoutCategory' | transloco) }}
+                  @if (origin(); as text) {
+                    <span class="sub">{{ text }}</span>
+                  }
                 }
               </dd>
               @if (t.transfer) {
@@ -195,7 +203,10 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
             </fieldset>
           } @else {
             <div class="category">
-              <ui-field [label]="'common.category' | transloco">
+              <ui-field
+                [label]="'common.category' | transloco"
+                [hint]="categoryId() === t.categoryId ? origin() : ''"
+              >
                 <select uiInput name="categoryId" [(ngModel)]="categoryId">
                   <option [ngValue]="null">{{ 'transactions.withoutCategory' | transloco }}</option>
                   @for (c of categories(); track c.id) {
@@ -406,6 +417,11 @@ export class TransactionDialog {
   protected readonly until = signal('');
   private readonly auth = inject(Auth);
   protected readonly canChange = computed(() => !!this.tx()?.canChange);
+  /** Who chose the category, so a person knows what to change when it is wrong. */
+  protected readonly origin = computed(() => {
+    const by = this.tx()?.category && this.tx()?.categoryBy;
+    return by ? tr(ORIGINS[by]) : '';
+  });
   protected readonly canHide = computed(() => !!this.tx()?.canHide);
   protected readonly me = computed(() => this.auth.user()?.id);
   protected readonly myName = computed(() => this.auth.user()?.name ?? '');

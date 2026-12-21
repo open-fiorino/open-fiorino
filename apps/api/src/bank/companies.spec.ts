@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { afterRules, afterUpdate, categorizer } from './categorizer.js';
+import { COMPANIES, findCompany, KINDS, type Kind, readEntry } from './companies.js';
+import list from './companies.json' with { type: 'json' };
+import { normalizeText, STARTING_CATEGORIES } from './engine.js';
+import { phraseFinder } from './phrases.js';
+
+const kindOf = (text: string, amount = -10) => findCompany(normalizeText(text), amount)?.kind ?? null;
+const income = (kind: Kind) => KINDS[kind].only === 'income';
+
+describe('the list of companies', () => {
+  it('has enough of them, in every kind, and every kind leads to a starting category', () => {
+    expect(COMPANIES.length).toBeGreaterThanOrEqual(250);
+    expect(new Set(COMPANIES.map((c) => c.kind))).toEqual(new Set(Object.keys(KINDS)));
+    for (const { category } of Object.values(KINDS)) expect(STARTING_CATEGORIES).toHaveProperty(category);
+  });
+  it('has no spelling twice and none empty', () => {
+    const all = COMPANIES.flatMap((c) => c.spellings);
+    expect(all.filter((s, i) => all.indexOf(s) !== i)).toEqual([]);
+    expect(all.filter((s) => !s)).toEqual([]);
+  });
+  it('finds every spelling as a bank writes it, and no other company in it', () => {
+    const wrong = COMPANIES.flatMap((c) =>
+      c.spellings
+        .map((s) => `PLATNOSC KARTA ${s.toUpperCase()} 1234 PRZYKLADOWO`)
+        .filter((text) => findCompany(normalizeText(text), income(c.kind) ? 10 : -10) !== c),
+    );
+    expect(wrong).toEqual([]);
+  });
+  it('reads an entry: a name, more spellings, a name too common to look for', () => {
+    expect(readEntry('Lidl')).toEqual({ name: 'Lidl', spellings: ['lidl'] });
+    expect(readEntry('Żabka|zabka nano')).toEqual({ name: 'Żabka', spellings: ['zabka', 'zabka nano'] });
+    expect(readEntry('Play: p4')).toEqual({ name: 'Play', spellings: ['p4'] });
+  });
+});
+
+describe('descriptions as banks write them', () => {
+  it.each<[string, Kind]>([
+    ['JMP S.A. BIEDRONKA 1234 WARSZAWA PL', 'groceries'],
+    ['ZABKA Z5678 K.1 KRAKOW', 'groceries'],
+    ["McDonald's 123 Łódź", 'restaurants'],
+    ['mcdonald s', 'restaurants'],
+    ['UBER *EATS HELP.UBER.COM', 'delivery'],
+    ['UBER *TRIP HELP.UBER.COM', 'taxi'],
+    ['PayU*pyszne.pl', 'delivery'],
+    ['ORLEN STACJA NR 1234', 'fuel'],
+    ['BP-SMOK 456 POZNAN', 'fuel'],
+    ['www.jakdojade.pl', 'cityTransport'],
+    ['PKP INTERCITY BILET', 'rail'],
+    ['e-TOLL doładowanie', 'parking'],
+    ['APTEKA POD LWEM', 'pharmacy'],
+    ['ROSSMANN 77', 'drugstore'],
+    ['Lux Med Sp. z o.o.', 'doctor'],
+    ['TAURON SPRZEDAZ FAKTURA 12/2026', 'energy'],
+    ['PGNiG Obrót Detaliczny', 'gas'],
+    ['Zakład Wodociągów, Wodociągi Miejskie', 'water'],
+    ['P4 SP. Z O.O. FAKTURA', 'phone'],
+    ['PZU SA składka', 'insurance'],
+    ['Czynsz grudzień', 'housing'],
+    ['IKEA RETAIL', 'furniture'],
+    ['LEROY-MERLIN 12', 'building'],
+    ['RTV EURO AGD 7', 'electronics'],
+    ['H&M 0123', 'clothes'],
+    ['SMYK 55', 'children'],
+    ['Gabinet weterynaryjny Azor', 'pets'],
+    ['CINEMA CITY ARKADIA', 'cinema'],
+    ['MEDICOVER SPORT', 'sport'],
+    ['EMPIK SA', 'books'],
+    ['PAYPAL *STEAM GAMES', 'games'],
+    ['GOOGLE *PLAY APPS', 'games'],
+    ['NETFLIX.COM', 'streaming'],
+    ['OPENAI *CHATGPT SUBSCR', 'software'],
+    ['RYANAIR 224000', 'travel'],
+    ['Przelewy24 ALLEGRO', 'onlineShops'],
+    ['ORLEN PACZKA', 'onlineShops'],
+    ['Kwiaciarnia Róża', 'flowers'],
+  ])('%s is %s', (text, kind) => expect(kindOf(text)).toBe(kind));
+
+  it('takes a shop out of a payment operator, and nothing out of the operator alone', () => {
+    for (const text of [
+      'PayU S.A.',
+      'PRZELEWY24',
+      'Tpay.com płatność',
+      'BLIK P2P',
+      'PAYPAL *JKOWALSKI',
+      'PAYPRO',
+    ])
+      expect(kindOf(text), text).toBeNull();
+  });
+
+  it('is not misled by everyday words', () => {
+    for (const text of [
+      'Przelew na konto PKO BP',
+      'Zwrot, kwota netto 120',
+      'Wspólne PLAY i zabawa',
+      'zakupy plus dostawa',
+      'Kurs shell script',
+      'sok ORANGE',
+      'gra planszowa dinozaury',
+      'Na warta uwagi',
+      'Przelew Damian Kowalski',
+      'Claude Dubois',
+      'NUTSHELL BOOKS',
+      'ZABKAXYZ',
+      'jubilat 50 lat',
+      'house music',
+    ])
+      expect(kindOf(text), text).toBeNull();
+    expect(kindOf('PKO BP ZABKA Z1')).toBe('groceries');
+    expect(kindOf('Dino Park Szklarska')).toBe('cinema');
+    expect(kindOf('DINO KROTOSZYN 12')).toBe('groceries');
+  });
+
+  it('gives salary and benefits to money coming in only, and housing to money going out', () => {
+    expect(kindOf('Wynagrodzenie za grudzień', 5000)).toBe('salary');
+    expect(kindOf('Wynagrodzenie dla niani', -500)).toBeNull();
+    expect(kindOf('Świadczenie 800 plus', 800)).toBe('benefits');
+    expect(kindOf('ZUS składki', -1600)).toBeNull();
+    expect(kindOf('Czynsz od najemcy', 2000)).toBeNull();
+    for (const c of COMPANIES.filter((x) => income(x.kind)))
+      for (const s of c.spellings) expect(findCompany(s, -1)?.kind ?? 'none').not.toMatch(/salary|benefits/);
+  });
+});
+
+describe('categorizer', () => {
+  const starting = new Map([
+    ['food', 1],
+    ['income', 2],
+  ]);
+  const choose = categorizer([{ id: 1, pattern: 'zabka', categoryId: 9 }], starting);
+  const tx = (description: string, amount = -5) => ({ description, counterparty: '', amount });
+
+  it('asks a rule of the home first, even a shorter one, then the list', () => {
+    expect(choose(tx('ZABKA NANO'))).toEqual({ categoryId: 9, by: 'rule' });
+    expect(choose(tx('LIDL'))).toEqual({ categoryId: 1, by: 'company' });
+    expect(choose(tx('Cokolwiek'))).toBeNull();
+    // A home without that starting category gets nothing.
+    expect(choose(tx('NETFLIX'))).toBeNull();
+  });
+  it('a change of rules moves what rules gave and leaves what the list gave', () => {
+    const rule = { categoryId: 9, by: 'rule' as const };
+    const company = { categoryId: 1, by: 'company' as const };
+    expect(afterRules({ categoryId: 5, categoryBy: 'company' }, rule)).toEqual({
+      categoryId: 9,
+      categoryBy: 'rule',
+    });
+    expect(afterRules({ categoryId: 5, categoryBy: 'company' }, company).categoryId).toBe(5);
+    expect(afterRules({ categoryId: 9, categoryBy: 'rule' }, company)).toEqual({
+      categoryId: 1,
+      categoryBy: 'company',
+    });
+    expect(afterRules({ categoryId: 9, categoryBy: 'rule' }, null)).toEqual({
+      categoryId: null,
+      categoryBy: null,
+    });
+    expect(afterRules({ categoryId: null, categoryBy: null }, company).categoryId).toBe(1);
+  });
+  it('a new list fills only what is empty and renames the origin of a rule that is gone', () => {
+    const company = { categoryId: 1, by: 'company' as const };
+    expect(afterUpdate({ categoryId: null, categoryBy: null }, company).categoryId).toBe(1);
+    expect(afterUpdate({ categoryId: null, categoryBy: null }, null).categoryId).toBeNull();
+    expect(afterUpdate({ categoryId: 7, categoryBy: 'rule' }, company)).toEqual({
+      categoryId: 7,
+      categoryBy: 'company',
+    });
+    expect(afterUpdate({ categoryId: 7, categoryBy: 'rule' }, { categoryId: 7, by: 'rule' }).categoryBy).toBe(
+      'rule',
+    );
+    expect(afterUpdate({ categoryId: 7, categoryBy: 'company' }, null).categoryId).toBe(7);
+  });
+});
+
+describe('phraseFinder', () => {
+  it('takes the longest, then the later one, and only what fits', () => {
+    const find = phraseFinder([
+      { words: 'ab', value: 1 },
+      { words: 'cd', value: 2 },
+      { words: 'ab ef', value: 3 },
+      { words: '', value: 4 },
+    ]);
+    expect(find('ab cd')).toBe(2);
+    expect(find('cd ab ef')).toBe(3);
+    expect(find('cd ab ef', (v) => v < 3)).toBe(2);
+    expect(find('')).toBeNull();
+  });
+});
+
+it('the names of the kinds in the file and in the code are the same', () =>
+  expect(Object.keys(list).sort()).toEqual([...Object.keys(KINDS), 'none'].sort()));

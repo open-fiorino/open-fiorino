@@ -26,35 +26,49 @@ export async function ownServer(label: string, env: Record<string, string> = {})
     20 * Number(process.env['TEST_PARALLEL_INDEX'] ?? 0) +
     next++;
   const lines: string[] = [];
-  const app = spawn('node', ['apps/api/dist/main.js'], {
-    env: {
-      ...process.env,
-      PORT: String(port),
-      DATABASE_URL: url,
-      FAKE_PRICES: '1',
-      SIGNUP: 'open',
-      BILANS_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
-      MAIL_ALLOW_INTERNAL: '127.0.0.1',
-      MAIL_CHECK_MINUTES: '0',
-      NO_COLOR: '1',
-      ...env,
-    },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  app.stdout.on('data', (chunk: Buffer) => lines.push(...chunk.toString().split('\n').filter(Boolean)));
+  const start = () => {
+    const app = spawn('node', ['apps/api/dist/main.js'], {
+      env: {
+        ...process.env,
+        PORT: String(port),
+        DATABASE_URL: url,
+        FAKE_PRICES: '1',
+        SIGNUP: 'open',
+        BILANS_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
+        MAIL_ALLOW_INTERNAL: '127.0.0.1',
+        MAIL_CHECK_MINUTES: '0',
+        NO_COLOR: '1',
+        ...env,
+      },
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    app.stdout.on('data', (chunk: Buffer) => lines.push(...chunk.toString().split('\n').filter(Boolean)));
+    return app;
+  };
+  let app = start();
   const baseURL = `http://127.0.0.1:${port}`;
-  await expect
-    .poll(
-      () =>
-        fetch(`${baseURL}/api/health`).then(
-          (r) => r.ok,
-          () => false,
-        ),
-      { timeout: 30_000 },
-    )
-    .toBe(true);
+  const ready = () =>
+    expect
+      .poll(
+        () =>
+          fetch(`${baseURL}/api/health`).then(
+            (r) => r.ok,
+            () => false,
+          ),
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+  await ready();
   return {
     baseURL,
+    /** Starts the app again on the same data, as an update does. */
+    restart: async () => {
+      const gone = new Promise((done) => app.once('exit', done));
+      app.kill();
+      await gone;
+      app = start();
+      await ready();
+    },
     /** What the server has written to its log. */
     lines,
     sql: async <T = Record<string, unknown>>(query: string, params: unknown[] = []): Promise<T[]> => {

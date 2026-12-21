@@ -1,0 +1,57 @@
+import { createHash } from 'node:crypto';
+import { findCompany, KINDS } from './companies.js';
+import list from './companies.json' with { type: 'json' };
+import { type Rule, ruleFinder, searchable } from './engine.js';
+
+/** Changes with the list of companies or its categories, so older transactions are looked at again. */
+export const LIST_VERSION = createHash('sha1')
+  .update(JSON.stringify([list, KINDS]))
+  .digest('hex')
+  .slice(0, 12);
+
+export interface Tx {
+  description: string;
+  counterparty: string;
+  amount: number;
+}
+export interface Chosen {
+  categoryId: number;
+  by: 'rule' | 'company';
+}
+
+/**
+ * The category of a transaction nobody gave one by hand: a rule of the home, else the shared list of companies.
+ * `starting`: the home's categories by their stable key.
+ */
+export function categorizer(rules: Rule[], starting: Map<string, number>) {
+  const byRule = ruleFinder(rules);
+  return (tx: Tx): Chosen | null => {
+    const text = searchable(tx.description, tx.counterparty);
+    const rule = byRule(text);
+    if (rule !== null) return { categoryId: rule, by: 'rule' };
+    const company = findCompany(text, tx.amount);
+    const categoryId = company && starting.get(KINDS[company.kind].category);
+    return categoryId ? { categoryId, by: 'company' } : null;
+  };
+}
+
+export interface Present {
+  categoryId: number | null;
+  categoryBy: string | null;
+}
+
+/**
+ * What a change of the home's rules makes of a transaction: a rule always counts, but a category once taken from the
+ * list of companies stays, so an update of the list never moves spending of past months.
+ */
+export const afterRules = (now: Present, chosen: Chosen | null): Present =>
+  chosen?.by !== 'rule' && now.categoryId !== null && now.categoryBy !== 'rule'
+    ? now
+    : { categoryId: chosen?.categoryId ?? null, categoryBy: chosen?.by ?? null };
+
+/** What a new list of companies makes of it: only an empty category is filled, and a rule that is gone is not named. */
+export const afterUpdate = (now: Present, chosen: Chosen | null): Present => {
+  if (now.categoryId === null)
+    return { categoryId: chosen?.categoryId ?? null, categoryBy: chosen?.by ?? null };
+  return chosen?.by === 'rule' || now.categoryBy !== 'rule' ? now : { ...now, categoryBy: 'company' };
+};

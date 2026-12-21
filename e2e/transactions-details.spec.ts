@@ -122,14 +122,14 @@ test('a new upload of the same statement keeps the split, tags and note and skip
 }) => {
   const rows: Parameters<typeof mbankFile>[0] = [
     ['2026-12-12', 'Sklep Przykład', '', -120],
-    ['2026-12-08', 'Kwiaciarnia Róża', '', -45],
+    ['2026-12-08', 'Pracownia Róża', '', -45],
     ['2026-12-03', 'Opłata za kartę', '', -7],
   ];
   const r = await start(page, rows);
   const food = await categoryOf(r, 'Jedzenie i zakupy');
   const home = await categoryOf(r, 'Mieszkanie i rachunki');
   const shop = await find(r, 'Sklep Przykład');
-  const flowers = await find(r, 'Kwiaciarnia Róża');
+  const flowers = await find(r, 'Pracownia Róża');
   const fee = await find(r, 'Opłata za kartę');
   const split = [
     { categoryId: food, amount: -100 },
@@ -146,7 +146,7 @@ test('a new upload of the same statement keeps the split, tags and note and skip
   expect(again).toMatchObject({ rowsNew: 0, rowsDup: 3 });
 
   const after = await list(r);
-  expect(after.items.map((t) => t.description)).toEqual(['Sklep Przykład', 'Kwiaciarnia Róża']);
+  expect(after.items.map((t) => t.description)).toEqual(['Sklep Przykład', 'Pracownia Róża']);
   expect(after.items[0].splits.map((s) => [s.categoryId, s.amount])).toEqual([
     [food, -100],
     [home, -20],
@@ -163,7 +163,7 @@ test('a new upload of the same statement keeps the split, tags and note and skip
   expect((await list(r)).total).toBe(3);
 
   expect((await patch(r, flowers.id, { note: '', tags: [] })).ok()).toBe(true);
-  expect(await find(r, 'Kwiaciarnia Róża')).toMatchObject({ note: '', tags: [] });
+  expect(await find(r, 'Pracownia Róża')).toMatchObject({ note: '', tags: [] });
   expect(await (await r.get('/api/bank/tags')).json()).toEqual([]);
 });
 
@@ -327,12 +327,12 @@ test('a split gets a third part with the rest, loses one and is taken back in th
 
 test('categories proposed from history are taken at once and can be taken back', async ({ page }) => {
   const r = await start(page, [
-    ['2026-11-20', 'Kwiaciarnia Róża', '', -40],
+    ['2026-11-20', 'Pracownia Róża', '', -40],
     ['2026-11-10', 'Pralnia Przykład', '', -25],
   ]);
   const gifts = await categoryOf(r, 'Prezenty');
   const home = await categoryOf(r, 'Mieszkanie i rachunki');
-  expect((await patch(r, (await find(r, 'Kwiaciarnia Róża')).id, { categoryId: gifts })).ok()).toBe(true);
+  expect((await patch(r, (await find(r, 'Pracownia Róża')).id, { categoryId: gifts })).ok()).toBe(true);
   expect((await patch(r, (await find(r, 'Pralnia Przykład')).id, { categoryId: home })).ok()).toBe(true);
   const none = await (await r.get('/api/bank/transactions/proposals')).json();
   expect(none).toEqual({ count: 0, amount: 0, items: [] });
@@ -341,7 +341,7 @@ test('categories proposed from history are taken at once and can be taken back',
     r,
     mbankFile(
       [
-        ['2026-12-20', 'Kwiaciarnia Róża', '', -60],
+        ['2026-12-20', 'Pracownia Róża', '', -60],
         ['2026-12-15', 'Pralnia Przykład', '', -30],
         ['2026-12-12', 'Warsztat Przykład', '', -200],
       ],
@@ -355,7 +355,7 @@ test('categories proposed from history are taken at once and can be taken back',
   expect(
     proposals.items.map((p: Tx & { date: string }) => [p.description, p.date, p.categoryId, p.category]),
   ).toEqual([
-    ['Kwiaciarnia Róża', '2026-12-20', gifts, 'Prezenty'],
+    ['Pracownia Róża', '2026-12-20', gifts, 'Prezenty'],
     ['Pralnia Przykład', '2026-12-15', home, 'Mieszkanie i rachunki'],
     ['Warsztat Przykład', '2026-12-12', null, null],
   ]);
@@ -368,7 +368,7 @@ test('categories proposed from history are taken at once and can be taken back',
   expect(await assigned.json()).toEqual({ changed: 2 });
   const december = (await list(r, 'from=2026-12-01')).items;
   expect(december.map((t) => [t.description, t.categoryId, t.categoryBy])).toEqual([
-    ['Kwiaciarnia Róża', gifts, 'user'],
+    ['Pracownia Róża', gifts, 'user'],
     ['Pralnia Przykład', home, 'user'],
     ['Warsztat Przykład', null, null],
   ]);

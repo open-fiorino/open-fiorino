@@ -155,7 +155,7 @@ test('warns when an envelope cannot cover the coming payments', async ({ page })
   });
   const warned = await overview(page, '2026-12-14');
   expect(warned.warnings.envelopes).toEqual([
-    { envelopeId: expect.any(Number), name: 'Subskrypcje', date: '2026-12-24', short: 35 },
+    { envelopeId: expect.any(Number), name: 'Subskrypcje', date: '2026-12-24', short: 39.99 },
   ]);
   expect(warned.buffer).toBeNull();
 
@@ -167,10 +167,10 @@ test('warns when an envelope cannot cover the coming payments', async ({ page })
   const covered = await page.request.post('/api/envelopes/cover', {
     data: { month: '2026-12', id: w.envelopeId, amount: w.short },
   });
-  expect((await covered.json()).left).toBe(65);
+  expect((await covered.json()).left).toBe(60.01);
   const after = await overview(page, '2026-12-14');
   expect(after.warnings.envelopes).toEqual([]);
-  expect(after.buffer).toEqual({ '2026-12': 65, '2027-01': 65 });
+  expect(after.buffer).toEqual({ '2026-12': 60.01, '2027-01': 60.01 });
 });
 
 /** Today in the server's terms, moved by days or months. */

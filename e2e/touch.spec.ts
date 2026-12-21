@@ -143,7 +143,7 @@ onSeeded('icon buttons keep their width beside long texts', async ({ page, open 
       return `${r.width} to ${Math.round(r.right)}`;
     }),
   );
-  expect(bins.length).toBeGreaterThan(10);
+  expect(bins.length).toBeGreaterThan(1);
   expect(new Set(bins).size).toBe(1);
 });
 

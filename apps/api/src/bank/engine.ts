@@ -1,69 +1,27 @@
 import { createHash } from 'node:crypto';
 import { grosze } from '../common/money.js';
 import { tr } from '../i18n/texts.js';
+import { phraseFinder } from './phrases.js';
 
-export const DEFAULT_CATEGORIES = [
-  'Jedzenie i zakupy',
-  'Restauracje',
-  'Transport',
-  'Mieszkanie i rachunki',
-  'Zdrowie',
-  'Rozrywka',
-  'Subskrypcje',
-  'Ubrania',
-  'Dzieci',
-  'Prezenty',
-  'Wynagrodzenie',
-  'Inne',
-] as const;
-
-/** Starting rules, written down per user so they can be changed like any other. */
-export const DEFAULT_RULES: [pattern: string, category: (typeof DEFAULT_CATEGORIES)[number]][] = [
-  ['biedronka', 'Jedzenie i zakupy'],
-  ['lidl', 'Jedzenie i zakupy'],
-  ['zabka', 'Jedzenie i zakupy'],
-  ['kaufland', 'Jedzenie i zakupy'],
-  ['carrefour', 'Jedzenie i zakupy'],
-  ['auchan', 'Jedzenie i zakupy'],
-  ['dino', 'Jedzenie i zakupy'],
-  ['netto', 'Jedzenie i zakupy'],
-  ['stokrotka', 'Jedzenie i zakupy'],
-  ['orlen', 'Transport'],
-  ['circle k', 'Transport'],
-  ['shell', 'Transport'],
-  ['uber', 'Transport'],
-  ['bolt', 'Transport'],
-  ['pkp', 'Transport'],
-  ['jakdojade', 'Transport'],
-  ['rossmann', 'Zdrowie'],
-  ['apteka', 'Zdrowie'],
-  ['netflix', 'Subskrypcje'],
-  ['spotify', 'Subskrypcje'],
-  ['mcdonalds', 'Restauracje'],
-  ['kfc', 'Restauracje'],
-  ['pyszne', 'Restauracje'],
-  ['restauracja', 'Restauracje'],
-  ['pizzeria', 'Restauracje'],
-  ['kawiarnia', 'Restauracje'],
-  ['czynsz', 'Mieszkanie i rachunki'],
-  ['wspolnota mieszkaniowa', 'Mieszkanie i rachunki'],
-  ['spoldzielnia mieszkaniowa', 'Mieszkanie i rachunki'],
-  ['rata kredytu', 'Mieszkanie i rachunki'],
-  ['tauron', 'Mieszkanie i rachunki'],
-  ['pge', 'Mieszkanie i rachunki'],
-  ['pgnig', 'Mieszkanie i rachunki'],
-  ['enea', 'Mieszkanie i rachunki'],
-  ['energa', 'Mieszkanie i rachunki'],
-  ['ztm', 'Transport'],
-  ['mpk', 'Transport'],
-  ['hebe', 'Zdrowie'],
-  ['cinema city', 'Rozrywka'],
-  ['multikino', 'Rozrywka'],
-  ['zara', 'Ubrania'],
-  ['reserved', 'Ubrania'],
-  ['ccc', 'Ubrania'],
-  ['wynagrodzenie', 'Wynagrodzenie'],
-];
+/**
+ * Categories every home starts with. The key stays with the category when it is renamed, so companies of the shared list
+ * (`companies.json`) still find it.
+ */
+export const STARTING_CATEGORIES = {
+  food: 'Jedzenie i zakupy',
+  eatingOut: 'Restauracje',
+  transport: 'Transport',
+  home: 'Mieszkanie i rachunki',
+  health: 'Zdrowie',
+  fun: 'Rozrywka',
+  subscriptions: 'Subskrypcje',
+  clothes: 'Ubrania',
+  children: 'Dzieci',
+  gifts: 'Prezenty',
+  income: 'Wynagrodzenie',
+  other: 'Inne',
+} as const;
+export type CategoryKey = keyof typeof STARTING_CATEGORIES;
 
 /** Lower case, no Polish marks, letters and digits separated by single spaces. */
 export function normalizeText(s: string): string {
@@ -150,19 +108,17 @@ export interface Rule {
   categoryId: number;
 }
 
-/** The longest matching pattern wins; between equal lengths, the newer rule. */
-export function categorize(description: string, counterparty: string, rules: Rule[]): number | null {
-  const text = ` ${normalizeText(`${description} ${counterparty}`)} `;
-  let best: Rule | null = null;
-  for (const r of rules) {
-    const p = normalizeText(r.pattern);
-    if (!p || !text.includes(` ${p} `)) continue;
-    if (!best || p.length > best.pattern.length || (p.length === best.pattern.length && r.id > best.id)) {
-      best = { ...r, pattern: p };
-    }
-  }
-  return best?.categoryId ?? null;
-}
+/** What every rule and company is looked for in. */
+export const searchable = (description: string, counterparty: string) =>
+  normalizeText(`${description} ${counterparty}`);
+
+/** The rule for a text: the longest pattern wins; between equal lengths, the newer rule. */
+export const ruleFinder = (rules: Rule[]) =>
+  phraseFinder(
+    [...rules]
+      .sort((a, b) => a.id - b.id)
+      .map((r) => ({ words: normalizeText(r.pattern), value: r.categoryId })),
+  );
 
 export interface TransferCandidate {
   id: number;

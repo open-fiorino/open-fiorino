@@ -39,7 +39,8 @@ export interface Transaction {
   transfer: boolean;
   categoryId: number | null;
   category: string | null;
-  categoryBy: 'rule' | 'user' | null;
+  /** Where the category comes from: a hand, a rule of the home or the list of companies. */
+  categoryBy: 'rule' | 'user' | 'company' | null;
   accountId: number;
   account: string;
   currency: string;

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  categorize,
   cleanTags,
   findTransfers,
   normalizeText,
@@ -8,6 +7,8 @@ import {
   splitError,
   personalLines,
   revealDay,
+  ruleFinder,
+  searchable,
   suggestPattern,
   withOccurrence,
 } from './engine.js';
@@ -54,7 +55,9 @@ describe('suggestPattern', () => {
   ])('%s / %s -> %s', (d, c, p) => expect(suggestPattern(d, c)).toBe(p));
 });
 
-describe('categorize', () => {
+describe('ruleFinder', () => {
+  const categorize = (d: string, c: string, rules: Parameters<typeof ruleFinder>[0]) =>
+    ruleFinder(rules)(searchable(d, c));
   const rules = [
     { id: 1, pattern: 'paypal', categoryId: 10 },
     { id: 2, pattern: 'paypal steam', categoryId: 20 },

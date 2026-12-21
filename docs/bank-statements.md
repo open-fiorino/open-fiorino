@@ -38,10 +38,25 @@ Until decided it enters no sum of income and spending: Transactions, Envelopes, 
 
 One screen, `/transactions/rules`, opened from the settings of Transactions. It is not in the menu, as it is set rarely; people who only look see it without adding and removing.
 
-- Every home gets a few categories and rules once, at the start.
+- Every home gets a few categories once, at the start. Each keeps a key of its own, so it may be renamed.
+- The order: a choice by hand, a rule of the home, the list of companies. The transaction says which of them it was.
 - A rule is a word or a few from the description. The longest match wins; case and Polish letters do not matter.
 - "Always so for similar ones" saves a rule and applies it at once to all transactions. A category chosen by hand without a rule stays.
 - The panel of uncategorized ones proposes a category from similar transactions. Take one, all, or pick another; every choice can be undone.
+
+### The list of companies
+
+`apps/api/src/bank/companies.json` holds popular Polish shops, services and offices, one list for all homes. It names only what a company sells (`groceries`, `fuel`); `KINDS` in `companies.ts` says which starting category that is. Nothing is sent anywhere, and nothing is learned from one home for another.
+
+To add a company, put its name under its kind:
+
+- `"Lidl"`: the name is what banks write;
+- `"Biedronka|jmp|jeronimo martins"`: more spellings after `|`, in any case, with or without Polish letters;
+- `"Play: p4|doladowanie play"`: a name that is also an everyday word is only shown, and the spellings after `: ` are looked for.
+
+Whole words match, and the longest spelling wins, so "Google Play" is not the telephone company. Words under `none` only look like a company ("PKO BP" is not a petrol station). Payment operators (PayU, Przelewy24, BLIK) are left out: they do not say what was bought. Salary and benefits fit only money coming in. Tests refuse the same spelling twice and look for every one of them.
+
+After an update of the list, transactions without a category get one in the background, home after home; categories already there stay.
 
 ## Splits, tags and notes
 

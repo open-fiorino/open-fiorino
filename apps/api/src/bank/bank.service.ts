@@ -28,13 +28,11 @@ import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
 import { z } from 'zod';
 import {
-  categorize,
   cleanTags,
-  DEFAULT_CATEGORIES,
-  DEFAULT_RULES,
   normalizeText,
   categoryProposer,
-  type Rule,
+  ruleFinder,
+  searchable,
   splitError,
   type SplitPart,
   suggestPattern,
@@ -42,6 +40,7 @@ import {
 } from './engine.js';
 import { type ColumnMapping, sameAccount, type Statement } from './parsers/index.js';
 import { adoptAccounts } from '../loans/adopt.js';
+import { CategoriesService } from './categories.service.js';
 import { PrivacyService } from './privacy.service.js';
 import { detectTransfers } from './transfers.js';
 import { readSent } from '../reading/reader.js';
@@ -192,6 +191,7 @@ export class BankService {
     private readonly access: Access,
     private readonly sync: PriceSync,
     private readonly privacy: PrivacyService,
+    private readonly categorizing: CategoriesService,
   ) {}
 
   /** Months with any transaction the person sees, for picking one. */
@@ -339,7 +339,7 @@ export class BankService {
   }
 
   async categories(m: Member) {
-    await this.db.tx((q) => this.setup(q, m.householdId));
+    await this.db.tx((q) => this.categorizing.setup(q, m.householdId));
     return this.db.query(
       `SELECT id, name FROM categories WHERE household_id = $1 AND ${seesCategory('id', '$2')} ORDER BY name`,
       [m.householdId, m.id],
@@ -348,7 +348,7 @@ export class BankService {
 
   @Writes()
   async createCategory(m: Member, name: string) {
-    await this.db.tx((q) => this.setup(q, m.householdId));
+    await this.db.tx((q) => this.categorizing.setup(q, m.householdId));
     // One that only somebody else knows of becomes common, so nobody learns that it was there.
     const row = await this.db.one(
       `INSERT INTO categories AS c (household_id, name) VALUES ($1, $2)
@@ -377,7 +377,7 @@ export class BankService {
         [id, m.householdId, m.id],
       );
       if (!row) throw new NotFoundException(problem('bank.noRule'));
-      await this.recategorize(q, m.householdId);
+      await this.categorizing.apply(q, m.householdId);
     });
   }
 
@@ -399,7 +399,7 @@ export class BankService {
     const { statements } = read;
     const statement = partOf(statements, part);
     const scope = await this.access.scope(m);
-    await this.db.tx((q) => this.setup(q, m.householdId));
+    await this.db.tx((q) => this.categorizing.setup(q, m.householdId));
     const rows = withOccurrence(statement.rows);
     const account = await this.matchAccount(this.db, scope, statement, rows, accountId);
     const existing = account
@@ -411,7 +411,7 @@ export class BankService {
         )
       : [];
     const known = new Set(existing.map((e) => `${e.fingerprint}:${e.occurrence}`));
-    const rules = await this.loadRules(this.db, m.householdId);
+    const choose = await this.categorizing.chooser(this.db, m.householdId);
     const names = new Map(
       (
         await this.db.query<{ id: number; name: string }>(
@@ -426,7 +426,7 @@ export class BankService {
       description: r.description,
       counterparty: r.counterparty,
       duplicate: known.has(`${r.fingerprint}:${r.occurrence}`),
-      category: names.get(categorize(r.description, r.counterparty, rules) ?? 0) ?? null,
+      category: names.get(choose(r)?.categoryId ?? 0) ?? null,
     }));
     const duplicates = marked.filter((r) => r.duplicate).length;
     return {
@@ -457,7 +457,7 @@ export class BankService {
     const rows = withOccurrence(statement.rows);
     const scope = await this.access.scope(m);
     const result = await this.db.tx(async (q) => {
-      await this.setup(q, m.householdId);
+      await this.categorizing.setup(q, m.householdId);
       const account = await this.resolveAccount(q, scope, statement, rows, target);
       const dateFrom = rows[0].date;
       const dateTo = rows.at(-1)!.date;
@@ -502,7 +502,7 @@ export class BankService {
         rows.length - added.length,
         JSON.stringify(warnings),
       ]);
-      await this.recategorize(
+      await this.categorizing.apply(
         q,
         m.householdId,
         added.map((a) => a.id),
@@ -551,7 +551,7 @@ export class BankService {
     const scope = await this.access.scope(m);
     if (item.accountId) scope.need('bank', item.accountId, 'write');
     const result = await this.db.tx(async (q) => {
-      await this.setup(q, m.householdId);
+      await this.categorizing.setup(q, m.householdId);
       const accountId = item.accountId ?? (await this.cashAccount(q, scope));
       if (item.categoryId) await this.ownCategory(q, m, item.categoryId);
       const [row] = await q.query<{ id: number }>(
@@ -567,7 +567,7 @@ export class BankService {
           item.categoryId ?? null,
         ],
       );
-      if (!item.categoryId) await this.recategorize(q, m.householdId, [row.id]);
+      if (!item.categoryId) await this.categorizing.apply(q, m.householdId, [row.id]);
       await this.privacy.hideByRule(q, m.householdId, [row.id], m.id);
       await detectTransfers(q, m.householdId);
       const [saved] = await q.query<{ categoryId: number | null; transfer: boolean }>(
@@ -763,14 +763,15 @@ export class BankService {
         );
       }
       const matches =
-        rule && categorize(tx!.description, tx!.counterparty, [{ id: 0, pattern: rule, categoryId: 1 }]);
+        rule &&
+        ruleFinder([{ id: 0, pattern: rule, categoryId: 1 }])(searchable(tx!.description, tx!.counterparty));
       await q.query(`UPDATE bank_tx SET category_id = $2, category_by = $3 WHERE id = $1`, [
         id,
         patch.categoryId,
         matches ? 'rule' : patch.categoryId === null ? null : 'user',
       ]);
       const changed = rule
-        ? await this.recategorize(q, m.householdId, undefined, {
+        ? await this.categorizing.apply(q, m.householdId, undefined, {
             accounts: scope.whole.ids('bank'),
             viewer: m.id,
           })
@@ -785,7 +786,7 @@ export class BankService {
     await q.query('DELETE FROM bank_tx_splits WHERE tx_id = $1', [id]);
     if (!parts) {
       await q.query('UPDATE bank_tx SET category_by = NULL WHERE id = $1 AND category_id IS NULL', [id]);
-      await this.recategorize(q, m.householdId, [id]);
+      await this.categorizing.apply(q, m.householdId, [id]);
       return;
     }
     const error = splitError(amount, parts);
@@ -932,82 +933,5 @@ export class BankService {
       [id, m.householdId, m.id],
     );
     if (!c) throw new NotFoundException(problem('common.noCategory'));
-  }
-
-  /** Once per household, the first time it works with bank data: default categories and rules. */
-  private async setup(q: Queryable, householdId: number) {
-    const [first] = await q.query(
-      'UPDATE households SET bank_ready = true WHERE id = $1 AND NOT bank_ready RETURNING id',
-      [householdId],
-    );
-    if (!first) return;
-    await q.query(
-      `INSERT INTO categories (household_id, name) SELECT $1, n FROM unnest($2::text[]) AS n ON CONFLICT DO NOTHING`,
-      [householdId, DEFAULT_CATEGORIES],
-    );
-    const categories = await q.query<{ id: number; name: string }>(
-      'SELECT id, name FROM categories WHERE household_id = $1 AND name = ANY($2::text[])',
-      [householdId, DEFAULT_CATEGORIES],
-    );
-    const ids = new Map(categories.map((c) => [c.name, c.id]));
-    await q.query(
-      `INSERT INTO category_rules (household_id, pattern, category_id)
-       SELECT $1, p, c FROM unnest($2::text[], $3::bigint[]) AS x(p, c) ON CONFLICT DO NOTHING`,
-      [householdId, DEFAULT_RULES.map((r) => r[0]), DEFAULT_RULES.map((r) => ids.get(r[1]))],
-    );
-  }
-
-  private loadRules(q: Queryable, householdId: number) {
-    return q.query<Rule>(
-      'SELECT id, pattern, category_id AS "categoryId" FROM category_rules WHERE household_id = $1',
-      [householdId],
-    );
-  }
-
-  /**
-   * Applies the household's rules to every transaction not categorized by hand (or only to `ids`).
-   * Returns how many changed, counting only what `seen.viewer` sees on accounts `seen.accounts` when given.
-   */
-  private async recategorize(
-    q: Queryable,
-    householdId: number,
-    ids?: number[],
-    seen?: { accounts: number[]; viewer: number },
-  ) {
-    if (ids && !ids.length) return 0;
-    const rules = await this.loadRules(q, householdId);
-    const rows = await q.query<{
-      id: number;
-      accountId: number;
-      description: string;
-      counterparty: string;
-      categoryId: number | null;
-      hidden: boolean;
-    }>(
-      `SELECT t.id, t.account_id AS "accountId", t.description, t.counterparty, t.category_id AS "categoryId",
-              ${hiddenFrom('t.id', '$3')} AS hidden
-       FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
-       WHERE a.household_id = $1 AND t.category_by IS DISTINCT FROM 'user' AND ($2::bigint[] IS NULL OR t.id = ANY($2))`,
-      [householdId, ids ?? null, seen?.viewer ?? null],
-    );
-    const changes = rows
-      .map((r) => ({
-        id: r.id,
-        accountId: r.accountId,
-        hidden: r.hidden,
-        before: r.categoryId,
-        after: categorize(r.description, r.counterparty, rules),
-      }))
-      .filter((r) => r.before !== r.after);
-    if (changes.length) {
-      await q.query(
-        `UPDATE bank_tx t SET category_id = x.c, category_by = CASE WHEN x.c IS NULL THEN NULL ELSE 'rule' END
-         FROM unnest($1::bigint[], $2::bigint[]) AS x(id, c) WHERE t.id = x.id`,
-        [changes.map((c) => c.id), changes.map((c) => c.after)],
-      );
-    }
-    return seen
-      ? changes.filter((c) => !c.hidden && seen.accounts.includes(c.accountId)).length
-      : changes.length;
   }
 }

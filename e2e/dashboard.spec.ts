@@ -11,8 +11,8 @@ async function seed(page: Page) {
   const statement = mbankFile([
     [firstOfMonth, 'BIEDRONKA 1234', '', -300],
     [firstOfMonth, 'ORLEN STACJA 12', '', -100],
-    [firstOfMonth, 'Kino Przykład', '', -64],
-    [firstOfMonth, 'Paczkomat zakupy', '', -150],
+    [firstOfMonth, 'Galeria Przykład', '', -64],
+    [firstOfMonth, 'Zakupy przykładowe', '', -150],
   ]);
   expect((await uploadBank(page.request, statement)).ok()).toBe(true);
   const old = mbankFile(

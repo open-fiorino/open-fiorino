@@ -135,6 +135,10 @@ test('a person who only looks sees categories and rules without adding and remov
 }) => {
   await signUp(page);
   await uploadBank(page.request, mbankFile([['2026-12-01', 'Apteka', '', -10]]));
+  const { items } = await (await page.request.get('/api/bank/transactions')).json();
+  await page.request.patch(`/api/bank/transactions/${items[0].id}`, {
+    data: { categoryId: items[0].categoryId, rule: 'apteka' },
+  });
   const ewa = await join(browser, page, 'viewer', 'Ewa');
   for (const [p, changes] of [
     [page, true],

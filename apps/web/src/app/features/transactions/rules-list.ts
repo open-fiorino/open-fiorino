@@ -43,6 +43,10 @@ import { TranslocoPipe } from '@jsverse/transloco';
       gap: 12px;
       padding: 4px 0;
     }
+    li span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
   `,
 })
 export class RulesList {

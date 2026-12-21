@@ -5,11 +5,11 @@ import { mbankFile, noSidewaysScroll, signUp, uploadBank, viewLink } from './hel
 const OTHER_ACCOUNT = '22 1140 2004 0000 3002 0000 0002';
 
 const DECEMBER: Parameters<typeof mbankFile>[0] = [
-  ['2026-12-12', 'PAYPAL *STEAM', '', -64.99],
+  ['2026-12-12', 'PAYPAL *MODELARZ', '', -64.99],
   ['2026-12-10', 'Czynsz grudzień', 'Spółdzielnia Przykład', -900],
   ['2026-12-05', 'ZABKA Z1234 WARSZAWA', '', -12.5],
   ['2026-12-05', 'ZABKA Z1234 WARSZAWA', '', -12.5],
-  ['2026-12-03', 'PAYPAL *STEAM', '', -20],
+  ['2026-12-03', 'PAYPAL *MODELARZ', '', -20],
   ['2026-12-01', 'Wynagrodzenie', 'Firma Przykład', 5000],
 ];
 
@@ -29,7 +29,7 @@ test('upload a statement, set a category for similar ones, all by keyboard @phon
 
   const search = page.getByLabel('Szukaj transakcji');
   await search.focus();
-  await page.keyboard.type('steam');
+  await page.keyboard.type('modelarz');
   await expect(page.getByRole('row', { name: /PAYPAL/ })).toHaveCount(2);
   const first = page.getByRole('button', { name: /zmień kategorię: PAYPAL/ }).first();
   await first.focus();
@@ -39,7 +39,7 @@ test('upload a statement, set a category for similar ones, all by keyboard @phon
   await dialog.getByLabel('Kategoria').selectOption({ label: 'Rozrywka' });
   await dialog.getByRole('checkbox', { name: /Zawsze tak dla podobnych/ }).focus();
   await page.keyboard.press('Space');
-  await expect(dialog.getByLabel('Słowo z opisu')).toHaveValue('paypal steam');
+  await expect(dialog.getByLabel('Słowo z opisu')).toHaveValue('paypal modelarz');
   await dialog.getByLabel('Słowo z opisu').press('Enter');
   await expect(page.getByText('Zapisane. Reguła zmieniła też 1 transakcję.')).toBeVisible();
   await expect(page.getByRole('row', { name: /PAYPAL/ }).filter({ hasText: 'Rozrywka' })).toHaveCount(2);
@@ -48,12 +48,12 @@ test('upload a statement, set a category for similar ones, all by keyboard @phon
     (
       await uploadBank(
         page.request,
-        mbankFile([['2026-12-20', 'PAYPAL *STEAM', '', -30]], undefined, 'b.csv'),
+        mbankFile([['2026-12-20', 'PAYPAL *MODELARZ', '', -30]], undefined, 'b.csv'),
       )
     ).ok(),
   ).toBe(true);
   await page.reload();
-  await page.getByLabel('Szukaj transakcji').fill('steam');
+  await page.getByLabel('Szukaj transakcji').fill('modelarz');
   await expect(page.getByRole('row', { name: /PAYPAL/ }).filter({ hasText: 'Rozrywka' })).toHaveCount(3);
   await noSidewaysScroll(page);
 });
@@ -293,7 +293,7 @@ test('undoing a statement brings back a balance typed in by hand', async ({ page
   expect(await accountBalance(page)).toEqual(withDecember);
 });
 
-test('default categories and rules come even after an own category was added first', async ({ page }) => {
+test('default categories come even after an own category was added first', async ({ page }) => {
   await signUp(page);
   const own = await page.request.post('/api/bank/categories', { data: { name: 'Konie' } });
   expect(own.ok()).toBe(true);
@@ -301,7 +301,8 @@ test('default categories and rules come even after an own category was added fir
     (c: { name: string }) => c.name,
   );
   expect(names).toEqual(expect.arrayContaining(['Konie', 'Jedzenie i zakupy', 'Rozrywka']));
-  expect((await (await page.request.get('/api/bank/rules')).json()).length).toBeGreaterThan(0);
+  // Companies come from the list in the app, not from rules copied to the home.
+  expect(await (await page.request.get('/api/bank/rules')).json()).toEqual([]);
 
   await uploadBank(page.request, mbankFile([['2026-12-05', 'ZABKA Z1234 WARSZAWA', '', -12.5]]));
   const tx = await (await page.request.get('/api/bank/transactions')).json();

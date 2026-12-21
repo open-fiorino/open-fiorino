@@ -483,11 +483,11 @@ test('one user cannot tag, split, assign or delete the transactions of another i
   await uploadBank(
     a.request,
     mbankFile([
-      ['2026-12-02', 'Kwiaciarnia Róża', '', -60],
-      ['2026-11-02', 'Kwiaciarnia Róża', '', -40],
+      ['2026-12-02', 'Pracownia Róża', '', -60],
+      ['2026-11-02', 'Pracownia Róża', '', -40],
     ]),
   );
-  await uploadBank(b.request, mbankFile([['2026-12-03', 'Kwiaciarnia Róża', '', -30]]));
+  await uploadBank(b.request, mbankFile([['2026-12-03', 'Pracownia Róża', '', -30]]));
   const [aNew, aOld] = (await (await a.request.get('/api/bank/transactions')).json()).items;
   const bTx = (await (await b.request.get('/api/bank/transactions')).json()).items[0];
   const category = async (page: typeof a) =>

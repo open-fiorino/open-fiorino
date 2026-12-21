@@ -113,6 +113,11 @@ export async function seedIds(page: Page): Promise<Ids> {
   const categories: { id: number; name: string }[] = await (
     await page.request.get('/api/bank/categories')
   ).json();
+  const netflix = (await (await page.request.get('/api/bank/transactions?q=netflix')).json()).items[0];
+  for (const rule of ['netflix', LONG.slice(0, 60)])
+    await page.request.patch(`/api/bank/transactions/${netflix.id}`, {
+      data: { categoryId: netflix.categoryId, rule },
+    });
   for (const [i, name] of [LONG.slice(0, 40), 'Rozrywka'].entries()) {
     await page.request.post('/api/envelopes', {
       data: { month, name, group: i ? 'daily' : 'fixed', plan: 100, categoryIds: [categories[i * 5].id] },

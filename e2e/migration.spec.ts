@@ -108,6 +108,14 @@ test('an old database keeps every sum after moving to households', async () => {
     over: 0,
     personal: 0,
   });
+  // Copied starting rules nobody touched are gone, for the shared list; a changed one and an own one stay.
+  expect((await ola('bank/rules')).map((r: { pattern: string }) => r.pattern)).toEqual([
+    'lidl',
+    'warzywniak',
+  ]);
+  expect(
+    (await ola('bank/transactions?q=biedronka')).items.map((t: { category: string }) => t.category),
+  ).toEqual(['Jedzenie i zakupy', 'Jedzenie i zakupy']);
   const portfolio = await ola('investments/portfolio');
   expect(portfolio.totals).toMatchObject({
     value: 1150,

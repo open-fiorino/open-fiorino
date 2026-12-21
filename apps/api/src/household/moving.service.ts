@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException } 
 import { AuthService, type User } from '../auth/auth.service.js';
 import { note } from '../auth/journal.js';
 import { sha } from '../auth/tokens.js';
-import { DEFAULT_CATEGORIES } from '../bank/engine.js';
+import { STARTING_CATEGORIES } from '../bank/engine.js';
 import { detectTransfers } from '../bank/transfers.js';
 import type { Role } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
@@ -259,7 +259,7 @@ export class MovingService {
     );
     await q.query('DELETE FROM hide_rules WHERE user_id = $1', [me]);
     await q.query(
-      `UPDATE bank_tx SET category_by = 'user' WHERE account_id = ANY($1::bigint[]) AND category_by = 'rule'`,
+      `UPDATE bank_tx SET category_by = 'user' WHERE account_id = ANY($1::bigint[]) AND category_by IS NOT NULL`,
       [bank],
     );
     if (!used.length) return;
@@ -267,7 +267,7 @@ export class MovingService {
       `INSERT INTO categories (household_id, name, user_id)
        SELECT $1, n, CASE WHEN n = ANY($3::text[]) THEN NULL ELSE $4::bigint END FROM unnest($2::text[]) AS n
        ON CONFLICT DO NOTHING`,
-      [to, used.map((c) => c.name), DEFAULT_CATEGORIES, me],
+      [to, used.map((c) => c.name), Object.values(STARTING_CATEGORIES), me],
     );
     const map = `(SELECT o.id AS old, n.id AS new FROM categories o JOIN categories n ON n.name = o.name AND n.household_id = $2
                   WHERE o.household_id = $1) m`;

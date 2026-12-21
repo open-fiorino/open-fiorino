@@ -9,6 +9,7 @@ const opener = (page: Page, field: string) =>
 test('a filter by days: pick, walk by keyboard, clear @phone', async ({ page }) => {
   await signUp(page);
   await page.goto('/transactions?from=2026-12-05');
+  await expect(page.locator('.page.waiting')).toHaveCount(0);
   const filters = page.getByRole('button', { name: /^Filtry/ });
   if (await filters.isVisible()) await filters.click();
   const from = page.getByLabel('Od', { exact: true });

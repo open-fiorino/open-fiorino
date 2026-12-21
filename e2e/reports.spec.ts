@@ -157,6 +157,7 @@ test('a statement that starts late is said so, not counted as zero', async ({ pa
   await expect(page.getByText(`Wzrost liczymy od 31 mar ${last}, a nie od zera.`)).toBeVisible();
   await page.getByRole('button', { name: 'Wpływy i wydatki' }).click();
   await expect(page.getByText('Wyciągi zaczynają się 14 mar')).toBeVisible();
+  await page.getByText('Miesiąc po miesiącu', { exact: true }).click();
   await expect(page.getByRole('row', { name: new RegExp(`styczeń ${last} brak danych`) })).toBeVisible();
 });
 
@@ -168,10 +169,12 @@ test('every tab tells its year, with charts readable by keyboard on a phone @pho
   await expect(page.getByTestId('growth-total')).toBeVisible();
   await noSidewaysScroll(page);
 
-  await page
-    .getByRole('group', { name: 'Rok' })
-    .getByRole('button', { name: String(last) })
-    .click();
+  await expect(page.getByText('Metoda oszczędzania')).toHaveCount(0);
+  // The year changes by keyboard too.
+  const picked = page.getByLabel('Rok', { exact: true });
+  await expect(picked.locator('option').first()).toHaveText(`${last + 1}, do dziś`);
+  await picked.focus();
+  await page.keyboard.press('ArrowDown');
   await expect(page).toHaveURL(new RegExp(`year=${last}`));
 
   const tabs = page.getByRole('group', { name: 'Zakładka raportu' });
@@ -186,6 +189,8 @@ test('every tab tells its year, with charts readable by keyboard on a phone @pho
   );
   await page.keyboard.press('ArrowRight');
   await expect(chart).toHaveAttribute('aria-valuetext', /^luty/);
+  await expect(page.getByRole('row', { name: /kwiecień/ })).toHaveCount(0);
+  await page.getByText('Miesiąc po miesiącu', { exact: true }).click();
   await expect(page.getByRole('row', { name: /kwiecień/ })).toContainText('13 000,00');
   await noSidewaysScroll(page);
 
@@ -216,9 +221,10 @@ test('income and spending also show the last 12 months, in the file too', async 
   expect(r.rolling.months.at(-1)).toEqual(month);
 
   await page.goto('/reports?view=flow');
-  const years = page.getByRole('group', { name: 'Rok' });
-  await years.getByRole('button', { name: 'Ostatnie 12 miesięcy' }).click();
+  const years = page.getByLabel('Rok', { exact: true });
+  await years.selectOption('Ostatnie 12 miesięcy');
   await expect(page).toHaveURL(/range=12m/);
+  await page.getByText('Miesiąc po miesiącu', { exact: true }).click();
   await expect(page.getByRole('row', { name: /^Razem/ })).toContainText(
     r.rolling.total.income.toLocaleString('pl-PL', { minimumFractionDigits: 2 }),
   );
@@ -232,8 +238,8 @@ test('income and spending also show the last 12 months, in the file too', async 
     .getByRole('group', { name: 'Zakładka raportu' })
     .getByRole('button', { name: 'Kategorie' })
     .click();
-  await expect(years.getByRole('button', { name: 'Ostatnie 12 miesięcy' })).toHaveCount(0);
-  await expect(years.getByRole('button', { name: String(thisYear) })).toHaveAttribute('aria-pressed', 'true');
+  await expect(years.locator('option')).not.toContainText(['Ostatnie 12 miesięcy']);
+  await expect(years.locator('option:checked')).toHaveText(`${thisYear}, do dziś`);
 });
 
 test('each tab downloads as CSV with the numbers shown', async ({ page }) => {

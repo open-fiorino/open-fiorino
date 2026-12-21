@@ -15,6 +15,13 @@ header {
   background: var(--neon-header);
   color: var(--on-neon);
 }
+/* A window opened now would wait unseen with the rest of the screen. */
+:host-context(.waiting) .top {
+  pointer-events: none;
+}
+:host-context(.waiting) .path {
+  pointer-events: auto;
+}
 header.views {
   position: sticky;
 }

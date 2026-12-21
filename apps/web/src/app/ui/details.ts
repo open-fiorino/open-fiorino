@@ -7,9 +7,10 @@ import { tr } from '../core/i18n';
   selector: 'ui-details',
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.plain]': 'plain()' },
   template: `
     <details>
-      <summary><ui-icon name="info" [size]="16" />{{ label() }}</summary>
+      <summary><ui-icon [name]="plain() ? 'chevron' : 'info'" [size]="16" />{{ label() }}</summary>
       <div><ng-content /></div>
     </details>
   `,
@@ -51,8 +52,18 @@ import { tr } from '../core/i18n';
       background: var(--bg);
       font-size: var(--type-m);
     }
+    :host(.plain) div {
+      padding: 8px 0 0;
+      border: 0;
+      background: none;
+    }
+    :host(.plain) details[open] ui-icon {
+      transform: rotate(180deg);
+    }
   `,
 })
 export class Details {
+  /** A table under its chart: no frame of its own. */
+  readonly plain = input(false);
   readonly label = input(tr('ui.details'));
 }

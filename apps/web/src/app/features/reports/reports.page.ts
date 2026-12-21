@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Failure } from '../../core/failure';
 import { get } from '../../core/api';
@@ -22,7 +23,6 @@ import {
   type Option,
   percent,
   PercentPipe,
-  Pill,
   plural,
   Segmented,
   Skeleton,
@@ -31,6 +31,8 @@ import {
   Table,
   TimeChart,
   Stats,
+  Field,
+  UiInput,
 } from '../../ui';
 import { today } from '../../core/today';
 import {
@@ -47,7 +49,7 @@ import {
   TABS,
 } from './model';
 import { RunwayCard } from './runway-card';
-import { enabled, ratioName } from '../savings/model';
+import { ratioName } from '../savings/model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
@@ -59,6 +61,9 @@ const ROLLING = 0;
 @Component({
   selector: 'app-reports-page',
   imports: [
+    Field,
+    FormsModule,
+    UiInput,
     Failure,
     Header,
     HeaderAction,
@@ -76,7 +81,6 @@ const ROLLING = 0;
     MoneyPipe,
     Notice,
     PercentPipe,
-    Pill,
     RouterLink,
     RunwayCard,
     Segmented,
@@ -125,7 +129,10 @@ export class ReportsPage {
   });
   protected readonly yearOptions = computed<Option<number>[]>(() => [
     ...(this.tab() === 'flow' ? [{ value: ROLLING, label: tr('reports.lastTwelve') }] : []),
-    ...this.years().map((y) => ({ value: y, label: String(y) })),
+    ...this.years().map((y) => ({
+      value: y,
+      label: y === Number(this.today.slice(0, 4)) ? tr('reports.yearToDate', { year: y }) : String(y),
+    })),
   ]);
   protected readonly csvUrl = computed(
     () =>
@@ -149,10 +156,6 @@ export class ReportsPage {
   protected readonly pct = (x: number) => percent(x, { digits: 0 });
   protected readonly rollingYear = ROLLING;
   protected readonly ratioName = ratioName;
-  protected readonly methodNames = computed(() => {
-    const m = this.r()?.method;
-    return m ? enabled({ budget: m.budget, ...m.addOns }) : [];
-  });
   /** The year under 50/30/20: plan and actual share of the income for each part. */
   protected readonly splitRows = computed(() => {
     const s = this.r()?.method.split;
@@ -249,7 +252,10 @@ export class ReportsPage {
   protected pickTab(tab: Tab) {
     this.view.update((v) => ({ ...v, view: tab }));
   }
+  /** On paper nothing can be opened, so the tables under the charts are open there. */
   protected print() {
+    for (const d of document.querySelectorAll<HTMLDetailsElement>('app-reports-page .plain details'))
+      d.open = true;
     window.print();
   }
 }

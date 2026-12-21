@@ -68,6 +68,7 @@ test('the budget compares the month, its categories and flows @phone', async ({ 
   await expect(
     page.getByRole('slider', { name: 'Wpływy i wydatki w każdym miesiącu ostatnich 12 miesięcy' }),
   ).toBeVisible();
+  await page.getByText('Miesiąc po miesiącu', { exact: true }).click();
   await expect(page.getByRole('row', { name: /^Razem/ })).toContainText(/3\s?200,00/);
   await noSidewaysScroll(page);
 });

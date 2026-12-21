@@ -15,12 +15,13 @@
 
     <div class="controls no-print">
       @if (yearOptions().length > 1) {
-        <ui-segmented
-          [label]="'common.year' | transloco"
-          [options]="yearOptions()"
-          [value]="rolling() ? rollingYear : year()"
-          (valueChange)="pickYear($event)"
-        />
+        <ui-field class="year" [label]="'common.year' | transloco">
+          <select uiInput [ngModel]="rolling() ? rollingYear : year()" (ngModelChange)="pickYear($event)">
+            @for (y of yearOptions(); track y.value) {
+              <option [ngValue]="y.value">{{ y.label }}</option>
+            }
+          </select>
+        </ui-field>
       }
       <ui-segmented
         [label]="'reports.tab' | transloco"
@@ -39,12 +40,6 @@
     @if (skipped()) {
       <p class="meta">{{ skipped() }}</p>
     }
-    <p class="methods-line" data-testid="method">
-      <span class="meta">{{ 'reports.savingMethod' | transloco }}</span>
-      @for (n of methodNames(); track n) {
-        <ui-pill>{{ n }}</ui-pill>
-      }
-    </p>
 
     @switch (tab()) {
       @case ('wealth') {
@@ -142,60 +137,65 @@
                   [height]="240"
                 />
               }
-              <ui-table class="compact">
-                <table>
-                  <caption class="visually-hidden">
-                    {{
-                      'reports.netWealthChart' | transloco
-                    }}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" [uiSort]="netSort" key="date" down>
-                        {{ 'reports.periodEnd' | transloco }}
-                      </th>
-                      <th scope="col" class="right" [uiSort]="netSort" key="total">
-                        {{ 'reports.savingsAndInvestments' | transloco }}
-                      </th>
-                      <th scope="col" class="right" [uiSort]="netSort" key="debt">
-                        {{ 'common.loans' | transloco }}
-                      </th>
-                      <th scope="col" class="right" [uiSort]="netSort" key="net">
-                        {{ 'reports.netWealth' | transloco }}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (p of netSort.rows(r.net.points); track p.date) {
+              <ui-details [plain]="true" [label]="'reports.byMonth' | transloco">
+                <ui-table class="compact">
+                  <table>
+                    <caption class="visually-hidden">
+                      {{
+                        'reports.netWealthChart' | transloco
+                      }}
+                    </caption>
+                    <thead>
                       <tr>
-                        <th scope="row" class="lead nowrap">
-                          {{ p.date | day }}
-                          @if (p.total !== null) {
-                            <span class="sub phone-only">{{
-                              'reports.netTotal' | transloco: { total: (p.total | money) }
-                            }}</span>
-                            <span class="sub phone-only">{{
-                              'reports.netDebt' | transloco: { debt: (p.debt | money) }
-                            }}</span>
-                          }
+                        <th scope="col" [uiSort]="netSort" key="date" down>
+                          {{ 'reports.periodEnd' | transloco }}
                         </th>
-                        <td
-                          class="right num nowrap"
-                          [attr.data-label]="'reports.savingsAndInvestments' | transloco"
-                        >
-                          {{ p.total === null ? ('reports.noData' | transloco) : (p.total | money) }}
-                        </td>
-                        <td class="right num nowrap" [attr.data-label]="'common.loans' | transloco">
-                          {{ p.debt | money }}
-                        </td>
-                        <td class="right num nowrap key" [attr.data-label]="'reports.netWealth' | transloco">
-                          {{ p.net === null ? ('reports.noData' | transloco) : (p.net | money) }}
-                        </td>
+                        <th scope="col" class="right" [uiSort]="netSort" key="total">
+                          {{ 'reports.savingsAndInvestments' | transloco }}
+                        </th>
+                        <th scope="col" class="right" [uiSort]="netSort" key="debt">
+                          {{ 'common.loans' | transloco }}
+                        </th>
+                        <th scope="col" class="right" [uiSort]="netSort" key="net">
+                          {{ 'reports.netWealth' | transloco }}
+                        </th>
                       </tr>
-                    }
-                  </tbody>
-                </table>
-              </ui-table>
+                    </thead>
+                    <tbody>
+                      @for (p of netSort.rows(r.net.points); track p.date) {
+                        <tr>
+                          <th scope="row" class="lead nowrap">
+                            {{ p.date | day }}
+                            @if (p.total !== null) {
+                              <span class="sub phone-only">{{
+                                'reports.netTotal' | transloco: { total: (p.total | money) }
+                              }}</span>
+                              <span class="sub phone-only">{{
+                                'reports.netDebt' | transloco: { debt: (p.debt | money) }
+                              }}</span>
+                            }
+                          </th>
+                          <td
+                            class="right num nowrap"
+                            [attr.data-label]="'reports.savingsAndInvestments' | transloco"
+                          >
+                            {{ p.total === null ? ('reports.noData' | transloco) : (p.total | money) }}
+                          </td>
+                          <td class="right num nowrap" [attr.data-label]="'common.loans' | transloco">
+                            {{ p.debt | money }}
+                          </td>
+                          <td
+                            class="right num nowrap key"
+                            [attr.data-label]="'reports.netWealth' | transloco"
+                          >
+                            {{ p.net === null ? ('reports.noData' | transloco) : (p.net | money) }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </ui-table>
+              </ui-details>
               <ui-details [label]="'common.howWeCount' | transloco">
                 <p>{{ 'reports.netExplained' | transloco }}</p>
                 <p>{{ 'reports.netLoanExplained' | transloco }}</p>
@@ -392,127 +392,131 @@
               [restName]="'reports.savedInline' | transloco"
             />
             <ui-legend [items]="flowLegend()" />
-            <ui-table class="compact">
-              <table>
-                <caption class="visually-hidden">
-                  {{
-                    'reports.flowTable' | transloco
-                  }}
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col" [uiSort]="flowSort" key="month" down>{{ 'common.month' | transloco }}</th>
-                    <th scope="col" class="right" [uiSort]="flowSort" key="income">
-                      {{ 'common.income' | transloco }}
-                    </th>
-                    <th scope="col" class="right" [uiSort]="flowSort" key="expenses">
-                      {{ 'common.spending' | transloco }}
-                    </th>
-                    <th scope="col" class="right" [uiSort]="flowSort" key="saved">
-                      {{ 'common.saved' | transloco }}
-                    </th>
-                    <th scope="col" class="right" [uiSort]="flowSort" key="share">
-                      {{ 'reports.partOfIncome' | transloco }}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (m of flowSort.rows(flow().months); track m.month) {
+            <ui-details [plain]="true" [label]="'reports.byMonth' | transloco">
+              <ui-table class="compact">
+                <table>
+                  <caption class="visually-hidden">
+                    {{
+                      'reports.flowTable' | transloco
+                    }}
+                  </caption>
+                  <thead>
                     <tr>
-                      <th scope="row" class="lead">
-                        {{ longMonth(m.month) }}
-                        @if (m.income !== null) {
-                          <span class="sub phone-only">{{
-                            'reports.flowLine'
-                              | transloco
-                                : {
-                                    income: (m.income | money: '' : 'PLN' : 0),
-                                    spending: (m.expenses | money: '' : 'PLN' : 0),
-                                  }
-                          }}</span>
-                        }
-                        @if (m.inProgress) {
-                          <span class="sub">{{
-                            'reports.inProgressTo' | transloco: { end: dayMonth(r.end) }
-                          }}</span>
-                        }
+                      <th scope="col" [uiSort]="flowSort" key="month" down>
+                        {{ 'common.month' | transloco }}
                       </th>
-                      @if (m.income === null) {
-                        <td class="meta key" colspan="4" [attr.data-label]="'common.data' | transloco">
-                          {{ 'common.noData' | transloco }}
-                        </td>
-                      } @else {
-                        <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
-                          {{ m.income | money }}
-                        </td>
-                        <td class="right num nowrap" [attr.data-label]="'common.spending' | transloco">
-                          {{ m.expenses | money }}
-                        </td>
-                        <td class="right num nowrap key" [attr.data-label]="'common.saved' | transloco">
-                          {{ m.saved | money: 'sign' }}
-                        </td>
-                        <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
-                          {{ m.share | pct }}
-                        </td>
-                      }
+                      <th scope="col" class="right" [uiSort]="flowSort" key="income">
+                        {{ 'common.income' | transloco }}
+                      </th>
+                      <th scope="col" class="right" [uiSort]="flowSort" key="expenses">
+                        {{ 'common.spending' | transloco }}
+                      </th>
+                      <th scope="col" class="right" [uiSort]="flowSort" key="saved">
+                        {{ 'common.saved' | transloco }}
+                      </th>
+                      <th scope="col" class="right" [uiSort]="flowSort" key="share">
+                        {{ 'reports.partOfIncome' | transloco }}
+                      </th>
                     </tr>
-                  }
-                  <tr class="total">
-                    <th scope="row" class="lead">
-                      {{ 'common.total' | transloco
-                      }}<span class="sub phone-only">{{
-                        'reports.flowLine'
-                          | transloco
-                            : {
-                                income: (flow().total.income | money: '' : 'PLN' : 0),
-                                spending: (flow().total.expenses | money: '' : 'PLN' : 0),
-                              }
-                      }}</span>
-                    </th>
-                    <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
-                      {{ flow().total.income | money }}
-                    </td>
-                    <td class="right num nowrap" [attr.data-label]="'common.spending' | transloco">
-                      {{ flow().total.expenses | money }}
-                    </td>
-                    <td class="right num nowrap key" [attr.data-label]="'common.saved' | transloco">
-                      {{ flow().total.saved | money: 'sign' }}
-                    </td>
-                    <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
-                      {{ flow().total.share | pct }}
-                    </td>
-                  </tr>
-                  @if (flow().average; as a) {
-                    <tr>
+                  </thead>
+                  <tbody>
+                    @for (m of flowSort.rows(flow().months); track m.month) {
+                      <tr>
+                        <th scope="row" class="lead">
+                          {{ longMonth(m.month) }}
+                          @if (m.income !== null) {
+                            <span class="sub phone-only">{{
+                              'reports.flowLine'
+                                | transloco
+                                  : {
+                                      income: (m.income | money: '' : 'PLN' : 0),
+                                      spending: (m.expenses | money: '' : 'PLN' : 0),
+                                    }
+                            }}</span>
+                          }
+                          @if (m.inProgress) {
+                            <span class="sub">{{
+                              'reports.inProgressTo' | transloco: { end: dayMonth(r.end) }
+                            }}</span>
+                          }
+                        </th>
+                        @if (m.income === null) {
+                          <td class="meta key" colspan="4" [attr.data-label]="'common.data' | transloco">
+                            {{ 'common.noData' | transloco }}
+                          </td>
+                        } @else {
+                          <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
+                            {{ m.income | money }}
+                          </td>
+                          <td class="right num nowrap" [attr.data-label]="'common.spending' | transloco">
+                            {{ m.expenses | money }}
+                          </td>
+                          <td class="right num nowrap key" [attr.data-label]="'common.saved' | transloco">
+                            {{ m.saved | money: 'sign' }}
+                          </td>
+                          <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
+                            {{ m.share | pct }}
+                          </td>
+                        }
+                      </tr>
+                    }
+                    <tr class="total">
                       <th scope="row" class="lead">
-                        {{ 'reports.monthlyAverage' | transloco
-                        }}<span class="sub">{{ monthRange(a.from, a.to) }}</span
-                        ><span class="sub phone-only">{{
+                        {{ 'common.total' | transloco
+                        }}<span class="sub phone-only">{{
                           'reports.flowLine'
                             | transloco
                               : {
-                                  income: (a.income | money: '' : 'PLN' : 0),
-                                  spending: (a.expenses | money: '' : 'PLN' : 0),
+                                  income: (flow().total.income | money: '' : 'PLN' : 0),
+                                  spending: (flow().total.expenses | money: '' : 'PLN' : 0),
                                 }
                         }}</span>
                       </th>
                       <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
-                        {{ a.income | money }}
+                        {{ flow().total.income | money }}
                       </td>
                       <td class="right num nowrap" [attr.data-label]="'common.spending' | transloco">
-                        {{ a.expenses | money }}
+                        {{ flow().total.expenses | money }}
                       </td>
                       <td class="right num nowrap key" [attr.data-label]="'common.saved' | transloco">
-                        {{ a.saved | money: 'sign' }}
+                        {{ flow().total.saved | money: 'sign' }}
                       </td>
                       <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
-                        {{ a.share | pct }}
+                        {{ flow().total.share | pct }}
                       </td>
                     </tr>
-                  }
-                </tbody>
-              </table>
-            </ui-table>
+                    @if (flow().average; as a) {
+                      <tr>
+                        <th scope="row" class="lead">
+                          {{ 'reports.monthlyAverage' | transloco
+                          }}<span class="sub">{{ monthRange(a.from, a.to) }}</span
+                          ><span class="sub phone-only">{{
+                            'reports.flowLine'
+                              | transloco
+                                : {
+                                    income: (a.income | money: '' : 'PLN' : 0),
+                                    spending: (a.expenses | money: '' : 'PLN' : 0),
+                                  }
+                          }}</span>
+                        </th>
+                        <td class="right num nowrap" [attr.data-label]="'common.income' | transloco">
+                          {{ a.income | money }}
+                        </td>
+                        <td class="right num nowrap" [attr.data-label]="'common.spending' | transloco">
+                          {{ a.expenses | money }}
+                        </td>
+                        <td class="right num nowrap key" [attr.data-label]="'common.saved' | transloco">
+                          {{ a.saved | money: 'sign' }}
+                        </td>
+                        <td class="right num nowrap" [attr.data-label]="'reports.partOfIncome' | transloco">
+                          {{ a.share | pct }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </ui-table>
+            </ui-details>
           }
         </ui-card>
 

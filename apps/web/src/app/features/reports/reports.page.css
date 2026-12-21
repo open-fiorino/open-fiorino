@@ -5,6 +5,9 @@
   gap: 10px 14px;
   align-items: center;
 }
+.year {
+  flex: 0 1 220px;
+}
 .hero {
   display: flex;
   flex-direction: column;
@@ -41,10 +44,4 @@ tr.total > * {
   ui-card {
     break-inside: avoid;
   }
-}
-.methods-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
 }

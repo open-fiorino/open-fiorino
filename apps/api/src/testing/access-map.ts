@@ -105,6 +105,8 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/auth/passkeys': personal({ confirm: 'always', way: 'passkey' }),
   'PATCH /api/auth/passkeys/:id': personal({ way: 'passkey', ids: { id: 'passkeys' }, body: { name: 'x' } }),
   'DELETE /api/auth/passkeys/:id': personal({ confirm: 'always', way: 'passkey', ids: { id: 'passkeys' } }),
+  'POST /api/auth/passkeys/new/options': { ...open(), way: 'passkey' },
+  'POST /api/auth/passkeys/new': { ...open(), way: 'passkey' },
   'POST /api/auth/passkeys/sign-in/options': { ...open(), way: 'passkey' },
   'POST /api/auth/passkeys/sign-in': { ...open(), way: 'passkey' },
   'POST /api/auth/passkeys/confirm/options': personal({ way: 'passkey' }),
@@ -457,6 +459,8 @@ export const TOOLS: Record<string, ToolAccess> = {
 export type OwnId = (table: Table) => number;
 
 export interface SentIds {
+  /** The test of its own that sends foreign ids, for a route that needs more than a request. */
+  testedIn?: string;
   /** The table of every id in the query or body, by its place in it: `items[].categoryId`. */
   fields: Record<string, Table>;
   /**
@@ -485,6 +489,15 @@ const inMonth = { month: '2026-12' };
  * an upper limit) and fails when one is missing here.
  */
 export const SENT_IDS: Record<string, SentIds> = {
+  'POST /api/auth/access': { fields: { 'remove[]': 'passkeys' }, testedIn: 'e2e/first-passkey.spec.ts' },
+  'POST /api/auth/passkeys/new/options': {
+    fields: { 'door.remove[]': 'passkeys' },
+    testedIn: 'e2e/first-passkey.spec.ts',
+  },
+  'POST /api/auth/passkeys/new': {
+    fields: { 'door.remove[]': 'passkeys' },
+    testedIn: 'e2e/first-passkey.spec.ts',
+  },
   'POST /api/auth/delete': {
     fields: { successor: 'users' },
     body: () => ({ successor: 0 }),

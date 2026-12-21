@@ -25,6 +25,12 @@ export interface User {
   whose?: number | 'shared' | null;
 }
 
+/** The ways into the app for somebody who cannot sign in yet, as on the server. */
+export type Door =
+  | { kind: 'register'; email: string; name: string; invite?: string }
+  | { kind: 'join'; token: string; name: string }
+  | { kind: 'access'; token: string; code?: string; remove?: number[] };
+
 @Injectable({ providedIn: 'root' })
 export class Auth {
   private readonly api = inject(Api);
@@ -51,34 +57,29 @@ export class Auth {
   }
 
   /** False when the password was right and the server waits for the code from the app. */
-  async enter(
-    kind: 'login' | 'register',
-    data: { email: string; password: string; name?: string; code?: string; invite?: string },
-  ): Promise<boolean> {
-    const user = await this.api.post<User | { twoFactor: true }>(`auth/${kind}`, data);
+  async signIn(data: { email: string; password: string; code?: string }): Promise<boolean> {
+    const user = await this.api.post<User | { twoFactor: true }>('auth/login', data);
     if (!('id' in user)) return false;
-    this.checked = Promise.resolve(user);
-    this.is(user);
+    this.entered(user);
     return true;
   }
 
   /** The person proved to have a passkey; no e-mail and no code are asked for. */
   async withPasskey() {
-    const user = await this.passkeys.use<User>('auth/passkeys/sign-in');
-    this.checked = Promise.resolve(user);
-    this.is(user);
+    this.entered(await this.passkeys.use<User>('auth/passkeys/sign-in'));
   }
 
-  /** A new password with a one-time link; the person is signed in with it. */
-  async setPassword(data: { token: string; password: string; code?: string }) {
-    const user = await this.api.post<User>('auth/access', data);
-    this.checked = Promise.resolve(user);
-    this.is(user);
+  /** Somebody who could not sign in before; without a password their device makes a passkey. */
+  async comeIn(door: Door, password?: string) {
+    const { kind, ...rest } = door;
+    this.entered(
+      password === undefined
+        ? await this.passkeys.make<User>('auth/passkeys/new', { door })
+        : await this.api.post<User>(`auth/${kind}`, { ...rest, password }),
+    );
   }
 
-  /** Signs up through an invitation link, straight into the inviting household. */
-  async join(data: { token: string; name: string; password: string }) {
-    const user = await this.api.post<User>('auth/join', data);
+  private entered(user: User) {
     this.checked = Promise.resolve(user);
     this.is(user);
   }

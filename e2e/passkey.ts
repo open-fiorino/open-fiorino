@@ -34,3 +34,27 @@ export async function device(page: Page) {
     },
   };
 }
+
+/** Asks and answers from the page, so that the answer may be changed or sent again. */
+export const answer = (page: Page, url: string, kind: 'get' | 'create' = 'get', body: object = {}) =>
+  page.evaluate(
+    async ([url, kind, body]) => {
+      const options = await (
+        await fetch(`/api/${url}/options`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      ).json();
+      const made =
+        kind === 'get'
+          ? await navigator.credentials.get({
+              publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+            })
+          : await navigator.credentials.create({
+              publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
+            });
+      return (made as PublicKeyCredential).toJSON();
+    },
+    [url, kind, body] as const,
+  );

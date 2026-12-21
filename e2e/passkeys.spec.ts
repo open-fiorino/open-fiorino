@@ -2,7 +2,7 @@ import { type APIRequestContext, type Browser, expect, type Page, test as base }
 import { codeAt, stepAt } from '../apps/api/src/auth/totp';
 import { noSidewaysScroll } from './helpers';
 import { ownServer } from './own-server';
-import { device } from './passkey';
+import { answer, device } from './passkey';
 
 const PASSWORD = 'correct-horse';
 type Server = Awaited<ReturnType<typeof ownServer>>;
@@ -37,23 +37,6 @@ async function person(browser: Browser, server: Server, options = {}) {
   return { page, email, id: (await made.json()).id as number, r: page.request };
 }
 
-/** Asks and answers from the page, so that the answer may be changed or sent again. */
-const answer = (page: Page, url: string, kind: 'get' | 'create' = 'get') =>
-  page.evaluate(
-    async ([url, kind]) => {
-      const options = await (await fetch(`/api/${url}/options`, { method: 'POST' })).json();
-      const made =
-        kind === 'get'
-          ? await navigator.credentials.get({
-              publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
-            })
-          : await navigator.credentials.create({
-              publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
-            });
-      return (made as PublicKeyCredential).toJSON();
-    },
-    [url, kind] as const,
-  );
 const add = async (page: Page) => {
   const made = await page.request.post('/api/auth/passkeys', {
     data: { answer: await answer(page, 'auth/passkeys', 'create') },

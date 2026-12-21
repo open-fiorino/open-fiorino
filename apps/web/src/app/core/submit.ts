@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import type { WritableSignal } from '@angular/core';
 import { FormState } from '../ui';
-import { errorText } from './api';
+import { errorText, Told } from './api';
 import { tr } from './i18n';
+import { Cancelled } from './passkeys';
 import { requestKeys } from './request-keys';
 
 /** State of a form that sends something: `if (await this.form.run(() => api.post(…))) …`. */
@@ -18,6 +19,12 @@ export class Submit extends FormState {
       requestKeys.end(true);
       return true;
     } catch (e) {
+      if (e instanceof Told) {
+        requestKeys.end(false);
+        if (e instanceof Cancelled) this.calm.set(e.message);
+        else this.fail(e.message);
+        return false;
+      }
       const saved = requestKeys.end(false);
       const fields = e instanceof HttpErrorResponse && e.status === 400 ? (e.error?.fields ?? {}) : {};
       this.fail(

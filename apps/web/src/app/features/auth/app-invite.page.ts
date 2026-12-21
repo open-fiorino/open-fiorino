@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { get } from '../../core/api';
-import { Auth } from '../../core/auth';
+import type { Door } from '../../core/auth';
 import { tr } from '../../core/i18n';
-import { Submit } from '../../core/submit';
 import { Card, Empty, Skeleton } from '../../ui';
 import { PersonCard } from '../badges/person-card';
 import { IN_INVITATION, type PublicProfile } from '../badges/public-model';
@@ -24,12 +23,9 @@ import { type Point, Points } from './points';
         <ui-card><app-points [points]="points()" /></ui-card>
         <ui-card>
           <app-new-person
-            [form]="form"
             [button]="'auth.createAccount' | transloco"
-            [(name)]="name"
-            [(email)]="email"
-            [(password)]="password"
-            (sent)="submit()"
+            [door]="door"
+            (entered)="router.navigateByUrl('/start')"
           />
         </ui-card>
         <p class="meta">{{ 'auth.strangerInvites' | transloco }}</p>
@@ -54,10 +50,8 @@ import { type Point, Points } from './points';
   `,
 })
 export class AppInvitePage {
-  private readonly auth = inject(Auth);
-  private readonly router = inject(Router);
+  protected readonly router = inject(Router);
   readonly token = input.required<string>();
-  protected readonly form = new Submit();
   protected readonly limit = IN_INVITATION;
   protected readonly from = get<PublicProfile>(() => ({
     url: `public/app-invites/${encodeURIComponent(this.token())}`,
@@ -71,19 +65,9 @@ export class AppInvitePage {
     { icon: 'lock', text: tr('auth.noBankPassword') },
     { icon: 'badge', text: tr('auth.startCrest') },
   ]);
-  protected readonly name = signal('');
-  protected readonly email = signal('');
-  protected readonly password = signal('');
-
-  protected async submit() {
-    const ok = await this.form.run(() =>
-      this.auth.enter('register', {
-        name: this.name().trim(),
-        email: this.email().trim(),
-        password: this.password(),
-        invite: this.token(),
-      }),
-    );
-    if (ok) await this.router.navigateByUrl('/start');
-  }
+  protected readonly door = (who: { name: string; email: string }): Door => ({
+    kind: 'register',
+    ...who,
+    invite: this.token(),
+  });
 }

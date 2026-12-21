@@ -28,6 +28,7 @@ An account that never had a way, waiting for its first link, stops nothing. A pe
 
 - Switch them on with `SIGN_IN_METHODS=password,passkey`. People add them in Your account, "Sposoby logowania"; each has a name, the day it was added and the last use. The same window sets or removes the password.
 - Signing in asks for no e-mail: the device shows the passkeys it has for this address. It always checks the finger, the face or the PIN, so a passkey stands for both steps and no code follows.
+- A new account, an invitation to a home or to the app and a one-time link offer a passkey first and a password beside it. The account and its passkey are made together: giving up in the browser leaves no account and does not use up the link. After such a start the app suggests once to add a second way.
 - A passkey belongs to the host in `PUBLIC_URL`. At another address of the same server, such as its IP, the screen gives the right one instead of the button. After a change of the host old passkeys do not work, and the app does not start when somebody has nothing else: let people add a password first.
 - A lost device: sign in another way and remove its passkey. Without another way ask the administrator of the server for a one-time link.
 - The server keeps the public part of a key, its count of signatures and its name. The private part never leaves the device.
@@ -55,7 +56,7 @@ The person signs in with the password alone and can turn it on again. Old backup
 
 ## A forgotten password
 
-The app sends no mail. The administrator of the server makes a one-time link with `bilans link <e-mail>` and sends it, and the person sets a new password on its page ([administration.md](administration.md#one-time-links)).
+The app sends no mail. The administrator of the server makes a one-time link with `bilans link <e-mail>` and sends it, and the person sets a new password or adds a passkey on its page ([administration.md](administration.md#one-time-links)).
 
 ## Devices
 

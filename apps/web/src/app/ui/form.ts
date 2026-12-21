@@ -48,6 +48,9 @@ function problem(el: HTMLInputElement): string {
     @if (state().success()) {
       <ui-notice kind="success">{{ state().success() }}</ui-notice>
     }
+    @if (state().calm()) {
+      <p class="meta" role="status">{{ state().calm() }}</p>
+    }
     <ng-content select="ui-actions" />
   `,
   host: { novalidate: '', '(submit)': 'submit($event)' },

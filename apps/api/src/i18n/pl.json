@@ -14,7 +14,7 @@
   "auth.minuteCount.many": "minut",
   "auth.minuteCount.one": "minutę",
   "auth.namePasskey": "Podaj nazwę klucza",
-  "auth.nameToken": "Nazwij klucz dostępu",
+  "auth.nameToken": "Podaj nazwę klucza",
   "auth.newPasswordTooShort": "Nowe hasło musi mieć co najmniej {{min}} znaków",
   "auth.noPasskey": "Nie ma takiego klucza dostępu.",
   "auth.onlyOwnerRenames": "Nazwę domu zmienia administrator.",

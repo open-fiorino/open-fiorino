@@ -13,12 +13,10 @@ export interface LinkOwner {
   email: string;
   name: string;
   twoFactor: boolean;
-  /** False for an account just added. */
-  hasPassword: boolean;
 }
 
 /**
- * One-time links that let a person in to set a password. The administrator of the server makes them from the command
+ * One-time links that let a person in to set a password or add a passkey. The administrator of the server makes them from the command
  * line and sends them as they like; the database holds only the hash.
  */
 @Injectable()
@@ -40,13 +38,13 @@ export class AccessLinks {
   /** Whose link it is, without using it: a messenger that opens a link to preview it does no harm. */
   owner(token: string): Promise<LinkOwner | undefined> {
     return this.db.one<LinkOwner>(
-      `SELECT u.id, u.email, u.name, u.totp_secret IS NOT NULL AS "twoFactor", u.password_hash IS NOT NULL AS "hasPassword"
+      `SELECT u.id, u.email, u.name, u.totp_secret IS NOT NULL AS "twoFactor"
        FROM access_links l JOIN users u ON ${OPEN} WHERE l.token_hash = $1`,
       [sha(token)],
     );
   }
 
-  /** Takes the link in the transaction that sets the password; of two at once only one gets it. */
+  /** Takes the link in the transaction that sets the password or adds the passkey; of two at once only one gets it. */
   async use(q: Queryable, token: string): Promise<boolean> {
     const gone = await q.query(
       `DELETE FROM access_links l USING users u WHERE l.token_hash = $1 AND ${OPEN} RETURNING l.user_id`,

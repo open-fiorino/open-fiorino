@@ -20,6 +20,7 @@ import { Confirmed, CurrentUser, Public, SignInWay } from './auth.guard.js';
 import { AuthService, type User } from './auth.service.js';
 import { clientOf } from './client.js';
 import { sessionToken, setStep, stepToken } from './cookies.js';
+import { Door } from './doors.js';
 import { CHALLENGE_MINUTES, Passkeys } from './passkeys.js';
 
 /** What the browser made of the device's answer. The library reads it in full; here only that it has the shape. */
@@ -33,6 +34,9 @@ const Answer = z.object({
   }),
 });
 type Answer = z.infer<typeof Answer>;
+/** Somebody without a way in yet, and the way they came. */
+const Start = z.object({ door: Door });
+const ComeIn = Answer.extend({ door: Door });
 const Name = z.object({ name: z.string().trim().min(1, tr('auth.namePasskey')).max(60) });
 
 @Controller('auth/passkeys')
@@ -89,6 +93,32 @@ export class PasskeysController {
   @HttpCode(204)
   remove(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
     return this.passkeys.remove(user.id, id);
+  }
+
+  @Public()
+  @Post('new/options')
+  @SignInWay('passkey')
+  @HttpCode(200)
+  async startComingIn(
+    @Req() req: Request,
+    @ValidBody(Start) b: z.infer<typeof Start>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.started(await this.passkeys.startComingIn(b.door, clientOf(req)), req, res);
+  }
+
+  @Public()
+  @Post('new')
+  @SignInWay('passkey')
+  async comeIn(
+    @Req() req: Request,
+    @ValidBody(ComeIn) b: z.infer<typeof ComeIn>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const answer = b.answer as unknown as RegistrationResponseJSON;
+    const agent = req.headers['user-agent'];
+    const user = await this.passkeys.comeIn(b.door, stepToken(req), answer, clientOf(req), agent);
+    return this.auth.enter(user, req, res);
   }
 
   @Public()

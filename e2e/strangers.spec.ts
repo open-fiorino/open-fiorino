@@ -221,6 +221,7 @@ test('no query or body takes the id of another home', async ({ browser }) => {
   };
 
   for (const [route, sent] of Object.entries(SENT_IDS)) {
+    if (sent.testedIn) continue;
     if (route.startsWith('GET ')) {
       for (const [field, table] of Object.entries(sent.fields)) {
         const query = `${ROUTES[route].query ?? ''}&${field}=${ola.ids[table]}`;

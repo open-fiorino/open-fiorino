@@ -1,8 +1,8 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
 import { errorText } from '../../core/api';
-import { Cancelled, KnownKey, Passkeys } from '../../core/passkeys';
+import { Cancelled, Passkeys } from '../../core/passkeys';
 import { Button, Icon, Notice } from '../../ui';
+import { NoWayHere } from './no-way-here';
 
 /**
  * A button that talks to a passkey. Closing the window of the browser is not an error, and where passkeys cannot work
@@ -10,14 +10,10 @@ import { Button, Icon, Notice } from '../../ui';
  */
 @Component({
   selector: 'app-passkey-button',
-  imports: [Button, Icon, Notice, TranslocoPipe],
+  imports: [Button, Icon, NoWayHere, Notice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (passkeys.elsewhere(); as address) {
-      <p class="meta">
-        {{ 'auth.passkeyElsewhere' | transloco }} <a [href]="address">{{ address }}</a>
-      </p>
-    } @else if (passkeys.supported) {
+    @if (passkeys.usable()) {
       <button [uiButton]="main() ? 'primary' : 'secondary'" type="button" [busy]="busy()" (click)="start()">
         <ui-icon name="key" />{{ label() }}
       </button>
@@ -27,8 +23,8 @@ import { Button, Icon, Notice } from '../../ui';
       @if (wrong()) {
         <ui-notice kind="error">{{ wrong() }}</ui-notice>
       }
-    } @else if (main()) {
-      <p>{{ 'auth.passkeyUnsupported' | transloco }}</p>
+    } @else if (main() || passkeys.elsewhere()) {
+      <app-no-way-here />
     }
   `,
   styles: `
@@ -63,7 +59,7 @@ export class PasskeyButton {
       await this.work()();
     } catch (e) {
       if (e instanceof Cancelled) this.calm.set(e.message);
-      else this.wrong.set(e instanceof KnownKey ? e.message : errorText(e));
+      else this.wrong.set(errorText(e));
     } finally {
       this.busy.set(false);
     }

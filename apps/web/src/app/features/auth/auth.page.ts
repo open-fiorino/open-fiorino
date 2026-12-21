@@ -9,11 +9,12 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Auth } from '../../core/auth';
+import { Auth, type Door } from '../../core/auth';
 import { Passkeys } from '../../core/passkeys';
 import { SignInWays } from '../../core/sign-in-ways';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Field, Form, Picture, Segmented, UiInput, Logo } from '../../ui';
+import { NewPerson } from './new-person';
 import { PasskeyButton } from './passkey-button';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -28,6 +29,7 @@ import { tr } from '../../core/i18n';
     Field,
     Form,
     FormsModule,
+    NewPerson,
     PasskeyButton,
     Picture,
     Segmented,
@@ -41,16 +43,17 @@ import { tr } from '../../core/i18n';
       </div>
       <div class="enter">
         <h1>{{ register() ? ('auth.createAccount' | transloco) : ('auth.signIn' | transloco) }}</h1>
-        @if (signup.value()?.open && !askCode() && ways.on('password')) {
+        @if (signup.value()?.open && !askCode()) {
           <ui-segmented [label]="'auth.whatToDo' | transloco" [options]="kinds" [(value)]="kind" />
         }
-        @if (ways.on('password')) {
+        @if (register()) {
+          <app-new-person
+            [button]="'auth.createAccount' | transloco"
+            [door]="door"
+            (entered)="router.navigateByUrl('/start')"
+          />
+        } @else if (ways.on('password')) {
           <form [uiForm]="form" (submitted)="submit()">
-            @if (register()) {
-              <ui-field [label]="'auth.firstName' | transloco"
-                ><input uiInput name="name" autocomplete="given-name" required [(ngModel)]="name"
-              /></ui-field>
-            }
             @if (askCode()) {
               <p>{{ 'auth.codeIntro' | transloco }}</p>
               <ui-field [label]="'auth.code' | transloco" [hint]="'auth.codeHint' | transloco">
@@ -75,23 +78,20 @@ import { tr } from '../../core/i18n';
                   [(ngModel)]="email"
                 />
               </ui-field>
-              <ui-field
-                [label]="'common.password' | transloco"
-                [hint]="register() ? ('auth.passwordHint' | transloco) : ''"
-              >
+              <ui-field [label]="'common.password' | transloco">
                 <input
                   uiInput
                   type="password"
                   name="password"
                   required
-                  [autocomplete]="register() ? 'new-password' : 'current-password'"
+                  autocomplete="current-password"
                   [(ngModel)]="password"
                 />
               </ui-field>
             }
             <ui-actions class="wide"
               ><button uiButton [busy]="form.busy()">
-                {{ register() ? ('auth.createAccount' | transloco) : ('auth.signIn' | transloco) }}
+                {{ 'auth.signIn' | transloco }}
               </button>
               @if (askCode()) {
                 <button uiButton="secondary" type="button" (click)="leaveCode()">
@@ -194,7 +194,7 @@ import { tr } from '../../core/i18n';
 })
 export class AuthPage {
   private readonly auth = inject(Auth);
-  private readonly router = inject(Router);
+  protected readonly router = inject(Router);
   protected readonly form = new Submit();
   /** Address to go back to, from the query string. */
   readonly next = input<string>();
@@ -210,7 +210,6 @@ export class AuthPage {
     this.signup.hasValue() && this.signup.value()!.open && this.signup.value()!.first ? 'register' : 'login',
   );
   protected readonly register = computed(() => this.kind() === 'register');
-  protected readonly name = signal('');
   protected readonly email = signal('');
   protected readonly password = signal('');
   protected readonly code = signal('');
@@ -221,20 +220,21 @@ export class AuthPage {
     if (this.signup.hasValue()) this.signup.reload();
   }
 
+  protected readonly door = (who: { name: string; email: string }): Door => ({ kind: 'register', ...who });
+
   protected async submit() {
     const data = {
       email: this.email().trim(),
       password: this.password(),
-      ...(this.register() && { name: this.name().trim() }),
       ...(this.askCode() && { code: this.code().trim() }),
     };
     let entered = false;
-    if (!(await this.form.run(async () => (entered = await this.auth.enter(this.kind(), data))))) return;
+    if (!(await this.form.run(async () => (entered = await this.auth.signIn(data))))) return;
     if (!entered) {
       this.askCode.set(true);
       return;
     }
-    await this.router.navigateByUrl(this.register() ? '/start' : this.back());
+    await this.router.navigateByUrl(this.back());
   }
 
   protected readonly withPasskey = async () => {

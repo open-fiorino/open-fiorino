@@ -55,7 +55,11 @@ export function latest<T>(r: HttpResourceRef<T | undefined>) {
 export const getPage = <T, S = undefined>(request: () => { url: string; query?: Query } | undefined) =>
   get<Page<T> & { totals: S }>(request);
 
+/** An error whose message is a sentence for the person. */
+export class Told extends Error {}
+
 export function errorText(e: unknown): string {
+  if (e instanceof Told) return e.message;
   if (e instanceof HttpErrorResponse) {
     if (e.status === 0) return tr('core.offline');
     const m = e.error?.message;

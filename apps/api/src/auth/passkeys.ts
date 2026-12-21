@@ -9,26 +9,22 @@ import type {
   AuthenticationResponseJSON,
   AuthenticatorTransport,
   RegistrationResponseJSON,
+  WebAuthnCredential,
 } from '@simplewebauthn/server';
-import { publicUrl } from '../common/public-url.js';
-import { Db } from '../db/db.service.js';
+import { Db, type Queryable } from '../db/db.service.js';
 import { problem } from '../i18n/texts.js';
 import { Attempts } from './attempts.js';
 import { AuthService, takeOr429, type User } from './auth.service.js';
 import { deviceName } from './device.js';
+import type { Door } from './doors.js';
 import { note } from './journal.js';
+import { type Passkey, passkeysOf, site } from './passkey-list.js';
 import { Steps } from './steps.js';
+import { sha } from './tokens.js';
 import { Ways } from './ways.js';
 
 /** How long a challenge waits for the person to touch the device. */
 export const CHALLENGE_MINUTES = 5;
-
-export interface Passkey {
-  id: number;
-  name: string;
-  createdAt: Date;
-  usedAt: Date | null;
-}
 
 interface Stored {
   id: number;
@@ -41,12 +37,6 @@ interface Stored {
 
 /** Loaded with the first passkey, so a server without them does not keep it in memory. */
 const library = () => import('@simplewebauthn/server');
-
-/** Where passkeys of this server work: they belong to one host, and answers come from one address. */
-const site = () => {
-  const url = new URL(publicUrl());
-  return { origin: url.origin, host: url.hostname };
-};
 
 /**
  * Signing in with a finger, a face or a PIN of a device. The device always checks the person, so a passkey stands for
@@ -64,13 +54,8 @@ export class Passkeys {
     private readonly auth: AuthService,
   ) {}
 
-  /** Only those that work under the present address. */
   list(userId: number): Promise<Passkey[]> {
-    return this.db.query<Passkey>(
-      `SELECT id, name, created_at AS "createdAt", used_at AS "usedAt" FROM passkeys
-       WHERE user_id = $1 AND host = $2 ORDER BY id`,
-      [userId, site().host],
-    );
+    return passkeysOf(this.db, userId);
   }
 
   private stored(where: string, value: unknown): Promise<Stored[]> {
@@ -81,19 +66,59 @@ export class Passkeys {
     );
   }
 
-  async startAdding(user: User) {
+  /** Asks the device for a key; `have`: those it should not make again. */
+  private async askForNew(who: { email: string; name: string }, have: Stored[]) {
     const { generateRegistrationOptions } = await library();
-    const have = await this.stored('user_id', user.id);
-    const options = await generateRegistrationOptions({
+    return generateRegistrationOptions({
       rpName: 'Bilans',
       rpID: site().host,
-      userName: user.email,
-      userDisplayName: user.name,
+      userName: who.email,
+      userDisplayName: who.name,
       attestationType: 'none',
       timeout: CHALLENGE_MINUTES * 60_000,
       excludeCredentials: have.map((k) => ({ id: k.keyId, transports: k.transports })),
       authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
     });
+  }
+
+  /** The new key when the device answered well; undefined for any reason to refuse. */
+  private async made(challenge: string | undefined, response: RegistrationResponseJSON) {
+    if (!challenge) return undefined;
+    const { verifyRegistrationResponse } = await library();
+    const { origin, host } = site();
+    const checked = await verifyRegistrationResponse({
+      response,
+      expectedChallenge: challenge,
+      expectedOrigin: origin,
+      expectedRPID: host,
+      requireUserVerification: true,
+    }).catch(() => undefined);
+    return checked?.verified ? checked.registrationInfo.credential : undefined;
+  }
+
+  /** The first name says where it was made; the person may change it. */
+  private async keep(q: Queryable, userId: number, key: WebAuthnCredential, userAgent?: string) {
+    const [row] = await q.query<Passkey>(
+      `INSERT INTO passkeys (user_id, key_id, public_key, sign_count, transports, host, name)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING
+       RETURNING id, name, created_at AS "createdAt", used_at AS "usedAt"`,
+      [
+        userId,
+        key.id,
+        Buffer.from(key.publicKey),
+        key.counter,
+        key.transports ?? [],
+        site().host,
+        deviceName(userAgent),
+      ],
+    );
+    if (!row) throw new ConflictException(problem('auth.passkeyKnown'));
+    note(`passkey ${row.id} added`, userId);
+    return row;
+  }
+
+  async startAdding(user: User) {
+    const options = await this.askForNew(user, await this.stored('user_id', user.id));
     const { challenge } = options;
     return {
       options,
@@ -101,42 +126,46 @@ export class Passkeys {
     };
   }
 
-  /** The first name says where it was made; the person may change it. */
   async add(user: User, step: string | undefined, response: RegistrationResponseJSON, userAgent?: string) {
-    const { verifyRegistrationResponse } = await library();
-    const { origin, host } = site();
     const started = await this.steps.take<{ challenge: string }>(step, 'passkey:add', user.id);
-    const checked =
-      started &&
-      (await verifyRegistrationResponse({
-        response,
-        expectedChallenge: started.challenge,
-        expectedOrigin: origin,
-        expectedRPID: host,
-        requireUserVerification: true,
-      }).catch(() => undefined));
-    if (!checked?.verified) {
+    const key = await this.made(started?.challenge, response);
+    if (!key) {
       note('passkey refused while adding', user.id);
       throw new ForbiddenException(problem('auth.passkeyRefused'));
     }
-    const { credential } = checked.registrationInfo;
-    const row = await this.db.one<Passkey>(
-      `INSERT INTO passkeys (user_id, key_id, public_key, sign_count, transports, host, name)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING
-       RETURNING id, name, created_at AS "createdAt", used_at AS "usedAt"`,
-      [
-        user.id,
-        credential.id,
-        Buffer.from(credential.publicKey),
-        credential.counter,
-        credential.transports ?? [],
-        host,
-        deviceName(userAgent),
-      ],
+    return this.keep(this.db, user.id, key, userAgent);
+  }
+
+  /** Somebody without a way in yet: everything is checked before the device makes a key, and nothing is used up. */
+  async startComingIn(door: Door, client: string) {
+    takeOr429(this.starts, client);
+    const who = await this.auth.lookThrough(door, client);
+    const options = await this.askForNew(
+      who,
+      who.id === undefined ? [] : await this.stored('user_id', who.id),
     );
-    if (!row) throw new ConflictException(problem('auth.passkeyKnown'));
-    note(`passkey ${row.id} added`, user.id);
-    return row;
+    const data = { challenge: options.challenge, door: sha(JSON.stringify(door)) };
+    return { options, step: await this.steps.start('passkey:new', CHALLENGE_MINUTES, data) };
+  }
+
+  /** The account and its passkey come together, or neither does. */
+  async comeIn(
+    door: Door,
+    step: string | undefined,
+    response: RegistrationResponseJSON,
+    client: string,
+    userAgent?: string,
+  ): Promise<User> {
+    const started = await this.steps.take<{ challenge: string; door: string }>(step, 'passkey:new');
+    // The same door as a step before, so a code checked then covers this one alone.
+    const same = started?.door === sha(JSON.stringify(door));
+    const key = same ? await this.made(started?.challenge, response) : undefined;
+    if (!key) {
+      note('passkey refused while coming in');
+      throw new ForbiddenException(problem('auth.passkeyRefused'));
+    }
+    const ready = async () => (q: Queryable, userId: number) => this.keep(q, userId, key, userAgent);
+    return this.auth.comeIn(door, { name: 'passkey', ready }, client, true);
   }
 
   async rename(userId: number, id: number, name: string): Promise<void> {

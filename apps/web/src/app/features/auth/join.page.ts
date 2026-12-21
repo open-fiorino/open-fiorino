@@ -2,9 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { get } from '../../core/api';
-import { Auth, type Role } from '../../core/auth';
+import { Auth, type Door, type Role } from '../../core/auth';
 import { tr } from '../../core/i18n';
-import { Submit } from '../../core/submit';
 import { Card, Empty, Skeleton } from '../../ui';
 import { PersonCard } from '../badges/person-card';
 import { IN_INVITATION, type PublicProfile } from '../badges/public-model';
@@ -43,12 +42,10 @@ interface Invitation {
         } @else {
           <ui-card>
             <app-new-person
-              [form]="form"
               [button]="'auth.joinHome' | transloco"
               invited
-              [(name)]="name"
-              [(password)]="password"
-              (sent)="submit()"
+              [door]="door"
+              (entered)="router.navigateByUrl('/')"
             />
             <a class="meta" routerLink="/sign-in" [queryParams]="{ next: '/invite/' + token() }">{{
               'auth.alreadyHaveAccount' | transloco
@@ -78,9 +75,8 @@ interface Invitation {
 })
 export class JoinPage {
   private readonly auth = inject(Auth);
-  private readonly router = inject(Router);
+  protected readonly router = inject(Router);
   readonly token = input.required<string>();
-  protected readonly form = new Submit();
   protected readonly limit = IN_INVITATION;
   protected readonly invitation = get<Invitation>(() => ({
     url: `auth/invite/${encodeURIComponent(this.token())}`,
@@ -114,17 +110,13 @@ export class JoinPage {
   protected readonly known = signal(false);
   protected readonly signedIn = computed(() => !!this.auth.user());
   protected readonly refused = signal(false);
-  protected readonly name = signal('');
-  protected readonly password = signal('');
+  protected readonly door = ({ name }: { name: string }): Door => ({
+    kind: 'join',
+    token: this.token(),
+    name,
+  });
 
   constructor() {
     void this.auth.check().finally(() => this.known.set(true));
-  }
-
-  protected async submit() {
-    const ok = await this.form.run(() =>
-      this.auth.join({ token: this.token(), name: this.name().trim(), password: this.password() }),
-    );
-    if (ok) await this.router.navigateByUrl('/');
   }
 }

@@ -4,7 +4,7 @@ import { Db } from '../db/db.service.js';
 import { sha } from './tokens.js';
 
 /** What a step was started for; it ends nothing else. */
-export type Purpose = 'passkey:add' | 'passkey:sign-in' | 'passkey:confirm';
+export type Purpose = 'passkey:add' | 'passkey:new' | 'passkey:sign-in' | 'passkey:confirm';
 
 /**
  * What the server remembers between two steps of one signing in. The browser that started keeps a random value in a

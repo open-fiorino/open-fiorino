@@ -16,6 +16,7 @@ import { EVERYONE, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
 import { Confirmed, CurrentUser, Public, SignInWay } from './auth.guard.js';
 import { AuthService, TOKEN_SCOPES, type User } from './auth.service.js';
+import { DOORS } from './doors.js';
 import { MIN_PASSWORD } from './password.js';
 import { clientOf } from './client.js';
 import { clearSession, sessionToken } from './cookies.js';
@@ -28,15 +29,12 @@ const Login = z.object({
 const SignIn = Login.extend({ code: z.string().trim().max(20).optional() });
 const Code = z.object({ code: z.string().trim().min(1, tr('auth.giveCode')).max(20) });
 const Email = z.object({ email: z.email(tr('auth.validEmail')).max(200) });
-const Register = Login.extend({
-  password: z
-    .string()
-    .min(MIN_PASSWORD, tr('auth.passwordTooShort', { min: String(MIN_PASSWORD) }))
-    .max(200),
-  name: z.string().trim().min(1, tr('auth.giveFirstName')).max(60),
-  /** From the link of an invitation to the app. */
-  invite: z.string().min(1).max(200).optional(),
-});
+/** A new password; the person is not one with an account yet, or has a one-time link. */
+const password = z
+  .string()
+  .min(MIN_PASSWORD, tr('auth.passwordTooShort', { min: String(MIN_PASSWORD) }))
+  .max(200);
+const Register = DOORS.register.extend({ password });
 const Profile = z
   .object({
     name: z.string().trim().min(1, tr('auth.giveFirstName')).max(60),
@@ -52,19 +50,8 @@ const NewPassword = z.object({
     .max(200),
   agents,
 });
-const Join = z.object({
-  token: z.string().min(1).max(200),
-  password: z
-    .string()
-    .min(MIN_PASSWORD, tr('auth.passwordTooShort', { min: String(MIN_PASSWORD) }))
-    .max(200),
-  name: z.string().trim().min(1, tr('auth.giveFirstName')).max(60),
-});
-const Access = z.object({
-  token: z.string().min(1).max(200),
-  password: Join.shape.password,
-  code: z.string().trim().max(20).optional(),
-});
+const Join = DOORS.join.extend({ password });
+const Access = DOORS.access.extend({ password });
 const Confirm = z.object({ password: z.string().min(1, tr('auth.givePassword')).max(200) });
 const Everywhere = z.object({ agents });
 const Leave = z.object({ successor: z.number().int().positive().optional() });
@@ -89,11 +76,11 @@ export class AuthController {
   @SignInWay('password')
   async register(
     @Req() req: Request,
-    @ValidBody(Register) b: z.infer<typeof Register>,
+    @ValidBody(Register) { password, ...door }: z.infer<typeof Register>,
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.auth.enter(
-      await this.auth.register(b.email, b.password, b.name, clientOf(req), b.invite),
+      await this.auth.comeIn({ kind: 'register', ...door }, this.auth.passwordWay(password), clientOf(req)),
       req,
       res,
     );
@@ -111,10 +98,14 @@ export class AuthController {
   @SignInWay('password')
   async join(
     @Req() req: Request,
-    @ValidBody(Join) b: z.infer<typeof Join>,
+    @ValidBody(Join) { password, ...door }: z.infer<typeof Join>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.auth.enter(await this.auth.join(b.token, b.password, b.name, clientOf(req)), req, res);
+    return this.auth.enter(
+      await this.auth.comeIn({ kind: 'join', ...door }, this.auth.passwordWay(password), clientOf(req)),
+      req,
+      res,
+    );
   }
 
   /** What a one-time link from the administrator of the server is for; opening it does not use it. */
@@ -130,11 +121,11 @@ export class AuthController {
   @HttpCode(200)
   async useAccessLink(
     @Req() req: Request,
-    @ValidBody(Access) b: z.infer<typeof Access>,
+    @ValidBody(Access) { password, ...door }: z.infer<typeof Access>,
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.auth.enter(
-      await this.auth.useAccessLink(b.token, b.password, clientOf(req), b.code || undefined),
+      await this.auth.comeIn({ kind: 'access', ...door }, this.auth.passwordWay(password), clientOf(req)),
       req,
       res,
     );

@@ -21,6 +21,8 @@ import { note } from './journal.js';
 import { setSession } from './cookies.js';
 import { deviceName } from './device.js';
 import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from './totp.js';
+import type { Door, FirstWay } from './doors.js';
+import { passkeysOf } from './passkey-list.js';
 import { sha } from './tokens.js';
 import { Ways } from './ways.js';
 import { plural, problem, tr } from '../i18n/texts.js';
@@ -159,20 +161,62 @@ export class AuthService {
     return signupMode() === 'first';
   }
 
-  /** A new account with a home of its own. An invitation to the app opens it also where sign-up is closed, once. */
-  async register(
-    email: string,
-    password: string,
-    name: string,
-    client: string,
-    invite?: string,
-  ): Promise<User> {
+  private async mayRegister(invite?: string): Promise<void> {
     if (invite !== undefined) {
       if (!(await this.appInvites.from(invite))) throw new NotFoundException(problem('auth.inviteExpired'));
     } else if (!(await this.signup()).open) throw new ForbiddenException(problem('auth.signupClosed'));
-    requireStrong(password, [email, name]);
+  }
+
+  /**
+   * Lets in somebody who could not sign in: a new account, an invitation or a one-time link, with what they will sign
+   * in with next time. `proved`: the code of two-step sign-in was given a step earlier.
+   */
+  comeIn(door: Door, way: FirstWay, client: string, proved = false): Promise<User> {
+    if (door.kind === 'register') return this.register(door, way, client);
+    return door.kind === 'join'
+      ? this.join(door, way, client)
+      : this.useAccessLink(door, way, client, proved);
+  }
+
+  /** The same checks without letting anyone in: for a way that needs a step on the device first. Uses nothing up. */
+  async lookThrough(door: Door, client: string): Promise<{ email: string; name: string; id?: number }> {
+    if (door.kind === 'access') {
+      const owner = await this.linkOwner(door.token, client);
+      await this.linkCode(owner, door.code);
+      return owner;
+    }
+    if (door.kind === 'register') await this.mayRegister(door.invite);
+    const email = door.kind === 'join' ? (await this.openInvite(door.token, client)).email : door.email;
+    if (await this.db.one('SELECT 1 FROM users WHERE lower(email) = lower($1)', [email])) {
+      // As expensive as an account, so nobody can go through a list of addresses here.
+      takeOr429(this.newAccounts, client);
+      throw new ConflictException(problem('auth.accountExists'));
+    }
+    return { email, name: door.name };
+  }
+
+  /** A password as the first way of signing in. */
+  passwordWay(password: string): FirstWay {
+    return {
+      name: 'password',
+      fits: (own) => requireStrong(password, own),
+      ready: async () => {
+        const hash = await hashPassword(password);
+        return (q, id) => q.query('UPDATE users SET password_hash = $2 WHERE id = $1', [id, hash]);
+      },
+    };
+  }
+
+  /** A new account with a home of its own. An invitation to the app opens it also where sign-up is closed, once. */
+  private async register(
+    { email, name, invite }: Omit<Extract<Door, { kind: 'register' }>, 'kind'>,
+    way: FirstWay,
+    client: string,
+  ): Promise<User> {
+    await this.mayRegister(invite);
+    way.fits?.([email, name]);
     takeOr429(this.newAccounts, client);
-    const hash = await hashPassword(password);
+    const write = await way.ready();
     return this.db.tx(async (q) => {
       if (invite === undefined && this.onlyFirst()) {
         // Of several sign-ups at the same moment one gets here first; the others see its account.
@@ -182,12 +226,13 @@ export class AuthService {
       }
       const [user] = await q.query<User>(
         `WITH h AS (INSERT INTO households DEFAULT VALUES RETURNING id, name),
-              u AS (INSERT INTO users (email, name, password_hash, household_id, role)
-                    SELECT $1, $2, $3, h.id, 'owner' FROM h ON CONFLICT DO NOTHING RETURNING *)
+              u AS (INSERT INTO users (email, name, household_id, role)
+                    SELECT $1, $2, h.id, 'owner' FROM h ON CONFLICT DO NOTHING RETURNING *)
          SELECT ${FIELDS} FROM u JOIN h ON h.id = u.household_id`,
-        [email, name, hash],
+        [email, name],
       );
       if (!user) throw new ConflictException(problem('auth.accountExists'));
+      await write(q, user.id);
       // Two people with one link at the same moment: the second finds it used, and their account is undone.
       if (invite !== undefined && !(await this.appInvites.use(q, invite, user.id)))
         throw new NotFoundException(problem('auth.inviteExpired'));
@@ -557,8 +602,19 @@ export class AuthService {
 
   /** What the page of a one-time link shows. A link used, replaced, expired or made up is the same: unknown. */
   async accessLink(token: string, client: string) {
-    const { email, twoFactor, hasPassword } = await this.linkOwner(token, client);
-    return { email: maskEmail(email), twoFactor, hasPassword };
+    const { id, email, twoFactor } = await this.linkOwner(token, client);
+    const [ways, passkeys] = await Promise.all([
+      this.ways.of(id),
+      this.ways.on('passkey') ? passkeysOf(this.db, id) : [],
+    ]);
+    // Names of the keys let the person say which are lost; whoever has the link may enter anyway.
+    return { email: maskEmail(email), twoFactor, isNew: !ways.length, passkeys };
+  }
+
+  private async linkCode(owner: LinkOwner, code?: string): Promise<void> {
+    if (!owner.twoFactor) return;
+    if (!code) throw new BadRequestException(fieldProblem('code', 'auth.giveCode'));
+    await this.checkCode(owner.id, code, ForbiddenException);
   }
 
   private async linkOwner(token: string, client: string): Promise<LinkOwner> {
@@ -570,26 +626,33 @@ export class AuthService {
   }
 
   /**
-   * Sets a password with a one-time link and signs the person in. With two-step sign-in on it needs a code too, or the
+   * Gives a new way of signing in with a one-time link and signs the person in. With two-step sign-in on it needs a code too, or the
    * link alone would open what the phone protects. Everything open before ends.
    */
-  async useAccessLink(token: string, password: string, client: string, code?: string): Promise<User> {
+  private async useAccessLink(
+    { token, code, remove }: Omit<Extract<Door, { kind: 'access' }>, 'kind'>,
+    way: FirstWay,
+    client: string,
+    proved: boolean,
+  ): Promise<User> {
     const owner = await this.linkOwner(token, client);
-    requireStrong(password, [owner.email, owner.name]);
-    if (owner.twoFactor) {
-      if (!code) throw new BadRequestException(fieldProblem('code', 'auth.giveCode'));
-      await this.checkCode(owner.id, code, ForbiddenException);
-    }
-    const hash = await hashPassword(password);
+    way.fits?.([owner.email, owner.name]);
+    if (!proved) await this.linkCode(owner, code);
+    const write = await way.ready();
     const user = await this.db.tx(async (q) => {
       if (!(await this.links.use(q, token))) throw new NotFoundException(problem('auth.linkExpired'));
-      await q.query('UPDATE users SET password_hash = $2 WHERE id = $1', [owner.id, hash]);
+      if (remove?.length)
+        await q.query('DELETE FROM passkeys WHERE user_id = $1 AND id = ANY($2::bigint[])', [
+          owner.id,
+          remove,
+        ]);
+      await write(q, owner.id);
       await q.query('DELETE FROM sessions WHERE user_id = $1', [owner.id]);
       await q.query('DELETE FROM api_tokens WHERE user_id = $1', [owner.id]);
       const [row] = await q.query<User>(`SELECT ${FIELDS} FROM ${USERS} WHERE u.id = $1`, [owner.id]);
       return row!;
     });
-    note('password set with a one-time link, sessions and MCP tokens ended', user.id);
+    note(`${way.name} set with a one-time link, sessions and MCP tokens ended`, user.id);
     return user;
   }
 
@@ -616,11 +679,15 @@ export class AuthService {
    * Makes the invited person's account in the household; works with sign-up closed. The link works once:
    * the row is locked and marked as used in the same transaction.
    */
-  async join(token: string, password: string, name: string, client: string): Promise<User> {
+  private async join(
+    { token, name }: Omit<Extract<Door, { kind: 'join' }>, 'kind'>,
+    way: FirstWay,
+    client: string,
+  ): Promise<User> {
     const { email } = await this.openInvite(token, client);
-    requireStrong(password, [email, name]);
+    way.fits?.([email, name]);
     takeOr429(this.invites, client);
-    const hash = await hashPassword(password);
+    const write = await way.ready();
     return this.db.tx(async (q) => {
       const [invite] = await q.query<{ id: number; householdId: number; email: string; role: Role }>(
         `SELECT i.id, i.household_id AS "householdId", i.email, i.role FROM invites i
@@ -629,11 +696,12 @@ export class AuthService {
       );
       if (!invite) throw new NotFoundException(problem('auth.inviteExpired'));
       const [created] = await q.query<{ id: number }>(
-        `INSERT INTO users (email, name, password_hash, household_id, role) VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO users (email, name, household_id, role) VALUES ($1, $2, $3, $4)
          ON CONFLICT DO NOTHING RETURNING id`,
-        [invite.email, name, hash, invite.householdId, invite.role],
+        [invite.email, name, invite.householdId, invite.role],
       );
       if (!created) throw new ConflictException(problem('auth.accountExists'));
+      await write(q, created.id);
       await q.query('UPDATE invites SET used_at = now(), used_by = $2 WHERE id = $1', [
         invite.id,
         created.id,

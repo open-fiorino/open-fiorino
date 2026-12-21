@@ -196,15 +196,15 @@ export class McpTools {
     );
 
     server.registerTool(
-      'move_envelope_plan',
+      'move_envelope_money',
       {
         description:
-          'Moves plan from one envelope to another in a month. The month total stays; the source gives at most what it has left.',
+          'Moves money of a month between envelopes, jars and the money to distribute (a side without an id). The source gives at most what it has.',
         inputSchema: { ...Move.shape, dryRun },
         annotations: changes,
       },
       ({ dryRun: trial, ...m }) =>
-        run(async () => ({ saved: !trial, plans: await this.envelopes.move(user, m, trial) })),
+        run(async () => ({ saved: !trial, ...(await this.envelopes.move(user, m, trial)) })),
     );
 
     server.registerTool(

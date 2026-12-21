@@ -12,8 +12,9 @@ import {
   forecast,
   ended,
   monthly,
+  nearestDue,
+  occurrences,
   priceOf,
-  shortfalls,
   type Tx,
   yearly,
 } from './engine.js';
@@ -254,20 +255,75 @@ describe('bills', () => {
   });
 });
 
-describe('shortfalls', () => {
-  it('warns when the payments of a month exceed what is left in an envelope', () => {
-    const planned = [
-      { date: '2026-12-27', envelopeId: 1, amount: 49.99 },
-      { date: '2026-12-29', envelopeId: 1, amount: 10 },
-      { date: '2027-01-03', envelopeId: 1, amount: 85 },
-      { date: '2026-12-28', envelopeId: 2, amount: 20 },
-    ];
-    expect(
-      shortfalls(planned, [
-        { id: 1, name: 'Subskrypcje', month: '2026-12', left: 35.04 },
-        { id: 2, name: 'Zdrowie', month: '2026-12', left: 100 },
-      ]),
-    ).toEqual([{ envelopeId: 1, name: 'Subskrypcje', date: '2026-12-27', short: 24.95 }]);
+describe('a payment that changes', () => {
+  const power: Bill = {
+    id: 1,
+    accountId: 1,
+    kind: 'payment',
+    pattern: 'tauron',
+    amount: 240,
+    cycle: 'monthly',
+    anchor: '2026-10-08',
+    varies: true,
+  };
+  it('is told by its words and day, whatever the amount', () => {
+    expect(claims(power, tx('2026-12-09', -520, 'tauron'))).toBe(true);
+    expect(claims(power, tx('2026-12-15', -240, 'tauron'))).toBe(true);
+    expect(claims(power, tx('2026-12-16', -240, 'tauron'))).toBe(false);
+    expect(claims({ ...power, varies: false }, tx('2026-12-09', -520, 'tauron'))).toBe(false);
+  });
+  it('leaves a charge that fits a steady payment to that one', () => {
+    const steady: Bill = { ...power, id: 2, amount: 50, varies: false };
+    const [small, big] = [tx('2026-12-08', -50, 'tauron'), tx('2026-12-08', -300, 'tauron')];
+    const got = assign([power, steady], [small, big]);
+    expect(got.get(2)).toEqual([small]);
+    expect(got.get(1)).toEqual([big]);
+    expect(assign([steady, power], [small, big])).toEqual(got);
+  });
+  it('sets aside the usual amount again, not the last real one', () => {
+    const s = billState(power, [tx('2026-12-08', -900, 'tauron')], DAY, '2027-01-31', null);
+    expect(s).toMatchObject({ amount: 240, estimated: true });
+  });
+  it('knows its nearest due date on both sides of a month and in a short one', () => {
+    expect(nearestDue(power, '2026-12-30')).toBe('2027-01-08');
+    expect(nearestDue(power, '2025-01-01')).toBe('2025-01-08');
+    const last = { ...power, anchor: '2026-01-31' };
+    expect(nearestDue(last, '2026-03-02')).toBe('2026-02-28');
+    expect(nearestDue({ ...power, cycle: 'yearly' }, '2027-03-01')).toBe('2026-10-08');
+  });
+});
+
+describe('occurrences', () => {
+  const rent: Bill = {
+    id: 1,
+    accountId: 1,
+    kind: 'payment',
+    pattern: 'czynsz',
+    amount: 890,
+    cycle: 'monthly',
+    anchor: '2026-11-10',
+  };
+  const days = (from: string, to: string, charges: Tx[], end: string | null = null) =>
+    occurrences(rent, charges, from, to, end).map((o) => [o.date, o.charge?.id ?? null]);
+
+  it('is a charge on its own day, or a due date nobody charged', () => {
+    const paid = tx('2026-12-11', -890, 'czynsz');
+    expect(days('2026-12-01', '2027-01-31', [paid])).toEqual([
+      ['2026-12-11', paid.id],
+      ['2027-01-10', null],
+    ]);
+  });
+  it('counts a charge from before a month there, and does not wait for it again', () => {
+    const early = tx('2026-11-30', -890, 'czynsz');
+    const bill = { ...rent, anchor: '2026-12-01' };
+    expect(occurrences(bill, [early], '2026-12-01', '2026-12-31', null)).toEqual([]);
+    expect(occurrences(bill, [early], '2026-11-01', '2026-11-30', null)).toHaveLength(1);
+  });
+  it('is none before the first due date, in a month without one, and where the statement goes past it', () => {
+    expect(days('2026-10-01', '2026-10-31', [])).toEqual([]);
+    expect(occurrences({ ...rent, cycle: 'quarterly' }, [], '2026-12-01', '2027-01-31', null)).toEqual([]);
+    expect(days('2026-12-01', '2026-12-31', [], '2026-12-17')).toEqual([]);
+    expect(days('2026-12-01', '2026-12-31', [], '2026-12-16')).toEqual([['2026-12-10', null]]);
   });
 });
 
@@ -390,25 +446,6 @@ describe('edge cases', () => {
   it('keeps the end of February in a leap year for a bill added by hand', () => {
     const s = billState(bill({ anchor: '2028-01-31' }), [], '2028-01-30', '2028-03-31', null);
     expect(s.due).toEqual(['2028-01-31', '2028-02-29', '2028-03-31']);
-  });
-
-  it('sums many small payments in grosze', () => {
-    const tenths = [...Array(10)].map((_, i) => ({
-      date: `2026-12-${String(i + 10)}`,
-      envelopeId: 1,
-      amount: 0.1,
-    }));
-    expect(shortfalls(tenths, [{ id: 1, name: 'Drobne', month: '2026-12', left: 1 }])).toEqual([]);
-    expect(shortfalls(tenths, [{ id: 1, name: 'Drobne', month: '2026-12', left: 0.99 }])).toEqual([
-      { envelopeId: 1, name: 'Drobne', date: '2026-12-19', short: 0.01 },
-    ]);
-    const float = [
-      { date: '2026-12-30', envelopeId: 1, amount: 0.1 },
-      { date: '2026-12-31', envelopeId: 1, amount: 0.2 },
-    ];
-    expect(shortfalls(float, [{ id: 1, name: 'Drobne', month: '2026-12', left: 0.3 }])).toEqual([]);
-    expect(shortfalls([], [{ id: 1, name: 'Drobne', month: '2026-12', left: -5 }])).toEqual([]);
-    expect(shortfalls(float, [{ id: 1, name: 'Drobne', month: '2027-01', left: 0 }])).toEqual([]);
   });
 });
 

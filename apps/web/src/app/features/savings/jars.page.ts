@@ -20,22 +20,23 @@ import {
   Skeleton,
   Stat,
   Stats,
-  Scene,
+  Jar as JarPicture,
+  money,
 } from '../../ui';
 import { today } from '../../core/today';
 import { JarDeposit } from './jar-deposit';
 import { JarForm } from './jar-form';
-import { type Jar, type JarList, type Overview } from './model';
+import { type Jar, type JarList, type Overview, pace } from './model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 
-/** Piggy banks: a goal, a due month, a monthly amount, where it should be today and how to catch up. */
+/** Jars: a goal, a due month, a monthly amount and how to catch up. */
 @Component({
   selector: 'app-jars-page',
   imports: [
-    Scene,
+    JarPicture,
     Failure,
     Header,
     HeaderAction,
@@ -67,7 +68,6 @@ export class JarsPage {
   protected readonly day = today();
   protected readonly list = get<JarList>(() => ({ url: 'savings/jars', query: { day: this.day } }));
   protected readonly overview = get<Overview>(() => ({ url: 'savings', query: { day: this.day } }));
-  protected readonly longMonth = longMonth;
   protected readonly months = (n: number) => plural(n, 'common.monthCount');
 
   protected readonly act = new Submit();
@@ -100,6 +100,10 @@ export class JarsPage {
     void this.features.load();
   }
 
-  protected share = (j: Jar) => Math.min(1, j.saved / j.target);
-  protected mark = (j: Jar) => Math.min(1, j.shouldBe / j.target);
+  protected readonly pace = pace;
+  protected share = (j: Jar) => Math.min(1, j.saved / j.target!);
+  protected terms(j: Jar) {
+    const monthly = tr('savings.monthlyAmount', { amount: money(j.monthly) });
+    return j.due ? tr('savings.withDue', { monthly, due: longMonth(j.due) }) : monthly;
+  }
 }

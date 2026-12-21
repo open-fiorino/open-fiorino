@@ -120,7 +120,6 @@ test('the open pillar is marked on every screen of it, also on details', async (
     ['/businesses', 'Zobowiązania'],
     [share, 'Inwestowanie'],
     ['/tax', 'Inwestowanie'],
-    ['/transactions/rules', 'Oszczędzanie'],
     ['/savings/50-30-20', 'Oszczędzanie'],
   ] as const) {
     await page.goto(url);

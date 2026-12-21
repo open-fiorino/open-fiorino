@@ -1,62 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { byGroup, coverAmount, type EnvelopeView, leftover, level, splitLeft, suggestedMove } from './model';
+import { type MonthView, places, POOL, poolAfter, proposed, upToTen } from './model';
 
-const env = (o: Partial<EnvelopeView>): EnvelopeView => ({
-  id: 1,
-  name: 'Jedzenie',
-  group: 'daily',
-  categories: [],
-  plan: 100,
-  spent: 0,
-  left: 100,
-  over: false,
-  count: 0,
-  userId: null,
-  person: null,
-  ...o,
-});
+const month = (pool: number, left: number): MonthView =>
+  ({
+    money: { pool },
+    envelopes: [{ id: 1, name: 'Jedzenie', color: 1, icon: 'shopping', left }],
+    jars: [{ id: 2, name: 'Wakacje', saved: 500 }],
+  }) as unknown as MonthView;
 
-describe('envelopes model', () => {
-  it('groups in a fixed order and adds up to the grosz', () => {
-    const g = byGroup([
-      env({ id: 1, group: 'daily', plan: 0.1, spent: 0.2 }),
-      env({ id: 2, group: 'fixed', plan: 900 }),
-      env({ id: 3, group: 'daily', plan: 0.2, spent: 0.1 }),
+describe('money in a month', () => {
+  it('can move between the money to distribute, envelopes and jars', () => {
+    const all = places(month(100, -34.5));
+    expect(all.map((p) => [p.key, p.has, p.missing])).toEqual([
+      [POOL, 100, 0],
+      ['envelope-1', 0, 34.5],
+      ['jar-2', 500, 0],
     ]);
-    expect(g.map((x) => [x.label, x.items.length, x.plan, x.spent])).toEqual([
-      ['Stałe', 1, 900, 0],
-      ['Codzienne', 2, 0.3, 0.3],
-    ]);
+    expect(all[1]!.color).toBe('var(--env-1)');
+    expect(places(month(-20, 5))[0]).toMatchObject({ has: 0, missing: 20 });
+    expect(places({ ...month(0, 5), money: null })[0]!.has).toBe(0);
   });
-
-  it('shows the share left, nothing when there is no plan', () => {
-    expect(level({ plan: 200, left: 50 })).toBe(0.25);
-    expect(level({ plan: 0, left: 0 })).toBe(0);
+  it('proposes what is missing, else a hundred, never more than there is', () => {
+    const [pool, food, jar] = places(month(20, -34.5));
+    expect(proposed(jar!, food!)).toBe(34.5);
+    expect(proposed(pool!, food!)).toBe(20);
+    expect(proposed(jar!, pool!)).toBe(100);
   });
-
-  it('suggests covering the overspend from what the source has left', () => {
-    const over = env({ id: 1, left: -80, over: true });
-    expect(suggestedMove(over, env({ id: 2, left: 50 }))).toBe(50);
-    expect(suggestedMove(over, env({ id: 2, left: 500 }))).toBe(80);
-    expect(suggestedMove(over, env({ id: 2, left: 0 }))).toBeNull();
-    expect(suggestedMove(env({ id: 1 }), env({ id: 2 }))).toBeNull();
-  });
-});
-
-describe('the Buffer on screen', () => {
-  it('gives what is missing, never more than it has', () => {
-    expect(coverAmount(300, 120.5)).toBe(120.5);
-    expect(coverAmount(77.2, 222.8)).toBe(77.2);
-    expect(coverAmount(0, 50)).toBe(0);
-    expect(coverAmount(-10, 50)).toBe(0);
-  });
-
-  it('shows what stays without an envelope, also when too much is given', () => {
-    expect(splitLeft(710, [400, null, 100.1])).toBe(209.9);
-    expect(splitLeft(100, [150])).toBe(-50);
-  });
-
-  it('carries over only what is left in envelopes not over plan', () => {
-    expect(leftover([env({ left: 20.1 }), env({ left: -50 }), env({ left: 0.2 })])).toBe(20.3);
+  it('is counted to a grosz while amounts are typed', () => {
+    expect(poolAfter(100, [0.1, 0.2], [0.3, null])).toBe(100);
+    expect(poolAfter(0, [], [10.01])).toBe(-10.01);
+    expect([0, 1, 10, 10.01].map(upToTen)).toEqual([0, 10, 10, 20]);
   });
 });

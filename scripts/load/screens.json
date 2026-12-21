@@ -38,20 +38,12 @@
     "bank/transactions/proposals"
   ],
   "/transactions/accounts": ["auth/me", "layout", "household", "bank/accounts", "reminders?day={day}"],
-  "/transactions/rules": [
-    "auth/me",
-    "layout",
-    "household",
-    "bank/categories",
-    "bank/rules",
-    "reminders?day={day}"
-  ],
   "/envelopes": [
     "auth/me",
     "layout",
     "household",
-    "bank/categories",
     "envelopes?month={month}",
+    "envelopes/join",
     "bank/months",
     "reminders?day={day}"
   ],

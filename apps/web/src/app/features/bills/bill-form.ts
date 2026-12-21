@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -10,32 +11,61 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api } from '../../core/api';
-import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, type Option, Segmented, UiInput } from '../../ui';
-import { type BillKind, type Cycle, CYCLES } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Api, get } from '../../core/api';
 import { tr } from '../../core/i18n';
+import { Submit } from '../../core/submit';
+import {
+  Actions,
+  Button,
+  Dialog,
+  Field,
+  Form,
+  inMonthNamed,
+  money,
+  type Option,
+  Segmented,
+  UiInput,
+} from '../../ui';
+import { type BillKind, type Cycle, CYCLES, type Overview } from './model';
 
 const KINDS: Option<BillKind>[] = [
   { value: 'payment', label: tr('bills.payment') },
   { value: 'income', label: tr('bills.income') },
 ];
+const AMOUNTS: Option<string>[] = [
+  { value: 'same', label: tr('bills.alwaysSame') },
+  { value: 'varies', label: tr('bills.varies') },
+];
 
-/** A regular payment or income added by hand. */
+/** A regular payment or income: a new one, or a change of the one with `billId`. */
 @Component({
   selector: 'app-bill-form',
   imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog [heading]="'bills.addBill' | transloco" [(open)]="open">
+    <ui-dialog [heading]="bill()?.name ?? (billId() ? '' : ('bills.addBill' | transloco))" [(open)]="open">
       <form [uiForm]="form" (submitted)="save()">
-        <ui-segmented [label]="'common.kind' | transloco" [options]="kinds" [(value)]="kind" />
+        @if (!billId()) {
+          <ui-segmented [label]="'common.kind' | transloco" [options]="kinds" [(value)]="kind" />
+        }
+        <ui-field [label]="'common.name' | transloco">
+          <input uiInput name="name" required maxlength="60" [(ngModel)]="name" />
+        </ui-field>
+        @if (kind() === 'payment') {
+          <ui-segmented
+            [label]="'bills.amountKind' | transloco"
+            [options]="amounts"
+            [value]="varies() ? 'varies' : 'same'"
+            (valueChange)="varies.set($event === 'varies')"
+          />
+        }
         <div class="form-grid">
-          <ui-field [label]="'common.name' | transloco">
-            <input uiInput name="name" required maxlength="60" [(ngModel)]="name" />
-          </ui-field>
-          <ui-field [label]="'common.amount' | transloco" [suffix]="'common.currency' | transloco">
+          <ui-field
+            [label]="varies() ? ('bills.moreOrLess' | transloco) : ('common.amount' | transloco)"
+            [suffix]="'common.currency' | transloco"
+            [hint]="averageHint()"
+          >
             <input
               uiInput
               name="amount"
@@ -57,29 +87,56 @@ const KINDS: Option<BillKind>[] = [
           <ui-field [label]="'bills.nextPayment' | transloco">
             <input uiInput type="date" name="anchor" required [(ngModel)]="anchor" />
           </ui-field>
-          <ui-field [label]="'common.account' | transloco">
-            <select uiInput name="accountId" [(ngModel)]="accountId">
-              <option [ngValue]="null">{{ 'bills.withoutAccount' | transloco }}</option>
-              @for (a of accounts(); track a.id) {
-                <option [ngValue]="a.id">{{ a.name }}</option>
-              }
-            </select>
-          </ui-field>
-          <ui-field [label]="'common.category' | transloco" [hint]="'bills.categoryHint' | transloco">
-            <select uiInput name="categoryId" [(ngModel)]="categoryId">
-              <option [ngValue]="null">{{ 'bills.withoutCategory' | transloco }}</option>
-              @for (c of categories(); track c.id) {
-                <option [ngValue]="c.id">{{ c.name }}</option>
-              }
-            </select>
-          </ui-field>
+          @if (!billId()) {
+            <ui-field [label]="'common.account' | transloco">
+              <select uiInput name="accountId" [(ngModel)]="accountId">
+                <option [ngValue]="null">{{ 'bills.withoutAccount' | transloco }}</option>
+                @for (a of accounts(); track a.id) {
+                  <option [ngValue]="a.id">{{ a.name }}</option>
+                }
+              </select>
+            </ui-field>
+          }
+          @if (billId() && varies() && waiting()) {
+            <ui-field
+              [label]="'bills.realAmount' | transloco: { month: inMonth() }"
+              [suffix]="'common.currency' | transloco"
+              [hint]="'bills.realAmountHint' | transloco"
+            >
+              <input
+                uiInput
+                name="actual"
+                type="number"
+                inputmode="decimal"
+                min="0.01"
+                step="0.01"
+                [(ngModel)]="actual"
+              />
+            </ui-field>
+          }
         </div>
-        <ui-field [label]="'bills.pattern' | transloco" [hint]="'bills.patternHint' | transloco">
-          <input uiInput name="pattern" maxlength="60" [(ngModel)]="pattern" />
-        </ui-field>
-        <ui-actions
-          ><button uiButton [busy]="form.busy()">{{ 'bills.add' | transloco }}</button></ui-actions
-        >
+        @if (varies()) {
+          <p class="meta">{{ 'bills.variesNote' | transloco }}</p>
+        }
+        @if (!billId()) {
+          <ui-field [label]="'bills.pattern' | transloco" [hint]="'bills.patternHint' | transloco">
+            <input uiInput name="pattern" maxlength="60" [(ngModel)]="pattern" />
+          </ui-field>
+        }
+        <ui-actions>
+          <button uiButton [busy]="form.busy()">
+            {{ billId() ? ('common.save' | transloco) : ('bills.add' | transloco) }}
+          </button>
+          @if (confirming()) {
+            <button uiButton="danger" type="button" (click)="remove()">
+              {{ 'common.confirmRemove' | transloco }}
+            </button>
+          } @else if (billId()) {
+            <button uiButton="link" type="button" (click)="confirming.set(true)">
+              {{ 'bills.removeFromList' | transloco }}
+            </button>
+          }
+        </ui-actions>
       </form>
     </ui-dialog>
   `,
@@ -89,50 +146,88 @@ export class BillForm {
   protected readonly form = new Submit();
   readonly open = model(false);
   readonly accounts = input<{ id: number; name: string }[]>([]);
-  readonly categories = input<{ id: number; name: string }[]>([]);
+  /** The payment to change; none for a new one. */
+  readonly billId = input<number | null>(null);
+  /** The month its real amount may be typed for, while it waits for a charge. */
+  readonly month = input('');
+  readonly waiting = input(false);
   readonly saved = output<string>();
 
   protected readonly kinds = KINDS;
+  protected readonly amounts = AMOUNTS;
   protected readonly cycles = CYCLES;
   protected readonly kind = signal<BillKind>('payment');
   protected readonly name = signal('');
   protected readonly amount = signal<number | null>(null);
+  protected readonly varies = signal(false);
+  protected readonly actual = signal<number | null>(null);
   protected readonly cycle = signal<Cycle>('monthly');
   protected readonly anchor = signal('');
   protected readonly accountId = signal<number | null>(null);
-  protected readonly categoryId = signal<number | null>(null);
   protected readonly pattern = signal('');
+  protected readonly confirming = signal(false);
+
+  private readonly all = get<Overview>(() => (this.open() && this.billId() ? { url: 'bills' } : undefined));
+  protected readonly bill = computed(
+    () => this.all.value()?.bills.find((b) => b.id === this.billId()) ?? null,
+  );
+  protected readonly inMonth = computed(() =>
+    this.month() ? inMonthNamed(Number(this.month().slice(5)) - 1) : '',
+  );
+  protected readonly averageHint = computed(() => {
+    const average = this.bill()?.average;
+    return this.varies() && average ? tr('bills.averageOfThree', { amount: money(average) }) : '';
+  });
 
   constructor() {
     effect(() => {
       if (!this.open()) return;
+      const b = this.bill();
       untracked(() => {
-        this.kind.set('payment');
-        this.name.set('');
-        this.amount.set(null);
-        this.cycle.set('monthly');
-        this.anchor.set('');
+        this.kind.set(b?.kind ?? 'payment');
+        this.name.set(b?.name ?? '');
+        this.amount.set(b?.set ?? null);
+        this.varies.set(b?.varies ?? false);
+        this.cycle.set(b?.cycle ?? 'monthly');
+        this.anchor.set(b?.next ?? '');
+        this.actual.set(null);
         this.accountId.set(null);
-        this.categoryId.set(null);
         this.pattern.set('');
+        this.confirming.set(false);
         this.form.reset();
       });
     });
   }
 
   protected async save() {
+    const id = this.billId();
+    const name = this.name();
     const body = {
-      kind: this.kind(),
-      name: this.name(),
+      name,
       amount: Number(this.amount()),
       cycle: this.cycle(),
-      anchor: this.anchor(),
-      accountId: this.accountId(),
-      categoryId: this.categoryId(),
-      pattern: this.pattern(),
+      varies: this.kind() === 'payment' && this.varies(),
+      // An unchanged day keeps the one its charges were matched by.
+      ...(this.anchor() === this.bill()?.next ? {} : { anchor: this.anchor() }),
     };
-    if (!(await this.form.run(() => this.api.post('bills', body)))) return;
+    const ok = await this.form.run(async () => {
+      if (!id) {
+        const rest = { kind: this.kind(), accountId: this.accountId(), pattern: this.pattern() };
+        await this.api.post('bills', { ...body, ...rest });
+        return;
+      }
+      await this.api.patch(`bills/${id}`, body);
+      if (this.actual())
+        await this.api.put(`bills/${id}/actual`, { month: this.month(), amount: this.actual() });
+    });
+    if (!ok) return;
     this.open.set(false);
-    this.saved.emit(tr('bills.added', { name: body.name.trim() }));
+    this.saved.emit(tr(id ? 'bills.saved' : 'bills.added', { name: name.trim() }));
+  }
+
+  protected async remove() {
+    if (!(await this.form.run(() => this.api.delete(`bills/${this.billId()}`)))) return;
+    this.open.set(false);
+    this.saved.emit(tr('bills.removed', { name: this.name() }));
   }
 }

@@ -25,6 +25,7 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 - `--tint` (lavender) marks one short card of summary numbers: `<ui-card [tint]="true">`. At most one on a screen, never around a table or a chart.
 - The main button is dark (`--action`). There is one on a screen; the others are `secondary` or `link`.
 - A pillar has its accent, taken from the neon: blue for saving, indigo for investing, fuchsia for debts. `data-pillar` sets `--accent`, `--accent-2` and `--accent-soft`.
+- Envelopes have eight colours, `--env-0` to `--env-7`; 0 is payments, `--jar` is for jars. One envelope has one colour everywhere: its tile, the ring of Budget, Reports, the dashboard. Neighbours were checked for people who tell colours apart poorly, so lists and rings keep the order of envelopes, not of amounts. Text on a tile is a mix of its colour with `--text`, never the colour alone.
 - Green and red mean only a gain, a loss or a state. A sign or a word always stands beside them.
 
 ## Neon and gradients
@@ -125,6 +126,7 @@ Every icon, picture and badge is drawn by hand, by the code in `ui/drawing`: lin
 
 - `ui-logo`: a circle drawn by one hand, from `drawing/logo.ts`, simpler below 64 px. The first one after the page loads draws itself in 1.1 s with CSS alone; later ones and people who want less motion get it finished. The files in `public/` (tab, phone, manifest) are the same drawing and never move.
 - `ui-icon`: lines in the colour of the text. New ones go to `icons.ts`.
+- `ui-envelope`, `ui-jar`: tiles of Envelopes with a level of what is left; `ui-ring`: shares of a sum with the chosen slice; `ui-stepper`: an amount with − and +.
 - `ui-scene`: a picture of an empty place, an answer or a first step, in one colour with hatching. They are in `scenes.ts` and load in a file of their own.
 - `ui-picture`: the only drawings with a gradient, for badges, the crest, streaks and the welcome page. On neon they are white. A new badge is drawn line by line in 1.7 s, never for a person who asks for less motion.
 - Hatching stays clear of the lines inside it (`clearOf` in `pen.ts`).

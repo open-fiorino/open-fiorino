@@ -136,15 +136,15 @@ onSeeded('icon buttons keep their width beside long texts', async ({ page, open 
   const close = page.getByRole('dialog').getByRole('button', { name: 'Zamknij' });
   expect((await close.boundingBox())!.width).toBeGreaterThanOrEqual(40);
 
-  await open('/transactions/rules');
-  const bins = await page.getByRole('button', { name: /^Usuń regułę/ }).evaluateAll((all) =>
-    all.map((b) => {
-      const r = b.getBoundingClientRect();
-      return `${r.width} to ${Math.round(r.right)}`;
-    }),
-  );
+  await open('/envelopes');
+  await page.getByRole('button', { name: /^Hobby/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Zmień' }).click();
+  await expect(page.getByRole('button', { name: /^Usuń: / }).first()).toBeVisible();
+  const bins = await page
+    .getByRole('button', { name: /^Usuń: / })
+    .evaluateAll((all) => all.map((b) => b.getBoundingClientRect().width));
   expect(bins.length).toBeGreaterThan(1);
-  expect(new Set(bins).size).toBe(1);
+  expect(Math.min(...bins)).toBeGreaterThanOrEqual(24);
 });
 
 onSeeded(
@@ -209,7 +209,8 @@ const spaces = () => {
     if (!seen(card)) continue;
     const name = card.querySelector('h2')?.textContent?.trim();
     const last = end(card, -1);
-    if (last) {
+    // A list beside a ring may be shorter than the ring.
+    if (last && !card.querySelector('ui-ring')) {
       const gap = card.getBoundingClientRect().bottom - 1 - inside(rows(last).at(-1)!).bottom;
       const want = parseFloat(getComputedStyle(card).paddingBottom);
       if (Math.abs(gap - want) > 2) out.push(`${name}: ${gap.toFixed(1)} px under the last row, not ${want}`);

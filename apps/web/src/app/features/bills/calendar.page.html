@@ -43,7 +43,7 @@
     </p>
   }
 
-  @if (d.warnings.prices.length || shortfalls().length) {
+  @if (d.warnings.prices.length || 0) {
     <ui-card [heading]="'bills.worthChecking' | transloco">
       <div class="lines rows">
         @for (w of d.warnings.prices; track w.billId) {
@@ -67,45 +67,6 @@
                 {{ 'bills.nextPaymentOn' | transloco: { next: dayOfMonth(w.next) } }}</span
               ></span
             >
-          </p>
-        }
-        @for (w of shortfalls(); track w.envelopeId + w.date) {
-          @let c = covers()[w.envelopeId + w.date];
-          <p class="line">
-            <span class="dot" [class.err]="!c" [class.ok]="c"
-              ><ui-icon [name]="c ? 'check' : 'warning'" [size]="16"
-            /></span>
-            <span class="grow"
-              ><strong>{{
-                'bills.envelopeShort'
-                  | transloco
-                    : {
-                        date: dayOfMonth(w.date),
-                        word: c ? ('bills.wasShort' | transloco) : ('bills.willBeShort' | transloco),
-                        short: (w.short | money),
-                        name: w.name,
-                      }
-              }}</strong>
-              @if (!d.buffer) {
-                <span class="meta"> {{ 'bills.topUpEnvelope' | transloco }}</span>
-              }
-            </span>
-            @if (store.canWrite() && d.buffer; as buf) {
-              <app-buffer-cover
-                [month]="w.date.slice(0, 7)"
-                [left]="buf[w.date.slice(0, 7)] ?? 0"
-                [need]="w.short"
-                [envelopeId]="w.envelopeId"
-                [done]="c ?? null"
-                (doneChange)="setCover(w, $event)"
-                (changed)="store.overview.reload()"
-              />
-            }
-            @if (!c) {
-              <a uiButton="secondary" [small]="true" routerLink="/envelopes">{{
-                'bills.openEnvelopes' | transloco
-              }}</a>
-            }
           </p>
         }
       </div>

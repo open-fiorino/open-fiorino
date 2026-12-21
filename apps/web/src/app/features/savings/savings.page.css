@@ -171,6 +171,12 @@
 .jar > .wide {
   grid-column: 1 / -1;
 }
+.jar .what {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
 .jar .name {
   font-weight: 500;
   overflow-wrap: anywhere;

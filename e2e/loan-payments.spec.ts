@@ -59,9 +59,6 @@ test('a loan with an account and a day recognises the installment and shows its 
   await signUp(page);
   const { accountId } = await (await uploadBank(page.request, statement())).json();
   await page.request.patch(`/api/bank/accounts/${accountId}`, { data: { name: 'Konto na raty' } });
-  await page.request.post('/api/envelopes', {
-    data: { month: today().slice(0, 7), name: 'Rata kredytu', group: 'fixed', plan: 2100, categoryIds: [] },
-  });
 
   await page.goto('/loans/new');
   await page.getByLabel('Nazwa').fill(LOAN.name);
@@ -73,7 +70,6 @@ test('a loan with an account and a day recognises the installment and shows its 
   await page.getByLabel('Kto spłaca').selectOption({ label: 'Wspólnie' });
   await page.getByLabel('Konto, z którego schodzi rata').selectOption({ label: 'Konto na raty' });
   await page.getByLabel('Dzień pobrania raty').fill(String(dueDay()));
-  await page.getByLabel('Koperta raty').selectOption({ label: 'Rata kredytu' });
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Zapisz kredyt' }).click();
 
@@ -84,7 +80,6 @@ test('a loan with an account and a day recognises the installment and shows its 
   await loanView(page, 'Umowa i zmiany');
   await expect(page.getByText(`rata pobierana ${dueDay()}. dnia miesiąca`)).toBeVisible();
   await expect(page.getByText('Wspólnie', { exact: true })).toBeVisible();
-  await expect(page.getByText('Rata kredytu', { exact: true })).toBeVisible();
   await noSidewaysScroll(page);
 
   await page.goto('/transactions');
@@ -197,10 +192,8 @@ test('a loan without the new fields looks and counts as before', async ({ page }
     payer: null,
     accountId: null,
     dueDay: null,
-    envelopeId: null,
     payerName: null,
     accountName: null,
-    envelopeName: null,
   });
   expect(d.installment).toBeNull();
   const [row] = await (await page.request.get('/api/loans')).json();

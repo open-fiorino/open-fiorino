@@ -1,4 +1,5 @@
 import { tr } from '../../core/i18n';
+import { longMonth, plural } from '../../ui';
 
 export type Budget = 'envelopes' | '503020';
 export type AddOn = 'jars' | 'payFirst' | 'week52';
@@ -61,11 +62,12 @@ export interface Overview {
   methods: Methods;
   envelopes: {
     count: number;
-    hasPlan: boolean;
-    plan: number;
+    amount: number;
     spent: number;
     left: number;
     unassigned: number;
+    /** Money to distribute; null for a child. */
+    pool: number | null;
   };
   split: SplitTotals;
   jars: JarTotals;
@@ -100,16 +102,18 @@ export interface SplitMonth extends Omit<SplitTotals, 'ratio'> {
 export interface Jar {
   id: number;
   name: string;
-  target: number;
+  /** Null: no goal. */
+  target: number | null;
+  /** The amount set for every month from this one on. */
   monthly: number;
   start: string;
-  due: string;
+  due: string | null;
   initial: number;
+  /** With the amount of this month. */
   saved: number;
   savedThisMonth: number;
-  left: number;
+  left: number | null;
   done: boolean;
-  shouldBe: number;
   finish: string | null;
   late: number;
   overdue: boolean;
@@ -118,6 +122,19 @@ export interface Jar {
   userId: number | null;
   person: string | null;
   canChange: boolean;
+}
+
+/** Whether a jar reaches its goal at this pace, in a sentence; empty for one without a goal. */
+export function pace(j: Pick<Jar, 'target' | 'done' | 'finish' | 'late' | 'overdue' | 'due'>): string {
+  if (j.target === null) return '';
+  if (j.done) return tr('savings.goalReached');
+  if (j.overdue) return tr('savings.goalOverdue');
+  if (!j.finish) return tr('savings.goalStandsStill');
+  const when = tr('savings.goalIn', { month: longMonth(j.finish) });
+  if (!j.due) return when;
+  return `${when} ${
+    j.late ? tr('savings.goalLate', { late: plural(j.late, 'common.monthCount') }) : tr('savings.goalInTime')
+  }`;
 }
 
 export interface JarList {

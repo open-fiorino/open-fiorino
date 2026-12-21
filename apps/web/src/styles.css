@@ -54,6 +54,18 @@
   /* Chart readouts and the closing blocks of the welcome page. */
   --night: #1c1e54;
   --on-night-2: #c8cdf0;
+  /* Envelopes: fixed payments, then the starting ones in their order. Neighbours stay apart for colour-blind people, and
+     red and green are left out, as they tell a state. The server has the same eight places. */
+  --env-0: #00a08c;
+  --env-1: #6a4ce2;
+  --env-2: #a8571a;
+  --env-3: #1b74d8;
+  --env-4: #f07f2e;
+  --env-5: #4aa9dc;
+  --env-6: #d9a300;
+  --env-7: #e36aa8;
+  --jar: #2b3a55;
+  --jar-fill: #a9bbd2;
   /* Corners: marks and pills, controls, cards, whole panels; --round for dots and tracks. */
   --radius-xs: 5px;
   --radius-s: 8px;

@@ -27,7 +27,8 @@ import { ReliefService } from '../tax/relief.service.js';
 import { LIMITS } from './catalogue.js';
 import { lastDay, monthOf, monthsBetween } from './months.js';
 import { type LoanFacts, owed } from './rules-debts.js';
-import { type HomeFacts, type Jar, type PersonFacts, usualSpending } from './rules-home.js';
+import { amountAt } from '../envelopes/engine.js';
+import { type HomeFacts, type Jar, type Moved, type PersonFacts, usualSpending } from './rules-home.js';
 import type { Asset, InvestingFacts } from './rules-investing.js';
 
 export interface Person {
@@ -146,15 +147,12 @@ export class BadgeFacts {
         ),
       ]);
 
-    const kept: HomeFacts['plans'] = [];
-    for (const { month } of plans) {
-      if (keptBefore.has(month) || month >= monthOf(day)) {
-        kept.push({ month, kept: keptBefore.has(month) });
-        continue;
-      }
-      const m = await this.envelopes.month(scope, month);
-      kept.push({ month, kept: m.hasPlan && m.totals.over === 0 && m.totals.spent > 0 });
-    }
+    const unknown = plans.map((p) => p.month).filter((m) => !keptBefore.has(m) && m < monthOf(day));
+    const now = await this.envelopes.kept(scope, unknown);
+    const kept: HomeFacts['plans'] = plans.map(({ month }) => ({
+      month,
+      kept: keptBefore.has(month) || now.has(month),
+    }));
 
     const loans: LoanFacts[] = outcomes.map(({ loan, plain, overpaid, rates }) => ({
       amount: loan.amount,
@@ -191,7 +189,12 @@ export class BadgeFacts {
         plans: kept,
         firstPlan: plans[0] ? `${plans[0].month}-01` : null,
         fresh: fresh.map((f) => f.month),
-        jars: jars.map(({ made, target, initial, moves }) => ({ made, target, initial, moves })),
+        jars: jars.map(({ made, target, initial, moves }) => ({
+          made,
+          initial,
+          moves,
+          target: target ?? Infinity,
+        })),
         quiet,
         ended: stopped,
         wealth,
@@ -387,20 +390,55 @@ export class BadgeFacts {
     return [...months].filter(([, all]) => all.every(good)).map(([m]) => m);
   }
 
+  /** Jars of the home with every move of money. The monthly amounts come on the first day, from nobody in person. */
   private async jars(householdId: number) {
-    const [jars, moves] = await Promise.all([
-      this.db.query<Omit<Jar, 'moves'> & { id: number; userId: number | null; by: number | null }>(
-        `SELECT id, created_at::date::text AS made, target, initial, user_id AS "userId", created_by AS by
-         FROM jars WHERE household_id = $1`,
+    const day = today();
+    const [jars, moves, plans, [home]] = await Promise.all([
+      this.db.query<
+        Omit<Jar, 'moves' | 'target'> & {
+          id: number;
+          target: number | null;
+          due: string | null;
+          start: string;
+          userId: number | null;
+          by: number | null;
+        }
+      >(
+        `SELECT id, created_at::date::text AS made, target, initial, due, to_char(start, 'YYYY-MM') AS start,
+                user_id AS "userId", created_by AS by FROM jars WHERE household_id = $1`,
         [householdId],
       ),
       this.db.query<{ jarId: number; date: string; amount: number; by: number | null }>(
         `SELECT d.jar_id AS "jarId", d.date, d.amount, d.user_id AS by FROM jar_deposits d
-         JOIN jars j ON j.id = d.jar_id WHERE j.household_id = $1 ORDER BY d.date, d.id`,
+         JOIN jars j ON j.id = d.jar_id WHERE j.household_id = $1
+         UNION ALL
+         SELECT to_jar, created_at::date, amount, user_id FROM envelope_moves
+         WHERE household_id = $1 AND to_jar IS NOT NULL
+         UNION ALL
+         SELECT from_jar, created_at::date, -amount, user_id FROM envelope_moves
+         WHERE household_id = $1 AND from_jar IS NOT NULL ORDER BY 2`,
+        [householdId],
+      ),
+      this.db.query<{ jarId: number; month: string; amount: number }>(
+        `SELECT p.jar_id AS "jarId", to_char(p.month, 'YYYY-MM') AS month, p.amount FROM jar_plans p
+         JOIN jars j ON j.id = p.jar_id WHERE j.household_id = $1`,
+        [householdId],
+      ),
+      this.db.query<{ start: string | null }>(
+        `SELECT to_char(plan_from, 'YYYY-MM') AS start FROM households WHERE id = $1`,
         [householdId],
       ),
     ]);
-    return jars.map((j) => ({ ...j, moves: moves.filter((m) => m.jarId === j.id) }));
+    return jars.map((j) => {
+      const own: Moved[] = moves.filter((m) => m.jarId === j.id);
+      const set = plans.filter((p) => p.jarId === j.id);
+      const first = home?.start && home.start > j.start ? home.start : j.start;
+      for (let m = first; m <= monthOf(day); m = shiftMonth(m, 1)) {
+        const amount = amountAt(set, m);
+        if (amount > 0) own.push({ date: `${m}-01`, amount, by: null });
+      }
+      return { ...j, moves: own.toSorted((a, b) => a.date.localeCompare(b.date)) };
+    });
   }
 
   /** One person: money only from accounts they own. `earning`: months in which more came in than went out. */
@@ -467,7 +505,7 @@ export class BadgeFacts {
           .map((j) => ({
             made: j.made,
             mine: j.userId === m.id,
-            dated: true,
+            dated: j.due !== null,
             firstDeposit: j.initial > 0 ? j.made : (j.moves.find((d) => d.amount > 0)?.date ?? null),
           })),
         setAside,

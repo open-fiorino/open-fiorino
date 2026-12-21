@@ -21,7 +21,7 @@
     <ui-notice kind="success">{{ message() }}</ui-notice>
   }
   @if (overview.value(); as o) {
-    @if (!o.methods.jars) {
+    @if (!o.methods.jars && o.methods.budget !== 'envelopes') {
       <ui-notice kind="info">
         <div class="toast">
           <span>{{ 'savings.addonOffText' | transloco }}</span>
@@ -46,45 +46,38 @@
         <ul class="jars rows">
           @for (j of l.items; track j.id) {
             <li class="jar" [attr.data-testid]="'jar-' + j.name">
-              <span class="stack tight">
-                <span class="name">{{ j.name }}</span>
-                <span class="meta"
-                  ><span class="num nowrap">{{ j.monthly | money }}</span>
-                  {{ 'savings.monthlyAndDue' | transloco: { due: longMonth(j.due) } }}</span
-                >
+              <span class="what">
+                <ui-jar [level]="j.target ? share(j) : null" />
+                <span class="stack tight">
+                  <span class="name">{{ j.name }}</span>
+                  <span class="meta">{{ terms(j) }}</span>
+                </span>
               </span>
               <span class="amount num"
                 ><strong>{{ j.saved | money }}</strong>
-                <span class="meta">{{
-                  'savings.ofTarget' | transloco: { target: (j.target | money) }
-                }}</span></span
-              >
-              <ui-meter
-                class="wide"
-                [parts]="[{ share: share(j) }]"
-                [mark]="mark(j)"
-                [markLabel]="'common.today' | transloco"
-              />
-              <p class="wide row">
-                @if (j.done) {
-                  <ui-scene name="goalReached" [size]="56" />
-                  <ui-pill kind="ok">{{ 'common.done' | transloco }}</ui-pill>
-                  <span>{{ 'savings.goalReached' | transloco }}</span>
-                } @else if (j.overdue) {
-                  <ui-pill kind="warn">{{ 'savings.overdue' | transloco }}</ui-pill>
-                  <span
-                    >{{ 'savings.missing' | transloco }}
-                    <span class="num nowrap">{{ j.left | money }}</span>.</span
-                  >
-                } @else {
-                  @if (j.late) {
+                @if (j.target) {
+                  <span class="meta">{{
+                    'savings.ofTarget' | transloco: { target: (j.target | money) }
+                  }}</span>
+                }
+              </span>
+              @if (j.target) {
+                <ui-meter class="wide" [parts]="[{ share: share(j) }]" />
+              }
+              @if (pace(j); as text) {
+                <p class="wide row">
+                  @if (j.done) {
+                    <ui-pill kind="ok">{{ 'common.done' | transloco }}</ui-pill>
+                  } @else if (j.overdue) {
+                    <ui-pill kind="warn">{{ 'savings.overdue' | transloco }}</ui-pill>
+                  } @else if (j.late) {
                     <ui-pill kind="warn">{{
                       'savings.behindPlan' | transloco: { late: months(j.late) }
                     }}</ui-pill>
                   }
-                  <span>{{ 'savings.finishAtThisPace' | transloco: { finish: longMonth(j.finish!) } }}</span>
-                }
-              </p>
+                  <span>{{ text }}</span>
+                </p>
+              }
               @if (j.needed !== null) {
                 <p class="wide meta">
                   {{ 'savings.toMakeIt' | transloco }} <span class="num nowrap">{{ j.needed | money }}</span>
@@ -93,10 +86,6 @@
                   {{ 'savings.more' | transloco }}
                 </p>
               }
-              <p class="wide meta">
-                {{ 'savings.shouldBeToday' | transloco }}
-                <span class="num nowrap">{{ j.shouldBe | money }}</span> {{ 'savings.tickOnBar' | transloco }}
-              </p>
               @if (j.canChange) {
                 <span class="wide row">
                   <button uiButton="secondary" [small]="true" type="button" (click)="deposit(j)">

@@ -33,7 +33,11 @@ import { tr } from '../../core/i18n';
           ><input uiInput name="name" required maxlength="40" [(ngModel)]="name"
         /></ui-field>
         <div class="form-grid">
-          <ui-field [label]="'savings.goal' | transloco" [suffix]="'common.currency' | transloco">
+          <ui-field
+            [label]="'savings.goal' | transloco"
+            [suffix]="'common.currency' | transloco"
+            [hint]="'savings.optional' | transloco"
+          >
             <input
               uiInput
               name="target"
@@ -41,12 +45,11 @@ import { tr } from '../../core/i18n';
               inputmode="decimal"
               min="0.01"
               step="0.01"
-              required
               [(ngModel)]="target"
             />
           </ui-field>
-          <ui-field [label]="'savings.due' | transloco" [hint]="'savings.dueHint' | transloco">
-            <input uiInput name="due" type="month" required [min]="month()" [(ngModel)]="due" />
+          <ui-field [label]="'savings.due' | transloco" [hint]="'savings.optional' | transloco">
+            <input uiInput name="due" type="month" [min]="month()" [(ngModel)]="due" />
           </ui-field>
           <ui-field [label]="'savings.monthly' | transloco" [suffix]="'common.currency' | transloco">
             <input
@@ -54,9 +57,8 @@ import { tr } from '../../core/i18n';
               name="monthly"
               type="number"
               inputmode="decimal"
-              min="0.01"
+              min="0"
               step="0.01"
-              required
               [(ngModel)]="monthly"
             />
           </ui-field>
@@ -150,9 +152,9 @@ export class JarForm {
     const j = this.jar();
     const body = {
       name: this.name(),
-      target: Number(this.target()),
-      monthly: Number(this.monthly()),
-      due: this.due(),
+      target: this.target() ? Number(this.target()) : null,
+      monthly: Number(this.monthly() ?? 0),
+      due: this.due() || null,
       userId: this.userId(),
     };
     const ok = await this.form.run(() =>

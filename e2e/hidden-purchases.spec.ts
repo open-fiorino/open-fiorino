@@ -46,11 +46,9 @@ async function household(browser: Browser) {
   await joinHousehold(jan.page, ola.householdId, 'owner');
   const r = ola.page.request;
   const account = await (await r.post('/api/bank/accounts', { data: { name: 'Konto Oli' } })).json();
+  await r.post('/api/envelopes', { data: { month: prev, name: 'Prezenty', amount: 1000 } });
   const categories: { id: number; name: string }[] = await json(r, '/api/bank/categories');
   const gifts = categories.find((c) => c.name === 'Prezenty')!.id;
-  await r.post('/api/envelopes', {
-    data: { month: prev, name: 'Prezenty', group: 'seasonal', plan: 1000, categoryIds: [gifts] },
-  });
   const add = async (n: number, amount: number, description: string) => {
     const res = await r.post('/api/bank/transactions', {
       data: { accountId: account.id, date: day(n), amount, description, categoryId: gifts },
@@ -96,7 +94,7 @@ test('a hidden purchase reaches nobody it is hidden from, on any route or in MCP
     `/api/bank/transactions/totals?category=${h.gifts}`,
     '/api/bank/accounts',
     `/api/envelopes?month=${prev}`,
-    `/api/envelopes/proposal?month=${prev}`,
+    `/api/envelopes/start?month=${prev}`,
     `/api/dashboard?day=${day(28)}`,
     `/api/reports/${year}?day=${day(28)}`,
     ...['wealth', 'flow', 'categories', 'year'].map(
@@ -202,15 +200,13 @@ test('sums match for everyone and no envelope gives a hidden purchase away by a 
   expect(gifts(seenByOla)).toBe(619.36);
   expect(gifts(seenByJan)).toBe(229.99);
   expect(seenByJan.personal).toEqual([{ userId: h.ola.id, name: 'Ola', amount: 389.37 }]);
-  expect(seenByJan.totals.expenses).toBe(seenByOla.totals.expenses);
+  expect(seenByJan.money).toEqual(seenByOla.money);
   expect(seenByOla.personal).toEqual([{ userId: h.jan.id, name: 'Jan', amount: 0 }]);
 
   // Splitting the hidden purchase into another envelope's category changes nothing Jan sees.
+  await ola.post('/api/envelopes', { data: { month: prev, name: 'Remont', amount: 500 } });
   const categories: { id: number; name: string }[] = await json(ola, '/api/bank/categories');
-  const other = categories.find((c) => c.name !== 'Prezenty')!.id;
-  await ola.post('/api/envelopes', {
-    data: { month: prev, name: 'Inne', group: 'seasonal', plan: 500, categoryIds: [other] },
-  });
+  const other = categories.find((c) => c.name === 'Remont')!.id;
   const beforeSplit = await json(jan, `/api/envelopes?month=${prev}`);
   const split = await ola.patch(`/api/bank/transactions/${h.allegro}`, {
     data: {
@@ -231,7 +227,7 @@ test('sums match for everyone and no envelope gives a hidden purchase away by a 
   const without = await json(jan, `/api/envelopes?month=${prev}`);
   expect(afterSplit.envelopes).toEqual(without.envelopes);
   expect(afterSplit.totals.spent).toBe(without.totals.spent);
-  expect(afterSplit.totals.unassigned).toBe(without.totals.unassigned);
+  expect(afterSplit.unassigned).toEqual(without.unassigned);
 
   const totals = await json(jan, `/api/bank/transactions/totals?${month}`);
   expect(totals.expenses).toBe(229.99);

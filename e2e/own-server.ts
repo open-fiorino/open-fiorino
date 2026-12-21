@@ -4,8 +4,15 @@ import pg from 'pg';
 
 let next = 0;
 
-/** The app on its own empty database, for settings the shared server does not have. Call `stop` in `finally`. */
-export async function ownServer(label: string, env: Record<string, string> = {}) {
+/**
+ * The app on its own empty database, for settings the shared server does not have. `prepare` fills the database before
+ * the first start. Call `stop` in `finally`.
+ */
+export async function ownServer(
+  label: string,
+  env: Record<string, string> = {},
+  prepare?: (db: pg.Client) => Promise<void>,
+) {
   const base = new URL(
     process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e',
   );
@@ -19,6 +26,12 @@ export async function ownServer(label: string, env: Record<string, string> = {})
   const url = new URL(`/${name}`, base).href;
   await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
   await admin(`CREATE DATABASE ${name}`);
+  if (prepare) {
+    const db = new pg.Client({ connectionString: url });
+    await db.connect();
+    await prepare(db);
+    await db.end();
+  }
   // Apart from the other workers of the run, each of which may start servers too.
   const port =
     Number(process.env['E2E_PORT'] ?? 4410) +

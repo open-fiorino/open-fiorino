@@ -46,8 +46,7 @@ import {
   Stats,
 } from '../../ui';
 import { today } from '../../core/today';
-import { BufferCover } from '../envelopes/buffer-cover';
-import type { Covered } from '../envelopes/model';
+import { IconMark } from '../envelopes/icon-mark';
 import { DashboardArrange } from './arrange';
 import { arrange, CARDS, type Dashboard, todos } from './model';
 import { tr } from '../../core/i18n';
@@ -98,7 +97,7 @@ const STARTS: {
     HeaderAction,
     TranslocoPipe,
     Stats,
-    BufferCover,
+    IconMark,
     Amount,
     Button,
     DashboardArrange,
@@ -233,7 +232,6 @@ export class DashboardPage {
   protected readonly remindError = signal('');
   /** `key:snooze` or `key:close` while it is being saved. */
   protected readonly acting = signal('');
-  protected readonly covered = signal<Covered | null>(null);
   protected async remind(r: DueReminder, what: 'snooze' | 'close') {
     this.acting.set(`${r.key}:${what}`);
     this.remindError.set('');
@@ -251,7 +249,6 @@ export class DashboardPage {
   protected readonly signed = (x: number) => money(x, { digits: 0, sign: true });
   protected readonly days = (n: number) => plural(n, 'common.dayCount');
   protected readonly installments = (n: number) => plural(n, 'dashboard.installmentCount');
-  protected readonly envelopes = (n: number) => plural(n, 'dashboard.envelopeCount');
 
   protected pace(state: Dashboard['budget']['state']) {
     return {

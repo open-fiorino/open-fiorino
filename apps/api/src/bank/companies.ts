@@ -1,12 +1,20 @@
 import list from './companies.json' with { type: 'json' };
-import { type CategoryKey, normalizeText } from './engine.js';
+import { type CategoryKey, type EarlierKey, normalizeText } from './engine.js';
 import { phraseFinder } from './phrases.js';
 
 /** What a company sells or pays. The list names kinds only, so categories may change without touching it. */
 export type Kind = Exclude<keyof typeof list, 'none'>;
 
-/** The nearest starting category of every kind; `income` never fits money going out, `spending` money coming in. */
-export const KINDS: Record<Kind, { category: CategoryKey; only?: 'income' | 'spending' }> = {
+interface KindOf {
+  /** The starting envelope it belongs to. */
+  category: CategoryKey;
+  /** The category it had before, in a home that has not joined its categories into envelopes yet. */
+  before?: EarlierKey;
+  /** `income` never fits money going out, `spending` money coming in. */
+  only?: 'income' | 'spending';
+}
+
+export const KINDS: Record<Kind, KindOf> = {
   groceries: { category: 'food' },
   restaurants: { category: 'eatingOut' },
   delivery: { category: 'eatingOut' },
@@ -18,30 +26,34 @@ export const KINDS: Record<Kind, { category: CategoryKey; only?: 'income' | 'spe
   pharmacy: { category: 'health' },
   drugstore: { category: 'health' },
   doctor: { category: 'health' },
-  energy: { category: 'home' },
-  gas: { category: 'home' },
-  water: { category: 'home' },
-  phone: { category: 'home' },
-  insurance: { category: 'home' },
-  housing: { category: 'home', only: 'spending' },
-  furniture: { category: 'home' },
-  building: { category: 'home' },
-  electronics: { category: 'other' },
-  clothes: { category: 'clothes' },
+  energy: { category: 'fixed', before: 'home' },
+  gas: { category: 'fixed', before: 'home' },
+  water: { category: 'fixed', before: 'home' },
+  phone: { category: 'fixed', before: 'home' },
+  insurance: { category: 'fixed', before: 'home' },
+  housing: { category: 'fixed', before: 'home', only: 'spending' },
+  furniture: { category: 'shopping', before: 'home' },
+  building: { category: 'shopping', before: 'home' },
+  electronics: { category: 'shopping', before: 'other' },
+  clothes: { category: 'shopping', before: 'clothes' },
   children: { category: 'children' },
-  pets: { category: 'other' },
+  pets: { category: 'children', before: 'other' },
   cinema: { category: 'fun' },
   sport: { category: 'fun' },
   books: { category: 'fun' },
   games: { category: 'fun' },
-  streaming: { category: 'subscriptions' },
-  software: { category: 'subscriptions' },
+  streaming: { category: 'fixed', before: 'subscriptions' },
+  software: { category: 'fixed', before: 'subscriptions' },
   travel: { category: 'fun' },
-  onlineShops: { category: 'other' },
-  flowers: { category: 'gifts' },
+  onlineShops: { category: 'shopping', before: 'other' },
+  flowers: { category: 'shopping', before: 'gifts' },
   salary: { category: 'income', only: 'income' },
   benefits: { category: 'income', only: 'income' },
 };
+
+/** The category of a kind in a home, from its categories by key. */
+export const categoryOf = (kind: Kind, byKey: Map<string, number>): number | undefined =>
+  byKey.get(KINDS[kind].category) ?? byKey.get(KINDS[kind].before ?? '');
 
 /** Whether money of this sign may be of the kind: salary never goes out. */
 export function fits(kind: Kind, amount: number): boolean {

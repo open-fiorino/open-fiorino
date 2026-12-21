@@ -11,12 +11,12 @@ const ROWS: Parameters<typeof mbankFile>[0] = [
   ['2026-12-04', 'NETFLIX.COM', '', -43],
 ];
 const EXPECTED = {
-  'JMP S.A. BIEDRONKA 1234': ['Jedzenie i zakupy', 'company'],
-  'UBER *EATS': ['Restauracje', 'company'],
+  'JMP S.A. BIEDRONKA 1234': ['Jedzenie', 'company'],
+  'UBER *EATS': ['Na mieście', 'company'],
   'PayU S.A. zamowienie 123': [null, null],
   'WYNAGRODZENIE NIANI': [null, null],
   WYNAGRODZENIE: ['Wynagrodzenie', 'company'],
-  'NETFLIX.COM': ['Subskrypcje', 'company'],
+  'NETFLIX.COM': ['Stałe opłaty', 'company'],
 };
 interface Tx {
   id: number;
@@ -49,7 +49,7 @@ test('companies get categories at import, the same as the preview shows, and the
   await page.getByRole('button', { name: /^Szczegóły: NETFLIX/ }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Kategoria')).toHaveAccessibleDescription('Rozpoznana po nazwie firmy');
-  await dialog.getByLabel('Kategoria').selectOption({ label: 'Rozrywka' });
+  await dialog.getByLabel('Kategoria').selectOption({ label: 'Rozrywka i podróże' });
   await dialog.getByRole('button', { name: 'Zapisz' }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: /^Szczegóły: NETFLIX/ }).click();
@@ -66,7 +66,7 @@ test('a rule and a choice of the home win, a renamed category still gets its com
   const all = await transactions(a.request);
   const id = (name: string) => all.find((t) => t.description.includes(name))!;
   const fun = (await (await a.request.get('/api/bank/categories')).json()).find(
-    (c: { name: string }) => c.name === 'Rozrywka',
+    (c: { name: string }) => c.name === 'Rozrywka i podróże',
   ).id;
   // A rule for one shop, a choice by hand for another, and a new name of a starting category.
   await a.request.patch(`/api/bank/transactions/${id('BIEDRONKA').id}`, {
@@ -82,16 +82,16 @@ test('a rule and a choice of the home win, a renamed category still gets its com
     ]),
   );
   expect(await categories(a.request)).toMatchObject({
-    'BIEDRONKA 77': ['Rozrywka', 'rule'],
+    'BIEDRONKA 77': ['Rozrywka i podróże', 'rule'],
     'SPOTIFY AB': ['Abonamenty', 'company'],
-    'UBER *EATS': ['Rozrywka', 'user'],
+    'UBER *EATS': ['Rozrywka i podróże', 'user'],
   });
   // Taking the rule back returns its shops to the list; the choice by hand stays.
   const [rule] = await (await a.request.get('/api/bank/rules')).json();
   expect((await a.request.delete(`/api/bank/rules/${rule.id}`)).ok()).toBe(true);
   expect(await categories(a.request)).toMatchObject({
-    'BIEDRONKA 77': ['Jedzenie i zakupy', 'company'],
-    'UBER *EATS': ['Rozrywka', 'user'],
+    'BIEDRONKA 77': ['Jedzenie', 'company'],
+    'UBER *EATS': ['Rozrywka i podróże', 'user'],
   });
 
   await uploadBank(b.request, mbankFile(ROWS));
@@ -108,7 +108,7 @@ test('after an update older transactions without a category get one, others stay
     ).toBe(true);
     await uploadBank(r, mbankFile(ROWS));
     // As it was before the update: no list, one category from a copied rule, one by hand.
-    const other = `(SELECT id FROM categories WHERE key = 'other')`;
+    const other = `(SELECT id FROM categories WHERE key = 'health')`;
     await server.sql(`UPDATE bank_tx SET category_id = NULL, category_by = NULL`);
     await server.sql(
       `UPDATE bank_tx SET category_id = ${other}, category_by = 'rule' WHERE description LIKE 'NETFLIX%'`,
@@ -120,7 +120,7 @@ test('after an update older transactions without a category get one, others stay
     await server.restart();
     await expect
       .poll(() => categories(r))
-      .toEqual({ ...EXPECTED, 'NETFLIX.COM': ['Inne', 'company'], 'UBER *EATS': ['Inne', 'user'] });
+      .toEqual({ ...EXPECTED, 'NETFLIX.COM': ['Zdrowie', 'company'], 'UBER *EATS': ['Zdrowie', 'user'] });
   } finally {
     await server.stop();
   }

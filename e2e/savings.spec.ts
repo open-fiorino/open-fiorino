@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
+import { mbankFile, noSidewaysScroll, signUp, startEnvelopes, uploadBank } from './helpers';
 
 const ROWS: Parameters<typeof mbankFile>[0] = [
   ['2026-12-18', 'BIEDRONKA 1234', '', -412.3],
@@ -17,11 +17,7 @@ const DAY = '2026-12-22';
 async function start(page: Page) {
   await signUp(page);
   expect((await uploadBank(page.request, mbankFile(ROWS))).ok()).toBe(true);
-  const proposal = await (await page.request.get('/api/envelopes/proposal?month=2026-12')).json();
-  const started = await page.request.post('/api/envelopes/start', {
-    data: { month: '2026-12', items: proposal.items },
-  });
-  expect(started.ok()).toBe(true);
+  await startEnvelopes(page.request, '2026-12');
 }
 
 const envelopes = async (page: Page) => (await page.request.get('/api/envelopes?month=2026-12')).json();
@@ -51,7 +47,7 @@ test('switch to 50/30/20 and back, envelopes come back unchanged @phone', async 
 
   expect(await envelopes(page)).toEqual(before);
   await page.goto('/envelopes?month=2026-12');
-  await expect(page.getByRole('button', { name: /^Jedzenie i zakupy/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Jedzenie/ })).toBeVisible();
 });
 
 test('needs, wants and saved add up to the income', async ({ page }) => {
@@ -100,31 +96,33 @@ test('money in piggy banks is not counted again as left to spend', async ({ page
   expect(deposit.status()).toBe(204);
 
   const d = await dashboard(page);
-  expect(d.budget).toEqual(budget);
-  expect(d.methods.jars).toMatchObject({ count: 1, saved: 700, target: 6000 });
-  expect(await envelopes(page)).toEqual(month);
+  // Only the money to distribute gets smaller: by the monthly amount and the deposit.
+  expect(d.budget).toEqual({ ...budget, pool: budget.pool - 800 });
+  expect(d.methods.jars).toMatchObject({ count: 1, saved: 1200, target: 6000 });
+  expect((await envelopes(page)).totals).toEqual(month.totals);
 
   await page.goto(`/dashboard?day=${DAY}`);
-  await expect(page.getByTestId('jars')).toContainText(/700,00\szł/);
-  await expect(page.getByTestId('budget')).toContainText('Skarbonki (700,00');
+  await expect(page.getByTestId('jars')).toContainText(/1\s200,00\szł/);
 
   await page.goto('/savings/jars');
   const row = page.getByTestId('jar-Wakacje');
-  await expect(row).toContainText(/700,00\szł/);
-  await expect(row).toContainText('Dziś powinno być');
+  await expect(row).toContainText(/1\s200,00\szł/);
+  await expect(row).toContainText('W tym tempie cel');
   await noSidewaysScroll(page);
 });
 
-test('a piggy bank needs a goal, and the due month cannot be in the past', async ({ page }) => {
+test('a piggy bank needs no goal, but one of zero or due in the past is refused', async ({ page }) => {
   await signUp(page);
   const past = await page.request.post('/api/savings/jars', {
     data: { name: 'Rower', target: 2000, monthly: 200, due: '2026-01', day: DAY },
   });
   expect(past.status()).toBe(400);
-  const noGoal = await page.request.post('/api/savings/jars', {
-    data: { name: 'Rower', target: 0, monthly: 200, due: '2027-06', day: DAY },
+  const zero = await page.request.post('/api/savings/jars', {
+    data: { name: 'Rower', target: 0, monthly: 200, day: DAY },
   });
-  expect(noGoal.status()).toBe(400);
+  expect(zero.status()).toBe(400);
+  const noGoal = await page.request.post('/api/savings/jars', { data: { name: 'Rower', day: DAY } });
+  expect(noGoal.status()).toBe(201);
 });
 
 test('undo after a method change keeps the ticked weeks of the 52-week challenge', async ({ page }) => {
@@ -250,14 +248,14 @@ test('a piggy bank is added, filled, emptied, changed and removed on its screen 
   await form.getByRole('button', { name: 'Dodaj skarbonkę' }).click();
   await expect(page.getByText('Skarbonka Rower dodana.')).toBeVisible();
   const jar = page.getByTestId('jar-Rower');
-  await expect(jar).toContainText(/300,00\szł/);
+  await expect(jar).toContainText(/500,00\szł/);
 
   const move = page.getByRole('dialog', { name: 'Skarbonka Rower' });
   await jar.getByRole('button', { name: 'Odłóż albo wyjmij' }).click();
   await expect(move.getByLabel('Kwota')).toHaveValue('200');
   await move.getByRole('button', { name: 'Odłóż', exact: true }).click();
   await expect(page.getByText(/Odłożone 200,00\szł do skarbonki Rower\./)).toBeVisible();
-  await expect(jar).toContainText(/500,00\szł/);
+  await expect(jar).toContainText(/700,00\szł/);
 
   await jar.getByRole('button', { name: 'Odłóż albo wyjmij' }).click();
   await move.getByRole('button', { name: 'Wyjmuję' }).click();
@@ -267,14 +265,14 @@ test('a piggy bank is added, filled, emptied, changed and removed on its screen 
   await move.getByLabel('Kwota').fill('50.5');
   await move.getByRole('button', { name: 'Wyjmij', exact: true }).click();
   await expect(page.getByText(/Wyjęte 50,50\szł ze skarbonki Rower\./)).toBeVisible();
-  expect((await jars())[0].saved).toBe(449.5);
+  expect((await jars())[0].saved).toBe(649.5);
 
   await jar.getByRole('button', { name: 'Zmień' }).click();
   const edit = page.getByRole('dialog', { name: 'Zmień skarbonkę' });
   await edit.getByLabel('Cel').fill('3000');
   await edit.getByRole('button', { name: 'Zapisz' }).click();
   await expect(page.getByText('Skarbonka zapisana.')).toBeVisible();
-  expect((await jars())[0]).toMatchObject({ target: 3000, saved: 449.5 });
+  expect((await jars())[0]).toMatchObject({ target: 3000, saved: 649.5 });
   await noSidewaysScroll(page);
 
   await jar.getByRole('button', { name: 'Zmień' }).click();

@@ -1,12 +1,19 @@
-import { addMonths, daysIn, type FlowItem, inMonthNamed } from '../../ui';
+import { addMonths, daysIn, envelopeColor, type FlowItem, inMonthNamed, type RingSlice } from '../../ui';
 import { tr } from '../../core/i18n';
 
-export interface CategoryRow {
-  id: number | null;
+/** Where spending went: regular payments, an envelope, no envelope, or purchases hidden from the person. */
+export interface GroupRow {
+  id: string;
+  envelopeId: number | null;
   name: string;
+  /** Its place on the list of envelope colours; null is grey. */
+  color: number | null;
   amount: number;
+  /** Part of the spending of the month, 0 to 1. */
+  share: number;
   /** Average of up to 3 months before; null without them. */
   usual: number | null;
+  shops: PayeeRow[];
 }
 export interface PayeeRow {
   name: string;
@@ -29,7 +36,9 @@ export interface Budget {
   /** Months the money would last at the usual spending. */
   cushion: number | null;
   flow: { month: string; income: number | null; expenses: number | null; saved: number | null }[];
-  categories: CategoryRow[];
+  groups: GroupRow[];
+  /** Money put into jars this month; it is not spending. */
+  jars: number;
   payees: PayeeRow[];
   sources: PayeeRow[];
 }
@@ -75,6 +84,29 @@ export function top<T extends { name: string; amount: number }>(rows: T[], n: nu
   ];
 }
 
+/** More colours than this cannot be told apart. */
+const IN_RING = 8;
+
+/**
+ * Slices of the ring: at most eight envelopes in their own order, the smallest others together in grey. The order never
+ * follows the amounts, as neighbouring colours were chosen for it.
+ */
+export function ring(groups: GroupRow[]): RingSlice[] {
+  const spent = groups.filter((g) => g.amount > 0);
+  const coloured = spent.filter((g) => g.color !== null);
+  const kept = new Set(
+    [...coloured]
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, IN_RING)
+      .map((g) => g.id),
+  );
+  const slices = spent
+    .filter((g) => g.color === null || kept.has(g.id))
+    .map((g) => ({ key: g.id, name: g.name, share: g.share, color: envelopeColor(g.color) }));
+  const rest = coloured.filter((g) => !kept.has(g.id)).reduce((s, g) => s + g.share, 0);
+  return rest > 0 ? [...slices, { key: 'rest', name: REST, share: rest, color: 'var(--field)' }] : slices;
+}
+
 /** Both sides of the flow add up: what was not spent is kept, what was missing came from savings. */
 export function flowSides(b: Budget, n = 6): { sources: FlowItem[]; uses: FlowItem[] } {
   const listed = b.sources.reduce((s, r) => s + r.amount, 0);
@@ -83,7 +115,10 @@ export function flowSides(b: Budget, n = 6): { sources: FlowItem[]; uses: FlowIt
     other > 0.005 ? [...b.sources, { name: tr('budget.otherIncome'), amount: other, count: 0 }] : b.sources,
     n,
   );
-  const uses: FlowItem[] = top(b.categories, n);
+  const uses: FlowItem[] = top(
+    [...b.groups].sort((x, y) => y.amount - x.amount),
+    n,
+  );
   if (b.saved > 0) uses.push({ name: tr('common.saved'), value: b.saved, kept: true });
   if (b.saved < 0) sources.push({ name: tr('budget.fromSavings'), value: -b.saved });
   return { sources, uses };

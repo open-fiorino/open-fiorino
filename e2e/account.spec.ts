@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import { headerAction, mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
+import { mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
 
 const PASSWORD = 'correct-horse';
 const FILE = xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]);
@@ -66,25 +66,25 @@ test('settings change the name and the household', async ({ page }) => {
   await expect(page.getByLabel('Nazwa domu')).toHaveValue('Mieszkanie');
 });
 
-test('a new category is on the screen of categories and at once in the transactions', async ({ page }) => {
+test('a new envelope is at once a category of the transactions; the old address of rules leads to envelopes', async ({
+  page,
+}) => {
   await signUp(page);
-  await uploadBank(page.request, mbankFile([['2024-02-01', 'Karma', 'Sklep', -20]]));
-  await page.goto('/transactions');
-  await (await headerAction(page, 'Ustawienia')).click();
-  await page.getByRole('dialog').getByRole('link', { name: 'Kategorie i reguły' }).click();
-  await expect(page.getByRole('heading', { name: 'Kategorie i reguły', level: 1 })).toBeVisible();
-  await page.getByLabel('Nowa kategoria').fill('Zwierzęta');
-  await page.getByRole('button', { name: 'Dodaj kategorię' }).click();
-  await expect(page.getByText('Kategoria dodana.')).toBeVisible();
-  await expect(page.getByText('Zwierzęta', { exact: true })).toBeVisible();
+  const month = new Date().toISOString().slice(0, 7);
+  await uploadBank(page.request, mbankFile([[`${month}-01`, 'Karma', 'Sklep', -20]]));
+  await page.goto('/transactions/rules');
+  await expect(page).toHaveURL(/\/envelopes$/);
+  await page.getByRole('button', { name: 'Nowa koperta' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Nazwa').fill('Zwierzęta');
+  await form.getByLabel('Kwota na miesiąc').fill('150');
+  await form.getByRole('button', { name: 'Dodaj' }).click();
+  await expect(page.getByText('Dodane: Zwierzęta.')).toBeVisible();
   await page
     .getByRole('navigation', { name: 'Główna nawigacja' })
     .getByRole('link', { name: 'Transakcje' })
     .click();
-  await page
-    .getByRole('button', { name: /zmień kategorię: Karma|Karma/ })
-    .last()
-    .click();
+  await page.getByRole('button', { name: /^Szczegóły: Karma/ }).click();
   await page.getByRole('dialog').getByLabel('Kategoria', { exact: true }).selectOption('Zwierzęta');
 });
 

@@ -47,6 +47,10 @@ import { TranslocoPipe } from '@jsverse/transloco';
     </dialog>
   `,
   styles: `
+    /* Closed, it takes no place and no gap of a stack. */
+    :host {
+      display: contents;
+    }
     dialog {
       width: min(560px, calc(100vw - 32px));
       max-height: calc(100dvh - 48px);

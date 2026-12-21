@@ -5,9 +5,10 @@ import { arrange, type CardDef, type Dashboard, move, todos, toLayout } from './
 const base = (
   todo: Partial<Dashboard['todo']>,
   budget: Dashboard['methods']['budget'] = 'envelopes',
+  envelopes = 0,
 ): Dashboard =>
   ({
-    budget: { month: '2026-12', from: '2026-12-01', to: '2026-12-31' },
+    budget: { month: '2026-12', envelopes },
     methods: { budget },
     todo: { uncategorized: 0, noEnvelope: 0, noPrices: [], ...todo },
   }) as Dashboard;
@@ -18,26 +19,17 @@ describe('todos', () => {
   });
 
   it('links each item to the screen with the same count', () => {
-    const list = todos(
-      base({
-        uncategorized: 3,
-        noEnvelope: 1,
-        noPrices: ['AAA', 'BBB'],
-      }),
-    );
-    expect(list.map((t) => t.text)).toEqual([
-      '3\u00a0wydatki bez kategorii',
-      '1\u00a0wydatek poza kopertami w tym miesiącu',
-      'Bez aktualnych cen: AAA, BBB',
-    ]);
-    expect(list.map((t) => t.write)).toEqual([true, false, true]);
-    expect(list[0].query).toEqual({ category: 'none', kind: 'expense' });
-    expect(list[1].query).toEqual({
-      from: '2026-12-01',
-      to: '2026-12-31',
-      kind: 'expense',
-      category: 'envelope-none',
-    });
+    const list = todos(base({ uncategorized: 3, noEnvelope: 1, noPrices: ['AAA', 'BBB'] }));
+    expect(list.map((t) => t.text)).toEqual(['3\u00a0wydatki bez kategorii', 'Bez aktualnych cen: AAA, BBB']);
+    expect(list.map((t) => t.write)).toEqual([true, true]);
+    expect(list[0]!.query).toEqual({ category: 'none', kind: 'expense' });
+  });
+
+  it('with envelopes asks for the envelope of a shop instead of the category of each purchase', () => {
+    const list = todos(base({ uncategorized: 3, noEnvelope: 4 }, 'envelopes', 7));
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ link: '/envelopes', query: { loose: '1' }, write: true });
+    expect(list[0]!.text).toContain('4\u00a0wydatki');
   });
 
   it('uses the many form from five', () => {
@@ -45,7 +37,7 @@ describe('todos', () => {
   });
 
   it('skips expenses without an envelope when 50/30/20 is on', () => {
-    expect(todos(base({ noEnvelope: 2 }, '503020'))).toEqual([]);
+    expect(todos(base({ noEnvelope: 2 }, '503020', 7))).toEqual([]);
   });
 });
 

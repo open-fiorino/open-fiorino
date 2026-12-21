@@ -42,7 +42,7 @@ test('the category of the bank fills in only what nothing else knows', async ({ 
   expect(await send(r, PEKAO)).toMatchObject({ rowsNew: 1 });
   expect(await categories(r)).toEqual({
     'Dystrybutor 7': ['Transport', 'bank'],
-    'LIDL 12': ['Jedzenie i zakupy', 'company'],
+    'LIDL 12': ['Jedzenie', 'company'],
     'Nieznane miejsce': [null, null],
     'Nieznana sprawa': [null, null],
     'Oddana pensja': [null, null],

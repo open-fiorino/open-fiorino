@@ -138,41 +138,6 @@ test('a loan installment counts once, even when the statement has it too', async
   expect(coming.events.filter((e) => e.amount === payment)).toHaveLength(1);
 });
 
-test('warns when an envelope cannot cover the coming payments', async ({ page }) => {
-  await start(page);
-  const o = await overview(page, '2026-12-14');
-  const netflix = o.proposals.find((p) => p.name === 'NETFLIX.COM')!;
-  expect(netflix.categoryId).not.toBeNull();
-  await accept(page, netflix);
-  await page.request.post('/api/envelopes', {
-    data: {
-      month: '2026-12',
-      name: 'Subskrypcje',
-      group: 'fixed',
-      plan: 25,
-      categoryIds: [netflix.categoryId],
-    },
-  });
-  const warned = await overview(page, '2026-12-14');
-  expect(warned.warnings.envelopes).toEqual([
-    { envelopeId: expect.any(Number), name: 'Subskrypcje', date: '2026-12-24', short: 39.99 },
-  ]);
-  expect(warned.buffer).toBeNull();
-
-  await page.request.post('/api/envelopes', {
-    data: { month: '2026-12', name: 'Bufor', group: 'daily', plan: 100, buffer: true },
-  });
-  expect((await overview(page, '2026-12-14')).buffer).toEqual({ '2026-12': 100, '2027-01': 100 });
-  const [w] = warned.warnings.envelopes as { envelopeId: number; short: number }[];
-  const covered = await page.request.post('/api/envelopes/cover', {
-    data: { month: '2026-12', id: w.envelopeId, amount: w.short },
-  });
-  expect((await covered.json()).left).toBe(60.01);
-  const after = await overview(page, '2026-12-14');
-  expect(after.warnings.envelopes).toEqual([]);
-  expect(after.buffer).toEqual({ '2026-12': 60.01, '2027-01': 60.01 });
-});
-
 /** Today in the server's terms, moved by days or months. */
 const day = (days = 0, months = 0) => {
   const d = new Date();
@@ -239,7 +204,7 @@ test('add a regular payment by hand and remove it', async ({ page }) => {
   await page.getByRole('button', { name: 'Dodaj stałą płatność' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nazwa').fill('Czynsz');
-  await dialog.getByLabel('Kwota').fill('820');
+  await dialog.getByRole('spinbutton', { name: 'Kwota' }).fill('820');
   await dialog.getByLabel('Następna płatność').fill(day(3));
   await dialog.getByRole('button', { name: 'Dodaj' }).click();
   await expect(page.getByText('Czynsz jest na liście stałych płatności.')).toBeVisible();
@@ -247,37 +212,21 @@ test('add a regular payment by hand and remove it', async ({ page }) => {
   await expect(page.getByText(/1.płatność, średnio 820,00.zł miesięcznie/)).toBeVisible();
 
   await page.locator('ui-table').getByRole('button', { name: 'Czynsz' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Zmień' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Usuń z listy' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Usuń na pewno' }).click();
   await expect(page.getByText('Czynsz usunięte z listy.')).toBeVisible();
   await expect(page.getByText('Nie ma jeszcze stałych płatności')).toBeVisible();
 });
 
-test('a dearer payment and an envelope too small for it are said under the calendar @phone', async ({
-  page,
-}) => {
+test('a dearer payment is said under the calendar @phone', async ({ page }) => {
   await signUp(page);
-  const due = day(5);
   const rows = monthly('NETFLIX.COM', '', [day(5, -3), day(5, -2), day(5, -1)], [-45, -45, -60]);
   expect((await uploadBank(page.request, mbankFile(rows))).ok()).toBe(true);
   const [netflix] = (await overview(page, day())).proposals;
   expect((await accept(page, netflix)).ok()).toBe(true);
-  const envelope = (data: object) =>
-    page.request.post('/api/envelopes', { data: { month: due.slice(0, 7), group: 'fixed', ...data } });
-  await envelope({ name: 'Subskrypcje', plan: 25, categoryIds: [netflix.categoryId] });
-
   await page.goto('/bills');
   const card = page.locator('ui-card').filter({ hasText: 'Warto sprawdzić' });
   await expect(card).toContainText(/NETFLIX\.COM drożeje z 45,00\szł do 60,00\szł\./);
-  await expect(card).toContainText(/zabraknie 35,00\szł w kopercie Subskrypcje\./);
-  await expect(card.getByRole('link', { name: 'Otwórz koperty' })).toBeVisible();
-
-  await envelope({ name: 'Bufor', group: 'daily', plan: 100, buffer: true });
-  await page.reload();
-  await card.getByRole('button', { name: /Dołóż 35,00\szł z Bufora/ }).click();
-  await expect(card).toContainText(/brakowało 35,00\szł w kopercie Subskrypcje\./);
-  await expect(card).toContainText(/Dołożone 35,00\szł z Bufora, zostało w nim 65,00\szł\./);
   await noSidewaysScroll(page);
-  await card.getByRole('button', { name: 'Cofnij' }).click();
-  await expect(card).toContainText(/zabraknie 35,00\szł w kopercie Subskrypcje\./);
 });

@@ -11,7 +11,6 @@ export const VIEWS = [
   '/budget/spending',
   '/transactions',
   '/transactions/accounts',
-  '/transactions/rules',
   '/envelopes',
   '/investments',
   '/investments/assets',
@@ -110,19 +109,18 @@ export async function seedIds(page: Page): Promise<Ids> {
       items: [{ type: 'deposit', date: `${month}-01`, amount: 123456.78 }],
     },
   });
-  const categories: { id: number; name: string }[] = await (
-    await page.request.get('/api/bank/categories')
-  ).json();
   const netflix = (await (await page.request.get('/api/bank/transactions?q=netflix')).json()).items[0];
   for (const rule of ['netflix', LONG.slice(0, 60)])
     await page.request.patch(`/api/bank/transactions/${netflix.id}`, {
       data: { categoryId: netflix.categoryId, rule },
     });
-  for (const [i, name] of [LONG.slice(0, 40), 'Rozrywka'].entries()) {
-    await page.request.post('/api/envelopes', {
-      data: { month, name, group: i ? 'daily' : 'fixed', plan: 100, categoryIds: [categories[i * 5].id] },
-    });
-  }
+  for (const name of [LONG.slice(0, 40), 'Hobby'])
+    await page.request.post('/api/envelopes', { data: { month, name, amount: 100 } });
+  const hobby = (await (await page.request.get(`/api/envelopes?month=${month}`)).json()).envelopes.find(
+    (e: { name: string }) => e.name === 'Hobby',
+  );
+  for (const word of ['modele', LONG.slice(0, 60)])
+    await page.request.post(`/api/envelopes/${hobby.id}/shops`, { data: { word } });
   // Work the badges out first, so there is something to show others.
   await page.request.get('/api/badges');
   await page.request.patch('/api/profile', {
@@ -148,7 +146,6 @@ export async function seedIds(page: Page): Promise<Ids> {
   const payAccount = await (
     await page.request.post('/api/bank/accounts', { data: { name: `Raty ${LONG}`.slice(0, 60) } })
   ).json();
-  const choices = await (await page.request.get('/api/loans/choices')).json();
   const me = await (await page.request.get('/api/auth/me')).json();
   const payDay = Math.min(new Date().getUTCDate(), 28);
   const loan = await page.request.post('/api/loans', {
@@ -156,7 +153,6 @@ export async function seedIds(page: Page): Promise<Ids> {
       payer: me.id,
       accountId: payAccount.id,
       dueDay: payDay,
-      envelopeId: choices.envelopes.find((e: { name: string }) => e.name === LONG.slice(0, 40)).id,
       name: 'Kredyt hipoteczny na mieszkanie',
       bank: 'Bank Przykład',
       amount: 1_380_000,

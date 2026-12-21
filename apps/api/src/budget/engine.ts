@@ -56,33 +56,39 @@ export const average = (xs: number[]): number | null =>
 export const cushion = (balance: number | null, usual: number | null): number | null =>
   balance === null || !usual ? null : Math.max(0, Math.round((balance / usual) * 10) / 10);
 
-export interface CategorySum {
-  id: number | null;
+/** A place spending goes to: an envelope, regular payments, no envelope. */
+export interface Group {
+  id: string;
+  envelopeId: number | null;
   name: string;
+  /** Place on the list of envelope colours; null is grey. */
+  color: number | null;
+}
+export interface GroupSum extends Payee {
+  group: string;
   month: string;
-  amount: number;
 }
 
-/** Categories of `month` against their average over `months`, the biggest first. */
-export function compareCategories(rows: CategorySum[], month: string, months: string[]) {
-  const byId = new Map<number | null, { id: number | null; name: string; amount: number; before: number }>();
-  for (const r of rows) {
-    const c = byId.get(r.id) ?? { id: r.id, name: r.name, amount: 0, before: 0 };
-    if (r.month === month) c.amount += grosze(r.amount);
-    else if (months.includes(r.month)) c.before += grosze(r.amount);
-    byId.set(r.id, c);
-  }
-  return [...byId.values()]
-    .filter((c) => c.amount > 0 || c.before > 0)
-    .map((c) => ({
-      id: c.id,
-      name: c.name,
-      amount: fromGrosze(c.amount),
-      usual: months.length ? fromGrosze(Math.round(c.before / months.length)) : null,
-    }))
-    .sort(
-      (a, b) => b.amount - a.amount || (b.usual ?? 0) - (a.usual ?? 0) || a.name.localeCompare(b.name, 'pl'),
-    );
+/** Places of the month's spending in their own order, with the usual amount over `months` and the shops inside. */
+export function compareGroups(rows: GroupSum[], order: Group[], month: string, months: string[]) {
+  const total = rows.reduce((s, r) => s + (r.month === month ? grosze(r.amount) : 0), 0);
+  return order.flatMap((g) => {
+    const own = rows.filter((r) => r.group === g.id);
+    const sum = (xs: GroupSum[]) => xs.reduce((s, r) => s + grosze(r.amount), 0);
+    const now = own.filter((r) => r.month === month);
+    const [amount, before] = [sum(now), sum(own.filter((r) => months.includes(r.month)))];
+    if (amount === 0 && before === 0) return [];
+    return [
+      {
+        ...g,
+        amount: fromGrosze(amount),
+        share: total > 0 ? amount / total : 0,
+        usual: months.length ? fromGrosze(Math.round(before / months.length)) : null,
+        // Of hidden purchases not even the names are known here.
+        shops: g.id === 'personal' ? [] : byPayee(now),
+      },
+    ];
+  });
 }
 
 export interface Payee {

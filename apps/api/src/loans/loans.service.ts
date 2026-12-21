@@ -1,15 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import {
-  Access,
-  countedParts,
-  Imports,
-  type Member,
-  type Scope,
-  seenTx,
-  seesPersonal,
-  Writes,
-} from '../common/access.js';
+import { Access, countedParts, Imports, type Member, type Scope, seenTx, Writes } from '../common/access.js';
 import { addDays, addMonths, daysBetween, today } from '../common/dates.js';
 import { round, sumMoney } from '../common/money.js';
 import { loanRemoval, removeKept, restoreKept } from '../common/removal.js';
@@ -161,7 +152,6 @@ const LoanFields = z.object({
       .min(1, tr('loans.dayOfMonthRange'))
       .max(31, tr('loans.dayOfMonthRange')),
   ),
-  envelopeId: optional(z.number().int().positive()),
   /** The bank's own list, saved together with the loan; without it the kept one stays. */
   installments: Installments.optional(),
 });
@@ -224,7 +214,6 @@ const NUMBERS = [
   'homeValue',
   'accountId',
   'dueDay',
-  'envelopeId',
 ];
 /** A list travels in the query as JSON, a tick as a word. */
 const fromQuery = (k: string, v: string): unknown => {
@@ -324,7 +313,6 @@ export interface LoanRow {
   payer: number | 'joint' | null;
   accountId: number | null;
   dueDay: number | null;
-  envelopeId: number | null;
 }
 export interface EventRow {
   id: number;
@@ -340,7 +328,7 @@ const LOAN = `id, name, bank, amount, first_due AS "firstDue", months, rate, kin
   signed, payouts, costs, day_count AS "dayCount", working_days AS "workingDays", payment,
   fee_percent AS "feePercent", fee_until AS "feeUntil", home_value AS "homeValue",
   CASE WHEN payer_joint THEN to_jsonb('joint'::text) ELSE to_jsonb(payer_id) END AS payer,
-  account_id AS "accountId", due_day AS "dueDay", envelope_id AS "envelopeId"`;
+  account_id AS "accountId", due_day AS "dueDay"`;
 const COLUMNS = [
   'name',
   'bank',
@@ -362,7 +350,6 @@ const COLUMNS = [
   'payer_joint',
   'account_id',
   'due_day',
-  'envelope_id',
   'signed',
   'payouts',
   'costs',
@@ -391,7 +378,6 @@ const values = (b: NewLoan) => [
   b.payer === 'joint',
   b.accountId,
   b.dueDay,
-  b.envelopeId,
   b.signed,
   JSON.stringify(b.payouts),
   JSON.stringify(b.costs),
@@ -414,7 +400,7 @@ const termsOf = <T extends LoanTerms & { payouts: { date: string; amount: number
   payouts: payoutsOf(l),
 });
 
-type Terms = Omit<NewLoan, 'name' | 'bank' | 'homeValue' | 'payer' | 'accountId' | 'dueDay' | 'envelopeId'>;
+type Terms = Omit<NewLoan, 'name' | 'bank' | 'homeValue' | 'payer' | 'accountId' | 'dueDay'>;
 
 /** Index plus margin after the fixed period, or none for a fixed rate. */
 const ratePlan = (l: Terms): RatePlan | null =>
@@ -931,10 +917,10 @@ export class LoansService {
     return r;
   }
 
-  /** What the form offers: people of the household, accounts seen in full and envelopes the member sees. */
+  /** What the form offers: people of the household and accounts seen in full. */
   async choices(m: Member) {
     const scope = (await this.access.scope(m)).whole;
-    const [people, accounts, envelopes] = await Promise.all([
+    const [people, accounts] = await Promise.all([
       this.db.query<{ id: number; name: string }>(
         'SELECT id, name FROM users WHERE household_id = $1 AND disabled_at IS NULL ORDER BY id',
         [scope.householdId],
@@ -943,18 +929,12 @@ export class LoansService {
         'SELECT id, name FROM bank_accounts WHERE id = ANY($1::bigint[]) ORDER BY name, id',
         [scope.ids('bank', 'full')],
       ),
-      this.db.query<{ id: number; name: string }>(
-        `SELECT e.id, e.name FROM envelopes e WHERE e.household_id = $1
-         AND ${seesPersonal('e.user_id', scope.member)} ORDER BY e.name, e.id`,
-        [scope.householdId],
-      ),
     ]);
     // Switched off, also an average stored earlier is not offered.
     const wibor = await this.newest(wiborOn() ? ['wibor_1m', 'wibor_3m', 'wibor_6m'] : []);
     return {
       people,
       accounts,
-      envelopes,
       wibor: [...wibor].map(([kind, r]) => ({
         months: Number(kind.slice(6, 7)),
         rate: r.rate,
@@ -1021,7 +1001,7 @@ export class LoansService {
     );
   }
 
-  /** Checks the person, account and envelope; keeps an account the person does not see. */
+  /** Checks the person and the account; keeps an account the person does not see. */
   private async checkLinks(scope: Scope, b: NewLoan, saved: number | null): Promise<NewLoan> {
     if (typeof b.payer === 'number') {
       const person = await this.db.one('SELECT 1 FROM users WHERE id = $1 AND household_id = $2', [
@@ -1035,22 +1015,14 @@ export class LoansService {
     } else if (b.accountId !== null && b.accountId !== saved) {
       scope.need('bank', b.accountId, 'full');
     }
-    if (b.envelopeId !== null) {
-      const envelope = await this.db.one(
-        `SELECT 1 FROM envelopes e WHERE e.id = $1 AND e.household_id = $2 AND ${seesPersonal('e.user_id', scope.member)}`,
-        [b.envelopeId, scope.householdId],
-      );
-      if (!envelope) throw new NotFoundException(problem('loans.noEnvelope'));
-    }
     return b;
   }
 
-  /** Names of the person, account and envelope as the member sees them; an account hidden from them stays out. */
+  /** Names of the person and the account as the member sees them; an account hidden from them stays out. */
   private async present<T extends LoanRow>(scope: Scope, loans: T[]) {
     const seen = (id: number | null) => id !== null && scope.level('bank', id) !== 'hidden';
     const accountIds = loans.flatMap((l) => (seen(l.accountId) ? [l.accountId!] : []));
-    const envelopeIds = loans.flatMap((l) => (l.envelopeId === null ? [] : [l.envelopeId]));
-    const [people, accounts, envelopes] = await Promise.all([
+    const [people, accounts] = await Promise.all([
       this.db.query<{ id: number; name: string }>('SELECT id, name FROM users WHERE household_id = $1', [
         scope.householdId,
       ]),
@@ -1058,23 +1030,15 @@ export class LoansService {
         'SELECT id, name FROM bank_accounts WHERE id = ANY($1::bigint[])',
         [accountIds],
       ),
-      this.db.query<{ id: number; name: string }>(
-        `SELECT e.id, e.name FROM envelopes e WHERE e.id = ANY($1::bigint[]) AND e.household_id = $2
-         AND ${seesPersonal('e.user_id', scope.member)}`,
-        [envelopeIds, scope.householdId],
-      ),
     ]);
     const name = (list: { id: number; name: string }[], id: number | null) =>
       list.find((x) => x.id === id)?.name ?? null;
     return loans.map((l) => {
-      const envelope = name(envelopes, l.envelopeId);
       return {
         ...l,
         payerName: typeof l.payer === 'number' ? name(people, l.payer) : null,
         accountId: seen(l.accountId) ? l.accountId : null,
         accountName: seen(l.accountId) ? name(accounts, l.accountId) : null,
-        envelopeId: envelope === null ? null : l.envelopeId,
-        envelopeName: envelope,
         canChange: scope.allows('loan', l.id, 'write'),
         canUpload: scope.allows('loan', l.id, 'upload'),
       };

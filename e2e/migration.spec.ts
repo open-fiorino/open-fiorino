@@ -99,15 +99,9 @@ test('an old database keeps every sum after moving to households', async () => {
     8400,
     null,
   ]);
-  expect((await ola('envelopes?month=2026-12')).totals).toEqual({
-    plan: 900,
-    spent: 450,
-    left: 450,
-    unassigned: 80,
-    expenses: 530,
-    over: 0,
-    personal: 0,
-  });
+  const month = await ola('envelopes?month=2026-12');
+  expect(month.totals).toMatchObject({ amount: 900, spent: 450, left: 450, over: 0 });
+  expect([month.unassigned.amount, month.money.spent]).toEqual([80, 530]);
   // Copied starting rules nobody touched are gone, for the shared list; a changed one and an own one stay.
   expect((await ola('bank/rules')).map((r: { pattern: string }) => r.pattern)).toEqual([
     'lidl',

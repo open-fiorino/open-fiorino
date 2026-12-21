@@ -92,14 +92,14 @@ test('reminders made from data come on their days and each kind can be switched 
 const SCREENS: { path: string; kinds: Record<string, RegExp>; link?: [string, RegExp] }[] = [
   {
     path: '/envelopes',
-    kinds: { envelope: /koperta przekroczy plan/ },
+    kinds: { envelope: /w kopercie wydane za dużo/ },
     link: ['Metody oszczędzania', /\/savings$/],
   },
   { path: '/savings/50-30-20', kinds: {}, link: ['Metody oszczędzania', /\/savings$/] },
   {
     path: '/transactions',
     kinds: { statement: /wyciąg z konta jest stary/ },
-    link: ['Kategorie i reguły', /\/transactions\/rules$/],
+    link: ['Koperty i ich sklepy', /\/envelopes$/],
   },
   { path: '/bills', kinds: { payment: /zbliża się stała płatność/ } },
   { path: '/loans', kinds: { loan: /zbliża się rata kredytu/, rate: /kończy się okres stałego/ } },

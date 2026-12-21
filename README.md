@@ -13,12 +13,12 @@ The app speaks Polish and knows Polish banks, brokers and taxes. Code and docume
 - The result in money and percent, for the whole portfolio, an account or one company, also after inflation. One switch shows everything in the quote currency, PLN, USD or EUR.
 - Comparison with the market (the same purchases put in a world fund), the mix of the portfolio against your own plan, currencies and regions, dividends by month with the tax.
 - Budget of the month: the pace of spending, categories against the usual, payees, and where money came from and went.
-- Loans: balance, installment, schedule by year, overpayments, rate changes, periodically fixed and variable rates with a forecast, grace period, the bank's balance, overpayment fee, calculators for an overpayment and an annex, and a payoff plan for all loans. Who repays, the account, day and envelope of the installment, and from the statement whether this month's one went through.
+- Loans: balance, installment, schedule by year, overpayments, rate changes, periodically fixed and variable rates with a forecast, grace period, the bank's balance, overpayment fee, calculators for an overpayment and an annex, and a payoff plan for all loans. Who repays, the account and day of the installment, and from the statement whether this month's one went through.
 - Bank statements (CSV from six banks, MT940 or any CSV): transactions with categories, "always so" rules and transfers between your own accounts recognized.
 - Dashboard: how much is left to spend this month and at what pace, investments, loans, total savings and things to do.
-- Bills and payments: regular payments found in statements or added by hand, a 30-day calendar, a balance forecast, warnings about higher prices and envelopes that will run short.
+- Bills and payments: regular payments found in statements or added by hand, a 30-day calendar, a balance forecast, warnings about higher prices.
 - Sole traders (JDG): how much can safely be paid out, the reserve for taxes and ZUS on the scale, linear tax and lump sum, due dates and leases. The business account stays outside the household budget.
-- Envelopes: a monthly spending plan by category, overspending, moving the plan, and a proposal from a 3-month average.
+- Envelopes: income divided among coloured envelopes, regular payments and jars, moving money by dragging, amounts proposed from a 3-month average, and shops that go to their envelope by themselves.
 - Saving: envelopes or 50/30/20 as the budget, plus jars for goals, "pay yourself first" and the 52-week challenge, with a preview on your own data before turning one on.
 - Yearly reports: where the growth of savings and investments came from, income and spending by month, categories against the year before, loan interest by year; CSV and print.
 - Retirement accounts: IKE and IKZE limits since 2020 with sources, a planned deposit with a preview, the IKZE tax relief, PPK deposits by payer, OKI from 2027 and the tax dates of the year.
@@ -92,7 +92,7 @@ The pictures on the welcome page come from `npm run build && npm run shots`, mad
 | [docs/bank-statements.md](docs/bank-statements.md) | statements, duplicates, rules, own transfers |
 | [docs/dashboard.md](docs/dashboard.md) | where the numbers of the dashboard come from |
 | [docs/reminders.md](docs/reminders.md) | kinds of reminders, their days and pillars |
-| [docs/envelopes.md](docs/envelopes.md) | plan, spending, overspending, the Buffer, the first proposal |
+| [docs/envelopes.md](docs/envelopes.md) | amounts, money to distribute, moving money, shops, the first start |
 | [docs/saving-methods.md](docs/saving-methods.md) | 50/30/20, jars, pay yourself first, 52 weeks |
 | [docs/reports.md](docs/reports.md) | yearly reports |
 | [docs/bills.md](docs/bills.md) | regular payments: finding, calendar, matching |

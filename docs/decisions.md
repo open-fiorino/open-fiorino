@@ -34,7 +34,8 @@ Choices that could have gone another way, and where to change them. Rules descri
 | The rule that hides new purchases does not work back | `bank/privacy.service.ts`, `hideByRule` |
 | A hidden purchase that is split is hidden as a whole | `seen_tx_parts` |
 | A category proposal is the most frequent category of transactions with the same words, then with the same first word | `bank/engine.ts` |
-| "Undo" after planning the next month: any change of these envelopes in between blocks the whole undo | `envelopes/engine.ts`, `undoNext` |
+| "Undo" of moved money: a later change of one of its sides blocks it | `envelopes/envelopes.service.ts`, `undoMove` |
+| An envelope is one category; several shops, not several categories, make it wide | `envelopes/envelopes.service.ts` |
 
 ## Loans
 

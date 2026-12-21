@@ -183,7 +183,7 @@ export class ReadTools {
       ),
       tool(
         'get_envelopes',
-        'Envelopes (monthly spending plan) of a month: plan, spent and left per envelope, and spending outside envelopes.',
+        'Envelopes of a month: the money to distribute (`money.pool`), the amount, spending and what is left per envelope with its colour (0-7), regular payments (`fixed`), jars, and spending in no envelope.',
         z.object({ month: MonthQuery.shape.month.optional().describe('YYYY-MM, default this month') }),
         async (user, { month }) => {
           const m = month ?? thisMonth();
@@ -202,7 +202,7 @@ export class ReadTools {
       ),
       tool(
         'list_loans',
-        'Loans the user sees: balance left, next payment split into principal and interest, payments left, who repays it, the installment account and envelope. Of a loan shared by its balance only (level "balance"): the balance and the next payment.',
+        'Loans the user sees: balance left, next payment split into principal and interest, payments left, who repays it, the installment account. Of a loan shared by its balance only (level "balance"): the balance and the next payment.',
         z.object({}),
         async (user) => ({
           data: await loans.list(user),
@@ -211,7 +211,7 @@ export class ReadTools {
       ),
       tool(
         'get_loan',
-        "One loan in full: contract terms, who repays it (payer), the account and day its installment is collected, its envelope, recorded changes (overpayments, rate changes, bank balances), this month's installment (paid, waiting or late, with the bank transaction), status, totals and the whole schedule, one row per installment.",
+        "One loan in full: contract terms, who repays it (payer), the account and day its installment is collected, recorded changes (overpayments, rate changes, bank balances), this month's installment (paid, waiting or late, with the bank transaction), status, totals and the whole schedule, one row per installment.",
         z.object({ loanId }),
         async (user, { loanId: id }) => ({ data: await loans.details(user, id), source: loanSource(id) }),
       ),

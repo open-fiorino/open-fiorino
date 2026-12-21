@@ -6,7 +6,7 @@ The screen `/savings`, outside the menu: it opens from the settings of Envelopes
 
 - Budget: envelopes or 50/30/20, one at a time. Envelopes by default.
 - Add-ons go with any budget: jars, "pay yourself first", 52 weeks.
-- Changing the method removes nothing. Envelopes and their plans stay in the database and look the same after a return.
+- Changing the method removes nothing. Envelopes and their amounts stay in the database and look the same after a return.
 - Before turning one on, every method has a preview on the home's data of the current month.
 - Three questions suggest a method: the most points win, and in a draw the one higher on the list.
 
@@ -21,13 +21,13 @@ The screen `/savings`, outside the menu: it opens from the settings of Envelopes
 
 ## Jars (`/savings/jars`)
 
-- A goal, a due month, a monthly amount and a starting amount. Money stays on the accounts; a jar counts deposits and withdrawals.
+- A monthly amount and, when wanted, a goal, a due month and a starting amount. Money stays on the accounts; a jar counts its monthly amounts, deposits, withdrawals and money moved in Envelopes.
 - "For whom": the whole home or one person. A child sees only jars made for them.
-- "Should be today": saving evenly from the start to the due month, counted to the day.
-- The end at this pace: from the current month on, by the monthly amount. A deposit this month counts once it reaches that amount.
+- The monthly amount counts by itself every month and can differ from month to month.
+- The end at this pace: from the current month on, by the monthly amount.
 - Late: by how many months the goal falls after its date. Then "how much to add": what is missing ÷ months left, up to 10 zł.
 - A withdrawal cannot go below zero.
-- Jars do not lower "to spend" on the dashboard or the envelopes: they are saved money, not spending.
+- Jars lower the money to distribute, not "to spend": they are saved money, not spending.
 
 ## Pay yourself first and 52 weeks
 

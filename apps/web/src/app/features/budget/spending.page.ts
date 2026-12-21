@@ -1,103 +1,114 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   SortHead,
   Sort,
+  Button,
   Card,
   daysIn,
-  Donut,
   Empty,
+  envelopeColor,
   Icon,
   longMonth,
   money,
   MoneyPipe,
   percent,
   plural,
+  Ring,
   Table,
 } from '../../ui';
-import { categoryIcon } from '../transactions/category-icon';
-import { type CategoryRow, top } from './model';
+import { type GroupRow, inMonth, ring } from './model';
 import { BudgetStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
-/** Where the money went: categories against their usual amount, then shops. Each row opens its transactions. */
+/** Where the money went: envelopes in their colours, each with its shops inside, then the biggest shops of all. */
 @Component({
   selector: 'app-spending-page',
-  imports: [TranslocoPipe, Card, Donut, Empty, Icon, MoneyPipe, RouterLink, SortHead, Table],
+  imports: [TranslocoPipe, Button, Card, Empty, Icon, MoneyPipe, Ring, RouterLink, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
     @if (store.b(); as b) {
       @if (b.expenses > 0) {
-        <ui-card [heading]="'budget.categories' | transloco" [lead]="lead()">
+        <ui-card [heading]="title()" [lead]="lead()">
           <div class="parts">
-            <ui-donut [slices]="slices()">
-              <strong>{{ whole(b.expenses) }}</strong>
-              <span class="meta">{{ 'budget.total' | transloco }}</span>
-            </ui-donut>
-            <ui-table class="compact clickable">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col" [uiSort]="categorySort" key="name">
-                      {{ 'common.category' | transloco }}
-                    </th>
-                    <th scope="col" class="right" [uiSort]="categorySort" key="amount">
-                      {{ 'common.spent' | transloco }}
-                    </th>
-                    <th scope="col" class="right" [uiSort]="categorySort" key="amount">
-                      {{ 'budget.share' | transloco }}
-                    </th>
-                    <th scope="col" class="right" [uiSort]="categorySort" key="usual">
-                      {{ 'budget.usual' | transloco }}
-                    </th>
-                    <th scope="col" class="right" [uiSort]="categorySort" key="over">
-                      {{ 'budget.difference' | transloco }}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (c of categorySort.rows(b.categories, { over: over }); track c.id) {
-                    <tr>
-                      <th scope="row" class="lead">
-                        <a class="open" routerLink="/transactions" [queryParams]="link(c)"
-                          ><ui-icon class="kind" [name]="icon(c.name)" [size]="20" />{{ c.name }}</a
-                        >
-                      </th>
-                      <td class="right key nowrap">
-                        <strong>{{ c.amount | money }}</strong>
-                        @if (c.usual !== null) {
-                          <span class="sub phone-only">{{
-                            'budget.usualNote' | transloco: { usual: whole(c.usual) }
-                          }}</span>
+            <ui-ring [slices]="slices()" [label]="'budget.ringLabel' | transloco" [(picked)]="picked">
+              <strong class="num">{{ whole(chosen()?.amount ?? b.expenses) }}</strong>
+              <span class="meta">{{ chosen()?.name ?? ('budget.total' | transloco) }}</span>
+            </ui-ring>
+            <ul class="groups">
+              @for (g of b.groups; track g.id) {
+                <li>
+                  <button
+                    type="button"
+                    [attr.aria-expanded]="picked() === g.id"
+                    (click)="picked.set(picked() === g.id ? null : g.id)"
+                  >
+                    <span class="dot" [style.background]="color(g.color)"></span>
+                    <span class="name"
+                      >{{ g.name }}
+                      @if (difference(g); as text) {
+                        <span class="meta">{{ text }}</span>
+                      }
+                    </span>
+                    <span class="num meta">{{ part(g.share) }}</span>
+                    <strong class="num">{{ g.amount | money }}</strong>
+                  </button>
+                  @if (picked() === g.id) {
+                    @if (g.id === 'personal') {
+                      <p class="meta inside">{{ 'budget.personalExplained' | transloco }}</p>
+                    } @else {
+                      <ul class="inside">
+                        @for (s of g.shops.slice(0, SHOWN); track s.name) {
+                          <li>
+                            <a
+                              routerLink="/transactions"
+                              [queryParams]="{ q: s.name, from: from(), to: to() }"
+                              >{{ s.name }}</a
+                            >
+                            <span class="num meta">{{ part(s.amount / b.expenses) }}</span>
+                            <span class="num">{{ s.amount | money }}</span>
+                          </li>
                         }
-                      </td>
-                      <td class="right nowrap" [attr.data-label]="'budget.share' | transloco">
-                        {{ part(c, b.expenses) }}
-                      </td>
-                      <td class="right nowrap" [attr.data-label]="'budget.usual' | transloco">
-                        {{ c.usual | money }}
-                      </td>
-                      <td class="right nowrap" [attr.data-label]="'budget.difference' | transloco">
-                        {{ difference(c) }}
-                      </td>
-                    </tr>
+                        @if (g.shops.length > SHOWN) {
+                          <li>
+                            <span>{{ 'ui.andMore' | transloco: { count: g.shops.length - SHOWN } }}</span>
+                            <span></span>
+                            <span class="num">{{ restOf(g) | money }}</span>
+                          </li>
+                        }
+                      </ul>
+                      @if (g.id === 'none' || g.envelopeId) {
+                        <a
+                          class="to"
+                          uiButton="secondary"
+                          [small]="true"
+                          routerLink="/envelopes"
+                          [queryParams]="link(g)"
+                          >{{
+                            g.id === 'none'
+                              ? ('budget.assignShops' | transloco)
+                              : ('budget.openEnvelope' | transloco)
+                          }}</a
+                        >
+                      }
+                    }
                   }
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
-                    <td class="right key nowrap">{{ b.expenses | money: '' }}</td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                </tfoot>
-              </table>
-            </ui-table>
+                </li>
+              }
+            </ul>
           </div>
         </ui-card>
+        @if (b.jars) {
+          <ui-card>
+            <p class="jars">
+              <ui-icon name="jar" />
+              <span>{{ 'budget.toJars' | transloco }}</span>
+              <strong class="num">{{ b.jars | money }}</strong>
+            </p>
+          </ui-card>
+        }
         @if (b.payees.length) {
           <ui-card [heading]="'budget.whereMost' | transloco" [lead]="'budget.whereMostLead' | transloco">
             <ui-table class="compact clickable">
@@ -150,38 +161,120 @@ import { tr } from '../../core/i18n';
   `,
   styles: `
     .parts {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+    ui-ring {
+      margin: 0 auto;
+    }
+    ui-ring strong {
+      font-size: var(--type-xl);
+    }
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .groups > li + li {
+      border-top: 1px solid var(--line);
+    }
+    .groups > li > button {
+      display: grid;
+      grid-template-columns: 12px minmax(0, 1fr) minmax(48px, auto) minmax(104px, auto);
+      gap: 12px;
+      align-items: center;
+      width: 100%;
+      min-height: 48px;
+      padding: 8px;
+      border: 0;
+      border-radius: var(--radius-s);
+      background: none;
+      text-align: left;
+    }
+    .groups > li > button:hover,
+    .groups button[aria-expanded='true'] {
+      background: var(--bg);
+    }
+    .name {
+      display: flex;
+      flex-direction: column;
+      overflow-wrap: anywhere;
+    }
+    .num {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: var(--round);
+    }
+    .inside {
+      margin: 0;
+      padding: 2px 8px 10px 32px;
+    }
+    .inside li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(48px, auto) minmax(104px, auto);
+      gap: 12px;
+      padding: 5px 0;
+      overflow-wrap: anywhere;
+    }
+    .to {
+      margin: 0 0 14px 32px;
+    }
+    .groups {
+      container-type: inline-size;
+    }
+    /* Text twice as large: the share goes under the name. */
+    @container (max-width: 14rem) {
+      .groups > li > button {
+        grid-template-columns: 12px minmax(0, 1fr);
+      }
+      .groups > li > button .num {
+        grid-column: 2;
+        justify-self: start;
+      }
+      .inside li {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .inside .num {
+        justify-self: start;
+      }
+    }
+    .jars {
       display: flex;
       flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: center;
-      gap: 24px 40px;
+      align-items: center;
+      gap: 12px;
     }
-    .parts ui-table {
-      flex: 1 1 420px;
+    .jars ui-icon {
+      color: var(--jar);
     }
-    .parts strong {
-      font-size: inherit;
-    }
-    .kind {
-      margin-right: 10px;
-      color: var(--accent);
-      vertical-align: -4px;
-    }
-    ui-donut strong {
+    .jars strong {
+      margin-left: auto;
       font-size: var(--type-l);
     }
     @media (max-width: 760px) {
-      .parts ui-table {
-        flex-basis: 100%;
+      .parts {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .groups > li > button {
+        grid-template-columns: 12px minmax(0, 1fr) 40px auto;
+        gap: 8px;
+      }
+      .inside li {
+        grid-template-columns: minmax(0, 1fr) 40px auto;
+        gap: 8px;
       }
     }
   `,
 })
 export class SpendingPage {
-  protected readonly categorySort = new Sort('-amount');
   protected readonly payeeSort = new Sort('-amount');
   protected readonly store = inject(BudgetStore);
-  protected readonly icon = categoryIcon;
   protected readonly longMonth = longMonth;
   protected readonly whole = (x: number) => money(x, { digits: 0 });
   protected readonly times = (n: number) => plural(n, 'common.transactionCount');
@@ -190,31 +283,47 @@ export class SpendingPage {
     const m = this.store.b()!.month;
     return `${m}-${daysIn(m)}`;
   });
-  protected readonly slices = computed(() => {
-    const b = this.store.b()!;
-    return top(b.categories, 3).map((c) => ({ name: c.name, share: c.value / b.expenses }));
+  /** Shops listed in an open row; the rest is one line. */
+  protected readonly SHOWN = 8;
+  protected readonly picked = signal<string | null>(null);
+  protected readonly chosen = computed(() => {
+    const [key, b] = [this.picked(), this.store.b()!];
+    const slice = this.slices().find((s) => s.key === key);
+    return (
+      b.groups.find((g) => g.id === key) ?? (slice && { name: slice.name, amount: slice.share * b.expenses })
+    );
   });
-  /** The change worth a sentence: the category that grew the most against its usual. */
+  protected readonly slices = computed(() => ring(this.store.b()!.groups));
+  protected readonly title = computed(() =>
+    tr('budget.whereWent', { month: inMonth(this.store.b()!.month) }),
+  );
+  protected readonly color = envelopeColor;
+  /** The change worth a sentence: the envelope that grew the most against its usual. */
   protected readonly lead = computed(() => {
     const grown = this.store
       .b()!
-      .categories.filter((c) => c.usual)
+      .groups.filter((g) => g.usual)
       .sort((a, b) => b.amount - b.usual! - (a.amount - a.usual!))[0];
     if (!grown || grown.amount - grown.usual! < 1) return '';
     return tr('budget.grewMost', { name: grown.name, amount: this.whole(grown.amount - grown.usual!) });
   });
 
-  protected part(c: CategoryRow, all: number) {
-    const share = c.amount / all;
+  protected part(share: number) {
     return share > 0 && share < 0.01 ? tr('budget.belowOne') : percent(share, { digits: 0 });
   }
-  protected readonly over = (c: CategoryRow) => (c.usual === null ? null : c.amount - c.usual);
-  protected difference(c: CategoryRow) {
-    if (c.usual === null) return '–';
-    const share = c.usual > 0 ? ` (${percent(c.amount / c.usual - 1, { sign: true, digits: 0 })})` : '';
-    return money(c.amount - c.usual, { sign: true, digits: 0 }) + share;
+  protected difference(g: GroupRow) {
+    if (g.usual === null) return '';
+    const more = g.amount - g.usual;
+    if (Math.abs(more) < 1) return tr('budget.asUsual');
+    return tr(more > 0 ? 'budget.moreThanUsual' : 'budget.lessThanUsual', {
+      amount: this.whole(Math.abs(more)),
+    });
   }
-  protected link(c: CategoryRow) {
-    return { category: c.id ?? 'none', kind: 'expense', from: this.from(), to: this.to() };
+  protected restOf(g: GroupRow) {
+    return g.shops.slice(this.SHOWN).reduce((s, x) => s + Math.round(x.amount * 100), 0) / 100;
+  }
+  protected link(g: GroupRow) {
+    const month = this.store.b()!.month;
+    return g.id === 'none' ? { month, loose: 1 } : { month, envelope: g.envelopeId };
   }
 }

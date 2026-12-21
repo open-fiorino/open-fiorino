@@ -20,6 +20,12 @@ The `/bills` screen, called Payments: what leaves the accounts in the next 30 da
 - Otherwise the average of the last three, marked as estimated.
 - Monthly average: amount × payments in a year ÷ 12. Income is outside the sum.
 
+## In Envelopes
+
+- The payments of a month are one tile there. A payment counts its usual amount until it is charged, then the real one; the difference returns to the money to distribute or leaves it.
+- A payment that changes ("Zmienia się") says "about". Its real amount can be typed before the statement comes.
+- A payment every quarter counts whole in its month.
+
 ## Calendar and matching
 
 - 30 days from tomorrow. A payment is a circle, a price change a diamond, income a triangle, always with a word beside it.
@@ -30,7 +36,6 @@ The `/bills` screen, called Payments: what leaves the accounts in the next 30 da
 ## Warnings
 
 - A higher or lower price, as above.
-- An envelope: payments of its category to the end of the month cost more than is left in it. The first day it falls short and the missing amount are shown. A month without a plan is left out. With the Buffer there is a top-up for the missing amount.
 
 ## Who sees what
 

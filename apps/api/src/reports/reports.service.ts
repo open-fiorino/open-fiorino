@@ -178,6 +178,7 @@ export class ReportsService {
     const hasFlow = cash.months.some((x) => x.income !== null);
     const before = flow(year - 1, prevEnd, dataStart, months);
     const spending = categories(year, end, dataStart, cats);
+    const colors = await this.colors(m);
     const loan = loanYears(loans, end);
     const thisYear = loan.years.find((y) => y.year === year) ?? null;
 
@@ -209,7 +210,10 @@ export class ReportsService {
               months: rolling.average?.months ?? 0,
             }
           : null,
-      categories: spending,
+      categories: {
+        ...spending,
+        rows: spending.rows.map((c) => ({ ...c, color: c.id === null ? null : (colors.get(c.id) ?? null) })),
+      },
       loans: { ...loan, year: thisYear },
       method,
       summary: {
@@ -225,6 +229,17 @@ export class ReportsService {
         interest: thisYear?.interest ?? null,
       },
     };
+  }
+
+  /** The colour of the envelope of every category that has one. */
+  private async colors(m: Member) {
+    const rows = await this.db.query<{ id: number; color: number }>(
+      `SELECT c.id, coalesce(e.color, 0) AS color FROM categories c
+       LEFT JOIN envelope_categories ec ON ec.category_id = c.id LEFT JOIN envelopes e ON e.id = ec.envelope_id
+       WHERE c.household_id = $1 AND (e.id IS NOT NULL OR c.key = 'fixed')`,
+      [m.householdId],
+    );
+    return new Map(rows.map((r) => [r.id, r.color]));
   }
 
   /** What PPK accounts seen in full are worth. */

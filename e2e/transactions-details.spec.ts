@@ -38,14 +38,14 @@ test('a split must add up to the amount and envelopes count each part in its own
     ['2026-12-10', 'Magazyn Przykład', '', -300],
     ['2026-12-01', 'Wynagrodzenie', 'Firma Przykład', 5000],
   ]);
-  const food = await categoryOf(r, 'Jedzenie i zakupy');
-  const clothes = await categoryOf(r, 'Ubrania');
-  const envelope = (name: string, categoryId: number) =>
+  const food = await categoryOf(r, 'Jedzenie');
+  const clothes = await categoryOf(r, 'Zakupy');
+  const envelope = (name: string) =>
     r.post('/api/envelopes', {
-      data: { month: '2026-12', name, group: 'daily', plan: 500, categoryIds: [categoryId] },
+      data: { month: '2026-12', name, amount: 500 },
     });
-  expect((await envelope('Jedzenie', food)).ok()).toBe(true);
-  expect((await envelope('Ubrania', clothes)).ok()).toBe(true);
+  expect((await envelope('Jedzenie')).ok()).toBe(true);
+  expect((await envelope('Zakupy')).ok()).toBe(true);
   const spent = async () =>
     Object.fromEntries(
       (await (await r.get('/api/envelopes?month=2026-12')).json()).envelopes.map(
@@ -85,7 +85,7 @@ test('a split must add up to the amount and envelopes count each part in its own
     expect((await refused.json()).message).toBe(message);
   }
   expect((await find(r, 'Magazyn Przykład')).splits).toEqual([]);
-  expect(await spent()).toEqual({ Jedzenie: 0, Ubrania: 0 });
+  expect(await spent()).toEqual({ Jedzenie: 0, Zakupy: 0 });
 
   const split = [
     { categoryId: food, amount: -200.5 },
@@ -95,11 +95,11 @@ test('a split must add up to the amount and envelopes count each part in its own
   expect(await find(r, 'Magazyn Przykład')).toMatchObject({
     categoryId: null,
     splits: [
-      { categoryId: food, category: 'Jedzenie i zakupy', amount: -200.5 },
-      { categoryId: clothes, category: 'Ubrania', amount: -99.5 },
+      { categoryId: food, category: 'Jedzenie', amount: -200.5 },
+      { categoryId: clothes, category: 'Zakupy', amount: -99.5 },
     ],
   });
-  expect(await spent()).toEqual({ Jedzenie: 200.5, Ubrania: 99.5 });
+  expect(await spent()).toEqual({ Jedzenie: 200.5, Zakupy: 99.5 });
   expect((await list(r, `category=${clothes}`)).items.map((t) => t.description)).toEqual([
     'Magazyn Przykład',
   ]);
@@ -108,13 +108,13 @@ test('a split must add up to the amount and envelopes count each part in its own
 
   expect((await patch(r, tx.id, { split: null })).status()).toBe(200);
   expect(await find(r, 'Magazyn Przykład')).toMatchObject({ categoryId: null, splits: [] });
-  expect(await spent()).toEqual({ Jedzenie: 0, Ubrania: 0 });
+  expect(await spent()).toEqual({ Jedzenie: 0, Zakupy: 0 });
   expect((await list(r, `category=${clothes}`)).total).toBe(0);
 
   expect((await patch(r, tx.id, { split })).status()).toBe(200);
   expect((await patch(r, tx.id, { categoryId: food })).status()).toBe(200);
   expect(await find(r, 'Magazyn Przykład')).toMatchObject({ categoryId: food, splits: [] });
-  expect(await spent()).toEqual({ Jedzenie: 300, Ubrania: 0 });
+  expect(await spent()).toEqual({ Jedzenie: 300, Zakupy: 0 });
 });
 
 test('a new upload of the same statement keeps the split, tags and note and skips a deleted row', async ({
@@ -126,8 +126,8 @@ test('a new upload of the same statement keeps the split, tags and note and skip
     ['2026-12-03', 'Opłata za kartę', '', -7],
   ];
   const r = await start(page, rows);
-  const food = await categoryOf(r, 'Jedzenie i zakupy');
-  const home = await categoryOf(r, 'Mieszkanie i rachunki');
+  const food = await categoryOf(r, 'Jedzenie');
+  const home = await categoryOf(r, 'Stałe opłaty');
   const shop = await find(r, 'Sklep Przykład');
   const flowers = await find(r, 'Pracownia Róża');
   const fee = await find(r, 'Opłata za kartę');
@@ -245,9 +245,8 @@ test('a possible duplicate stays out of every sum until decided and the screens 
   await page.goto('/transactions?from=2026-12-01&to=2026-12-31');
   await expect(page.getByText('Sumy pomijają możliwe duplikaty (1)')).toBeVisible();
   await expect(page.locator('ui-stat', { hasText: 'Wydatki' })).toContainText('−80,00 zł');
-  const food = await categoryOf(r, 'Jedzenie i zakupy');
   await r.post('/api/envelopes', {
-    data: { month: '2026-12', name: 'Jedzenie', group: 'daily', plan: 500, categoryIds: [food] },
+    data: { month: '2026-12', name: 'Jedzenie', amount: 500 },
   });
   await page.goto('/envelopes?month=2026-12');
   await expect(page.getByText('Sumy pomijają możliwe duplikaty (1)')).toBeVisible();
@@ -301,21 +300,21 @@ test('a split gets a third part with the rest, loses one and is taken back in th
   const open = () => page.getByRole('button', { name: 'Szczegóły: Magazyn Przykład' }).click();
   await open();
   await panel.getByRole('button', { name: 'Podziel' }).click();
-  await panel.getByLabel('Kategoria części 1').selectOption({ label: 'Jedzenie i zakupy' });
+  await panel.getByLabel('Kategoria części 1').selectOption({ label: 'Jedzenie' });
   await panel.getByLabel('Kwota części 1').fill('200');
-  await panel.getByLabel('Kategoria części 2').selectOption({ label: 'Dzieci' });
+  await panel.getByLabel('Kategoria części 2').selectOption({ label: 'Dzieci i zwierzęta' });
   await panel.getByLabel('Kwota części 2').fill('60');
   await panel.getByRole('button', { name: 'Dodaj część' }).click();
   await expect(panel.getByLabel('Kwota części 3')).toHaveValue('40');
   await panel.getByRole('button', { name: 'Usuń część 2' }).click();
   await expect(panel.getByText(/Zostało do podziału: 60,00\szł/)).toBeVisible();
-  await panel.getByLabel('Kategoria części 2').selectOption({ label: 'Ubrania' });
+  await panel.getByLabel('Kategoria części 2').selectOption({ label: 'Zakupy' });
   await panel.getByLabel('Kwota części 2').fill('100');
   await panel.getByRole('button', { name: 'Zapisz' }).click();
   await expect(panel).toBeHidden();
   expect((await find(r, 'Magazyn Przykład')).splits.map((s) => [s.category, s.amount])).toEqual([
-    ['Jedzenie i zakupy', -200],
-    ['Ubrania', -100],
+    ['Jedzenie', -200],
+    ['Zakupy', -100],
   ]);
 
   await open();
@@ -330,8 +329,8 @@ test('categories proposed from history are taken at once and can be taken back',
     ['2026-11-20', 'Pracownia Róża', '', -40],
     ['2026-11-10', 'Pralnia Przykład', '', -25],
   ]);
-  const gifts = await categoryOf(r, 'Prezenty');
-  const home = await categoryOf(r, 'Mieszkanie i rachunki');
+  const gifts = await categoryOf(r, 'Zdrowie');
+  const home = await categoryOf(r, 'Stałe opłaty');
   // Uploaded before anything was chosen, so nothing was learned for them.
   await uploadBank(
     r,
@@ -355,8 +354,8 @@ test('categories proposed from history are taken at once and can be taken back',
   expect(
     proposals.items.map((p: Tx & { date: string }) => [p.description, p.date, p.categoryId, p.category]),
   ).toEqual([
-    ['Pracownia Róża', '2026-12-20', gifts, 'Prezenty'],
-    ['Pralnia Przykład', '2026-12-15', home, 'Mieszkanie i rachunki'],
+    ['Pracownia Róża', '2026-12-20', gifts, 'Zdrowie'],
+    ['Pralnia Przykład', '2026-12-15', home, 'Stałe opłaty'],
     ['Warsztat Przykład', '2026-12-12', null, null],
   ]);
 
@@ -418,7 +417,7 @@ test('many transactions at once: tag, own transfer, category and delete', async 
   expect(await totals()).toMatchObject({ expenses: 990, transfers: 1 });
   expect((await find(r, 'Przelew na oszczędności')).transfer).toBe(true);
 
-  const fun = await categoryOf(r, 'Rozrywka');
+  const fun = await categoryOf(r, 'Rozrywka i podróże');
   expect(await (await bulk(r, { ids: trip, categoryId: fun })).json()).toEqual({ changed: 3 });
   expect((await list(r, `category=${fun}`)).items.map((t) => t.id)).toEqual(trip);
   expect(await (await bulk(r, { ids: [trip[2]], categoryId: null })).json()).toEqual({ changed: 1 });

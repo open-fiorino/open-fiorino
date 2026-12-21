@@ -1,15 +1,25 @@
 <div class="stack">
-  <app-header [heading]="'envelopes.heading' | transloco" [lead]="'envelopes.lead' | transloco">
-    <ui-month-picker [known]="months.value() ?? null" [value]="month()" (valueChange)="setMonth($event)" />
-    @if (canWrite()) {
+  <app-header [heading]="editing() ? monthTitle() : ('common.envelopes' | transloco)">
+    @if (!editing()) {
+      <ui-month-picker [known]="months.value() ?? null" [value]="month()" (valueChange)="setMonth($event)" />
+    }
+    @if (canWrite() && !editing()) {
       <button
         appMain
         icon="plus"
         [label]="'envelopes.new' | transloco"
         type="button"
-        (click)="add()"
+        (click)="setOpen('new', true)"
       ></button>
     }
+    <button
+      appMore
+      icon="help"
+      [label]="'envelopes.howItWorks' | transloco"
+      type="button"
+      aria-haspopup="dialog"
+      (click)="how.open.set(true)"
+    ></button>
     <button
       appMore
       icon="gear"
@@ -21,10 +31,14 @@
   </app-header>
   <app-screen-settings
     #settings
-    [screen]="'envelopes.heading' | transloco"
+    [screen]="'common.envelopes' | transloco"
     [reminders]="['envelope']"
     [links]="['methods']"
-  />
+    ><app-other-words
+      [envelopes]="data()?.envelopes ?? []"
+      [active]="settings.open()"
+      [canWrite]="canWrite()"
+  /></app-screen-settings>
 
   @if (!features.uses('envelopes')) {
     <ui-notice
@@ -35,13 +49,13 @@
       >{{ 'envelopes.notInUse' | transloco }}</ui-notice
     >
   }
-  @if (message()) {
+  @if (message(); as m) {
     <ui-notice
       kind="success"
-      [action]="nextUndo() ? ('common.undo' | transloco) : ''"
+      [action]="canUndo() ? ('common.undo' | transloco) : ''"
       [busy]="undoing()"
-      (act)="undoNext()"
-      >{{ message() }}</ui-notice
+      (act)="undo()"
+      >{{ m.text }}</ui-notice
     >
   }
   @if (error()) {
@@ -52,286 +66,298 @@
   }
 
   @if (data(); as d) {
-    @if (empty()) {
-      @if (!canWrite()) {
-        <ui-card><ui-empty scene="envelopes" [heading]="'envelopes.noneYet' | transloco" /></ui-card>
-      } @else if (proposal.value(); as p) {
-        @if (p.items.length) {
-          <app-envelope-proposal [proposal]="p" [month]="month()" (saved)="refresh($event)" />
-        } @else {
-          <ui-card>
-            <ui-empty
-              small
-              scene="envelopes"
-              [heading]="'envelopes.noneYet' | transloco"
-              [text]="'envelopes.noneYetText' | transloco"
-            >
-              <a uiButton="secondary" routerLink="/import" [queryParams]="{ from: 'bank' }">{{
-                'common.uploadStatement' | transloco
-              }}</a>
-              <button uiButton="secondary" type="button" (click)="add()">
-                {{ 'envelopes.add' | transloco }}
-              </button>
-            </ui-empty>
-          </ui-card>
-        }
+    @if (first()) {
+      @if (starting.value(); as s) {
+        <app-amounts-editor
+          [month]="month()"
+          [view]="d"
+          [starting]="s"
+          (saved)="amountsSaved($event)"
+          (openPayments)="setOpen('payments', true)"
+        />
       }
+    } @else if (editing()) {
+      <app-amounts-editor
+        [month]="month()"
+        [view]="d"
+        [(dirty)]="dirty"
+        (saved)="amountsSaved($event)"
+        (cancel)="setAmounts(false)"
+        (openPayments)="setOpen('payments', true)"
+      />
+    } @else if (!d.envelopes.length && !d.jars.length) {
+      <ui-card><ui-empty scene="envelopes" [heading]="'envelopes.noneYet' | transloco" /></ui-card>
     } @else {
-      @if (!d.hasPlan) {
-        <ui-notice kind="info">
-          <p>{{ 'envelopes.noPlanYet' | transloco: { monthLabel: monthLabel() } }}</p>
-          @if (canWrite()) {
-            @if (d.previousHasPlan) {
-              <button uiButton [small]="true" type="button" class="copy" [busy]="copying()" (click)="copy()">
-                <ui-icon name="copy" />{{
-                  'envelopes.copyPlanFrom' | transloco: { previousLabel: previousLabel() }
-                }}
+      @if (canWrite()) {
+        <app-join-proposal (saved)="say($event)" />
+      }
+      <div class="money" appMoneyDrag (moved)="openMove($event)">
+        @if (d.money; as m) {
+          <div class="top">
+            <section class="flow" [attr.aria-label]="'envelopes.monthInShort' | transloco">
+              <span
+                ><strong class="num">{{ whole(m.income) }}</strong
+                ><span class="meta">{{
+                  m.usualIncome ? ('envelopes.usualIncome' | transloco) : ('envelopes.income' | transloco)
+                }}</span></span
+              >
+              <i aria-hidden="true">−</i>
+              <span
+                ><strong class="num">{{ whole(m.spent) }}</strong
+                ><span class="meta">{{ 'envelopes.spending' | transloco }}</span></span
+              >
+              <i aria-hidden="true">=</i>
+              <span
+                ><strong class="num">{{ whole(m.balance) }}</strong
+                ><span class="meta">{{ 'envelopes.balance' | transloco }}</span></span
+              >
+            </section>
+            <ng-template #poolText>
+              <span
+                ><strong class="num">{{ (m.pool < 0 ? -m.pool : m.pool) | money }}</strong
+                ><span>{{
+                  m.pool < 0
+                    ? ('envelopes.givenTooMuch' | transloco)
+                    : ('envelopes.toDistributeSmall' | transloco)
+                }}</span></span
+              >
+            </ng-template>
+            @if (canWrite()) {
+              <button
+                type="button"
+                class="pool"
+                [class.bad]="m.pool < 0"
+                [attr.data-src]="m.pool > 0 ? poolKey : null"
+                [attr.data-dst]="poolKey"
+                (click)="setAmounts(true)"
+              >
+                <ng-container [ngTemplateOutlet]="poolText" />
+                <u>{{ setLabel() }}</u>
               </button>
             } @else {
-              <p>{{ 'envelopes.writePlan' | transloco }}</p>
+              <div class="pool" [class.bad]="m.pool < 0"><ng-container [ngTemplateOutlet]="poolText" /></div>
             }
+          </div>
+          @if (inherited()) {
+            <p class="meta">{{ inherited() }}</p>
           }
-        </ui-notice>
-      }
+        }
 
-      <ui-card [heading]="'envelopes.spendingEnvelopes' | transloco">
-        <ui-stats>
-          <ui-stat [label]="'common.plan' | transloco">{{ d.totals.plan | money }}</ui-stat>
-          <ui-stat [label]="'common.spentInEnvelopes' | transloco">{{ d.totals.spent | money }}</ui-stat>
-          <ui-stat [label]="'envelopes.left' | transloco" [tone]="d.totals.left < 0 ? 'down' : 'none'">{{
-            d.totals.left | money
-          }}</ui-stat>
-        </ui-stats>
+        <section [attr.aria-label]="'envelopes.planned' | transloco">
+          <header>
+            <h2>{{ 'envelopes.planned' | transloco }}</h2>
+            @if (d.envelopes.length) {
+              <span class="meta num" [class.down]="d.totals.left < 0">{{ leftText() }}</span>
+            }
+          </header>
+          <div class="tiles">
+            @for (e of d.envelopes; track e.id) {
+              <button
+                type="button"
+                class="tile"
+                [attr.data-src]="canWrite() && e.left > 0 ? envelopeKey(e.id) : null"
+                [attr.data-dst]="canWrite() ? envelopeKey(e.id) : null"
+                (click)="show(e)"
+              >
+                <ui-envelope
+                  [name]="e.name"
+                  [icon]="e.icon"
+                  [color]="e.color"
+                  [value]="short(e.over ? -e.left : e.left)"
+                  [note]="envelopeNote(e)"
+                  [level]="level(e)"
+                  [over]="e.over"
+                />
+              </button>
+            }
+            @if (d.unassigned.count) {
+              <button type="button" class="tile" [disabled]="!canWrite()" (click)="setOpen('loose', true)">
+                <ui-envelope
+                  [name]="'envelopes.withoutEnvelope' | transloco"
+                  icon="other"
+                  [value]="short(d.unassigned.amount)"
+                  [note]="canWrite() ? ('envelopes.assignShops' | transloco) : shops(d.unassigned.count)"
+                  [loose]="true"
+                />
+              </button>
+            }
+          </div>
+        </section>
 
-        <div class="lines">
-          @if (d.totals.over) {
-            <p class="line">
-              <span class="dot err"><ui-icon name="warning" [size]="16" /></span>
-              <span class="grow"
-                ><strong class="down">{{
-                  'envelopes.overPlanCount' | transloco: { over: overLabel(d.totals.over) }
-                }}</strong>
-                {{ overNames() }}.
-                @if (canWrite()) {
-                  {{ 'envelopes.topUpHintLong' | transloco }}
+        @if (d.fixed; as f) {
+          <section [attr.aria-label]="'envelopes.fixed' | transloco">
+            <header>
+              <h2>{{ 'envelopes.fixed' | transloco }}</h2>
+              @if (f.items.length) {
+                <span class="meta num">{{ dueText() }}</span>
+              }
+            </header>
+            <button type="button" class="fixed" (click)="setOpen('payments', true)">
+              <span class="seal"><ui-icon name="payments" [size]="22" /></span>
+              <span class="sum">
+                <strong class="num"
+                  >{{ f.estimated ? ('envelopes.about' | transloco) : '' }}{{ f.amount | money }}</strong
+                >
+                @if (nearest(); as p) {
+                  <span class="meta">{{
+                    'envelopes.nearest'
+                      | transloco
+                        : {
+                            name: p.name,
+                            amount: (p.estimated ? ('envelopes.about' | transloco) : '') + (p.amount | money),
+                            day: (p.date | day),
+                          }
+                  }}</span>
+                } @else if (!f.items.length) {
+                  <span class="meta">{{ 'envelopes.noPayments' | transloco }}</span>
                 }
               </span>
-              @if (canWrite() && d.buffer; as b) {
-                <app-buffer-cover
-                  [month]="month()"
-                  [left]="b.left"
-                  [need]="b.deficit"
-                  [(done)]="covered"
-                  (changed)="view.reload()"
-                />
-              }
-            </p>
-          } @else if (covered() && d.buffer; as b) {
-            <p class="line">
-              <span class="dot ok" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
-              <app-buffer-cover
-                [month]="month()"
-                [left]="b.left"
-                [need]="b.deficit"
-                [(done)]="covered"
-                (changed)="view.reload()"
-              />
-            </p>
-          } @else if (d.hasPlan) {
-            <p class="line">
-              <span class="dot ok" aria-hidden="true"><ui-icon name="check" [size]="16" /></span>
-              <strong>{{ 'envelopes.allOnPlan' | transloco }}</strong>
-            </p>
-          }
-          @if (d.noRate) {
-            <p class="line">
-              <span class="dot warn"><ui-icon name="warning" [size]="16" /></span>
-              <span class="grow">{{ noRateText(d.noRate) }}</span>
-            </p>
-          }
-          @if (d.duplicates) {
-            <p class="line">
-              <span class="dot warn"><ui-icon name="warning" [size]="16" /></span>
-              <span class="grow">{{ duplicatesText(d.duplicates) }}</span>
-            </p>
-          }
-          <p class="line">
-            <span class="dot"><ui-icon name="plus" [size]="14" /></span>
-            <span class="grow"
-              ><strong>{{
-                'envelopes.withoutEnvelope' | transloco: { amount: (d.unassigned.amount | money) }
-              }}</strong>
-              <span class="meta"> · {{ txLabel(d.unassigned.count) }}</span></span
-            >
-            @if (d.unassigned.count) {
-              <a
-                uiButton="secondary"
-                [small]="true"
-                routerLink="/transactions"
-                [queryParams]="{ from: d.from, to: d.to, kind: 'expense', category: 'envelope-none' }"
-                >{{ 'envelopes.seeTransactions' | transloco }}</a
-              >
-            }
-          </p>
-          @if (d.inflow; as f) {
-            @if (f.free > 0) {
-              <p class="line">
-                <span class="dot"><ui-icon name="plus" [size]="14" /></span>
-                <span class="grow"
-                  ><strong>{{
-                    'envelopes.incomeWithoutEnvelope' | transloco: { free: (f.free | money) }
-                  }}</strong>
-                  <span class="meta">
-                    {{ 'envelopes.ofIncomeThisMonth' | transloco: { income: (f.income | money) } }}</span
-                  ></span
-                >
-                @if (canWrite()) {
-                  <button uiButton="secondary" [small]="true" type="button" (click)="splitting.set(true)">
-                    {{ 'envelopes.split' | transloco }}
-                  </button>
-                }
-              </p>
-            }
-          }
-          @for (x of d.personal; track x.userId) {
-            <p class="line">
-              <span class="dot"><ui-icon name="plus" [size]="14" /></span>
-              <span class="grow"
-                ><strong>{{
-                  'envelopes.personalSpending' | transloco: { amount: (x.amount | money), name: x.name }
-                }}</strong>
-                <span class="meta"> {{ 'envelopes.withoutDetails' | transloco }}</span></span
-              >
-            </p>
-          }
-        </div>
-
-        @for (g of groups(); track g.value) {
-          <section class="group" [attr.aria-label]="g.label">
-            <header>
-              <h3>{{ g.label }}</h3>
-              <span class="meta num">{{
-                'envelopes.groupSpent' | transloco: { spent: (g.spent | money), plan: (g.plan | money) }
-              }}</span>
-            </header>
-            <div class="grid">
-              @for (e of g.items; track e.id) {
-                <button type="button" class="tile" [class.over]="e.over" (click)="open(e)">
-                  <ui-envelope [level]="level(e)" [over]="e.over" />
-                  <span class="name" [title]="e.name">{{ e.name }}</span>
-                  <span class="value" [class.down]="e.over">{{ e.left | money }}</span>
-                  <span class="meta num"
-                    >{{ e.over ? ('envelopes.tooMuchPlan' | transloco) : ('envelopes.leftFrom' | transloco) }}
-                    {{ e.plan | money }}</span
-                  >
-                  <span class="visually-hidden">{{
-                    'envelopes.spentPart' | transloco: { spent: (e.spent | money) }
-                  }}</span>
-                </button>
-              }
-            </div>
-          </section>
-        }
-
-        @if (d.buffer; as b) {
-          <section class="group" [attr.aria-label]="'envelopes.buffer' | transloco">
-            <header>
-              <h3>{{ 'envelopes.buffer' | transloco }}</h3>
-              <span class="meta">{{ 'envelopes.bufferNote' | transloco }}</span>
-            </header>
-            <div class="grid">
-              <button type="button" class="tile" (click)="open(bufferView()!)">
-                <ui-envelope [level]="b.left > 0 ? 1 : 0" [over]="false" />
-                <span class="name" [title]="b.name">{{ b.name }}</span>
-                <span class="value">{{ b.left | money }}</span>
-                <span class="meta">{{ 'envelopes.inBuffer' | transloco }}</span>
-              </button>
-            </div>
-            @if (canWrite() && d.hasPlan) {
-              <div>
-                <button uiButton="secondary" type="button" (click)="planning.set(true)">
-                  <ui-icon name="copy" />{{ 'envelopes.planFor' | transloco: { nextLabel: nextLabel() } }}
-                </button>
-              </div>
-            }
-          </section>
-        }
-
-        <ui-details [label]="'common.howWeCount' | transloco">
-          <p>
-            {{ 'envelopes.spendingOfMonth' | transloco }}
-            <strong class="num">{{ d.totals.expenses | money }}</strong>{{
-              'envelopes.spendingExplained'
-                | transloco
-                  : {
-                      spent: (d.totals.spent | money),
-                      unassigned: (d.totals.unassigned | money),
-                      label: d.totals.personal ? ('envelopes.personalPart' | transloco) : '',
-                      personal: d.totals.personal ? (d.totals.personal | money) : '',
+              <span class="ticks" aria-hidden="true">
+                @for (p of f.items; track p.id) {
+                  <i [class.on]="p.paid">
+                    @if (p.paid) {
+                      <ui-icon name="check" [size]="12" />
                     }
-            }}
-          </p>
-          @if (d.personal.length) {
-            <p>
-              {{ 'envelopes.hiddenExplained' | transloco }}
+                  </i>
+                }
+              </span>
+            </button>
+          </section>
+        }
+
+        @if (d.jars.length) {
+          <section [attr.aria-label]="'common.jars' | transloco">
+            <header>
+              <h2>{{ 'common.jars' | transloco }}</h2>
+              <span class="meta num">{{ 'envelopes.together' | transloco: { amount: jarsTogether() } }}</span>
+            </header>
+            <div class="tiles">
+              @for (j of d.jars; track j.id) {
+                <button
+                  type="button"
+                  class="tile jar"
+                  [attr.data-src]="canWrite() && j.saved > 0 ? jarKey(j.id) : null"
+                  [attr.data-dst]="canWrite() ? jarKey(j.id) : null"
+                  (click)="showJar(j)"
+                >
+                  <ui-jar [level]="j.target ? j.saved / j.target : null" />
+                  <span class="name">{{ j.name }}</span>
+                  <strong class="num">{{ short(j.saved) }}</strong>
+                  <span class="meta num">{{ jarNote(j) }}</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
+
+        @for (x of d.personal; track x.userId) {
+          @if (x.amount) {
+            <p class="meta">
+              {{ 'envelopes.personalSpending' | transloco: { amount: (x.amount | money), name: x.name } }}
             </p>
           }
-          <p>
-            {{ 'envelopes.spendingDefinition' | transloco }}
-          </p>
-          <p>{{ 'envelopes.currencyExplained' | transloco }}</p>
-          <p>{{ 'envelopes.topUpExplainedLong' | transloco }}</p>
-          @if (d.buffer; as b) {
-            <p>
-              {{ 'envelopes.bufferIntro' | transloco }}<span class="num">{{ b.left | money }}</span
-              >{{ 'envelopes.bufferRules' | transloco }}
-            </p>
-          }
-          @if (d.inflow; as f) {
-            <p>
-              {{ 'envelopes.freeIncomeExplained' | transloco: { income: (f.income | money) } }}
-            </p>
-          }
-        </ui-details>
-      </ui-card>
+        }
+        @if (d.noRate) {
+          <p class="meta">{{ noRateText(d.noRate) }}</p>
+        }
+        @if (d.duplicates) {
+          <p class="meta">{{ duplicatesText(d.duplicates) }}</p>
+        }
+      </div>
     }
   }
 </div>
 
+<ui-how-to
+  #how
+  [trigger]="false"
+  [heading]="'envelopes.howItWorks' | transloco"
+  scene="envelopes"
+  [steps]="howSteps"
+/>
 <app-envelope-dialog
-  [(open)]="details"
-  [envelope]="selected()"
-  [envelopes]="withBuffer()"
+  [open]="isOpen('envelope')"
+  (openChange)="setOpen('envelope', $event)"
+  [envelope]="envelope()"
   [month]="month()"
+  [canWrite]="canWrite()"
   (saved)="refresh($event)"
-  (edit)="edit()"
+  (cover)="openMove({ to: envelopeKey($event.id) })"
+  (give)="openMove({ from: envelopeKey($event.id) })"
+  (edit)="change($event)"
+  (exception)="movePurchase($event)"
+/>
+<app-envelope-edit
+  [open]="isOpen('edit')"
+  (openChange)="setOpen('edit', $event)"
+  [envelope]="envelope()"
+  [canWrite]="canWrite()"
+  (saved)="refresh($event)"
+  (changed)="view.reload()"
+/>
+<app-payments-dialog
+  [open]="isOpen('payments')"
+  (openChange)="setOpen('payments', $event)"
+  [fixed]="data()?.fixed ?? null"
+  [canWrite]="canWrite()"
+  (edit)="editPayment($event)"
+  (add)="editPayment(null)"
+/>
+<app-envelope-jar
+  [open]="isOpen('jar')"
+  (openChange)="setOpen('jar', $event)"
+  [jar]="jar()"
+  [month]="month()"
+  [canWrite]="canWrite()"
+  (saved)="refresh($event)"
+  (give)="openMove({ from: jarKey($event.id) })"
+  (edit)="setOpen('jarForm', true)"
 />
 @if (canWrite()) {
-  <app-envelope-form
-    [(open)]="editing"
-    [envelope]="editTarget()"
-    [envelopes]="data()?.envelopes ?? []"
-    [buffer]="data()?.buffer ?? null"
-    [categories]="categories.value() ?? []"
+  <app-money-move
+    [open]="isOpen('move')"
+    (openChange)="setOpen('move', $event)"
+    [month]="month()"
+    [places]="places()"
+    [start]="ends()"
+    (moved)="say($event)"
+  />
+  <app-new-envelope
+    [open]="isOpen('new')"
+    (openChange)="setOpen('new', $event)"
     [month]="month()"
     (saved)="refresh($event)"
+    (payment)="editPayment(null)"
   />
-}
-@if (canWrite() && data()?.buffer; as b) {
-  <app-income-split
-    [(open)]="splitting"
+  <app-loose-shops
+    [open]="isOpen('loose')"
+    (openChange)="setOpen('loose', $event)"
     [month]="month()"
-    [free]="data()?.inflow?.free ?? 0"
-    [income]="data()?.inflow?.income ?? 0"
     [envelopes]="data()?.envelopes ?? []"
-    [buffer]="b"
+    (changed)="view.reload()"
+  />
+  <app-move-purchase
+    [open]="isOpen('purchase')"
+    (openChange)="setOpen('purchase', $event)"
+    [purchase]="purchase()"
+    [from]="envelope()"
+    [envelopes]="data()?.envelopes ?? []"
     (saved)="refresh($event)"
   />
-  <app-next-month
-    [(open)]="planning"
+  <app-bill-form
+    [open]="isOpen('payment')"
+    (openChange)="setOpen('payment', $event)"
+    [accounts]="accounts()"
+    [billId]="payment()?.billId ?? null"
     [month]="month()"
-    [envelopes]="data()?.envelopes ?? []"
-    [buffer]="b"
-    (saved)="planned($event)"
+    [waiting]="!!payment() && !payment()!.paid"
+    (saved)="refresh($event)"
+  />
+  <app-jar-form
+    [open]="isOpen('jarForm')"
+    (openChange)="setOpen('jarForm', $event)"
+    [jar]="jar()"
+    [day]="day"
+    (saved)="refresh($event)"
   />
 }

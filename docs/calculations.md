@@ -1,6 +1,6 @@
 # How it is counted
 
-Investments first; the Buffer and income in envelopes at the end ([Buffer and income without an envelope](#buffer-and-income-without-an-envelope)).
+Investments first; the money to distribute among envelopes at the end ([Money to distribute](#money-to-distribute)).
 
 Code: `apps/api/src/investments/engine.ts`. The portfolio is in PLN or in the chosen currency (below).
 
@@ -120,17 +120,30 @@ Treasury bonds are valued by the interest tables of the Ministry of Finance ([bo
 
 Tax on profits (separately: [taxes.md](taxes.md)), the CFD result and interest on free funds. The last two are named below the chart.
 
-## Buffer and income without an envelope
+## Money to distribute
 
 Code: `apps/api/src/envelopes/engine.ts`. Amounts are in grosze.
 
-- **In the Buffer**: its plan of the month. The Buffer has no categories, so nothing leaves it by itself.
-- **Top up from the Buffer**: every envelope over plan gets its overspend, one after another, until the Buffer is empty. It never goes below zero: saving locks the envelopes of the home, so two moves at once wait for each other.
-- **Undo**: the same amounts return. Plans are exactly as before.
-- **Income without an envelope**: income of the month − (plans of all envelopes and the Buffer − the part moved from earlier months). Income is positive transactions without own transfers.
-- **Split**: plans of chosen envelopes grow by the typed amounts, at most by what is without an envelope.
-- **The Buffer goes on by itself**: a month without its entry starts with its last earlier plan.
-- **Plan of the next month**: plans as this month or changed. The rest is what is left in envelopes not over plan. "Stays in envelopes" adds each envelope's rest to its new plan; "goes to the Buffer" moves the whole rest there. Overspending does not go on. Both give the same envelopes + Buffer in the new month.
+- **To distribute** = income + passed from the month before − amounts of envelopes − payments − jars, then plus and minus what was moved.
+- **Income**: positive transactions without own transfers. In the present month the usual one (the average of at most 3 full months) counts until at least half of it comes; in a month to come at least the usual one.
+- **Payments**: each counts its usual amount until it is charged, then the real one. Spending in the category "Stałe opłaty" that belongs to no payment is added.
+- **Left in an envelope** = its amount + carried from the month before − spent.
+- **Passed to the next month** = to distribute + what is left in envelopes that give it back − overspent − spent without an envelope. An envelope that keeps its rest carries it itself. While a month lasts, nothing is given back yet, but what is overspent is gone at once.
+- The count starts at the month of the first envelope or jar (`households.plan_from`).
+
+An example, the same as in `envelopes/engine.spec.ts`:
+
+| | December | January |
+|---|---|---|
+| Income | 10,000 | 10,000 |
+| Food, gives back | 2,000, spent 1,800 | 2,000 |
+| Health, keeps | 300, spent 100 | 300 + 200 carried |
+| Eating out, gives back | 500, spent 650 | 500 |
+| Payments | 4,000 | 4,000 |
+| Jars | 1,500 | 1,500 |
+| Without an envelope | 120 | |
+| Passed from before | 0 | 1,700 + 200 − 150 − 120 = 1,630 |
+| **To distribute** | **1,700** | **1,700 + 1,630 = 3,330** |
 
 ## Money paid in
 

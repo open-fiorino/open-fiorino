@@ -1,5 +1,5 @@
 import { type Drawing, drawingOf, type Ink, NEON } from './ink';
-import { clearOf, curve, hatch, line, random, shaken, type Shape } from './pen';
+import { clearOf, curve, hatch, random, shaken, type Shape } from './pen';
 import { type SceneName, SCENES } from './scenes';
 
 const WIDTH = 6;
@@ -42,25 +42,4 @@ export function pillars(colors = NEON): Drawing {
     lines: [...all.flatMap((s) => s.lines), curve('14,184 120,181 250,186 380,181 490,184')],
   };
   return drawingOf(inksOf(shape, 'pillars', colors));
-}
-
-/** An envelope hatched up to the share that is left, 0 to 1. */
-export function envelope(left: number, colors = NEON): Drawing {
-  const share = Math.max(0, Math.min(1, left));
-  const top = 166 - share * 108;
-  const flap = line('30,58 100,112 170,58');
-  const next = random('envelope');
-  const inks: Ink[] = [];
-  if (share > 0.03) {
-    const whole = shaken(
-      hatch(line(`30,${top} 170,${top} 170,164 30,164 30,${top}`), 8, -0.75, next, 2.5),
-      0.5,
-      next,
-    );
-    for (const l of clearOf(whole, line('28,56 172,56 172,166 28,166 28,56'), [flap], 7))
-      inks.push({ line: l, width: 2.4, colors, group: 'fill', pale: 0.5 });
-  }
-  for (const l of [line('28,56 172,56 172,166 28,166 28,55'), flap])
-    inks.push({ line: shaken(l, 1, next), width: WIDTH, colors, group: 'lines' });
-  return drawingOf(inks);
 }

@@ -66,7 +66,7 @@ export function describe(name: string, content: string): string {
       return `${what} w ${d.year}: ${zl(d.total)}.${before}`;
     }
     case 'get_envelopes':
-      return `W kopertach na ${d.month} zostało ${zl(d.totals.left)} z ${zl(d.totals.plan)}. Wydane: ${zl(d.totals.spent)}.`;
+      return `W kopertach na ${d.month} zostało ${zl(d.totals.left)} z ${zl(d.totals.amount)}. Wydane: ${zl(d.totals.spent)}.`;
     case 'list_loans':
       return d.length
         ? `Kredyty: ${d.length}. Do spłaty razem ${zl(d.reduce((s: number, l: { balance: number }) => s + l.balance, 0))}.`

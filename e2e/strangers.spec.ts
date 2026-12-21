@@ -93,7 +93,7 @@ test('no answer to a stranger holds anything of another home', async ({ browser,
     .map(([, text]) => text)
     .join('\n');
   const kinds =
-    'Ola dom rachunek wpłata spółka zakupy sklep konto kategoria notatka znacznik kredyt bank koperta słoik prąd firma auto leasing przypomnienie pomysł hasło pytanie';
+    'Ola dom rachunek wpłata spółka zakupy sklep konto kategoria notatka znacznik kredyt bank słoik prąd firma auto leasing przypomnienie pomysł hasło pytanie';
   for (const kind of [...kinds.split(' '), '-makler.xlsx', '-bank.csv'])
     expect.soft(own, kind).toContain(kind.startsWith('-') ? `${MARK}${kind}` : `${MARK} ${kind}`);
   for (const other of ['ZNK.WA', 'ZNAK.QQ', String(AMOUNT)]) expect.soft(own, other).toContain(other);
@@ -155,7 +155,7 @@ test('a person who moves in with their data shows nothing of it to the new home'
   const own = (await reads(ola.page.request, ola.ids)).map(([, text]) => text).join('\n');
   for (const kind of 'rachunek wpłata zakupy sklep konto kategoria notatka kredyt firma auto'.split(' '))
     expect.soft(own, kind).toContain(`${MARK} ${kind}`);
-  for (const kind of ['dom', 'koperta', 'słoik']) expect.soft(own, kind).not.toContain(`${MARK} ${kind}`);
+  for (const kind of ['dom', 'słoik']) expect.soft(own, kind).not.toContain(`${MARK} ${kind}`);
   for (const p of [jan, viewer, late, ola.page]) await p.close();
 });
 
@@ -170,6 +170,7 @@ function put(body: unknown, place: string, value: number): unknown {
     const key = step.replace('[]', '');
     const last = i === steps.length - 1;
     if (last) at[key] = step.endsWith('[]') ? [value] : value;
+    else if (!step.endsWith('[]')) at = at[key] = {};
     else {
       at[key] ??= [{ amount: -10 }, { amount: -10 }];
       const rows = at[key] as Json[];
@@ -205,10 +206,11 @@ test('no query or body takes the id of another home', async ({ browser }) => {
     return JSON.stringify(rest);
   };
   const before = await theirs();
-  const [buffer] = await sql<{ id: string }>('SELECT id FROM envelopes WHERE household_id = $1 AND buffer', [
-    me.householdId,
-  ]);
-  const other: Partial<Record<Table, number>> = { users: mate, envelopes: Number(buffer.id) };
+  const { id: second } = await call<{ id: number }>(jan.request, 'POST', '/api/envelopes', {
+    month: '2026-12',
+    name: 'Druga',
+  });
+  const other: Partial<Record<Table, number>> = { users: mate, envelopes: second };
 
   const send = (route: string, body: unknown, file?: 'bank' | 'broker') => {
     const [method] = route.split(' ');
@@ -227,17 +229,14 @@ test('no query or body takes the id of another home', async ({ browser }) => {
       }
       continue;
     }
-    // The plan set by the request before is the one to undo, and a category may be in one envelope only.
-    if (route === 'POST /api/envelopes/next/undo') {
-      const [last] = await sql<{ id: string }>(
-        'SELECT max(id) AS id FROM envelope_next_undo WHERE household_id = $1',
-        [me.householdId],
-      );
-      ids.envelope_next_undo = Number(last.id);
-    }
     const request = async () => {
-      if (/^(POST|PATCH) \/api\/envelopes(\/start|\/:id)?$/.test(route))
-        await sql('DELETE FROM envelope_categories WHERE category_id = $1', [ids.categories]);
+      // Assigning needs a purchase without an envelope.
+      if (route === 'POST /api/envelopes/loose')
+        await call(jan.request, 'POST', '/api/bank/transactions', {
+          date: '2026-12-07',
+          amount: -5,
+          description: 'Sklep',
+        });
       let body = sent.body!((t: Table) => ids[t]);
       for (const [field, table] of Object.entries(sent.fields))
         if (get(body, field) === 0) body = put(body, field, other[table]!);

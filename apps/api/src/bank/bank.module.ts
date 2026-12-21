@@ -10,6 +10,6 @@ import { PricesModule } from '../prices/prices.module.js';
   imports: [PricesModule],
   controllers: [BankController, PrivacyController],
   providers: [BankService, CategoriesService, PrivacyService],
-  exports: [BankService, PrivacyService],
+  exports: [BankService, CategoriesService, PrivacyService],
 })
 export class BankModule {}

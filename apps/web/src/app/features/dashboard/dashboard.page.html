@@ -207,23 +207,6 @@
                       }}</a>
                     }
                   </ui-empty>
-                } @else if (!b.hasPlan) {
-                  <ui-empty
-                    small
-                    scene="noPlan"
-                    [heading]="'dashboard.noPlanFor' | transloco: { month: longMonth(b.month) }"
-                    [text]="
-                      canWrite()
-                        ? ('dashboard.noPlanText' | transloco)
-                        : ('dashboard.noPlanViewer' | transloco)
-                    "
-                  >
-                    @if (canWrite()) {
-                      <a uiButton="secondary" routerLink="/envelopes">{{
-                        'dashboard.setPlan' | transloco
-                      }}</a>
-                    }
-                  </ui-empty>
                 } @else {
                   @let p = pace(b.state);
                   <div class="hero">
@@ -258,39 +241,32 @@
                       }}
                     </p>
                   </div>
-                  <ui-stats>
-                    <ui-stat [label]="'common.plan' | transloco">{{ b.plan | money }}</ui-stat>
-                    <ui-stat [label]="'common.spentInEnvelopes' | transloco">{{ b.spent | money }}</ui-stat>
-                  </ui-stats>
-                  @if (d.methods.jars; as j) {
-                    <p class="meta">
-                      {{ 'dashboard.jarsOutside' | transloco: { saved: (j.saved | money) } }}
+                  @if (b.pool !== null) {
+                    <p class="row between">
+                      <span>{{
+                        b.pool < 0
+                          ? ('dashboard.givenTooMuch' | transloco)
+                          : ('dashboard.toDistribute' | transloco)
+                      }}</span>
+                      <strong class="num" [class.down]="b.pool < 0">{{
+                        (b.pool < 0 ? -b.pool : b.pool) | money
+                      }}</strong>
                     </p>
                   }
-                  @if (b.buffer; as buf) {
-                    <p class="meta num">
-                      {{ 'dashboard.bufferOutside' | transloco: { left: (buf.left | money) } }}
-                    </p>
-                  }
-                  @if (b.over || covered()) {
-                    <div class="row">
-                      @if (b.over) {
-                        <p class="meta grow">
-                          <strong class="down">{{
-                            'dashboard.envelopesOver' | transloco: { over: envelopes(b.over) }
-                          }}</strong>
-                        </p>
+                  @if (b.over.length) {
+                    <ul class="over" [attr.aria-label]="'dashboard.overAmount' | transloco">
+                      @for (e of b.over; track e.id) {
+                        <li>
+                          <a routerLink="/envelopes" [queryParams]="{ envelope: e.id }">
+                            <app-icon-mark [icon]="e.icon" [color]="e.color" />
+                            <span>{{ e.name }}</span>
+                            <span class="num down">{{
+                              'dashboard.tooMuchBy' | transloco: { amount: (-e.left | money) }
+                            }}</span>
+                          </a>
+                        </li>
                       }
-                      @if (canWrite() && b.buffer; as buf) {
-                        <app-buffer-cover
-                          [month]="b.month"
-                          [left]="buf.left"
-                          [need]="buf.deficit"
-                          [(done)]="covered"
-                          (changed)="data.reload()"
-                        />
-                      }
-                    </div>
+                    </ul>
                   }
                   @if (b.noRate) {
                     <p class="meta">{{ noRateText(b.noRate) }}</p>

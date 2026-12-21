@@ -26,6 +26,8 @@ npm run load:visit -- --people 10 --seconds 30  # ten people at once open screen
 | 50 | before | 4,761 ms | 10,411 ms | 6 |
 | | after | 40 ms | 147 ms | 39 |
 
+With the present envelopes a home's whole year is counted at once; on the same data half of the visits to Envelopes take under 22 ms and to Budget under 50 ms with one person at once, 71 and 109 ms with ten.
+
 "At once" is without any pause between screens, so 50 of them are many more real people. The limit is the one process of the app, not the database. The first visit of a home on a day works out its badges for about 0.1 s; at most two homes do it at once, so with many people the news of badges come late, but no screen waits for them.
 
 ## What is in it

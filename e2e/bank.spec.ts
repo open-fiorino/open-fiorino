@@ -24,7 +24,7 @@ test('upload a statement, set a category for similar ones, all by keyboard @phon
   await page.getByRole('link', { name: 'Przejdź do rachunku' }).click();
 
   await expect(page.getByRole('heading', { name: 'Transakcje', level: 1 })).toBeVisible();
-  await expect(page.getByRole('row', { name: /ZABKA/ }).first()).toContainText('Jedzenie i zakupy');
+  await expect(page.getByRole('row', { name: /ZABKA/ }).first()).toContainText('Jedzenie');
   await noSidewaysScroll(page);
 
   const search = page.getByLabel('Szukaj transakcji');
@@ -36,13 +36,15 @@ test('upload a statement, set a category for similar ones, all by keyboard @phon
   await page.keyboard.press('Enter');
 
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Kategoria').selectOption({ label: 'Rozrywka' });
+  await dialog.getByLabel('Kategoria').selectOption({ label: 'Rozrywka i podróże' });
   await dialog.getByRole('checkbox', { name: /Zawsze tak dla podobnych/ }).focus();
   await page.keyboard.press('Space');
   await expect(dialog.getByLabel('Słowo z opisu')).toHaveValue('paypal modelarz');
   await dialog.getByLabel('Słowo z opisu').press('Enter');
   await expect(page.getByText('Zapisane. Reguła zmieniła też 1 transakcję.')).toBeVisible();
-  await expect(page.getByRole('row', { name: /PAYPAL/ }).filter({ hasText: 'Rozrywka' })).toHaveCount(2);
+  await expect(
+    page.getByRole('row', { name: /PAYPAL/ }).filter({ hasText: 'Rozrywka i podróże' }),
+  ).toHaveCount(2);
 
   expect(
     (
@@ -54,7 +56,9 @@ test('upload a statement, set a category for similar ones, all by keyboard @phon
   ).toBe(true);
   await page.reload();
   await page.getByLabel('Szukaj transakcji').fill('modelarz');
-  await expect(page.getByRole('row', { name: /PAYPAL/ }).filter({ hasText: 'Rozrywka' })).toHaveCount(3);
+  await expect(
+    page.getByRole('row', { name: /PAYPAL/ }).filter({ hasText: 'Rozrywka i podróże' }),
+  ).toHaveCount(3);
   await noSidewaysScroll(page);
 });
 
@@ -300,13 +304,13 @@ test('default categories come even after an own category was added first', async
   const names = (await (await page.request.get('/api/bank/categories')).json()).map(
     (c: { name: string }) => c.name,
   );
-  expect(names).toEqual(expect.arrayContaining(['Konie', 'Jedzenie i zakupy', 'Rozrywka']));
+  expect(names).toEqual(expect.arrayContaining(['Konie', 'Jedzenie', 'Rozrywka i podróże']));
   // Companies come from the list in the app, not from rules copied to the home.
   expect(await (await page.request.get('/api/bank/rules')).json()).toEqual([]);
 
   await uploadBank(page.request, mbankFile([['2026-12-05', 'ZABKA Z1234 WARSZAWA', '', -12.5]]));
   const tx = await (await page.request.get('/api/bank/transactions')).json();
-  expect(tx.items[0].category).toBe('Jedzenie i zakupy');
+  expect(tx.items[0].category).toBe('Jedzenie');
 });
 
 test('a file with several accounts saves each on its own, and their transfer counts as own @phone', async ({

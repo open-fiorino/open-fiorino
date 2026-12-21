@@ -22,17 +22,11 @@ async function seed(page: Page) {
   );
   expect((await uploadBank(page.request, old)).ok()).toBe(true);
 
-  const categories: { id: number; name: string }[] = await (
-    await page.request.get('/api/bank/categories')
-  ).json();
-  const food = categories.find((c) => c.name === 'Jedzenie i zakupy')!;
   const envelope = await page.request.post('/api/envelopes', {
     data: {
       month: firstOfMonth.slice(0, 7),
       name: 'Jedzenie',
-      group: 'daily',
-      plan: 1000,
-      categoryIds: [food.id],
+      amount: 1000,
     },
   });
   expect(envelope.ok()).toBe(true);
@@ -89,23 +83,20 @@ test('every number on the dashboard matches the screen it leads to @phone', asyn
   await expect(page.getByTestId('investments').getByRole('slider')).toBeVisible();
 
   const todo = page.getByTestId('todo');
-  await expect(todo.getByText(/2\swydatki bez kategorii/)).toBeVisible();
   await expect(todo.getByText(/3\swydatki poza kopertami/)).toBeVisible();
   await expect(page.getByTestId('due').getByText(/Wyciąg z konta .*0002 kończy się/)).toBeVisible();
   await expect(page.getByTestId('recent').getByRole('listitem')).toHaveCount(5);
   await expect(page.getByTestId('accounts').getByRole('listitem')).toHaveCount(3);
 
+  const pool = (await budget.getByText('Rozdzielone za dużo').locator('..').locator('strong').textContent())!;
   await budget.getByRole('link', { name: 'Koperty' }).click();
-  await expect(page.locator('ui-stat', { hasText: 'Zostało' })).toContainText('700,00');
+  await expect(page.getByRole('button', { name: /^Jedzenie/ })).toContainText('700');
+  await expect(page.locator('button.pool')).toContainText(pool.trim());
 
   await page.goto('/dashboard');
   await todo.getByRole('link', { name: 'Przypisz' }).click();
-  await expect(page.locator('ui-stat', { hasText: 'Transakcje' }).locator('strong')).toHaveText('2');
-
-  await page.goto('/dashboard');
-  await todo.getByRole('link', { name: 'Zobacz' }).click();
-  await expect(page.locator('ui-stat', { hasText: 'Transakcje' }).locator('strong')).toHaveText('3');
-  await expect(page.locator('ui-stat', { hasText: 'Wydatki' })).toContainText('314,00');
+  await expect(page.getByRole('dialog', { name: 'Do której koperty?' })).toBeVisible();
+  await expect(page).toHaveURL(/\/envelopes\?/);
 
   await page.goto('/dashboard');
   await page.getByTestId('loans').getByRole('link', { name: 'Kredyty' }).click();

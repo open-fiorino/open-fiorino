@@ -54,20 +54,17 @@ export interface Loan {
   /** Null also when the account is hidden from the person looking. */
   accountId: number | null;
   dueDay: number | null;
-  envelopeId: number | null;
   payerName: string | null;
   accountName: string | null;
-  envelopeName: string | null;
   canChange: boolean;
   /** The member may add the bank's history: the loan is shared or their own. */
   canUpload: boolean;
 }
 
-/** People, accounts and envelopes the loan form offers. */
+/** People and accounts the loan form offers. */
 export interface LoanChoices {
   people: { id: number; name: string }[];
   accounts: { id: number; name: string }[];
-  envelopes: { id: number; name: string }[];
   /** Monthly averages of WIBOR 1M, 3M and 6M; empty when the server does not fetch them. */
   wibor: { months: number; rate: number; month: string }[];
 }

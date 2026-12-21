@@ -201,15 +201,15 @@ function broker(symbols: string[], account: string, months: number, monthly: num
   });
 }
 
-const ENVELOPES: [name: string, group: 'fixed' | 'daily' | 'seasonal', plan: number][] = [
-  ['Jedzenie', 'daily', 2200],
-  ['Transport', 'daily', 700],
-  ['Rachunki', 'fixed', 1800],
-  ['Zdrowie', 'daily', 300],
-  ['Rozrywka', 'daily', 500],
-  ['Dom', 'fixed', 600],
-  ['Ubrania', 'seasonal', 400],
-  ['Wakacje', 'seasonal', 800],
+const ENVELOPES: [name: string, amount: number][] = [
+  ['Jedzenie', 2200],
+  ['Transport', 700],
+  ['Rachunki', 1800],
+  ['Zdrowie', 300],
+  ['Rozrywka', 500],
+  ['Dom', 600],
+  ['Ubrania', 400],
+  ['Wakacje', 800],
 ];
 
 interface Shape {
@@ -327,16 +327,29 @@ async function home(shape: Shape, n: number) {
   if (tagged)
     await owner.patch(`/bank/transactions/${tagged.id}`, { tags: ['prezent'], note: 'Na urodziny' });
 
-  // Envelopes of a year, jars, methods.
-  for (const [i, [name, group, plan]] of ENVELOPES.entries())
-    await owner.post('/envelopes', {
-      month: month(11),
-      name,
-      group,
-      plan,
-      categoryIds: i < categories.length ? [categories[i]!.id] : [],
+  // Envelopes of a year with an amount changed every month and money moved, jars, methods.
+  const envelopes: { id: number }[] = [];
+  for (const [name, amount] of ENVELOPES)
+    envelopes.push(await owner.post('/envelopes', { month: month(11), name, amount }));
+  for (let back = 10; back >= 0; back--) {
+    await owner.put('/envelopes/amounts', {
+      month: month(back),
+      following: false,
+      envelopes: envelopes.map((e, i) => ({ id: e.id, amount: ENVELOPES[i]![1] + back * 10 })),
     });
-  for (let back = 10; back >= 0; back--) await owner.post('/envelopes/copy', { month: month(back) });
+    if (back === 0) continue;
+    // Any envelope with something left gives a little to the next one.
+    const { envelopes: now } = await owner.get(`/envelopes?month=${month(back)}`);
+    const from = now.find((e: { left: number }) => e.left >= 20);
+    const to = now.find((e: { id: number }) => e.id !== from?.id);
+    if (from && to)
+      await owner.post('/envelopes/moves', {
+        month: month(back),
+        from: { envelope: from.id },
+        to: { envelope: to.id },
+        amount: 20,
+      });
+  }
   await owner.put('/savings', {
     jars: true,
     payFirst: true,

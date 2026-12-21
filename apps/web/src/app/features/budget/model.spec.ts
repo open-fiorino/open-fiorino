@@ -1,6 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { againstPrevious, before, type Budget, flowSides, inMonth, spendingLines, top } from './model';
+import {
+  againstPrevious,
+  before,
+  type Budget,
+  flowSides,
+  type GroupRow,
+  inMonth,
+  ring,
+  spendingLines,
+  top,
+} from './model';
 
+const group = (name: string, color: number | null, amount: number): GroupRow => ({
+  id: name,
+  envelopeId: null,
+  name,
+  color,
+  amount,
+  share: amount / 30,
+  usual: 5,
+  shops: [],
+});
 const budget = (o: Partial<Budget> = {}): Budget => ({
   month: '2026-02',
   day: '2026-02-03',
@@ -13,11 +33,8 @@ const budget = (o: Partial<Budget> = {}): Budget => ({
   balance: null,
   cushion: null,
   flow: [],
-  categories: [
-    { id: 1, name: 'Jedzenie', amount: 20, usual: 5 },
-    { id: 2, name: 'Auto', amount: 10, usual: 5 },
-    { id: 3, name: 'Dom', amount: 0, usual: 5 },
-  ],
+  groups: [group('Dom', 0, 10), group('Jedzenie', 1, 20), group('Auto', 3, 0)],
+  jars: 0,
   payees: [],
   sources: [{ name: 'Pensja', amount: 100, count: 1 }],
   ...o,
@@ -62,7 +79,27 @@ describe('budget of a month', () => {
     expect(kept.uses.at(-1)).toEqual({ name: 'Odłożone', value: 90, kept: true });
     const short = flowSides(budget({ income: 100, saved: -5 }));
     expect(short.sources.at(-1)).toEqual({ name: 'Z oszczędności', value: 5 });
-    expect(short.uses.map((u) => u.name)).toEqual(['Jedzenie', 'Auto']);
+    expect(short.uses.map((u) => u.name)).toEqual(['Jedzenie', 'Dom']);
+  });
+  it('has at most eight envelopes in the ring, in their own order, and the smallest together', () => {
+    const many = Array.from({ length: 12 }, (_, i) => group(`k${i}`, i % 8, i + 1));
+    const slices = ring([...many, group('Bez koperty', null, 3)]);
+    expect(slices.map((s) => s.key)).toEqual([
+      'k4',
+      'k5',
+      'k6',
+      'k7',
+      'k8',
+      'k9',
+      'k10',
+      'k11',
+      'Bez koperty',
+      'rest',
+    ]);
+    expect(slices[0]!.color).toBe('var(--env-4)');
+    expect(slices.at(-1)!.share).toBeCloseTo((1 + 2 + 3 + 4) / 30);
+    expect(slices.at(-2)!.color).toBe('var(--context)');
+    expect(ring(budget().groups).map((s) => s.key)).toEqual(['Dom', 'Jedzenie']);
   });
   it('knows its months', () => {
     expect(inMonth('2026-12')).toBe('w grudniu');

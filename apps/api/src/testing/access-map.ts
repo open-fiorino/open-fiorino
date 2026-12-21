@@ -34,7 +34,7 @@ export type Table =
   | 'categories'
   | 'category_rules'
   | 'chat_threads'
-  | 'envelope_next_undo'
+  | 'envelope_moves'
   | 'envelopes'
   | 'feedback'
   | 'imports'
@@ -185,16 +185,25 @@ export const ROUTES: Record<string, RouteAccess> = {
   'PUT /api/bank/hide-rule': imports('self'),
 
   'GET /api/envelopes': at('household', { query: MONTH }),
-  'GET /api/envelopes/proposal': at('household', { query: MONTH }),
-  'POST /api/envelopes': at('household'),
+  'GET /api/envelopes/start': at('household', { query: MONTH }),
   'POST /api/envelopes/start': at('household'),
-  'POST /api/envelopes/move': at('household'),
-  'POST /api/envelopes/copy': at('household'),
-  'POST /api/envelopes/cover': at('household'),
-  'POST /api/envelopes/uncover': at('household'),
-  'POST /api/envelopes/distribute': at('household'),
-  'POST /api/envelopes/next': at('household'),
-  'POST /api/envelopes/next/undo': at('household'),
+  'POST /api/envelopes': at('household'),
+  'PUT /api/envelopes/amounts': at('household'),
+  'POST /api/envelopes/moves': at('household'),
+  'DELETE /api/envelopes/moves/:id': at('household', { ids: { id: 'envelope_moves' } }),
+  'GET /api/envelopes/join': at('household'),
+  'POST /api/envelopes/join': at('household', { body: { items: ['start:food'] } }),
+  'POST /api/envelopes/join/undo': at('household'),
+  'POST /api/envelopes/join/decline': at('household'),
+  'PATCH /api/envelopes/categories/:id': at('household', {
+    ids: { id: 'categories' },
+    body: { name: 'Nowa nazwa' },
+  }),
+  'GET /api/envelopes/loose': at('accounts', { query: MONTH }),
+  'POST /api/envelopes/loose': at('accounts'),
+  'POST /api/envelopes/shops/forget': at('accounts', { body: { key: 'sklep' } }),
+  'GET /api/envelopes/:id/shops': at('accounts', { ids: { id: 'envelopes' } }),
+  'POST /api/envelopes/:id/shops': at('household', { ids: { id: 'envelopes' }, body: { word: 'sklep' } }),
   'PATCH /api/envelopes/:id': at('household', { ids: { id: 'envelopes' }, body: { name: 'Koperta' } }),
   'DELETE /api/envelopes/:id': at('household', { ids: { id: 'envelopes' } }),
 
@@ -282,6 +291,11 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/bills': at('household'),
   'GET /api/budget': at('accounts'),
   'POST /api/bills': at('household'),
+  'PATCH /api/bills/:id': at('household', { ids: { id: 'bills' }, body: { amount: 10 } }),
+  'PUT /api/bills/:id/actual': at('household', {
+    ids: { id: 'bills' },
+    body: { month: '2026-12', amount: 10 },
+  }),
   'DELETE /api/bills/:id': at('household', { ids: { id: 'bills' } }),
 
   'GET /api/mail': at('self'),
@@ -402,7 +416,7 @@ export const TOOLS: Record<string, ToolAccess> = {
     args: { date: '2024-01-02', amount: -10, description: 'Sklep' },
   }),
   set_transaction_category: writes('accounts', { ids: { id: 'bank_tx', categoryId: 'categories' } }),
-  move_envelope_plan: writes('household'),
+  move_envelope_money: writes('household'),
   add_loan_overpayment: writes('accounts', {
     ids: { loanId: 'loans' },
     args: { date: '2024-06-01', amount: 100, effect: 'lower' },
@@ -430,12 +444,11 @@ export interface SentIds {
 
 const VIEW = { account: 'broker_accounts', instrument: 'instruments' } as const;
 const MONEY = { account: 'broker_accounts' } as const;
-const TERMS = { payer: 'users', accountId: 'bank_accounts', envelopeId: 'envelopes' } as const;
+const TERMS = { payer: 'users', accountId: 'bank_accounts' } as const;
 const loan = (own: OwnId) => ({
   ...LOAN,
   payer: own('users'),
   accountId: own('bank_accounts'),
-  envelopeId: own('envelopes'),
 });
 /** A name not taken yet, so a refusal comes from the id and not from the name. */
 const fresh = () => `Próba ${Math.random().toString(36).slice(2)}`;
@@ -523,50 +536,43 @@ export const SENT_IDS: Record<string, SentIds> = {
     body: (own) => ({ on: true, categoryId: own('categories'), hiddenFrom: [0] }),
   },
   'POST /api/envelopes': {
-    fields: { 'categoryIds[]': 'categories', userId: 'users' },
-    body: (own) => ({
-      ...inMonth,
-      name: fresh(),
-      group: 'fixed',
-      plan: 1,
-      categoryIds: [own('categories')],
-      userId: own('users'),
-    }),
+    fields: { userId: 'users' },
+    body: (own) => ({ ...inMonth, name: fresh(), amount: 1, userId: own('users') }),
   },
   'POST /api/envelopes/start': {
-    fields: { 'items[].categoryId': 'categories' },
+    fields: { 'jars[].id': 'jars' },
+    body: (own) => ({ month: '2027-03', items: [], jars: [{ id: own('jars'), amount: 1 }] }),
+  },
+  'PUT /api/envelopes/amounts': {
+    fields: { 'envelopes[].id': 'envelopes', 'jars[].id': 'jars' },
     body: (own) => ({
-      month: '2027-03',
-      items: [{ categoryId: own('categories'), name: fresh(), group: 'fixed', plan: 1 }],
+      ...inMonth,
+      following: true,
+      envelopes: [{ id: own('envelopes'), amount: 5 }],
+      jars: [{ id: own('jars'), amount: 5 }],
     }),
   },
-  'POST /api/envelopes/move': {
-    fields: { from: 'envelopes', to: 'envelopes' },
-    body: (own) => ({ ...inMonth, from: own('envelopes'), to: 0, amount: 1 }),
+  'POST /api/envelopes/moves': {
+    fields: {
+      'from.envelope': 'envelopes',
+      'from.jar': 'jars',
+      'to.envelope': 'envelopes',
+      'to.jar': 'jars',
+    },
+    body: (own) => ({
+      ...inMonth,
+      from: { envelope: own('envelopes') },
+      to: { jar: own('jars') },
+      amount: 1,
+    }),
   },
-  'POST /api/envelopes/cover': {
-    fields: { id: 'envelopes' },
-    body: (own) => ({ ...inMonth, id: own('envelopes'), amount: 1 }),
-  },
-  'POST /api/envelopes/uncover': {
-    fields: { 'moves[].id': 'envelopes' },
-    body: (own) => ({ ...inMonth, moves: [{ id: own('envelopes'), amount: 1 }] }),
-  },
-  'POST /api/envelopes/distribute': {
-    fields: { 'items[].id': 'envelopes' },
-    body: (own) => ({ ...inMonth, items: [{ id: own('envelopes'), amount: 1 }] }),
-  },
-  'POST /api/envelopes/next': {
-    fields: { 'plans[].id': 'envelopes' },
-    body: (own) => ({ ...inMonth, plans: [{ id: own('envelopes'), plan: 5 }], rest: 'keep' }),
-  },
-  'POST /api/envelopes/next/undo': {
-    fields: { id: 'envelope_next_undo' },
-    body: (own) => ({ id: own('envelope_next_undo') }),
+  'POST /api/envelopes/loose': {
+    fields: { envelopeId: 'envelopes' },
+    body: (own) => ({ ...inMonth, key: 'sklep', envelopeId: own('envelopes') }),
   },
   'PATCH /api/envelopes/:id': {
-    fields: { 'categoryIds[]': 'categories', userId: 'users' },
-    body: (own) => ({ categoryIds: [own('categories')], userId: own('users') }),
+    fields: { userId: 'users' },
+    body: (own) => ({ userId: own('users') }),
   },
   'POST /api/loans': { fields: TERMS, body: loan },
   'GET /api/loans/preview': { fields: TERMS },

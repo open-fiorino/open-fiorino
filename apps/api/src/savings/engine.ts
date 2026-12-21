@@ -122,63 +122,48 @@ export function shares(
 }
 
 export interface JarInput {
-  target: number;
+  /** Null: no goal. */
+  target: number | null;
+  /** The amount of every month, the present one included. */
   monthly: number;
   /** `YYYY-MM` */
   start: string;
-  /** `YYYY-MM` */
-  due: string;
+  /** `YYYY-MM`; null: no date. */
+  due: string | null;
   initial: number;
-  /** Initial amount plus every deposit and withdrawal. */
+  /** What it has at the end of the month, with its amount. */
   saved: number;
-  /** Deposits minus withdrawals in the current month. */
-  savedThisMonth: number;
 }
 
 export interface JarStatus {
-  left: number;
+  /** Missing to the goal; null without one. */
+  left: number | null;
   done: boolean;
-  /** Where the jar should be today when saving evenly from the start to the due month. */
-  shouldBe: number;
-  /** The month the goal is reached at the monthly amount; null once done. */
+  /** The month the goal is reached at this pace; null once reached, without a goal and without a monthly amount. */
   finish: string | null;
   /** Months after the due month the goal is reached at this pace; 0 when on time. */
   late: number;
   /** The due month has passed and money is still missing. */
   overdue: boolean;
-  /** What to save each month from now to make the due month, up to full 10 zł; null when not late. */
+  /** What to save each month from the next one to make the due month, up to full 10 zł; null when not late. */
   needed: number | null;
 }
 
-/** How a piggy bank is doing on `day`. The month's deposit counts once it reaches the monthly amount. */
-export function jarStatus(j: JarInput, day: string): JarStatus {
-  const month = day.slice(0, 7);
+/** How a jar is doing in `month`. */
+export function jarStatus(j: JarInput, month: string): JarStatus {
+  if (j.target === null)
+    return { left: null, done: false, finish: null, late: 0, overdue: false, needed: null };
   const left = Math.max(0, grosze(j.target) - grosze(j.saved));
-  const total = monthsBetween(j.start, j.due) + 1;
-  const elapsed = Math.min(
-    total,
-    Math.max(0, monthsBetween(j.start, month) + Number(day.slice(8, 10)) / daysIn(month)),
-  );
-  const shouldBe = Math.round(grosze(j.initial) + ((grosze(j.target) - grosze(j.initial)) * elapsed) / total);
-  if (left === 0) {
-    return {
-      left: 0,
-      done: true,
-      shouldBe: fromGrosze(shouldBe),
-      finish: null,
-      late: 0,
-      overdue: false,
-      needed: null,
-    };
-  }
-  const paid = grosze(j.savedThisMonth) >= grosze(j.monthly) ? 1 : 0;
-  const finish = shiftMonth(month, paid + Math.ceil(left / grosze(j.monthly)) - 1);
-  const late = Math.max(0, monthsBetween(j.due, finish));
-  const available = monthsBetween(month, j.due) + 1 - paid;
+  if (left === 0) return { left: 0, done: true, finish: null, late: 0, overdue: false, needed: null };
+  const monthly = grosze(j.monthly);
+  const finish = monthly > 0 ? shiftMonth(month, Math.ceil(left / monthly)) : null;
+  if (j.due === null)
+    return { left: fromGrosze(left), done: false, finish, late: 0, overdue: false, needed: null };
+  const available = monthsBetween(month, j.due);
+  const late = finish === null ? Math.max(1, -available) : Math.max(0, monthsBetween(j.due, finish));
   return {
     left: fromGrosze(left),
     done: false,
-    shouldBe: fromGrosze(shouldBe),
     finish,
     late,
     overdue: available <= 0,

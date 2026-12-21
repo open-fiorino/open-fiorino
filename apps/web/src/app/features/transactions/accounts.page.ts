@@ -52,7 +52,7 @@ import { HeaderAction } from '../../shell/header-action';
       #settings
       [screen]="'transactions.heading' | transloco"
       [reminders]="['statement']"
-      [links]="['rules']"
+      [links]="['envelopes']"
     />
     <app-removed-notice kind="bank" (restored)="list.reload()" />
     @if (message()) {

@@ -114,7 +114,6 @@ describe('jarStatus', () => {
     due: '2027-06',
     initial: 0,
     saved: 2400,
-    savedThisMonth: 0,
   };
 
   it('counts months across years', () => {
@@ -123,52 +122,36 @@ describe('jarStatus', () => {
   });
 
   it('is late when the monthly amount does not reach the goal by the due month', () => {
-    const s = jarStatus(jar, '2026-12-15');
-    expect(s.left).toBe(5600);
-    expect(s.finish).toBe('2027-06');
-    expect(s.late).toBe(0);
-    const behind = jarStatus({ ...jar, saved: 1600 }, '2026-12-15');
-    expect(behind.finish).toBe('2027-07');
-    expect(behind.late).toBe(1);
-    expect(behind.needed).toBe(920);
-  });
-
-  it('starts counting next month once this month is paid', () => {
-    const s = jarStatus({ ...jar, saved: 3200, savedThisMonth: 800 }, '2026-12-20');
-    expect(s.finish).toBe('2027-06');
-    expect(s.late).toBe(0);
-  });
-
-  it('marks where the jar should be today on an even path to the due date', () => {
-    expect(jarStatus(jar, '2026-09-30').shouldBe).toBe(800);
-    expect(jarStatus(jar, '2027-06-30').shouldBe).toBe(8000);
-    expect(jarStatus({ ...jar, initial: 2000 }, '2026-08-01').shouldBe).toBe(2000);
-  });
-
-  it('counts the last day of a month as the whole month, also on Feb 29', () => {
-    const short = { ...jar, target: 1000, monthly: 100, start: '2026-12', due: '2027-01', saved: 0 };
-    expect(jarStatus(short, '2026-12-31')).toMatchObject({
-      shouldBe: 500,
-      finish: '2027-09',
-      late: 8,
-      needed: 500,
+    // December's 800 zł are already in the 2400.
+    expect(jarStatus(jar, '2026-12')).toMatchObject({ left: 5600, finish: '2027-07', late: 1, needed: 940 });
+    expect(jarStatus({ ...jar, saved: 3200 }, '2026-12')).toMatchObject({
+      finish: '2027-06',
+      late: 0,
+      needed: null,
     });
-    expect(jarStatus(short, '2027-01-01')).toMatchObject({
-      shouldBe: 516.13,
-      finish: '2027-10',
-      late: 9,
-      needed: 1000,
-      overdue: false,
-    });
-    const leap = { ...short, target: 2900, start: '2028-02', due: '2028-02' };
-    expect(jarStatus(leap, '2028-02-29')).toMatchObject({ shouldBe: 2900, finish: '2030-06', needed: 2900 });
   });
-
-  it('is done at the target and overdue after the due month', () => {
-    expect(jarStatus({ ...jar, saved: 8000 }, '2026-12-01')).toMatchObject({ done: true, finish: null });
-    const late = jarStatus(jar, '2027-08-01');
-    expect(late.overdue).toBe(true);
-    expect(late.needed).toBeNull();
+  it('has nothing to say of the pace without a goal, and no end without a monthly amount', () => {
+    const none = { left: null, done: false, finish: null, late: 0, overdue: false, needed: null };
+    expect(jarStatus({ ...jar, target: null }, '2026-12')).toEqual(none);
+    expect(jarStatus({ ...jar, due: null }, '2026-12')).toMatchObject({
+      finish: '2027-07',
+      late: 0,
+      needed: null,
+    });
+    expect(jarStatus({ ...jar, monthly: 0 }, '2026-12')).toMatchObject({
+      finish: null,
+      late: 1,
+      needed: 940,
+    });
+  });
+  it('is done at the target and overdue in the due month', () => {
+    expect(jarStatus({ ...jar, saved: 8000 }, '2026-12')).toMatchObject({
+      done: true,
+      left: 0,
+      finish: null,
+    });
+    expect(jarStatus(jar, '2027-06')).toMatchObject({ overdue: true, needed: null });
+    expect(jarStatus({ ...jar, monthly: 0 }, '2027-08')).toMatchObject({ overdue: true, late: 2 });
   });
 });
 

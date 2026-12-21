@@ -31,8 +31,8 @@ const OWN: Record<Table, string> = {
   categories: 'household_id = $2',
   category_rules: 'household_id = $2',
   chat_threads: 'user_id = $1',
-  envelope_next_undo: 'household_id = $2',
-  envelopes: 'household_id = $2 AND NOT buffer',
+  envelope_moves: 'household_id = $2',
+  envelopes: 'household_id = $2',
   feedback: 'user_id = $1',
   imports: 'household_id = $2',
   instruments:
@@ -121,27 +121,18 @@ export async function seedHome(page: Page, mark = 'Przykład', amount = 1000): P
     kind: 'equal',
   });
   await call(r, 'POST', `/api/loans/${loan.id}/events`, { type: 'rate', date: '2024-06-01', rate: 6 });
-  await call(r, 'POST', '/api/envelopes', {
+  // The category of that name becomes the envelope.
+  const envelope = await call<{ id: number }>(r, 'POST', '/api/envelopes', {
     month: '2026-12',
-    name: 'Bufor',
-    group: 'fixed',
-    plan: 500,
-    buffer: true,
+    name: `${mark} kategoria`,
+    amount: 100,
   });
-  await call(r, 'POST', '/api/envelopes', {
+  await call(r, 'POST', '/api/envelopes/moves', {
     month: '2026-12',
-    name: `${mark} koperta`,
-    group: 'fixed',
-    plan: 100,
-    categoryIds: [category.id],
+    from: {},
+    to: { envelope: envelope.id },
+    amount: 90,
   });
-  const month = await call<{ envelopes: { id: number; name: string }[] }>(
-    r,
-    'GET',
-    '/api/envelopes?month=2026-12',
-  );
-  const plans = month.envelopes.filter((e) => e.name !== 'Bufor').map((e) => ({ id: e.id, plan: 90 }));
-  await call(r, 'POST', '/api/envelopes/next', { month: '2026-12', plans, rest: 'keep' });
   await call(r, 'POST', '/api/savings/jars', {
     name: `${mark} słoik`,
     target: 1000,

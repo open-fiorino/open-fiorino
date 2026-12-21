@@ -127,6 +127,8 @@ export type BulkAction =
 export interface TransactionPatch {
   categoryId?: number | null;
   rule?: string;
+  /** Only this one: the choice teaches nothing about the next purchases. */
+  once?: boolean;
   transfer?: boolean;
   note?: string;
   tags?: string[];
@@ -778,8 +780,13 @@ export class BankService {
         rule &&
         ruleFinder([{ id: 0, pattern: rule, categoryId: 1 }])(searchable(tx!.description, tx!.counterparty));
       await q.query(
-        `UPDATE bank_tx SET category_id = $2, category_by = $3, chosen_at = CASE WHEN $3 = 'user' THEN now() END WHERE id = $1`,
-        [id, patch.categoryId, matches ? 'rule' : patch.categoryId === null ? null : 'user'],
+        `UPDATE bank_tx SET category_id = $2, category_by = $3, chosen_at = CASE WHEN $3 = 'user' AND NOT $4 THEN now() END WHERE id = $1`,
+        [
+          id,
+          patch.categoryId,
+          matches ? 'rule' : patch.categoryId === null ? null : 'user',
+          patch.once ?? false,
+        ],
       );
       const changed = rule
         ? await this.categorizing.apply(q, m.householdId, undefined, {

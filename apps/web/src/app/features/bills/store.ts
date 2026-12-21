@@ -15,9 +15,16 @@ export class BillsStore {
   });
   readonly message = signal('');
   readonly adding = signal(false);
+  /** The payment the form changes; null for a new one. */
+  readonly editing = signal<number | null>(null);
   readonly details = signal(false);
   readonly chosen = signal<BillView | null>(null);
 
+  edit(id: number | null) {
+    this.details.set(false);
+    this.editing.set(id);
+    this.adding.set(true);
+  }
   open(b: BillView) {
     this.chosen.set(b);
     this.details.set(true);

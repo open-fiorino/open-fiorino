@@ -1,239 +1,88 @@
-import { fromGrosze, grosze } from '../common/money.js';
-import { tr } from '../i18n/texts.js';
+/** Envelopes, payments and jars of a home, month by month. Pure and in whole grosze: no database, no clock. */
 
-export const GROUPS = ['fixed', 'daily', 'seasonal'] as const;
-export type Group = (typeof GROUPS)[number];
+/** Amounts set for some months; a month without its own has those of the latest one before. */
+export function amountAt(rows: { month: string; amount: number }[], month: string): number {
+  let best: { month: string; amount: number } | undefined;
+  for (const r of rows) if (r.month <= month && (!best || r.month > best.month)) best = r;
+  return best?.amount ?? 0;
+}
 
-const PLN = new Intl.NumberFormat('pl-PL', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  useGrouping: 'always',
-});
+export interface MonthInput {
+  month: string;
+  /** Its last day has passed, so what is left goes on. */
+  ended: boolean;
+  income: number;
+  /** By envelope: the amount of the month with money moved to and from it, and what was spent. */
+  envelopes: Map<number, { given: number; spent: number }>;
+  /** Payments due in the month, with the real amounts known so far, and the ones paid. */
+  fixed: { given: number; spent: number };
+  /** Amounts and deposits of all jars, less what was taken out. */
+  jars: number;
+  /** Spending in no envelope, also of purchases hidden from the person. */
+  outside: number;
+}
 
-export interface EnvelopeInput {
-  id: number;
-  plan: number;
+export interface EnvelopeState {
+  given: number;
+  /** Left from the month before, only in an envelope that keeps it. */
+  carried: number;
   spent: number;
-}
-
-export interface EnvelopeState extends EnvelopeInput {
   left: number;
-  over: boolean;
 }
 
-export interface MonthSummary {
-  plan: number;
-  spent: number;
-  left: number;
-  unassigned: number;
-  /** Purchases other people hid from the member, outside every envelope. */
-  personal: number;
-  expenses: number;
-  over: number;
-}
-
-/** Left per envelope and the month's totals; `unassigned` is spending outside every envelope, `personal` hidden from the member. */
-export function summarize(
-  envelopes: EnvelopeInput[],
-  unassigned: number,
-  personal = 0,
-): { envelopes: EnvelopeState[]; totals: MonthSummary } {
-  const states = envelopes.map((e) => {
-    const left = fromGrosze(grosze(e.plan) - grosze(e.spent));
-    return { ...e, left, over: left < 0 };
-  });
-  const plan = states.reduce((s, e) => s + grosze(e.plan), 0);
-  const spent = states.reduce((s, e) => s + grosze(e.spent), 0);
-  return {
-    envelopes: states,
-    totals: {
-      plan: fromGrosze(plan),
-      spent: fromGrosze(spent),
-      left: fromGrosze(plan - spent),
-      unassigned: fromGrosze(grosze(unassigned)),
-      personal: fromGrosze(grosze(personal)),
-      expenses: fromGrosze(spent + grosze(unassigned) + grosze(personal)),
-      over: states.filter((e) => e.over).length,
-    },
-  };
+export interface MonthState {
+  month: string;
+  /** What came from the month before; below zero when more was spent than given. */
+  passed: number;
+  /** Money nobody gave to anything yet; below zero when more was given than there is. */
+  pool: number;
+  envelopes: Map<number, EnvelopeState>;
 }
 
 /**
- * Plan moved from one envelope to another. The source can give only what it still has left,
- * so the total plan stays the same and no envelope goes below zero.
+ * The money to distribute = income + what passed on − everything given. What passes on: the undistributed money, what
+ * envelopes gave back, less overspending nobody covered and spending in no envelope, as that money is gone. While a month
+ * lasts, nothing is given back yet: it may still be spent.
  */
-export function movePlan(
-  from: EnvelopeInput,
-  to: EnvelopeInput,
-  amount: number,
-  limit: 'left' | 'plan' = 'left',
-): { from: number; to: number } | { error: string } {
-  if (from.id === to.id) return { error: tr('envelopes.pickOtherEnvelope') };
-  const a = grosze(amount);
-  if (a <= 0) return { error: tr('envelopes.amountAboveZeroDot') };
-  if (limit === 'plan') {
-    if (a > grosze(from.plan)) return { error: tr('envelopes.undoTooLate') };
-  } else {
-    const free = grosze(from.plan) - grosze(from.spent);
-    if (a > free) {
-      return free > 0
-        ? { error: tr('envelopes.onlyLeft', { free: PLN.format(free / 100) }) }
-        : { error: tr('envelopes.nothingLeft') };
+export function chain(months: MonthInput[], keeps: ReadonlySet<number>): MonthState[] {
+  const out: MonthState[] = [];
+  let passed = 0;
+  let kept = new Map<number, number>();
+  for (const m of months) {
+    const envelopes = new Map<number, EnvelopeState>();
+    let given = m.fixed.given + m.jars;
+    let back = m.ended ? m.fixed.given - m.fixed.spent : 0;
+    const next = new Map<number, number>();
+    for (const [id, e] of m.envelopes) {
+      const carried = kept.get(id) ?? 0;
+      const left = e.given + carried - e.spent;
+      envelopes.set(id, { given: e.given, carried, spent: e.spent, left });
+      given += e.given;
+      if (left < 0) back += left;
+      else if (keeps.has(id)) next.set(id, left);
+      else if (m.ended) back += left;
     }
-  }
-  return { from: fromGrosze(grosze(from.plan) - a), to: fromGrosze(grosze(to.plan) + a) };
-}
-
-export interface Shift {
-  id: number;
-  amount: number;
-}
-
-/**
- * What the Buffer gives: each wanted amount in order, until the Buffer is empty.
- * The Buffer never goes below zero, so the last one may get less than it needs.
- */
-export function cover(wanted: Shift[], free: number): Shift[] {
-  let rest = Math.max(0, grosze(free));
-  const out: Shift[] = [];
-  for (const w of wanted) {
-    const a = Math.min(grosze(w.amount), rest);
-    if (a <= 0) continue;
-    out.push({ id: w.id, amount: fromGrosze(a) });
-    rest -= a;
+    const pool = m.income + passed - given;
+    out.push({ month: m.month, passed, pool, envelopes });
+    passed = pool + back - m.outside;
+    kept = next;
   }
   return out;
 }
 
-/** Overspend per envelope over plan, as `cover` wants it. */
-export const overspend = (envelopes: EnvelopeState[]): Shift[] =>
-  envelopes.filter((e) => e.over).map((e) => ({ id: e.id, amount: -e.left }));
-
-export interface PlanRow {
-  id: number;
-  plan: number;
-  /** The part of the plan that came from earlier months. */
-  carried: number;
-}
-
 /**
- * Income of the month not given to any envelope yet: income minus what this month's plans took from it.
- * Money carried from earlier months is not this month's income, so it does not count.
+ * Income a month is counted with. A month to come has the usual one. So has the present one until its first pay: without
+ * at least half of the usual income a home would look broke on the first of every month.
  */
-export function unplanned(income: number, plans: PlanRow[]): number {
-  const taken = plans.reduce((s, p) => s + grosze(p.plan) - grosze(p.carried), 0);
-  return fromGrosze(grosze(income) - taken);
+export function incomeOf(real: number, usual: number | null, when: 'past' | 'now' | 'coming') {
+  if (usual === null || when === 'past') return { amount: real, usual: false };
+  if (when === 'coming' || real * 2 < usual) return { amount: Math.max(real, usual), usual: true };
+  return { amount: real, usual: false };
 }
 
-/** Income without an envelope split between envelopes: the plans grow, and no more than is free. */
-export function distribute(
-  free: number,
-  items: Shift[],
-): { total: number; left: number } | { error: string } {
-  const amounts = items.map((i) => grosze(i.amount));
-  if (amounts.some((a) => a < 0)) return { error: tr('envelopes.amountNegativeDot') };
-  const total = amounts.reduce((s, a) => s + a, 0);
-  if (total <= 0) return { error: tr('envelopes.giveSomeAmount') };
-  if (total > grosze(free)) {
-    return grosze(free) > 0
-      ? { error: tr('envelopes.onlyFree', { free: PLN.format(free) }) }
-      : { error: tr('envelopes.allAssigned') };
-  }
-  return { total: fromGrosze(total), left: fromGrosze(grosze(free) - total) };
-}
+/** Average in whole grosze; null without anything to count. */
+export const mean = (xs: number[]): number | null =>
+  xs.length ? Math.round(xs.reduce((s, x) => s + x, 0) / xs.length) : null;
 
-export type Rest = 'buffer' | 'keep';
-
-/**
- * The next month's plan: the plans as given, and what is left in each envelope either stays in it
- * or goes to the Buffer. The Buffer carries over whole. Nothing over plan carries over.
- */
-export function nextMonth(
-  envelopes: (EnvelopeState & { next: number })[],
-  buffer: { id: number; left: number } | null,
-  rest: Rest,
-): { id: number; amount: number; carried: number }[] {
-  const leftover = (e: EnvelopeState) => Math.max(0, grosze(e.left));
-  const toBuffer = rest === 'buffer' && buffer;
-  const rows = envelopes.map((e) => {
-    const carried = toBuffer ? 0 : leftover(e);
-    return { id: e.id, amount: fromGrosze(grosze(e.next) + carried), carried: fromGrosze(carried) };
-  });
-  if (buffer) {
-    const carried =
-      Math.max(0, grosze(buffer.left)) + (toBuffer ? envelopes.reduce((s, e) => s + leftover(e), 0) : 0);
-    rows.push({ id: buffer.id, amount: fromGrosze(carried), carried: fromGrosze(carried) });
-  }
-  return rows;
-}
-
-/** One envelope's row in a month: what is planned and the part carried from earlier months. */
-export interface MonthRow {
-  amount: number;
-  carried: number;
-}
-
-/** What "Plan na …" changed in one envelope; `before` null: the month had no row. */
-export interface PlanChange {
-  id: number;
-  before: MonthRow | null;
-  after: MonthRow;
-}
-
-const samePlan = (a: MonthRow | null | undefined, b: MonthRow) =>
-  !!a && grosze(a.amount) === grosze(b.amount) && grosze(a.carried) === grosze(b.carried);
-
-/**
- * "Undo" after "Plan na …": the rows as they were, or the envelopes changed since then.
- * Any change since then wins, so nothing is put back at all.
- */
-export function undoNext(
-  changes: PlanChange[],
-  now: Map<number, MonthRow>,
-): { changed: number[] } | { restore: { id: number; row: MonthRow | null }[] } {
-  const changed = changes.filter((c) => !samePlan(now.get(c.id), c.after)).map((c) => c.id);
-  if (changed.length) return { changed };
-  return { restore: changes.map((c) => ({ id: c.id, row: c.before })) };
-}
-
-const FIXED = ['mieszkanie', 'rachunki', 'subskrypcje', 'czynsz', 'kredyt', 'ubezpieczenie', 'media'];
-const SEASONAL = ['prezenty', 'ubrania', 'wakacje', 'ferie', 'urlop', 'święta'];
-
-/** A first guess of the group from a category name. */
-export function guessGroup(name: string): Group {
-  const n = name.toLowerCase();
-  if (FIXED.some((w) => n.includes(w))) return 'fixed';
-  if (SEASONAL.some((w) => n.includes(w))) return 'seasonal';
-  return 'daily';
-}
-
-export interface Proposal {
-  categoryId: number;
-  name: string;
-  group: Group;
-  average: number;
-  plan: number;
-}
-
-/**
- * Starting envelopes: one per category with spending in the given months,
- * planned at the monthly average rounded up to 10 zł. Biggest first.
- */
-export function propose(
-  spending: { categoryId: number; name: string; spent: number }[],
-  months: number,
-): Proposal[] {
-  return spending
-    .filter((s) => s.spent > 0)
-    .map((s) => {
-      const average = Math.round(grosze(s.spent) / months) / 100;
-      return {
-        categoryId: s.categoryId,
-        name: s.name,
-        group: guessGroup(s.name),
-        average,
-        plan: Math.ceil(average / 10) * 10,
-      };
-    })
-    .sort((a, b) => b.average - a.average || a.name.localeCompare(b.name));
-}
+/** The first amount of an envelope: the usual spending up to full 10 zł. */
+export const firstAmount = (usual: number) => Math.ceil(usual / 1000) * 1000;

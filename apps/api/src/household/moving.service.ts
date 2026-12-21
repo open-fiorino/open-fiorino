@@ -144,7 +144,6 @@ export class MovingService {
     );
     await q.query(
       `UPDATE loans SET account_id = CASE WHEN (id = ANY($3::bigint[])) = (account_id = ANY($2::bigint[])) THEN account_id END,
-         envelope_id = CASE WHEN id = ANY($3::bigint[]) THEN NULL ELSE envelope_id END,
          payer_id = CASE WHEN (id = ANY($3::bigint[])) = (payer_id = $4) THEN payer_id END,
          payer_joint = payer_joint AND NOT id = ANY($3::bigint[])
        WHERE household_id = $1`,

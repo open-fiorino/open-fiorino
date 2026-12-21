@@ -17,7 +17,9 @@ async function setUp(page: import('@playwright/test').Page) {
   const cat = (n: string) => cats.find((c) => c.name === n)!.id;
   const old = await (await page.request.get('/api/bank/transactions?to=2026-11-30')).json();
   await page.request.post('/api/bank/transactions/assign', {
-    data: { items: old.items.map((t: { id: number }) => ({ id: t.id, categoryId: cat('Rozrywka') })) },
+    data: {
+      items: old.items.map((t: { id: number }) => ({ id: t.id, categoryId: cat('Rozrywka i podróże') })),
+    },
   });
   return cat;
 }
@@ -37,11 +39,11 @@ test('selected transactions get a category, a tag and are removed, all by keyboa
   await noSidewaysScroll(page);
 
   await bar.getByLabel('Kategoria').focus();
-  await bar.getByLabel('Kategoria').selectOption({ label: 'Prezenty' });
+  await bar.getByLabel('Kategoria').selectOption({ label: 'Zdrowie' });
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Kategoria zmieniona w: 2 transakcje.')).toBeVisible();
-  await expect(page.getByRole('row', { name: /BLIK/ })).toContainText('Prezenty');
+  await expect(page.getByRole('row', { name: /BLIK/ })).toContainText('Zdrowie');
 
   await page.getByRole('checkbox', { name: 'Zaznacz wszystkie na tej stronie' }).focus();
   await page.keyboard.press('Space');
@@ -65,13 +67,10 @@ test('selected transactions get a category, a tag and are removed, all by keyboa
 test('a split in the side panel adds up to the amount and the envelopes count its parts', async ({
   page,
 }) => {
-  const cat = await setUp(page);
-  for (const [name, c] of [
-    ['Jedzenie', 'Jedzenie i zakupy'],
-    ['Dzieci', 'Dzieci'],
-  ] as const) {
+  await setUp(page);
+  for (const name of ['Jedzenie', 'Dzieci i zwierzęta']) {
     await page.request.post('/api/envelopes', {
-      data: { month: '2026-12', name, group: 'daily', plan: 500, categoryIds: [cat(c)] },
+      data: { month: '2026-12', name, amount: 500 },
     });
   }
   await page.goto('/transactions');
@@ -79,7 +78,7 @@ test('a split in the side panel adds up to the amount and the envelopes count it
   const panel = page.getByRole('dialog', { name: 'Transakcja' });
   await panel.getByRole('button', { name: 'Podziel' }).click();
   await panel.getByLabel('Kwota części 1').fill('200');
-  await panel.getByLabel('Kategoria części 2').selectOption({ label: 'Dzieci' });
+  await panel.getByLabel('Kategoria części 2').selectOption({ label: 'Dzieci i zwierzęta' });
   await expect(panel.getByText('Zostało do podziału: 50,40 zł')).toBeVisible();
   await panel.getByLabel('Kwota części 2').fill('60');
   await expect(panel.getByText('Za dużo o 9,60 zł')).toBeVisible();
@@ -92,30 +91,30 @@ test('a split in the side panel adds up to the amount and the envelopes count it
   await panel.getByRole('button', { name: 'Zapisz' }).click();
   await expect(page.getByText('Zapisane.')).toBeVisible();
   const row = page.getByRole('row', { name: /BIEDRONKA/ });
-  await expect(row).toContainText('Podział: Jedzenie i zakupy, Dzieci');
+  await expect(row).toContainText('Podział: Jedzenie, Dzieci i zwierzęta');
   await expect(row).toContainText('urodziny');
   await expect(row).toContainText('Zakupy na urodziny');
 
   const month = await (await page.request.get('/api/envelopes?month=2026-12')).json();
   const spent = (n: string) => month.envelopes.find((e: { name: string }) => e.name === n).spent;
-  expect([spent('Jedzenie'), spent('Dzieci')]).toEqual([200, 50.4]);
+  expect([spent('Jedzenie'), spent('Dzieci i zwierzęta')]).toEqual([200, 50.4]);
 });
 
 test('proposals from similar transactions are taken all at once and taken back', async ({ page }) => {
   await setUp(page);
   await page.goto('/transactions');
   await expect(page.getByRole('heading', { name: '3 transakcje bez kategorii' })).toBeVisible();
-  await page.getByRole('button', { name: 'Przyjmij Rozrywka: Galeria Roma bilety' }).click();
+  await page.getByRole('button', { name: 'Przyjmij Rozrywka i podróże: Galeria Roma bilety' }).click();
   await expect(page.getByRole('heading', { name: '2 transakcje bez kategorii' })).toBeVisible();
   await page.getByRole('button', { name: 'Przyjmij wszystkie (1)' }).click();
   await expect(page.getByText('Przypisano 1 transakcję.')).toBeVisible();
-  await expect(page.getByRole('row', { name: /PAYPAL/ }).first()).toContainText('Rozrywka');
+  await expect(page.getByRole('row', { name: /PAYPAL/ }).first()).toContainText('Rozrywka i podróże');
   await page.getByRole('button', { name: 'Cofnij', exact: true }).click();
   await expect(page.getByRole('row', { name: /PAYPAL/ }).first()).toContainText('Bez kategorii');
   await page.getByRole('combobox', { name: 'Wybierz kategorię: Przelew BLIK na telefon' }).selectOption({
-    label: 'Prezenty',
+    label: 'Zdrowie',
   });
-  await expect(page.getByRole('row', { name: /BLIK/ })).toContainText('Prezenty');
+  await expect(page.getByRole('row', { name: /BLIK/ })).toContainText('Zdrowie');
   await page.getByRole('button', { name: 'Cofnij kategorię: Przelew BLIK na telefon' }).click();
   await expect(page.getByRole('row', { name: /BLIK/ })).toContainText('Bez kategorii');
 });

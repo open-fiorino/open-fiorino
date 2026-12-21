@@ -4,24 +4,31 @@ import { tr } from '../i18n/texts.js';
 import { phraseFinder } from './phrases.js';
 
 /**
- * Categories every home starts with. The key stays with the category when it is renamed, so companies of the shared list
- * (`companies.json`) still find it.
+ * Categories every home starts with: one for each starting envelope, fixed payments and income. The key stays with the
+ * category when it is renamed, so companies of the shared list (`companies.json`) still find it.
  */
 export const STARTING_CATEGORIES = {
-  food: 'Jedzenie i zakupy',
-  eatingOut: 'Restauracje',
+  food: 'Jedzenie',
+  eatingOut: 'Na mieście',
   transport: 'Transport',
-  home: 'Mieszkanie i rachunki',
+  shopping: 'Zakupy',
   health: 'Zdrowie',
-  fun: 'Rozrywka',
-  subscriptions: 'Subskrypcje',
-  clothes: 'Ubrania',
-  children: 'Dzieci',
-  gifts: 'Prezenty',
+  fun: 'Rozrywka i podróże',
+  children: 'Dzieci i zwierzęta',
+  fixed: 'Stałe opłaty',
   income: 'Wynagrodzenie',
-  other: 'Inne',
 } as const;
 export type CategoryKey = keyof typeof STARTING_CATEGORIES;
+
+/** Categories homes started with before an envelope was one category; they last until the home joins them. */
+export const EARLIER_CATEGORIES = {
+  home: 'Mieszkanie i rachunki',
+  subscriptions: 'Subskrypcje',
+  clothes: 'Ubrania',
+  gifts: 'Prezenty',
+  other: 'Inne',
+} as const;
+export type EarlierKey = keyof typeof EARLIER_CATEGORIES;
 
 /** Lower case, no Polish marks, letters and digits separated by single spaces. */
 export function normalizeText(s: string): string {

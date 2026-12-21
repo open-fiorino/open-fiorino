@@ -25,7 +25,7 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 | `investments` | the valuation engine (`engine.ts`), portfolio, operations, trades by hand; mix, plan, dividends and market (`mix.ts`, `mix.service.ts`); a close look at one operation or share with the result of each purchase (`positions.service.ts`); treasury bonds (`bonds.ts`, `bond-rates.ts`) |
 | `loans` | schedule (`engine.ts`), overpayments, variable rates, grace period, bank balance, calculators, payoff plan (`payoff.ts`) |
 | `bank` | statements (`parsers/`), categories, rules and own transfers (`engine.ts`) |
-| `envelopes` | plan of a month, spending from transactions, moving the plan, proposal, Buffer, income without an envelope, plan of the next month (`engine.ts`) |
+| `envelopes` | amounts of months, money to distribute, moving money, shops of an envelope, joining categories, the first start (`engine.ts`) |
 | `budget` | the month of the household: pace, categories against the usual, payees, flows (`engine.ts`) |
 | `savings` | 50/30/20, jars, pay yourself first, 52 weeks (`engine.ts`) |
 | `bills` | regular payments: finding in transactions, dates, matching, warnings (`engine.ts`) |

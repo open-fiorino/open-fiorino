@@ -1,126 +1,176 @@
+import type { IconName } from '../../ui';
 import { tr } from '../../core/i18n';
-
-export type Group = 'fixed' | 'daily' | 'seasonal';
-
-export const GROUPS: { value: Group; label: string }[] = [
-  { value: 'fixed', label: tr('envelopes.fixed') },
-  { value: 'daily', label: tr('envelopes.daily') },
-  { value: 'seasonal', label: tr('envelopes.seasonal') },
-];
+import type { Jar } from '../savings/model';
 
 export interface EnvelopeView {
   id: number;
   name: string;
-  group: Group;
+  /** Its place on the list of eight colours. */
+  color: number;
+  icon: IconName;
+  /** What is left at the end of a month stays in it. */
+  keep: boolean;
+  /** The person it is for; null for the whole home. */
+  userId: number | null;
+  person: string | null;
   categories: { id: number; name: string }[];
-  plan: number;
+  /** The amount of the month with money moved in it, and the one set for it. */
+  amount: number;
+  base: number;
+  /** Left from the month before. */
+  carried: number;
   spent: number;
   left: number;
   over: boolean;
   count: number;
-  /** The person the envelope is for; null for the whole household. */
-  userId: number | null;
-  person: string | null;
-  /** Set only on the Buffer, which the month lists apart. */
-  buffer?: boolean;
+  /** Average spending of at most three months; null without them. */
+  usual: number | null;
 }
 
+export type JarView = Jar;
+
+export interface PaymentView {
+  id: string;
+  billId: number | null;
+  loanId: number | null;
+  name: string;
+  date: string;
+  amount: number;
+  usual: number | null;
+  estimated: boolean;
+  paid: boolean;
+  varies: boolean;
+  /** How much less than usual it cost; below zero: more. */
+  saved: number | null;
+}
+
+export interface FixedView {
+  name: string;
+  amount: number;
+  estimated: boolean;
+  due: { amount: number; count: number; estimated: boolean };
+  /** Spending of this kind that belongs to no payment. */
+  other: { amount: number; count: number };
+  items: PaymentView[];
+}
+
+/** From `envelopes?month=2026-12`. */
 export interface MonthView {
   month: string;
   from: string;
   to: string;
-  hasPlan: boolean;
-  previousHasPlan: boolean;
+  started: boolean;
+  /** Amounts were set for this very month; else they come from an earlier one. */
+  set: boolean;
+  canChange: boolean;
+  /** Null for a child, who sees only what is theirs. */
+  money: {
+    income: number;
+    usualIncome: boolean;
+    passed: number;
+    spent: number;
+    balance: number;
+    pool: number;
+  } | null;
   envelopes: EnvelopeView[];
-  unassigned: { amount: number; count: number };
-  /** What each other person hid from the member this month, also at zero; it belongs to no envelope. */
-  personal: { userId: number; name: string; amount: number }[];
   totals: {
-    plan: number;
+    amount: number;
     spent: number;
     left: number;
-    unassigned: number;
-    personal: number;
-    expenses: number;
     over: number;
+    perDay: number | null;
+    daysLeft: number;
   };
-  /** Spending without a known NBP rate, left out of the sums. */
+  fixed: FixedView | null;
+  jars: JarView[];
+  unassigned: { amount: number; count: number };
+  /** What each other person hid from the member this month, also at zero. */
+  personal: { userId: number; name: string; amount: number }[];
   noRate: number;
-  /** Possible duplicates not decided yet, left out of the spending. */
   duplicates: number;
-  /** Only with a Buffer and the envelopes method. */
-  buffer: BufferView | null;
-  /** Income of the month and the part of it not in any envelope yet; only with a Buffer. */
-  inflow: { income: number; free: number } | null;
 }
 
-export interface Proposal {
-  from: string;
-  to: string;
-  items: { categoryId: number; name: string; group: Group; average: number; plan: number }[];
+/** From `envelopes/start`: ready envelopes for a home without any. */
+export interface Starting {
+  known: boolean;
+  items: {
+    key: string;
+    name: string;
+    color: number;
+    icon: IconName;
+    usual: number;
+    amount: number;
+    joins: string[];
+    examples: string[];
+  }[];
 }
 
-/** Envelopes by group, in the order of `GROUPS`; empty groups left out. */
-export function byGroup(envelopes: EnvelopeView[]) {
-  return GROUPS.map((g) => {
-    const items = envelopes.filter((e) => e.group === g.value);
-    const cents = (f: (e: EnvelopeView) => number) => items.reduce((s, e) => s + Math.round(f(e) * 100), 0);
-    return { ...g, items, plan: cents((e) => e.plan) / 100, spent: cents((e) => e.spent) / 100 };
-  }).filter((g) => g.items.length);
+/** One end of a move of money: an envelope, a jar, or neither, which is the money to distribute. */
+export interface Side {
+  envelope?: number;
+  jar?: number;
 }
-
-/** Share of the plan still left, for the envelope picture. */
-export const level = (e: Pick<EnvelopeView, 'plan' | 'left'>) => (e.plan > 0 ? e.left / e.plan : 0);
-
-/** What "Top up from …" suggests: the overspend, but no more than the source has left. */
-export function suggestedMove(target: EnvelopeView, source: EnvelopeView | undefined): number | null {
-  if (!source || source.left <= 0) return null;
-  if (!target.over) return null;
-  return Math.min(-target.left, source.left);
-}
-
-/** The Buffer of a month, outside "Do wydania"; `deficit` is what all envelopes over plan miss together. */
-export interface BufferView {
-  id: number;
+export interface Place {
+  key: string;
+  side: Side;
   name: string;
-  plan: number;
-  left: number;
-  carried: number;
-  deficit: number;
+  /** What it has to give. */
+  has: number;
+  /** What it is short of. */
+  missing: number;
+  color: string;
+  icon: IconName;
 }
 
-/** What "Top up from the Buffer" moved, to show and to undo. */
-export interface Covered {
-  moves: { id: number; amount: number }[];
-  total: number;
-  left: number;
+export const POOL = 'pool';
+export const envelopeKey = (id: number) => `envelope-${id}`;
+export const jarKey = (id: number) => `jar-${id}`;
+
+/** Everything money can move between in a month. */
+export function places(m: MonthView): Place[] {
+  const pool = m.money?.pool ?? 0;
+  return [
+    {
+      key: POOL,
+      side: {},
+      name: tr('envelopes.toDistribute'),
+      icon: 'budget' as const,
+      has: Math.max(0, pool),
+      missing: Math.max(0, -pool),
+      color: 'var(--ok)',
+    },
+    ...m.envelopes.map((e) => ({
+      key: envelopeKey(e.id),
+      side: { envelope: e.id },
+      name: e.name,
+      icon: e.icon,
+      has: Math.max(0, e.left),
+      missing: Math.max(0, -e.left),
+      color: `var(--env-${e.color})`,
+    })),
+    ...m.jars.map((j) => ({
+      key: jarKey(j.id),
+      side: { jar: j.id },
+      name: j.name,
+      icon: 'jar' as const,
+      has: j.saved,
+      missing: 0,
+      color: 'var(--jar)',
+    })),
+  ];
 }
 
-/** What "Top up from the Buffer" gives: what is missing, but no more than the Buffer has. */
-export const coverAmount = (left: number, need: number) => Math.max(0, Math.min(left, need));
+/** What a move proposes: what the target is short of, else a round hundred, never more than there is. */
+export const proposed = (from: Place, to: Place) => Math.min(from.has, to.missing || 100);
 
-/** Each envelope's share of the money without one, and what stays without an envelope. */
-export function splitLeft(free: number, amounts: (number | null)[]): number {
-  const given = amounts.reduce<number>((s, a) => s + Math.round(Number(a ?? 0) * 100), 0);
-  return (Math.round(free * 100) - given) / 100;
-}
+const grosze = (x: number | null) => Math.round((x ?? 0) * 100);
 
-/** Leftover of a month that can carry over: what is left in envelopes not over plan. */
-export const leftover = (envelopes: Pick<EnvelopeView, 'left'>[]) =>
-  envelopes.reduce((s, e) => s + Math.max(0, Math.round(e.left * 100)), 0) / 100;
+/** Money left to distribute while new amounts are being typed. */
+export const poolAfter = (pool: number, before: number[], now: (number | null)[]) =>
+  (grosze(pool) +
+    before.reduce((s, x) => s + grosze(x), 0) -
+    now.reduce<number>((s, x) => s + grosze(x), 0)) /
+  100;
 
-/** The Buffer as an envelope, for its dialog and for "Top up from …". */
-export const bufferEnvelope = (b: BufferView): EnvelopeView => ({
-  id: b.id,
-  name: b.name,
-  group: 'daily',
-  categories: [],
-  plan: b.plan,
-  spent: 0,
-  left: b.left,
-  over: false,
-  count: 0,
-  userId: null,
-  person: null,
-  buffer: true,
-});
+/** The usual spending up to full 10 zł, as the first amounts are. */
+export const upToTen = (x: number) => Math.ceil(x / 10) * 10;

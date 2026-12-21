@@ -14,10 +14,12 @@ import { Scene, type SceneName } from './scene';
   imports: [TranslocoPipe, Button, Dialog, Icon, Scene],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button uiButton="link" type="button" aria-haspopup="dialog" (click)="open.set(true)">
-      <ui-icon name="help" [size]="18" />{{ 'ui.howTo' | transloco
-      }}<span class="visually-hidden">: {{ heading() }}</span>
-    </button>
+    @if (trigger()) {
+      <button uiButton="link" type="button" aria-haspopup="dialog" (click)="open.set(true)">
+        <ui-icon name="help" [size]="18" />{{ 'ui.howTo' | transloco
+        }}<span class="visually-hidden">: {{ heading() }}</span>
+      </button>
+    }
     <ui-dialog [heading]="heading()" [(open)]="open">
       <ui-scene [name]="scene()" [size]="112" />
       @if (steps().length) {
@@ -86,5 +88,7 @@ export class HowTo {
   readonly heading = input.required<string>();
   readonly scene = input.required<SceneName>();
   readonly steps = input<string[]>([]);
-  protected readonly open = signal(false);
+  /** False: something else opens it, such as an action of the header. */
+  readonly trigger = input(true);
+  readonly open = signal(false);
 }

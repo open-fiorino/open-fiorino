@@ -43,7 +43,7 @@ import { HeaderAction } from '../../shell/header-action';
             icon="plus"
             [label]="'bills.addBill' | transloco"
             type="button"
-            (click)="store.adding.set(true)"
+            (click)="store.edit(null)"
           ></button>
         }
         <button
@@ -77,7 +77,7 @@ import { HeaderAction } from '../../shell/header-action';
                 }}</a>
               }
               @if (store.canWrite()) {
-                <button uiButton type="button" (click)="store.adding.set(true)">
+                <button uiButton type="button" (click)="store.edit(null)">
                   {{ 'bills.addBill' | transloco }}
                 </button>
               }
@@ -95,7 +95,7 @@ import { HeaderAction } from '../../shell/header-action';
       <app-bill-form
         [(open)]="store.adding"
         [accounts]="fullAccounts()"
-        [categories]="categories.value() ?? []"
+        [billId]="store.editing()"
         (saved)="store.refresh($event)"
       />
     }
@@ -103,7 +103,7 @@ import { HeaderAction } from '../../shell/header-action';
       [(open)]="store.details"
       [bill]="store.chosen()"
       [canChange]="store.canWrite()"
-      (saved)="store.refresh($event)"
+      (edit)="store.edit($event.id)"
     />
   `,
   styles: `
@@ -119,7 +119,6 @@ export class BillsSection {
   private readonly accounts = get<{ id: number; name: string; level: string }[]>(() => ({
     url: 'bank/accounts',
   }));
-  protected readonly categories = get<{ id: number; name: string }[]>(() => ({ url: 'bank/categories' }));
   protected readonly fullAccounts = computed(() =>
     (this.accounts.value() ?? []).filter((a) => a.level === 'full'),
   );

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { BANK_CATEGORIES, kindOfBank } from './bank-categories.js';
-import { findCompany, KINDS } from './companies.js';
+import { categoryOf, findCompany, KINDS } from './companies.js';
 import { type Paid, shopKey } from './habits.js';
 import list from './companies.json' with { type: 'json' };
 import { type Rule, ruleFinder, searchable } from './engine.js';
@@ -40,7 +40,7 @@ export function categorizer(
     if (habit !== undefined) return { categoryId: habit, by: 'learned' };
     const company = findCompany(text, tx.amount)?.kind;
     const kind = company ?? kindOfBank(tx.bank ?? '', tx.bankCategory ?? '', tx.amount);
-    const categoryId = kind && starting.get(KINDS[kind].category);
+    const categoryId = kind && categoryOf(kind, starting);
     return categoryId ? { categoryId, by: company ? 'company' : 'bank' } : null;
   };
 }

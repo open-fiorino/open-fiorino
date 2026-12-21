@@ -9,6 +9,7 @@ import {
   percent,
   day,
   shortMonth,
+  envelopeColor,
 } from '../../ui';
 import { tr } from '../../core/i18n';
 
@@ -56,6 +57,8 @@ export interface CategoryRow {
   previous: number | null;
   change: number | null;
   current: number | null;
+  /** The colour of its envelope; null without one. */
+  color: number | null;
 }
 export interface LoanYear {
   year: number;
@@ -224,6 +227,7 @@ export function categoryRows(rows: CategoryRow[]): CompareRow[] {
     value: r.average,
     previous: r.previous,
     note: r.change === null ? '' : percent(r.change, { sign: true, digits: 0 }),
+    ...(r.color === null ? {} : { color: envelopeColor(r.color) }),
   }));
 }
 

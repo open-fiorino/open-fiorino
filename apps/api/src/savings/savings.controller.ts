@@ -6,20 +6,21 @@ import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
 import {
   DayQuery,
-  Deposit,
-  JarPatch,
   KindBody,
   MethodsPatch,
-  NewJar,
   PayFirstDone,
   SavingsService,
   SplitQuery,
   WeekDone,
 } from './savings.service.js';
+import { Deposit, JarPatch, JarsService, NewJar } from './jars.service.js';
 
 @Controller('savings')
 export class SavingsController {
-  constructor(private readonly savings: SavingsService) {}
+  constructor(
+    private readonly savings: SavingsService,
+    private readonly jarsService: JarsService,
+  ) {}
 
   @Get()
   overview(@CurrentUser() user: User, @ValidQuery(DayQuery) q: z.infer<typeof DayQuery>) {
@@ -60,13 +61,13 @@ export class SavingsController {
 
   @Get('jars')
   jars(@CurrentUser() user: User, @ValidQuery(DayQuery) q: z.infer<typeof DayQuery>) {
-    return this.savings.jars(user, q.day);
+    return this.jarsService.list(user, q.day);
   }
 
   @Post('jars')
   @Once()
   createJar(@CurrentUser() user: User, @ValidBody(NewJar) b: NewJar) {
-    return this.savings.createJar(user, b);
+    return this.jarsService.create(user, b);
   }
 
   @Patch('jars/:id')
@@ -76,19 +77,19 @@ export class SavingsController {
     @Param('id', ParseIntPipe) id: number,
     @ValidBody(JarPatch) b: JarPatch,
   ) {
-    return this.savings.updateJar(user, id, b);
+    return this.jarsService.update(user, id, b);
   }
 
   @Delete('jars/:id')
   @HttpCode(204)
   removeJar(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
-    return this.savings.removeJar(user, id);
+    return this.jarsService.remove(user, id);
   }
 
   @Post('jars/:id/deposits')
   @Once()
   @HttpCode(204)
   deposit(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number, @ValidBody(Deposit) b: Deposit) {
-    return this.savings.deposit(user, id, b);
+    return this.jarsService.deposit(user, id, b);
   }
 }

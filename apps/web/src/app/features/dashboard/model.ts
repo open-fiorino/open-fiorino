@@ -1,6 +1,5 @@
 import type { DashboardLayout, FeatureId } from '../../core/features';
-import { plural } from '../../ui';
-import type { BufferView } from '../envelopes/model';
+import { type IconName, plural } from '../../ui';
 import type { Budget, JarTotals, PayFirst, SplitTotals, Week52 } from '../savings/model';
 import { tr } from '../../core/i18n';
 
@@ -11,10 +10,14 @@ export interface Dashboard {
     from: string;
     to: string;
     envelopes: number;
-    hasPlan: boolean;
-    plan: number;
+    /** The home uses envelopes. */
+    started: boolean;
+    /** Money to distribute; null for a child. */
+    pool: number | null;
+    amount: number;
     spent: number;
-    over: number;
+    /** Envelopes over their amount, the most first. */
+    over: { id: number; name: string; color: number; icon: IconName; left: number }[];
     /** Spending of the month without a known NBP rate, left out of `spent`. */
     noRate: number;
     /** Possible duplicates of the month, left out of `spent`. */
@@ -25,8 +28,6 @@ export interface Dashboard {
     spentShare: number | null;
     timeShare: number;
     state: 'ok' | 'fast' | 'over';
-    /** Only with a Buffer; outside `left`. */
-    buffer: BufferView | null;
   };
   methods: {
     budget: Budget;
@@ -99,7 +100,9 @@ const expenses = (n: number) => plural(n, 'dashboard.spendingCount');
 export function todos(d: Dashboard): Todo[] {
   const t = d.todo;
   const list: Todo[] = [];
-  if (t.uncategorized) {
+  // A shop in no envelope is assigned there once; without envelopes each purchase gets a category.
+  const envelopes = d.methods.budget === 'envelopes' && d.budget.envelopes > 0;
+  if (t.uncategorized && !envelopes) {
     list.push({
       text: tr('dashboard.uncategorized', { uncategorized: expenses(t.uncategorized) }),
       action: tr('dashboard.assign'),
@@ -108,13 +111,13 @@ export function todos(d: Dashboard): Todo[] {
       write: true,
     });
   }
-  if (t.noEnvelope && d.methods.budget === 'envelopes') {
+  if (t.noEnvelope && envelopes) {
     list.push({
       text: tr('dashboard.outsideEnvelopes', { noEnvelope: expenses(t.noEnvelope) }),
-      action: tr('dashboard.see'),
-      link: '/transactions',
-      query: { from: d.budget.from, to: d.budget.to, kind: 'expense', category: 'envelope-none' },
-      write: false,
+      action: tr('dashboard.assign'),
+      link: '/envelopes',
+      query: { loose: '1' },
+      write: true,
     });
   }
   if (t.noPrices.length) {

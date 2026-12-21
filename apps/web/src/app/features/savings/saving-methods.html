@@ -139,7 +139,7 @@
               @if (d.envelopes.count) {
                 <ui-stats>
                   <ui-stat [label]="'savings.envelopePlan' | transloco">{{
-                    d.envelopes.plan | money
+                    d.envelopes.amount | money
                   }}</ui-stat>
                   <ui-stat [label]="'common.spentInEnvelopes' | transloco">{{
                     d.envelopes.spent | money

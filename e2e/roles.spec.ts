@@ -129,28 +129,39 @@ for (const view of SCREENS) {
   });
 }
 
-test('a person who only looks sees categories and rules without adding and removing', async ({
+test('a person who only looks sees the shops of an envelope and words outside them without adding and removing', async ({
   browser,
   page,
 }) => {
   await signUp(page);
-  await uploadBank(page.request, mbankFile([['2026-12-01', 'Apteka', '', -10]]));
-  const { items } = await (await page.request.get('/api/bank/transactions')).json();
-  await page.request.patch(`/api/bank/transactions/${items[0].id}`, {
-    data: { categoryId: items[0].categoryId, rule: 'apteka' },
+  const r = page.request;
+  await uploadBank(r, mbankFile([['2026-12-01', 'Premia', 'Firma Przykład', 100]]));
+  const { items } = await (await r.get('/api/bank/transactions')).json();
+  const categories: { id: number; name: string }[] = await (await r.get('/api/bank/categories')).json();
+  await r.patch(`/api/bank/transactions/${items[0].id}`, {
+    data: { categoryId: categories.find((c) => c.name === 'Wynagrodzenie')!.id, rule: 'premia' },
   });
+  const { id } = await (
+    await r.post('/api/envelopes', { data: { month: '2026-12', name: 'Hobby', amount: 10 } })
+  ).json();
+  await r.post(`/api/envelopes/${id}/shops`, { data: { word: 'modele' } });
   const ewa = await join(browser, page, 'viewer', 'Ewa');
   for (const [p, changes] of [
-    [page, true],
-    [ewa.page, false],
+    [page, 1],
+    [ewa.page, 0],
   ] as const) {
-    await settle(p, '/transactions/rules');
-    await expect(p.getByRole('listitem').getByText('Zdrowie', { exact: true })).toBeVisible();
-    const rules = p.locator('app-rules-list');
-    await expect(rules.getByRole('listitem').first()).toContainText('→');
-    await expect(p.getByLabel('Nowa kategoria')).toHaveCount(changes ? 1 : 0);
-    if (changes) await expect(rules.getByRole('button').first()).toBeVisible();
-    else await expect(rules.getByRole('button')).toHaveCount(0);
+    await p.goto(`/envelopes?month=2026-12&envelope=${id}`);
+    const dialog = p.getByRole('dialog');
+    await dialog.getByRole('button', { name: changes ? 'Zmień' : 'Co tu trafia samo' }).click();
+    await expect(dialog.getByText('modele')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Usuń: modele' })).toHaveCount(changes);
+    await expect(dialog.getByLabel('Sklep albo słowo z opisu')).toHaveCount(changes);
+
+    await settle(p, '/envelopes?month=2026-12');
+    await p.getByRole('button', { name: 'Ustawienia' }).last().click();
+    const word = p.getByRole('dialog').locator('app-rules-list').getByRole('listitem');
+    await expect(word).toContainText('„premia” → Wynagrodzenie');
+    await expect(word.getByRole('button')).toHaveCount(changes);
   }
   await ewa.page.close();
 });

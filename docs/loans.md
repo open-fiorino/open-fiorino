@@ -65,13 +65,12 @@ Installments dated up to today count as paid. The balance is the state after the
 
 The loan goes with its overpayments, rate changes, links and the bank's list; transactions stay. For a day the person who removed it can bring it back whole (`removed_things`), without links to what is gone by then.
 
-## Who repays, account and envelope
+## Who repays and the account
 
 All fields are optional. Code of the matching: `apps/api/src/loans/payments.ts`.
 
 - **Who repays**: a person from the home or "together".
 - **Account and day of collection**: a day in the month of the installment; without it, the day of the schedule.
-- **Envelope**: a plain envelope from the list. It is only shown; it does not change the envelope's sums.
 - **Matching**: an expense from that account, at most 2% off the scheduled installment and at most 5 days from the day of collection. The nearest day wins, then the nearest amount; one transaction pays one installment.
 - **Installments kept from the bank's list** take the one expense of the same amount, at most a day apart. With none or several, the loan's schedule page asks which one it was. Their split into principal and interest is the bank's.
 - In the transaction details a person can point to it as an installment of a chosen loan, or detach a matched one; then that month has none.

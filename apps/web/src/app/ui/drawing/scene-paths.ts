@@ -1,5 +1,5 @@
 import { type Drawing, pathOf } from './ink';
-import { envelope, scene } from './scene';
+import { scene } from './scene';
 import type { SceneName } from './scenes';
 
 const ONE = ['#000000', '#000000'];
@@ -10,4 +10,3 @@ const pathsOf = ({ lines }: Drawing) => {
 
 /** Drawings in one colour as SVG paths on 200 x 200: hatching and lines. */
 export const scenePaths = (name: SceneName) => pathsOf(scene(name, ONE));
-export const envelopePaths = (left: number) => pathsOf(envelope(left, ONE));

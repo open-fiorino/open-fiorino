@@ -26,7 +26,7 @@ test('the budget compares the month, its categories and flows @phone', async ({ 
   expect(b.spending.current).toHaveLength(now.getUTCDate());
   expect(b.spending.current.at(-1)).toBe(360);
   expect(b.spending.previous[0]).toBe(100);
-  expect(b.categories.find((c: { name: string }) => c.name === 'Jedzenie i zakupy')).toMatchObject({
+  expect(b.groups.find((g: { name: string }) => g.name === 'Jedzenie')).toMatchObject({
     amount: 300,
     usual: 200,
   });
@@ -39,12 +39,16 @@ test('the budget compares the month, its categories and flows @phone', async ({ 
   await noSidewaysScroll(page);
 
   await viewLink(page, 'Wydatki').click();
-  await expect(page.getByText(/Najbardziej ponad zwykłą kwotę: Jedzenie i zakupy, o 100\szł/)).toBeVisible();
+  const food = page.getByRole('button', { name: /^Jedzenie/ });
+  await expect(food).toContainText(/o 100\szł więcej niż zwykle/);
+  await expect(food).toContainText('83%');
   await noSidewaysScroll(page);
-  await page.getByRole('link', { name: 'Jedzenie i zakupy' }).click();
-  await expect(page).toHaveURL(/\/transactions\?category=\d+&kind=expense&from=/);
-  await expect(page.locator('ui-table').getByText('BIEDRONKA', { exact: false }).first()).toBeVisible();
-  await page.goBack();
+  await food.click();
+  await expect(food).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('ui-ring')).toContainText(/300\szł/);
+  await expect(page.getByRole('listitem').filter({ hasText: /^Biedronka|^BIEDRONKA/ })).toContainText(
+    /300,00\szł/,
+  );
 
   await page.goto('/budget/flow');
   await expect(page).toHaveURL(/\/budget$/);

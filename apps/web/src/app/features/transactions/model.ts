@@ -26,6 +26,7 @@ export interface Category {
 export interface Rule {
   id: number;
   pattern: string;
+  categoryId: number;
   category: string;
 }
 

@@ -1,10 +1,10 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Put } from '@nestjs/common';
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
-import { BillsQuery, BillsService, NewBill } from './bills.service.js';
+import { Actual, BillPatch, BillsQuery, BillsService, NewBill } from './bills.service.js';
 
 @Controller('bills')
 export class BillsController {
@@ -19,6 +19,22 @@ export class BillsController {
   @Once()
   create(@CurrentUser() user: User, @ValidBody(NewBill) b: NewBill) {
     return this.bills.create(user, b);
+  }
+
+  @Patch(':id')
+  @HttpCode(204)
+  update(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) id: number,
+    @ValidBody(BillPatch) b: BillPatch,
+  ) {
+    return this.bills.update(user, id, b);
+  }
+
+  @Put(':id/actual')
+  @HttpCode(204)
+  actual(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number, @ValidBody(Actual) b: Actual) {
+    return this.bills.actual(user, id, b);
   }
 
   @Delete(':id')

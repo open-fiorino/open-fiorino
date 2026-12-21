@@ -424,17 +424,6 @@ import { Header } from '../../shell/header';
                     [(ngModel)]="dueDay"
                   />
                 </ui-field>
-                <ui-field
-                  [label]="'loans.installmentEnvelope' | transloco"
-                  [hint]="'loans.installmentEnvelopeHint' | transloco"
-                >
-                  <select uiInput name="envelopeId" [(ngModel)]="envelopeId">
-                    <option [ngValue]="null">{{ 'loans.withoutEnvelope' | transloco }}</option>
-                    @for (e of choices.value()?.envelopes ?? []; track e.id) {
-                      <option [ngValue]="e.id">{{ e.name }}</option>
-                    }
-                  </select>
-                </ui-field>
               </div>
             </ui-card>
           </div>
@@ -596,7 +585,6 @@ export class LoanFormPage {
   protected readonly payer = signal<number | 'joint' | null>(null);
   protected readonly accountId = signal<number | null>(null);
   protected readonly dueDay = signal<number | null>(null);
-  protected readonly envelopeId = signal<number | null>(null);
   protected readonly filled = signal(false);
   protected readonly removing = signal(false);
 
@@ -687,7 +675,6 @@ export class LoanFormPage {
     payer: this.payer(),
     accountId: this.accountId(),
     dueDay: this.dueDay(),
-    envelopeId: this.envelopeId(),
   }));
 
   protected readonly preview = get<Preview>(() => {
@@ -741,7 +728,6 @@ export class LoanFormPage {
       this.payer.set(l.payer);
       this.accountId.set(l.accountId);
       this.dueDay.set(l.dueDay);
-      this.envelopeId.set(l.envelopeId);
       this.filled.set(true);
     });
   }

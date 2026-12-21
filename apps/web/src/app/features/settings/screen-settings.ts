@@ -8,7 +8,7 @@ import { ReminderOptions } from './reminder-options';
 /** Larger settings with a screen of their own. */
 const LINKS = {
   methods: { label: 'savings.methods', path: '/savings' },
-  rules: { label: 'common.categoriesAndRules', path: '/transactions/rules' },
+  envelopes: { label: 'settings.envelopesAndShops', path: '/envelopes' },
 } as const;
 
 /** What a screen lets set once in a while, opened from its header: reminders and links to larger settings, never a form. */
@@ -21,6 +21,7 @@ const LINKS = {
       @if (reminders().length) {
         <app-reminder-options [kinds]="reminders()" />
       }
+      <ng-content />
       @if (shown().length) {
         <nav [attr.aria-label]="'settings.larger' | transloco">
           @for (l of shown(); track l.path) {

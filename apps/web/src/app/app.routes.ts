@@ -97,8 +97,7 @@ export const routes: Routes = [
       },
       {
         path: 'transactions/rules',
-        title: tr('common.categoriesAndRules'),
-        loadComponent: () => import('./features/transactions/rules.page').then((m) => m.RulesPage),
+        redirectTo: 'envelopes',
       },
       {
         path: 'transactions',
@@ -110,6 +109,7 @@ export const routes: Routes = [
         path: 'envelopes',
         title: tr('common.envelopes'),
         loadComponent: () => import('./features/envelopes/envelopes.page').then((m) => m.EnvelopesPage),
+        canDeactivate: [(page: { mayLeave(): boolean }) => page.mayLeave()],
       },
       {
         path: 'bills',

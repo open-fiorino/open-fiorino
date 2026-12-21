@@ -39,16 +39,16 @@ test('one choice by hand teaches the next purchase of the shop, two different on
   const r = page.request;
   expect(await buy(r, '2026-10-01', 'PRACOWNIA ROZA 1')).toEqual([null, null]);
   expect(await buy(r, '2026-10-02', 'PRACOWNIA ROZA 2')).toEqual([null, null]);
-  await choose(r, '2026-10-02', 'Prezenty');
-  expect(await buy(r, '2026-10-03', 'PRACOWNIA ROZA 3')).toEqual(['Prezenty', 'learned']);
+  await choose(r, '2026-10-02', 'Zakupy');
+  expect(await buy(r, '2026-10-03', 'PRACOWNIA ROZA 3')).toEqual(['Zakupy', 'learned']);
   // The older one stays as it was, and another shop learns nothing from the first word alone.
   expect((await at(r, '2026-10-01')).category).toBeNull();
   expect(await buy(r, '2026-10-04', 'PRACOWNIA LALEK')).toEqual([null, null]);
 
-  await choose(r, '2026-10-03', 'Dzieci');
+  await choose(r, '2026-10-03', 'Dzieci i zwierzęta');
   expect(await buy(r, '2026-10-05', 'PRACOWNIA ROZA 5')).toEqual([null, null]);
-  await choose(r, '2026-10-05', 'Dzieci');
-  expect(await buy(r, '2026-10-06', 'PRACOWNIA ROZA 6')).toEqual(['Dzieci', 'learned']);
+  await choose(r, '2026-10-05', 'Dzieci i zwierzęta');
+  expect(await buy(r, '2026-10-06', 'PRACOWNIA ROZA 6')).toEqual(['Dzieci i zwierzęta', 'learned']);
 
   await page.goto('/transactions');
   await page.getByRole('button', { name: /^Szczegóły: PRACOWNIA ROZA 6/ }).click();
@@ -60,9 +60,9 @@ test('one choice by hand teaches the next purchase of the shop, two different on
 test('a habit beats the list of companies, a rule beats a habit', async ({ page }) => {
   await signUp(page);
   const r = page.request;
-  expect(await buy(r, '2026-10-01', 'LIDL 1')).toEqual(['Jedzenie i zakupy', 'company']);
-  await choose(r, '2026-10-01', 'Inne');
-  expect(await buy(r, '2026-10-02', 'LIDL 2')).toEqual(['Inne', 'learned']);
+  expect(await buy(r, '2026-10-01', 'LIDL 1')).toEqual(['Jedzenie', 'company']);
+  await choose(r, '2026-10-01', 'Zdrowie');
+  expect(await buy(r, '2026-10-02', 'LIDL 2')).toEqual(['Zdrowie', 'learned']);
   await choose(r, '2026-10-01', 'Transport', { rule: 'lidl' });
   expect(await buy(r, '2026-10-03', 'LIDL 3')).toEqual(['Transport', 'rule']);
 });
@@ -75,7 +75,7 @@ test('a purchase hidden from somebody who sees the account teaches nothing, nor 
   const janId = await joinHousehold(jan, me.householdId, 'owner');
   const r = ola.request;
   await buy(r, '2026-10-01', 'PRACOWNIA ROZA 1');
-  await choose(r, '2026-10-01', 'Prezenty');
+  await choose(r, '2026-10-01', 'Zakupy');
   const secret = await at(r, '2026-10-01');
   const hide = (hiddenFrom: number[]) =>
     r.put(`/api/bank/transactions/${secret.id}/privacy`, { data: { hiddenFrom, until: null } });
@@ -87,6 +87,6 @@ test('a purchase hidden from somebody who sees the account teaches nothing, nor 
     null,
   ]);
   expect((await hide([])).ok()).toBe(true);
-  expect(await buy(r, '2026-10-04', 'PRACOWNIA ROZA 4')).toEqual(['Prezenty', 'learned']);
+  expect(await buy(r, '2026-10-04', 'PRACOWNIA ROZA 4')).toEqual(['Zakupy', 'learned']);
   expect(await buy(other.request, '2026-10-05', 'PRACOWNIA ROZA 5')).toEqual([null, null]);
 });

@@ -64,6 +64,7 @@ const ids = z.array(id).min(1, tr('bank.pickTransactions')).max(500);
 const TransactionPatch = z.object({
   categoryId: categoryId.nullable().optional(),
   rule: z.string().trim().max(60).optional(),
+  once: z.boolean().optional(),
   transfer: z.boolean().optional(),
   note: z.string().trim().max(500, tr('bank.noteTooLong')).optional(),
   tags: z.array(tag).max(10, tr('bank.tooManyTags')).optional(),

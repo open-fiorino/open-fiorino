@@ -81,10 +81,11 @@ describe('loanBars', () => {
 describe('categoryRows', () => {
   it('writes the change with its sign and nothing without a year to compare', () => {
     const rows = categoryRows([
-      { id: 1, name: 'Restauracje', average: 411, previous: 346, change: 0.1879, current: 100 },
-      { id: 2, name: 'Podróże', average: 1330, previous: null, change: null, current: 0 },
+      { id: 1, name: 'Restauracje', average: 411, previous: 346, change: 0.1879, current: 100, color: 2 },
+      { id: 2, name: 'Podróże', average: 1330, previous: null, change: null, current: 0, color: null },
     ]);
-    expect(rows[0].note).toBe('+19%');
+    expect(rows[0]).toMatchObject({ note: '+19%', color: 'var(--env-2)' });
+    expect(rows[1]).not.toHaveProperty('color');
     expect(rows[1]).toMatchObject({ previous: null, note: '' });
   });
 });

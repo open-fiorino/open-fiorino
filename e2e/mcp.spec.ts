@@ -23,7 +23,7 @@ const WRITES = [
   'delete_transaction',
   'add_cash_transaction',
   'set_transaction_category',
-  'move_envelope_plan',
+  'move_envelope_money',
   'add_loan_overpayment',
   'add_loan_rate_change',
 ];
@@ -151,7 +151,7 @@ test('a read-only token reads everything and writes nothing @phone', async ({ pa
     delete_transaction: { id: 1 },
     add_cash_transaction: { date: '2026-12-01', amount: -10, description: 'Kawa', dryRun: false },
     set_transaction_category: { id: 1, categoryId: null, dryRun: false },
-    move_envelope_plan: { month: '2026-12', from: 1, to: 2, amount: 1, dryRun: false },
+    move_envelope_money: { month: '2026-12', from: 1, to: 2, amount: 1, dryRun: false },
     add_loan_overpayment: { loanId, date: '2025-02-01', amount: 1000, effect: 'shorter', dryRun: false },
     add_loan_rate_change: { loanId, date: '2025-02-01', rate: 5, dryRun: false },
   };
@@ -162,7 +162,7 @@ test('a read-only token reads everything and writes nothing @phone', async ({ pa
   await client.close();
 });
 
-test('an agent adds a cash expense, sets its category and moves plan between envelopes', async ({
+test('an agent adds a cash expense, sets its category and moves money between envelopes', async ({
   page,
   baseURL,
 }) => {
@@ -173,47 +173,56 @@ test('an agent adds a cash expense, sets its category and moves plan between env
 
   const expense = { date: '2026-12-05', amount: -42.5, description: 'Biedronka zakupy' };
   const trial = (await call('add_cash_transaction', expense)).data;
-  expect(trial).toMatchObject({ saved: false, categoryId: id('Jedzenie i zakupy'), transfer: false });
+  expect(trial).toMatchObject({ saved: false, categoryId: id('Jedzenie'), transfer: false });
   expect((await call('list_bank_accounts')).data).toEqual([]);
   const added = (await call('add_cash_transaction', { ...expense, dryRun: false })).data;
   expect(added.saved).toBe(true);
   expect((await call('list_bank_accounts')).data).toMatchObject([{ name: 'Gotówka' }]);
 
-  const change = { id: added.id, categoryId: id('Restauracje') };
+  const change = { id: added.id, categoryId: id('Na mieście') };
   expect((await call('set_transaction_category', change)).data).toEqual({ saved: false, changed: 0 });
   const search = async () => (await call('search_bank_transactions', { q: 'Biedronka' })).data;
-  expect((await search()).items[0].category).toBe('Jedzenie i zakupy');
+  expect((await search()).items[0].category).toBe('Jedzenie');
   await call('set_transaction_category', { ...change, dryRun: false });
-  expect((await search()).items[0].category).toBe('Restauracje');
+  expect((await search()).items[0].category).toBe('Na mieście');
   expect((await search()).totals.expenses).toBe(42.5);
 
   for (const [name, plan] of [
     ['Jedzenie', 500],
-    ['Rozrywka', 100],
+    ['Rozrywka i podróże', 100],
   ] as const) {
     const r = await page.request.post('/api/envelopes', {
-      data: { month: '2026-12', name, group: 'daily', plan },
+      data: { month: '2026-12', name, amount: plan },
     });
     expect(r.ok()).toBe(true);
   }
   const plans = async () =>
     Object.fromEntries(
       (await call('get_envelopes', { month: '2026-12' })).data.envelopes.map(
-        (e: { name: string; plan: number }) => [e.name, e.plan],
+        (e: { name: string; amount: number }) => [e.name, e.amount],
       ),
     );
   const envelopes = (await call('get_envelopes', { month: '2026-12' })).data.envelopes;
   const envelope = (name: string) => envelopes.find((e: { name: string }) => e.name === name).id;
-  const move = { month: '2026-12', from: envelope('Jedzenie'), to: envelope('Rozrywka'), amount: 50 };
-  expect((await call('move_envelope_plan', move)).data).toEqual({
+  const move = {
+    month: '2026-12',
+    from: { envelope: envelope('Jedzenie') },
+    to: { envelope: envelope('Rozrywka i podróże') },
+    amount: 50,
+  };
+  expect((await call('move_envelope_money', move)).data).toEqual({
     saved: false,
-    plans: { from: 450, to: 150 },
+    from: 450,
+    to: 150,
   });
-  expect(await plans()).toEqual({ Jedzenie: 500, Rozrywka: 100 });
-  await call('move_envelope_plan', { ...move, dryRun: false });
-  expect(await plans()).toEqual({ Jedzenie: 450, Rozrywka: 150 });
-  const tooMuch = await call('move_envelope_plan', { ...move, amount: 1000 });
-  expect(tooMuch).toMatchObject({ error: true, data: { error: expect.stringContaining('zostało tylko') } });
+  expect(await plans()).toEqual({ Jedzenie: 500, 'Rozrywka i podróże': 100 });
+  await call('move_envelope_money', { ...move, dryRun: false });
+  expect(await plans()).toEqual({ Jedzenie: 450, 'Rozrywka i podróże': 150 });
+  const tooMuch = await call('move_envelope_money', { ...move, amount: 1000 });
+  expect(tooMuch).toMatchObject({
+    error: true,
+    data: { error: expect.stringContaining('Zostało tu tylko 450,00') },
+  });
   await client.close();
 });
 
@@ -273,9 +282,9 @@ test('a viewer and a child with a write token change nothing through MCP', async
   await share('bank', added.accountId);
   for (const [name, plan] of [
     ['Jedzenie', 500],
-    ['Rozrywka', 100],
+    ['Rozrywka i podróże', 100],
   ] as const) {
-    await owner.request.post('/api/envelopes', { data: { month: '2026-12', name, group: 'daily', plan } });
+    await owner.request.post('/api/envelopes', { data: { month: '2026-12', name, amount: plan } });
   }
   const envelopes = (await own.call('get_envelopes', { month: '2026-12' })).data.envelopes;
   const loanId = (
@@ -301,7 +310,15 @@ test('a viewer and a child with a write token change nothing through MCP', async
     ['add_cash_transaction', cash],
     ['add_cash_transaction', { ...cash, accountId: added.accountId }],
     ['set_transaction_category', { id: added.id, categoryId }],
-    ['move_envelope_plan', { month: '2026-12', from: envelopes[0].id, to: envelopes[1].id, amount: 10 }],
+    [
+      'move_envelope_money',
+      {
+        month: '2026-12',
+        from: { envelope: envelopes[0].id },
+        to: { envelope: envelopes[1].id },
+        amount: 10,
+      },
+    ],
     ['add_loan_overpayment', { loanId, date: '2025-02-01', amount: 1000, effect: 'shorter' }],
     ['add_loan_rate_change', { loanId, date: '2025-02-01', rate: 5 }],
   ];

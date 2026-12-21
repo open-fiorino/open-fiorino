@@ -35,7 +35,6 @@ test('empty screens have a picture, and the start of the app asks with one @phon
   await signUp(page);
   for (const path of [
     '/transactions',
-    '/envelopes',
     '/savings/jars',
     '/bills',
     '/investments',

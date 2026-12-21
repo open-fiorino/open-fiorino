@@ -116,10 +116,6 @@ test('a category only another person knows of can be made again, and then is com
     `SELECT id FROM categories WHERE household_id = $1 AND name = 'Terapia'`,
     [jan.householdId],
   );
-  const asked = await jan.r.post('/api/envelopes', {
-    data: { month: '2026-12', name: 'K', group: 'daily', plan: 1, categoryIds: [Number(hidden!.id)] },
-  });
-  expect(asked.status()).toBe(404);
   const made = await call<{ id: number }>(jan.r, 'POST', '/api/bank/categories', { name: 'Terapia' });
   expect(made.id).toBe(Number(hidden!.id));
   expect(await categories(jan)).toContain('Terapia');
@@ -142,8 +138,7 @@ test('from a home of several people only what is of the person goes', async ({ b
   await call(ola.r, 'POST', '/api/envelopes', {
     month: '2026-12',
     name: 'Jedzenie',
-    group: 'daily',
-    plan: 100,
+    amount: 100,
     userId: ola.id,
   });
   const loan = await call<{ id: number }>(ola.r, 'POST', '/api/loans', {

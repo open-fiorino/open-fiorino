@@ -449,12 +449,6 @@ const VIEWS: { value: LoanView; label: string }[] = [
                     </dd>
                   </div>
                 }
-                @if (d.loan.envelopeName; as envelope) {
-                  <div>
-                    <dt>{{ 'loans.installmentEnvelope' | transloco }}</dt>
-                    <dd>{{ envelope }}</dd>
-                  </div>
-                }
                 @if (d.loan.homeValue; as home) {
                   <div>
                     <dt>{{ 'loans.homeValue' | transloco }}</dt>

@@ -254,15 +254,36 @@ export interface Bill {
   cycle: Cycle;
   /** A due date: the last charge when found in transactions, the first payment when added by hand. */
   anchor: string;
+  /** Its amount changes every time, like electricity; `amount` is then the usual one. */
+  varies?: boolean;
 }
 
-/** Whether a transaction could be a charge of the bill: its account, direction, words and a similar amount. */
-export function claims(bill: Omit<Bill, 'id' | 'cycle' | 'anchor'>, t: Tx): boolean {
+/** The due date nearest to a day, counted by whole cycles from the anchor in both directions. */
+export function nearestDue(bill: Pick<Bill, 'anchor' | 'cycle'>, day: string): string {
+  const step = STEP[bill.cycle];
+  const months =
+    Number(day.slice(0, 4)) * 12 +
+    Number(day.slice(5, 7)) -
+    Number(bill.anchor.slice(0, 4)) * 12 -
+    Number(bill.anchor.slice(5, 7));
+  const k = Math.floor(months / step);
+  return [k - 1, k, k + 1]
+    .map((n) => addMonths(bill.anchor, n * step))
+    .reduce((a, b) => (Math.abs(daysBetween(a, day)) <= Math.abs(daysBetween(b, day)) ? a : b));
+}
+
+/**
+ * Whether a transaction could be a charge of the bill: its account, direction and words, with a similar amount. One that
+ * changes every time is told by its day instead, whatever the amount.
+ */
+export function claims(bill: Omit<Bill, 'id'>, t: Tx): boolean {
   return (
     (bill.accountId === null || bill.accountId === t.accountId) &&
     kindOf(t.amount) === bill.kind &&
     ` ${t.text} `.includes(` ${bill.pattern} `) &&
-    similar(bill.amount, Math.abs(t.amount))
+    (bill.varies
+      ? Math.abs(daysBetween(nearestDue(bill, t.date), t.date)) <= MATCH_DAYS
+      : similar(bill.amount, Math.abs(t.amount)))
   );
 }
 
@@ -271,8 +292,13 @@ const dayGap = (a: string, b: string) => {
   return Math.min(d, 31 - d);
 };
 
+const closer = (a: Bill, b: Bill, t: Tx) => {
+  const off = (x: Bill) => Math.abs(x.amount - Math.abs(t.amount));
+  return off(a) < off(b) || (off(a) === off(b) && dayGap(a.anchor, t.date) < dayGap(b.anchor, t.date));
+};
+
 /**
- * Charges of each bill, every transaction to at most one bill: the closest amount, then the closest
+ * Charges of each bill, every transaction to at most one bill: a steady amount before a changing one, the closest amount, then the closest
  * day of the month, so two subscriptions of one company keep their own charges.
  */
 export function assign(bills: Bill[], txs: Tx[]): Map<number, Tx[]> {
@@ -283,9 +309,8 @@ export function assign(bills: Bill[], txs: Tx[]): Map<number, Tx[]> {
       if (!claims(b, t)) continue;
       const better =
         !best ||
-        Math.abs(b.amount - Math.abs(t.amount)) < Math.abs(best.amount - Math.abs(t.amount)) ||
-        (Math.abs(b.amount - Math.abs(t.amount)) === Math.abs(best.amount - Math.abs(t.amount)) &&
-          dayGap(b.anchor, t.date) < dayGap(best.anchor, t.date));
+        Number(!!best.varies) > Number(!!b.varies) ||
+        (!!best.varies === !!b.varies && closer(b, best, t));
       if (better) best = b;
     }
     if (best) out.get(best.id)!.push(t);
@@ -326,50 +351,37 @@ export function billState(
   const next = due[0] ?? addMonths(base, (dates.length + (fromCharge ? 1 : 0)) * STEP[bill.cycle]);
   const missed =
     dates.find((d) => d <= day && statementEnd !== null && addDays(d, MATCH_DAYS) <= statementEnd) ?? null;
-  const price = priceOf(charges.map((t) => Math.abs(t.amount))) ?? {
-    amount: bill.amount,
-    estimated: false,
-    previous: null,
-  };
+  const known = bill.varies ? null : priceOf(charges.map((t) => Math.abs(t.amount)));
+  const price = known ?? { amount: bill.amount, estimated: !!bill.varies, previous: null };
   return { ...price, due, next, lastCharge, missed };
 }
 
-export interface Planned {
+/** One payment in a month: charged on a day, or still due on it. */
+export interface Occurrence {
   date: string;
-  envelopeId: number;
-  amount: number;
-}
-export interface EnvelopeLeft {
-  id: number;
-  name: string;
-  /** `YYYY-MM` */
-  month: string;
-  left: number;
-}
-export interface Shortfall {
-  envelopeId: number;
-  name: string;
-  /** The first payment the envelope cannot cover. */
-  date: string;
-  /** What all the coming payments of the month lack. */
-  short: number;
+  /** The transaction that paid it; null while none did. */
+  charge: Tx | null;
 }
 
-/** Envelopes whose plan left in a month does not cover the payments still coming in it. */
-export function shortfalls(planned: Planned[], envelopes: EnvelopeLeft[]): Shortfall[] {
-  const out: Shortfall[] = [];
-  for (const e of envelopes) {
-    const items = planned
-      .filter((p) => p.envelopeId === e.id && p.date.slice(0, 7) === e.month)
-      .sort((a, b) => a.date.localeCompare(b.date));
-    let sum = 0;
-    let first: string | null = null;
-    for (const p of items) {
-      sum += grosze(p.amount);
-      if (first === null && sum > grosze(e.left)) first = p.date;
-    }
-    if (first)
-      out.push({ envelopeId: e.id, name: e.name, date: first, short: fromGrosze(sum - grosze(e.left)) });
+/**
+ * Payments of a bill from `from` to `to`: its charges by their own day, and due dates nobody charged. A due date before
+ * the bill was known, or one the statement reaches past without a charge (`statementEnd`), was no payment.
+ */
+export function occurrences(
+  bill: Bill,
+  charges: Tx[],
+  from: string,
+  to: string,
+  statementEnd: string | null,
+): Occurrence[] {
+  const paid = new Set(charges.map((c) => nearestDue(bill, c.date)));
+  const out: Occurrence[] = charges
+    .filter((c) => c.date >= from && c.date <= to)
+    .map((charge) => ({ date: charge.date, charge }));
+  let day = nearestDue(bill, from);
+  for (; day <= to; day = nearestDue(bill, addMonths(day, STEP[bill.cycle]))) {
+    const missed = statementEnd !== null && addDays(day, MATCH_DAYS) <= statementEnd;
+    if (day >= from && day >= bill.anchor && !paid.has(day) && !missed) out.push({ date: day, charge: null });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }

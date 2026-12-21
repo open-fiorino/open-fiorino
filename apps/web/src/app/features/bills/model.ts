@@ -41,6 +41,12 @@ export interface BillView {
   kind: BillKind;
   cycle: Cycle;
   pattern: string;
+  /** Its amount changes every time; `set` is then the usual one. */
+  varies: boolean;
+  anchor: string;
+  set: number;
+  /** Average of the last three charges. */
+  average: number | null;
   amount: number;
   estimated: boolean;
   previous: number | null;
@@ -83,10 +89,7 @@ export interface Overview {
   events: CalendarEvent[];
   warnings: {
     prices: { billId: number; name: string; previous: number; amount: number; next: string }[];
-    envelopes: Shortfall[];
   };
-  /** What the Buffer has per month (`2026-12`); null without a Buffer. */
-  buffer: Record<string, number> | null;
   totals: {
     payments: number;
     monthly: number;
@@ -110,13 +113,6 @@ export interface Balance {
 
 /** The lowest point of the forecast. */
 export const lowest = (b: Balance) => b.days.reduce((min, d) => (d.likely < min.likely ? d : min));
-
-export interface Shortfall {
-  envelopeId: number;
-  name: string;
-  date: string;
-  short: number;
-}
 
 export interface CalendarDay {
   date: string;

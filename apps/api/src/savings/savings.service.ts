@@ -6,20 +6,17 @@ import {
   countedTx,
   inPln,
   type Member,
-  mayWrite,
   type Scope,
   seesCategory,
-  seesPersonal,
   Writes,
 } from '../common/access.js';
 import { monthRange, shiftMonth, today } from '../common/dates.js';
 import { day, month } from '../common/zod.js';
-import { Db, type Queryable } from '../db/db.service.js';
-import { EnvelopesService, forPerson } from '../envelopes/envelopes.service.js';
+import { Db } from '../db/db.service.js';
+import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import {
   BUDGETS,
   guessKind,
-  jarStatus,
   type Kind,
   KINDS,
   payFirst,
@@ -29,13 +26,9 @@ import {
   week52,
   WEEKS,
 } from './engine.js';
+import { JarsService } from './jars.service.js';
 import { problem, tr } from '../i18n/texts.js';
 
-const money = (what: string) =>
-  z
-    .number({ error: tr('savings.give', { what }) })
-    .positive(tr('savings.giveAboveZero', { what }))
-    .max(1e9, tr('common.amountTooLarge'));
 const percent = z
   .number({ error: tr('savings.givePercent') })
   .int(tr('savings.wholePercent'))
@@ -67,49 +60,12 @@ export const MethodsPatch = z
   })
   .partial();
 export const KindBody = z.object({ kind: z.enum(KINDS, { error: tr('savings.pickNeedOrWant') }) });
-const jarFields = {
-  name: z
-    .string({ error: tr('common.giveName') })
-    .trim()
-    .min(1, tr('common.giveName'))
-    .max(40, tr('savings.max40')),
-  target: money('cel'),
-  monthly: money(tr('savings.amountWord')),
-  due: month,
-  userId: z
-    .number({ error: tr('savings.pickPerson') })
-    .int()
-    .positive()
-    .nullable(),
-};
-export const NewJar = z.object({
-  ...jarFields,
-  userId: jarFields.userId.default(null),
-  initial: z
-    .number({ error: tr('common.giveAmount') })
-    .min(0, tr('common.amountNegative'))
-    .max(1e9)
-    .default(0),
-  day: day.optional(),
-});
-export const JarPatch = z.object(jarFields).partial();
-export const Deposit = z.object({
-  amount: z
-    .number({ error: tr('common.giveAmount') })
-    .min(-1e9)
-    .max(1e9, tr('common.amountTooLarge'))
-    .refine((a) => a !== 0, tr('savings.amountNotZero')),
-  date: day,
-});
 export const PayFirstDone = z.object({ month, done: z.boolean() });
 export const WeekDone = z.object({
   week: z.number().int().min(1).max(WEEKS),
   done: z.boolean(),
 });
 export type MethodsPatch = z.infer<typeof MethodsPatch>;
-export type NewJar = z.infer<typeof NewJar>;
-export type JarPatch = z.infer<typeof JarPatch>;
-export type Deposit = z.infer<typeof Deposit>;
 
 export interface Methods {
   budget: (typeof BUDGETS)[number];
@@ -160,20 +116,6 @@ const SELECT = `budget, needs, wants, jars, pay_first AS "payFirst", pay_first_p
 
 const SPENDING = 'NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AND $3::date';
 
-interface JarRow {
-  id: number;
-  name: string;
-  target: number;
-  monthly: number;
-  start: string;
-  due: string;
-  initial: number;
-  saved: number;
-  savedThisMonth: number;
-  userId: number | null;
-  person: string | null;
-}
-
 /** The household's saving methods: one budget, add-ons, 50/30/20, piggy banks and their reminders. */
 @Injectable()
 export class SavingsService {
@@ -181,6 +123,7 @@ export class SavingsService {
     private readonly db: Db,
     private readonly access: Access,
     private readonly envelopes: EnvelopesService,
+    private readonly jars: JarsService,
   ) {}
 
   async methods(householdId: number): Promise<Methods> {
@@ -234,7 +177,7 @@ export class SavingsService {
     const [methods, envelopes, jars, income] = await Promise.all([
       this.methods(who.householdId),
       this.envelopes.month(scope, m),
-      this.jars(who, d),
+      this.jars.list(who, d),
       this.income(scope, m),
     ]);
     const splitNow = await this.split(scope, monthRange(m).from, d, methods);
@@ -243,11 +186,12 @@ export class SavingsService {
       methods,
       envelopes: {
         count: envelopes.envelopes.length,
-        hasPlan: envelopes.hasPlan,
-        plan: envelopes.totals.plan,
+        amount: envelopes.totals.amount,
         spent: envelopes.totals.spent,
         left: envelopes.totals.left,
-        unassigned: envelopes.totals.unassigned,
+        unassigned: envelopes.unassigned.amount,
+        /** Money to distribute; null for a child. */
+        pool: envelopes.money?.pool ?? null,
       },
       split: splitNow,
       jars: jars.totals,
@@ -262,7 +206,7 @@ export class SavingsService {
     const methods = await this.methods(scope.householdId);
     const [splitNow, jars, income] = await Promise.all([
       methods.budget === '503020' ? this.split(scope, monthRange(m).from, d, methods) : null,
-      methods.jars ? this.jars(scope.member, d) : null,
+      methods.jars ? this.jars.list(scope.member, d) : null,
       methods.payFirst ? this.income(scope, m) : 0,
     ]);
     const pay = methods.payFirst
@@ -380,115 +324,6 @@ export class SavingsService {
     return row?.income ?? 0;
   }
 
-  /** Piggy banks with their status on `day`, biggest goal first. Their money is on the accounts, not in envelopes. */
-  async jars(who: Member, d = today()) {
-    const m = d.slice(0, 7);
-    const rows = await this.db.query<JarRow>(
-      `SELECT j.id, j.name, j.target, j.monthly, to_char(j.start, 'YYYY-MM') AS start,
-              to_char(j.due, 'YYYY-MM') AS due, j.initial, j.user_id AS "userId", u.name AS person,
-              j.initial + coalesce(sum(d.amount) FILTER (WHERE d.date <= $3::date), 0) AS saved,
-              coalesce(sum(d.amount) FILTER (WHERE d.date BETWEEN $2::date AND $3::date), 0) AS "savedThisMonth"
-       FROM jars j LEFT JOIN jar_deposits d ON d.jar_id = j.id LEFT JOIN users u ON u.id = j.user_id
-       WHERE j.household_id = $1 AND ${seesPersonal('j.user_id', who)}
-       GROUP BY j.id, u.name ORDER BY j.due, j.name`,
-      [who.householdId, `${m}-01`, d],
-    );
-    const items = rows.map((r) => ({ ...r, ...jarStatus(r, d), canChange: mayWrite(who) }));
-    const cents = (f: (j: JarRow) => number) => items.reduce((s, j) => s + Math.round(f(j) * 100), 0) / 100;
-    return {
-      day: d,
-      items,
-      totals: {
-        count: items.length,
-        saved: cents((j) => j.saved),
-        target: cents((j) => j.target),
-        monthly: cents((j) => j.monthly),
-        late: items.filter((j) => j.late > 0 || j.overdue).length,
-      },
-    };
-  }
-
-  @Writes()
-  async createJar(who: Member, j: NewJar) {
-    const start = (j.day ?? today()).slice(0, 7);
-    if (j.due < start) {
-      throw new BadRequestException({
-        message: tr('savings.dueInPastDot'),
-        fields: { due: tr('savings.pickLaterMonth') },
-      });
-    }
-    await forPerson(this.db, who.householdId, j.userId);
-    const [row] = await this.unique(() =>
-      this.db.query<{ id: number }>(
-        `INSERT INTO jars (household_id, name, target, monthly, start, due, initial, user_id, created_by)
-         VALUES ($1, $2, $3, $4, $5::date, $6::date, $7, $8, $9) RETURNING id`,
-        [
-          who.householdId,
-          j.name,
-          j.target,
-          j.monthly,
-          `${start}-01`,
-          `${j.due}-01`,
-          j.initial,
-          j.userId,
-          who.id,
-        ],
-      ),
-    );
-    return { id: row.id };
-  }
-
-  @Writes()
-  async updateJar(who: Member, id: number, p: JarPatch): Promise<void> {
-    await this.db.tx(async (q) => {
-      const jar = await this.own(q, who.householdId, id);
-      if (p.due && p.due < jar.start) {
-        throw new BadRequestException({
-          message: tr('savings.dueBeforeStart'),
-          fields: { due: tr('savings.pickLaterMonth') },
-        });
-      }
-      await this.unique(() =>
-        q.query(
-          `UPDATE jars SET name = coalesce($2, name), target = coalesce($3, target),
-                  monthly = coalesce($4, monthly), due = coalesce($5::date, due) WHERE id = $1`,
-          [id, p.name ?? null, p.target ?? null, p.monthly ?? null, p.due ? `${p.due}-01` : null],
-        ),
-      );
-      if (p.userId !== undefined) {
-        await forPerson(q, who.householdId, p.userId);
-        await q.query('UPDATE jars SET user_id = $2 WHERE id = $1', [id, p.userId]);
-      }
-    });
-  }
-
-  @Writes()
-  async removeJar(who: Member, id: number): Promise<void> {
-    const [row] = await this.db.query('DELETE FROM jars WHERE id = $1 AND household_id = $2 RETURNING id', [
-      id,
-      who.householdId,
-    ]);
-    if (!row) throw new NotFoundException(problem('savings.noJar'));
-  }
-
-  /** A deposit (positive) or a withdrawal (negative); the jar never goes below zero. */
-  @Writes()
-  async deposit(who: Member, id: number, d: Deposit): Promise<void> {
-    await this.db.tx(async (q) => {
-      const jar = await this.own(q, who.householdId, id);
-      if (Math.round((jar.saved + d.amount) * 100) < 0) {
-        throw new BadRequestException({
-          message: tr('savings.notEnoughDot'),
-          fields: { amount: tr('savings.notEnough') },
-        });
-      }
-      await q.query(
-        'INSERT INTO jar_deposits (jar_id, date, amount, user_id) VALUES ($1, $2::date, $3, $4)',
-        [id, d.date, d.amount, who.id],
-      );
-    });
-  }
-
   @Writes()
   async payFirstDone(who: Member, m: string, done: boolean): Promise<void> {
     await this.update(who, {});
@@ -508,30 +343,5 @@ export class SavingsService {
          ELSE array_remove(week52_done, $2::smallint) END WHERE household_id = $1`,
       [who.householdId, week, done],
     );
-  }
-
-  private async own(q: Queryable, householdId: number, id: number) {
-    const [row] = await q.query<{ start: string; saved: number }>(
-      `SELECT to_char(j.start, 'YYYY-MM') AS start,
-              j.initial + coalesce((SELECT sum(amount) FROM jar_deposits WHERE jar_id = j.id), 0) AS saved
-       FROM jars j WHERE j.id = $1 AND j.household_id = $2 FOR UPDATE`,
-      [id, householdId],
-    );
-    if (!row) throw new NotFoundException(problem('savings.noJar'));
-    return row;
-  }
-
-  private async unique<T>(run: () => Promise<T>): Promise<T> {
-    try {
-      return await run();
-    } catch (e) {
-      if ((e as { constraint?: string }).constraint === 'jars_household_id_name_key') {
-        throw new BadRequestException({
-          message: tr('savings.nameTakenDot'),
-          fields: { name: tr('savings.nameTaken') },
-        });
-      }
-      throw e;
-    }
   }
 }

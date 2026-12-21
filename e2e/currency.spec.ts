@@ -36,7 +36,7 @@ test('spending in euro counts in zloty at the NBP rate of its day, a weekend at 
   expect(await totals(page)).toMatchObject({ expenses: 340, income: 80, count: 4, foreign: 3, noRate: 0 });
 
   const month = await (await page.request.get('/api/envelopes?month=2026-12')).json();
-  expect(month.totals.expenses).toBe(340);
+  expect(month.money.spent).toBe(340);
   expect(month.noRate).toBe(0);
   const report = await (await page.request.get('/api/reports/2026')).json();
   const december = report.flow.months.find((m: { month: string }) => m.month === '2026-12');

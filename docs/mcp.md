@@ -33,8 +33,8 @@ Reading (every token):
 | `list_bank_accounts` | bank accounts with balances |
 | `search_bank_transactions` | bank transactions with sums of spending and income |
 | `sum_by_month` | bank spending or income by month of a year, beside the year before |
-| `get_envelopes` | envelopes of a month: plan, spent, left |
-| `list_loans` | loans: balance, next installment, who repays, account and envelope |
+| `get_envelopes` | a month of envelopes, payments and jars: amounts, colours, spent, left, and the money to distribute |
+| `list_loans` | loans: balance, next installment, who repays and the account |
 | `get_yearly_report` | the yearly report |
 | `list_categories` | categories of bank transactions |
 | `get_loan` | one loan: contract, this month's installment, recorded changes, state, sums and the whole schedule |
@@ -51,7 +51,7 @@ Writing ("read and write"):
 | `delete_transaction` | removes a brokerage transaction added by hand or by an agent |
 | `add_cash_transaction` | a cash transaction, or on a given account; without a category the rules pick one |
 | `set_transaction_category` | the category of a bank transaction; with `rule` also for similar ones, now and later |
-| `move_envelope_plan` | moves the plan from one envelope to another; the month's sum stays |
+| `move_envelope_money` | moves money of a month between envelopes, jars and the money to distribute |
 | `add_loan_overpayment` | an overpayment already made; count a future one with `simulate_overpayment` |
 | `add_loan_rate_change` | a new rate from a day |
 

@@ -78,7 +78,7 @@ test('the app-wide search holds with long names and has no accessibility violati
   const month = new Date().toISOString().slice(0, 7);
   await uploadBank(page.request, mbankFile([[`${month}-01`, LONG, LONG, -123456.78]]));
   await page.request.post('/api/envelopes', {
-    data: { month, name: LONG.slice(0, 40), group: 'daily', plan: 100, categoryIds: [] },
+    data: { month, name: LONG.slice(0, 40), amount: 100 },
   });
   const found: string[] = [];
   for (const width of [390, 1280]) {
@@ -187,5 +187,5 @@ test('the profile and feedback stay in view on a low screen, a dialog keeps its 
   const dialog = page.getByRole('dialog');
   await dialog.evaluate((d) => d.scrollTo(0, 80));
   await expect(dialog.getByRole('heading', { name: 'Nowa koperta' })).toBeInViewport({ ratio: 1 });
-  await expect(dialog.getByRole('button', { name: 'Dodaj kopertę' })).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole('button', { name: 'Dodaj', exact: true })).toBeInViewport({ ratio: 1 });
 });

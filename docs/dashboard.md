@@ -17,14 +17,14 @@ The first screen after signing in (`/dashboard`). It answers three questions: ho
 
 ## To spend
 
-- The amount is "left" from Envelopes for this month: the plan of all envelopes minus what they spent.
-- The Buffer is outside it and has its own line; with overspending there is a top-up from it with "undo".
+- The amount is "left" from Envelopes for this month: the amounts of all envelopes minus what they spent.
+- Below it are the money to distribute and the envelopes over their amount, in their colours.
 - Per day: what is left divided by the days to the end of the month with today, down to a grosz.
-- Pace: the spent part of the plan against the part of the month that has passed.
+- Pace: the spent part of the amounts against the part of the month that has passed.
   - "On pace": spending is at most 5 percentage points ahead of time.
   - "Too fast": further ahead.
-  - "Over plan": more spent than planned.
-- Without envelopes or a plan the card leads to Envelopes.
+  - "Over": more spent than given.
+- Without envelopes the card leads to Envelopes.
 
 ## Investments
 

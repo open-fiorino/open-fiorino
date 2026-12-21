@@ -1,33 +1,19 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  inject,
-  input,
-  model,
-  output,
-  signal,
-  untracked,
-} from '@angular/core';
-import { Api } from '../../core/api';
-import { Submit } from '../../core/submit';
-import { Actions, Button, DayPipe, Dialog, Form, MoneyPipe, Stat, Stats } from '../../ui';
+import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { Actions, Button, DayPipe, Dialog, Icon, MoneyPipe, Stat, Stats } from '../../ui';
 import { type BillView, cycleLabel } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { tr } from '../../core/i18n';
 
-/** One regular payment: what it is, how it is recognized, and removal. */
+/** One regular payment: what it is, how it is recognized. */
 @Component({
   selector: 'app-bill-dialog',
-  imports: [TranslocoPipe, Stats, Actions, Button, DayPipe, Dialog, Form, MoneyPipe, Stat],
+  imports: [TranslocoPipe, Stats, Actions, Button, DayPipe, Dialog, Icon, MoneyPipe, Stat],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bill(); as b) {
       <ui-dialog [heading]="b.name" [(open)]="open">
         <p class="meta">
           {{ b.kind === 'income' ? ('bills.income' | transloco) : ('bills.payment' | transloco) }}
-          {{ cycle(b).toLowerCase() }} · {{ b.account ?? ('bills.noAccount' | transloco) }} ·
-          {{ b.category ?? ('bills.noCategory' | transloco) }}
+          {{ cycle(b).toLowerCase() }} · {{ b.account ?? ('bills.noAccount' | transloco) }}
         </p>
         <ui-stats>
           <ui-stat
@@ -55,49 +41,20 @@ import { tr } from '../../core/i18n';
           }
         </p>
         @if (canChange()) {
-          <form [uiForm]="form" (submitted)="remove(b)">
-            <ui-actions>
-              @if (confirming()) {
-                <button uiButton="danger" [busy]="form.busy()">
-                  {{ 'common.confirmRemove' | transloco }}
-                </button>
-              } @else {
-                <button uiButton="link" type="button" (click)="confirming.set(true)">
-                  {{ 'bills.removeFromList' | transloco }}
-                </button>
-              }
-            </ui-actions>
-          </form>
+          <ui-actions>
+            <button uiButton="secondary" type="button" (click)="edit.emit(b)">
+              <ui-icon name="edit" />{{ 'common.change' | transloco }}
+            </button>
+          </ui-actions>
         }
       </ui-dialog>
     }
   `,
-  styles: ``,
 })
 export class BillDialog {
-  private readonly api = inject(Api);
-  protected readonly form = new Submit();
   readonly open = model(false);
   readonly bill = input<BillView | null>(null);
   readonly canChange = input(false);
-  readonly saved = output<string>();
-
-  protected readonly confirming = signal(false);
+  readonly edit = output<BillView>();
   protected readonly cycle = (b: BillView) => cycleLabel(b.cycle);
-
-  constructor() {
-    effect(() => {
-      if (!this.open()) return;
-      untracked(() => {
-        this.confirming.set(false);
-        this.form.reset();
-      });
-    });
-  }
-
-  protected async remove(b: BillView) {
-    if (!(await this.form.run(() => this.api.delete(`bills/${b.id}`)))) return;
-    this.open.set(false);
-    this.saved.emit(tr('bills.removed', { name: b.name }));
-  }
 }

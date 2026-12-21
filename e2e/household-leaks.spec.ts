@@ -72,13 +72,6 @@ test('a loan shared as its balance shows the balance and the next installment, n
 }) => {
   const { importer, child } = await home(browser, page, ['importer', 'child']);
   const ola = page.request;
-  const envelope = await post(ola, 'envelopes', {
-    month: '2026-12',
-    name: 'Koperta raty',
-    group: 'fixed',
-    plan: 1,
-    categoryIds: [],
-  });
   const loan = (extra: object) => ({
     name: 'Mieszkanie',
     bank: 'Bank Przykład',
@@ -97,7 +90,6 @@ test('a loan shared as its balance shows the balance and the next installment, n
       feePercent: 2.75,
       feeUntil: '2027-05-17',
       costs: [{ kind: 'other', amount: 987.65, way: 'monthly', date: '2024-02-01', until: null }],
-      envelopeId: envelope.id,
       payer: 'joint',
     }),
   );
@@ -143,7 +135,7 @@ test('a loan shared as its balance shows the balance and the next installment, n
     expect(answers).not.toContain(`${mine.interest}`);
   }
   // In full nothing changed.
-  expect(mine).toMatchObject({ level: 'full', rate: 7.13, homeValue: 654_321, envelopeName: 'Koperta raty' });
+  expect(mine).toMatchObject({ level: 'full', rate: 7.13, homeValue: 654_321 });
   expect((await json(ola, 'loans/payoff')).skipped).toBe(0);
 
   await importer.page.goto('/loans');

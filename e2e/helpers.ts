@@ -227,3 +227,15 @@ export async function importBrokerFile(
   await review.getByRole('button', { name: new RegExp(`^${kind}`) }).click();
   await review.getByRole('button', { name: /^Zapisz/ }).click();
 }
+
+/** Takes every ready envelope with its proposed amount, as "Zaczynamy" does. */
+export async function startEnvelopes(request: APIRequestContext, month: string) {
+  const { items } = await (await request.get(`/api/envelopes/start?month=${month}`)).json();
+  const r = await request.post('/api/envelopes/start', {
+    data: {
+      month,
+      items: items.map((i: { key: string; amount: number }) => ({ key: i.key, amount: i.amount })),
+    },
+  });
+  expect(r.ok(), await r.text()).toBe(true);
+}

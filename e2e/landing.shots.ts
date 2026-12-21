@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { mbankFile, uploadBank } from './helpers';
+import { mbankFile, startEnvelopes, uploadBank } from './helpers';
 
 const OUT = 'apps/web/public/pictures';
 
@@ -20,6 +20,9 @@ function statement() {
       [day(m, 18), 'BIEDRONKA 1234', '', -(380 + m * 40) * k],
       [day(m, 15), 'ORLEN STACJA 12', '', -(230 + m * 10) * k],
       [day(m, 11), 'LIDL 22', '', -(210 + m * 25) * k],
+      [day(m, 12), 'IKEA', '', -(340 + m * 20) * k],
+      [day(m, 13), 'KINO HELIOS', '', -(120 + m * 10) * k],
+      [day(m, 14), 'SMYK 3', '', -(190 + m * 15) * k],
       [day(m, 8), 'KFC Centrum', '', -(84 + m * 6) * k],
       [day(m, 5), 'Apteka Przykład', '', -(46 + m * 3) * k],
       [day(m, 3), 'NETFLIX.COM', '', -60],
@@ -48,8 +51,24 @@ async function seed(page: Page): Promise<number> {
   expect(xtb.ok()).toBe(true);
   expect((await uploadBank(page.request, statement())).ok()).toBe(true);
   const month = new Date().toISOString().slice(0, 7);
-  const proposal = await (await page.request.get(`/api/envelopes/proposal?month=${month}`)).json();
-  await page.request.post('/api/envelopes/start', { data: { month, items: proposal.items } });
+  await startEnvelopes(page.request, month);
+  const { id: accountId } = (await (await page.request.get('/api/bank/accounts')).json())[0];
+  for (const [name, amount, d, varies] of [
+    ['Czynsz', 780, 2, false],
+    ['Netflix', 60, 3, false],
+    ['Prąd', 210, 28, true],
+  ] as const) {
+    const bill = await page.request.post('/api/bills', {
+      data: { name, kind: 'payment', amount, cycle: 'monthly', anchor: day(0, d), accountId, varies },
+    });
+    expect(bill.ok(), await bill.text()).toBe(true);
+  }
+  for (const jar of [
+    { name: 'Wakacje', target: 6000, initial: 2900, monthly: 600 },
+    { name: 'Poduszka finansowa', target: 30_000, initial: 11_600, monthly: 800 },
+    { name: 'Na niespodzianki', initial: 600, monthly: 200 },
+  ])
+    expect((await page.request.post('/api/savings/jars', { data: jar })).ok()).toBe(true);
   const loan = await page.request.post('/api/loans', {
     data: {
       name: 'Mieszkanie',

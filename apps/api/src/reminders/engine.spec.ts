@@ -139,7 +139,7 @@ describe('envelopeReminders', () => {
     expect(list).toEqual([
       expect.objectContaining({
         key: 'envelope:1:2028-02',
-        text: 'Koperta Jedzenie: 12,50 zł ponad plan',
+        text: 'Koperta Jedzenie: za dużo o 12,50 zł',
         from: '2028-02-01',
         until: '2028-02-29',
       }),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { average, byPayee, compareCategories, cushion, lastMonths, running, usualMonths } from './engine.js';
+import { average, byPayee, compareGroups, cushion, lastMonths, running, usualMonths } from './engine.js';
 
 const flow = [
   { month: '2026-08', income: 100, expenses: 999 },
@@ -41,29 +41,42 @@ describe('household budget of a month', () => {
     expect(cushion(100, 0)).toBeNull();
   });
 
-  it('compares categories with their average, gone ones included', () => {
-    const row = (id: number | null, name: string, month: string, amount: number) => ({
-      id,
-      name,
+  it('puts spending in its places in their own order, with the usual amount and the shops', () => {
+    const order = [
+      { id: 'fixed', envelopeId: null, name: 'Stałe opłaty', color: 0 },
+      { id: 'envelope:1', envelopeId: 1, name: 'Jedzenie', color: 1 },
+      { id: 'envelope:2', envelopeId: 2, name: 'Auto', color: 3 },
+      { id: 'none', envelopeId: null, name: 'Bez koperty', color: null },
+      { id: 'personal', envelopeId: null, name: 'Wydatki osobiste', color: null },
+    ];
+    const row = (group: string, month: string, amount: number, name = 'Sklep') => ({
+      group,
       month,
       amount,
+      name,
+      key: name.toLowerCase(),
     });
     const rows = [
-      row(1, 'Jedzenie', '2026-11', 300),
-      row(1, 'Jedzenie', '2026-10', 100),
-      row(1, 'Jedzenie', '2026-09', 200),
-      row(2, 'Auto', '2026-10', 50),
-      row(3, 'Dom', '2026-10', 50),
-      row(null, 'Bez kategorii', '2026-11', 20),
-      row(4, 'Stare', '2026-01', 20),
+      row('none', '2026-11', 100),
+      row('envelope:1', '2026-11', 200, 'Lidl'),
+      row('envelope:1', '2026-11', 100, 'Żabka'),
+      row('envelope:1', '2026-10', 100),
+      row('envelope:1', '2026-09', 200),
+      row('envelope:2', '2026-10', 50),
+      row('personal', '2026-11', 100, 'Tajne'),
+      row('fixed', '2026-01', 100),
     ];
-    expect(compareCategories(rows, '2026-11', ['2026-09', '2026-10'])).toEqual([
-      { id: 1, name: 'Jedzenie', amount: 300, usual: 150 },
-      { id: null, name: 'Bez kategorii', amount: 20, usual: 0 },
-      { id: 2, name: 'Auto', amount: 0, usual: 25 },
-      { id: 3, name: 'Dom', amount: 0, usual: 25 },
+    const got = compareGroups(rows, order, '2026-11', ['2026-09', '2026-10']);
+    expect(got.map((g) => [g.id, g.amount, g.share, g.usual])).toEqual([
+      ['envelope:1', 300, 0.6, 150],
+      ['envelope:2', 0, 0, 25],
+      ['none', 100, 0.2, 0],
+      ['personal', 100, 0.2, 0],
     ]);
-    expect(compareCategories(rows, '2026-11', [])[0]!.usual).toBeNull();
+    expect(got[0]!.shops.map((s) => s.name)).toEqual(['Lidl', 'Żabka']);
+    expect(got.at(-1)!.shops).toEqual([]);
+    expect(compareGroups(rows, order, '2026-11', [])[0]!.usual).toBeNull();
+    expect(compareGroups([], order, '2026-11', [])).toEqual([]);
   });
 
   it('sums one shop under its shortest name', () => {

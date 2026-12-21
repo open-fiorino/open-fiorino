@@ -34,9 +34,8 @@ async function seed(page: Page) {
     page.request,
     xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]),
   );
-  const categories: { id: number }[] = await (await page.request.get('/api/bank/categories')).json();
   await page.request.post('/api/envelopes', {
-    data: { month, name: 'Kino i wyjścia', group: 'daily', plan: 200, categoryIds: [categories[0].id] },
+    data: { month, name: 'Kino i wyjścia', amount: 200 },
   });
   const loan = await page.request.post('/api/loans', {
     data: {

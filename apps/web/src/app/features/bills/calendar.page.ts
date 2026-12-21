@@ -1,23 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { urlState } from '../../core/url-state';
-import {
-  Button,
-  Card,
-  dayOfMonth,
-  money,
-  MoneyPipe,
-  type Option,
-  plural,
-  Segmented,
-  weekday,
-  Icon,
-} from '../../ui';
-import { BufferCover } from '../envelopes/buffer-cover';
-import type { Covered } from '../envelopes/model';
+import { Card, dayOfMonth, money, MoneyPipe, type Option, plural, Segmented, weekday, Icon } from '../../ui';
 import { BalanceForecast } from './balance-forecast';
 import { EventList } from './event-list';
-import { calendarDays, type Shortfall } from './model';
+import { calendarDays } from './model';
 import { PaymentCalendar } from './payment-calendar';
 import { BillsStore } from './store';
 import { tr } from '../../core/i18n';
@@ -36,8 +23,6 @@ const VIEWS: Option<View>[] = [
     Icon,
     BalanceForecast,
     TranslocoPipe,
-    BufferCover,
-    Button,
     Card,
     EventList,
     MoneyPipe,
@@ -73,14 +58,6 @@ export class CalendarPage {
       count: plural(u.count, 'bills.paymentsLocative'),
     });
   });
-  /** Shortfalls covered from the Buffer stay in view with "Undo" after the warning is gone. */
-  protected readonly covers = signal<Record<string, Covered>>({});
-  private readonly kept = signal<Shortfall[]>([]);
-  protected readonly shortfalls = computed(() => {
-    const now = this.store.data()?.warnings.envelopes ?? [];
-    const key = (w: Shortfall) => w.envelopeId + w.date;
-    return [...now, ...this.kept().filter((k) => !now.some((w) => key(w) === key(k)))];
-  });
   protected readonly proposalText = (n: number) =>
     tr('bills.proposalsFound', { count: plural(n, 'bills.proposalCount') });
   protected readonly dayName = weekday;
@@ -88,11 +65,5 @@ export class CalendarPage {
 
   protected setView(v: View) {
     this.state.set({ view: v });
-  }
-
-  protected setCover(w: Shortfall, c: Covered | null) {
-    const key = w.envelopeId + w.date;
-    this.covers.update(({ [key]: _, ...rest }) => (c ? { ...rest, [key]: c } : rest));
-    this.kept.update((k) => [...k.filter((x) => x.envelopeId + x.date !== key), ...(c ? [w] : [])]);
   }
 }

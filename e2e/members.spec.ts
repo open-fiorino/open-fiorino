@@ -328,9 +328,9 @@ test('a child sees only the envelope and jar made for them', async ({ browser, p
   await signUp(page);
   const kid = await join(browser, (await invite(page, 'child')).token, 'Zosia');
   const month = new Date().toISOString().slice(0, 7);
-  await page.request.post('/api/envelopes', { data: { month, name: 'Jedzenie', group: 'daily', plan: 100 } });
+  await page.request.post('/api/envelopes', { data: { month, name: 'Jedzenie', amount: 100 } });
   await page.request.post('/api/envelopes', {
-    data: { month, name: 'Kieszonkowe', group: 'daily', plan: 50, userId: kid.id },
+    data: { month, name: 'Kieszonkowe', amount: 50, userId: kid.id },
   });
   await page.request.put('/api/savings', { data: { jars: true } });
   await page.request.post('/api/savings/jars', {

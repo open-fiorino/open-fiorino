@@ -109,7 +109,7 @@ test('the numbers match the dashboard, transactions, investments and loans', asy
   const categories: { id: number; name: string }[] = await (
     await page.request.get('/api/bank/categories')
   ).json();
-  const food = categories.find((c) => c.name === 'Jedzenie i zakupy')!;
+  const food = categories.find((c) => c.name === 'Jedzenie')!;
   const foodYear = await (
     await page.request.get(
       `/api/bank/transactions/totals?from=${last}-01-01&to=${last}-12-31&category=${food.id}`,
@@ -191,9 +191,7 @@ test('every tab tells its year, with charts readable by keyboard on a phone @pho
   await noSidewaysScroll(page);
 
   await tabs.getByRole('button', { name: 'Kategorie' }).click();
-  await expect(page.getByRole('list', { name: /Średnie wydatki w miesiącu/ })).toContainText(
-    'Jedzenie i zakupy',
-  );
+  await expect(page.getByRole('list', { name: /Średnie wydatki w miesiącu/ })).toContainText('Jedzenie');
   await noSidewaysScroll(page);
 
   await tabs.getByRole('button', { name: 'Kredyty' }).click();

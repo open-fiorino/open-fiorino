@@ -71,15 +71,20 @@ export class DashboardService {
         month: month.month,
         from: month.from,
         to: month.to,
+        started: month.started,
+        /** Money to distribute; null for a child. */
+        pool: month.money?.pool ?? null,
         envelopes: month.envelopes.length,
-        hasPlan: month.hasPlan,
-        plan: month.totals.plan,
+        amount: month.totals.amount,
         spent: month.totals.spent,
-        over: month.totals.over,
+        /** Envelopes over their amount, the most first. */
+        over: month.envelopes
+          .filter((e) => e.over)
+          .map(({ id, name, color, icon, left }) => ({ id, name, color, icon, left }))
+          .sort((a, b) => a.left - b.left),
         noRate: month.noRate,
         duplicates: month.duplicates,
-        buffer: month.buffer,
-        ...pace(month.totals.plan, month.totals.spent, day, month.from, month.to),
+        ...pace(month.totals.amount, month.totals.spent, day, month.from, month.to),
       },
       methods,
       investments: totals

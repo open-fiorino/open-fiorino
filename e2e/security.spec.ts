@@ -52,7 +52,7 @@ test('the search of one household finds nothing of another', async ({ browser })
     xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]),
   );
   await a.request.post('/api/envelopes', {
-    data: { month: '2026-12', name: 'Kino Luna', group: 'daily', plan: 10, categoryIds: [] },
+    data: { month: '2026-12', name: 'Kino Luna', amount: 10 },
   });
   await a.request.post('/api/loans', {
     data: { name: 'Kino Luna', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' },
@@ -392,7 +392,6 @@ test('one user cannot see or change the loans of another', async ({ browser }) =
   ).json();
   const tx = (await (await a.request.get(`/api/bank/transactions?account=${statement.accountId}`)).json())
     .items[0];
-  const [envelope] = (await (await a.request.get('/api/loans/choices')).json()).envelopes;
   const me = await (await a.request.get('/api/auth/me')).json();
   expect((await b.request.get(`/api/loans/payment/${tx.id}`)).status()).toBe(404);
   expect((await b.request.post(`/api/loans/${loan.id}/payments`, { data: { txId: tx.id } })).status()).toBe(
@@ -407,11 +406,6 @@ test('one user cannot see or change the loans of another', async ({ browser }) =
     (await b.request.post('/api/loans', { data: { ...own, accountId: statement.accountId } })).status(),
   ).toBe(404);
   expect((await b.request.post('/api/loans', { data: { ...own, payer: me.id } })).status()).toBe(400);
-  if (envelope) {
-    expect((await b.request.post('/api/loans', { data: { ...own, envelopeId: envelope.id } })).status()).toBe(
-      404,
-    );
-  }
   const mine = await (await b.request.post('/api/loans', { data: own })).json();
   expect((await b.request.post(`/api/loans/${mine.id}/payments`, { data: { txId: tx.id } })).status()).toBe(
     404,
@@ -492,7 +486,7 @@ test('one user cannot tag, split, assign or delete the transactions of another i
   const bTx = (await (await b.request.get('/api/bank/transactions')).json()).items[0];
   const category = async (page: typeof a) =>
     (await (await page.request.get('/api/bank/categories')).json()).find(
-      (c: { name: string }) => c.name === 'Prezenty',
+      (c: { name: string }) => c.name === 'Zdrowie',
     ).id;
   const aGifts = await category(a);
   const bGifts = await category(b);
@@ -569,78 +563,59 @@ test('one user cannot see or change the envelopes of another', async ({ browser 
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await signUp(a);
   await signUp(b);
-  await uploadBank(a.request, mbankFile([['2026-12-01', 'BIEDRONKA 1', '', -10]]));
-  const food = (await (await a.request.get('/api/bank/categories')).json()).find(
-    (c: { name: string }) => c.name === 'Jedzenie i zakupy',
+  await uploadBank(
+    a.request,
+    mbankFile([
+      ['2026-12-01', 'BIEDRONKA 1', '', -10],
+      ['2026-12-02', 'Pracownia Mak', '', -5],
+    ]),
   );
-  const add = (page: typeof a, name: string, categoryIds: number[] = []) =>
-    page.request.post('/api/envelopes', {
-      data: { month: '2026-12', name, group: 'daily', plan: 100, categoryIds },
-    });
-  const mine = await (await add(a, 'Jedzenie', [food.id])).json();
-  const other = await (await add(a, 'Inne')).json();
+  const month = async (page: typeof a, m = '2026-12') =>
+    (await page.request.get(`/api/envelopes?month=${m}`)).json();
+  const add = (page: typeof a, name: string) =>
+    page.request.post('/api/envelopes', { data: { month: '2026-12', name, amount: 100 } });
+  const mine = await (await add(a, 'Jedzenie')).json();
   const theirs = await (await add(b, 'Cudze')).json();
+  const [food] = (await month(a)).envelopes[0].categories;
+  const jar = await (await a.request.post('/api/savings/jars', { data: { name: 'Rower' } })).json();
+  const moved = await a.request.post('/api/envelopes/moves', {
+    data: { month: '2026-12', from: { envelope: mine.id }, to: { jar: jar.id }, amount: 5 },
+  });
+  const move = await moved.json();
+  const before = await month(a);
 
-  const seen = await (await b.request.get('/api/envelopes?month=2026-12')).json();
+  const seen = await month(b);
   expect(seen.envelopes.map((e: { name: string }) => e.name)).toEqual(['Cudze']);
-  expect(seen.totals.expenses).toBe(0);
-  expect((await (await b.request.get('/api/envelopes/proposal?month=2027-01')).json()).items).toEqual([]);
-  expect((await b.request.patch(`/api/envelopes/${mine.id}`, { data: { name: 'x' } })).status()).toBe(404);
-  expect((await b.request.delete(`/api/envelopes/${mine.id}`)).status()).toBe(404);
-  expect((await add(b, 'Kradzione', [food.id])).status()).toBe(404);
-  expect(
-    (
-      await b.request.post('/api/envelopes/move', {
-        data: { month: '2026-12', from: mine.id, to: theirs.id, amount: 10 },
-      })
-    ).status(),
-  ).toBe(404);
-  expect(
-    (
-      await b.request.post('/api/envelopes/start', {
-        data: { month: '2026-12', items: [{ categoryId: food.id, name: 'X', group: 'daily', plan: 1 }] },
-      })
-    ).status(),
-  ).toBe(404);
-  expect((await b.request.post('/api/envelopes/copy', { data: { month: '2027-01' } })).ok()).toBe(true);
-  expect((await (await a.request.get('/api/envelopes?month=2027-01')).json()).hasPlan).toBe(false);
-  const after = await (await a.request.get('/api/envelopes?month=2026-12')).json();
-  expect(after.envelopes.map((e: { id: number; plan: number }) => [e.id, e.plan])).toEqual([
-    [other.id, 100],
-    [mine.id, 100],
-  ]);
-  expect(after.totals.spent).toBe(10);
-  const exported = (await (await b.request.get('/api/account/export')).json()).tables;
+  expect(seen.jars).toEqual([]);
+  expect(seen.money.spent).toBe(0);
+  const missing = async (answer: ReturnType<typeof a.request.post>, what: string) =>
+    expect((await answer).status(), what).toBe(404);
+  const r = b.request;
+  await missing(r.patch(`/api/envelopes/${mine.id}`, { data: { name: 'x' } }), 'change');
+  await missing(r.delete(`/api/envelopes/${mine.id}`), 'remove');
+  await missing(r.get(`/api/envelopes/${mine.id}/shops`), 'shops');
+  await missing(r.post(`/api/envelopes/${mine.id}/shops`, { data: { word: 'sklep' } }), 'add a shop');
+  await missing(r.patch(`/api/envelopes/categories/${food.id}`, { data: { name: 'x' } }), 'rename');
+  await missing(r.delete(`/api/envelopes/moves/${move.id}`), 'undo');
+  for (const from of [{ envelope: mine.id }, { jar: jar.id }])
+    await missing(
+      r.post('/api/envelopes/moves', {
+        data: { month: '2026-12', from, to: { envelope: theirs.id }, amount: 1 },
+      }),
+      'move',
+    );
+  for (const data of [{ envelopes: [{ id: mine.id, amount: 1 }] }, { jars: [{ id: jar.id, amount: 1 }] }])
+    await missing(
+      r.put('/api/envelopes/amounts', { data: { month: '2026-12', following: true, ...data } }),
+      'amounts',
+    );
+  await missing(
+    r.post('/api/envelopes/loose', { data: { month: '2026-12', key: 'pracownia mak', envelopeId: mine.id } }),
+    'assign',
+  );
+  expect(await month(a)).toEqual(before);
+  const exported = (await (await r.get('/api/account/export')).json()).tables;
   expect(exported.envelopes.map((e: { name: string }) => e.name)).toEqual(['Cudze']);
-  expect(exported.envelope_categories).toEqual([]);
-
-  await b.request.post('/api/envelopes', {
-    data: { month: '2026-12', name: 'Zapas', group: 'daily', plan: 50, buffer: true },
-  });
-  for (const [route, data] of [
-    ['cover', { month: '2026-12', id: mine.id, amount: 10 }],
-    ['uncover', { month: '2026-12', moves: [{ id: mine.id, amount: 10 }] }],
-    ['distribute', { month: '2026-12', items: [{ id: mine.id, amount: 1 }] }],
-    ['next', { month: '2026-12', plans: [{ id: mine.id, plan: 1 }], rest: 'keep' }],
-  ] as const) {
-    expect((await b.request.post(`/api/envelopes/${route}`, { data })).status(), route).toBe(404);
-  }
-  expect(
-    (await (await a.request.get('/api/envelopes?month=2026-12')).json()).envelopes.map(
-      (e: { plan: number }) => e.plan,
-    ),
-  ).toEqual([100, 100]);
-  expect((await (await a.request.get('/api/envelopes?month=2027-01')).json()).hasPlan).toBe(false);
-
-  await a.request.post('/api/envelopes', {
-    data: { month: '2026-12', name: 'Bufor', group: 'daily', plan: 50, buffer: true },
-  });
-  const planned = await a.request.post('/api/envelopes/next', {
-    data: { month: '2026-12', plans: [{ id: mine.id, plan: 70 }], rest: 'keep' },
-  });
-  const { undo } = await planned.json();
-  expect((await b.request.post('/api/envelopes/next/undo', { data: { id: undo } })).status()).toBe(404);
-  expect((await (await a.request.get('/api/envelopes?month=2027-01')).json()).hasPlan).toBe(true);
   await a.close();
   await b.close();
 });
@@ -651,7 +626,7 @@ test('one user cannot see or change the saving methods of another', async ({ bro
   await signUp(b);
   await uploadBank(a.request, mbankFile([['2026-12-01', 'BIEDRONKA 1', '', -10]]));
   const food = (await (await a.request.get('/api/bank/categories')).json()).find(
-    (c: { name: string }) => c.name === 'Jedzenie i zakupy',
+    (c: { name: string }) => c.name === 'Jedzenie',
   );
   expect((await a.request.put('/api/savings', { data: { budget: '503020', jars: true } })).ok()).toBe(true);
   const jar = await (
@@ -678,7 +653,9 @@ test('one user cannot see or change the saving methods of another', async ({ bro
   ).toBe(404);
   expect((await b.request.delete(`/api/savings/jars/${jar.id}`)).status()).toBe(404);
   const mine = await (await a.request.get('/api/savings/jars?day=2026-12-22')).json();
-  expect(mine.items.map((j: { name: string; saved: number }) => [j.name, j.saved])).toEqual([['Wakacje', 0]]);
+  expect(mine.items.map((j: { name: string; saved: number }) => [j.name, j.saved])).toEqual([
+    ['Wakacje', 100],
+  ]);
   const exported = (await (await b.request.get('/api/account/export')).json()).tables;
   expect(exported.jars ?? []).toEqual([]);
   await a.close();
@@ -706,7 +683,7 @@ test('an agent of one user cannot see or change the budget and loans of another'
   const envelopes = [];
   for (const name of ['Jedzenie', 'Kino']) {
     const r = await a.request.post('/api/envelopes', {
-      data: { month: '2026-12', name, group: 'daily', plan: 100 },
+      data: { month: '2026-12', name, amount: 100 },
     });
     envelopes.push((await r.json()).id);
   }
@@ -722,8 +699,14 @@ test('an agent of one user cannot see or change the budget and loans of another'
     ['add_cash_transaction', { date: '2026-12-01', amount: -1, description: 'x', accountId: tx.accountId }],
     ['add_cash_transaction', { date: '2026-12-01', amount: -1, description: 'x', categoryId: category.id }],
     [
-      'move_envelope_plan',
-      { month: '2026-12', from: envelopes[0], to: envelopes[1], amount: 1, dryRun: false },
+      'move_envelope_money',
+      {
+        month: '2026-12',
+        from: { envelope: envelopes[0] },
+        to: { envelope: envelopes[1] },
+        amount: 1,
+        dryRun: false,
+      },
     ],
   ] as const) {
     expect((await call(name, args)).error, name).toBe(true);
@@ -735,7 +718,7 @@ test('an agent of one user cannot see or change the budget and loans of another'
 
   expect((await (await a.request.get(`/api/loans/${loan.id}`)).json()).events).toEqual([]);
   const month = await (await a.request.get('/api/envelopes?month=2026-12')).json();
-  expect(month.envelopes.map((e: { plan: number }) => e.plan)).toEqual([100, 100]);
+  expect(month.envelopes.map((e: { amount: number }) => e.amount)).toEqual([100, 100]);
   await a.close();
   await b.close();
 });
@@ -835,7 +818,7 @@ test('the dashboard of one user shows nothing of another', async ({ browser }) =
     data: { name: 'Dom', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' },
   });
   await a.request.post('/api/envelopes', {
-    data: { month: '2026-12', name: 'Jedzenie', group: 'daily', plan: 100, categoryIds: [] },
+    data: { month: '2026-12', name: 'Jedzenie', amount: 100 },
   });
 
   const mine = await (await a.request.get('/api/dashboard?day=2026-12-22')).json();
@@ -847,7 +830,7 @@ test('the dashboard of one user shows nothing of another', async ({ browser }) =
     accounts: [],
     recent: [],
     savings: { total: 0 },
-    budget: { envelopes: 0, spent: 0, plan: 0 },
+    budget: { envelopes: 0, spent: 0, amount: 0, pool: 0 },
     todo: { uncategorized: 0, noEnvelope: 0, noPrices: [] },
   });
   expect((await b.request.get('/api/dashboard?day=jutro')).status()).toBe(400);
@@ -946,8 +929,16 @@ const WRITES: [method: 'post' | 'put' | 'patch' | 'delete', url: string][] = [
   ['delete', 'loans/1/events/1'],
   ['post', 'envelopes'],
   ['post', 'envelopes/start'],
-  ['post', 'envelopes/move'],
-  ['post', 'envelopes/copy'],
+  ['put', 'envelopes/amounts'],
+  ['post', 'envelopes/moves'],
+  ['delete', 'envelopes/moves/1'],
+  ['post', 'envelopes/join'],
+  ['post', 'envelopes/join/undo'],
+  ['post', 'envelopes/join/decline'],
+  ['patch', 'envelopes/categories/1'],
+  ['post', 'envelopes/loose'],
+  ['post', 'envelopes/shops/forget'],
+  ['post', 'envelopes/1/shops'],
   ['patch', 'envelopes/1'],
   ['delete', 'envelopes/1'],
   ['post', 'mail/test'],

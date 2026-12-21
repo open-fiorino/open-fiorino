@@ -283,8 +283,7 @@ test('the search finds only what each person sees', async () => {
       data: {
         month: '2026-12',
         name: `Zakupy dla ${userId ? 'Kuby' : 'domu'}`,
-        group: 'daily',
-        plan: 1,
+        amount: 1,
         userId,
       },
     });
@@ -421,7 +420,7 @@ test('the loan form offers accounts seen in full; an installment answers like it
 test('envelopes and categories belong to the household; spending counts what each sees', async () => {
   const [ola] = people;
   await ola.page.request.post('/api/envelopes', {
-    data: { month: '2026-12', name: 'Dom', group: 'fixed', plan: 100, categoryIds: [] },
+    data: { month: '2026-12', name: 'Dom', amount: 100 },
   });
   const categories = await (await ola.page.request.get('/api/bank/categories')).json();
   const rule = await ola.page.request.patch(`/api/bank/transactions/${accounts[0].row}`, {
@@ -440,7 +439,9 @@ test('envelopes and categories belong to the household; spending counts what eac
     const spent = accounts
       .filter((a) => a.kind === 'bank' && seen(p, a) === 'full')
       .reduce((s, a) => s + a.spent!, 0);
-    expect(month.totals.expenses, p.name).toBe(spent);
+    // A child does not see the money of the whole home.
+    const all = month.money?.spent ?? month.totals.spent + month.unassigned.amount;
+    expect(all, p.name).toBe(spent);
     expect((await (await r.get('/api/bank/transactions/totals')).json()).expenses, p.name).toBe(spent);
     const names = (await (await r.get('/api/bank/categories')).json()).map((c: { id: number }) => c.id);
     expect(names.includes(categories[0].id), p.name).toBe(home);
@@ -449,7 +450,7 @@ test('envelopes and categories belong to the household; spending counts what eac
     expect(rules.includes('zakupy full'), p.name).toBe(seen(p, accounts[0]) === 'full');
 
     const create = await r.post('/api/envelopes', {
-      data: { month: '2026-12', name: `Próba ${p.name}`, group: 'daily', plan: 1, categoryIds: [] },
+      data: { month: '2026-12', name: `Próba ${p.name}`, amount: 1 },
     });
     expect(create.status(), p.name).toBe(WRITERS.includes(p.role) ? 201 : 403);
     if (create.ok())
@@ -457,13 +458,9 @@ test('envelopes and categories belong to the household; spending counts what eac
     expect((await r.post('/api/bank/categories', { data: { name: `Kat ${p.name}` } })).status(), p.name).toBe(
       WRITERS.includes(p.role) ? 201 : 403,
     );
-    expect((await r.post('/api/envelopes/copy', { data: { month: '2027-01' } })).status(), p.name).toBe(
-      WRITERS.includes(p.role) ? (home ? 201 : 400) : 403,
-    );
     for (const [route, data] of [
-      ['cover', { month: '2026-12' }],
-      ['distribute', { month: '2026-12', items: [] }],
-      ['next', { month: '2026-12', plans: [], rest: 'keep' }],
+      ['moves', { month: '2026-12', from: {}, to: {}, amount: 1 }],
+      ['start', { month: '2026-12', items: [{ key: 'nothing', amount: 1 }] }],
     ] as const) {
       expect((await r.post(`/api/envelopes/${route}`, { data })).status(), `${p.name} ${route}`).toBe(
         WRITERS.includes(p.role) ? 400 : 403,
@@ -704,7 +701,7 @@ test('leaving a household keeps shared data for the others and hands over the ho
     );
   expect((await inflow(o)).transfer).toBe(true);
   await o.post('/api/envelopes', {
-    data: { month: '2026-12', name: 'Dom', group: 'fixed', plan: 1, categoryIds: [] },
+    data: { month: '2026-12', name: 'Dom', amount: 1 },
   });
 
   expect(

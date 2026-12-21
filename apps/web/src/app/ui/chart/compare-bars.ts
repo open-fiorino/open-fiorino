@@ -12,6 +12,8 @@ export interface CompareRow {
   previous: number | null;
   /** Short text beside the value, e.g. the change. */
   note?: string;
+  /** A colour of its own, such as that of an envelope. */
+  color?: string;
 }
 
 /** Horizontal bars from zero with a mark where each one stood before. Every number is also text. */
@@ -39,7 +41,7 @@ export interface CompareRow {
             <span class="note num">{{ r.note }}</span>
           }
           <span class="track" aria-hidden="true">
-            <span class="bar" [style.width.%]="r.width"></span>
+            <span class="bar" [style.width.%]="r.width" [style.background]="r.color"></span>
             @if (r.mark !== null) {
               <span class="mark" [style.left.%]="r.mark"></span>
             }

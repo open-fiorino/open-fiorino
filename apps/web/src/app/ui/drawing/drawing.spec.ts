@@ -5,9 +5,9 @@ import { iconPath } from './icon-path';
 import { type IconName, ICONS } from './icons';
 import { type Drawing, drawingOf, NEON, paint } from './ink';
 import { box, coin } from './shapes';
-import { clearOf, disc, distance, hatch, lengthOf, line, random } from './pen';
+import { clearOf, disc, distance, hatch, line, random } from './pen';
 import { draw, type PictureOf } from './pictures';
-import { envelope, scene } from './scene';
+import { scene } from './scene';
 import { scenePaths } from './scene-paths';
 import { type SceneName, SCENES } from './scenes';
 import { signPaths } from './sign';
@@ -80,16 +80,6 @@ describe('drawings', () => {
     const whole = hatch(area, 8, -0.7, random('x'), 1);
     expect(clearOf(whole, area, inside, 7)).toEqual([whole]);
     expect(clearOf(whole, area, inside, 7, [])).toEqual([]);
-  });
-
-  it('hatches an envelope by what is left', () => {
-    const hatched = (left: number) =>
-      envelope(left)
-        .lines.filter((l) => l.group === 'fill')
-        .reduce((sum, l) => sum + lengthOf(l.line), 0);
-    expect(hatched(0)).toBe(0);
-    expect(hatched(0.3)).toBeGreaterThan(0);
-    expect(hatched(1)).toBeGreaterThan(2 * hatched(0.3));
   });
 
   it('marks a missed month apart from one with the habit', () => {

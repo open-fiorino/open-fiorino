@@ -1,4 +1,4 @@
-import { CARD_WIDTH, cardHeight, drawCard, footOf, SITE_ADDRESS } from './share-card';
+import { CARD_WIDTH, cardHeight, drawCard, FILM_SECONDS, footOf, phase, SITE_ADDRESS } from './share-card';
 
 describe('share card', () => {
   let texts: string[];
@@ -75,5 +75,36 @@ describe('share card', () => {
       body: () => undefined,
     });
     expect(texts[1]!.endsWith('…')).toBe(true);
+  });
+
+  it('starts and ends a film on the finished card, and draws the chart between', () => {
+    expect(phase(null)).toEqual({ progress: 1, fade: 1 });
+    expect(phase(0)).toEqual({ progress: 1, fade: 1 });
+    expect(phase(FILM_SECONDS - 1 / 30)).toEqual({ progress: 1, fade: 1 });
+    expect(phase(0.5)).toEqual({ progress: 1, fade: expect.closeTo(0.5, 5) });
+    expect(phase(0.7)).toEqual({ progress: 0, fade: 0 });
+    expect(phase(1)).toEqual({ progress: expect.closeTo(0.0027, 3), fade: expect.closeTo(0.833, 3) });
+    expect(phase(2.175).progress).toBeCloseTo(0.5, 5);
+    expect(phase(3).progress).toBeGreaterThan(0.9);
+    expect(phase(3).fade).toBe(1);
+  });
+
+  it('counts the number up while the chart is drawn, and shows it whole on a picture', () => {
+    const canvas = document.createElement('canvas');
+    const at: number[] = [];
+    const card = (t: number | null) =>
+      drawCard(canvas, {
+        look: 'neon',
+        shape: 'post',
+        frame: { title: 'Skład', lead: 'Udział', number: '71%', facts: [] },
+        body: (pen) => at.push(pen.progress),
+        count: (p) => `${Math.round(100 * p)}%`,
+        t,
+      });
+    card(2.175);
+    expect(texts[2]).toBe('50%');
+    card(0);
+    expect(texts[5]).toBe('71%');
+    expect(at).toEqual([expect.closeTo(0.5, 5), 1]);
   });
 });

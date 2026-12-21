@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layout, levels, ticks } from './share-line';
+import { layout, levels, ticks, valueAt } from './share-line';
 
 const BOX = { left: 48, top: 410, width: 984, height: 610 };
 
@@ -32,5 +32,11 @@ describe('card chart', () => {
     expect(ticks(dates)).toEqual([0, 3, 6, 9]);
     expect(ticks(['2026-01-01', '2026-01-02'])).toEqual([0]);
     expect(ticks([])).toEqual([]);
+  });
+
+  it('reads a value between two points on the straight line', () => {
+    expect(valueAt([0, 10, 30], 1.5)).toBe(20);
+    expect(valueAt([0, 10, 30], 2)).toBe(30);
+    expect(valueAt([5], 0)).toBe(5);
   });
 });

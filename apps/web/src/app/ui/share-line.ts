@@ -65,7 +65,14 @@ export function ticks(dates: string[]): number[] {
   return picked.filter((i, k) => k === 0 || dates[i]!.slice(0, 7) !== dates[picked[k - 1]!]!.slice(0, 7));
 }
 
-/** Draws `chart` inside the panel of the card. */
+/** The value at a fractional index, on the straight line between its two points. */
+export function valueAt(values: number[], index: number): number {
+  const i = Math.floor(index);
+  const a = values[i]!;
+  return i + 1 < values.length ? a + (values[i + 1]! - a) * (index - i) : a;
+}
+
+/** Draws `chart` inside the panel of the card, as far as `pen.progress`. */
 export function drawLines(pen: CardPen, chart: CardChart): void {
   const { x: c, ink, box } = pen;
   const at = layout(chart, box);
@@ -91,7 +98,9 @@ export function drawLines(pen: CardPen, chart: CardChart): void {
 
   const path = (values: number[], from: number, to: number) => {
     c.beginPath();
-    for (let i = from; i <= to; i++) c.lineTo(at.x(i), at.y(values[i]!));
+    const whole = Math.floor(to);
+    for (let i = from; i <= whole; i++) c.lineTo(at.x(i), at.y(values[i]!));
+    if (to > whole) c.lineTo(at.x(to), at.y(valueAt(values, to)));
   };
   const stroke = (color: string, width: number) => {
     c.strokeStyle = color;
@@ -102,8 +111,9 @@ export function drawLines(pen: CardPen, chart: CardChart): void {
   };
   const last = chart.dates.length - 1;
   const from = Math.max(0, Math.min(chart.before ?? 0, last));
+  const end = from + (last - from) * pen.progress;
   for (const line of chart.lines.filter((l) => !l.main)) {
-    path(line.values, 0, last);
+    path(line.values, 0, end);
     stroke(ink.other, 5);
   }
   const lead = chart.lines.find((l) => l.main);
@@ -112,10 +122,11 @@ export function drawLines(pen: CardPen, chart: CardChart): void {
       path(lead.values, 0, from);
       stroke(ink.pale, 5);
     }
-    path(lead.values, from, last);
+    c.globalAlpha = pen.fade;
+    path(lead.values, from, end);
     stroke(ink.line, 7);
     const base = chart.mark ? at.y(0) : at.bottom;
-    c.lineTo(at.x(last), base);
+    c.lineTo(at.x(end), base);
     c.lineTo(at.x(from), base);
     c.closePath();
     const g = c.createLinearGradient(0, at.top, 0, at.bottom);
@@ -123,7 +134,8 @@ export function drawLines(pen: CardPen, chart: CardChart): void {
     g.addColorStop(1, 'rgb(255 255 255 / 0)');
     c.fillStyle = g;
     c.fill();
-    ring(pen, at.x(last), at.y(lead.values[last]!), ink.line, ink.ring);
+    ring(pen, at.x(end), at.y(valueAt(lead.values, end)), ink.line, ink.ring);
+    c.globalAlpha = 1;
   }
   if (chart.mark && lead) {
     const { index, label } = chart.mark;

@@ -55,6 +55,8 @@ export interface CardView {
   frame: CardFrame;
   chart: CardChart;
   alt: string;
+  /** The number while a film draws the chart up to `progress`. */
+  count: (progress: number) => string;
 }
 
 /** `3 lutego 2025`: a day in words, the same for every reader of a post. */
@@ -94,7 +96,8 @@ export function portfolioView(
     { values: a ? a.gain : data.line, main: true, label: fund ? mine : undefined },
     ...(other ? [{ values: other, label: fundName! }] : []),
   ];
-  const number = a ? whole(a.result, a.currency) : rate(data.rate);
+  const count = (p: number) => (a ? whole(a.result * p, a.currency) : rate(data.rate! * p));
+  const number = count(1);
   return {
     frame: {
       title: mine,
@@ -107,6 +110,7 @@ export function portfolioView(
     },
     chart: { dates: data.dates, lines, axis: a ? amountAxis : percentAxis },
     alt: tr('investments.sharePortfolioAlt', { number, from: monthInWords(data.from) }),
+    count,
   };
 }
 
@@ -126,7 +130,8 @@ export function purchaseView(data: PurchaseCardData): CardView {
   const sold = data.end !== null;
   const { points, bought } = purchasePoints(data);
   const price = (x: number) => money(x, { currency: data.currency });
-  const number = a ? whole(a.result, data.currency) : rate(data.change ?? 0);
+  const count = (p: number) => (a ? whole(a.result * p, data.currency) : rate((data.change ?? 0) * p));
+  const number = count(1);
   const from = dayInWords(data.date);
   const note = sold
     ? tr('investments.shareFromTo', { from, to: dayInWords(data.end!) })
@@ -164,5 +169,6 @@ export function purchaseView(data: PurchaseCardData): CardView {
       mark: { index: bought, label: tr('investments.shareBuy') },
     },
     alt: tr('investments.sharePurchaseAlt', { name: data.name, number, note }),
+    count,
   };
 }

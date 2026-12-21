@@ -16,6 +16,7 @@ import { InvestmentsStore } from './store';
 const cardOf = (view: CardView, file: string): ShareCard => ({
   frame: view.frame,
   body: (pen) => drawLines(pen, view.chart),
+  count: view.count,
   file,
   alt: view.alt,
 });

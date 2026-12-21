@@ -32,12 +32,16 @@ import {
   type CardPen,
   type CardShape,
   drawCard,
+  FILM_SECONDS,
 } from './share-card';
+import { cardFilm, filmBlocker, type NoFilm } from './share-film';
 
 /** One card to share: what it says and draws, and how it is called as a file and to a screen reader. */
 export interface ShareCard {
   frame: CardFrame;
   body: (pen: CardPen) => void;
+  /** The big number while a film draws the chart up to `progress`; without it the number stands still. */
+  count?: (progress: number) => string;
   /** Name of the file, without the extension. */
   file: string;
   /** What the picture shows, in one sentence. */
@@ -56,6 +60,9 @@ export interface ShareChoice {
 }
 
 const PREVIEW = 540;
+
+const stillMotion = () =>
+  typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * The window that makes a picture of a card for social media. The file is made in the browser and goes to
@@ -102,6 +109,13 @@ const PREVIEW = 540;
             (valueChange)="amounts.set($event === 'amounts')"
           />
         }
+        @if (blocker() === null) {
+          <span>{{ 'ui.shareKind' | transloco }}</span>
+          <ui-segmented [label]="'ui.shareKind' | transloco" [options]="kinds" [(value)]="kind" />
+        } @else if (blocker()) {
+          <span>{{ 'ui.shareKind' | transloco }}</span>
+          <span class="why">{{ noFilm() }}</span>
+        }
         <span>{{ 'ui.shareShape' | transloco }}</span>
         <ui-segmented [label]="'ui.shareShape' | transloco" [options]="shapes" [(value)]="shape" />
         <span>{{ 'ui.shareLook' | transloco }}</span>
@@ -121,7 +135,7 @@ const PREVIEW = 540;
       <div class="buttons">
         <button uiButton type="button" [disabled]="!file()" (click)="share()">
           <ui-icon name="share" />
-          {{ 'ui.share' | transloco }}
+          {{ (making() ? 'ui.shareMakingFilm' : 'ui.share') | transloco }}
         </button>
         @if (card()?.text) {
           <button uiButton="secondary" type="button" (click)="copy()">
@@ -170,6 +184,9 @@ const PREVIEW = 540;
       gap: 8px 16px;
       color: var(--text-2);
       font-size: var(--type-m);
+    }
+    .why {
+      color: var(--text);
     }
     .note {
       margin: 0;
@@ -220,12 +237,28 @@ export class ShareDialog {
   /** Whether the card can show amounts; they are off each time the window opens. */
   readonly offerAmounts = input(false);
   readonly amounts = model(false);
+  /** Starts with the picture rather than the film, e.g. for a card that takes longer to read. */
+  readonly pictureFirst = input(false);
 
   protected readonly shape = signal<CardShape>('post');
   protected readonly look = signal<CardLook>('neon');
   protected readonly said = signal('');
   protected readonly copied = signal('');
   protected readonly file = signal<File | null>(null);
+  protected readonly kind = signal<'film' | 'picture'>('picture');
+  /** Undefined while the browser is asked, null when it can make a film. */
+  protected readonly blocker = signal<NoFilm | 'failed' | null | undefined>(undefined);
+  protected readonly making = signal(false);
+  protected readonly kinds: Option<'film' | 'picture'>[] = [
+    { value: 'film', label: tr('ui.shareFilm') },
+    { value: 'picture', label: tr('ui.sharePicture') },
+  ];
+  protected readonly noFilm = computed(() => {
+    const why = this.blocker();
+    if (why === 'https') return tr('ui.shareNoFilmHttps');
+    if (why === 'encoder') return tr('ui.shareNoFilmEncoder');
+    return why === 'failed' ? tr('ui.shareNoFilmFailed') : '';
+  });
   protected readonly width = PREVIEW;
   protected readonly previewHeight = computed(() => (PREVIEW * cardHeight(this.shape())) / CARD_WIDTH);
   protected readonly shapes: Option<CardShape>[] = [
@@ -257,30 +290,61 @@ export class ShareDialog {
   private readonly fonts = cardFonts();
 
   constructor() {
+    void filmBlocker().then((why) => this.blocker.set(why));
     effect(() => {
       if (this.open()) untracked(() => this.amounts.set(false));
+    });
+    effect(() => {
+      if (!this.open()) return;
+      const film = this.blocker() === null && !this.pictureFirst() && !stillMotion();
+      untracked(() => this.kind.set(film ? 'film' : 'picture'));
     });
     effect((cleanup) => {
       const canvas = this.preview()?.nativeElement;
       const card = this.card();
       const look = this.look();
       const shape = this.shape();
+      const film = this.kind() === 'film';
       this.previewHeight();
       untracked(() => {
         this.file.set(null);
+        this.making.set(film && !!card);
         this.said.set('');
         this.copied.set('');
       });
       if (!canvas || !card) return;
-      let live = true;
-      cleanup(() => (live = false));
-      const draw = (c: HTMLCanvasElement) => drawCard(c, { look, shape, frame: card.frame, body: card.body });
+      const stop = new AbortController();
+      let frame = 0;
+      cleanup(() => {
+        stop.abort();
+        cancelAnimationFrame(frame);
+      });
+      const draw = (c: HTMLCanvasElement, t: number | null = null) =>
+        drawCard(c, { look, shape, frame: card.frame, body: card.body, count: card.count, t });
       // The file is ready before the tap: a share sheet needs a fresh tap, which a slow wait would use up.
       void this.fonts.then(async () => {
-        if (!live) return;
+        if (stop.signal.aborted) return;
         draw(canvas);
-        const file = await cardFile(card.file, draw, shape);
-        if (live) this.file.set(file);
+        if (film && !stillMotion()) {
+          const start = performance.now();
+          const play = () => {
+            draw(canvas, ((performance.now() - start) / 1000) % FILM_SECONDS);
+            frame = requestAnimationFrame(play);
+          };
+          frame = requestAnimationFrame(play);
+        }
+        try {
+          const file = film
+            ? await cardFilm(card.file, draw, shape, stop.signal)
+            : await cardFile(card.file, draw, shape);
+          if (stop.signal.aborted) return;
+          this.making.set(false);
+          this.file.set(file);
+        } catch {
+          if (stop.signal.aborted) return;
+          this.making.set(false);
+          this.blocker.set('failed');
+        }
       });
     });
   }
@@ -302,7 +366,7 @@ export class ShareDialog {
     link.download = file.name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    this.tell(tr('ui.shareDownloaded'));
+    this.tell(tr(file.type === 'video/mp4' ? 'ui.shareFilmDownloaded' : 'ui.shareDownloaded'));
   }
 
   protected async copy() {

@@ -101,12 +101,33 @@ export interface PanelBox {
   height: number;
 }
 
+/** Frames a second and length of a film, in seconds. */
+export const FILM_FPS = 30;
+export const FILM_SECONDS = 5.4;
+
+const ease = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2);
+const clamp = (u: number) => Math.max(0, Math.min(1, u));
+
+/**
+ * How far the chart is drawn and how much of its line shows at second `t` of a film; null is the still
+ * picture. The film starts and ends on the finished card, as apps take its first frame for the thumbnail.
+ */
+export function phase(t: number | null): { progress: number; fade: number } {
+  if (t === null || t < 0.35 || t >= 3.6) return { progress: 1, fade: 1 };
+  if (t < 0.65) return { progress: 1, fade: 1 - (t - 0.35) / 0.3 };
+  if (t < 0.75) return { progress: 0, fade: 0 };
+  return { progress: ease((t - 0.75) / 2.85), fade: clamp((t - 0.75) / 0.3) };
+}
+
 /** Helpers for drawing the chart of a card inside its panel. */
 export class CardPen {
   constructor(
     readonly x: CanvasRenderingContext2D,
     readonly ink: CardInk,
     readonly box: PanelBox,
+    /** How much of the chart is drawn, 0 to 1, and how much its main line shows; both 1 on a picture. */
+    readonly progress = 1,
+    readonly fade = 1,
   ) {}
 
   font(size: number, weight = 400) {
@@ -156,21 +177,28 @@ export function footOf(address: string, addressWidth: number) {
     : { logo: right - logo, address: null };
 }
 
+/** What `drawCard` draws: a still picture, or the frame of a film at second `t`. */
+export interface CardDrawing {
+  look: CardLook;
+  shape: CardShape;
+  frame: CardFrame;
+  body: (pen: CardPen) => void;
+  /** The big number while the chart is drawn up to `progress`. */
+  count?: (progress: number) => string;
+  t?: number | null;
+}
+
 /**
  * Draws a whole card on a canvas of any width with the proportions of `shape`: the background, the title
  * and lead in one line, the big number, the note, the panel with `body`, two facts and the logo.
  */
 export function drawCard(
   canvas: HTMLCanvasElement,
-  {
-    look,
-    shape,
-    frame,
-    body,
-  }: { look: CardLook; shape: CardShape; frame: CardFrame; body: (pen: CardPen) => void },
+  { look, shape, frame, body, count, t = null }: CardDrawing,
 ): void {
   const x = canvas.getContext('2d');
   if (!x) return;
+  const { progress, fade } = phase(t);
   const height = cardHeight(shape);
   const ink = INKS[look];
   x.save();
@@ -178,7 +206,7 @@ export function drawCard(
   background(x, look, height);
   x.translate(0, (height - FRAME) / 2);
   const box = { left: 48, top: 410, width: CARD_WIDTH - 96, height: 610 };
-  const pen = new CardPen(x, ink, box);
+  const pen = new CardPen(x, ink, box, progress, fade);
 
   pen.font(46, 500);
   const title = pen.fit(frame.title, (CARD_WIDTH - 144) * 0.6);
@@ -188,7 +216,7 @@ export function drawCard(
   pen.text(pen.fit(frame.lead, leadRoom), CARD_WIDTH - 72, 112, ink.text2, 'right');
   pen.font(168, 500);
   x.letterSpacing = '-5px';
-  pen.text(frame.number, 62, frame.note ? 290 : 320, ink.text);
+  pen.text(count && progress < 1 ? count(progress) : frame.number, 62, frame.note ? 290 : 320, ink.text);
   x.letterSpacing = '0px';
   if (frame.note) {
     pen.font(36);
@@ -264,15 +292,21 @@ export async function cardFonts(): Promise<void> {
   await Promise.all([400, 500].map((w) => fonts.load(`${w} 40px ${FONT}`, GLYPHS))).catch(() => undefined);
 }
 
+/** A canvas of the full size of a card. */
+export function fullCanvas(shape: CardShape): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = CARD_WIDTH;
+  canvas.height = cardHeight(shape);
+  return canvas;
+}
+
 /** The card as a PNG file of its full size. */
 export async function cardFile(
   name: string,
   draw: (canvas: HTMLCanvasElement) => void,
   shape: CardShape,
 ): Promise<File | null> {
-  const canvas = document.createElement('canvas');
-  canvas.width = CARD_WIDTH;
-  canvas.height = cardHeight(shape);
+  const canvas = fullCanvas(shape);
   draw(canvas);
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
   return blob && new File([blob], `${name}.png`, { type: 'image/png' });

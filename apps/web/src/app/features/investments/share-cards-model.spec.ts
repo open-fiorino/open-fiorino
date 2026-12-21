@@ -58,6 +58,8 @@ describe('portfolio card', () => {
     });
     expect(v.chart.lines).toEqual([{ values: PORTFOLIO.line, main: true, label: undefined }]);
     expect(nb(JSON.stringify(v))).not.toMatch(/zł|PLN/);
+    expect(v.count(1)).toBe(v.frame.number);
+    expect(nb(v.count(0.5))).toBe('+15,7%');
   });
 
   it('adds the line and the result of the market when switched on', () => {
@@ -115,6 +117,7 @@ describe('portfolio card', () => {
       { market: true, today: TODAY },
     )!;
     expect(nb(v.frame.number)).toBe('−1 234 zł');
+    expect(nb(v.count(0.5))).toBe('−617 zł');
     expect(v.frame.lead).toBe('Wynik w tym okresie');
     expect(v.frame.note).toBe('od stycznia 2026');
     expect(nb(v.frame.facts[1]![1])).toBe('+2 100 zł');
@@ -143,6 +146,7 @@ describe('purchase card', () => {
     expect(v.frame.title).toBe('Browar Północny');
     expect(v.frame.lead).toBe('Zmiana ceny od zakupu');
     expect(v.frame.number).toBe('+47,9%');
+    expect(v.count(0)).toBe('0,0%');
     expect(v.frame.note).toBe('od 3 lutego 2025');
     expect(v.frame.facts.map(([k, x]) => [k, nb(x)])).toEqual([
       ['Cena przy zakupie', '48,20 zł'],
@@ -210,6 +214,7 @@ describe('purchase card', () => {
     });
     expect(v.frame.lead).toBe('Wynik na tym zakupie');
     expect(nb(v.frame.number)).toBe('+2 309 zł');
+    expect(nb(v.count(0.5))).toBe('+1 155 zł');
     expect(v.frame.facts.map(([k, x]) => [k, nb(x)])).toEqual([
       ['Kupione', '100 szt. po 48,20 zł'],
       ['Warte dziś', '7 129 zł'],

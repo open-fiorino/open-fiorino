@@ -28,7 +28,7 @@ function stackedBar(pen: CardPen, view: MixView) {
   let at = left;
   for (const c of held) {
     const w = (room * c.percent) / 100;
-    pen.bar(at, pen.box.top + 38, w, 30, colorOf(pen, c.key));
+    pen.bar(at, pen.box.top + 38, w * pen.progress, 30, colorOf(pen, c.key));
     at += w + 6;
   }
 }
@@ -58,9 +58,8 @@ function positionsBody(view: MixView) {
     view.positions.forEach((p, i) => {
       const y = top + 188 + i * 74;
       pen.font(35, 500);
-      const percent = `${p.percent}%`;
-      const room = full - pen.width(percent) - 24;
-      pen.text(percent, left + full, y, ink.text, 'right');
+      const room = full - pen.width(`${p.percent}%`) - 24;
+      pen.text(`${Math.round(p.percent * pen.progress)}%`, left + full, y, ink.text, 'right');
       pen.font(32);
       const name = pen.fit(p.name, p.symbol ? room * 0.7 : room);
       pen.text(name, left, y, ink.text);
@@ -70,7 +69,7 @@ function positionsBody(view: MixView) {
         pen.text(pen.fit(p.symbol, left + room - after), after, y, ink.text2);
       }
       pen.bar(left, y + 17, full, 9, ink.track, 5);
-      pen.bar(left, y + 17, (full * p.percent) / 100, 9, colorOf(pen, p.assetClass), 5);
+      pen.bar(left, y + 17, (full * p.percent * pen.progress) / 100, 9, colorOf(pen, p.assetClass), 5);
     });
   };
 }
@@ -86,11 +85,10 @@ function classesBody(view: MixView) {
     view.classes.forEach((c, i) => {
       const y = box.top + 152 + i * step;
       pen.font(42, 500);
-      const percent = `${c.percent}%`;
       pen.text(CLASS_NAMES[c.key], left, y, ink.text);
-      pen.text(percent, left + full, y, ink.text, 'right');
+      pen.text(`${Math.round(c.percent * pen.progress)}%`, left + full, y, ink.text, 'right');
       if (c.plan !== null) {
-        const w = pen.width(percent);
+        const w = pen.width(`${c.percent}%`);
         pen.font(30);
         pen.text(
           tr('investments.sharePlanOf', { plan: c.plan }),
@@ -101,7 +99,7 @@ function classesBody(view: MixView) {
         );
       }
       pen.bar(left, y + 26, full, 18, ink.track, 9);
-      pen.bar(left, y + 26, (full * c.percent) / 100, 18, colorOf(pen, c.key), 9);
+      pen.bar(left, y + 26, (full * c.percent * pen.progress) / 100, 18, colorOf(pen, c.key), 9);
       if (c.plan !== null) pen.bar(left + (full * c.plan) / 100 - 3, y + 16, 6, 38, ink.text, 3);
     });
   };
@@ -122,6 +120,7 @@ function classesBody(view: MixView) {
       [offerAll]="offerAll()"
       [(accounts)]="accounts"
       [sharedOnly]="data()?.covers === 'shared'"
+      [pictureFirst]="true"
       [empty]="empty()"
     />
   `,
@@ -175,6 +174,7 @@ export class ShareMix {
         facts: mixFacts(view),
       },
       body: detail === 'classes' ? classesBody(view) : positionsBody(view),
+      count: (progress) => `${Math.round(view.percent * progress)}%`,
       file: tr('investments.shareMixFile'),
       alt: mixAlt(view),
       text: mixText(view, detail),

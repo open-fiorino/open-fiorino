@@ -36,6 +36,7 @@ When someone connects a mailbox, Bilans signs in to the given IMAP server with t
 ## What depends on you
 
 - Access from outside your home: a VPN, or a proxy with HTTPS that sets `X-Forwarded-Proto` and `X-Forwarded-For`, with `TRUST_PROXY` set to the number of proxies.
+- Whoever may run commands in the container of the app has the `bilans` command, and with it every account ([docs/administration.md](docs/administration.md)). It gives nothing the database itself would not give; keep access to Docker to yourself.
 - Keep `BILANS_SECRET_KEY` apart from the database backup. Whoever has both can read the mailbox passwords.
 - Encryption of the disk and of backups. The app does not encrypt data in the database.
 - Accounts on one server (`SIGNUP=open`) have separate data. They share only tickers and public quotes: a changed price source, a name or an ISIN from a file stays in the household. One joins a home by a link from the Household screen; it works once, for 7 days, and the database holds only its hash. Withdrawing access ends that person's sessions and MCP tokens at once.

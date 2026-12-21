@@ -290,6 +290,12 @@ export class AuthService {
   async disableTwoFactor(userId: number, password: string, code: string): Promise<void> {
     await this.verifyPassword(userId, password);
     await this.checkCode(userId, code, ForbiddenException);
+    await this.removeTwoFactor(userId);
+    note('two-step sign-in turned off', userId);
+  }
+
+  /** The key and the backup codes together; who may do it was checked before. */
+  async removeTwoFactor(userId: number): Promise<void> {
     await this.db.tx(async (q) => {
       await q.query(
         `UPDATE users SET totp_secret = NULL, totp_pending_secret = NULL, totp_last_step = NULL WHERE id = $1`,
@@ -297,7 +303,6 @@ export class AuthService {
       );
       await q.query('DELETE FROM recovery_codes WHERE user_id = $1', [userId]);
     });
-    note('two-step sign-in turned off', userId);
   }
 
   async changeEmail(userId: number, password: string, email: string): Promise<User | undefined> {

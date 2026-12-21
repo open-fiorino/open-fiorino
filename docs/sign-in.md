@@ -13,14 +13,13 @@
 
 ### Access restored by the administrator
 
-Someone without the phone and backup codes asks the administrator of the server, who turns two-step sign-in off in the database (put in the address):
+Someone without the phone and backup codes asks the administrator of the server, who turns two-step sign-in off ([administration.md](administration.md)):
 
 ```bash
-docker compose exec -T db psql -U bilans bilans -c \
-  "UPDATE users SET totp_secret = NULL, totp_pending_secret = NULL, totp_last_step = NULL WHERE lower(email) = lower('ola@example.com')"
+docker compose exec app bilans two-factor off ola@example.com
 ```
 
-`UPDATE 1` means it worked. The person signs in with the password alone and can turn it on again; old backup codes stop working.
+The person signs in with the password alone and can turn it on again. Old backup codes are deleted; open sessions stay.
 
 ## Devices
 

@@ -39,20 +39,23 @@ export async function ownServer(
     20 * Number(process.env['TEST_PARALLEL_INDEX'] ?? 0) +
     next++;
   const lines: string[] = [];
+  // The runner forces colours, and Node warns about a colour both forced and forbidden.
+  const { FORCE_COLOR: _, ...inherited } = process.env;
+  const settings = {
+    ...inherited,
+    PORT: String(port),
+    DATABASE_URL: url,
+    FAKE_PRICES: '1',
+    SIGNUP: 'open',
+    BILANS_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
+    MAIL_ALLOW_INTERNAL: '127.0.0.1',
+    MAIL_CHECK_MINUTES: '0',
+    NO_COLOR: '1',
+    ...env,
+  };
   const start = () => {
     const app = spawn('node', ['apps/api/dist/main.js'], {
-      env: {
-        ...process.env,
-        PORT: String(port),
-        DATABASE_URL: url,
-        FAKE_PRICES: '1',
-        SIGNUP: 'open',
-        BILANS_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
-        MAIL_ALLOW_INTERNAL: '127.0.0.1',
-        MAIL_CHECK_MINUTES: '0',
-        NO_COLOR: '1',
-        ...env,
-      },
+      env: settings,
       stdio: ['ignore', 'pipe', 'inherit'],
     });
     app.stdout.on('data', (chunk: Buffer) => lines.push(...chunk.toString().split('\n').filter(Boolean)));
@@ -82,6 +85,18 @@ export async function ownServer(
       app = start();
       await ready();
     },
+    /** The command of the administrator on the same data. */
+    bilans: (...args: string[]) =>
+      new Promise<{ code: number | null; out: string; err: string }>((done) => {
+        const command = spawn('node', ['apps/api/dist/cli/main.js', ...args], {
+          env: settings,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        let [out, err] = ['', ''];
+        command.stdout.on('data', (chunk: Buffer) => (out += chunk.toString()));
+        command.stderr.on('data', (chunk: Buffer) => (err += chunk.toString()));
+        command.on('close', (code) => done({ code, out, err }));
+      }),
     /** What the server has written to its log. */
     lines,
     sql: async <T = Record<string, unknown>>(query: string, params: unknown[] = []): Promise<T[]> => {

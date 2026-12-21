@@ -4,6 +4,24 @@ import { databaseUrl } from './db.service.js';
 
 const DIR = new URL('../../migrations/', import.meta.url);
 
+const known = async () => (await readdir(DIR)).filter((f) => f.endsWith('.sql')).sort();
+
+/** What tells the database from the one this version makes: migrations it lacks and ones from a newer app. */
+export async function difference(): Promise<{ missing: string[]; unknown: string[] }> {
+  const client = new pg.Client({ connectionString: databaseUrl() });
+  await client.connect();
+  try {
+    const [{ made }] = (await client.query(`SELECT to_regclass('migrations') IS NOT NULL AS made`)).rows;
+    const done: string[] = made
+      ? (await client.query('SELECT name FROM migrations ORDER BY name')).rows.map((r) => r.name)
+      : [];
+    const own = await known();
+    return { missing: own.filter((f) => !done.includes(f)), unknown: done.filter((f) => !own.includes(f)) };
+  } finally {
+    await client.end();
+  }
+}
+
 /** Applies every migrations/*.sql not applied yet, by file name, each in its own transaction. */
 export async function migrate(): Promise<string[]> {
   const client = new pg.Client({ connectionString: databaseUrl() });
@@ -14,7 +32,7 @@ export async function migrate(): Promise<string[]> {
       'CREATE TABLE IF NOT EXISTS migrations (name text PRIMARY KEY, applied_at timestamptz DEFAULT now())',
     );
     const done = new Set((await client.query('SELECT name FROM migrations')).rows.map((r) => r.name));
-    const todo = (await readdir(DIR)).filter((f) => f.endsWith('.sql') && !done.has(f)).sort();
+    const todo = (await known()).filter((f) => !done.has(f));
     for (const name of todo) {
       const sql = await readFile(new URL(name, DIR), 'utf8');
       await client.query('BEGIN');

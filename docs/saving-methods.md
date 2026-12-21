@@ -28,6 +28,7 @@ The screen `/savings`, outside the menu: it opens from the settings of Envelopes
 - Late: by how many months the goal falls after its date. Then "how much to add": what is missing ÷ months left, up to 10 zł.
 - A withdrawal cannot go below zero.
 - Jars lower the money to distribute, not "to spend": they are saved money, not spending.
+- A jar with a goal can be shared as a picture: the share of the goal, what it had at the start and at the end of every month since, and the end at this pace as a dotted line. Amounts only when switched on; the name can be changed for the picture.
 
 ## Pay yourself first and 52 weeks
 

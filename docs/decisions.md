@@ -98,3 +98,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | A card shows percentages each time its window opens; amounts are switched on for one share and never remembered | `ui/share-dialog.ts` |
 | The portfolio card covers the range picked on the chart, without a stretch picked from the list of periods | `features/investments/result-chart.ts` (`shareSince`) |
 | The purchase card compares prices: the price paid with the price now, or with the price of the last sale once all of it is sold; its chart stays in percent also with amounts | `investments/positions.service.ts` (`purchaseCard`) |
+| The year card shows the time-weighted return of the year from the close of the year before and of each month from the close of the month before; with amounts the change of the result, as on the results page. The best month is the best by what the card shows | `investments/share.ts` (`yearOf`) |
+| A year in progress or begun midway keeps the twelve places of the months and draws only those it has; the note says from which month and, while the year runs, to which day | `features/investments/share-cards-model.ts` (`yearView`) |
+| The goal card shows a share cut down to whole percent, so an unreached goal never reads 100%; the month at this pace and the dotted line come from the status of the jar and are left out without a steady pace | `features/savings/share-goal-model.ts` |
+| The name of the jar on the goal card can be changed in the window; it is never saved and comes back with each opening | `features/savings/share-goal.ts` |

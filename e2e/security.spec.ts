@@ -249,6 +249,9 @@ test('one user cannot see or change what belongs to another', async ({ browser }
   );
   expect((await (await b.request.get('/api/investments/mix/card?all=1')).json()).positions).toEqual([]);
   expect((await (await b.request.get('/api/investments/series/card?all=1')).json()).dates).toEqual([]);
+  expect(
+    (await (await b.request.get('/api/investments/series/year-card?year=2024&all=1')).json()).months,
+  ).toEqual([]);
   expect((await b.request.get(`/api/investments/operations/${op.id}/card`)).status()).toBe(404);
   expect(
     (await (await b.request.get(`/api/investments/income?account=${mine.accountId}`)).json()).total,
@@ -625,6 +628,7 @@ test('one user cannot see or change the saving methods of another', async ({ bro
     (await b.request.put(`/api/savings/categories/${food.id}`, { data: { kind: 'want' } })).status(),
   ).toBe(404);
   expect((await b.request.patch(`/api/savings/jars/${jar.id}`, { data: { name: 'x' } })).status()).toBe(404);
+  expect((await b.request.get(`/api/savings/jars/${jar.id}/card`)).status()).toBe(404);
   expect(
     (
       await b.request.post(`/api/savings/jars/${jar.id}/deposits`, {

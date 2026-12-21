@@ -135,7 +135,7 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 | A day or a month in a form or a filter | `<input uiInput type="date">` or `"month"` in `ui-field`: it shows the date as the rest of the app and opens our calendar, never the one of the browser |
 | The month a screen shows | `ui-month-picker` |
 | Something set once in a while | `app-screen-settings`, opened by an `appMore` action: reminders and links to larger settings, never a form |
-| A picture of a card for social media | `ui-share-button` in `uiCardActions` opens `ui-share-dialog`; the card is drawn by `drawCard` (`ui/share-card.ts`) with one frame for every card: title and lead in one line, a big number, a note, the chart in a panel, two facts and the logo. `SITE_ADDRESS` there is empty until the site has an address. A line chart inside the panel is `drawLines` (`ui/share-line.ts`); a card with amounts offers them with `offerAmounts` |
+| A picture of a card for social media | `ui-share-button` in `uiCardActions` opens `ui-share-dialog`; the card is drawn by `drawCard` (`ui/share-card.ts`) with one frame for every card: title and lead in one line, a big number, a note, the chart in a panel, two facts and the logo. `SITE_ADDRESS` there is empty until the site has an address. A line chart inside the panel is `drawLines` (`ui/share-line.ts`), the months of a year `drawBars` (`ui/share-bars.ts`), the way to a goal `drawGoal` (`ui/share-goal.ts`); a card with amounts offers them with `offerAmounts`; content of the window (e.g. a field for the picture only) stands above the options |
 
 ## Tables and marks of trades
 

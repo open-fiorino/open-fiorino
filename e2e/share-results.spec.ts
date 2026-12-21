@@ -172,3 +172,39 @@ test('no card of a purchase the person does not see in full', async ({ page, bro
   expect(card.dates).toEqual([]);
   await jan.page.close();
 });
+
+test('the year card shows the result of the year the results page shows @phone', async ({ page }) => {
+  await withHistory(page);
+  await page.goto('/investments/results?year=2025');
+  const months = page.getByTestId('months');
+  await expect(months).toContainText('Razem');
+  const together = /Razem ([+−][\d ]+ zł)/.exec(nb((await months.textContent())!).replace(/\s+/g, ' '))![1]!;
+
+  const answers: { amounts: unknown; months: unknown[]; bought: number }[] = [];
+  page.on('response', async (r) => {
+    if (r.url().includes('/api/investments/series/year-card')) answers.push(await r.json());
+  });
+  await months.getByRole('button', { name: 'Udostępnij rok 2025' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Udostępnij: mój rok 2025' });
+  const picture = dialog.getByRole('img', { name: /^Mój rok 2025/ });
+  await expect(picture).toHaveAttribute(
+    'aria-label',
+    /^Mój rok 2025: [+−]\d+,\d%, od stycznia do grudnia\.$/,
+  );
+  await expect.poll(() => answers.length).toBe(1);
+  const [answer] = answers;
+  expect(answer!.amounts).toBeNull();
+  expect(answer!.months).toHaveLength(12);
+  expect(answer!.bought).toBe(2);
+  expect(JSON.stringify({ ...answer, amounts: undefined })).not.toMatch(AMOUNTS);
+
+  await dialog.getByRole('button', { name: 'Kwoty' }).click();
+  await expect(dialog.getByText('Kwoty zobaczy każdy, kto zobaczy post.')).toBeVisible();
+  await expect
+    .poll(async () => nb((await picture.getAttribute('aria-label'))!).replace(/\s+/g, ' '))
+    .toBe(`Mój rok 2025: ${together}, od stycznia do grudnia.`);
+  await expect(dialog.getByRole('button', { name: 'Udostępnij', exact: true })).toBeEnabled();
+
+  await page.goto('/investments/results?year=all');
+  await expect(page.getByRole('button', { name: /^Udostępnij rok/ })).toHaveCount(0);
+});

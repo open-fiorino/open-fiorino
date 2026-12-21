@@ -52,8 +52,9 @@ test('empty screens have a picture, and the start of the app asks with one @phon
   }
 });
 
-test('the welcome page draws its pictures as they come into view @phone', async ({ page }) => {
-  await page.goto('/welcome');
+test('badges draw themselves as they come into view @phone', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/badges');
   const picture = page.locator('ui-picture canvas').last();
   await picture.scrollIntoViewIfNeeded();
   await expect

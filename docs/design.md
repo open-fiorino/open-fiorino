@@ -17,7 +17,7 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 | `--type-xl` | 22 | the number in `ui-stat` |
 | `--type-2xl` | 28 | screen title, `h1`, the main number |
 | `--type-3xl` | 40 | one large number on a screen |
-| `--type-section`, `--type-hero` | fluid | the welcome page and signing in only |
+| `--type-section` | fluid | the side of the sign-in screen only |
 
 ## Colour
 
@@ -33,7 +33,7 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 
 Only in these places:
 
-- `--neon`: the scene on the welcome page and the side of the sign-in screen. `--neon-band` is the version for low, wide places: the end of the welcome page and the strip above the sign-in form on a phone.
+- `--neon`: the side of the sign-in screen. `--neon-band` is the version for low, wide places: the strip above the sign-in form on a phone.
 - `app-header`, the band at the top of every screen (`--neon-header`). White words stay on its left, dark part (`--neon-text`); on its pink end stand only glass buttons.
 - `ui-avatar`: the person's colour with a neon corner.
 - The fill under the line of `ui-time-chart` and `ui-pace-chart`.
@@ -149,7 +149,7 @@ Every icon, picture and badge is drawn by hand, by the code in `ui/drawing`: lin
 - `ui-icon`: lines in the colour of the text. New ones go to `icons.ts`.
 - `ui-envelope`, `ui-jar`: tiles of Envelopes with a level of what is left; `ui-ring`: shares of a sum with the chosen slice; `ui-stepper`: an amount with − and +.
 - `ui-scene`: a picture of an empty place, an answer or a first step, in one colour with hatching. They are in `scenes.ts` and load in a file of their own.
-- `ui-picture`: the only drawings with a gradient, for badges, the crest, streaks and the welcome page. On neon they are white. A new badge is drawn line by line in 1.7 s, never for a person who asks for less motion.
+- `ui-picture`: the only drawings with a gradient, for badges, the crest, streaks and signing in. On neon they are white. A new badge is drawn line by line in 1.7 s, never for a person who asks for less motion.
 - Hatching stays clear of the lines inside it (`clearOf` in `pen.ts`).
 - Banks and brokers have their letters, not logos.
 

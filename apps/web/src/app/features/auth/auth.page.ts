@@ -198,8 +198,6 @@ export class AuthPage {
   protected readonly form = new Submit();
   /** Address to go back to, from the query string. */
   readonly next = input<string>();
-  /** `nowe` opens the form on a new account, as the welcome page links it. */
-  readonly account = input<string>();
   protected readonly kinds = [
     { value: 'login' as const, label: tr('auth.haveAccount') },
     { value: 'register' as const, label: tr('auth.newAccount') },
@@ -207,13 +205,9 @@ export class AuthPage {
   protected readonly ways = inject(SignInWays);
   protected readonly passkeys = inject(Passkeys);
   protected readonly signup = this.ways.server;
-  /** The very first visit, or a link from the welcome page, starts with creating the account. */
+  /** The very first visit starts with creating the account. */
   protected readonly kind = linkedSignal<'login' | 'register'>(() =>
-    this.signup.hasValue() &&
-    this.signup.value().open &&
-    (this.signup.value().first || this.account() === 'new')
-      ? 'register'
-      : 'login',
+    this.signup.hasValue() && this.signup.value()!.open && this.signup.value()!.first ? 'register' : 'login',
   );
   protected readonly register = computed(() => this.kind() === 'register');
   protected readonly name = signal('');

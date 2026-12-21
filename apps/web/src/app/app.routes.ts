@@ -1,5 +1,5 @@
 import type { Routes } from '@angular/router';
-import { signedIn, visitor } from './core/auth';
+import { signedIn } from './core/auth';
 import { currentAddress, oldLimitsAddress, oldSettingsAddress } from './core/old-address';
 import { tr } from './core/i18n';
 
@@ -28,12 +28,6 @@ export const routes: Routes = [
     path: 'p/:link',
     title: tr('badges.profile'),
     loadComponent: () => import('./features/badges/public.page').then((m) => m.PublicPage),
-  },
-  {
-    path: 'welcome',
-    title: tr('app.welcome'),
-    canActivate: [visitor],
-    loadComponent: () => import('./features/welcome/welcome.page').then((m) => m.WelcomePage),
   },
   {
     path: 'start',

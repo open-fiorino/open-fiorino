@@ -20,7 +20,7 @@ test('the logo draws itself once after the page loads and holds nothing up @phon
   const errors: string[] = [];
   // A visitor is told 401 by the check for a session.
   page.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && errors.push(m.text()));
-  await page.goto('/welcome');
+  await page.goto('/sign-in');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const logo = page.locator('ui-logo').first();
   const place = await logo.boundingBox();
@@ -30,12 +30,17 @@ test('the logo draws itself once after the page loads and holds nothing up @phon
   expect(await seen(page)).toBe(56);
   expect(await logo.boundingBox()).toEqual(place);
 
-  // Another screen shows it finished, and a reload draws it again.
-  await page.getByRole('link', { name: 'Zaloguj się' }).first().click();
-  await expect(page.getByRole('heading', { name: 'Zaloguj się' })).toBeVisible();
+  // Another screen shows it finished, and opening the app anew draws it again.
+  await signUp(page);
+  await page.evaluate(() => {
+    history.pushState(null, '', '/dashboard');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page).toHaveURL(/dashboard/);
+  await expect(page.locator('ui-logo').first()).toBeVisible();
   expect(await running(page)).toBe(0);
   expect(await seen(page)).toBe(56);
-  await page.reload();
+  await page.goto('/sign-in');
   await expect.poll(() => running(page)).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

@@ -281,7 +281,7 @@ test('a short or common password is refused at the field, also from an invitatio
   await page.getByLabel('Imię').fill('Jan');
   await field('Dołącz');
   await page.goto('/');
-  await page.getByRole('link', { name: 'Załóż konto' }).first().click();
+  await page.getByText('Nowe konto', { exact: true }).click();
   await page.getByLabel('Imię').fill('Ewa');
   await page.getByLabel('E-mail').fill(`ewa-${Date.now()}@example.com`);
   await field('Załóż konto');

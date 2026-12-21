@@ -87,5 +87,3 @@ Choices that could have gone another way, and where to change them. Rules descri
 | A mailbox is checked only when its owner's role may import and they have access | `mail/mail.service.ts` |
 | Trades from a PDF give way to the same trades from a broker file | `imports.service.ts` |
 | A reminder is always put off to tomorrow, without a choice of the day | `reminders/reminders.service.ts` |
-| The welcome page shows at `/` only to visitors and only with open sign-up | `core/auth.ts` |
-| Pictures on the welcome page show an invented account at real prices, taken by `npm run shots` | `e2e/landing.shots.ts` |

@@ -41,7 +41,7 @@ const RULES = [
   },
   {
     pattern: /<svg|\p{Extended_Pictographic}/u,
-    where: /^apps\/web\/src\/app\/(?!ui\/|features\/welcome\/welcome\.page\.html)/,
+    where: /^apps\/web\/src\/app\/(?!ui\/)/,
     say: 'icons and pictures are drawn by hand in ui/drawing: ui-icon, ui-scene, ui-picture',
   },
   {

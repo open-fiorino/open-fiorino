@@ -40,7 +40,6 @@ export class Auth {
   /** Children see neither the visibility table nor other adults' settings. */
   readonly adult = computed(() => (this.user()?.role ?? 'child') !== 'child');
   private checked?: Promise<User | null>;
-  private signup?: Promise<boolean>;
 
   /** The signed-in user; asks the server once per page load. */
   check(): Promise<User | null> {
@@ -51,15 +50,6 @@ export class Auth {
     return this.checked;
   }
 
-  /** Whether this server takes new accounts; asked again after anyone signs up. */
-  signupOpen(): Promise<boolean> {
-    this.signup ??= this.api.get<{ open: boolean }>('auth/signup').then(
-      (s) => s.open,
-      () => false,
-    );
-    return this.signup;
-  }
-
   /** False when the password was right and the server waits for the code from the app. */
   async enter(
     kind: 'login' | 'register',
@@ -67,7 +57,6 @@ export class Auth {
   ): Promise<boolean> {
     const user = await this.api.post<User | { twoFactor: true }>(`auth/${kind}`, data);
     if (!('id' in user)) return false;
-    this.signup = undefined;
     this.checked = Promise.resolve(user);
     this.is(user);
     return true;
@@ -118,18 +107,9 @@ export const signedIn: CanActivateFn = async (_, state) => {
   const router = inject(Router);
   const auth = inject(Auth);
   if (await auth.check()) return true;
-  // The redirect from `/` to the dashboard runs before guards, so ask where the navigation started.
-  const home = [state.url, router.currentNavigation()?.initialUrl.toString()].includes('/');
-  if (home && (await auth.signupOpen())) return router.createUrlTree(['/welcome']);
+  // The dashboard is where signing in leads anyway, so its address says nothing new.
+  const home = ['/', '/dashboard'].includes(state.url);
   return router.createUrlTree(['/sign-in'], { queryParams: home ? {} : { next: state.url } });
-};
-
-/** The welcome page is for visitors who can still create an account. */
-export const visitor: CanActivateFn = async () => {
-  const router = inject(Router);
-  const auth = inject(Auth);
-  if (await auth.check()) return router.createUrlTree(['/']);
-  return (await auth.signupOpen()) || router.createUrlTree(['/sign-in']);
 };
 
 /** A session that ended elsewhere sends the user back to the login view. */

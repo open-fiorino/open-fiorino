@@ -51,9 +51,8 @@
   --glow-home: #ff3fa4;
   --household: #1c1e54;
   --shared: #50617a;
-  /* Chart readouts and the closing blocks of the welcome page. */
+  /* Chart readouts. */
   --night: #1c1e54;
-  --on-night-2: #c8cdf0;
   /* Envelopes: fixed payments, then the starting ones in their order. Neighbours stay apart for colour-blind people, and
      red and green are left out, as they tell a state. The server has the same eight places. */
   --env-0: #00a08c;
@@ -85,12 +84,11 @@
   --type-xl: 1.375rem;
   --type-2xl: 1.75rem;
   --type-3xl: 2.5rem;
-  /* The welcome page only. */
+  /* The side of the sign-in screen only. */
   --type-section: clamp(2rem, 4.4vw, 3.25rem);
-  --type-hero: clamp(2.75rem, 6.4vw, 5rem);
   --tight: -0.02em;
   --tight-display: -0.045em;
-  /* Neon at night, for light text: the welcome page, signing in and the header of a screen. The colours of the three
+  /* Neon at night, for light text: signing in and the header of a screen. The colours of the three
      pillars run into each other: the stops are a curve in OKLab and the light eases out, so no edge shows.
      `--neon-band` is for low, wide places, where a light from the corner would look like a stain. */
   --neon-band: linear-gradient(

@@ -18,7 +18,7 @@ export type { PictureOf } from './drawing/pictures';
 const DRAWN_IN = 1700;
 
 /**
- * A drawing whose colours run along the line: badges, the crest, streaks and the welcome page. It is drawn once it
+ * A drawing whose colours run along the line: badges, the crest, streaks and signing in. It is drawn once it
  * comes into view, line by line when `drawn` and the person does not ask for less motion. `label` names it; without
  * one it is decorative. A change of `again` draws it anew.
  */

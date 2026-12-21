@@ -110,7 +110,7 @@ npm run check   # style, tests, build and browser tests
 
 Before the first `npm run check` get the browser for tests: `npx playwright install chromium --only-shell`. How to send a change: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The pictures on the welcome page come from `npm run build && npm run shots`, made of invented data, and land in `apps/web/public/pictures`.
+The chart above comes from `npm run build && npm run shots`, made of invented data.
 
 | Document | About |
 |---|---|

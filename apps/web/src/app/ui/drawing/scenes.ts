@@ -1,7 +1,7 @@
 import { curve, disc, dot, line, ring, through, type Shape } from './pen';
 import { arrow, box, coin, heart, leaf, letters, page, person, plus, star, tick, together } from './shapes';
 
-/** Pictures of empty places, answers and the welcome page. */
+/** Pictures of empty places and answers. */
 export const SCENES = {
   transactions: () => ({
     fill: [line(page(52, 28, 86, 132, 22))],
@@ -181,11 +181,6 @@ export const SCENES = {
       line('102,146 118,146'),
     ],
   }),
-  family: () => {
-    const a = together(person(74, 96, 42), person(128, 96, 42));
-    a.lines.push(line('20,84 100,24 180,84'), line('28,174 172,174'));
-    return a;
-  },
   fileToChart: () => ({
     fill: [line(page(24, 52, 66, 92, 18))],
     lines: [
@@ -392,16 +387,6 @@ export const SCENES = {
       line('160,160 168,168'),
     ],
   }),
-  welcome: () => ({
-    fill: [line('58,38 142,38 142,168 58,168 58,38')],
-    lines: [
-      line('46,170 46,28 154,28 154,170'),
-      line('30,172 170,172'),
-      line('58,38 112,54 112,186 58,168'),
-      dot(100, 116),
-      heart(133, 96, 12),
-    ],
-  }),
   nothingHidden: () => ({
     fill: [
       through([
@@ -435,19 +420,6 @@ export const SCENES = {
       line('62,24 70,36'),
       line('96,16 96,30'),
       line('130,20 124,32'),
-    ],
-  }),
-  noPlan: () => ({
-    fill: [line('50,44 150,44 150,170 50,170 50,44')],
-    lines: [
-      box(50, 44, 100, 126),
-      line('80,44 80,30 120,30 120,54 80,54 80,43'),
-      ring(74, 84, 8, -60, 1.1),
-      line('94,84 128,84'),
-      ring(74, 114, 8, -60, 1.1),
-      line('94,114 128,114'),
-      ring(74, 144, 8, -60, 1.1),
-      line('94,144 114,144'),
     ],
   }),
   noCosts: () => ({
@@ -519,29 +491,6 @@ export const SCENES = {
       line('116,34 110,46'),
     ],
   }),
-  newVersion: () => ({
-    fill: [disc(100, 100, 30)],
-    lines: [
-      curve('42,92 54,58 88,38 130,44 156,72'),
-      line('160,40 158,76 122,74'),
-      curve('158,108 146,142 112,162 70,156 44,128'),
-      line('40,160 42,124 78,126'),
-      star(100, 100, 24),
-    ],
-  }),
-  stepPillars: () => ({
-    fill: [box(28, 76, 40, 84), box(80, 76, 40, 84), box(132, 76, 40, 84)],
-    lines: [
-      box(28, 76, 40, 84),
-      box(80, 76, 40, 84),
-      box(132, 76, 40, 84),
-      line('20,162 180,162'),
-      line('20,74 100,34 180,74 20,74'),
-      ring(48, 118, 10, -60, 1.1),
-      line('100,106 110,112 110,124 100,130 90,124 90,112 100,105'),
-      box(143, 109, 18, 18),
-    ],
-  }),
   stepSource: () => ({
     fill: [line('24,72 60,48 96,72 24,72'), line(page(122, 44, 52, 70, 16))],
     lines: [
@@ -563,17 +512,6 @@ export const SCENES = {
     a.lines.push(...plus(102, 36, 14), line('26,170 178,170'));
     return a;
   },
-  stepDone: () => ({
-    fill: [line('54,38 144,38 126,72 144,106 54,106 54,38')],
-    lines: [
-      line('52,30 52,176'),
-      line('54,38 144,38 126,72 144,106 54,106'),
-      tick(90, 72, 16),
-      curve('24,176 70,170 120,178 176,172'),
-      line('164,54 176,48'),
-      line('166,82 180,84'),
-    ],
-  }),
 } satisfies Record<string, () => Shape>;
 
 export type SceneName = keyof typeof SCENES;

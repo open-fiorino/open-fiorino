@@ -5,6 +5,7 @@ import { type CanActivateFn, type Params, Router } from '@angular/router';
 const PATHS: Record<string, string> = {
   logowanie: 'sign-in',
   zaproszenie: 'invite',
+  welcome: 'welcome',
   witaj: 'welcome',
   pulpit: 'dashboard',
   inwestycje: 'investments',
@@ -79,8 +80,9 @@ const VALUES: Record<string, string> = {
   nowe: 'new',
 };
 
-/** Screens joined with another since. */
+/** Screens that went away or were joined with another. */
 const GONE: Record<string, string> = {
+  '/welcome': '/',
   '/bills/balance': '/bills',
   '/settings/savings': '/savings',
   '/settings/investing': '/investments/accounts',

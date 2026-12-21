@@ -26,7 +26,7 @@ function inksOf(shape: Shape, seed: string, colors: string[]): Ink[] {
   ];
 }
 
-/** A picture of an empty place or of the welcome page; in one colour unless told otherwise. */
+/** A picture of an empty place; in one colour unless told otherwise. */
 export const scene = (name: SceneName, colors = NEON): Drawing =>
   drawingOf(inksOf(SCENES[name](), name, colors));
 

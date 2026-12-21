@@ -3,13 +3,26 @@ import { ChangeDetectionStrategy, Component, input, model, output } from '@angul
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
-import { Actions, Button, DayPipe, Dialog, Icon, money, MoneyPipe } from '../../ui';
+import { Actions, Button, DayPipe, Details, Dialog, Icon, money, MoneyPipe } from '../../ui';
+import { ShopKinds } from './shop-kinds';
 import type { FixedView, PaymentView } from './model';
 
 /** Regular payments of a month: what is paid, what still waits, and how a changing one compares with the usual. */
 @Component({
   selector: 'app-payments-dialog',
-  imports: [Actions, Button, DayPipe, Dialog, Icon, MoneyPipe, NgTemplateOutlet, RouterLink, TranslocoPipe],
+  imports: [
+    ShopKinds,
+    Actions,
+    Button,
+    DayPipe,
+    Details,
+    Dialog,
+    Icon,
+    MoneyPipe,
+    NgTemplateOutlet,
+    RouterLink,
+    TranslocoPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (fixed(); as f) {
@@ -52,6 +65,14 @@ import type { FixedView, PaymentView } from './model';
         } @else {
           <p>{{ 'envelopes.noPayments' | transloco }}</p>
         }
+        <ui-details [label]="'envelopes.whatGoesHere' | transloco">
+          <app-shop-kinds
+            place="fixed"
+            [active]="open()"
+            [canWrite]="canWrite()"
+            (changed)="changed.emit()"
+          />
+        </ui-details>
         <ui-actions>
           @if (canWrite()) {
             <button uiButton type="button" (click)="add.emit()">
@@ -147,6 +168,8 @@ export class PaymentsDialog {
   readonly canWrite = input(false);
   readonly edit = output<PaymentView>();
   readonly add = output<void>();
+  /** Purchases moved: sums of the month are not what they were. */
+  readonly changed = output<void>();
 
   protected compared(p: PaymentView) {
     if (!p.saved) return '';

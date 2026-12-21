@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -11,11 +12,12 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Api } from '../../core/api';
+import { Api, get } from '../../core/api';
 import { tr } from '../../core/i18n';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, type IconName, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, Icon, type IconName, UiInput } from '../../ui';
 import { IconMark } from './icon-mark';
+import { proposedKinds, type ShopKind } from './model';
 
 type Kind = 'spending' | 'payment' | 'jar';
 const KINDS: { value: Kind; name: string; text: string; icon: IconName; color: number | string }[] = [
@@ -45,7 +47,7 @@ const KINDS: { value: Kind; name: string; text: string; icon: IconName; color: n
 /** "Nowa koperta": first what kind it is. A payment goes on to its own form. */
 @Component({
   selector: 'app-new-envelope',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, IconMark, TranslocoPipe, UiInput],
+  imports: [Actions, Button, Dialog, Field, Form, FormsModule, Icon, IconMark, TranslocoPipe, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'envelopes.new' | transloco" [(open)]="open">
@@ -77,6 +79,16 @@ const KINDS: { value: Kind; name: string; text: string; icon: IconName; color: n
             />
           </ui-field>
         </div>
+        @if (kind() === 'spending' && proposed().length) {
+          <p class="meta">{{ 'envelopes.fitsNew' | transloco }}</p>
+          <div class="fits" role="group" [attr.aria-label]="'envelopes.shopKinds' | transloco">
+            @for (k of proposed(); track k.kind) {
+              <button type="button" [attr.aria-pressed]="picked().includes(k.kind)" (click)="toggle(k)">
+                <ui-icon [name]="picked().includes(k.kind) ? 'check' : 'plus'" [size]="16" />{{ k.name }}
+              </button>
+            }
+          </div>
+        }
         <ui-actions
           ><button uiButton [busy]="form.busy()">{{ 'common.add' | transloco }}</button></ui-actions
         >
@@ -105,6 +117,30 @@ const KINDS: { value: Kind; name: string; text: string; icon: IconName; color: n
       border-color: var(--action);
       box-shadow: inset 0 0 0 1px var(--action);
     }
+    .fits {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .fits button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px dashed var(--control);
+      border-radius: var(--round);
+      background: var(--card);
+      font-weight: 500;
+    }
+    .fits button:hover {
+      background: var(--sunk);
+    }
+    .fits button[aria-pressed='true'] {
+      border-style: solid;
+      border-color: var(--action);
+      box-shadow: inset 0 0 0 1px var(--action);
+    }
     .kinds span {
       display: flex;
       flex-direction: column;
@@ -125,6 +161,13 @@ export class NewEnvelope {
   protected readonly kind = signal<Kind>('spending');
   protected readonly name = signal('');
   protected readonly amount = signal<number | null>(null);
+  private readonly shops = get<ShopKind[]>(() => (this.open() ? { url: 'envelopes/kinds' } : undefined));
+  /** Kinds of shops that fit the name; nothing goes there without a click. */
+  protected readonly proposed = computed(() => proposedKinds(this.name(), this.shops.value() ?? []));
+  protected readonly picked = signal<string[]>([]);
+  protected toggle({ kind }: ShopKind) {
+    this.picked.update((all) => (all.includes(kind) ? all.filter((k) => k !== kind) : [...all, kind]));
+  }
 
   constructor() {
     effect(() => {
@@ -133,6 +176,7 @@ export class NewEnvelope {
         this.kind.set('spending');
         this.name.set('');
         this.amount.set(null);
+        this.picked.set([]);
         this.form.reset();
       });
     });
@@ -147,11 +191,14 @@ export class NewEnvelope {
 
   protected async save() {
     const [name, amount] = [this.name(), Number(this.amount() ?? 0)];
-    const ok = await this.form.run(() =>
-      this.kind() === 'jar'
-        ? this.api.post('savings/jars', { name, monthly: amount, day: `${this.month()}-01` })
-        : this.api.post('envelopes', { month: this.month(), name, amount }),
-    );
+    const ok = await this.form.run(async () => {
+      if (this.kind() === 'jar')
+        return this.api.post('savings/jars', { name, monthly: amount, day: `${this.month()}-01` });
+      const { id } = await this.api.post<{ id: number }>('envelopes', { month: this.month(), name, amount });
+      for (const k of this.proposed().filter((x) => this.picked().includes(x.kind)))
+        await this.api.post('envelopes/kinds', { kind: k.kind, to: id });
+      return id;
+    });
     if (!ok) return;
     this.open.set(false);
     this.saved.emit(tr('envelopes.added', { name: name.trim() }));

@@ -422,7 +422,21 @@ test('an earlier home joins categories only when it agrees, no sum changes, and 
   ]);
   const join = (data: object) => r.post('/api/envelopes/join', { data });
   expect((await join({ items: ['start:nic'] })).status()).toBe(409);
+  // Kinds of shops sent to two of the categories that will be one.
+  const kinds = () =>
+    sql<{ kind: string; name: string }>(
+      `SELECT k.kind, c.name FROM company_kinds k JOIN categories c ON c.id = k.category_id
+       WHERE k.household_id = $1 ORDER BY 1`,
+      [home],
+    );
+  await sql(
+    `INSERT INTO company_kinds (household_id, kind, category_id)
+     SELECT $1, CASE name WHEN 'Restauracje' THEN 'cinema' ELSE 'sport' END, id FROM categories
+     WHERE household_id = $1 AND name IN ('Restauracje', 'Jedzenie i zakupy')`,
+    [home],
+  );
   await ok(join({ items: items.map((i: { id: string }) => i.id) }));
+  expect((await kinds()).map((k) => k.name)).toEqual(['Jedzenie', 'Jedzenie']);
 
   const after = await month(r);
   // Payments give themselves what they cost, so only the money to distribute is smaller by them.
@@ -446,6 +460,10 @@ test('an earlier home joins categories only when it agrees, no sum changes, and 
 
   await ok(r.post('/api/envelopes/join/undo'));
   expect(await by()).toMatchObject(before);
+  expect(await kinds()).toEqual([
+    { kind: 'cinema', name: 'Restauracje' },
+    { kind: 'sport', name: 'Jedzenie i zakupy' },
+  ]);
   const back = await month(r);
   expect(back.envelopes.map((e: { name: string }) => e.name)).toEqual(['Jedzenie', 'Ubrania']);
   expect(named(back, 'Ubrania')).toMatchObject({ amount: 290, spent: 200 });
@@ -558,7 +576,6 @@ test('shops: unknown ones go to an envelope once, words move between envelopes, 
   expect(named(await month(r), 'Jedzenie').spent).toBe(71);
   let shops = await get(r, `envelopes/${food}/shops`);
   expect(shops.words.map((w: { pattern: string }) => w.pattern)).toEqual(['phu markiz']);
-  expect(shops.examples).toContain('Biedronka');
   expect(shops.recent[0]).toMatchObject({ name: 'PHU MARKIZ 9', amount: -1, canChange: true });
 
   // The same word in another envelope moves there, and says from where.

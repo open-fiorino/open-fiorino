@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { type MonthView, places, POOL, poolAfter, proposed, upToTen } from './model';
+import {
+  type MonthView,
+  places,
+  POOL,
+  poolAfter,
+  proposed,
+  proposedKinds,
+  type ShopKind,
+  upToTen,
+} from './model';
 
 const month = (pool: number, left: number): MonthView =>
   ({
@@ -7,6 +16,19 @@ const month = (pool: number, left: number): MonthView =>
     envelopes: [{ id: 1, name: 'Jedzenie', color: 1, icon: 'shopping', left }],
     jars: [{ id: 2, name: 'Wakacje', saved: 500 }],
   }) as unknown as MonthView;
+
+describe('proposedKinds', () => {
+  const kind = (name: string, words: string[]) =>
+    ({ kind: name, name, words, examples: [], envelopeId: null, fixed: false, place: null }) as ShopKind;
+  const all = [kind('clothes', ['ubrania', 'odziez']), kind('children', ['dzieci']), kind('games', ['gry'])];
+  it('finds kinds by whole words of the name, without Polish marks', () => {
+    const of = (name: string) => proposedKinds(name, all).map((k) => k.kind);
+    expect(of('Ubrania')).toEqual(['clothes']);
+    expect(of('Odzież dzieci')).toEqual(['clothes', 'children']);
+    expect(of('Tygrysy')).toEqual([]);
+    expect(of('')).toEqual([]);
+  });
+});
 
 describe('money in a month', () => {
   it('can move between the money to distribute, envelopes and jars', () => {

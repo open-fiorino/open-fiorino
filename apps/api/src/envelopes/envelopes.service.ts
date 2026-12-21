@@ -750,11 +750,16 @@ export class EnvelopesService {
   /** Its category and transactions stay, then in no envelope. */
   @Writes()
   async remove(who: Member, envelopeId: number): Promise<void> {
-    const [row] = await this.db.query(
-      'DELETE FROM envelopes WHERE id = $1 AND household_id = $2 RETURNING id',
-      [envelopeId, who.householdId],
-    );
-    if (!row) throw this.none();
+    await this.db.tx(async (q) => {
+      await this.own(q, who.householdId, envelopeId);
+      // Kinds of shops sent here go where they went at first.
+      await q.query(
+        `DELETE FROM company_kinds k USING envelope_categories e
+         WHERE e.envelope_id = $1 AND k.category_id = e.category_id`,
+        [envelopeId],
+      );
+      await q.query('DELETE FROM envelopes WHERE id = $1', [envelopeId]);
+    });
   }
 
   @Writes()

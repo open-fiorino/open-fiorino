@@ -1,4 +1,4 @@
-import type { IconName } from '../../ui';
+import { type IconName, plain } from '../../ui';
 import { tr } from '../../core/i18n';
 import type { Jar } from '../savings/model';
 
@@ -174,3 +174,23 @@ export const poolAfter = (pool: number, before: number[], now: (number | null)[]
 
 /** The usual spending up to full 10 zł, as the first amounts are. */
 export const upToTen = (x: number) => Math.ceil(x / 10) * 10;
+
+/** From `envelopes/kinds`: a kind of shop and where it goes. */
+export interface ShopKind {
+  kind: string;
+  name: string;
+  /** Words in the name of an envelope it probably belongs to. */
+  words: string[];
+  examples: string[];
+  envelopeId: number | null;
+  /** To the regular payments. */
+  fixed: boolean;
+  /** The name of that place; null when it goes nowhere. */
+  place: string | null;
+}
+
+/** Kinds that fit the name of an envelope, told by its words: "Ubrania dzieci" is clothes and shops for children. */
+export function proposedKinds(name: string, kinds: ShopKind[]): ShopKind[] {
+  const words = plain(name).split(/[^a-z0-9]+/);
+  return kinds.filter((k) => k.words.some((w) => words.includes(w)));
+}

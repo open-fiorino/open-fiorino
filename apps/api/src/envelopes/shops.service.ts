@@ -1,18 +1,22 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { CategoriesService } from '../bank/categories.service.js';
-import { COMPANIES, categoryOf } from '../bank/companies.js';
-import { categoryProposer, normalizeText, suggestPattern } from '../bank/engine.js';
+import { kindOfTx } from '../bank/categorizer.js';
+import { categoryOf, type Kind } from '../bank/companies.js';
+import { SPENDING_KINDS } from '../bank/kinds.js';
+import { categoryProposer, normalizeText, STARTING_CATEGORIES, suggestPattern } from '../bank/engine.js';
 import { habits, shopKey } from '../bank/habits.js';
 import {
   Access,
   countedTx,
+  hiddenFrom,
   inPln,
   type Member,
   personalRow,
   ruleHidden,
   type Scope,
   seenTx,
+  seesCategory,
   seesPersonal,
   Writes,
 } from '../common/access.js';
@@ -34,11 +38,31 @@ export const Assign = z.object({
   key: z.string().min(1).max(300),
   envelopeId: z.number().int().positive(),
 });
+export const KindTo = z.object({
+  kind: z.enum(SPENDING_KINDS.map((k) => k.kind) as [Kind, ...Kind[]], { error: tr('envelopes.noKind') }),
+  /** An envelope, the regular payments, or nowhere. */
+  to: z.union([z.number().int().positive(), z.literal('fixed'), z.null()]),
+});
+export type KindTo = z.infer<typeof KindTo>;
+export const Earlier = z.object({ kind: KindTo.shape.kind });
+export const Undo = z.object({
+  kind: KindTo.shape.kind,
+  items: z
+    .array(
+      z.object({
+        id: z.number().int().positive(),
+        categoryId: z.number().int().positive().nullable(),
+        by: z.enum(['company', 'bank']).nullable(),
+      }),
+    )
+    .min(1)
+    .max(20_000),
+});
+export type Undo = z.infer<typeof Undo>;
 export const Forget = z.object({ key: z.string().min(1).max(300) });
 export type Assign = z.infer<typeof Assign>;
 
 const UNSPLIT = 'NOT EXISTS (SELECT 1 FROM bank_tx_splits s WHERE s.tx_id = t.id)';
-const EXAMPLES = 6;
 const RECENT = 5;
 
 interface Tx {
@@ -72,7 +96,7 @@ export class ShopsService {
   async of(who: Member, envelopeId: number) {
     const scope = await this.access.scope(who);
     const categories = await this.categories(this.db, who, envelopeId);
-    const [words, chosen, recent, byKey] = await Promise.all([
+    const [words, chosen, recent] = await Promise.all([
       this.db.query<{ id: number; pattern: string }>(
         `SELECT r.id, r.pattern FROM category_rules r WHERE r.household_id = $1 AND r.category_id = ANY($2::bigint[])
            AND NOT ${ruleHidden('r', '$3')} ORDER BY r.pattern`,
@@ -85,7 +109,6 @@ export class ShopsService {
            AND NOT ${personalRow('t')} AND ${UNSPLIT} ORDER BY t.date DESC, t.id DESC LIMIT ${RECENT}`,
         [scope.home(), categories, who.id],
       ),
-      this.starting(this.db, who.householdId),
     ]);
     const learned = habits(chosen.map((c) => ({ key: c.key, categoryId: c.categoryId! })));
     const own = new Set(words.map((w) => w.pattern));
@@ -95,9 +118,6 @@ export class ShopsService {
         .filter(([key, c]) => categories.includes(c) && !own.has(key))
         .map(([key]) => ({ key, name: label(chosen.filter((c) => c.key === key)) }))
         .sort((a, b) => a.name.localeCompare(b.name, 'pl')),
-      examples: COMPANIES.filter((c) => categories.includes(categoryOf(c.kind, byKey) ?? 0))
-        .slice(0, EXAMPLES)
-        .map((c) => c.name),
       recent: recent.map((t) => ({
         id: t.id,
         date: t.date,
@@ -230,12 +250,126 @@ export class ShopsService {
     });
   }
 
-  private async starting(q: Queryable, householdId: number) {
-    const rows = await q.query<{ id: number; key: string }>(
-      'SELECT id, key FROM categories WHERE household_id = $1 AND key IS NOT NULL',
-      [householdId],
+  /** Every kind of shop money is spent in, and where it goes: an envelope, the regular payments or nowhere. */
+  async kinds(who: Member) {
+    const [{ starting, choices }, places] = await Promise.all([
+      this.categorizing.kinds(this.db, who.householdId),
+      this.db.query<{ id: number; key: string | null; envelopeId: number | null; name: string | null }>(
+        `SELECT c.id, c.key, e.id AS "envelopeId", e.name FROM categories c
+         LEFT JOIN envelope_categories ec ON ec.category_id = c.id
+         LEFT JOIN envelopes e ON e.id = ec.envelope_id AND ${seesPersonal('e.user_id', who)}
+         WHERE c.household_id = $1`,
+        [who.householdId],
+      ),
+    ]);
+    return SPENDING_KINDS.map((k) => {
+      const place = places.find((p) => p.id === categoryOf(k.kind, starting, choices));
+      const fixed = !!place && place.key === 'fixed' && place.envelopeId === null;
+      return {
+        ...k,
+        envelopeId: place?.envelopeId ?? null,
+        fixed,
+        /** Where it goes now, for the words "earlier: …"; null: nowhere, or somewhere the person does not know of. */
+        place: fixed ? STARTING_CATEGORIES.fixed : (place?.name ?? null),
+      };
+    });
+  }
+
+  /** From now on purchases of a kind go there. `earlier`: how many past ones are somewhere else. */
+  @Writes()
+  async sendKind(who: Member, { kind, to }: KindTo) {
+    const before = (await this.kinds(who)).find((k) => k.kind === kind)!;
+    const scope = await this.access.scope(who);
+    return this.db.tx(async (q) => {
+      const categoryId = to === null ? null : await this.placeOf(q, who, to);
+      await q.query(
+        `INSERT INTO company_kinds (household_id, kind, category_id) VALUES ($1, $2, $3)
+         ON CONFLICT (household_id, kind) DO UPDATE SET category_id = excluded.category_id`,
+        [who.householdId, kind, categoryId],
+      );
+      return {
+        name: before.name,
+        from: before.place,
+        earlier: categoryId === null ? 0 : (await this.elsewhere(q, scope, kind, categoryId)).length,
+      };
+    });
+  }
+
+  /** Past purchases of a kind go where new ones do; `before` takes them back. Those chosen by hand or by a word stay. */
+  @Writes()
+  async moveEarlier(who: Member, kind: Kind) {
+    const scope = await this.access.scope(who);
+    return this.db.tx(async (q) => {
+      const { starting, choices } = await this.categorizing.kinds(q, who.householdId);
+      const categoryId = categoryOf(kind, starting, choices);
+      const txs = categoryId === undefined ? [] : await this.elsewhere(q, scope, kind, categoryId);
+      await q.query(
+        `UPDATE bank_tx t SET category_id = $1, category_by = x.by FROM unnest($2::bigint[], $3::text[]) AS x(id, by)
+         WHERE t.id = x.id`,
+        [categoryId ?? null, txs.map((t) => t.id), txs.map((t) => t.next)],
+      );
+      return { before: txs.map((t) => ({ id: t.id, categoryId: t.categoryId, by: t.by })) };
+    });
+  }
+
+  /** Takes that back, for every purchase nobody has touched since. */
+  @Writes()
+  async undoEarlier(who: Member, { kind, items }: Undo): Promise<void> {
+    const scope = await this.access.scope(who);
+    const writable = scope.whole.home().filter((id) => scope.whole.allows('bank', id, 'write'));
+    const categories = [...new Set(items.flatMap((i) => i.categoryId ?? []))];
+    await this.db.tx(async (q) => {
+      const { starting, choices } = await this.categorizing.kinds(q, who.householdId);
+      const known = await q.query(
+        `SELECT 1 FROM categories WHERE id = ANY($1::bigint[]) AND household_id = $2 AND ${seesCategory('id', '$3')}`,
+        [categories, who.householdId, who.id],
+      );
+      if (known.length !== categories.length) throw new NotFoundException(problem('common.noCategory'));
+      const seen = await q.query(
+        `SELECT 1 FROM bank_tx t WHERE t.id = ANY($1::bigint[]) AND t.account_id = ANY($2::bigint[])
+           AND NOT ${hiddenFrom('t.id', '$3')}`,
+        [items.map((i) => i.id), writable, who.id],
+      );
+      if (seen.length !== new Set(items.map((i) => i.id)).size)
+        throw new NotFoundException(problem('bank.noTransaction'));
+      await q.query(
+        `UPDATE bank_tx t SET category_id = x.c, category_by = x.by
+         FROM unnest($1::bigint[], $2::bigint[], $3::text[]) AS x(id, c, by)
+         WHERE t.id = x.id AND t.category_id = $4 AND t.category_by IN ('company', 'bank')`,
+        [
+          items.map((i) => i.id),
+          items.map((i) => i.categoryId),
+          items.map((i) => i.by),
+          categoryOf(kind, starting, choices) ?? null,
+        ],
+      );
+    });
+  }
+
+  /** Purchases of a kind the person sees and may change, which the list or the bank put in another category. */
+  private async elsewhere(q: Queryable, scope: Scope, kind: Kind, categoryId: number) {
+    const rows = await q.query<Tx & { bank: string; bankCategory: string; by: 'company' | 'bank' | null }>(
+      `SELECT ${TX}, t.amount, a.bank, t.bank_category AS "bankCategory", t.category_by AS by
+       FROM ${seenTx('$2')} t JOIN bank_accounts a ON a.id = t.account_id
+       WHERE t.account_id = ANY($1::bigint[]) AND NOT t.transfer AND NOT ${personalRow('t')} AND ${UNSPLIT}
+         AND (t.category_by IS NULL OR t.category_by IN ('company', 'bank')) AND t.category_id IS DISTINCT FROM $3`,
+      [
+        scope.whole.home().filter((id) => scope.whole.allows('bank', id, 'write')),
+        scope.member.id,
+        categoryId,
+      ],
     );
-    return new Map(rows.map((r) => [r.key, r.id]));
+    return rows.flatMap((t) => {
+      const found = kindOfTx(t);
+      return found?.kind === kind ? [{ ...t, next: found.by }] : [];
+    });
+  }
+
+  private async placeOf(q: Queryable, who: Member, to: number | 'fixed'): Promise<number> {
+    if (to !== 'fixed') return (await this.categories(q, who, to))[0]!;
+    const id = (await this.categorizing.kinds(q, who.householdId)).starting.get('fixed');
+    if (id === undefined) throw new NotFoundException(problem('common.noCategory'));
+    return id;
   }
 
   /** The categories of an envelope the member sees; 404 for any other. */

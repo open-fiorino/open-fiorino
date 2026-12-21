@@ -59,6 +59,10 @@ Whole words match, and the longest spelling wins, so "Google Play" is not the te
 
 Two banks write a category of their own in a file (mBank, Pekao). It is kept with the transaction and used only when nothing else knows it, as banks are often wrong. `categories.ts` of the integration says what each name means; unknown names and ones that say nothing give no category.
 
+A home may send a kind elsewhere (`company_kinds`, [envelopes.md](envelopes.md#shops)): to an own envelope, to the regular payments or nowhere. The list of companies itself is the same for everybody and changes only with the app.
+
+Offices are told by the account, as their names say little and each person has a number of their own. Only the fixed part right after the two check digits is known: `10100071222` of tax accounts ([podatki.gov.pl](https://www.podatki.gov.pl/mikrorachunek-podatkowy-jak-sprawdzic-numer-i-wplacic-podatek)) and `60000002026` of accounts for contributions ([zus.pl](https://www.zus.pl/pl/eskladka)). The rest holds a PESEL or a NIP, so it is neither logged nor shown, and no whole number is ever added to the list. Only money going out counts; a refund does not.
+
 After an update of the list, transactions without a category get one in the background, home after home; categories already there stay.
 
 ## Splits, tags and notes

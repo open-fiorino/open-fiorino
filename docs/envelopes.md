@@ -37,7 +37,11 @@ Income of a month is divided among payments, spending and jars. Money stays on t
 ## Shops
 
 - Companies known to the app go to the ready envelopes by themselves ([bank-statements.md](bank-statements.md)).
-- "What goes here" in an envelope lists the words of the home and the shops learned from choices by hand. A word used elsewhere moves here, and the app says from where.
+- "What goes here" has the kinds of shops first: "Clothes" in an own envelope brings every shop of clothes the list knows. A kind goes to one place, so adding it here takes it from another envelope, and the app says from which. One taken out leads nowhere until it is added again.
+- A new or renamed envelope proposes kinds that fit its name; nothing is added without a click.
+- A moved kind changes new purchases. The app then says how many earlier ones are elsewhere and moves them after a yes, except those chosen by hand or by a word; it can be undone.
+- The choice belongs to the envelope: a new name keeps it, joined envelopes join their kinds, and with a removed one kinds go where they went at first.
+- Below stand the words of the home and the shops learned from choices by hand. Both win over a kind. A word used elsewhere moves here, and the app says from where.
 - "Without an envelope" asks about one shop at a time. The choice makes a rule and takes its earlier purchases too.
 - Moving one purchase is an exception: it makes no rule and teaches nothing.
 - Words of categories without an envelope, such as income, are in the settings of the screen.

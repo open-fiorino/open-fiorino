@@ -15,7 +15,7 @@ import {
   Start,
 } from './envelopes.service.js';
 import { Join, JoiningService } from './joining.service.js';
-import { Assign, Forget, ShopsService, Word } from './shops.service.js';
+import { Assign, Earlier, Forget, KindTo, ShopsService, Undo, Word } from './shops.service.js';
 
 @Controller('envelopes')
 export class EnvelopesController {
@@ -113,6 +113,29 @@ export class EnvelopesController {
   @HttpCode(204)
   forget(@CurrentUser() user: User, @ValidBody(Forget) b: z.infer<typeof Forget>) {
     return this.shops.forget(user, b.key);
+  }
+
+  @Get('kinds')
+  kinds(@CurrentUser() user: User) {
+    return this.shops.kinds(user);
+  }
+
+  @Post('kinds')
+  @HttpCode(200)
+  sendKind(@CurrentUser() user: User, @ValidBody(KindTo) b: KindTo) {
+    return this.shops.sendKind(user, b);
+  }
+
+  @Post('kinds/earlier')
+  @HttpCode(200)
+  moveEarlier(@CurrentUser() user: User, @ValidBody(Earlier) b: z.infer<typeof Earlier>) {
+    return this.shops.moveEarlier(user, b.kind);
+  }
+
+  @Post('kinds/earlier/undo')
+  @HttpCode(204)
+  undoEarlier(@CurrentUser() user: User, @ValidBody(Undo) b: Undo) {
+    return this.shops.undoEarlier(user, b);
   }
 
   @Get(':id/shops')

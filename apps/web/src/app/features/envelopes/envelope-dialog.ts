@@ -35,7 +35,6 @@ import type { EnvelopeView } from './model';
 export interface Shops {
   words: { id: number; pattern: string }[];
   learned: { key: string; name: string }[];
-  examples: string[];
   recent: { id: number; date: string; name: string; amount: number; currency: string; canChange: boolean }[];
 }
 export type Purchase = Shops['recent'][number];

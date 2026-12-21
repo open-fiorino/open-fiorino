@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { BANK_CATEGORIES, kindOfBank } from './bank-categories.js';
-import { categoryOf, findCompany, KINDS } from './companies.js';
+import { categoryOf, findCompany, isOffice, type Kind, type KindChoices, KINDS } from './companies.js';
 import { type Paid, shopKey } from './habits.js';
 import list from './companies.json' with { type: 'json' };
 import { type Rule, ruleFinder, searchable } from './engine.js';
@@ -22,26 +22,35 @@ export interface Chosen {
   by: 'rule' | 'learned' | 'company' | 'bank';
 }
 
+/** What was bought: an office by its account, a company by its words, and what the bank says at the very end. */
+export function kindOfTx(tx: Tx): { kind: Kind; by: 'company' | 'bank' } | null {
+  if (isOffice(tx.counterAccount ?? '', tx.amount)) return { kind: 'taxes', by: 'company' };
+  const company = findCompany(searchable(tx.description, tx.counterparty), tx.amount)?.kind;
+  if (company) return { kind: company, by: 'company' };
+  const kind = kindOfBank(tx.bank ?? '', tx.bankCategory ?? '', tx.amount);
+  return kind && { kind, by: 'bank' };
+}
+
 /**
  * The category of a transaction nobody gave one by hand: a rule of the home, what was chosen for the shop before,
- * the shared list of companies, and what the bank says at the very end, as banks are often wrong. `starting`: the home's categories by their stable key; `learned`: by `shopKey`.
+ * the shared list of companies, and what the bank says at the very end, as banks are often wrong. `starting`: the home's
+ * categories by their stable key; `learned`: by `shopKey`; `choices`: kinds of companies the home sends elsewhere.
  */
 export function categorizer(
   rules: Rule[],
   starting: Map<string, number>,
   learned: Map<string, number> = new Map(),
+  choices: KindChoices = new Map(),
 ) {
   const byRule = ruleFinder(rules);
   return (tx: Tx): Chosen | null => {
-    const text = searchable(tx.description, tx.counterparty);
-    const rule = byRule(text);
+    const rule = byRule(searchable(tx.description, tx.counterparty));
     if (rule !== null) return { categoryId: rule, by: 'rule' };
     const habit = learned.size ? learned.get(shopKey(tx) ?? '') : undefined;
     if (habit !== undefined) return { categoryId: habit, by: 'learned' };
-    const company = findCompany(text, tx.amount)?.kind;
-    const kind = company ?? kindOfBank(tx.bank ?? '', tx.bankCategory ?? '', tx.amount);
-    const categoryId = kind && categoryOf(kind, starting);
-    return categoryId ? { categoryId, by: company ? 'company' : 'bank' } : null;
+    const found = kindOfTx(tx);
+    const categoryId = found && categoryOf(found.kind, starting, choices);
+    return categoryId ? { categoryId, by: found.by } : null;
   };
 }
 

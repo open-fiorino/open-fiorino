@@ -74,6 +74,8 @@ interface Undo {
     rules: number[];
     bills: number[];
     hide: number[];
+    /** Kinds of companies; a joining from before they could be chosen has none. */
+    companies?: string[];
   }[];
   envelopes: EnvelopeRow[];
   links: { category_id: number; envelope_id: number }[];
@@ -230,6 +232,12 @@ export class JoiningService {
         hide: await ids(
           'UPDATE hide_rules SET category_id = $1 WHERE category_id = $2 RETURNING user_id AS id',
         ),
+        companies: (
+          await q.query<{ kind: string }>(
+            'UPDATE company_kinds SET category_id = $1 WHERE category_id = $2 RETURNING kind',
+            [keep!.id, c.id],
+          )
+        ).map((r) => r.kind),
       });
     }
 
@@ -370,6 +378,10 @@ export class JoiningService {
       await back('category_rules', g.rules);
       await back('bills', g.bills);
       await back('hide_rules', g.hide, 'user_id');
+      await q.query(
+        'UPDATE company_kinds SET category_id = $1 WHERE household_id = $2 AND kind = ANY($3::text[]) AND category_id = $4',
+        [g.id, householdId, g.companies ?? [], u.keep.id],
+      );
     }
     if (!u.envelopes.length) return;
     const ids = u.envelopes.map((e) => e.id);

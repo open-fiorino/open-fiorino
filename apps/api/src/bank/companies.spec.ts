@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BANK_CATEGORIES, kindOfBank } from './bank-categories.js';
 import { afterRules, afterUpdate, categorizer } from './categorizer.js';
-import { COMPANIES, findCompany, KINDS, type Kind, readEntry } from './companies.js';
+import { COMPANIES, findCompany, isOffice, KINDS, type Kind, readEntry } from './companies.js';
 import list from './companies.json' with { type: 'json' };
 import { normalizeText, STARTING_CATEGORIES } from './engine.js';
 import { phraseFinder } from './phrases.js';
@@ -12,7 +12,8 @@ const income = (kind: Kind) => KINDS[kind].only === 'income';
 describe('the list of companies', () => {
   it('has enough of them, in every kind, and every kind leads to a starting category', () => {
     expect(COMPANIES.length).toBeGreaterThanOrEqual(250);
-    expect(new Set(COMPANIES.map((c) => c.kind))).toEqual(new Set(Object.keys(KINDS)));
+    // Offices are told by their accounts, so their kind has no names.
+    expect(new Set([...COMPANIES.map((c) => c.kind), 'taxes'])).toEqual(new Set(Object.keys(KINDS)));
     for (const { category } of Object.values(KINDS)) expect(STARTING_CATEGORIES).toHaveProperty(category);
   });
   it('has no spelling twice and none empty', () => {
@@ -219,3 +220,50 @@ describe('phraseFinder', () => {
 
 it('the names of the kinds in the file and in the code are the same', () =>
   expect(Object.keys(list).sort()).toEqual([...Object.keys(KINDS), 'none'].sort()));
+
+describe('accounts of offices', () => {
+  // Invented: the check digits and the number of the person at the end are not real.
+  const TAX = '12101000712221' + '0'.repeat(12);
+  const ZUS = '34600000020260' + '1'.repeat(12);
+  it('are known by the fixed part, with or without spaces and the country', () => {
+    expect([TAX, ZUS].map((a) => a.length)).toEqual([26, 26]);
+    for (const a of [TAX, ZUS, `PL${TAX}`, `PL ${ZUS.replace(/(.{4})/g, '$1 ')}`])
+      expect(isOffice(a, -10)).toBe(true);
+  });
+  it('are not known by the same digits elsewhere, in a shorter number or when money comes in', () => {
+    expect(isOffice(`1210${TAX.slice(2, 24)}`, -10)).toBe(false);
+    expect(isOffice(TAX.slice(0, -1), -10)).toBe(false);
+    expect(isOffice(`12${'0'.repeat(13)}10100071222`, -10)).toBe(false);
+    expect(isOffice('', -10)).toBe(false);
+    expect(isOffice(TAX, 10)).toBe(false);
+  });
+  const starting = new Map([
+    ['fixed', 1],
+    ['shopping', 2],
+  ]);
+  const tax = { description: 'PIT 10100071222', counterparty: '', counterAccount: TAX, amount: -500 };
+  it('give the kind of taxes, and digits in a description do not', () => {
+    const choose = categorizer([], starting);
+    expect(choose(tax)).toEqual({ categoryId: 1, by: 'company' });
+    expect(choose({ ...tax, counterAccount: '' })).toBeNull();
+    expect(choose({ ...tax, amount: 500 })).toBeNull();
+  });
+});
+
+describe('kinds a home sends elsewhere', () => {
+  const zara = { description: 'ZARA 12', counterparty: '', amount: -100 };
+  const starting = new Map([['shopping', 2]]);
+  it('lead where it chose, nowhere when taken out, and to the starting category without a choice', () => {
+    const by = (choices: Map<string, number | null>) => categorizer([], starting, undefined, choices)(zara);
+    expect(by(new Map([['clothes', 9]]))).toEqual({ categoryId: 9, by: 'company' });
+    expect(by(new Map([['clothes', null]]))).toBeNull();
+    expect(by(new Map([['pets', 9]]))).toEqual({ categoryId: 2, by: 'company' });
+  });
+  it('give way to a word of the home and to what was learned', () => {
+    const choices = new Map([['clothes', 9]]);
+    const rule = { id: 1, pattern: 'zara', categoryId: 5 };
+    expect(categorizer([rule], starting, undefined, choices)(zara)).toEqual({ categoryId: 5, by: 'rule' });
+    const learned = new Map([['zara', 6]]);
+    expect(categorizer([], starting, learned, choices)(zara)).toEqual({ categoryId: 6, by: 'learned' });
+  });
+});

@@ -202,6 +202,12 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/envelopes/loose': at('accounts', { query: MONTH }),
   'POST /api/envelopes/loose': at('accounts'),
   'POST /api/envelopes/shops/forget': at('accounts', { body: { key: 'sklep' } }),
+  'GET /api/envelopes/kinds': at('household'),
+  'POST /api/envelopes/kinds': at('household', { body: { kind: 'clothes', to: null } }),
+  'POST /api/envelopes/kinds/earlier': at('accounts', { body: { kind: 'clothes' } }),
+  'POST /api/envelopes/kinds/earlier/undo': at('accounts', {
+    body: { kind: 'clothes', items: [{ id: 1, categoryId: null, by: null }] },
+  }),
   'GET /api/envelopes/:id/shops': at('accounts', { ids: { id: 'envelopes' } }),
   'POST /api/envelopes/:id/shops': at('household', { ids: { id: 'envelopes' }, body: { word: 'sklep' } }),
   'PATCH /api/envelopes/:id': at('household', { ids: { id: 'envelopes' }, body: { name: 'Koperta' } }),
@@ -538,6 +544,17 @@ export const SENT_IDS: Record<string, SentIds> = {
   'POST /api/envelopes': {
     fields: { userId: 'users' },
     body: (own) => ({ ...inMonth, name: fresh(), amount: 1, userId: own('users') }),
+  },
+  'POST /api/envelopes/kinds': {
+    fields: { to: 'envelopes' },
+    body: (own) => ({ kind: 'clothes', to: own('envelopes') }),
+  },
+  'POST /api/envelopes/kinds/earlier/undo': {
+    fields: { 'items[].id': 'bank_tx', 'items[].categoryId': 'categories' },
+    body: (own) => ({
+      kind: 'clothes',
+      items: [{ id: own('bank_tx'), categoryId: own('categories'), by: 'company' }],
+    }),
   },
   'POST /api/envelopes/start': {
     fields: { 'jars[].id': 'jars' },

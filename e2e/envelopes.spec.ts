@@ -317,7 +317,9 @@ test('a new envelope, a payment and a jar come from one button', async ({ page }
 
   // The real amount typed before the statement comes changes the sum.
   await fixed.click();
-  await dialog(page).getByRole('button', { name: /Prąd/ }).click();
+  await dialog(page)
+    .getByRole('button', { name: /^czeka: Prąd/ })
+    .click();
   await dialog(page)
     .getByLabel(/^Faktyczna kwota/)
     .fill('212.4');

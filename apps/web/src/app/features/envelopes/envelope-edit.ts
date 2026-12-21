@@ -29,6 +29,7 @@ import {
 } from '../../ui';
 import type { Shops } from './envelope-dialog';
 import type { EnvelopeView } from './model';
+import { ShopKinds } from './shop-kinds';
 
 const COLORS = tr('envelopes.colors').split(', ');
 export const ICONS: { name: IconName; label: string }[] = (
@@ -57,7 +58,19 @@ export const ICONS: { name: IconName; label: string }[] = (
 /** How an envelope looks, whom it is for, and which shops go to it by themselves. */
 @Component({
   selector: 'app-envelope-edit',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, Icon, Notice, TranslocoPipe, UiInput],
+  imports: [
+    Actions,
+    Button,
+    Dialog,
+    Field,
+    Form,
+    FormsModule,
+    Icon,
+    Notice,
+    ShopKinds,
+    TranslocoPipe,
+    UiInput,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (envelope(); as e) {
@@ -117,6 +130,16 @@ export const ICONS: { name: IconName; label: string }[] = (
 
           <fieldset>
             <legend>{{ 'envelopes.whatGoesHere' | transloco }}</legend>
+            <app-shop-kinds
+              [place]="e.id"
+              [name]="name()"
+              [active]="open()"
+              [canWrite]="canWrite()"
+              (changed)="changed.emit()"
+            />
+            @if (canWrite() || shops()?.words?.length || shops()?.learned?.length) {
+              <h3>{{ 'envelopes.ownShops' | transloco }}</h3>
+            }
             @if (note(); as n) {
               <ui-notice [kind]="n.kind">{{ n.text }}</ui-notice>
             }
@@ -151,11 +174,6 @@ export const ICONS: { name: IconName; label: string }[] = (
                   </li>
                 }
               </ul>
-              @if (s.examples.length) {
-                <p class="meta">
-                  {{ 'envelopes.knownShops' | transloco: { names: s.examples.join(', ') } }}
-                </p>
-              }
             }
             @if (canWrite()) {
               <div class="add">
@@ -208,6 +226,10 @@ export const ICONS: { name: IconName; label: string }[] = (
       margin-bottom: 8px;
       padding: 0;
       color: var(--text-2);
+      font-size: var(--type-m);
+    }
+    h3 {
+      margin-top: 6px;
       font-size: var(--type-m);
     }
     .picks {

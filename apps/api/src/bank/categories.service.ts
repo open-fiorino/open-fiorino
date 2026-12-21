@@ -11,6 +11,7 @@ import {
   type Present,
   type Tx,
 } from './categorizer.js';
+import type { KindChoices } from './companies.js';
 import { habits, type Paid, shopKey } from './habits.js';
 import { type Rule, STARTING_CATEGORIES } from './engine.js';
 
@@ -56,12 +57,28 @@ export class CategoriesService implements OnApplicationBootstrap {
       'SELECT id, pattern, category_id AS "categoryId" FROM category_rules WHERE household_id = $1',
       [householdId],
     );
+    const { starting, choices } = await this.kinds(q, householdId);
+    const learned = fresh && (await this.learned(q, householdId, fresh));
+    return categorizer(rules, starting, learned, choices);
+  }
+
+  /** Where kinds of companies go: the starting categories by their key, and what the home chose instead. */
+  async kinds(
+    q: Queryable,
+    householdId: number,
+  ): Promise<{ starting: Map<string, number>; choices: KindChoices }> {
     const starting = await q.query<{ id: number; key: string }>(
       'SELECT id, key FROM categories WHERE household_id = $1 AND key IS NOT NULL',
       [householdId],
     );
-    const learned = fresh && (await this.learned(q, householdId, fresh));
-    return categorizer(rules, new Map(starting.map((c) => [c.key, c.id])), learned);
+    const choices = await q.query<{ kind: string; categoryId: number | null }>(
+      'SELECT kind, category_id AS "categoryId" FROM company_kinds WHERE household_id = $1',
+      [householdId],
+    );
+    return {
+      starting: new Map(starting.map((c) => [c.key, c.id])),
+      choices: new Map(choices.map((c) => [c.kind, c.categoryId])),
+    };
   }
 
   /**
@@ -143,8 +160,8 @@ export class CategoriesService implements OnApplicationBootstrap {
     const choose = await this.chooser(this.db, id);
     for (let last = 0; ;) {
       const rows = await this.db.query<Row>(
-        `SELECT t.id, t.description, t.counterparty, t.amount, t.bank_category AS "bankCategory", a.bank,
-                t.category_id AS "categoryId",
+        `SELECT t.id, t.description, t.counterparty, t.amount, t.counter_account AS "counterAccount",
+                t.bank_category AS "bankCategory", a.bank, t.category_id AS "categoryId",
                 t.category_by AS "categoryBy"
          FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
          WHERE a.household_id = $1 AND t.id > $2 AND (t.category_by IS NULL OR t.category_by = 'rule')

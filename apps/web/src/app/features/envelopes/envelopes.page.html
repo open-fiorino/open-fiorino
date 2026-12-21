@@ -302,6 +302,7 @@
   [canWrite]="canWrite()"
   (edit)="editPayment($event)"
   (add)="editPayment(null)"
+  (changed)="view.reload()"
 />
 <app-envelope-jar
   [open]="isOpen('jar')"

@@ -39,6 +39,8 @@ When someone connects a mailbox, Bilans signs in to the given IMAP server with t
 
 When the administrator turns a provider on (`oidc` in `SIGN_IN_METHODS`), the browser goes to its page and the server asks it who came back. The provider learns who signs in to this app and when, and gives an e-mail and a name; it gets nothing else. With `oidc` off nothing is asked. See [docs/sign-in.md](docs/sign-in.md#an-openid-connect-provider).
 
+A picture to share (the mix of the portfolio) is made in the browser. It leaves the device only when the person sends it from the share sheet of the device; the server is not asked for anything but the shares, and the picture holds no amounts, no names of people or accounts and no address of the server.
+
 The key of EODHD (`PRICE_API_KEY`) goes only to EODHD, in the address of the question as it requires, and never into a log, an error, an answer or the export. See [docs/prices.md](docs/prices.md).
 
 ## What depends on you

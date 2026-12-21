@@ -231,13 +231,14 @@ function background(x: CanvasRenderingContext2D, look: CardLook, height: number)
   x.fillRect(0, 0, CARD_WIDTH, height);
 }
 
+/** Letters with marks, so the font file that holds them loads too. */
+const GLYPHS = 'a\u0105\u0107\u0119\u0142\u0144\u00f3\u015b\u017c\u017a\u2212+%';
+
 /** Waits for the font of the app, so the first picture is not drawn in a fallback one. */
 export async function cardFonts(): Promise<void> {
   const fonts = typeof document === 'undefined' ? undefined : document.fonts;
   if (!fonts) return;
-  await Promise.all([400, 500].map((w) => fonts.load(`${w} 40px ${FONT}`, 'aąćęłńóśżź−+%'))).catch(
-    () => undefined,
-  );
+  await Promise.all([400, 500].map((w) => fonts.load(`${w} 40px ${FONT}`, GLYPHS))).catch(() => undefined);
 }
 
 /** The card as a PNG file of its full size. */

@@ -20,6 +20,19 @@ const ORDER: AssetClass[] = ['stock', 'fund', 'bond', 'cash'];
 const colorOf = (pen: CardPen, key: AssetClass | null) =>
   key === null ? pen.ink.pale : pen.ink.series[ORDER.indexOf(key)]!;
 
+/** The classes side by side in one bar at the top of the panel. */
+function stackedBar(pen: CardPen, view: MixView) {
+  const held = view.classes.filter((c) => c.percent > 0);
+  const left = pen.box.left + 40;
+  const room = pen.box.width - 80 - 6 * (held.length - 1);
+  let at = left;
+  for (const c of held) {
+    const w = (room * c.percent) / 100;
+    pen.bar(at, pen.box.top + 38, w, 30, colorOf(pen, c.key));
+    at += w + 6;
+  }
+}
+
 /** The classes as one bar with a legend, then the positions, each with its share. */
 function positionsBody(view: MixView) {
   return (pen: CardPen) => {
@@ -28,13 +41,7 @@ function positionsBody(view: MixView) {
     const full = box.width - 80;
     const top = box.top;
     const held = view.classes.filter((c) => c.percent > 0);
-    let at = left;
-    const room = full - 6 * (held.length - 1);
-    for (const c of held) {
-      const w = (room * c.percent) / 100;
-      pen.bar(at, top + 38, w, 30, colorOf(pen, c.key));
-      at += w + 6;
-    }
+    stackedBar(pen, view);
     const legend = held.map((c) => `${CLASS_NAMES[c.key]} ${c.percent}%`);
     let size = 28;
     const wide = () => {
@@ -75,6 +82,7 @@ function classesBody(view: MixView) {
     const left = box.left + 40;
     const full = box.width - 80;
     const step = Math.min(118, (box.height - 120) / Math.max(1, view.classes.length));
+    stackedBar(pen, view);
     view.classes.forEach((c, i) => {
       const y = box.top + 152 + i * step;
       pen.font(42, 500);

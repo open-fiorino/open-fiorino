@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../core/i18n';
+import { Announcer } from './announcer';
 import { Button } from './button';
 import { Dialog } from './dialog';
 import { Icon } from './icon';
@@ -116,7 +117,9 @@ const PREVIEW = 540;
           </button>
         }
       </div>
-      <p class="said" role="status">{{ said() }}</p>
+      @if (said()) {
+        <p class="said">{{ said() }}</p>
+      }
       @if (copied(); as t) {
         <pre #text tabindex="0" [attr.aria-label]="'ui.copyAsText' | transloco">{{ t }}</pre>
       }
@@ -163,9 +166,6 @@ const PREVIEW = 540;
     .buttons {
       display: grid;
       gap: 8px;
-    }
-    .said:empty {
-      display: none;
     }
     .said {
       margin: 0;
@@ -229,6 +229,7 @@ export class ShareDialog {
   private readonly preview = viewChild<ElementRef<HTMLCanvasElement>>('preview');
   private readonly text = viewChild<ElementRef<HTMLPreElement>>('text');
   private readonly injector = inject(Injector);
+  private readonly announcer = inject(Announcer);
   private readonly fonts = cardFonts();
 
   constructor() {
@@ -274,7 +275,7 @@ export class ShareDialog {
     link.download = file.name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    this.said.set(tr('ui.shareDownloaded'));
+    this.tell(tr('ui.shareDownloaded'));
   }
 
   protected async copy() {
@@ -282,10 +283,10 @@ export class ShareDialog {
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      this.said.set(tr('ui.shareCopied'));
+      this.tell(tr('ui.shareCopied'));
       this.copied.set(text);
     } catch {
-      this.said.set(tr('ui.shareSelectAndCopy'));
+      this.tell(tr('ui.shareSelectAndCopy'));
       this.copied.set(text);
       afterNextRender(
         () => {
@@ -297,5 +298,10 @@ export class ShareDialog {
         { injector: this.injector },
       );
     }
+  }
+
+  private tell(text: string) {
+    this.said.set(text);
+    this.announcer.say(text);
   }
 }

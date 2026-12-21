@@ -83,7 +83,12 @@ export class MixService {
       since,
       plan: mix.plan !== null,
       classes: mix.classes.map((c) => ({ key: c.key, share: c.share, target: c.target })),
-      positions: rows.map(({ value: _, ...r }, i) => ({ ...r, share: positionShares[i] })),
+      positions: rows.map((r, i) => ({
+        symbol: r.symbol,
+        name: r.name,
+        assetClass: r.assetClass,
+        share: positionShares[i],
+      })),
       currencies: unknownCurrency ? null : mix.currencies.map((c) => ({ key: c.key, share: c.share })),
     };
   }

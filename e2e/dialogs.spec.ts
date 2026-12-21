@@ -49,6 +49,7 @@ const DIALOGS: [view: string, opener: Opener][] = [
   ['/settings/account', /^Urządzenia/],
   ['/investments/assets?view=mix', 'Ustal plan'],
   ['/investments/assets?view=mix', 'Klasy i regiony'],
+  ['/investments/assets?view=mix', 'Udostępnij skład portfela'],
   ['/settings/account', /^Usuń konto/],
 ];
 

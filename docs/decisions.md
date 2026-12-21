@@ -88,3 +88,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | A mailbox is checked only when its owner's role may import and they have access | `mail/mail.service.ts` |
 | Trades from a PDF give way to the same trades from a broker file | `imports.service.ts` |
 | A reminder is always put off to tomorrow, without a choice of the day | `reminders/reminders.service.ts` |
+| A picture to share is drawn in the browser, never on the server; the window offers the share sheet of the device and downloads the PNG without one | `ui/share-dialog.ts` |
+| The mix to share has shares only: the API sends no amounts and no names of accounts or people | `investments/mix.service.ts` (`card`) |
+| A card covers own accounts; the shared ones and those of others seen in full come with a switch, hidden ones never. Without own holdings it covers the shared accounts | `investments/mix.service.ts` (`card`) |
+| The mix card names currencies only when the currency of every position is known | `features/investments/share-mix-model.ts` |

@@ -6,6 +6,7 @@ import { AuthModule } from '../auth/auth.module.js';
 import { DbModule } from '../db/db.module.js';
 import { difference } from '../db/migrate.js';
 import { accounts, addAccount, link, twoFactorOff } from './accounts.js';
+import { backup, restore } from './backup.js';
 import { CliError, type Io } from './command.js';
 import { run } from './run.js';
 
@@ -46,4 +47,9 @@ const io: Io = {
     : null,
 };
 
-process.exitCode = await run([accounts, link, addAccount, twoFactorOff], process.argv.slice(2), io, open);
+process.exitCode = await run(
+  [accounts, link, addAccount, twoFactorOff, backup, restore],
+  process.argv.slice(2),
+  io,
+  open,
+);

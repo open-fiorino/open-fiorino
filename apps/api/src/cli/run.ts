@@ -15,9 +15,14 @@ export async function run(
       io.out(asked.help);
       return 0;
     }
+    const { command, input } = asked;
+    if (command.alone) {
+      await command.alone(input, io);
+      return 0;
+    }
     const app = await open();
     try {
-      await asked.command.run(app, asked.input, io);
+      await command.run?.(app, input, io);
       return 0;
     } finally {
       await app.close();

@@ -1,6 +1,7 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { read } from './args.js';
+import { connection } from './backup.js';
 import { type Command, CliError, confirm, type Io, YES } from './command.js';
 import { run } from './run.js';
 import { table } from './table.js';
@@ -33,7 +34,13 @@ const broken: Command = {
     throw options['name'] ? new Error(String(options['name'])) : 'plain';
   },
 };
-const ALL = [list, off, broken];
+const alone: Command = {
+  name: 'alone',
+  summary: 'By itself.',
+  help: [],
+  alone: async (_, io) => io.out('ok'),
+};
+const ALL = [list, off, broken, alone];
 
 let [opened, closed] = [0, 0];
 const start = async (argv: string[], ask: Io['ask'] = null) => {
@@ -88,6 +95,11 @@ describe('running', () => {
     expect(await start(['accounts', '--json'])).toEqual({ code: 0, out: '[]', err: '' });
     expect(closed).toBe(before + 2);
   });
+  it('starts no services for a command that needs none', async () => {
+    const before = opened;
+    expect(await start(['alone'])).toEqual({ code: 0, out: 'ok', err: '' });
+    expect(opened).toBe(before);
+  });
   it('takes nothing away without a yes', async () => {
     const at = ['two-factor', 'off', 'a@example.com'];
     expect(await start(at)).toMatchObject({ code: 2, err: expect.stringContaining('Add --yes') });
@@ -121,5 +133,23 @@ describe('table', () => {
         ],
       ),
     ).toBe('ID  NAME\n1   Ola\n22  J?[31man?');
+  });
+});
+
+describe('the database of a command', () => {
+  it('goes to its programs in the environment, with the password decoded', () => {
+    expect(connection('postgres://ola:p%40ss@db:5433/bilans?sslmode=require')).toEqual({
+      PGHOST: 'db',
+      PGPORT: '5433',
+      PGUSER: 'ola',
+      PGPASSWORD: 'p@ss',
+      PGDATABASE: 'bilans',
+      PGSSLMODE: 'require',
+    });
+    expect(connection('postgres://ola@db/bilans')).toEqual({
+      PGHOST: 'db',
+      PGUSER: 'ola',
+      PGDATABASE: 'bilans',
+    });
   });
 });

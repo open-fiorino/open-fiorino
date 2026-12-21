@@ -35,7 +35,10 @@ export interface Command {
   options?: NonNullable<ParseArgsConfig['options']>;
   /** Lines of `--help` under the usage. */
   help: string[];
-  run: (app: INestApplicationContext, input: Input, io: Io) => Promise<void>;
+  /** With the services of the app. */
+  run?: (app: INestApplicationContext, input: Input, io: Io) => Promise<void>;
+  /** Without them, on the database itself. */
+  alone?: (input: Input, io: Io) => Promise<void>;
 }
 
 /** Before something is taken away: a yes at the terminal, or `--yes` in a script. */

@@ -55,11 +55,11 @@ Do not expose the app straight to the internet. For access from outside use a VP
 ### Update and backup
 
 ```bash
-docker compose exec -T db pg_dump -U bilans bilans > backup.sql   # backup
-git pull && docker compose up -d --build                          # update
+docker compose exec -T app bilans backup > bilans.dump   # a copy of everything, while the app runs
+git pull && docker compose up -d --build                 # update
 ```
 
-To restore into an empty database: `docker compose exec -T db psql -U bilans bilans < backup.sql`.
+To restore a copy: `docker compose stop app`, then `docker compose run --rm -T app bilans restore --yes < bilans.dump` and `docker compose start app`. How to make copies every night and what is not in them: [docs/administration.md](docs/administration.md#backup-and-restore).
 
 The `bilans` command lists accounts and helps people who cannot sign in, for example without the phone and the backup codes: [docs/administration.md](docs/administration.md).
 
@@ -100,7 +100,7 @@ The pictures on the welcome page come from `npm run build && npm run shots`, mad
 | [docs/retirement-accounts.md](docs/retirement-accounts.md) | IKE, IKZE, PPK and OKI |
 | [docs/taxes.md](docs/taxes.md) | PIT-38 |
 | [docs/household.md](docs/household.md) | invitations, roles, who sees what, hidden purchases |
-| [docs/administration.md](docs/administration.md) | the `bilans` command: accounts, access given back |
+| [docs/administration.md](docs/administration.md) | the `bilans` command: accounts, access given back, backup and restore |
 | [docs/sign-in.md](docs/sign-in.md) | two-step sign-in and devices |
 | [docs/search.md](docs/search.md) | search across the app |
 | [docs/feedback.md](docs/feedback.md) | who sees what, votes, limits |

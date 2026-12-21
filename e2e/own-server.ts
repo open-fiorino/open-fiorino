@@ -75,28 +75,45 @@ export async function ownServer(
       )
       .toBe(true);
   await ready();
+  const halt = async () => {
+    const gone = new Promise((done) => app.once('exit', done));
+    app.kill();
+    await gone;
+  };
+  const command = (args: string[], input?: Buffer) =>
+    new Promise<{ code: number | null; out: Buffer; err: string }>((done) => {
+      const run = spawn('node', ['apps/api/dist/cli/main.js', ...args], { env: settings });
+      const out: Buffer[] = [];
+      let err = '';
+      run.stdout.on('data', (chunk: Buffer) => out.push(chunk));
+      run.stderr.on('data', (chunk: Buffer) => (err += chunk.toString()));
+      run.on('close', (code) => done({ code, out: Buffer.concat(out), err }));
+      // A command that wants no input may be gone already.
+      run.stdin.on('error', () => undefined);
+      run.stdin.end(input ?? '');
+    });
   return {
     baseURL,
     /** Starts the app again on the same data, as an update does. */
     restart: async () => {
-      const gone = new Promise((done) => app.once('exit', done));
-      app.kill();
-      await gone;
+      await halt();
       app = start();
       await ready();
     },
     /** The command of the administrator on the same data. */
-    bilans: (...args: string[]) =>
-      new Promise<{ code: number | null; out: string; err: string }>((done) => {
-        const command = spawn('node', ['apps/api/dist/cli/main.js', ...args], {
-          env: settings,
-          stdio: ['ignore', 'pipe', 'pipe'],
-        });
-        let [out, err] = ['', ''];
-        command.stdout.on('data', (chunk: Buffer) => (out += chunk.toString()));
-        command.stderr.on('data', (chunk: Buffer) => (err += chunk.toString()));
-        command.on('close', (code) => done({ code, out, err }));
-      }),
+    bilans: async (...args: string[]) => {
+      const { code, out, err } = await command(args);
+      return { code, out: out.toString(), err };
+    },
+    /** The same with a file on its input, and its output as it is. */
+    command,
+    /** Stops the app and leaves the data. */
+    halt,
+    /** Starts it again. */
+    resume: async () => {
+      app = start();
+      await ready();
+    },
     /** What the server has written to its log. */
     lines,
     sql: async <T = Record<string, unknown>>(query: string, params: unknown[] = []): Promise<T[]> => {

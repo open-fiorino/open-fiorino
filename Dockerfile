@@ -19,7 +19,9 @@ COPY apps/web/package.json apps/web/
 RUN npm ci --omit=dev -w api && npm cache clean --force
 
 FROM node:24-alpine
+# The client of PostgreSQL is for `bilans backup` and `bilans restore`; its version is the one of the database.
 RUN apk upgrade --no-cache \
+  && apk add --no-cache postgresql18-client \
   && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app

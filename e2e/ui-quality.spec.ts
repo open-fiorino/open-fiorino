@@ -193,7 +193,8 @@ test('the profile and feedback stay in view on a low screen, a dialog keeps its 
 test('the page of a one-time link holds at every width without accessibility violations', async ({
   page,
 }) => {
-  const { id } = await signUp(page);
+  await signUp(page);
+  const { id } = await (await page.request.get('/api/auth/me')).json();
   await page.request.post('/api/auth/logout');
   const token = `quality-${id}`;
   await sql(

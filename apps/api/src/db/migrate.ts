@@ -4,7 +4,8 @@ import { databaseUrl } from './db.service.js';
 
 const DIR = new URL('../../migrations/', import.meta.url);
 
-const known = async () => (await readdir(DIR)).filter((f) => f.endsWith('.sql')).sort();
+/** Migrations this version of the app has. */
+export const known = async () => (await readdir(DIR)).filter((f) => f.endsWith('.sql')).sort();
 
 /** What tells the database from the one this version makes: migrations it lacks and ones from a newer app. */
 export async function difference(): Promise<{ missing: string[]; unknown: string[] }> {

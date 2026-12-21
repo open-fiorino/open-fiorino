@@ -54,6 +54,21 @@ const OWN: Record<Table, string> = {
  * `amount`, so a test can look for them in answers to other people.
  */
 export async function seedHome(page: Page, mark = 'Przykład', amount = 1000): Promise<Ids> {
+  const me = await fillHome(page, mark, amount);
+  const ids = {} as Ids;
+  for (const [table, own] of Object.entries(OWN) as [Table, string][]) {
+    const [row] = await sql<{ id: string | null }>(
+      `SELECT max(id) AS id FROM ${table} WHERE ($1::bigint, $2::bigint) IS NOT NULL AND ${own}`,
+      [me.id, me.householdId],
+    );
+    expect(row.id, `nothing in ${table}`).not.toBeNull();
+    ids[table] = Number(row.id);
+  }
+  return ids;
+}
+
+/** The home alone, on any server, without the ids of its rows. */
+export async function fillHome(page: Page, mark = 'Przykład', amount = 1000) {
   await signUp(page);
   const r = page.request;
   await call(r, 'PATCH', '/api/auth/me', { name: `${mark} Ola`, household: `${mark} dom` });
@@ -170,15 +185,5 @@ export async function seedHome(page: Page, mark = 'Przykład', amount = 1000): P
   });
   await call(r, 'POST', '/api/chat/consent');
   await call(r, 'POST', '/api/chat/ask', { question: `Ile wydałem w ${mark} pytanie?` });
-
-  const ids = {} as Ids;
-  for (const [table, own] of Object.entries(OWN) as [Table, string][]) {
-    const [row] = await sql<{ id: string | null }>(
-      `SELECT max(id) AS id FROM ${table} WHERE ($1::bigint, $2::bigint) IS NOT NULL AND ${own}`,
-      [me.id, me.householdId],
-    );
-    expect(row.id, `nothing in ${table}`).not.toBeNull();
-    ids[table] = Number(row.id);
-  }
-  return ids;
+  return me;
 }

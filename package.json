@@ -23,8 +23,6 @@
     "coverage": "node scripts/coverage.mjs",
     "coverage:all": "npm run db && node scripts/coverage-all.mjs",
     "mutate": "node scripts/mutate.mjs",
-    "load:seed": "node --import tsx scripts/load/seed.mjs",
-    "load:visit": "node scripts/load/visit.mjs",
     "build:integrations": "npm run build -w @bilans/integrations"
   },
   "devDependencies": {

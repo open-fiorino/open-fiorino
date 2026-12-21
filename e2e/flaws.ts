@@ -110,7 +110,7 @@ export function flaws(): string[] {
   return [...new Set(out)];
 }
 
-/** The header every screen shares: one, from edge to edge, low, with the views under the title. */
+/** The header every screen shares: one, from edge to edge, low; the views after the title, on a phone under it. */
 export function headerFlaws(): string[] {
   const bands = document.querySelectorAll('app-header header');
   const titles = document.querySelectorAll('h1');
@@ -121,8 +121,11 @@ export function headerFlaws(): string[] {
   const main = document.querySelector('main')!.getBoundingClientRect();
   if (Math.abs(band.left - main.left) > 1 || Math.abs(band.right - main.right) > 1)
     out.push('the header does not reach the edges');
-  if (strip && strip.top < titles[0]!.getBoundingClientRect().bottom) out.push('views beside the title');
-  if (innerWidth > 960 && band.height !== 120) out.push(`the header is ${band.height}px high`);
+  const title = titles[0]!.getBoundingClientRect();
+  const computer = innerWidth > 960;
+  if (strip && computer && strip.left < title.right) out.push('views over the title');
+  if (strip && !computer && strip.top < title.bottom) out.push('views beside the title');
+  if (computer && band.height !== 64) out.push(`the header is ${band.height}px high`);
   return out;
 }
 

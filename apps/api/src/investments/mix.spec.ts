@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type EngineOp, valuate } from './engine.js';
-import { breakdown, cashOf, classOf, deviation, indexOn, market, regionOf, shares } from './mix.js';
+import { breakdown, cashOf, classOf, deviation, freeCash, indexOn, market, regionOf, shares } from './mix.js';
 
 describe('shares', () => {
   it('adds up to exactly 100% after rounding', () => {
@@ -166,5 +166,38 @@ describe('price of the market fund', () => {
     const rate = (day: string) => (day < '2024-01-04' ? 4 : 5);
     const days = ['2024-01-01', '2024-01-02', '2024-01-03', '2024-01-05'];
     expect(indexOn(prices, rate, days)).toEqual([null, 40, 40, 60]);
+  });
+});
+
+describe('freeCash', () => {
+  const op = (accountId: number, type: string, amount: number, instrumentId: number | null = null) => ({
+    accountId,
+    type,
+    amount,
+    instrumentId,
+  });
+  it('is told for each account that has a history, in zloty too', () => {
+    const accounts = [
+      { id: 1, currency: 'PLN' },
+      { id: 2, currency: 'USD' },
+      { id: 3, currency: 'PLN' },
+      { id: 4, currency: 'PLN' },
+    ];
+    const ops = [
+      op(1, 'deposit', 100),
+      op(1, 'buy', -60, 7),
+      op(2, 'deposit', 10),
+      op(4, 'deposit', 50),
+      op(4, 'sell', 5, 9),
+    ];
+    const cash = freeCash(accounts, ops, new Set([9]), (c) => (c === 'USD' ? 4 : 1));
+    expect(cash.map((c) => [c.account.id, c.amount, c.value])).toEqual([
+      [1, 40, 40],
+      [2, 10, 40],
+      [4, null, null],
+    ]);
+    // Assets and free cash are the whole portfolio.
+    const parts = shares([300, 120.5, 33.3, 80]);
+    expect(Math.round(parts.reduce((s, x) => s + x, 0) * 1000)).toBe(1000);
   });
 });

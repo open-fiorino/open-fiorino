@@ -10,7 +10,7 @@ import {
   ASSET_CLASSES,
   type AssetClass,
   breakdown,
-  cashOf,
+  freeCash,
   classOf,
   deviation,
   type Region,
@@ -76,29 +76,13 @@ export class MixService {
       };
     });
 
-    const oversold = new Set(result.oversold);
-    const byAccount = new Map<number, typeof ops>();
-    for (const o of ops) {
-      const list = byAccount.get(o.accountId) ?? [];
-      list.push(o);
-      byAccount.set(o.accountId, list);
-    }
-    const cash = accounts
-      .filter((a) => byAccount.has(a.id))
-      .map((a) => {
-        const list = byAccount.get(a.id)!;
-        const amount = cashOf(
-          list,
-          list.some((o) => o.instrumentId !== null && oversold.has(o.instrumentId)),
-        );
-        return {
-          accountId: a.id,
-          name: a.name,
-          currency: majorOf(a.currency),
-          amount: amount === null ? null : round(amount),
-          value: amount === null ? null : round(amount * fx(a.currency, day)),
-        };
-      });
+    const cash = freeCash(accounts, ops, new Set(result.oversold), (c) => fx(c, day)).map((c) => ({
+      accountId: c.account.id,
+      name: c.account.name,
+      currency: majorOf(c.account.currency),
+      amount: c.amount === null ? null : round(c.amount),
+      value: c.value === null ? null : round(c.value),
+    }));
     const known = cash.filter((c) => c.value !== null && c.value > 0);
 
     const sums = new Map<AssetClass, number>(ASSET_CLASSES.map((c) => [c, 0]));

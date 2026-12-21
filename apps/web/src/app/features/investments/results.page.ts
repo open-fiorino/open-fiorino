@@ -12,11 +12,11 @@ import {
   MoneyPipe,
   Notice,
   percent,
-  Segmented,
   shortMonths,
   Skeleton,
   SortHead,
   Table,
+  YearPick,
 } from '../../ui';
 import { FallsCard } from './falls-card';
 import { AssetList, type AssetLine } from './asset-list';
@@ -43,9 +43,9 @@ const ROWS = 5;
     Notice,
     PeriodsList,
     SalesCard,
-    Segmented,
     Skeleton,
     Table,
+    YearPick,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
@@ -57,25 +57,79 @@ const ROWS = 5;
     } @else if (s(); as s) {
       <ui-card
         class="wide-title"
-        [heading]="'investments.monthByMonthOf' | transloco: { year: year() }"
-        [lead]="monthsLead()"
+        [heading]="
+          all()
+            ? ('investments.yearByYear' | transloco)
+            : ('investments.monthByMonthOf' | transloco: { year: year() })
+        "
+        [lead]="chartLead()"
         data-testid="months"
       >
-        @if (yearOptions().length > 1) {
-          <ui-segmented
-            uiCardActions
-            [label]="'common.year' | transloco"
-            [options]="yearOptions()"
-            [value]="year()"
-            (valueChange)="pickYear($event)"
-          />
-        }
+        <ui-year-pick
+          uiCardActions
+          [options]="yearOptions()"
+          [value]="all() ? ALL : year()"
+          (valueChange)="pickYear($event)"
+        />
         <ui-bar-chart
-          [label]="'investments.gainInMonths' | transloco: { year: year() }"
-          [bars]="months()"
+          [label]="
+            all()
+              ? ('investments.gainInYears' | transloco)
+              : ('investments.gainInMonths' | transloco: { year: year() })
+          "
+          [bars]="all() ? yearBars() : months()"
           [height]="240"
           [format]="signed"
         />
+        @if (all()) {
+          <ui-table class="compact">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col" [uiSort]="sort" key="year">{{ 'common.year' | transloco }}</th>
+                  <th scope="col" class="right" [uiSort]="sort" key="change">
+                    {{ 'investments.gainInYear' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="sort" key="profit">
+                    {{ 'investments.resultSinceStart' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="sort" key="value">
+                    {{ 'investments.valueAtEnd' | transloco }}
+                  </th>
+                  <th scope="col" class="right" [uiSort]="sort" key="cost">
+                    {{ 'investments.costOfHeldShares' | transloco }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (y of sort.rows(years()); track y.year) {
+                  <tr>
+                    <th scope="row" class="lead">
+                      {{ y.year
+                      }}<span class="sub phone-only">{{
+                        'investments.valueAtEndOf' | transloco: { value: (y.value | money: '' : s.currency) }
+                      }}</span>
+                    </th>
+                    <td class="right key">
+                      <strong [class.up]="y.change > 0" [class.down]="y.change < 0">{{
+                        y.change | money: 'sign' : s.currency
+                      }}</strong>
+                    </td>
+                    <td class="right" [attr.data-label]="'investments.resultSinceStart' | transloco">
+                      {{ y.profit | money: 'sign' : s.currency }}
+                    </td>
+                    <td class="right" [attr.data-label]="'investments.valueAtEnd' | transloco">
+                      {{ y.value | money: '' : s.currency }}
+                    </td>
+                    <td class="right" [attr.data-label]="'investments.costOfHeldShares' | transloco">
+                      {{ y.cost | money: '' : s.currency }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </ui-table>
+        }
       </ui-card>
 
       <app-falls-card [series]="s" />
@@ -98,56 +152,6 @@ const ROWS = 5;
           </ui-card>
         }
       </div>
-
-      <ui-card [heading]="'investments.yearByYear' | transloco">
-        <ui-table class="compact">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col" [uiSort]="sort" key="year">{{ 'common.year' | transloco }}</th>
-                <th scope="col" class="right" [uiSort]="sort" key="change">
-                  {{ 'investments.gainInYear' | transloco }}
-                </th>
-                <th scope="col" class="right" [uiSort]="sort" key="profit">
-                  {{ 'investments.resultSinceStart' | transloco }}
-                </th>
-                <th scope="col" class="right" [uiSort]="sort" key="value">
-                  {{ 'investments.valueAtEnd' | transloco }}
-                </th>
-                <th scope="col" class="right" [uiSort]="sort" key="cost">
-                  {{ 'investments.costOfHeldShares' | transloco }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (y of sort.rows(years()); track y.year) {
-                <tr>
-                  <th scope="row" class="lead">
-                    {{ y.year
-                    }}<span class="sub phone-only">{{
-                      'investments.valueAtEndOf' | transloco: { value: (y.value | money: '' : s.currency) }
-                    }}</span>
-                  </th>
-                  <td class="right key">
-                    <strong [class.up]="y.change > 0" [class.down]="y.change < 0">{{
-                      y.change | money: 'sign' : s.currency
-                    }}</strong>
-                  </td>
-                  <td class="right" [attr.data-label]="'investments.resultSinceStart' | transloco">
-                    {{ y.profit | money: 'sign' : s.currency }}
-                  </td>
-                  <td class="right" [attr.data-label]="'investments.valueAtEnd' | transloco">
-                    {{ y.value | money: '' : s.currency }}
-                  </td>
-                  <td class="right" [attr.data-label]="'investments.costOfHeldShares' | transloco">
-                    {{ y.cost | money: '' : s.currency }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </ui-table>
-      </ui-card>
 
       @if (s.periods.total.length) {
         <ui-card [heading]="'investments.streaks' | transloco">
@@ -194,9 +198,18 @@ export class ResultsPage {
   protected pickYear(year: string) {
     this.url.update((u) => ({ ...u, year }));
   }
-  protected readonly yearOptions = computed(() =>
-    this.years()
+  /** Every year beside the others, instead of the months of one. */
+  protected readonly ALL = 'all';
+  protected readonly all = computed(() => this.url().year === this.ALL && this.years().length > 1);
+  protected readonly yearOptions = computed(() => {
+    const years = this.years()
       .map((y) => ({ value: y.year, label: y.year }))
+      .reverse();
+    return years.length > 1 ? [{ value: this.ALL, label: tr('investments.years') }, ...years] : years;
+  });
+  protected readonly yearBars = computed<Bar[]>(() =>
+    this.years()
+      .map((y): Bar => ({ label: y.year, name: y.year, value: y.change, tone: y.change < 0 ? 'down' : 'up' }))
       .reverse(),
   );
   protected readonly year = computed(
@@ -212,7 +225,8 @@ export class ResultsPage {
       tone: (value ?? 0) < 0 ? 'down' : 'up',
     }));
   });
-  protected readonly monthsLead = computed(() => {
+  protected readonly chartLead = computed(() => {
+    if (this.all()) return '';
     const y = this.years().find((r) => r.year === this.year());
     return y ? tr('investments.togetherSigned', { change: this.signed(y.change) }) : '';
   });

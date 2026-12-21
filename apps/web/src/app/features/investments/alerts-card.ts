@@ -22,6 +22,7 @@ import {
   Dialog,
   Field,
   Form,
+  Icon,
   MoneyPipe,
   Notice,
   Segmented,
@@ -55,6 +56,7 @@ const WORDS = { above: tr('investments.alertAbove'), below: tr('investments.aler
     Field,
     Form,
     FormsModule,
+    Icon,
     MoneyPipe,
     Notice,
     Segmented,
@@ -64,49 +66,51 @@ const WORDS = { above: tr('investments.alertAbove'), below: tr('investments.aler
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (v(); as v) {
-      <ui-card
-        [heading]="'investments.alerts' | transloco"
-        [lead]="'investments.alertsLead' | transloco"
-        data-testid="alerts"
-      >
-        <button uiCardActions uiButton="secondary" type="button" (click)="adding.set(true)">
-          {{ 'investments.addAlert' | transloco }}
+      @if (v.items.length || note()) {
+        <ui-card [heading]="'investments.alerts' | transloco" data-testid="alerts">
+          <button uiCardActions uiButton="secondary" type="button" (click)="adding.set(true)">
+            {{ 'investments.addAlert' | transloco }}
+          </button>
+          @if (v.items.length) {
+            <ul>
+              @for (a of v.items; track a.id) {
+                <li>
+                  <span>
+                    <strong>{{ words[a.direction] }} {{ a.price | money: '' : unit() }}</strong>
+                    <span class="meta">{{
+                      a.firedOn
+                        ? ('investments.alertFired'
+                          | transloco: { close: (a.firedClose | money: '' : unit()), day: (a.firedOn | day) })
+                        : v.waits
+                          ? ('investments.alertNoPrices' | transloco)
+                          : ('investments.alertWaits' | transloco)
+                    }}</span>
+                  </span>
+                  <button
+                    uiButton="link"
+                    [small]="true"
+                    type="button"
+                    [attr.aria-label]="
+                      'investments.removeAlertOf'
+                        | transloco: { alert: words[a.direction] + ' ' + (a.price | money: '' : unit()) }
+                    "
+                    (click)="remove(a.id)"
+                  >
+                    {{ 'common.remove' | transloco }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          @if (note(); as n) {
+            <ui-notice [kind]="n.kind">{{ n.text }}</ui-notice>
+          }
+        </ui-card>
+      } @else {
+        <button uiButton="secondary" class="set" type="button" (click)="adding.set(true)">
+          <ui-icon name="plus" [size]="18" />{{ 'investments.addAlert' | transloco }}
         </button>
-        @if (v.items.length) {
-          <ul>
-            @for (a of v.items; track a.id) {
-              <li>
-                <span>
-                  <strong>{{ words[a.direction] }} {{ a.price | money: '' : unit() }}</strong>
-                  <span class="meta">{{
-                    a.firedOn
-                      ? ('investments.alertFired'
-                        | transloco: { close: (a.firedClose | money: '' : unit()), day: (a.firedOn | day) })
-                      : v.waits
-                        ? ('investments.alertNoPrices' | transloco)
-                        : ('investments.alertWaits' | transloco)
-                  }}</span>
-                </span>
-                <button
-                  uiButton="link"
-                  [small]="true"
-                  type="button"
-                  [attr.aria-label]="
-                    'investments.removeAlertOf'
-                      | transloco: { alert: words[a.direction] + ' ' + (a.price | money: '' : unit()) }
-                  "
-                  (click)="remove(a.id)"
-                >
-                  {{ 'common.remove' | transloco }}
-                </button>
-              </li>
-            }
-          </ul>
-        }
-        @if (note(); as n) {
-          <ui-notice [kind]="n.kind">{{ n.text }}</ui-notice>
-        }
-      </ui-card>
+      }
       <ui-dialog [heading]="'investments.addAlert' | transloco" [(open)]="adding">
         <form [uiForm]="form" (submitted)="add()">
           <p>
@@ -145,6 +149,9 @@ const WORDS = { above: tr('investments.alertAbove'), below: tr('investments.aler
     }
   `,
   styles: `
+    .set {
+      width: fit-content;
+    }
     form {
       display: flex;
       flex-direction: column;

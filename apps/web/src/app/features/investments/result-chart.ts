@@ -236,7 +236,7 @@ export class ResultChart {
   });
   /** What the market line is, while it shows, or why there is none yet. */
   protected readonly marketNote = computed(() => {
-    const m = this.s()?.market;
+    const m = this.withMarket() ? this.s()?.market : null;
     return m
       ? this.market()
         ? { ...m, shown: true }

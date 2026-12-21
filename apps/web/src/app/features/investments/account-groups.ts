@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { Button, DayPipe, Icon, money, MoneyPipe, Pill } from '../../ui';
-import { type Account, type Wrapper, WRAPPERS, wrapperLabel } from './model';
+import { Button, DayPipe, Icon, money, MoneyPipe } from '../../ui';
+import { type Account, type Wrapper, WRAPPERS } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -15,7 +15,7 @@ const GROUP_NAMES: Record<Wrapper, string> = {
 /** Accounts grouped by type, then by broker; picking one narrows the page to it. */
 @Component({
   selector: 'app-account-groups',
-  imports: [TranslocoPipe, Button, DayPipe, Icon, MoneyPipe, Pill],
+  imports: [TranslocoPipe, Button, DayPipe, Icon, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (g of groups(); track g.type) {
@@ -40,7 +40,6 @@ const GROUP_NAMES: Record<Wrapper, string> = {
                     }}</span
                   >
                 }
-                <ui-pill>{{ label(a.wrapper) }}</ui-pill>
               </span>
               <span class="num">
                 {{ a.value | money: '' : currency() }}
@@ -154,7 +153,6 @@ export class AccountGroups {
   readonly editable = input(false);
   readonly edit = output<Account>();
 
-  protected readonly label = wrapperLabel;
   protected readonly groups = computed(() =>
     WRAPPERS.map((w) => ({
       type: w.value,

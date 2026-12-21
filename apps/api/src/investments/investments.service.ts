@@ -11,7 +11,7 @@ import { toYahoo } from '../prices/symbols.js';
 import { ACCOUNT_TYPES, type AccountType, brokerLabel, type BrokerId } from './brokers.js';
 import { moneyLines } from './paid-in.js';
 import { bondInfo, bondOps, bondPrices, parseBondSymbol } from './bonds.js';
-import { indexOn, market } from './mix.js';
+import { freeCash, indexOn, market, shares } from './mix.js';
 import {
   type EngineInstrument,
   type EngineOp,
@@ -295,7 +295,7 @@ export class InvestmentsService {
           },
           cost: round(h.cost),
           value: round(h.value),
-          share: end?.value ? round(h.value / end.value, 4) : 0,
+          share: 0,
           profit: round(profit),
           profitPct: h.cost > 0 ? round(profit / h.cost, 4) : null,
           realized: round(h.realized),
@@ -315,6 +315,15 @@ export class InvestmentsService {
         };
       })
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pl'));
+
+    // A part of the whole portfolio with free cash, the same as in its composition.
+    const cash = freeCash(accounts, ops, new Set(result.oversold), (c) => data.fx(c, today())).reduce(
+      (s, c) => s + (c.value ?? 0),
+      0,
+    );
+    shares([...holdings.map((h) => h.value), cash]).forEach((share, i) => {
+      if (holdings[i]) holdings[i].share = share;
+    });
 
     const moved = holdings.filter((h) => h.day);
     const dayChange = moved.reduce((s, h) => s + h.day!.change, 0);

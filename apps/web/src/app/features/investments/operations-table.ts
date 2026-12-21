@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { SortHead, Sort, DayPipe, Icon, MoneyPipe, PercentPipe, Pill, QuantityPipe, Table } from '../../ui';
-import { type Operation, type OperationTotals, operationIcon, operationName, SOURCE_NAMES } from './model';
+import { SortHead, Sort, DayPipe, Icon, MoneyPipe, PercentPipe, QuantityPipe, Table } from '../../ui';
+import { type Operation, type OperationTotals, operationIcon, operationName } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Operations on the accounts; a click anywhere in a row opens its close look in the side panel. */
 @Component({
   selector: 'app-operations-table',
-  imports: [TranslocoPipe, DayPipe, Icon, MoneyPipe, PercentPipe, Pill, QuantityPipe, SortHead, Table],
+  imports: [TranslocoPipe, DayPipe, Icon, MoneyPipe, PercentPipe, QuantityPipe, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table class="compact clickable">
@@ -50,9 +50,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
                     <button type="button" class="open" (click)="store.openOperation(o.id)">
                       {{ name(o) }}{{ o.name ? ': ' + o.name : '' }}
                     </button>
-                    @if (o.source !== 'file') {
-                      <ui-pill>{{ sources[o.source] }}</ui-pill>
-                    }
                     <span class="sub hide-phone">{{ o.symbol ?? o.comment }}</span>
                     <span class="sub phone-only"
                       >{{ o.time | day
@@ -165,5 +162,4 @@ export class OperationsTable {
   readonly brief = input(false);
   protected readonly name = operationName;
   protected readonly icon = operationIcon;
-  protected readonly sources = SOURCE_NAMES;
 }

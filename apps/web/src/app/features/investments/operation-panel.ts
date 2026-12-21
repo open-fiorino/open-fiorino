@@ -140,10 +140,12 @@ const RATE_SOURCES = {
             </dd>
           }
           @if (o.payout; as d) {
-            <dt>{{ 'investments.withheld' | transloco }}</dt>
-            <dd>{{ d.tax | money: '' : o.shown.currency }}</dd>
-            <dt>{{ 'investments.toAccount' | transloco }}</dt>
-            <dd>{{ d.net | money: '' : o.shown.currency }}</dd>
+            @if (d.tax) {
+              <dt>{{ 'investments.withheld' | transloco }}</dt>
+              <dd>{{ d.tax | money: '' : o.shown.currency }}</dd>
+              <dt>{{ 'investments.toAccount' | transloco }}</dt>
+              <dd>{{ d.net | money: '' : o.shown.currency }}</dd>
+            }
             <dt>{{ 'investments.allPayoutsOfCompany' | transloco }}</dt>
             <dd>
               {{ d.total | money: '' : d.totalCurrency }}

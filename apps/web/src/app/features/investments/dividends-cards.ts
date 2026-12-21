@@ -77,6 +77,15 @@ const ROWS = 5;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
+    @if (note(); as n) {
+      <ui-notice
+        [kind]="n.kind"
+        [action]="added().length ? ('common.undo' | transloco) : ''"
+        [busy]="busy()"
+        (act)="undo()"
+        >{{ n.text }}</ui-notice
+      >
+    }
     @if (v(); as v) {
       @if (v.missing.length) {
         <ui-card
@@ -84,8 +93,10 @@ const ROWS = 5;
           [lead]="'investments.missingLead' | transloco"
           data-testid="missing-dividends"
         >
-          @if (note(); as n) {
-            <ui-notice [kind]="n.kind">{{ n.text }}</ui-notice>
+          @if (sure().length > 1) {
+            <button uiCardActions uiButton="secondary" type="button" [busy]="busy()" (click)="addAll()">
+              {{ 'investments.addAllDividends' | transloco: { count: sure().length } }}
+            </button>
           }
           <ul>
             @for (d of missing(); track d.accountId + '|' + d.instrumentId + '|' + d.date) {
@@ -283,6 +294,60 @@ export class DividendsCards {
       exDate: d.date,
       hint: tr(d.approximate ? 'investments.dividendTypeAmount' : 'investments.dividendCheckDay'),
     });
+  }
+
+  /** Those with a certain amount; an approximate one is typed from the statement. */
+  protected readonly sure = computed(() => (this.v()?.missing ?? []).filter((d) => d.amount !== null));
+  protected readonly busy = signal(false);
+  /** Operations of the last "add all", for one undo. */
+  protected readonly added = signal<number[]>([]);
+
+  protected async addAll() {
+    const all = this.sure();
+    const ids: number[] = [];
+    this.busy.set(true);
+    const done = await attempt(this.note, async () => {
+      for (const accountId of new Set(all.map((d) => d.accountId))) {
+        const items = all
+          .filter((d) => d.accountId === accountId)
+          .map((d) => ({
+            type: 'dividend',
+            symbol: d.symbol,
+            date: d.date,
+            amount: d.amount,
+            exDate: d.date,
+          }));
+        const r = await this.api.post<{ rows: { id?: number; message?: string }[] }>(
+          'investments/operations',
+          {
+            accountId,
+            items: items.slice(0, 200),
+            allowDuplicates: true,
+          },
+        );
+        ids.push(...r.rows.flatMap((x) => x.id ?? []));
+      }
+    });
+    this.busy.set(false);
+    // What went in before a failure can be taken back too.
+    this.added.set(ids);
+    if (done)
+      this.note.set({ kind: 'success', text: tr('investments.dividendsAdded', { count: ids.length }) });
+    this.store.reload();
+  }
+
+  protected async undo() {
+    const ids = this.added();
+    this.busy.set(true);
+    const done = await attempt(this.note, async () => {
+      for (const id of ids) {
+        await this.api.delete(`investments/operations/${id}`);
+        this.added.update((left) => left.filter((x) => x !== id));
+      }
+    });
+    this.busy.set(false);
+    if (done) this.note.set(null);
+    this.store.reload();
   }
 
   protected async skip(d: Missing) {

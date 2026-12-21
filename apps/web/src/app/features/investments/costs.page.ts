@@ -15,7 +15,6 @@ import {
   Notice,
   percent,
   PercentPipe,
-  Segmented,
   shortMonths,
   Skeleton,
   Sort,
@@ -24,6 +23,7 @@ import {
   Stats,
   sumOf,
   Table,
+  YearPick,
 } from '../../ui';
 import type { CostLine, Costs } from './model';
 import { InvestmentsStore } from './store';
@@ -42,12 +42,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
     MoneyPipe,
     Notice,
     PercentPipe,
-    Segmented,
     Skeleton,
     SortHead,
     Stat,
     Stats,
     Table,
+    YearPick,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
@@ -55,15 +55,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
     @if (data(); as c) {
       @if (c.years.length) {
         <ui-card [heading]="title()" [lead]="lead()">
-          @if (c.years.length > 1) {
-            <ui-segmented
-              uiCardActions
-              [label]="'common.year' | transloco"
-              [options]="years()"
-              [value]="url().year"
-              (valueChange)="url.set({ year: $event })"
-            />
-          }
+          <ui-year-pick
+            uiCardActions
+            [options]="years()"
+            [value]="url().year"
+            (valueChange)="url.set({ year: $event })"
+          />
           <ui-stats>
             <ui-stat
               [label]="'investments.commissions' | transloco"

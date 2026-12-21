@@ -93,6 +93,24 @@ export function cashOf(ops: { type: string; amount: number }[], oversold: boolea
   return sum < -0.005 ? null : Math.max(0, sum);
 }
 
+/** Free cash of each account, in its currency and at the rate of the day; null when the history does not say it. */
+export function freeCash<A extends { id: number; currency: string }>(
+  accounts: A[],
+  ops: { accountId: number; instrumentId: number | null; type: string; amount: number }[],
+  oversold: ReadonlySet<number>,
+  rate: (currency: string) => number,
+) {
+  return accounts.flatMap((account) => {
+    const own = ops.filter((o) => o.accountId === account.id);
+    if (!own.length) return [];
+    const amount = cashOf(
+      own,
+      own.some((o) => o.instrumentId !== null && oversold.has(o.instrumentId)),
+    );
+    return [{ account, amount, value: amount === null ? null : amount * rate(account.currency) }];
+  });
+}
+
 /** Share minus plan in percentage points; null without a plan. */
 export const deviation = (share: number, target: number | null) =>
   target === null ? null : Math.round((share * 100 - target) * 10) / 10;

@@ -22,6 +22,7 @@ import {
   Stat,
   SortHead,
   Table,
+  YearPick,
   Stats,
 } from '../../ui';
 import type { IncomeYear, Payout, PayoutKind } from './model';
@@ -50,21 +51,19 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Skeleton,
     Stat,
     Table,
+    YearPick,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (summary(); as y) {
       @if (y.years.length) {
         <ui-card [heading]="'investments.incomeOf' | transloco: { year: y.year }">
-          @if (y.years.length > 1) {
-            <ui-segmented
-              uiCardActions
-              [label]="'common.year' | transloco"
-              [options]="years()"
-              [value]="y.year"
-              (valueChange)="set({ year: '' + $event })"
-            />
-          }
+          <ui-year-pick
+            uiCardActions
+            [options]="years()"
+            [value]="y.year"
+            (valueChange)="set({ year: '' + $event })"
+          />
           <ui-stats>
             <ui-stat
               [label]="'investments.toAccount' | transloco"

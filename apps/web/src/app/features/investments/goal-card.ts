@@ -25,6 +25,7 @@ import {
   Dialog,
   Field,
   Form,
+  Icon,
   longMonth,
   Meter,
   money,
@@ -182,7 +183,7 @@ export class GoalDialog {
 /** An amount and a month to reach it by, and whether the home will at the present pace. */
 @Component({
   selector: 'app-goal-card',
-  imports: [Button, Card, Details, GoalDialog, Meter, MoneyPipe, Stat, Stats, TranslocoPipe],
+  imports: [Button, Card, Details, GoalDialog, Icon, Meter, MoneyPipe, Stat, Stats, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (v(); as v) {
@@ -223,15 +224,9 @@ export class GoalDialog {
           </ui-details>
         </ui-card>
       } @else if (canWrite()) {
-        <ui-card
-          [heading]="'investments.goal' | transloco"
-          [lead]="'investments.goalLead' | transloco"
-          data-testid="goal"
-        >
-          <button uiCardActions uiButton="secondary" type="button" (click)="editing.set(true)">
-            {{ 'investments.setGoal' | transloco }}
-          </button>
-        </ui-card>
+        <button uiButton="secondary" class="set" type="button" (click)="editing.set(true)">
+          <ui-icon name="plus" [size]="18" />{{ 'investments.setGoal' | transloco }}
+        </button>
       }
       <app-goal-dialog
         [goal]="v.goal"
@@ -243,6 +238,9 @@ export class GoalDialog {
     }
   `,
   styles: `
+    .set {
+      width: fit-content;
+    }
     :host:empty {
       display: none;
     }

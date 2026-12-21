@@ -37,7 +37,8 @@ test('a goal is set, changed and removed, and says if it is on time @phone', asy
   await synced(page);
   await page.goto('/investments');
   const card = page.getByTestId('goal');
-  await card.getByRole('button', { name: 'Ustal cel' }).click();
+  await expect(card).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ustal cel' }).click();
   const dialog = page.getByRole('dialog', { name: 'Cel inwestycyjny' });
   await expect(dialog.getByText(/Twoja średnia, teraz 500,00/)).toBeVisible();
   await dialog.getByLabel('Ile chcesz mieć').fill('100000');
@@ -71,7 +72,7 @@ test('a goal is set, changed and removed, and says if it is on time @phone', asy
   await expect(card).toContainText('Cel osiągnięty.');
   await card.getByRole('button', { name: 'Zmień cel' }).click();
   await dialog.getByRole('button', { name: 'Usuń cel' }).click();
-  await expect(card.getByRole('button', { name: 'Ustal cel' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ustal cel' })).toBeVisible();
   expect((await view(page)).goal).toBeNull();
 });
 

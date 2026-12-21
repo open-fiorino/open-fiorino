@@ -17,6 +17,7 @@ export { Notice } from './notice';
 export { Pagination } from './pagination';
 export { Pill } from './pill';
 export { type Option, Segmented } from './segmented';
+export { YearPick } from './year-pick';
 export { Skeleton } from './skeleton';
 export { Stat } from './stat';
 export { Sort, SortHead, sumOf } from './sort';

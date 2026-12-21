@@ -59,7 +59,8 @@ test('an alert is added on the share, becomes a reminder with the close and lead
   const id = await share(page, 'ALA');
   await page.goto(`/investments/assets/${id}`);
   const card = page.getByTestId('alerts');
-  await card.getByRole('button', { name: 'Dodaj alert' }).click();
+  await expect(card).toHaveCount(0);
+  await page.getByRole('button', { name: 'Dodaj alert' }).click();
   const dialog = page.getByRole('dialog', { name: 'Dodaj alert' });
   await dialog.getByLabel('Kurs').fill('1');
   await dialog.getByRole('button', { name: 'Dodaj alert' }).click();

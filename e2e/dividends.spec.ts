@@ -228,3 +228,25 @@ test('a failed fetch keeps what is stored; a share from before the upgrade is re
     .toBe(false);
   expect((await state(old)).synced).toBe(synced);
 });
+
+test('all certain missing dividends are added at once, and one undo leaves the operations as before @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await importXtb(page, [buy('PZU.PL', before), buy('DIVX.PL', before)]);
+  await importXtb(page, [buy('PZU.PL', before, 3)], '2000002');
+  const operations = () => call<{ total: number }>(page.request, 'GET', '/api/investments/operations');
+  const earlier = await operations();
+  await page.goto('/investments/income');
+  const card = page.getByTestId('missing-dividends');
+  await expect(card.getByRole('listitem')).toHaveCount(3);
+  await card.getByRole('button', { name: 'Dodaj wszystkie (2)' }).click();
+  await expect(page.getByText('Dodane dywidendy: 2.')).toBeVisible();
+  // The one with an approximate amount waits for the amount from the statement.
+  await expect(card.getByRole('listitem')).toHaveCount(1);
+  expect((await operations()).total).toBe(earlier.total + 2);
+  await noSidewaysScroll(page);
+  await page.getByRole('button', { name: 'Cofnij' }).click();
+  await expect(card.getByRole('listitem')).toHaveCount(3);
+  expect(await operations()).toEqual(earlier);
+});

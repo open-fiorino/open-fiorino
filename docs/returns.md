@@ -1,6 +1,6 @@
 # Rates of return and their sources
 
-The calculations of Investments checked against literature. Code: `apps/web/src/app/features/investments/returns.ts` and `apps/api/src/investments/engine.ts`. Examples from textbooks are tests in `returns.spec.ts` and `engine.spec.ts`.
+The calculations of Investments checked against literature. Code: `apps/web/src/app/features/investments/returns.ts` and `apps/api/src/investments/engine.ts`; the cards to share count the same time-weighted rate on the server in `apps/api/src/investments/share.ts`. Examples from textbooks are tests in `returns.spec.ts` and `engine.spec.ts`.
 
 ## Three rates, three questions
 

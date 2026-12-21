@@ -248,6 +248,8 @@ test('one user cannot see or change what belongs to another', async ({ browser }
     0,
   );
   expect((await (await b.request.get('/api/investments/mix/card?all=1')).json()).positions).toEqual([]);
+  expect((await (await b.request.get('/api/investments/series/card?all=1')).json()).dates).toEqual([]);
+  expect((await b.request.get(`/api/investments/operations/${op.id}/card`)).status()).toBe(404);
   expect(
     (await (await b.request.get(`/api/investments/income?account=${mine.accountId}`)).json()).total,
   ).toBe(0);

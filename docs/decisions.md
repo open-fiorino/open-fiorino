@@ -92,3 +92,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | The mix to share has shares only: the API sends no amounts and no names of accounts or people | `investments/mix.service.ts` (`card`) |
 | A card covers own accounts; the shared ones and those of others seen in full come with a switch, hidden ones never. Without own holdings it covers the shared accounts | `investments/mix.service.ts` (`card`) |
 | The mix card names currencies only when the currency of every position is known | `features/investments/share-mix-model.ts` |
+| The portfolio card shows the time-weighted return, so a deposit is no gain and it compares with the market; it is counted on the server (`share.ts` repeats `returns.ts` of the web app) so the answer in percent holds no amounts | `investments/share.service.ts` |
+| A card shows percentages each time its window opens; amounts are switched on for one share and never remembered | `ui/share-dialog.ts` |
+| The portfolio card covers the range picked on the chart, without a stretch picked from the list of periods | `features/investments/result-chart.ts` (`shareSince`) |
+| The purchase card compares prices: the price paid with the price now, or with the price of the last sale once all of it is sold; its chart stays in percent also with amounts | `investments/positions.service.ts` (`purchaseCard`) |

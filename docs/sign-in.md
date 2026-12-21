@@ -1,5 +1,21 @@
 # Signing in
 
+## Ways of signing in
+
+`SIGN_IN_METHODS` lists the ways this server allows, separated by commas. Screens show only those, and the server refuses the others also when somebody calls it directly.
+
+| Name | What it is | Needs |
+|---|---|---|
+| `password` | e-mail and password, with two-step sign-in for those who want it | nothing; on by default |
+
+To switch one off safely:
+
+1. `docker compose run --rm app bilans accounts` shows the ways of each account.
+2. Ask the people who have only that one to add another in Your account.
+3. Change `SIGN_IN_METHODS` and start the app. It does not start when somebody would be left without any way, and its log names the accounts by id. `SIGN_IN_CUT_OFF=allow` starts it anyway, for accounts nobody uses, with a warning in the log each time.
+
+An account that never had a way, waiting for its first link, stops nothing. A person cannot remove their last way that is on.
+
 ## Confirm it is you
 
 - Changing the password or the e-mail, two-step sign-in on and off, a new MCP token, removing the account, moving to another home and a new role for a child ask for a confirmation in one window: the password.

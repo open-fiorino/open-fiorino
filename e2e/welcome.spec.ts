@@ -39,7 +39,9 @@ test('the welcome page works from the keyboard', async ({ page }) => {
 });
 
 test('with sign-up closed a visitor goes straight to signing in', async ({ page }) => {
-  await page.route('**/api/auth/signup', (r) => r.fulfill({ json: { open: false, first: false } }));
+  await page.route('**/api/auth/signup', (r) =>
+    r.fulfill({ json: { open: false, first: false, methods: [{ name: 'password' }] } }),
+  );
   await page.goto('/');
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto('/welcome');

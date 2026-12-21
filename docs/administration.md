@@ -11,7 +11,7 @@ From the code: `npm run -s bilans -- accounts`, after `npm run build`.
 
 | Command | What it does |
 |---|---|
-| `bilans accounts` | lists accounts: id, e-mail, name, home, role, two-step sign-in, withdrawn access, last use of a session; `--json` for scripts |
+| `bilans accounts` | lists accounts: id, e-mail, name, home, role, ways to sign in ("cut off" when all of them are switched off), two-step sign-in, withdrawn access, last use of a session; `--json` for scripts |
 | `bilans link <e-mail>` | prints a one-time link with which the person sets a new password |
 | `bilans add-account <e-mail> --name <name>` | makes an account with a home of its own, whatever `SIGNUP` says, and prints its first link |
 | `bilans backup` | writes a copy of the whole database to standard output |

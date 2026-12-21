@@ -6,6 +6,7 @@ import { AppInvites } from './app-invites.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
+import { Ways } from './ways.js';
 
 @Module({
   controllers: [AuthController],
@@ -14,6 +15,7 @@ import { AuthService } from './auth.service.js';
     Administration,
     AppInvites,
     AuthService,
+    Ways,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
   exports: [Administration, AppInvites, AuthService],

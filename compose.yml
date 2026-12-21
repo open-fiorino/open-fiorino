@@ -11,6 +11,8 @@ services:
     environment:
       DATABASE_URL: postgres://bilans:${POSTGRES_PASSWORD:-bilans}@db:5432/bilans
       SIGNUP: ${SIGNUP:-first}
+      SIGN_IN_METHODS: ${SIGN_IN_METHODS:-password}
+      SIGN_IN_CUT_OFF: ${SIGN_IN_CUT_OFF:-}
       NEW_ACCOUNTS_PER_HOUR: ${NEW_ACCOUNTS_PER_HOUR:-10}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${BILANS_PORT:-4400}}
       TRUST_PROXY: ${TRUST_PROXY:-}

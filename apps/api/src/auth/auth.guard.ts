@@ -11,6 +11,7 @@ import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { refusal, type Role, rolesFor } from '../common/access.js';
 import { AuthService, type User } from './auth.service.js';
+import { type WayName, Ways } from './ways.js';
 import { problem } from '../i18n/texts.js';
 
 export const COOKIE = 'bilans_session';
@@ -27,6 +28,9 @@ export const TokenAuth = () => SetMetadata('auth', 'token');
  * uses need it, so the service asks `AuthService.requireConfirmed` itself.
  */
 export const Confirmed = (when: 'always' | 'sometimes' = 'always') => SetMetadata('confirmed', when);
+
+/** Route of one way of signing in: refused when the server has that way switched off. */
+export const SignInWay = (name: WayName) => SetMetadata('way', name);
 
 export const CurrentUser = createParamDecorator(
   (_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AuthedRequest>().user,
@@ -61,12 +65,15 @@ export class AuthGuard implements CanActivate {
   constructor(
     private readonly auth: AuthService,
     private readonly reflector: Reflector,
+    private readonly ways: Ways,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
     const mode = this.reflector.getAllAndOverride<string>('auth', [ctx.getHandler(), ctx.getClass()]);
     if (!sameOrigin(req)) throw new ForbiddenException(problem('auth.foreignOrigin'));
+    const way = this.reflector.get<string | undefined>('way', ctx.getHandler());
+    if (way && !this.ways.on(way)) throw new ForbiddenException(problem('auth.wayOff'));
     if (mode === 'public') return true;
 
     let user: User | undefined;

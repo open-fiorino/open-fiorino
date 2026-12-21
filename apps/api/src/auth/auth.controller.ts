@@ -14,7 +14,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { EVERYONE, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
-import { Confirmed, COOKIE, CurrentUser, Public, sessionToken } from './auth.guard.js';
+import { Confirmed, COOKIE, CurrentUser, Public, sessionToken, SignInWay } from './auth.guard.js';
 import { AuthService, SESSION_DAYS, TOKEN_SCOPES, type User } from './auth.service.js';
 import { MIN_PASSWORD } from './password.js';
 import { clientOf } from './client.js';
@@ -76,7 +76,7 @@ const Token = z.object({
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
-  /** Tells the login view whether to offer a new account. */
+  /** Tells screens before signing in whether to offer a new account and which ways of signing in there are. */
   @Public()
   @Get('signup')
   signup() {
@@ -85,6 +85,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
+  @SignInWay('password')
   async register(
     @Req() req: Request,
     @ValidBody(Register) b: z.infer<typeof Register>,
@@ -106,6 +107,7 @@ export class AuthController {
 
   @Public()
   @Post('join')
+  @SignInWay('password')
   async join(
     @Req() req: Request,
     @ValidBody(Join) b: z.infer<typeof Join>,
@@ -123,6 +125,7 @@ export class AuthController {
 
   @Public()
   @Post('access')
+  @SignInWay('password')
   @HttpCode(200)
   async useAccessLink(
     @Req() req: Request,
@@ -138,6 +141,7 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @SignInWay('password')
   @HttpCode(200)
   async login(
     @Req() req: Request,
@@ -175,6 +179,7 @@ export class AuthController {
   }
 
   @Post('confirm')
+  @SignInWay('password')
   @Roles(...EVERYONE)
   @HttpCode(204)
   confirm(@CurrentUser() user: User, @Req() req: Request, @ValidBody(Confirm) b: z.infer<typeof Confirm>) {
@@ -182,6 +187,7 @@ export class AuthController {
   }
 
   @Post('password')
+  @SignInWay('password')
   @Confirmed()
   @Roles(...EVERYONE)
   @HttpCode(204)

@@ -4,6 +4,7 @@ import { Db } from '../db/db.service.js';
 import { AccessLinks } from './access-links.js';
 import { AuthService } from './auth.service.js';
 import { note } from './journal.js';
+import { isCutOff, Ways, waysOf } from './ways.js';
 
 export interface Account {
   id: number;
@@ -13,6 +14,10 @@ export interface Account {
   household: string;
   role: Role;
   twoFactor: boolean;
+  /** Ways of signing in the account has, also those the server has switched off. */
+  ways: string[];
+  /** It has some, and none of them is on. */
+  cutOff: boolean;
   /** Access was withdrawn in the home. */
   disabled: boolean;
   /** Of the sessions still open. */
@@ -29,15 +34,18 @@ export class Administration {
     private readonly db: Db,
     private readonly auth: AuthService,
     private readonly links: AccessLinks,
+    private readonly ways: Ways,
   ) {}
 
-  accounts(): Promise<Account[]> {
-    return this.db.query<Account>(
+  async accounts(): Promise<Account[]> {
+    const rows = await this.db.query<Omit<Account, 'cutOff'>>(
       `SELECT u.id, u.email, u.name, h.id AS "householdId", h.name AS household, u.role,
-              u.totp_secret IS NOT NULL AS "twoFactor", u.disabled_at IS NOT NULL AS disabled,
+              u.totp_secret IS NOT NULL AS "twoFactor", ${waysOf()} AS ways, u.disabled_at IS NOT NULL AS disabled,
               (SELECT max(s.used_at) FROM sessions s WHERE s.user_id = u.id) AS "lastUsedAt"
        FROM users u JOIN households h ON h.id = u.household_id ORDER BY u.id`,
     );
+    const on = this.ways.offered().map((w) => w.name);
+    return rows.map((r) => ({ ...r, cutOff: isCutOff(r.ways, on) }));
   }
 
   /** A link that lets the person in once to set a password. */

@@ -20,6 +20,7 @@ import { note } from './journal.js';
 import { deviceName } from './device.js';
 import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from './totp.js';
 import { sha } from './tokens.js';
+import { Ways } from './ways.js';
 import { plural, problem, tr } from '../i18n/texts.js';
 
 export const SESSION_DAYS = 30;
@@ -116,12 +117,17 @@ export class AuthService {
     private readonly db: Db,
     private readonly appInvites: AppInvites,
     private readonly links: AccessLinks,
+    private readonly ways: Ways,
   ) {}
 
   /** SIGNUP: `first` (default) stops after the first account, `open` lets anyone in, `closed` nobody. */
-  async signup(): Promise<{ open: boolean; first: boolean }> {
+  async signup(): Promise<{ open: boolean; first: boolean; methods: { name: string }[] }> {
     const first = !(await this.db.one('SELECT 1 FROM users LIMIT 1'));
-    return { open: signupMode() === 'open' || (this.onlyFirst() && first), first };
+    return {
+      open: signupMode() === 'open' || (this.onlyFirst() && first),
+      first,
+      methods: this.ways.offered(),
+    };
   }
 
   private onlyFirst(): boolean {
@@ -328,13 +334,9 @@ export class AuthService {
   }
 
   /** Ways this person can prove that it is them, and whether this session just did. */
-  async confirmation(userId: number, token: string): Promise<{ fresh: boolean; methods: 'password'[] }> {
-    const row = await this.db.first<{ fresh: boolean; password: boolean }>(
-      `SELECT EXISTS (SELECT 1 FROM sessions WHERE token_hash = $2 AND ${FRESH}) AS fresh,
-              u.password_hash IS NOT NULL AS password FROM users u WHERE u.id = $1`,
-      [userId, sha(token)],
-    );
-    return { fresh: row.fresh, methods: row.password ? ['password'] : [] };
+  async confirmation(userId: number, token: string): Promise<{ fresh: boolean; methods: string[] }> {
+    const [fresh, methods] = await Promise.all([this.isFresh(token), this.ways.of(userId)]);
+    return { fresh, methods };
   }
 
   /** The proof belongs to this session alone and lasts a few minutes. */
@@ -348,9 +350,11 @@ export class AuthService {
 
   /** Refuses a sensitive action until the person proves again that it is them; the web app then asks. */
   async requireConfirmed(token: string | undefined): Promise<void> {
-    const ok =
-      token && (await this.db.one(`SELECT 1 FROM sessions WHERE token_hash = $1 AND ${FRESH}`, [sha(token)]));
-    if (!ok) throw new ForbiddenException(problem('auth.confirm'));
+    if (!token || !(await this.isFresh(token))) throw new ForbiddenException(problem('auth.confirm'));
+  }
+
+  private async isFresh(token: string): Promise<boolean> {
+    return !!(await this.db.one(`SELECT 1 FROM sessions WHERE token_hash = $1 AND ${FRESH}`, [sha(token)]));
   }
 
   /** Same lockout as login, so a stolen session cannot guess the password. */

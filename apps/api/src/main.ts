@@ -6,8 +6,10 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module.js';
+import { chosenWays, lockedOut } from './auth/ways.js';
 import { clientOf, trustedProxies } from './auth/client.js';
 import { ProfileService } from './badges/profile.service.js';
+import { Db } from './db/db.service.js';
 import { migrate } from './db/migrate.js';
 import { CannotStart } from './common/cannot-start.js';
 import { logLine } from './common/log.js';
@@ -20,7 +22,16 @@ const WEB = fileURLToPath(new URL('../../web/dist/web/browser/', import.meta.url
 async function prepare(): Promise<string[]> {
   // A wrong address would make links that do not work.
   publicUrl();
-  return migrate();
+  chosenWays();
+  const applied = await migrate();
+  const db = new Db();
+  const locked = await lockedOut(db).finally(() => db.onApplicationShutdown());
+  if (locked.length)
+    Logger.warn(
+      logLine`accounts nobody can sign in to, as SIGN_IN_CUT_OFF allows: ${locked.join(', ')}`,
+      'Access',
+    );
+  return applied;
 }
 
 const applied = await prepare().catch((e: unknown) => {

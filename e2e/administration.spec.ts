@@ -27,14 +27,15 @@ test('accounts of the server are listed, and two-step sign-in is turned off for 
     expect(listed).toMatchObject({ code: 0, err: '' });
     const rows = listed.out.trimEnd().split('\n');
     expect(rows).toHaveLength(4);
-    expect(rows[1]).toMatch(/ola@example\.com.*owner\s+off\s+yes\s+20\d\d-/);
-    expect(rows[3]).toMatch(/ewa@example\.com.*viewer\s+off\s+withdrawn/);
+    expect(rows[1]).toMatch(/ola@example\.com.*owner\s+password\s+off\s+yes\s+20\d\d-/);
+    expect(rows[3]).toMatch(/ewa@example\.com.*viewer\s+password\s+off\s+withdrawn/);
     const json = await server.bilans('accounts', '--json');
     expect(json.err).toBe('');
     const all = JSON.parse(json.out);
     expect(all.map((a: { email: string }) => a.email)).toEqual([ola.email, jan.email, ewa.email]);
     expect(Object.keys(all[0]).sort()).toEqual(
       [
+        'cutOff',
         'disabled',
         'email',
         'household',
@@ -44,6 +45,7 @@ test('accounts of the server are listed, and two-step sign-in is turned off for 
         'name',
         'role',
         'twoFactor',
+        'ways',
       ].sort(),
     );
 

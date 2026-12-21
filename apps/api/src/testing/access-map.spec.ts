@@ -16,6 +16,7 @@ interface Found {
   login: string;
   roles: string;
   confirm: string | undefined;
+  way: string | undefined;
   /** Fields named `password` in the body. */
   passwords: string[];
   /** Places of ids in the query and body, read from their schemas. */
@@ -102,6 +103,7 @@ function routesOfApp(): Found[] {
           login: meta<string>('auth', handler, controller) ?? 'session',
           roles: roleRule(meta<Role[]>('roles', handler, controller)),
           confirm: meta<string>('confirmed', handler),
+          way: meta<string>('way', handler),
           sends: sentBy(controller, name, idFields),
           passwords: sentBy(controller, name, passwordFields),
         });
@@ -144,6 +146,17 @@ describe('access map of the API', () => {
     expect(said(app.map((r) => [r.key, r.confirm]))).toEqual(
       said(Object.entries(ROUTES).map(([key, r]) => [key, r.confirm])),
     );
+  });
+
+  test('a route of one way of signing in is refused when that way is off', () => {
+    const said = (of: [string, string | undefined][]) =>
+      of.flatMap(([key, way]) => (way ? `${key} ${way}` : [])).sort();
+    expect(said(app.map((r) => [r.key, r.way]))).toEqual(
+      said(Object.entries(ROUTES).map(([key, r]) => [key, r.way])),
+    );
+    // Whatever takes the password of an account belongs to the password.
+    const taking = app.filter((r) => r.passwords.length && r.key.includes('/api/auth/'));
+    expect(taking.filter((r) => r.way !== 'password').map((r) => r.key)).toEqual([]);
   });
 
   test('a password travels only to sign in, to be set, to confirm, and to a mailbox or a file', () => {

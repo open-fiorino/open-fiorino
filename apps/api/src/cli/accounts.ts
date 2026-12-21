@@ -20,7 +20,8 @@ export const accounts: Command = {
   summary: 'Lists the accounts on this server.',
   options: { json: { type: 'boolean' } },
   help: [
-    'Lists every account with its home, role, two-step sign-in, access and the last use of a session (UTC).',
+    'Lists every account with its home, role, ways to sign in, two-step sign-in, access and the last use of a session',
+    '(UTC). "cut off": none of its ways is in SIGN_IN_METHODS, so nobody can sign in to it.',
     '--json gives the same for a script.',
   ],
   run: async (app, { options }, io) => {
@@ -29,13 +30,14 @@ export const accounts: Command = {
       options['json']
         ? JSON.stringify(list, null, 2)
         : table(
-            ['ID', 'E-MAIL', 'NAME', 'HOME', 'ROLE', 'TWO-STEP', 'ACCESS', 'LAST USED'],
+            ['ID', 'E-MAIL', 'NAME', 'HOME', 'ROLE', 'SIGN-IN', 'TWO-STEP', 'ACCESS', 'LAST USED'],
             list.map((a) => [
               String(a.id),
               a.email,
               a.name,
               `${a.household} (${a.householdId})`,
               a.role,
+              a.ways.length ? `${a.ways.join(', ')}${a.cutOff ? ' (cut off)' : ''}` : 'none yet',
               a.twoFactor ? 'on' : 'off',
               a.disabled ? 'withdrawn' : 'yes',
               when(a.lastUsedAt),

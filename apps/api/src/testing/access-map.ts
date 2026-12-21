@@ -56,6 +56,8 @@ export interface RouteAccess {
   data: Data;
   /** Needs a proof a moment ago that it is the person: always, or only for some uses. */
   confirm?: 'always' | 'sometimes';
+  /** Belongs to one way of signing in and is refused when the server has it switched off. */
+  way?: 'password';
   /** Table of each id in the path; the e2e test puts ids of another household there. */
   ids?: Partial<Record<string, Table>>;
   /** A path value that is not a row id, e.g. a year or a feature name. */
@@ -84,18 +86,18 @@ const LEASE = { name: 'Auto', lessor: 'Leasing', firstDue: '2025-06-15', months:
 export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/health': open(),
   'GET /api/auth/signup': open(),
-  'POST /api/auth/register': open(),
+  'POST /api/auth/register': { ...open(), way: 'password' },
   'GET /api/auth/invite/:token': { ...open(), values: { token: 'x' } },
-  'POST /api/auth/join': open(),
+  'POST /api/auth/join': { ...open(), way: 'password' },
   'GET /api/auth/access/:token': { ...open(), values: { token: 'x' } },
-  'POST /api/auth/access': open(),
-  'POST /api/auth/login': open(),
+  'POST /api/auth/access': { ...open(), way: 'password' },
+  'POST /api/auth/login': { ...open(), way: 'password' },
   'POST /api/auth/logout': open(),
   'GET /api/auth/me': at('self'),
   'PATCH /api/auth/me': personal(),
   'GET /api/auth/confirm': at('self'),
-  'POST /api/auth/confirm': personal(),
-  'POST /api/auth/password': personal({ confirm: 'always' }),
+  'POST /api/auth/confirm': personal({ way: 'password' }),
+  'POST /api/auth/password': personal({ confirm: 'always', way: 'password' }),
   'POST /api/auth/delete': personal({ confirm: 'always' }),
   'POST /api/auth/email': personal({ confirm: 'always' }),
   'POST /api/auth/two-factor/setup': personal({ confirm: 'always' }),

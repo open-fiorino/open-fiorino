@@ -1,5 +1,5 @@
 <div class="stack">
-  <app-header [heading]="'badges.profileAndInvites' | transloco" />
+  <app-header [heading]="'badges.inInvitations' | transloco" />
   @if (data.error()) {
     <app-failure [of]="data" />
   } @else {
@@ -9,7 +9,10 @@
     @if (settings(); as s) {
       <div class="two">
         <div class="stack">
-          <ui-card [heading]="'badges.whatOthersSee' | transloco">
+          <ui-card
+            [heading]="'badges.whatOthersSee' | transloco"
+            [lead]="'badges.whatOthersSeeLead' | transloco"
+          >
             <ui-field [label]="'badges.nickname' | transloco">
               <input
                 uiInput
@@ -64,57 +67,8 @@
         </div>
         <div class="stack">
           <ui-card [heading]="'badges.preview' | transloco" data-testid="profile-preview">
-            <app-person-card [profile]="s.shown" />
-            @if (s.shown.streaks; as streaks) {
-              <h3>{{ 'badges.streaks' | transloco }}</h3>
-              <app-streak-list [streaks]="streaks" />
-            }
+            <app-person-card [profile]="s.shown" [limit]="limit" />
           </ui-card>
-          <ui-card [heading]="'badges.link' | transloco" [lead]="'badges.linkLead' | transloco">
-            @if (s.link; as l) {
-              <ui-link-box data-testid="profile-link" [link]="address()" />
-              <p class="meta">{{ 'badges.linkUntil' | transloco: { until: (l.until | day) } }}</p>
-              <div class="row">
-                <button uiButton="danger" [small]="true" type="button" [busy]="busy()" (click)="removeLink()">
-                  {{ 'badges.removeLink' | transloco }}
-                </button>
-              </div>
-            } @else {
-              <div class="row">
-                <button uiButton="secondary" type="button" [busy]="busy()" (click)="makeLink()">
-                  {{ 'badges.makeLink' | transloco }}
-                </button>
-              </div>
-            }
-          </ui-card>
-          @if (invites.value(); as v) {
-            @if (v.allowed || v.invites.length) {
-              <ui-card [heading]="'badges.inviteApp' | transloco" [lead]="'badges.inviteAppText' | transloco">
-                @if (v.invites.length) {
-                  <ul class="rows">
-                    @for (i of v.invites; track i.id) {
-                      <li>
-                        <span>{{
-                          'badges.inviteWaiting'
-                            | transloco: { made: (i.createdAt | day), until: (i.expiresAt | day) }
-                        }}</span>
-                        <button uiButton="secondary" [small]="true" type="button" (click)="cancel(i.id)">
-                          {{ 'household.undoInvite' | transloco }}
-                        </button>
-                      </li>
-                    }
-                  </ul>
-                }
-                @if (v.allowed) {
-                  <div class="row">
-                    <button uiButton type="button" aria-haspopup="dialog" (click)="inviting.set(true)">
-                      {{ 'badges.inviteApp' | transloco }}
-                    </button>
-                  </div>
-                }
-              </ui-card>
-            }
-          }
         </div>
       </div>
     } @else {
@@ -122,4 +76,3 @@
     }
   }
 </div>
-<app-app-invite-dialog [settings]="settings()" [(open)]="inviting" (invited)="invited()" />

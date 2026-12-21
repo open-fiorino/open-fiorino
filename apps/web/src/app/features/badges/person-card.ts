@@ -1,4 +1,4 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Avatar, Picture, plural } from '../../ui';
 import { BadgeSign } from './badge-sign';
@@ -19,17 +19,12 @@ import { BADGE_TEXTS, CREST_NAMES } from './texts';
         <ui-avatar [name]="p.name" [size]="64" />
       }
       <div>
-        @if (!nameless()) {
-          <p class="name">{{ p.name }}</p>
-        }
+        <p class="name">{{ p.name }}</p>
         @if (p.crest; as c) {
           <p>{{ 'badges.crestLevel' | transloco: { level: c.level, name: crests[c.level - 1] } }}</p>
         }
         @if (p.badges; as b) {
           <p class="meta">{{ count(b.count) }}</p>
-        }
-        @if (nameless() && !p.crest && !p.badges) {
-          <p class="meta">{{ 'badges.nameOnly' | transloco }}</p>
         }
       </div>
     </div>
@@ -100,7 +95,6 @@ export class PersonCard {
   readonly profile = input.required<PublicProfile>();
   readonly limit = input(6);
   /** The heading of the page has the name already. */
-  readonly nameless = input(false, { transform: booleanAttribute });
   protected readonly top = computed(() => this.profile().badges?.top.slice(0, this.limit()) ?? []);
   protected readonly texts = BADGE_TEXTS;
   protected readonly crests = CREST_NAMES;

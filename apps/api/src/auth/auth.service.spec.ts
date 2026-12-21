@@ -2,7 +2,6 @@ import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../db/db.service.js';
 import { AccessLinks } from './access-links.js';
-import { AppInvites } from './app-invites.js';
 import { AuthService, maskEmail } from './auth.service.js';
 import { Ways } from './ways.js';
 // Hundreds of guesses, so without the cost of a real hash.
@@ -49,7 +48,7 @@ const BLOCKED = /Za dużo nieudanych prób/;
 
 describe('limits of signing in', () => {
   it('block an e-mail only for the address that guesses', async () => {
-    const auth = new AuthService(db, new AppInvites(db), new AccessLinks(db), new Ways(db));
+    const auth = new AuthService(db, new AccessLinks(db), new Ways(db));
     for (let i = 0; i < 5; i++) expect(await wrong(auth, 'a')).not.toMatch(BLOCKED);
     expect(await wrong(auth, 'a')).toMatch(BLOCKED);
     await expect(auth.login(person.email, PASSWORD, 'a')).rejects.toThrow(BLOCKED);
@@ -57,7 +56,7 @@ describe('limits of signing in', () => {
   });
 
   it('stop one address over all e-mails, before it locks anyone out', async () => {
-    const auth = new AuthService(db, new AppInvites(db), new AccessLinks(db), new Ways(db));
+    const auth = new AuthService(db, new AccessLinks(db), new Ways(db));
     let checked = 0;
     for (let i = 0; i < 40; i++) if (!BLOCKED.test(await wrong(auth, 'a', `x${i}@example.com`))) checked++;
     expect(checked).toBe(30);
@@ -67,7 +66,7 @@ describe('limits of signing in', () => {
   });
 
   it('stop many addresses that guess one password together', async () => {
-    const auth = new AuthService(db, new AppInvites(db), new AccessLinks(db), new Ways(db));
+    const auth = new AuthService(db, new AccessLinks(db), new Ways(db));
     let checked = 0;
     for (let i = 0; i < 110; i++) if (!BLOCKED.test(await wrong(auth, `address-${i}`))) checked++;
     expect(checked).toBe(100);
@@ -76,7 +75,7 @@ describe('limits of signing in', () => {
 
 describe('the log of access', () => {
   it('has one line for each event, with the person and none of their secrets', async () => {
-    const auth = new AuthService(db, new AppInvites(db), new AccessLinks(db), new Ways(db));
+    const auth = new AuthService(db, new AccessLinks(db), new Ways(db));
     const user = { ...person, householdId: 1, role: 'owner' as const, household: 'Dom' };
     const events: [() => Promise<unknown>, RegExp][] = [
       [() => auth.login(person.email, PASSWORD, 'a'), /^person 7: signed in$/],

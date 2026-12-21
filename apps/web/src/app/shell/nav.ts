@@ -141,7 +141,7 @@ export const NAV: NavGroup[] = [
       { path: '/import', label: tr('shell.import'), icon: 'import' },
       { path: '/household', label: tr('shell.household'), icon: 'users' },
       { path: '/badges', label: tr('badges.title'), icon: 'badge', method: 'badges' },
-      { path: '/badges/profile', label: tr('badges.profileAndInvites'), icon: 'share', adults: true },
+      { path: '/badges/invitation', label: tr('badges.inInvitations'), icon: 'share', adults: true },
       { path: '/settings', label: tr('common.settings'), icon: 'gear' },
     ],
   },

@@ -14,7 +14,6 @@ import { lookOnly, type Member, type Role, type Whose } from '../common/access.j
 import { Db, type Queryable } from '../db/db.service.js';
 import { type MemberRow, onLeave } from '../household/engine.js';
 import { AccessLinks, type LinkOwner } from './access-links.js';
-import { AppInvites, signupMode } from './app-invites.js';
 import { Attempts } from './attempts.js';
 import { checkPassword, guessable, hashPassword } from './password.js';
 import { note } from './journal.js';
@@ -28,6 +27,9 @@ import { Ways } from './ways.js';
 import { plural, problem, tr } from '../i18n/texts.js';
 
 export const SESSION_DAYS = 30;
+
+/** What SIGNUP says: `first` (default) takes the first account only, `open` anyone, `closed` nobody. */
+export const signupMode = () => process.env['SIGNUP'] || 'first';
 
 /** What the link of an invitation shows before the new person sets a password. */
 export interface Invitation {
@@ -119,7 +121,6 @@ export class AuthService {
 
   constructor(
     private readonly db: Db,
-    private readonly appInvites: AppInvites,
     private readonly links: AccessLinks,
     private readonly ways: Ways,
   ) {}
@@ -161,10 +162,8 @@ export class AuthService {
     return signupMode() === 'first';
   }
 
-  private async mayRegister(invite?: string): Promise<void> {
-    if (invite !== undefined) {
-      if (!(await this.appInvites.from(invite))) throw new NotFoundException(problem('auth.inviteExpired'));
-    } else if (!(await this.signup()).open) throw new ForbiddenException(problem('auth.signupClosed'));
+  private async mayRegister(): Promise<void> {
+    if (!(await this.signup()).open) throw new ForbiddenException(problem('auth.signupClosed'));
   }
 
   /**
@@ -180,7 +179,7 @@ export class AuthService {
 
   /** Whether the door is open at all, before anyone says who they are; for a one-time link also whose it is. */
   async mayEnter(door: Entrance, client: string): Promise<LinkOwner | undefined> {
-    if (door.kind === 'register') await this.mayRegister(door.invite);
+    if (door.kind === 'register') await this.mayRegister();
     if (door.kind === 'join') await this.openInvite(door.token, client);
     if (door.kind !== 'access') return undefined;
     const owner = await this.linkOwner(door.token, client);
@@ -213,18 +212,18 @@ export class AuthService {
     };
   }
 
-  /** A new account with a home of its own. An invitation to the app opens it also where sign-up is closed, once. */
+  /** A new account with a home of its own. */
   private async register(
-    { email, name, invite }: Omit<Extract<Door, { kind: 'register' }>, 'kind'>,
+    { email, name }: Omit<Extract<Door, { kind: 'register' }>, 'kind'>,
     way: FirstWay,
     client: string,
   ): Promise<User> {
-    await this.mayRegister(invite);
+    await this.mayRegister();
     way.fits?.([email, name]);
     takeOr429(this.newAccounts, client);
     const write = await way.ready();
     return this.db.tx(async (q) => {
-      if (invite === undefined && this.onlyFirst()) {
+      if (this.onlyFirst()) {
         // Of several sign-ups at the same moment one gets here first; the others see its account.
         await q.query('SELECT pg_advisory_xact_lock(4401)');
         const [taken] = await q.query('SELECT 1 FROM users LIMIT 1');
@@ -239,13 +238,7 @@ export class AuthService {
       );
       if (!user) throw new ConflictException(problem('auth.accountExists'));
       await write(q, user.id);
-      // Two people with one link at the same moment: the second finds it used, and their account is undone.
-      if (invite !== undefined && !(await this.appInvites.use(q, invite, user.id)))
-        throw new NotFoundException(problem('auth.inviteExpired'));
-      note(
-        invite === undefined ? 'account created' : 'account created from an invitation to the app',
-        user.id,
-      );
+      note('account created', user.id);
       return user;
     });
   }

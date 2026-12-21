@@ -8,8 +8,8 @@ const token = z.string().min(1).max(200);
 
 /** The ways into the app for somebody who cannot sign in yet, without what they will sign in with. */
 export const DOORS = {
-  /** A new account with a home of its own; `invite` is from the link of an invitation to the app. */
-  register: z.object({ email, name, invite: token.optional() }),
+  /** A new account with a home of its own. */
+  register: z.object({ email, name }),
   /** An invitation to a home; the e-mail is the one it was sent to. */
   join: z.object({ token, name }),
   /** A one-time link from the administrator of the server. `remove`: passkeys the person has lost. */
@@ -29,7 +29,7 @@ export type Door = z.infer<typeof Door>;
 
 /** The same doors before the person says who they are: a provider tells the name and the e-mail first. */
 export const Entrance = z.discriminatedUnion('kind', [
-  DOORS.register.pick({ invite: true }).extend({ kind: z.literal('register') }),
+  z.object({ kind: z.literal('register') }),
   DOORS.join.pick({ token: true }).extend({ kind: z.literal('join') }),
   DOORS.access.extend({ kind: z.literal('access') }),
 ]);

@@ -15,19 +15,9 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/join.page').then((m) => m.JoinPage),
   },
   {
-    path: 'join/:token',
-    title: tr('app.invite'),
-    loadComponent: () => import('./features/auth/app-invite.page').then((m) => m.AppInvitePage),
-  },
-  {
     path: 'access/:token',
     title: tr('auth.setNewPassword'),
     loadComponent: () => import('./features/auth/access.page').then((m) => m.AccessPage),
-  },
-  {
-    path: 'p/:link',
-    title: tr('badges.profile'),
-    loadComponent: () => import('./features/badges/public.page').then((m) => m.PublicPage),
   },
   {
     path: 'start',
@@ -212,8 +202,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/badges/badges.page').then((m) => m.BadgesPage),
       },
       {
-        path: 'badges/profile',
-        title: tr('badges.profileAndInvites'),
+        path: 'badges/invitation',
+        title: tr('badges.inInvitations'),
         loadComponent: () => import('./features/badges/profile.page').then((m) => m.ProfilePage),
       },
       {

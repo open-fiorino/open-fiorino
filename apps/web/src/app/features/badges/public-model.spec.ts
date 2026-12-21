@@ -1,18 +1,15 @@
 import { levelOf } from './model';
 import { pickable, type ProfileSettings, signed, toggled } from './public-model';
 
-describe('the public profile', () => {
+describe('what an invitation shows', () => {
   it('lets the person pick only from the groups switched on', () => {
     const s = {
       badges: true,
       homeBadges: false,
-      has: {
-        badges: [
-          { id: 'firstStep', level: 1, home: false },
-          { id: 'team', level: 1, home: true },
-        ],
-        streaks: false,
-      },
+      has: [
+        { id: 'firstStep', level: 1, home: false },
+        { id: 'team', level: 1, home: true },
+      ],
     } as unknown as ProfileSettings;
     expect(pickable(s).map((b) => b.id)).toEqual(['firstStep']);
     expect(pickable({ ...s, homeBadges: true })).toHaveLength(2);

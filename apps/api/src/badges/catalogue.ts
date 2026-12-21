@@ -66,7 +66,6 @@ const defined = {
 
   betterTogether: { points: [10], section: 'home', home },
   fullHouse: { points: [10], section: 'home', home, ...own },
-  goodAdvice: { points: [25], section: 'home' },
   sharedAccount: { points: [10], section: 'home', home, ...own },
   sharedGoal: { points: [25], section: 'home', ...save },
   everyoneOwn: { points: [10], section: 'home', home },

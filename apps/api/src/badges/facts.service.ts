@@ -447,7 +447,7 @@ export class BadgeFacts {
     const day = today();
     const bank = scope.own('bank').filter((id) => !scope.isBusiness(id));
     const broker = scope.own('broker');
-    const [me, file, invited, review, jars, rates, months, moves, incomes, balances] = await Promise.all([
+    const [me, file, review, jars, rates, months, moves, incomes, balances] = await Promise.all([
       this.db.first<{ since: string; second: boolean }>(
         'SELECT created_at::date::text AS since, totp_secret IS NOT NULL AS second FROM users WHERE id = $1',
         [m.id],
@@ -456,12 +456,6 @@ export class BadgeFacts {
         `SELECT min(created_at)::date::text AS on FROM imports
          WHERE bank_account_id = ANY($1::bigint[]) OR broker_account_id = ANY($2::bigint[])`,
         [scope.own('bank'), broker],
-      ),
-      this.db.query<{ on: string }>(
-        `SELECT min(i.created_at)::date::text AS on
-         FROM (SELECT used_by, created_by FROM invites UNION ALL SELECT used_by, created_by FROM app_invites) v
-         JOIN imports i ON i.user_id = v.used_by WHERE v.created_by = $1 GROUP BY v.used_by`,
-        [m.id],
       ),
       this.db.first<{ on: string | null }>(
         `SELECT min(done_at)::date::text AS on FROM badge_deeds WHERE user_id = $1 AND deed = 'year'`,
@@ -497,7 +491,6 @@ export class BadgeFacts {
         child: m.role === 'child',
         since: me.since,
         firstFile: file.on,
-        invited: invited.map((i) => i.on),
         secondStep: me.second ? day : null,
         yearReview: review.on,
         jars: jars

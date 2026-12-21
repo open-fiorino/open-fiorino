@@ -22,7 +22,7 @@ export function encodingFor(file: string, accept: string, copies: ReadonlySet<st
 }
 
 /** A page people outside may open; robots are told to keep it out of search engines. */
-export const OUTSIDE = /^\/(?:api\/public|api\/auth\/(?:invite|access)|invite|access|join|p)\//;
+export const OUTSIDE = /^\/(?:api\/public|api\/auth\/(?:invite|access)|invite|access)\//;
 
 export interface LinkPreview {
   title: string;

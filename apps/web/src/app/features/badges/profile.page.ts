@@ -6,47 +6,35 @@ import { Failure } from '../../core/failure';
 import { tr } from '../../core/i18n';
 import { attempt, type Note } from '../../core/submit';
 import { Header } from '../../shell/header';
-import { Button, Card, Check, DayPipe, Field, LinkBox, Notice, Skeleton, UiInput } from '../../ui';
-import { AppInviteDialog } from './app-invite-dialog';
+import { Card, Check, Field, Notice, Skeleton, UiInput } from '../../ui';
 import { BadgeSign } from './badge-sign';
 import { PersonCard } from './person-card';
 import {
   type Group,
+  IN_INVITATION,
   MAX_TOP,
   pickable,
-  profileLink,
   type ProfileSettings,
   type ShownBadge,
   signed,
   toggled,
 } from './public-model';
-import { StreakList } from './streak-list';
 import { BADGE_TEXTS } from './texts';
 
-interface AppInvitesView {
-  allowed: boolean;
-  invites: { id: number; createdAt: string; expiresAt: string }[];
-}
-
-/** What others may see of the person, the link to it, and invitations to the app. Each change is kept at once. */
+/** What an invitation to a home shows of the person who sends it. Each change is kept at once. */
 @Component({
   selector: 'app-profile-page',
   imports: [
-    AppInviteDialog,
     BadgeSign,
-    Button,
     Card,
     Check,
-    DayPipe,
     Failure,
     Field,
     FormsModule,
     Header,
-    LinkBox,
     Notice,
     PersonCard,
     Skeleton,
-    StreakList,
     TranslocoPipe,
     UiInput,
   ],
@@ -58,19 +46,17 @@ export class ProfilePage {
   private readonly api = inject(Api);
   protected readonly data = get<ProfileSettings>(() => ({ url: 'profile' }));
   protected readonly settings = latest(this.data);
-  protected readonly invites = get<AppInvitesView>(() => ({ url: 'profile/invites' }));
   protected readonly texts = BADGE_TEXTS;
   protected readonly signed = signed;
   protected readonly note = signal<Note | null>(null);
   protected readonly busy = signal(false);
-  protected readonly inviting = signal(false);
   protected readonly max = MAX_TOP;
+  protected readonly limit = IN_INVITATION;
 
   protected readonly groups: { id: Group; label: string }[] = [
     { id: 'crest', label: tr('badges.showCrest') },
     { id: 'badges', label: tr('badges.mine') },
     { id: 'homeBadges', label: tr('badges.showHome') },
-    { id: 'streaks', label: tr('badges.streaks') },
   ];
   protected readonly nickname = linkedSignal(() => this.settings()?.nickname ?? '');
   protected readonly choices = computed(() => {
@@ -79,10 +65,6 @@ export class ProfilePage {
   });
   /** Those picked that others see now: a group switched off keeps its picks. */
   protected readonly picked = computed(() => this.choices().filter((b) => this.isTop(b)).length);
-  protected readonly address = computed(() => {
-    const link = this.settings()?.link;
-    return link ? profileLink(location.origin, link.link) : '';
-  });
 
   protected isTop = (b: ShownBadge): boolean => !!this.settings()?.top.includes(b.id);
 
@@ -108,24 +90,6 @@ export class ProfilePage {
       b.id,
     );
     if (top) void this.change({ top });
-  }
-
-  protected makeLink() {
-    return this.run(() => this.api.post<ProfileSettings>('profile/link'));
-  }
-
-  protected removeLink() {
-    return this.run(() => this.api.delete<ProfileSettings>('profile/link'));
-  }
-
-  protected async cancel(id: number) {
-    await attempt(this.note, () => this.api.delete(`profile/invites/${id}`), tr('badges.inviteTakenBack'));
-    this.invites.reload();
-  }
-
-  protected invited() {
-    this.invites.reload();
-    this.data.reload();
   }
 
   private async run(work: () => Promise<ProfileSettings>) {

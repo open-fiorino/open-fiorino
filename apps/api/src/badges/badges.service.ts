@@ -108,7 +108,7 @@ export class BadgesService {
   }
 
   /**
-   * What the person could show others: open badges and streaks that count for them, in the pillars they use. Null when
+   * What the person could show others: open badges that count for them, in the pillars they use. Null when
    * they want no badges. It works nothing out, so people from outside cannot make the server busy.
    */
   async shareable(m: Member): Promise<Shareable | null> {
@@ -122,12 +122,7 @@ export class BadgesService {
       const levels = awards.filter((a) => a.badge === id && a.mine).map((a) => a.level);
       return levels.length ? [{ id, level: Math.max(...levels), home: !!BADGES[id].home }] : [];
     });
-    const chosen = (id: StreakId) => !STREAKS[id].optional || prefs.streaks.includes(id);
-    const streaks = STREAK_IDS.filter((id) => on(STREAKS[id]) && chosen(id)).flatMap((id) => {
-      const done = months.filter((x) => x.streak === id && x.mine).length;
-      return done ? [{ id, months: done, home: !!STREAKS[id].home }] : [];
-    });
-    return { level: crestOf(this.points(awards, months, prefs.streaks)).level, badges, streaks };
+    return { level: crestOf(this.points(awards, months, prefs.streaks)).level, badges };
   }
 
   /** What was earned since the person last heard of it; `first`: they never did, so it is one summary. */
@@ -178,9 +173,7 @@ export class BadgesService {
     if (now) return now;
     const row = await this.db.one<{ due: boolean }>(
       `SELECT badges_at IS NULL OR badges_at::date < current_date OR badges_at < changed_at
-              OR badges_at < (SELECT max(created_at) FROM imports WHERE household_id = h.id)
-              OR badges_at < (SELECT max(i.created_at) FROM app_invites v JOIN users u ON u.id = v.created_by
-                              JOIN imports i ON i.user_id = v.used_by WHERE u.household_id = h.id) AS due
+              OR badges_at < (SELECT max(created_at) FROM imports WHERE household_id = h.id) AS due
        FROM households h WHERE id = $1`,
       [householdId],
     );

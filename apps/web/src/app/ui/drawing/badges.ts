@@ -696,12 +696,6 @@ export const BADGES = {
       ],
     ),
   ),
-  goodAdvice: once(() =>
-    drawing(
-      [line('36,66 164,66 164,150 36,150 36,66')],
-      [box(36, 66, 128, 84), line('38,68 100,112 162,68'), heart(142, 52, 16)],
-    ),
-  ),
   sharedAccount: once(() =>
     drawing(
       [disc(76, 100, 38), disc(124, 100, 38)],

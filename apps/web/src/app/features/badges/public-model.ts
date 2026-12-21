@@ -1,4 +1,3 @@
-import type { StreakArt } from '../../ui/drawing/streaks';
 import type { Badge, BadgeId } from './model';
 
 export interface ShownBadge {
@@ -6,14 +5,13 @@ export interface ShownBadge {
   level: number;
   home: boolean;
 }
-/** All that people outside get to know, on the page of a profile and in an invitation. */
+/** All that people outside get to know, in an invitation to a home. */
 export interface PublicProfile {
   name: string;
   crest?: { level: number };
   badges?: { count: number; top: ShownBadge[] };
-  streaks?: { id: StreakArt; months: number; home: boolean }[];
 }
-export type Group = 'crest' | 'badges' | 'homeBadges' | 'streaks';
+export type Group = 'crest' | 'badges' | 'homeBadges';
 
 export interface ProfileSettings extends Record<Group, boolean> {
   nickname: string;
@@ -23,10 +21,7 @@ export interface ProfileSettings extends Record<Group, boolean> {
   /** The person switched badges off altogether. */
   off: boolean;
   /** What there is to show. */
-  has: { badges: ShownBadge[]; streaks: boolean };
-  link: { link: string; until: string } | null;
-  /** May invite to the app; to a home its administrator does. */
-  invites: boolean;
+  has: ShownBadge[];
   /** Exactly what others get now. */
   shown: PublicProfile;
 }
@@ -45,13 +40,10 @@ export const signed = (b: ShownBadge): Pick<Badge, 'id' | 'home' | 'private' | '
 
 /** The badges to pick from that are switched on, in the order of the catalogue. */
 export const pickable = (s: ProfileSettings): ShownBadge[] =>
-  s.has.badges.filter((b) => (b.home ? s.homeBadges : s.badges));
+  s.has.filter((b) => (b.home ? s.homeBadges : s.badges));
 
 /** Adds the badge at the end or takes it away; null when there is no more room. */
 export function toggled(top: BadgeId[], id: BadgeId): BadgeId[] | null {
   if (top.includes(id)) return top.filter((x) => x !== id);
   return top.length < MAX_TOP ? [...top, id] : null;
 }
-
-export const profileLink = (origin: string, link: string) => `${origin}/p/${link}`;
-export const appInviteLink = (origin: string, token: string) => `${origin}/join/${token}`;

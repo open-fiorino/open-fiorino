@@ -27,13 +27,13 @@ export interface User {
 
 /** The ways into the app for somebody who cannot sign in yet, as on the server. */
 export type Door =
-  | { kind: 'register'; email: string; name: string; invite?: string }
+  | { kind: 'register'; email: string; name: string }
   | { kind: 'join'; token: string; name: string }
   | { kind: 'access'; token: string; code?: string; remove?: number[] };
 
 /** The same before the person says who they are. */
 export type Entrance =
-  { kind: 'register'; invite?: string } | { kind: 'join'; token: string } | Extract<Door, { kind: 'access' }>;
+  { kind: 'register' } | { kind: 'join'; token: string } | Extract<Door, { kind: 'access' }>;
 
 @Injectable({ providedIn: 'root' })
 export class Auth {

@@ -212,7 +212,6 @@ const ME: PersonFacts = {
   child: false,
   since: '2026-06-01',
   firstFile: null,
-  invited: [],
   secondStep: null,
   yearReview: null,
   jars: [],
@@ -229,9 +228,8 @@ describe('badges of a person', () => {
     expect(personBadges(ME)).toEqual([]);
   });
 
-  it('firstStep, goodAdvice, yearReview, safeSignIn', () => {
+  it('firstStep, yearReview, safeSignIn', () => {
     expect(mine({ firstFile: '2026-06-02' }, 'firstStep')).toEqual(['2026-06-02']);
-    expect(mine({ invited: ['2026-08-02', '2026-07-02'] }, 'goodAdvice')).toEqual(['2026-07-02']);
     expect(mine({ yearReview: '2026-07-02' }, 'yearReview')).toEqual(['2026-07-02']);
     expect(mine({ secondStep: '2026-07-02' }, 'safeSignIn')).toEqual(['2026-07-02']);
   });

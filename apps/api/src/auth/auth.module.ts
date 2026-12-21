@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AccessLinks } from './access-links.js';
 import { Administration } from './administration.js';
-import { AppInvites } from './app-invites.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
@@ -18,7 +17,6 @@ import { Ways } from './ways.js';
   providers: [
     AccessLinks,
     Administration,
-    AppInvites,
     AuthService,
     Passkeys,
     Provider,
@@ -26,6 +24,6 @@ import { Ways } from './ways.js';
     Ways,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [Administration, AppInvites, AuthService],
+  exports: [Administration, AuthService],
 })
 export class AuthModule {}

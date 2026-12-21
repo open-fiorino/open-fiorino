@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, model, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import type { Role } from '../../core/auth';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
@@ -39,7 +38,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
     FormsModule,
     LinkBox,
     Notice,
-    RouterLink,
     UiInput,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,15 +70,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
             />
           }
           <app-ask-show [settings]="profile.value()" />
-          <p class="meta">
-            {{ 'household.inviteExplained' | transloco }}
-            @if (profile.value()?.invites) {
-              {{ 'household.otherInvite' | transloco }}
-              <a routerLink="/badges/profile" (click)="open.set(false)">{{
-                'badges.inviteApp' | transloco
-              }}</a>
-            }
-          </p>
+          <p class="meta">{{ 'household.inviteExplained' | transloco }}</p>
           <ui-actions
             ><button uiButton [busy]="form.busy()">
               {{ 'household.createLink' | transloco }}

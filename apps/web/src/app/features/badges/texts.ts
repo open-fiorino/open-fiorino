@@ -68,7 +68,6 @@ export const BADGE_TEXTS: Record<BadgeId, BadgeText> = {
   firstEtf: { name: tr('badges.firstEtf'), how: tr('badges.firstEtfHow') },
   betterTogether: { name: tr('badges.betterTogether'), how: tr('badges.betterTogetherHow') },
   fullHouse: { name: tr('badges.fullHouse'), how: tr('badges.fullHouseHow') },
-  goodAdvice: { name: tr('badges.goodAdvice'), how: tr('badges.goodAdviceHow') },
   sharedAccount: { name: tr('badges.sharedAccount'), how: tr('badges.sharedAccountHow') },
   sharedGoal: { name: tr('badges.sharedGoal'), how: tr('badges.sharedGoalHow') },
   everyoneOwn: { name: tr('badges.everyoneOwn'), how: tr('badges.everyoneOwnHow') },

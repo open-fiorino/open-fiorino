@@ -64,7 +64,6 @@ const SKIP = new Set([
   'removed_things',
   'envelope_next_undo',
   'invites',
-  'app_invites',
   'access_links',
   'sign_in_steps',
   'badge_deeds',

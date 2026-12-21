@@ -82,8 +82,7 @@ const CONNECT = `INSERT INTO provider_accounts (user_id, issuer, sub, shown) VAL
 /** The page of the door, where the person comes back to. */
 const page = (door: Entrance) =>
   ({
-    register: () =>
-      door.kind === 'register' && door.invite ? `/join/${encodeURIComponent(door.invite)}` : '/sign-in',
+    register: () => '/sign-in',
     join: () => `/invite/${encodeURIComponent('token' in door ? door.token : '')}`,
     access: () => `/access/${encodeURIComponent('token' in door ? door.token : '')}`,
   })[door.kind]();

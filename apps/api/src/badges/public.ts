@@ -1,4 +1,4 @@
-import { type BadgeId, BADGES, type StreakId } from './catalogue.js';
+import { type BadgeId, BADGES } from './catalogue.js';
 
 /** At most as many badges are shown by name; an invitation shows the first three. */
 export const MAX_TOP = 6;
@@ -10,27 +10,20 @@ export interface ShownBadge {
   level: number;
   home: boolean;
 }
-export interface ShownStreak {
-  id: StreakId;
-  months: number;
-  home: boolean;
-}
-/** Everything a person could show: only open badges and streaks, of the pillars they use, earned by them. */
+/** Everything a person could show: only open badges, of the pillars they use, earned by them. */
 export interface Shareable {
   level: number;
   badges: ShownBadge[];
-  streaks: ShownStreak[];
 }
 export interface Choice {
   crest: boolean;
   badges: boolean;
   homeBadges: boolean;
-  streaks: boolean;
   top: string[];
 }
 
 /**
- * All that ever leaves the server about a person for people outside their home. It is built field by field from
+ * All that ever leaves the server about a person for people they invite to a home. It is built field by field from
  * this list, never by removing fields from something larger: no points, sums, institutions, names of others or word
  * of a private badge.
  */
@@ -38,7 +31,6 @@ export interface PublicProfile {
   name: string;
   crest?: { level: number };
   badges?: { count: number; top: ShownBadge[] };
-  streaks?: ShownStreak[];
 }
 
 const groups = (all: ShownBadge[], c: Pick<Choice, 'badges' | 'homeBadges'>) =>
@@ -57,8 +49,6 @@ export function publicProfile(name: string, choice: Choice, all: Shareable | nul
       top: top.map(({ id, level, home }) => ({ id, level, home })),
     };
   }
-  const streaks = choice.streaks ? all.streaks.filter((s) => s.months && (!s.home || choice.homeBadges)) : [];
-  if (streaks.length) shown.streaks = streaks.map(({ id, months, home }) => ({ id, months, home }));
   return shown;
 }
 

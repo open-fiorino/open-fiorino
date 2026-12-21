@@ -254,8 +254,6 @@ export interface PersonFacts {
   since: string;
   /** The first file with something of an account of theirs. */
   firstFile: string | null;
-  /** Days on which people they invited had their first data. */
-  invited: string[];
   secondStep: string | null;
   yearReview: string | null;
   /** Jars made by them or for them. */
@@ -274,7 +272,6 @@ export function personBadges(f: PersonFacts): Earned[] {
   const dated = f.jars.filter((j) => j.dated);
   const all: Earned[] = [
     ...once('firstStep', f.firstFile),
-    ...once('goodAdvice', firstOf(f.invited)),
     ...once('childsJar', f.child ? firstOf(f.jars.map((j) => (j.mine ? j.firstDeposit : null))) : null),
     ...once('goalWithDate', firstOf(dated.map((j) => j.made))),
     ...once('yearReview', f.yearReview),

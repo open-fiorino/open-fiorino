@@ -23,3 +23,32 @@ test('the file step shows only the file; how to get it opens in a window, by key
   await expect(how).toHaveCount(0);
   await expect(open).toBeFocused();
 });
+
+test('a file is dropped with a mouse; a touch screen offers only the button', async ({ page, browser }) => {
+  await signUp(page);
+  await page.goto('/import');
+  const drop = page.locator('ui-file-drop');
+  await expect(drop).toContainText('Upuść go tutaj');
+  const file = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(['a;b'], 'nieznany.csv', { type: 'text/csv' }));
+    return data;
+  });
+  await drop.dispatchEvent('drop', { dataTransfer: file });
+  await expect(page.getByRole('heading', { name: 'Co to za plik?' })).toBeVisible();
+
+  const phone = await browser.newContext({
+    storageState: await page.context().storageState(),
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const touch = await phone.newPage();
+  await touch.goto('/import');
+  await expect(touch.locator('ui-file-drop').getByRole('button', { name: 'Wybierz plik' })).toBeVisible();
+  await expect(touch.locator('main')).not.toContainText(/upuść/i);
+  await touch.getByRole('button', { name: /^XTB/ }).click();
+  await expect(touch.locator('ui-file-drop').first()).toBeVisible();
+  await expect(touch.locator('main')).not.toContainText(/upuść/i);
+  await phone.close();
+});

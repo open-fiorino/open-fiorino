@@ -170,13 +170,7 @@
                         </span>
                         <span class="sum">
                           <strong class="num">{{ p.amount | money }}</strong>
-                          @if (p.covered) {
-                            <span class="state ok"
-                              ><ui-icon name="check" [size]="14" />{{
-                                'business.alreadySetAside' | transloco
-                              }}</span
-                            >
-                          } @else {
+                          @if (!p.covered) {
                             <span class="state err">{{
                               'business.missingAmount' | transloco: { missing: (p.missing | money) }
                             }}</span>

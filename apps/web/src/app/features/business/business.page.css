@@ -117,9 +117,6 @@
   font-size: var(--type-s);
   font-weight: 500;
 }
-.state.ok {
-  color: var(--ok);
-}
 .state.err {
   color: var(--err);
 }

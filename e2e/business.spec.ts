@@ -120,6 +120,19 @@ test('the safe payout is the balance minus taxes, ZUS and two months of costs', 
   expect(f.history).toMatchObject({ revenue: 40_000, payouts: 9000, share: 0.225 });
 });
 
+test('a deadline is marked only when money for it is missing', async ({ page }) => {
+  await signUp(page);
+  const { firmId } = await accounts(page);
+  await page.request.post('/api/businesses', { data: firm(firmId) });
+  await page.goto('/businesses');
+  const due = page.locator('.due li');
+  await expect(due.first()).toBeVisible();
+  await expect(page.locator('.due')).not.toContainText(/brakuje|odłożone/);
+  await page.request.patch(`/api/bank/accounts/${firmId}`, { data: { balance: 100, balanceDate: DAY } });
+  await page.reload();
+  await expect(due.last()).toContainText(/brakuje/);
+});
+
 test('the reserve follows the tax form, ZUS and VAT settings', async ({ page }) => {
   await signUp(page);
   const { firmId } = await accounts(page);

@@ -10,7 +10,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   template: `
     <span class="mark"><ui-icon name="file" [size]="30" /></span>
     <div>
-      <h3>{{ heading() }}</h3>
+      <h3>{{ touch ? ('ui.haveFile' | transloco) : heading() }}</h3>
       <p class="meta">{{ hint() }}</p>
     </div>
     <button uiButton type="button" [disabled]="busy()" (click)="pick.click()">
@@ -65,6 +65,8 @@ export class FileDrop {
   readonly multiple = input(false);
   readonly busy = input(false);
   readonly files = output<File[]>();
+  /** A finger has nothing to drop: only the button is offered. */
+  protected readonly touch = matchMedia('(pointer: coarse)').matches;
   protected readonly over = signal(false);
 
   protected take(list: FileList | null | undefined) {

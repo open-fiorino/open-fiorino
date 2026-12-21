@@ -22,6 +22,7 @@ import {
   Card,
   DayPipe,
   Details,
+  Dialog,
   Empty,
   Field,
   Form,
@@ -48,12 +49,16 @@ import {
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
+import { HeaderAction } from '../../shell/header-action';
 
 type View = 'chat' | 'mcp';
 const VIEWS = [
   { path: '/ask', label: tr('chat.chatTab') },
   { path: '/ask', label: tr('chat.connectAgent'), query: { view: 'mcp' } },
 ];
+
+/** The last message right above the question field; of a long one, its beginning. */
+const reveal = () => document.querySelector('.messages > :last-child')?.scrollIntoView({ block: 'nearest' });
 
 @Component({
   selector: 'app-chat-page',
@@ -63,6 +68,7 @@ const VIEWS = [
     Scene,
     Failure,
     Header,
+    HeaderAction,
     TranslocoPipe,
     Actions,
     AnswerChart,
@@ -70,6 +76,7 @@ const VIEWS = [
     Card,
     DayPipe,
     Details,
+    Dialog,
     Empty,
     Field,
     Form,
@@ -129,9 +136,14 @@ export class ChatPage {
   protected readonly consentForm = new Submit();
   protected readonly confirming = signal(false);
   protected readonly error = signal('');
+  protected readonly telling = signal(false);
   protected readonly announced = signal('');
 
   constructor() {
+    // A conversation opens at its newest answer.
+    effect(() => {
+      if (this.thread.value()) setTimeout(reveal);
+    });
     let used = '';
     effect(() => {
       const text = this.asked()?.trim().slice(0, 500);
@@ -166,6 +178,7 @@ export class ChatPage {
   }
 
   protected async withdraw() {
+    this.telling.set(false);
     this.error.set('');
     try {
       await this.api.delete('chat/consent');
@@ -191,6 +204,7 @@ export class ChatPage {
     const question = this.question().trim();
     if (!question) return;
     this.pending.set(question);
+    setTimeout(reveal);
     let answer: { threadId: number; messages: Message[] } | undefined;
     const ok = await this.form.run(async () => {
       answer = await this.api.post('chat/ask', { question, threadId: this.threadId() ?? undefined });
@@ -206,9 +220,7 @@ export class ChatPage {
       this.page.set(1);
     }
     this.threads.reload();
-    setTimeout(() =>
-      document.getElementById(`m${answer!.messages[1].id}`)?.scrollIntoView({ block: 'nearest' }),
-    );
+    setTimeout(reveal);
   }
 
   protected async remove(id: number) {

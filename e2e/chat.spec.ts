@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mbankFile, noSidewaysScroll, signUp, sql, uploadBank } from './helpers';
+import { headerAction, mbankFile, noSidewaysScroll, signUp, sql, uploadBank } from './helpers';
 
 const month = new Date().toISOString().slice(0, 7);
 
@@ -163,4 +163,48 @@ test('the chat asks for consent and keeps to the daily limit and the question le
   await page.getByRole('button', { name: 'Wolę własnego agenta' }).click();
   await expect(page.getByRole('heading', { name: 'Połącz własnego agenta AI' })).toBeVisible();
   await expect(page).toHaveURL(/view=mcp/);
+});
+
+test('the question field stays at the bottom with the newest answer above it, by keyboard too; consent is behind a button @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.request.post('/api/chat/consent');
+  await page.goto('/ask');
+  const field = page.getByLabel('Twoje pytanie');
+  const answers = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
+  for (let i = 1; i <= 5; i++) {
+    await field.fill('Ile zostało');
+    await field.press('Shift+Enter');
+    await field.pressSequentially('w kopertach?');
+    await expect(field).toHaveValue('Ile zostało\nw kopertach?');
+    await field.press('Enter');
+    await expect(answers).toHaveCount(i);
+    await expect(field).toHaveValue('');
+  }
+  const inView = async () => {
+    await expect
+      .poll(async () => {
+        const [answer, box] = [await answers.last().boundingBox(), await field.boundingBox()];
+        return answer!.y >= 0 && answer!.y + answer!.height <= box!.y;
+      })
+      .toBe(true);
+    // Nothing covers the field, on a phone the menu at the bottom neither.
+    await field.click({ trial: true });
+    await page.getByRole('button', { name: 'Zapytaj', exact: true }).click({ trial: true });
+  };
+  await inView();
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(field).toBeInViewport({ ratio: 1 });
+  await page.reload();
+  await inView();
+  await noSidewaysScroll(page);
+
+  await expect(page.getByText('Tylko odczyt, niczego nie zmienia')).toBeHidden();
+  await (await headerAction(page, 'Co widzi czat')).click();
+  const dialog = page.getByRole('dialog', { name: 'Co widzi czat' });
+  await expect(dialog).toContainText('Tylko odczyt, niczego nie zmienia');
+  await dialog.getByRole('button', { name: 'Wycofaj zgodę' }).click();
+  await expect(page.getByRole('heading', { name: 'Zanim zapytasz' })).toBeVisible();
+  expect((await page.request.post('/api/chat/ask', { data: { question: 'Ile mamy?' } })).status()).toBe(403);
 });

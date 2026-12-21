@@ -21,7 +21,6 @@ export async function call<T>(
 /** The newest row of each table that belongs to a person (`$1`) or their home (`$2`). */
 const OWN: Record<Table, string> = {
   api_tokens: 'user_id = $1',
-  app_invites: 'created_by = $1',
   bank_accounts: 'household_id = $2',
   bank_tx: 'amount < 0 AND account_id IN (SELECT id FROM bank_accounts WHERE household_id = $2)',
   bills: 'household_id = $2',
@@ -177,7 +176,6 @@ export async function fillHome(page: Page, mark = 'Przykład', amount = 1000) {
   await call(r, 'POST', '/api/reminders', { title: `${mark} przypomnienie`, day: '2026-12-01' });
   await call(r, 'POST', '/api/feedback', { kind: 'idea', title: `${mark} pomysł`, public: false });
   await call(r, 'POST', '/api/mail/passwords', { name: `${mark} hasło`, password: 'pdf-password' });
-  await call(r, 'POST', '/api/profile/invites');
   await call(r, 'PATCH', '/api/profile', { nickname: `${mark} pseudonim` });
   await call(r, 'POST', '/api/household/invites', {
     email: `${mark.toLowerCase().replace(/\W/g, '')}-${randomUUID()}@example.com`,

@@ -84,9 +84,9 @@ for (const methods of ['password,passkey', 'passkey'])
       // The link worked once.
       expect((await jan.r.get(`/api/auth/invite/${token}`)).status()).toBe(404);
 
-      const app = await (await ola.r.post('/api/profile/invites')).json();
       const ewa = await visitor(browser, server, viewport);
-      await ewa.page.goto(`/join/${app.token}`);
+      await ewa.page.goto('/sign-in');
+      await ewa.page.getByText('Nowe konto', { exact: true }).click();
       await start(ewa, 'Załóż konto', 'ewa@example.com');
       await expect(ewa.page).toHaveURL(/\/start$/);
       await ewa.page.getByRole('button', { name: 'Dodaj teraz' }).click();

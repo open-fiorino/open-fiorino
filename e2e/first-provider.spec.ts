@@ -48,7 +48,7 @@ const count = async (server: Server, table: string) => (await server.sql(`SELECT
 const USE = { name: 'Użyj konta Domowe konto' };
 
 for (const methods of ['password,oidc', 'oidc'])
-  test(`four ways to start with the provider, with ${methods} on @phone`, async ({ browser, viewport }) => {
+  test(`three ways to start with the provider, with ${methods} on @phone`, async ({ browser, viewport }) => {
     test.setTimeout(90_000);
     const alone = methods === 'oidc';
     const label = `oidcfirst_${alone ? 'only' : 'both'}_${viewport!.width}`;
@@ -103,16 +103,6 @@ for (const methods of ['password,oidc', 'oidc'])
           householdId: (await me(ola)).householdId,
         });
 
-        // The app.
-        const app = (await (await ola.request.post('/api/profile/invites')).json()).token as string;
-        const ewa = await visitor(browser, home, viewport);
-        provider.person = { sub: 'ewa', email: 'ewa@example.com', name: 'Ewa' };
-        await ewa.goto(`/join/${app}`);
-        await ewa.getByRole('button', USE).click();
-        await expect(ewa.getByLabel('E-mail')).toHaveValue('ewa@example.com');
-        await ewa.getByRole('button', { name: 'Załóż konto', exact: true }).click();
-        await expect(ewa).toHaveURL(/\/start$/);
-
         // A one-time link: the account is known, so there is nothing to fill in.
         expect((await server.bilans('add-account', 'iga@example.com', '--name', 'Iga')).code).toBe(0);
         const iga = await visitor(browser, home, viewport);
@@ -153,7 +143,6 @@ test('a stranger from the provider gets no account where sign-up is closed', asy
       await server.resume({ SIGNUP });
       provider.person = { sub: 'obcy', email: 'obcy@example.com' };
       expect((await (await start({ kind: 'register' })).json()).code).toBe('auth.signupClosed');
-      expect((await start({ kind: 'register', invite: 'nie-ma' })).status()).toBe(404);
       expect((await start({ kind: 'join', token: 'nie-ma' })).status()).toBe(404);
       await page.goto('/sign-in');
       await page.getByRole('button', { name: 'Zaloguj się przez Domowe konto' }).click();

@@ -47,7 +47,7 @@ export const VIEWS = [
   '/household',
   '/badges',
   '/badges?whose=home&seen=private',
-  '/badges/profile',
+  '/badges/invitation',
 ];
 
 /** Views of one thing; `{loan}` is its id in the seeded household. */
@@ -125,10 +125,8 @@ export async function seedIds(page: Page): Promise<Ids> {
   // Work the badges out first, so there is something to show others.
   await page.request.get('/api/badges');
   await page.request.patch('/api/profile', {
-    data: { nickname: LONG.slice(0, 40), crest: true, badges: true, homeBadges: true, streaks: true },
+    data: { nickname: LONG.slice(0, 40), crest: true, badges: true, homeBadges: true },
   });
-  await page.request.post('/api/profile/link');
-  await page.request.post('/api/profile/invites');
   await page.request.post('/api/reminders', { data: { title: LONG, day: `${month}-01` } });
   for (const pub of [true, false]) {
     await page.request.post('/api/feedback', {

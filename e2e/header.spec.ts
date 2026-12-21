@@ -162,8 +162,8 @@ test('the path has room above the title, and the public profile is an entry of t
   expect(await gap()).toBeGreaterThanOrEqual(6);
   await page.goto('/badges');
   await expect(page.locator('app-header .strip')).toHaveCount(0);
-  await page.goto('/badges/profile');
-  const entry = page.locator('a[href="/badges/profile"][aria-current=page]');
+  await page.goto('/badges/invitation');
+  const entry = page.locator('a[href="/badges/invitation"][aria-current=page]');
   await expect(entry).toHaveCount(1);
   await expect(page.locator('a[href="/badges"][aria-current=page]')).toHaveCount(0);
 });

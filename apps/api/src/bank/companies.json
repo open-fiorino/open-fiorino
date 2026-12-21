@@ -48,7 +48,11 @@
     "Warzywniak|owoce warzywa|warzywa i owoce",
     "Sklep spożywczy|art spozywcze|artykuly spozywcze",
     "Delikatesy",
-    "Sklep mięsny|wedliny"
+    "Sklep mięsny|wedliny",
+    "Supermarket|hipermarket",
+    "Kiosk",
+    "Saloniki: salonik prasowy|salonik nr",
+    "Wypieki|paczkarnia"
   ],
   "restaurants": [
     "McDonald's|mcdonalds|mc donalds",
@@ -88,7 +92,13 @@
     "Naleśnikarnia",
     "Kebab|kebap",
     "Sushi",
-    "Stołówka"
+    "Stołówka",
+    "Karczma|gospoda|oberza",
+    "Cafe|coffee",
+    "Good Lood",
+    "Burgerownia",
+    "Ramen",
+    "Pub"
   ],
   "delivery": [
     "Pyszne.pl|pyszne",
@@ -121,7 +131,8 @@
     "IONITY",
     "Tesla Supercharger|supercharger",
     "Ekoen",
-    "Stacja paliw"
+    "Stacja paliw",
+    "Myjnia|myjnia samochodowa"
   ],
   "cityTransport": [
     "ZTM",
@@ -145,7 +156,8 @@
     "Panek|panek carsharing",
     "4Mobility",
     "Bilet miesięczny",
-    "Komunikacja miejska"
+    "Komunikacja miejska",
+    "Serwis samochodowy: auto serwis|serwis samochodowy|warsztat samochodowy|wulkanizacja|stacja kontroli pojazdow"
   ],
   "rail": [
     "PKP Intercity|pkp|intercity",
@@ -282,7 +294,8 @@
     "TUZ: tuz ubezpieczenia|tuz tuw",
     "rankomat",
     "mubi",
-    "Ubezpieczenie|polisa"
+    "Ubezpieczenie|polisa",
+    "Insurance"
   ],
   "housing": [
     "Czynsz|oplata czynszowa",
@@ -304,7 +317,7 @@
     "Westwing",
     "Homla",
     "DUKA",
-    "home&you",
+    "home&you|home and you",
     "Komfort: sklep komfort|komfort s a",
     "Meble"
   ],
@@ -335,13 +348,14 @@
     "Max Elektro",
     "Samsung",
     "Xiaomi|mi store",
-    "Sferis"
+    "Sferis",
+    "Fotojoker"
   ],
   "clothes": [
     "Zara",
     "Reserved",
     "CCC",
-    "H&M|h m hennes",
+    "H&M|hm pl",
     "Sinsay",
     "Cropp",
     "Mohito",
@@ -429,7 +443,8 @@
     "Zoo|ogrod zoologiczny",
     "Energylandia",
     "Termy|aquapark|park wodny",
-    "Dino Park|dinopark|zatorland"
+    "Dino Park|dinopark|zatorland",
+    "Kolej linowa|kolej gondolowa|wyciag narciarski"
   ],
   "sport": [
     "MultiSport|benefit systems",
@@ -452,11 +467,13 @@
     "OSiR|osrodek sportu",
     "Siłownia",
     "Basen|plywalnia",
-    "Fitness"
+    "Fitness",
+    "Lodowisko|ice park",
+    "Ścianka wspinaczkowa"
   ],
   "books": [
     "Empik",
-    "Świat Książki",
+    "Świat Książki|swiat ksiaz",
     "TaniaKsiążka",
     "Bonito|bonito pl",
     "Matras",
@@ -466,7 +483,7 @@
     "Woblink",
     "Publio",
     "Virtualo",
-    "Księgarnia"
+    "Księgarnia|ksiegarnie"
   ],
   "games": [
     "Steam|steampowered|steamgames",
@@ -556,7 +573,8 @@
     "Hotel",
     "Hostel",
     "Pensjonat|noclegi|nocleg",
-    "Apartamenty"
+    "Apartamenty",
+    "Schronisko"
   ],
   "onlineShops": [
     "Allegro|allegro pl",

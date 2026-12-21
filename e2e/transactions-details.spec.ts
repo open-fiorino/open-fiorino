@@ -35,7 +35,7 @@ test('a split must add up to the amount and envelopes count each part in its own
   page,
 }) => {
   const r = await start(page, [
-    ['2026-12-10', 'Hipermarket Przykład', '', -300],
+    ['2026-12-10', 'Magazyn Przykład', '', -300],
     ['2026-12-01', 'Wynagrodzenie', 'Firma Przykład', 5000],
   ]);
   const food = await categoryOf(r, 'Jedzenie i zakupy');
@@ -52,7 +52,7 @@ test('a split must add up to the amount and envelopes count each part in its own
         (e: { name: string; spent: number }) => [e.name, e.spent],
       ),
     );
-  const tx = await find(r, 'Hipermarket Przykład');
+  const tx = await find(r, 'Magazyn Przykład');
   expect(tx).toMatchObject({ categoryId: null, splits: [], note: '', tags: [], duplicate: null });
 
   const wrong: [parts: { categoryId: number; amount: number }[], message: string][] = [
@@ -84,7 +84,7 @@ test('a split must add up to the amount and envelopes count each part in its own
     expect(refused.status(), message).toBe(400);
     expect((await refused.json()).message).toBe(message);
   }
-  expect((await find(r, 'Hipermarket Przykład')).splits).toEqual([]);
+  expect((await find(r, 'Magazyn Przykład')).splits).toEqual([]);
   expect(await spent()).toEqual({ Jedzenie: 0, Ubrania: 0 });
 
   const split = [
@@ -92,7 +92,7 @@ test('a split must add up to the amount and envelopes count each part in its own
     { categoryId: clothes, amount: -99.5 },
   ];
   expect((await patch(r, tx.id, { split })).status()).toBe(200);
-  expect(await find(r, 'Hipermarket Przykład')).toMatchObject({
+  expect(await find(r, 'Magazyn Przykład')).toMatchObject({
     categoryId: null,
     splits: [
       { categoryId: food, category: 'Jedzenie i zakupy', amount: -200.5 },
@@ -101,19 +101,19 @@ test('a split must add up to the amount and envelopes count each part in its own
   });
   expect(await spent()).toEqual({ Jedzenie: 200.5, Ubrania: 99.5 });
   expect((await list(r, `category=${clothes}`)).items.map((t) => t.description)).toEqual([
-    'Hipermarket Przykład',
+    'Magazyn Przykład',
   ]);
   expect((await list(r, 'uncategorized=true')).total).toBe(0);
   expect((await (await r.get('/api/bank/transactions/totals')).json()).expenses).toBe(300);
 
   expect((await patch(r, tx.id, { split: null })).status()).toBe(200);
-  expect(await find(r, 'Hipermarket Przykład')).toMatchObject({ categoryId: null, splits: [] });
+  expect(await find(r, 'Magazyn Przykład')).toMatchObject({ categoryId: null, splits: [] });
   expect(await spent()).toEqual({ Jedzenie: 0, Ubrania: 0 });
   expect((await list(r, `category=${clothes}`)).total).toBe(0);
 
   expect((await patch(r, tx.id, { split })).status()).toBe(200);
   expect((await patch(r, tx.id, { categoryId: food })).status()).toBe(200);
-  expect(await find(r, 'Hipermarket Przykład')).toMatchObject({ categoryId: food, splits: [] });
+  expect(await find(r, 'Magazyn Przykład')).toMatchObject({ categoryId: food, splits: [] });
   expect(await spent()).toEqual({ Jedzenie: 300, Ubrania: 0 });
 });
 
@@ -295,10 +295,10 @@ test('a possible duplicate is kept as a payment of its own or removed in the pan
 test('a split gets a third part with the rest, loses one and is taken back in the panel', async ({
   page,
 }) => {
-  const r = await start(page, [['2026-12-10', 'Hipermarket Przykład', '', -300]]);
+  const r = await start(page, [['2026-12-10', 'Magazyn Przykład', '', -300]]);
   await page.goto('/transactions?from=2026-12-01&to=2026-12-31');
   const panel = page.getByRole('dialog', { name: 'Transakcja' });
-  const open = () => page.getByRole('button', { name: 'Szczegóły: Hipermarket Przykład' }).click();
+  const open = () => page.getByRole('button', { name: 'Szczegóły: Magazyn Przykład' }).click();
   await open();
   await panel.getByRole('button', { name: 'Podziel' }).click();
   await panel.getByLabel('Kategoria części 1').selectOption({ label: 'Jedzenie i zakupy' });
@@ -313,7 +313,7 @@ test('a split gets a third part with the rest, loses one and is taken back in th
   await panel.getByLabel('Kwota części 2').fill('100');
   await panel.getByRole('button', { name: 'Zapisz' }).click();
   await expect(panel).toBeHidden();
-  expect((await find(r, 'Hipermarket Przykład')).splits.map((s) => [s.category, s.amount])).toEqual([
+  expect((await find(r, 'Magazyn Przykład')).splits.map((s) => [s.category, s.amount])).toEqual([
     ['Jedzenie i zakupy', -200],
     ['Ubrania', -100],
   ]);
@@ -322,7 +322,7 @@ test('a split gets a third part with the rest, loses one and is taken back in th
   await panel.getByRole('button', { name: 'Cofnij podział' }).click();
   await panel.getByRole('button', { name: 'Zapisz' }).click();
   await expect(panel).toBeHidden();
-  expect((await find(r, 'Hipermarket Przykład')).splits).toEqual([]);
+  expect((await find(r, 'Magazyn Przykład')).splits).toEqual([]);
 });
 
 test('categories proposed from history are taken at once and can be taken back', async ({ page }) => {
@@ -332,11 +332,7 @@ test('categories proposed from history are taken at once and can be taken back',
   ]);
   const gifts = await categoryOf(r, 'Prezenty');
   const home = await categoryOf(r, 'Mieszkanie i rachunki');
-  expect((await patch(r, (await find(r, 'Pracownia Róża')).id, { categoryId: gifts })).ok()).toBe(true);
-  expect((await patch(r, (await find(r, 'Pralnia Przykład')).id, { categoryId: home })).ok()).toBe(true);
-  const none = await (await r.get('/api/bank/transactions/proposals')).json();
-  expect(none).toEqual({ count: 0, amount: 0, items: [] });
-
+  // Uploaded before anything was chosen, so nothing was learned for them.
   await uploadBank(
     r,
     mbankFile(
@@ -349,6 +345,10 @@ test('categories proposed from history are taken at once and can be taken back',
       'grudzien.csv',
     ),
   );
+  const older = async (description: string) =>
+    (await list(r, 'to=2026-11-30')).items.find((t) => t.description === description)!;
+  expect((await patch(r, (await older('Pracownia Róża')).id, { categoryId: gifts })).ok()).toBe(true);
+  expect((await patch(r, (await older('Pralnia Przykład')).id, { categoryId: home })).ok()).toBe(true);
   const proposals = await (await r.get('/api/bank/transactions/proposals')).json();
   expect(proposals.count).toBe(3);
   expect(proposals.amount).toBe(-290);

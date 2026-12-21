@@ -411,7 +411,11 @@ export class BankService {
         )
       : [];
     const known = new Set(existing.map((e) => `${e.fingerprint}:${e.occurrence}`));
-    const choose = await this.categorizing.chooser(this.db, m.householdId);
+    const choose = await this.categorizing.chooser(this.db, m.householdId, {
+      accountId: account?.id ?? null,
+      memberId: m.id,
+      rows,
+    });
     const names = new Map(
       (
         await this.db.query<{ id: number; name: string }>(
@@ -502,10 +506,11 @@ export class BankService {
         rows.length - added.length,
         JSON.stringify(warnings),
       ]);
-      await this.categorizing.apply(
+      await this.categorizing.applyNew(
         q,
         m.householdId,
         added.map((a) => a.id),
+        { accountId: account.id, memberId: m.id, rows },
       );
       await this.privacy.hideByRule(
         q,
@@ -555,8 +560,9 @@ export class BankService {
       const accountId = item.accountId ?? (await this.cashAccount(q, scope));
       if (item.categoryId) await this.ownCategory(q, m, item.categoryId);
       const [row] = await q.query<{ id: number }>(
-        `INSERT INTO bank_tx (account_id, source, fingerprint, date, amount, description, category_id, category_by)
-         VALUES ($1, 'manual', $2, $3, $4, $5, $6, CASE WHEN $6::bigint IS NULL THEN NULL ELSE 'user' END)
+        `INSERT INTO bank_tx (account_id, source, fingerprint, date, amount, description, category_id, category_by, chosen_at)
+         VALUES ($1, 'manual', $2, $3, $4, $5, $6, CASE WHEN $6::bigint IS NULL THEN NULL ELSE 'user' END,
+                 CASE WHEN $6::bigint IS NULL THEN NULL ELSE now() END)
          RETURNING id`,
         [
           accountId,
@@ -567,7 +573,12 @@ export class BankService {
           item.categoryId ?? null,
         ],
       );
-      if (!item.categoryId) await this.categorizing.apply(q, m.householdId, [row.id]);
+      if (!item.categoryId)
+        await this.categorizing.applyNew(q, m.householdId, [row.id], {
+          accountId,
+          memberId: m.id,
+          rows: [{ description: item.description, counterparty: '' }],
+        });
       await this.privacy.hideByRule(q, m.householdId, [row.id], m.id);
       await detectTransfers(q, m.householdId);
       const [saved] = await q.query<{ categoryId: number | null; transfer: boolean }>(
@@ -765,11 +776,10 @@ export class BankService {
       const matches =
         rule &&
         ruleFinder([{ id: 0, pattern: rule, categoryId: 1 }])(searchable(tx!.description, tx!.counterparty));
-      await q.query(`UPDATE bank_tx SET category_id = $2, category_by = $3 WHERE id = $1`, [
-        id,
-        patch.categoryId,
-        matches ? 'rule' : patch.categoryId === null ? null : 'user',
-      ]);
+      await q.query(
+        `UPDATE bank_tx SET category_id = $2, category_by = $3, chosen_at = CASE WHEN $3 = 'user' THEN now() END WHERE id = $1`,
+        [id, patch.categoryId, matches ? 'rule' : patch.categoryId === null ? null : 'user'],
+      );
       const changed = rule
         ? await this.categorizing.apply(q, m.householdId, undefined, {
             accounts: scope.whole.ids('bank'),
@@ -797,7 +807,10 @@ export class BankService {
        SELECT $1, c, a FROM unnest($2::bigint[], $3::numeric[]) WITH ORDINALITY AS x(c, a, n) ORDER BY n`,
       [id, parts.map((p) => p.categoryId), parts.map((p) => p.amount)],
     );
-    await q.query(`UPDATE bank_tx SET category_id = NULL, category_by = 'user' WHERE id = $1`, [id]);
+    await q.query(
+      `UPDATE bank_tx SET category_id = NULL, category_by = 'user', chosen_at = NULL WHERE id = $1`,
+      [id],
+    );
   }
 
   private async writable(q: Queryable, scope: Scope, ids: number[], viewer: number) {
@@ -815,7 +828,8 @@ export class BankService {
     const ids = items.map((i) => i.id);
     await q.query('DELETE FROM bank_tx_splits WHERE tx_id = ANY($1::bigint[])', [ids]);
     const rows = await q.query(
-      `UPDATE bank_tx t SET category_id = x.c, category_by = CASE WHEN x.c IS NULL THEN NULL ELSE 'user' END
+      `UPDATE bank_tx t SET category_id = x.c, category_by = CASE WHEN x.c IS NULL THEN NULL ELSE 'user' END,
+         chosen_at = CASE WHEN x.c IS NULL THEN NULL ELSE clock_timestamp() END
        FROM unnest($1::bigint[], $2::bigint[]) AS x(id, c) WHERE t.id = x.id RETURNING t.id`,
       [ids, items.map((i) => i.categoryId)],
     );

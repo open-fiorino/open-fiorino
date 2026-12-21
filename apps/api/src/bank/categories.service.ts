@@ -11,8 +11,15 @@ import {
   type Present,
   type Tx,
 } from './categorizer.js';
+import { habits, type Paid, shopKey } from './habits.js';
 import { type Rule, STARTING_CATEGORIES } from './engine.js';
 
+/** New transactions on their way in; `accountId` is null while their account does not exist yet. */
+export interface Fresh {
+  accountId: number | null;
+  memberId: number;
+  rows: Paid[];
+}
 type Row = Tx & Present & { id: number; accountId: number; hidden: boolean };
 
 /** Older transactions compared with a new list of companies at a time. */
@@ -44,7 +51,7 @@ export class CategoriesService implements OnApplicationBootstrap {
   }
 
   /** How this home sorts its transactions; the preview of a file and its import ask the same one. */
-  async chooser(q: Queryable, householdId: number): Promise<(tx: Tx) => Chosen | null> {
+  async chooser(q: Queryable, householdId: number, fresh?: Fresh): Promise<(tx: Tx) => Chosen | null> {
     const rules = await q.query<Rule>(
       'SELECT id, pattern, category_id AS "categoryId" FROM category_rules WHERE household_id = $1',
       [householdId],
@@ -53,7 +60,45 @@ export class CategoriesService implements OnApplicationBootstrap {
       'SELECT id, key FROM categories WHERE household_id = $1 AND key IS NOT NULL',
       [householdId],
     );
-    return categorizer(rules, new Map(starting.map((c) => [c.key, c.id])));
+    const learned = fresh && (await this.learned(q, householdId, fresh));
+    return categorizer(rules, new Map(starting.map((c) => [c.key, c.id])), learned);
+  }
+
+  /**
+   * Categories chosen by hand for the shops of new transactions. Only purchases known to everybody who sees the account
+   * the new ones go to may teach, or a category would betray a hidden one.
+   */
+  private async learned(q: Queryable, householdId: number, { accountId, memberId, rows }: Fresh) {
+    const wanted = new Set(rows.map(shopKey));
+    wanted.delete(null);
+    if (!wanted.size) return undefined;
+    const choices = (
+      await q.query<Paid & { id: number; categoryId: number }>(
+        `SELECT t.id, t.description, t.counterparty, t.counter_account AS "counterAccount", t.category_id AS "categoryId"
+         FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
+         WHERE a.household_id = $1 AND t.chosen_at IS NOT NULL AND t.category_id IS NOT NULL AND NOT t.transfer
+           AND NOT EXISTS (SELECT 1 FROM bank_tx_splits s WHERE s.tx_id = t.id)
+         ORDER BY t.chosen_at DESC, t.id DESC`,
+        [householdId],
+      )
+    ).flatMap((c) => {
+      const key = shopKey(c);
+      return key && wanted.has(key) ? [{ ...c, key }] : [];
+    });
+    if (!choices.length) return undefined;
+    const known = await q.query<{ id: number }>(
+      `SELECT x.id FROM unnest($1::bigint[]) AS x(id) WHERE NOT EXISTS (
+         SELECT 1 FROM users u WHERE u.household_id = $2 AND NOT tx_open(x.id, u.id)
+           AND CASE WHEN $3::bigint IS NULL THEN u.id = $4 OR u.role <> 'child' ELSE bank_account_open($3, u.id) END)`,
+      [choices.map((c) => c.id), householdId, accountId, memberId],
+    );
+    const ids = new Set(known.map((k) => k.id));
+    return habits(choices.filter((c) => ids.has(c.id)));
+  }
+
+  /** Categories of transactions that have just come in. */
+  async applyNew(q: Queryable, householdId: number, ids: number[], fresh: Fresh): Promise<void> {
+    await this.apply(q, householdId, ids, undefined, fresh);
   }
 
   /**
@@ -65,12 +110,13 @@ export class CategoriesService implements OnApplicationBootstrap {
     householdId: number,
     ids?: number[],
     seen?: { accounts: number[]; viewer: number },
+    fresh?: Fresh,
   ): Promise<number> {
     if (ids && !ids.length) return 0;
-    const choose = await this.chooser(q, householdId);
+    const choose = await this.chooser(q, householdId, fresh);
     const rows = await q.query<Row>(
       `SELECT t.id, t.account_id AS "accountId", t.description, t.counterparty, t.amount,
-              t.category_id AS "categoryId", t.category_by AS "categoryBy", ${hiddenFrom('t.id', '$3')} AS hidden
+              t.counter_account AS "counterAccount", t.category_id AS "categoryId", t.category_by AS "categoryBy", ${hiddenFrom('t.id', '$3')} AS hidden
        FROM bank_tx t JOIN bank_accounts a ON a.id = t.account_id
        WHERE a.household_id = $1 AND t.category_by IS DISTINCT FROM 'user' AND ($2::bigint[] IS NULL OR t.id = ANY($2))`,
       [householdId, ids ?? null, seen?.viewer ?? null],

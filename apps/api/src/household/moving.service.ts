@@ -259,7 +259,7 @@ export class MovingService {
     );
     await q.query('DELETE FROM hide_rules WHERE user_id = $1', [me]);
     await q.query(
-      `UPDATE bank_tx SET category_by = 'user' WHERE account_id = ANY($1::bigint[]) AND category_by IS NOT NULL`,
+      `UPDATE bank_tx SET category_by = 'user', chosen_at = NULL WHERE account_id = ANY($1::bigint[]) AND category_by IS NOT NULL`,
       [bank],
     );
     if (!used.length) return;

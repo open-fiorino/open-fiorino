@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { findCompany, KINDS } from './companies.js';
+import { type Paid, shopKey } from './habits.js';
 import list from './companies.json' with { type: 'json' };
 import { type Rule, ruleFinder, searchable } from './engine.js';
 
@@ -9,26 +10,30 @@ export const LIST_VERSION = createHash('sha1')
   .digest('hex')
   .slice(0, 12);
 
-export interface Tx {
-  description: string;
-  counterparty: string;
+export interface Tx extends Paid {
   amount: number;
 }
 export interface Chosen {
   categoryId: number;
-  by: 'rule' | 'company';
+  by: 'rule' | 'learned' | 'company';
 }
 
 /**
- * The category of a transaction nobody gave one by hand: a rule of the home, else the shared list of companies.
- * `starting`: the home's categories by their stable key.
+ * The category of a transaction nobody gave one by hand: a rule of the home, what was chosen for the shop before,
+ * else the shared list of companies. `starting`: the home's categories by their stable key; `learned`: by `shopKey`.
  */
-export function categorizer(rules: Rule[], starting: Map<string, number>) {
+export function categorizer(
+  rules: Rule[],
+  starting: Map<string, number>,
+  learned: Map<string, number> = new Map(),
+) {
   const byRule = ruleFinder(rules);
   return (tx: Tx): Chosen | null => {
     const text = searchable(tx.description, tx.counterparty);
     const rule = byRule(text);
     if (rule !== null) return { categoryId: rule, by: 'rule' };
+    const habit = learned.size ? learned.get(shopKey(tx) ?? '') : undefined;
+    if (habit !== undefined) return { categoryId: habit, by: 'learned' };
     const company = findCompany(text, tx.amount);
     const categoryId = company && starting.get(KINDS[company.kind].category);
     return categoryId ? { categoryId, by: 'company' } : null;
@@ -41,8 +46,8 @@ export interface Present {
 }
 
 /**
- * What a change of the home's rules makes of a transaction: a rule always counts, but a category once taken from the
- * list of companies stays, so an update of the list never moves spending of past months.
+ * What a change of the home's rules makes of a transaction: a rule always counts, but a category once learned or taken
+ * from the list of companies stays, so an update of the list never moves spending of past months.
  */
 export const afterRules = (now: Present, chosen: Chosen | null): Present =>
   chosen?.by !== 'rule' && now.categoryId !== null && now.categoryBy !== 'rule'

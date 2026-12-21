@@ -39,8 +39,9 @@ Until decided it enters no sum of income and spending: Transactions, Envelopes, 
 One screen, `/transactions/rules`, opened from the settings of Transactions. It is not in the menu, as it is set rarely; people who only look see it without adding and removing.
 
 - Every home gets a few categories once, at the start. Each keeps a key of its own, so it may be renamed.
-- The order: a choice by hand, a rule of the home, the list of companies. The transaction says which of them it was.
+- The order: a choice by hand, a rule of the home, the last choice by hand for the same shop, the list of companies. The transaction says which of them it was.
 - A rule is a word or a few from the description. The longest match wins; case and Polish letters do not matter.
+- One choice by hand is enough for the next transactions of a shop. When choices differ, the last two must agree. Older transactions do not change. Shops are told apart by their telling words, transfers by the account or the exact name of who got the money. Splits and own transfers teach nothing, and neither does a purchase hidden from anybody who sees the account the new one goes to. The rule is in `apps/api/src/bank/habits.ts`.
 - "Always so for similar ones" saves a rule and applies it at once to all transactions. A category chosen by hand without a rule stays.
 - The panel of uncategorized ones proposes a category from similar transactions. Take one, all, or pick another; every choice can be undone.
 

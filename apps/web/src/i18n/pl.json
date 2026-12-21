@@ -3365,6 +3365,7 @@
   "transactions.bankStatement": "Wyciąg z banku",
   "transactions.businessInline": "firmowe",
   "transactions.byCompany": "Rozpoznana po nazwie firmy",
+  "transactions.byHabit": "Tak jak ostatnio dla tego sklepu",
   "transactions.byHand": "Wybrana ręcznie",
   "transactions.byRule": "Z Waszej reguły",
   "transactions.cash": "Gotówka",

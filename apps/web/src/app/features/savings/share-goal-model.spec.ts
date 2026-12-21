@@ -72,4 +72,21 @@ describe('goal card', () => {
     expect(nb(v.goal.axis(36000))).toBe('36 tys.');
     expect(nb(v.goal.axis(0))).toBe('0 zł');
   });
+
+  it('says what is missing in amounts without a pace and draws the axis in percent without them', () => {
+    const amounts = { target: 1000, saved: 100, path: [100, 100], left: 900 };
+    const v = goalView({ ...GOAL, finish: null, amounts }, 'Poduszka');
+    expect(v.frame.facts[1]![0]).toBe('Do celu brakuje');
+    expect(nb(v.frame.facts[1]![1])).toBe('900 zł');
+    expect(
+      nb(goalView({ ...GOAL, finish: null, amounts: { ...amounts, left: null } }, 'x').frame.facts[1]![1]),
+    ).toBe('0 zł');
+    expect(goalView(GOAL, 'x').goal.axis(0.5)).toBe('50%');
+  });
+
+  it('leaves the month out of a reached goal when it is not known', () => {
+    const v = goalView({ ...GOAL, done: true, share: 1, finish: null, reached: null }, 'x');
+    expect(v.frame.facts[1]).toEqual(['Cel osiągnięty', '']);
+    expect(v.alt).toBe('x: odłożone 100% celu. Cel osiągnięty.');
+  });
 });

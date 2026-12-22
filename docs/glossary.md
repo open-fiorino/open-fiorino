@@ -30,6 +30,7 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 | firma | business | company |
 | gotówka | cash | |
 | harmonogram | schedule | timetable |
+| herb | crest | coat of arms, shield |
 | kapitał (kredytu) | principal | capital |
 | karencja | grace period | |
 | kategoria | category | |
@@ -50,9 +51,9 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 | metoda odkładania | saving method | |
 | nadpłata | overpayment | prepayment |
 | obligacje skarbowe | treasury bonds | government bonds |
+| odłożone | saved | |
 | odsetki | interest | |
 | odznaka | badge | award |
-| odłożone | saved | |
 | okres stałego oprocentowania | fixed-rate period | |
 | operacja (u maklera) | operation | trade, transaction |
 | oprocentowanie | interest rate | |
@@ -79,6 +80,7 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 | transakcja (w banku) | transaction | operation |
 | udostępnij | share | |
 | umowa (kredytu) | agreement | |
+| ważna chwila | moment | milestone, achievement |
 | wgraj (plik) | upload | |
 | wpłacone, wpłaty | paid in, payments in | contributions, deposits |
 | wpływy | income | inflow, earnings |
@@ -90,6 +92,7 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 | wypłata kredytu, transza | payout, tranche | |
 | zaliczka | advance | |
 | zaproszenie | invitation | invite |
+| zasada (herbu) | rule | principle |
 | zobowiązania | debts | liabilities |
 | zł (after an amount) | zł | PLN, zloty |
 | złoty (the currency) | PLN | zloty |

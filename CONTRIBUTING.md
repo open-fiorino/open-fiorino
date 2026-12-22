@@ -50,19 +50,20 @@ The rest of this document is the rules of the code.
 
 ## Texts
 
-Everything a person reads is in one file per app and language: `apps/web/src/i18n/pl.json` for the screens and `apps/api/src/i18n/pl.json` and `en.json` for answers of the server. Keys are English: `loans.addLoan`.
+Everything a person reads is in one file per app and language: `apps/web/src/i18n/pl.json` and `en.json` for the screens and `apps/api/src/i18n/pl.json` and `en.json` for answers of the server. Keys are English: `loans.addLoan`. English texts use the words of the [glossary](docs/glossary.md), on the screens and in the answers of the server.
 
 | Where | How |
 |---|---|
 | Template | `{{ 'loans.addLoan' \| transloco }}`, with values `{{ 'loans.leftCountOf' \| transloco: { leftCount: 3, total: 12 } }}` ([Transloco](https://jsverse.gitbook.io/transloco)) |
 | Code of the web app | `tr('loans.addLoan')`, `tr('loans.endsOn', { end })` from `core/i18n.ts` |
-| A number with a word | `plural(n, 'loans.monthCount')`; the file has `.one`, `.few` and `.many` |
+| A number with a word | `plural(n, 'loans.monthCount')`; `pl.json` has `.one`, `.few` and `.many`, `en.json` has `.one` and `.other` |
 | Server | `tr(...)` and `plural(...)` from `i18n/texts.ts`; an exception takes `problem('common.noLoan')`, a zod schema `says('common.giveName')` |
 
 - An error of the API has a `message` for the person and a `code`, the key, which stays the same in every language.
 - A whole sentence is one key with values, not pieces joined in code: another language has another word order.
-- `npm run lint` finds missing keys, unused ones and Polish typed into the code; in every other language also a missing key or form of a number, other `{{values}}` and the name of the app typed in.
-- The name of the app is only `{{app}}`; `tr` fills it from `APP_NAME`.
+- `npm run lint` finds missing keys, unused ones and Polish typed into the code; in every other language also a missing key or form of a number, other `{{values}}`, the name of the app typed in and Polish letters.
+- The name of the app is only `{{app}}`; `tr` (both apps) and the `transloco` pipe fill it, from `APP_NAME` on the server and `core/app-name.ts` in the web app.
+- A new key goes into both languages. An integration brings `pl.json` and `en.json`.
 
 How a server text gets its language:
 
@@ -72,7 +73,7 @@ How a server text gets its language:
 - Dates and numbers inside a text use `locale()`, not `'pl-PL'`.
 - Texts saved in the database (names of categories, envelopes and accounts, notes on an import) stay in the language they were saved in. Starting names are written in the language of the person who creates them.
 - Names from Polish law (IKE, IKZE, PPK, PIT-38, PIT-8C, ZUS) stay Polish in English texts, with a short explanation where they stand alone.
-- To add a language to the web app: copy `pl.json`, translate it and name it in `LANGUAGES` in `core/i18n.ts`. Dates and amounts are formatted in `ui/format.ts`.
+- To add a language to the web app: translate `pl.json` into a file beside it and name it with its locale in `LANGUAGES` in `core/i18n.ts`. Dates and amounts follow that locale in `ui/format.ts`.
 
 ## Backend: `apps/api` (NestJS)
 

@@ -9,6 +9,7 @@ integrations/
     index.ts      the integration: its id, kinds of files, detect and parse
     *.ts          the parsers
     pl.json       texts of the import screen, in Polish
+    en.json       the same in English; words of the bank's site and file stay Polish, in quotes
     README.md     where to get each file and what is odd in it
     examples/     invented files, `<kind>*.csv` or `.xlsx`, each with the expected JSON beside it
   index.ts        the list
@@ -82,7 +83,7 @@ One integration may read a few kinds (Bossa has two). Each has its own `detect` 
 1. Copy a folder such as `integrations/bossa/`, change the id and add it to `integrations/index.ts`. A new broker also needs a line in `apps/api/src/investments/brokers.ts`.
 2. Put an invented example of each kind in `examples/`. No real people, account numbers or amounts from someone's file.
 3. Run `npm test`. The first run writes the expected JSON beside the example. Read it line by line, then commit it.
-4. Set `checked` to who read the layout from a real file and when: `{ by: 'us', month: '2026-12' }`, `by: 'others'` for authors of other open projects (with links in the README), or `null` while it follows descriptions. The screen says which. `looks` in `pl.json` tells how to recognise the file.
+4. Set `checked` to who read the layout from a real file and when: `{ by: 'us', month: '2026-12' }`, `by: 'others'` for authors of other open projects (with links in the README), or `null` while it follows descriptions. The screen says which. `looks` in `pl.json` and `en.json` tells how to recognise the file.
 5. Write in the README where to click to get the file and what is unusual in it.
 
 Interactive Brokers still has the older kind of adapter in `apps/api/src/imports/adapters/ibkr/`.

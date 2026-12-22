@@ -106,3 +106,14 @@ Choices that could have gone another way, and where to change them. Rules descri
 | In a film the bars of the year rise one after another from January and the number counts up to the year; the way to a goal is drawn along its months with the number following it, and the dotted rest of the way comes with the finished card | `ui/share-bars.ts`, `ui/share-goal.ts` |
 | The net wealth card shows a percent only when net wealth at the start is above zero and at least 10% of savings and investments (`SENSIBLE_SHARE`); otherwise the part of the loans gone since the start, and without a loan no card at all | `reports/share.ts` |
 | The net wealth card counts from the first day with every balance known, like the chart in Reports; a year begun midway says from which day | `features/reports/share-wealth-model.ts` |
+
+## Languages
+
+| Decision | Where |
+|---|---|
+| English is British, short and plain, in sentence case, with one word for one thing | [glossary.md](glossary.md) |
+| English texts name the app only as `{{app}}`, filled from one constant, so a new name changes one line | `core/app-name.ts` |
+| Names from Polish law and products stay Polish (IKE, PIT-38, ZUS), with a short explanation where one is needed | [glossary.md](glossary.md#names-that-stay) |
+| Words of a bank's site and file stay Polish in English import texts, in quotes, because that is what the person sees there | `integrations/kit/texts.ts` |
+| Numbers and dates follow the language of the texts: `1 234,50 zł` in Polish, `1,234.50 PLN` in English | `ui/format.ts` |
+| The server answers in Polish and takes the Polish texts of integrations until it can answer in English | `imports/sources.ts` |

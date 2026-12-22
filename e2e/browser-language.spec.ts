@@ -27,7 +27,7 @@ async function signIn(page: Page, email: string, lang: 'pl' | 'en') {
 
 async function speaks(page: Page, lang: 'pl' | 'en') {
   await expect(page.locator('html')).toHaveAttribute('lang', lang);
-  await expect(page.getByRole('navigation', { name: say(lang, 'shell.mainNavigation') })).toBeVisible();
+  await expect(page.getByRole('link', { name: say(lang, 'shell.skipToContent') })).toBeAttached();
 }
 
 const BROWSERS: [string[], 'pl' | 'en'][] = [

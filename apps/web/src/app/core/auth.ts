@@ -55,9 +55,11 @@ export class Auth {
 
   /** The signed-in user; asks the server once per page load. */
   check(): Promise<User | null> {
-    this.checked ??= (firstAnswer<User>() ?? this.api.get<User>('auth/me').catch(() => null)).then(
-      (u) => (u && this.is(u), u),
-    );
+    const ask = () => this.api.get<User>('auth/me').catch(() => null);
+    // The answer from before the start is reused only when it found someone; a session may begin since.
+    this.checked ??= (firstAnswer<User>() ?? Promise.resolve(null))
+      .then((u) => u ?? ask())
+      .then((u) => (u && this.is(u), u));
     return this.checked;
   }
 

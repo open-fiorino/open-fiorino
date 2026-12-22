@@ -23,7 +23,7 @@ import { lasting, operationName, type OperationDetail, SOURCE_NAMES } from './mo
 import { SharePurchase } from './share-results';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { tr } from '../../core/i18n';
+import { locale, tr } from '../../core/i18n';
 
 const RATE_SOURCES = {
   entered: tr('investments.rateTyped'),
@@ -376,7 +376,8 @@ export class OperationPanel {
     return (x: number) => money(x, { currency });
   });
 
-  protected rate = (x: number) => x.toFixed(4).replace('.', ',');
+  protected rate = (x: number) =>
+    x.toLocaleString(locale(), { minimumFractionDigits: 4, maximumFractionDigits: 4 });
   protected payouts = (n: number) => plural(n, 'investments.payoutCount');
   protected afterSale(x: number) {
     if (Math.abs(x) < 0.5) return tr('investments.sameAsSaleDay');

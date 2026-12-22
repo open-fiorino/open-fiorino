@@ -3,7 +3,7 @@
   "kinds": {
     "account": {
       "name": "Transaction list",
-      "brings": "Transactions of one or more accounts. We skip holds; they will come once booked.",
+      "brings": "Transactions of one or more accounts. We skip holds; they come in once booked.",
       "steps": [
         "Sign in to Moje ING and open the transaction history.",
         "Choose the accounts and the period.",

@@ -6,7 +6,7 @@
       "brings": "Spending, income and transfers from the account. Loan repayments will be linked with instalments.",
       "steps": [
         "Sign in to Pekao24 and open the account history.",
-        "Choose the period. If the bank cuts off long ones, download it in parts; nothing will be doubled.",
+        "Choose the period. If the bank cuts off long ones, download it in parts; nothing is duplicated.",
         "Save the history as CSV."
       ],
       "looks": "First row: \"Data księgowania;Data waluty;Nadawca / Odbiorca;…;Typ operacji\""

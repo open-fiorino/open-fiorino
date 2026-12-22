@@ -1,5 +1,5 @@
 import { capital, longMonth, money, weekday } from '../../ui';
-import { tr } from '../../core/i18n';
+import { locale, tr } from '../../core/i18n';
 
 export type Cycle = 'monthly' | 'bimonthly' | 'quarterly' | 'yearly';
 export type BillKind = 'payment' | 'income';
@@ -141,7 +141,13 @@ export function shortAmount(x: number): string {
   const a = Math.abs(x);
   const sign = x < 0 ? '−' : '+';
   if (a >= 1000)
-    return tr('bills.thousands', { sign, amount: (Math.round(a / 100) / 10).toFixed(1).replace('.', ',') });
+    return tr('bills.thousands', {
+      sign,
+      amount: (Math.round(a / 100) / 10).toLocaleString(locale(), {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
+    });
   return `${sign}${Math.round(a)}`;
 }
 

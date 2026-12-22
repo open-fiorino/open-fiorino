@@ -10,7 +10,7 @@ import {
   percent,
   shortMonth,
 } from '../../ui';
-import { tr } from '../../core/i18n';
+import { locale, tr } from '../../core/i18n';
 
 export type TaxForm = 'scale' | 'linear' | 'lump';
 export type ZusKind = 'start' | 'preferential' | 'small_plus' | 'full';
@@ -129,7 +129,7 @@ const QUARTERS = ['I', 'II', 'III', 'IV'];
 const monthIndex = (iso: string) => Number(iso.slice(5, 7)) - 1;
 
 /** `8,5%` */
-export const rate = (x: number) => `${String(x).replace('.', ',')}%`;
+export const rate = (x: number) => `${x.toLocaleString(locale(), { maximumFractionDigits: 10 })}%`;
 
 /** `skala podatkowa`, `podatek liniowy 19%`, `ryczałt 8,5%` */
 export function taxLabel(b: Pick<Business, 'tax' | 'lumpRate'>): string {

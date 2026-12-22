@@ -24,7 +24,7 @@ import type { Overview } from '../bills/model';
 import { againstPrevious, before, flowSides, inMonth, spendingLines } from './model';
 import { BudgetStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { tr } from '../../core/i18n';
+import { locale, tr } from '../../core/i18n';
 
 /** The month in one look: the pace of spending, where the money came from and went, and what is still to be paid. */
 @Component({
@@ -162,7 +162,7 @@ export class BudgetOverviewPage {
     const n = this.store.b()!.cushion!;
     return Number.isInteger(n)
       ? plural(n, 'common.monthCount')
-      : tr('budget.monthFraction', { replace: String(n).replace('.', ',') });
+      : tr('budget.monthFraction', { replace: n.toLocaleString(locale(), { maximumFractionDigits: 10 }) });
   });
   protected readonly sides = computed(() => flowSides(this.store.b()!));
   protected readonly flowTitle = computed(() => {

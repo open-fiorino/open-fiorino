@@ -3,7 +3,7 @@
   "kinds": {
     "account": {
       "name": "Account statement",
-      "brings": "Transactions in one currency, with fees. We skip pending and reverted transactions.",
+      "brings": "Transactions in one currency, with fees. We skip pending and reversed transactions.",
       "steps": [
         "In the Revolut app go to \"Start\" (Home) → \"Konta\" (Accounts) and choose the currency.",
         "Choose \"Więcej\" (More) → \"Wyciąg\" (Statement), then the \"Excel\" type.",

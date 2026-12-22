@@ -3,7 +3,7 @@
   "kinds": {
     "cash": {
       "name": "Account history from xStation",
-      "brings": "All operations: trades, payments in, dividends, interest and taxes.",
+      "brings": "All operations: transactions, payments in, dividends, interest and taxes.",
       "steps": [
         "Open xStation on a computer and go to \"Historia\" (history).",
         "Choose the range from the start of the account.",

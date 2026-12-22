@@ -3,7 +3,7 @@
   "kinds": {
     "account": {
       "name": "Account history",
-      "brings": "Account transactions with the balance. We skip card holds; they will come once booked.",
+      "brings": "Account transactions with the balance. We skip card holds; they come in once booked.",
       "steps": [
         "Sign in to iPKO and open the transaction history.",
         "Click \"Pobierz zestawienie\" (download statement) and choose the CSV format.",

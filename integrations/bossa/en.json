@@ -3,7 +3,7 @@
   "kinds": {
     "financial": {
       "name": "Financial history",
-      "brings": "Everything: trades, payments in, dividends, interest and bond redemptions. This file alone is enough.",
+      "brings": "Everything: transactions, payments in, dividends, interest and bond redemptions. This file alone is enough.",
       "steps": [
         "Sign in at bossa.pl and choose \"Portfel\" → \"Historia finansowa\" (financial history).",
         "Set the range from the day the account was opened.",
@@ -13,7 +13,7 @@
     },
     "securities": {
       "name": "Securities history",
-      "brings": "Trades only, but with the time and the exact fee. An add-on to the financial history; nothing will be doubled.",
+      "brings": "Transactions only, but with the time and the exact fee. An add-on to the financial history; nothing is duplicated.",
       "steps": [
         "Sign in at bossa.pl and choose \"Portfel\" → \"Historia papierów\" (securities history).",
         "Set the range from the day the account was opened.",

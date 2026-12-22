@@ -19,7 +19,7 @@ import {
   signed,
   toggled,
 } from './public-model';
-import { BADGE_TEXTS } from './texts';
+import { momentName } from './texts';
 
 /** What an invitation to a home shows of the person who sends it. Each change is kept at once. */
 @Component({
@@ -46,7 +46,7 @@ export class ProfilePage {
   private readonly api = inject(Api);
   protected readonly data = get<ProfileSettings>(() => ({ url: 'profile' }));
   protected readonly settings = latest(this.data);
-  protected readonly texts = BADGE_TEXTS;
+  protected readonly momentName = momentName;
   protected readonly signed = signed;
   protected readonly note = signal<Note | null>(null);
   protected readonly busy = signal(false);

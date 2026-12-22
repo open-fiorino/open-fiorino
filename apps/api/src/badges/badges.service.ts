@@ -264,11 +264,16 @@ export class BadgesService {
     const investing = child ? null : await this.facts.investing(m);
     if (investing?.waiting) this.waiting.add(m.householdId);
     const rules = child ? null : investingRules(investing ?? noInvesting(facts.today));
-    await this.keep(m.householdId, m.id, [m.id], [
-      ...personMoments(facts),
-      ...(investing ? investingMoments(investing) : []),
-      ...(rules ? Object.entries(rules).flatMap(([id, r]) => once(id as RuleId, r.first)) : []),
-    ]);
+    await this.keep(
+      m.householdId,
+      m.id,
+      [m.id],
+      [
+        ...personMoments(facts),
+        ...(investing ? investingMoments(investing) : []),
+        ...(rules ? Object.entries(rules).flatMap(([id, r]) => once(id as RuleId, r.first)) : []),
+      ],
+    );
     if (child || !rules) return;
     await this.keepRules(
       m.householdId,

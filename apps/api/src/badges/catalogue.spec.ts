@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { GONE, JOINED, MOMENT_IDS, RULE_IDS } from './catalogue.js';
 
 /** Every badge of the catalogue before the crest of five rules, as the badge draft lists them. */
-const BEFORE = `cushion setAside withinPlan investingYears paidIn retirement severalBaskets shorterLoan paidOffLoan
+const BEFORE =
+  `cushion setAside withinPlan investingYears paidIn retirement severalBaskets shorterLoan paidOffLoan
 savedInterest firstStep complete brokerAccount firstPurchase firstDividend firstBond firstEtf betterTogether fullHouse
 sharedAccount sharedGoal everyoneOwn childsJar familyMeeting team ikeAccount ikzeAccount okiAccount ppkAccount futureSet
 sharedFuture fullIke fullIkze threeYears twoBrokers preciousMetal threeRegions threeCurrencies calmPart withinGuarantee

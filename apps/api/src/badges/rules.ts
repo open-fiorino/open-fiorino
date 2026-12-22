@@ -31,7 +31,7 @@ export type RuleNow =
       /** Spread risk: kinds of assets and the share of the largest company. */
       kinds?: number;
       biggest?: number;
-      /** Patience (also `months`): how long the oldest purchase still held is held. */
+      /** Patience (also `months`, missing without a purchase held): how long the oldest one still held is held. */
     };
 export interface RuleResult {
   /** The first day it was met; null: never, as far as the data tells. */
@@ -85,13 +85,15 @@ export function safetyCushion({ months, wealth }: CushionFacts): RuleResult {
 }
 
 /** Quarters counted from the year 0, so that following ones differ by one. */
-const quarterOf = (day: string) => Number(day.slice(0, 4)) * 4 + Math.floor((Number(day.slice(5, 7)) - 1) / 3);
+const quarterOf = (day: string) =>
+  Number(day.slice(0, 4)) * 4 + Math.floor((Number(day.slice(5, 7)) - 1) / 3);
 
 /** A purchase in each of four quarters in a row. */
 export function regularity(f: InvestingFacts): RuleResult {
   const buys = f.trades.filter((t) => t.type === 'buy').map((t) => t.date);
   const has = new Set(buys.map(quarterOf));
-  const row = (q: number) => Array.from({ length: LIMITS.quarters }, (_, i) => q - i).every((x) => has.has(x));
+  const row = (q: number) =>
+    Array.from({ length: LIMITS.quarters }, (_, i) => q - i).every((x) => has.has(x));
   const first = buys.toSorted().find((d) => row(quarterOf(d))) ?? null;
   const present = quarterOf(f.today);
   // The present quarter is never a gap: it may still have its purchase.
@@ -100,7 +102,10 @@ export function regularity(f: InvestingFacts): RuleResult {
   while (has.has(q--)) quarters++;
   const met = quarters >= LIMITS.quarters;
   if (!met && f.gaps) return { first, now: UNKNOWN };
-  return { first, now: { known: true, met, share: Math.min(quarters, LIMITS.quarters) / LIMITS.quarters, quarters } };
+  return {
+    first,
+    now: { known: true, met, share: Math.min(quarters, LIMITS.quarters) / LIMITS.quarters, quarters },
+  };
 }
 
 /** A payment to an IKE or an IKZE; it counts as made now within a year of the last one. */
@@ -156,7 +161,10 @@ export function spreadRisk(f: InvestingFacts): RuleResult {
 
 /** Whole months from `from` to `to`. */
 export function monthsFrom(from: string, to: string): number {
-  const n = (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7));
+  const n =
+    (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 +
+    Number(to.slice(5, 7)) -
+    Number(from.slice(5, 7));
   return Math.max(0, to.slice(8) < from.slice(8) ? n - 1 : n);
 }
 
@@ -169,7 +177,8 @@ export function patience(f: InvestingFacts): RuleResult {
   const met = months >= 12 * LIMITS.yearsHeld;
   // Sold more than bought, or held before the file: older purchases are not known.
   if (!met && f.gaps) return { first, now: UNKNOWN };
-  return { first, now: { known: true, met, share: Math.min(1, months / (12 * LIMITS.yearsHeld)), months } };
+  const share = Math.min(1, months / (12 * LIMITS.yearsHeld));
+  return { first, now: { known: true, met, share, ...(oldest && { months }) } };
 }
 
 export const investingRules = (f: InvestingFacts) => ({

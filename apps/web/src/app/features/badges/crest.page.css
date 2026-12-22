@@ -1,0 +1,154 @@
+:host {
+  --lead-gap: 8px;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 16px 24px;
+}
+.who ui-picture {
+  flex: none;
+  width: 140px;
+}
+.who > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.name {
+  font-size: var(--type-xl);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.who .meta {
+  margin-bottom: 6px;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rules {
+  margin-top: 16px;
+}
+.rules li,
+.moments li + li {
+  border-top: 1px solid var(--line);
+}
+button:not([uiButton]) {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.rule {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 0;
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+strong {
+  font-weight: 500;
+}
+.off strong {
+  color: var(--text-2);
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.6px dashed var(--accent-2);
+  border-radius: 50%;
+}
+.mark.met {
+  border: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.arrow {
+  color: var(--text-2);
+  transition: transform 0.15s;
+}
+[aria-expanded='true'] .arrow {
+  transform: rotate(180deg);
+}
+.why {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 0 14px 36px;
+}
+.why p:first-child {
+  color: var(--text-2);
+}
+.moments button {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.how {
+  padding: 0 0 12px 68px;
+}
+.streaks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 46%), 1fr));
+  gap: 16px;
+}
+.streaks li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border-radius: var(--radius-s);
+  text-align: center;
+}
+.tile:hover {
+  background: var(--bg);
+}
+.streaks ui-picture {
+  max-width: 220px;
+}
+.title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.title ui-sign {
+  vertical-align: -3px;
+}
+.settings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+@media (max-width: 760px) {
+  .who ui-picture {
+    width: 104px;
+  }
+  .streaks ui-picture {
+    max-width: 150px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+}

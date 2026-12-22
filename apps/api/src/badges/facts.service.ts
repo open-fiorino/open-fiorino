@@ -287,7 +287,9 @@ export class BadgeFacts {
     const day = today();
     const bank = scope.own('bank').filter((id) => !scope.isBusiness(id));
     const [me, jars, months, deposits] = await Promise.all([
-      this.db.first<{ since: string }>('SELECT created_at::date::text AS since FROM users WHERE id = $1', [m.id]),
+      this.db.first<{ since: string }>('SELECT created_at::date::text AS since FROM users WHERE id = $1', [
+        m.id,
+      ]),
       this.jars(m.householdId),
       this.months(bank, m.id, day),
       this.deposits(scope.own('broker')),

@@ -20,7 +20,7 @@ import { feature, Features, type FeatureId } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Settled } from '../core/settled';
 import { Announcer, Button, Dialog, Icon, Notice, plural, Logo, Skeleton } from '../ui';
-import { ACCOUNT, ASIDE, currentOf, featuresOf, NAV, type NavItem, pillarOf } from './nav';
+import { ACCOUNT, ASIDE, CREST, currentOf, featuresOf, NAV, type NavItem, pillarOf } from './nav';
 import { keptFrom, screenOf } from './path';
 import { Phone } from './phone';
 import { ShellNotices } from './notices';
@@ -513,6 +513,7 @@ export class Shell {
   protected readonly screens = computed(() => [
     ...this.all(),
     ...ASIDE.filter((i) => this.features.on(i.feature)),
+    ...(this.features.uses(CREST.method) ? [CREST] : []),
     ACCOUNT,
   ]);
   protected readonly reminders = inject(Reminders);

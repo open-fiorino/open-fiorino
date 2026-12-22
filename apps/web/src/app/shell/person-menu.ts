@@ -12,9 +12,11 @@ import {
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Auth } from '../core/auth';
+import { Features } from '../core/features';
 import { Avatar, Glass, Icon } from '../ui';
+import { CREST } from './nav';
 
-/** The signed-in person in the upper right corner of the band: the name, and behind it the account and signing out. */
+/** The signed-in person in the upper right corner of the band: the name, and behind it the crest, the account and signing out. */
 @Component({
   selector: 'app-person-menu',
   imports: [Avatar, Glass, Icon, RouterLink, TranslocoPipe],
@@ -36,6 +38,9 @@ import { Avatar, Glass, Icon } from '../ui';
     </button>
     <div #menu popover="auto" (toggle)="open.set(menu.matches(':popover-open'))" (click)="close()">
       <p class="meta">{{ auth.user()?.email }}</p>
+      @if (features.uses(crest.method)) {
+        <a [routerLink]="crest.path"><ui-icon [name]="crest.icon" />{{ crest.label }}</a>
+      }
       <a routerLink="/settings/account"><ui-icon name="person" />{{ 'settings.yourAccount' | transloco }}</a>
       <button type="button" (click)="auth.logout()">
         <ui-icon name="logout" />{{ 'shell.signOut' | transloco }}
@@ -118,6 +123,8 @@ import { Avatar, Glass, Icon } from '../ui';
 })
 export class PersonMenu {
   protected readonly auth = inject(Auth);
+  protected readonly features = inject(Features);
+  protected readonly crest = CREST;
   readonly tone = input(0);
   protected readonly open = signal(false);
   private readonly opener = viewChild.required<ElementRef<HTMLElement>>('opener');

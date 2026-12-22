@@ -27,7 +27,12 @@ const NONE: InvestingFacts = {
   prices: {},
 };
 const f = (more: Partial<InvestingFacts>): InvestingFacts => ({ ...NONE, ...more });
-const buy = (date: string) => ({ date, type: 'buy' as const, assetClass: 'stock' as const, redemption: false });
+const buy = (date: string) => ({
+  date,
+  type: 'buy' as const,
+  assetClass: 'stock' as const,
+  redemption: false,
+});
 const asset = (more: Partial<Asset> = {}): Asset => ({
   assetClass: 'stock',
   metal: false,
@@ -198,6 +203,10 @@ describe('patience: a purchase still held after three years', () => {
     const after = patience(f({ assets: held('2026-06-01') }));
     expect(before.first).toBe('2023-01-01');
     expect(after).toMatchObject({ first: null, now: { known: true, met: false, months: 6 } });
+  });
+
+  it('says nothing of months without a purchase held', () => {
+    expect(patience(NONE).now).toEqual({ known: true, met: false, share: 0 });
   });
 
   it('counts whole months', () => {

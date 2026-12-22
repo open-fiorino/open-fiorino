@@ -196,10 +196,11 @@ export const routes: Routes = [
         title: tr('app.household'),
         loadComponent: () => import('./features/household/household.page').then((m) => m.HouseholdPage),
       },
+      { path: 'badges', pathMatch: 'full', redirectTo: 'crest' },
       {
-        path: 'badges',
-        title: tr('badges.title'),
-        loadComponent: () => import('./features/badges/badges.page').then((m) => m.BadgesPage),
+        path: 'crest',
+        title: tr('badges.myCrest'),
+        loadComponent: () => import('./features/badges/crest.page').then((m) => m.CrestPage),
       },
       {
         path: 'badges/invitation',

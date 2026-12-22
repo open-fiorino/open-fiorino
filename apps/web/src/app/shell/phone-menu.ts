@@ -18,7 +18,7 @@ import { Auth } from '../core/auth';
 import { Features } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Dialog, Glass, Icon, type IconName, plural } from '../ui';
-import { currentOf, featuresOf, type NavGroup, type NavItem, type Pillar } from './nav';
+import { CREST, currentOf, featuresOf, type NavGroup, type NavItem, type Pillar } from './nav';
 import { Phone } from './phone';
 import { WhoseMenu } from './whose';
 
@@ -89,6 +89,14 @@ interface Place {
               ><ui-icon [name]="i.icon" />{{ i.label }}</a
             >
           }
+          @if (features.uses(crest.method)) {
+            <a
+              [routerLink]="crest.path"
+              [attr.aria-current]="url().startsWith(crest.path) ? 'page' : null"
+              (click)="close()"
+              ><ui-icon [name]="crest.icon" />{{ crest.label }}</a
+            >
+          }
           <a routerLink="/settings/account" (click)="close()"
             ><ui-icon name="users" />{{ 'shell.accountSettings' | transloco }}
             <span class="meta mail">{{ auth.user()?.email }}</span></a
@@ -145,7 +153,8 @@ export class PhoneMenu {
 
   protected readonly auth = inject(Auth);
   protected readonly phone = inject(Phone);
-  private readonly features = inject(Features);
+  protected readonly features = inject(Features);
+  protected readonly crest = CREST;
   private readonly reminders = inject(Reminders);
   private readonly router = inject(Router);
 

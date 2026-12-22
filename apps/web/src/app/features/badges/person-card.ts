@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Avatar, Picture, plural } from '../../ui';
 import { BadgeSign } from './badge-sign';
+import { crestName } from './model';
 import { type PublicProfile, signed } from './public-model';
-import { BADGE_TEXTS, CREST_NAMES } from './texts';
+import { momentName } from './texts';
 
-/** Who invites: a name with the crest, or with the first letter, the number of badges, and the first `limit` of them. */
+/** Who invites: a name with the crest, or with the first letter, the number of moments, and the first `limit` of them. */
 @Component({
   selector: 'app-person-card',
   imports: [Avatar, BadgeSign, Picture, TranslocoPipe],
@@ -21,7 +22,8 @@ import { BADGE_TEXTS, CREST_NAMES } from './texts';
       <div>
         <p class="name">{{ p.name }}</p>
         @if (p.crest; as c) {
-          <p>{{ 'badges.crestLevel' | transloco: { level: c.level, name: crests[c.level - 1] } }}</p>
+          <p>{{ crestName(c.level) }}</p>
+          <p class="meta">{{ 'badges.rulesOf' | transloco: { count: c.level - 1 } }}</p>
         }
         @if (p.badges; as b) {
           <p class="meta">{{ count(b.count) }}</p>
@@ -33,7 +35,7 @@ import { BADGE_TEXTS, CREST_NAMES } from './texts';
         @for (b of top(); track b.id) {
           <li>
             <app-badge-sign [badge]="signed(b)" drawn />
-            <span>{{ texts[b.id].name }}</span>
+            <span>{{ momentName(b) }}</span>
             @if (b.home) {
               <span class="visually-hidden">{{ 'badges.signHome' | transloco }}</span>
             }
@@ -96,8 +98,8 @@ export class PersonCard {
   readonly limit = input(6);
   /** The heading of the page has the name already. */
   protected readonly top = computed(() => this.profile().badges?.top.slice(0, this.limit()) ?? []);
-  protected readonly texts = BADGE_TEXTS;
-  protected readonly crests = CREST_NAMES;
+  protected readonly momentName = momentName;
+  protected readonly crestName = crestName;
   protected readonly signed = signed;
   protected readonly count = (n: number) => plural(n, 'badges.shownCount');
 }

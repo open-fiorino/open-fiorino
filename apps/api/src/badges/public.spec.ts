@@ -25,7 +25,9 @@ describe('publicProfile', () => {
       name: 'Ola',
       crest: { level: 4 },
     });
-    expect(publicProfile('Ola', { ...nothing, badges: true, top: ['betterTogether', 'firstPurchase'] }, all)).toEqual({
+    expect(
+      publicProfile('Ola', { ...nothing, badges: true, top: ['betterTogether', 'firstPurchase'] }, all),
+    ).toEqual({
       name: 'Ola',
       badges: { count: 4, top: [{ id: 'firstPurchase', level: 1, home: false }] },
     });

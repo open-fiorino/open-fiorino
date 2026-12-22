@@ -1,89 +1,166 @@
 import { tr } from '../../core/i18n';
 import type { BadgeArtName } from '../../ui/drawing/badges';
 import type { StreakArt } from '../../ui/drawing/streaks';
+import { capital, day, money, percent, plural, span } from '../../ui';
 
-/** A drawn badge the server can give; there is no account that is a credit card yet. */
-export type BadgeId = Exclude<BadgeArtName, 'cardUnderControl'>;
+/** A moment the server can give; each has its drawing. */
+export type MomentId = BadgeArtName;
+export type RuleId = 'safetyCushion' | 'regularity' | 'futureAccount' | 'spreadRisk' | 'patience';
 
-export interface Badge {
-  id: BadgeId;
-  section: string;
+/** How a rule stands now, as the server worked it out; fields as in `rules.ts` of the API. */
+export type RuleNow =
+  | { known: false }
+  | {
+      known: true;
+      met: boolean;
+      share: number;
+      months?: number;
+      missing?: number;
+      quarters?: number;
+      last?: string | null;
+      kinds?: number;
+      biggest?: number;
+    };
+export interface Rule {
+  id: RuleId;
+  /** The first day it was met; it counts for good. */
+  met: string | null;
+  now: RuleNow;
+  /** Of those never met, the closest to being met. */
+  closest: boolean;
+}
+export interface Moment {
+  id: MomentId;
+  level: number;
+  on: string;
   home: boolean;
   private: boolean;
-  points: number[];
-  /** The day of each level, or null. */
-  levels: (string | null)[];
-  /** Earned by the home before this person lived there. */
-  before: boolean;
 }
 export interface Streak {
   id: StreakArt;
   home: boolean;
   private: boolean;
-  optional: boolean;
-  on: boolean;
   from: string | null;
   count: number;
   missed: number[];
   done: number;
 }
-export interface BadgesOn {
+export interface CrestOn {
   off: false;
-  points: number;
-  crest: { level: number; from: number; next: number | null };
+  /** Null, like `rules`, for a child and a home without investing. */
+  level: number | null;
+  rules: Rule[] | null;
+  /** Newest first. */
+  moments: Moment[];
   streaks: Streak[];
-  badges: Badge[];
 }
-export type BadgesView = BadgesOn | { off: true };
+export type CrestView = CrestOn | { off: true };
 
-export type Whose = '' | 'mine' | 'home';
-export type Seen = '' | 'open' | 'private';
+export const RULES: Record<RuleId, { name: string; condition: string; why: string; phrase: string }> = {
+  safetyCushion: {
+    name: tr('badges.ruleCushion'),
+    condition: tr('badges.ruleCushionIf'),
+    why: tr('badges.ruleCushionWhy'),
+    phrase: tr('badges.ruleCushionPhrase'),
+  },
+  regularity: {
+    name: tr('badges.ruleRegular'),
+    condition: tr('badges.ruleRegularIf'),
+    why: tr('badges.ruleRegularWhy'),
+    phrase: tr('badges.ruleRegularPhrase'),
+  },
+  futureAccount: {
+    name: tr('badges.ruleFuture'),
+    condition: tr('badges.ruleFutureIf'),
+    why: tr('badges.ruleFutureWhy'),
+    phrase: tr('badges.ruleFuturePhrase'),
+  },
+  spreadRisk: {
+    name: tr('badges.ruleSpread'),
+    condition: tr('badges.ruleSpreadIf'),
+    why: tr('badges.ruleSpreadWhy'),
+    phrase: tr('badges.ruleSpreadPhrase'),
+  },
+  patience: {
+    name: tr('badges.rulePatience'),
+    condition: tr('badges.rulePatienceIf'),
+    why: tr('badges.rulePatienceWhy'),
+    phrase: tr('badges.rulePatiencePhrase'),
+  },
+};
 
-export const levelOf = (b: Pick<Badge, 'levels'>): number => b.levels.filter(Boolean).length;
+const UNKNOWN: Record<RuleId, string> = {
+  safetyCushion: tr('badges.unknownCushion'),
+  regularity: tr('badges.unknownPurchases'),
+  futureAccount: tr('badges.unknownFuture'),
+  spreadRisk: tr('badges.unknownSpread'),
+  patience: tr('badges.unknownPurchases'),
+};
 
-/** The level to draw: the one reached, or the first one of a badge still to earn. */
-export const drawnLevel = (b: Pick<Badge, 'levels'>): number => Math.max(1, levelOf(b));
-
-export function filtered(all: Badge[], whose: string, seen: string): Badge[] {
-  return all.filter(
-    (b) => (!whose || (whose === 'home') === b.home) && (!seen || (seen === 'private') === b.private),
-  );
+/** The name of the level of the crest: by the number of rules met. */
+export function crestName(level: number): string {
+  const met = level - 1;
+  if (met >= 5) return tr('badges.levelGood');
+  if (met >= 3) return tr('badges.levelCareful');
+  if (met >= 1) return tr('badges.levelBeginner');
+  return tr('badges.levelStart');
 }
 
-export interface Shelf {
-  home: boolean;
-  sections: { id: string; badges: Badge[] }[];
-  got: number;
-  all: number;
-}
-/** Own badges and those of the home, each in sections in the order they came; earned ones first. */
-export function shelves(badges: Badge[]): Shelf[] {
-  return [false, true].flatMap((home) => {
-    const mine = badges.filter((b) => b.home === home);
-    if (!mine.length) return [];
-    const sections = [...new Set(mine.map((b) => b.section))].map((id) => ({
-      id,
-      badges: mine.filter((b) => b.section === id).sort((a, b) => Number(!levelOf(a)) - Number(!levelOf(b))),
-    }));
-    return [{ home, sections, got: mine.filter((b) => levelOf(b)).length, all: mine.length }];
-  });
+/** One sentence of the rules met, in their order. */
+export function sentence(rules: Pick<Rule, 'id' | 'met'>[]): string {
+  const met = rules.filter((r) => r.met);
+  if (!met.length) return tr('badges.sentenceNone');
+  if (met.length === rules.length) return tr('badges.sentenceAll');
+  const phrases = met.map((r) => RULES[r.id].phrase);
+  const last = phrases.pop()!;
+  const list = phrases.length ? `${phrases.join(', ')}${tr('common.and')}${last}` : last;
+  return `${capital(list)}.`;
 }
 
-/** What is reached of a badge with levels and what comes next, in its short names of levels. */
-export function levelText(b: Pick<Badge, 'levels'>, names: string[]): string {
-  const level = levelOf(b);
-  const [now, next] = [names[level - 1], names[level]];
-  if (!now) return tr('badges.firstLevel', { next: next ?? '' });
-  return next ? tr('badges.nextLevel', { now, next }) : now;
+/** How the rule stands now, in words from the person's own data; for a rule not met, what is missing. */
+export function stateText(r: Pick<Rule, 'id' | 'now'>): string {
+  const now = r.now;
+  if (!now.known) return UNKNOWN[r.id];
+  switch (r.id) {
+    case 'safetyCushion': {
+      const months = plural(Math.floor(now.months ?? 0), 'badges.monthCount');
+      return now.met
+        ? tr('badges.stateCushion', { months })
+        : tr('badges.stateCushionMissing', { months, missing: money(now.missing ?? 0, { digits: 0 }) });
+    }
+    case 'regularity': {
+      const quarters = now.quarters ?? 0;
+      return now.met
+        ? tr('badges.stateRegular', { quarters: plural(quarters, 'badges.quarterCount') })
+        : tr('badges.stateRegularMissing', { quarters });
+    }
+    case 'futureAccount':
+      if (!now.last) return tr('badges.stateFutureNone');
+      return now.met
+        ? tr('badges.stateFuture', { day: day(now.last) })
+        : tr('badges.stateFutureOld', { day: day(now.last) });
+    case 'spreadRisk': {
+      const kinds = now.kinds ?? 0;
+      const biggest = percent(now.biggest ?? 0, { digits: 0 });
+      if (!kinds) return tr('badges.stateNothingHeld');
+      if (now.met) return tr('badges.stateSpread', { kinds: plural(kinds, 'badges.kindCount'), biggest });
+      return kinds < 2
+        ? tr('badges.stateSpreadKinds', { kinds: plural(kinds, 'badges.kindCount') })
+        : tr('badges.stateSpreadBiggest', { biggest });
+    }
+    case 'patience':
+      return now.months === undefined
+        ? tr('badges.stateNothingHeld')
+        : tr('badges.statePatience', { held: span(now.months) });
+  }
 }
 
-/** Points of a badge: of one with levels those earned out of all. */
-export function pointsText(b: Pick<Badge, 'levels' | 'points' | 'before'>): string {
-  const sum = (points: number[]) => points.reduce((a, x) => a + x, 0);
-  const all = sum(b.points);
-  if (!all || b.before) return tr('badges.zeroPoints');
-  if (b.points.length === 1) return tr('badges.pointsShort', { points: all });
-  return tr('badges.pointsOfAll', { got: sum(b.points.slice(0, levelOf(b))), all });
+/** The line under the name of a rule: how it stands, and whether it is the closest one or no longer met now. */
+export function ruleLine(r: Rule): string {
+  const text = stateText(r);
+  const state = text.charAt(0).toLocaleLowerCase() + text.slice(1);
+  if (!r.met) return r.closest ? tr('badges.closest', { state }) : text;
+  return r.now.known && !r.now.met ? tr('badges.notNow', { state }) : text;
 }
 
 /** As many years of a streak are drawn at first. */
@@ -105,11 +182,7 @@ export function drawnMonths(s: Pick<Streak, 'count' | 'missed'>, all = false) {
   };
 }
 
-/** How far the crest is on its way to the next level, 0 to 1. */
-export const progress = ({ points, crest }: Pick<BadgesOn, 'points' | 'crest'>): number =>
-  crest.next === null ? 1 : (points - crest.from) / (crest.next - crest.from);
-
-/** The signs of a badge or a streak in words: of the home, and who alone sees it. */
+/** The signs of a moment or a streak in words: of the home, and who alone sees it. */
 export const signs = (b: { home: boolean; private: boolean }): string[] => [
   ...(b.home ? [tr('badges.signHome')] : []),
   ...(b.private ? [b.home ? tr('badges.signPrivateHome') : tr('badges.signPrivate')] : []),

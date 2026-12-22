@@ -54,7 +54,7 @@
                       [disabled]="busy() || (!isTop(b) && picked() >= max)"
                       (click)="pick(b)"
                     >
-                      <app-badge-sign [badge]="signed(b)" />{{ texts[b.id].name }}
+                      <app-badge-sign [badge]="signed(b)" />{{ momentName(b) }}
                       @if (b.home) {
                         <span class="visually-hidden">{{ 'badges.signHome' | transloco }}</span>
                       }

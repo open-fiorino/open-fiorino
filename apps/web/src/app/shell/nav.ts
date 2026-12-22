@@ -140,7 +140,6 @@ export const NAV: NavGroup[] = [
     items: [
       { path: '/import', label: tr('shell.import'), icon: 'import' },
       { path: '/household', label: tr('shell.household'), icon: 'users' },
-      { path: '/badges', label: tr('badges.title'), icon: 'badge', method: 'badges' },
       { path: '/badges/invitation', label: tr('badges.inInvitations'), icon: 'share', adults: true },
       { path: '/settings', label: tr('common.settings'), icon: 'gear' },
     ],
@@ -152,6 +151,15 @@ export const ACCOUNT: NavItem = {
   path: '/settings/account',
   label: tr('settings.yourAccount'),
   icon: 'person',
+};
+
+/** The crest of the person; its entry is in the menu of the person, the search knows its name from before. */
+export const CREST: NavItem = {
+  path: '/crest',
+  label: tr('badges.myCrest'),
+  icon: 'badge',
+  also: tr('badges.title'),
+  method: 'badges',
 };
 
 /** Screens set up rarely: outside the menu, opened from the settings of a screen, and found by the search. */

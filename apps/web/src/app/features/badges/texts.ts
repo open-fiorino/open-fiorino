@@ -1,141 +1,70 @@
 import { tr } from '../../core/i18n';
 import type { StreakArt } from '../../ui/drawing/streaks';
-import type { BadgeId } from './model';
+import type { MomentId } from './model';
 
-/** Names of badges and what each is for; ids, drawings and texts share their names. */
-export interface BadgeText {
+/** Names of moments and what each was; ids, drawings and texts share their names. `levels`: short names of levels. */
+export interface MomentText {
   name: string;
   how: string;
   levels?: string[];
 }
-export const BADGE_TEXTS: Record<BadgeId, BadgeText> = {
-  cushion: {
-    name: tr('badges.cushion'),
-    how: tr('badges.cushionHow'),
-    levels: [tr('badges.cushion1'), tr('badges.cushion2'), tr('badges.cushion3')],
-  },
-  setAside: {
-    name: tr('badges.setAside'),
-    how: tr('badges.setAsideHow'),
-    levels: [tr('badges.setAside1'), tr('badges.setAside2'), tr('badges.setAside3')],
-  },
-  withinPlan: {
-    name: tr('badges.withinPlan'),
-    how: tr('badges.withinPlanHow'),
-    levels: [tr('badges.withinPlan1'), tr('badges.withinPlan2'), tr('badges.withinPlan3')],
-  },
+export const MOMENT_TEXTS: Record<MomentId, MomentText> = {
+  firstPurchase: { name: tr('badges.firstPurchase'), how: tr('badges.firstPurchaseHow') },
+  firstDividend: { name: tr('badges.firstDividend'), how: tr('badges.firstDividendHow') },
+  firstBond: { name: tr('badges.firstBond'), how: tr('badges.firstBondHow') },
+  firstEtf: { name: tr('badges.firstEtf'), how: tr('badges.firstEtfHow') },
   investingYears: {
     name: tr('badges.investingYears'),
     how: tr('badges.investingYearsHow'),
     levels: [tr('badges.investingYears1'), tr('badges.investingYears2'), tr('badges.investingYears3')],
   },
-  paidIn: {
-    name: tr('badges.paidIn'),
-    how: tr('badges.paidInHow'),
-    levels: [tr('badges.paidIn1'), tr('badges.paidIn2'), tr('badges.paidIn3')],
+  fullIke: { name: tr('badges.fullIke'), how: tr('badges.fullIkeHow') },
+  fullIkze: { name: tr('badges.fullIkze'), how: tr('badges.fullIkzeHow') },
+  steelNerves: { name: tr('badges.steelNerves'), how: tr('badges.steelNervesHow') },
+  greenYear: { name: tr('badges.greenYear'), how: tr('badges.greenYearHow') },
+  beatInflation: { name: tr('badges.beatInflation'), how: tr('badges.beatInflationHow') },
+  backFromBottom: { name: tr('badges.backFromBottom'), how: tr('badges.backFromBottomHow') },
+  doubled: { name: tr('badges.doubled'), how: tr('badges.doubledHow') },
+  tenTimes: { name: tr('badges.tenTimes'), how: tr('badges.tenTimesHow') },
+  tenThousand: { name: tr('badges.tenThousand'), how: tr('badges.tenThousandHow') },
+  hundredThousand: { name: tr('badges.hundredThousand'), how: tr('badges.hundredThousandHow') },
+  million: { name: tr('badges.million'), how: tr('badges.millionHow') },
+  yearOfFreedom: { name: tr('badges.yearOfFreedom'), how: tr('badges.yearOfFreedomHow') },
+  aboveDebts: { name: tr('badges.aboveDebts'), how: tr('badges.aboveDebtsHow') },
+  goalMet: { name: tr('badges.goalMet'), how: tr('badges.goalMetHow') },
+  sharedGoal: { name: tr('badges.sharedGoal'), how: tr('badges.sharedGoalHow') },
+  childsJar: { name: tr('badges.childsJar'), how: tr('badges.childsJarHow') },
+  planKept: { name: tr('badges.planKept'), how: tr('badges.planKeptHow') },
+  withinPlan: {
+    name: tr('badges.withinPlan'),
+    how: tr('badges.withinPlanHow'),
+    levels: [tr('badges.withinPlan1'), tr('badges.withinPlan2'), tr('badges.withinPlan3')],
   },
-  retirement: {
-    name: tr('badges.retirement'),
-    how: tr('badges.retirementHow'),
-    levels: [tr('badges.retirement1'), tr('badges.retirement2'), tr('badges.retirement3')],
-  },
-  severalBaskets: {
-    name: tr('badges.severalBaskets'),
-    how: tr('badges.severalBasketsHow'),
-    levels: [tr('badges.severalBaskets1'), tr('badges.severalBaskets2'), tr('badges.severalBaskets3')],
-  },
+  calmDecember: { name: tr('badges.calmDecember'), how: tr('badges.calmDecemberHow') },
+  halfSaved: { name: tr('badges.halfSaved'), how: tr('badges.halfSavedHow') },
+  firstOverpayment: { name: tr('badges.firstOverpayment'), how: tr('badges.firstOverpaymentHow') },
+  bigOverpayment: { name: tr('badges.bigOverpayment'), how: tr('badges.bigOverpaymentHow') },
+  betterTerms: { name: tr('badges.betterTerms'), how: tr('badges.betterTermsHow') },
   shorterLoan: {
     name: tr('badges.shorterLoan'),
     how: tr('badges.shorterLoanHow'),
     levels: [tr('badges.shorterLoan1'), tr('badges.shorterLoan2'), tr('badges.shorterLoan3')],
-  },
-  paidOffLoan: {
-    name: tr('badges.paidOffLoan'),
-    how: tr('badges.paidOffLoanHow'),
-    levels: [tr('badges.paidOffLoan1'), tr('badges.paidOffLoan2'), tr('badges.paidOffLoan3')],
   },
   savedInterest: {
     name: tr('badges.savedInterest'),
     how: tr('badges.savedInterestHow'),
     levels: [tr('badges.savedInterest1'), tr('badges.savedInterest2'), tr('badges.savedInterest3')],
   },
-  firstStep: { name: tr('badges.firstStep'), how: tr('badges.firstStepHow') },
-  complete: { name: tr('badges.complete'), how: tr('badges.completeHow') },
-  brokerAccount: { name: tr('badges.brokerAccount'), how: tr('badges.brokerAccountHow') },
-  firstPurchase: { name: tr('badges.firstPurchase'), how: tr('badges.firstPurchaseHow') },
-  firstDividend: { name: tr('badges.firstDividend'), how: tr('badges.firstDividendHow') },
-  firstBond: { name: tr('badges.firstBond'), how: tr('badges.firstBondHow') },
-  firstEtf: { name: tr('badges.firstEtf'), how: tr('badges.firstEtfHow') },
-  betterTogether: { name: tr('badges.betterTogether'), how: tr('badges.betterTogetherHow') },
-  fullHouse: { name: tr('badges.fullHouse'), how: tr('badges.fullHouseHow') },
-  sharedAccount: { name: tr('badges.sharedAccount'), how: tr('badges.sharedAccountHow') },
-  sharedGoal: { name: tr('badges.sharedGoal'), how: tr('badges.sharedGoalHow') },
-  everyoneOwn: { name: tr('badges.everyoneOwn'), how: tr('badges.everyoneOwnHow') },
-  childsJar: { name: tr('badges.childsJar'), how: tr('badges.childsJarHow') },
-  familyMeeting: { name: tr('badges.familyMeeting'), how: tr('badges.familyMeetingHow') },
-  team: { name: tr('badges.team'), how: tr('badges.teamHow') },
-  ikeAccount: { name: tr('badges.ikeAccount'), how: tr('badges.ikeAccountHow') },
-  ikzeAccount: { name: tr('badges.ikzeAccount'), how: tr('badges.ikzeAccountHow') },
-  okiAccount: { name: tr('badges.okiAccount'), how: tr('badges.okiAccountHow') },
-  ppkAccount: { name: tr('badges.ppkAccount'), how: tr('badges.ppkAccountHow') },
-  futureSet: { name: tr('badges.futureSet'), how: tr('badges.futureSetHow') },
-  sharedFuture: { name: tr('badges.sharedFuture'), how: tr('badges.sharedFutureHow') },
-  fullIke: { name: tr('badges.fullIke'), how: tr('badges.fullIkeHow') },
-  fullIkze: { name: tr('badges.fullIkze'), how: tr('badges.fullIkzeHow') },
-  threeYears: { name: tr('badges.threeYears'), how: tr('badges.threeYearsHow') },
-  twoBrokers: { name: tr('badges.twoBrokers'), how: tr('badges.twoBrokersHow') },
-  preciousMetal: { name: tr('badges.preciousMetal'), how: tr('badges.preciousMetalHow') },
-  threeRegions: { name: tr('badges.threeRegions'), how: tr('badges.threeRegionsHow') },
-  threeCurrencies: { name: tr('badges.threeCurrencies'), how: tr('badges.threeCurrenciesHow') },
-  calmPart: { name: tr('badges.calmPart'), how: tr('badges.calmPartHow') },
-  withinGuarantee: { name: tr('badges.withinGuarantee'), how: tr('badges.withinGuaranteeHow') },
-  collector: { name: tr('badges.collector'), how: tr('badges.collectorHow') },
-  fourParts: { name: tr('badges.fourParts'), how: tr('badges.fourPartsHow') },
-  noDominance: { name: tr('badges.noDominance'), how: tr('badges.noDominanceHow') },
-  balance: { name: tr('badges.balance'), how: tr('badges.balanceHow') },
-  monthPlan: { name: tr('badges.monthPlan'), how: tr('badges.monthPlanHow') },
-  goalWithDate: { name: tr('badges.goalWithDate'), how: tr('badges.goalWithDateHow') },
-  yearReview: { name: tr('badges.yearReview'), how: tr('badges.yearReviewHow') },
-  backup: { name: tr('badges.backup'), how: tr('badges.backupHow') },
-  safeSignIn: { name: tr('badges.safeSignIn'), how: tr('badges.safeSignInHow') },
-  saveFirst: { name: tr('badges.saveFirst'), how: tr('badges.saveFirstHow') },
-  freshData: { name: tr('badges.freshData'), how: tr('badges.freshDataHow') },
-  planKept: { name: tr('badges.planKept'), how: tr('badges.planKeptHow') },
-  rocketMonth: { name: tr('badges.rocketMonth'), how: tr('badges.rocketMonthHow') },
-  greenYear: { name: tr('badges.greenYear'), how: tr('badges.greenYearHow') },
-  greenStreak: { name: tr('badges.greenStreak'), how: tr('badges.greenStreakHow') },
-  doubled: { name: tr('badges.doubled'), how: tr('badges.doubledHow') },
-  tenTimes: { name: tr('badges.tenTimes'), how: tr('badges.tenTimesHow') },
-  backFromBottom: { name: tr('badges.backFromBottom'), how: tr('badges.backFromBottomHow') },
-  newPeak: { name: tr('badges.newPeak'), how: tr('badges.newPeakHow') },
-  beatInflation: { name: tr('badges.beatInflation'), how: tr('badges.beatInflationHow') },
-  hotMonth: { name: tr('badges.hotMonth'), how: tr('badges.hotMonthHow') },
-  sellOff: { name: tr('badges.sellOff'), how: tr('badges.sellOffHow') },
-  boughtTheDip: { name: tr('badges.boughtTheDip'), how: tr('badges.boughtTheDipHow') },
-  steelNerves: { name: tr('badges.steelNerves'), how: tr('badges.steelNervesHow') },
-  yearWithoutSale: { name: tr('badges.yearWithoutSale'), how: tr('badges.yearWithoutSaleHow') },
-  longDistance: { name: tr('badges.longDistance'), how: tr('badges.longDistanceHow') },
-  tenThousand: { name: tr('badges.tenThousand'), how: tr('badges.tenThousandHow') },
-  hundredThousand: { name: tr('badges.hundredThousand'), how: tr('badges.hundredThousandHow') },
-  million: { name: tr('badges.million'), how: tr('badges.millionHow') },
-  yearOfFreedom: { name: tr('badges.yearOfFreedom'), how: tr('badges.yearOfFreedomHow') },
-  aboveDebts: { name: tr('badges.aboveDebts'), how: tr('badges.aboveDebtsHow') },
-  subscriptionEnded: { name: tr('badges.subscriptionEnded'), how: tr('badges.subscriptionEndedHow') },
-  weekWithoutSpending: { name: tr('badges.weekWithoutSpending'), how: tr('badges.weekWithoutSpendingHow') },
-  allSorted: { name: tr('badges.allSorted'), how: tr('badges.allSortedHow') },
-  calmDecember: { name: tr('badges.calmDecember'), how: tr('badges.calmDecemberHow') },
-  halfSaved: { name: tr('badges.halfSaved'), how: tr('badges.halfSavedHow') },
-  goalMet: { name: tr('badges.goalMet'), how: tr('badges.goalMetHow') },
-  firstOverpayment: { name: tr('badges.firstOverpayment'), how: tr('badges.firstOverpaymentHow') },
-  mostExpensiveFirst: { name: tr('badges.mostExpensiveFirst'), how: tr('badges.mostExpensiveFirstHow') },
-  betterTerms: { name: tr('badges.betterTerms'), how: tr('badges.betterTermsHow') },
-  bigOverpayment: { name: tr('badges.bigOverpayment'), how: tr('badges.bigOverpaymentHow') },
   turningPoint: { name: tr('badges.turningPoint'), how: tr('badges.turningPointHow') },
+  paidOffLoan: {
+    name: tr('badges.paidOffLoan'),
+    how: tr('badges.paidOffLoanHow'),
+    levels: [tr('badges.paidOffLoan1'), tr('badges.paidOffLoan2'), tr('badges.paidOffLoan3')],
+  },
   debtFree: { name: tr('badges.debtFree'), how: tr('badges.debtFreeHow') },
-  christmasGift: { name: tr('badges.christmasGift'), how: tr('badges.christmasGiftHow') },
-  perfectZero: { name: tr('badges.perfectZero'), how: tr('badges.perfectZeroHow') },
-  fridayThirteenth: { name: tr('badges.fridayThirteenth'), how: tr('badges.fridayThirteenthHow') },
+  betterTogether: { name: tr('badges.betterTogether'), how: tr('badges.betterTogetherHow') },
   anniversary: { name: tr('badges.anniversary'), how: tr('badges.anniversaryHow') },
+  christmasGift: { name: tr('badges.christmasGift'), how: tr('badges.christmasGiftHow') },
 };
 
 /** `of`: what the months of a streak were like, e.g. "12 months with a purchase". */
@@ -143,31 +72,11 @@ export const STREAK_TEXTS: Record<StreakArt, { name: string; of: string }> = {
   city: { name: tr('badges.streakCity'), of: tr('badges.streakCityMonths') },
   orchard: { name: tr('badges.streakOrchard'), of: tr('badges.streakOrchardMonths') },
   bridge: { name: tr('badges.streakBridge'), of: tr('badges.streakBridgeMonths') },
-  lights: { name: tr('badges.streakLights'), of: tr('badges.streakLightsMonths') },
-  shelf: { name: tr('badges.streakShelf'), of: tr('badges.streakShelfMonths') },
-  sun: { name: tr('badges.streakSun'), of: tr('badges.streakSunMonths') },
-  balloons: { name: tr('badges.streakBalloons'), of: tr('badges.streakBalloonsMonths') },
-  stars: { name: tr('badges.streakStars'), of: tr('badges.streakStarsMonths') },
 };
-export const CREST_NAMES = [
-  tr('badges.crest1'),
-  tr('badges.crest2'),
-  tr('badges.crest3'),
-  tr('badges.crest4'),
-  tr('badges.crest5'),
-  tr('badges.crest6'),
-];
-export const SECTION_NAMES: Record<string, string> = {
-  levels: tr('badges.sectionLevels'),
-  start: tr('badges.sectionStart'),
-  home: tr('badges.sectionHome'),
-  habits: tr('badges.sectionHabits'),
-  saving: tr('badges.sectionSaving'),
-  future: tr('badges.sectionFuture'),
-  spread: tr('badges.sectionSpread'),
-  style: tr('badges.sectionStyle'),
-  results: tr('badges.sectionResults'),
-  debts: tr('badges.sectionDebts'),
-  wealth: tr('badges.sectionWealth'),
-  secret: tr('badges.sectionSecret'),
-};
+
+/** The name of a moment, with the level reached when it has levels: `Staż inwestora: 5 lat`. */
+export function momentName(m: { id: MomentId; level: number }): string {
+  const text = MOMENT_TEXTS[m.id];
+  const level = text.levels?.[m.level - 1];
+  return level ? tr('badges.withLevel', { name: text.name, level }) : text.name;
+}

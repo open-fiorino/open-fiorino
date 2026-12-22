@@ -1,0 +1,171 @@
+<div class="stack">
+  <app-header [heading]="'badges.myCrest' | transloco">
+    @if (view()) {
+      <button
+        appMore
+        icon="gear"
+        [label]="'badges.settings' | transloco"
+        type="button"
+        aria-haspopup="dialog"
+        (click)="setting.set(true)"
+      ></button>
+    }
+  </app-header>
+
+  @if (data.error()) {
+    <app-failure [of]="data" />
+  }
+  @if (hidden()) {
+    <ui-card>
+      <ui-empty scene="quiet" [heading]="'badges.offTitle' | transloco" [text]="'badges.offText' | transloco">
+        <button uiButton type="button" [busy]="form.busy()" (click)="hide(false)">
+          {{ 'badges.show' | transloco }}
+        </button>
+      </ui-empty>
+    </ui-card>
+  }
+  @if (view(); as v) {
+    @if (v.rules; as rules) {
+      <ui-card data-testid="crest" data-pillar="investing">
+        <div class="who">
+          <ui-picture
+            [of]="{ kind: 'crest', level: v.level ?? 1 }"
+            [label]="rulesText(met())"
+            drawn
+            [again]="again()['crest'] ?? 0"
+          />
+          <div>
+            <p class="name">{{ crestName(v.level ?? 1) }}</p>
+            <p class="meta num">{{ rulesText(met()) }}</p>
+            <p>{{ sentence(rules) }}</p>
+          </div>
+        </div>
+        <ul class="rules">
+          @for (r of rules; track r.id) {
+            <li>
+              <button
+                type="button"
+                class="rule"
+                [class.off]="!r.met"
+                [attr.aria-expanded]="!!opened()[r.id]"
+                [attr.aria-controls]="'why-' + r.id"
+                (click)="toggle(r.id)"
+              >
+                <span class="mark" [class.met]="r.met">
+                  @if (r.met) {
+                    <ui-icon name="check" [size]="16" />
+                  }
+                </span>
+                <span class="visually-hidden">{{
+                  r.met ? ('badges.ruleMet' | transloco) : ('badges.ruleNotMet' | transloco)
+                }}</span>
+                <span class="text">
+                  <strong>{{ ruleTexts[r.id].name }}</strong>
+                  <span class="meta">{{ ruleLine(r) }}</span>
+                </span>
+                <ui-icon class="arrow" name="chevron" [size]="16" />
+              </button>
+              <div class="why" [id]="'why-' + r.id" [hidden]="!opened()[r.id]">
+                <p>{{ ruleTexts[r.id].condition }}. {{ ruleTexts[r.id].why }}</p>
+                @if (r.met) {
+                  <p class="meta">{{ 'badges.metOn' | transloco: { day: (r.met | day) } }}</p>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </ui-card>
+    }
+
+    <ui-card [heading]="'badges.moments' | transloco" data-testid="moments">
+      @if (v.moments.length) {
+        <ul class="moments">
+          @for (m of v.moments; track momentKey(m)) {
+            @let key = momentKey(m);
+            <li>
+              <button
+                type="button"
+                [attr.aria-expanded]="!!opened()[key]"
+                [attr.aria-controls]="'how-' + key"
+                (click)="toggle(key)"
+              >
+                <app-badge-sign [badge]="m" [drawn]="!!again()[key]" [again]="again()[key] ?? 0" />
+                <span class="text">
+                  <strong>{{ momentName(m) }}</strong>
+                  @for (sign of signs(m); track sign) {
+                    <span class="visually-hidden">{{ sign }}</span>
+                  }
+                  <span class="meta">{{ m.on | day }}</span>
+                </span>
+              </button>
+              <p class="how meta" [id]="'how-' + key" [hidden]="!opened()[key]">{{ how(m) }}</p>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="meta">{{ 'badges.noMoments' | transloco }}</p>
+      }
+    </ui-card>
+
+    @if (v.rules && v.streaks.length) {
+      <ui-card [heading]="'badges.streaks' | transloco">
+        <ul class="streaks">
+          @for (s of v.streaks; track s.id) {
+            @let drawn = months(s);
+            <li>
+              <button class="tile" type="button" (click)="redraw(s.id)">
+                <ui-picture
+                  [of]="{ kind: 'streak', name: s.id, months: drawn.count, missed: drawn.missed }"
+                  [again]="again()[s.id] ?? 0"
+                />
+                <span class="title"
+                  >{{ streakTexts[s.id].name }}
+                  @if (s.home) {
+                    <ui-sign name="house" />
+                  }
+                  @if (s.private) {
+                    <ui-sign name="lock" />
+                  }
+                </span>
+                @for (sign of signs(s); track sign) {
+                  <span class="visually-hidden">{{ sign }}</span>
+                }
+                <span class="meta">{{ monthsText(s) }}</span>
+              </button>
+              @if (drawn.more) {
+                <button
+                  uiButton="link"
+                  [small]="true"
+                  type="button"
+                  [attr.aria-expanded]="whole()[s.id] ?? false"
+                  [attr.aria-label]="
+                    (whole()[s.id] ? ('badges.showRecent' | transloco) : ('badges.showAll' | transloco)) +
+                    ': ' +
+                    streakTexts[s.id].name
+                  "
+                  (click)="toggleWhole(s)"
+                >
+                  {{ whole()[s.id] ? ('badges.showRecent' | transloco) : ('badges.showAll' | transloco) }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </ui-card>
+    }
+  } @else if (!hidden() && !data.error()) {
+    <ui-card><ui-skeleton [block]="220" /></ui-card>
+  }
+</div>
+
+<ui-dialog [heading]="'badges.settings' | transloco" [(open)]="setting">
+  <div class="settings">
+    @if (form.message()) {
+      <ui-notice kind="error">{{ form.message() }}</ui-notice>
+    }
+    <p class="meta">{{ 'badges.hideText' | transloco }}</p>
+    <button uiButton="secondary" type="button" [busy]="form.busy()" (click)="hide(true)">
+      {{ 'badges.hide' | transloco }}
+    </button>
+  </div>
+</ui-dialog>

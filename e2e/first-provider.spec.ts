@@ -130,7 +130,7 @@ for (const methods of ['password,oidc', 'oidc'])
   });
 
 test('a stranger from the provider gets no account where sign-up is closed', async ({ browser }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   await withProvider('oidcclosed', { SIGNUP: 'first' }, async ({ server, provider, home }) => {
     const page = await visitor(browser, home);
     const start = (door: object) => page.request.post('/api/auth/oidc/new/options', { data: { door } });

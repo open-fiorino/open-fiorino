@@ -37,7 +37,9 @@ test('the logo draws itself once after the page loads and holds nothing up @phon
     dispatchEvent(new PopStateEvent('popstate'));
   });
   await expect(page).toHaveURL(/dashboard/);
-  await expect(page.locator('ui-logo').first()).toBeVisible();
+  // On a phone the menu with the logo is folded away, so the logo is only in the page.
+  await expect(page.getByRole('heading', { level: 1, name: /Dzień dobry/ })).toBeVisible();
+  await expect(page.locator('ui-logo')).toHaveCount(1);
   expect(await running(page)).toBe(0);
   expect(await seen(page)).toBe(56);
   await page.goto('/sign-in');

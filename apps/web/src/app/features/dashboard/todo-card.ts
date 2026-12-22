@@ -24,7 +24,7 @@ const SHOWN = 3;
       @if (list().length) {
         <ul class="rows">
           @for (t of shown(); track t.key) {
-            <li>
+            <li [class.whole]="opens(t)">
               <span class="text">
                 <strong>{{ t.text }}</strong>
                 @if (t.note) {
@@ -33,6 +33,7 @@ const SHOWN = 3;
               </span>
               @if (t.done && canWrite()) {
                 <button
+                  class="open"
                   uiButton="secondary"
                   [small]="true"
                   type="button"
@@ -42,9 +43,14 @@ const SHOWN = 3;
                   {{ 'common.saved' | transloco }}
                 </button>
               } @else if (t.link) {
-                <a uiButton="secondary" [small]="true" [routerLink]="t.link" [queryParams]="t.query">{{
-                  t.action
-                }}</a>
+                <a
+                  class="open"
+                  uiButton="secondary"
+                  [small]="true"
+                  [routerLink]="t.link"
+                  [queryParams]="t.query"
+                  >{{ t.action }}</a
+                >
               }
               @if (t.reminders) {
                 <button
@@ -181,6 +187,10 @@ export class TodoCard {
   protected readonly open = signal('');
   protected readonly busy = signal('');
   protected readonly error = signal('');
+
+  protected opens(t: Todo): boolean {
+    return (!!t.done && this.canWrite()) || !!t.link;
+  }
 
   protected act(t: Todo, what: 'snooze' | 'close') {
     return this.run(t.key, async () => {

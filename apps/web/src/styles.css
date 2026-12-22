@@ -330,7 +330,7 @@ a:hover {
   position: relative;
   cursor: pointer;
 }
-.whole .open.open {
+.whole .open.open:not([uiButton]) {
   padding: 0;
   border: 0;
   background: none;
@@ -356,8 +356,12 @@ a:hover {
   position: relative;
   z-index: 1;
 }
-li.whole:hover .open {
+li.whole:hover .open:not([uiButton]) {
   text-decoration: underline;
+}
+/* A pressed button would shrink the cover with it, and the click would miss it. */
+.whole .open[uiButton]:active {
+  transform: none;
 }
 .rows.rows.rows > :first-child {
   padding-top: 0;

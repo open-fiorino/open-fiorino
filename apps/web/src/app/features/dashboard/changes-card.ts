@@ -21,15 +21,17 @@ const PILLARS = { accounts: 'saving', investments: 'investing', loans: 'debts' }
               <a class="open" [routerLink]="c.link">{{ c.name }}</a>
               <span class="meta">{{ c.note }}</span>
             </span>
-            <ui-spark [values]="c.line" />
-            <span class="sum">
-              <strong class="num">{{ whole(c.amount) }}</strong>
-              @if (c.change !== null) {
-                <span class="num" [class.up]="c.good" [class.down]="!c.good"
-                  >{{ signed(c.change)
-                  }}<span class="visually-hidden"> {{ 'dashboard.thisMonth' | transloco }}</span></span
-                >
-              }
+            <span class="figures">
+              <ui-spark [values]="c.line" />
+              <span class="sum">
+                <strong class="num">{{ whole(c.amount) }}</strong>
+                @if (c.change !== null) {
+                  <span class="num" [class.up]="c.good" [class.down]="!c.good"
+                    >{{ signed(c.change)
+                    }}<span class="visually-hidden"> {{ 'dashboard.thisMonth' | transloco }}</span></span
+                  >
+                }
+              </span>
             </span>
           </li>
         }
@@ -38,6 +40,7 @@ const PILLARS = { accounts: 'saving', investments: 'investing', loans: 'debts' }
   `,
   styles: `
     ui-card {
+      container-type: inline-size;
       gap: 8px;
     }
     ul {
@@ -47,8 +50,9 @@ const PILLARS = { accounts: 'saving', investments: 'investing', loans: 'debts' }
     }
     li {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 4px 12px;
       padding: 11px 0;
       border-top: 1px solid var(--line);
     }
@@ -57,20 +61,21 @@ const PILLARS = { accounts: 'saving', investments: 'investing', loans: 'debts' }
     }
     .name {
       display: flex;
-      flex: 1;
+      flex: 1 1 auto;
       flex-direction: column;
-      min-width: 0;
-      overflow-wrap: anywhere;
     }
     .open.open {
       font-weight: 500;
     }
-    ui-spark {
-      flex: none;
+    .figures {
+      display: flex;
+      flex: 1 0 auto;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
     }
     .sum {
       display: flex;
-      flex: none;
       flex-direction: column;
       align-items: flex-end;
       min-width: 92px;
@@ -82,13 +87,16 @@ const PILLARS = { accounts: 'saving', investments: 'investing', loans: 'debts' }
       font-weight: 500;
       line-height: 1.35;
     }
-    @media (min-width: 961px) {
+    /* Three columns only where each has room for its name above the line and the amount. */
+    @container (min-width: 760px) {
       ul {
         display: grid;
         grid-auto-columns: minmax(0, 1fr);
         grid-auto-flow: column;
       }
       ul > li.whole.whole {
+        flex-direction: column;
+        align-items: stretch;
         padding: 0 28px;
         border-top: 0;
         border-left: 1px solid var(--line);
@@ -99,6 +107,9 @@ const PILLARS = { accounts: 'saving', investments: 'investing', loans: 'debts' }
       }
       ul > li.whole.whole:last-child {
         padding-right: 0;
+      }
+      .figures {
+        justify-content: space-between;
       }
     }
   `,

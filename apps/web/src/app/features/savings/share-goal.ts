@@ -28,7 +28,7 @@ import { type GoalCardData, goalView } from './share-goal-model';
       [(amounts)]="amounts"
       [empty]="empty()"
     >
-      <ui-field [label]="'savings.shareName' | transloco" [hint]="'savings.shareNameHint' | transloco">
+      <ui-field [label]="'savings.shareName' | transloco">
         <input
           uiInput
           name="cardName"

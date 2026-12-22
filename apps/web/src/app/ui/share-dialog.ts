@@ -15,8 +15,10 @@ import {
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../core/i18n';
+import { Actions } from './actions';
 import { Announcer } from './announcer';
 import { Button } from './button';
+import { Details } from './details';
 import { Dialog } from './dialog';
 import { Icon } from './icon';
 import { Notice } from './notice';
@@ -61,6 +63,28 @@ export interface ShareChoice {
 
 const PREVIEW = 540;
 
+const LOOK_KEY = 'openfiorino.share.look';
+
+/** The look last chosen on this device; amounts are never part of it. */
+interface SavedLook {
+  kind?: 'film' | 'picture';
+  shape?: CardShape;
+  look?: CardLook;
+}
+
+function savedLook(): SavedLook {
+  try {
+    const s = JSON.parse(localStorage.getItem(LOOK_KEY) ?? '{}') as SavedLook;
+    return {
+      kind: s.kind === 'film' || s.kind === 'picture' ? s.kind : undefined,
+      shape: s.shape === 'post' || s.shape === 'story' ? s.shape : undefined,
+      look: s.look === 'neon' || s.look === 'light' ? s.look : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
 const stillMotion = () =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -71,7 +95,7 @@ const stillMotion = () =>
  */
 @Component({
   selector: 'ui-share-dialog',
-  imports: [TranslocoPipe, Button, Dialog, Icon, Notice, Segmented, Skeleton],
+  imports: [TranslocoPipe, Actions, Button, Details, Dialog, Icon, Notice, Segmented, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="heading()" [(open)]="open">
@@ -111,17 +135,6 @@ const stillMotion = () =>
             (valueChange)="amounts.set($event === 'amounts')"
           />
         }
-        @if (blocker() === null) {
-          <span>{{ 'ui.shareKind' | transloco }}</span>
-          <ui-segmented [label]="'ui.shareKind' | transloco" [options]="kinds" [(value)]="kind" />
-        } @else if (blocker()) {
-          <span>{{ 'ui.shareKind' | transloco }}</span>
-          <span class="why">{{ noFilm() }}</span>
-        }
-        <span>{{ 'ui.shareShape' | transloco }}</span>
-        <ui-segmented [label]="'ui.shareShape' | transloco" [options]="shapes" [(value)]="shape" />
-        <span>{{ 'ui.shareLook' | transloco }}</span>
-        <ui-segmented [label]="'ui.shareLook' | transloco" [options]="looks" [(value)]="look" />
         @if (offerAll()) {
           <span>{{ 'ui.shareAccounts' | transloco }}</span>
           <ui-segmented
@@ -131,10 +144,43 @@ const stillMotion = () =>
           />
         }
       </div>
+      <ui-details [plain]="true" [label]="'ui.shareAppearance' | transloco">
+        <div class="options">
+          @if (blocker() === null) {
+            <span>{{ 'ui.shareKind' | transloco }}</span>
+            <ui-segmented
+              [label]="'ui.shareKind' | transloco"
+              [options]="kinds"
+              [value]="kind()"
+              (valueChange)="choose({ kind: $event })"
+            />
+          } @else if (blocker()) {
+            <span>{{ 'ui.shareKind' | transloco }}</span>
+            <span class="why">{{ noFilm() }}</span>
+          }
+          <span>{{ 'ui.shareShape' | transloco }}</span>
+          <ui-segmented
+            [label]="'ui.shareShape' | transloco"
+            [options]="shapes"
+            [value]="shape()"
+            (valueChange)="choose({ shape: $event })"
+          />
+          <span>{{ 'ui.shareLook' | transloco }}</span>
+          <ui-segmented
+            [label]="'ui.shareLook' | transloco"
+            [options]="looks"
+            [value]="look()"
+            (valueChange)="choose({ look: $event })"
+          />
+        </div>
+      </ui-details>
       @if (offerAmounts() && amounts()) {
         <ui-notice kind="warning">{{ 'ui.shareAmountsSeen' | transloco }}</ui-notice>
       }
-      <div class="buttons">
+      @if (copied(); as t) {
+        <pre #text tabindex="0" [attr.aria-label]="'ui.copyAsText' | transloco">{{ t }}</pre>
+      }
+      <ui-actions class="wide">
         <button uiButton type="button" [disabled]="!file()" (click)="share()">
           <ui-icon name="share" />
           {{ (making() ? 'ui.shareMakingFilm' : 'ui.share') | transloco }}
@@ -145,13 +191,10 @@ const stillMotion = () =>
             {{ 'ui.copyAsText' | transloco }}
           </button>
         }
-      </div>
-      @if (said()) {
-        <p class="said">{{ said() }}</p>
-      }
-      @if (copied(); as t) {
-        <pre #text tabindex="0" [attr.aria-label]="'ui.copyAsText' | transloco">{{ t }}</pre>
-      }
+        @if (said()) {
+          <p class="said">{{ said() }}</p>
+        }
+      </ui-actions>
     </ui-dialog>
   `,
   styles: `
@@ -195,11 +238,8 @@ const stillMotion = () =>
       color: var(--text-2);
       font-size: var(--type-m);
     }
-    .buttons {
-      display: grid;
-      gap: 8px;
-    }
     .said {
+      flex-basis: 100%;
       margin: 0;
       color: var(--text-2);
       font-size: var(--type-m);
@@ -234,16 +274,15 @@ export class ShareDialog {
   readonly accounts = model<ShareAccounts>('own');
   /** The person has no own accounts, so the card covers the shared ones. */
   readonly sharedOnly = input(false);
-  /** Said under the picture, e.g. why a choice is missing. */
-  readonly remark = input('');
   /** Whether the card can show amounts; they are off each time the window opens. */
   readonly offerAmounts = input(false);
   readonly amounts = model(false);
-  /** Starts with the picture rather than the film, e.g. for a card that takes longer to read. */
+  /** Starts with the picture rather than the film until a kind is chosen, e.g. for a card that takes longer to read. */
   readonly pictureFirst = input(false);
 
-  protected readonly shape = signal<CardShape>('post');
-  protected readonly look = signal<CardLook>('neon');
+  private readonly saved = savedLook();
+  protected readonly shape = signal<CardShape>(this.saved.shape ?? 'post');
+  protected readonly look = signal<CardLook>(this.saved.look ?? 'neon');
   protected readonly said = signal('');
   protected readonly copied = signal('');
   protected readonly file = signal<File | null>(null);
@@ -280,9 +319,7 @@ export class ShareDialog {
     { value: 'amounts', label: tr('ui.shareAmounts') },
   ];
   protected readonly note = computed(() =>
-    [this.sharedOnly() && this.accounts() === 'own' ? tr('ui.shareNoOwn') : '', this.remark()]
-      .filter(Boolean)
-      .join(' '),
+    this.sharedOnly() && this.accounts() === 'own' ? tr('ui.shareNoOwn') : '',
   );
 
   private readonly preview = viewChild<ElementRef<HTMLCanvasElement>>('preview');
@@ -298,8 +335,9 @@ export class ShareDialog {
     });
     effect(() => {
       if (!this.open()) return;
-      const film = this.blocker() === null && !this.pictureFirst() && !stillMotion();
-      untracked(() => this.kind.set(film ? 'film' : 'picture'));
+      const able = this.blocker() === null && !stillMotion();
+      const wanted = this.saved.kind ?? (this.pictureFirst() ? 'picture' : 'film');
+      untracked(() => this.kind.set(able && wanted === 'film' ? 'film' : 'picture'));
     });
     effect((cleanup) => {
       const canvas = this.preview()?.nativeElement;
@@ -349,6 +387,18 @@ export class ShareDialog {
         }
       });
     });
+  }
+
+  protected choose(pick: Partial<SavedLook>) {
+    if (pick.kind) this.kind.set(pick.kind);
+    if (pick.shape) this.shape.set(pick.shape);
+    if (pick.look) this.look.set(pick.look);
+    Object.assign(this.saved, pick);
+    try {
+      localStorage.setItem(LOOK_KEY, JSON.stringify(this.saved));
+    } catch {
+      // Storage may be refused, e.g. in private mode; the choice then lasts while the window lives.
+    }
   }
 
   protected async share() {

@@ -22,8 +22,8 @@ export type MixDetail = 'positions' | 'classes';
 
 /** Rows of positions on a card; more become the last one, "the rest". */
 export const POSITION_ROWS = 6;
-/** Currencies named in the fact; the rest are left out. */
-const CURRENCIES = 3;
+/** Currencies named in the fact; the rest become one more, "other". */
+const CURRENCIES = 2;
 
 export interface MixRow {
   name: string;
@@ -106,7 +106,6 @@ export function mixView(data: MixCardData, today: string): MixView | null {
       percent: percents[shown.length]!,
     });
 
-  const currencyPercents = data.currencies && wholePercents(data.currencies.map((c) => c.share));
   return {
     lead: lead.key,
     percent: lead.percent,
@@ -114,13 +113,25 @@ export function mixView(data: MixCardData, today: string): MixView | null {
     classes,
     positions,
     months: data.since ? monthsBetween(data.since, today) : null,
-    currencies:
-      data.currencies &&
-      data.currencies
-        .map((c, i) => ({ key: c.key, percent: currencyPercents![i]! }))
-        .filter((c) => c.percent > 0)
-        .slice(0, CURRENCIES),
+    currencies: data.currencies && fitCurrencies(data.currencies),
   };
+}
+
+/** The largest currencies by name and the rest summed into "other", in whole percents. */
+export function fitCurrencies(currencies: { key: string; share: number }[]) {
+  const sorted = currencies.filter((c) => c.share > 0).sort((a, b) => b.share - a.share);
+  const rows =
+    sorted.length <= CURRENCIES
+      ? sorted
+      : [
+          ...sorted.slice(0, CURRENCIES),
+          {
+            key: tr('investments.shareOtherCurrencies'),
+            share: sorted.slice(CURRENCIES).reduce((s, c) => s + c.share, 0),
+          },
+        ];
+  const percents = wholePercents(rows.map((c) => c.share));
+  return rows.map((c, i) => ({ key: c.key, percent: percents[i]! })).filter((c) => c.percent > 0);
 }
 
 const LEADS: Record<AssetClass, string> = {

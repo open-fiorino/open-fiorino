@@ -10,7 +10,6 @@ import {
   ShareDialog,
   type ShareChoice,
 } from '../../ui';
-import { ticker } from './model';
 import {
   type CardView,
   type PortfolioCardData,
@@ -47,7 +46,6 @@ const cardOf = (view: CardView, file: string): ShareCard => ({
       [sharedOnly]="data()?.covers === 'shared'"
       [offerAmounts]="true"
       [(amounts)]="amounts"
-      [remark]="remark()"
       [empty]="empty()"
     />
   `,
@@ -92,10 +90,6 @@ export class SharePortfolio {
         }
       : null,
   );
-  protected readonly remark = computed(() => {
-    const m = this.data()?.market;
-    return m && !this.quoted() ? tr('investments.shareMarketPending', { symbol: ticker(m.symbol) }) : '';
-  });
   private readonly view = computed(() => {
     const d = this.data();
     return d ? portfolioView(d, { market: this.market() === 'show', today: today() }) : null;

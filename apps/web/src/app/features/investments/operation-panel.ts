@@ -34,6 +34,7 @@ const RATE_SOURCES = {
 /**
  * The close look at one operation in the side panel: what it was, what came of it and, for a purchase or a
  * sale, how the price went since. Opens from the address (`?operation=12`) over any screen of the section.
+ * It steps aside while its purchase is shared and comes back after.
  */
 @Component({
   selector: 'app-operation-panel',
@@ -58,8 +59,8 @@ const RATE_SOURCES = {
     <ui-dialog
       [heading]="heading()"
       [side]="true"
-      [open]="store.operation() !== null"
-      (openChange)="$event || store.openOperation(null)"
+      [open]="store.operation() !== null && !sharing()"
+      (openChange)="$event || sharing() || store.openOperation(null)"
     >
       @if (data.error(); as e) {
         <ui-notice kind="error">{{ errorText(e) }}</ui-notice>

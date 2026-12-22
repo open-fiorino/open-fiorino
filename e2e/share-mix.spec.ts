@@ -65,6 +65,7 @@ test('the icon on the mix opens the window and the picture reaches the share she
     size: [1080, 1350],
   });
 
+  await dialog.locator('summary', { hasText: 'Wygląd' }).click();
   await dialog.getByRole('button', { name: 'Relacja' }).click();
   await dialog.getByRole('button', { name: 'Jasne' }).click();
   await dialog.getByRole('button', { name: 'Same klasy' }).click();

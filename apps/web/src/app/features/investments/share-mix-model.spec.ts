@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   currencyLine,
+  fitCurrencies,
   fitPositions,
   leadOf,
   type MixCardData,
@@ -163,13 +164,25 @@ describe('mixView', () => {
     expect(mixFacts(v)).toEqual([['Waluty', '52% EUR, 48% PLN']]);
   });
 
-  it('names at most three currencies', () => {
+  it('names at most two currencies and sums the rest as other', () => {
     const currencies = ['EUR', 'PLN', 'USD', 'GBP', 'CHF'].map((key) => ({ key, share: 0.2 }));
-    expect(mixView({ ...DATA, currencies }, '2026-12-25')!.currencies!.map((c) => c.key)).toEqual([
-      'EUR',
-      'PLN',
-      'USD',
+    expect(mixView({ ...DATA, currencies }, '2026-12-25')!.currencies).toEqual([
+      { key: 'EUR', percent: 20 },
+      { key: 'PLN', percent: 20 },
+      { key: 'inne', percent: 60 },
     ]);
+    const three = fitCurrencies([
+      { key: 'USD', share: 0.1 },
+      { key: 'PLN', share: 0.6 },
+      { key: 'EUR', share: 0.3 },
+    ]);
+    expect(currencyLine(three)).toBe('60% PLN, 30% EUR, 10% inne');
+    expect(
+      fitCurrencies([
+        { key: 'PLN', share: 1 },
+        { key: 'EUR', share: 0 },
+      ]),
+    ).toEqual([{ key: 'PLN', percent: 100 }]);
   });
 
   it('is empty when nothing is held', () => {

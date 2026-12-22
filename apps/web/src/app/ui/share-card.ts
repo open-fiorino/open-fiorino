@@ -236,7 +236,9 @@ export function drawCard(
     const left = 72 + i * 480;
     pen.font(32);
     pen.text(pen.fit(label, 440), left, 1090, ink.label);
-    pen.font(42, 500);
+    let size = 42;
+    pen.font(size, 500);
+    while (size > 28 && pen.width(value) > 440) pen.font(--size, 500);
     pen.text(pen.fit(value, 440), left, 1146, ink.text);
   });
 

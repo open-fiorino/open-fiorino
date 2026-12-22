@@ -34,6 +34,7 @@ async function openPortfolio(page: Page) {
   await page.getByRole('button', { name: 'Udostępnij wynik portfela' }).click();
   const dialog = page.getByRole('dialog', { name: 'Udostępnij: mój portfel' });
   await expect(dialog.getByRole('img', { name: /^Mój portfel/ })).toBeVisible();
+  await dialog.locator('summary', { hasText: 'Wygląd' }).click();
   return dialog;
 }
 
@@ -148,6 +149,7 @@ test('the library of the film is loaded only when a film is made', async ({ page
   await page.goto('/investments/assets?view=mix');
   await page.getByRole('button', { name: 'Udostępnij skład portfela' }).click();
   const dialog = page.getByRole('dialog', { name: 'Udostępnij: skład portfela' });
+  await dialog.locator('summary', { hasText: 'Wygląd' }).click();
   await expect(dialog.getByRole('button', { name: 'Obraz' })).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.getByRole('button', { name: 'Udostępnij', exact: true })).toBeEnabled();
   expect(scripts.length).toBeGreaterThan(0);

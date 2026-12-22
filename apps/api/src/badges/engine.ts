@@ -1,31 +1,22 @@
 import { shiftMonth } from '../common/dates.js';
-import { BADGES, type BadgeId, CREST, POINTS_A_MONTH } from './catalogue.js';
+import type { MomentId, RuleId } from './catalogue.js';
 
-/** Points, the crest and streaks. Pure: no database, no clock. */
+/** The crest and streaks. Pure: no database, no clock. */
 
-/** A badge earned on a day of the data. */
+/** A rule met or a moment that happened, on a day of the data. */
 export interface Earned {
-  badge: BadgeId;
+  badge: MomentId | RuleId;
   level: number;
   on: string;
 }
 
 /** The first day each level was reached; `days` in the order of levels, null: not reached. */
-export const levels = (badge: BadgeId, days: (string | null | undefined)[]): Earned[] =>
+export const levels = (badge: Earned['badge'], days: (string | null | undefined)[]): Earned[] =>
   days.flatMap((on, i) => (on ? [{ badge, level: i + 1, on }] : []));
-export const once = (badge: BadgeId, on: string | null | undefined): Earned[] => levels(badge, [on]);
+export const once = (badge: Earned['badge'], on: string | null | undefined): Earned[] => levels(badge, [on]);
 
-export const pointsOf = (badge: BadgeId, level: number): number => BADGES[badge].points[level - 1] ?? 0;
-
-/** The crest of so many points: its level, where that level starts and where the next one does. */
-export function crestOf(points: number): { level: number; from: number; next: number | null } {
-  const level = CREST.filter((min) => points >= min).length;
-  return { level, from: CREST[level - 1]!, next: CREST[level] ?? null };
-}
-
-/** All points of a person: own badges, those of the home earned with them there, and months of streaks. */
-export const total = (awards: { badge: BadgeId; level: number }[], months: number): number =>
-  awards.reduce((sum, a) => sum + pointsOf(a.badge, a.level), 0) + months * POINTS_A_MONTH;
+/** The level of the crest: one more than the rules ever met, so it starts at 1 and ends at 6. */
+export const crestLevel = (rulesMet: number): number => rulesMet + 1;
 
 /**
  * A streak out of its months with the habit (`YYYY-MM`): every month from the first one to the last finished one.

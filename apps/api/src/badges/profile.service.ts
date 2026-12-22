@@ -7,7 +7,7 @@ import type { Member } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { plural, problem, tr } from '../i18n/texts.js';
 import { BadgesService } from './badges.service.js';
-import { BADGE_IDS } from './catalogue.js';
+import { MOMENT_IDS } from './catalogue.js';
 import { type Choice, firstTop, MAX_TOP, type PublicProfile, publicProfile } from './public.js';
 
 /** Invitation pages opened from one address in an hour. */
@@ -19,7 +19,7 @@ export const ProfilePatch = z
     crest: z.boolean(),
     badges: z.boolean(),
     homeBadges: z.boolean(),
-    top: z.array(z.enum(BADGE_IDS as [string, ...string[]])).max(MAX_TOP),
+    top: z.array(z.enum(MOMENT_IDS as [string, ...string[]])).max(MAX_TOP),
     /** The person answered, with their first invitation, what it shows. */
     asked: z.literal(true),
   })
@@ -63,6 +63,7 @@ export class ProfileService {
     const [row, all, name] = await Promise.all([this.row(m.id), this.badges.shareable(m), this.name(m.id)]);
     return {
       ...row,
+      top: row.top.filter((id) => (MOMENT_IDS as string[]).includes(id)),
       nickname: row.nickname ?? '',
       off: !all,
       has: all?.badges ?? [],
@@ -102,7 +103,7 @@ export class ProfileService {
       const p = await this.inviting(token, client);
       const about = [
         p.crest && tr('badges.previewLevel', { level: p.crest.level }),
-        p.badges && plural(p.badges.count, 'badges.badgeCount'),
+        p.badges && plural(p.badges.count, 'badges.momentCount'),
       ].filter(Boolean);
       return {
         title: tr('badges.previewHome', { name: p.name }),

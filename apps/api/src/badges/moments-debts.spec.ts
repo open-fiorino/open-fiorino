@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type LoanTerms, schedule } from '../loans/engine.js';
-import type { BadgeId } from './catalogue.js';
-import { debtBadges, type LoanFacts, owed } from './rules-debts.js';
+import type { MomentId } from './catalogue.js';
+import { debtMoments, type LoanFacts, owed } from './moments-debts.js';
 
 const TERMS = { amount: 120_000, firstDue: '2020-01-10', months: 120, rate: 6, kind: 'equal' } as LoanTerms;
 function loan(more: Partial<LoanFacts> & { rate?: number } = {}): LoanFacts {
@@ -21,13 +21,13 @@ function loan(more: Partial<LoanFacts> & { rate?: number } = {}): LoanFacts {
     overpaid,
   };
 }
-const got = (loans: LoanFacts[], today: string, badge: BadgeId) =>
-  debtBadges(loans, today).filter((e) => e.badge === badge);
+const got = (loans: LoanFacts[], today: string, badge: MomentId) =>
+  debtMoments(loans, today).filter((e) => e.badge === badge);
 
-describe('badges about loans', () => {
+describe('moments of loans', () => {
   it('gives nothing without loans or before the first installment', () => {
-    expect(debtBadges([], '2026-01-01')).toEqual([]);
-    expect(debtBadges([loan()], '2019-12-31')).toEqual([]);
+    expect(debtMoments([], '2026-01-01')).toEqual([]);
+    expect(debtMoments([loan()], '2019-12-31')).toEqual([]);
   });
 
   it('knows what is owed on a day', () => {
@@ -80,15 +80,6 @@ describe('badges about loans', () => {
     expect(got([tiny], '2022-01-01', 'shorterLoan')).toEqual([]);
     expect(got([tiny], '2022-01-01', 'savedInterest')).toEqual([]);
     expect(got([{ ...l, plain: [] }], '2022-01-01', 'savedInterest')).toEqual([]);
-  });
-
-  it('mostExpensiveFirst: only with another, cheaper loan still open', () => {
-    const overpaid = [{ date: '2021-03-01', amount: 1000 }];
-    const cheap = loan({ rate: 3 });
-    expect(got([loan({ overpaid })], '2022-01-01', 'mostExpensiveFirst')).toEqual([]);
-    expect(got([loan({ overpaid }), cheap], '2022-01-01', 'mostExpensiveFirst')).toHaveLength(1);
-    expect(got([loan(), loan({ rate: 3, overpaid })], '2022-01-01', 'mostExpensiveFirst')).toEqual([]);
-    expect(got([loan({ overpaid }), loan()], '2022-01-01', 'mostExpensiveFirst')).toEqual([]);
   });
 
   it('betterTerms: a lower rate than before, already in force', () => {

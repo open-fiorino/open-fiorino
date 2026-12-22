@@ -3,7 +3,6 @@ import type { Response } from 'express';
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
-import { Deeds } from '../badges/deeds.js';
 import { IMPORTERS, Roles } from '../common/access.js';
 import { ValidQuery } from '../common/zod.js';
 import { CsvQuery, ReportQuery, ReportsService, WealthCardQuery } from './reports.service.js';
@@ -12,20 +11,15 @@ const Year = new ParseIntPipe();
 
 @Controller('reports')
 export class ReportsController {
-  constructor(
-    private readonly reports: ReportsService,
-    private readonly deeds: Deeds,
-  ) {}
+  constructor(private readonly reports: ReportsService) {}
 
   @Get(':year')
-  async report(
+  report(
     @CurrentUser() user: User,
     @Param('year', Year) year: number,
     @ValidQuery(ReportQuery) q: z.infer<typeof ReportQuery>,
   ) {
-    const report = await this.reports.report(user, year, q.day);
-    if (!report.inProgress && report.dataStart) await this.deeds.did(user, 'year', String(year));
-    return report;
+    return this.reports.report(user, year, q.day);
   }
 
   /** The change of net wealth in the year, for a picture to share. */

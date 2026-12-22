@@ -1,18 +1,18 @@
-import { type BadgeId, BADGES } from './catalogue.js';
+import { MOMENT_IDS, type MomentId } from './catalogue.js';
 
-/** At most as many badges are shown by name; an invitation shows the first three. */
+/** At most as many moments are shown by name; an invitation shows the first three. */
 export const MAX_TOP = 6;
-/** Picked for a person who switches badges on and has not picked any. */
+/** Picked for a person who switches moments on and has not picked any. */
 const FIRST_TOP = 3;
 
 export interface ShownBadge {
-  id: BadgeId;
+  id: MomentId;
   level: number;
   home: boolean;
 }
-/** Everything a person could show: only open badges, of the pillars they use, earned by them. */
+/** Everything a person could show: the level of the crest, null without one, and open moments of theirs. */
 export interface Shareable {
-  level: number;
+  level: number | null;
   badges: ShownBadge[];
 }
 export interface Choice {
@@ -24,8 +24,8 @@ export interface Choice {
 
 /**
  * All that ever leaves the server about a person for people they invite to a home. It is built field by field from
- * this list, never by removing fields from something larger: no points, sums, institutions, names of others or word
- * of a private badge.
+ * this list, never by removing fields from something larger: no rules, sums, institutions, names of others or word
+ * of a private moment.
  */
 export interface PublicProfile {
   name: string;
@@ -40,9 +40,10 @@ const groups = (all: ShownBadge[], c: Pick<Choice, 'badges' | 'homeBadges'>) =>
 export function publicProfile(name: string, choice: Choice, all: Shareable | null): PublicProfile {
   const shown: PublicProfile = { name };
   if (!all) return shown;
-  if (choice.crest) shown.crest = { level: all.level };
+  if (choice.crest && all.level !== null) shown.crest = { level: all.level };
   const badges = groups(all.badges, choice);
   if (badges.length) {
+    // A pick of a badge that went finds nothing and is left out.
     const top = choice.top.flatMap((id) => badges.find((b) => b.id === id) ?? []).slice(0, MAX_TOP);
     shown.badges = {
       count: badges.length,
@@ -52,11 +53,10 @@ export function publicProfile(name: string, choice: Choice, all: Shareable | nul
   return shown;
 }
 
-/** The hardest badges first; for whoever has not picked any. */
-export function firstTop(all: ShownBadge[], choice: Pick<Choice, 'badges' | 'homeBadges'>): BadgeId[] {
-  const worth = (b: ShownBadge) => BADGES[b.id].points[b.level - 1] ?? 0;
+/** Moments with the highest level first, then in the order of the catalogue; for whoever has not picked any. */
+export function firstTop(all: ShownBadge[], choice: Pick<Choice, 'badges' | 'homeBadges'>): MomentId[] {
   return groups(all, choice)
-    .sort((a, b) => worth(b) - worth(a))
+    .toSorted((a, b) => b.level - a.level || MOMENT_IDS.indexOf(a.id) - MOMENT_IDS.indexOf(b.id))
     .slice(0, FIRST_TOP)
     .map((b) => b.id);
 }

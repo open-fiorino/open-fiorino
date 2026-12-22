@@ -25,9 +25,8 @@ export function owed(loan: LoanFacts, day: string): number {
   if (loan.rows[0] === undefined) return 0;
   return loan.rows.findLast((r) => r.date <= day)?.balance ?? loan.amount;
 }
-const rateOn = (l: LoanFacts, day: string) => l.rates.findLast((r) => r.date <= day)?.rate ?? l.rate;
 
-export function debtBadges(loans: LoanFacts[], today: string): Earned[] {
+export function debtMoments(loans: LoanFacts[], today: string): Earned[] {
   const past = loans.map((l) => ({ ...l, done: l.rows.filter((r) => r.date <= today) }));
   const paid = LIMITS.loanPaid.map((share) =>
     firstOf(past.map((l) => l.done.find((r) => r.balance <= l.amount * (1 - share) + 0.005)?.date)),
@@ -64,17 +63,6 @@ export function debtBadges(loans: LoanFacts[], today: string): Earned[] {
       LIMITS.savedInterest.map((min) => (interest >= min ? lastGain : null)),
     ),
     ...once('firstOverpayment', firstOf(overpaid.map((o) => o.date))),
-    ...once(
-      'mostExpensiveFirst',
-      firstOf(
-        overpaid.map((o) => {
-          const open = past.filter((l) => l.rows[0]! && l.rows[0].date <= o.date && owed(l, o.date) > 0);
-          const others = open.filter((l) => l !== o.loan);
-          const mine = rateOn(o.loan, o.date);
-          return others.length && others.every((l) => rateOn(l, o.date) < mine) ? o.date : null;
-        }),
-      ),
-    ),
     ...once(
       'betterTerms',
       firstOf(

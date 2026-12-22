@@ -5,45 +5,60 @@ import { today } from '../common/dates.js';
 import { Db } from '../db/db.service.js';
 import { LayoutService } from '../layout/layout.service.js';
 import {
-  type Badge,
-  BADGE_IDS,
-  type BadgeId,
-  BADGES,
   FOR_CHILDREN,
-  LIMITS,
+  HOME_RULES,
+  type MomentId,
+  MOMENTS,
+  type Pillar,
+  RULE_IDS,
+  type RuleId,
   STREAK_IDS,
   type StreakId,
   STREAKS,
 } from './catalogue.js';
 import { Turns } from '../common/turns.js';
-import { Deeds } from './deeds.js';
-import { crestOf, type Earned, streakOf, total } from './engine.js';
+import { crestLevel, type Earned, once, streakOf } from './engine.js';
 import { BadgeFacts, type Person } from './facts.service.js';
+import { debtMoments } from './moments-debts.js';
+import { homeMoments, personMoments } from './moments-home.js';
+import { type InvestingFacts, investingMoments } from './moments-investing.js';
 import { monthOf } from './months.js';
-import { debtBadges } from './rules-debts.js';
 import type { Shareable } from './public.js';
-import { homeBadges, personBadges } from './rules-home.js';
-import { investingBadges } from './rules-investing.js';
+import { closest, investingRules, type RuleNow, safetyCushion } from './rules.js';
 
-export const BadgePrefs = z
-  .object({
-    off: z.boolean(),
-    streaks: z.array(z.enum(STREAK_IDS)).max(STREAK_IDS.length),
-  })
-  .partial();
+export const BadgePrefs = z.object({ off: z.boolean() }).partial();
 export type BadgePrefs = z.infer<typeof BadgePrefs>;
 
 interface Award {
-  badge: BadgeId;
+  badge: string;
   level: number;
   on: string;
   home: boolean;
-  /** Counts for the person who asks. */
+  /** Earned while the person who asks was there. */
   mine: boolean;
   createdAt: Date;
 }
 
-/** Badges, streaks and the crest: works them out from the data of a home and keeps what was earned. */
+type News = { kind: 'rule'; id: RuleId } | { kind: 'moment'; id: MomentId };
+type NewsItem = News & { level: number; home: boolean };
+const isRule = (id: string): id is RuleId => (RULE_IDS as readonly string[]).includes(id);
+const isMoment = (id: string): id is MomentId => Object.hasOwn(MOMENTS, id);
+const noInvesting = (day: string): InvestingFacts => ({
+  today: day,
+  accounts: [],
+  whole: true,
+  waiting: false,
+  gaps: false,
+  days: [],
+  trades: [],
+  assets: [],
+  dividend: null,
+  deposits: [],
+  limits: [],
+  prices: {},
+});
+
+/** The crest of five rules, moments and streaks: works them out from the data of a home and keeps what was earned. */
 @Injectable()
 export class BadgesService {
   /** Homes being worked out now, so two requests share one run. */
@@ -56,88 +71,103 @@ export class BadgesService {
   constructor(
     private readonly db: Db,
     private readonly facts: BadgeFacts,
-    private readonly deeds: Deeds,
     private readonly layout: LayoutService,
   ) {}
 
-  /** Everything for the screen of one person; badges of other people are not here, not even their number. */
+  /** Everything for the screen of one person; what other people earned for themselves is not here. */
   async screen(m: Member) {
     const prefs = await this.prefs(m);
     if (prefs.off) return { off: true as const };
     await this.fresh(m.householdId);
-    const [awards, layout, months] = await Promise.all([this.awards(m), this.layout.get(m), this.months(m)]);
-    const day = today();
-    const present = monthOf(day);
-    const on = (b: { pillar?: Badge['pillar'] }) => !b.pillar || layout.features[b.pillar].on;
-    const streaks = STREAK_IDS.filter((id) => on(STREAKS[id]) && m.role !== 'child').map((id) => {
-      const s = STREAKS[id];
-      const mine = months.filter((x) => x.streak === id);
-      return {
-        id,
-        home: !!s.home,
-        private: !!s.private,
-        optional: !!s.optional,
-        on: !s.optional || prefs.streaks.includes(id),
-        ...streakOf(
-          mine.map((x) => x.month),
-          present,
-        ),
-      };
-    });
-    const badges = BADGE_IDS.filter((id) => visible(id, m.role, day) && on(BADGES[id])).flatMap((id) => {
-      const b = BADGES[id];
-      const got = awards.filter((a) => a.badge === id);
-      if (b.secret && !got.length) return [];
-      return [
-        {
+    const [awards, layout, months, states] = await Promise.all([
+      this.awards(m),
+      this.layout.get(m),
+      this.months(m),
+      this.states(m),
+    ]);
+    const on = (pillar?: Pillar) => !pillar || layout.features[pillar].on;
+    const present = monthOf(today());
+    const streaks = STREAK_IDS.filter((id) => on(STREAKS[id].pillar) && m.role !== 'child').map((id) => ({
+      id,
+      home: !!STREAKS[id].home,
+      private: !!STREAKS[id].private,
+      ...streakOf(
+        months.filter((x) => x.streak === id).map((x) => x.month),
+        present,
+      ),
+    }));
+    const shown = rulesShown(m.role, on('investing'));
+    const rules = shown
+      ? RULE_IDS.map((id) => ({
           id,
-          section: b.section,
-          home: !!b.home,
-          private: !!b.private,
-          points: b.points,
-          levels: b.points.map((_, i) => got.find((a) => a.level === i + 1)?.on ?? null),
-          /** Earned by the home before this person lived there: shown, without points for them. */
-          before: got.length > 0 && !got.some((a) => a.mine),
-        },
-      ];
-    });
-    const points = this.points(awards, months, prefs.streaks);
+          met: awards.find((a) => a.badge === id)?.on ?? null,
+          now: states.get(id) ?? ({ known: false } as RuleNow),
+        }))
+      : null;
+    const near = rules && closest(rules);
+    const moments = awards
+      .filter((a) => isMoment(a.badge) && visible(a.badge, m.role) && on(MOMENTS[a.badge].pillar))
+      .map((a) => {
+        const id = a.badge as MomentId;
+        return { id, level: a.level, on: a.on, home: a.home, private: !!MOMENTS[id].private };
+      })
+      .sort((a, b) => b.on.localeCompare(a.on) || b.level - a.level);
     // Seeing the screen is hearing the news.
     await this.seen(m);
-    return { off: false as const, points, crest: crestOf(points), streaks, badges };
+    return {
+      off: false as const,
+      level: rules ? crestLevel(rules.filter((r) => r.met).length) : null,
+      rules: rules?.map((r) => ({ ...r, closest: r.id === near })) ?? null,
+      moments,
+      streaks,
+    };
   }
 
   /**
-   * What the person could show others: open badges that count for them, in the pillars they use. Null when
-   * they want no badges. It works nothing out, so people from outside cannot make the server busy.
+   * What the person could show others: the level of the crest and open moments that count for them, in the pillars
+   * they use. Null when they want none of it. It works nothing out, so people from outside cannot make the server busy.
    */
   async shareable(m: Member): Promise<Shareable | null> {
     const prefs = await this.prefs(m);
     if (prefs.off || m.role === 'child') return null;
-    const [awards, layout, months] = await Promise.all([this.awards(m), this.layout.get(m), this.months(m)]);
-    const day = today();
-    const on = (b: { pillar?: Badge['pillar']; private?: true }) =>
-      !b.private && (!b.pillar || layout.features[b.pillar].on);
-    const badges = BADGE_IDS.filter((id) => visible(id, m.role, day) && on(BADGES[id])).flatMap((id) => {
-      const levels = awards.filter((a) => a.badge === id && a.mine).map((a) => a.level);
-      return levels.length ? [{ id, level: Math.max(...levels), home: !!BADGES[id].home }] : [];
-    });
-    return { level: crestOf(this.points(awards, months, prefs.streaks)).level, badges };
+    const [awards, layout] = await Promise.all([this.awards(m), this.layout.get(m)]);
+    const on = (pillar?: Pillar) => !pillar || layout.features[pillar].on;
+    const badges = new Map<MomentId, { id: MomentId; level: number; home: boolean }>();
+    for (const a of awards) {
+      if (!isMoment(a.badge) || !a.mine) continue;
+      const moment = MOMENTS[a.badge];
+      if (moment.private || !on(moment.pillar) || !visible(a.badge, m.role)) continue;
+      const level = Math.max(a.level, badges.get(a.badge)?.level ?? 0);
+      badges.set(a.badge, { id: a.badge, level, home: a.home });
+    }
+    const met = awards.filter((a) => isRule(a.badge)).length;
+    return {
+      level: rulesShown(m.role, on('investing')) ? crestLevel(met) : null,
+      badges: Object.keys(MOMENTS).flatMap((id) => badges.get(id as MomentId) ?? []),
+    };
   }
 
-  /** What was earned since the person last heard of it; `first`: they never did, so it is one summary. */
+  /** What came since the person last heard of it; `first`: they never did, so it is one quiet summary. */
   async news(m: Member) {
     const prefs = await this.prefs(m);
-    if (prefs.off) return { first: false, items: [] };
+    if (prefs.off) return { first: false, level: null, items: [] };
     await this.fresh(m.householdId);
-    if (!prefs.seenAt && this.waiting.has(m.householdId)) return { first: true, items: [] };
-    const day = today();
-    const items = (await this.awards(m))
-      .filter((a) => visible(a.badge, m.role, day) && (!prefs.seenAt || a.createdAt > prefs.seenAt))
-      .map(({ badge, level, home }) => ({ id: badge, level, home }));
+    if (!prefs.seenAt && this.waiting.has(m.householdId)) return { first: true, level: null, items: [] };
+    const [awards, layout] = await Promise.all([this.awards(m), this.layout.get(m)]);
+    const on = (pillar?: Pillar) => !pillar || layout.features[pillar].on;
+    const rules = rulesShown(m.role, on('investing'));
+    const fresh = (a: Award) => !prefs.seenAt || a.createdAt > prefs.seenAt;
+    const items = awards.flatMap((a): NewsItem[] => {
+      if (!fresh(a)) return [];
+      if (isRule(a.badge)) return rules ? [{ kind: 'rule', id: a.badge, level: 1, home: a.home }] : [];
+      if (isMoment(a.badge) && visible(a.badge, m.role) && on(MOMENTS[a.badge].pillar))
+        return [{ kind: 'moment', id: a.badge, level: a.level, home: a.home }];
+      return [];
+    });
     // Someone who has nothing yet will hear of the first ones as they come.
     if (!prefs.seenAt && !items.length) await this.seen(m);
-    return { first: !prefs.seenAt, items };
+    const met = awards.filter((a) => isRule(a.badge)).length;
+    return { first: !prefs.seenAt, level: rules ? crestLevel(met) : null, items };
   }
 
   async seen(m: Member) {
@@ -150,20 +180,20 @@ export class BadgesService {
 
   async setPrefs(m: Member, p: BadgePrefs) {
     await this.db.query(
-      `INSERT INTO badge_prefs (user_id, off, streaks) VALUES ($1, coalesce($2, false), coalesce($3, '{}'::text[]))
-       ON CONFLICT (user_id) DO UPDATE SET off = coalesce($2, badge_prefs.off), streaks = coalesce($3, badge_prefs.streaks)`,
-      [m.id, p.off ?? null, p.streaks ? [...new Set(p.streaks)] : null],
+      `INSERT INTO badge_prefs (user_id, off) VALUES ($1, coalesce($2, false))
+       ON CONFLICT (user_id) DO UPDATE SET off = coalesce($2, badge_prefs.off)`,
+      [m.id, p.off ?? null],
     );
-    const { off, streaks } = await this.prefs(m);
-    return { off, streaks };
+    const { off } = await this.prefs(m);
+    return { off };
   }
 
   async prefs(m: Pick<Member, 'id'>) {
     return (
-      (await this.db.one<{ off: boolean; streaks: StreakId[]; seenAt: Date | null }>(
-        'SELECT off, streaks, seen_at AS "seenAt" FROM badge_prefs WHERE user_id = $1',
+      (await this.db.one<{ off: boolean; seenAt: Date | null }>(
+        'SELECT off, seen_at AS "seenAt" FROM badge_prefs WHERE user_id = $1',
         [m.id],
-      )) ?? { off: false, streaks: [], seenAt: null }
+      )) ?? { off: false, seenAt: null }
     );
   }
 
@@ -195,42 +225,29 @@ export class BadgesService {
     this.waiting.delete(householdId);
     const scope = await this.facts.common(householdId, people);
     if (scope) {
+      // Months whose plan was kept are remembered, so that old ones are not worked out again.
       const kept = await this.db.query<{ month: string }>(
         `SELECT to_char(month, 'YYYY-MM') AS month FROM badge_months
          WHERE household_id = $1 AND user_id IS NULL AND streak = 'shelf'`,
         [householdId],
       );
-      const { facts, loans, onTime, overpaid } = await this.facts.home(
+      const { facts, loans, onTime } = await this.facts.home(
         scope,
         people,
-        new Map(),
         new Set(kept.map((k) => k.month)),
       );
-      const saved: string[][] = [];
-      for (const p of people) {
-        const months = await this.person({ id: p.id, role: p.role, householdId }, facts.months);
-        if (p.role !== 'child') saved.push(months);
-      }
-      const counts = await this.db.query<{ id: number; n: number }>(
-        'SELECT user_id AS id, count(*) AS n FROM badge_awards WHERE household_id = $1 AND user_id IS NOT NULL GROUP BY 1',
-        [householdId],
-      );
-      const badges = new Map(counts.map((c) => [c.id, c.n]));
+      for (const p of people) await this.person({ id: p.id, role: p.role, householdId });
       const members = people.filter((p) => p.role !== 'child').map((p) => p.id);
+      const cushion = safetyCushion(facts);
       await this.keep(householdId, null, members, [
-        ...homeBadges({
-          ...facts,
-          people: facts.people.map((p) => ({ ...p, badges: badges.get(p.id) ?? 0 })),
-        }),
-        ...debtBadges(loans, facts.today),
+        ...homeMoments(facts),
+        ...debtMoments(loans, facts.today),
+        ...once('safetyCushion', cushion.first),
       ]);
-      const [first, ...others] = saved;
+      await this.keepRules(householdId, null, { safetyCushion: cushion.now });
       await this.keepMonths(householdId, null, members, facts.today, {
         bridge: onTime,
-        balloons: overpaid,
         shelf: facts.plans.filter((p) => p.kept).map((p) => p.month),
-        stars: facts.fresh,
-        lights: (first ?? []).filter((m) => others.every((o) => o.includes(m))),
       });
     }
     if (this.waiting.has(householdId)) return;
@@ -240,47 +257,34 @@ export class BadgesService {
     ]);
   }
 
-  /** Own badges and streaks of one person; answers the months in which they put something aside. */
-  private async person(m: Member, spending: Parameters<BadgeFacts['investing']>[1]): Promise<string[]> {
+  /** Own rules, moments and streaks of one person. */
+  private async person(m: Member): Promise<void> {
     const { facts, saved } = await this.facts.person(m);
     const child = m.role === 'child';
-    const investing = child ? null : await this.facts.investing(m, spending);
+    const investing = child ? null : await this.facts.investing(m);
     if (investing?.waiting) this.waiting.add(m.householdId);
-    else if (investing) await this.watchPlan(m, investing.offPlan);
-    await this.keep(
+    const rules = child ? null : investingRules(investing ?? noInvesting(facts.today));
+    await this.keep(m.householdId, m.id, [m.id], [
+      ...personMoments(facts),
+      ...(investing ? investingMoments(investing) : []),
+      ...(rules ? Object.entries(rules).flatMap(([id, r]) => once(id as RuleId, r.first)) : []),
+    ]);
+    if (child || !rules) return;
+    await this.keepRules(
       m.householdId,
       m.id,
-      [m.id],
-      [...personBadges(facts), ...(investing ? investingBadges(investing.facts) : [])],
+      Object.fromEntries(Object.entries(rules).map(([id, r]) => [id, r.now])),
     );
-    if (child) return [];
-    const trades = investing?.facts.trades ?? [];
-    const sold = new Set(
-      trades.filter((t) => t.type === 'sell' && !t.redemption).map((t) => monthOf(t.date)),
-    );
-    const held = [...new Set((investing?.facts.assets ?? []).flatMap((a) => a.months.map((x) => x.month)))];
     await this.keepMonths(m.householdId, m.id, [m.id], facts.today, {
       city: saved,
-      orchard: trades.filter((t) => t.type === 'buy').map((t) => monthOf(t.date)),
-      sun: held.filter((x) => !sold.has(x)),
+      orchard: (investing?.trades ?? []).filter((t) => t.type === 'buy').map((t) => monthOf(t.date)),
     });
-    return saved;
-  }
-
-  /** Remembers that a portfolio left its plan, so coming back to it can be told from never leaving. */
-  private async watchPlan(m: Member, off: number | null): Promise<void> {
-    if (off === null) return;
-    if (off >= LIMITS.offPlan) return this.deeds.did(m, 'offPlan');
-    if (off > LIMITS.backOnPlan) return;
-    const [left] = await this.db.query('SELECT 1 FROM badge_deeds WHERE user_id = $1 AND deed = $2', [
-      m.id,
-      'offPlan',
-    ]);
-    if (left) await this.deeds.did(m, 'onPlan');
   }
 
   private async keep(householdId: number, userId: number | null, members: number[], earned: Earned[]) {
-    const now = earned.filter((e) => e.on <= today() && !!BADGES[e.badge].home === (userId === null));
+    const ofHome = (id: Earned['badge']) =>
+      isRule(id) ? HOME_RULES.includes(id) : !!MOMENTS[id as MomentId].home;
+    const now = earned.filter((e) => e.on <= today() && ofHome(e.badge) === (userId === null));
     if (!now.length) return;
     await this.db.query(
       `INSERT INTO badge_awards (household_id, user_id, badge, level, earned_on, members)
@@ -290,12 +294,22 @@ export class BadgesService {
     );
   }
 
+  private async keepRules(householdId: number, userId: number | null, now: Partial<Record<RuleId, RuleNow>>) {
+    const rows = Object.entries(now);
+    await this.db.query(
+      `INSERT INTO badge_rules (household_id, user_id, rule, now)
+       SELECT $1, $2, r, n FROM unnest($3::text[], $4::jsonb[]) x (r, n)
+       ON CONFLICT (household_id, user_id, rule) DO UPDATE SET now = excluded.now`,
+      [householdId, userId, rows.map(([r]) => r), rows.map(([, n]) => JSON.stringify(n))],
+    );
+  }
+
   private async keepMonths(
     householdId: number,
     userId: number | null,
     members: number[],
     day: string,
-    done: Partial<Record<StreakId, string[]>>,
+    done: Partial<Record<StreakId | 'shelf', string[]>>,
   ) {
     const rows = Object.entries(done).flatMap(([streak, months]) =>
       [...new Set(months)].filter((m) => m < monthOf(day)).map((m) => [streak, `${m}-01`] as const),
@@ -308,37 +322,47 @@ export class BadgesService {
     );
   }
 
-  /** Own badges and those of the home; a child does not hear of the private ones of the home. */
+  /**
+   * Own rules and moments and those of the home; a child does not hear of the private ones of the home. Awards of
+   * badges that went stay in the table and are left out here.
+   */
   async awards(m: Member): Promise<Award[]> {
     const rows = await this.db.query<Award>(
       `SELECT badge, level, earned_on AS on, user_id IS NULL AS home, $2 = ANY(members) AS mine, created_at AS "createdAt"
        FROM badge_awards WHERE household_id = $1 AND (user_id IS NULL OR user_id = $2) ORDER BY earned_on, id`,
       [m.householdId, m.id],
     );
-    return rows.filter((r) => BADGES[r.badge] && !(r.home && BADGES[r.badge].private && m.role === 'child'));
+    return rows.filter((r) => {
+      if (isRule(r.badge)) return m.role !== 'child' && r.home === HOME_RULES.includes(r.badge);
+      return isMoment(r.badge) && !(r.home && MOMENTS[r.badge].private && m.role === 'child');
+    });
+  }
+
+  private async states(m: Member): Promise<Map<RuleId, RuleNow>> {
+    const rows = await this.db.query<{ rule: RuleId; now: RuleNow; home: boolean }>(
+      `SELECT rule, now, user_id IS NULL AS home FROM badge_rules
+       WHERE household_id = $1 AND (user_id IS NULL OR user_id = $2)`,
+      [m.householdId, m.id],
+    );
+    return new Map(rows.filter((r) => r.home === HOME_RULES.includes(r.rule)).map((r) => [r.rule, r.now]));
   }
 
   private months(m: Member) {
-    return this.db.query<{ streak: StreakId; month: string; mine: boolean }>(
-      `SELECT streak, to_char(month, 'YYYY-MM') AS month, $2 = ANY(members) AS mine FROM badge_months
+    return this.db.query<{ streak: StreakId; month: string }>(
+      `SELECT streak, to_char(month, 'YYYY-MM') AS month FROM badge_months
        WHERE household_id = $1 AND (user_id IS NULL OR user_id = $2)`,
       [m.householdId, m.id],
     );
   }
-
-  private points(awards: Award[], months: { streak: StreakId; mine: boolean }[], chosen: StreakId[]): number {
-    return total(
-      awards.filter((a) => a.mine),
-      months.filter((x) => x.mine && (!STREAKS[x.streak]?.optional || chosen.includes(x.streak))).length,
-    );
-  }
 }
 
-/** Whether a person of this role may see the badge in the catalogue on a day. */
-export const visible = (id: BadgeId, role: Role, day: string): boolean => {
-  const b = BADGES[id];
-  if (b.from && day < b.from) return false;
+/** The rules stand on the screen of an adult who invests; a child and a home without investing see moments only. */
+export const rulesShown = (role: Role, investing: boolean): boolean => role !== 'child' && investing;
+
+/** Whether a person of this role may see a moment. */
+export const visible = (id: MomentId, role: Role): boolean => {
+  const moment = MOMENTS[id];
   if (FOR_CHILDREN.includes(id)) return role === 'child';
-  return role !== 'child' || (!!b.home && !b.private);
+  return role !== 'child' || (!!moment.home && !moment.private);
 };
 export type { Person };

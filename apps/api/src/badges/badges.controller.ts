@@ -21,8 +21,8 @@ export class BadgesController {
 
   @Get('prefs')
   async prefs(@CurrentUser() user: User) {
-    const { off, streaks } = await this.badges.prefs(user);
-    return { off, streaks };
+    const { off } = await this.badges.prefs(user);
+    return { off };
   }
 
   @Patch('prefs')

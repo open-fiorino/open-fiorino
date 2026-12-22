@@ -1,77 +1,31 @@
 import { addMonths } from '../common/dates.js';
 import { describe, expect, it } from 'vitest';
-import { BADGE_IDS, BADGES, CREST, STREAK_IDS } from './catalogue.js';
-import { crestOf, levels, pointsOf, streakOf, total } from './engine.js';
+import { MOMENT_IDS, MOMENTS, RULE_IDS, STREAK_IDS } from './catalogue.js';
+import { crestLevel, levels, streakOf } from './engine.js';
 import { inARow, monthsBetween } from './months.js';
 
-describe('points and the crest', () => {
-  it('gives no points for profit, sums of money and frequent trading', () => {
-    const free = BADGE_IDS.filter((id) => BADGES[id].points.every((p) => p === 0));
-    expect(free.sort()).toEqual(
-      [
-        'aboveDebts',
-        'backFromBottom',
-        'beatInflation',
-        'boughtTheDip',
-        'doubled',
-        'fridayThirteenth',
-        'greenStreak',
-        'greenYear',
-        'hotMonth',
-        'hundredThousand',
-        'million',
-        'newPeak',
-        'rocketMonth',
-        'sellOff',
-        'setAside',
-        'tenThousand',
-        'tenTimes',
-        'yearOfFreedom',
-      ].sort(),
-    );
-    expect(pointsOf('cushion', 3)).toBe(100);
-    expect(pointsOf('cushion', 4)).toBe(0);
+describe('the crest', () => {
+  it('starts at 1 with no rule met and ends at 6 with all five', () => {
+    expect(crestLevel(0)).toBe(1);
+    expect(crestLevel(RULE_IDS.length)).toBe(6);
   });
 
-  it('keeps every badge about money, loans and kinds of accounts private', () => {
-    for (const id of BADGE_IDS.filter((x) =>
-      ['future', 'results', 'debts', 'wealth'].includes(BADGES[x].section),
-    ))
-      expect(BADGES[id].private, id).toBe(true);
+  it('keeps every moment about money and loans private', () => {
+    const money = ['fullIke', 'fullIkze', 'doubled', 'tenTimes', 'greenYear', 'beatInflation', 'million'];
+    for (const id of MOMENT_IDS.filter((x) => money.includes(x) || MOMENTS[x].pillar === 'loans'))
+      expect(MOMENTS[id].private, id).toBe(true);
   });
 
-  it('moves to the next level at its first point and never past the last one', () => {
-    expect(crestOf(0)).toEqual({ level: 1, from: 0, next: 100 });
-    expect(crestOf(99).level).toBe(1);
-    expect(crestOf(100)).toEqual({ level: 2, from: 100, next: 300 });
-    CREST.forEach((min, i) => expect(crestOf(min).level).toBe(i + 1));
-    expect(crestOf(1_000_000)).toEqual({ level: 6, from: 2200, next: null });
-  });
-
-  it('adds badges level by level and five points a month of a streak', () => {
-    expect(total([], 0)).toBe(0);
-    expect(
-      total(
-        [
-          { badge: 'cushion', level: 1 },
-          { badge: 'cushion', level: 2 },
-          { badge: 'million', level: 1 },
-        ],
-        3,
-      ),
-    ).toBe(25 + 50 + 0 + 15);
-  });
-
-  it('awards only the levels that were reached', () => {
-    expect(levels('cushion', ['2026-01-31', null, undefined])).toEqual([
-      { badge: 'cushion', level: 1, on: '2026-01-31' },
+  it('keeps only the levels that were reached', () => {
+    expect(levels('withinPlan', ['2026-01-31', null, undefined])).toEqual([
+      { badge: 'withinPlan', level: 1, on: '2026-01-31' },
     ]);
   });
 });
 
 describe('streaks', () => {
-  it('has four by default and four to switch on', () => {
-    expect(STREAK_IDS).toHaveLength(8);
+  it('has the city, the orchard and the bridge', () => {
+    expect(STREAK_IDS).toEqual(['city', 'orchard', 'bridge']);
   });
 
   it('leaves an empty place for a missed month and starts nothing anew', () => {

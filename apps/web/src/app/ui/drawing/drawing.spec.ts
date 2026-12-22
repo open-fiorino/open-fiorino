@@ -55,7 +55,7 @@ describe('drawings', () => {
 
   it('is the same every time', () => {
     const of: PictureOf[] = [
-      { kind: 'badge', name: 'cushion', level: 2 },
+      { kind: 'badge', name: 'withinPlan', level: 2 },
       { kind: 'crest', level: 5 },
       { kind: 'streak', name: 'city', months: 20, missed: [4] },
       { kind: 'scene', name: 'jars', white: true },

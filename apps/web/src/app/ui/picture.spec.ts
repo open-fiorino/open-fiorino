@@ -28,7 +28,7 @@ describe('ui-picture', () => {
 
   async function shown(inputs: Record<string, unknown>) {
     const f = TestBed.createComponent(Picture);
-    f.componentRef.setInput('of', { kind: 'badge', name: 'firstStep' });
+    f.componentRef.setInput('of', { kind: 'badge', name: 'firstPurchase' });
     for (const [k, v] of Object.entries(inputs)) f.componentRef.setInput(k, v);
     f.detectChanges();
     await import('./drawing/pictures');

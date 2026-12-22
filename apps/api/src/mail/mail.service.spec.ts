@@ -7,6 +7,7 @@ import type { ImportsService } from '../imports/imports.service.js';
 import { MailSource } from './imap.js';
 import { MailService, MailSettings } from './mail.service.js';
 import { SecretBox, type Secrets } from './secrets.js';
+import { tr } from '../i18n/texts.js';
 
 const untouched = new Proxy({}, { get: () => () => Promise.reject(new Error('must not be called')) });
 
@@ -99,5 +100,35 @@ describe('MailService logs', () => {
     for (const spy of spies) spy.mockRestore();
     expect(logged.length).toBeGreaterThan(0);
     expect([...logged, JSON.stringify(saved.slice(1))].join(' ')).not.toContain('haslo-aplikacji');
+  });
+});
+
+describe('MailService in the background', () => {
+  it('checks each mailbox in the language its owner chose, else the one they last used', async () => {
+    const owners = [
+      { language: 'en', lastLanguage: null },
+      { language: 'auto', lastLanguage: 'en' },
+      { language: 'auto', lastLanguage: null },
+      { language: 'pl', lastLanguage: 'en' },
+    ];
+    const db = { query: () => Promise.resolve(owners.map((o, i) => ({ ...o, id: i, userId: i }))) };
+    const s = new MailService(
+      db as unknown as Db,
+      untouched as Lists,
+      new SecretBox(null) as Secrets,
+      new NoSource(),
+      new MailSettings([], 0),
+      untouched as ImportsService,
+      untouched as BankService,
+    );
+    const seen: string[] = [];
+    Object.assign(s, { run: () => Promise.resolve(seen.push(tr('common.noLoan'))) });
+    await s.checkAll();
+    expect(seen).toEqual([
+      'There is no such loan.',
+      'There is no such loan.',
+      'Nie ma takiego kredytu.',
+      'Nie ma takiego kredytu.',
+    ]);
   });
 });

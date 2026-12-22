@@ -286,7 +286,7 @@ export class TradesService {
       'SELECT source, account_id AS "accountId" FROM broker_ops WHERE id = $1',
       [id],
     );
-    (await this.access.scope(m)).needRow('broker', op?.accountId, 'write', tr('investments.noOperation'));
+    (await this.access.scope(m)).needRow('broker', op?.accountId, 'write', 'investments.noOperation');
     if (op!.source === 'file') {
       throw new BadRequestException(problem('investments.fromFile'));
     }

@@ -742,7 +742,7 @@ export class BankService {
          WHERE id = $1 AND NOT ${hiddenFrom('id', '$2')} FOR UPDATE`,
         [id, m.id],
       );
-      scope.needRow('bank', tx?.accountId, 'write', tr('bank.noTransaction'));
+      scope.needRow('bank', tx?.accountId, 'write', 'bank.noTransaction');
       if (patch.transfer !== undefined) {
         await q.query(
           `UPDATE bank_tx SET transfer = $2, transfer_by = 'user', transfer_account_id = NULL WHERE id = $1`,
@@ -827,7 +827,7 @@ export class BankService {
       [ids, viewer],
     );
     const accounts = new Map(rows.map((r) => [r.id, r.accountId]));
-    for (const id of ids) scope.needRow('bank', accounts.get(id), 'write', tr('bank.noTransaction'));
+    for (const id of ids) scope.needRow('bank', accounts.get(id), 'write', 'bank.noTransaction');
   }
 
   private async setCategories(q: Queryable, m: Member, items: { id: number; categoryId: number | null }[]) {

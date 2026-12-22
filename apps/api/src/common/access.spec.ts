@@ -145,10 +145,10 @@ describe('Scope', () => {
   });
 
   it('keeps rows of a balance-only account out of sight', () => {
-    expect(() => scope.needRow('bank', 2, 'full', 'Nie ma.')).toThrow(NotFoundException);
-    expect(() => scope.needRow('bank', undefined, 'full', 'Nie ma.')).toThrow(NotFoundException);
-    expect(() => scope.needRow('bank', 1, 'upload', 'Nie ma.')).not.toThrow();
-    expect(() => scope.needRow('bank', 1, 'write', 'Nie ma.')).toThrow(ForbiddenException);
+    expect(() => scope.needRow('bank', 2, 'full', 'bank.noTransaction')).toThrow(NotFoundException);
+    expect(() => scope.needRow('bank', undefined, 'full', 'bank.noTransaction')).toThrow(NotFoundException);
+    expect(() => scope.needRow('bank', 1, 'upload', 'bank.noTransaction')).not.toThrow();
+    expect(() => scope.needRow('bank', 1, 'write', 'bank.noTransaction')).toThrow(ForbiddenException);
   });
 
   it('takes only own and shared accounts for the ones a file without a number could mean', () => {

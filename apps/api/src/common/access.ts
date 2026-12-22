@@ -310,10 +310,10 @@ export class Scope {
     kind: Kind,
     accountId: number | undefined,
     need: 'full' | 'write' | 'upload',
-    missing: string,
+    missing: TextKey,
   ): void {
     if (accountId === undefined || !this.allows(kind, accountId, 'full'))
-      throw new NotFoundException(missing);
+      throw new NotFoundException(problem(missing));
     if (need !== 'full') this.need(kind, accountId, need);
   }
 }

@@ -62,7 +62,7 @@ export class PrivacyService {
          FROM bank_tx t WHERE t.id = $1 AND NOT ${hiddenFrom('t.id', '$2')} FOR UPDATE OF t`,
         [txId, m.id],
       );
-      scope.needRow('bank', tx?.accountId, 'upload', tr('bank.noTransaction'));
+      scope.needRow('bank', tx?.accountId, 'upload', 'bank.noTransaction');
       if (tx!.by !== null && Number(tx!.by) !== m.id)
         throw new ForbiddenException(tr('bank.onlyHiderChanges'));
       if (p.hiddenFrom.length && Number(tx!.amount) >= 0)

@@ -325,10 +325,9 @@ export class ImportsService {
          FROM imports WHERE id = $1 AND household_id = $2 FOR UPDATE`,
         [id, m.householdId],
       );
-      const missing = tr('imports.noImport');
-      if (row?.bank) scope.needRow('bank', row.bank, 'upload', missing);
-      else if (row?.broker) scope.needRow('broker', row.broker, 'upload', missing);
-      else if (!row || !scope.mine(row.userId)) throw new NotFoundException(missing);
+      if (row?.bank) scope.needRow('bank', row.bank, 'upload', 'imports.noImport');
+      else if (row?.broker) scope.needRow('broker', row.broker, 'upload', 'imports.noImport');
+      else if (!row || !scope.mine(row.userId)) throw new NotFoundException(problem('imports.noImport'));
       if (!mayUndo(scope, row)) throw new ForbiddenException(problem('imports.onlyOwnUploads'));
       await q.query('DELETE FROM broker_ops WHERE import_id = $1', [id]);
       if (row.bank) await restoreBalance(q, row.bank, id);

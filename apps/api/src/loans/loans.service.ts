@@ -604,7 +604,7 @@ export class LoansService {
   /** Keeps the installments of the bank's list with the loan, in place of those kept before. */
   @Imports()
   async keepHistory(m: Member, id: number, rows: BankInstallment[]): Promise<void> {
-    (await this.access.scope(m)).needRow('loan', id, 'upload', tr('loans.noLoan'));
+    (await this.access.scope(m)).needRow('loan', id, 'upload', 'loans.noLoan');
     await this.db.tx((q) => this.saveHistory(q, m.householdId, id, rows));
   }
 
@@ -670,7 +670,7 @@ export class LoansService {
   @Writes()
   async update(m: Member, id: number, b: NewLoan): Promise<void> {
     const scope = await this.access.scope(m);
-    scope.needRow('loan', id, 'write', tr('loans.noLoan'));
+    scope.needRow('loan', id, 'write', 'loans.noLoan');
     const saved = await this.db.one<{ accountId: number | null }>(
       'SELECT account_id AS "accountId" FROM loans WHERE id = $1',
       [id],
@@ -810,7 +810,7 @@ export class LoansService {
 
   @Writes()
   async removeEvent(m: Member, id: number, eventId: number): Promise<void> {
-    (await this.access.scope(m)).needRow('loan', id, 'write', tr('loans.noChange'));
+    (await this.access.scope(m)).needRow('loan', id, 'write', 'loans.noChange');
     const gone = await this.db.query('DELETE FROM loan_events WHERE id = $1 AND loan_id = $2 RETURNING id', [
       eventId,
       id,
@@ -981,7 +981,7 @@ export class LoansService {
   @Writes()
   async unpin(m: Member, id: number, txId: number): Promise<void> {
     const scope = await this.access.scope(m);
-    scope.needRow('loan', id, 'write', tr('loans.noLoan'));
+    scope.needRow('loan', id, 'write', 'loans.noLoan');
     const found = await this.find(scope, await this.debit(scope, txId), id);
     if (!found) throw new NotFoundException(problem('loans.notInstallment'));
     await this.db.query(
@@ -1162,7 +1162,7 @@ export class LoansService {
     need: 'full' | 'write',
   ): Promise<{ loan: LoanTerms & LoanRow; events: EventRow[] }> {
     const scope = 'member' in m ? m : await this.access.scope(m);
-    scope.needRow('loan', id, need, tr('loans.noLoan'));
+    scope.needRow('loan', id, need, 'loans.noLoan');
     const loan = await this.db.first<LoanRow>(`SELECT ${LOAN} FROM loans WHERE id = $1`, [id]);
     const events = await this.db.query<EventRow>(
       'SELECT id, type, date, amount, rate, effect FROM loan_events WHERE loan_id = $1 ORDER BY date, id',

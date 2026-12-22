@@ -22,6 +22,14 @@ A report counts accounts and loans seen in full. "Balance only" accounts, accoun
 - The value of a home typed on a loan is only in a line about today, never in the chart, because its past values are not known. Homes of several loans add up.
 - A new loan lowers net wealth when what it paid for is not counted. Loans seen as a balance only are left out and counted in the note, like accounts.
 
+### Sharing the change of net wealth
+
+- The share icon stands on "Net wealth", or on "Savings and investments" without a loan, where that is the net wealth. It opens a picture of the year (`reports/share.ts`, `features/reports/share-wealth-model.ts`).
+- The card counts the same points as the chart, from the first day with every balance known: the change in percent of net wealth then, and at the end of each month as a bar. With amounts switched on: the change in złoty, equal to the one on "Net wealth".
+- A percent says something only when net wealth at the start is above zero and at least 10% of savings and investments. Otherwise the card tells how much of the loans is gone since the start; without a loan there is no card and no icon.
+- Facts: the parts of investments and savings, and what is left of the loans for each 100 zł of savings and investments (left out without loans); with amounts the sums themselves.
+- Own accounts unless all are switched on, as on the other cards; an account or a loan seen only as a balance, or hidden, is never counted.
+
 ### How long the money lasts (FIRE)
 
 - Only with the present year. Savings and investments of today seen in full, without PPK.

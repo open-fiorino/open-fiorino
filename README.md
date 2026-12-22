@@ -20,7 +20,7 @@ The app speaks Polish and knows Polish banks, brokers and taxes. Code and docume
 - Sole traders (JDG): how much can safely be paid out, the reserve for taxes and ZUS on the scale, linear tax and lump sum, due dates and leases. The business account stays outside the household budget.
 - Envelopes: income divided among coloured envelopes, regular payments and jars, moving money by dragging, amounts proposed from a 3-month average, and shops that go to their envelope by themselves.
 - Saving: envelopes or 50/30/20 as the budget, plus jars for goals (the way to a goal can be shared as a picture), "pay yourself first" and the 52-week challenge, with a preview on your own data before turning one on.
-- Yearly reports: where the growth of savings and investments came from, income and spending by month, categories against the year before, loan interest by year; CSV and print.
+- Yearly reports: where the growth of savings and investments came from, income and spending by month, categories against the year before, loan interest by year; CSV and print. The change of net wealth in the year can be shared as a picture, in percentages unless amounts are switched on.
 - Retirement accounts: IKE and IKZE limits since 2020 with sources, a planned deposit with a preview, the IKZE tax relief, PPK deposits by payer, OKI from 2027 and the tax dates of the year.
 - PIT-38 for a chosen year: sales with their purchases (FIFO) and NBP rates, losses of past years, foreign dividends, comparison with PIT-8C, CSV and print.
 - MCP server: an AI agent answers questions about your data, and with a writing token adds transactions (also from screenshots), changes categories and envelopes, and records overpayments and rate changes.

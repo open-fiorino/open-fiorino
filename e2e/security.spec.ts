@@ -847,6 +847,9 @@ test('the yearly report of one user shows nothing of another', async ({ browser 
     loans: { years: [], loans: [] },
     net: { change: 0, gains: 0 },
   });
+  expect(
+    await (await b.request.get('/api/reports/2026/wealth-card?all=1&amounts=1&day=2026-12-22')).json(),
+  ).toMatchObject({ more: false, kind: null, months: [], loans: false, amounts: null });
   const csv = await (await b.request.get('/api/reports/2026/csv?tab=wplywy&day=2026-12-22')).text();
   expect(csv).not.toContain('10,00');
   expect((await b.request.get('/api/reports/2026?day=jutro')).status()).toBe(400);

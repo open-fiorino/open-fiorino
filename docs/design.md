@@ -17,7 +17,6 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 | `--type-xl` | 22 | the number in `ui-stat` |
 | `--type-2xl` | 28 | screen title, `h1`, the main number |
 | `--type-3xl` | 40 | one large number on a screen |
-| `--type-section` | fluid | the side of the sign-in screen only |
 
 ## Colour
 
@@ -33,7 +32,7 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 
 Only in these places:
 
-- `--neon`: the side of the sign-in screen. `--neon-band` is the version for low, wide places: the strip above the sign-in form on a phone.
+- `--neon`: the side of the sign-in screen on a computer, with the drawing alone; a phone shows no side. `--neon-band` is the version for low, wide places such as the header.
 - `app-header`, the band at the top of every screen (`--neon-header`). White words stay on its left, dark part (`--neon-text`); on its pink end stand only glass buttons.
 - `ui-avatar`: the person's colour with a neon corner.
 - The fill under the line of `ui-time-chart` and `ui-pace-chart`.

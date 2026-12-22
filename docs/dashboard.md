@@ -45,7 +45,7 @@ One list, three shown and the rest behind "More". In this order:
 | A balance to set | no account has one | Accounts |
 | No current prices | a share without quotes or with old ones | Investments |
 
-- "Put off" and "Close" are behind the dots of a row, only for reminders.
+- A tap anywhere on a row does what its button does; "Put off" and "Close" stay behind the dots of a row, only for reminders.
 - Transfers between own accounts are not expenses. The items from "Money to distribute" down show only to those who may change the data, and count only accounts they see in full.
 
 ## Ahead (`ahead-card.ts`)
@@ -59,6 +59,7 @@ The next three confirmed payments and installments of the coming 30 days, and wh
 - Investments: the value as on Investments. Loans: the sum of what is left.
 - A change or a line that is not known is absent, never zero. An account or a loan seen only by its balance has neither.
 - A pillar that is off has no row.
+- The rows become three columns only where the card is at least 760 px wide; there the name stands above its line and amount. A name never breaks inside a word.
 
 ## Badges
 

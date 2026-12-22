@@ -8,6 +8,8 @@ interface Home {
   ids: Ids;
 }
 interface Seeded {
+  /** The language the household starts in and its first person chooses; `test.use` sets it for a file. */
+  homeLanguage: 'pl' | 'en';
   /** The household with everyday data, made once for each worker. Tests that use it only look. */
   home: Home;
   /** Signed-in people of that household who may do less; everything is switched on for them. */
@@ -44,10 +46,16 @@ async function guest(browser: Browser, baseURL: string, home: Home, role: Role):
 
 /** Tests that start signed in to the household with everyday data; `open` takes an address from `SCREENS`. */
 export const test = base.extend<{ open: (view: string) => Promise<void> }, Seeded>({
+  homeLanguage: ['pl', { scope: 'worker', option: true }],
   home: [
-    async ({ browser }, use, worker) => {
-      const context = await browser.newContext({ baseURL: worker.project.use.baseURL });
+    async ({ browser, homeLanguage }, use, worker) => {
+      const context = await browser.newContext({
+        baseURL: worker.project.use.baseURL,
+        extraHTTPHeaders: { 'X-Language': homeLanguage },
+      });
       const ids = await seedIds(await context.newPage());
+      if (homeLanguage !== 'pl')
+        await context.request.patch('/api/auth/me', { data: { language: homeLanguage } });
       await use({ state: await context.storageState(), ids });
       await context.close();
     },

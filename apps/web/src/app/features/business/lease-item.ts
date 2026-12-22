@@ -66,6 +66,10 @@ import { tr } from '../../core/i18n';
     h3 {
       overflow-wrap: anywhere;
     }
+    /* Millions with grosze. */
+    ui-stats {
+      --stat-min: 170px;
+    }
     .progress {
       display: flex;
       flex-wrap: wrap;

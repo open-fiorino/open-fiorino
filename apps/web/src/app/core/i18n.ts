@@ -87,7 +87,11 @@ export async function startLanguage(): Promise<void> {
   // The likely texts load while the server answers.
   void LANGUAGES[guess].load();
   first = fetch('/api/auth/me', { headers: { 'X-Language': guess } })
-    .then((r) => (r.ok ? r.json() : null))
+    // The body is read also when signed out, so the request ends.
+    .then(async (r) => {
+      const body: unknown = await r.json().catch(() => null);
+      return r.ok ? body : null;
+    })
     .catch(() => null);
   const user = (await first) as { language?: LanguageChoice } | null;
   const lang = pickLanguage(browser, user?.language);

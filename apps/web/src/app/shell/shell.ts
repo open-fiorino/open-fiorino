@@ -81,6 +81,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
                 [routerLink]="i.path"
                 [queryParams]="picksFor(i)"
                 [class.on]="i.path === current()"
+                [class.rung]="dueIn().has(i.path)"
                 [attr.aria-current]="i.path === current() ? 'page' : null"
               >
                 @if (!g.pillar) {
@@ -308,6 +309,10 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       .side .group a {
         min-height: 34px;
       }
+    }
+    /* Room for the bell, so a long name goes to a second line instead of under it. */
+    .group a.rung {
+      padding-right: 56px;
     }
     .group a:hover {
       background: var(--sunk);

@@ -2650,6 +2650,7 @@
   "reports.tabLoans": "Loans",
   "reports.tabWealth": "Wealth",
   "reports.tabYear": "Year in brief",
+  "reports.thousands": "k",
   "reports.tooLittle": "Too little data for a report",
   "reports.tooLittleText": "Upload a bank statement or a history from your broker. One full month is enough.",
   "reports.tooLittleViewer": "The report will appear once a statement is uploaded.",

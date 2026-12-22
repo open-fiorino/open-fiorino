@@ -33,10 +33,8 @@ async function purchase(page: Page) {
 
 const look = (dialog: Locator) => dialog.locator('summary', { hasText: 'Wygląd' });
 
-async function shareInSight(dialog: Locator) {
-  await expect(dialog.getByRole('button', { name: SHARE })).toBeInViewport({ ratio: 1 });
-  expect(await dialog.evaluate((d) => d.scrollTop)).toBe(0);
-}
+const shareInSight = (dialog: Locator) =>
+  expect(dialog.getByRole('button', { name: SHARE })).toBeInViewport({ ratio: 1 });
 
 test('sharing a purchase hides the panel and closing it leads back to the operation @phone', async ({
   page,
@@ -77,6 +75,7 @@ test('on a phone the share button of every card is in sight without scrolling', 
     await open(view);
     const dialog = await openCard(page, opener, heading);
     await shareInSight(dialog);
+    expect(await dialog.evaluate((d) => d.scrollTop)).toBe(0);
     const amounts = dialog.getByRole('button', { name: 'Kwoty' });
     if (await amounts.count()) {
       await amounts.click();

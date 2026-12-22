@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { noSidewaysScroll, signUp } from './helpers';
+import { focusFlaws } from './flaws';
 import { ownServer } from './own-server';
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
@@ -62,4 +63,26 @@ test('on an empty server the form of the first account opens by itself, and then
   } finally {
     await server.stop();
   }
+});
+
+test('sign-in has no neon strip on a phone and only the drawing beside the form on a computer @phone', async ({
+  page,
+}) => {
+  await page.goto('/sign-in');
+  await expect(heading(page, 'Zaloguj się')).toBeVisible();
+  const aside = page.locator('app-auth-page aside');
+  if (page.viewportSize()!.width < 860) {
+    await expect(aside).toBeHidden();
+    const brand = (await page.locator('app-auth-page .brand').boundingBox())!;
+    expect(brand.y).toBeLessThan(40);
+  } else {
+    await expect(aside.locator('ui-picture')).toBeVisible();
+    expect((await aside.innerText()).trim()).toBe('');
+  }
+  const email = page.getByLabel('E-mail');
+  for (let i = 0; i < 5 && !(await email.evaluate((e) => e === document.activeElement)); i++)
+    await page.keyboard.press('Tab');
+  await expect(email).toBeFocused();
+  expect(await email.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none');
+  expect(await page.evaluate(focusFlaws)).toEqual([]);
 });

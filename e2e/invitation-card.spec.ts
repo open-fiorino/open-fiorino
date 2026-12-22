@@ -237,6 +237,7 @@ test('an invitation to a home says who invites, what is shared and which role; t
     guest.getByText('Twoja rola: tylko odczyt. Nic nie zmienisz ani nie pobierzesz.'),
   ).toBeVisible();
   await expect(guest.getByText(/Do logowania służy adres .•••@e•••\.com/)).toBeVisible();
+  await expect(guest.getByText(/herb|odznak/i)).toHaveCount(0);
   expect(await guest.locator('body').innerHTML()).not.toContain('example.com');
   // "Only the name" was the answer, so no crest.
   await expect(guest.getByText(/^Poziom/)).toHaveCount(0);

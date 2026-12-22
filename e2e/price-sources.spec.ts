@@ -388,3 +388,38 @@ test('without a source Investments say so once and lead to typing a price @phone
     await server.stop();
   }
 });
+
+test('a price is typed and a symbol changed under the new names; the button stands under the price @phone', async ({
+  page,
+}) => {
+  const symbol = `NEW${Math.floor(Math.random() * 1e6)}.PL`;
+  await signUp(page);
+  const r = page.request;
+  await buy(r, [symbol]);
+  const share = async () =>
+    (await settled(r)).holdings.find((h) => h.symbol === symbol)! as Holding & { priceSymbol: string | null };
+  await page.goto(`/investments/assets/${(await share()).instrumentId}`);
+  const type = page.getByRole('button', { name: 'Wpisz cenę' });
+  await expect(type).toBeVisible();
+  const price = (await page.locator('.price strong').boundingBox())!;
+  const button = (await type.boundingBox())!;
+  expect(Math.abs(button.x - price.x)).toBeLessThanOrEqual(1);
+
+  await type.click();
+  const dialog = page.getByRole('dialog', { name: /^Ceny: / });
+  await expect(dialog.getByRole('button', { name: 'Cena wpisana ręcznie' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await dialog.getByLabel('Cena za sztukę').fill('120');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog.getByText(/120,00/)).toBeVisible();
+  expect(await share()).toMatchObject({ price: 120, priceSource: 'typed' });
+
+  await dialog.getByRole('button', { name: 'Kurs z internetu' }).click();
+  await expect(dialog.getByText('Symbol w źródle')).toHaveCount(0);
+  await dialog.getByLabel(/^Symbol w /).fill('ZMIANA.WA');
+  await dialog.getByRole('button', { name: 'Zapisz i pobierz ceny' }).click();
+  await expect(dialog).toBeHidden();
+  expect((await share()).priceSymbol).toBe('ZMIANA.WA');
+});

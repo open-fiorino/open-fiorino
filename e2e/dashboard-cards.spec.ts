@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { joinHousehold, mbankFile, noSidewaysScroll, signUp, upload, uploadBank, xtbFile } from './helpers';
@@ -317,4 +318,96 @@ onSeeded('the seeded home is at most 1900 px high on a phone and does not jump',
   await page.waitForLoadState('networkidle');
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1900);
   expect(await page.evaluate(() => (window as unknown as { shift: number }).shift)).toBeLessThanOrEqual(0.1);
+});
+
+const EN = JSON.parse(readFileSync('apps/web/src/i18n/en.json', 'utf8')) as Record<string, string>;
+
+/** Words of names and notes in the card of changes that a line break cuts in two. */
+const cutWords = (page: Page) =>
+  page.getByTestId('changes').evaluate((card) =>
+    [...card.querySelectorAll('.name > *')].flatMap((e) => {
+      const text = e.firstChild!;
+      let at = 0;
+      return text.textContent!.split(' ').filter((word) => {
+        const range = document.createRange();
+        range.setStart(text, at);
+        range.setEnd(text, at + word.length);
+        at += word.length + 1;
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+      });
+    }),
+  );
+
+test('no name in the card of changes is cut inside a word, in Polish and in English', async ({ page }) => {
+  await home(page);
+  await upload(
+    page.request,
+    xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -1000, 'OPEN BUY 10 @ 100']]),
+  );
+  await page.request.post('/api/loans', {
+    data: { name: 'Dom', amount: 98_765, firstDue: '2026-01-15', months: 120, rate: 5, kind: 'equal' },
+  });
+  await expect
+    .poll(async () => (await (await page.request.get('/api/investments/portfolio')).json()).syncing)
+    .toBe(false);
+  const english = {
+    accounts: [EN['dashboard.onAccounts'], EN['dashboard.balanceToday']],
+    investments: [EN['common.investments'], EN['dashboard.valueToday']],
+    loans: [EN['common.loans'], EN['dashboard.leftToPay']],
+  };
+  for (const width of [1280, 1000, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/dashboard');
+    const changes = page.getByTestId('changes');
+    await expect(changes.getByRole('listitem')).toHaveCount(3);
+    expect(await cutWords(page), `pl @${width}`).toEqual([]);
+    await changes.evaluate((card, english) => {
+      for (const [id, texts] of Object.entries(english))
+        card.querySelectorAll(`[data-testid=${id}] .name > *`).forEach((e, i) => (e.textContent = texts[i]!));
+    }, english);
+    await expect(changes.getByTestId('investments')).toContainText('Investments');
+    expect(await cutWords(page), `en @${width}`).toEqual([]);
+    await noSidewaysScroll(page);
+  }
+});
+
+test('a tap in the middle of a thing to do does what its button does; the dots keep their menu @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await uploadBank(page.request, mbankFile([['2026-12-01', 'Zakupy przykładowe', '', -50]]));
+  await page.request.put('/api/savings', {
+    data: { week52: true, week52Start: '2026-12-21', week52Down: false },
+  });
+  await page.request.post('/api/bills', {
+    data: { name: 'Czynsz', anchor: DAY, amount: 780, cycle: 'monthly' },
+  });
+  await page.clock.setFixedTime(`${DAY}T12:00:00Z`);
+  await page.goto('/dashboard');
+  const todo = page.getByTestId('todo');
+  const row = (text: string | RegExp) => todo.getByRole('listitem').filter({ hasText: text });
+  const tap = async (text: string | RegExp) => {
+    const box = (await row(text).boundingBox())!;
+    if (page.viewportSize()!.width < 500)
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  await expect(row('Ustal, ile chcesz wydawać')).toBeVisible();
+  await tap('Ustal, ile chcesz wydawać');
+  await expect(page).toHaveURL(/\/envelopes$/);
+
+  await page.goto('/dashboard');
+  await todo.getByRole('button', { name: /^Jeszcze/ }).click();
+  const payment = row('Czynsz');
+  await payment.getByRole('button', { name: /^Więcej: / }).click();
+  await expect(payment.getByText('Odłóż na jutro')).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await tap('Czynsz');
+  await expect(page).toHaveURL(/\/bills$/);
+
+  await page.goto('/dashboard');
+  await todo.getByRole('button', { name: /^Jeszcze/ }).click();
+  await expect(row('wyzwanie 52 tygodni')).toHaveCount(1);
+  await tap('wyzwanie 52 tygodni');
+  await expect(row('wyzwanie 52 tygodni')).toHaveCount(0);
 });

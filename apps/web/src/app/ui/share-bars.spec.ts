@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barLayout } from './share-bars';
+import { barLayout, barRise } from './share-bars';
 import { goalLayout } from './share-goal';
 
 const BOX = { left: 48, top: 410, width: 984, height: 610 };
@@ -21,6 +21,14 @@ describe('card bars', () => {
     const at = barLayout([-0.02, -0.04, ...Array<null>(10).fill(null)], BOX);
     expect(at.zero).toBe(BOX.top + 70);
     expect(at.bar(1).y + at.bar(1).h).toBeCloseTo(BOX.top + 510, 9);
+  });
+
+  it('raises the bars one after another in a film, every one full at the end', () => {
+    expect(barRise(0, 0)).toBe(0);
+    expect(barRise(11, 0.4)).toBe(0);
+    expect(barRise(0, 0.28)).toBeCloseTo(0.5, 9);
+    expect(barRise(0, 0.6)).toBe(1);
+    for (let i = 0; i < 12; i++) expect(barRise(i, 1)).toBe(1);
   });
 
   it('keeps a flat year on the bottom line', () => {

@@ -259,6 +259,9 @@ describe('year card', () => {
     expect(v.bars.values).toHaveLength(12);
     expect(v.bars.values[3]).toBe(0.052);
     expect(v.alt).toBe('Mój rok 2025: +12,3%, od stycznia do grudnia.');
+    expect(v.count(0)).toBe('0,0%');
+    expect(nb(v.count(0.5))).toBe('+6,2%');
+    expect(v.count(1)).toBe(v.frame.number);
   });
 
   it('keeps only the months of a year in progress begun midway and says from when', () => {
@@ -315,6 +318,7 @@ describe('year card', () => {
     expect(nb(v.frame.number)).toBe('+1 234 zł');
     expect(nb(v.frame.facts[0]![1])).toBe('luty +1 434 zł');
     expect(v.bars.values.slice(0, 2)).toEqual([-200, 1434.4]);
+    expect(nb(v.count(0.5))).toBe('+617 zł');
   });
 
   it('has no card for a year without months', () => {

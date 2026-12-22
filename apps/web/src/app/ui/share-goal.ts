@@ -1,4 +1,5 @@
 import type { CardPen, PanelBox } from './share-card';
+import { valueAt } from './share-line';
 
 /** The way to a goal on a card: what was saved so far and, at a steady pace, the dotted rest of the way. */
 export interface CardGoal {
@@ -35,7 +36,10 @@ export function goalLayout(chart: CardGoal, box: PanelBox) {
   };
 }
 
-/** Draws the way to a goal inside the panel of the card: levels of nothing, half and the goal, the line, the dots. */
+/**
+ * Draws the way to a goal inside the panel of the card: levels of nothing, half and the goal, the line, the
+ * dots. A film draws the line as far as `pen.progress`; the dotted rest comes with the finished card.
+ */
 export function drawGoal(pen: CardPen, chart: CardGoal): void {
   const { x: c, ink, box } = pen;
   const at = goalLayout(chart, box);
@@ -44,14 +48,18 @@ export function drawGoal(pen: CardPen, chart: CardGoal): void {
     pen.bar(at.left, at.y(q) - 1, at.right - at.left + 14, 2, q === chart.goal / 2 ? ink.track : ink.zero, 0);
     pen.text(chart.axis(q), box.left + box.width - 32, at.y(q) + 10, ink.text2, 'right');
   }
+  const end = at.last * pen.progress;
+  const whole = Math.floor(end);
+  c.globalAlpha = pen.fade;
   c.beginPath();
-  chart.values.forEach((v, i) => c.lineTo(at.x(i), at.y(v)));
+  chart.values.slice(0, whole + 1).forEach((v, i) => c.lineTo(at.x(i), at.y(v)));
+  if (end > whole) c.lineTo(at.x(end), at.y(valueAt(chart.values, end)));
   c.strokeStyle = ink.line;
   c.lineWidth = 7;
   c.lineJoin = 'round';
   c.lineCap = 'round';
   c.stroke();
-  c.lineTo(at.x(at.last), at.bottom);
+  c.lineTo(at.x(end), at.bottom);
   c.lineTo(at.x(0), at.bottom);
   c.closePath();
   const g = c.createLinearGradient(0, at.y(Math.max(...chart.values)), 0, at.bottom);
@@ -60,7 +68,7 @@ export function drawGoal(pen: CardPen, chart: CardGoal): void {
   c.fillStyle = g;
   c.fill();
   const now = chart.values[at.last] ?? 0;
-  if (chart.ahead) {
+  if (chart.ahead && pen.progress >= 1) {
     c.beginPath();
     c.moveTo(at.x(at.last), at.y(now));
     c.lineTo(at.x(at.end), at.y(chart.goal));
@@ -69,7 +77,8 @@ export function drawGoal(pen: CardPen, chart: CardGoal): void {
     c.stroke();
     c.setLineDash([]);
   }
-  pen.dot(at.x(at.last), at.y(now), 14, ink.line);
+  pen.dot(at.x(end), at.y(valueAt(chart.values, end)), 14, ink.line);
+  c.globalAlpha = 1;
 
   const y = at.bottom + 56;
   pen.text(chart.start, at.x(0), y, ink.text2, 'left');

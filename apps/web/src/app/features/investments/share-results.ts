@@ -214,6 +214,7 @@ export class ShareYear {
       ? {
           frame: view.frame,
           body: (pen) => drawBars(pen, view.bars),
+          count: view.count,
           file: tr('investments.shareYearFile', { year: this.year() }),
           alt: view.alt,
         }

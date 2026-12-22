@@ -10,6 +10,7 @@ import {
   plural,
   short,
   shortMonth,
+  valueAt,
 } from '../../ui';
 
 /** A jar with a goal as the server gives it for a picture; `amounts` only when asked for. */
@@ -34,6 +35,8 @@ export interface GoalView {
   frame: CardFrame;
   goal: CardGoal;
   alt: string;
+  /** The number while a film draws the way up to `progress`. */
+  count: (progress: number) => string;
 }
 
 /** `wrz 2027` */
@@ -62,6 +65,12 @@ export function goalView(data: GoalCardData, name: string): GoalView {
       : [tr('savings.shareLeft'), a ? whole(a.left ?? 0) : percent(Math.max(0, 1 - share), { digits: 0 })];
   const pace = !data.done && data.finish ? data.finish : null;
   const title = name.trim() || data.name;
+  const values = a ? a.path : data.shares;
+  const count = (p: number) => {
+    if (p >= 1) return number;
+    const v = valueAt(values, (values.length - 1) * p);
+    return a ? whole(v) : percent(Math.floor(v * 100) / 100, { digits: 0 });
+  };
   return {
     frame: {
       title,
@@ -71,7 +80,7 @@ export function goalView(data: GoalCardData, name: string): GoalView {
       facts: [[tr('savings.shareSavingSince'), since], second],
     },
     goal: {
-      values: a ? a.path : data.shares,
+      values,
       goal: a ? a.target : 1,
       start: shortWithYear(data.start),
       now: shortWithYear(data.month),
@@ -79,5 +88,6 @@ export function goalView(data: GoalCardData, name: string): GoalView {
       axis: a ? (x) => (x ? short(x) : whole(0)) : (x) => percent(x, { digits: 0 }),
     },
     alt: tr('savings.shareGoalAlt', { name: title, number, note, fact: second.join(' ').trim() }),
+    count,
   };
 }

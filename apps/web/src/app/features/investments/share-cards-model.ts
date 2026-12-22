@@ -206,6 +206,8 @@ export interface YearView {
   frame: CardFrame;
   bars: CardBars;
   alt: string;
+  /** The number while a film raises the bars up to `progress`. */
+  count: (progress: number) => string;
 }
 
 /** The year card; null when the year has no month on the covered accounts. */
@@ -241,5 +243,6 @@ export function yearView(data: YearCardData, today: string): YearView | null {
     },
     bars: { values: bars },
     alt: tr('investments.shareYearAlt', { title, number, note }),
+    count: (p) => (p >= 1 ? number : a ? whole(a.result * p, a.currency) : rate(data.rate! * p)),
   };
 }

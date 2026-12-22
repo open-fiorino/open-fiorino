@@ -30,6 +30,9 @@ export function barLayout(values: (number | null)[], box: PanelBox) {
   };
 }
 
+/** How much of bar `i` stands at `progress` of a film: the bars rise one after another, January first. */
+export const barRise = (i: number, progress: number) => Math.max(0, Math.min(1, (progress - i * 0.04) / 0.56));
+
 /** Draws the bars of a year inside the panel of the card, with the short name under each month it has. */
 export function drawBars(pen: CardPen, chart: CardBars): void {
   const { ink, box } = pen;
@@ -39,7 +42,10 @@ export function drawBars(pen: CardPen, chart: CardBars): void {
   chart.values.forEach((v, i) => {
     if (v === null) return;
     const b = at.bar(i);
-    pen.bar(b.x, b.y, b.w, b.h, v > 0 ? ink.line : ink.pale, 7);
+    const h = b.h * barRise(i, pen.progress);
+    pen.x.globalAlpha = pen.fade;
+    if (h > 0) pen.bar(b.x, v > 0 ? b.y + b.h - h : b.y, b.w, h, v > 0 ? ink.line : ink.pale, 7);
+    pen.x.globalAlpha = 1;
     pen.text(names[i]!, at.left + (i + 0.5) * at.slot, at.label, ink.text2, 'center');
   });
   pen.bar(at.left, at.zero - 1, box.width - 80, 2, ink.zero, 0);

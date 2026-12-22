@@ -72,6 +72,7 @@ export class ShareGoal {
     return {
       frame: view.frame,
       body: (pen) => drawGoal(pen, view.goal),
+      count: view.count,
       file: tr('savings.shareGoalFile'),
       alt: view.alt,
     };

@@ -32,6 +32,19 @@ describe('goal card', () => {
     expect(v.goal.start).toBe('sty 2025');
   });
 
+  it('counts the number along the way in a film, cut down like the share', () => {
+    const v = goalView(GOAL, 'Poduszka');
+    expect(v.count(0)).toBe('0%');
+    expect(v.count(0.5)).toBe('25%');
+    expect(v.count(1)).toBe(v.frame.number);
+    const a = goalView(
+      { ...GOAL, amounts: { target: 10000, saved: 7299, path: [0, 1000, 4000, 7299], left: 2701 } },
+      'Poduszka',
+    );
+    expect(nb(a.count(0.5))).toBe('2 500 zł');
+    expect(a.count(1)).toBe(a.frame.number);
+  });
+
   it('leaves out the month and the dotted way without a steady pace', () => {
     const v = goalView({ ...GOAL, finish: null, due: '2027-06' }, 'Poduszka');
     expect(v.goal.ahead).toBeUndefined();

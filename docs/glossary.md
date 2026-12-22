@@ -10,7 +10,7 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 - The app is named only as `{{app}}`, never by its name typed in: `Ask {{app}}`.
 - Names from Polish law and Polish products stay Polish. Where the Polish text explains them, or the name stands alone, a short English explanation follows the first time: `IKE (individual retirement account)`.
 - Words a bank or a broker shows on its own site or writes in its file stay as they are, in quotes: `Click "Pobierz zestawienie"`.
-- Amounts use `PLN`: `1,234.50 PLN`.
+- An amount ends with `zł`, as on the screens: `1,234.50 zł`. `PLN` names the currency: `in PLN`.
 - A count of spending items is `expenses`: `5 expenses`.
 
 ## Words
@@ -91,7 +91,8 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 | zaliczka | advance | |
 | zaproszenie | invitation | invite |
 | zobowiązania | debts | liabilities |
-| zł | PLN | zloty, zł |
+| zł (after an amount) | zł | PLN, zloty |
+| złoty (the currency) | PLN | zloty |
 
 ## Names that stay
 

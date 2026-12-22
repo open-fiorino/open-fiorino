@@ -179,7 +179,8 @@ export function growthBars(net: Report['net'], end: string): Bar[] {
   const first = net.quarters[0];
   const last = net.quarters.at(-1);
   if (!first || !last || net.saved === null || net.gains === null) return [];
-  const f = (x: number, sign = false) => money(x / 1000, { digits: 1, sign, currency: tr('reports.thousands') });
+  const f = (x: number, sign = false) =>
+    money(x / 1000, { digits: 1, sign, currency: tr('reports.thousands') });
   return [
     {
       label: dayMonth(first.date),

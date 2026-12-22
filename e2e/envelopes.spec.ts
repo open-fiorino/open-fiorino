@@ -31,7 +31,7 @@ const month = async (page: Page, m = NOW) => (await page.request.get(`/api/envel
 const upload = async (page: Page, rows = ROWS) =>
   expect((await uploadBank(page.request, mbankFile(rows))).ok()).toBe(true);
 const tile = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name} `) });
-const amount = (page: Page, name: string) => page.getByRole('spinbutton', { name: `Kwota: ${name}` });
+const amount = (page: Page, name: string) => page.getByRole('textbox', { name: `Kwota: ${name}` });
 const zloty = (n: number) =>
   n.toLocaleString('pl-PL', { style: 'currency', currency: 'PLN', useGrouping: 'always' });
 const dialog = (page: Page) => page.getByRole('dialog');
@@ -356,7 +356,7 @@ test('who only looks changes nothing, and a child sees only what is theirs', asy
     await expect(viewer.getByRole('button', { name })).toHaveCount(0);
   await expect(viewer.locator('[data-src], [data-dst]')).toHaveCount(0);
   await tile(viewer, 'Jedzenie').click();
-  await expect(dialog(viewer).getByRole('spinbutton')).toHaveCount(0);
+  await expect(dialog(viewer).getByRole('textbox')).toHaveCount(0);
   await expect(dialog(viewer).getByRole('button', { name: /Przenieś|Dołóż|Zapisz/ })).toHaveCount(0);
   await viewer.goto('/envelopes?set=1');
   await expect(tile(viewer, 'Jedzenie')).toBeVisible();

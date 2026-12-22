@@ -20,6 +20,11 @@ const RULES = [
     say: 'a form is <form [uiForm]="form" (submitted)="…">',
   },
   {
+    pattern: /type="number"/,
+    where: /^apps\/web\//,
+    say: "a field for a number is <input uiInput uiNumber>: it takes the app's own format in every language",
+  },
+  {
     pattern: /font-size: (?!var\(--|inherit|max\(|min\(var)/,
     where: /^apps\/web\/src\/.*\.(ts|css)$/,
     say: 'a text size is one of the --type steps from styles.css (docs/design.md)',

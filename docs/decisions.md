@@ -120,5 +120,8 @@ Choices that could have gone another way, and where to change them. Rules descri
 | English texts name the app only as `{{app}}`, filled from one constant, so a new name changes one line | `core/app-name.ts` |
 | Names from Polish law and products stay Polish (IKE, PIT-38, ZUS), with a short explanation where one is needed | [glossary.md](glossary.md#names-that-stay) |
 | Words of a bank's site and file stay Polish in English import texts, in quotes, because that is what the person sees there | `integrations/kit/texts.ts` |
-| Numbers and dates follow the language of the texts: `1 234,50 zł` in Polish, `1,234.50 PLN` in English | `ui/format.ts` |
+| Numbers and dates follow the language of the texts: `1 234,50 zł` in Polish, `1,234.50 zł` in English; English writes days in words as the browser's English region does, else as in Great Britain | `ui/format.ts`, `core/i18n.ts` (`localeOf`) |
+| The app speaks the saved choice of the person, else the first language of the browser's list it knows, else English, as English is the likeliest second language of such a reader. Before signing in the browser decides; there is no switch on the sign-in screen | `core/i18n.ts` (`pickLanguage`) |
+| The choice is saved with the account, so it goes to every device; a change loads the page again, because texts load once, before the app starts | `features/settings/profile-card.ts` |
+| A number field takes both decimal signs and the app's own grouping; one sign before exactly three digits that is not the decimal sign of the language (`1,234` in English, `1.234` in Polish) is refused with both readings, never saved as a guess | `ui/number-input.ts` |
 | The server answers in Polish and takes the Polish texts of integrations until it can answer in English | `imports/sources.ts` |

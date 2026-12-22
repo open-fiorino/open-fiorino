@@ -118,7 +118,7 @@ test('WIBOR is offered only when switched on, and saved only with the form', asy
     await expect(offer).toContainText('3,9%');
     await expect(offer).toContainText('ważniejsze jest jego pismo');
     await offer.getByRole('button', { name: 'Wpisz tę wartość' }).click();
-    await expect(page.locator('input[name=indexRate]')).toHaveValue('3.9');
+    await expect(page.locator('input[name=indexRate]')).toHaveValue('3,9');
     expect(await call<unknown[]>(api, 'GET', '/api/loans')).toEqual([]);
     const asked = await server.sql(`SELECT 1 FROM shared_rates WHERE kind LIKE 'wibor%'`);
     expect(asked).toHaveLength(3);

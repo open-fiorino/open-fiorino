@@ -210,7 +210,7 @@ test('add a regular payment by hand and remove it', async ({ page }) => {
   await page.getByRole('button', { name: 'Dodaj stałą płatność' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nazwa').fill('Czynsz');
-  await dialog.getByRole('spinbutton', { name: 'Kwota' }).fill('820');
+  await dialog.getByRole('textbox', { name: 'Kwota' }).fill('820');
   await dialog.getByLabel('Następna płatność').fill(day(3));
   await dialog.getByRole('button', { name: 'Dodaj' }).click();
   await expect(page.getByText('Czynsz jest na liście stałych płatności.')).toBeVisible();

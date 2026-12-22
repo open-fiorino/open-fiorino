@@ -72,7 +72,7 @@ test('the server answers in English when the app asks, and in Polish without a l
   expect(await texts(r, EN)).toEqual({
     form: 'Enter your first name',
     access: ['loans.noLoan', 'There is no such loan.'],
-    reminder: 'Payment Prąd: 120.50 PLN, 23 December',
+    reminder: 'Payment Prąd: 120.50 zł, 23 December',
     report: 'Report 2026',
     source: 'Bank accounts',
   });

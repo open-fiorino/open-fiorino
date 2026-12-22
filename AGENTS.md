@@ -1,6 +1,6 @@
 # Instructions for AI agents
 
-OpenFiorino is a self-hosted app for household finances: Angular in the browser, NestJS on the server, Postgres. One household installs one copy at home. The screens are in Polish; code and documents are in English.
+OpenFiorino is a self-hosted app for household finances: Angular in the browser, NestJS on the server, Postgres. One household installs one copy at home. The screens are in Polish and English (the browser picks, a choice in the account wins); code and documents are in English.
 
 Find your task:
 

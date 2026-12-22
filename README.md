@@ -2,7 +2,7 @@
 
 Household finances on your own computer or NAS. The main feature: upload your account history from a broker, or type the trades in, and see **day by day when your shares were in profit and when at a loss**, with every purchase and sale on the chart.
 
-The app speaks Polish and knows Polish banks, brokers and taxes. Code and documentation are in English.
+The app speaks Polish and English: it opens in the language of the browser, and everyone can choose one in their account. It knows Polish banks, brokers and taxes. Code and documentation are in English.
 
 ![Profit and loss chart with purchases marked](docs/chart.webp)
 

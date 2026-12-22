@@ -43,7 +43,7 @@ The rest of this document is the rules of the code.
 ## Commits and language
 
 - Conventional commits, one short line in English: `feat: add envelope transfers`. No body and no trailers.
-- Code, comments, addresses, commits and documentation are in English. The app speaks Polish, through files with texts (below).
+- Code, comments, addresses, commits and documentation are in English. The app speaks Polish and English, through files with texts (below).
 - No personal data, no paths from your own computer and no real statements, also in tests and screenshots. Test data is invented.
 - Before a commit: `npm run check`.
 - What can be checked by a program is checked by `npm run lint`: oxlint (no `any`, no unused imports), `scripts/check-rules.mjs` (no `$any`, no `::ng-deep` outside `ui`, no rules turned off, no parked tests, no forms without `uiForm`, no `HttpClient` outside `core/api.ts`, design tokens) and `scripts/check-texts.mjs` (texts). A new rule goes there, not only into this file.
@@ -64,6 +64,13 @@ Everything a person reads is in one file per app and language: `apps/web/src/i18
 - `npm run lint` finds missing keys, unused ones and Polish typed into the code; in every other language also a missing key or form of a number, other `{{values}}`, the name of the app typed in and Polish letters.
 - The name of the app is only `{{app}}`; `tr` (both apps) and the `transloco` pipe fill it, from `APP_NAME` on the server and `core/app-name.ts` in the web app.
 - A new key goes into both languages. An integration brings `pl.json` and `en.json`.
+
+How the web app picks its language, before anything shows (`startLanguage` in `core/i18n.ts`):
+
+- The saved choice of the signed-in person (`/account`, "Język"), else the first language of the browser's list the app knows, else English. Before signing in the browser decides.
+- Texts load once, before the app starts: a new choice, signing in with a choice other than the browser's and signing out load the page again.
+- English writes dates and numbers as the browser's English region does (`en-US`), else as in Great Britain; `zł` stays after an amount in both languages.
+- A field for a number is `<input uiInput uiNumber>`: it takes what the app shows in that language and both decimal signs, and asks when `1,234` could be read two ways.
 
 How a server text gets its language:
 
@@ -138,7 +145,7 @@ src/i18n          texts
 - Writing actions (buttons, fields that save at once, uploads) show only when `auth.canWrite()`. `e2e/roles.spec.ts` checks it.
 - Amounts, dates and words are formatted by `ui/format.ts` (`money`, `day`, `longMonth`, `weekday`, `capital`, `plain`); the current day is `today()` from `core/today.ts`. An answer that stays on screen while a new one loads is `latest()` from `core/api.ts`, a delayed search field `debounce()` from `core/debounce.ts`, a change saved at once with a note below the card `attempt()` from `core/submit.ts`.
 - Components are standalone, `OnPush`, on signals. Read through `get` and `getPage`, write through `Api`, errors through `errorText`.
-- A form is always `<form [uiForm]="form" (submitted)="save()">` with `form = new Submit()` and buttons in `<ui-actions>`. Missing fields and server errors show at the field by themselves when its `name` is the same as in the API. Put `required`, `min`, `max` and `step` on the field.
+- A form is always `<form [uiForm]="form" (submitted)="save()">` with `form = new Submit()` and buttons in `<ui-actions>`. Missing fields and server errors show at the field by themselves when its `name` is the same as in the API. Put `required`, `min`, `max` and `step` on the field; a number is `<input uiInput uiNumber>`.
 - Saving: `if (!(await this.form.run(() => this.api.post(…)))) return;`. No `busy` or `error` signals of your own.
 - Choices of a view (filter, range, tab) live in the address through `urlState` (`core/url-state.ts`). Keys in `push` add a history entry, so "back" returns to the previous view; search text only replaces the current one.
 - The first load shows `ui-skeleton`; no data shows `ui-empty` with what to do next.

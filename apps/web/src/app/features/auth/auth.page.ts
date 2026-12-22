@@ -130,7 +130,6 @@ import { tr } from '../../core/i18n';
       </div>
     </main>
     <aside aria-hidden="true">
-      <p>{{ 'auth.tagline' | transloco }}</p>
       <ui-picture [of]="{ kind: 'pillars', white: true }" />
     </aside>
   `,
@@ -157,20 +156,12 @@ import { tr } from '../../core/i18n';
     aside {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 32px;
+      justify-content: center;
       margin: 12px 12px 12px 0;
       padding: clamp(28px, 4vw, 56px);
       border-radius: var(--radius-l);
       background: var(--neon);
       color: var(--on-neon);
-    }
-    aside p {
-      max-width: 14ch;
-      font-size: var(--type-section);
-      font-weight: 500;
-      line-height: 1.05;
-      letter-spacing: var(--tight-display);
     }
     .brand {
       display: flex;
@@ -183,17 +174,8 @@ import { tr } from '../../core/i18n';
     @media (max-width: 860px) {
       :host {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto minmax(0, 1fr);
       }
       aside {
-        order: -1;
-        height: 72px;
-        background: var(--neon-band);
-        margin: 8px 8px 0;
-        padding: 0;
-        border-radius: var(--radius);
-      }
-      aside > * {
         display: none;
       }
       .enter {

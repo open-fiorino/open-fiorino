@@ -104,7 +104,6 @@ export class JoinPage {
       ...(this.signedIn()
         ? []
         : [{ icon: 'mail' as const, text: tr('auth.signsInWith', { email: i.email }) }]),
-      { icon: 'badge', text: tr('auth.ownCrest') },
     ];
   });
   /** Whether it is known yet if somebody is signed in, and if so. */

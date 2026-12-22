@@ -299,6 +299,7 @@ import { tr } from '../../core/i18n';
     .price {
       display: flex;
       flex-direction: column;
+      align-items: flex-start;
     }
     .price strong {
       font-size: var(--type-xl);

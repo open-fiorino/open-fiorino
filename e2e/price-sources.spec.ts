@@ -376,7 +376,7 @@ test('without a source Investments say so once and lead to typing a price @phone
       await page.locator('tr', { hasText: name }).getByRole('button', { name: 'Wpisz cenę' }).click();
       const dialog = page.getByRole('dialog', { name: /^Ceny: / });
       // No symbol to pick where nobody is asked.
-      await expect(dialog.getByText('Symbol w źródle')).toHaveCount(0);
+      await expect(dialog.getByText('Kurs z internetu')).toHaveCount(0);
       await dialog.getByLabel('Cena za sztukę').fill('110');
       await dialog.getByRole('button', { name: 'Zapisz' }).click();
       await expect(dialog.getByText(/110,00/)).toBeVisible();

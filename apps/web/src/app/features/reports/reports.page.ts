@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Failure } from '../../core/failure';
@@ -25,6 +25,7 @@ import {
   PercentPipe,
   plural,
   Segmented,
+  ShareButton,
   Skeleton,
   Stat,
   SortHead,
@@ -49,6 +50,7 @@ import {
   TABS,
 } from './model';
 import { RunwayCard } from './runway-card';
+import { ShareWealth } from './share-wealth';
 import { ratioName } from '../savings/model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -84,6 +86,8 @@ const ROLLING = 0;
     RouterLink,
     RunwayCard,
     Segmented,
+    ShareButton,
+    ShareWealth,
     Skeleton,
     Stat,
     Table,
@@ -101,6 +105,7 @@ export class ReportsPage {
   protected readonly loanSort = new Sort('year');
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly canImport = inject(Auth).canImport;
+  protected readonly sharing = signal(false);
   private readonly today = today();
   private readonly view = urlState({ year: '', view: 'wealth', range: '' });
   protected readonly tabs = TABS;

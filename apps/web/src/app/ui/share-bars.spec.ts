@@ -31,6 +31,17 @@ describe('card bars', () => {
     for (let i = 0; i < 12; i++) expect(barRise(i, 1)).toBe(1);
   });
 
+  it('with an axis fits the bars between round levels and leaves room for their labels', () => {
+    const at = barLayout([0.012, 0.186, -0.03, ...Array<null>(9).fill(null)], BOX, true);
+    expect(at.marks[0]).toBeLessThanOrEqual(-0.03);
+    expect(at.marks.at(-1)).toBeGreaterThanOrEqual(0.186);
+    expect(at.y(at.marks.at(-1)!)).toBeCloseTo(BOX.top + 70, 9);
+    expect(at.y(at.marks[0]!)).toBeCloseTo(BOX.top + 520, 9);
+    expect(at.bar(1).y).toBeCloseTo(at.y(0.186), 9);
+    expect(at.left + at.slot * 12).toBe(BOX.left + BOX.width - 150);
+    expect(at.label).toBe(BOX.top + 574);
+  });
+
   it('keeps a flat year on the bottom line', () => {
     expect(barLayout(Array<number>(12).fill(0), BOX).zero).toBe(BOX.top + 510);
   });

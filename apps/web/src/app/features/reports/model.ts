@@ -114,6 +114,8 @@ export interface Report {
     quarters: GrowthRow[];
     /** Today's net wealth with the home values typed on loans; null in earlier years or without any. */
     home: { value: number; net: number } | null;
+    /** Whether the net wealth card has something to show. */
+    shareable: boolean;
   };
   flow: Flow;
   /** The last 12 months; null for a year other than the present one. */

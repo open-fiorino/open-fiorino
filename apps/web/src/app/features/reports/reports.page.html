@@ -61,6 +61,14 @@
           </ui-card>
         } @else {
           <ui-card [heading]="'reports.savingsAndInvestments' | transloco">
+            @if (r.net.shareable && !netLine()) {
+              <ui-share-button
+                uiCardActions
+                class="no-print"
+                [label]="'reports.shareWealth' | transloco"
+                (pressed)="sharing.set(true)"
+              />
+            }
             @if (r.net.missing.length) {
               <ui-notice kind="warning">
                 <p>
@@ -112,6 +120,14 @@
               [lead]="'reports.netWealthLead' | transloco"
               data-testid="net-wealth"
             >
+              @if (r.net.shareable) {
+                <ui-share-button
+                  uiCardActions
+                  class="no-print"
+                  [label]="'reports.shareWealth' | transloco"
+                  (pressed)="sharing.set(true)"
+                />
+              }
               <div class="hero">
                 <strong class="big num">{{ n.last | money }}</strong>
                 @if (n.dates.length > 1) {
@@ -203,6 +219,10 @@
               </ui-details>
             </ui-card>
           }
+        }
+
+        @if (r.net.shareable) {
+          <app-share-wealth [(open)]="sharing" [year]="r.year" />
         }
 
         @if (r.net.change !== null && !noWealth()) {

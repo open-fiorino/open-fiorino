@@ -20,27 +20,27 @@ import {
 } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { inviteExpiry, keepsOwner, levelChoices, type MemberRow } from './engine.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, says } from '../i18n/texts.js';
 
 const LEVELS = ['full', 'balance', 'hidden'] as const;
 const KINDS = ['bank', 'broker', 'loan'] as const;
 
 export const NewInvite = z.object({
-  email: z.email(tr('household.validEmail')).max(200),
-  role: z.enum(['owner', 'importer', 'viewer', 'child'], tr('household.pickRole')),
+  email: z.email(says('household.validEmail')).max(200),
+  role: z.enum(['owner', 'importer', 'viewer', 'child'], says('household.pickRole')),
 });
 export type NewInvite = z.infer<typeof NewInvite>;
 export const RoleChange = z.object({
-  role: z.enum(ROLES, tr('household.pickRole')),
+  role: z.enum(ROLES, says('household.pickRole')),
 });
 export const Visibility = z.object({
   kind: z.enum(KINDS),
   id: z.number().int().positive(),
   userId: z.number().int().positive(),
-  level: z.enum(LEVELS, tr('household.pickLevel')),
+  level: z.enum(LEVELS, says('household.pickLevel')),
 });
 export type Visibility = z.infer<typeof Visibility>;
-export const Defaults = z.object({ defaultLevel: z.enum(LEVELS, tr('household.pickDefaultLevel')) });
+export const Defaults = z.object({ defaultLevel: z.enum(LEVELS, says('household.pickDefaultLevel')) });
 export const WhoseBody = z.object({
   whose: z.union([z.literal('all'), z.literal('shared'), z.number().int().positive()]),
 });

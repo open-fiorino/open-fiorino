@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import type { Queryable } from '../db/db.service.js';
-import { tr } from '../i18n/texts.js';
+import { says } from '../i18n/texts.js';
 
-const email = z.email(tr('auth.validEmail')).max(200);
-const name = z.string().trim().min(1, tr('auth.giveFirstName')).max(60);
+const email = z.email(says('auth.validEmail')).max(200);
+const name = z.string().trim().min(1, says('auth.giveFirstName')).max(60);
 const token = z.string().min(1).max(200);
 
 /** The ways into the app for somebody who cannot sign in yet, without what they will sign in with. */

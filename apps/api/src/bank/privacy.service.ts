@@ -15,36 +15,29 @@ import {
 import { today } from '../common/dates.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { personalLines, revealDay } from './engine.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, tr, says } from '../i18n/texts.js';
 
-const day = z.iso.date(tr('common.dateFormat'));
+const day = z.iso.date(says('common.dateFormat'));
 const people = z.array(z.number().int().positive()).max(50);
 
 export const Privacy = z.object({ hiddenFrom: people, until: day.nullable().default(null) });
 export type Privacy = z.infer<typeof Privacy>;
 export const HideRule = z.object({
   on: z.boolean(),
-  categoryId: z
-    .number({ error: tr('bank.pickCategory') })
-    .int()
-    .positive()
-    .nullable()
-    .default(null),
+  categoryId: z.number(says('bank.pickCategory')).int().positive().nullable().default(null),
   hiddenFrom: people.default([]),
   days: z
     .number()
     .int()
-    .min(1, tr('bank.atLeastOneDay'))
-    .max(366, tr('bank.atMostYear'))
+    .min(1, says('bank.atLeastOneDay'))
+    .max(366, says('bank.atMostYear'))
     .nullable()
     .default(null),
 });
 export type HideRule = z.infer<typeof HideRule>;
 export const PersonalQuery = z.object({
-  month: z.string().regex(/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/, tr('common.monthFormat')),
+  month: z.string().regex(/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/, says('common.monthFormat')),
 });
-
-const NOT_HIDDEN_BY_YOU = tr('bank.onlyHiderChanges');
 
 /** Purchases hidden from chosen people of the household, and the rule that hides new ones by category. */
 @Injectable()
@@ -70,7 +63,8 @@ export class PrivacyService {
         [txId, m.id],
       );
       scope.needRow('bank', tx?.accountId, 'upload', tr('bank.noTransaction'));
-      if (tx!.by !== null && Number(tx!.by) !== m.id) throw new ForbiddenException(NOT_HIDDEN_BY_YOU);
+      if (tx!.by !== null && Number(tx!.by) !== m.id)
+        throw new ForbiddenException(tr('bank.onlyHiderChanges'));
       if (p.hiddenFrom.length && Number(tx!.amount) >= 0)
         throw new BadRequestException(problem('bank.onlyExpenseHidden'));
       const others = await this.others(q, m);

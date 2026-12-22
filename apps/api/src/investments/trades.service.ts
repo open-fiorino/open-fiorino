@@ -14,16 +14,16 @@ import { BOND_NOMINAL, bondSeries, bondSymbol, parseBondSymbol } from './bonds.j
 import { type FxSource, rateOf } from './engine.js';
 import { today } from '../common/dates.js';
 import { round2 } from '../common/money.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, tr, says } from '../i18n/texts.js';
 
 const day = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, tr('common.dateFormat'))
+  .regex(/^\d{4}-\d{2}-\d{2}$/, says('common.dateFormat'))
   .refine(
     (d) => !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d),
-    tr('investments.noSuchDay'),
+    says('investments.noSuchDay'),
   )
-  .refine((d) => d >= '1991-04-16' && d <= today(), tr('investments.dateInPast'));
+  .refine((d) => d >= '1991-04-16' && d <= today(), says('investments.dateInPast'));
 
 export const TradeInput = z.object({
   type: z
@@ -34,7 +34,7 @@ export const TradeInput = z.object({
   date: day.describe('Day of the operation, YYYY-MM-DD'),
   time: z
     .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, tr('investments.timeFormat'))
+    .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, says('investments.timeFormat'))
     .optional()
     .describe('Time HH:MM if known'),
   symbol: z
@@ -46,10 +46,10 @@ export const TradeInput = z.object({
     .describe(
       'Symbol with the market suffix, e.g. CDR.PL, AAPL.US, VWCE.DE, whatever the broker calls it. Needed for shares and dividends. A treasury bond purchase gives the series, e.g. EDO0534 (price defaults to 100); a bond sale gives the series with its day of purchase, e.g. EDO0534@2024-05-15',
     ),
-  quantity: z.number().positive(tr('investments.quantityAboveZero')).max(1e12).optional(),
+  quantity: z.number().positive(says('investments.quantityAboveZero')).max(1e12).optional(),
   price: z
     .number()
-    .positive(tr('investments.priceAboveZero'))
+    .positive(says('investments.priceAboveZero'))
     .max(1e12)
     .optional()
     .describe('Price of one share in its quote currency'),
@@ -57,12 +57,12 @@ export const TradeInput = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z]{3}$/, tr('investments.giveCurrency'))
+    .regex(/^[A-Z]{3}$/, says('investments.giveCurrency'))
     .optional()
     .describe('Currency of the price and of fxRate, e.g. USD. Left out: the quote currency of the market'),
   fxRate: z
     .number()
-    .positive(tr('investments.rateAboveZero'))
+    .positive(says('investments.rateAboveZero'))
     .max(1e6)
     .optional()
     .describe(
@@ -75,7 +75,7 @@ export const TradeInput = z.object({
     ),
   amount: z
     .number()
-    .positive(tr('investments.amountAboveZero'))
+    .positive(says('investments.amountAboveZero'))
     .max(1e12)
     .optional()
     .describe(

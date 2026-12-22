@@ -1,6 +1,6 @@
 import { BadRequestException, Body, type PipeTransform, Query } from '@nestjs/common';
 import { z, type ZodType } from 'zod';
-import { tr } from '../i18n/texts.js';
+import { tr, says } from '../i18n/texts.js';
 
 /** Sentences for problems a schema gives no message of its own. */
 z.config({
@@ -38,13 +38,13 @@ export const ValidQuery = (schema: ZodType) => Query(new ZodPipe(schema));
 
 const inRange = (d: string) => d >= '1990-01-01' && d <= '2100-12-31';
 /** A day as `YYYY-MM-DD` between 1990 and 2100. */
-export const day = z.iso.date(tr('common.dayFormat')).refine(inRange, tr('common.dayFormat'));
+export const day = z.iso.date(says('common.dayFormat')).refine(inRange, says('common.dayFormat'));
 /** The same for a form field labelled as a date. */
-export const date = z.iso.date(tr('common.giveDate')).refine(inRange, tr('common.dateFormat'));
+export const date = z.iso.date(says('common.giveDate')).refine(inRange, says('common.dateFormat'));
 /** A month as `YYYY-MM`. */
 export const month = z
-  .string({ error: tr('common.giveMonth') })
-  .regex(/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/, tr('common.monthFormat'));
+  .string(says('common.giveMonth'))
+  .regex(/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/, says('common.monthFormat'));
 /** A multipart field holding JSON, checked against `schema`. */
 export const jsonField = <T extends z.ZodType>(schema: T) =>
   z

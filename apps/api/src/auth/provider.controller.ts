@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { EVERYONE, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
-import { tr } from '../i18n/texts.js';
+import { says } from '../i18n/texts.js';
 import { Confirmed, CurrentUser, Public, SignInWay } from './auth.guard.js';
 import { AuthService, type User } from './auth.service.js';
 import { clientOf } from './client.js';
@@ -18,7 +18,7 @@ type Next = z.infer<typeof Next>;
 const Start = z.object({ door: Entrance });
 /** An invitation to a home has its own e-mail, so there the person gives only the name. */
 const Accepted = DOORS.register.pick({ name: true, email: true }).partial({ email: true });
-const Code = z.object({ code: z.string().trim().min(1, tr('auth.giveCode')).max(20) });
+const Code = z.object({ code: z.string().trim().min(1, says('auth.giveCode')).max(20) });
 
 @Controller('auth/oidc')
 export class ProviderController {

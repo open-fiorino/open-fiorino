@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException, SetMetadata } from '@nestjs/common';
 import { Db } from '../db/db.service.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, type TextKey } from '../i18n/texts.js';
 
 /** `owner` is the administrator of the home, `importer` uploads and downloads, the others only look. */
 export const ROLES = ['owner', 'importer', 'viewer', 'child'] as const;
@@ -61,8 +61,8 @@ export function lookOnly(role: Role): Role {
 }
 
 /** Why a role that may not change data was refused. */
-export const refusal = (role: Role): string =>
-  role === 'importer' ? tr('common.importerOnly') : tr('common.viewerOnly');
+export const refusal = (role: Role) =>
+  problem(role === 'importer' ? 'common.importerOnly' : 'common.viewerOnly');
 
 /** Roles that are not children: they get the visibility table and other adults' settings. */
 export const ADULTS: readonly Role[] = ['owner', 'importer', 'viewer'];
@@ -122,11 +122,11 @@ const COLUMN: Record<Account, string> = {
   broker: 'broker_account_id',
   loan: 'loan_id',
 };
-const MISSING: Record<Kind, string> = {
-  bank: tr('common.noAccount'),
-  broker: tr('common.noBrokerAccount'),
-  loan: tr('common.noLoan'),
-  business: tr('common.noBusiness'),
+const MISSING: Record<Kind, TextKey> = {
+  bank: 'common.noAccount',
+  broker: 'common.noBrokerAccount',
+  loan: 'common.noLoan',
+  business: 'common.noBusiness',
 };
 
 interface Row {
@@ -297,9 +297,9 @@ export class Scope {
     if (CHANGES.includes(need) && level !== 'hidden') {
       const allowed = need === 'write' ? mayWrite(this.member) : mayImport(this.member);
       const why = need !== 'write' || level === 'full' ? 'common.accountOwnerOnly' : 'common.balanceOnly';
-      throw new ForbiddenException(allowed ? tr(why) : refusal(this.member.role));
+      throw new ForbiddenException(allowed ? problem(why) : refusal(this.member.role));
     }
-    throw new NotFoundException(MISSING[kind]);
+    throw new NotFoundException(problem(MISSING[kind]));
   }
 
   /**

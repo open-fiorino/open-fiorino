@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clip, converse, dailyLimit, GAVE_UP, LIMITS, mergeSources, type Runner, titleOf } from './engine.js';
+import { clip, converse, dailyLimit, gaveUp, LIMITS, mergeSources, type Runner, titleOf } from './engine.js';
 import { describe as describeResult, FakeModel, followUp, pickTool } from './fake-model.js';
 import { ChatModel, type ModelRequest, type Part, type ToolSpec } from './model.js';
 
@@ -105,13 +105,13 @@ describe('converse', () => {
       TOOLS,
       runner({}),
     );
-    expect(empty.text).toBe(GAVE_UP);
+    expect(empty.text).toBe(gaveUp());
   });
 
   it('gives up after a few rounds of tool calls', async () => {
     const log: string[] = [];
     const r = await converse(new Scripted([]), '', [], 'Pytanie', TOOLS, runner({}, log));
-    expect(r.text).toBe(GAVE_UP);
+    expect(r.text).toBe(gaveUp());
     expect(log).toHaveLength(LIMITS.rounds);
     expect(r.sources).toHaveLength(1);
   });

@@ -19,7 +19,7 @@ import { today } from '../common/dates.js';
 import { day, month, ValidBody, ValidQuery } from '../common/zod.js';
 import { EVERYONE, Roles } from '../common/access.js';
 import { AlertsService } from './alerts.service.js';
-import { ACCOUNT_TYPE_NAMES, ACCOUNT_TYPES, BROKER_IDS, BROKERS } from './brokers.js';
+import { accountTypeName, ACCOUNT_TYPES, BROKER_IDS, BROKERS } from './brokers.js';
 import { DividendsService } from './dividends.service.js';
 import { GoalService } from './goal.service.js';
 import { InvestmentsService, MONEY, OPERATIONS } from './investments.service.js';
@@ -30,7 +30,7 @@ import { PositionsService } from './positions.service.js';
 import { ShareService } from './share.service.js';
 import { TypedPrices } from './typed-prices.service.js';
 import { TradeInput, TradesService } from './trades.service.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, says } from '../i18n/texts.js';
 
 const id = z.coerce.number().int().positive().optional();
 const accountType = z.enum(ACCOUNT_TYPES);
@@ -51,7 +51,7 @@ const SeriesScope = Scope.extend({
 });
 const Search = z.object({ q: z.string().trim().min(2).max(60) });
 const currency = z.enum(['PLN', 'EUR', 'USD', 'GBP', 'CZK', 'HUF', 'RON', 'CHF']);
-const accountName = z.string().trim().min(1, tr('common.giveName')).max(60);
+const accountName = z.string().trim().min(1, says('common.giveName')).max(60);
 const broker = z.enum(BROKER_IDS);
 const brokerName = z.string().trim().max(60).nullable();
 const AccountPatch = z
@@ -68,13 +68,13 @@ const PriceSymbol = z.object({
   priceSymbol: z
     .string()
     .trim()
-    .regex(/^[A-Za-z0-9.^=-]{1,20}$/, tr('investments.symbolCharacters'))
+    .regex(/^[A-Za-z0-9.^=-]{1,20}$/, says('investments.symbolCharacters'))
     .nullable(),
 });
 /** In the major unit of the currency of the share, so pounds and not pence. */
 const TypedPrice = z.object({
   date: day,
-  price: z.number(tr('investments.givePrice')).positive(tr('investments.givePrice')).max(1e9),
+  price: z.number(says('investments.givePrice')).positive(says('investments.givePrice')).max(1e9),
 });
 const YearScope = z.object({
   account: id,
@@ -84,25 +84,25 @@ const YearScope = z.object({
 });
 const share = z
   .number()
-  .int(tr('investments.wholePercent'))
-  .min(0, tr('investments.percentRange'))
-  .max(100, tr('investments.percentRange'));
+  .int(says('investments.wholePercent'))
+  .min(0, says('investments.percentRange'))
+  .max(100, says('investments.percentRange'));
 const Plan = z
   .object({ stock: share, fund: share, bond: share, cash: share })
   .refine((p) => p.stock + p.fund + p.bond + p.cash === 100, {
-    message: tr('investments.sharesSum'),
+    ...says('investments.sharesSum'),
     path: ['stock'],
   });
 const NewGoal = z.object({
   amount: z
-    .number(tr('common.giveAmount'))
-    .min(0.01, tr('investments.amountAboveZero'))
-    .max(999_999_999_999, tr('common.amountTooLarge')),
-  month: month.refine((x) => x > today().slice(0, 7), { error: tr('investments.goalInFuture') }),
+    .number(says('common.giveAmount'))
+    .min(0.01, says('investments.amountAboveZero'))
+    .max(999_999_999_999, says('common.amountTooLarge')),
+  month: month.refine((x) => x > today().slice(0, 7), says('investments.goalInFuture')),
   monthly: z
     .number()
-    .min(0, tr('common.amountNegative'))
-    .max(999_999_999, tr('common.amountTooLarge'))
+    .min(0, says('common.amountNegative'))
+    .max(999_999_999, says('common.amountTooLarge'))
     .nullable(),
   yearly: z.number().min(0).max(30).default(0),
 });
@@ -114,9 +114,9 @@ const SkippedDividend = z.object({
 const NewAlert = z.object({
   direction: z.enum(['above', 'below']),
   price: z
-    .number(tr('common.giveAmount'))
-    .min(0.0001, tr('investments.priceAboveZero'))
-    .max(99_999_999, tr('common.amountTooLarge')),
+    .number(says('common.giveAmount'))
+    .min(0.0001, says('investments.priceAboveZero'))
+    .max(99_999_999, says('common.amountTooLarge')),
 });
 const Benchmark = z.object({ priceSymbol: PriceSymbol.shape.priceSymbol });
 const Note = z.object({
@@ -131,10 +131,7 @@ const NewTrades = z
     items: z.array(TradeInput).min(1).max(200),
     allowDuplicates: z.boolean().default(false),
   })
-  .refine((b) => !b.accountId !== !b.newAccount, {
-    message: tr('investments.pickAccount'),
-    path: ['account'],
-  });
+  .refine((b) => !b.accountId !== !b.newAccount, { ...says('investments.pickAccount'), path: ['account'] });
 
 @Controller('investments')
 export class InvestmentsController {
@@ -351,8 +348,8 @@ export class InvestmentsController {
   @Get('brokers')
   brokers() {
     return {
-      brokers: BROKERS,
-      types: ACCOUNT_TYPES.map((value) => ({ value, label: ACCOUNT_TYPE_NAMES[value] })),
+      brokers: BROKERS.map(({ id, name, types }) => ({ id, name, types })),
+      types: ACCOUNT_TYPES.map((value) => ({ value, label: accountTypeName(value) })),
     };
   }
 

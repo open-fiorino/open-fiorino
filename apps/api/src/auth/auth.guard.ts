@@ -13,7 +13,7 @@ import { refusal, type Role, rolesFor } from '../common/access.js';
 import { sessionToken } from './cookies.js';
 import { AuthService, type User } from './auth.service.js';
 import { type WayName, Ways } from './ways.js';
-import { problem } from '../i18n/texts.js';
+import { chooseLanguage, isLanguage, problem, SENT_LANGUAGE, useLanguage } from '../i18n/texts.js';
 
 export type AuthedRequest = Request & { user: User };
 
@@ -74,9 +74,13 @@ export class AuthGuard implements CanActivate {
       user = token ? await this.auth.userBySession(token) : undefined;
     }
     if (!user) throw new UnauthorizedException(problem('auth.signInFirst'));
+    // An agent has no app that could say its language, so it reads in the one the person used last.
+    const sent = mode === 'token' ? undefined : req.headers[SENT_LANGUAGE];
+    useLanguage(chooseLanguage(user.language, mode === 'token' ? user.lastLanguage : sent));
+    if (isLanguage(sent)) await this.auth.rememberLanguage(user, sent);
     const declared = this.reflector.getAllAndOverride<Role[]>('roles', [ctx.getHandler(), ctx.getClass()]);
     if (!rolesFor(req.method, declared).includes(user.role)) {
-      throw new ForbiddenException({ message: refusal(user.role) });
+      throw new ForbiddenException(refusal(user.role));
     }
     this.wayOn(ctx);
     const confirmed = this.reflector.get<string | undefined>('confirmed', ctx.getHandler());

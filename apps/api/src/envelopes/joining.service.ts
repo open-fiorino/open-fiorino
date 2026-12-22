@@ -1,15 +1,21 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { type CategoryKey, EARLIER_CATEGORIES, normalizeText, STARTING_CATEGORIES } from '../bank/engine.js';
+import {
+  type CategoryKey,
+  EARLIER_CATEGORIES,
+  normalizeText,
+  STARTING_KEYS,
+  startingName,
+} from '../bank/engine.js';
 import { type Member, seesCategory, Writes } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, says } from '../i18n/texts.js';
 import { guessKind } from '../savings/engine.js';
 import { amountAt } from './engine.js';
 import { STARTING_ENVELOPES } from './starting.js';
 
 export const Join = z.object({
-  items: z.array(z.string().max(40)).min(1, tr('envelopes.pickSomeEnvelope')).max(100),
+  items: z.array(z.string().max(40)).min(1, says('envelopes.pickSomeEnvelope')).max(100),
 });
 export type Join = z.infer<typeof Join>;
 
@@ -150,10 +156,10 @@ export class JoiningService {
     }));
     // Somebody made an own envelope on purpose, whatever its name; only a loose category is guessed by name.
     const free = all.filter((c) => (c.together ?? 0) <= 1 && (c.key || !c.envelopeId));
-    for (const key of Object.keys(STARTING_CATEGORIES) as CategoryKey[]) {
+    for (const key of STARTING_KEYS) {
       const categories = free.filter((c) => this.target(c) === key);
       if (categories.length > 1 || (categories[0] && categories[0].key !== key))
-        items.push({ id: `start:${key}`, name: STARTING_CATEGORIES[key], key, categories });
+        items.push({ id: `start:${key}`, name: startingName(key), key, categories });
     }
     return items;
   }

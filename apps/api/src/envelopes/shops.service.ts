@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { CategoriesService } from '../bank/categories.service.js';
 import { kindOfTx } from '../bank/categorizer.js';
 import { categoryOf, type Kind } from '../bank/companies.js';
-import { SPENDING_KINDS } from '../bank/kinds.js';
-import { categoryProposer, normalizeText, STARTING_CATEGORIES, suggestPattern } from '../bank/engine.js';
+import { SPENDING_KIND_KEYS, spendingKinds } from '../bank/kinds.js';
+import { categoryProposer, normalizeText, startingName, suggestPattern } from '../bank/engine.js';
 import { habits, shopKey } from '../bank/habits.js';
 import {
   Access,
@@ -24,14 +24,10 @@ import { monthRange } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 import { month } from '../common/zod.js';
 import { Db, type Queryable } from '../db/db.service.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, says } from '../i18n/texts.js';
 import { EnvelopesService } from './envelopes.service.js';
 
-const word = z
-  .string({ error: tr('envelopes.giveShop') })
-  .trim()
-  .min(1, tr('envelopes.giveShop'))
-  .max(60);
+const word = z.string(says('envelopes.giveShop')).trim().min(1, says('envelopes.giveShop')).max(60);
 export const Word = z.object({ word });
 export const Assign = z.object({
   month,
@@ -39,7 +35,7 @@ export const Assign = z.object({
   envelopeId: z.number().int().positive(),
 });
 export const KindTo = z.object({
-  kind: z.enum(SPENDING_KINDS.map((k) => k.kind) as [Kind, ...Kind[]], { error: tr('envelopes.noKind') }),
+  kind: z.enum(SPENDING_KIND_KEYS, says('envelopes.noKind')),
   /** An envelope, the regular payments, or nowhere. */
   to: z.union([z.number().int().positive(), z.literal('fixed'), z.null()]),
 });
@@ -262,7 +258,7 @@ export class ShopsService {
         [who.householdId],
       ),
     ]);
-    return SPENDING_KINDS.map((k) => {
+    return spendingKinds().map((k) => {
       const place = places.find((p) => p.id === categoryOf(k.kind, starting, choices));
       const fixed = !!place && place.key === 'fixed' && place.envelopeId === null;
       return {
@@ -270,7 +266,7 @@ export class ShopsService {
         envelopeId: place?.envelopeId ?? null,
         fixed,
         /** Where it goes now, for the words "earlier: …"; null: nowhere, or somewhere the person does not know of. */
-        place: fixed ? STARTING_CATEGORIES.fixed : (place?.name ?? null),
+        place: fixed ? startingName('fixed') : (place?.name ?? null),
       };
     });
   }

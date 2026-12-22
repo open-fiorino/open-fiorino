@@ -1,4 +1,4 @@
-import { tr } from '../i18n/texts.js';
+import { type TextKey, tr } from '../i18n/texts.js';
 
 /**
  * PIT-38 rules per tax year, each with the official source it was read from.
@@ -18,25 +18,33 @@ export type FieldKey =
   | 'divDue'
   | 'total';
 
-export const FIELD_LABELS: Record<FieldKey, string> = {
-  revenue: tr('tax.fieldRevenue'),
-  cost: tr('tax.fieldCosts'),
-  income: tr('tax.fieldIncome'),
-  loss: tr('tax.fieldLoss'),
-  deduction: tr('tax.fieldPastLosses'),
-  base: tr('tax.fieldBase'),
-  tax: tr('tax.fieldTax'),
-  taxDue: tr('tax.fieldTaxDue'),
-  divTax: tr('tax.fieldDividendTax'),
-  divCredit: tr('tax.fieldForeignTax'),
-  divDue: tr('tax.fieldDividendDue'),
-  total: tr('tax.fieldToPay'),
+export const FIELD_LABELS: Record<FieldKey, TextKey> = {
+  revenue: 'tax.fieldRevenue',
+  cost: 'tax.fieldCosts',
+  income: 'tax.fieldIncome',
+  loss: 'tax.fieldLoss',
+  deduction: 'tax.fieldPastLosses',
+  base: 'tax.fieldBase',
+  tax: 'tax.fieldTax',
+  taxDue: 'tax.fieldTaxDue',
+  divTax: 'tax.fieldDividendTax',
+  divCredit: 'tax.fieldForeignTax',
+  divDue: 'tax.fieldDividendDue',
+  total: 'tax.fieldToPay',
 };
 
 export interface Source {
   rule: string;
   url: string;
 }
+
+/** A rule with its source; its text is read each time, in the language of the request. */
+export const source = (rule: TextKey | (() => string), url: string): Source => ({
+  get rule() {
+    return typeof rule === 'function' ? rule() : tr(rule);
+  },
+  url,
+});
 
 export interface Treaty {
   /** Most tax the other country may take from a dividend under the treaty. */
@@ -60,7 +68,7 @@ export interface YearRules {
   sources: Source[];
 }
 
-export const DISCLAIMER = tr('tax.disclaimer');
+export const disclaimer = () => tr('tax.disclaimer');
 
 const PIT = 'https://api.sejm.gov.pl/eli/acts/DU/2026/592/text.pdf';
 const ORDYNACJA = 'https://api.sejm.gov.pl/eli/acts/DU/2026/622/text.pdf';
@@ -96,30 +104,18 @@ const TREATY: Record<string, Treaty> = {
 };
 
 const SOURCES: Source[] = [
-  {
-    rule: tr('tax.ruleSaleTax'),
-    url: PIT,
-  },
-  {
-    rule: tr('tax.ruleNbp'),
-    url: PIT,
-  },
-  {
-    rule: tr('tax.ruleFifo'),
-    url: PIT,
-  },
-  { rule: tr('tax.ruleLoss'), url: PIT },
-  {
-    rule: tr('tax.ruleDividends'),
-    url: PIT,
-  },
-  { rule: tr('tax.rulePayment'), url: PIT },
-  { rule: tr('tax.ruleRounding'), url: ORDYNACJA },
-  { rule: tr('tax.ruleForm'), url: FORMS },
-  {
-    rule: tr('tax.ruleTreaties'),
-    url: 'https://podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania',
-  },
+  source('tax.ruleSaleTax', PIT),
+  source('tax.ruleNbp', PIT),
+  source('tax.ruleFifo', PIT),
+  source('tax.ruleLoss', PIT),
+  source('tax.ruleDividends', PIT),
+  source('tax.rulePayment', PIT),
+  source('tax.ruleRounding', ORDYNACJA),
+  source('tax.ruleForm', FORMS),
+  source(
+    'tax.ruleTreaties',
+    'https://podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania',
+  ),
 ];
 
 const BASE = {

@@ -6,18 +6,28 @@ export const ibkr: BrokerAdapter = {
   id: 'ibkr',
   integration: 'ibkr',
   broker: 'ibkr',
-  name: tr('imports.ibkrName'),
+  get name() {
+    return tr('imports.ibkrName');
+  },
   kind: {
     id: 'flex',
-    name: tr('imports.ibkrKind'),
-    brings: tr('imports.ibkrBrings'),
-    steps: [
-      tr('imports.ibkrStep1'),
-      tr('imports.ibkrStep2'),
-      tr('imports.ibkrStep3'),
-      tr('imports.ibkrStep4'),
-    ],
-    looks: tr('imports.ibkrLooks'),
+    get name() {
+      return tr('imports.ibkrKind');
+    },
+    get brings() {
+      return tr('imports.ibkrBrings');
+    },
+    get steps() {
+      return [
+        tr('imports.ibkrStep1'),
+        tr('imports.ibkrStep2'),
+        tr('imports.ibkrStep3'),
+        tr('imports.ibkrStep4'),
+      ];
+    },
+    get looks() {
+      return tr('imports.ibkrLooks');
+    },
   },
   checked: null,
   accept: '.xml,.csv',

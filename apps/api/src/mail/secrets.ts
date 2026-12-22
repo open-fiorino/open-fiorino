@@ -5,7 +5,6 @@ import { logLine } from '../common/log.js';
 import { tr } from '../i18n/texts.js';
 
 const MIN_KEY_LENGTH = 32;
-const NO_KEY = tr('mail.keyMissing');
 
 /** Reads the key from `BILANS_SECRET_KEY` or the file named by `BILANS_SECRET_KEY_FILE`. */
 export function keyFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {
@@ -45,7 +44,7 @@ export class SecretBox {
 
   /** The key, or the error that tells the person to ask the administrator for one. */
   need(): Buffer {
-    if (!this.key) throw new ServiceUnavailableException(NO_KEY);
+    if (!this.key) throw new ServiceUnavailableException(tr('mail.keyMissing'));
     return this.key;
   }
 }

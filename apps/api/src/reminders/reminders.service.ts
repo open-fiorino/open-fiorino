@@ -26,11 +26,11 @@ import {
   type ReminderKind,
   statementReminders,
 } from './engine.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, says } from '../i18n/texts.js';
 
 export const RemindersQuery = z.object({ day: day.optional() });
 export const NewReminder = z.object({
-  title: z.string().trim().min(1, tr('reminders.giveText')).max(120, tr('reminders.max120')),
+  title: z.string().trim().min(1, says('reminders.giveText')).max(120, says('reminders.max120')),
   day: day,
   source: z
     .string()
@@ -38,7 +38,7 @@ export const NewReminder = z.object({
     .optional(),
 });
 export type NewReminder = z.infer<typeof NewReminder>;
-const Key = z.string().regex(/^[a-z]+(:[0-9a-z-]+){1,2}$/, tr('reminders.noReminder'));
+const Key = z.string().regex(/^[a-z]+(:[0-9a-z-]+){1,2}$/, says('reminders.noReminder'));
 export const Snooze = z.object({ key: Key, day: day });
 export const Close = z.object({ key: Key });
 export const Seen = z.object({ keys: z.array(Key).min(1).max(100) });

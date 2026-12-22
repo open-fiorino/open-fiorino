@@ -11,7 +11,7 @@ import {
 import { routes } from './app.routes';
 import { sessionInterceptor } from './core/auth';
 import { openNewVersion } from './core/new-version';
-import { provideTexts } from './core/i18n';
+import { languageInterceptor, provideTexts } from './core/i18n';
 import { provideFocus } from './core/focus';
 import { confirmInterceptor } from './core/confirm';
 import { settledInterceptor } from './core/settled';
@@ -33,7 +33,7 @@ export const appConfig: ApplicationConfig = {
     provideTexts(),
     provideHttpClient(
       withFetch(),
-      withInterceptors([confirmInterceptor, sessionInterceptor, settledInterceptor]),
+      withInterceptors([confirmInterceptor, sessionInterceptor, settledInterceptor, languageInterceptor]),
     ),
     { provide: LOCALE_ID, useValue: 'pl' },
     { provide: TitleStrategy, useClass: AppTitle },

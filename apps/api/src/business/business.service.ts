@@ -19,11 +19,11 @@ import {
   VAT_KINDS,
   ZUS_KINDS,
 } from './engine.js';
-import { DISCLAIMER, RULES } from './rules.js';
+import { disclaimer, RULES } from './rules.js';
 import { monthRange, shiftMonth, today } from '../common/dates.js';
 import { sumMoney } from '../common/money.js';
 import { date } from '../common/zod.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, tr, says } from '../i18n/texts.js';
 
 const LUMP_RATES = [...new Set(Object.values(RULES).flatMap((r) => r.lumpRates))];
 
@@ -32,17 +32,17 @@ export const DayQuery = z.object({ day: date.optional() });
 export const BusinessBody = z
   .object({
     name: z
-      .string({ error: tr('common.giveName') })
+      .string(says('common.giveName'))
       .trim()
-      .min(1, tr('common.giveName'))
-      .max(60, tr('business.max60')),
+      .min(1, says('common.giveName'))
+      .max(60, says('business.max60')),
     accountId: z.number().int().positive().nullable().default(null),
-    tax: z.enum(TAX_FORMS, { error: tr('business.pickTaxForm') }),
+    tax: z.enum(TAX_FORMS, says('business.pickTaxForm')),
     lumpRate: z.number().nullable().default(null),
-    zus: z.enum(ZUS_KINDS, { error: tr('business.pickZus') }),
-    zusBase: z.number().positive(tr('business.baseAboveZero')).max(1e6).nullable().default(null),
+    zus: z.enum(ZUS_KINDS, says('business.pickZus')),
+    zusBase: z.number().positive(says('business.baseAboveZero')).max(1e6).nullable().default(null),
     sickness: z.boolean().default(true),
-    vat: z.enum(VAT_KINDS, { error: tr('business.pickVat') }),
+    vat: z.enum(VAT_KINDS, says('business.pickVat')),
   })
   .superRefine((b, ctx) => {
     if (b.tax === 'lump' && (b.lumpRate === null || !LUMP_RATES.includes(b.lumpRate))) {
@@ -61,22 +61,26 @@ export type BusinessBody = z.infer<typeof BusinessBody>;
 
 export const NewLease = z.object({
   name: z
-    .string({ error: tr('common.giveName') })
+    .string(says('common.giveName'))
     .trim()
-    .min(1, tr('common.giveName'))
-    .max(60, tr('business.max60')),
-  lessor: z.string().trim().max(60, tr('business.max60')).default(''),
+    .min(1, says('common.giveName'))
+    .max(60, says('business.max60')),
+  lessor: z.string().trim().max(60, says('business.max60')).default(''),
   firstDue: date,
   months: z
-    .number({ error: tr('business.giveInstallmentCount') })
-    .int(tr('business.installmentCountWhole'))
-    .min(1, tr('business.giveInstallmentCount'))
-    .max(120, tr('business.max120Installments')),
+    .number(says('business.giveInstallmentCount'))
+    .int(says('business.installmentCountWhole'))
+    .min(1, says('business.giveInstallmentCount'))
+    .max(120, says('business.max120Installments')),
   installment: z
-    .number({ error: tr('business.giveInstallment') })
-    .positive(tr('business.installmentAboveZero'))
-    .max(1e7, tr('common.amountTooLarge')),
-  buyout: z.number().min(0, tr('business.buyoutNegative')).max(1e8, tr('common.amountTooLarge')).default(0),
+    .number(says('business.giveInstallment'))
+    .positive(says('business.installmentAboveZero'))
+    .max(1e7, says('common.amountTooLarge')),
+  buyout: z
+    .number()
+    .min(0, says('business.buyoutNegative'))
+    .max(1e8, says('common.amountTooLarge'))
+    .default(0),
 });
 export type NewLease = z.infer<typeof NewLease>;
 
@@ -209,8 +213,10 @@ export class BusinessService {
     return {
       ...base,
       full: {
-        rules: rules ? { year: rules.year, sources: rules.sources } : null,
-        disclaimer: DISCLAIMER,
+        rules: rules
+          ? { year: rules.year, sources: rules.sources.map(({ rule, url }) => ({ rule, url })) }
+          : null,
+        disclaimer: disclaimer(),
         reserve,
         costs,
         buffer: safe?.buffer ?? null,

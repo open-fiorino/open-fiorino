@@ -1,4 +1,5 @@
 import { tr } from '../i18n/texts.js';
+import { source } from '../tax/rules.js';
 
 /**
  * Tax and ZUS rules of a sole trader per year, each with the official page it was read from.
@@ -78,28 +79,16 @@ export const RULES: Record<number, BusinessRules> = {
     vat: 0.23,
     due: { zus: 20, pit: 20, vat: 25 },
     sources: [
-      { rule: tr('business.ruleZusBases'), url: ZUS_RATES },
-      {
-        rule: tr('business.rulePreferential'),
-        url: ZUS_FIRMS,
-      },
-      {
-        rule: tr('business.ruleHealth'),
-        url: HEALTH,
-      },
-      { rule: tr('business.ruleHealthMinimum'), url: ZUS_RATES },
-      {
-        rule: tr('business.ruleDeductions'),
-        url: DEDUCTIONS,
-      },
-      {
-        rule: tr('business.ruleScale'),
-        url: PIT_RATES,
-      },
-      { rule: tr('business.ruleAdvance'), url: PIT_DUE },
-      { rule: tr('business.ruleVat'), url: VAT },
+      source('business.ruleZusBases', ZUS_RATES),
+      source('business.rulePreferential', ZUS_FIRMS),
+      source('business.ruleHealth', HEALTH),
+      source('business.ruleHealthMinimum', ZUS_RATES),
+      source('business.ruleDeductions', DEDUCTIONS),
+      source('business.ruleScale', PIT_RATES),
+      source('business.ruleAdvance', PIT_DUE),
+      source('business.ruleVat', VAT),
     ],
   },
 };
 
-export const DISCLAIMER = tr('business.disclaimer');
+export const disclaimer = () => tr('business.disclaimer');

@@ -36,7 +36,8 @@ import { PDF_LIMITS, readPdf } from '../reading/pdf.js';
 import { Secrets } from './secrets.js';
 import { addDays, today } from '../common/dates.js';
 import { logLine } from '../common/log.js';
-import { problem, tr } from '../i18n/texts.js';
+import { chooseLanguage, inLanguage, problem, tr, says } from '../i18n/texts.js';
+import type { User } from '../auth/auth.service.js';
 
 const STATUSES = [
   'imported',
@@ -66,7 +67,7 @@ const host = z
   .toLowerCase()
   .min(1)
   .max(253)
-  .regex(/^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)$/, tr('mail.giveServer'));
+  .regex(/^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)$/, says('mail.giveServer'));
 const senders = z
   .array(
     z
@@ -74,11 +75,11 @@ const senders = z
       .trim()
       .toLowerCase()
       .max(200)
-      .regex(/^@?[^\s@]*@?[a-z0-9.-]+\.[a-z]{2,}$/, tr('mail.giveSender')),
+      .regex(/^@?[^\s@]*@?[a-z0-9.-]+\.[a-z]{2,}$/, says('mail.giveSender')),
   )
   .max(50)
   .transform(normalizeSenders)
-  .refine((l) => l.length > 0, tr('mail.giveSenders'));
+  .refine((l) => l.length > 0, says('mail.giveSenders'));
 
 export const Login = z.object({
   host,
@@ -90,9 +91,9 @@ export const Login = z.object({
 });
 export const Mailbox = Login.extend({ senders });
 export const NewPassword = z.object({
-  name: z.string().trim().min(1, tr('mail.givePasswordName')).max(60),
+  name: z.string().trim().min(1, says('mail.givePasswordName')).max(60),
   sender: z.string().trim().toLowerCase().max(200).default(''),
-  password: z.string().min(1, tr('mail.givePassword')).max(500),
+  password: z.string().min(1, says('mail.givePassword')).max(500),
 });
 export const PasswordPatch = NewPassword.partial();
 
@@ -290,14 +291,16 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
 
   /** Every mailbox, one after another; for the timer. */
   async checkAll() {
-    const boxes = await this.db.query<Box & { householdId: number; role: Member['role'] }>(
-      `SELECT ${BOX}, u.household_id AS "householdId", u.role
+    const boxes = await this.db.query<
+      Box & { householdId: number; role: Member['role'] } & Pick<User, 'language' | 'lastLanguage'>
+    >(
+      `SELECT ${BOX}, u.household_id AS "householdId", u.role, u.language, u.last_language AS "lastLanguage"
        FROM mailboxes b JOIN users u ON u.id = b.user_id WHERE u.disabled_at IS NULL ORDER BY b.id`,
     );
     for (const b of boxes) {
-      await this.run(b, { id: b.userId, householdId: b.householdId, role: b.role }).catch((e) =>
-        this.log.error(logLine`${e instanceof Error ? e : 'check failed'}`),
-      );
+      await inLanguage(chooseLanguage(b.language, b.lastLanguage), () =>
+        this.run(b, { id: b.userId, householdId: b.householdId, role: b.role }),
+      ).catch((e) => this.log.error(logLine`${e instanceof Error ? e : 'check failed'}`));
     }
   }
 

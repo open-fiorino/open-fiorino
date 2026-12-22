@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { grosze } from '../common/money.js';
-import { tr } from '../i18n/texts.js';
+import { inLanguage, LANGUAGES, type TextKey, tr } from '../i18n/texts.js';
 import { phraseFinder } from './phrases.js';
 
 /**
@@ -8,17 +8,23 @@ import { phraseFinder } from './phrases.js';
  * category when it is renamed, so companies of the shared list (`companies.json`) still find it.
  */
 export const STARTING_CATEGORIES = {
-  food: 'Jedzenie',
-  eatingOut: 'Na mieście',
-  transport: 'Transport',
-  shopping: 'Zakupy',
-  health: 'Zdrowie',
-  fun: 'Rozrywka i podróże',
-  children: 'Dzieci i zwierzęta',
-  fixed: 'Stałe opłaty',
-  income: 'Wynagrodzenie',
-} as const;
+  food: 'bank.startFood',
+  eatingOut: 'bank.startEatingOut',
+  transport: 'bank.startTransport',
+  shopping: 'bank.startShopping',
+  health: 'bank.startHealth',
+  fun: 'bank.startFun',
+  children: 'bank.startChildren',
+  fixed: 'bank.startFixed',
+  income: 'bank.startIncome',
+} as const satisfies Record<string, TextKey>;
 export type CategoryKey = keyof typeof STARTING_CATEGORIES;
+export const STARTING_KEYS = Object.keys(STARTING_CATEGORIES) as CategoryKey[];
+/** The name a starting category gets: in the language of the person who creates it. */
+export const startingName = (key: CategoryKey): string => tr(STARTING_CATEGORIES[key]);
+/** Every name a starting category may have, in any language. */
+export const startingNames = (): string[] =>
+  LANGUAGES.flatMap((lang) => inLanguage(lang, () => STARTING_KEYS.map(startingName)));
 
 /** Categories homes started with before an envelope was one category; they last until the home joins them. */
 export const EARLIER_CATEGORIES = {

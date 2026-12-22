@@ -3,7 +3,7 @@
  * and Polish typed into the code.
  */
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 const APPS = [
   { dir: 'apps/web/src', texts: 'apps/web/src/i18n/pl.json' },
@@ -56,6 +56,62 @@ for (const { dir, texts } of APPS) {
     if (!used.has(key) && !used.has(key.replace(/\.(one|few|many|other)$/, '')))
       problems.push(`${texts}: ${key} is not used`);
 }
+/**
+ * Each other language of an app has every text of `pl.json`, with the same `{{values}}` (`{{app}}` is free), a form
+ * for every number its plural rules know, and the name of the app only through `{{app}}`.
+ */
+const APP_NAME = /APP_NAME = '([^']+)'/.exec(readFileSync('apps/api/src/i18n/texts.ts', 'utf8'))[1];
+const PLURAL = /\.(zero|one|two|few|many|other)$/;
+const formsOf = (lang) => {
+  const rules = new Intl.PluralRules(lang);
+  return [...new Set(Array.from({ length: 200 }, (_, n) => rules.select(n)))];
+};
+const valuesOf = (text) =>
+  [...new Set([...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]))]
+    .filter((v) => v !== 'app')
+    .sort()
+    .join(',');
+const byBase = (all, counted) => {
+  const out = new Map();
+  for (const [key, text] of Object.entries(all)) {
+    const counts = PLURAL.test(key) && counted.has(key.replace(PLURAL, ''));
+    const base = counts ? key.replace(PLURAL, '') : key;
+    const entry = out.get(base) ?? { forms: [], values: new Set() };
+    if (counts) entry.forms.push(PLURAL.exec(key)[1]);
+    entry.values.add(valuesOf(text));
+    out.set(base, entry);
+  }
+  return out;
+};
+for (const { texts } of APPS) {
+  const folder = dirname(texts);
+  const first = JSON.parse(readFileSync(texts, 'utf8'));
+  const counted = new Set(Object.keys(first).flatMap((k) => (k.endsWith('.many') ? [k.slice(0, -5)] : [])));
+  const base = byBase(first, counted);
+  for (const file of readdirSync(folder).filter((f) => /^[a-z]{2}\.json$/.test(f))) {
+    const lang = file.slice(0, 2);
+    const path = join(folder, file);
+    const all = JSON.parse(readFileSync(path, 'utf8'));
+    const own = byBase(all, counted);
+    for (const [key, { forms, values }] of base) {
+      const mine = own.get(key);
+      if (!mine) {
+        problems.push(`${path}: no text for ${key}`);
+        continue;
+      }
+      if (forms.length)
+        for (const form of formsOf(lang))
+          if (!mine.forms.includes(form)) problems.push(`${path}: ${key} has no form .${form}`);
+      if ([...values, ...mine.values].some((v) => v !== [...values][0]))
+        problems.push(`${path}: ${key} has other {{values}} than ${texts}`);
+    }
+    for (const key of own.keys()) if (!base.has(key)) problems.push(`${path}: ${key} is not in ${texts}`);
+    if (lang !== 'pl')
+      for (const [key, text] of Object.entries(all))
+        if (text.includes(APP_NAME)) problems.push(`${path}: ${key} names the app; write {{app}}`);
+  }
+}
+
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);

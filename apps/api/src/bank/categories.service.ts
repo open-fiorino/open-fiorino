@@ -13,7 +13,7 @@ import {
 } from './categorizer.js';
 import type { KindChoices } from './companies.js';
 import { habits, type Paid, shopKey } from './habits.js';
-import { type Rule, STARTING_CATEGORIES } from './engine.js';
+import { type Rule, STARTING_KEYS, startingName } from './engine.js';
 
 /** New transactions on their way in; `accountId` is null while their account does not exist yet. */
 export interface Fresh {
@@ -47,7 +47,7 @@ export class CategoriesService implements OnApplicationBootstrap {
     await q.query(
       `INSERT INTO categories (household_id, key, name) SELECT $1, k, n FROM unnest($2::text[], $3::text[]) AS x(k, n)
        ON CONFLICT (household_id, name) DO UPDATE SET key = excluded.key`,
-      [householdId, Object.keys(STARTING_CATEGORIES), Object.values(STARTING_CATEGORIES)],
+      [householdId, STARTING_KEYS, STARTING_KEYS.map(startingName)],
     );
   }
 

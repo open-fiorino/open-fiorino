@@ -43,20 +43,20 @@ import type { BankInstallment, LoanHistory } from './history.js';
 import { type Reference, startOf, unrecorded } from './reference.js';
 import { type RateKind, wiborOn } from '../prices/shared-rates.js';
 import { readSent } from '../reading/reader.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, tr, says } from '../i18n/texts.js';
 
 const SPENDING = 'NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AND $3::date';
 
-const isoDay = z.iso.date(tr('loans.giveDate'));
+const isoDay = z.iso.date(says('loans.giveDate'));
 const money = z
-  .number({ error: tr('common.giveAmount') })
-  .positive(tr('loans.amountAboveZero'))
-  .max(1e9, tr('common.amountTooLarge'));
+  .number(says('common.giveAmount'))
+  .positive(says('loans.amountAboveZero'))
+  .max(1e9, says('common.amountTooLarge'));
 const rate = z
-  .number({ error: tr('loans.giveRate') })
-  .min(0, tr('loans.rateNegative'))
-  .max(100, tr('loans.ratePercent'));
-const effect = z.enum(['shorter', 'lower'], { error: tr('loans.pickEffect') });
+  .number(says('loans.giveRate'))
+  .min(0, says('loans.rateNegative'))
+  .max(100, says('loans.ratePercent'));
+const effect = z.enum(['shorter', 'lower'], says('loans.pickEffect'));
 
 const optional = <T extends z.ZodType>(t: T) => t.nullish().transform((v) => v ?? null);
 
@@ -73,40 +73,36 @@ const Installments = z
 export const BankInstallments = z.object({ installments: Installments });
 
 const LoanFields = z.object({
-  name: z
-    .string({ error: tr('common.giveName') })
-    .trim()
-    .min(1, tr('common.giveName'))
-    .max(60),
+  name: z.string(says('common.giveName')).trim().min(1, says('common.giveName')).max(60),
   bank: z.string().trim().max(60).default(''),
   amount: money,
-  firstDue: isoDay.refine((d) => d >= '1990-01-01' && d <= '2100-12-31', tr('loans.giveFirstDue')),
+  firstDue: isoDay.refine((d) => d >= '1990-01-01' && d <= '2100-12-31', says('loans.giveFirstDue')),
   months: z
-    .number({ error: tr('loans.giveInstallmentCount') })
-    .int(tr('loans.installmentCountWhole'))
-    .min(1, tr('loans.giveInstallmentCount'))
-    .max(600, tr('loans.max600Installments')),
+    .number(says('loans.giveInstallmentCount'))
+    .int(says('loans.installmentCountWhole'))
+    .min(1, says('loans.giveInstallmentCount'))
+    .max(600, says('loans.max600Installments')),
   rate: optional(rate),
-  kind: z.enum(['equal', 'decreasing'], { error: tr('loans.pickInstallmentKind') }),
-  rateType: z.enum(['fixed', 'periodic', 'variable'], { error: tr('loans.pickRateType') }).default('fixed'),
+  kind: z.enum(['equal', 'decreasing'], says('loans.pickInstallmentKind')),
+  rateType: z.enum(['fixed', 'periodic', 'variable'], says('loans.pickRateType')).default('fixed'),
   fixedUntil: optional(isoDay),
   indexName: z.string().trim().max(30).default(''),
   indexRate: optional(
     z
-      .number({ error: tr('loans.giveIndex') })
-      .min(-10, tr('loans.indexPercent'))
-      .max(100, tr('loans.indexPercent')),
+      .number(says('loans.giveIndex'))
+      .min(-10, says('loans.indexPercent'))
+      .max(100, says('loans.indexPercent')),
   ),
   margin: optional(
     z
-      .number({ error: tr('loans.giveMargin') })
-      .min(0, tr('loans.marginNegative'))
-      .max(100, tr('loans.marginPercent')),
+      .number(says('loans.giveMargin'))
+      .min(0, says('loans.marginNegative'))
+      .max(100, says('loans.marginPercent')),
   ),
   grace: z
-    .number({ error: tr('loans.giveMonths') })
-    .int(tr('loans.monthsWhole'))
-    .min(0, tr('loans.graceNegative'))
+    .number(says('loans.giveMonths'))
+    .int(says('loans.monthsWhole'))
+    .min(0, says('loans.graceNegative'))
     .max(599)
     .default(0),
   /** The day the contract was signed. */
@@ -114,7 +110,7 @@ const LoanFields = z.object({
   /** Tranches, paid out or planned; without any the whole amount came at once. */
   payouts: z
     .array(z.object({ date: isoDay, amount: money }))
-    .max(60, tr('loans.max60Payouts'))
+    .max(60, says('loans.max60Payouts'))
     .default([]),
   costs: z
     .array(
@@ -126,31 +122,28 @@ const LoanFields = z.object({
         until: optional(isoDay),
       }),
     )
-    .max(40, tr('loans.max40Costs'))
+    .max(40, says('loans.max40Costs'))
     .default([]),
   dayCount: z.enum(DAY_COUNTS).default('months'),
   workingDays: z.boolean().default(false),
   /** The equal installment written in the contract. */
   payment: optional(money),
   feePercent: optional(
-    z
-      .number({ error: tr('loans.giveFee') })
-      .min(0, tr('loans.feeNegative'))
-      .max(10, tr('loans.max10Percent')),
+    z.number(says('loans.giveFee')).min(0, says('loans.feeNegative')).max(10, says('loans.max10Percent')),
   ),
   feeUntil: optional(isoDay),
   homeValue: optional(money),
   payer: z
-    .union([z.number().int().positive(), z.literal('joint')], { error: tr('loans.pickPayer') })
+    .union([z.number().int().positive(), z.literal('joint')], says('loans.pickPayer'))
     .nullish()
     .transform((v) => v ?? null),
   accountId: optional(z.number().int().positive()),
   dueDay: optional(
     z
-      .number({ error: tr('loans.giveDayOfMonth') })
-      .int(tr('loans.dayOfMonthRange'))
-      .min(1, tr('loans.dayOfMonthRange'))
-      .max(31, tr('loans.dayOfMonthRange')),
+      .number(says('loans.giveDayOfMonth'))
+      .int(says('loans.dayOfMonthRange'))
+      .min(1, says('loans.dayOfMonthRange'))
+      .max(31, says('loans.dayOfMonthRange')),
   ),
   /** The bank's own list, saved together with the loan; without it the kept one stays. */
   installments: Installments.optional(),
@@ -246,10 +239,7 @@ export const NewEvent = z.discriminatedUnion('type', [
 export type NewEvent = z.infer<typeof NewEvent>;
 
 export const PinPayment = z.object({
-  txId: z
-    .number({ error: tr('loans.pickTransaction') })
-    .int()
-    .positive(),
+  txId: z.number(says('loans.pickTransaction')).int().positive(),
 });
 export type PinPayment = z.infer<typeof PinPayment>;
 
@@ -267,22 +257,22 @@ export const SimulationQuery = z.object({
 
 export const PayoffQuery = z.object({
   extra: z.coerce
-    .number({ error: tr('common.giveAmount') })
-    .min(0, tr('common.amountNegative'))
-    .max(1e6, tr('common.amountTooLarge'))
+    .number(says('common.giveAmount'))
+    .min(0, says('common.amountNegative'))
+    .max(1e6, says('common.amountTooLarge'))
     .default(0),
 });
 export const AnnexQuery = z.object({
   cost: z.coerce
-    .number({ error: tr('loans.giveAnnexCost') })
-    .min(0, tr('loans.costNegative'))
-    .max(1e7, tr('common.amountTooLarge')),
+    .number(says('loans.giveAnnexCost'))
+    .min(0, says('loans.costNegative'))
+    .max(1e7, says('common.amountTooLarge')),
   rate: z.coerce.number().pipe(rate),
   months: z.coerce
-    .number({ error: tr('loans.giveMonths') })
-    .int(tr('loans.monthsWhole'))
-    .min(1, tr('loans.giveMonths'))
-    .max(600, tr('loans.max600Months')),
+    .number(says('loans.giveMonths'))
+    .int(says('loans.monthsWhole'))
+    .min(1, says('loans.giveMonths'))
+    .max(600, says('loans.max600Months')),
 });
 
 export interface LoanRow {

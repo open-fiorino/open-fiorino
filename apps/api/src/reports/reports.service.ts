@@ -31,7 +31,7 @@ import {
   netWorth,
 } from './engine.js';
 import { wealthCard, wealthKind } from './share.js';
-import { problem, tr } from '../i18n/texts.js';
+import { locale, problem, says, tr } from '../i18n/texts.js';
 
 const COUNTED = `NOT t.transfer AND NOT ${maybeDuplicate('t.id', '$4')}`;
 
@@ -39,8 +39,8 @@ export const TABS = ['wealth', 'flow', 'categories', 'loans', 'year'] as const;
 export type Tab = (typeof TABS)[number];
 
 const day = z.iso
-  .date(tr('reports.dayFormat'))
-  .refine((d) => d >= '2000-01-01' && d <= '2100-12-31', tr('reports.dayFormat'));
+  .date(says('reports.dayFormat'))
+  .refine((d) => d >= '2000-01-01' && d <= '2100-12-31', says('reports.dayFormat'));
 export const ReportQuery = z.object({ day: day.optional() });
 export const WealthCardQuery = ReportQuery.extend({
   all: z.enum(['0', '1']).optional(),
@@ -48,13 +48,15 @@ export const WealthCardQuery = ReportQuery.extend({
 });
 export const CsvQuery = z.object({
   day: day.optional(),
-  tab: z.enum(TABS, { error: tr('reports.pickTab') }),
+  tab: z.enum(TABS, says('reports.pickTab')),
   /** Income and spending of the last 12 months instead of the year. */
   range: z.literal('12m').optional(),
 });
 
-const MONTH = new Intl.DateTimeFormat('pl', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const monthName = (key: string) => MONTH.format(new Date(`${key}-01T00:00:00Z`));
+const monthName = (key: string) =>
+  new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${key}-01T00:00:00Z`),
+  );
 const pct = (x: number | null) =>
   x === null ? '' : `${String(Math.round(x * 1000) / 10).replace('.', ',')}%`;
 const money = (x: number | null) => (x === null ? tr('reports.noData') : plMoney(x));

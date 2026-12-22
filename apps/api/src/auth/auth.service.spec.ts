@@ -17,6 +17,8 @@ const person = {
   email: 'ola@example.com',
   name: 'Ola',
   twoFactor: false,
+  language: 'auto' as const,
+  lastLanguage: null,
   password_hash: `hash of ${PASSWORD}`,
 };
 

@@ -15,7 +15,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { EVERYONE, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
-import { tr } from '../i18n/texts.js';
+import { says } from '../i18n/texts.js';
 import { Confirmed, CurrentUser, Public, SignInWay } from './auth.guard.js';
 import { AuthService, type User } from './auth.service.js';
 import { clientOf } from './client.js';
@@ -37,7 +37,7 @@ type Answer = z.infer<typeof Answer>;
 /** Somebody without a way in yet, and the way they came. */
 const Start = z.object({ door: Door });
 const ComeIn = Answer.extend({ door: Door });
-const Name = z.object({ name: z.string().trim().min(1, tr('auth.namePasskey')).max(60) });
+const Name = z.object({ name: z.string().trim().min(1, says('auth.namePasskey')).max(60) });
 
 @Controller('auth/passkeys')
 export class PasskeysController {

@@ -5,13 +5,15 @@ import { tr } from '../i18n/texts.js';
 export const ACCOUNT_TYPES = ['regular', 'ike', 'ikze', 'oki', 'ppk'] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
-export const ACCOUNT_TYPE_NAMES: Record<AccountType, string> = {
-  regular: tr('investments.accountRegular'),
+const ACCOUNT_TYPE_NAMES: Record<Exclude<AccountType, 'regular'>, string> = {
   ike: 'IKE',
   ikze: 'IKZE',
   oki: 'OKI',
   ppk: 'PPK',
 };
+
+export const accountTypeName = (type: AccountType) =>
+  type === 'regular' ? tr('investments.accountRegular') : ACCOUNT_TYPE_NAMES[type];
 
 export const BROKER_IDS = ['xtb', 'bossa', 'ing', 'mbank', 'pko', 'ibkr', 'other'] as const;
 export type BrokerId = (typeof BROKER_IDS)[number];
@@ -31,7 +33,13 @@ export const BROKERS: readonly Broker[] = [
   { id: 'mbank', name: 'mBank eMakler', types: POLISH },
   { id: 'pko', name: 'BM PKO BP', types: POLISH },
   { id: 'ibkr', name: 'Interactive Brokers', types: ['regular'] },
-  { id: 'other', name: tr('investments.brokerOther'), types: ACCOUNT_TYPES },
+  {
+    id: 'other',
+    get name() {
+      return tr('investments.brokerOther');
+    },
+    types: ACCOUNT_TYPES,
+  },
 ];
 
 export const brokerOf = (id: string) => BROKERS.find((b) => b.id === id) ?? BROKERS.at(-1)!;

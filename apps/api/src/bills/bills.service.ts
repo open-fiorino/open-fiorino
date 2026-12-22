@@ -35,26 +35,22 @@ import {
   type Tx,
   yearly,
 } from './engine.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, tr, says } from '../i18n/texts.js';
 
 export const BillsQuery = z.object({ day: date.optional() });
 
 export const NewBill = z.object({
-  name: z
-    .string({ error: tr('common.giveName') })
-    .trim()
-    .min(1, tr('common.giveName'))
-    .max(60, tr('bills.max60')),
-  kind: z.enum(['payment', 'income'], { error: tr('bills.pickKind') }).default('payment'),
+  name: z.string(says('common.giveName')).trim().min(1, says('common.giveName')).max(60, says('bills.max60')),
+  kind: z.enum(['payment', 'income'], says('bills.pickKind')).default('payment'),
   amount: z
-    .number({ error: tr('common.giveAmount') })
-    .positive(tr('bills.amountAboveZero'))
-    .max(1e9, tr('common.amountTooLarge')),
-  cycle: z.enum(CYCLES, { error: tr('bills.pickHowOften') }),
+    .number(says('common.giveAmount'))
+    .positive(says('bills.amountAboveZero'))
+    .max(1e9, says('common.amountTooLarge')),
+  cycle: z.enum(CYCLES, says('bills.pickHowOften')),
   anchor: date,
   accountId: z.number().int().positive().nullable().default(null),
   categoryId: z.number().int().positive().nullable().default(null),
-  pattern: z.string().trim().max(60, tr('bills.max60')).default(''),
+  pattern: z.string().trim().max(60, says('bills.max60')).default(''),
   status: z.enum(['active', 'rejected']).default('active'),
   /** Its amount changes every time, so `amount` is the usual one. */
   varies: z.boolean().default(false),

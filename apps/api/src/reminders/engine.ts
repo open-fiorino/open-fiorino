@@ -1,6 +1,6 @@
 import { addDays, monthEnd } from '../common/dates.js';
 import type { FeatureId } from '../layout/engine.js';
-import { tr } from '../i18n/texts.js';
+import { locale, tr } from '../i18n/texts.js';
 
 export const KINDS = [
   'own',
@@ -74,7 +74,7 @@ export function due(
 /** `24 grudnia`, with the year only when it differs from `day`'s. */
 export function dayText(iso: string, day: string): string {
   const sameYear = iso.slice(0, 4) === day.slice(0, 4);
-  return new Intl.DateTimeFormat('pl-PL', {
+  return new Intl.DateTimeFormat(locale(), {
     day: 'numeric',
     month: 'long',
     ...(sameYear ? {} : { year: 'numeric' }),
@@ -84,7 +84,7 @@ export function dayText(iso: string, day: string): string {
 
 const zl = (x: number) =>
   tr('reminders.zloty', {
-    amount: new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+    amount: new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
       Math.abs(x),
     ),
   });
@@ -226,7 +226,7 @@ export function priceReminders(
   day: string,
 ): Reminder[] {
   const text = (x: number, currency: string | null) =>
-    `${new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(x)} ${!currency || currency === 'PLN' ? tr('reminders.currency') : currency}`;
+    `${new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(x)} ${!currency || currency === 'PLN' ? tr('reminders.currency') : currency}`;
   return alerts.map((a) => ({
     key: `price:${a.id}`,
     kind: 'price' as const,

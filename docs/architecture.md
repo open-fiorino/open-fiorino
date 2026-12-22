@@ -18,7 +18,7 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 | `auth` | accounts, sessions and the list of devices, two-step sign-in (`totp.ts`), MCP tokens, the guard of all routes; change of password and address, removal of an account |
 | `account` | download of the data a person sees in full, as JSON |
 | `common` | checking of data (`zod.ts`), shared lists (`list.ts`), the access rule (`access.ts`), safe log lines (`log.ts`) |
-| `i18n` | texts the server sends to people (`pl.json`, `texts.ts`) |
+| `i18n` | texts the server sends to people (`pl.json`, `en.json`, `texts.ts`), in the language of each request: the saved choice, else the one the web app sends (`X-Language`), else Polish; agents and background work use the language last used instead of the one sent ([CONTRIBUTING.md](../CONTRIBUTING.md#texts)) |
 | `imports` | reading of sheets (`sheets.ts`), files of brokers through `integrations/` ([integrations.md](integrations.md)), preview, saving without duplicates |
 | `reading` | uploaded files and PDF files from mail, each in a child process with limits of time and memory (`child.ts`); the tasks are in `files.ts`, services call `readSent` |
 | `prices` | prices, splits and rates fetched in the background every few hours; the inflation index once a day |

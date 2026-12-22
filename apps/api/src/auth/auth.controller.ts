@@ -20,25 +20,26 @@ import { DOORS } from './doors.js';
 import { MIN_PASSWORD } from './password.js';
 import { clientOf } from './client.js';
 import { clearSession, sessionToken } from './cookies.js';
-import { tr } from '../i18n/texts.js';
+import { CHOICES, says } from '../i18n/texts.js';
 
 const Login = z.object({
-  email: z.email(tr('auth.validEmail')).max(200),
-  password: z.string().min(1, tr('auth.givePassword')).max(200),
+  email: z.email(says('auth.validEmail')).max(200),
+  password: z.string().min(1, says('auth.givePassword')).max(200),
 });
 const SignIn = Login.extend({ code: z.string().trim().max(20).optional() });
-const Code = z.object({ code: z.string().trim().min(1, tr('auth.giveCode')).max(20) });
-const Email = z.object({ email: z.email(tr('auth.validEmail')).max(200) });
+const Code = z.object({ code: z.string().trim().min(1, says('auth.giveCode')).max(20) });
+const Email = z.object({ email: z.email(says('auth.validEmail')).max(200) });
 /** A new password; the person is not one with an account yet, or has a one-time link. */
 const password = z
   .string()
-  .min(MIN_PASSWORD, tr('auth.passwordTooShort', { min: String(MIN_PASSWORD) }))
+  .min(MIN_PASSWORD, says('auth.passwordTooShort', { min: String(MIN_PASSWORD) }))
   .max(200);
 const Register = DOORS.register.extend({ password });
 const Profile = z
   .object({
-    name: z.string().trim().min(1, tr('auth.giveFirstName')).max(60),
-    household: z.string().trim().min(1, tr('auth.giveHouseholdName')).max(60),
+    name: z.string().trim().min(1, says('auth.giveFirstName')).max(60),
+    household: z.string().trim().min(1, says('auth.giveHouseholdName')).max(60),
+    language: z.enum(CHOICES, says('auth.pickLanguage')),
   })
   .partial();
 /** Also ends the MCP tokens; only a person who has some is asked. */
@@ -46,17 +47,17 @@ const agents = z.boolean().default(true);
 const NewPassword = z.object({
   password: z
     .string()
-    .min(MIN_PASSWORD, tr('auth.newPasswordTooShort', { min: String(MIN_PASSWORD) }))
+    .min(MIN_PASSWORD, says('auth.newPasswordTooShort', { min: String(MIN_PASSWORD) }))
     .max(200),
   agents,
 });
 const Join = DOORS.join.extend({ password });
 const Access = DOORS.access.extend({ password });
-const Confirm = z.object({ password: z.string().min(1, tr('auth.givePassword')).max(200) });
+const Confirm = z.object({ password: z.string().min(1, says('auth.givePassword')).max(200) });
 const Everywhere = z.object({ agents });
 const Leave = z.object({ successor: z.number().int().positive().optional() });
 const Token = z.object({
-  name: z.string().trim().min(1, tr('auth.nameToken')).max(60),
+  name: z.string().trim().min(1, says('auth.nameToken')).max(60),
   scope: z.enum(TOKEN_SCOPES).default('write'),
 });
 

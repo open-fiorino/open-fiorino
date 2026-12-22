@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { z } from 'zod';
 import { CategoriesService } from '../bank/categories.service.js';
 import { COMPANIES, KINDS } from '../bank/companies.js';
-import { type CategoryKey, personalLines, STARTING_CATEGORIES } from '../bank/engine.js';
+import { type CategoryKey, personalLines, startingName } from '../bank/engine.js';
 import { householdOthers } from '../bank/privacy.service.js';
 import { BillsService, type Payment } from '../bills/bills.service.js';
 import {
@@ -23,7 +23,7 @@ import { daysBetween, monthRange, shiftMonth, today } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 import { month } from '../common/zod.js';
 import { Db, type Queryable } from '../db/db.service.js';
-import { problem, tr } from '../i18n/texts.js';
+import { locale, problem, says, tr } from '../i18n/texts.js';
 import { type JarMoney, JarsService } from '../savings/jars.service.js';
 import { amountAt, chain, firstAmount, incomeOf, mean, type MonthInput, type MonthState } from './engine.js';
 import { JoiningService } from './joining.service.js';
@@ -32,14 +32,14 @@ import { COLORS, FIXED_COLOR, freeColor, ICONS, STARTING_ENVELOPES } from './sta
 
 const id = z.number().int().positive();
 const name = z
-  .string({ error: tr('common.giveName') })
+  .string(says('common.giveName'))
   .trim()
-  .min(1, tr('common.giveName'))
-  .max(40, tr('envelopes.max40'));
+  .min(1, says('common.giveName'))
+  .max(40, says('envelopes.max40'));
 const amount = z
-  .number({ error: tr('common.giveAmount') })
-  .min(0, tr('common.amountNegative'))
-  .max(1e9, tr('common.amountTooLarge'));
+  .number(says('common.giveAmount'))
+  .min(0, says('common.amountNegative'))
+  .max(1e9, says('common.amountTooLarge'));
 const look = {
   color: z
     .number()
@@ -47,11 +47,7 @@ const look = {
     .min(0)
     .max(COLORS - 1),
   icon: z.enum(ICONS),
-  userId: z
-    .number({ error: tr('envelopes.pickPerson') })
-    .int()
-    .positive()
-    .nullable(),
+  userId: z.number(says('envelopes.pickPerson')).int().positive().nullable(),
 };
 
 export const MonthQuery = z.object({ month });
@@ -88,15 +84,12 @@ export const Start = z.object({
 /** One end of a move; an empty one is the money to distribute. */
 const side = z
   .object({ envelope: id.optional(), jar: id.optional() })
-  .refine((s) => s.envelope === undefined || s.jar === undefined, tr('envelopes.pickEnvelope'));
+  .refine((s) => s.envelope === undefined || s.jar === undefined, says('envelopes.pickEnvelope'));
 export const Move = z.object({
   month,
   from: side,
   to: side,
-  amount: z
-    .number({ error: tr('common.giveAmount') })
-    .positive(tr('envelopes.amountAboveZero'))
-    .max(1e9),
+  amount: z.number(says('common.giveAmount')).positive(says('envelopes.amountAboveZero')).max(1e9),
 });
 export type NewEnvelope = z.infer<typeof NewEnvelope>;
 export type EnvelopePatch = z.infer<typeof EnvelopePatch>;
@@ -105,11 +98,12 @@ export type Start = z.infer<typeof Start>;
 export type Move = z.infer<typeof Move>;
 type Side = z.infer<typeof side>;
 
-const PLN = new Intl.NumberFormat('pl-PL', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  useGrouping: 'always',
-});
+const pln = (x: number) =>
+  new Intl.NumberFormat(locale(), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    useGrouping: 'always',
+  }).format(x);
 
 const SPENDING = `NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AND $3::date`;
 /** Months the usual income and spending are the average of. */
@@ -370,7 +364,7 @@ export class EnvelopesService {
     const due = items.filter((p) => !p.paid);
     const sum = (xs: Payment[]) => fromGrosze(xs.reduce((s, p) => s + p.amount, 0));
     return {
-      name: STARTING_CATEGORIES.fixed,
+      name: startingName('fixed'),
       color: FIXED_COLOR,
       icon: 'payments',
       amount: fromGrosze(grosze(sum(items)) + other.amount),
@@ -587,7 +581,7 @@ export class EnvelopesService {
         const average = joined.reduce((s, c) => s + (usual.categories.get(c.id) ?? 0), 0);
         return {
           ...e,
-          name: STARTING_CATEGORIES[e.key],
+          name: startingName(e.key),
           usual: fromGrosze(average),
           amount: fromGrosze(firstAmount(average)),
           /** Categories of the home that become this one. */
@@ -636,7 +630,7 @@ export class EnvelopesService {
     const [row] = await q.query<{ id: number }>(
       `INSERT INTO categories (household_id, key, name) VALUES ($1, $2, $3)
        ON CONFLICT (household_id, name) DO UPDATE SET key = excluded.key, user_id = NULL RETURNING id`,
-      [householdId, key, STARTING_CATEGORIES[key]],
+      [householdId, key, startingName(key)],
     );
     return row!.id;
   }
@@ -800,7 +794,7 @@ export class EnvelopesService {
       if (grosze(v.amount) > has)
         throw new BadRequestException(
           has > 0
-            ? problem('envelopes.onlyLeft', { free: PLN.format(fromGrosze(has)) })
+            ? problem('envelopes.onlyLeft', { free: pln(fromGrosze(has)) })
             : problem('envelopes.nothingLeft'),
         );
       const [row] = await q.query<{ id: number }>(

@@ -19,11 +19,11 @@ import { ListParams, type ListQuery } from '../common/list.js';
 import { fileOf, upload } from '../common/upload.js';
 import { jsonField, ValidBody } from '../common/zod.js';
 import { BankService, TAG_LENGTH, TRANSACTIONS } from './bank.service.js';
-import { tr } from '../i18n/texts.js';
+import { says } from '../i18n/texts.js';
 
-const day = z.iso.date(tr('common.dateFormat'));
+const day = z.iso.date(says('common.dateFormat'));
 const id = z.coerce.number().int().positive();
-const name = z.string().trim().min(1, tr('common.giveName')).max(60);
+const name = z.string().trim().min(1, says('common.giveName')).max(60);
 const money = z.number().min(-1e12).max(1e12);
 const currency = z.enum(['PLN', 'EUR', 'USD', 'GBP', 'CHF', 'CZK']);
 
@@ -46,35 +46,35 @@ const NewAccount = z.object({ name, currency: currency.default('PLN') });
 const AccountPatch = z
   .object({ name, balance: money, balanceDate: day })
   .partial()
-  .refine((p) => (p.balance === undefined) === (p.balanceDate === undefined), tr('bank.giveBalanceWithDay'));
+  .refine(
+    (p) => (p.balance === undefined) === (p.balanceDate === undefined),
+    says('bank.giveBalanceWithDay'),
+  );
 const NewTransaction = z.object({
   accountId: z.number().int().positive().optional(),
   date: day,
-  amount: money.refine((x) => x !== 0, tr('bank.amountZero')),
-  description: z.string().trim().min(1, tr('bank.describeTransaction')).max(200),
+  amount: money.refine((x) => x !== 0, says('bank.amountZero')),
+  description: z.string().trim().min(1, says('bank.describeTransaction')).max(200),
   categoryId: z.number().int().positive().nullable().optional(),
 });
 const categoryId = z.number().int().positive();
 const tag = z
   .string()
   .trim()
-  .min(1, tr('bank.giveTag'))
-  .max(TAG_LENGTH, tr('bank.tagTooLong', { max: TAG_LENGTH }));
-const ids = z.array(id).min(1, tr('bank.pickTransactions')).max(500);
+  .min(1, says('bank.giveTag'))
+  .max(TAG_LENGTH, says('bank.tagTooLong', { max: TAG_LENGTH }));
+const ids = z.array(id).min(1, says('bank.pickTransactions')).max(500);
 const TransactionPatch = z.object({
   categoryId: categoryId.nullable().optional(),
   rule: z.string().trim().max(60).optional(),
   once: z.boolean().optional(),
   transfer: z.boolean().optional(),
-  note: z.string().trim().max(500, tr('bank.noteTooLong')).optional(),
-  tags: z.array(tag).max(10, tr('bank.tooManyTags')).optional(),
+  note: z.string().trim().max(500, says('bank.noteTooLong')).optional(),
+  tags: z.array(tag).max(10, says('bank.tooManyTags')).optional(),
   split: z
     .array(
       z.object({
-        categoryId: z
-          .number({ error: tr('bank.pickCategory') })
-          .int()
-          .positive(),
+        categoryId: z.number(says('bank.pickCategory')).int().positive(),
         amount: money,
       }),
     )
@@ -95,7 +95,7 @@ const Assign = z.object({
     .min(1)
     .max(500),
 });
-const NewCategory = z.object({ name: z.string().trim().min(1, tr('common.giveName')).max(40) });
+const NewCategory = z.object({ name: z.string().trim().min(1, says('common.giveName')).max(40) });
 
 @Controller('bank')
 export class BankController {

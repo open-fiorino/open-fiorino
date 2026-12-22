@@ -1,7 +1,7 @@
 import type { EngineOp } from './engine.js';
 import { BOND_RATES } from './bond-rates.js';
 import { addDays, addMonths, daysBetween, monthEnd } from '../common/dates.js';
-import { tr } from '../i18n/texts.js';
+import { type TextKey, tr } from '../i18n/texts.js';
 
 /**
  * Polish retail treasury bonds valued the way the Ministry of Finance interest tables do. Pure: no
@@ -13,17 +13,17 @@ interface BondKind {
   period: 1 | 3 | 12;
   /** Interest is added to the bond and paid at the redemption; otherwise it is paid after every period. */
   capitalized: boolean;
-  label: string;
+  label: TextKey;
 }
 const BOND_TYPES = {
-  OTS: { months: 3, period: 3, capitalized: true, label: tr('investments.bondOts') },
-  ROR: { months: 12, period: 1, capitalized: false, label: tr('investments.bondRor') },
-  DOR: { months: 24, period: 1, capitalized: false, label: tr('investments.bondDor') },
-  TOS: { months: 36, period: 12, capitalized: true, label: tr('investments.bondTos') },
-  COI: { months: 48, period: 12, capitalized: false, label: tr('investments.bondCoi') },
-  EDO: { months: 120, period: 12, capitalized: true, label: tr('investments.bondEdo') },
-  ROS: { months: 72, period: 12, capitalized: true, label: tr('investments.bondRos') },
-  ROD: { months: 144, period: 12, capitalized: true, label: tr('investments.bondRod') },
+  OTS: { months: 3, period: 3, capitalized: true, label: 'investments.bondOts' },
+  ROR: { months: 12, period: 1, capitalized: false, label: 'investments.bondRor' },
+  DOR: { months: 24, period: 1, capitalized: false, label: 'investments.bondDor' },
+  TOS: { months: 36, period: 12, capitalized: true, label: 'investments.bondTos' },
+  COI: { months: 48, period: 12, capitalized: false, label: 'investments.bondCoi' },
+  EDO: { months: 120, period: 12, capitalized: true, label: 'investments.bondEdo' },
+  ROS: { months: 72, period: 12, capitalized: true, label: 'investments.bondRos' },
+  ROD: { months: 144, period: 12, capitalized: true, label: 'investments.bondRod' },
 } as const satisfies Record<string, BondKind>;
 export type BondType = keyof typeof BOND_TYPES;
 const TYPES: Record<BondType, BondKind> = BOND_TYPES;
@@ -331,7 +331,7 @@ export function bondInfo(symbol: string, day: string) {
   return {
     series: b.series.series,
     type: b.series.type,
-    label,
+    label: tr(label),
     purchase: b.purchase,
     maturity: maturityOf(b.series, b.purchase),
     period: Math.min(now.period, periods),

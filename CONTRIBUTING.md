@@ -50,18 +50,28 @@ The rest of this document is the rules of the code.
 
 ## Texts
 
-Everything a person reads is in one file per app: `apps/web/src/i18n/pl.json` for the screens and `apps/api/src/i18n/pl.json` for answers of the server. Keys are English: `loans.addLoan`.
+Everything a person reads is in one file per app and language: `apps/web/src/i18n/pl.json` for the screens and `apps/api/src/i18n/pl.json` and `en.json` for answers of the server. Keys are English: `loans.addLoan`.
 
 | Where | How |
 |---|---|
 | Template | `{{ 'loans.addLoan' \| transloco }}`, with values `{{ 'loans.leftCountOf' \| transloco: { leftCount: 3, total: 12 } }}` ([Transloco](https://jsverse.gitbook.io/transloco)) |
 | Code of the web app | `tr('loans.addLoan')`, `tr('loans.endsOn', { end })` from `core/i18n.ts` |
 | A number with a word | `plural(n, 'loans.monthCount')`; the file has `.one`, `.few` and `.many` |
-| Server | `tr(...)` and `plural(...)` from `i18n/texts.ts`; an exception takes `problem('common.noLoan')` |
+| Server | `tr(...)` and `plural(...)` from `i18n/texts.ts`; an exception takes `problem('common.noLoan')`, a zod schema `says('common.giveName')` |
 
 - An error of the API has a `message` for the person and a `code`, the key, which stays the same in every language.
 - A whole sentence is one key with values, not pieces joined in code: another language has another word order.
-- `npm run lint` finds missing keys, unused ones and Polish typed into the code.
+- `npm run lint` finds missing keys, unused ones and Polish typed into the code; in every other language also a missing key or form of a number, other `{{values}}` and the name of the app typed in.
+- The name of the app is only `{{app}}`; `tr` fills it from `APP_NAME`.
+
+How a server text gets its language:
+
+- Each request has one: the person's saved choice (`users.language`: `auto`, `pl` or `en`), else the language the web app sends in `X-Language`, else Polish. The browser's own `Accept-Language` is not used.
+- An agent (an API token) and work in the background have no app: the saved choice, else the language the person last used the app in (`users.last_language`), else Polish. Background work runs inside `inLanguage(lang, …)`.
+- `tr` reads the language of the work in progress (`AsyncLocalStorage`), also after waits, so parallel requests never mix. Read a text only while a request runs, never while a module loads: a constant takes a key and calls `tr` when used. `i18n/loading.spec.ts` fails otherwise.
+- Dates and numbers inside a text use `locale()`, not `'pl-PL'`.
+- Texts saved in the database (names of categories, envelopes and accounts, notes on an import) stay in the language they were saved in. Starting names are written in the language of the person who creates them.
+- Names from Polish law (IKE, IKZE, PPK, PIT-38, PIT-8C, ZUS) stay Polish in English texts, with a short explanation where they stand alone.
 - To add a language to the web app: copy `pl.json`, translate it and name it in `LANGUAGES` in `core/i18n.ts`. Dates and amounts are formatted in `ui/format.ts`.
 
 ## Backend: `apps/api` (NestJS)

@@ -7,33 +7,28 @@ import { day, month } from '../common/zod.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { amountAt } from '../envelopes/engine.js';
 import { forPerson, planFrom, setAmount } from '../envelopes/plans.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, tr, says } from '../i18n/texts.js';
 import { goalWay, jarStatus } from './engine.js';
 
-const money = (what: string) =>
-  z
-    .number({ error: tr('savings.give', { what }) })
-    .positive(tr('savings.giveAboveZero', { what }))
-    .max(1e9, tr('common.amountTooLarge'));
+const target = z
+  .number(says('savings.give'))
+  .positive(says('savings.giveAboveZero'))
+  .max(1e9, says('common.amountTooLarge'));
 const jarFields = {
   name: z
-    .string({ error: tr('common.giveName') })
+    .string(says('common.giveName'))
     .trim()
-    .min(1, tr('common.giveName'))
-    .max(40, tr('savings.max40')),
+    .min(1, says('common.giveName'))
+    .max(40, says('savings.max40')),
   /** Null: money that just gathers, for no named goal. */
-  target: money('cel').nullable(),
+  target: target.nullable(),
   /** What goes into it every month from the given one on. */
   monthly: z
-    .number({ error: tr('common.giveAmount') })
-    .min(0, tr('common.amountNegative'))
-    .max(1e9, tr('common.amountTooLarge')),
+    .number(says('common.giveAmount'))
+    .min(0, says('common.amountNegative'))
+    .max(1e9, says('common.amountTooLarge')),
   due: month.nullable(),
-  userId: z
-    .number({ error: tr('savings.pickPerson') })
-    .int()
-    .positive()
-    .nullable(),
+  userId: z.number(says('savings.pickPerson')).int().positive().nullable(),
 };
 export const NewJar = z.object({
   ...jarFields,
@@ -41,20 +36,16 @@ export const NewJar = z.object({
   due: jarFields.due.default(null),
   monthly: jarFields.monthly.default(0),
   userId: jarFields.userId.default(null),
-  initial: z
-    .number({ error: tr('common.giveAmount') })
-    .min(0, tr('common.amountNegative'))
-    .max(1e9)
-    .default(0),
+  initial: z.number(says('common.giveAmount')).min(0, says('common.amountNegative')).max(1e9).default(0),
   day: day.optional(),
 });
 export const JarPatch = z.object({ ...jarFields, month }).partial();
 export const Deposit = z.object({
   amount: z
-    .number({ error: tr('common.giveAmount') })
+    .number(says('common.giveAmount'))
     .min(-1e9)
-    .max(1e9, tr('common.amountTooLarge'))
-    .refine((a) => a !== 0, tr('savings.amountNotZero')),
+    .max(1e9, says('common.amountTooLarge'))
+    .refine((a) => a !== 0, says('savings.amountNotZero')),
   date: day,
 });
 export const JarCard = z.object({ day: day.optional(), amounts: z.enum(['0', '1']).optional() });

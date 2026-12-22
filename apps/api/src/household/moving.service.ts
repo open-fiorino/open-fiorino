@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException } 
 import type { User } from '../auth/auth.service.js';
 import { note } from '../auth/journal.js';
 import { sha } from '../auth/tokens.js';
-import { STARTING_CATEGORIES } from '../bank/engine.js';
+import { startingNames } from '../bank/engine.js';
 import { detectTransfers } from '../bank/transfers.js';
 import type { Role } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
@@ -271,7 +271,7 @@ export class MovingService {
       `INSERT INTO categories (household_id, name, user_id)
        SELECT $1, n, CASE WHEN n = ANY($3::text[]) THEN NULL ELSE $4::bigint END FROM unnest($2::text[]) AS n
        ON CONFLICT DO NOTHING`,
-      [to, used.map((c) => c.name), Object.values(STARTING_CATEGORIES), me],
+      [to, used.map((c) => c.name), startingNames(), me],
     );
     const map = `(SELECT o.id AS old, n.id AS new FROM categories o JOIN categories n ON n.name = o.name AND n.household_id = $2
                   WHERE o.household_id = $1) m`;

@@ -6,6 +6,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 
 - The administrator chooses the source of share prices: none on a new server, Yahoo Finance, or EODHD with an own key, because the terms of Yahoo do not allow collecting its data automatically. There is no silent second source: what the chosen one does not know uses a typed price, then the last trade. Stooq blocks automatic download. Bonds listed on Catalyst come from the charts of the GPW site. See [prices.md](prices.md).
 - The basic version covers investments, bank transactions, envelopes, the dashboard and loans.
+- The server answers each person in Polish or English: the saved choice, else the language the web app sends, else Polish. The browser's `Accept-Language` is not used, so one screen never mixes languages while the web app speaks only Polish. English uses `en-GB` formats. Texts saved in the database are never translated. See [CONTRIBUTING.md](../CONTRIBUTING.md#texts).
 
 ## Open
 

@@ -24,7 +24,7 @@ import type { Door, Entrance, FirstWay } from './doors.js';
 import { passkeysOf } from './passkey-list.js';
 import { sha } from './tokens.js';
 import { Ways } from './ways.js';
-import { plural, problem, tr } from '../i18n/texts.js';
+import { type Language, type LanguageChoice, plural, problem, tr } from '../i18n/texts.js';
 
 export const SESSION_DAYS = 30;
 
@@ -54,6 +54,10 @@ export interface User extends Member {
   name: string;
   household: string;
   twoFactor: boolean;
+  /** What the person chose to read the server's texts in. */
+  language: LanguageChoice;
+  /** The language their app spoke last; work without the app falls back to it. */
+  lastLanguage: Language | null;
   /** Set when the request came with an API token. */
   tokenScope?: TokenScope;
 }
@@ -71,7 +75,6 @@ const MINUTE = 60_000;
 export const NEW_ACCOUNTS = Number(process.env['NEW_ACCOUNTS_PER_HOUR'] || 10);
 /** A session nobody uses ends after this many days, before its last day. */
 export const IDLE_DAYS = 14;
-const LOCKED = tr('auth.tooManyTries');
 
 /** Counts one try of a limited action or answers 429 with when to come back. */
 export function takeOr429(attempts: Attempts, client: string): void {
@@ -97,7 +100,7 @@ const fieldProblem = (field: string, code: 'auth.giveCode') => ({
 });
 
 const FIELDS =
-  'u.id, u.email, u.name, h.name AS household, u.household_id AS "householdId", u.role, u.totp_secret IS NOT NULL AS "twoFactor"';
+  'u.id, u.email, u.name, h.name AS household, u.household_id AS "householdId", u.role, u.totp_secret IS NOT NULL AS "twoFactor", u.language, u.last_language AS "lastLanguage"';
 /** Minutes a proof that it is the person lasts, in one session. */
 export const CONFIRMED_MINUTES = 5;
 const FRESH = `confirmed_at > now() - interval '${CONFIRMED_MINUTES} minutes'`;
@@ -145,7 +148,7 @@ export class AuthService {
   countTry(client: string): void {
     if (this.byClient.take(client)) return;
     note('sign-in blocked after too many tries');
-    throw new UnauthorizedException(LOCKED);
+    throw new UnauthorizedException(tr('auth.tooManyTries'));
   }
 
   /** The try was fine after all. */
@@ -265,7 +268,7 @@ export class AuthService {
     );
     if (locked) {
       note('sign-in blocked after too many tries', row?.id);
-      throw new UnauthorizedException(LOCKED);
+      throw new UnauthorizedException(tr('auth.tooManyTries'));
     }
     const { ok, old } = await checkPassword(password, row?.password_hash ?? (await this.dummy));
     if (!row?.password_hash || !ok) {
@@ -304,7 +307,7 @@ export class AuthService {
     const key = `code:${userId}`;
     if (!this.attempts.take(key)) {
       note('code blocked after too many tries', userId);
-      throw new Fail(LOCKED);
+      throw new Fail(tr('auth.tooManyTries'));
     }
     if (!(await this.useCode(userId, code))) {
       note('wrong code', userId);
@@ -344,7 +347,7 @@ export class AuthService {
   /** The recovery codes are returned once; only their hashes stay. */
   async enableTwoFactor(userId: number, code: string): Promise<{ recoveryCodes: string[] }> {
     const key = `code:${userId}`;
-    if (!this.attempts.take(key)) throw new ForbiddenException(LOCKED);
+    if (!this.attempts.take(key)) throw new ForbiddenException(tr('auth.tooManyTries'));
     const row = await this.db.one<{ pending: string | null; enabled: boolean }>(
       'SELECT totp_pending_secret AS pending, totp_secret IS NOT NULL AS enabled FROM users WHERE id = $1',
       [userId],
@@ -449,7 +452,7 @@ export class AuthService {
     const key = `user:${userId}`;
     if (!this.attempts.take(key)) {
       note('password blocked after too many tries', userId);
-      throw new UnauthorizedException(LOCKED);
+      throw new UnauthorizedException(tr('auth.tooManyTries'));
     }
     const row = await this.db.one<{ password_hash: string | null }>(
       'SELECT password_hash FROM users WHERE id = $1',
@@ -464,15 +467,18 @@ export class AuthService {
   }
 
   /** The household's name is the owner's to change. */
-  async updateProfile(user: User, patch: { name?: string; household?: string }): Promise<User | undefined> {
+  async updateProfile(
+    user: User,
+    patch: { name?: string; household?: string; language?: LanguageChoice },
+  ): Promise<User | undefined> {
     if (patch.household !== undefined && user.role !== 'owner') {
       throw new ForbiddenException(problem('auth.onlyOwnerRenames'));
     }
     return this.db.tx(async (q) => {
-      await q.query('UPDATE users SET name = coalesce($2, name) WHERE id = $1', [
-        user.id,
-        patch.name ?? null,
-      ]);
+      await q.query(
+        'UPDATE users SET name = coalesce($2, name), language = coalesce($3, language) WHERE id = $1',
+        [user.id, patch.name ?? null, patch.language ?? null],
+      );
       await q.query('UPDATE households SET name = coalesce($2, name) WHERE id = $1', [
         user.householdId,
         patch.household ?? null,
@@ -602,6 +608,12 @@ export class AuthService {
     // Once an hour is enough to tell an unused session, and keeps reading from writing.
     if (stale) await this.db.query('UPDATE sessions SET used_at = now() WHERE token_hash = $1', [sha(token)]);
     return { ...user, whose: parseWhose(whose) };
+  }
+
+  /** Kept only when it changes, so reading never writes. */
+  async rememberLanguage(user: User, sent: Language): Promise<void> {
+    if (user.lastLanguage === sent) return;
+    await this.db.query('UPDATE users SET last_language = $2 WHERE id = $1', [user.id, sent]);
   }
 
   /** "Whose money" belongs to this device only, so another device keeps its own choice. */

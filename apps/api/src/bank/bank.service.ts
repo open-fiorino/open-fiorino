@@ -135,7 +135,6 @@ export interface TransactionPatch {
   split?: SplitPart[] | null;
   notDuplicate?: boolean;
 }
-const NOT_YOURS = tr('bank.notYourStatement');
 
 export interface Upload {
   name: string;
@@ -880,7 +879,8 @@ export class BankService {
         found.find((f) => scope.allows('bank', f.id, 'upload'));
       if (a) return a;
       // An account hidden from the member answers like a number the household does not know.
-      if (found.some((f) => scope.level('bank', f.id) !== 'hidden')) throw new ForbiddenException(NOT_YOURS);
+      if (found.some((f) => scope.level('bank', f.id) !== 'hidden'))
+        throw new ForbiddenException(tr('bank.notYourStatement'));
       return undefined;
     }
     if (!guess) return undefined;

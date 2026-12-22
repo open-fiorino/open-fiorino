@@ -11,7 +11,7 @@ import { cleanIsin } from '../prices/isin.js';
 import { IsinSymbols } from '../prices/isin-symbols.service.js';
 import { cleanSymbol } from '../prices/symbols.js';
 import { bondName, parseBondSymbol } from '../investments/bonds.js';
-import { type AccountType, ACCOUNT_TYPE_NAMES, brokerOf } from '../investments/brokers.js';
+import { type AccountType, accountTypeName, brokerOf } from '../investments/brokers.js';
 import type { BrokerFile, ParsedOp } from './adapters/adapter.js';
 import type { BrokerMapping } from './adapters/mapped.js';
 import type { ImportQuestion } from '../reading/files.js';
@@ -564,7 +564,7 @@ export class ImportsService {
       return account;
     }
     const name = `${broker === 'other' ? tr('imports.accountFromFile') : brokerOf(broker).name}${
-      kind === 'regular' ? '' : ` ${ACCOUNT_TYPE_NAMES[kind]}`
+      kind === 'regular' ? '' : ` ${accountTypeName(kind)}`
     }${parsed.currency === 'PLN' ? '' : ` ${parsed.currency}`}`;
     const [account] = await q.query<{ id: number; name: string; currency: string }>(
       `INSERT INTO broker_accounts (household_id, user_id, broker, number, name, currency, wrapper, kind_confirmed)

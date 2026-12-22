@@ -15,7 +15,7 @@ import {
 import { monthRange, shiftMonth, today } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 import { Db } from '../db/db.service.js';
-import { STARTING_CATEGORIES } from '../bank/engine.js';
+import { startingName } from '../bank/engine.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { JoiningService } from '../envelopes/joining.service.js';
 import { FIXED_COLOR, STARTING_ENVELOPES } from '../envelopes/starting.js';
@@ -32,12 +32,12 @@ import {
   running,
   usualMonths,
 } from './engine.js';
-import { tr } from '../i18n/texts.js';
+import { tr, says } from '../i18n/texts.js';
 
 export const BudgetQuery = z.object({
   month: z
     .string()
-    .regex(/^20\d{2}-(0[1-9]|1[0-2])$/, tr('common.monthFormat'))
+    .regex(/^20\d{2}-(0[1-9]|1[0-2])$/, says('common.monthFormat'))
     .optional(),
 });
 
@@ -164,7 +164,7 @@ export class BudgetService {
     // Without envelopes the categories themselves, in the colours their envelopes would have.
     const byCategory = !places.rows.length;
     const order: Group[] = [
-      { id: 'fixed', envelopeId: null, name: STARTING_CATEGORIES.fixed, color: FIXED_COLOR },
+      { id: 'fixed', envelopeId: null, name: startingName('fixed'), color: FIXED_COLOR },
       ...(byCategory
         ? categories
             .filter((c) => c.id !== places.fixed)

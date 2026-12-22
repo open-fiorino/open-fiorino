@@ -27,39 +27,27 @@ import {
   WEEKS,
 } from './engine.js';
 import { JarsService } from './jars.service.js';
-import { problem, tr } from '../i18n/texts.js';
+import { problem, tr, says } from '../i18n/texts.js';
 
-const percent = z
-  .number({ error: tr('savings.givePercent') })
-  .int(tr('savings.wholePercent'))
-  .min(0)
-  .max(100);
+const percent = z.number(says('savings.givePercent')).int(says('savings.wholePercent')).min(0).max(100);
 
 export const DayQuery = z.object({ day: day.optional() });
 export const SplitQuery = z.object({ month, day: day.optional() });
 export const MethodsPatch = z
   .object({
-    budget: z.enum(BUDGETS, { error: tr('savings.pickBudget') }),
+    budget: z.enum(BUDGETS, says('savings.pickBudget')),
     needs: percent,
     wants: percent,
     jars: z.boolean(),
     payFirst: z.boolean(),
-    payFirstPercent: z
-      .number({ error: tr('savings.givePercent') })
-      .int(tr('savings.wholePercent'))
-      .min(1)
-      .max(90),
-    payFirstDay: z
-      .number({ error: tr('savings.giveDay') })
-      .int(tr('savings.giveDayOfMonth'))
-      .min(1)
-      .max(31),
+    payFirstPercent: z.number(says('savings.givePercent')).int(says('savings.wholePercent')).min(1).max(90),
+    payFirstDay: z.number(says('savings.giveDay')).int(says('savings.giveDayOfMonth')).min(1).max(31),
     week52: z.boolean(),
     week52Start: day,
     week52Down: z.boolean(),
   })
   .partial();
-export const KindBody = z.object({ kind: z.enum(KINDS, { error: tr('savings.pickNeedOrWant') }) });
+export const KindBody = z.object({ kind: z.enum(KINDS, says('savings.pickNeedOrWant')) });
 export const PayFirstDone = z.object({ month, done: z.boolean() });
 export const WeekDone = z.object({
   week: z.number().int().min(1).max(WEEKS),

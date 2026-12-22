@@ -21,22 +21,22 @@ import { OKI, PPK, RELIEF, RELIEF_SOURCES, reliefFor } from './relief-rules.js';
 import { rulesFor } from './rules.js';
 import { today } from '../common/dates.js';
 import { grosze } from '../common/money.js';
-import { problem, tr } from '../i18n/texts.js';
+import { locale, problem, says, tr } from '../i18n/texts.js';
 
 export const ReliefSettings = z
   .object({
-    form: z.enum(TAX_FORMS, { error: tr('tax.pickForm') }),
+    form: z.enum(TAX_FORMS, says('tax.pickForm')),
     rate: z.number(),
     business: z.boolean(),
   })
   .refine((b) => (TAX_RATES[b.form] as readonly number[]).includes(b.rate), {
     path: ['rate'],
-    error: tr('tax.pickRate'),
+    ...says('tax.pickRate'),
   });
 export type ReliefSettings = z.infer<typeof ReliefSettings>;
 
 export const ReliefPaid = z.object({
-  amount: z.number().min(0, tr('common.amountNegative')).max(1e9, tr('tax.amountTooLarge')).nullable(),
+  amount: z.number().min(0, says('common.amountNegative')).max(1e9, says('tax.amountTooLarge')).nullable(),
 });
 export type ReliefPaid = z.infer<typeof ReliefPaid>;
 
@@ -237,15 +237,14 @@ export class ReliefService {
         url: OKI.url,
       },
       sources: [
-        ...rules.sources,
-        ...RELIEF_SOURCES,
+        ...[...rules.sources, ...RELIEF_SOURCES].map(({ rule, url }) => ({ rule, url })),
         ...(OKI
           ? [
               {
                 rule: tr('tax.ruleOki', {
                   start: OKI.start.split('-').reverse().join('.'),
-                  investments: OKI.investments.toLocaleString('pl-PL'),
-                  savings: OKI.savings.toLocaleString('pl-PL'),
+                  investments: OKI.investments.toLocaleString(locale()),
+                  savings: OKI.savings.toLocaleString(locale()),
                 }),
                 url: OKI.url,
               },

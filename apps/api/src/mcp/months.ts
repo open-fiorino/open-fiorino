@@ -74,7 +74,7 @@ export function monthChart(s: MonthSums, words?: string): Chart | undefined {
   if (s.months.every((m) => m.value === null)) return undefined;
   const what = s.kind === 'expense' ? tr('mcp.sourceSpending') : tr('mcp.sourceIncome');
   return {
-    title: tr('mcp.sourceMonthly', { what, words: words ? `: „${words}”` : '' }),
+    title: words ? tr('mcp.sourceMonthly', { what, words }) : tr('mcp.sourceMonthlyAll', { what }),
     months: s.months.map((m) => m.month),
     series: [
       { name: String(s.year), values: s.months.map((m) => m.value) },

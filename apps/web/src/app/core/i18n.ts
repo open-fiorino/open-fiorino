@@ -1,3 +1,4 @@
+import type { HttpInterceptorFn } from '@angular/common/http';
 import type { Provider } from '@angular/core';
 import { provideTransloco, type Translation, type TranslocoLoader } from '@jsverse/transloco';
 import { of } from 'rxjs';
@@ -42,6 +43,10 @@ export function wordFor(n: number, key: CountKey): string {
   const exact = `${key}.${form}`;
   return tr((exact in texts ? exact : `${key}.many`) as TextKey);
 }
+
+/** Tells the server which language the app speaks, so its answers come in the same one. */
+export const languageInterceptor: HttpInterceptorFn = (req, next) =>
+  next(req.url.startsWith('/api/') ? req.clone({ setHeaders: { 'X-Language': language } }) : req);
 
 class Loader implements TranslocoLoader {
   getTranslation = () => of(texts as Translation);

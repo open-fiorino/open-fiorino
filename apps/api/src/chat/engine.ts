@@ -23,7 +23,7 @@ export const LIMITS = {
 export type ToolRun = { content: string; source?: Source; chart?: Chart; error?: boolean };
 export type Runner = (name: string, input: Record<string, unknown>) => Promise<ToolRun>;
 
-export const GAVE_UP = tr('chat.tooManySteps');
+export const gaveUp = () => tr('chat.tooManySteps');
 const NO_TOOL = (name: string) =>
   JSON.stringify({ error: `There is no tool ${name}. The chat can only read data, never change it.` });
 
@@ -77,7 +77,7 @@ export async function converse(
         .map((p) => (p.type === 'text' ? p.text : ''))
         .join('')
         .trim();
-      return { text: clip(text || GAVE_UP, LIMITS.answer), sources: mergeSources(sources), chart };
+      return { text: clip(text || gaveUp(), LIMITS.answer), sources: mergeSources(sources), chart };
     }
     turns.push({ role: 'assistant', parts });
     const results: Part[] = [];
@@ -95,5 +95,5 @@ export async function converse(
     }
     turns.push({ role: 'user', parts: results });
   }
-  return { text: GAVE_UP, sources: mergeSources(sources), chart: null };
+  return { text: gaveUp(), sources: mergeSources(sources), chart: null };
 }

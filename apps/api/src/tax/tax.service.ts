@@ -10,18 +10,15 @@ import type { EngineInstrument } from '../investments/engine.js';
 import { majorOf, unitOf } from '../prices/currency.js';
 import { FxRates, lastTable } from '../prices/fx.js';
 import { type LossEntry, type Pit38, pit38, type RateBefore, type TaxOp } from './engine.js';
-import { DISCLAIMER, FIELD_LABELS, type FieldKey, RULES, rulesFor } from './rules.js';
-import { problem, tr } from '../i18n/texts.js';
+import { disclaimer, FIELD_LABELS, type FieldKey, RULES, rulesFor } from './rules.js';
+import { problem, says, tr } from '../i18n/texts.js';
 
-const amount = z.number().min(0, tr('common.amountNegative')).max(1e11, tr('tax.amountTooLarge'));
+const amount = z.number().min(0, says('common.amountNegative')).max(1e11, says('tax.amountTooLarge'));
 export const Pit8c = z.object({ revenue: amount.nullable(), cost: amount.nullable() });
 export type Pit8c = z.infer<typeof Pit8c>;
 export const LossInput = z
-  .object({ amount: amount.positive(tr('tax.lossAboveZero')), deducted: amount.default(0) })
-  .refine((l) => l.deducted <= l.amount, {
-    message: tr('tax.deductedTooLarge'),
-    path: ['deducted'],
-  });
+  .object({ amount: amount.positive(says('tax.lossAboveZero')), deducted: amount.default(0) })
+  .refine((l) => l.deducted <= l.amount, { ...says('tax.deductedTooLarge'), path: ['deducted'] });
 export type LossInput = z.infer<typeof LossInput>;
 
 const checkYear = (year: number) => {
@@ -85,9 +82,9 @@ export class TaxService {
       form: rules.form,
       deadline: rules.deadline,
       ratePct: rules.rate * 100,
-      sources: rules.sources,
+      sources: rules.sources.map(({ rule, url }) => ({ rule, url })),
       treaty: rules.treaty,
-      disclaimer: DISCLAIMER,
+      disclaimer: disclaimer(),
       pit8c: pit8c && {
         revenue: pit8c.revenue,
         cost: pit8c.cost,
@@ -304,5 +301,10 @@ function fieldsOf(r: Pit38, numbers: Partial<Record<FieldKey, string>> | null): 
   };
   return (Object.keys(FIELD_LABELS) as FieldKey[])
     .filter((k) => !k.startsWith('div') || r.dividends.rows.length)
-    .map((key) => ({ key, label: FIELD_LABELS[key], field: numbers?.[key] ?? null, amount: values[key] }));
+    .map((key) => ({
+      key,
+      label: tr(FIELD_LABELS[key]),
+      field: numbers?.[key] ?? null,
+      amount: values[key],
+    }));
 }

@@ -31,7 +31,8 @@ export function barLayout(values: (number | null)[], box: PanelBox) {
 }
 
 /** How much of bar `i` stands at `progress` of a film: the bars rise one after another, January first. */
-export const barRise = (i: number, progress: number) => Math.max(0, Math.min(1, (progress - i * 0.04) / 0.56));
+export const barRise = (i: number, progress: number) =>
+  Math.max(0, Math.min(1, (progress - i * 0.04) / 0.56));
 
 /** Draws the bars of a year inside the panel of the card, with the short name under each month it has. */
 export function drawBars(pen: CardPen, chart: CardBars): void {

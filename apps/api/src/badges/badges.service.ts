@@ -26,7 +26,7 @@ import { monthOf } from './months.js';
 import type { Shareable } from './public.js';
 import { closest, investingRules, type RuleNow, safetyCushion } from './rules.js';
 
-export const BadgePrefs = z.object({ off: z.boolean() }).partial();
+export const BadgePrefs = z.object({ off: z.boolean() }).partial().strict();
 export type BadgePrefs = z.infer<typeof BadgePrefs>;
 
 interface Award {
@@ -87,7 +87,8 @@ export class BadgesService {
     ]);
     const on = (pillar?: Pillar) => !pillar || layout.features[pillar].on;
     const present = monthOf(today());
-    const streaks = STREAK_IDS.filter((id) => on(STREAKS[id].pillar) && m.role !== 'child').map((id) => ({
+    const shown = rulesShown(m.role, on('investing'));
+    const streaks = STREAK_IDS.filter((id) => shown && on(STREAKS[id].pillar)).map((id) => ({
       id,
       home: !!STREAKS[id].home,
       private: !!STREAKS[id].private,
@@ -96,7 +97,6 @@ export class BadgesService {
         present,
       ),
     }));
-    const shown = rulesShown(m.role, on('investing'));
     const rules = shown
       ? RULE_IDS.map((id) => ({
           id,

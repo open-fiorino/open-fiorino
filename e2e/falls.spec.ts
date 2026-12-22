@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { drops, growth } from '../apps/api/src/badges/rules-investing';
+import { drops, growth } from '../apps/api/src/badges/moments-investing';
 import { falls } from '../apps/web/src/app/features/investments/falls';
 import { growthLine } from '../apps/web/src/app/features/investments/returns';
 import { noSidewaysScroll, signUp, upload, xtbFile } from './helpers';
@@ -68,7 +68,7 @@ test('the card tells the deepest fall, how long it took and where the portfolio 
   );
 });
 
-test('the card and the badges see the same falls', async ({ page }) => {
+test('the card and the moments see the same falls', async ({ page }) => {
   await ready(page);
   const s = await series(page);
   const line = growthLine(s);

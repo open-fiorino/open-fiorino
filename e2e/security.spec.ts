@@ -1169,3 +1169,32 @@ test('the files of the app come compressed, with the long cache; answers of the 
   expect(answer.headers()['content-encoding']).toBeUndefined();
   await api.dispose();
 });
+
+test('the crest of one person shows nothing of another, in another home or in the same one', async ({
+  browser,
+}) => {
+  const [ola, jan, obcy] = await Promise.all([browser.newPage(), browser.newPage(), browser.newPage()]);
+  await Promise.all([signUp(ola), signUp(jan), signUp(obcy)]);
+  const { householdId } = await (await ola.request.get('/api/auth/me')).json();
+  await joinHousehold(jan, householdId, 'owner');
+  await upload(
+    ola.request,
+    xtbFile([
+      ['Deposit', null, '2020-01-02T08:00:00', 5000, 'Blik'],
+      ['Stock purchase', 'AAA.PL', '2020-01-02T10:00:00', -1000, 'OPEN BUY 10 @ 100.00'],
+    ]),
+  );
+  const hers = await (await ola.request.get('/api/badges')).json();
+  expect(hers.level).toBe(2);
+  for (const other of [jan, obcy]) {
+    const page = await other.request.get('/api/badges');
+    const theirs = await page.json();
+    expect(theirs.level).toBe(1);
+    expect(JSON.stringify(theirs)).not.toMatch(/2023-01-02|firstPurchase|investingYears/);
+    expect(await (await other.request.get('/api/badges/news')).text()).not.toMatch(/patience|firstPurchase/);
+    await other.goto('/crest');
+    await expect(other.getByText('Na starcie')).toBeVisible();
+    await expect(other.getByText('Pierwsza inwestycja')).toHaveCount(0);
+  }
+  await Promise.all([ola.close(), jan.close(), obcy.close()]);
+});

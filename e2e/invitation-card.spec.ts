@@ -19,7 +19,7 @@ const PASSWORD = 'zielony-rower-42';
 const mail = () => `${crypto.randomUUID()}@example.com`;
 const ALL = { crest: true, badges: true, homeBadges: true };
 
-/** Ola with badges of every kind, open and private, in a home with Jan. */
+/** Ola with moments of every kind, open and private, own and of the home, in a home with Jan. */
 async function ola(browser: Browser) {
   const page = await (await browser.newContext()).newPage();
   await signUp(page);
@@ -41,14 +41,13 @@ async function ola(browser: Browser) {
   await r.post('/api/savings/jars', {
     data: { name: 'Rower', target: 2000, monthly: 200, due: '2028-06', initial: 0 },
   });
-  await r.get('/api/account/export');
   await expect
     .poll(async () => (await (await r.get('/api/investments/portfolio')).json()).syncing)
     .toBe(false);
   const screen = await (await r.get('/api/badges')).json();
   return { page, r, jan, id, householdId, screen };
 }
-type Badge = { id: string; home: boolean; private: boolean; levels: (string | null)[] };
+type Moment = { id: string; level: number; home: boolean; private: boolean };
 
 const settings = async (r: APIRequestContext) => (await r.get('/api/profile')).json();
 const change = async (r: APIRequestContext, data: object) => {
@@ -65,23 +64,23 @@ test('an invitation shows exactly what was switched on and nothing else, also in
   baseURL,
 }) => {
   const { r, jan, screen } = await ola(browser);
-  const got: Badge[] = screen.badges.filter((b: Badge) => b.levels[0]);
-  const hidden = got.filter((b) => b.private);
-  const open = got.filter((b) => !b.private);
-  expect(hidden.map((b) => b.id)).toEqual(expect.arrayContaining(['brokerAccount', 'tenThousand']));
+  const got: Moment[] = screen.moments;
+  const hidden = got.filter((m) => m.private);
+  const open = new Set(got.filter((m) => !m.private).map((m) => m.id));
+  expect(hidden.map((m) => m.id)).toEqual(expect.arrayContaining(['tenThousand', 'greenYear']));
   // Private ones may be asked for by hand; they stay out.
-  await change(r, { ...ALL, top: ['brokerAccount', 'firstPurchase', 'backup'] });
+  await change(r, { ...ALL, top: ['tenThousand', 'firstPurchase', 'betterTogether'] });
   const guest = await playwright.request.newContext({ baseURL });
   const home = await homeInvite(r);
   const body = await (await guest.get(`/api/public/home-invites/${home}`)).json();
   expect(body).toEqual({
     name: 'Ola',
-    crest: { level: screen.crest.level },
+    crest: { level: screen.level },
     badges: {
-      count: open.length,
+      count: open.size,
       top: [
         { id: 'firstPurchase', level: 1, home: false },
-        { id: 'backup', level: 1, home: true },
+        { id: 'betterTogether', level: 1, home: true },
       ],
     },
   });
@@ -107,10 +106,11 @@ test('an invitation shows exactly what was switched on and nothing else, also in
     'mBank',
     'Rower',
     'example.com',
-    'points',
+    'rules',
+    'safetyCushion',
+    'patience',
     'private',
     'hidden',
-    `${screen.points}`,
   ];
   for (const text of said) {
     for (const secret of secrets)
@@ -137,20 +137,28 @@ test('at first others see the name alone; each switch and a nickname change only
   expect(Object.keys(mine)).toEqual(['name', 'badges']);
   // Three are picked for the person at first; an empty choice stays empty.
   expect(mine.badges.top).toHaveLength(3);
-  expect(mine.badges.top.every((b: Badge) => !b.home)).toBe(true);
+  expect(mine.badges.top.every((m: Moment) => !m.home)).toBe(true);
   expect((await shown({ top: [] })).badges.top).toEqual([]);
   const both = await shown({ homeBadges: true });
   expect(both.badges.count).toBeGreaterThan(mine.badges.count);
   expect((await shown({ badges: false, homeBadges: false, nickname: '  Olka ' })).name).toBe('Olka');
   expect((await shown({ nickname: '' })).name).toBe('Ola');
-  // With the pillar off its badges are neither shown nor counted.
+  // With the pillar off its moments are neither shown nor counted, and the crest of investing goes.
   await change(r, { badges: true });
   const before = (await settings(r)).shown.badges.count;
   await r.patch('/api/layout/features', { data: { investing: false } });
   expect((await settings(r)).shown.badges?.count ?? 0).toBeLessThan(before);
+  expect((await change(r, { crest: true })).shown.crest).toBeUndefined();
   await r.patch('/api/badges/prefs', { data: { off: true } });
   expect((await settings(r)).shown).toEqual({ name: 'Ola' });
-  for (const bad of [{ top: ['nothing'] }, { top: Array(7).fill('team') }, { nickname: 'x'.repeat(41) }])
+  // Only moments may be picked: no rule, no badge that went, and no more than six.
+  for (const bad of [
+    { top: ['nothing'] },
+    { top: ['patience'] },
+    { top: ['brokerAccount'] },
+    { top: Array(7).fill('firstPurchase') },
+    { nickname: 'x'.repeat(41) },
+  ])
     expect((await r.patch('/api/profile', { data: bad })).status()).toBe(400);
   await page.close();
 });
@@ -240,7 +248,7 @@ test('an invitation to a home says who invites, what is shared and which role; t
   await expect(guest.getByText(/herb|odznak/i)).toHaveCount(0);
   expect(await guest.locator('body').innerHTML()).not.toContain('example.com');
   // "Only the name" was the answer, so no crest.
-  await expect(guest.getByText(/^Poziom/)).toHaveCount(0);
+  await expect(guest.getByText(/^\d z 5 zasad$/)).toHaveCount(0);
   expect((await settings(page.request)).asked).toBe(true);
   await noSidewaysScroll(guest);
   await guest.getByLabel('Imię').fill('Ewa');
@@ -299,15 +307,15 @@ test('the switches and the picks work from the keyboard, and the invitation show
   await expect(page.getByLabel('Serie')).toHaveCount(0);
   const preview = page.getByTestId('profile-preview');
   await expect(preview.getByText('Ola', { exact: true })).toBeVisible();
-  await expect(preview.getByText(/^Poziom/)).toHaveCount(0);
+  await expect(preview.getByText(/^\d z 5 zasad$/)).toHaveCount(0);
   await page.getByLabel('Herb i nazwa poziomu').focus();
   await page.keyboard.press('Space');
-  await expect(preview.getByText(/^Poziom/)).toBeVisible();
-  await page.getByLabel('Twoje odznaki').focus();
+  await expect(preview.getByText(/^\d z 5 zasad$/)).toBeVisible();
+  await page.getByLabel('Twoje ważne chwile').focus();
   await page.keyboard.press('Space');
   await expect(preview.getByRole('listitem')).toHaveCount(3);
   const picks = page.locator('.pick button');
-  await expect(picks.filter({ hasText: 'Konto maklerskie' })).toHaveCount(0);
+  await expect(picks.filter({ hasText: 'Pierwsze 10 tysięcy' })).toHaveCount(0);
   const dropped = picks.and(page.locator('[aria-pressed="true"]')).first();
   const old = (await dropped.innerText()).trim();
   await dropped.focus();
@@ -406,7 +414,8 @@ test('an older server loses its invitations to the app, links of profiles and th
       ),
     ).toEqual([]);
     expect(await server.sql('SELECT nickname, crest, badges, top FROM public_profiles')).toEqual([
-      { nickname: 'Olka', crest: true, badges: true, top: ['firstStep'] },
+      // The crest of rules came later and left only moments among the picks.
+      { nickname: 'Olka', crest: true, badges: true, top: [] },
     ]);
     expect(await server.sql('SELECT user_id, badge FROM badge_awards ORDER BY id')).toEqual([
       { user_id: '1', badge: 'firstStep' },
@@ -424,12 +433,9 @@ test('an older server loses its invitations to the app, links of profiles and th
         true,
       );
       const screen = await (await r.get('/api/badges')).json();
-      expect(screen.badges.map((b: Badge) => b.id)).not.toContain('goodAdvice');
-      const earned = screen.badges
-        .filter((b: Badge & { before: boolean }) => !b.before)
-        .flatMap((b: Badge & { points: number[] }) => b.points.filter((_, i) => b.levels[i]));
-      expect(screen.points).toBe(earned.reduce((a: number, p: number) => a + p, 0));
-      expect(screen.points).toBeGreaterThanOrEqual(10);
+      expect(screen).toMatchObject({ off: false, level: 1 });
+      // Kept in the table, a badge that went is no moment.
+      expect(screen.moments.map((m: Moment) => m.id)).toEqual([]);
       await r.dispose();
     }
   } finally {

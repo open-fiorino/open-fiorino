@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { MOMENT_IDS } from '../apps/api/src/badges/catalogue';
 import { mbankFile, signUp, uploadBank } from './helpers';
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -17,21 +18,24 @@ test('the two buttons of a proposed payment stand apart', async ({ page }) => {
   expect(reject.x - accept.x - accept.width).toBeGreaterThanOrEqual(8);
 });
 
-test('twenty-five badges take at most five screens of a phone', async ({ page }) => {
+test('twenty-five moments take at most five screens of a phone', async ({ page }) => {
   await signUp(page);
   await page.route(/\/api\/badges(\?|$)/, async (route) => {
     const answer = await route.fetch();
     const d = await answer.json();
-    d.badges.forEach((b: { levels: (string | null)[] }, i: number) => {
-      b.levels = b.levels.map((_, k) => (i < 25 && k === 0 ? '2026-12-01' : null));
-    });
+    d.moments = MOMENT_IDS.slice(0, 25).map((id) => ({
+      id,
+      level: 1,
+      on: '2026-12-01',
+      home: false,
+      private: false,
+    }));
     await route.fulfill({ response: answer, json: d });
   });
-  await page.goto('/badges');
-  await expect(page.locator('.badges li')).toHaveCount(25);
+  await page.goto('/crest');
+  await expect(page.getByTestId('moments').getByRole('listitem')).toHaveCount(25);
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   expect(height).toBeLessThanOrEqual(5 * 844);
-  await expect(page.getByRole('button', { name: /^Pokaż do zdobycia/ }).first()).toBeVisible();
 });
 
 test('one sentence at sign-in, an example that is no value, and the same word in the legend', async ({

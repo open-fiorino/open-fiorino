@@ -44,8 +44,7 @@ export const VIEWS = [
   '/businesses',
   '/dashboard?customize=1',
   '/household',
-  '/badges',
-  '/badges?whose=home&seen=private',
+  '/crest',
   '/badges/invitation',
 ];
 
@@ -121,7 +120,7 @@ export async function seedIds(page: Page): Promise<Ids> {
   );
   for (const word of ['modele', LONG.slice(0, 60)])
     await page.request.post(`/api/envelopes/${hobby.id}/shops`, { data: { word } });
-  // Work the badges out first, so there is something to show others.
+  // Work the crest and the moments out first, so there is something to show others.
   await page.request.get('/api/badges');
   await page.request.patch('/api/profile', {
     data: { nickname: LONG.slice(0, 40), crest: true, badges: true, homeBadges: true },

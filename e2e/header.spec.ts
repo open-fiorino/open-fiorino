@@ -162,10 +162,10 @@ test('the path has room above the title or stands beside it, and the invitation 
   // On a phone they share a line.
   if (page.viewportSize()!.width < 500) expect(await gap()).toBeLessThan(0);
   else expect(await gap()).toBeGreaterThanOrEqual(2);
-  await page.goto('/badges');
+  await page.goto('/crest');
   await expect(page.locator('app-header .strip')).toHaveCount(0);
   await page.goto('/badges/invitation');
   const entry = page.locator('a[href="/badges/invitation"][aria-current=page]');
   await expect(entry).toHaveCount(1);
-  await expect(page.locator('a[href="/badges"][aria-current=page]')).toHaveCount(0);
+  await expect(page.locator('a[href="/crest"][aria-current=page]')).toHaveCount(0);
 });

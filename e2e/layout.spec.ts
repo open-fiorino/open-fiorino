@@ -39,10 +39,12 @@ test('a new person who picks only investing sees just its screens @phone', async
   await expect(page.getByRole('heading', { name: 'Inwestycje u maklera' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Wydatki z banku' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Kredyt', exact: true })).toHaveCount(0);
+  // The crest is in the menu of the person; on a phone that is the sheet of "More".
+  const phone = page.viewportSize()!.width < 500;
   expect((await menu(page)).sort()).toEqual(
     [
       'Domownicy',
-      'Odznaki',
+      ...(phone ? ['Mój herb'] : []),
       'Co pokazuje zaproszenie',
       'Import',
       'Pulpit',
@@ -128,7 +130,7 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
   expect(names.sort()).toEqual(
     [
       'Domownicy',
-      'Odznaki',
+      ...(phone ? ['Mój herb'] : []),
       'Co pokazuje zaproszenie',
       'Import',
       'Pulpit',

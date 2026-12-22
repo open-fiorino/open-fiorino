@@ -43,8 +43,8 @@ async function writeActions(page: Page): Promise<string[]> {
     .locator('button, a, [role="button"], input[type="file"], input[type="checkbox"]')
     .evaluateAll((els) =>
       els
-        // Badges have names like "Nowy szczyt"; a tap on one only shows it.
-        .filter((e) => !e.closest('app-badges-page li'))
+        // Rules and moments have names like "Pierwsza nadpłata"; a tap on one only shows it.
+        .filter((e) => !e.closest('app-crest-page li'))
         .filter((e) => {
           const r = e.getBoundingClientRect();
           const s = getComputedStyle(e);

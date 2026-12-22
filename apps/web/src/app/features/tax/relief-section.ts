@@ -5,6 +5,7 @@ import { AboutOki, NoAccounts } from './no-account';
 import { TermsList } from './terms-list';
 import { PAYER_NAMES, type Payer, type Relief } from './relief-model';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { locale } from '../../core/i18n';
 
 /** Deadlines of deposits and the IKE, IKZE and PPK of each person the viewer may see. */
 @Component({
@@ -217,6 +218,6 @@ export class ReliefSection {
   }
 
   protected pct(rate: number) {
-    return `${(rate * 100).toLocaleString('pl-PL', { maximumFractionDigits: 2 })}%`;
+    return `${(rate * 100).toLocaleString(locale(), { maximumFractionDigits: 2 })}%`;
   }
 }

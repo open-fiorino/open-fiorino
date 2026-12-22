@@ -1,5 +1,5 @@
 import { Pipe, type PipeTransform } from '@angular/core';
-import { type CountKey, tr, type TextKey, wordFor } from '../core/i18n';
+import { type CountKey, locale, tr, type TextKey, wordFor } from '../core/i18n';
 
 const NBSP = ' ';
 const formats = new Map<string, Intl.NumberFormat>();
@@ -7,7 +7,7 @@ const number = (min: number, max: number) => {
   const key = `${min}-${max}`;
   let f = formats.get(key);
   if (!f) {
-    f = new Intl.NumberFormat('pl-PL', {
+    f = new Intl.NumberFormat(locale(), {
       minimumFractionDigits: min,
       maximumFractionDigits: max,
       useGrouping: 'always',
@@ -39,22 +39,23 @@ export function percent(x: number, { sign = false, digits = 1 } = {}): string {
 export const quantity = (x: number) => number(0, 6).format(x);
 
 /**
- * How a reader writes days: with Polish words when Polish is among the languages of their browser, else in digits in
- * the order of its first language, because an English month would look odd in a Polish sentence.
+ * How a reader writes days: with words of the app's language when that language is among the languages of their
+ * browser, else in digits in the order of its first language, because an English month would look odd in a
+ * Polish sentence.
  */
-export function dayFormat(languages: readonly string[]) {
-  const polish = languages.find((l) => /^pl\b/i.test(l));
+export function dayFormat(languages: readonly string[], own = locale()) {
+  const same = languages.some((l) => l.split('-')[0]!.toLowerCase() === own.split('-')[0]);
   const words = { day: 'numeric', month: 'short', year: 'numeric' } as const;
   const digits = { day: '2-digit', month: '2-digit', year: 'numeric' } as const;
   const make = (more: Intl.DateTimeFormatOptions) => {
     try {
-      return new Intl.DateTimeFormat(polish ? 'pl-PL' : languages[0], {
-        ...(polish ? words : digits),
+      return new Intl.DateTimeFormat(same ? own : languages[0], {
+        ...(same ? words : digits),
         ...more,
       });
     } catch {
       // A language the browser itself does not know.
-      return new Intl.DateTimeFormat('pl-PL', { ...words, ...more });
+      return new Intl.DateTimeFormat(own, { ...words, ...more });
     }
   };
   // A date is one word: it never breaks at the end of a line.
@@ -65,7 +66,7 @@ export function dayFormat(languages: readonly string[]) {
   };
 }
 const READER = dayFormat(navigator.languages);
-const date = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('pl-PL', { ...o, timeZone: 'UTC' });
+const date = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), { ...o, timeZone: 'UTC' });
 const MONTH = date({ month: 'short', year: 'numeric' });
 const LONG_MONTH = date({ month: 'long', year: 'numeric' });
 const utc = (iso: string) =>

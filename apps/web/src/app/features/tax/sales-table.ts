@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { SortHead, Sort, DayPipe, money, MoneyPipe, QuantityPipe, day, Table } from '../../ui';
 import type { Rate, Sale } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { tr } from '../../core/i18n';
+import { locale, tr } from '../../core/i18n';
 
 /** Every sale with the purchases FIFO took it from and the NBP rates used. */
 @Component({
@@ -126,7 +126,7 @@ export class SalesTable {
 
   protected rateText(amount: number, currency: string, rate: Rate | null, short = false) {
     if (!rate) return '';
-    const r = rate.rate.toLocaleString('pl-PL', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+    const r = rate.rate.toLocaleString(locale(), { minimumFractionDigits: 4, maximumFractionDigits: 4 });
     const at = day(rate.date);
     return short
       ? tr('tax.rateOn', { rate: r, at })

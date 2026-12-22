@@ -6,7 +6,7 @@ import { Submit } from '../../core/submit';
 import { Actions, Button, Fold, Field, Form, MoneyPipe, UiInput } from '../../ui';
 import type { Pit38 } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { tr } from '../../core/i18n';
+import { locale, tr } from '../../core/i18n';
 
 /** PIT-8C from the broker typed in by hand and set against what the app counted. */
 @Component({
@@ -118,7 +118,7 @@ export class Pit8cCard {
 
   protected diffText(diff: number) {
     if (Math.abs(diff) < 0.005) return tr('tax.matches');
-    const abs = Math.abs(diff).toLocaleString('pl-PL', {
+    const abs = Math.abs(diff).toLocaleString(locale(), {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });

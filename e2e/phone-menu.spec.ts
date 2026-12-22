@@ -68,8 +68,8 @@ test('every screen of the computer menu is at most two taps away from any other'
   const hrefs = (links: string[]) => [...new Set(links.map((l) => l.split('?')[0]!))].sort();
   const paths = (scope: ReturnType<typeof sheet>) =>
     scope.getByRole('link').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
-  // The account is behind the name of the person there.
-  const wanted = [...hrefs(await paths(side)), '/settings/account']
+  // The account and the crest are behind the name of the person there.
+  const wanted = [...hrefs(await paths(side)), '/settings/account', '/crest']
     .filter((p) => p !== '/' && p !== '/dashboard')
     .sort();
 

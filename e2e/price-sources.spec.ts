@@ -296,6 +296,8 @@ test('a price typed in, corrected and removed changes the value, for this home a
   await noSidewaysScroll(page);
   expect(await share()).toMatchObject({ price: 120, value: 1200, priceSource: 'typed', quotedBy: null });
   await dialog.getByRole('button', { name: /^Zmień cenę z/ }).click();
+  // The old price fills the field first; typing before it lands would add to it.
+  await expect(dialog.getByLabel('Cena za sztukę')).toHaveValue('120');
   await type('130');
   await expect(dialog.getByText(/130,00/)).toBeVisible();
   await expect(dialog.getByText(/120,00/)).toHaveCount(0);

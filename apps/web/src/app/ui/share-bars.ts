@@ -16,7 +16,7 @@ export function barLayout(values: (number | null)[], box: PanelBox, axis = false
   const up = axis ? marks.at(-1)! : Math.max(0, ...known);
   const down = axis ? -marks[0]! : Math.max(0, ...known.map((v) => -v));
   const left = box.left + 40;
-  const slot = (box.width - 80 - (axis ? 110 : 0)) / 12;
+  const slot = (box.width - 80 - (axis ? 130 : 0)) / 12;
   const top = box.top + 70;
   const bottom = box.top + (axis ? 520 : 510);
   const scale = (bottom - top) / (up + down || 1);
@@ -49,7 +49,7 @@ export function drawBars(pen: CardPen, chart: CardBars): void {
   if (chart.axis) {
     pen.font(28);
     for (const q of at.marks) {
-      if (q !== 0) pen.bar(at.left, at.y(q) - 1, at.slot * 12 + 30, 2, ink.track, 0);
+      if (q !== 0) pen.bar(at.left, at.y(q) - 1, at.slot * 12, 2, ink.track, 0);
       pen.text(chart.axis(q), box.left + box.width - 32, at.y(q) + 10, ink.text2, 'right');
     }
   }
@@ -63,5 +63,5 @@ export function drawBars(pen: CardPen, chart: CardBars): void {
     pen.x.globalAlpha = 1;
     pen.text(names[i]!, at.left + (i + 0.5) * at.slot, at.label, ink.text2, 'center');
   });
-  pen.bar(at.left, at.zero - 1, chart.axis ? at.slot * 12 + 30 : box.width - 80, 2, ink.zero, 0);
+  pen.bar(at.left, at.zero - 1, chart.axis ? at.slot * 12 : box.width - 80, 2, ink.zero, 0);
 }

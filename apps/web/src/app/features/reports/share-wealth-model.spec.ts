@@ -32,6 +32,7 @@ describe('wealthView', () => {
     ]);
     expect(v.bars.values).toEqual(net.months);
     expect(v.bars.axis!(0.1)).toBe('+10%');
+    expect(v.bars.axis!(0.015)).toBe('+1,5%');
     expect(v.alt).toBe(
       'Mój majątek netto. Zmiana w tym roku: +18,6%, oszczędności i inwestycje minus kredyty.',
     );

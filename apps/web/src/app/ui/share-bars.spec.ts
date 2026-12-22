@@ -38,7 +38,7 @@ describe('card bars', () => {
     expect(at.y(at.marks.at(-1)!)).toBeCloseTo(BOX.top + 70, 9);
     expect(at.y(at.marks[0]!)).toBeCloseTo(BOX.top + 520, 9);
     expect(at.bar(1).y).toBeCloseTo(at.y(0.186), 9);
-    expect(at.left + at.slot * 12).toBe(BOX.left + BOX.width - 150);
+    expect(at.left + at.slot * 12).toBe(BOX.left + BOX.width - 170);
     expect(at.label).toBe(BOX.top + 574);
   });
 

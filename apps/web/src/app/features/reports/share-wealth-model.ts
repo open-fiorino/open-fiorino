@@ -84,7 +84,7 @@ export function wealthView(data: WealthCardData, today: string): WealthView | nu
       values,
       axis: a
         ? (x) => (x ? whole(x, true).replace(/\s\S+$/, '') : whole(0))
-        : (x) => percent(x, { digits: 0, sign: true }),
+        : (x) => percent(x, { digits: Number.isInteger(Math.round(x * 1e6) / 1e4) ? 0 : 1, sign: true }),
     },
     alt: tr('reports.shareWealthAlt', { title, lead, number, note }),
     count: (p) => (p >= 1 ? number : shown(valueAt(path, (path.length - 1) * p))),

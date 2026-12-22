@@ -65,6 +65,7 @@ test('a file brings the crest: the level, the sentence, five rules and moments t
     'Najbliżej: na razie 1 rodzaj aktywów',
   );
 
+  await expect(crest(page).getByText(/^Wpłata na IKE lub IKZE/)).toBeHidden();
   const future = rule(page, 'Jeszcze nie Konto na przyszłość');
   await expect(future).toContainText('Jeszcze bez wpłaty');
   await future.click();

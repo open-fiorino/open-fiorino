@@ -88,6 +88,9 @@ strong {
   gap: 4px;
   padding: 0 0 14px 36px;
 }
+.why[hidden] {
+  display: none;
+}
 .why p:first-child {
   color: var(--text-2);
 }

@@ -6,7 +6,7 @@ import type { User } from '../auth/auth.service.js';
 import { Deeds } from '../badges/deeds.js';
 import { IMPORTERS, Roles } from '../common/access.js';
 import { ValidQuery } from '../common/zod.js';
-import { CsvQuery, ReportQuery, ReportsService } from './reports.service.js';
+import { CsvQuery, ReportQuery, ReportsService, WealthCardQuery } from './reports.service.js';
 
 const Year = new ParseIntPipe();
 
@@ -26,6 +26,16 @@ export class ReportsController {
     const report = await this.reports.report(user, year, q.day);
     if (!report.inProgress && report.dataStart) await this.deeds.did(user, 'year', String(year));
     return report;
+  }
+
+  /** The change of net wealth in the year, for a picture to share. */
+  @Get(':year/wealth-card')
+  wealthCard(
+    @CurrentUser() user: User,
+    @Param('year', Year) year: number,
+    @ValidQuery(WealthCardQuery) q: z.infer<typeof WealthCardQuery>,
+  ) {
+    return this.reports.wealthCard(user, year, { all: q.all === '1', amounts: q.amounts === '1' }, q.day);
   }
 
   @Get(':year/csv')

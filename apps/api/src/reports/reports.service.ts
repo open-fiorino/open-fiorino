@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import {
+  type Account,
   Access,
   countedParts,
   inPln,
@@ -26,8 +27,10 @@ import {
   lastYear,
   loanYears,
   type MonthSum,
+  type NetPoint,
   netWorth,
 } from './engine.js';
+import { wealthCard, wealthKind } from './share.js';
 import { problem, tr } from '../i18n/texts.js';
 
 const COUNTED = `NOT t.transfer AND NOT ${maybeDuplicate('t.id', '$4')}`;
@@ -39,6 +42,10 @@ const day = z.iso
   .date(tr('reports.dayFormat'))
   .refine((d) => d >= '2000-01-01' && d <= '2100-12-31', tr('reports.dayFormat'));
 export const ReportQuery = z.object({ day: day.optional() });
+export const WealthCardQuery = ReportQuery.extend({
+  all: z.enum(['0', '1']).optional(),
+  amounts: z.enum(['0', '1']).optional(),
+});
 export const CsvQuery = z.object({
   day: day.optional(),
   tab: z.enum(TABS, { error: tr('reports.pickTab') }),
@@ -54,6 +61,21 @@ const money = (x: number | null) => (x === null ? tr('reports.noData') : plMoney
 
 export type Report = Awaited<ReturnType<ReportsService['report']>>;
 
+/** Accounts of each kind a sum covers. */
+interface Cover {
+  bank: number[];
+  broker: number[];
+  loan: number[];
+}
+
+/** The last day of `year` that is counted: its end, or the asked day in the year that is going on. */
+function endOf(year: number, asked: string): string {
+  if (year < 2000 || year > Number(asked.slice(0, 4))) {
+    throw new BadRequestException(problem('reports.pickYear', { last: asked.slice(0, 4) }));
+  }
+  return year < Number(asked.slice(0, 4)) ? `${year}-12-31` : asked;
+}
+
 /** A year in numbers, from the same data and rules as Dashboard, Transactions, Investments and Loans. */
 @Injectable()
 export class ReportsService {
@@ -66,10 +88,7 @@ export class ReportsService {
   ) {}
 
   async report(m: Member, year: number, asked = today()) {
-    if (year < 2000 || year > Number(asked.slice(0, 4))) {
-      throw new BadRequestException(problem('reports.pickYear', { last: asked.slice(0, 4) }));
-    }
-    const end = year < Number(asked.slice(0, 4)) ? `${year}-12-31` : asked;
+    const end = endOf(year, asked);
     const prevEnd = `${year - 1}-12-31`;
     const scope = await this.access.scope(m);
     const full = scope.home();
@@ -81,23 +100,8 @@ export class ReportsService {
       scope.ids('loan', 'balance').length -
       scope.ids('loan').length;
 
-    const [accounts, days, first, months, cats, series, loans, years] = await Promise.all([
-      this.db.query<{
-        id: number;
-        name: string;
-        currency: string;
-        balance: number | null;
-        balanceDate: string | null;
-      }>(
-        `SELECT id, name, currency, balance, balance_date AS "balanceDate"
-         FROM bank_accounts WHERE id = ANY($1::bigint[]) ORDER BY id`,
-        [full],
-      ),
-      this.db.query<{ accountId: number; date: string; amount: number }>(
-        `SELECT account_id AS "accountId", date, sum(amount) AS amount FROM ${seenTx('$2')}
-         WHERE account_id = ANY($1::bigint[]) GROUP BY account_id, date ORDER BY date`,
-        [full, m.id],
-      ),
+    const [wealth, first, months, cats, years] = await Promise.all([
+      this.wealth(m, scope, year, end, { bank: full, broker: scope.ids('broker'), loan: scope.ids('loan') }),
       this.db.one<{ date: string | null }>(
         `SELECT min(date) AS date FROM ${seenTx('$2')} WHERE account_id = ANY($1::bigint[])`,
         [full, m.id],
@@ -120,10 +124,9 @@ export class ReportsService {
          GROUP BY 1, 2, 3`,
         [full, `${year - 2}-12-31`, end, m.id],
       ),
-      this.investments.series(scope),
-      this.loans.schedules(scope),
       this.years(full, scope.ids('broker'), scope.ids('loan'), asked),
     ]);
+    const { accounts, unrated, loans, net } = wealth;
 
     const methods = await this.savings.methods(scope.householdId);
     const method = {
@@ -133,45 +136,13 @@ export class ReportsService {
       split:
         methods.budget === '503020' ? await this.savings.split(scope, `${year}-01-01`, end, methods) : null,
     };
-    const rates = await this.monthEndRates(
-      accounts.filter((a) => a.currency !== 'PLN' && a.balance !== null).map((a) => a.currency),
-      checkpoints(year, end),
-    );
-    const unrated = (a: { currency: string }) =>
-      a.currency !== 'PLN' && !Object.values(rates.get(a.currency) ?? {}).some((r) => r !== null);
-    const counted = accounts.filter((a) => a.balance !== null && !unrated(a));
-    const history: BankHistory[] = counted.map((a) => ({
-      id: a.id,
-      name: a.name,
-      balance: a.balance!,
-      balanceDate: a.balanceDate!,
-      days: days.filter((d) => d.accountId === a.id),
-      ...(a.currency !== 'PLN' && { rates: rates.get(a.currency) }),
-    }));
-    const points = series.dates.map((date, i) => ({
-      date,
-      value: series.value[i],
-      pnl: pnlOf(
-        {
-          date,
-          value: series.value[i],
-          cost: series.cost[i],
-          realized: series.realized[i],
-          income: series.income[i],
-          bought: series.bought[i],
-          stated: series.stated[i],
-        },
-        'total',
-      ),
-    }));
     const dataStart = first?.date ?? null;
-    const net = netWorth(year, end, history, points, loans);
     const present = year === Number(asked.slice(0, 4));
     // Only today's value of a home is known, so it never goes back in time.
     const homes = present
       ? loans.reduce((s, l) => s + (l.owed(end) || l.rows[0]!.date <= end ? (l.homeValue ?? 0) : 0), 0)
       : 0;
-    const wealth = net.points.at(-1)!.net;
+    const wealthNow = net.points.at(-1)!.net;
     const rolling = present ? flowOver(lastYear(end), end, dataStart, months) : null;
     const total = net.points.at(-1)!.total;
     const cash = flow(year, end, dataStart, months);
@@ -197,7 +168,12 @@ export class ReportsService {
           .filter((x) => x.month.startsWith(`${year}-`))
           .reduce((n, x) => n + Number(x.duplicates), 0),
       },
-      net: { ...net, home: homes && wealth !== null ? { value: homes, net: round(wealth + homes) } : null },
+      net: {
+        ...net,
+        home: homes && wealthNow !== null ? { value: homes, net: round(wealthNow + homes) } : null,
+        /** Whether the net wealth card has something to say about these accounts. */
+        shareable: wealthKind(net.points) !== null,
+      },
       flow: cash,
       /** The last 12 months; only with the present year, as other years end in December. */
       rolling,
@@ -229,6 +205,111 @@ export class ReportsService {
         interest: thisYear?.interest ?? null,
       },
     };
+  }
+
+  /**
+   * Net wealth of one year for a picture to share: its change on the accounts of the person (shared ones when the
+   * person's own give nothing), or with `all` on every account seen in full, as Reports count it. Amounts come only
+   * with `amounts`; no names of accounts or people.
+   */
+  async wealthCard(
+    m: Member,
+    year: number,
+    { all = false, amounts = false }: { all?: boolean; amounts?: boolean },
+    asked = today(),
+  ) {
+    const end = endOf(year, asked);
+    const scope = await this.access.scope(m);
+    const full: Cover = { bank: scope.home(), broker: scope.ids('broker'), loan: scope.ids('loan') };
+    const pick = (of: (kind: Account) => number[]): Cover => ({
+      bank: full.bank.filter((id) => of('bank').includes(id)),
+      broker: full.broker.filter((id) => of('broker').includes(id)),
+      loan: full.loan.filter((id) => of('loan').includes(id)),
+    });
+    const count = async (ids: Cover) => (await this.wealth(m, scope, year, end, ids)).net.points;
+    const nothing = (points: NetPoint[]) => !points.some((p) => p.total || p.investments || p.debt);
+    let covers: 'all' | 'own' | 'shared' = all ? 'all' : 'own';
+    let ids = all ? full : pick((k) => scope.own(k));
+    let points = await count(ids);
+    if (!all && nothing(points)) {
+      covers = 'shared';
+      ids = pick((k) => scope.shared(k));
+      points = await count(ids);
+    }
+    const size = (c: Cover) => c.bank.length + c.broker.length + c.loan.length;
+    const card = wealthCard(points);
+    return {
+      covers,
+      more: size(full) > size(ids),
+      year,
+      kind: card?.kind ?? null,
+      start: card?.start ?? null,
+      end: card?.end ?? null,
+      change: card?.change ?? null,
+      months: card?.months ?? [],
+      invested: card?.invested ?? null,
+      perHundred: card?.perHundred ?? null,
+      loans: card?.loans ?? false,
+      amounts: amounts && card ? card.amounts : null,
+    };
+  }
+
+  /** Savings, investments and loans of the given accounts seen in full, at the end of each month of the year. */
+  private async wealth(m: Member, scope: Scope, year: number, end: string, ids: Cover) {
+    const [accounts, days, series, schedules] = await Promise.all([
+      this.db.query<{
+        id: number;
+        name: string;
+        currency: string;
+        balance: number | null;
+        balanceDate: string | null;
+      }>(
+        `SELECT id, name, currency, balance, balance_date AS "balanceDate"
+         FROM bank_accounts WHERE id = ANY($1::bigint[]) ORDER BY id`,
+        [ids.bank],
+      ),
+      this.db.query<{ accountId: number; date: string; amount: number }>(
+        `SELECT account_id AS "accountId", date, sum(amount) AS amount FROM ${seenTx('$2')}
+         WHERE account_id = ANY($1::bigint[]) GROUP BY account_id, date ORDER BY date`,
+        [ids.bank, m.id],
+      ),
+      this.investments.seriesOf(scope, ids.broker, {}),
+      this.loans.schedules(scope),
+    ]);
+    const loans = schedules.filter((l) => ids.loan.includes(l.id));
+    const rates = await this.monthEndRates(
+      accounts.filter((a) => a.currency !== 'PLN' && a.balance !== null).map((a) => a.currency),
+      checkpoints(year, end),
+    );
+    const unrated = (a: { currency: string }) =>
+      a.currency !== 'PLN' && !Object.values(rates.get(a.currency) ?? {}).some((r) => r !== null);
+    const history: BankHistory[] = accounts
+      .filter((a) => a.balance !== null && !unrated(a))
+      .map((a) => ({
+        id: a.id,
+        name: a.name,
+        balance: a.balance!,
+        balanceDate: a.balanceDate!,
+        days: days.filter((d) => d.accountId === a.id),
+        ...(a.currency !== 'PLN' && { rates: rates.get(a.currency) }),
+      }));
+    const points = series.dates.map((date, i) => ({
+      date,
+      value: series.value[i],
+      pnl: pnlOf(
+        {
+          date,
+          value: series.value[i],
+          cost: series.cost[i],
+          realized: series.realized[i],
+          income: series.income[i],
+          bought: series.bought[i],
+          stated: series.stated[i],
+        },
+        'total',
+      ),
+    }));
+    return { accounts, unrated, loans, net: netWorth(year, end, history, points, loans) };
   }
 
   /** The colour of the envelope of every category that has one. */

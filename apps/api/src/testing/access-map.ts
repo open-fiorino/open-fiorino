@@ -287,6 +287,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/loans/:id/payments/:txId': at('accounts', { ids: { id: 'loans', txId: 'bank_tx' } }),
 
   'GET /api/reports/:year': at('accounts', { values: YEAR }),
+  'GET /api/reports/:year/wealth-card': at('accounts', { values: YEAR }),
   'GET /api/reports/:year/csv': imports('accounts', { values: YEAR, query: 'tab=rok' }),
 
   'GET /api/savings': at('household'),

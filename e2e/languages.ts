@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import type { Browser } from '@playwright/test';
+import { APP_NAME } from '../apps/web/src/app/core/app-name';
 
 type Texts = Record<string, string>;
 const read = (path: string): Texts => JSON.parse(readFileSync(path, 'utf8'));
@@ -8,7 +9,7 @@ const API = { pl: read('apps/api/src/i18n/pl.json'), en: read('apps/api/src/i18n
 
 /** A text of the web app as a person reads it, with `{{app}}` filled in. */
 export const say = (lang: 'pl' | 'en', key: string, params: Record<string, string> = {}) =>
-  WEB[lang][key]!.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, n: string) => ({ app: 'Bilans', ...params })[n] ?? '');
+  WEB[lang][key]!.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, n: string) => ({ app: APP_NAME, ...params })[n] ?? '');
 
 /** A browser whose list of languages is `languages`, first one first. */
 export async function browserIn(browser: Browser, baseURL: string, languages: string[]) {
@@ -40,8 +41,10 @@ const INTEGRATIONS = readdirSync('integrations', { withFileTypes: true })
   });
 /** English texts; those of integrations keep the names and words of a bank as the bank writes them. */
 const english = all([WEB.en, API.en, ...INTEGRATIONS]);
-/** Words only Polish texts of the app use; `bilans` is the name of the app in every language. */
-const POLISH = new Set([...all([WEB.pl, API.pl])].filter((w) => !english.has(w) && w !== 'bilans'));
+/** Words only Polish texts of the app use; the name of the app is the same in every language. */
+const POLISH = new Set(
+  [...all([WEB.pl, API.pl])].filter((w) => !english.has(w) && !words(APP_NAME).includes(w)),
+);
 const MARKS = /[ąćęńóśźż]|ł(?<!zł)/;
 
 /**

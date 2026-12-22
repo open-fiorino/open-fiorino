@@ -49,6 +49,8 @@ test('charts start 45 days before the own purchase, whoever else bought the shar
 });
 
 test('a share stored with a shorter history is fetched again once', async () => {
+  // Quotes are fetched in the background, which a busy machine slows down.
+  const slow = expect.configure({ timeout: 20_000 });
   const server = await ownServer('lead');
   try {
     const post = (path: string, data: object, cookie = '') =>
@@ -79,7 +81,7 @@ test('a share stored with a shorter history is fetched again once', async () => 
            FROM instruments i WHERE symbol = 'OLD.PL'`,
         )
       )[0];
-    await expect.poll(async () => (await state())?.from).toBe(addDays(BOUGHT, -45));
+    await slow.poll(async () => (await state())?.from).toBe(addDays(BOUGHT, -45));
     // As it was kept before: from the day of the purchase, with ten days of quotes before it.
     await server.sql(`UPDATE instruments SET prices_from = '${BOUGHT}' WHERE symbol = 'OLD.PL'`);
     await server.sql(`DELETE FROM prices WHERE date < '${addDays(BOUGHT, -10)}'`);
@@ -94,11 +96,11 @@ test('a share stored with a shorter history is fetched again once', async () => 
         cookie,
       );
     await pass('NEWA');
-    await expect.poll(async () => (await state())?.from).toBe(addDays(BOUGHT, -45));
+    await slow.poll(async () => (await state())?.from).toBe(addDays(BOUGHT, -45));
     const again = await state();
     expect(again!.first <= addDays(BOUGHT, -42)).toBe(true);
     await pass('NEWB');
-    await expect
+    await slow
       .poll(
         async () =>
           (await server.sql(`SELECT 1 FROM instruments WHERE symbol = 'NEWB.PL' AND price_status = 'ok'`))

@@ -77,9 +77,13 @@ export async function ownServer(
       .toBe(true);
   await ready();
   const halt = async () => {
+    if (app.exitCode !== null || app.signalCode !== null) return;
     const gone = new Promise((done) => app.once('exit', done));
     app.kill();
+    // A shutdown held up by open connections on a busy machine must not stall the test.
+    const late = setTimeout(() => app.kill('SIGKILL'), 10_000);
     await gone;
+    clearTimeout(late);
   };
   const command = (args: string[], input?: Buffer) =>
     new Promise<{ code: number | null; out: Buffer; err: string }>((done) => {

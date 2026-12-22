@@ -29,6 +29,8 @@ test('a long name of a file and dates stay in one line of the list @phone', asyn
 test('a reader without Polish sees days in the order of their region', async ({ browser }) => {
   const page = await (await browser.newContext({ locale: 'en-GB' })).newPage();
   await signUp(page);
+  // Only a saved choice gives Polish texts to an English browser.
+  await page.request.patch('/api/auth/me', { data: { language: 'pl' } });
   await uploadBank(page.request, mbankFile([['2026-12-05', 'Zakupy', 'Sklep', -10]]));
   await page.goto('/import');
   await expect(page.getByRole('row').nth(1)).toContainText('05/12/2026');

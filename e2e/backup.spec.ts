@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import type pg from 'pg';
+import pg from 'pg';
 import { fillHome } from './home';
 import { ownServer } from './own-server';
 
@@ -193,5 +193,74 @@ test('neither command writes to a terminal, and the password of the database is 
     expect(failed.stdout.toString() + failed.stderr.toString()).not.toContain('very-secret');
   } finally {
     await server.stop();
+  }
+});
+
+test('a copy goes into an empty database of another name and owner, as when moving an installation', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const server = await ownServer('moved_from', { CHAT_PROVIDER: 'fake' });
+  const context = await page.context().browser()!.newContext({ baseURL: server.baseURL });
+  const base = new URL(
+    process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
+  );
+  const name = `${base.pathname.slice(1).replace(/_e2e$/, '')}_moved_to_e2e`;
+  const owner = `${name}_owner`;
+  const admin = async (query: string) => {
+    const db = new pg.Client({ connectionString: new URL('/postgres', base).href });
+    await db.connect();
+    try {
+      await db.query(query);
+    } finally {
+      await db.end();
+    }
+  };
+  const gone = async () => {
+    await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+    await admin(`DROP ROLE IF EXISTS ${owner}`);
+  };
+  try {
+    await fillHome(await context.newPage());
+    await server.halt();
+    const homes = `SELECT (SELECT count(*)::int FROM users) AS accounts,
+      (SELECT md5(string_agg(email || name, '|' ORDER BY id)) FROM users) AS people,
+      (SELECT md5(string_agg(name, '|' ORDER BY id)) FROM households) AS homes`;
+    const [before] = await server.sql(homes);
+    const copy = await server.command(['backup']);
+    expect(copy.code).toBe(0);
+
+    await gone();
+    await admin(`CREATE ROLE ${owner} LOGIN PASSWORD 'moved'`);
+    await admin(`CREATE DATABASE ${name} OWNER ${owner}`);
+    const url = new URL(`/${name}`, base);
+    url.username = owner;
+    url.password = 'moved';
+    const restored = spawnSync('node', ['apps/api/dist/cli/main.js', 'restore', '--yes'], {
+      env: { ...process.env, DATABASE_URL: url.href },
+      input: copy.out,
+    });
+    expect(restored.status, restored.stderr.toString()).toBe(0);
+    expect(restored.stdout.toString()).toMatch(
+      /^Restored: accounts: 1, homes: 1\. Before: accounts: 0, homes: 0\.$/m,
+    );
+    const db = new pg.Client({ connectionString: url.href });
+    await db.connect();
+    try {
+      expect((await db.query(homes)).rows[0]).toEqual(before);
+      const [{ tables }] = (
+        await db.query(
+          `SELECT count(*)::int AS tables FROM pg_tables WHERE schemaname = 'public' AND tableowner <> $1`,
+          [owner],
+        )
+      ).rows;
+      expect(tables).toBe(0);
+    } finally {
+      await db.end();
+    }
+  } finally {
+    await context.close();
+    await server.stop();
+    await gone();
   }
 });

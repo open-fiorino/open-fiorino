@@ -1,5 +1,6 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import { joinHousehold, mcp, share, signUp, upload, xtbFile } from './helpers';
+import { apiToken, joinHousehold, mcp, share, signUp, sql, upload, xtbFile } from './helpers';
 
 const READS = [
   'list_accounts',
@@ -343,4 +344,25 @@ test('a viewer and a child with a write token change nothing through MCP', async
   expect(await state()).toEqual(before);
   await own.client.close();
   await owner.close();
+});
+
+test('a token made before the rename still opens MCP, and a new one starts with the new name', async ({
+  page,
+  baseURL,
+}) => {
+  await signUp(page);
+  const fresh = await apiToken(page.request, 'read');
+  expect(fresh).toMatch(/^openfiorino_[\w-]{43}$/);
+  const { id } = await (await page.request.get('/api/auth/me')).json();
+  // The way the app made tokens under its working name.
+  const old = `bilans_${randomBytes(32).toString('base64url')}`;
+  await sql(`INSERT INTO api_tokens (user_id, name, token_hash, scope) VALUES ($1, 'Old', $2, 'read')`, [
+    id,
+    createHash('sha256').update(old).digest('hex'),
+  ]);
+  for (const token of [old, fresh]) {
+    const { call } = await mcp(baseURL!, token);
+    expect((await call('list_accounts')).error).toBe(false);
+  }
+  await expect(mcp(baseURL!, `${old}x`)).rejects.toThrow();
 });

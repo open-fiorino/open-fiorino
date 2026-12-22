@@ -90,8 +90,10 @@ To remove the app: `docker compose down`. With `-v` it also deletes all your dat
 
 ```bash
 docker compose exec -T app openfiorino backup > openfiorino.dump   # a copy of everything, while the app runs
-git pull && docker compose up -d --build                 # update
+git pull && docker compose up -d --build                           # update
 ```
+
+An installation from before the name OpenFiorino moves by a copy and a restore: [docs/administration.md](docs/administration.md#moving-from-bilans).
 
 To restore a copy: `docker compose stop app`, then `docker compose run --rm -T app openfiorino restore --yes < openfiorino.dump` and `docker compose start app`. How to make copies every night and what is not in them: [docs/administration.md](docs/administration.md#backup-and-restore).
 

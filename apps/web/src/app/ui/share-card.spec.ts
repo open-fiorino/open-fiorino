@@ -48,7 +48,15 @@ describe('share card', () => {
   it('has no site address yet, so the whole name of the app stands after the logo', () => {
     expect(SITE_ADDRESS).toBe('');
     draw('post', 'w planie 70%');
-    expect(texts).toEqual(['Skład', 'Udział akcji', '71%', 'w planie 70%', 'Inwestuję', '2 lata', 'OpenFiorino']);
+    expect(texts).toEqual([
+      'Skład',
+      'Udział akcji',
+      '71%',
+      'w planie 70%',
+      'Inwestuję',
+      '2 lata',
+      'OpenFiorino',
+    ]);
     expect(strokes).toBeGreaterThan(20);
   });
 

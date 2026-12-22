@@ -62,6 +62,53 @@ The copy gets its name only when it is complete, and old ones go only after that
 - Without `--yes` the command only says how many accounts and homes would be replaced. It refuses while anything is connected to the database.
 - An older copy made as text by `pg_dump` (`backup.sql`) goes into an empty database: `docker compose exec -T db psql -U openfiorino openfiorino < backup.sql`.
 
+## Moving from Bilans
+
+Bilans was the working name of OpenFiorino. The technical names changed with it, and the old ones are not understood: the command `openfiorino`, the Compose project, the image, the database and its user, and settings that start with `OPENFIORINO_`. An installation moves by a copy and a restore. The new Compose project starts with an empty volume, and the old volume stays untouched as a second copy.
+
+1. With the old version still running, make a copy. It must end with "The copy is complete.":
+   ```bash
+   docker compose exec -T app bilans backup > bilans.dump
+   ```
+2. Stop the old app. Do not delete its volume (no `down -v`):
+   ```bash
+   docker compose stop
+   ```
+3. Get the new version (`git pull`) and rename the settings in `.env`. `BILANS_BIND`, `BILANS_PORT`, `BILANS_SECRET_KEY` and `BILANS_SECRET_KEY_FILE` become `OPENFIORINO_…`; the rest stays as it was. Keep the same secret key, or saved passwords of mailboxes and PDF files have to be typed again:
+   ```bash
+   sed -i 's/^BILANS_/OPENFIORINO_/' .env
+   ```
+4. Start the new version. It makes an empty database `openfiorino` with the user `openfiorino`:
+   ```bash
+   docker compose up -d --build
+   ```
+5. Restore the copy into it:
+   ```bash
+   docker compose stop app
+   docker compose run --rm -T app openfiorino restore --yes < bilans.dump
+   docker compose start app
+   ```
+6. Check: `docker compose exec app openfiorino accounts` lists the same accounts and homes, `/api/health` answers `{"ok":true}`, and someone signs in.
+7. Change `bilans backup` to `openfiorino backup` in the nightly copy in cron.
+
+What people notice:
+
+- Everyone signs in once more: the cookie of the session has a new name.
+- Small choices the browser remembered start afresh: the folded groups of the menu, the last screens on a phone, the currency of Investments.
+- Passkeys, two-step codes and access keys of agents keep working. New access keys start with `openfiorino_`.
+- A calendar file downloaded again is a new event for the calendar; delete the earlier one there.
+
+Going back, while the old volume is there. What was entered after step 2 is not in it:
+
+```bash
+docker compose down                         # the new project; its volume stays too
+git checkout <the commit you had before>
+sed -i 's/^OPENFIORINO_/BILANS_/' .env
+docker compose up -d                        # the old project finds its volume as step 2 left it
+```
+
+When the new version has worked for a while, the old containers and volume may go: `docker compose -p bilans down && docker volume rm bilans_db`. With an own Compose file from [image.md](image.md) the steps are the same; rename the image, the project, the database and its user in that file too.
+
 ## In the code
 
 Commands are in `apps/api/src/cli`. A new one is a `Command` (its name, values, options, help and `run`) added to the list in `main.ts`. `CliModule` holds only the database and accounts, so nothing fetches prices or reads mail while a command runs. What it does to an account belongs to `auth/administration.ts`, which no route uses.

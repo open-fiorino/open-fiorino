@@ -321,3 +321,16 @@ test('the start stops over an address without passkeys, and over people a change
     await server.stop();
   }
 });
+
+test('the new name leaves the relying party of passkeys as it was: the host, not the name', async ({
+  browser,
+  server,
+}) => {
+  const { page } = await person(browser, server);
+  const keys = await device(page);
+  await page.goto('/settings/account');
+  const options = await (await page.request.post('/api/auth/passkeys/options')).json();
+  expect(options.rp).toEqual({ id: 'localhost', name: 'OpenFiorino' });
+  await add(page);
+  expect((await keys.keys()).map((k) => k.rpId)).toEqual(['localhost']);
+});

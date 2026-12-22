@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 /** What the virtual device of Chromium knows of one key. */
 interface Credential {
   credentialId: string;
+  rpId: string;
   signCount: number;
 }
 

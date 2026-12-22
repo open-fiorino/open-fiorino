@@ -92,6 +92,8 @@ A setting that cannot work stops the start with one sentence in `docker compose 
 2. Put the new version in `compose.yml` and run `docker compose up -d`.
 3. The app brings the database up to date before it starts to listen. `docker compose logs app` names the migrations.
 
+An installation from before the name OpenFiorino moves differently: [administration.md](administration.md#moving-from-bilans).
+
 Migrations go only forward. An older app refuses a newer database and changes nothing in it. To go back, put the earlier version in `compose.yml` and restore the copy made before the update:
 
 ```bash

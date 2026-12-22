@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText } from '../../core/api';
-import { Button, Field, Icon, Notice, UiInput } from '../../ui';
+import { Button, Field, Icon, Notice, UiInput, UiNumber } from '../../ui';
 import { type Payout, today } from './model';
 import type { History } from './read-history';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -10,7 +10,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 @Component({
   selector: 'app-payouts-field',
   host: { 'data-list': '' },
-  imports: [TranslocoPipe, Button, Field, FormsModule, Icon, Notice, UiInput],
+  imports: [TranslocoPipe, Button, Field, FormsModule, Icon, Notice, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h3>{{ 'loans.payouts' | transloco }}</h3>
@@ -33,7 +33,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         <ui-field [label]="'common.amount' | transloco" [suffix]="'common.currency' | transloco">
           <input
             uiInput
-            type="number"
+            uiNumber
             min="0.01"
             step="0.01"
             inputmode="decimal"

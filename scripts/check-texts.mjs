@@ -62,8 +62,11 @@ for (const { dir, texts } of APPS) {
  * for every number its plural rules know, and the name of the app only through `{{app}}`.
  */
 const APP_NAME = /APP_NAME = '([^']+)'/.exec(readFileSync('apps/api/src/i18n/texts.ts', 'utf8'))[1];
-/** Words of a bank's file or site, quoted, and names with Polish letters a text in another language may hold. */
-const KEPT = /"[^"]*"|„[^”]*”|(?<!\p{L})(?:Łódź|Kraków|Gdańsk|Poznań|Mały ZUS Plus)(?![\p{L}])/gu;
+/**
+ * Words of a bank's file or site, quoted, names with Polish letters a text in another language may hold, and `zł`,
+ * which follows an amount in every language.
+ */
+const KEPT = /"[^"]*"|„[^”]*”|(?<!\p{L})(?:Łódź|Kraków|Gdańsk|Poznań|Mały ZUS Plus|zł)(?![\p{L}])/gu;
 const PLURAL = /\.(zero|one|two|few|many|other)$/;
 const formsOf = (lang) => {
   const rules = new Intl.PluralRules(lang);

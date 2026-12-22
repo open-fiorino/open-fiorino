@@ -13,6 +13,7 @@ import {
   Segmented,
   Stat,
   UiInput,
+  UiNumber,
   Stats,
 } from '../../ui';
 import type { AnnexResult } from './model';
@@ -40,6 +41,7 @@ interface Ask {
     Segmented,
     Stat,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -48,7 +50,7 @@ interface Ask {
         <ui-field [label]="'loans.annexCost' | transloco" [suffix]="'common.currency' | transloco">
           <input
             uiInput
-            type="number"
+            uiNumber
             name="cost"
             min="0"
             step="0.01"
@@ -60,7 +62,7 @@ interface Ask {
         <ui-field [label]="'loans.newFixedRate' | transloco" suffix="%">
           <input
             uiInput
-            type="number"
+            uiNumber
             name="rate"
             min="0"
             max="100"

@@ -13,7 +13,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { today } from '../../core/today';
-import { Actions, Button, DayPipe, Field, Form, MoneyPipe, UiInput } from '../../ui';
+import { Actions, Button, DayPipe, Field, Form, MoneyPipe, UiInput, UiNumber } from '../../ui';
 
 interface Typed {
   currency: string;
@@ -23,7 +23,7 @@ interface Typed {
 /** Prices the home types in for one share: a form, and the ones typed so far to correct or remove. */
 @Component({
   selector: 'app-typed-prices',
-  imports: [Actions, Button, DayPipe, Field, Form, FormsModule, MoneyPipe, TranslocoPipe, UiInput],
+  imports: [Actions, Button, DayPipe, Field, Form, FormsModule, MoneyPipe, TranslocoPipe, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [uiForm]="form" (submitted)="save()">
@@ -35,7 +35,7 @@ interface Typed {
         <ui-field [label]="'investments.pricePerShare' | transloco" [suffix]="typed.value()?.currency ?? ''"
           ><input
             uiInput
-            type="number"
+            uiNumber
             name="price"
             inputmode="decimal"
             min="0.000001"

@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Fold, Field, Form, MoneyPipe, UiInput } from '../../ui';
+import { Actions, Button, Fold, Field, Form, MoneyPipe, UiInput, UiNumber } from '../../ui';
 import type { Pit38 } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { locale, tr } from '../../core/i18n';
@@ -11,7 +11,7 @@ import { locale, tr } from '../../core/i18n';
 /** PIT-8C from the broker typed in by hand and set against what the app counted. */
 @Component({
   selector: 'app-pit8c-card',
-  imports: [TranslocoPipe, Actions, Button, Fold, Field, Form, FormsModule, MoneyPipe, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Fold, Field, Form, FormsModule, MoneyPipe, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-fold
@@ -25,7 +25,7 @@ import { locale, tr } from '../../core/i18n';
             <ui-field [label]="'tax.pit8cRevenue' | transloco" [suffix]="'common.currency' | transloco">
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="revenue"
                 min="0"
                 step="0.01"
@@ -36,7 +36,7 @@ import { locale, tr } from '../../core/i18n';
             <ui-field [label]="'tax.pit8cCosts' | transloco" [suffix]="'common.currency' | transloco">
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="cost"
                 min="0"
                 step="0.01"

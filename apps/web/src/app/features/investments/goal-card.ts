@@ -35,6 +35,7 @@ import {
   Stat,
   Stats,
   UiInput,
+  UiNumber,
 } from '../../ui';
 import { InvestmentsStore } from './store';
 
@@ -64,7 +65,7 @@ interface GoalView {
 /** Sets, changes and removes the goal. */
 @Component({
   selector: 'app-goal-dialog',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, TranslocoPipe, UiInput],
+  imports: [Actions, Button, Dialog, Field, Form, FormsModule, TranslocoPipe, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'investments.goal' | transloco" [(open)]="open">
@@ -74,7 +75,7 @@ interface GoalView {
             <input
               uiInput
               name="amount"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0.01"
               step="0.01"
@@ -93,7 +94,7 @@ interface GoalView {
             <input
               uiInput
               name="monthly"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0"
               step="0.01"
@@ -105,7 +106,7 @@ interface GoalView {
             <input
               uiInput
               name="yearly"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0"
               max="30"

@@ -11,6 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { Icon } from './icon';
+import { locale } from '../core/i18n';
 
 type Value = string | number | boolean | null | undefined;
 /** Sum of one column, for the row under a table; empty values count as nothing. */
@@ -27,7 +28,7 @@ const read = (row: unknown, path: string) =>
 function compare(a: Value, b: Value, sign: number): number {
   const [noA, noB] = [a, b].map((v) => v === null || v === undefined || v === '');
   if (noA || noB) return Number(noA) - Number(noB);
-  if (typeof a === 'string' && typeof b === 'string') return sign * a.localeCompare(b, 'pl');
+  if (typeof a === 'string' && typeof b === 'string') return sign * a.localeCompare(b, locale());
   return sign * (Number(a) - Number(b));
 }
 

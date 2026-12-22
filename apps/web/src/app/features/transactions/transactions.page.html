@@ -112,7 +112,7 @@
         <ui-field [label]="'transactions.amountFrom' | transloco" [suffix]="'common.currency' | transloco"
           ><input
             uiInput
-            type="number"
+            uiNumber
             inputmode="decimal"
             min="0"
             [ngModel]="filters().min"
@@ -121,7 +121,7 @@
         <ui-field [label]="'transactions.amountTo' | transloco" [suffix]="'common.currency' | transloco"
           ><input
             uiInput
-            type="number"
+            uiNumber
             inputmode="decimal"
             min="0"
             [ngModel]="filters().max"

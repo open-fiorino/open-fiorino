@@ -26,6 +26,7 @@ import {
   Pill,
   Table,
   UiInput,
+  UiNumber,
 } from '../../ui';
 import type { Pit38 } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -48,6 +49,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     SortHead,
     Table,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -123,7 +125,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
             <ui-field [label]="'tax.loss' | transloco" [suffix]="'common.currency' | transloco">
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="amount"
                 min="0"
                 step="0.01"
@@ -139,7 +141,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
             >
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="deducted"
                 min="0"
                 step="0.01"

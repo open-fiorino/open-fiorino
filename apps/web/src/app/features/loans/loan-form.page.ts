@@ -37,6 +37,7 @@ import {
   Stat,
   sumOf,
   UiInput,
+  UiNumber,
   span,
 } from '../../ui';
 import { CostsField } from './costs-field';
@@ -92,6 +93,7 @@ import { Header } from '../../shell/header';
     Skeleton,
     Stat,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -128,7 +130,7 @@ import { Header } from '../../shell/header';
                 >
                   <input
                     uiInput
-                    type="number"
+                    uiNumber
                     name="amount"
                     min="1"
                     step="0.01"
@@ -152,7 +154,7 @@ import { Header } from '../../shell/header';
                   >
                     <input
                       uiInput
-                      type="number"
+                      uiNumber
                       name="months"
                       min="1"
                       max="600"
@@ -217,7 +219,7 @@ import { Header } from '../../shell/header';
                   >
                     <input
                       uiInput
-                      type="number"
+                      uiNumber
                       name="rate"
                       min="0"
                       max="100"
@@ -240,7 +242,7 @@ import { Header } from '../../shell/header';
                   <ui-field [label]="'loans.indexRate' | transloco" suffix="%">
                     <input
                       uiInput
-                      type="number"
+                      uiNumber
                       name="indexRate"
                       min="-10"
                       max="100"
@@ -264,7 +266,7 @@ import { Header } from '../../shell/header';
                   <ui-field [label]="'loans.margin' | transloco" suffix="%">
                     <input
                       uiInput
-                      type="number"
+                      uiNumber
                       name="margin"
                       min="0"
                       max="100"
@@ -312,7 +314,7 @@ import { Header } from '../../shell/header';
                   >
                     <input
                       uiInput
-                      type="number"
+                      uiNumber
                       name="grace"
                       min="0"
                       max="599"
@@ -337,7 +339,7 @@ import { Header } from '../../shell/header';
                     >
                       <input
                         uiInput
-                        type="number"
+                        uiNumber
                         name="payment"
                         min="0.01"
                         step="0.01"
@@ -356,7 +358,7 @@ import { Header } from '../../shell/header';
                   <ui-field [label]="'loans.overpaymentFee' | transloco" suffix="%">
                     <input
                       uiInput
-                      type="number"
+                      uiNumber
                       name="feePercent"
                       min="0"
                       max="10"
@@ -373,7 +375,7 @@ import { Header } from '../../shell/header';
                   <ui-field [label]="'loans.homeValue' | transloco" [suffix]="'common.currency' | transloco">
                     <input
                       uiInput
-                      type="number"
+                      uiNumber
                       name="homeValue"
                       min="1"
                       step="1"
@@ -406,7 +408,7 @@ import { Header } from '../../shell/header';
                   <ui-field [label]="'loans.payingDay' | transloco" [suffix]="'loans.dayUnit' | transloco">
                     <input
                       uiInput
-                      type="number"
+                      uiNumber
                       name="dueDay"
                       min="1"
                       max="31"

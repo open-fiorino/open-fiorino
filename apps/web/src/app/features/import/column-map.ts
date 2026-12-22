@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Field, Table, UiInput } from '../../ui';
+import { Field, Table, UiInput, UiNumber } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -17,7 +17,7 @@ export interface ColumnField<K extends string> {
  */
 @Component({
   selector: 'app-column-map',
-  imports: [TranslocoPipe, Field, FormsModule, Table, UiInput],
+  imports: [TranslocoPipe, Field, FormsModule, Table, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (grid().length) {
@@ -44,7 +44,7 @@ export interface ColumnField<K extends string> {
       <ui-field [label]="'import.headerRows' | transloco">
         <input
           uiInput
-          type="number"
+          uiNumber
           name="headerRows"
           min="0"
           max="50"

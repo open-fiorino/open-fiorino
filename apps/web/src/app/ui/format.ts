@@ -44,7 +44,9 @@ export const quantity = (x: number) => number(0, 6).format(x);
  * Polish sentence.
  */
 export function dayFormat(languages: readonly string[], own = locale()) {
-  const same = languages.some((l) => l.split('-')[0]!.toLowerCase() === own.split('-')[0]);
+  const lang = own.split('-')[0];
+  // English always writes days in words, as its region does.
+  const same = lang === 'en' || languages.some((l) => l.split('-')[0]!.toLowerCase() === lang);
   const words = { day: 'numeric', month: 'short', year: 'numeric' } as const;
   const digits = { day: '2-digit', month: '2-digit', year: 'numeric' } as const;
   const make = (more: Intl.DateTimeFormatOptions) => {

@@ -38,6 +38,7 @@ import {
   Table,
   TimeChart,
   UiInput,
+  UiNumber,
   Stats,
   Scene,
 } from '../../ui';
@@ -114,6 +115,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
     Table,
     TimeChart,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -482,7 +484,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
                       <ui-field [label]="'loans.indexRate' | transloco" suffix="%">
                         <input
                           uiInput
-                          type="number"
+                          uiNumber
                           name="indexRate"
                           min="-10"
                           max="100"

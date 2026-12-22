@@ -5,9 +5,17 @@ import { attempt, type Note } from '../../core/submit';
 import { Auth, type User } from '../../core/auth';
 import { Card, Field, Notice, UiInput } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { tr } from '../../core/i18n';
+import { LANGUAGE_CHOICES, type LanguageChoice, otherLanguage, tr } from '../../core/i18n';
 
-/** Name and household, saved as they change. */
+/** Set just before the page loads again in the new language, so the card can say the choice was saved. */
+const SAVED = 'languageSaved';
+const NAMES: Record<LanguageChoice, string> = {
+  auto: 'settings.languageAuto',
+  pl: 'settings.languagePl',
+  en: 'settings.languageEn',
+};
+
+/** Name, household and language, saved as they change. A new language loads the same page again. */
 @Component({
   selector: 'app-profile-card',
   imports: [TranslocoPipe, Card, Field, FormsModule, Notice, UiInput],
@@ -34,6 +42,15 @@ import { tr } from '../../core/i18n';
               #household
               (change)="save('household', household.value)"
           /></ui-field>
+          <ui-field [label]="'settings.language' | transloco"
+            ><select uiInput name="language" [ngModel]="u.language" (ngModelChange)="choose($event)">
+              @for (c of choices; track c) {
+                <option [ngValue]="c" [attr.lang]="c === 'auto' ? null : c">
+                  {{ names[c] | transloco }}
+                </option>
+              }
+            </select></ui-field
+          >
         </div>
       }
       @if (message(); as m) {
@@ -45,7 +62,28 @@ import { tr } from '../../core/i18n';
 export class ProfileCard {
   protected readonly auth = inject(Auth);
   private readonly api = inject(Api);
-  protected readonly message = signal<Note | null>(null);
+  protected readonly message = signal<Note | null>(
+    sessionStorage.getItem(SAVED) ? { kind: 'success', text: tr('settings.languageSaved') } : null,
+  );
+  protected readonly choices = LANGUAGE_CHOICES;
+  protected readonly names = NAMES;
+
+  constructor() {
+    sessionStorage.removeItem(SAVED);
+  }
+
+  protected async choose(language: LanguageChoice) {
+    const saved = await attempt(this.message, async () =>
+      this.auth.user.set(await this.api.patch<User>('auth/me', { language })),
+    );
+    if (!saved) return;
+    if (!otherLanguage(language)) {
+      this.message.set({ kind: 'success', text: tr('settings.languageSaved') });
+      return;
+    }
+    sessionStorage.setItem(SAVED, '1');
+    location.reload();
+  }
 
   protected async save(key: 'name' | 'household', value: string) {
     await attempt(

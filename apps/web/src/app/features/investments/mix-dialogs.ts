@@ -13,7 +13,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, UiInput, UiNumber } from '../../ui';
 import {
   type AssetClass,
   CLASS_NAMES,
@@ -29,7 +29,7 @@ type Plan = Record<AssetClass, number>;
 
 @Component({
   selector: 'app-plan-dialog',
-  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'investments.portfolioPlan' | transloco" [(open)]="open">
@@ -40,7 +40,7 @@ type Plan = Record<AssetClass, number>;
             <ui-field [label]="c.label + ', %'">
               <input
                 uiInput
-                type="number"
+                uiNumber
                 inputmode="numeric"
                 required
                 min="0"

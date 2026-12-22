@@ -11,7 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, Segmented, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, Segmented, UiInput, UiNumber } from '../../ui';
 import { type Effect, EFFECTS } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -21,7 +21,7 @@ type Kind = 'overpayment' | 'rate' | 'balance';
 /** Records an overpayment or a change of the interest rate. */
 @Component({
   selector: 'app-loan-event-dialog',
-  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'loans.saveChange' | transloco" [(open)]="open">
@@ -38,7 +38,7 @@ type Kind = 'overpayment' | 'rate' | 'balance';
             >
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="amount"
                 min="0"
                 step="0.01"
@@ -51,7 +51,7 @@ type Kind = 'overpayment' | 'rate' | 'balance';
             <ui-field [label]="'loans.bankBalance' | transloco" [suffix]="'common.currency' | transloco">
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="amount"
                 min="0.01"
                 step="0.01"
@@ -64,7 +64,7 @@ type Kind = 'overpayment' | 'rate' | 'balance';
             <ui-field [label]="'loans.newRate' | transloco" suffix="%">
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="rate"
                 min="0"
                 max="100"

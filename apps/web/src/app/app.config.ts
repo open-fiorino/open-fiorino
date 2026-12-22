@@ -11,7 +11,7 @@ import {
 import { routes } from './app.routes';
 import { sessionInterceptor } from './core/auth';
 import { openNewVersion } from './core/new-version';
-import { languageInterceptor, provideTexts } from './core/i18n';
+import { languageInterceptor, provideTexts, spoken } from './core/i18n';
 import { provideFocus } from './core/focus';
 import { confirmInterceptor } from './core/confirm';
 import { settledInterceptor } from './core/settled';
@@ -35,7 +35,7 @@ export const appConfig: ApplicationConfig = {
       withFetch(),
       withInterceptors([confirmInterceptor, sessionInterceptor, settledInterceptor, languageInterceptor]),
     ),
-    { provide: LOCALE_ID, useValue: 'pl' },
+    { provide: LOCALE_ID, useFactory: spoken },
     { provide: TitleStrategy, useClass: AppTitle },
   ],
 };

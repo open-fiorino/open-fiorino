@@ -13,7 +13,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Check, Dialog, Field, Form, UiInput } from '../../ui';
+import { Actions, Button, Check, Dialog, Field, Form, UiInput, UiNumber } from '../../ui';
 import {
   type Business,
   type BusinessAccount,
@@ -31,7 +31,7 @@ import { tr } from '../../core/i18n';
 /** Adds a business or changes the settings of one; removal too. */
 @Component({
   selector: 'app-business-form',
-  imports: [TranslocoPipe, Actions, Button, Check, Dialog, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Check, Dialog, Field, Form, FormsModule, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog
@@ -96,7 +96,7 @@ import { tr } from '../../core/i18n';
                 <input
                   uiInput
                   name="zusBase"
-                  type="number"
+                  uiNumber
                   inputmode="decimal"
                   min="0.01"
                   step="0.01"

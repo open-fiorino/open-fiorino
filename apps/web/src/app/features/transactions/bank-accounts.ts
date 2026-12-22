@@ -17,6 +17,7 @@ import {
   SortHead,
   Table,
   UiInput,
+  UiNumber,
 } from '../../ui';
 import { today } from '../../core/today';
 import { type BankAccount } from './model';
@@ -43,6 +44,7 @@ import { tr } from '../../core/i18n';
     RouterLink,
     Table,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -99,7 +101,7 @@ import { tr } from '../../core/i18n';
               <input
                 uiInput
                 name="balance"
-                type="number"
+                uiNumber
                 inputmode="decimal"
                 step="0.01"
                 required

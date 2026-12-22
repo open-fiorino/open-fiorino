@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, sign
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
-import { Card, Details, Field, Meter, money, percent, span, Stat, Stats, UiInput } from '../../ui';
+import { Card, Details, Field, Meter, money, percent, span, Stat, Stats, UiInput, UiNumber } from '../../ui';
 import { runway } from './runway';
 
 /** Taken out a year, in percent: the common rule, shown as an assumption. */
@@ -12,7 +12,7 @@ const LONG_YEARS = 100;
 /** How long the home could live on what it has, and how far it is to living on it for good (FIRE). */
 @Component({
   selector: 'app-runway-card',
-  imports: [Card, Details, Field, FormsModule, Meter, Stat, Stats, TranslocoPipe, UiInput],
+  imports: [Card, Details, Field, FormsModule, Meter, Stat, Stats, TranslocoPipe, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card
@@ -51,7 +51,7 @@ const LONG_YEARS = 100;
           <input
             uiInput
             name="spending"
-            type="number"
+            uiNumber
             inputmode="decimal"
             min="0"
             step="1"
@@ -62,7 +62,7 @@ const LONG_YEARS = 100;
           <input
             uiInput
             name="rate"
-            type="number"
+            uiNumber
             inputmode="decimal"
             min="0.1"
             max="100"

@@ -12,7 +12,18 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, money, type Option, Segmented, UiInput } from '../../ui';
+import {
+  Actions,
+  Button,
+  Dialog,
+  Field,
+  Form,
+  money,
+  type Option,
+  Segmented,
+  UiInput,
+  UiNumber,
+} from '../../ui';
 import type { Jar } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -20,7 +31,7 @@ import { tr } from '../../core/i18n';
 /** Puts money into a piggy bank or takes it out. The money itself stays on the accounts. */
 @Component({
   selector: 'app-jar-deposit',
-  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'savings.jarNamed' | transloco: { name: jar()?.name ?? '' }" [(open)]="open">
@@ -31,7 +42,7 @@ import { tr } from '../../core/i18n';
             <input
               uiInput
               name="amount"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0.01"
               step="0.01"

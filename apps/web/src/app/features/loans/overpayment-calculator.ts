@@ -31,6 +31,7 @@ import {
   Stats,
   TimeChart,
   UiInput,
+  UiNumber,
 } from '../../ui';
 import {
   afterTax,
@@ -77,6 +78,7 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
     Segmented,
     Stat,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -91,7 +93,7 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
           <ui-field [label]="'loans.overpaymentAmount' | transloco" [suffix]="'common.currency' | transloco">
             <input
               uiInput
-              type="number"
+              uiNumber
               name="amount"
               min="0.01"
               step="0.01"
@@ -194,7 +196,7 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
         <ui-field [label]="'loans.depositRate' | transloco" suffix="%" [hint]="source('deposit')">
           <input
             uiInput
-            type="number"
+            uiNumber
             name="deposit"
             min="0"
             max="30"
@@ -206,7 +208,7 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
         <ui-field [label]="'loans.bondRate' | transloco" suffix="%" [hint]="source('bond')">
           <input
             uiInput
-            type="number"
+            uiNumber
             name="bond"
             min="0"
             max="30"
@@ -245,7 +247,7 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
         <ui-field [label]="'loans.monthlySpending' | transloco" [suffix]="'common.currency' | transloco">
           <input
             uiInput
-            type="number"
+            uiNumber
             name="spending"
             min="0"
             step="1"
@@ -254,15 +256,7 @@ const nextDay = (iso: string) => new Date(Date.parse(iso) + 86_400_000).toISOStr
           />
         </ui-field>
         <ui-field [label]="'loans.setAside' | transloco" [suffix]="'common.currency' | transloco">
-          <input
-            uiInput
-            type="number"
-            name="savings"
-            min="0"
-            step="1"
-            inputmode="decimal"
-            [(ngModel)]="savings"
-          />
+          <input uiInput uiNumber name="savings" min="0" step="1" inputmode="decimal" [(ngModel)]="savings" />
         </ui-field>
       </div>
     </section>

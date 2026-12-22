@@ -15,7 +15,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, get } from '../../core/api';
 import { tr } from '../../core/i18n';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, Icon, type IconName, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, Icon, type IconName, UiInput, UiNumber } from '../../ui';
 import { IconMark } from './icon-mark';
 import { proposedKinds, type ShopKind } from './model';
 
@@ -47,7 +47,19 @@ const KINDS: { value: Kind; name: string; text: string; icon: IconName; color: n
 /** "Nowa koperta": first what kind it is. A payment goes on to its own form. */
 @Component({
   selector: 'app-new-envelope',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, Icon, IconMark, TranslocoPipe, UiInput],
+  imports: [
+    Actions,
+    Button,
+    Dialog,
+    Field,
+    Form,
+    FormsModule,
+    Icon,
+    IconMark,
+    TranslocoPipe,
+    UiInput,
+    UiNumber,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'envelopes.new' | transloco" [(open)]="open">
@@ -71,7 +83,7 @@ const KINDS: { value: Kind; name: string; text: string; icon: IconName; color: n
             <input
               uiInput
               name="amount"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0"
               step="0.01"

@@ -11,7 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Card, Check, Field, Form, HowTo, plural, UiInput, Scene } from '../../ui';
+import { Actions, Button, Card, Check, Field, Form, HowTo, plural, UiInput, UiNumber, Scene } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -42,7 +42,20 @@ const settings = (m: Mailbox | null) =>
 /** Connection to the IMAP folder OpenFiorino reads: test, save, disconnect. */
 @Component({
   selector: 'app-mail-box',
-  imports: [TranslocoPipe, Actions, Button, Card, Check, Field, Form, FormsModule, HowTo, Scene, UiInput],
+  imports: [
+    TranslocoPipe,
+    Actions,
+    Button,
+    Card,
+    Check,
+    Field,
+    Form,
+    FormsModule,
+    HowTo,
+    Scene,
+    UiInput,
+    UiNumber,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="'import.mailbox' | transloco" [lead]="'import.mailboxLead' | transloco">
@@ -79,7 +92,7 @@ const settings = (m: Mailbox | null) =>
             ><input
               uiInput
               name="port"
-              type="number"
+              uiNumber
               inputmode="numeric"
               min="1"
               max="65535"

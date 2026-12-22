@@ -1,18 +1,19 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormsModule } from '@angular/forms';
+import { UiNumber } from './number-input';
 
 /** An amount in zloty typed or changed by steps; on a phone only typed. Empty is null. */
 @Component({
   selector: 'ui-stepper',
-  imports: [FormsModule, TranslocoPipe],
+  imports: [FormsModule, UiNumber, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" [attr.aria-label]="'ui.less' | transloco: { label: label() }" (click)="move(-1)">
       −
     </button>
     <input
-      type="number"
+      uiNumber
       min="0"
       step="0.01"
       inputmode="decimal"

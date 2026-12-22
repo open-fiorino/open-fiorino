@@ -27,6 +27,7 @@ import {
   SortHead,
   Table,
   UiInput,
+  UiNumber,
   Stats,
 } from '../../ui';
 import { TRANSACTION_VIEWS } from '../../shell/nav';
@@ -88,6 +89,7 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
     Table,
     TransactionDialog,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transactions.page.html',

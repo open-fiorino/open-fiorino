@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { Button, DayPipe, Icon, money, MoneyPipe } from '../../ui';
 import { type Account, type Wrapper, WRAPPERS } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { tr } from '../../core/i18n';
+import { locale, tr } from '../../core/i18n';
 
 const GROUP_NAMES: Record<Wrapper, string> = {
   regular: tr('investments.regularAccounts'),
@@ -160,7 +160,8 @@ export class AccountGroups {
       accounts: this.accounts()
         .filter((a) => a.wrapper === w.value)
         .sort(
-          (a, b) => a.brokerLabel.localeCompare(b.brokerLabel, 'pl') || a.name.localeCompare(b.name, 'pl'),
+          (a, b) =>
+            a.brokerLabel.localeCompare(b.brokerLabel, locale()) || a.name.localeCompare(b.name, locale()),
         ),
     })).filter((g) => g.accounts.length),
   );

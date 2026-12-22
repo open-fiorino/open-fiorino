@@ -13,7 +13,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, UiInput, UiNumber } from '../../ui';
 import type { Jar } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -21,7 +21,7 @@ import { tr } from '../../core/i18n';
 /** New piggy bank, or a change of its goal, due month and monthly amount. */
 @Component({
   selector: 'app-jar-form',
-  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog
@@ -37,7 +37,7 @@ import { tr } from '../../core/i18n';
             <input
               uiInput
               name="target"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0.01"
               step="0.01"
@@ -51,7 +51,7 @@ import { tr } from '../../core/i18n';
             <input
               uiInput
               name="monthly"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0"
               step="0.01"
@@ -71,7 +71,7 @@ import { tr } from '../../core/i18n';
               <input
                 uiInput
                 name="initial"
-                type="number"
+                uiNumber
                 inputmode="decimal"
                 min="0"
                 step="0.01"

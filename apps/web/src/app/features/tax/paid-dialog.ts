@@ -11,14 +11,14 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, MoneyPipe, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, MoneyPipe, UiInput, UiNumber } from '../../ui';
 import type { ReliefAccount } from './relief-model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Deposits of a year typed in from the broker's statement, in place of the ones counted from operations. */
 @Component({
   selector: 'app-paid-dialog',
-  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, MoneyPipe, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, MoneyPipe, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'tax.fixDeposits' | transloco" [(open)]="open">
@@ -34,7 +34,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
           >
             <input
               uiInput
-              type="number"
+              uiNumber
               name="amount"
               min="0"
               step="0.01"

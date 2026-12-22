@@ -12,9 +12,11 @@ import {
 import { isDate, shownDate } from './date-input';
 import { FORM_STATE, type FormState } from './form-state';
 import { Notice } from './notice';
+import { numberProblem } from './number-input';
 import { tr } from '../core/i18n';
 
 function problem(el: HTMLInputElement): string {
+  if ('number' in el.dataset) return numberProblem(el);
   const v = el.validity;
   if (v.valid) return '';
   if (v.badInput) return isDate(el) ? tr('ui.fullDate') : tr('ui.enterNumber');

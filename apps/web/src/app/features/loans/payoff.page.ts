@@ -29,6 +29,7 @@ import {
   Table,
   TimeChart,
   UiInput,
+  UiNumber,
   span,
 } from '../../ui';
 import { ending, gain, lines, type Order, ORDERS, type Payoff } from './payoff-model';
@@ -62,6 +63,7 @@ import { Header } from '../../shell/header';
     Table,
     TimeChart,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
@@ -83,7 +85,7 @@ import { Header } from '../../shell/header';
             <ui-field [label]="'loans.extraMonthly' | transloco" [suffix]="'common.currency' | transloco">
               <input
                 uiInput
-                type="number"
+                uiNumber
                 min="0"
                 max="1000000"
                 step="50"

@@ -15,7 +15,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Api } from '../../core/api';
 import { tr } from '../../core/i18n';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, Icon, money, MoneyPipe, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, Icon, money, MoneyPipe, UiInput, UiNumber } from '../../ui';
 import { IconMark } from './icon-mark';
 import { type Place, proposed } from './model';
 
@@ -43,6 +43,7 @@ export interface Moved {
     MoneyPipe,
     TranslocoPipe,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -68,7 +69,7 @@ export interface Moved {
             <input
               uiInput
               name="amount"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0.01"
               step="0.01"

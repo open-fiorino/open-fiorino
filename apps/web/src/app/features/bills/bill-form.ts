@@ -26,6 +26,7 @@ import {
   type Option,
   Segmented,
   UiInput,
+  UiNumber,
 } from '../../ui';
 import { type BillKind, type Cycle, CYCLES, type Overview } from './model';
 
@@ -41,7 +42,7 @@ const AMOUNTS: Option<string>[] = [
 /** A regular payment or income: a new one, or a change of the one with `billId`. */
 @Component({
   selector: 'app-bill-form',
-  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="bill()?.name ?? (billId() ? '' : ('bills.addBill' | transloco))" [(open)]="open">
@@ -69,7 +70,7 @@ const AMOUNTS: Option<string>[] = [
             <input
               uiInput
               name="amount"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0.01"
               step="0.01"
@@ -106,7 +107,7 @@ const AMOUNTS: Option<string>[] = [
               <input
                 uiInput
                 name="actual"
-                type="number"
+                uiNumber
                 inputmode="decimal"
                 min="0.01"
                 step="0.01"

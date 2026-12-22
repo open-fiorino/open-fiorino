@@ -12,14 +12,14 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, UiInput, UiNumber } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
 /** A lease contract of a business, from its schedule. */
 @Component({
   selector: 'app-lease-form',
-  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'business.addLease' | transloco" [(open)]="open">
@@ -38,7 +38,7 @@ import { tr } from '../../core/i18n';
             <input
               uiInput
               name="months"
-              type="number"
+              uiNumber
               inputmode="numeric"
               min="1"
               max="120"
@@ -51,7 +51,7 @@ import { tr } from '../../core/i18n';
             <input
               uiInput
               name="installment"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0.01"
               step="0.01"
@@ -63,7 +63,7 @@ import { tr } from '../../core/i18n';
             <input
               uiInput
               name="buyout"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0"
               step="0.01"

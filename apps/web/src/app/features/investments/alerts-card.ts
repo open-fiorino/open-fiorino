@@ -27,6 +27,7 @@ import {
   Notice,
   Segmented,
   UiInput,
+  UiNumber,
 } from '../../ui';
 
 type Direction = 'above' | 'below';
@@ -62,6 +63,7 @@ const WORDS = { above: tr('investments.alertAbove'), below: tr('investments.aler
     Segmented,
     TranslocoPipe,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -130,7 +132,7 @@ const WORDS = { above: tr('investments.alertAbove'), below: tr('investments.aler
             <input
               uiInput
               name="price"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0.0001"
               step="any"

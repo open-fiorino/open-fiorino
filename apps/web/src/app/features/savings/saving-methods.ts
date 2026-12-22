@@ -25,6 +25,7 @@ import {
   Skeleton,
   Stat,
   UiInput,
+  UiNumber,
   Stats,
   Facts,
 } from '../../ui';
@@ -75,6 +76,7 @@ const IDS = METHODS.map((m) => m.id) as string[];
     Skeleton,
     Stat,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './saving-methods.html',

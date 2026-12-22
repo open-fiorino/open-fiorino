@@ -4,6 +4,7 @@ import { type CanActivateFn, Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { Api } from './api';
 import { Features } from './features';
+import { firstAnswer, type LanguageChoice, otherLanguage } from './i18n';
 import { Passkeys } from './passkeys';
 import { remembered } from './remembered';
 import { Reminders } from './reminders';
@@ -21,6 +22,7 @@ export interface User {
   household: string;
   twoFactor: boolean;
   role: Role;
+  language: LanguageChoice;
   /** "Whose money" picked on this device: a person's id, `shared`, or null for the whole household. */
   whose?: number | 'shared' | null;
 }
@@ -53,9 +55,8 @@ export class Auth {
 
   /** The signed-in user; asks the server once per page load. */
   check(): Promise<User | null> {
-    this.checked ??= this.api.get<User>('auth/me').then(
-      (u) => (this.is(u), u),
-      () => null,
+    this.checked ??= (firstAnswer<User>() ?? this.api.get<User>('auth/me').catch(() => null)).then(
+      (u) => (u && this.is(u), u),
     );
     return this.checked;
   }
@@ -116,14 +117,22 @@ export class Auth {
     this.user.set(null);
     this.features.forget();
     this.reminders.forget();
-    void this.router.navigate(['/sign-in']);
+    // Before signing in the browser decides the language; texts change only with a new page.
+    if (otherLanguage()) location.assign('/sign-in');
+    else void this.router.navigate(['/sign-in']);
   }
 }
 
 export const signedIn: CanActivateFn = async (_, state) => {
   const router = inject(Router);
   const auth = inject(Auth);
-  if (await auth.check()) return true;
+  const user = await auth.check();
+  if (user && otherLanguage(user.language)) {
+    // The texts of the person's language load only with a new page; nothing shows before it.
+    location.assign(state.url);
+    return new Promise<boolean>(() => undefined);
+  }
+  if (user) return true;
   // The dashboard is where signing in leads anyway, so its address says nothing new.
   const home = ['/', '/dashboard'].includes(state.url);
   return router.createUrlTree(['/sign-in'], { queryParams: home ? {} : { next: state.url } });

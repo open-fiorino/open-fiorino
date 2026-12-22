@@ -12,7 +12,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, type Option, Segmented, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, type Option, Segmented, UiInput, UiNumber } from '../../ui';
 import { today } from '../../core/today';
 import { type BankAccount, type Category } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -26,7 +26,7 @@ const SIDES: Option<'expense' | 'income'>[] = [
 /** A transaction typed in by hand, cash by default. */
 @Component({
   selector: 'app-add-transaction-dialog',
-  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Segmented, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'transactions.add' | transloco" [(open)]="open">
@@ -37,7 +37,7 @@ const SIDES: Option<'expense' | 'income'>[] = [
             <input
               uiInput
               name="amount"
-              type="number"
+              uiNumber
               inputmode="decimal"
               min="0.01"
               step="0.01"

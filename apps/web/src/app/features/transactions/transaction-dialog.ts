@@ -28,6 +28,7 @@ import {
   Notice,
   plural,
   UiInput,
+  UiNumber,
   Facts,
 } from '../../ui';
 import { today } from '../../core/today';
@@ -73,6 +74,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
     Notice,
     TxInstallment,
     UiInput,
+    UiNumber,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -171,7 +173,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
                   >
                     <input
                       uiInput
-                      type="number"
+                      uiNumber
                       inputmode="decimal"
                       min="0.01"
                       step="0.01"

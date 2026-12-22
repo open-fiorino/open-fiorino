@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Button, Field, Icon, UiInput } from '../../ui';
+import { Button, Field, Icon, UiInput, UiNumber } from '../../ui';
 import { type Cost, COST_KINDS, COST_WAYS } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -8,7 +8,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 @Component({
   selector: 'app-costs-field',
   host: { 'data-list': '' },
-  imports: [TranslocoPipe, Button, Field, FormsModule, Icon, UiInput],
+  imports: [TranslocoPipe, Button, Field, FormsModule, Icon, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h3>{{ 'loans.costs' | transloco }}</h3>
@@ -42,7 +42,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         <ui-field [label]="'loans.costAmount' | transloco" [suffix]="'common.currency' | transloco">
           <input
             uiInput
-            type="number"
+            uiNumber
             min="0.01"
             step="0.01"
             inputmode="decimal"

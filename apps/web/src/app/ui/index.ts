@@ -6,6 +6,7 @@ export { Details } from './details';
 export { Dialog } from './dialog';
 export { Empty } from './empty';
 export { Field, UiInput } from './field';
+export { UiNumber } from './number-input';
 export { Form } from './form';
 export { FormState } from './form-state';
 export { FileDrop } from './file-drop';

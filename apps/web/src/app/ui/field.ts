@@ -135,9 +135,6 @@ export class UiInput implements DoCheck {
         border-color 0.15s,
         box-shadow 0.15s;
     }
-    ui-field input[type='number'].ui-input {
-      appearance: textfield;
-    }
     ui-field .ui-input::-webkit-inner-spin-button,
     ui-field .ui-input::-webkit-search-cancel-button {
       display: none;

@@ -12,7 +12,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
-import { Actions, Button, Dialog, Field, Form, Notice, UiInput } from '../../ui';
+import { Actions, Button, Dialog, Field, Form, Notice, UiInput, UiNumber } from '../../ui';
 import type { Account } from './model';
 import type { TradeDraft } from './store';
 import { debounce } from '../../core/debounce';
@@ -46,7 +46,7 @@ const TYPES = [
 
 @Component({
   selector: 'app-add-trade-dialog',
-  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Notice, UiInput],
+  imports: [TranslocoPipe, Actions, Button, Dialog, Field, Form, FormsModule, Notice, UiInput, UiNumber],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-dialog [heading]="'investments.addTransaction' | transloco" [(open)]="open">
@@ -90,7 +90,7 @@ const TYPES = [
             <ui-field [label]="'investments.bondCount' | transloco">
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="quantity"
                 min="1"
                 step="1"
@@ -106,7 +106,7 @@ const TYPES = [
             >
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="price"
                 min="0.01"
                 step="0.01"
@@ -129,7 +129,7 @@ const TYPES = [
             <ui-field [label]="'investments.quantity' | transloco">
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="quantity"
                 min="0.00000001"
                 step="any"
@@ -141,7 +141,7 @@ const TYPES = [
             <ui-field [label]="'investments.unitPrice' | transloco">
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="price"
                 min="0.00000001"
                 step="any"
@@ -163,7 +163,7 @@ const TYPES = [
             <ui-field [label]="'investments.tradeRate' | transloco" [hint]="rateHint()">
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="fxRate"
                 min="0.00000001"
                 step="any"
@@ -193,7 +193,7 @@ const TYPES = [
             >
               <input
                 uiInput
-                type="number"
+                uiNumber
                 name="amount"
                 min="0"
                 step="0.01"

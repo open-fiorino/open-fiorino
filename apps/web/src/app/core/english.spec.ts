@@ -54,7 +54,7 @@ describe('English texts', () => {
     expect(shortMonth('2026-10-25')).toBe('Oct');
   });
 
-  it('write amounts the British way', () => {
-    expect(nb(money(-1234.5))).toBe('−1,234.50 PLN');
+  it('write amounts the British way, with zł after them', () => {
+    expect(nb(money(-1234.5))).toBe('−1,234.50 zł');
   });
 });

@@ -1,0 +1,16 @@
+{
+  "name": "XTB",
+  "kinds": {
+    "cash": {
+      "name": "Account history from xStation",
+      "brings": "All operations: trades, payments in, dividends, interest and taxes.",
+      "steps": [
+        "Open xStation on a computer and go to \"Historia\" (history).",
+        "Choose the range from the start of the account.",
+        "Click \"Eksport do Excela\" (export to Excel). You need the \"Cash Operations\" sheet.",
+        "Have several accounts, for example IKE? Export a separate file for each."
+      ],
+      "looks": "The \"Cash Operations\" sheet with the account history"
+    }
+  }
+}

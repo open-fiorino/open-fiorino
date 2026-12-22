@@ -131,7 +131,7 @@ export interface FileKind {
   parse(file: ReadFile): Parsed;
 }
 
-/** Texts for the import screen, in `pl.json` of the integration. */
+/** Texts for the import screen, in `pl.json` and `en.json` of the integration. */
 export interface KindTexts {
   name: string;
   /** What this file brings, in one sentence. */
@@ -149,5 +149,11 @@ export interface Integration {
   kinds: FileKind[];
   /** Categories a bank writes in its file, each with the nearest kind of the app's `companies.json`. */
   categories?: Record<string, string>;
-  texts: { name: string; kinds: Record<string, KindTexts> };
+  /** Every language of the app; a new integration brings all of them. */
+  texts: Record<'pl' | 'en', IntegrationTexts>;
+}
+
+export interface IntegrationTexts {
+  name: string;
+  kinds: Record<string, KindTexts>;
 }

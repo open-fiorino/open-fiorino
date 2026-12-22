@@ -1,0 +1,15 @@
+{
+  "name": "Erste (formerly Santander)",
+  "kinds": {
+    "account": {
+      "name": "Account history",
+      "brings": "Account transactions with the balance. The file may use any separator.",
+      "steps": [
+        "Sign in to the bank and go to \"Twoje produkty\" (your products) → \"Historia\" (history).",
+        "Set the period.",
+        "Save the history to a CSV file."
+      ],
+      "looks": "The file has no header. The first row has the download date, the start of the period and the account number."
+    }
+  }
+}

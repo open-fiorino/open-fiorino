@@ -6,7 +6,7 @@ import { bankName } from './parsers/integration.js';
 /** Bank by name -> its category, normalized -> the nearest kind of ours. */
 export const BANK_CATEGORIES: Record<string, Record<string, string>> = Object.fromEntries(
   INTEGRATIONS.filter((i) => i.categories).map((i) => [
-    bankName(i.texts.name),
+    bankName(i.texts.pl.name),
     Object.fromEntries(Object.entries(i.categories!).map(([name, kind]) => [normalizeText(name), kind])),
   ]),
 );

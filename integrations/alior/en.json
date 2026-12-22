@@ -1,0 +1,15 @@
+{
+  "name": "Alior",
+  "kinds": {
+    "account": {
+      "name": "Transaction history",
+      "brings": "Account transactions with sender and recipient, without the balance.",
+      "steps": [
+        "Sign in to Alior Bank and open \"Historia operacji\" (transaction history).",
+        "Choose the period.",
+        "Download the CSV file."
+      ],
+      "looks": "Second row: \"Data transakcji;Data księgowania;Nazwa nadawcy;Nazwa odbiorcy;…\""
+    }
+  }
+}

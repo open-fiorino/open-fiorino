@@ -1,0 +1,25 @@
+{
+  "name": "mBank",
+  "kinds": {
+    "summary": {
+      "name": "Transaction statement",
+      "brings": "Transactions of one account with the title, the counterparty and the balance. The fuller of the two files.",
+      "steps": [
+        "Sign in to mBank and go to \"Finanse\" (finances) → \"Historia\" (history) → \"Zestawienie operacji\" (transaction statement).",
+        "Choose the account and the period.",
+        "Download the file in CSV format."
+      ],
+      "looks": "Inside there is a row: \"#Data księgowania;#Data operacji;#Opis operacji;#Tytuł;…\""
+    },
+    "operations": {
+      "name": "Transaction list",
+      "brings": "Transactions of all accounts at once, without the balance and without a separate title.",
+      "steps": [
+        "Sign in to mBank and go to \"Finanse\" (finances) → \"Historia\" (history) → \"Lista operacji\" (transaction list).",
+        "Set the period and the accounts.",
+        "Click \"eksportuj listę\" (export list)."
+      ],
+      "looks": "Inside there is a row: \"#Data operacji;#Opis operacji;#Rachunek;#Kategoria;#Kwota;\""
+    }
+  }
+}

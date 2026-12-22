@@ -1,0 +1,15 @@
+{
+  "name": "Millennium",
+  "kinds": {
+    "account": {
+      "name": "Transaction history",
+      "brings": "Account and card transactions. We save each account and each card separately.",
+      "steps": [
+        "Sign in to Millenet and go to \"Moje Finanse\" (my finances) → \"Wyciąg z historii transakcji\" (transaction history statement).",
+        "Choose the period, 36 months at most.",
+        "Download the CSV file."
+      ],
+      "looks": "First row: \"Numer rachunku/karty,Data transakcji,Data rozliczenia,…\""
+    }
+  }
+}

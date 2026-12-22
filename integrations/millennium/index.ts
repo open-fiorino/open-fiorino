@@ -10,7 +10,8 @@ import {
   statement,
   textOf,
 } from '../kit/index.js';
-import texts from './pl.json' with { type: 'json' };
+import en from './en.json' with { type: 'json' };
+import pl from './pl.json' with { type: 'json' };
 
 const NEEDED = ['data transakcji', 'numer rachunku/karty', 'obciazenia', 'uznania', 'saldo'];
 
@@ -72,5 +73,5 @@ export const millennium: Integration = {
       parse,
     },
   ],
-  texts,
+  texts: { pl, en },
 };

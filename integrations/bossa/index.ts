@@ -1,7 +1,8 @@
 import type { FileKind, Integration, Parsed, ReadFile } from '../kit/index.js';
 import { textOf } from '../kit/index.js';
 import { readColumns } from './columns.js';
-import texts from './pl.json' with { type: 'json' };
+import en from './en.json' with { type: 'json' };
+import pl from './pl.json' with { type: 'json' };
 import { type BossaTable, findTable, rowsOf } from './table.js';
 import { readWords } from './words.js';
 
@@ -50,5 +51,5 @@ export const bossa: Integration = {
   id: 'bossa',
   broker: 'bossa',
   kinds: [kind('financial', ['words', 'columns']), kind('securities', ['trades'])],
-  texts,
+  texts: { pl, en },
 };

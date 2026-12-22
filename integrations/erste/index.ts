@@ -12,7 +12,8 @@ import {
   rowsOf,
   statement,
 } from '../kit/index.js';
-import texts from './pl.json' with { type: 'json' };
+import en from './en.json' with { type: 'json' };
+import pl from './pl.json' with { type: 'json' };
 
 const POLISH_DAY = /^\d{2}-\d{2}-\d{4}$/;
 
@@ -63,5 +64,5 @@ export const erste: Integration = {
       parse,
     },
   ],
-  texts,
+  texts: { pl, en },
 };

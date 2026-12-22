@@ -1,0 +1,15 @@
+{
+  "name": "Revolut",
+  "kinds": {
+    "account": {
+      "name": "Account statement",
+      "brings": "Transactions in one currency, with fees. We skip pending and reverted transactions.",
+      "steps": [
+        "In the Revolut app go to \"Start\" (Home) → \"Konta\" (Accounts) and choose the currency.",
+        "Choose \"Więcej\" (More) → \"Wyciąg\" (Statement), then the \"Excel\" type.",
+        "If you get an XLSX file instead of CSV, save it as CSV. Download a separate file for each currency."
+      ],
+      "looks": "First row: \"Rodzaj,Produkt,Data rozpoczęcia,…\" or \"Type,Product,Started Date,…\""
+    }
+  }
+}

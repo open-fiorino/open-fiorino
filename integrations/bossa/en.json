@@ -1,0 +1,25 @@
+{
+  "name": "Bossa (DM BOŚ)",
+  "kinds": {
+    "financial": {
+      "name": "Financial history",
+      "brings": "Everything: trades, payments in, dividends, interest and bond redemptions. This file alone is enough.",
+      "steps": [
+        "Sign in at bossa.pl and choose \"Portfel\" → \"Historia finansowa\" (financial history).",
+        "Set the range from the day the account was opened.",
+        "Tick \"Eksportuj do CSV\" (export to CSV) and click \"Wykonaj\" (run)."
+      ],
+      "looks": "First row: \"data;tytuł operacji;szczegóły;kwota\""
+    },
+    "securities": {
+      "name": "Securities history",
+      "brings": "Trades only, but with the time and the exact fee. An add-on to the financial history; nothing will be doubled.",
+      "steps": [
+        "Sign in at bossa.pl and choose \"Portfel\" → \"Historia papierów\" (securities history).",
+        "Set the range from the day the account was opened.",
+        "Tick \"Eksportuj do CSV\" (export to CSV) and click \"Wykonaj\" (run)."
+      ],
+      "looks": "First row: \"data;papier;isin;ilość;-;cena;wartość;prowizja;po prowizji\""
+    }
+  }
+}

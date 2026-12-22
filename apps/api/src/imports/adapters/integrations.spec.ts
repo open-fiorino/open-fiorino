@@ -22,7 +22,7 @@ describe.each(INTEGRATIONS.map((i) => [i.id, i] as const))('%s', (id, integratio
         files.some((f) => f.startsWith(k.id)),
         `an example of ${k.id}`,
       ).toBe(true);
-      const texts = integration.texts.kinds[k.id];
+      const texts = integration.texts.pl.kinds[k.id];
       expect(texts.steps.length, `steps of ${k.id}`).toBeGreaterThan(0);
       expect(texts.brings).not.toBe('');
     }

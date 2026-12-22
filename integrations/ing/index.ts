@@ -11,7 +11,8 @@ import {
   type ReadFile,
   statement,
 } from '../kit/index.js';
-import texts from './pl.json' with { type: 'json' };
+import en from './en.json' with { type: 'json' };
+import pl from './pl.json' with { type: 'json' };
 
 const AMOUNT = 'kwota transakcji (waluta rachunku)';
 const NEEDED = ['data transakcji', 'dane kontrahenta', 'tytul', 'nr rachunku', AMOUNT];
@@ -85,5 +86,5 @@ export const ing: Integration = {
       parse,
     },
   ],
-  texts,
+  texts: { pl, en },
 };

@@ -32,9 +32,9 @@ export function sources(): Source[] {
   }
   const banks = INTEGRATIONS.filter((i) => i.kinds.some((k) => k.target !== 'broker')).map((i) => ({
     id: i.id,
-    name: i.texts.name,
+    name: i.texts.pl.name,
     kinds: i.kinds.map((k) => ({
-      ...i.texts.kinds[k.id]!,
+      ...i.texts.pl.kinds[k.id]!,
       id: `${i.id}:${k.id}`,
       target: k.target,
       accept: k.accept.join(','),

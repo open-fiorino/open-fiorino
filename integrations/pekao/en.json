@@ -1,0 +1,25 @@
+{
+  "name": "Pekao",
+  "kinds": {
+    "account": {
+      "name": "Account history",
+      "brings": "Spending, income and transfers from the account. Loan repayments will be linked with instalments.",
+      "steps": [
+        "Sign in to Pekao24 and open the account history.",
+        "Choose the period. If the bank cuts off long ones, download it in parts; nothing will be doubled.",
+        "Save the history as CSV."
+      ],
+      "looks": "First row: \"Data księgowania;Data waluty;Nadawca / Odbiorca;…;Typ operacji\""
+    },
+    "loan": {
+      "name": "Loan history",
+      "brings": "Tranche payouts, added fees and insurance, and instalments already paid.",
+      "steps": [
+        "Sign in to Pekao24 and open the loan history.",
+        "Choose the whole period from the loan payout.",
+        "Save the history as CSV."
+      ],
+      "looks": "First row: \"Data księgowania;Typ operacji;Wartość;Kapitał do spłaty\""
+    }
+  }
+}

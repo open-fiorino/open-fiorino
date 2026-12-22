@@ -10,7 +10,8 @@ import {
   round2,
   statement,
 } from '../kit/index.js';
-import texts from './pl.json' with { type: 'json' };
+import en from './en.json' with { type: 'json' };
+import pl from './pl.json' with { type: 'json' };
 
 /** Columns by the language of the app; `State` stays English in a Polish file. */
 const POLISH = {
@@ -93,5 +94,5 @@ export const revolut: Integration = {
       parse,
     },
   ],
-  texts,
+  texts: { pl, en },
 };

@@ -200,12 +200,12 @@ export function toBrokerFile(p: Parsed): BrokerFile {
 
 /** One kind of file of an integration behind the interface of the import. */
 export function adapterOf(integration: Integration, kind: FileKind): BrokerAdapter {
-  const texts = integration.texts.kinds[kind.id];
+  const texts = integration.texts.pl.kinds[kind.id];
   return {
     id: `${integration.id}:${kind.id}`,
     integration: integration.id,
     broker: integration.broker as BrokerId,
-    name: `${integration.texts.name}: ${texts.name}`,
+    name: `${integration.texts.pl.name}: ${texts.name}`,
     kind: { id: kind.id, name: texts.name, brings: texts.brings, steps: texts.steps, looks: texts.looks },
     checked: kind.checked,
     accept: kind.accept.join(','),

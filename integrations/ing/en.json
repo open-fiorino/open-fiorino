@@ -1,0 +1,15 @@
+{
+  "name": "ING",
+  "kinds": {
+    "account": {
+      "name": "Transaction list",
+      "brings": "Transactions of one or more accounts. We skip holds; they will come once booked.",
+      "steps": [
+        "Sign in to Moje ING and open the transaction history.",
+        "Choose the accounts and the period.",
+        "Download the transaction list as CSV."
+      ],
+      "looks": "At the top \"Lista transakcji\", lower down a row: \"Data transakcji;Data księgowania;Dane kontrahenta;…\""
+    }
+  }
+}

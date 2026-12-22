@@ -75,7 +75,7 @@ export function parseIntegrated(buf: Uint8Array): Statement[] | null {
   const wrong = checkParsed(parsed);
   if (wrong.length) throw new Error(`integration: ${wrong.slice(0, 3).join('; ')}`);
   const { id, texts } = found.integration;
-  const head = { bank: id, bankName: bankName(texts.name), format: 'csv' as const };
+  const head = { bank: id, bankName: bankName(texts.pl.name), format: 'csv' as const };
   const several = Object.entries(parsed.accounts ?? {});
   const parts = several.length
     ? several.map(([key, a]) => ({ ...a, operations: parsed.operations.filter((o) => o.on === key) }))

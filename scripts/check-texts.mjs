@@ -1,9 +1,10 @@
 /**
  * Texts people read live in `src/i18n/pl.json` of each app. This finds keys that are missing or left over,
- * and Polish typed into the code.
+ * and Polish typed into the code. The English texts of the web app and of the integrations must match the Polish.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { INTEGRATIONS, textProblems } from '../integrations/dist/index.js';
 
 const APPS = [
   { dir: 'apps/web/src', texts: 'apps/web/src/i18n/pl.json' },
@@ -61,6 +62,8 @@ for (const { dir, texts } of APPS) {
  * for every number its plural rules know, and the name of the app only through `{{app}}`.
  */
 const APP_NAME = /APP_NAME = '([^']+)'/.exec(readFileSync('apps/api/src/i18n/texts.ts', 'utf8'))[1];
+/** Names with Polish letters a text in another language may hold. */
+const NAMES = /\b(?:Łódź|Kraków|Gdańsk|Poznań)\b/g;
 const PLURAL = /\.(zero|one|two|few|many|other)$/;
 const formsOf = (lang) => {
   const rules = new Intl.PluralRules(lang);
@@ -107,10 +110,14 @@ for (const { texts } of APPS) {
     }
     for (const key of own.keys()) if (!base.has(key)) problems.push(`${path}: ${key} is not in ${texts}`);
     if (lang !== 'pl')
-      for (const [key, text] of Object.entries(all))
+      for (const [key, text] of Object.entries(all)) {
         if (text.includes(APP_NAME)) problems.push(`${path}: ${key} names the app; write {{app}}`);
+        if (/[ąćęłńóśźż]/i.test(text.replace(NAMES, ''))) problems.push(`${path}: ${key} has Polish letters`);
+      }
   }
 }
+for (const integration of INTEGRATIONS)
+  problems.push(...textProblems(integration).map((p) => `integrations/${p}`));
 
 if (problems.length) {
   console.error(problems.join('\n'));

@@ -13,6 +13,6 @@
     "rootDir": ".",
     "outDir": "dist"
   },
-  "include": ["index.ts", "kit/*.ts", "*/*.ts", "*/pl.json"],
+  "include": ["index.ts", "kit/*.ts", "*/*.ts", "*/pl.json", "*/en.json"],
   "exclude": ["dist", "node_modules", "**/*.spec.ts"]
 }

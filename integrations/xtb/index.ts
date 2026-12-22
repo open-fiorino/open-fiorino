@@ -1,6 +1,7 @@
 import type { Integration } from '../kit/index.js';
 import { findCashTable, readCash } from './cash.js';
-import texts from './pl.json' with { type: 'json' };
+import en from './en.json' with { type: 'json' };
+import pl from './pl.json' with { type: 'json' };
 
 /** XTB: the account history exported from xStation. */
 export const xtb: Integration = {
@@ -19,5 +20,5 @@ export const xtb: Integration = {
       parse: readCash,
     },
   ],
-  texts,
+  texts: { pl, en },
 };

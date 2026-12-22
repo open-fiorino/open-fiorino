@@ -1,0 +1,15 @@
+{
+  "name": "BNP Paribas",
+  "kinds": {
+    "account": {
+      "name": "Transaction statement",
+      "brings": "Account transactions with the balance. We skip rejected and unbooked transactions.",
+      "steps": [
+        "Sign in to GOonline and open \"Zestawienie operacji\" (transaction statement).",
+        "Choose the account and the period.",
+        "Download the Excel file (XLSX)."
+      ],
+      "looks": "First row: \"Data transakcji, Data zaksięgowania, Data odrzucenia, Kwota, …\""
+    }
+  }
+}

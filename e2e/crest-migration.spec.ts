@@ -6,7 +6,9 @@ import pg from 'pg';
 
 const CREST = '202612262200_crest_of_rules.sql';
 const MIGRATIONS = 'apps/api/migrations';
-const base = new URL(process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e');
+const base = new URL(
+  process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
+);
 const name = `${base.pathname.slice(1).replace(/_e2e$/, '')}_crest_e2e`;
 
 async function admin(sql: string) {

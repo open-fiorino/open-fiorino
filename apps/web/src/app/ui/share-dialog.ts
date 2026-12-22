@@ -75,11 +75,11 @@ interface SavedLook {
 function savedLook(): SavedLook {
   try {
     const s = JSON.parse(localStorage.getItem(LOOK_KEY) ?? '{}') as SavedLook;
-    return {
-      kind: s.kind === 'film' || s.kind === 'picture' ? s.kind : undefined,
-      shape: s.shape === 'post' || s.shape === 'story' ? s.shape : undefined,
-      look: s.look === 'neon' || s.look === 'light' ? s.look : undefined,
-    };
+    const look: SavedLook = {};
+    if (s.kind === 'film' || s.kind === 'picture') look.kind = s.kind;
+    if (s.shape === 'post' || s.shape === 'story') look.shape = s.shape;
+    if (s.look === 'neon' || s.look === 'light') look.look = s.look;
+    return look;
   } catch {
     return {};
   }
@@ -280,7 +280,7 @@ export class ShareDialog {
   /** Starts with the picture rather than the film until a kind is chosen, e.g. for a card that takes longer to read. */
   readonly pictureFirst = input(false);
 
-  private readonly saved = savedLook();
+  private saved = savedLook();
   protected readonly shape = signal<CardShape>(this.saved.shape ?? 'post');
   protected readonly look = signal<CardLook>(this.saved.look ?? 'neon');
   protected readonly said = signal('');
@@ -331,12 +331,19 @@ export class ShareDialog {
   constructor() {
     void filmBlocker().then((why) => this.blocker.set(why));
     effect(() => {
-      if (this.open()) untracked(() => this.amounts.set(false));
+      if (!this.open()) return;
+      untracked(() => {
+        this.amounts.set(false);
+        // Other share windows on the page may have saved a newer look since this one was made.
+        this.saved = { ...this.saved, ...savedLook() };
+        if (this.saved.shape) this.shape.set(this.saved.shape);
+        if (this.saved.look) this.look.set(this.saved.look);
+      });
     });
     effect(() => {
       if (!this.open()) return;
       const able = this.blocker() === null && !stillMotion();
-      const wanted = this.saved.kind ?? (this.pictureFirst() ? 'picture' : 'film');
+      const wanted = savedLook().kind ?? this.saved.kind ?? (this.pictureFirst() ? 'picture' : 'film');
       untracked(() => this.kind.set(able && wanted === 'film' ? 'film' : 'picture'));
     });
     effect((cleanup) => {
@@ -393,7 +400,7 @@ export class ShareDialog {
     if (pick.kind) this.kind.set(pick.kind);
     if (pick.shape) this.shape.set(pick.shape);
     if (pick.look) this.look.set(pick.look);
-    Object.assign(this.saved, pick);
+    this.saved = { ...this.saved, ...savedLook(), ...pick };
     try {
       localStorage.setItem(LOOK_KEY, JSON.stringify(this.saved));
     } catch {

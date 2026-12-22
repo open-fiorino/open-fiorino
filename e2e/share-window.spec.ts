@@ -115,6 +115,35 @@ test('the look is remembered on the device, amounts are off again each time', as
   }
 });
 
+test('a look picked in one share window shows in another on the same page', async ({ page }) => {
+  const pressed = async (dialog: Locator, names: string[]) => {
+    for (const name of names)
+      await expect(dialog.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  };
+  await page.goto(`/investments?operation=${await purchase(page)}`);
+  const panel = page.getByRole('dialog', { name: /^Zakup/ });
+  await panel.getByRole('button', { name: 'Udostępnij ten zakup' }).click();
+  let dialog = page.getByRole('dialog', { name: 'Udostępnij: zakup akcji' });
+  await look(dialog).click();
+  await dialog.getByRole('button', { name: 'Relacja' }).click();
+  await dialog.getByRole('button', { name: 'Jasne' }).click();
+  await page.keyboard.press('Escape');
+  await panel.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+
+  dialog = await openCard(page, 'Udostępnij wynik portfela', 'Udostępnij: mój portfel');
+  await look(dialog).click();
+  await pressed(dialog, ['Relacja', 'Jasne']);
+  await dialog.getByRole('button', { name: 'Post' }).click();
+  await page.keyboard.press('Escape');
+
+  await page.goto(`/investments?operation=${await purchase(page)}`);
+  await panel.getByRole('button', { name: 'Udostępnij ten zakup' }).click();
+  dialog = page.getByRole('dialog', { name: 'Udostępnij: zakup akcji' });
+  await look(dialog).click();
+  await pressed(dialog, ['Post', 'Jasne']);
+});
+
 test('three currencies fit on the mix card as two and the rest, in both languages', async ({
   page,
   open,

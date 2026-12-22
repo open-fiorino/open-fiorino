@@ -111,7 +111,8 @@ describe('share card', () => {
     card(2.175);
     expect(texts[2]).toBe('50%');
     card(0);
-    expect(texts[5]).toBe('71%');
+    expect(texts.at(-2)).toBe('71%');
+    expect(texts.at(-1)).toBe('OpenFiorino');
     expect(at).toEqual([expect.closeTo(0.5, 5), 1]);
   });
 });

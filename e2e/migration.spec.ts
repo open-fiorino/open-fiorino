@@ -12,7 +12,9 @@ import pg from 'pg';
 
 const HOUSEHOLDS = '202612221215_households.sql';
 const MIGRATIONS = 'apps/api/migrations';
-const base = new URL(process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e');
+const base = new URL(
+  process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
+);
 const name = `${base.pathname.slice(1).replace(/_e2e$/, '')}_mig_e2e`;
 const port = Number(process.env['E2E_PORT'] ?? 4410) + 100;
 

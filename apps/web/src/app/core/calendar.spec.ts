@@ -7,7 +7,7 @@ const event = { uid: 'term-2026-12-31', title: 'Wpłaty na IKE; ostatni dzień',
 describe('calendarFile', () => {
   it('makes an all-day event with a reminder at nine, days ahead', () => {
     const lines = calendarFile(event, now).split('\r\n');
-    expect(lines).toContain('UID:term-2026-12-31@bilans');
+    expect(lines).toContain('UID:term-2026-12-31@openfiorino');
     expect(lines).toContain('DTSTAMP:20261223T200000Z');
     expect(lines).toContain('DTSTART;VALUE=DATE:20261231');
     expect(lines).toContain('DTEND;VALUE=DATE:20270101');

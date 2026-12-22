@@ -60,7 +60,7 @@ test('after signing in the menu has the finished logo, whose link has a name', a
   await expect.poll(() => running(page)).toBe(0);
   await signUp(page);
   await page.goto('/dashboard');
-  await expect(page.getByRole('link', { name: /^Bilans/ }).locator('ui-logo')).toBeVisible();
+  await expect(page.getByRole('link', { name: /^OpenFiorino/ }).locator('ui-logo')).toBeVisible();
   await page.getByRole('link', { name: 'Budżet', exact: true }).first().click();
   await expect(page).toHaveURL(/budget/);
   await expect.poll(() => running(page)).toBe(0);
@@ -89,7 +89,7 @@ test('icons of the browser tab and of the phone are there, with their types', as
   };
   for (const url of links) await check(url);
   const manifest = await (await check('/manifest.webmanifest')).json();
-  expect(manifest).toMatchObject({ name: 'Bilans', short_name: 'Bilans' });
+  expect(manifest).toMatchObject({ name: 'OpenFiorino', short_name: 'OpenFiorino' });
   for (const icon of manifest.icons) await check(`/${icon.src}`);
   // Nothing of the old ring is left.
   expect(await (await request.get('/favicon.svg')).text()).not.toContain('linearGradient');

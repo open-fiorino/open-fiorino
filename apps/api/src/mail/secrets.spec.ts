@@ -18,12 +18,12 @@ describe('SecretBox', () => {
     const box = new SecretBox(null);
     expect(box.enabled).toBe(false);
     expect(() => box.seal('x')).toThrow(ServiceUnavailableException);
-    expect(() => box.open('v1:abc')).toThrow(/BILANS_SECRET_KEY/);
+    expect(() => box.open('v1:abc')).toThrow(/OPENFIORINO_SECRET_KEY/);
   });
 
   it('takes the key from the environment only when long enough', () => {
-    expect(keyFromEnv({ BILANS_SECRET_KEY: KEY })).toBe(KEY);
-    expect(keyFromEnv({ BILANS_SECRET_KEY: 'short' })).toBeNull();
+    expect(keyFromEnv({ OPENFIORINO_SECRET_KEY: KEY })).toBe(KEY);
+    expect(keyFromEnv({ OPENFIORINO_SECRET_KEY: 'short' })).toBeNull();
     expect(keyFromEnv({})).toBeNull();
   });
 });

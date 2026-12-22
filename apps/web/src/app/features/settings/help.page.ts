@@ -43,7 +43,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
           <strong>{{ 'settings.noResults' | transloco: { trim: view().question.trim() } }}</strong>
           @if (features.on('chat')) {
             {{ 'settings.askAboutItIn' | transloco }}
-            <a routerLink="/ask">{{ 'settings.askBilans' | transloco }}</a>.
+            <a routerLink="/ask">{{ 'settings.askOpenFiorino' | transloco }}</a>.
           }
         </p>
       }

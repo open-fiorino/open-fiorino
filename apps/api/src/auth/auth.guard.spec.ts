@@ -8,8 +8,10 @@ const req = (origin: string | undefined, host: string, forwarded?: string) => ({
 describe('same origin', () => {
   it('lets the app itself write', () => {
     expect(sameOrigin(req('http://nas.local:4400', 'nas.local:4400'))).toBe(true);
-    expect(sameOrigin(req('https://bilans.example.com', 'bilans.example.com'))).toBe(true);
-    expect(sameOrigin(req('https://bilans.example.com', '127.0.0.1:4400', 'bilans.example.com'))).toBe(true);
+    expect(sameOrigin(req('https://openfiorino.example.com', 'openfiorino.example.com'))).toBe(true);
+    expect(
+      sameOrigin(req('https://openfiorino.example.com', '127.0.0.1:4400', 'openfiorino.example.com')),
+    ).toBe(true);
     expect(sameOrigin(req(undefined, 'nas.local:4400'))).toBe(true);
   });
 

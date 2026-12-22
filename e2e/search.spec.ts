@@ -123,13 +123,13 @@ test('the last result asks the chat, only while it is on', async ({ page }) => {
   await expect(ask).toHaveText(/Zapytaj: „Ile wydaliśmy na kino\?”/);
   await ask.click();
   await expect(page).toHaveURL(/\/ask(\?thread=\d+)?$/);
-  await expect(page.getByRole('article', { name: 'Odpowiedź Bilansu' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Odpowiedź OpenFiorino' })).toBeVisible();
 
   await page.request.patch('/api/layout/features', { data: { chat: false } });
   await page.goto('/dashboard');
   box = await openSearch(page);
   await box.fill('Ile wydaliśmy na kino?');
-  await expect(page.getByRole('group', { name: 'Zapytaj Bilans' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Zapytaj OpenFiorino' })).toHaveCount(0);
   await box.fill('zzzz');
   await expect(page.getByText('Nic nie pasuje do „zzzz”.')).toBeVisible();
   await box.press('Escape');

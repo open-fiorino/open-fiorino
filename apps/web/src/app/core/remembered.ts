@@ -1,4 +1,4 @@
-const KEY = 'bilans.menu';
+const KEY = 'openfiorino.menu';
 
 interface Entry {
   user: number;

@@ -13,7 +13,7 @@ test('the last line of a screen says the version, and links to the site once the
   // A short screen has it at the bottom of the window, a long one after everything else.
   for (const path of ['/household', '/settings', '/dashboard']) {
     await page.goto(path);
-    await expect(line).toHaveText(`Bilans @ ${version}`);
+    await expect(line).toHaveText(`OpenFiorino @ ${version}`);
     await expect(line.getByRole('link')).toHaveCount(0);
     // The screen may still grow with what the server answers.
     await expect(async () => {

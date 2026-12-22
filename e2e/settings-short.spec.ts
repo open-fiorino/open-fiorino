@@ -34,7 +34,7 @@ test('an agent gets its key also with the chat off, and old addresses lead there
   await page.getByRole('button', { name: 'Nowy klucz' }).click();
   await page.getByLabel('Nazwa klucza').fill('Program');
   await page.getByRole('button', { name: 'Utwórz klucz' }).click();
-  await expect(page.locator('app-agent-access pre')).toContainText('Bearer bilans_');
+  await expect(page.locator('app-agent-access pre')).toContainText('Bearer openfiorino_');
   const row = page.locator('app-agent-access tbody tr').filter({ hasText: 'Program' });
   await row.getByRole('button', { name: 'Unieważnij' }).click();
   await expect(row).toHaveCount(0);

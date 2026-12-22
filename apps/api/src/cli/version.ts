@@ -6,6 +6,6 @@ export const version: Command = {
   summary: 'Prints the version of the app and the commit it was built from.',
   help: ['The commit is known only in an image made by `npm run image`.'],
   alone: async (_, io) => {
-    io.out(`${project.version} (commit ${process.env['BILANS_COMMIT'] || 'unknown'})`);
+    io.out(`${project.version} (commit ${process.env['OPENFIORINO_COMMIT'] || 'unknown'})`);
   },
 };

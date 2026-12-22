@@ -1,6 +1,6 @@
 # Treasury bonds
 
-Bilans values the retail bonds of the state itself, day by day, by the interest tables of the Ministry of Finance. No outside service is needed, except for tables newer than the app, when you switch them on.
+OpenFiorino values the retail bonds of the state itself, day by day, by the interest tables of the Ministry of Finance. No outside service is needed, except for tables newer than the app, when you switch them on.
 
 | Bonds | Redemption | Interest |
 |---|---|---|
@@ -27,8 +27,8 @@ Investments, "Add a transaction", purchase of treasury bonds: an account in PLN,
 - Periods of a month (ROR, DOR): each starts on the same day of the month as the purchase, or on the last day of a shorter month. A month gives a twelfth of the yearly rate.
 - Interest added to the bond is not rounded in between, as in the tables. Interest paid out becomes income of the position, like a dividend, and the bond is then worth 100 zł again.
 - OTS owe interest on the day of redemption alone, so until then a bond is worth 100 zł.
-- On the day of redemption Bilans records a sale at the value from the tables. Interest and redemption are not saved in the database; they are counted at every read.
-- Valuation is before tax. The bank takes the tax on interest at payment; Bilans does not subtract it, and bonds are not in PIT-38.
+- On the day of redemption OpenFiorino records a sale at the value from the tables. Interest and redemption are not saved in the database; they are counted at every read.
+- Valuation is before tax. The bank takes the tax on interest at payment; OpenFiorino does not subtract it, and bonds are not in PIT-38.
 
 ## Early redemption
 
@@ -54,7 +54,7 @@ The page of a bond says what one would give if redeemed today, before tax: its v
 
 ### Newer tables
 
-With `BOND_TABLES=on` ([.env.example](../.env.example), off by default) Bilans reads the tables missing for bonds somebody holds from obligacjeskarbowe.pl: when a purchase is added, at start and every six hours, but only while one is missing. Rates in the code come first; what was read stays in `bond_rates` also after switching it off.
+With `BOND_TABLES=on` ([.env.example](../.env.example), off by default) OpenFiorino reads the tables missing for bonds somebody holds from obligacjeskarbowe.pl: when a purchase is added, at start and every six hours, but only while one is missing. Rates in the code come first; what was read stays in `bond_rates` also after switching it off.
 
 - The site learns the address of your server and which public tables it reads, nothing about how many bonds you have.
 - A table counts only when it names the right series and period. OTS have empty tables, so their rate comes from the issue letter.

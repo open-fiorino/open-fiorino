@@ -14,7 +14,7 @@ These have sources of their own and do not depend on the setting: bonds listed o
 
 ## Yahoo Finance
 
-The terms of Yahoo do not allow collecting its data automatically. Bilans asks for a few shares a few times a day for one home, but the decision and the responsibility are yours, which is why it is not the default. The log says so at each start.
+The terms of Yahoo do not allow collecting its data automatically. OpenFiorino asks for a few shares a few times a day for one home, but the decision and the responsibility are yours, which is why it is not the default. The log says so at each start.
 
 ## EODHD
 
@@ -22,8 +22,8 @@ Checked on 2026-12-25 on its pages, not with a real key:
 
 - Plans and prices: [pricing](https://eodhd.com/pricing). End-of-day prices of the world cost about 20 USD a month for personal use. The free plan has 20 calls a day and one past year.
 - Every question costs a call: prices 1, splits 1, dividends 1, search 1 ([limits](https://eodhd.com/financial-apis/api-limits)). A new share takes four, later one a day, and two more once a week or when the price jumps by over 20%.
-- Markets of Bilans it lists: all but Milan ([list of exchanges](https://eodhd.com/list-of-stock-markets)). Shares of Milan need a typed price.
-- Closes are as traded; Bilans applies the splits itself. `adjusted_close` is not used, as it counts dividends too.
+- Markets of OpenFiorino it lists: all but Milan ([list of exchanges](https://eodhd.com/list-of-stock-markets)). Shares of Milan need a typed price.
+- Closes are as traded; OpenFiorino applies the splits itself. `adjusted_close` is not used, as it counts dividends too.
 - Quotes from London are in pence and dividends in pounds. A dividend paid in quite another currency than the quotes is left out of the suggestions.
 - The personal plan is for you. Whether the other people of your home may look at the data is for you to check with EODHD.
 
@@ -49,7 +49,7 @@ Whoever may change the account types a price for a day: the share's own screen, 
 
 ## Symbols
 
-Bilans writes `CDR.PL`; each source has its own way (`CDR.WA`, `CDR.WAR`), in `apps/api/src/prices/symbols.ts`. A symbol picked by hand remembers whose it is, and after a change of the source it is rewritten when its market is known.
+OpenFiorino writes `CDR.PL`; each source has its own way (`CDR.WA`, `CDR.WAR`), in `apps/api/src/prices/symbols.ts`. A symbol picked by hand remembers whose it is, and after a change of the source it is rewritten when its market is known.
 
 ## Another source
 

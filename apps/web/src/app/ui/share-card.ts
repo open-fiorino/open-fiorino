@@ -1,6 +1,7 @@
+import { tr } from '../core/i18n';
 import { logoPieces } from './drawing/logo';
 
-/** The address of the app's site on every card; while empty the card shows the logo alone. */
+/** The address of the app's site on every card; while empty the card shows the name of the app instead. */
 export const SITE_ADDRESS = '';
 
 export type CardLook = 'neon' | 'light';
@@ -168,13 +169,10 @@ export class CardPen {
   }
 }
 
-/** Where the logo and the address go: the address at the right edge, the logo before it, or the logo alone. */
-export function footOf(address: string, addressWidth: number) {
+/** Where the logo and the text after it go: the text at the right edge, the logo before it. */
+export function footOf(textWidth: number) {
   const right = CARD_WIDTH - 72;
-  const logo = 48;
-  return address
-    ? { logo: right - addressWidth - logo - 12, address: right - addressWidth }
-    : { logo: right - logo, address: null };
+  return { logo: right - textWidth - 48 - 12, text: right - textWidth };
 }
 
 /** What `drawCard` draws: a still picture, or the frame of a film at second `t`. */
@@ -190,7 +188,7 @@ export interface CardDrawing {
 
 /**
  * Draws a whole card on a canvas of any width with the proportions of `shape`: the background, the title
- * and lead in one line, the big number, the note, the panel with `body`, two facts and the logo.
+ * and lead in one line, the big number, the note, the panel with `body`, two facts, the logo and the name.
  */
 export function drawCard(
   canvas: HTMLCanvasElement,
@@ -243,8 +241,9 @@ export function drawCard(
   });
 
   pen.font(28);
-  const foot = footOf(SITE_ADDRESS, SITE_ADDRESS ? pen.width(SITE_ADDRESS) : 0);
-  if (foot.address !== null) pen.text(SITE_ADDRESS, foot.address, 1274, look === 'neon' ? '#fff' : ink.text2);
+  const sign = SITE_ADDRESS || tr('common.brand');
+  const foot = footOf(pen.width(sign));
+  pen.text(sign, foot.text, 1274, look === 'neon' ? '#fff' : ink.text2);
   x.save();
   x.translate(foot.logo, 1236);
   x.scale(0.24, 0.24);

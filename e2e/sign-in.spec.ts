@@ -243,7 +243,7 @@ test('a token and two-step sign-in need a proof @phone', async ({ page }) => {
   await page.getByLabel('Nazwa klucza').focus();
   await page.keyboard.type('Laptop');
   await page.keyboard.press('Enter');
-  await expect(page.locator('pre')).toContainText('Bearer bilans_');
+  await expect(page.locator('pre')).toContainText('Bearer openfiorino_');
   await noSidewaysScroll(page);
 
   // Within a few minutes it is not asked for again.

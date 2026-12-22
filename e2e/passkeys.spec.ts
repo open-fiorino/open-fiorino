@@ -279,12 +279,12 @@ test('the start stops over an address without passkeys, and over people a change
     await page.goto('/sign-in');
     await add(page);
     const other = await person(browser, server);
-    expect((await server.bilans('add-account', 'nowa@example.com', '--name', 'Nowa')).code).toBe(0);
+    expect((await server.openfiorino('add-account', 'nowa@example.com', '--name', 'Nowa')).code).toBe(0);
     expect((await r.delete('/api/auth/password')).status()).toBe(204);
     await server.halt();
 
     for (const PUBLIC_URL of [
-      'http://bilans.example.com',
+      'http://openfiorino.example.com',
       'https://192.168.1.20',
       'http://192.168.1.20:4400',
     ]) {
@@ -292,7 +292,7 @@ test('the start stops over an address without passkeys, and over people a change
       expect(start, PUBLIC_URL).toMatchObject({ code: 1, said: expect.stringContaining('PUBLIC_URL is') });
     }
     // Another host: the key made for this one counts for nothing.
-    const moved = await server.refused({ PUBLIC_URL: 'https://bilans.example.com' });
+    const moved = await server.refused({ PUBLIC_URL: 'https://openfiorino.example.com' });
     expect(moved.code).toBe(1);
     expect(moved.said).toMatch(
       new RegExp(
@@ -302,13 +302,13 @@ test('the start stops over an address without passkeys, and over people a change
     // The password off: only who has nothing else is named, and not the one waiting for the first link.
     const off = await server.refused({ SIGN_IN_METHODS: 'passkey' });
     expect(off.said).toContain(`1 of the accounts: ${other.id}. They have only: password.`);
-    const listed = await server.bilans('accounts');
+    const listed = await server.openfiorino('accounts');
     expect(listed.out).toMatch(/owner\s+passkey\s+off/);
     expect(listed.out).toMatch(/nowa@example\.com.*none yet/);
 
     await server.resume({ SIGN_IN_METHODS: 'passkey', SIGN_IN_CUT_OFF: 'allow' });
     expect(server.lines.join('\n')).toContain(`as SIGN_IN_CUT_OFF allows: ${other.id}`);
-    expect((await server.bilans('accounts')).out).toMatch(/password \(cut off\)/);
+    expect((await server.openfiorino('accounts')).out).toMatch(/password \(cut off\)/);
     // What is off is refused, not only hidden.
     const login = await other.r.post('/api/auth/login', { data: { email: other.email, password: PASSWORD } });
     expect(login.status()).toBe(403);

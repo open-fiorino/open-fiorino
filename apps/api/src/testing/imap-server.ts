@@ -9,7 +9,7 @@ interface Stored {
 }
 
 /**
- * An IMAP server for tests: one folder, plain TCP, the commands Bilans uses. Every command is kept in
+ * An IMAP server for tests: one folder, plain TCP, the commands OpenFiorino uses. Every command is kept in
  * `commands` (without the login line), so tests can prove the folder is only read.
  */
 export class FakeImap {

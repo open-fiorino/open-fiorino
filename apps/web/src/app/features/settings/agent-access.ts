@@ -150,7 +150,7 @@ export class AgentAccess {
   protected readonly copied = signal(false);
   protected readonly command = computed(
     () =>
-      `claude mcp add --transport http bilans ${this.url} --header "Authorization: Bearer ${this.fresh()}"`,
+      `claude mcp add --transport http openfiorino ${this.url} --header "Authorization: Bearer ${this.fresh()}"`,
   );
   protected readonly tokens = inject(AgentTokens).list;
 

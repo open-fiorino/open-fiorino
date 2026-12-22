@@ -35,7 +35,7 @@ export class FakeProvider {
   private server: Server | null = null;
 
   constructor(
-    readonly clientId = 'bilans',
+    readonly clientId = 'openfiorino',
     readonly clientSecret = 'tajemnica do testow: %/+',
   ) {}
 

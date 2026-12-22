@@ -1,4 +1,4 @@
-# Bilans
+# OpenFiorino
 
 Household finances on your own computer or NAS. The main feature: upload your account history from a broker, or type the trades in, and see **day by day when your shares were in profit and when at a loss**, with every purchase and sale on the chart.
 
@@ -24,8 +24,8 @@ The app speaks Polish and knows Polish banks, brokers and taxes. Code and docume
 - Retirement accounts: IKE and IKZE limits since 2020 with sources, a planned deposit with a preview, the IKZE tax relief, PPK deposits by payer, OKI from 2027 and the tax dates of the year.
 - PIT-38 for a chosen year: sales with their purchases (FIFO) and NBP rates, losses of past years, foreign dividends, comparison with PIT-8C, CSV and print.
 - MCP server: an AI agent answers questions about your data, and with a writing token adds transactions (also from screenshots), changes categories and envelopes, and records overpayments and rate changes.
-- Statements from a mailbox: Bilans reads one folder over IMAP, read-only, and imports CSV, MT940 and XLSX attachments and trade confirmations in PDF (the XTB layout for now), also with a password from the vault. Needs `BILANS_SECRET_KEY`.
-- Ask Bilans: questions in plain words, answers with the app's own numbers and "how it was counted". Off by default; the administrator turns it on with a Claude API key.
+- Statements from a mailbox: OpenFiorino reads one folder over IMAP, read-only, and imports CSV, MT940 and XLSX attachments and trade confirmations in PDF (the XTB layout for now), also with a password from the vault. Needs `OPENFIORINO_SECRET_KEY`.
+- Ask OpenFiorino: questions in plain words, answers with the app's own numbers and "how it was counted". Off by default; the administrator turns it on with a Claude API key.
 - Household: invitations by a link valid for 7 days, roles, access withdrawn at once on every device, who sees which account, a preview of what another person sees, hidden purchases.
 - Badges for habits, not for wealth, with streaks and a crest; an invitation to a home shows only what you switch on.
 - Two-step sign-in, a list of devices, download of all your data as JSON, removal of the account.
@@ -43,8 +43,8 @@ You need:
 1. Get the code. Take the address from the "Code" button of this repository:
 
    ```bash
-   git clone <address of this repository> bilans
-   cd bilans
+   git clone <address of this repository> openfiorino
+   cd openfiorino
    ```
 
 2. Start it. The first start builds the app and takes from half a minute on a fast computer to several minutes on a NAS:
@@ -65,7 +65,7 @@ An AI agent can install it for you: open it in this folder and ask it to follow 
 By default the app answers only on this computer. To open it to your home network:
 
 1. `cp .env.example .env`
-2. In `.env` set `BILANS_BIND=0.0.0.0` and `PUBLIC_URL=http://<address of the server>:4400`.
+2. In `.env` set `OPENFIORINO_BIND=0.0.0.0` and `PUBLIC_URL=http://<address of the server>:4400`.
 3. Set your own `POSTGRES_PASSWORD` only before the first start; later see the table below.
 4. `docker compose up -d`, then open `http://<address of the server>:4400` on another device.
 
@@ -79,23 +79,23 @@ Do not expose the app straight to the internet. For access from outside use a VP
 |---|---|
 | The page does not open | `docker compose ps` should say `healthy` for both services; `docker compose logs app` says why not |
 | The build ends with `Killed` or code 137 | there was less than 2 GB of free memory; stop other programs and try again |
-| `port is already allocated` | set another `BILANS_PORT` in `.env` and start again |
-| `auth_failed` in the log, the app keeps restarting | `POSTGRES_PASSWORD` was changed after the first start. Put the old one back, or give the database the new one: `docker compose exec db psql -U bilans -c "ALTER USER bilans PASSWORD 'new'"`, then `docker compose restart app` |
-| It works here, not on another device | `BILANS_BIND` is still `127.0.0.1`, or a firewall blocks the port |
-| Somebody cannot sign in | `docker compose exec app bilans link <e-mail>` prints a one-time link ([docs/administration.md](docs/administration.md)) |
+| `port is already allocated` | set another `OPENFIORINO_PORT` in `.env` and start again |
+| `auth_failed` in the log, the app keeps restarting | `POSTGRES_PASSWORD` was changed after the first start. Put the old one back, or give the database the new one: `docker compose exec db psql -U openfiorino -c "ALTER USER openfiorino PASSWORD 'new'"`, then `docker compose restart app` |
+| It works here, not on another device | `OPENFIORINO_BIND` is still `127.0.0.1`, or a firewall blocks the port |
+| Somebody cannot sign in | `docker compose exec app openfiorino link <e-mail>` prints a one-time link ([docs/administration.md](docs/administration.md)) |
 
 To remove the app: `docker compose down`. With `-v` it also deletes all your data.
 
 ### Update and backup
 
 ```bash
-docker compose exec -T app bilans backup > bilans.dump   # a copy of everything, while the app runs
+docker compose exec -T app openfiorino backup > openfiorino.dump   # a copy of everything, while the app runs
 git pull && docker compose up -d --build                 # update
 ```
 
-To restore a copy: `docker compose stop app`, then `docker compose run --rm -T app bilans restore --yes < bilans.dump` and `docker compose start app`. How to make copies every night and what is not in them: [docs/administration.md](docs/administration.md#backup-and-restore).
+To restore a copy: `docker compose stop app`, then `docker compose run --rm -T app openfiorino restore --yes < openfiorino.dump` and `docker compose start app`. How to make copies every night and what is not in them: [docs/administration.md](docs/administration.md#backup-and-restore).
 
-The `bilans` command lists accounts and helps people who cannot sign in, for example without the phone and the backup codes: [docs/administration.md](docs/administration.md).
+The `openfiorino` command lists accounts and helps people who cannot sign in, for example without the phone and the backup codes: [docs/administration.md](docs/administration.md).
 
 ## Working on the code
 
@@ -135,13 +135,13 @@ The chart above comes from `npm run build && npm run shots`, made of invented da
 | [docs/retirement-accounts.md](docs/retirement-accounts.md) | IKE, IKZE, PPK and OKI |
 | [docs/taxes.md](docs/taxes.md) | PIT-38 |
 | [docs/household.md](docs/household.md) | invitations, roles, who sees what, hidden purchases |
-| [docs/administration.md](docs/administration.md) | the `bilans` command: accounts, access given back, backup and restore |
+| [docs/administration.md](docs/administration.md) | the `openfiorino` command: accounts, access given back, backup and restore |
 | [docs/sign-in.md](docs/sign-in.md) | two-step sign-in and devices |
 | [docs/search.md](docs/search.md) | search across the app |
 | [docs/mcp.md](docs/mcp.md) | connecting an AI agent |
-| [docs/chat.md](docs/chat.md) | Ask Bilans: turning it on, what leaves the server, limits |
+| [docs/chat.md](docs/chat.md) | Ask OpenFiorino: turning it on, what leaves the server, limits |
 | [docs/mail-import.md](docs/mail-import.md) | statements from a mailbox, password vault |
 | [docs/access-tests.md](docs/access-tests.md) | how access is tested, route by route |
 | [docs/decisions.md](docs/decisions.md) | decisions and what they rest on |
 
-Bilans shows data and advises nothing. It is not connected with any broker, Yahoo, EODHD, GPW or NBP.
+OpenFiorino shows data and advises nothing. It is not connected with any broker, Yahoo, EODHD, GPW or NBP.

@@ -1,15 +1,15 @@
 # Whole app: `docker compose up -d`, then open http://localhost:4400
-name: bilans
+name: openfiorino
 services:
   app:
     build: .
-    image: bilans:latest
+    image: openfiorino:latest
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://bilans:${POSTGRES_PASSWORD:-bilans}@db:5432/bilans
+      DATABASE_URL: postgres://openfiorino:${POSTGRES_PASSWORD:-openfiorino}@db:5432/openfiorino
       SIGNUP: ${SIGNUP:-first}
       SIGN_IN_METHODS: ${SIGN_IN_METHODS:-password}
       SIGN_IN_CUT_OFF: ${SIGN_IN_CUT_OFF:-}
@@ -18,12 +18,12 @@ services:
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
       OIDC_NAME: ${OIDC_NAME:-}
       NEW_ACCOUNTS_PER_HOUR: ${NEW_ACCOUNTS_PER_HOUR:-10}
-      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${BILANS_PORT:-4400}}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${OPENFIORINO_PORT:-4400}}
       TRUST_PROXY: ${TRUST_PROXY:-}
       CHAT_API_KEY: ${CHAT_API_KEY:-}
       CHAT_MODEL: ${CHAT_MODEL:-claude-haiku-5-5}
       CHAT_DAILY_LIMIT: ${CHAT_DAILY_LIMIT:-30}
-      BILANS_SECRET_KEY: ${BILANS_SECRET_KEY:-}
+      OPENFIORINO_SECRET_KEY: ${OPENFIORINO_SECRET_KEY:-}
       PRICE_SOURCE: ${PRICE_SOURCE:-}
       PRICE_API_KEY: ${PRICE_API_KEY:-}
       BOND_TABLES: ${BOND_TABLES:-off}
@@ -31,7 +31,7 @@ services:
       MAIL_ALLOW_INTERNAL: ${MAIL_ALLOW_INTERNAL:-}
       MAIL_CHECK_MINUTES: ${MAIL_CHECK_MINUTES:-30}
     ports:
-      - '${BILANS_BIND:-127.0.0.1}:${BILANS_PORT:-4400}:4400'
+      - '${OPENFIORINO_BIND:-127.0.0.1}:${OPENFIORINO_PORT:-4400}:4400'
     read_only: true
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
@@ -44,13 +44,13 @@ services:
     # Small settings: this database serves one household, often on a NAS.
     command: postgres -c shared_buffers=32MB -c max_connections=20 -c work_mem=4MB
     environment:
-      POSTGRES_USER: bilans
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bilans}
-      POSTGRES_DB: bilans
+      POSTGRES_USER: openfiorino
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-openfiorino}
+      POSTGRES_DB: openfiorino
     volumes:
       - db:/var/lib/postgresql
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'bilans', '-h', '127.0.0.1']
+      test: ['CMD', 'pg_isready', '-U', 'openfiorino', '-h', '127.0.0.1']
       interval: 5s
       timeout: 3s
       retries: 30

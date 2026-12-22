@@ -1,4 +1,4 @@
-"BOF","U0000000","Bilans","4","20260101","20260430","20260501;083000","Konto Przykładowe"
+"BOF","U0000000","OpenFiorino","4","20260101","20260430","20260501;083000","Konto Przykładowe"
 "BOA","U0000000"
 "BOS","ACCT","Account Information"
 "ClientAccountID","AccountAlias","CurrencyPrimary","Name","AccountType","CustomerType","DateOpened"

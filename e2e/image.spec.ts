@@ -15,7 +15,7 @@ import { expect, test } from '@playwright/test';
 
 /** `npm run image` in a small repository of its own, with a stand-in for Docker that remembers one image. */
 test('an image is made only from a commit, and a version belongs to one', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'bilans-image-'));
+  const dir = mkdtempSync(join(tmpdir(), 'openfiorino-image-'));
   const [bin, repo, calls, label] = ['bin', 'repo', 'calls', 'label'].map((n) => join(dir, n)) as [
     string,
     string,
@@ -32,7 +32,7 @@ test('an image is made only from a commit, and a version belongs to one', () => 
       `#!/bin/sh
 echo "$@" >> ${calls}
 [ "$1" = build ] && exit 0
-case "$*" in *bilans:0.1.0) [ -e ${label} ] && cat ${label} && exit 0 ;; esac
+case "$*" in *openfiorino:0.1.0) [ -e ${label} ] && cat ${label} && exit 0 ;; esac
 exit 1
 `,
     );
@@ -66,7 +66,7 @@ exit 1
     expect(built()).toBe(false);
     rmSync(join(repo, 'new.txt'));
 
-    expect(image()).toMatchObject({ code: 0, said: expect.stringContaining('bilans:0.1.0 is ready') });
+    expect(image()).toMatchObject({ code: 0, said: expect.stringContaining('openfiorino:0.1.0 is ready') });
     const asked = readFileSync(calls, 'utf8');
     expect(asked).toContain(`--build-arg COMMIT=${first}`);
     expect(asked).toContain(`org.opencontainers.image.revision=${first}`);
@@ -85,7 +85,7 @@ exit 1
     expect(built()).toBe(false);
     version('0.2.0');
     commit();
-    expect(image()).toMatchObject({ code: 0, said: expect.stringContaining('bilans:0.2.0 is ready') });
+    expect(image()).toMatchObject({ code: 0, said: expect.stringContaining('openfiorino:0.2.0 is ready') });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

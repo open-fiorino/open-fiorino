@@ -1,4 +1,4 @@
-# Ask Bilans (chat)
+# Ask OpenFiorino (chat)
 
 A question in plain words, an answer with numbers counted by the app. The screen is `/ask`.
 
@@ -17,8 +17,8 @@ Without a key the screen suggests connecting your own agent over MCP ([mcp.md](m
 ## How it works
 
 1. Before the first question the person reads what leaves the server and agrees. The consent can be withdrawn.
-2. Bilans sends the model the question, up to 10 earlier messages of the conversation and the list of tools.
-3. The model picks reading tools. Bilans runs them as the person who asks, through the same services as the screens, and sends the results back.
+2. OpenFiorino sends the model the question, up to 10 earlier messages of the conversation and the list of tools.
+3. The model picks reading tools. OpenFiorino runs them as the person who asks, through the same services as the screens, and sends the results back.
 4. The model describes the result. Below the answer, "How it was counted" shows the sources: which list, what period, how many transactions, and a link to the screen with the same numbers. The app writes the sources, not the model.
 5. When `sum_by_month` counted months, a bar chart (this year beside the year before, the current month hatched as in progress) and a table of months follow. The app writes their numbers from the result of the tool; with several such results the last one stays.
 

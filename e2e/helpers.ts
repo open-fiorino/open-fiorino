@@ -10,7 +10,8 @@ type Cell = string | number | null;
 /** Straight to the test database, for what the app has no screen for yet. */
 export async function sql<T = Record<string, unknown>>(query: string, params: unknown[] = []): Promise<T[]> {
   const db = new pg.Client({
-    connectionString: process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e',
+    connectionString:
+      process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
   });
   await db.connect();
   try {

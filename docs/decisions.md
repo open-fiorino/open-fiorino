@@ -10,7 +10,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 
 ## Open
 
-- The name "Bilans" and the licence (there is no `LICENSE` file yet).
+- The name "OpenFiorino" and the licence (there is no `LICENSE` file yet).
 
 ## Investments
 
@@ -73,9 +73,9 @@ Choices that could have gone another way, and where to change them. Rules descri
 | New data of a pillar that is off means more rows than when it was turned off or put aside | `layout/engine.ts` |
 | Changing the password signs out other devices and ends MCP tokens, unless the person unticks it | `auth.service.ts` |
 | A forgotten password comes back through a one-time link from the command line; the app sends no mail | `auth/access-links.ts` |
-| The TOTP key is not encrypted, so that two-step sign-in works without `BILANS_SECRET_KEY` | `auth.service.ts` |
+| The TOTP key is not encrypted, so that two-step sign-in works without `OPENFIORINO_SECRET_KEY` | `auth.service.ts` |
 | The JSON export is a copy to look at; reading it back is not planned | `account/` |
-| No invitations to the app and no public profile: everyone installs Bilans for themselves, `SIGNUP=open` lets an independent person in for that time | `auth/auth.service.ts` |
+| No invitations to the app and no public profile: everyone installs OpenFiorino for themselves, `SIGNUP=open` lets an independent person in for that time | `auth/auth.service.ts` |
 
 ## Chat, mail and the rest
 

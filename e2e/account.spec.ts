@@ -123,7 +123,7 @@ test('the data download holds everything of the user and no secrets', async ({ p
     page.waitForEvent('download'),
     page.getByRole('link', { name: 'Pobierz swoje dane' }).click(),
   ]);
-  expect(download.suggestedFilename()).toMatch(/^bilans-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^openfiorino-\d{4}-\d{2}-\d{2}\.json$/);
   const text = await (await download.createReadStream()).toArray();
   const data = JSON.parse(Buffer.concat(text).toString('utf8'));
   expect(data.user.name).toBe('Ola');

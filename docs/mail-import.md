@@ -1,12 +1,12 @@
 # Statements from a mailbox
 
-Bilans reads one folder of your mailbox over IMAP, read-only, and imports attachments from the bank and the broker. It has no forwarding address of its own: there is no mail server on a home server.
+OpenFiorino reads one folder of your mailbox over IMAP, read-only, and imports attachments from the bank and the broker. It has no forwarding address of its own: there is no mail server on a home server.
 
 ## Turning it on
 
 | Server setting | Meaning |
 |---|---|
-| `BILANS_SECRET_KEY` or `BILANS_SECRET_KEY_FILE` | a key of at least 32 characters that encrypts passwords; without it the mailbox and the vault are off |
+| `OPENFIORINO_SECRET_KEY` or `OPENFIORINO_SECRET_KEY_FILE` | a key of at least 32 characters that encrypts passwords; without it the mailbox and the vault are off |
 | `MAIL_ALLOW_INTERNAL` | mail servers inside the server's network, such as `nas.local:993,10.0.0.5`; otherwise they are refused |
 | `MAIL_CHECK_MINUTES` | how often mailboxes are checked (30 by default, `0` turns it off; "Check now" always works) |
 
@@ -15,7 +15,7 @@ A changed key makes saved passwords unreadable: type them again.
 ## How it works
 
 1. On Import you give the server, login, password (best an app password), folder and allowed senders. Saving first checks the connection.
-2. Bilans opens the folder with `EXAMINE` and fetches with `BODY.PEEK`, so it marks nothing as read and removes nothing.
+2. OpenFiorino opens the folder with `EXAMINE` and fetches with `BODY.PEEK`, so it marks nothing as read and removes nothing.
 3. The first check takes mail of the last 31 days, later ones only new mail (by UID). At most 50 at a time.
 4. Every message gets a state and a reason.
 
@@ -52,7 +52,7 @@ A PDF is recognized when its text has "XTB" and the line "Potwierdzenie zawarcia
 
 | Label | Example | Notes |
 |---|---|---|
-| Numer rachunku | 1000001 | the account in Bilans, as in the history file |
+| Numer rachunku | 1000001 | the account in OpenFiorino, as in the history file |
 | Numer zlecenia | 555001 | the key against duplicates |
 | Instrument | PKN.PL | symbol |
 | Strona (or Typ) | Kupno / Sprzedaż | purchase / sale |

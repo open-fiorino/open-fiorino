@@ -16,7 +16,7 @@ export interface TradeDraft {
   hint: string;
 }
 
-const KEY = 'bilans.investments.currency';
+const KEY = 'openfiorino.investments.currency';
 
 /** The currency picked on this device; without storage zloty. */
 function remembered(): Money {

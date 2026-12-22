@@ -1,8 +1,8 @@
 import type { CookieOptions, Request, Response } from 'express';
 
-/** The cookie of a session; `bilans_step` lives only between two steps of signing in. */
-export const COOKIE = 'bilans_session';
-const STEP = 'bilans_step';
+/** The cookie of a session; `openfiorino_step` lives only between two steps of signing in. */
+export const COOKIE = 'openfiorino_session';
+const STEP = 'openfiorino_step';
 
 function read(req: Request, name: string): string | undefined {
   return req.headers.cookie

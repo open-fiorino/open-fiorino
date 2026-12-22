@@ -45,18 +45,17 @@ describe('share card', () => {
     return body;
   };
 
-  it('has no site address yet, so the logo stands alone at the right edge', () => {
+  it('has no site address yet, so the whole name of the app stands after the logo', () => {
     expect(SITE_ADDRESS).toBe('');
-    expect(footOf('', 0)).toEqual({ logo: CARD_WIDTH - 72 - 48, address: null });
     draw('post', 'w planie 70%');
-    expect(texts).toEqual(['Skład', 'Udział akcji', '71%', 'w planie 70%', 'Inwestuję', '2 lata']);
+    expect(texts).toEqual(['Skład', 'Udział akcji', '71%', 'w planie 70%', 'Inwestuję', '2 lata', 'OpenFiorino']);
     expect(strokes).toBeGreaterThan(20);
   });
 
-  it('puts the logo before an address once there is one', () => {
-    const foot = footOf('example.com', 200);
-    expect(foot.address).toBe(CARD_WIDTH - 72 - 200);
-    expect(foot.logo).toBeLessThan(foot.address!);
+  it('puts the logo before the text at the right edge', () => {
+    const foot = footOf(200);
+    expect(foot.text).toBe(CARD_WIDTH - 72 - 200);
+    expect(foot.logo).toBe(foot.text - 12 - 48);
   });
 
   it('draws the body once and leaves an empty note out', () => {

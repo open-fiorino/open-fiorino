@@ -115,7 +115,7 @@ test('each screen asks in the same window, and Escape leaves everything as it wa
   await proofRunsOut(page.request);
   await page.getByRole('button', { name: 'Utwórz klucz' }).click();
   await confirmIt(page);
-  await expect(page.locator('pre')).toContainText('Bearer bilans_');
+  await expect(page.locator('pre')).toContainText('Bearer openfiorino_');
   expect(await (await page.request.get('/api/auth/tokens')).json()).toMatchObject([{ name: 'Laptop' }]);
 });
 

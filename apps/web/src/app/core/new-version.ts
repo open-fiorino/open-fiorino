@@ -1,6 +1,6 @@
 import type { NavigationError } from '@angular/router';
 
-const MARK = 'bilans.reloaded';
+const MARK = 'openfiorino.reloaded';
 const LOST = /dynamically imported module|importing a module script failed|module script/i;
 
 /** Whether a screen is missing because the server got a new version after this page was opened. */

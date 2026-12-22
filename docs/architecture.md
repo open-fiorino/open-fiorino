@@ -37,7 +37,7 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 | `mail` | the IMAP mailbox, read-only, the password vault for PDF files, the guard of internal addresses |
 | `layout` | pillars, add-ons and a person's dashboard layout; offers to turn a pillar on when data arrives (`engine.ts`) |
 | `household` | invitations, roles, withdrawn access, the table of visibility, preview and "Whose money" (`engine.ts`) |
-| `chat` | Ask Bilans: conversations, consent, limit, the model behind `ChatModel` |
+| `chat` | Ask OpenFiorino: conversations, consent, limit, the model behind `ChatModel` |
 | `reminders` | a person's reminders: own and from data; put off, closed, kinds turned off ([reminders.md](reminders.md)) |
 | `search` | transactions, shares, envelopes and loans the person sees ([search.md](search.md)) |
 

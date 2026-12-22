@@ -1,4 +1,4 @@
-// `npm run image`: builds bilans:<version of package.json> with the version and the commit in its labels.
+// `npm run image`: builds openfiorino:<version of package.json> with the version and the commit in its labels.
 // A version means one commit for ever, so it refuses what would break that.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ const stop = (why) => {
 
 const LABEL = 'org.opencontainers.image';
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
-const image = `bilans:${version}`;
+const image = `openfiorino:${version}`;
 if (git('status', '--porcelain'))
   stop('There are changes not committed. Commit them, so the image can be made again.');
 const commit = git('rev-parse', 'HEAD');
@@ -33,7 +33,7 @@ if (taken)
   );
 
 const labels = {
-  title: 'Bilans',
+  title: 'OpenFiorino',
   version,
   revision: commit,
   created: git('show', '-s', '--format=%cI', 'HEAD'),

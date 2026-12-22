@@ -16,7 +16,7 @@ const register = async (r: APIRequestContext, name: string) => {
 const signIn = async (r: APIRequestContext, email: string, password: string, code?: string) =>
   (await r.post('/api/auth/login', { data: { email, password, code } })).status();
 /** The link the command printed; everything else goes beside it. */
-const linkOf = (made: Awaited<ReturnType<Server['bilans']>>) => {
+const linkOf = (made: Awaited<ReturnType<Server['openfiorino']>>) => {
   expect(made.code, made.err).toBe(0);
   const url = new URL(made.out.trim());
   expect(made.out).toMatch(/^http:\/\/localhost:\d+\/access\/[\w-]{32}\n$/);
@@ -37,7 +37,7 @@ test('a forgotten password: a link from the command, a new password, and everyth
   try {
     const { email, id } = await register(old, 'Ola');
     const token = await apiToken(old);
-    const { path } = linkOf(await server.bilans('link', email));
+    const { path } = linkOf(await server.openfiorino('link', email));
     const text = (p: Page) => p.locator('main');
 
     // Opened twice, as by a messenger that previews it.
@@ -67,8 +67,8 @@ test('a forgotten password: a link from the command, a new password, and everyth
       return text(other).innerText();
     };
     const pages = [await page404(path), await page404('/access/nie-ma')];
-    const first = linkOf(await server.bilans('link', email));
-    const second = linkOf(await server.bilans('link', email));
+    const first = linkOf(await server.openfiorino('link', email));
+    const second = linkOf(await server.openfiorino('link', email));
     pages.push(await page404(first.path));
     await server.sql(`UPDATE access_links SET expires_at = now() - interval '1 second'`);
     pages.push(await page404(second.path));
@@ -78,7 +78,7 @@ test('a forgotten password: a link from the command, a new password, and everyth
     await other.close();
 
     // Nothing to read in the database, the log or the export.
-    const third = linkOf(await server.bilans('link', email));
+    const third = linkOf(await server.openfiorino('link', email));
     const [row] = await server.sql<{ hash: string }>('SELECT token_hash AS hash FROM access_links');
     expect(row!.hash).not.toContain(third.token);
     expect(server.lines.join('\n')).not.toMatch(new RegExp(`${third.token}|${row!.hash}`));
@@ -105,7 +105,7 @@ test('with two-step sign-in the link needs a code, and a wrong one leaves it as 
     const { secret } = await (await r.post('/api/auth/two-factor/setup')).json();
     const step = stepAt(Date.now());
     await r.post('/api/auth/two-factor/enable', { data: { code: codeAt(secret, step) } });
-    const { path, token } = linkOf(await server.bilans('link', email));
+    const { path, token } = linkOf(await server.openfiorino('link', email));
     const without = await use(r, token);
     expect(without.status()).toBe(400);
     expect((await without.json()).fields.code).toBeTruthy();
@@ -121,7 +121,7 @@ test('with two-step sign-in the link needs a code, and a wrong one leaves it as 
     expect((await r.get('/api/auth/me')).status()).toBe(401);
 
     // Five wrong codes wait a minute, as at the sign-in.
-    const again = linkOf(await server.bilans('link', email));
+    const again = linkOf(await server.openfiorino('link', email));
     for (let i = 0; i < 5; i++) await use(r, again.token, { code: '111111' });
     expect((await (await use(r, again.token, { code: '111111' })).json()).message).toMatch(/Za dużo/);
   } finally {
@@ -133,25 +133,28 @@ test('an added account signs in only after its link, also with sign-up closed; w
   page,
   playwright,
 }) => {
-  const server = await ownServer('added', { SIGNUP: 'closed', PUBLIC_URL: 'https://bilans.example.com' });
+  const server = await ownServer('added', {
+    SIGNUP: 'closed',
+    PUBLIC_URL: 'https://openfiorino.example.com',
+  });
   const r = await playwright.request.newContext({ baseURL: server.baseURL });
   try {
-    const made = await server.bilans('add-account', 'Jan@example.com', '--name', 'Jan');
+    const made = await server.openfiorino('add-account', 'Jan@example.com', '--name', 'Jan');
     expect(made).toMatchObject({ code: 0 });
-    expect(made.out).toMatch(/^https:\/\/bilans\.example\.com\/access\/[\w-]{32}\n$/);
+    expect(made.out).toMatch(/^https:\/\/openfiorino\.example\.com\/access\/[\w-]{32}\n$/);
     const path = new URL(made.out.trim()).pathname;
     // Without a password no password fits, and the answer is the one for an unknown account.
     const answer = async (email: string, password: string) =>
       (await r.post('/api/auth/login', { data: { email, password } })).text();
     expect(await answer('jan@example.com', 'unknown-user')).toBe(await answer('nikt@example.com', 'x'));
 
-    expect(await server.bilans('add-account', 'jan@example.com', '--name', 'Drugi')).toMatchObject({
+    expect(await server.openfiorino('add-account', 'jan@example.com', '--name', 'Drugi')).toMatchObject({
       code: 1,
       out: '',
       err: expect.stringContaining('already an account'),
     });
-    expect((await server.bilans('add-account', 'jan', '--name', 'Jan')).code).toBe(2);
-    expect((await server.bilans('add-account', 'ewa@example.com')).err).toContain('--name');
+    expect((await server.openfiorino('add-account', 'jan', '--name', 'Jan')).code).toBe(2);
+    expect((await server.openfiorino('add-account', 'ewa@example.com')).err).toContain('--name');
     expect(await server.sql('SELECT 1 FROM users')).toHaveLength(1);
     expect(await server.sql('SELECT 1 FROM households')).toHaveLength(1);
 
@@ -162,11 +165,11 @@ test('an added account signs in only after its link, also with sign-up closed; w
     await expect(page).toHaveURL(/\/start$/);
     expect(await signIn(r, 'jan@example.com', NEXT)).toBe(200);
 
-    const before = new URL((await server.bilans('link', 'jan@example.com')).out.trim()).pathname;
+    const before = new URL((await server.openfiorino('link', 'jan@example.com')).out.trim()).pathname;
     await server.sql('UPDATE users SET disabled_at = now()');
     expect((await r.get(`/api/auth${before}`)).status()).toBe(404);
     expect((await use(r, before.split('/').at(-1)!)).status()).toBe(404);
-    expect(await server.bilans('link', 'jan@example.com')).toMatchObject({
+    expect(await server.openfiorino('link', 'jan@example.com')).toMatchObject({
       code: 1,
       out: '',
       err: expect.stringContaining('was withdrawn'),

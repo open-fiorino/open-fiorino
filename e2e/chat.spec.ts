@@ -21,7 +21,7 @@ test('agree, ask, see how it was counted, come back to the conversation and dele
 
   await page.getByLabel('Twoje pytanie').fill('Ile wydaliśmy na restauracje?');
   await page.getByRole('button', { name: 'Zapytaj', exact: true }).click();
-  const answer = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
+  const answer = page.getByRole('article', { name: 'Odpowiedź OpenFiorino' });
   await expect(answer).toContainText('Wydatki: 120,50 zł');
   await expect(answer).toContainText('Transakcji: 1.');
   await answer.getByText('Jak to policzono').click();
@@ -68,7 +68,7 @@ test('an answer about months shows the bars and the table of the app numbers @ph
     .getByLabel('Twoje pytanie')
     .fill(`Ile wydaliśmy na restauracje miesięcznie w ${year} na tle ${year - 1}?`);
   await page.getByRole('button', { name: 'Zapytaj', exact: true }).click();
-  const answer = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
+  const answer = page.getByRole('article', { name: 'Odpowiedź OpenFiorino' });
   await expect(answer).toContainText(`Wydatki w ${year}: 150,50 zł.`);
   await expect(answer).toContainText(`W ${year - 1}: 40,25 zł.`);
   await expect(answer.locator('figcaption')).toHaveText('Wydatki miesięcznie: „resta”');
@@ -95,7 +95,7 @@ test('a year not started yet gets an answer without a chart', async ({ page }) =
   await page.goto('/ask');
   await page.getByLabel('Twoje pytanie').fill(`Ile wydamy na restauracje miesięcznie w ${next}?`);
   await page.getByRole('button', { name: 'Zapytaj', exact: true }).click();
-  const answer = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
+  const answer = page.getByRole('article', { name: 'Odpowiedź OpenFiorino' });
   await expect(answer).toContainText(`Wydatki w ${next}: 0,00 zł.`);
   await expect(answer.locator('ui-bar-chart')).toHaveCount(0);
   await page.reload();
@@ -113,7 +113,7 @@ test('a question about an overpayment uses the loan calculator and links to the 
   await page.goto('/ask');
   await page.getByLabel('Twoje pytanie').fill('Czy opłaca się nadpłacić kredyt 10 000 zł?');
   await page.getByRole('button', { name: 'Zapytaj', exact: true }).click();
-  const answer = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
+  const answer = page.getByRole('article', { name: 'Odpowiedź OpenFiorino' });
   await expect(answer).toContainText('Nadpłata zmniejszy odsetki o');
   await answer.getByText('Jak to policzono').click();
   await expect(answer.getByRole('link', { name: 'Kredyt', exact: true })).toHaveAttribute(
@@ -172,7 +172,7 @@ test('the question field stays at the bottom with the newest answer above it, by
   await page.request.post('/api/chat/consent');
   await page.goto('/ask');
   const field = page.getByLabel('Twoje pytanie');
-  const answers = page.getByRole('article', { name: 'Odpowiedź Bilansu' });
+  const answers = page.getByRole('article', { name: 'Odpowiedź OpenFiorino' });
   for (let i = 1; i <= 5; i++) {
     await field.fill('Ile zostało');
     await field.press('Shift+Enter');

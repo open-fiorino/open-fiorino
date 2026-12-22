@@ -1,18 +1,18 @@
 # Database for development only: `npm run db`. To run the whole app use compose.yml.
-name: bilans-dev
+name: openfiorino-dev
 services:
   db:
     image: postgres:18-alpine
     environment:
-      POSTGRES_USER: bilans
-      POSTGRES_PASSWORD: bilans
-      POSTGRES_DB: bilans
+      POSTGRES_USER: openfiorino
+      POSTGRES_PASSWORD: openfiorino
+      POSTGRES_DB: openfiorino
     ports:
-      - '127.0.0.1:${BILANS_DB_PORT:-5442}:5432'
+      - '127.0.0.1:${OPENFIORINO_DB_PORT:-5442}:5432'
     volumes:
       - db:/var/lib/postgresql
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'bilans', '-h', '127.0.0.1']
+      test: ['CMD', 'pg_isready', '-U', 'openfiorino', '-h', '127.0.0.1']
       interval: 2s
       timeout: 3s
       retries: 30

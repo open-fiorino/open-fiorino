@@ -1,16 +1,16 @@
 # AI agent (MCP)
 
-Bilans has an MCP server at `/api/mcp` (Streamable HTTP). Through it an agent answers questions about finances, adds transactions (for example from screenshots of a broker's app), tidies the budget and records changes of loans.
+OpenFiorino has an MCP server at `/api/mcp` (Streamable HTTP). Through it an agent answers questions about finances, adds transactions (for example from screenshots of a broker's app), tidies the budget and records changes of loans.
 
 ## Connecting
 
 Create a token in Settings and pick its scope. The app shows a ready command for Claude Code:
 
 ```bash
-claude mcp add --transport http bilans http://localhost:4400/api/mcp --header "Authorization: Bearer TOKEN"
+claude mcp add --transport http openfiorino http://localhost:4400/api/mcp --header "Authorization: Bearer TOKEN"
 ```
 
-In another program give the same address and header. It must run on a computer that can reach Bilans. Then show the screenshots and write: "Add these transactions to Bilans".
+In another program give the same address and header. It must run on a computer that can reach OpenFiorino. Then show the screenshots and write: "Add these transactions to OpenFiorino".
 
 ## Scopes
 

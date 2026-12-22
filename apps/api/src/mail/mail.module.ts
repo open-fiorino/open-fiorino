@@ -10,7 +10,7 @@ import { Secrets } from './secrets.js';
 const env = process.env;
 const minutes = Number(env['MAIL_CHECK_MINUTES'] ?? 30);
 
-/** Off without `BILANS_SECRET_KEY`; addresses inside the server's network only with `MAIL_ALLOW_INTERNAL`. */
+/** Off without `OPENFIORINO_SECRET_KEY`; addresses inside the server's network only with `MAIL_ALLOW_INTERNAL`. */
 @Module({
   imports: [ImportsModule, BankModule],
   controllers: [MailController],

@@ -6,7 +6,7 @@ import { ListParams, type ListQuery } from '../common/list.js';
 import { ValidBody } from '../common/zod.js';
 import { ChatService, Question, THREADS } from './chat.service.js';
 
-/** "Ask Bilans": personal, so every role may ask; it only reads what the person sees. */
+/** "Ask OpenFiorino": personal, so every role may ask; it only reads what the person sees. */
 @Roles(...EVERYONE)
 @Controller('chat')
 export class ChatController {

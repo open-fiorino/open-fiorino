@@ -95,7 +95,7 @@ test('the menu is whole at once after a refresh, and nobody sees the one of some
   await page.getByRole('button', { name: /konto i wylogowanie$/ }).click();
   await page.getByRole('button', { name: 'Wyloguj się' }).click();
   await expect(page).toHaveURL(/sign-in/);
-  expect(await page.evaluate(() => localStorage.getItem('bilans.menu'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('openfiorino.menu'))).toBeNull();
 
   // Somebody else in the same browser, also when the first person did not sign out.
   const as = async (who: string) =>

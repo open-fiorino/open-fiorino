@@ -3,7 +3,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { parse as parseHtml } from 'node-html-parser';
 import { tr } from '../i18n/texts.js';
 
-import type { Cell, Sheets } from '@bilans/integrations';
+import type { Cell, Sheets } from '@openfiorino/integrations';
 
 export type { Cell, Sheets };
 

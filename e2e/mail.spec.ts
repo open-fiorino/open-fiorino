@@ -101,7 +101,7 @@ async function connect(page: Page, port: number) {
 
 const row = (page: Page, subject: string) => page.locator('app-mail-messages tr', { hasText: subject });
 
-test('mail from the bank and the broker lands in Bilans @phone', async ({ page }) => {
+test('mail from the bank and the broker lands in OpenFiorino @phone', async ({ page }) => {
   const imap = new FakeImap(LOGIN.username, LOGIN.password);
   const port = await imap.start();
   fillInbox(imap);

@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
 const port = Number(process.env['E2E_PORT'] ?? 4410);
-const db = process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e';
+const db =
+  process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e';
 
 /** Runs the built app on its own database with invented prices, so results never change. */
 export default defineConfig({
@@ -34,7 +35,7 @@ export default defineConfig({
       // Tests that guess passwords say another address, so they do not block the rest.
       TRUST_PROXY: '1',
       CHAT_PROVIDER: 'fake',
-      BILANS_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
+      OPENFIORINO_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
       MAIL_ALLOW_INTERNAL: '127.0.0.1',
       MAIL_CHECK_MINUTES: '0',
     },

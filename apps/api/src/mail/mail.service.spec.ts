@@ -43,10 +43,10 @@ describe('MailService without a key', () => {
     };
     await expect(s.save(ola, box)).rejects.toThrow(ServiceUnavailableException);
     await expect(s.addPassword(ola, { name: 'XTB', sender: '', password: 'x' })).rejects.toThrow(
-      /BILANS_SECRET_KEY/,
+      /OPENFIORINO_SECRET_KEY/,
     );
-    await expect(s.updatePassword(ola, 1, { password: 'x' })).rejects.toThrow(/BILANS_SECRET_KEY/);
-    await expect(s.check(ola)).rejects.toThrow(/BILANS_SECRET_KEY/);
+    await expect(s.updatePassword(ola, 1, { password: 'x' })).rejects.toThrow(/OPENFIORINO_SECRET_KEY/);
+    await expect(s.check(ola)).rejects.toThrow(/OPENFIORINO_SECRET_KEY/);
   });
 });
 

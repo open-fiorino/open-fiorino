@@ -41,12 +41,15 @@ export const backup: Command = {
   name: 'backup',
   summary: 'Writes a copy of the whole database to standard output.',
   help: [
-    'Send it to a file: bilans backup > bilans.dump',
-    'It works while the app runs. The copy holds everything and is not encrypted; BILANS_SECRET_KEY is not in it.',
+    'Send it to a file: openfiorino backup > openfiorino.dump',
+    'It works while the app runs. The copy holds everything and is not encrypted; OPENFIORINO_SECRET_KEY is not in it.',
   ],
   alone: async (_, io) => {
     if (process.stdout.isTTY)
-      throw new CliError('The copy is not for reading. Send it to a file: bilans backup > bilans.dump', 2);
+      throw new CliError(
+        'The copy is not for reading. Send it to a file: openfiorino backup > openfiorino.dump',
+        2,
+      );
     // Straight from pg_dump to the output, so the size of the copy does not matter.
     const dump = start('pg_dump', ['--format=custom', '--no-owner', '--no-acl'], ['ignore', 'inherit']);
     await ended('pg_dump', dump);
@@ -84,12 +87,13 @@ export const restore: Command = {
   options: YES,
   help: [
     'Stop the app first: docker compose stop app',
-    'Then: docker compose run --rm -T app bilans restore --yes < bilans.dump',
+    'Then: docker compose run --rm -T app openfiorino restore --yes < openfiorino.dump',
     'All or nothing: a wrong or cut file changes nothing. Everyone has to sign in again afterwards, and one-time links',
     'end; MCP tokens of the copy work again. Without --yes it only says what would be lost.',
   ],
   alone: async ({ options }, io) => {
-    if (process.stdin.isTTY) throw new CliError('Give the copy: bilans restore --yes < bilans.dump', 2);
+    if (process.stdin.isTTY)
+      throw new CliError('Give the copy: openfiorino restore --yes < openfiorino.dump', 2);
     const now = await state();
     const lost = told(now);
     if (options['yes'] !== true)

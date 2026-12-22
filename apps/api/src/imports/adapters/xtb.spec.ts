@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { serial, writeXlsx } from '../../testing/xlsx.js';
-import { INTEGRATIONS } from '@bilans/integrations';
+import { INTEGRATIONS } from '@openfiorino/integrations';
 import { type Cell, readSheets, type Sheets } from '../sheets.js';
 import { parseNumber, parseTime } from './common.js';
 import { toBrokerFile } from './integration.js';

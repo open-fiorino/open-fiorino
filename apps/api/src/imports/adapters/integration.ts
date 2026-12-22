@@ -5,7 +5,7 @@ import {
   type Operation,
   type Parsed,
   type ReadFile,
-} from '@bilans/integrations';
+} from '@openfiorino/integrations';
 import { round2 } from '../../common/money.js';
 import { tr } from '../../i18n/texts.js';
 import type { BrokerId } from '../../investments/brokers.js';

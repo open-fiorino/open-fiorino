@@ -36,7 +36,7 @@ test('a copy brings everything back, and sessions from before it do not', async 
   try {
     await fillHome(home);
     expect(
-      (await server.bilans('link', (await (await home.request.get('/api/auth/me')).json()).email)).code,
+      (await server.openfiorino('link', (await (await home.request.get('/api/auth/me')).json()).email)).code,
     ).toBe(0);
     // Quiet work of the first minutes, such as badges, would change rows between the copy and the look at them.
     await server.halt();
@@ -164,7 +164,7 @@ test('a copy of an earlier version is brought up to date at the next start', asy
     const done = await server.command(['restore', '--yes'], copy);
     expect(done.code, done.err).toBe(0);
     expect(await server.sql('SELECT 1 FROM migrations')).toHaveLength(old.length);
-    expect((await server.bilans('accounts')).err).toContain('older version');
+    expect((await server.openfiorino('accounts')).err).toContain('older version');
     await server.resume();
     expect(await server.sql('SELECT 1 FROM migrations')).toHaveLength(files.length);
     expect(await server.sql('SELECT name FROM households')).toEqual([{ name: 'Dawny dom' }]);
@@ -181,13 +181,13 @@ test('neither command writes to a terminal, and the password of the database is 
     // `script` gives the command a terminal of its own.
     const typed = (line: string) =>
       spawnSync('script', ['-qec', `node apps/api/dist/cli/main.js ${line}`, '/dev/null'], {
-        env: { ...process.env, DATABASE_URL: 'postgres://bilans:very-secret@127.0.0.1:1/bilans' },
+        env: { ...process.env, DATABASE_URL: 'postgres://openfiorino:very-secret@127.0.0.1:1/openfiorino' },
       });
     const refused = typed('backup');
     expect(refused.status).toBe(2);
-    expect(refused.stdout.toString()).toContain('Send it to a file: bilans backup > bilans.dump');
+    expect(refused.stdout.toString()).toContain('Send it to a file: openfiorino backup > openfiorino.dump');
     const failed = spawnSync('node', ['apps/api/dist/cli/main.js', 'backup'], {
-      env: { ...process.env, DATABASE_URL: 'postgres://bilans:very-secret@127.0.0.1:1/bilans' },
+      env: { ...process.env, DATABASE_URL: 'postgres://openfiorino:very-secret@127.0.0.1:1/openfiorino' },
     });
     expect(failed.status).toBe(1);
     expect(failed.stdout.toString() + failed.stderr.toString()).not.toContain('very-secret');

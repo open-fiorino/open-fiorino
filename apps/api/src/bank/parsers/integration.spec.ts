@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { INTEGRATIONS } from '@bilans/integrations';
+import { INTEGRATIONS } from '@openfiorino/integrations';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { accountKey, sameAccount } from './common.js';
 import { parseIntegrated } from './integration.js';

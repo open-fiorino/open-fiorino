@@ -10,7 +10,7 @@ import { TradeInput, TradesService } from '../investments/trades.service.js';
 import { LoansService } from '../loans/loans.service.js';
 import { ReadTools } from './read-tools.js';
 
-const INSTRUCTIONS = `Bilans keeps a household's finances. These tools read bank transactions, envelopes, loans, yearly reports and the investment portfolio. With a token that may write they also add historical brokerage transactions (for example read from screenshots of a broker's app), cash transactions, categories of bank transactions, moves between envelopes, loan overpayments and rate changes.
+const INSTRUCTIONS = `OpenFiorino keeps a household's finances. These tools read bank transactions, envelopes, loans, yearly reports and the investment portfolio. With a token that may write they also add historical brokerage transactions (for example read from screenshots of a broker's app), cash transactions, categories of bank transactions, moves between envelopes, loan overpayments and rate changes.
 
 Every tool that writes starts with dryRun: true, which checks everything and saves nothing. Show the user the result and send the same call with dryRun: false only after they agree.
 
@@ -54,7 +54,7 @@ export class McpTools {
    * member anyway (`Writes`).
    */
   serverFor(user: User): McpServer {
-    const server = new McpServer({ name: 'bilans', version: '0.1.0' }, { instructions: INSTRUCTIONS });
+    const server = new McpServer({ name: 'openfiorino', version: '0.1.0' }, { instructions: INSTRUCTIONS });
     const read = { readOnlyHint: true, openWorldHint: false };
 
     for (const t of [...this.reads.all, ...this.reads.more]) {

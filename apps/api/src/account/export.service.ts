@@ -62,7 +62,7 @@ export class ExportService {
         hideSecrets(blankHidden(table, table === 'bank_tx' ? asSeen(r.row, seen) : r.row, refs, visible)),
       );
     }
-    return { format: 'bilans-export-1', exportedAt: new Date().toISOString(), user, tables };
+    return { format: 'openfiorino-export-1', exportedAt: new Date().toISOString(), user, tables };
   }
 }
 

@@ -24,14 +24,14 @@ function decode(m: boolean[][]): string | undefined {
 describe('qrMatrix', () => {
   it('reads back a sign-in key address', () => {
     const uri =
-      'otpauth://totp/Bilans%3Aola%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Bilans';
+      'otpauth://totp/OpenFiorino%3Aola%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=OpenFiorino';
     expect(decode(qrMatrix(uri))).toBe(uri);
   });
 
   it('reads back texts of every size up to version 10, Polish letters too', () => {
     expect(decode(qrMatrix('Zażółć gęślą jaźń'))).toBe('Zażółć gęślą jaźń');
     for (const length of [1, 14, 15, 40, 90, 120, 150, 180, 213]) {
-      const text = 'Bilans 0123456789 '.repeat(20).slice(0, length);
+      const text = 'OpenFiorino 0123456789 '.repeat(20).slice(0, length);
       const m = qrMatrix(text);
       expect(decode(m), `${length} characters`).toBe(text);
     }

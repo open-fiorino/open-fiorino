@@ -1,4 +1,4 @@
-import { INTEGRATIONS } from '@bilans/integrations';
+import { INTEGRATIONS } from '@openfiorino/integrations';
 import { fits, type Kind, KINDS } from './companies.js';
 import { normalizeText } from './engine.js';
 import { bankName } from './parsers/integration.js';

@@ -9,7 +9,7 @@ types.setTypeParser(types.builtins.DATE, (v) => v);
 types.setTypeParser(types.builtins.TIMESTAMP, (v) => v.replace(' ', 'T'));
 
 export const databaseUrl = () =>
-  process.env['DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans';
+  process.env['DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino';
 
 export interface Queryable {
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;

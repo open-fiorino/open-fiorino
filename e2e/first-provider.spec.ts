@@ -43,7 +43,7 @@ const token = async (r: APIRequestContext, email: string) =>
   (await (await r.post('/api/household/invites', { data: { email, role: 'viewer' } })).json())
     .token as string;
 const linkOf = async (server: Server, email: string) =>
-  new URL((await server.bilans('link', email)).out.trim()).pathname;
+  new URL((await server.openfiorino('link', email)).out.trim()).pathname;
 const count = async (server: Server, table: string) => (await server.sql(`SELECT 1 FROM ${table}`)).length;
 const USE = { name: 'Użyj konta Domowe konto' };
 
@@ -104,7 +104,7 @@ for (const methods of ['password,oidc', 'oidc'])
         });
 
         // A one-time link: the account is known, so there is nothing to fill in.
-        expect((await server.bilans('add-account', 'iga@example.com', '--name', 'Iga')).code).toBe(0);
+        expect((await server.openfiorino('add-account', 'iga@example.com', '--name', 'Iga')).code).toBe(0);
         const iga = await visitor(browser, home, viewport);
         provider.person = { sub: 'iga', email: 'cokolwiek@provider.example' };
         await iga.goto(await linkOf(server, 'iga@example.com'));
@@ -211,7 +211,9 @@ test('nothing is made or used up until the form is accepted, and then once', asy
     await again.goto('/sign-in');
     await again.getByText('Nowe konto', { exact: true }).click();
     await again.getByRole('button', USE).click();
-    await expect(again.getByText('jest już połączone z kontem w Bilansie', { exact: false })).toBeVisible();
+    await expect(
+      again.getByText('jest już połączone z kontem w OpenFiorino', { exact: false }),
+    ).toBeVisible();
     // The form alone, without a trip, makes nothing.
     expect(
       (

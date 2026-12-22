@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 import { CliError, type Command, type Input } from './command.js';
 
 const usage = (c: Command) =>
-  ['bilans', c.name, ...(c.takes ?? []).map((t) => `<${t}>`), ...options(c)].join(' ');
+  ['openfiorino', c.name, ...(c.takes ?? []).map((t) => `<${t}>`), ...options(c)].join(' ');
 const options = (c: Command) =>
   Object.entries(c.options ?? {}).map(([name, o]) => `[--${name}${o.type === 'string' ? ` <${name}>` : ''}]`);
 
@@ -13,11 +13,11 @@ export function helpOf(c: Command): string {
 export function helpOfAll(commands: Command[]): string {
   const width = Math.max(...commands.map((c) => c.name.length));
   return [
-    'Usage: bilans <command>',
+    'Usage: openfiorino <command>',
     '',
     ...commands.map((c) => `  ${c.name.padEnd(width)}  ${c.summary}`),
     '',
-    'bilans <command> --help says more about one of them.',
+    'openfiorino <command> --help says more about one of them.',
   ].join('\n');
 }
 

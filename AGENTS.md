@@ -1,6 +1,6 @@
 # Instructions for AI agents
 
-Bilans is a self-hosted app for household finances: Angular in the browser, NestJS on the server, Postgres. One household installs one copy at home. The screens are in Polish; code and documents are in English.
+OpenFiorino is a self-hosted app for household finances: Angular in the browser, NestJS on the server, Postgres. One household installs one copy at home. The screens are in Polish; code and documents are in English.
 
 Find your task:
 
@@ -21,12 +21,12 @@ curl -s http://localhost:4400/api/health   # {"ok":true} when it is ready
 Then the person opens <http://localhost:4400> and creates the first account.
 
 - Check for 2 GB of free memory: the first start builds the app and is killed with less.
-- Ask before you start: only this computer, or the whole home network? The second needs `.env` with `BILANS_BIND=0.0.0.0` and `PUBLIC_URL`.
+- Ask before you start: only this computer, or the whole home network? The second needs `.env` with `OPENFIORINO_BIND=0.0.0.0` and `PUBLIC_URL`.
 - Set `POSTGRES_PASSWORD` before the first start or not at all: the database keeps the first one.
 - Let the person type their own password in the browser. Do not create the account for them and do not ask for the password.
 - Never open the port to the internet. For access from outside use a VPN or a proxy with HTTPS ([SECURITY.md](SECURITY.md#what-depends-on-you)).
-- Never run `docker compose down -v`, `docker volume rm` or `bilans restore` unless the person asked for it and knows it deletes data.
-- Before an update make a copy: `docker compose exec -T app bilans backup > bilans.dump`. Then `git pull && docker compose up -d --build`.
+- Never run `docker compose down -v`, `docker volume rm` or `openfiorino restore` unless the person asked for it and knows it deletes data.
+- Before an update make a copy: `docker compose exec -T app openfiorino backup > openfiorino.dump`. Then `git pull && docker compose up -d --build`.
 - Problems: `docker compose ps`, then `docker compose logs app --tail 50`.
 - Optional features (chat, mailbox, bond tables, WIBOR) are off. Each is one setting in [.env.example](.env.example); say what leaves the server before you turn one on ([SECURITY.md](SECURITY.md#what-leaves-the-server)).
 

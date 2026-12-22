@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { detectKind, INTEGRATIONS, type Parsed } from '@bilans/integrations';
+import { detectKind, INTEGRATIONS, type Parsed } from '@openfiorino/integrations';
 import { describe, expect, it } from 'vitest';
 import { RawFile } from './adapter.js';
 import { checkParsed, readFile, toBrokerFile } from './integration.js';

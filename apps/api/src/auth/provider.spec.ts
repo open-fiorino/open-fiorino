@@ -4,7 +4,7 @@ import { providerLacks, providerSettings } from './provider-settings.js';
 
 const FULL = {
   OIDC_ISSUER: 'https://auth.example.com/realms/home',
-  OIDC_CLIENT_ID: 'bilans',
+  OIDC_CLIENT_ID: 'openfiorino',
   OIDC_CLIENT_SECRET: 'x',
   OIDC_NAME: ' Domowe konto ',
 };
@@ -21,7 +21,7 @@ describe('settings of the provider', () => {
     const issuer = (OIDC_ISSUER: string) => providerLacks({ ...FULL, OIDC_ISSUER });
     for (const fine of [
       'https://auth.example.com',
-      'https://auth.example.com/application/o/bilans/',
+      'https://auth.example.com/application/o/openfiorino/',
       'http://localhost:8080/realms/home',
       'http://127.0.0.1:9000',
     ])

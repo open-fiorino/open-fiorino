@@ -12,7 +12,7 @@
 
 To switch one off safely:
 
-1. `docker compose run --rm app bilans accounts` shows the ways of each account.
+1. `docker compose run --rm app openfiorino accounts` shows the ways of each account.
 2. Ask the people who have only that one to add another in Your account.
 3. Change `SIGN_IN_METHODS` and start the app. It does not start when somebody would be left without any way, and its log names the accounts by id. `SIGN_IN_CUT_OFF=allow` starts it anyway, for accounts nobody uses, with a warning in the log each time.
 
@@ -38,12 +38,12 @@ An account that never had a way, waiting for its first link, stops nothing. A pe
 
 One provider at a time, any that keeps to the standard: the code flow with PKCE and an `id_token` signed with a key from its `jwks_uri`.
 
-1. In the provider make a client of the confidential kind, with a secret, and give it one return address: `PUBLIC_URL` followed by `/api/auth/oidc/return`, such as `https://bilans.example.com/api/auth/oidc/return`.
+1. In the provider make a client of the confidential kind, with a secret, and give it one return address: `PUBLIC_URL` followed by `/api/auth/oidc/return`, such as `https://openfiorino.example.com/api/auth/oidc/return`.
 2. Put its four values into `.env`:
 
    ```bash
    SIGN_IN_METHODS=password,oidc
-   OIDC_ISSUER=https://auth.example.com/application/o/bilans/
+   OIDC_ISSUER=https://auth.example.com/application/o/openfiorino/
    OIDC_CLIENT_ID=…
    OIDC_CLIENT_SECRET=…
    OIDC_NAME=Authentik
@@ -52,7 +52,7 @@ One provider at a time, any that keeps to the standard: the code flow with PKCE 
 3. `docker compose up -d`. A missing value stops the start and is named.
 4. Each person signs in as before and connects their account in Your account, "Sposoby logowania". Only then does the button on the sign-in screen let them in. New people may start with the provider at once, see below.
 
-For example, in Authentik: Applications, New Application, the provider type OAuth2/OIDC, the return address above in Redirect URIs, and a Signing Key, as without one it signs with the secret and Bilans refuses that. The issuer is `https://<address>/application/o/<slug>/`, with the slash at the end. In Keycloak it is `https://<address>/realms/<realm>`.
+For example, in Authentik: Applications, New Application, the provider type OAuth2/OIDC, the return address above in Redirect URIs, and a Signing Key, as without one it signs with the secret and OpenFiorino refuses that. The issuer is `https://<address>/application/o/<slug>/`, with the slash at the end. In Keycloak it is `https://<address>/realms/<realm>`.
 
 - The issuer has to be the one in the provider's own `/.well-known/openid-configuration`, to the letter. It needs HTTPS; plain HTTP works only for the loopback address.
 - A provider at home with a certificate of its own: mount the certificate of its authority into the container and set `NODE_EXTRA_CA_CERTS` to its path.
@@ -60,10 +60,10 @@ For example, in Authentik: Applications, New Application, the provider type OAut
 - A new account, an invitation to a home or to the app and a one-time link may start with the provider, without a password. After the return the name and the e-mail it gave fill the form in, and the person may change them; the account is made only when they accept. Leaving the form earlier makes nothing and does not use up the invitation.
 - Joining a home keeps the e-mail of the invitation. An e-mail that has an account already is never joined to it: the person is told to sign in and connect the provider in settings.
 - `SIGNUP` and the limits of new accounts hold: with sign-up closed a stranger from the provider gets no account.
-- Two-step sign-in, when on, still asks for a code after the return, as Bilans cannot tell how the provider checked the person.
-- To confirm that it is you Bilans asks the provider for a new sign-in (`prompt=login`, `max_age=0`). When the provider says when the person signed in (`auth_time`), an old one is refused. One that does not say it gives a weaker proof: a session still open there may be enough.
+- Two-step sign-in, when on, still asks for a code after the return, as OpenFiorino cannot tell how the provider checked the person.
+- To confirm that it is you OpenFiorino asks the provider for a new sign-in (`prompt=login`, `max_age=0`). When the provider says when the person signed in (`auth_time`), an old one is refused. One that does not say it gives a weaker proof: a session still open there may be enough.
 - The provider is asked only when somebody uses it. When it does not answer, the other ways work.
-- Changing `OIDC_ISSUER` makes connected accounts useless; `bilans accounts` and the start count only those of the present one.
+- Changing `OIDC_ISSUER` makes connected accounts useless; `openfiorino accounts` and the start count only those of the present one.
 
 Outside providers work with the same settings. For Google: a client on the [Clients page](https://console.developers.google.com/auth/clients) of the console, the return address exactly as above, and the issuer `https://accounts.google.com` ([its documentation](https://developers.google.com/identity/openid-connect/openid-connect)). That documentation lists no `login` among the values of `prompt`, and we have not tried it with a real account, so keep another way for confirming.
 
@@ -83,14 +83,14 @@ Outside providers work with the same settings. For Google: a client on the [Clie
 Someone without the phone and backup codes asks the administrator of the server, who turns two-step sign-in off ([administration.md](administration.md)):
 
 ```bash
-docker compose exec app bilans two-factor off ola@example.com
+docker compose exec app openfiorino two-factor off ola@example.com
 ```
 
 The person signs in with the password alone and can turn it on again. Old backup codes are deleted; open sessions stay.
 
 ## A forgotten password
 
-The app sends no mail. The administrator of the server makes a one-time link with `bilans link <e-mail>` and sends it, and the person sets a new password or adds a passkey on its page ([administration.md](administration.md#one-time-links)).
+The app sends no mail. The administrator of the server makes a one-time link with `openfiorino link <e-mail>` and sends it, and the person sets a new password or adds a passkey on its page ([administration.md](administration.md#one-time-links)).
 
 ## Devices
 

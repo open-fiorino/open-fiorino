@@ -85,7 +85,7 @@ test('a dividend with tax in another currency names each amount apart', async ({
     ['Withholding tax', 'AAPL.US', '2024-02-10T10:00:00', -1.2, 'AAPL.US USD WHT 15%'],
   ]);
   const { items } = await get(page, 'operations?type=dividend&money=original');
-  await page.addInitScript(() => localStorage.setItem('bilans.investments.currency', 'USD'));
+  await page.addInitScript(() => localStorage.setItem('openfiorino.investments.currency', 'USD'));
   await page.goto(`/investments/operations?operation=${items[0].id}`);
   const panel = page.getByRole('dialog');
   await expect(panel.getByText('Pobrany podatek', { exact: true })).toHaveCount(1);

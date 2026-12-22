@@ -23,13 +23,13 @@ test('accounts of the server are listed, and two-step sign-in is turned off for 
       [ola.id, ewa.id, 'viewer'],
     );
 
-    const listed = await server.bilans('accounts');
+    const listed = await server.openfiorino('accounts');
     expect(listed).toMatchObject({ code: 0, err: '' });
     const rows = listed.out.trimEnd().split('\n');
     expect(rows).toHaveLength(4);
     expect(rows[1]).toMatch(/ola@example\.com.*owner\s+password\s+off\s+yes\s+20\d\d-/);
     expect(rows[3]).toMatch(/ewa@example\.com.*viewer\s+password\s+off\s+withdrawn/);
-    const json = await server.bilans('accounts', '--json');
+    const json = await server.openfiorino('accounts', '--json');
     expect(json.err).toBe('');
     const all = JSON.parse(json.out);
     expect(all.map((a: { email: string }) => a.email)).toEqual([ola.email, jan.email, ewa.email]);
@@ -58,13 +58,13 @@ test('accounts of the server are listed, and two-step sign-in is turned off for 
     expect(await (await signIn()).json()).toEqual({ twoFactor: true });
 
     // Nobody to ask, and nobody of that name: nothing changes.
-    expect(await server.bilans('two-factor', 'off', ola.email)).toMatchObject({ code: 2, out: '' });
-    const wrong = await server.bilans('two-factor', 'off', 'nikt@example.com', '--yes');
+    expect(await server.openfiorino('two-factor', 'off', ola.email)).toMatchObject({ code: 2, out: '' });
+    const wrong = await server.openfiorino('two-factor', 'off', 'nikt@example.com', '--yes');
     expect(wrong).toMatchObject({ code: 1, out: '' });
     expect(wrong.err).toContain('There is no account with the e-mail nikt@example.com');
     expect(await (await signIn()).json()).toEqual({ twoFactor: true });
 
-    const off = await server.bilans('two-factor', 'off', ola.email.toUpperCase(), '--yes');
+    const off = await server.openfiorino('two-factor', 'off', ola.email.toUpperCase(), '--yes');
     expect(off).toMatchObject({ code: 0, out: 'Two-step sign-in of ola@example.com is off.\n' });
     // The line of the log goes beside the result.
     expect(off.err).toMatch(new RegExp(`person ${ola.id}: two-step sign-in turned off by the administrator`));
@@ -72,7 +72,9 @@ test('accounts of the server are listed, and two-step sign-in is turned off for 
     expect(await (await signIn()).json()).toMatchObject({ email: ola.email, twoFactor: false });
     expect(await server.sql('SELECT 1 FROM recovery_codes')).toEqual([]);
     expect((await ola.r.get('/api/auth/me')).ok()).toBe(true);
-    expect((await server.bilans('two-factor', 'off', ola.email, '--yes')).err).toContain('is off already');
+    expect((await server.openfiorino('two-factor', 'off', ola.email, '--yes')).err).toContain(
+      'is off already',
+    );
   } finally {
     await server.stop();
   }
@@ -82,7 +84,7 @@ test('commands do not touch a database of another version', async () => {
   const server = await ownServer('version');
   try {
     await server.sql(`INSERT INTO migrations (name) VALUES ('209901010000_later.sql')`);
-    expect(await server.bilans('accounts')).toMatchObject({
+    expect(await server.openfiorino('accounts')).toMatchObject({
       code: 1,
       out: '',
       err: expect.stringContaining('newer version of the app'),
@@ -91,7 +93,7 @@ test('commands do not touch a database of another version', async () => {
       `DELETE FROM migrations WHERE name = (SELECT max(name) FROM migrations WHERE name NOT LIKE '2099%') RETURNING name`,
     );
     expect(last).toBeTruthy();
-    expect((await server.bilans('accounts')).err).toContain('older version');
+    expect((await server.openfiorino('accounts')).err).toContain('older version');
     expect(await server.sql('SELECT 1 FROM migrations WHERE name = $1', [last!.name])).toEqual([]);
   } finally {
     await server.stop();

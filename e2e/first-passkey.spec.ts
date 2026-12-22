@@ -21,7 +21,7 @@ async function visitor(
 }
 const me = async (page: Page) => (await page.request.get('/api/auth/me')).json();
 const linkOf = async (server: Server, email: string) =>
-  new URL((await server.bilans('link', email)).out.trim()).pathname;
+  new URL((await server.openfiorino('link', email)).out.trim()).pathname;
 const later = async (page: Page) => {
   const second = page.getByRole('dialog', { name: 'Dodaj drugi sposób logowania' });
   await expect(second).toBeVisible();

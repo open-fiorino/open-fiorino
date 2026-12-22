@@ -47,7 +47,7 @@ describe('texts', () => {
   });
 
   it('puts the name of the app in place of {{app}} by itself', () => {
-    expect(inLanguage('en', () => tr('investments.priceOfBond'))).toContain('Bilans');
+    expect(inLanguage('en', () => tr('investments.priceOfBond'))).toContain('OpenFiorino');
     expect(inLanguage('en', () => tr('investments.priceOfBond'))).not.toContain('{{app}}');
   });
 

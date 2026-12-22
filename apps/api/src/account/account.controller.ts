@@ -18,7 +18,7 @@ export class AccountController {
   @Roles(...IMPORTERS)
   async export(@CurrentUser() user: User, @Res({ passthrough: true }) res: Response) {
     const day = today();
-    res.setHeader('Content-Disposition', `attachment; filename="bilans-${day}.json"`);
+    res.setHeader('Content-Disposition', `attachment; filename="openfiorino-${day}.json"`);
     const all = await this.exports.everything(user);
     await this.deeds.did(user, 'export');
     return all;

@@ -94,7 +94,7 @@ export class PublicBondTables extends BondTables {
   private async get(address: string): Promise<Response> {
     await new Promise((done) => setTimeout(done, this.pause));
     const res = await fetch(SITE + address, {
-      headers: { 'User-Agent': 'Bilans/1.0' },
+      headers: { 'User-Agent': 'OpenFiorino/1.0' },
       redirect: 'error',
       signal: AbortSignal.timeout(30_000),
     });

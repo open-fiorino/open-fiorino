@@ -90,7 +90,7 @@ export async function lockedOut(q: Queryable, env: Env = process.env, known = WA
     const ids = out.slice(0, 20).map((p) => p.id);
     throw new CannotStart(
       `With SIGN_IN_METHODS=${on.join(',')} nobody could sign in to ${out.length} of the accounts: ${ids.join(', ')}${out.length > ids.length ? '…' : ''}. ` +
-        `They have only: ${before.join(', ')}. Put the setting back, or set SIGN_IN_CUT_OFF=allow when nobody uses these accounts. "bilans accounts" lists them.`,
+        `They have only: ${before.join(', ')}. Put the setting back, or set SIGN_IN_CUT_OFF=allow when nobody uses these accounts. "openfiorino accounts" lists them.`,
     );
   }
   return out.map((p) => p.id);

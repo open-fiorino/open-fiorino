@@ -9,7 +9,7 @@ export type CountKey = TextKey extends infer K ? (K extends `${infer Base}.many`
 type Params = Record<string, string | number | null | undefined>;
 
 /** The name of the app, put in place of `{{app}}` in every text. */
-export const APP_NAME = 'Bilans';
+export const APP_NAME = 'OpenFiorino';
 
 export const LANGUAGES = ['pl', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];

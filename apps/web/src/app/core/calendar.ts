@@ -37,11 +37,11 @@ export function calendarFile(e: CalendarEvent, now = new Date()): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Bilans//PL',
+    'PRODID:-//OpenFiorino//PL',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${e.uid}@bilans`,
+    `UID:${e.uid}@openfiorino`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${compact(e.day)}`,
     `DTEND;VALUE=DATE:${compact(addDays(e.day, 1))}`,

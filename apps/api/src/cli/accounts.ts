@@ -9,7 +9,7 @@ export async function accountOf(app: INestApplicationContext, email: string): Pr
   const found = (await app.get(Administration).accounts()).find(
     (a) => a.email.toLowerCase() === email.trim().toLowerCase(),
   );
-  if (!found) throw new CliError(`There is no account with the e-mail ${email}. See: bilans accounts`);
+  if (!found) throw new CliError(`There is no account with the e-mail ${email}. See: openfiorino accounts`);
   return found;
 }
 
@@ -97,7 +97,7 @@ export const addAccount: Command = {
   options: { name: { type: 'string' } },
   help: [
     'Works whatever SIGNUP says. The account has no password until the person opens the link and sets one; the link',
-    'works for an hour, and `bilans link` makes another. To let someone into an existing home, invite them from it.',
+    'works for an hour, and `openfiorino link` makes another. To let someone into an existing home, invite them from it.',
   ],
   run: async (app, { values, options }, io) => {
     const email = z.email().max(200).safeParse(values['e-mail']!.trim());

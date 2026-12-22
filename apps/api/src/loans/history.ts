@@ -3,7 +3,7 @@ import { readFile } from '../imports/adapters/integration.js';
 import { round2 } from '../common/money.js';
 import type { Cost } from './costs.js';
 import type { Payout } from './engine.js';
-import { INTEGRATIONS, type ReadFile } from '@bilans/integrations';
+import { INTEGRATIONS, type ReadFile } from '@openfiorino/integrations';
 
 export interface BankInstallment {
   date: string;

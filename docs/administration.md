@@ -3,22 +3,22 @@
 The app has a command for whoever runs the server. It needs no mail and no outside service, and it works beside the running app:
 
 ```bash
-docker compose exec app bilans help
-docker compose exec app bilans accounts
+docker compose exec app openfiorino help
+docker compose exec app openfiorino accounts
 ```
 
-From the code: `npm run -s bilans -- accounts`, after `npm run build`.
+From the code: `npm run -s openfiorino -- accounts`, after `npm run build`.
 
 | Command | What it does |
 |---|---|
-| `bilans accounts` | lists accounts: id, e-mail, name, home, role, ways to sign in ("cut off" when all of them are switched off), two-step sign-in, withdrawn access, last use of a session; `--json` for scripts |
-| `bilans link <e-mail>` | prints a one-time link with which the person sets a new password, adds a passkey or connects an account of the provider |
-| `bilans add-account <e-mail> --name <name>` | makes an account with a home of its own, whatever `SIGNUP` says, and prints its first link |
-| `bilans backup` | writes a copy of the whole database to standard output |
-| `bilans restore --yes` | replaces everything in the database with a copy from standard input |
-| `bilans two-factor off <e-mail>` | turns off two-step sign-in and deletes the backup codes; the password and sessions stay |
-| `bilans version` | prints the version and the commit the image was made from |
-| `bilans <command> --help` | says more about one of them |
+| `openfiorino accounts` | lists accounts: id, e-mail, name, home, role, ways to sign in ("cut off" when all of them are switched off), two-step sign-in, withdrawn access, last use of a session; `--json` for scripts |
+| `openfiorino link <e-mail>` | prints a one-time link with which the person sets a new password, adds a passkey or connects an account of the provider |
+| `openfiorino add-account <e-mail> --name <name>` | makes an account with a home of its own, whatever `SIGNUP` says, and prints its first link |
+| `openfiorino backup` | writes a copy of the whole database to standard output |
+| `openfiorino restore --yes` | replaces everything in the database with a copy from standard input |
+| `openfiorino two-factor off <e-mail>` | turns off two-step sign-in and deletes the backup codes; the password and sessions stay |
+| `openfiorino version` | prints the version and the commit the image was made from |
+| `openfiorino <command> --help` | says more about one of them |
 
 - Before anything that takes something away the command names the account and asks. `--yes` skips the question; without a terminal, as in a script, it is required.
 - The result goes to standard output, the log and errors to standard error. The code at the end is 0 when it worked, 1 when it did not, 2 when the command was typed wrong.
@@ -35,32 +35,32 @@ From the code: `npm run -s bilans -- accounts`, after `npm run build`.
 - An account without access in its home gets no link: the administrator of the home gives access back on the Household screen.
 - An added account has no way to sign in until its link is used. To let someone into an existing home, invite them from Household instead.
 - Passkeys belong to the host in `PUBLIC_URL` too; before changing it read [sign-in.md](sign-in.md#passkeys).
-- Links begin with `PUBLIC_URL`, the address people open the app at, such as `https://bilans.example.com`. Without it they lead to `http://localhost`, which works only on the server itself. Invitations take the address from the browser and do not need it.
+- Links begin with `PUBLIC_URL`, the address people open the app at, such as `https://openfiorino.example.com`. Without it they lead to `http://localhost`, which works only on the server itself. Invitations take the address from the browser and do not need it.
 
 ## Backup and restore
 
 ```bash
-docker compose exec -T app bilans backup > bilans.dump                       # while the app runs
+docker compose exec -T app openfiorino backup > openfiorino.dump                       # while the app runs
 docker compose stop app
-docker compose run --rm -T app bilans restore --yes < bilans.dump
+docker compose run --rm -T app openfiorino restore --yes < openfiorino.dump
 docker compose start app
 ```
 
 Keep `-T`: an older Docker may otherwise make a terminal and spoil the file. A copy every night, kept for 30 days, in cron:
 
 ```cron
-0 3 * * * cd /srv/bilans/copies && docker compose exec -T app bilans backup > new.part && mv new.part $(date +\%F).dump && find . -name '*.dump' -mtime +30 -delete
+0 3 * * * cd /srv/openfiorino/copies && docker compose exec -T app openfiorino backup > new.part && mv new.part $(date +\%F).dump && find . -name '*.dump' -mtime +30 -delete
 ```
 
 The copy gets its name only when it is complete, and old ones go only after that, so a failure never costs a good copy. Docker Compose looks for `compose.yml` in the folders above too.
 
 - The copy holds everything: data of all homes, hashes of passwords, keys of two-step sign-in. It is not encrypted, so keep it like the server itself.
-- `BILANS_SECRET_KEY` is not in it. Keep the key apart: with a lost key saved passwords of mailboxes and PDF files have to be typed again.
+- `OPENFIORINO_SECRET_KEY` is not in it. Keep the key apart: with a lost key saved passwords of mailboxes and PDF files have to be typed again.
 - Restoring is all or nothing. A wrong, cut or empty file, or a copy from a newer app, changes nothing. An older copy is brought up to date when the app starts. Restore only copies you made: a copy is a program for the database.
-- Afterwards everyone signs in again, and one-time links end, as old ones would come back to life. MCP tokens of the copy work again, also those revoked since; look at them in Ask Bilans.
+- Afterwards everyone signs in again, and one-time links end, as old ones would come back to life. MCP tokens of the copy work again, also those revoked since; look at them in Ask OpenFiorino.
 - An app older than its database does not start and says so. Update it, or restore a copy made before the update.
 - Without `--yes` the command only says how many accounts and homes would be replaced. It refuses while anything is connected to the database.
-- An older copy made as text by `pg_dump` (`backup.sql`) goes into an empty database: `docker compose exec -T db psql -U bilans bilans < backup.sql`.
+- An older copy made as text by `pg_dump` (`backup.sql`) goes into an empty database: `docker compose exec -T db psql -U openfiorino openfiorino < backup.sql`.
 
 ## In the code
 

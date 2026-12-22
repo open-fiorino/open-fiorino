@@ -132,7 +132,7 @@ export function wiborIn(body: EurostatRates | null): SharedRate[] {
 export class PublicSharedRates extends SharedRates {
   private async text(url: string, headers: Record<string, string> = {}): Promise<string> {
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'Bilans/1.0', ...headers },
+      headers: { 'User-Agent': 'OpenFiorino/1.0', ...headers },
       redirect: 'error',
       signal: AbortSignal.timeout(20_000),
     });

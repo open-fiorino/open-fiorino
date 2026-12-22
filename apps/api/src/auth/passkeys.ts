@@ -70,7 +70,7 @@ export class Passkeys {
   private async askForNew(who: { email: string; name: string }, have: Stored[]) {
     const { generateRegistrationOptions } = await library();
     return generateRegistrationOptions({
-      rpName: 'Bilans',
+      rpName: 'OpenFiorino',
       rpID: site().host,
       userName: who.email,
       userDisplayName: who.name,

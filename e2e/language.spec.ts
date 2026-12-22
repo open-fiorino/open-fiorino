@@ -183,7 +183,7 @@ test('an export has the same columns and numbers in both languages; only heading
 
 test('people from before the choice have automatic', async () => {
   const base = new URL(
-    process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e',
+    process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
   );
   const name = `${base.pathname.slice(1).replace(/_e2e$/, '')}_lang_e2e`;
   const on = async <T>(db: string, work: (c: pg.Client) => Promise<T>) => {

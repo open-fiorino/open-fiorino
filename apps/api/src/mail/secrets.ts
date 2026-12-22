@@ -6,10 +6,10 @@ import { tr } from '../i18n/texts.js';
 
 const MIN_KEY_LENGTH = 32;
 
-/** Reads the key from `BILANS_SECRET_KEY` or the file named by `BILANS_SECRET_KEY_FILE`. */
+/** Reads the key from `OPENFIORINO_SECRET_KEY` or the file named by `OPENFIORINO_SECRET_KEY_FILE`. */
 export function keyFromEnv(env: NodeJS.ProcessEnv = process.env): string | null {
-  const file = env['BILANS_SECRET_KEY_FILE'];
-  const raw = file ? readFileSync(file, 'utf8') : env['BILANS_SECRET_KEY'];
+  const file = env['OPENFIORINO_SECRET_KEY_FILE'];
+  const raw = file ? readFileSync(file, 'utf8') : env['OPENFIORINO_SECRET_KEY'];
   const key = raw?.trim() ?? '';
   return key.length >= MIN_KEY_LENGTH ? key : null;
 }
@@ -60,7 +60,7 @@ function serverKey(): string | null {
   const log = new Logger('Secrets');
   try {
     const key = keyFromEnv();
-    if (!key && (process.env['BILANS_SECRET_KEY'] || process.env['BILANS_SECRET_KEY_FILE'])) {
+    if (!key && (process.env['OPENFIORINO_SECRET_KEY'] || process.env['OPENFIORINO_SECRET_KEY_FILE'])) {
       log.warn(
         logLine`The secret key is shorter than ${MIN_KEY_LENGTH} characters; mailbox import stays off.`,
       );

@@ -19,7 +19,7 @@ COPY apps/web/package.json apps/web/
 RUN npm ci --omit=dev -w api && npm cache clean --force
 
 FROM node:24-alpine
-# The client of PostgreSQL is for `bilans backup` and `bilans restore`; its version is the one of the database.
+# The client of PostgreSQL is for `openfiorino backup` and `openfiorino restore`; its version is the one of the database.
 RUN apk upgrade --no-cache \
   && apk add --no-cache postgresql18-client \
   && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
@@ -34,12 +34,12 @@ COPY --from=build /app/apps/api/package.json apps/api/
 COPY --from=build /app/apps/api/dist apps/api/dist
 COPY apps/api/migrations apps/api/migrations
 COPY --from=build /app/apps/web/dist apps/web/dist
-# Administration of the server: `docker compose exec app bilans help`.
-RUN printf '#!/bin/sh\nexec node /app/apps/api/dist/cli/main.js "$@"\n' > /usr/local/bin/bilans \
-  && chmod 755 /usr/local/bin/bilans
+# Administration of the server: `docker compose exec app openfiorino help`.
+RUN printf '#!/bin/sh\nexec node /app/apps/api/dist/cli/main.js "$@"\n' > /usr/local/bin/openfiorino \
+  && chmod 755 /usr/local/bin/openfiorino
 # Only `npm run image` knows it; the last thing, as it changes with every commit.
 ARG COMMIT=
-ENV BILANS_COMMIT=$COMMIT
+ENV OPENFIORINO_COMMIT=$COMMIT
 USER node
 EXPOSE 4400
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD wget -qO- http://127.0.0.1:4400/api/health || exit 1

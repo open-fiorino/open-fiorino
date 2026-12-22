@@ -95,7 +95,7 @@ describe('the log of access', () => {
       await act();
       expect(lines).toHaveLength(1);
       expect(lines[0]).toMatch(line);
-      expect(lines[0]).not.toMatch(/example\.com|zielony|czerwony|nie-to|123456|bilans_/);
+      expect(lines[0]).not.toMatch(/example\.com|zielony|czerwony|nie-to|123456|openfiorino_/);
     }
     for (let i = 0; i < 4; i++) await wrong(auth, 'z');
     await wrong(auth, 'z');

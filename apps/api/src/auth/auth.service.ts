@@ -756,7 +756,7 @@ export class AuthService {
 
   /** The plain token is returned once; only its hash is stored. It outlives the session, so its route needs a fresh proof. */
   async createToken(userId: number, name: string, scope: TokenScope) {
-    const token = `bilans_${randomBytes(32).toString('base64url')}`;
+    const token = `openfiorino_${randomBytes(32).toString('base64url')}`;
     const row = await this.db.first<{ id: number }>(
       'INSERT INTO api_tokens (user_id, name, token_hash, scope) VALUES ($1, $2, $3, $4) RETURNING id',
       [userId, name, sha(token), scope],

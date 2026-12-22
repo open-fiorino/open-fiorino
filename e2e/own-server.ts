@@ -14,7 +14,7 @@ export async function ownServer(
   prepare?: (db: pg.Client) => Promise<void>,
 ) {
   const base = new URL(
-    process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e',
+    process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
   );
   const name = `${base.pathname.slice(1).replace(/_e2e$/, '')}_${label}_e2e`;
   const admin = async (query: string) => {
@@ -48,7 +48,7 @@ export async function ownServer(
     FAKE_PRICES: '1',
     PRICE_SOURCE: 'yahoo',
     SIGNUP: 'open',
-    BILANS_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
+    OPENFIORINO_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
     MAIL_ALLOW_INTERNAL: '127.0.0.1',
     MAIL_CHECK_MINUTES: '0',
     NO_COLOR: '1',
@@ -102,7 +102,7 @@ export async function ownServer(
       await ready();
     },
     /** The command of the administrator on the same data. */
-    bilans: async (...args: string[]) => {
+    openfiorino: async (...args: string[]) => {
       const { code, out, err } = await command(args);
       return { code, out: out.toString(), err };
     },

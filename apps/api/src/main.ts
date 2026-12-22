@@ -39,7 +39,7 @@ async function prepare(): Promise<string[]> {
 
 const applied = await prepare().catch((e: unknown) => {
   if (!(e instanceof CannotStart)) throw e;
-  Logger.fatal(logLine`${e.message}`, 'Bilans');
+  Logger.fatal(logLine`${e.message}`, 'OpenFiorino');
   process.exit(1);
 });
 if (applied.length) Logger.log(logLine`migrations applied: ${applied.join(', ')}`, 'Db');
@@ -75,4 +75,4 @@ if (existsSync(WEB)) serveWeb(app, WEB, (req) => app.get(ProfileService).preview
 
 const port = Number(process.env['PORT'] ?? 4400);
 await app.listen(port, process.env['HOST'] ?? '127.0.0.1');
-Logger.log(logLine`http://localhost:${port}`, 'Bilans');
+Logger.log(logLine`http://localhost:${port}`, 'OpenFiorino');

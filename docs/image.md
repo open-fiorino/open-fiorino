@@ -5,34 +5,34 @@ The app is one image and one PostgreSQL 18 database. The image holds everything 
 ## Making it
 
 ```bash
-npm run image      # bilans:<version of package.json>
+npm run image      # openfiorino:<version of package.json>
 ```
 
 It refuses when something is not committed and when the version is already made from another commit, so a version always means the same code. The standard labels of the image tell both, and so does the app:
 
 ```bash
-docker image inspect --format '{{json .Config.Labels}}' bilans:0.1.0
-docker run --rm bilans:0.1.0 bilans version
+docker image inspect --format '{{json .Config.Labels}}' openfiorino:0.1.0
+docker run --rm openfiorino:0.1.0 openfiorino version
 ```
 
-To move the image to another machine without a registry: `docker save bilans:0.1.0 | ssh nas docker load`.
+To move the image to another machine without a registry: `docker save openfiorino:0.1.0 | ssh nas docker load`.
 
 ## Running it
 
 In an empty folder make `compose.yml`:
 
 ```yaml
-name: bilans
+name: openfiorino
 services:
   app:
-    image: bilans:0.1.0
+    image: openfiorino:0.1.0
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     env_file: .env
     environment:
-      DATABASE_URL: postgres://bilans:${POSTGRES_PASSWORD}@db:5432/bilans
+      DATABASE_URL: postgres://openfiorino:${POSTGRES_PASSWORD}@db:5432/openfiorino
     ports: ['127.0.0.1:4400:4400']
     read_only: true
     cap_drop: [ALL]
@@ -42,12 +42,12 @@ services:
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: bilans
+      POSTGRES_USER: openfiorino
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: bilans
+      POSTGRES_DB: openfiorino
     volumes: ['db:/var/lib/postgresql']
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'bilans', '-h', '127.0.0.1']
+      test: ['CMD', 'pg_isready', '-U', 'openfiorino', '-h', '127.0.0.1']
       interval: 5s
       retries: 30
 volumes:
@@ -65,17 +65,17 @@ Then `docker compose up -d` and open the address. The first account closes sign-
 
 ## Settings
 
-All of them are variables of the environment. [.env.example](../.env.example) describes those people change: who may sign up and how they sign in, the provider, the chat, the mailbox, outside rates. A line there may be left out or empty for its default, apart from `SIGN_IN_METHODS`, which may not be empty. `BILANS_BIND`, `BILANS_PORT` and `POSTGRES_PASSWORD` there belong to the `compose.yml` of the code, not to the app.
+All of them are variables of the environment. [.env.example](../.env.example) describes those people change: who may sign up and how they sign in, the provider, the chat, the mailbox, outside rates. A line there may be left out or empty for its default, apart from `SIGN_IN_METHODS`, which may not be empty. `OPENFIORINO_BIND`, `OPENFIORINO_PORT` and `POSTGRES_PASSWORD` there belong to the `compose.yml` of the code, not to the app.
 
 | Only for the image | Meaning |
 |---|---|
 | `DATABASE_URL` | the database: `postgres://<user>:<password>@<host>:<port>/<name>`; characters such as `@` or `/` in the password have to be percent-encoded |
 | `PORT`, `HOST` | where the app listens inside the container: 4400 on every address |
-| `BILANS_SECRET_KEY_FILE` | a file with the key instead of `BILANS_SECRET_KEY`, for Docker secrets |
+| `OPENFIORINO_SECRET_KEY_FILE` | a file with the key instead of `OPENFIORINO_SECRET_KEY`, for Docker secrets |
 | `PRICE_API_KEY_FILE` | the same for `PRICE_API_KEY` |
 | `NODE_OPTIONS` | memory of Node; the image gives it 256 MB |
 | `NODE_EXTRA_CA_CERTS` | certificates of an authority at home, for a provider of sign-in |
-| `BILANS_COMMIT` | set in the image for `bilans version`; leave it |
+| `OPENFIORINO_COMMIT` | set in the image for `openfiorino version`; leave it |
 
 A setting that cannot work stops the start with one sentence in `docker compose logs app`.
 
@@ -84,11 +84,11 @@ A setting that cannot work stops the start with one sentence in `docker compose 
 - The container listens on 4400 with plain HTTP. HTTPS belongs to a proxy in front of it; then set `TRUST_PROXY` ([SECURITY.md](../SECURITY.md)).
 - `GET /api/health` answers `{"ok":true}` when the app and the database work, and says nothing about the version. The image checks it by itself every 30 seconds.
 - Nothing is written in the container, so its file system may be read-only and it needs no volume. All data is in the database.
-- The commands of the administrator run beside the app: `docker compose exec app bilans help` ([administration.md](administration.md)).
+- The commands of the administrator run beside the app: `docker compose exec app openfiorino help` ([administration.md](administration.md)).
 
 ## Updating
 
-1. Make a copy: `docker compose exec -T app bilans backup > before.dump`. Check that it ended well.
+1. Make a copy: `docker compose exec -T app openfiorino backup > before.dump`. Check that it ended well.
 2. Put the new version in `compose.yml` and run `docker compose up -d`.
 3. The app brings the database up to date before it starts to listen. `docker compose logs app` names the migrations.
 
@@ -96,7 +96,7 @@ Migrations go only forward. An older app refuses a newer database and changes no
 
 ```bash
 docker compose stop app
-docker compose run --rm -T app bilans restore --yes < before.dump
+docker compose run --rm -T app openfiorino restore --yes < before.dump
 docker compose up -d
 ```
 

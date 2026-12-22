@@ -182,7 +182,7 @@ interface GpwChart {
 }
 
 /** Said openly: the exchange's servers drop connections that pretend to be a browser. */
-const AGENT = { 'User-Agent': 'Bilans/1.0' };
+const AGENT = { 'User-Agent': 'OpenFiorino/1.0' };
 /** The exchange marks a day with its midnight in Warsaw; two hours later it is that day in UTC too. */
 const WARSAW = 2 * 3600;
 

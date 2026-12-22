@@ -1,4 +1,4 @@
-import { INTEGRATIONS } from '@bilans/integrations';
+import { INTEGRATIONS } from '@openfiorino/integrations';
 import type { BrokerAdapter, BrokerFile, RawFile } from './adapter.js';
 import { ibkr } from './ibkr/index.js';
 import { adapterOf } from './integration.js';

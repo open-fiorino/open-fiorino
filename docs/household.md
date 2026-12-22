@@ -5,7 +5,7 @@ The `/household` screen. The rule of access to accounts is in [architecture.md](
 ## Invitation
 
 - Only an administrator invites: an e-mail address and a role.
-- Bilans sends no mail. It makes a link `/invite/…` to copy and hand over yourself.
+- OpenFiorino sends no mail. It makes a link `/invite/…` to copy and hand over yourself.
 - The link works once, for 7 days, and an administrator can withdraw it. It works also when sign-up is closed.
 - The invited person gives a first name and a password, or uses a passkey or an account of the provider where they are on, and signs in with the invited address. Someone who already has an account signs in instead and moves, see below. Whoever invites is not told which it is.
 - The database holds only a hash of the link.
@@ -24,10 +24,10 @@ The page behind the link says what goes with the person and what does not, and a
 
 ### Somebody with money of their own
 
-There is no invitation to the app. Everyone installs Bilans for themselves; a household shares one server.
+There is no invitation to the app. Everyone installs OpenFiorino for themselves; a household shares one server.
 
 - To let an independent person onto this server anyway, set `SIGNUP=open`, restart, let them make an account at `/sign-in`, then set it back (`first` or `closed`) and restart. They get a home of their own, and neither sees the other's money.
-- `bilans add-account` does the same without opening sign-up ([administration.md](administration.md)).
+- `openfiorino add-account` does the same without opening sign-up ([administration.md](administration.md)).
 
 ## Roles and access
 
@@ -41,7 +41,7 @@ There is no invitation to the app. Everyone installs Bilans for themselves; a ho
 - Administrators change roles, and a home may have several. A new role works from the next click on every device.
 - An administrator changes only what they see: a hidden account does not exist for them, a balance-only one refuses, and who sees an account is still set by its owner. Purchases hidden from them stay hidden; the window before removing an account that others use says there may be some.
 - To change a child's role an administrator types their own password. An adult who was a child sees others' accounts the way their owners set in "New accounts by default"; levels set for the child disappear.
-- Someone who only looks (viewer, child) sees no buttons or fields that write and no download links; an importer sees only those of uploads, downloads and their own privacy. They keep personal settings, the layout of the dashboard, "Whose money" and Ask Bilans.
+- Someone who only looks (viewer, child) sees no buttons or fields that write and no download links; an importer sees only those of uploads, downloads and their own privacy. They keep personal settings, the layout of the dashboard, "Whose money" and Ask OpenFiorino.
 - Withdrawing access ends all sessions and MCP tokens of that person at once. Their accounts and data stay in the home, and they cannot sign in until an administrator gives the access back.
 - A home always has an administrator with access: the last one cannot lose the role or the access.
 - The only administrator who removes their account names who takes over the home, among people with access.

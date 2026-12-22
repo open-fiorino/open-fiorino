@@ -2,7 +2,7 @@ import { round2 } from '../common/money.js';
 import { nominalOf } from '../prices/catalyst.js';
 import type { ParsedOp } from './adapters/adapter.js';
 
-export { sameSecurity } from '@bilans/integrations';
+export { sameSecurity } from '@openfiorino/integrations';
 
 /** A trade already saved on the account. */
 export interface SavedTrade {

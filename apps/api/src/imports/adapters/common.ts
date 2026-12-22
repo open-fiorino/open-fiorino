@@ -1,7 +1,7 @@
-import { rowRefs } from '@bilans/integrations';
+import { rowRefs } from '@openfiorino/integrations';
 import { isKnownMarket } from '../../prices/symbols.js';
 
-export { classify, parseNumber, parseTime } from '@bilans/integrations';
+export { classify, parseNumber, parseTime } from '@openfiorino/integrations';
 /** Id for a row without one: the same row in the same file always gets the same id. */
 export const rowIds = rowRefs;
 

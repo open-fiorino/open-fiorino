@@ -1,4 +1,4 @@
-import { type Checked, INTEGRATIONS } from '@bilans/integrations';
+import { type Checked, INTEGRATIONS } from '@openfiorino/integrations';
 import { parseStatement, StatementFormatError } from '../bank/parsers/index.js';
 import { brokerOf } from '../investments/brokers.js';
 import { loanIn } from '../loans/history.js';

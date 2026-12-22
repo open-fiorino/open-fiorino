@@ -12,7 +12,9 @@ const MIGRATIONS = 'apps/api/migrations';
 const FILES = readdirSync(MIGRATIONS)
   .filter((f) => f.endsWith('.sql'))
   .sort();
-const base = new URL(process.env['E2E_DATABASE_URL'] ?? 'postgres://bilans:bilans@127.0.0.1:5442/bilans_e2e');
+const base = new URL(
+  process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
+);
 const prefix = `${base.pathname.slice(1).replace(/_e2e$/, '')}_up`;
 const url = (name: string) => new URL(`/${name}`, base).href;
 

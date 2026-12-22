@@ -38,7 +38,7 @@ async function connect(
   await page.getByLabel('Nazwa klucza').fill('Test');
   await page.getByRole('group', { name: 'Co może klucz' }).getByRole('button', { name: scope }).click();
   await page.getByRole('button', { name: 'Utwórz klucz' }).click();
-  const token = /Bearer (bilans_[\w-]+)/.exec(await page.locator('pre').innerText())![1];
+  const token = /Bearer (openfiorino_[\w-]+)/.exec(await page.locator('pre').innerText())![1];
   return mcp(baseURL, token);
 }
 

@@ -62,7 +62,7 @@ describe('matchStep', () => {
 describe('otpauthUri', () => {
   it('names the issuer and the account', () => {
     expect(otpauthUri('ABC', 'ola@example.com')).toBe(
-      'otpauth://totp/Bilans%3Aola%40example.com?secret=ABC&issuer=Bilans',
+      'otpauth://totp/OpenFiorino%3Aola%40example.com?secret=ABC&issuer=OpenFiorino',
     );
   });
 });

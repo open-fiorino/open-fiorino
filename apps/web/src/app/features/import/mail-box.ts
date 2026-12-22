@@ -39,7 +39,7 @@ export interface MailInfo {
 const settings = (m: Mailbox | null) =>
   m && JSON.stringify([m.host, m.port, m.tls, m.username, m.folder, m.senders]);
 
-/** Connection to the IMAP folder Bilans reads: test, save, disconnect. */
+/** Connection to the IMAP folder OpenFiorino reads: test, save, disconnect. */
 @Component({
   selector: 'app-mail-box',
   imports: [TranslocoPipe, Actions, Button, Card, Check, Field, Form, FormsModule, HowTo, Scene, UiInput],

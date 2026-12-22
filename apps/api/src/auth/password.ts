@@ -41,7 +41,7 @@ const COMMON = new Set(
    legiawarszawa wislakrakow lechpoznan samsung iphone google facebook microsoft apple football pilkanozna liverpool
    barcelona realmadrid juventus superman batman pokemon starwars princess sunshine monkey dragon master shadow
    michael michal mateusz marcin agnieszka katarzyna aleksandra bartek kasia karolina natalia monika marek dominik
-   computer komputer internet secret sekret changeme default temporary bilans finanse budzet pieniadze bank trustno`
+   computer komputer internet secret sekret changeme default temporary openfiorino finanse budzet pieniadze bank trustno`
     .split(/\s+/)
     .filter(Boolean),
 );

@@ -220,7 +220,7 @@ test('a tax date goes to the calendar of the device as a file', async ({ page })
   expect(file.suggestedFilename()).toBe('term-2026-12-31.ics');
   const text = readFileSync(await file.path(), 'utf8');
   expect(text).toContain('DTSTART;VALUE=DATE:20261231');
-  expect(text).toContain('UID:term-2026-12-31@bilans');
+  expect(text).toContain('UID:term-2026-12-31@openfiorino');
 });
 
 test('the help finds questions without Polish letters and says when nothing matches', async ({ page }) => {

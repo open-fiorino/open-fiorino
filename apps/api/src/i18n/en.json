@@ -414,7 +414,7 @@
   "mail.giveSenders": "Enter at least one sender, e.g. xtb.com",
   "mail.giveServer": "Enter only the server address, e.g. imap.example.com",
   "mail.internalAddress": "This address leads to the server's internal network. The administrator can allow it with the MAIL_ALLOW_INTERNAL setting.",
-  "mail.keyMissing": "The BILANS_SECRET_KEY key is not set on the server, so the mailbox and the password vault are turned off. Ask the administrator to set it.",
+  "mail.keyMissing": "The OPENFIORINO_SECRET_KEY key is not set on the server, so the mailbox and the password vault are turned off. Ask the administrator to set it.",
   "mail.layoutUnknown": "{{name}}: I don't recognise the layout. Upload the file by hand and point to the columns.",
   "mail.messageTooLarge": "The email is larger than {{max}} MB. Upload the attachment by hand.",
   "mail.noAttachments": "No attachments; skipped.",

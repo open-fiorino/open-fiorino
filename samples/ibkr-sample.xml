@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<FlexQueryResponse queryName="Bilans" type="AF">
+<FlexQueryResponse queryName="OpenFiorino" type="AF">
 <FlexStatements count="1">
 <FlexStatement accountId="U0000000" fromDate="20260101" toDate="20260430" period="Custom" whenGenerated="20260501;083000">
 <AccountInformation accountId="U0000000" acctAlias="" currency="PLN" name="Konto Przykładowe" accountType="Individual" customerType="Individual" dateOpened="20251215" />

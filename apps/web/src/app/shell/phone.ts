@@ -5,7 +5,7 @@ import { groupOf, type Pillar } from './nav';
 /** What the sheet over the bottom menu of a phone lists: a pillar first, every pillar or the rest of the menu. */
 export type Sheet = Pillar | 'pillars' | 'rest';
 
-const KEY = 'bilans.last-screens';
+const KEY = 'openfiorino.last-screens';
 
 /** The menu of a phone, shared by its bar and the header: which sheet is open and where one was in each pillar. */
 @Injectable({ providedIn: 'root' })

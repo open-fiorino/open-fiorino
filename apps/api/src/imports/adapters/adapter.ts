@@ -1,6 +1,6 @@
-import type { Checked } from '@bilans/integrations';
+import type { Checked } from '@openfiorino/integrations';
 import type { BrokerId } from '../../investments/brokers.js';
-import type { Unrecognized } from '@bilans/integrations';
+import type { Unrecognized } from '@openfiorino/integrations';
 import { readSheets, type Sheets } from '../sheets.js';
 
 export type OpType =

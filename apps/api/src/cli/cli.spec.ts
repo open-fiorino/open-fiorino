@@ -65,9 +65,9 @@ describe('what was typed', () => {
   it.each([
     [['nope'], /no such command: nope[\s\S]*accounts {8}Lists them/],
     [['two-factor'], /no such command: two-factor/],
-    [['two-factor', 'off'], /Give the e-mail\.[\s\S]*Usage: bilans two-factor off <e-mail> \[--yes\]/],
+    [['two-factor', 'off'], /Give the e-mail\.[\s\S]*Usage: openfiorino two-factor off <e-mail> \[--yes\]/],
     [['accounts', 'more', 'words'], /Too much was given: more words/],
-    [['accounts', '--jsn'], /--jsn[\s\S]*Usage: bilans accounts \[--json\]/],
+    [['accounts', '--jsn'], /--jsn[\s\S]*Usage: openfiorino accounts \[--json\]/],
   ])('%j is refused with what to type', async (argv, says) => {
     const answer = await start(argv);
     expect(answer).toMatchObject({ code: 2, out: '' });
@@ -80,7 +80,7 @@ describe('what was typed', () => {
     expect(new Set(all.map((a) => a.out)).size).toBe(1);
     for (const c of ALL) {
       expect(all[0]!.out).toContain(c.summary);
-      expect((await start([...c.name.split(' '), '--help'])).out).toContain(`Usage: bilans ${c.name}`);
+      expect((await start([...c.name.split(' '), '--help'])).out).toContain(`Usage: openfiorino ${c.name}`);
     }
     expect((await start(['help', 'two-factor', 'off'])).out).toContain('For one person.');
     expect((await start(['broken', '-h'])).out).toContain('[--name <name>]');
@@ -138,18 +138,18 @@ describe('table', () => {
 
 describe('the database of a command', () => {
   it('goes to its programs in the environment, with the password decoded', () => {
-    expect(connection('postgres://ola:p%40ss@db:5433/bilans?sslmode=require')).toEqual({
+    expect(connection('postgres://ola:p%40ss@db:5433/openfiorino?sslmode=require')).toEqual({
       PGHOST: 'db',
       PGPORT: '5433',
       PGUSER: 'ola',
       PGPASSWORD: 'p@ss',
-      PGDATABASE: 'bilans',
+      PGDATABASE: 'openfiorino',
       PGSSLMODE: 'require',
     });
-    expect(connection('postgres://ola@db/bilans')).toEqual({
+    expect(connection('postgres://ola@db/openfiorino')).toEqual({
       PGHOST: 'db',
       PGUSER: 'ola',
-      PGDATABASE: 'bilans',
+      PGDATABASE: 'openfiorino',
     });
   });
 });

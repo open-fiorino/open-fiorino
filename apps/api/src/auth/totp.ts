@@ -66,7 +66,7 @@ export function matchStep(secret: string, code: string, ms: number, lastStep: nu
   return null;
 }
 
-export function otpauthUri(secret: string, account: string, issuer = 'Bilans'): string {
+export function otpauthUri(secret: string, account: string, issuer = 'OpenFiorino'): string {
   const label = encodeURIComponent(`${issuer}:${account}`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}`;
 }

@@ -11,7 +11,7 @@ One field on every screen, "search or ask". It opens with **Ctrl+K** (**⌘K** o
 | Shares | symbol and name of shares with operations | the share |
 | Envelopes | name | Envelopes with this one open |
 | Loans | name and bank | the loan |
-| Ask Bilans | the last item, when the chat is on | the chat, which asks at once |
+| Ask OpenFiorino | the last item, when the chat is on | the chat, which asks at once |
 
 - Every word must be found; case does not matter.
 - Data is searched from 2 characters, 5 results in a group. The screen a result leads to shows the rest.

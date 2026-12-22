@@ -111,6 +111,8 @@ Choices that could have gone another way, and where to change them. Rules descri
 | In a film the bars of the year rise one after another from January and the number counts up to the year; the way to a goal is drawn along its months with the number following it, and the dotted rest of the way comes with the finished card | `ui/share-bars.ts`, `ui/share-goal.ts` |
 | The net wealth card shows a percent only when net wealth at the start is above zero and at least 10% of savings and investments (`SENSIBLE_SHARE`); otherwise the part of the loans gone since the start, and without a loan no card at all | `reports/share.ts` |
 | The net wealth card counts from the first day with every balance known, like the chart in Reports; a year begun midway says from which day | `features/reports/share-wealth-model.ts` |
+| Badges became a crest of five rules and moments; the level is the number of rules ever met plus one, and a rule met once counts for good. Awards of badges that went stay in the table | `badges/catalogue.ts`, `badges/rules.ts` |
+| A child and a home without investing see moments only, without the crest and streaks | `badges/badges.service.ts` (`rulesShown`) |
 
 ## Languages
 

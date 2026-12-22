@@ -69,7 +69,7 @@ test('a file brings the crest: the level, the sentence, five rules and moments t
   await expect(future).toContainText('Jeszcze bez wpłaty');
   await future.click();
   await expect(future).toHaveAttribute('aria-expanded', 'true');
-  await expect(crest(page).getByText(/^Wpłata na IKE lub IKZE\. Zysk na IKE/)).toBeVisible();
+  await expect(crest(page).getByText(/^Wpłata na IKE lub IKZE\. Pieniądze odłożone/)).toBeVisible();
   const patience = rule(page, 'Spełniona Cierpliwość');
   await patience.click();
   await expect(crest(page).getByText('Spełniona pierwszy raz 2 sty 2023')).toBeVisible();

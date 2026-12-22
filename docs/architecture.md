@@ -14,7 +14,7 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 
 | API module | Role |
 |---|---|
-| `badges` | badges, streaks and the crest: the catalogue, the rules, what was earned, and what an invitation shows ([badges.md](badges.md)) |
+| `badges` | the crest of five rules, moments and streaks: the catalogue, the conditions, what was earned, and what an invitation shows ([badges.md](badges.md)) |
 | `auth` | accounts, sessions and the list of devices, two-step sign-in (`totp.ts`), MCP tokens, the guard of all routes; change of password and address, removal of an account |
 | `account` | download of the data a person sees in full, as JSON |
 | `common` | checking of data (`zod.ts`), shared lists (`list.ts`), the access rule (`access.ts`), safe log lines (`log.ts`) |

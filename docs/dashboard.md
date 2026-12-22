@@ -61,6 +61,6 @@ The next three confirmed payments and installments of the coming 30 days, and wh
 - A pillar that is off has no row.
 - The rows become three columns only where the card is at least 760 px wide; there the name stands above its line and amount. A name never breaks inside a word.
 
-## Badges
+## The crest
 
-New ones are one row at the bottom, until it is closed or Badges is opened.
+A new rule or moment is one row at the bottom, until it is closed or "Mój herb" is opened ([badges.md](badges.md)).

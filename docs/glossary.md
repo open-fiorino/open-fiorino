@@ -11,6 +11,7 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 - Names from Polish law and Polish products stay Polish. Where the Polish text explains them, or the name stands alone, a short English explanation follows the first time: `IKE (individual retirement account)`.
 - Words a bank or a broker shows on its own site or writes in its file stay as they are, in quotes: `Click "Pobierz zestawienie"`.
 - Amounts use `PLN`: `1,234.50 PLN`.
+- A count of spending items is `expenses`: `5 expenses`.
 
 ## Words
 
@@ -19,15 +20,18 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 | administrator domu | household admin | owner, manager |
 | aktywa | assets | holdings |
 | alert cenowy | price alert | |
+| aneks | annex | |
 | dodatek | add-on | extension, plugin |
 | dom, Wasz dom | household | home, family |
 | domownik, domownicy | household member, household | resident, family member |
+| dwuetapowe logowanie | two-step sign-in | |
 | dywidenda | dividend | |
 | filar | pillar | area, module |
 | firma | business | company |
 | gotówka | cash | |
 | harmonogram | schedule | timetable |
 | kapitał (kredytu) | principal | capital |
+| karencja | grace period | |
 | kategoria | category | |
 | klucz agenta | agent key | token |
 | klucz dostępu | passkey | |
@@ -39,38 +43,52 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 | kurs (spółki, funduszu) | price | quote, rate |
 | kurs (waluty), kursy NBP | exchange rate, NBP rates | |
 | logowanie, zaloguj się | sign-in, sign in | log in, login |
-| maklerski rachunek | brokerage account | broker account, investment account |
-| makler | broker | |
 | majątek netto | net wealth | net worth |
+| makler | broker | |
+| maklerski rachunek | brokerage account | broker account, investment account |
+| marża | margin | |
 | metoda odkładania | saving method | |
 | nadpłata | overpayment | prepayment |
 | obligacje skarbowe | treasury bonds | government bonds |
-| odłożone | saved | |
 | odsetki | interest | |
 | odznaka | badge | award |
-| oprocentowanie | interest rate | |
+| odłożone | saved | |
 | okres stałego oprocentowania | fixed-rate period | |
 | operacja (u maklera) | operation | trade, transaction |
+| oprocentowanie | interest rate | |
+| passa | streak | |
 | podatek Belki | Belka tax (19% tax on capital gains) | |
-| portfel | portfolio | wallet |
+| podatek liniowy | flat tax | |
 | poduszka (finansowa) | safety cushion | emergency fund |
+| portfel | portfolio | wallet |
 | potrzeby, zachcianki | needs, wants | |
+| propozycja | suggestion | |
 | prowizja, opłata | fee | commission, charge |
+| przelew własny | own transfer | |
+| przychód | revenue | |
 | przypomnienie | reminder | notification |
 | Pulpit | Dashboard | Home |
 | rata | instalment | installment, rate |
+| ryczałt | lump-sum tax | |
 | saldo | balance | |
+| skala podatkowa | tax scale | |
 | skarbonka | jar | piggy bank |
+| skrzynka (poczty) | mailbox | |
 | spółki i fundusze | shares and funds | instruments, securities |
 | stała płatność | regular payment | bill, standing order |
 | transakcja (w banku) | transaction | operation |
 | udostępnij | share | |
+| umowa (kredytu) | agreement | |
 | wgraj (plik) | upload | |
 | wpłacone, wpłaty | paid in, payments in | contributions, deposits |
 | wpływy | income | inflow, earnings |
-| wydatki | spending | expenses, costs |
+| wskaźnik (WIBOR…) | index | |
 | wyciąg | statement | extract |
+| wydatki | spending | expenses, costs |
+| wykup (obligacji) | redemption | |
 | wynik (inwestycji) | result | return, profit |
+| wypłata kredytu, transza | payout, tranche | |
+| zaliczka | advance | |
 | zaproszenie | invitation | invite |
 | zobowiązania | debts | liabilities |
 | zł | PLN | zloty, zł |
@@ -83,6 +101,8 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 | IKZE | individual retirement savings account |
 | PPK | employee capital plan |
 | OIPE | Polish pan-European personal pension |
+| OKI | personal investment account |
+| BFG | Bank Guarantee Fund |
 | PIT, PIT-38, PIT-8C, PIT-37, PIT-36 | annual tax return; the form for capital gains; the broker's statement of them |
 | ZUS | Polish social insurance |
 | NBP | National Bank of Poland |

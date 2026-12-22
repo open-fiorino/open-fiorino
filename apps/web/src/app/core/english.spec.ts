@@ -1,12 +1,11 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import { inMonthNamed, money, monthName, monthsOf, plural, shortMonth, span } from '../ui/format';
 import { provideTexts, tr, useLanguage } from './i18n';
 
-// Modules that format or name things read the language while they load, so they come after it.
 await useLanguage('en', 'OpenFiorino');
-const { inMonthNamed, money, monthName, monthsOf, plural, shortMonth, span } = await import('../ui/format');
 
 const nb = (s: string) => s.replace(/ /g, ' ');
 
@@ -15,6 +14,8 @@ const nb = (s: string) => s.replace(/ /g, ' ');
   template: `{{ 'shell.ask' | transloco }}|{{ 'core.pageTitle' | transloco: { own: 'Loans' } }}`,
 })
 class Host {}
+
+afterAll(() => useLanguage('pl'));
 
 describe('English texts', () => {
   it('fill the name of the app from its constant, in code', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { useLanguage } from '../core/i18n';
 
 // The menu names its screens while it loads, so it comes after the language.
@@ -8,6 +8,8 @@ const { screens } = await import('./search-model');
 
 const ITEMS = [...NAV.flatMap((g) => g.items), ACCOUNT, ...ASIDE];
 const found = (q: string) => screens(q, ITEMS).map((i) => i.path);
+
+afterAll(() => useLanguage('pl'));
 
 describe('the search in English', () => {
   it.each(ITEMS.map((i) => [i.label, i.path] as const))('finds "%s" by its name', (label, path) => {

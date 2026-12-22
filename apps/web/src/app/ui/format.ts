@@ -4,7 +4,7 @@ import { type CountKey, locale, tr, type TextKey, wordFor } from '../core/i18n';
 const NBSP = ' ';
 const formats = new Map<string, Intl.NumberFormat>();
 const number = (min: number, max: number) => {
-  const key = `${min}-${max}`;
+  const key = `${locale()}-${min}-${max}`;
   let f = formats.get(key);
   if (!f) {
     f = new Intl.NumberFormat(locale(), {
@@ -65,25 +65,34 @@ export function dayFormat(languages: readonly string[], own = locale()) {
     moment: whole(make({ hour: '2-digit', minute: '2-digit' })),
   };
 }
-const READER = dayFormat(navigator.languages);
+/** Formats made once for each language of the texts. */
+function perLocale<T>(make: () => T): () => T {
+  const made = new Map<string, T>();
+  return () => {
+    const at = locale();
+    if (!made.has(at)) made.set(at, make());
+    return made.get(at)!;
+  };
+}
+const READER = perLocale(() => dayFormat(navigator.languages));
 const date = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(), { ...o, timeZone: 'UTC' });
-const MONTH = date({ month: 'short', year: 'numeric' });
-const LONG_MONTH = date({ month: 'long', year: 'numeric' });
+const MONTH = perLocale(() => date({ month: 'short', year: 'numeric' }));
+const LONG_MONTH = perLocale(() => date({ month: 'long', year: 'numeric' }));
 const utc = (iso: string) =>
   new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso.endsWith('Z') ? iso : `${iso}Z`);
 /** The one way to show a day: `24 gru 2026`, or `24/12/2026` as the reader's browser says. Templates use `| day`. */
-export const day = (iso: string) => READER.day(utc(iso));
-export const month = (iso: string) => MONTH.format(utc(iso));
+export const day = (iso: string) => READER().day(utc(iso));
+export const month = (iso: string) => MONTH().format(utc(iso));
 /** A moment in the reader's own time zone, like `22 gru 2026, 14:05`, e.g. when someone signed in. */
-export const moment = (iso: string) => READER.moment(new Date(iso));
+export const moment = (iso: string) => READER().moment(new Date(iso));
 /** `listopad 2026` from `2026-11` or a full date. */
-export const longMonth = (iso: string) => LONG_MONTH.format(utc(iso.length === 7 ? `${iso}-01` : iso));
-const DAY_OF_MONTH = date({ day: 'numeric', month: 'long' });
-const WEEKDAY = date({ weekday: 'long', day: 'numeric', month: 'long' });
+export const longMonth = (iso: string) => LONG_MONTH().format(utc(iso.length === 7 ? `${iso}-01` : iso));
+const DAY_OF_MONTH = perLocale(() => date({ day: 'numeric', month: 'long' }));
+const WEEKDAY = perLocale(() => date({ weekday: 'long', day: 'numeric', month: 'long' }));
 /** `27 grudnia` */
-export const dayOfMonth = (iso: string) => DAY_OF_MONTH.format(utc(iso));
+export const dayOfMonth = (iso: string) => DAY_OF_MONTH().format(utc(iso));
 /** `wtorek, 27 grudnia` */
-export const weekday = (iso: string) => WEEKDAY.format(utc(iso));
+export const weekday = (iso: string) => WEEKDAY().format(utc(iso));
 
 /** `pn. wt. śr.` from the day a week starts on: 1 is Monday, 7 is Sunday. */
 export const weekdays = (first: number) => {

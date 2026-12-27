@@ -98,6 +98,12 @@ export async function ownServer(
     },
     /** The same with a file on its input, and its output as it is. */
     command,
+    /** The path of a one-time link for `email`; fails with what the command wrote when it gives none. */
+    linkOf: async (email: string) => {
+      const { code, out, err } = await command(['link', email]);
+      if (code !== 0) throw new Error(`openfiorino link ended with code ${code}:\n${err}`);
+      return new URL(out.toString().trim()).pathname;
+    },
     /** Stops the app and leaves the data. */
     halt,
     /** Starts it again, also with some settings changed. */

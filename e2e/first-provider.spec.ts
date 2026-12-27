@@ -42,8 +42,6 @@ const me = async (page: Page) => (await page.request.get('/api/auth/me')).json()
 const token = async (r: APIRequestContext, email: string) =>
   (await (await r.post('/api/household/invites', { data: { email, role: 'viewer' } })).json())
     .token as string;
-const linkOf = async (server: Server, email: string) =>
-  new URL((await server.openfiorino('link', email)).out.trim()).pathname;
 const count = async (server: Server, table: string) => (await server.sql(`SELECT 1 FROM ${table}`)).length;
 const USE = { name: 'Użyj konta Domowe konto' };
 
@@ -107,7 +105,7 @@ for (const methods of ['password,oidc', 'oidc'])
         expect((await server.openfiorino('add-account', 'iga@example.com', '--name', 'Iga')).code).toBe(0);
         const iga = await visitor(browser, home, viewport);
         provider.person = { sub: 'iga', email: 'cokolwiek@provider.example' };
-        await iga.goto(await linkOf(server, 'iga@example.com'));
+        await iga.goto(await server.linkOf('iga@example.com'));
         if (alone) await noPassword(iga);
         await iga.getByRole('button', { name: 'Wejdź przez Domowe konto' }).click();
         await expect(iga).toHaveURL(/\/start$/);
@@ -255,7 +253,7 @@ test('a one-time link connects only its own account, after the code of two-step 
       const { url } = await (await jan.request.post('/api/auth/oidc/connect', { data: {} })).json();
       await jan.goto(url);
       const page = await visitor(browser, home);
-      const path = await linkOf(server, 'ola@example.com');
+      const path = await server.linkOf('ola@example.com');
       const link = path.split('/').at(-1)!;
       const start = (more: object) =>
         page.request.post('/api/auth/oidc/new/options', {

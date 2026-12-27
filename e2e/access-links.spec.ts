@@ -165,7 +165,7 @@ test('an added account signs in only after its link, also with sign-up closed; w
     await expect(page).toHaveURL(/\/start$/);
     expect(await signIn(r, 'jan@example.com', NEXT)).toBe(200);
 
-    const before = new URL((await server.openfiorino('link', 'jan@example.com')).out.trim()).pathname;
+    const before = await server.linkOf('jan@example.com');
     await server.sql('UPDATE users SET disabled_at = now()');
     expect((await r.get(`/api/auth${before}`)).status()).toBe(404);
     expect((await use(r, before.split('/').at(-1)!)).status()).toBe(404);

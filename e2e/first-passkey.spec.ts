@@ -20,8 +20,6 @@ async function visitor(
   return { page, keys, r: page.request };
 }
 const me = async (page: Page) => (await page.request.get('/api/auth/me')).json();
-const linkOf = async (server: Server, email: string) =>
-  new URL((await server.openfiorino('link', email)).out.trim()).pathname;
 const later = async (page: Page) => {
   const second = page.getByRole('dialog', { name: 'Dodaj drugi sposób logowania' });
   await expect(second).toBeVisible();
@@ -94,7 +92,7 @@ for (const methods of ['password,passkey', 'passkey'])
 
       // Ewa lost the device: the link adds a key on the new one, and the lost one goes.
       const again = await visitor(browser, server, viewport);
-      await again.page.goto(await linkOf(server, 'ewa@example.com'));
+      await again.page.goto(await server.linkOf('ewa@example.com'));
       await expect(again.page.getByRole('heading', { name: 'Dodaj klucz dostępu' })).toBeVisible();
       await expect(again.page.getByLabel(/hasło/i)).toHaveCount(0);
       await again.page.getByLabel('Chrome, Linux, dodany').check();
@@ -178,7 +176,7 @@ test('a door closed for a password is closed for a passkey, and nothing is used 
     await other.r.post('/api/auth/two-factor/enable', {
       data: { code: codeAt(secret, stepAt(Date.now()) - 1) },
     });
-    const token = (await linkOf(server, 'ewa@example.com')).split('/').at(-1)!;
+    const token = (await server.linkOf('ewa@example.com')).split('/').at(-1)!;
     const third = await visitor(browser, server);
     await third.page.goto('/sign-in');
     const start = (more: object) =>

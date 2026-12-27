@@ -177,7 +177,6 @@ test('old settings of the pillars lead to the screens that hold them now, and th
     await page.goto(old!);
     await expect(page).toHaveURL((u) => u.pathname + u.search === now);
   }
-  const phone = page.viewportSize()!.width < 960;
   const settings = page.locator('app-shell a[href^="/settings"]').filter({ visible: true });
   await expect
     .poll(async () =>

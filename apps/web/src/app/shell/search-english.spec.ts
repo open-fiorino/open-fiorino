@@ -3,10 +3,10 @@ import { useLanguage } from '../core/i18n';
 
 // The menu names its screens while it loads, so it comes after the language.
 await useLanguage('en');
-const { ACCOUNT, ASIDE, CREST, NAV } = await import('./nav');
+const { ACCOUNT, APP_SETTINGS, ASIDE, CREST, HOUSEHOLD, NAV } = await import('./nav');
 const { screens } = await import('./search-model');
 
-const ITEMS = [...NAV.flatMap((g) => g.items), ACCOUNT, CREST, ...ASIDE];
+const ITEMS = [...NAV.flatMap((g) => g.items), ACCOUNT, CREST, HOUSEHOLD, APP_SETTINGS, ...ASIDE];
 const found = (q: string) => screens(q, ITEMS).map((i) => i.path);
 
 afterAll(() => useLanguage('pl'));

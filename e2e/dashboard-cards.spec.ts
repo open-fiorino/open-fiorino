@@ -388,9 +388,10 @@ test('a tap in the middle of a thing to do does what its button does; the dots k
   const row = (text: string | RegExp) => todo.getByRole('listitem').filter({ hasText: text });
   const tap = async (text: string | RegExp) => {
     const box = (await row(text).boundingBox())!;
-    if (page.viewportSize()!.width < 500)
-      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-    else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    // Left of the middle: the menu of the dots may open over the middle of its row.
+    const [x, y] = [box.x + box.width / 3, box.y + box.height / 2];
+    if (page.viewportSize()!.width < 500) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
   };
   await expect(row('Ustal, ile chcesz wydawać')).toBeVisible();
   await tap('Ustal, ile chcesz wydawać');

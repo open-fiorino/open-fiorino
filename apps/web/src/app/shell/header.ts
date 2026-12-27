@@ -61,7 +61,6 @@ export interface View {
         <h1 [title]="heading()">{{ heading() }}</h1>
       </div>
     </header>
-    <ng-container [ngTemplateOutlet]="notices.template()" />
     <div class="under">
       @if (shown().length) {
         <nav class="strip" [attr.aria-label]="'shell.viewsOf' | transloco: { screen: heading() }">
@@ -91,6 +90,7 @@ export interface View {
         <ng-content select="[appMain]" />
       </div>
     </div>
+    <ng-container [ngTemplateOutlet]="notices.template()" />
   `,
   styleUrl: './header.css',
 })

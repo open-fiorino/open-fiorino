@@ -78,7 +78,8 @@ h1 {
 }
 .pick {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
+  max-width: 100%;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
@@ -98,7 +99,7 @@ h1 {
   display: none;
 }
 .strip {
-  min-width: 0;
+  flex: none;
   max-width: 100%;
 }
 .strip > div {

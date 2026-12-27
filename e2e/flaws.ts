@@ -126,9 +126,11 @@ export function headerFlaws(): string[] {
   if (computer && band.height !== 64) out.push(`the header is ${band.height}px high`);
   const row = document.querySelector('app-header .under')!;
   const parts = [...row.querySelectorAll('.strip, [appMain], [appMore]')].filter((e) => e.checkVisibility());
+  // The band stays on a computer at the top of the page, so a scrolled page slides the row under it on purpose.
+  const below = computer ? band.height - scrollY : band.bottom;
   for (const e of parts) {
     const r = e.getBoundingClientRect();
-    if (r.top < band.bottom) out.push(`over the band: ${e.textContent?.trim().slice(0, 30)}`);
+    if (r.top < below) out.push(`over the band: ${e.textContent?.trim().slice(0, 30)}`);
     const word = e.querySelector('span');
     if (e.matches('[appMain], [appMore]') && !(word && word.getBoundingClientRect().width > 1))
       out.push(`an action without its name: ${e.getAttribute('aria-label') ?? e.textContent?.trim()}`);

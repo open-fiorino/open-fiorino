@@ -48,7 +48,7 @@ Every signed-in screen starts with one `app-header` (`shell/header.ts`), and not
 - A long title is cut with an ellipsis and shows in full on pointing.
 - The person stands on glass at the end of the band (`shell/person-menu.ts`): the e-mail, the account and signing out are behind the name. Its width (`--me`) is kept free for it.
 - On a phone the levels and the title share one line. Under two levels only the nearer one shows; a title that does not fit beside it goes below over the whole width, up to two lines. There is no person on the band, and the band scrolls away with the page.
-- What the shell says about a screen, such as an add-on that is off, stands right under the band.
+- What the shell says about a screen, such as an add-on that is off, stands right under the row, so the row never moves when it comes.
 - The levels come from the menu by themselves (`shell/path.ts`). The title is not repeated in them.
 - A title takes one line on a computer and at most two on a phone.
 

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { getPage, latest } from '../../core/api';
 import { Button, Card, money, percent } from '../../ui';
 import { AssetList, type AssetLine } from './asset-list';
+import { SignsCard } from '../badges/sign';
 import { GoalCard } from './goal-card';
 import type { Holding, Operation } from './model';
 import { OperationsTable } from './operations-table';
@@ -16,7 +17,17 @@ const ROWS = 5;
 /** How the portfolio is doing in one look; every short list leads to its full screen. */
 @Component({
   selector: 'app-investments-overview',
-  imports: [TranslocoPipe, AssetList, Button, Card, GoalCard, OperationsTable, ResultChart, RouterLink],
+  imports: [
+    TranslocoPipe,
+    AssetList,
+    Button,
+    Card,
+    GoalCard,
+    OperationsTable,
+    ResultChart,
+    RouterLink,
+    SignsCard,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
@@ -54,6 +65,7 @@ const ROWS = 5;
         </ui-card>
       }
     }
+    <app-signs-card [of]="['regularity', 'orchard']" [heading]="'badges.habits' | transloco" />
   `,
   styles: `
     .pair {

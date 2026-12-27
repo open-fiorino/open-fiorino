@@ -104,38 +104,6 @@ strong {
 .how {
   padding: 0 0 12px 68px;
 }
-.streaks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(200px, 46%), 1fr));
-  gap: 16px;
-}
-.streaks li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 0;
-  border-radius: var(--radius-s);
-  text-align: center;
-}
-.tile:hover {
-  background: var(--bg);
-}
-.streaks ui-picture {
-  max-width: 220px;
-}
-.title {
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.title ui-sign {
-  vertical-align: -3px;
-}
 .settings {
   display: flex;
   flex-direction: column;
@@ -145,9 +113,6 @@ strong {
 @media (max-width: 760px) {
   .who ui-picture {
     width: 104px;
-  }
-  .streaks ui-picture {
-    max-width: 150px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

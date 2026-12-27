@@ -25,6 +25,7 @@ import { RemovedNotice } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 import { ScreenSettings } from '../settings/screen-settings';
+import { SignsCard } from '../badges/sign';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 
@@ -38,6 +39,7 @@ interface BusinessLease extends Lease {
 @Component({
   selector: 'app-loans-page',
   imports: [
+    SignsCard,
     Failure,
     Header,
     HeaderAction,
@@ -182,6 +184,7 @@ interface BusinessLease extends Lease {
             </ui-card>
           }
         }
+        <app-signs-card [of]="['bridge']" />
       } @else if (!loans.error()) {
         <ui-card><ui-skeleton [block]="260" /></ui-card>
       }

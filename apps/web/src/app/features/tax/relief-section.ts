@@ -46,13 +46,20 @@ import { locale } from '../../core/i18n';
         }
         <div class="grid">
           @if (p.ike?.accounts?.length) {
-            <app-limit-card kind="ike" [person]="p" [year]="data().year" (changed)="changed.emit()" />
+            <app-limit-card
+              kind="ike"
+              [person]="p"
+              [year]="data().year"
+              [sign]="p.me"
+              (changed)="changed.emit()"
+            />
           }
           @if (p.ikze?.accounts?.length) {
             <app-limit-card
               kind="ikze"
               [person]="p"
               [year]="data().year"
+              [sign]="p.me && !p.ike?.accounts?.length"
               [business]="data().limits.ikzeBusiness"
               [rates]="data().limits.rates"
               (changed)="changed.emit()"

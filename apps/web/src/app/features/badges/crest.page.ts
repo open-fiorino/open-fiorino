@@ -1,39 +1,37 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, get } from '../../core/api';
 import { Failure } from '../../core/failure';
 import { Features } from '../../core/features';
 import { tr } from '../../core/i18n';
 import { Submit } from '../../core/submit';
+import { urlState } from '../../core/url-state';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
-import {
-  Button,
-  Card,
-  DayPipe,
-  Dialog,
-  Empty,
-  Icon,
-  Notice,
-  Picture,
-  plural,
-  Sign,
-  Skeleton,
-} from '../../ui';
+import { Button, Card, DayPipe, Dialog, Empty, Icon, Notice, Picture, Skeleton } from '../../ui';
 import { BadgeSign } from './badge-sign';
 import {
   type CrestOn,
   type CrestView,
   crestName,
-  drawnMonths,
   type Moment,
   ruleLine,
   RULES,
   sentence,
   signs,
-  type Streak,
 } from './model';
-import { MOMENT_TEXTS, momentName, STREAK_TEXTS } from './texts';
+import { BadgeSigns } from './signs';
+import { MOMENT_TEXTS, momentName } from './texts';
 
 /** "Mój herb": the crest of five rules, the moments that happened, and the streaks. */
 @Component({
@@ -51,7 +49,6 @@ import { MOMENT_TEXTS, momentName, STREAK_TEXTS } from './texts';
     Icon,
     Notice,
     Picture,
-    Sign,
     Skeleton,
     TranslocoPipe,
   ],
@@ -77,7 +74,6 @@ export class CrestPage {
   protected readonly signs = signs;
   protected readonly momentName = momentName;
   protected readonly how = (m: Moment) => MOMENT_TEXTS[m.id].how;
-  protected readonly streakTexts = STREAK_TEXTS;
   protected readonly rulesText = (n: number) => tr('badges.rulesOf', { count: n });
 
   /** Rules and moments opened, by key. */
@@ -94,20 +90,40 @@ export class CrestPage {
     this.again.update((all) => ({ ...all, [key]: (all[key] ?? 0) + 1 }));
   }
 
-  /** Streaks shown with all their years, not only the last ones. */
-  protected readonly whole = signal<Record<string, boolean>>({});
-  protected readonly months = (s: Streak) => drawnMonths(s, this.whole()[s.id]);
-  protected monthsText(s: Streak): string {
-    return s.done
-      ? `${plural(s.done, 'badges.monthCount')} ${this.streakTexts[s.id].of}`
-      : tr('badges.streakNone');
-  }
-  protected toggleWhole(s: Streak) {
-    this.whole.update((all) => ({ ...all, [s.id]: !all[s.id] }));
+  /** A rule or moment the dashboard asked to open, by key. */
+  private readonly url = urlState({ open: '' });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+
+  constructor() {
+    effect(() => {
+      const key = this.url().open;
+      if (!key || !this.view()) return;
+      this.opened.update((all) => ({ ...all, [key]: true }));
+      this.redraw(key);
+      afterNextRender(
+        () => {
+          const button = this.host.querySelector<HTMLElement>(
+            `[aria-controls="why-${key}"], [aria-controls="how-${key}"]`,
+          );
+          button?.scrollIntoView({ block: 'center' });
+          button?.focus({ preventScroll: true });
+        },
+        { injector: this.injector },
+      );
+      this.url.set({ open: '' });
+    });
+    void this.badgeSigns.load(true);
   }
 
+  protected readonly badgeSigns = inject(BadgeSigns);
+  protected readonly back = signal(false);
   protected readonly setting = signal(false);
   protected readonly form = new Submit();
+  protected async showSigns() {
+    const ok = await this.form.run(() => this.badgeSigns.show());
+    this.back.set(ok);
+  }
   protected async hide(off: boolean) {
     const ok = await this.form.run(() => this.api.patch('badges/prefs', { off }));
     this.data.reload();

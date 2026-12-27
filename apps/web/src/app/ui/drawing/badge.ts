@@ -1,6 +1,7 @@
 import { type BadgeArt, type BadgeArtName, BADGES, type Pillar } from './badges';
 import { type Drawing, drawingOf, type Ink, NEON } from './ink';
 import { clearOf, hatch, lengthOf, LIVELY, type Point, random, shaken, type Stroke } from './pen';
+import { RULE_ART, type RuleArtName } from './rules';
 
 /** Colours of the first two levels; the third has all of them. */
 const INKS: Record<Pillar, string[][]> = {
@@ -33,9 +34,11 @@ function frame(pillar: Pillar | null, r: number, t: number): Point {
 /** How many loops of the frame a level has; a badge earned once has three. */
 const loopsOf = (art: BadgeArt, level: number) => (art.levels.length === 1 ? 3 : level);
 
-/** A badge: loops of the frame, hatching behind the lines, the lines. `small` leaves out the details. */
-export function badge(name: BadgeArtName, level = 1, small = false): Drawing {
-  const art: BadgeArt = BADGES[name];
+const isRule = (name: string): name is RuleArtName => Object.hasOwn(RULE_ART, name);
+
+/** A badge of a moment or a rule: loops of the frame, hatching behind the lines, the lines. `small` leaves out the details. */
+export function badge(name: BadgeArtName | RuleArtName, level = 1, small = false): Drawing {
+  const art: BadgeArt = isRule(name) ? RULE_ART[name] : BADGES[name];
   const at = Math.min(level, art.levels.length) - 1;
   const next = random(name + level);
   const colors = art.pillar && level < 3 ? INKS[art.pillar][level - 1]! : NEON;

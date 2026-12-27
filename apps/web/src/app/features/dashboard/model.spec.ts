@@ -10,11 +10,15 @@ import {
   dayText,
   headline,
   move,
+  SHOWN,
   type Tile,
   tilesOf,
+  type Todo,
   todos,
   toLayout,
+  withBadges,
 } from './model';
+import type { RuleState } from '../badges/model';
 
 const tile = (id: number, left: number, amount = 100): Tile => ({
   id,
@@ -302,5 +306,54 @@ describe('arrange', () => {
       'changes',
       'recent-',
     ]);
+  });
+});
+
+describe('what the crest adds to things to do', () => {
+  const row = (key: string): Todo => ({ key, text: key });
+  const news = {
+    text: 'Ważna chwila: Pierwsza inwestycja',
+    picture: { kind: 'rule', name: 'patience' },
+    open: 'firstPurchase-1',
+  } as const;
+  const rule: RuleState = {
+    id: 'spreadRisk',
+    met: null,
+    now: { known: true, met: false, share: 0.7, kinds: 3, biggest: 0.14 },
+    hidden: false,
+  };
+
+  it('puts the news in the last of the rows shown first, so two urgent ones stay above', () => {
+    const keys = (n: number) =>
+      withBadges(
+        Array.from({ length: n }, (_, i) => row(`r${i}`)),
+        news,
+        null,
+      ).map((t) => t.key);
+    expect(keys(0)).toEqual(['badges']);
+    expect(keys(1)).toEqual(['r0', 'badges']);
+    expect(keys(3)).toEqual(['r0', 'r1', 'badges', 'r2']);
+    expect(SHOWN).toBe(3);
+    const [, , item] = withBadges([row('a'), row('b')], news, null);
+    expect(item).toMatchObject({
+      link: '/crest',
+      query: { open: 'firstPurchase-1' },
+      action: 'Zobacz',
+      badge: 'news',
+    });
+  });
+
+  it('ends the list with the closest rule, leading to its screen and put off as a reminder is', () => {
+    const list = withBadges([row('a')], null, { rule, key: 'rule:spread-risk' });
+    expect(list.map((t) => t.key)).toEqual(['a', 'rule:spread-risk']);
+    expect(list[1]).toMatchObject({
+      text: 'Najbliższa zasada: Rozłożone ryzyko',
+      link: '/investments/assets',
+      query: { view: 'mix' },
+      action: 'Skład',
+      reminders: ['rule:spread-risk'],
+      badge: 'closest',
+    });
+    expect(list[1]!.note!.replace(/\s/g, ' ')).toBe('Największa spółka to 14% portfela, zasada mówi o 10%');
   });
 });

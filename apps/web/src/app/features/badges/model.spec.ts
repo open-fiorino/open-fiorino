@@ -1,4 +1,17 @@
-import { crestName, drawnMonths, type Rule, ruleLine, sentence, signs, stateText } from './model';
+import {
+  crestName,
+  drawnMonths,
+  type News,
+  newsRow,
+  type Rule,
+  ruleLine,
+  sentence,
+  type SignId,
+  signs,
+  type SignsOn,
+  signView,
+  stateText,
+} from './model';
 import { momentName } from './texts';
 
 const rule = (more: Partial<Rule>): Rule => ({
@@ -115,5 +128,140 @@ describe('streaks', () => {
     const s = { count: 60, missed: Array.from({ length: 12 }, (_, i) => 12 + i) };
     expect(drawnMonths(s)).toEqual({ count: 36, missed: [], more: true });
     expect(drawnMonths(s, true).count).toBe(48);
+  });
+});
+
+describe('signs on the screens', () => {
+  const state = (over: Partial<SignsOn> = {}): SignsOn => ({
+    off: false,
+    rules: [
+      {
+        id: 'futureAccount',
+        met: '2026-12-01',
+        now: { known: true, met: true, share: 0, last: '2026-12-01' },
+        hidden: false,
+      },
+      {
+        id: 'spreadRisk',
+        met: null,
+        now: { known: true, met: false, share: 0.7, kinds: 3, biggest: 0.14 },
+        hidden: false,
+      },
+      {
+        id: 'patience',
+        met: '2023-01-02',
+        now: { known: true, met: false, share: 0.5, months: 18 },
+        hidden: true,
+      },
+      { id: 'regularity', met: null, now: { known: false }, hidden: false },
+      { id: 'safetyCushion', met: '2025-03-31', now: { known: false }, hidden: true },
+    ],
+    streaks: [
+      {
+        id: 'orchard',
+        home: false,
+        private: false,
+        from: '2026-01',
+        count: 11,
+        missed: [],
+        done: 11,
+        hidden: false,
+      },
+      { id: 'city', home: false, private: false, from: null, count: 0, missed: [], done: 0, hidden: false },
+      {
+        id: 'bridge',
+        home: true,
+        private: true,
+        from: '2026-01',
+        count: 11,
+        missed: [],
+        done: 11,
+        hidden: true,
+      },
+    ],
+    closest: null,
+    ...over,
+  });
+  const none = new Set<SignId>();
+
+  it('shows a met rule with its first day and an "x"', () => {
+    const v = signView(state(), 'futureAccount', none)!;
+    expect(v).toMatchObject({
+      kind: 'met',
+      name: 'Konto na przyszłość',
+      picture: { kind: 'rule', name: 'futureAccount' },
+    });
+    expect(plain(v.line)).toBe('Dobra zasada, spełniona 1 gru 2026');
+  });
+
+  it('says what is missing for a rule not met, hidden or not, and nothing where the data do not tell', () => {
+    expect(plain(signView(state(), 'spreadRisk', none)!.line)).toBe(
+      'Największa spółka to 14% portfela, zasada mówi o 10%',
+    );
+    expect(signView(state(), 'spreadRisk', none)!.kind).toBe('missing');
+    expect(signView(state(), 'patience', none)!.kind).toBe('missing');
+    expect(signView(state(), 'regularity', none)).toBeNull();
+  });
+
+  it('leaves out a hidden one, or offers to undo it when hidden a moment ago', () => {
+    expect(signView(state(), 'safetyCushion', none)).toBeNull();
+    expect(signView(state(), 'safetyCushion', new Set(['safetyCushion']))!.kind).toBe('gone');
+    expect(signView(state(), 'bridge', none)).toBeNull();
+    expect(signView(state(), 'bridge', new Set(['bridge']))!.kind).toBe('gone');
+  });
+
+  it('shows a streak once it has a month', () => {
+    expect(signView(state(), 'orchard', none)).toMatchObject({
+      kind: 'streak',
+      name: 'Sad',
+      picture: { kind: 'streak', name: 'orchard', months: 11 },
+    });
+    expect(plain(signView(state(), 'orchard', none)!.line)).toBe('11 miesięcy z zakupem inwestycji');
+    expect(signView(state(), 'city', none)).toBeNull();
+  });
+
+  it('shows nothing with the crest hidden, for a child or before the answer', () => {
+    expect(signView({ off: true }, 'futureAccount', none)).toBeNull();
+    expect(signView(state({ rules: null, streaks: [] }), 'futureAccount', none)).toBeNull();
+    expect(signView(null, 'orchard', none)).toBeNull();
+  });
+});
+
+describe('news of the crest in things to do', () => {
+  const news = (items: News['items'], first = false): News => ({ first, level: 2, items });
+
+  it('is one row for one rule or moment, which opens it on the screen of the crest', () => {
+    expect(newsRow(news([{ kind: 'rule', id: 'futureAccount', level: 1, home: false }]))).toEqual({
+      text: 'Spełniona zasada: Konto na przyszłość',
+      picture: { kind: 'rule', name: 'futureAccount' },
+      open: 'futureAccount',
+    });
+    expect(newsRow(news([{ kind: 'moment', id: 'firstPurchase', level: 1, home: false }]))).toMatchObject({
+      text: 'Ważna chwila: Pierwsza inwestycja',
+      open: 'firstPurchase-1',
+    });
+  });
+
+  it('is one row with their number for several, the levels of one moment counted once', () => {
+    const row = newsRow(
+      news([
+        { kind: 'moment', id: 'investingYears', level: 1, home: false },
+        { kind: 'moment', id: 'investingYears', level: 2, home: false },
+        { kind: 'rule', id: 'patience', level: 1, home: false },
+      ]),
+    );
+    expect(row).toEqual({
+      text: 'Nowe w herbie: 2',
+      picture: { kind: 'rule', name: 'patience' },
+      open: null,
+    });
+  });
+
+  it('says it quietly the first time, and nothing without news', () => {
+    expect(newsRow(news([{ kind: 'rule', id: 'patience', level: 1, home: false }], true))!.text).toBe(
+      'Herb i ważne chwile z Twoich danych są gotowe',
+    );
+    expect(newsRow(news([]))).toBeNull();
+    expect(newsRow(undefined)).toBeNull();
   });
 });

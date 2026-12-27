@@ -16,6 +16,7 @@ import {
   Stats,
   Treemap,
 } from '../../ui';
+import { Sign } from '../badges/sign';
 import { MixCards } from './mix-cards';
 import { HoldingsTable } from './holdings-table';
 import { type AssetClass, CLASS_NAMES, type Holding, type Mix, ticker } from './model';
@@ -43,6 +44,7 @@ const SORT_BY: Record<string, (h: Holding) => string | number | null> = {
     MixCards,
     MoneyPipe,
     Segmented,
+    Sign,
     Skeleton,
     Stat,
     Stats,
@@ -103,6 +105,7 @@ const SORT_BY: Record<string, (h: Holding) => string | number | null> = {
         </div>
         @if (view() === 'list') {
           <app-holdings-table [holdings]="shown()" [sort]="sort" />
+          <app-sign of="patience" />
         } @else {
           <ui-treemap
             [label]="'investments.portfolioMap' | transloco"

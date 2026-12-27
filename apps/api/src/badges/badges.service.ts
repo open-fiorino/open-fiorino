@@ -122,7 +122,10 @@ export class BadgesService {
     const hidden = new Set(rows.map((r) => r.sign));
     const back = (rules ?? []).filter((r) => hidden.has(r.id) && r.now.known && !r.now.met).map((r) => r.id);
     if (back.length) {
-      await this.db.query('DELETE FROM badge_hidden WHERE user_id = $1 AND sign = ANY($2::text[])', [m.id, back]);
+      await this.db.query('DELETE FROM badge_hidden WHERE user_id = $1 AND sign = ANY($2::text[])', [
+        m.id,
+        back,
+      ]);
       for (const id of back) hidden.delete(id);
     }
     const near = rules?.find((r) => r.closest);

@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { Failure } from '../../core/failure';
 import { Auth } from '../../core/auth';
 import { type FeatureId, Features } from '../../core/features';
-import { BadgeNews } from '../badges/news-card';
 import { Reminders } from '../../core/reminders';
 import { get } from '../../core/api';
 import { urlState } from '../../core/url-state';
@@ -70,7 +69,6 @@ const STARTS: {
   selector: 'app-dashboard-page',
   imports: [
     AheadCard,
-    BadgeNews,
     ChangesCard,
     SpendCard,
     SplitCard,

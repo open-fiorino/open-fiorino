@@ -1,6 +1,16 @@
 import type { DashboardLayout, FeatureId } from '../../core/features';
 import type { DueReminder } from '../../core/reminders';
-import { dayOfMonth, type IconName, inMonthNamed, longMonth, money, monthsOf, plural } from '../../ui';
+import {
+  dayOfMonth,
+  type IconName,
+  inMonthNamed,
+  longMonth,
+  money,
+  monthsOf,
+  type PictureOf,
+  plural,
+} from '../../ui';
+import { type NewsRow, RULE_PLACES, RULES, type RuleState, stateText } from '../badges/model';
 import type { Budget, JarTotals, PayFirst, SplitTotals, Week52 } from '../savings/model';
 import { tr } from '../../core/i18n';
 
@@ -187,6 +197,50 @@ export interface Todo {
   done?: 'payFirst' | 'week52';
   /** Reminders behind the row, which can be put off or closed. */
   reminders?: string[];
+  /** A drawing of the crest or of a moment beside the text. */
+  picture?: PictureOf;
+  /** News of the crest, which an "x" closes; the closest rule, which is put off or closed as a reminder is. */
+  badge?: 'news' | 'closest';
+}
+
+/** As many rows show before "Jeszcze n". */
+export const SHOWN = 3;
+
+/**
+ * Adds what the crest brings: the news take the last of the rows shown first, so urgent ones stay above them; the
+ * closest rule never met stands calm at the end.
+ */
+export function withBadges(
+  list: Todo[],
+  news: NewsRow | null,
+  closest: { rule: RuleState; key: string } | null,
+): Todo[] {
+  const all = [...list];
+  if (news)
+    all.splice(Math.min(all.length, SHOWN - 1), 0, {
+      key: 'badges',
+      text: news.text,
+      action: tr('badges.see'),
+      link: '/crest',
+      query: news.open ? { open: news.open } : undefined,
+      picture: news.picture,
+      badge: 'news',
+    });
+  if (closest) {
+    const { id } = closest.rule;
+    const place = RULE_PLACES[id];
+    all.push({
+      key: closest.key,
+      text: tr('badges.closestRow', { name: RULES[id].name }),
+      note: stateText(closest.rule),
+      action: place.action,
+      link: place.link,
+      query: place.query,
+      reminders: [closest.key],
+      badge: 'closest',
+    });
+  }
+  return all;
 }
 
 const expenses = (n: number) => plural(n, 'dashboard.spendingCount');

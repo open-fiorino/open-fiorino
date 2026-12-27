@@ -1,20 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Api, errorText } from '../../core/api';
+import { Api, errorText, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Features } from '../../core/features';
 import { Reminders } from '../../core/reminders';
 import { featuresOf } from '../../shell/nav';
-import { Button, Card, Icon, Notice } from '../../ui';
-import { type Dashboard, type Todo, todos } from './model';
-
-const SHOWN = 3;
+import { Button, Card, Icon, Notice, Picture } from '../../ui';
+import { type News, newsRow } from '../badges/model';
+import { BadgeSigns } from '../badges/signs';
+import { type Dashboard, SHOWN, type Todo, todos, withBadges } from './model';
 
 /** Things to do in one list: three of them, the rest on demand. Reminders are put off or closed behind the dots. */
 @Component({
   selector: 'app-todo-card',
-  imports: [Button, Card, Icon, Notice, RouterLink, TranslocoPipe],
+  imports: [Button, Card, Icon, Notice, Picture, RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card [heading]="'dashboard.toDo' | transloco" data-testid="todo">
@@ -24,7 +24,10 @@ const SHOWN = 3;
       @if (list().length) {
         <ul class="rows">
           @for (t of shown(); track t.key) {
-            <li [class.whole]="opens(t)">
+            <li [class.whole]="opens(t)" [attr.data-testid]="t.badge ? 'todo-' + t.badge : null">
+              @if (t.picture) {
+                <ui-picture [of]="t.picture" drawn />
+              }
               <span class="text">
                 <strong>{{ t.text }}</strong>
                 @if (t.note) {
@@ -51,6 +54,16 @@ const SHOWN = 3;
                   [queryParams]="t.query"
                   >{{ t.action }}</a
                 >
+              }
+              @if (t.badge === 'news') {
+                <button
+                  class="dots"
+                  type="button"
+                  [attr.aria-label]="'dashboard.closeItem' | transloco: { text: t.text }"
+                  (click)="closeNews()"
+                >
+                  <ui-icon name="close" [size]="16" />
+                </button>
               }
               @if (t.reminders) {
                 <button
@@ -155,6 +168,10 @@ const SHOWN = 3;
       background: none;
       color: var(--text-2);
     }
+    ui-picture {
+      flex: none;
+      width: 44px;
+    }
     .dots:hover {
       background: var(--sunk);
     }
@@ -177,11 +194,28 @@ export class TodoCard {
   private readonly features = inject(Features);
   private readonly reminders = inject(Reminders);
   protected readonly limit = SHOWN;
-  protected readonly list = computed(() =>
-    todos(this.data(), this.reminders.state()?.due ?? [], this.canWrite()).filter(
-      (t) => !t.link || featuresOf(t.link).every((f) => this.features.on(f)),
-    ),
+  private readonly signs = inject(BadgeSigns);
+  private readonly news = get<News>(() =>
+    this.features.uses('badges') ? { url: 'badges/news' } : undefined,
   );
+  private readonly newsClosed = signal(false);
+  /** The closest rule never met, unless it was put off or closed. */
+  private readonly closest = computed(() => {
+    const s = this.signs.on();
+    const rule = s?.closest && s.rules?.find((r) => r.id === s.closest!.id);
+    return rule && s.closest ? { rule, key: s.closest.key } : null;
+  });
+  protected readonly list = computed(() =>
+    withBadges(
+      todos(this.data(), this.reminders.state()?.due ?? [], this.canWrite()),
+      this.newsClosed() || !this.news.hasValue() ? null : newsRow(this.news.value()),
+      this.closest(),
+    ).filter((t) => !t.link || featuresOf(t.link).every((f) => this.features.on(f))),
+  );
+
+  constructor() {
+    void this.signs.load(true);
+  }
   protected readonly all = signal(false);
   protected readonly shown = computed(() => (this.all() ? this.list() : this.list().slice(0, SHOWN)));
   protected readonly open = signal('');
@@ -195,8 +229,15 @@ export class TodoCard {
   protected act(t: Todo, what: 'snooze' | 'close') {
     return this.run(t.key, async () => {
       for (const key of t.reminders ?? []) await this.reminders[what](key);
+      if (t.badge === 'closest') await this.signs.load(true);
       if (this.open() === t.key) this.open.set('');
     });
+  }
+
+  /** The news were heard: the row goes, and so do they. */
+  protected closeNews() {
+    this.newsClosed.set(true);
+    void this.api.post('badges/seen').catch(() => undefined);
   }
 
   /** Ticks off a step of "Pay yourself first" or of the 52 weeks. */

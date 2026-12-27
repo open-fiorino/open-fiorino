@@ -1,7 +1,8 @@
 import { tr } from '../../core/i18n';
 import type { BadgeArtName } from '../../ui/drawing/badges';
 import type { StreakArt } from '../../ui/drawing/streaks';
-import { capital, day, money, percent, plural, span } from '../../ui';
+import { capital, day, money, percent, type PictureOf, plural, span } from '../../ui';
+import { momentName, STREAK_TEXTS } from './texts';
 
 /** A moment the server can give; each has its drawing. */
 export type MomentId = BadgeArtName;
@@ -187,3 +188,106 @@ export const signs = (b: { home: boolean; private: boolean }): string[] => [
   ...(b.home ? [tr('badges.signHome')] : []),
   ...(b.private ? [b.home ? tr('badges.signPrivateHome') : tr('badges.signPrivate')] : []),
 ];
+
+/** A sign on a screen: of a rule or of a streak. */
+export type SignId = RuleId | StreakArt;
+export interface RuleState extends Pick<Rule, 'id' | 'met' | 'now'> {
+  /** Hidden with "x" by the person. */
+  hidden: boolean;
+}
+export interface StreakState extends Streak {
+  hidden: boolean;
+}
+export interface SignsOn {
+  off: false;
+  rules: RuleState[] | null;
+  streaks: StreakState[];
+  /** The closest rule for the last row of things to do; null when there is none, or it was put off or closed. */
+  closest: { id: RuleId; key: string } | null;
+}
+export type Signs = SignsOn | { off: true };
+
+export interface SignView {
+  id: SignId;
+  /** `met` and `streak` have an "x"; `missing` is pale and calm; `gone` was hidden a moment ago and offers "Cofnij". */
+  kind: 'met' | 'missing' | 'streak' | 'gone';
+  name: string;
+  line: string;
+  picture: PictureOf;
+}
+
+const isRule = (id: SignId): id is RuleId => Object.hasOwn(RULES, id);
+
+/** The months of a streak and what it is about, in words. */
+export function streakText(s: Pick<Streak, 'id' | 'done'>): string {
+  return s.done ? `${plural(s.done, 'badges.monthCount')} ${STREAK_TEXTS[s.id].of}` : tr('badges.streakNone');
+}
+
+/**
+ * What the sign of a rule or streak shows on its screen, or null for nothing. A rule not met now says what is
+ * missing, hidden or not, but only when its data tell it; one met shows its first day until hidden. A streak shows
+ * once it has a month. `undoable`: hidden here a moment ago.
+ */
+export function signView(s: Signs | null, id: SignId, undoable: ReadonlySet<SignId>): SignView | null {
+  if (!s || s.off) return null;
+  if (isRule(id)) {
+    const r = s.rules?.find((x) => x.id === id);
+    if (!r) return null;
+    const base = { id, name: RULES[id].name, picture: { kind: 'rule', name: id } as const };
+    if (r.now.known && !r.now.met) return { ...base, kind: 'missing', line: stateText(r) };
+    if (!r.met) return null;
+    if (r.hidden) return undoable.has(id) ? { ...base, kind: 'gone', line: '' } : null;
+    return { ...base, kind: 'met', line: tr('badges.signMet', { day: day(r.met) }) };
+  }
+  const t = s.streaks.find((x) => x.id === id);
+  if (!t?.done) return null;
+  const drawn = drawnMonths(t);
+  const base = {
+    id,
+    name: STREAK_TEXTS[id].name,
+    line: streakText(t),
+    picture: { kind: 'streak', name: id, months: drawn.count, missed: drawn.missed } as const,
+  };
+  if (t.hidden) return undoable.has(id) ? { ...base, kind: 'gone' } : null;
+  return { ...base, kind: 'streak' };
+}
+
+/** What came new in the crest and among the moments; `first`: everything from the past, in one quiet message. */
+export interface News {
+  first: boolean;
+  /** The level of the crest; null without one. */
+  level: number | null;
+  items: (({ kind: 'rule'; id: RuleId } | { kind: 'moment'; id: MomentId }) & {
+    level: number;
+    home: boolean;
+  })[];
+}
+export interface NewsRow {
+  text: string;
+  picture: PictureOf;
+  /** Where "Zobacz" leads: "Mój herb" at that rule or moment, opened. */
+  open: string | null;
+}
+
+/** All news in one row: of several levels of one moment only the highest counts, the newest first. */
+export function newsRow(n: News | null | undefined): NewsRow | null {
+  if (!n?.items.length) return null;
+  const all = [...new Map(n.items.map((b) => [b.id, b])).values()].reverse();
+  const b = all[0]!;
+  const picture: PictureOf =
+    b.kind === 'rule' ? { kind: 'rule', name: b.id } : { kind: 'badge', name: b.id, level: b.level };
+  if (n.first) return { text: tr('badges.firstTime'), picture, open: null };
+  if (all.length > 1) return { text: tr('badges.newMany', { count: all.length }), picture, open: null };
+  return b.kind === 'rule'
+    ? { text: tr('badges.newRule', { name: RULES[b.id].name }), picture, open: b.id }
+    : { text: tr('badges.newMoment', { name: momentName(b) }), picture, open: `${b.id}-${b.level}` };
+}
+
+/** The screen each rule is about, where its sign stands, and the word of its button. */
+export const RULE_PLACES: Record<RuleId, { link: string; query?: Record<string, string>; action: string }> = {
+  safetyCushion: { link: '/transactions/accounts', action: tr('badges.goAccounts') },
+  regularity: { link: '/investments', action: tr('badges.goInvestments') },
+  futureAccount: { link: '/investments/accounts', action: tr('badges.goLimits') },
+  spreadRisk: { link: '/investments/assets', query: { view: 'mix' }, action: tr('badges.goMix') },
+  patience: { link: '/investments/assets', action: tr('badges.goAssets') },
+};

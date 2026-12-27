@@ -11,12 +11,14 @@ import type { BankAccount } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 import { ScreenSettings } from '../settings/screen-settings';
+import { SignsCard } from '../badges/sign';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 
 @Component({
   selector: 'app-bank-accounts-page',
   imports: [
+    SignsCard,
     Failure,
     Header,
     HeaderAction,
@@ -60,6 +62,7 @@ import { HeaderAction } from '../../shell/header-action';
     @if (accounts(); as a) {
       @if (a.length) {
         <app-bank-accounts [accounts]="a" (changed)="saved()" (removed)="message.set(''); list.reload()" />
+        <app-signs-card [of]="['safetyCushion', 'city']" />
       } @else {
         <ui-card>
           <ui-empty

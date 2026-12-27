@@ -7,7 +7,7 @@
         [label]="'badges.settings' | transloco"
         type="button"
         aria-haspopup="dialog"
-        (click)="setting.set(true)"
+        (click)="back.set(false); setting.set(true)"
       ></button>
     }
   </app-header>
@@ -106,53 +106,6 @@
         <p class="meta">{{ 'badges.noMoments' | transloco }}</p>
       }
     </ui-card>
-
-    @if (v.rules && v.streaks.length) {
-      <ui-card [heading]="'badges.streaks' | transloco">
-        <ul class="streaks">
-          @for (s of v.streaks; track s.id) {
-            @let drawn = months(s);
-            <li>
-              <button class="tile" type="button" (click)="redraw(s.id)">
-                <ui-picture
-                  [of]="{ kind: 'streak', name: s.id, months: drawn.count, missed: drawn.missed }"
-                  [again]="again()[s.id] ?? 0"
-                />
-                <span class="title"
-                  >{{ streakTexts[s.id].name }}
-                  @if (s.home) {
-                    <ui-sign name="house" />
-                  }
-                  @if (s.private) {
-                    <ui-sign name="lock" />
-                  }
-                </span>
-                @for (sign of signs(s); track sign) {
-                  <span class="visually-hidden">{{ sign }}</span>
-                }
-                <span class="meta">{{ monthsText(s) }}</span>
-              </button>
-              @if (drawn.more) {
-                <button
-                  uiButton="link"
-                  [small]="true"
-                  type="button"
-                  [attr.aria-expanded]="whole()[s.id] ?? false"
-                  [attr.aria-label]="
-                    (whole()[s.id] ? ('badges.showRecent' | transloco) : ('badges.showAll' | transloco)) +
-                    ': ' +
-                    streakTexts[s.id].name
-                  "
-                  (click)="toggleWhole(s)"
-                >
-                  {{ whole()[s.id] ? ('badges.showRecent' | transloco) : ('badges.showAll' | transloco) }}
-                </button>
-              }
-            </li>
-          }
-        </ul>
-      </ui-card>
-    }
   } @else if (!hidden() && !data.error()) {
     <ui-card><ui-skeleton [block]="220" /></ui-card>
   }
@@ -162,6 +115,14 @@
   <div class="settings">
     @if (form.message()) {
       <ui-notice kind="error">{{ form.message() }}</ui-notice>
+    }
+    @if (back()) {
+      <ui-notice kind="success">{{ 'badges.signsBackDone' | transloco }}</ui-notice>
+    } @else if (badgeSigns.anyHidden()) {
+      <p class="meta">{{ 'badges.signsBackText' | transloco }}</p>
+      <button uiButton="secondary" type="button" [busy]="form.busy()" (click)="showSigns()">
+        {{ 'badges.signsBack' | transloco }}
+      </button>
     }
     <p class="meta">{{ 'badges.hideText' | transloco }}</p>
     <button uiButton="secondary" type="button" [busy]="form.busy()" (click)="hide(true)">

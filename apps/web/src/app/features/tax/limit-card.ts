@@ -13,6 +13,7 @@ import {
   type TaxForm,
 } from './relief-model';
 import { IkzeSettings } from './ikze-settings';
+import { Sign } from '../badges/sign';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -32,6 +33,7 @@ const NAMES = { ike: 'IKE', ikze: 'IKZE' } as const;
     PaidDialog,
     Pill,
     QuantityPipe,
+    Sign,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -50,6 +52,9 @@ const NAMES = { ike: 'IKE', ikze: 'IKZE' } as const;
         </div>
         <ui-meter [parts]="bars()" />
         <p [class.over]="now().over" data-testid="limit-status">{{ now().text }}</p>
+        @if (sign()) {
+          <app-sign of="futureAccount" />
+        }
         @if (noRelief()) {
           <p>{{ 'tax.cardNoRelief' | transloco }}</p>
         } @else if (ikze(); as z) {
@@ -149,6 +154,8 @@ export class LimitCard {
   readonly kind = input.required<'ike' | 'ikze'>();
   readonly person = input.required<ReliefPerson>();
   readonly year = input.required<number>();
+  /** The sign of the rule of payments to an IKE or IKZE stands in this card. */
+  readonly sign = input(false);
   /** IKZE limit for someone running a business; null in years without it. */
   readonly business = input<number | null>(null);
   /** Tax rates of each form; only for IKZE. */

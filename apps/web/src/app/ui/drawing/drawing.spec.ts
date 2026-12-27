@@ -1,5 +1,6 @@
 import { badge } from './badge';
 import { type BadgeArtName, BADGES } from './badges';
+import { RULE_ART, type RuleArtName } from './rules';
 import { crest } from './crest';
 import { iconPath } from './icon-path';
 import { type IconName, ICONS } from './icons';
@@ -39,6 +40,10 @@ describe('drawings', () => {
           [`${n} ${i + 1} small`, badge(n, i + 1, true)],
         ]),
       ),
+      ...names<RuleArtName>(RULE_ART).flatMap((n): [string, Drawing][] => [
+        [n, badge(n)],
+        [`${n} small`, badge(n, 1, true)],
+      ]),
       ...[1, 2, 3, 4, 5, 6].flatMap((l): [string, Drawing][] => [
         [`crest ${l}`, crest(l)],
         [`crest ${l} small`, crest(l, true)],
@@ -57,6 +62,7 @@ describe('drawings', () => {
     const of: PictureOf[] = [
       { kind: 'badge', name: 'withinPlan', level: 2 },
       { kind: 'crest', level: 5 },
+      { kind: 'rule', name: 'spreadRisk' },
       { kind: 'streak', name: 'city', months: 20, missed: [4] },
       { kind: 'scene', name: 'jars', white: true },
       { kind: 'pillars' },

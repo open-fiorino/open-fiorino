@@ -11,6 +11,7 @@ import {
   percent,
   ShareButton,
 } from '../../ui';
+import { Sign } from '../badges/sign';
 import { ShareMix } from './share-mix';
 import { PlanDialog, NoteDialog } from './mix-dialogs';
 import { CLASS_ICONS, CLASS_NAMES, type Mix, REGION_NAMES } from './model';
@@ -48,6 +49,7 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
     PlanDialog,
     ShareButton,
     ShareMix,
+    Sign,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
@@ -88,6 +90,7 @@ const points = (x: number) => percent(x / 100, { sign: true }).replace('%', ' p
           {{ 'investments.planExplained' | transloco }}
         </p>
       </ui-details>
+      <app-sign of="spreadRisk" />
     </ui-card>
 
     <ui-card [heading]="'investments.currenciesAndRegions' | transloco" [lead]="currencyLead()">

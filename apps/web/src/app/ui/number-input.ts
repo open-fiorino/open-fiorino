@@ -1,4 +1,4 @@
-import { Directive, ElementRef, forwardRef, inject } from '@angular/core';
+import { Directive, ElementRef, forwardRef, inject, signal } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { locale, tr } from '../core/i18n';
 
@@ -47,15 +47,18 @@ export function readNumber(text: string, decimal = decimalSign()): ReadNumber {
 /** A number as a field shows it: `1234,5` in Polish, `1234.5` in English, without thousands. */
 export const typed = (x: number) => String(x).replace('.', decimalSign());
 
+/** The question for a number that reads two ways: is `1,234` 1234 or 1.234? */
+export function unclearQuestion(text: string): string {
+  const [whole, part] = text.replace(/[^\d,.]/g, '').split(/[,.]/);
+  return tr('ui.unclearNumber', { whole: `${whole}${part}`, part: `${whole}${decimalSign()}${part}` });
+}
+
 /** Why the number in a field cannot be saved, or an empty text. `Form` asks it when the form is sent. */
 export function numberProblem(el: HTMLInputElement): string {
   const text = el.value.trim();
   if (!text) return el.required ? tr('ui.fillIn') : '';
   const n = readNumber(text);
-  if (n === 'unclear') {
-    const [whole, part] = text.replace(/[^\d,.]/g, '').split(/[,.]/);
-    return tr('ui.unclearNumber', { whole: `${whole}${part}`, part: `${whole}${decimalSign()}${part}` });
-  }
+  if (n === 'unclear') return unclearQuestion(text);
   if (n === null) return tr('ui.enterNumber');
   const min = el.min === '' ? null : Number(el.min);
   const max = el.max === '' ? null : Number(el.max);
@@ -73,9 +76,11 @@ export function numberProblem(el: HTMLInputElement): string {
 /**
  * A field for an amount, a percent or a count: `<input uiInput uiNumber [(ngModel)]="amount" />`. It takes what
  * the app shows in its language and both decimal signs; the model gets null until the text is a clear number.
+ * Outside a `uiForm` show `question()` at the field (`#f="uiNumber"`): a form asks it only when it is sent.
  */
 @Directive({
   selector: 'input[uiNumber]',
+  exportAs: 'uiNumber',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => UiNumber), multi: true }],
   host: {
     autocomplete: 'off',
@@ -88,6 +93,8 @@ export class UiNumber implements ControlValueAccessor {
   private readonly el = inject<ElementRef<HTMLInputElement>>(ElementRef).nativeElement;
   private change: (x: number | null) => void = () => undefined;
   protected touched: () => void = () => undefined;
+  /** The question while the text reads two ways, else empty. */
+  readonly question = signal('');
 
   constructor() {
     this.el.inputMode ||= 'decimal';
@@ -96,10 +103,15 @@ export class UiNumber implements ControlValueAccessor {
   writeValue(x: number | null | undefined) {
     if (x === null || x === undefined || Number.isNaN(x)) {
       this.el.value = '';
+      this.question.set('');
       return;
     }
     // A value the person is typing stays as typed.
-    if (readNumber(this.el.value) !== x) this.el.value = typed(x);
+    if (readNumber(this.el.value) === x) return;
+    // The question stays while the person still looks at it.
+    if (this.question() && this.el === document.activeElement) return;
+    this.el.value = typed(x);
+    this.question.set('');
   }
   registerOnChange(fn: (x: number | null) => void) {
     this.change = fn;
@@ -112,6 +124,7 @@ export class UiNumber implements ControlValueAccessor {
   }
   protected changed() {
     const n = readNumber(this.el.value);
+    this.question.set(n === 'unclear' ? unclearQuestion(this.el.value) : '');
     this.change(typeof n === 'number' ? n : null);
   }
 }

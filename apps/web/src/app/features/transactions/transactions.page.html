@@ -109,19 +109,27 @@
             }
           </select>
         </ui-field>
-        <ui-field [label]="'transactions.amountFrom' | transloco" [suffix]="'common.currency' | transloco"
+        <ui-field
+          [label]="'transactions.amountFrom' | transloco"
+          [suffix]="'common.currency' | transloco"
+          [error]="minAmount.question()"
           ><input
             uiInput
             uiNumber
+            #minAmount="uiNumber"
             inputmode="decimal"
             min="0"
             [ngModel]="filters().min"
             (ngModelChange)="set('min', $event)"
         /></ui-field>
-        <ui-field [label]="'transactions.amountTo' | transloco" [suffix]="'common.currency' | transloco"
+        <ui-field
+          [label]="'transactions.amountTo' | transloco"
+          [suffix]="'common.currency' | transloco"
+          [error]="maxAmount.question()"
           ><input
             uiInput
             uiNumber
+            #maxAmount="uiNumber"
             inputmode="decimal"
             min="0"
             [ngModel]="filters().max"

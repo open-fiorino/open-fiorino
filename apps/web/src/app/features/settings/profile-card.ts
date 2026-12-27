@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { attempt, type Note } from '../../core/submit';
@@ -43,7 +43,7 @@ const NAMES: Record<LanguageChoice, string> = {
               (change)="save('household', household.value)"
           /></ui-field>
           <ui-field [label]="'settings.language' | transloco"
-            ><select uiInput name="language" [ngModel]="u.language" (ngModelChange)="choose($event)">
+            ><select uiInput name="language" [ngModel]="language()" (ngModelChange)="choose($event)">
               @for (c of choices; track c) {
                 <option [ngValue]="c" [attr.lang]="c === 'auto' ? null : c">
                   {{ names[c] | transloco }}
@@ -67,16 +67,22 @@ export class ProfileCard {
   );
   protected readonly choices = LANGUAGE_CHOICES;
   protected readonly names = NAMES;
+  protected readonly language = linkedSignal(() => this.auth.user()?.language ?? 'auto');
 
   constructor() {
     sessionStorage.removeItem(SAVED);
   }
 
   protected async choose(language: LanguageChoice) {
+    const before = this.language();
+    this.language.set(language);
     const saved = await attempt(this.message, async () =>
       this.auth.user.set(await this.api.patch<User>('auth/me', { language })),
     );
-    if (!saved) return;
+    if (!saved) {
+      this.language.set(before);
+      return;
+    }
     if (!otherLanguage(language)) {
       this.message.set({ kind: 'success', text: tr('settings.languageSaved') });
       return;

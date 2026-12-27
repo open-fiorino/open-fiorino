@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { mbankFile, uploadBank } from './helpers';
 import { browserIn, polishIn, say } from './languages';
 
 /** How the app picks its language: the browser before signing in, the saved choice after. */
@@ -223,6 +224,57 @@ for (const lang of ['pl', 'en'] as const) {
       (bills.bills ?? bills).map((b: { name: string; amount: number }) => [b.name, b.amount]),
     );
     expect(saved).toEqual({ 'Bill 0': 1234.5, 'Bill 1': 1234.5, 'Bill 2': 1234.5, 'Bill 3': 1234.5 });
+    await context.close();
+  });
+}
+
+const UNCLEAR = {
+  pl: ['1.234', /^Czy chodzi o 1234, czy o 1,234\?/],
+  en: ['1,234', /^Is it 1234 or 1\.234\?/],
+} as const;
+
+for (const lang of ['pl', 'en'] as const) {
+  test(`an amount that reads two ways in ${lang} asks and saves nothing, in an envelope and a filter`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const [typed, question] = UNCLEAR[lang];
+    const context = await browserIn(browser, baseURL!, [lang === 'pl' ? 'pl-PL' : 'en-GB']);
+    await register(context);
+    const month = new Date().toISOString().slice(0, 7);
+    const made = await context.request.post('/api/envelopes', {
+      data: { month, name: 'Hobby', amount: 200 },
+    });
+    expect(made.ok(), await made.text()).toBe(true);
+    const amount = async () => {
+      const m = await (await context.request.get(`/api/envelopes?month=${month}`)).json();
+      return m.envelopes.find((e: { name: string }) => e.name === 'Hobby').base;
+    };
+    const page = await context.newPage();
+    await page.goto('/envelopes');
+    await page.getByRole('button', { name: /^Hobby / }).click();
+    const dialog = page.getByRole('dialog');
+    const field = dialog.getByRole('textbox', { name: say(lang, 'envelopes.amountOf', { name: 'Hobby' }) });
+    await field.fill('');
+    await field.pressSequentially(typed);
+    await expect(dialog.getByText(question)).toBeVisible();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveValue(typed);
+    await expect(dialog.getByRole('button', { name: say(lang, 'common.save'), exact: true })).toHaveCount(0);
+    expect(await amount()).toBe(200);
+
+    await field.fill('1234');
+    await expect(dialog.getByText(question)).toHaveCount(0);
+    await dialog.getByRole('button', { name: say(lang, 'common.save'), exact: true }).click();
+    await expect.poll(amount).toBe(1234);
+    await page.keyboard.press('Escape');
+
+    const day = `${month}-01`;
+    expect((await uploadBank(context.request, mbankFile([[day, 'Kino Przykład', '', -64]]))).ok()).toBe(true);
+    await page.goto('/transactions');
+    await page.getByRole('button', { name: new RegExp(`^${say(lang, 'ui.advancedFilters')}`) }).click();
+    await page.getByLabel(say(lang, 'transactions.amountFrom')).fill(typed);
+    await expect(page.getByText(question)).toBeVisible();
     await context.close();
   });
 }

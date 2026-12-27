@@ -208,6 +208,8 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
     }
     .fold {
       min-height: 0;
+      margin-right: -12px;
+      padding-right: 12px;
       overflow: hidden;
     }
     .row {

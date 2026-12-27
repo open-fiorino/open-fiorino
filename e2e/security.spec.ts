@@ -525,6 +525,12 @@ test('one user cannot tag, split, assign or delete the transactions of another i
     expect((await bulk({ ids: [bTx.id, aOld.id], ...action })).status(), JSON.stringify(action)).toBe(404);
   }
   expect((await bulk({ ids: [bTx.id], categoryId: aGifts })).status()).toBe(404);
+  // The account of another home on the other side of a transfer answers as one that does not exist.
+  const aAccount = { accountId: aNew.accountId };
+  expect((await bulk({ ids: [bTx.id], transfer: aAccount })).status()).toBe(404);
+  expect(
+    (await b.request.patch(`/api/bank/transactions/${bTx.id}`, { data: { transfer: aAccount } })).status(),
+  ).toBe(404);
   const assign = (items: object[]) => b.request.post('/api/bank/transactions/assign', { data: { items } });
   expect((await assign([{ id: aNew.id, categoryId: bGifts }])).status()).toBe(404);
   expect(

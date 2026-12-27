@@ -255,6 +255,8 @@ test('under another address, and in a browser without passkeys, there is no butt
   browser,
   server,
 }) => {
+  // A server without accounts opens on the first account instead, when this test runs first on it.
+  await person(browser, server);
   const at = await (await browser.newContext({ baseURL: server.baseURL })).newPage();
   await at.goto('/sign-in');
   await expect(at.getByText('Klucze dostępu działają tylko pod adresem')).toBeVisible();

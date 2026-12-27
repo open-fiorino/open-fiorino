@@ -3272,7 +3272,7 @@
   "transactions.anyOne": "Any",
   "transactions.asOfDay": "As of",
   "transactions.assign": "Assign",
-  "transactions.assignCategory": "Assign category",
+  "transactions.assignCategory": "Assign",
   "transactions.assignedCount": "Assigned {{length}}.",
   "transactions.balance": "Balance",
   "transactions.balanceMissing": "missing, set it",

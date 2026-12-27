@@ -456,7 +456,9 @@ test('one user cannot see or change bank data of another', async ({ browser }) =
   expect((await (await b.request.get('/api/bank/accounts')).json()).length).toBe(0);
   expect((await (await b.request.get('/api/bank/transactions/totals')).json()).count).toBe(0);
   expect(
-    (await b.request.patch(`/api/bank/transactions/${tx.id}`, { data: { transfer: true } })).status(),
+    (
+      await b.request.patch(`/api/bank/transactions/${tx.id}`, { data: { transfer: { accountId: null } } })
+    ).status(),
   ).toBe(404);
   expect((await b.request.delete(`/api/bank/transactions/${tx.id}`)).status()).toBe(404);
   const hide = await b.request.put(`/api/bank/transactions/${tx.id}/privacy`, {
@@ -516,7 +518,7 @@ test('one user cannot tag, split, assign or delete the transactions of another i
     { tag: 'x' },
     { categoryId: bGifts },
     { categoryId: null },
-    { transfer: true },
+    { transfer: { accountId: null } },
     { remove: true },
   ]) {
     expect((await bulk({ ids: [aNew.id], ...action })).status(), JSON.stringify(action)).toBe(404);

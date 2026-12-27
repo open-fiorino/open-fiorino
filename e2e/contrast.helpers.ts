@@ -1,11 +1,12 @@
 import { type Browser, expect, type Page } from '@playwright/test';
 
-/** Words in `part` with a contrast below 4.5:1 against the pixels really drawn under them. */
+/** Words in `part` with a contrast below `least` (4.5:1, 3:1 for icons) against the pixels really drawn under them. */
 export async function contrasts(
   browser: Browser,
   page: Page,
   part: string,
   words: string,
+  least = 4.5,
 ): Promise<string[]> {
   const texts = await page.locator(part).evaluate(
     (band, words) =>
@@ -72,5 +73,5 @@ export async function contrasts(
   );
   await reader.close();
   expect(worst.length).toBeGreaterThan(0);
-  return worst.filter((w) => w.low < 4.5).map((w) => `${w.name}: ${w.low.toFixed(2)}`);
+  return worst.filter((w) => w.low < least).map((w) => `${w.name}: ${w.low.toFixed(2)}`);
 }

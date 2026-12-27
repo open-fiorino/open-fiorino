@@ -15,6 +15,7 @@ import { Icon, type IconName } from './icon';
   }`,
   host: {
     '[class.empty]': '!icon()',
+    '[attr.data-icon]': 'icon()',
     '[class.small]': 'small()',
     '[style.--c]': 'tone()',
     'aria-hidden': 'true',

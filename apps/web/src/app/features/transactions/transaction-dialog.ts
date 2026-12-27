@@ -89,11 +89,8 @@ const whereOf = (t: Transaction) =>
         <form [uiForm]="form" (submitted)="save(t)">
           <div class="head">
             <div>
-              <strong>{{ t.description || t.counterparty }}</strong>
-              <span class="meta"
-                >{{ t.counterparty && t.description ? t.counterparty + ' · ' : '' }}{{ t.date | day }} ·
-                {{ t.account }}</span
-              >
+              <strong>{{ t.counterparty || t.description }}</strong>
+              <span class="meta">{{ t.date | day }} · {{ t.account }}</span>
             </div>
             <strong class="num nowrap" [class.up]="toneOf(t) === 'up'" [class.down]="toneOf(t) === 'down'">{{
               t.amount | money: 'sign' : t.currency

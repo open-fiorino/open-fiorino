@@ -224,7 +224,7 @@
                           type="checkbox"
                           [attr.aria-label]="
                             'transactions.selectOne'
-                              | transloco: { description: t.description || t.counterparty }
+                              | transloco: { description: t.counterparty || t.description }
                           "
                           [checked]="isChecked(t.id)"
                           #box
@@ -254,12 +254,19 @@
                     @if (severalAccounts()) {
                       <span class="sub narrow-only">{{ t.account }}</span>
                     }
-                    @if (!t.personal) {
-                      <span class="sub phone-only to"><app-destination [tx]="t" [small]="true" /></span>
-                    }
+                    <span class="sub phone-only to">
+                      @if (t.personal) {
+                        <ui-pill>{{ 'transactions.monthTotalInline' | transloco }}</ui-pill>
+                      } @else {
+                        <app-destination [tx]="t" [small]="true" />
+                      }
+                    </span>
                     <span class="sub phone-only">{{ under(t) }}</span>
-                    @if (t.duplicate || t.tags.length || t.note) {
+                    @if (t.duplicate || t.tags.length || t.note || t.privacy) {
                       <span class="marks">
+                        @if (t.privacy) {
+                          <ui-pill class="names">{{ hiddenLabel(t.privacy) }}</ui-pill>
+                        }
                         @if (t.duplicate) {
                           <ui-pill kind="warn">{{
                             'transactions.possibleDuplicateInline' | transloco
@@ -293,9 +300,6 @@
                         >
                           <app-destination [tx]="t" />
                         </button>
-                      }
-                      @if (t.privacy) {
-                        <ui-pill class="names">{{ hiddenLabel(t.privacy) }}</ui-pill>
                       }
                     </span>
                   </td>

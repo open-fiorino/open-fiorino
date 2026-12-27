@@ -413,7 +413,9 @@ test('many transactions at once: tag, own transfer, category and delete', async 
 
   const totals = async () => (await r.get('/api/bank/transactions/totals')).json();
   expect(await totals()).toMatchObject({ expenses: 1990, transfers: 0 });
-  expect(await (await bulk(r, { ids: [saving], transfer: true })).json()).toEqual({ changed: 1 });
+  expect(await (await bulk(r, { ids: [saving], transfer: { accountId: null } })).json()).toEqual({
+    changed: 1,
+  });
   expect(await totals()).toMatchObject({ expenses: 990, transfers: 1 });
   expect((await find(r, 'Przelew na oszczędności')).transfer).toBe(true);
 

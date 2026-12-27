@@ -101,17 +101,20 @@ test('a pair of own transfers is not counted as spending', async ({ page }) => {
   ).json();
   expect(result.transfers).toBe(2);
   const totals = async () => (await page.request.get('/api/bank/transactions/totals')).json();
-  expect(await totals()).toMatchObject({ expenses: 100, income: 0, count: 3, transfers: 2 });
+  expect(await totals()).toMatchObject({ expenses: 100, income: 0, count: 2, transfers: 1 });
 
   await page.goto('/transactions');
-  await expect(page.getByText('Przelewy między własnymi kontami (2) nie liczą się')).toBeVisible();
-  await expect(page.getByRole('row', { name: /Przelew na oszczędności/ })).toContainText('przelew własny');
+  await expect(page.getByText('Przelewy między Twoimi kontami (1) nie liczą się')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Przelew na oszczędności/ })).toContainText(
+    'Na konto: mBank …0002',
+  );
+  await expect(page.getByRole('row', { name: /Przelew z konta/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: /zmień kategorię: Przelew na oszczędności/ }).click();
-  await page.getByRole('checkbox', { name: /Przelew między moimi kontami/ }).uncheck();
+  await page.getByLabel('Kategoria lub konto docelowe').selectOption('Bez kategorii');
   await page.getByRole('button', { name: 'Zapisz' }).click();
   await expect(page.getByText('Zapisane.')).toBeVisible();
-  expect(await totals()).toMatchObject({ expenses: 600, transfers: 1 });
+  expect(await totals()).toMatchObject({ expenses: 600, income: 500, count: 3, transfers: 0 });
 });
 
 test('an unknown CSV is read after pointing at its columns', async ({ page }) => {
@@ -198,7 +201,7 @@ test('an own transfer stops counting as one when its partner is gone', async ({ 
       data: { date: '2026-12-02', amount: 200, description: 'Gotówka z bankomatu' },
     })
   ).json();
-  expect(await totals()).toMatchObject({ expenses: 0, transfers: 2 });
+  expect(await totals()).toMatchObject({ expenses: 0, transfers: 1, count: 1 });
   expect((await page.request.delete(`/api/bank/transactions/${cash.id}`)).ok()).toBe(true);
   expect(await totals()).toMatchObject({ expenses: 200, transfers: 0 });
 
@@ -208,7 +211,7 @@ test('an own transfer stops counting as one when its partner is gone', async ({ 
       mbankFile([['2026-12-03', 'Przelew z konta', '', 200]], OTHER_ACCOUNT, 'b.csv'),
     )
   ).json();
-  expect(await totals()).toMatchObject({ expenses: 0, transfers: 2 });
+  expect(await totals()).toMatchObject({ expenses: 0, transfers: 1, count: 1 });
   expect((await page.request.delete(`/api/imports/${second.id}`)).ok()).toBe(true);
   expect(await totals()).toMatchObject({ expenses: 200, transfers: 0 });
 });

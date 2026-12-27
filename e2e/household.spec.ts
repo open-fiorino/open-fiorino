@@ -250,7 +250,9 @@ test('bank accounts and transactions follow the role and the level', async () =>
       if (add.ok())
         expect((await r.delete(`/api/bank/transactions/${(await add.json()).id}`)).status()).toBe(204);
 
-      const mark = await r.patch(`/api/bank/transactions/${a.row}`, { data: { transfer: false } });
+      const mark = await r.patch(`/api/bank/transactions/${a.row}`, {
+        data: { transfer: { accountId: null } },
+      });
       expect(mark.status(), at).toBe(writes(p, a) ? 200 : refusedRow(p, a));
       if (!writes(p, a))
         expect((await r.delete(`/api/bank/transactions/${a.row}`)).status(), at).toBe(refusedRow(p, a));
@@ -258,7 +260,7 @@ test('bank accounts and transactions follow the role and the level', async () =>
         'SELECT category_id FROM bank_tx WHERE id = $1',
         [a.row],
       );
-      const bulk = await r.post('/api/bank/transactions/bulk', { data: { ids: [a.row], transfer: false } });
+      const bulk = await r.post('/api/bank/transactions/bulk', { data: { ids: [a.row], categoryId } });
       expect(bulk.status(), at).toBe(writes(p, a) ? 201 : refusedRow(p, a));
       const assign = await r.post('/api/bank/transactions/assign', {
         data: { items: [{ id: a.row, categoryId }] },

@@ -105,7 +105,7 @@ const many = (n: number) => plural(n, 'common.transactionCount');
                       type="button"
                       [attr.aria-label]="
                         'transactions.undoCategoryOf'
-                          | transloco: { description: t.description || t.counterparty }
+                          | transloco: { description: t.counterparty || t.description }
                       "
                       (click)="undo(t)"
                     >
@@ -120,7 +120,7 @@ const many = (n: number) => plural(n, 'common.transactionCount');
                         [attr.aria-label]="
                           'transactions.acceptFor'
                             | transloco
-                              : { category: t.category, description: t.description || t.counterparty }
+                              : { category: t.category, description: t.counterparty || t.description }
                         "
                         (click)="accept(t, t.categoryId, t.category)"
                       >
@@ -134,7 +134,7 @@ const many = (n: number) => plural(n, 'common.transactionCount');
                     <select
                       [attr.aria-label]="
                         'transactions.pickCategoryFor'
-                          | transloco: { description: t.description || t.counterparty }
+                          | transloco: { description: t.counterparty || t.description }
                       "
                       (change)="pick(t, $event)"
                     >

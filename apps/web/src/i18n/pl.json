@@ -3314,7 +3314,7 @@
   "transactions.anyOne": "Dowolny",
   "transactions.asOfDay": "Na dzień",
   "transactions.assign": "Przypisz",
-  "transactions.assignCategory": "Przypisz kategorię",
+  "transactions.assignCategory": "Przypisz",
   "transactions.assignedCount": "Przypisano {{length}}.",
   "transactions.balance": "Saldo",
   "transactions.balanceMissing": "brak, ustaw je",

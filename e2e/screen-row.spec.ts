@@ -32,24 +32,27 @@ const row = (page: Page) =>
   });
 
 for (const view of SCREENS.filter((v) => v !== '/start'))
-  onSeeded(`${view}: the band holds only the title and every action shows its name`, async ({ page, open }) => {
-    await open(view);
-    for (const width of [1440, 1000, 390]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.waitForTimeout(60);
-      const at = `@${width}`;
-      const r = await row(page);
-      expect(r.onBand, at).toBe(0);
-      expect(
-        r.acts.filter((a) => !a.named).map((a) => a.name),
-        at,
-      ).toEqual([]);
-      const main = r.acts.filter((a) => a.main);
-      expect(main.length, at).toBeLessThanOrEqual(1);
-      if (main.length) expect(r.acts.at(width < 961 ? 0 : -1)!.main, at).toBe(true);
-      if (r.empty) expect(r.height, at).toBe(0);
-    }
-  });
+  onSeeded(
+    `${view}: the band holds only the title and every action shows its name`,
+    async ({ page, open }) => {
+      await open(view);
+      for (const width of [1440, 1000, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(60);
+        const at = `@${width}`;
+        const r = await row(page);
+        expect(r.onBand, at).toBe(0);
+        expect(
+          r.acts.filter((a) => !a.named).map((a) => a.name),
+          at,
+        ).toEqual([]);
+        const main = r.acts.filter((a) => a.main);
+        expect(main.length, at).toBeLessThanOrEqual(1);
+        if (main.length) expect(r.acts.at(width < 961 ? 0 : -1)!.main, at).toBe(true);
+        if (r.empty) expect(r.height, at).toBe(0);
+      }
+    },
+  );
 
 onSeeded('a screen with nothing for the row keeps no room for it', async ({ page, open }) => {
   await open('/settings/account');
@@ -81,7 +84,11 @@ onSeeded(
     const all = [parts.views, ...parts.pickers, ...parts.acts];
     all.forEach((p, i) =>
       all.slice(i + 1).forEach((q) => {
-        const hit = p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5;
+        const hit =
+          p.left < q.right - 0.5 &&
+          q.left < p.right - 0.5 &&
+          p.top < q.bottom - 0.5 &&
+          q.top < p.bottom - 0.5;
         expect(hit, `${JSON.stringify(p)} / ${JSON.stringify(q)}`).toBe(false);
       }),
     );
@@ -103,7 +110,15 @@ onSeeded('every view of a loan can be opened on a phone', async ({ page, open })
   await noSidewaysScroll(page);
 });
 
-for (const view of ['/envelopes', '/transactions', '/transactions/accounts', '/bills', '/loans', '/tax', '/badges'])
+for (const view of [
+  '/envelopes',
+  '/transactions',
+  '/transactions/accounts',
+  '/bills',
+  '/loans',
+  '/tax',
+  '/badges',
+])
   onSeeded(`the settings of ${view} open from the row`, async ({ page, open }) => {
     await open(view);
     await page

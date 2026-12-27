@@ -117,7 +117,9 @@ test('every action shows its name, the main one last on a computer and first on 
   await expect(acts).toHaveCount(3);
   for (const name of ['Edytuj', 'Nadpłata lub zmiana stopy', 'Usuń kredyt'])
     await expect(acts.filter({ hasText: name }).locator('span')).toBeVisible();
-  await expect(page.locator('app-header header').locator('a, button').filter({ hasText: 'Edytuj' })).toHaveCount(0);
+  await expect(
+    page.locator('app-header header').locator('a, button').filter({ hasText: 'Edytuj' }),
+  ).toHaveCount(0);
   const order = await acts.evaluateAll((all) =>
     all
       .map((e) => ({ main: e.hasAttribute('appMain'), r: e.getBoundingClientRect() }))

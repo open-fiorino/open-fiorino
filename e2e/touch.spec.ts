@@ -270,7 +270,10 @@ onSeeded('the actions of a loan fill the width of a phone, the main one first', 
       .locator('app-header .acts')
       .locator('[appMain], [appMore]')
       .evaluateAll((all) =>
-        all.map((e) => ({ main: e.hasAttribute('appMain'), r: e.getBoundingClientRect().toJSON() as DOMRect })),
+        all.map((e) => ({
+          main: e.hasAttribute('appMain'),
+          r: e.getBoundingClientRect().toJSON() as DOMRect,
+        })),
       );
     expect(acts.length).toBeGreaterThan(1);
     const first = [...acts].sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)[0]!;

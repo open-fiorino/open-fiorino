@@ -135,7 +135,8 @@ export function headerFlaws(): string[] {
   }
   if (row.querySelectorAll('[appMain]').length > 1) out.push('more than one main action');
   const r = row.getBoundingClientRect();
-  if (!parts.length && !row.querySelector('.pick > *') && r.height > 0) out.push('an empty row under the band');
+  if (!parts.length && !row.querySelector('.pick > *') && r.height > 0)
+    out.push('an empty row under the band');
   return out;
 }
 

@@ -19,6 +19,8 @@ test.skip(
   !/ 18\./.test(spawnSync('pg_dump', ['--version']).stdout?.toString() ?? ''),
   'needs the client of PostgreSQL 18',
 );
+// Each test starts a server of its own; one at a time keeps the shared database under its limit of connections.
+test.describe.configure({ mode: 'default' });
 
 const MIGRATIONS = 'apps/api/migrations';
 const ALL = readdirSync(MIGRATIONS)

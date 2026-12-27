@@ -113,6 +113,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | The net wealth card counts from the first day with every balance known, like the chart in Reports; a year begun midway says from which day | `features/reports/share-wealth-model.ts` |
 | Badges became a crest of five rules and moments; the level is the number of rules ever met plus one, and a rule met once counts for good. Awards of badges that went stay in the table | `badges/catalogue.ts`, `badges/rules.ts` |
 | A child and a home without investing see moments only, without the crest and streaks | `badges/badges.service.ts` (`rulesShown`) |
+| Views and actions of a screen stand in a row under the band, every action with its name; on a phone the band scrolls away with the page, as nothing on it needs to stay | `shell/header.ts` |
 
 ## Languages
 

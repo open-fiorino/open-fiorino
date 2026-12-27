@@ -33,7 +33,7 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 Only in these places:
 
 - `--neon`: the side of the sign-in screen on a computer, with the drawing alone; a phone shows no side. `--neon-band` is the version for low, wide places such as the header.
-- `app-header`, the band at the top of every screen (`--neon-header`). White words stay on its left, dark part (`--neon-text`); on its pink end stand only glass buttons.
+- `app-header`, the band at the top of every screen (`--neon-header`). White words stay on its left, dark part (`--neon-text`); no buttons or views stand on it.
 - `ui-avatar`: the person's colour with a neon corner.
 - The fill under the line of `ui-time-chart` and `ui-pace-chart`.
 
@@ -43,25 +43,29 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 
 Every signed-in screen starts with one `app-header` (`shell/header.ts`), and nothing else has the title.
 
-- The band holds the levels above the screen, the title and one main action. No amounts there: they belong to the first card, with their label.
-- On a computer the band is one row of 64 px on every screen (`--band`): the levels over the title, a thin line, the views, the buttons of the screen, and the person last. One gradient runs over the whole window, also over the left menu, with the logo and the name of the home. It stays while the page scrolls, and so does the menu under it, which starts at the same place everywhere. What sticks or gets the focus stops below the band.
-- The line parts the title from the views and shows only where there are views. A long title is cut with an ellipsis and shows in full on pointing; when the views do not fit they scroll sideways, and nothing overlaps them.
-- The person stands on glass at the end of the row (`shell/person-menu.ts`): the e-mail, the account and signing out are behind the name. Its width (`--me`) is kept free for it.
-- Under about 1240 px the main action shows only its icon; its name stays for a pointer and a screen reader.
-- On a phone the levels and the title share one line and the views stand below. Under two levels only the nearer one shows; a title that does not fit beside it goes below over the whole width, up to two lines. There is no person on the band, and only the views stay there while the page scrolls.
+- The band holds only the logo, the levels above the screen with the title under them, and the person. No amounts there: they belong to the first card, with their label.
+- On a computer the band is 64 px on every screen (`--band`). One gradient runs over the whole window, also over the left menu, with the logo and the name of the home. It stays while the page scrolls, and so does the menu under it, which starts at the same place everywhere. What sticks or gets the focus stops below the band.
+- A long title is cut with an ellipsis and shows in full on pointing.
+- The person stands on glass at the end of the band (`shell/person-menu.ts`): the e-mail, the account and signing out are behind the name. Its width (`--me`) is kept free for it.
+- On a phone the levels and the title share one line. Under two levels only the nearer one shows; a title that does not fit beside it goes below over the whole width, up to two lines. There is no person on the band, and the band scrolls away with the page.
 - What the shell says about a screen, such as an add-on that is off, stands right under the band.
 - The levels come from the menu by themselves (`shell/path.ts`). The title is not repeated in them.
-- `appMain` is the one main action, on a phone only its icon. Every other action is `appMore`: a single one is an icon, more of them share one menu.
-- `[views]` are two to four pictures of the same thing, each with an address of its own. On a computer they stand after the title, on a phone below it.
-- Views never unfold in the menu. A screen that needs a fifth is two screens.
-- Pickers of a month, year, account or currency go inside `<app-header>` and stand in a row under the band.
 - A title takes one line on a computer and at most two on a phone.
 
-Controls on the band are glass (below). The open view is solid white, so it is found at a glance.
+### The row under the band
+
+Views, pickers and actions stand in one row on the page background, under the band. It scrolls away with the page; only the band stays. It stands from the start with the band, so nothing moves when the data come, and a screen with nothing for it has no row.
+
+- On a computer: the views first, then the pickers, and the actions at the right with the main one last. When they do not fit, the actions go to the next row, still at the right.
+- On a phone: the views take a row, the pickers the next, then the actions share a row with the main one first.
+- `[views]` are two to four pictures of the same thing, each with an address of its own; the open one is white on `--sunk`. When they do not fit they scroll sideways. Views never unfold in the menu. A screen that needs a fifth is two screens.
+- Pickers of a month, year, account or currency go inside `<app-header>`.
+- Every action has its icon and name at every width. `appMain` is the one main action, dark; every other is `appMore`, with a border. Settings of a screen are an `appMore` too.
+- Paper shows neither the views nor the actions.
 
 ## Glass
 
-Only controls over something else are glass: the bottom menu of a phone, and the buttons and the strip of views in the header. Never cards or tables, and never glass on glass, so the open place and the open view have a flat fill.
+Only controls over something else are glass: the bottom menu of a phone, and the person on the band. Never cards or tables, and never glass on glass, so the open place and the open view have a flat fill.
 
 - `uiGlass="light"` over the content, `uiGlass="dark"` on the neon (`ui/glass.ts`, `.glass` in `styles.css`).
 - Chromium bends what is under the edges with an SVG displacement map, made once for a size. Other browsers accept the value and draw nothing (WebKit bug 245510), so they get blur, stronger colours and a lit edge.

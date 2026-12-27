@@ -4,7 +4,7 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 
 ## Where they show
 
-- On the dashboard, in the list of things to do. Envelopes over their amount are one row there.
+- On the dashboard, in the list of things to do. Envelopes over their amount are one row there. News of the crest and the closest rule stand there too, but are no reminders and never count beside the menu ([badges.md](badges.md#in-things-to-do)).
 - As a number beside the part of the menu the reminder leads to; your own beside the dashboard. On a phone, the number of all beside the dashboard in the bottom bar.
 - Behind the dots of a row: "Put off to tomorrow" hides a reminder until the next day, "Close" for good. A closed reminder of your own leaves the list.
 - The browser counts the day (`?day=` in the API).
@@ -49,6 +49,6 @@ On the screen of a share a person sets a price "at least" or "at most", in the c
 - `GET /api/reminders?day=YYYY-MM-DD`: `due` (today's), `own`, `off` (kinds turned off).
 - `POST /api/reminders` (`title`, `day`, optionally `source`, such as `term:2026-12-31`, one per person), `DELETE /api/reminders/:id`.
 - `POST /api/reminders/snooze` (`key`, `day`), `POST /api/reminders/close` (`key`), `PUT /api/reminders/kinds` (`off`).
-- The key of a reminder from data says what it is about: `ike:2026`, `pit:2026`, `bill:3:2026-12-24`, `loan:2:2026-12-25`, `statement:5:2026-10-02`, `price:7`; your own are `own:<id>`.
+- The key of a reminder from data says what it is about: `ike:2026`, `pit:2026`, `bill:3:2026-12-24`, `loan:2:2026-12-25`, `statement:5:2026-10-02`, `price:7`; your own are `own:<id>`. The row of the closest rule of the crest is put off and closed with the same routes under `rule:<rule>`.
 
 In the menu a bell with a number stands by the section the reminders belong to. Its hint holds their words; a click leads to the screen of a single reminder or lists several, and the number goes away (`POST /api/reminders/seen`). The dashboard keeps them until they are put off or closed.

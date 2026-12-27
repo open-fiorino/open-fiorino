@@ -11,7 +11,8 @@ Rewards for habits, not for wealth. One small screen, "Mój herb" (`/crest`), op
 | Moments | `moments-home.ts`, `moments-investing.ts`, `moments-debts.ts` |
 | What the conditions need | `facts.service.ts`, with the calculations the screens use |
 | Names and words | `badges.*` in `apps/web/src/i18n/pl.json`; moments under their ids |
-| Drawings of moments, streaks and the crest | `apps/web/src/app/ui/drawing` |
+| Drawings of moments, rules, streaks and the crest | `apps/web/src/app/ui/drawing` (rules: `rules.ts`) |
+| Signs on the screens and the rows of things to do | `apps/web/src/app/features/badges/sign.ts`, `signs.ts`, `model.ts` (`signView`, `newsRow`) |
 
 ## The five rules
 
@@ -47,7 +48,37 @@ The badges of before joined a rule, became a moment or went, by the lists of the
 
 ## Streaks
 
-City (saving), orchard (investing) and bridge (loans) stand on the crest screen until they move to their own screens. A finished month with the habit is one of twelve pieces of a drawing (`badge_months`). A month without it leaves an empty place, which a later file may fill. The present month is never a gap. The screen draws the last three years that have any month; the others come with "Pokaż wszystkie".
+City (saving), orchard (investing) and bridge (loans) stand on the screens they are about (below). A finished month with the habit is one of twelve pieces of a drawing (`badge_months`). A month without it leaves an empty place, which a later file may fill. The present month is never a gap. A sign draws the last three years that have any month.
+
+## Where signs stand
+
+| Sign | Screen |
+|---|---|
+| Poduszka, Miasto | Transactions, accounts: under the bank accounts |
+| Regularność, Sad | Investments, overview: a card "Regularne zakupy" at the end |
+| Konto na przyszłość | Accounts and limits: the card of the own IKE (else IKZE) of the year, under its limit; only with taxes on |
+| Rozłożone ryzyko | Assets, mix: in the card of the portfolio mix |
+| Cierpliwość | Assets, list: under the list |
+| Most | Loans: under the loans |
+
+- A met rule shows its drawing, name and the first day it was met; a streak its months. Both have an "x" (44 px, with a name for screen readers) at the right end.
+- A rule not met now is pale, calm and without "x", and says what is missing from the person's own data. Where the data do not tell (`known: false`) there is no sign.
+- Signs come only from `GET /api/badges/signs`: the rules and streaks of the signed-in person and the rules of the home, never those of another person, whatever the screen shows.
+
+### Hiding a sign
+
+- "x" hides the sign at once for this person on every device (`badge_hidden`, `POST /api/badges/hide`), and its place says "Ukryte. Zostaje w „Mój herb”." with "Cofnij" (`POST /api/badges/show` with the sign).
+- The rule still stands on "Mój herb" and counts for the crest.
+- A hidden rule that stops being met comes back for good and says what is missing; the server forgets it was hidden.
+- "Pokaż ukryte znaki" in the settings of "Mój herb" brings all of them back (`POST /api/badges/show` without a sign).
+- Hiding the crest as a whole hides signs, streaks and the rows of things to do everywhere.
+
+## In things to do
+
+- New rules and moments are one row of "Do zrobienia" on the dashboard with their drawing, "Zobacz" and "x"; several at once are one row with their number. It takes the third place of the list, so urgent rows stay above it.
+- "Zobacz" opens "Mój herb" at that rule or moment, opened (`/crest?open=…`); for several, the screen itself. Both "Zobacz" and "x" end the row (`POST /api/badges/seen`).
+- Of the rules never met, the closest (`closest` in `signs`) is a calm row at the end of the list with a link to its screen. It is put off or closed like a reminder, under the key `rule:<rule>` (`rule:spread-risk`); closed, it comes back only when another rule is the closest.
+- None of these rows counts in the number of reminders beside the menu.
 
 ## When they are worked out
 
@@ -69,5 +100,5 @@ A link to an invitation sent in a messenger gets a title, one line and one of se
 
 ## Not yet
 
-- Signs of the rules on the screens they are about, and moments in "Do zrobienia" on the dashboard.
+- Signs of moments on other screens.
 - "Karta pod kontrolą": the app does not know which account is a credit card.

@@ -63,4 +63,7 @@ The next three confirmed payments and installments of the coming 30 days, and wh
 
 ## The crest
 
-A new rule or moment is one row at the bottom, until it is closed or "Mój herb" is opened ([badges.md](badges.md)).
+Rows of "Do zrobienia", never a card of their own and never counted beside the menu ([badges.md](badges.md#in-things-to-do)):
+
+- News of the crest: one row with a drawing, "Zobacz" and "x", until closed or "Mój herb" is opened. It takes the third place, so two urgent rows stay above it; with nothing else to do the card shows for it alone.
+- The closest rule never met: a calm row at the end, put off or closed behind the dots.

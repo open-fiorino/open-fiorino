@@ -97,7 +97,7 @@ export type Purchase = Shops['recent'][number];
             <ul>
               @for (t of shops()!.recent; track t.id) {
                 <li>
-                  @if (canWrite() && t.canChange) {
+                  @if (canWrite() && moving() && t.canChange) {
                     <button
                       type="button"
                       [attr.aria-label]="'envelopes.moveOne' | transloco: { name: t.name }"
@@ -122,7 +122,7 @@ export type Purchase = Shops['recent'][number];
           </section>
         }
         <ui-actions>
-          @if (canWrite()) {
+          @if (canWrite() && moving()) {
             @if (e.over) {
               <button uiButton type="button" (click)="cover.emit(e)">
                 {{ 'envelopes.addMissing' | transloco: { amount: (-e.left | money) } }}
@@ -206,6 +206,8 @@ export class EnvelopeDialog {
   readonly envelope = input<EnvelopeView | null>(null);
   readonly month = input.required<string>();
   readonly canWrite = input(false);
+  /** Money moves and purchases sent elsewhere; off where the envelope is only set up. */
+  readonly moving = input(true);
   /** After a change that saved; the text says what. */
   readonly saved = output<string>();
   /** "Dołóż …": it is short of money. */

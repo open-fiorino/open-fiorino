@@ -20,25 +20,7 @@
       aria-haspopup="dialog"
       (click)="how.open.set(true)"
     ></button>
-    <button
-      appMore
-      icon="gear"
-      [label]="'common.settings' | transloco"
-      type="button"
-      aria-haspopup="dialog"
-      (click)="settings.open.set(true)"
-    ></button>
   </app-header>
-  <app-screen-settings
-    #settings
-    [screen]="'common.envelopes' | transloco"
-    [reminders]="['envelope']"
-    [links]="['methods']"
-    ><app-other-words
-      [envelopes]="data()?.envelopes ?? []"
-      [active]="settings.open()"
-      [canWrite]="canWrite()"
-  /></app-screen-settings>
 
   @if (!features.uses('envelopes')) {
     <ui-notice

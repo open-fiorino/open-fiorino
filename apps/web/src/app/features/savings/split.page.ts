@@ -40,16 +40,10 @@ import {
   type LegendItem,
 } from '../../ui';
 import { today } from '../../core/today';
-import { type CategoryKind, type Kind, PRESETS, ratioName, type SplitMonth } from './model';
+import { PRESETS, ratioName, type SplitMonth } from './model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
-import { HeaderAction } from '../../shell/header-action';
-
-const KINDS: Option<Kind>[] = [
-  { value: 'need', label: tr('savings.need') },
-  { value: 'want', label: tr('savings.want') },
-];
 
 /** 50/30/20 on the household's own data: plan against the month, own split, categories and six months. */
 @Component({
@@ -59,7 +53,6 @@ const KINDS: Option<Kind>[] = [
     Legend,
     Failure,
     Header,
-    HeaderAction,
     SortHead,
     TranslocoPipe,
     Actions,
@@ -105,13 +98,12 @@ export class SplitPage {
   }));
   protected readonly data = latest(this.view);
 
-  protected readonly kinds = KINDS;
   protected readonly monthLabel = computed(() => longMonth(this.month()));
   protected readonly inProgress = computed(() => this.month() === this.day.slice(0, 7));
   protected readonly pct = (x: number) => percent(x, { digits: 0 });
 
   protected readonly form = new Submit();
-  /** Buttons outside the form: kinds, presets, switching on. */
+  /** Buttons outside the form: presets, switching on. */
   protected readonly act = new Submit();
   protected readonly message = linkedSignal({ source: this.month, computation: () => '' });
   protected readonly confirming = signal(false);
@@ -226,13 +218,6 @@ export class SplitPage {
 
   protected setMonth(m: string) {
     this.state.set({ month: m });
-  }
-
-  protected async setKind(c: CategoryKind, kind: Kind) {
-    if (c.id === null || c.kind === kind) return;
-    if (!(await this.act.run(() => this.api.put(`savings/categories/${c.id}`, { kind })))) return;
-    this.message.set(tr(kind === 'need' ? 'savings.markedNeed' : 'savings.markedWant', { name: c.name }));
-    this.view.reload();
   }
 
   protected async pickPreset(label: string) {

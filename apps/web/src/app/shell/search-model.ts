@@ -48,7 +48,9 @@ export function screens(q: string, items: NavItem[]): NavItem[] {
       .slice(1)
       .map((t) => ({ ...i, ...t, label: `${i.label}: ${t.label}`, views: undefined })),
   ]);
-  return all.filter((i) => words.every((w) => plain(`${i.label} ${i.also ?? ''}`).includes(w)));
+  return all.filter((i) =>
+    words.every((w) => plain(`${i.label} ${i.title ?? ''} ${i.also ?? ''}`).includes(w)),
+  );
 }
 
 /**
@@ -68,7 +70,7 @@ export function groups(
       heading: tr('shell.screens'),
       hits: screens(text, items).map((i) => ({
         id: `s-${i.path.slice(1)}`,
-        label: i.label,
+        label: i.title ?? i.label,
         meta: '',
         path: i.path,
       })),

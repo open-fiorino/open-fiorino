@@ -109,9 +109,7 @@
           [heading]="'savings.noJars' | transloco"
           [text]="canWrite() ? ('savings.noJarsText' | transloco) : ('savings.noJarsViewer' | transloco)"
         >
-          <a uiButton="secondary" routerLink="/savings" [queryParams]="{ method: 'jars' }">{{
-            'savings.methods' | transloco
-          }}</a>
+          <a uiButton="secondary" routerLink="/savings">{{ 'savings.settings' | transloco }}</a>
           @if (canWrite()) {
             <button uiButton type="button" (click)="add()">{{ 'savings.addJar' | transloco }}</button>
           }

@@ -49,7 +49,6 @@ import { debounce } from '../../core/debounce';
 import { urlState } from '../../core/url-state';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ScreenSettings } from '../settings/screen-settings';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 
@@ -64,7 +63,6 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
     Failure,
     Header,
     HeaderAction,
-    ScreenSettings,
     SortHead,
     TranslocoPipe,
     Stats,

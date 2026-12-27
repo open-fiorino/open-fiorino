@@ -8,6 +8,8 @@ export interface NavItem {
   icon: IconName;
   /** Other words the search finds it by, such as its name from before. */
   also?: string;
+  /** Its name in the search, when the label alone says too little outside its group. */
+  title?: string;
   /** The pillar or add-on the screen belongs to; without one it is always in the menu. */
   feature?: FeatureId;
   /** A saving method the screen belongs to: in the menu only while the household uses it. */
@@ -74,8 +76,6 @@ export interface NavGroup {
   icon?: IconName;
   pillar?: Pillar;
   feature?: FeatureId;
-  /** Address of screens that are not in the menu but belong here. */
-  also?: string;
 }
 
 /** Overview, the three pillars, then what serves all of them. */
@@ -92,7 +92,6 @@ export const NAV: NavGroup[] = [
     icon: 'safe',
     pillar: 'saving',
     feature: 'saving',
-    also: '/savings',
     items: [
       {
         path: '/budget',
@@ -125,6 +124,14 @@ export const NAV: NavGroup[] = [
         views: BILL_VIEWS,
       },
       { path: '/savings/jars', label: tr('common.jars'), icon: 'jar', feature: 'saving', method: 'jars' },
+      {
+        path: '/savings',
+        label: tr('common.settings'),
+        title: tr('savings.settings'),
+        also: tr('shell.alsoSavingSettings'),
+        icon: 'gear',
+        feature: 'saving',
+      },
     ],
   },
   {
@@ -185,7 +192,6 @@ export const PERSON: NavItem[] = [ACCOUNT, HOUSEHOLD, { ...CREST, label: tr('bad
 
 /** Screens set up rarely: outside the menu, opened from another screen, and found by the search. */
 export const ASIDE: NavItem[] = [
-  { path: '/savings', label: tr('savings.methods'), icon: 'split', feature: 'saving' },
   { path: '/help', label: tr('settings.help'), icon: 'help' },
   { path: '/badges/invitation', label: tr('badges.inInvitations'), icon: 'share', adults: true },
 ];
@@ -205,8 +211,7 @@ export function currentOf(url: string, items: NavItem[]): string | null {
   );
 }
 
-export const groupOf = (url: string) =>
-  NAV.find((g) => g.also && at(url, g.also)) ?? NAV.find((g) => g.items.some((i) => at(url, i.path)));
+export const groupOf = (url: string) => NAV.find((g) => g.items.some((i) => at(url, i.path)));
 
 /** The accent of the screen at `url`. */
 export const pillarOf = (url: string) => groupOf(url)?.pillar ?? null;

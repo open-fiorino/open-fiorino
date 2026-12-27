@@ -44,7 +44,7 @@ const ACCENT: Partial<Record<FeatureId, string>> = {
                 </div>
                 @if (f.id === 'saving' && l.features[f.id].on) {
                   <a uiButton="link" [small]="true" routerLink="/savings">{{
-                    'savings.methods' | transloco
+                    'savings.settings' | transloco
                   }}</a>
                 }
               </div>

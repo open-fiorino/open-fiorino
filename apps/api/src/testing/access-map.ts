@@ -245,6 +245,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/envelopes/loose': at('accounts', { query: MONTH }),
   'POST /api/envelopes/loose': at('accounts'),
   'POST /api/envelopes/shops/forget': at('accounts', { body: { key: 'sklep' } }),
+  'GET /api/envelopes/shops': at('accounts'),
   'GET /api/envelopes/kinds': at('household'),
   'POST /api/envelopes/kinds': at('household', { body: { kind: 'clothes', to: null } }),
   'POST /api/envelopes/kinds/earlier': at('accounts', { body: { kind: 'clothes' } }),

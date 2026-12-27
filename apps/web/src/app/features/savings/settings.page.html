@@ -1,0 +1,113 @@
+<div class="stack">
+  <app-header [heading]="'common.settings' | transloco" />
+
+  @if (store.data.error()) {
+    <app-failure [of]="store.data" />
+  }
+  @if (store.act.message() && !shown()) {
+    <ui-notice kind="error">{{ store.act.message() }}</ui-notice>
+  }
+  @if (store.message(); as m) {
+    <ui-notice
+      kind="success"
+      [action]="store.previous() ? ('common.undo' | transloco) : ''"
+      [busy]="store.act.busy()"
+      (act)="store.undo()"
+      >{{ m }}</ui-notice
+    >
+  }
+
+  @if (store.methods(); as m) {
+    <div class="two">
+      <ui-card [heading]="'savings.budgetWay' | transloco" data-testid="budget-way">
+        @if (canWrite()) {
+          <button uiButton="link" [small]="true" type="button" uiCardActions (click)="quiz.set(true)">
+            {{ 'savings.helpMeChoose' | transloco }}
+          </button>
+        }
+        @if (canWrite()) {
+          <div class="list" role="radiogroup" [attr.aria-label]="'savings.budgetWay' | transloco">
+            @for (b of budgets; track b.id + epoch()) {
+              <label class="opt">
+                <input
+                  type="radio"
+                  name="budget"
+                  [value]="b.id"
+                  [checked]="m.budget === b.id"
+                  (change)="pickBudget(b.id, m)"
+                />
+                <span class="n">{{ b.name }}<small>{{ b.short }}</small></span>
+              </label>
+            }
+          </div>
+        } @else {
+          <ul class="list">
+            @for (b of budgets; track b.id) {
+              <li class="opt">
+                <span class="n">{{ b.name }}<small>{{ b.short }}</small></span>
+                @if (m.budget === b.id) {
+                  <ui-pill kind="ok">{{ 'savings.onFeminine' | transloco }}</ui-pill>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </ui-card>
+
+      <ui-card [heading]="'savings.addons' | transloco" data-testid="add-ons">
+        <ul class="list">
+          @for (a of addOns; track a.id + epoch()) {
+            @let id = a.id;
+            <li class="opt" [attr.data-method]="a.id">
+              @if (canWrite()) {
+                <ui-check
+                  class="n"
+                  [label]="a.name"
+                  [hint]="hint(id, m)"
+                  [checked]="m[id]"
+                  (checkedChange)="turn(id, $event)"
+                />
+                @if (m[id] && id !== 'jars') {
+                  <button
+                    uiButton="link"
+                    [small]="true"
+                    type="button"
+                    [attr.aria-label]="'savings.changeNamed' | transloco: { name: a.name }"
+                    (click)="show(id)"
+                  >
+                    {{ 'common.change' | transloco }}
+                  </button>
+                }
+              } @else {
+                <span class="n">{{ a.name }}<small>{{ hint(id, m) }}</small></span>
+                @if (m[id]) {
+                  <ui-pill kind="ok">{{ 'savings.onMasculine' | transloco }}</ui-pill>
+                }
+              }
+            </li>
+          }
+        </ul>
+      </ui-card>
+    </div>
+
+    @if (m.budget === 'envelopes') {
+      <app-envelope-settings />
+    } @else {
+      <app-category-kinds />
+    }
+  } @else if (!store.data.error()) {
+    <div class="two">
+      <ui-card><ui-skeleton [lines]="3" /></ui-card>
+      <ui-card><ui-skeleton [lines]="3" /></ui-card>
+    </div>
+  }
+
+  <ui-card [heading]="'settings.remindWhen' | transloco" data-testid="saving-reminders">
+    <app-reminder-options [kinds]="['envelope', 'payment', 'statement']" [titled]="false" />
+  </ui-card>
+</div>
+
+<app-method-window [method]="shown()" (methodChange)="show($event)" />
+@if (canWrite()) {
+  <app-method-quiz [(open)]="quiz" (picked)="fromQuiz($event)" />
+}

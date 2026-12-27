@@ -169,7 +169,7 @@ export interface MethodInfo {
   why: string;
 }
 
-export const BUDGETS: MethodInfo[] = [
+export const BUDGETS: (MethodInfo & { id: Budget })[] = [
   {
     id: 'envelopes',
     name: tr('savings.envelopesName'),
@@ -190,7 +190,7 @@ export const BUDGETS: MethodInfo[] = [
   },
 ];
 
-export const ADD_ONS: MethodInfo[] = [
+export const ADD_ONS: (MethodInfo & { id: AddOn })[] = [
   {
     id: 'jars',
     name: tr('savings.jarsName'),
@@ -220,7 +220,7 @@ export const ADD_ONS: MethodInfo[] = [
   },
 ];
 
-export const METHODS = [...BUDGETS, ...ADD_ONS];
+export const METHODS: MethodInfo[] = [...BUDGETS, ...ADD_ONS];
 const methodName = (id: MethodId) => METHODS.find((m) => m.id === id)!.name;
 export const isBudget = (id: MethodId): id is Budget => id === 'envelopes' || id === '503020';
 
@@ -236,7 +236,7 @@ export const ratioName = (r: { needs: number; wants: number }) =>
 
 /** What is switched on, in words: the budget method and the add-ons */
 export function enabled(m: Pick<Methods, 'budget' | AddOn>): string[] {
-  return [methodName(m.budget), ...ADD_ONS.filter((a) => m[a.id as AddOn]).map((a) => a.name)];
+  return [methodName(m.budget), ...ADD_ONS.filter((a) => m[a.id]).map((a) => a.name)];
 }
 
 export interface Question {

@@ -43,7 +43,6 @@ import {
 } from '../../ui';
 import { BillForm } from '../bills/bill-form';
 import { JarForm } from '../savings/jar-form';
-import { ScreenSettings } from '../settings/screen-settings';
 import { AmountsEditor } from './amounts-editor';
 import { EnvelopeDialog, type Purchase } from './envelope-dialog';
 import { EnvelopeEdit } from './envelope-edit';
@@ -65,7 +64,6 @@ import { MoneyDrag } from './money-drag';
 import { type Moved, MoneyMove } from './money-move';
 import { MovePurchase } from './move-purchase';
 import { NewEnvelope } from './new-envelope';
-import { OtherWords } from './other-words';
 import { PaymentsDialog } from './payments-dialog';
 
 type Window =
@@ -101,9 +99,7 @@ type Window =
     NewEnvelope,
     NgTemplateOutlet,
     Notice,
-    OtherWords,
     PaymentsDialog,
-    ScreenSettings,
     TranslocoPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

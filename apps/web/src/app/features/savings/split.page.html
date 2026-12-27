@@ -1,7 +1,6 @@
 <div class="stack">
   <app-header heading="50/30/20">
     <ui-month-picker [known]="months.value() ?? null" [value]="month()" (valueChange)="setMonth($event)" />
-    <a appMore icon="split" [label]="'savings.methods' | transloco" routerLink="/savings"></a>
   </app-header>
 
   @if (view.error()) {
@@ -23,9 +22,7 @@
             {{ 'savings.envelopesLeadNow' | transloco }}</span
           >
           <span class="row">
-            <a uiButton="secondary" [small]="true" routerLink="/savings">{{
-              'savings.backToMethods' | transloco
-            }}</a>
+            <a uiButton="secondary" [small]="true" routerLink="/savings">{{ 'savings.settings' | transloco }}</a>
             @if (canWrite()) {
               <button uiButton [small]="true" type="button" (click)="confirming.set(true)">
                 {{ 'savings.turnOn' | transloco }}
@@ -177,6 +174,7 @@
     </div>
 
     <ui-card [heading]="'savings.whichIsWhat' | transloco">
+      <a uiButton="link" [small]="true" routerLink="/savings" uiCardActions>{{ 'common.change' | transloco }}</a>
       <ui-table>
         <table>
           <caption class="visually-hidden">
@@ -204,15 +202,8 @@
                 <td [attr.data-label]="'savings.countsAs' | transloco">
                   @if (c.id === null) {
                     {{ 'savings.wantUntilCategorized' | transloco }}
-                  } @else if (!canWrite()) {
-                    {{ c.kind === 'need' ? ('savings.need' | transloco) : ('savings.want' | transloco) }}
                   } @else {
-                    <ui-segmented
-                      [label]="'savings.categoryNamed' | transloco: { name: c.name }"
-                      [options]="kinds"
-                      [value]="c.kind"
-                      (valueChange)="setKind(c, $event)"
-                    />
+                    {{ c.kind === 'need' ? ('savings.need' | transloco) : ('savings.want' | transloco) }}
                   }
                 </td>
               </tr>

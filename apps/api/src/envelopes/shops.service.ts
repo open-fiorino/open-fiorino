@@ -125,6 +125,33 @@ export class ShopsService {
     };
   }
 
+  /** How many shops go to each envelope the person sees by themselves: words of the home and learned shops, as in `of`. */
+  async counts(who: Member): Promise<Record<number, number>> {
+    const scope = await this.access.scope(who);
+    const [places, words, chosen] = await Promise.all([
+      this.db.query<{ id: number; categoryId: number }>(
+        `SELECT e.id, ec.category_id AS "categoryId" FROM envelopes e JOIN envelope_categories ec ON ec.envelope_id = e.id
+         WHERE e.household_id = $1 AND ${seesPersonal('e.user_id', who)}`,
+        [who.householdId],
+      ),
+      this.db.query<{ categoryId: number; pattern: string }>(
+        `SELECT r.category_id AS "categoryId", r.pattern FROM category_rules r
+         WHERE r.household_id = $1 AND NOT ${ruleHidden('r', '$2')}`,
+        [who.householdId, who.id],
+      ),
+      this.chosen(scope),
+    ]);
+    const learned = habits(chosen.map((c) => ({ key: c.key, categoryId: c.categoryId! })));
+    const counts: Record<number, number> = {};
+    for (const id of new Set(places.map((p) => p.id))) {
+      const categories = new Set(places.filter((p) => p.id === id).map((p) => p.categoryId));
+      const own = new Set(words.filter((w) => categories.has(w.categoryId)).map((w) => w.pattern));
+      const more = [...learned].filter(([key, c]) => categories.has(c) && !own.has(key)).length;
+      counts[id] = own.size + more;
+    }
+    return counts;
+  }
+
   /** A word that leads to this envelope from now on, also when it led to another one. */
   @Writes()
   async add(who: Member, envelopeId: number, text: string) {

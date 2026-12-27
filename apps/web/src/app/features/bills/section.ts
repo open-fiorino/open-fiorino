@@ -9,7 +9,6 @@ import { BillDialog } from './bill-dialog';
 import { BillForm } from './bill-form';
 import { BillsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ScreenSettings } from '../settings/screen-settings';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 
@@ -20,7 +19,6 @@ import { HeaderAction } from '../../shell/header-action';
     Failure,
     Header,
     HeaderAction,
-    ScreenSettings,
     TranslocoPipe,
     BillDialog,
     BillForm,
@@ -46,16 +44,7 @@ import { HeaderAction } from '../../shell/header-action';
             (click)="store.edit(null)"
           ></button>
         }
-        <button
-          appMore
-          icon="gear"
-          [label]="'common.settings' | transloco"
-          type="button"
-          aria-haspopup="dialog"
-          (click)="settings.open.set(true)"
-        ></button>
       </app-header>
-      <app-screen-settings #settings [screen]="'bills.heading' | transloco" [reminders]="['payment']" />
 
       @if (store.message()) {
         <ui-notice kind="success">{{ store.message() }}</ui-notice>

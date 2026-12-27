@@ -10,10 +10,8 @@ import { BankAccounts } from './bank-accounts';
 import type { BankAccount } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
-import { ScreenSettings } from '../settings/screen-settings';
 import { SignsCard } from '../badges/sign';
 import { Header } from '../../shell/header';
-import { HeaderAction } from '../../shell/header-action';
 
 @Component({
   selector: 'app-bank-accounts-page',
@@ -21,8 +19,6 @@ import { HeaderAction } from '../../shell/header-action';
     SignsCard,
     Failure,
     Header,
-    HeaderAction,
-    ScreenSettings,
     TranslocoPipe,
     BankAccounts,
     Button,
@@ -36,22 +32,7 @@ import { HeaderAction } from '../../shell/header-action';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
   template: `
-    <app-header [heading]="'transactions.heading' | transloco" [views]="views">
-      <button
-        appMore
-        icon="gear"
-        [label]="'common.settings' | transloco"
-        type="button"
-        aria-haspopup="dialog"
-        (click)="settings.open.set(true)"
-      ></button>
-    </app-header>
-    <app-screen-settings
-      #settings
-      [screen]="'transactions.heading' | transloco"
-      [reminders]="['statement']"
-      [links]="['envelopes']"
-    />
+    <app-header [heading]="'transactions.heading' | transloco" [views]="views" />
     <app-removed-notice kind="bank" (restored)="list.reload()" />
     @if (message()) {
       <ui-notice kind="success">{{ message() }}</ui-notice>

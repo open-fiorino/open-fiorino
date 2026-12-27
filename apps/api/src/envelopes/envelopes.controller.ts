@@ -115,6 +115,11 @@ export class EnvelopesController {
     return this.shops.forget(user, b.key);
   }
 
+  @Get('shops')
+  shopCounts(@CurrentUser() user: User) {
+    return this.shops.counts(user);
+  }
+
   @Get('kinds')
   kinds(@CurrentUser() user: User) {
     return this.shops.kinds(user);

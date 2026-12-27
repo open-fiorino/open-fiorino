@@ -13,7 +13,9 @@ import { Check, Notice } from '../../ui';
   template: `
     @if (reminders.state(); as s) {
       <div role="group" [attr.aria-label]="'settings.remindWhen' | transloco">
-        <strong>{{ 'settings.remindWhenLabel' | transloco }}</strong>
+        @if (titled()) {
+          <strong>{{ 'settings.remindWhenLabel' | transloco }}</strong>
+        }
         @for (k of shown(); track k.id + epoch()) {
           <ui-check
             [label]="k.label"
@@ -32,6 +34,8 @@ import { Check, Notice } from '../../ui';
 export class ReminderOptions {
   protected readonly reminders = inject(Reminders);
   readonly kinds = input.required<ReminderKind[]>();
+  /** Off inside a card that already says "Przypominaj, gdy". */
+  readonly titled = input(true);
   protected readonly shown = computed(() => REMINDER_KINDS.filter((k) => this.kinds().includes(k.id)));
   protected readonly message = signal<Note | null>(null);
   /** Bumped after a failed switch, so the boxes show the stored state again. */

@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { Failure } from '../../core/failure';
 import { Auth } from '../../core/auth';
 import { type FeatureId, Features } from '../../core/features';
-import { Reminders } from '../../core/reminders';
 import { get } from '../../core/api';
 import { urlState } from '../../core/url-state';
 import {
@@ -136,7 +135,5 @@ export class DashboardPage {
     const d = this.d();
     return !!d && !d.accounts.count && !d.loans && !d.budget.envelopes.length && !d.recent.length;
   });
-  private readonly reminders = inject(Reminders);
-  protected readonly reminded = computed(() => !!this.reminders.state()?.due.length);
   protected readonly starts = computed(() => STARTS.filter((s) => this.features.on(s.feature)));
 }

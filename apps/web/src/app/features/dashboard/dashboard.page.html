@@ -21,9 +21,7 @@
   }
 
   @if (fresh() && d(); as d) {
-    @if (reminded()) {
-      <app-todo-card [data]="d" (changed)="data.reload()" />
-    }
+    <app-todo-card [data]="d" [quiet]="true" (changed)="data.reload()" />
     @if (canImport()) {
       <ui-card [heading]="'dashboard.whereToStart' | transloco">
         <ul class="first rows">

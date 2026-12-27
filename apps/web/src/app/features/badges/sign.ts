@@ -1,11 +1,10 @@
 import {
-  afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
   inject,
-  Injector,
   input,
   viewChild,
 } from '@angular/core';
@@ -124,23 +123,31 @@ import { BadgeSigns } from './signs';
 export class Sign {
   readonly of = input.required<SignId>();
   private readonly signs = inject(BadgeSigns);
-  private readonly injector = inject(Injector);
   protected readonly view = computed(() => this.signs.view(this.of()));
   private readonly hideButton = viewChild<ElementRef<HTMLButtonElement>>('hideButton');
-  private readonly undoButton = viewChild<ElementRef<HTMLButtonElement>>('undoButton');
+  private readonly undoButton = viewChild('undoButton', { read: ElementRef<HTMLButtonElement> });
+
+  /** The button that takes the focus once it is drawn, so the keyboard stays where it was. */
+  private focusNext: 'undo' | 'hide' | null = null;
 
   constructor() {
     void this.signs.load();
+    afterRenderEffect(() => {
+      const button = { undo: this.undoButton(), hide: this.hideButton() }[this.focusNext ?? 'undo'];
+      if (!this.focusNext || !button) return;
+      button.nativeElement.focus();
+      this.focusNext = null;
+    });
   }
 
   protected hide() {
+    this.focusNext = 'undo';
     void this.signs.hide(this.of()).catch(() => this.signs.load(true));
-    afterNextRender(() => this.undoButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected undo() {
+    this.focusNext = 'hide';
     void this.signs.show(this.of()).catch(() => this.signs.load(true));
-    afterNextRender(() => this.hideButton()?.nativeElement.focus(), { injector: this.injector });
   }
 }
 

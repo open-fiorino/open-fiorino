@@ -16,6 +16,7 @@ import { type Dashboard, SHOWN, type Todo, todos, withBadges } from './model';
   selector: 'app-todo-card',
   imports: [Button, Card, Icon, Notice, Picture, RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[hidden]': 'quiet() && !list().length' },
   template: `
     <ui-card [heading]="'dashboard.toDo' | transloco" data-testid="todo">
       @if (error()) {
@@ -125,6 +126,9 @@ import { type Dashboard, SHOWN, type Todo, todos, withBadges } from './model';
     </ui-card>
   `,
   styles: `
+    :host([hidden]) {
+      display: none;
+    }
     ui-card {
       gap: 8px;
     }
@@ -187,6 +191,8 @@ import { type Dashboard, SHOWN, type Todo, todos, withBadges } from './model';
 })
 export class TodoCard {
   readonly data = input.required<Dashboard>();
+  /** Shown only with something to do. */
+  readonly quiet = input(false);
   /** A step was marked as done, so the numbers changed. */
   readonly changed = output();
   protected readonly canWrite = inject(Auth).canWrite;

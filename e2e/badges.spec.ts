@@ -18,8 +18,9 @@ interface Screen {
   rules:
     { id: string; met: string | null; now: { known: boolean; met?: boolean }; closest: boolean }[] | null;
   moments: { id: string; level: number; on: string; home: boolean; private: boolean }[];
-  streaks: { id: string; done: number; missed: number[]; home: boolean }[];
 }
+const streaks = async (r: APIRequestContext): Promise<{ id: string; done: number }[]> =>
+  (await (await r.get('/api/badges/signs')).json()).streaks;
 const screen = async (r: APIRequestContext): Promise<Screen> => {
   const answer = await r.get('/api/badges');
   expect(answer.status()).toBe(200);
@@ -84,8 +85,9 @@ test('a file from a broker brings the rules and the moments of the past with the
       .toSorted()
       .reverse(),
   );
-  expect(got.streaks.find((s) => s.id === 'orchard')).toMatchObject({ done: 1 });
-  expect(got.streaks.map((s) => s.id)).toEqual(['city', 'orchard', 'bridge']);
+  const theStreaks = await streaks(r);
+  expect(theStreaks.find((s) => s.id === 'orchard')).toMatchObject({ done: 1 });
+  expect(theStreaks.map((s) => s.id)).toEqual(['city', 'orchard', 'bridge']);
 
   // Asked again, sent again or with the account gone: nothing is added twice and nothing is taken back.
   const me = (await (await r.get('/api/auth/me')).json()).id;
@@ -187,7 +189,8 @@ test('a child sees open moments of the home only: no rules, no streaks, nothing 
   // A change in the home works it out anew.
   await ola.page.request.patch('/api/auth/me', { data: { name: 'Ola' } });
   const child = await screen(kuba.page.request);
-  expect(child).toMatchObject({ level: null, rules: null, streaks: [] });
+  expect(child).toMatchObject({ level: null, rules: null });
+  expect(await streaks(kuba.page.request)).toEqual([]);
   expect(moments(child)).toContain('betterTogether');
   expect(child.moments.filter((m) => m.private)).toEqual([]);
   expect(await (await kuba.page.request.get('/api/badges/news')).json()).toMatchObject({ level: null });
@@ -200,7 +203,8 @@ test('a home without investing sees moments only', async ({ page }) => {
   await synced(r);
   expect((await r.patch('/api/layout/features', { data: { investing: false } })).ok()).toBe(true);
   const s = await screen(r);
-  expect(s).toMatchObject({ level: null, rules: null, streaks: [] });
+  expect(s).toMatchObject({ level: null, rules: null });
+  expect(await streaks(r)).toEqual([]);
   expect(moments(s).filter((id) => ['firstPurchase', 'investingYears'].includes(id))).toEqual([]);
 });
 

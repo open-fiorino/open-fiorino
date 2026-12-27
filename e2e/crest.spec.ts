@@ -48,7 +48,7 @@ test('a file brings the crest: the level, the sentence, five rules and moments t
 }) => {
   await withFile(page);
   await page.goto('/dashboard');
-  const news = page.getByTestId('badge-news');
+  const news = page.getByTestId('todo-news');
   await expect(news).toContainText('Herb i ważne chwile z Twoich danych są gotowe');
   await noSidewaysScroll(page);
   await news.getByRole('link', { name: 'Zobacz' }).click();
@@ -84,7 +84,9 @@ test('a file brings the crest: the level, the sentence, five rules and moments t
   const first = moments(page).getByRole('button').first();
   await first.click();
   await expect(first).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('button', { name: /^Sad/ })).toContainText('1 miesiąc z zakupem inwestycji');
+  // Streaks stand on the screens they are about.
+  await expect(page.getByText('Passy')).toHaveCount(0);
+  await expect(page.getByTestId('sign-orchard')).toHaveCount(0);
   await noSidewaysScroll(page);
 
   // The message was heard: it does not come back.

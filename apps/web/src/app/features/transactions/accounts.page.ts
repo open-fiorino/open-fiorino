@@ -62,7 +62,6 @@ import { HeaderAction } from '../../shell/header-action';
     @if (accounts(); as a) {
       @if (a.length) {
         <app-bank-accounts [accounts]="a" (changed)="saved()" (removed)="message.set(''); list.reload()" />
-        <app-signs-card [of]="['safetyCushion', 'city']" />
       } @else {
         <ui-card>
           <ui-empty
@@ -78,6 +77,7 @@ import { HeaderAction } from '../../shell/header-action';
           </ui-empty>
         </ui-card>
       }
+      <app-signs-card [of]="['safetyCushion', 'city']" />
     } @else if (!list.error()) {
       <ui-card><ui-skeleton [block]="200" /></ui-card>
     }

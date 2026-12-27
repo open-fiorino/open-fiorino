@@ -1196,5 +1196,24 @@ test('the crest of one person shows nothing of another, in another home or in th
     await expect(other.getByText('Na starcie')).toBeVisible();
     await expect(other.getByText('Pierwsza inwestycja')).toHaveCount(0);
   }
+
+  // Signs hidden with "x" belong to one person: nobody else sees or changes them.
+  const hiddenOf = async (page: typeof ola) => {
+    const signs = await (await page.request.get('/api/badges/signs')).json();
+    return [...signs.rules, ...signs.streaks]
+      .filter((x: { hidden: boolean }) => x.hidden)
+      .map((x: { id: string }) => x.id);
+  };
+  expect((await ola.request.post('/api/badges/hide', { data: { sign: 'patience' } })).status()).toBe(204);
+  expect((await ola.request.post('/api/badges/hide', { data: { sign: 'firstPurchase' } })).status()).toBe(
+    400,
+  );
+  for (const other of [jan, obcy]) {
+    expect(await (await other.request.get('/api/badges/signs')).text()).not.toMatch(/2023-01-02/);
+    expect(await hiddenOf(other)).toEqual([]);
+    expect((await other.request.post('/api/badges/show', { data: {} })).status()).toBe(204);
+    expect((await other.request.post('/api/badges/hide', { data: { sign: 'orchard' } })).status()).toBe(204);
+  }
+  expect(await hiddenOf(ola)).toEqual(['patience']);
   await Promise.all([ola.close(), jan.close(), obcy.close()]);
 });

@@ -9,7 +9,12 @@ import { type SignId, type Signs, type SignsOn, signView } from './model';
 export class BadgeSigns {
   private readonly api = inject(Api);
   private readonly features = inject(Features);
-  readonly state = signal<Signs | null>(null);
+  /** Signs with the person they belong to, so a new person never sees those of the one before. */
+  private readonly loaded = signal<{ user: number; signs: Signs } | null>(null);
+  readonly state = computed(() => {
+    const l = this.loaded();
+    return l && l.user === this.features.user() ? l.signs : null;
+  });
   /** Hidden on this screen a moment ago: their place offers "Cofnij". */
   private readonly undoable = signal<ReadonlySet<SignId>>(new Set());
   private loadedAt = 0;
@@ -28,10 +33,14 @@ export class BadgeSigns {
 
   /** Asks again unless it did a moment ago; `force` after a change. */
   async load(force = false): Promise<void> {
-    if (!force && Date.now() - this.loadedAt < 30_000) return;
+    const user = this.features.user();
+    if (user === null) return;
+    if (!force && this.state() && Date.now() - this.loadedAt < 30_000) return;
     this.loadedAt = Date.now();
     try {
-      this.state.set(await this.api.get<Signs>('badges/signs', { day: today() }));
+      const signs = await this.api.get<Signs>('badges/signs', { day: today() });
+      if (this.features.user() !== user) return;
+      this.loaded.set({ user, signs });
       this.undoable.set(new Set());
     } catch {
       this.loadedAt = 0;
@@ -56,13 +65,16 @@ export class BadgeSigns {
   }
 
   private mark(id: SignId, hidden: boolean) {
-    this.state.update((s) =>
-      !s || s.off
-        ? s
+    this.loaded.update((l) =>
+      !l || l.signs.off
+        ? l
         : {
-            ...s,
-            rules: s.rules?.map((r) => (r.id === id ? { ...r, hidden } : r)) ?? null,
-            streaks: s.streaks.map((t) => (t.id === id ? { ...t, hidden } : t)),
+            user: l.user,
+            signs: {
+              ...l.signs,
+              rules: l.signs.rules?.map((r) => (r.id === id ? { ...r, hidden } : r)) ?? null,
+              streaks: l.signs.streaks.map((t) => (t.id === id ? { ...t, hidden } : t)),
+            },
           },
     );
   }

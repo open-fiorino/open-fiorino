@@ -63,7 +63,7 @@ City (saving), orchard (investing) and bridge (loans) stand on the screens they 
 
 - A met rule shows its drawing, name and the first day it was met; a streak its months. Both have an "x" (44 px, with a name for screen readers) at the right end.
 - A rule not met now is pale, calm and without "x", and says what is missing from the person's own data. Where the data do not tell (`known: false`) there is no sign.
-- Signs come only from `GET /api/badges/signs`: the rules and streaks of the signed-in person and the rules of the home, never those of another person, whatever the screen shows.
+- Signs come only from `GET /api/badges/signs`: the rules and streaks of the signed-in person and the rules of the home, never those of another person, whatever the screen shows. The browser keeps them with the id of the person they belong to, so after signing out the next person on the same tab never sees them.
 
 ### Hiding a sign
 

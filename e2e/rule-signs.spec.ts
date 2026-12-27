@@ -143,6 +143,51 @@ test('another person of the home still sees their sign after one hid theirs', as
   await jan.close();
 });
 
+test('a person who signs in after another on the same tab never sees the signs of the one before', async ({
+  page,
+  browser,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signUp(page);
+  await withTaxes(page.request);
+  await ike(page.request);
+  await page.goto('/investments/accounts');
+  await expect(sign(page, 'futureAccount')).toContainText('Dobra zasada, spełniona');
+
+  const jan = await browser.newContext();
+  const { email } = await signUp(await jan.newPage());
+  await withTaxes(jan.request);
+  await reliefAccount(
+    jan.request,
+    'ike',
+    [{ type: 'deposit', date: addDays(today, -400), amount: 1000 }],
+    'IKE Jan',
+  );
+  await jan.close();
+
+  await page.getByRole('button', { name: /konto i ustawienia$/ }).click();
+  await page.locator('app-person-menu [popover]').getByRole('button', { name: 'Wyloguj się' }).click();
+  await expect(page).toHaveURL(/sign-in/);
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Hasło', { exact: true }).fill('correct-horse');
+  // Without an answer of the server only what is left in the tab could show.
+  await page.route('**/api/badges/signs**', (r) => r.abort());
+  await page.getByRole('button', { name: 'Zaloguj się', exact: true }).click();
+  await expect(page).not.toHaveURL(/sign-in/);
+  await page
+    .getByRole('navigation', { name: 'Główna nawigacja' })
+    .locator('.head')
+    .filter({ hasText: 'Inwestowanie' })
+    .click();
+  await page
+    .getByRole('navigation', { name: 'Główna nawigacja' })
+    .getByRole('link', { name: /^Konta i limity/ })
+    .click();
+  await expect(page.getByTestId(`ike-${(await me(page)).id}`)).toContainText('IKE Jan');
+  await expect(sign(page, 'futureAccount')).toBeHidden();
+  await expect(page.getByText('Dobra zasada, spełniona')).toHaveCount(0);
+});
+
 test('each place shows its sign or streak, and a rule not met has no "x"', async ({ page }) => {
   await signUp(page);
   const r = page.request;

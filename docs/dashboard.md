@@ -14,7 +14,7 @@ The first screen after signing in (`/dashboard`). It opens with one number: how 
 - "Customize" (`/dashboard?customize=1`): show or hide a card, move it up or down (keyboard, touch, every move read by a screen reader), restore the default. The layout is saved with the account.
 - A card the saved layout does not know goes to the end with its default visibility.
 - Investments, loans, savings and accounts were four cards once. In an older layout "What has changed" takes the first of their places and is hidden only when all four were.
-- "Latest transactions" is hidden until a person shows it. A hidden card of things to do also hides reminders; their number stays in the menu.
+- "Latest transactions" is hidden until a person shows it. A hidden card of things to do also hides reminders (their number stays in the menu) and news of the crest, which then show only on "Mój herb".
 - API: `GET /api/layout`, `PATCH /api/layout/features`, `POST /api/layout/features/:id/later`, `PUT` and `DELETE /api/layout/dashboard`.
 
 Amounts are in whole złoty. What is left is rounded down, the rest to the nearest; the grosze are on the screens behind. The formulas are in [calculations.md](calculations.md#dashboard).

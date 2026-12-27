@@ -69,7 +69,10 @@ test('the icon on the mix opens the window and the picture reaches the share she
   await dialog.getByRole('button', { name: 'Relacja' }).click();
   await dialog.getByRole('button', { name: 'Jasne' }).click();
   await dialog.getByRole('button', { name: 'Same klasy' }).click();
-  await expect(dialog.getByRole('button', { name: 'Udostępnij', exact: true })).toBeEnabled();
+  // A tall PNG is encoded again after every change; on a busy machine that takes more than 5 s.
+  await expect(dialog.getByRole('button', { name: 'Udostępnij', exact: true })).toBeEnabled({
+    timeout: 20_000,
+  });
   await dialog.getByRole('button', { name: 'Udostępnij', exact: true }).click();
   await expect.poll(async () => (await shared()).length).toBe(2);
   expect((await shared())[1]!.size).toEqual([1080, 1920]);

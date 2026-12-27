@@ -1,0 +1,93 @@
+import { type APIRequestContext, expect, test } from '@playwright/test';
+import { apiToken, joinHousehold, mcp, setLevel, signUp } from './helpers';
+
+const today = new Date().toLocaleDateString('sv-SE');
+const year = Number(today.slice(0, 4));
+const LOAN = {
+  name: 'Hipoteka',
+  amount: 300_000,
+  firstDue: `${year - 3}-03-10`,
+  months: 360,
+  rate: 7,
+  kind: 'equal',
+};
+
+const json = async (r: APIRequestContext, path: string) => {
+  const answer = await r.get(`/api/${path}`);
+  expect(answer.ok(), `${path}: ${await answer.text()}`).toBe(true);
+  return answer.json();
+};
+
+test('who may not see the home learns nothing about it from sums', async ({ browser, page, baseURL }) => {
+  await signUp(page);
+  const ola = page.request;
+  const me = await json(ola, 'auth/me');
+  const loan = await (await ola.post('/api/loans', { data: LOAN })).json();
+  const home = await (
+    await ola.post('/api/things', {
+      data: {
+        kind: 'home',
+        name: 'Mieszkanie Przykład',
+        boughtOn: `${year - 3}-02-10`,
+        price: 456_789.12,
+        owner: me.id,
+        loanId: loan.id,
+        values: [{ date: `${year - 1}-06-01`, value: 523_456.78 }],
+      },
+    })
+  ).json();
+  const viewer = await browser.newPage();
+  await signUp(viewer);
+  const id = await joinHousehold(viewer, me.householdId, 'importer');
+  const r = viewer.request;
+  const report = `reports/${year}?day=${today}`;
+  const card = `reports/${year}/wealth-card?day=${today}&all=1&amounts=1`;
+
+  // Seen in full, the home counts for both alike.
+  const mine = await json(ola, report);
+  expect(mine.net.points.at(-1).things).toBeGreaterThan(500_000);
+  expect((await json(r, report)).net.points).toEqual(mine.net.points);
+
+  const { client, call } = await mcp(baseURL!, await apiToken(r, 'read'));
+  const answers = async () => {
+    const all = await json(r, 'account/export');
+    return {
+      report: (await json(r, report)).net,
+      card: await json(r, card),
+      loans: await json(r, 'loans'),
+      loan: (await json(r, `loans/${loan.id}`)).loan,
+      tool: (await call('list_things')).data,
+      export: all.tables.things ?? [],
+    };
+  };
+  for (const level of ['hidden', 'balance'] as const) {
+    await setLevel(id, 'thing', home.id, level);
+    const seen = await answers();
+    for (const [i, p] of seen.report.points.entries()) {
+      expect(p.things).toBe(0);
+      expect(Math.round(p.net * 100)).toBe(
+        Math.round((mine.net.points[i].net - mine.net.points[i].things) * 100),
+      );
+    }
+    expect(seen.report.estimate).toBeNull();
+    expect(seen.loan.homeValue).toBe(
+      level === 'hidden' ? null : (await json(ola, `loans/${loan.id}`)).loan.homeValue,
+    );
+    expect(seen.export).toEqual([]);
+    const said = JSON.stringify({ ...seen, loan: null });
+    expect(said).not.toMatch(/456789|523456/);
+    if (level === 'hidden') expect(said).not.toContain('Mieszkanie Przykład');
+    const list = (await json(r, 'things')).things;
+    if (level === 'hidden') {
+      expect(list).toEqual([]);
+      expect((await r.get(`/api/things/${home.id}`)).status()).toBe(404);
+    } else {
+      expect(list).toEqual([
+        expect.objectContaining({ id: home.id, level: 'balance', full: null, canChange: false }),
+      ]);
+      expect(JSON.stringify(list)).not.toMatch(/456789|523456|"loanId"/);
+      expect((await r.get(`/api/things/${home.id}`)).status()).toBe(404);
+    }
+  }
+  await client.close();
+});

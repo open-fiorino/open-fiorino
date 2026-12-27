@@ -20,6 +20,14 @@ const settled = (page: Page) =>
   expect
     .poll(async () => (await get(page.request, '/api/investments/portfolio')).syncing, { timeout: 20_000 })
     .toBe(false);
+/** The investments of the dashboard once no price fetch runs; any other test may start one on the same server. */
+const calmInvestments = async (page: Page) => {
+  let investments: { syncing: boolean } | undefined;
+  await expect
+    .poll(async () => (investments = (await dashboard(page)).investments)?.syncing, { timeout: 20_000 })
+    .toBe(false);
+  return investments;
+};
 
 const envelope = async (page: Page, name: string, amount: number) => {
   await post(page.request, '/api/envelopes', { month: '2026-12', name, amount });
@@ -153,14 +161,14 @@ test('investments: a deposit does not change the result of the month', async ({ 
     )
   ).json();
   await settled(page);
-  const before = (await dashboard(page)).investments;
+  const before = (await calmInvestments(page)) as { line: number[]; change: number | null };
   expect(before.line).toHaveLength(12);
   expect(before.change).not.toBeNull();
   await post(page.request, '/api/investments/operations', {
     accountId,
     items: [{ type: 'deposit', date: '2026-12-10', amount: 2500 }],
   });
-  expect((await dashboard(page)).investments).toEqual(before);
+  expect(await calmInvestments(page)).toEqual(before);
 });
 
 test('loans: principal and overpayments of the month; one shared by its balance has no change', async ({

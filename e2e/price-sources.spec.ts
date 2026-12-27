@@ -352,12 +352,13 @@ test('a price typed in, corrected and removed changes the value, for this home a
 
   await page.reload();
   await page.getByRole('button', { name: 'Wpisz cenę' }).click();
-  for (let left = 2; left; left--)
-    await dialog
-      .getByRole('button', { name: /^Usuń cenę z/ })
-      .first()
-      .click();
-  await expect(dialog.getByRole('button', { name: /^Usuń cenę z/ })).toHaveCount(0);
+  const removes = dialog.getByRole('button', { name: /^Usuń cenę z/ });
+  // Each click waits for the list to lose a row, so the next one does not hit the row on its way out.
+  for (let left = 2; left; left--) {
+    await expect(removes).toHaveCount(left);
+    await removes.first().click();
+  }
+  await expect(removes).toHaveCount(0);
   expect(await share()).toMatchObject({ value: 1000, priceSource: 'traded' });
 });
 

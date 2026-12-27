@@ -94,9 +94,9 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
                     }
                   </span>
                   <span class="text">
-                    <strong>{{ t.text }}</strong>
+                    <strong [title]="t.text">{{ t.text }}</strong>
                     @if (t.note) {
-                      <span class="meta num" [class.bad]="t.bad">{{ t.note }}</span>
+                      <span class="meta num" [class.bad]="t.bad" [title]="t.note">{{ t.note }}</span>
                     }
                   </span>
                   @if (ends(t)) {

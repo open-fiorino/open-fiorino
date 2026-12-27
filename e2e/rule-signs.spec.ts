@@ -306,7 +306,7 @@ test('with three urgent things two stay above the new achievement, the rest unde
   await expect(todo.getByText('Zapłać czynsz')).toBeVisible();
 });
 
-test('the closest rule stands last, is put off and closed, and adds nothing to the number of the menu', async ({
+test('the closest rule stands last with its link and no dots, and adds nothing to the number of the menu', async ({
   page,
 }) => {
   await signUp(page);
@@ -320,31 +320,22 @@ test('the closest rule stands last, is put off and closed, and adds nothing to t
   await expect(closest).toContainText('Najbliższa zasada: Rozłożone ryzyko');
   await expect(closest).toContainText('Na razie 1 rodzaj aktywów');
   await expect(todo.locator('li').last()).toHaveAttribute('data-testid', 'todo-closest');
-  await expect(closest.getByRole('link', { name: 'Skład' })).toHaveAttribute(
+  await expect(closest.getByRole('link', { name: /^Skład/ })).toHaveAttribute(
     'href',
     /\/investments\/assets\?view=mix/,
   );
+  await expect(closest.locator('a, button')).toHaveCount(1);
   const due = (await (await r.get(`/api/reminders?day=${today}`)).json()).due;
   expect(due.map((d: { key: string }) => d.key).filter((k: string) => k.startsWith('rule:'))).toEqual([]);
   await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
 
-  await closest.getByRole('button', { name: /^Więcej: Najbliższa zasada/ }).click();
-  await stored(page, closest.getByRole('button', { name: /^Odłóż na jutro/ }));
-  await expect(closest).toHaveCount(0);
+  // Put off or closed before the dots were gone, it stays so.
+  const { id } = await me(page);
+  await sql(`INSERT INTO reminder_marks (user_id, key, closed) VALUES ($1, 'rule:spread-risk', true)`, [id]);
   await page.reload();
   await expect(todo).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expect(closest).toHaveCount(0);
-
-  // The next day it is back, until closed.
-  await sql(`DELETE FROM reminder_marks WHERE key = 'rule:spread-risk'`);
-  await page.reload();
-  await closest.getByRole('button', { name: /^Więcej: Najbliższa zasada/ }).click();
-  await stored(page, closest.getByRole('button', { name: /^Zamknij/ }));
-  await expect(closest).toHaveCount(0);
-  const closed = await sql(`SELECT closed FROM reminder_marks WHERE key = 'rule:spread-risk'`);
-  expect(closed).toEqual([{ closed: true }]);
-  await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
 });
 
 test('with the crest hidden no sign, streak or row of it stands on any screen', async ({ page }) => {

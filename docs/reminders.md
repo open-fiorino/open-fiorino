@@ -6,7 +6,8 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 
 - On the dashboard, in the list of things to do. Envelopes over their amount are one row there. News of the crest and the closest rule stand there too, but are no reminders and never count beside the menu ([badges.md](badges.md#in-things-to-do)).
 - As a number beside the part of the menu the reminder leads to; your own beside the dashboard. On a phone, the number of all beside the dashboard in the bottom bar.
-- Behind the dots of a row: "Put off to tomorrow" hides a reminder until the next day, "Close" for good. A closed reminder of your own leaves the list.
+- Each row has one button ([dashboard.md](dashboard.md#things-to-do-todo-cardts)). "Zapłacone" ends a payment or an installment and "Zrobione" your own reminder; neither adds a transaction, which comes with the statement. "Cofnij" brings it back until the next action or leaving the screen. Everyone may end their own, also those who only look.
+- There is no putting off. What was put off before shows again on its day.
 - The browser counts the day (`?day=` in the API).
 
 ## Kinds
@@ -20,8 +21,8 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 | Envelope over its amount | when more is spent than it has (envelopes method) | end of the month or money moved to it | saving |
 | Loan installments | 3 days before | the date | debts |
 | End of a fixed rate | 60 days before the end of the period | the end | debts |
-| Price alert | the day of the first daily close at or past the price | closing | investing |
-| Old statements | the day the newest statement is over 30 days old | closing or a new statement | saving |
+| Price alert | the day of the first daily close at or past the price | "Więcej" on the dashboard opens it | investing |
+| Old statements | the day the newest statement is over 30 days old | 30 days later, or a new statement; that one shows again once old | saving |
 
 - Each kind is turned off on the settings screen of its pillar, card "Przypominaj, gdy": Saving (`/savings`), Investing (`/investments/settings`: price alerts, and with the Taxes add-on on also IKE and IKZE and PIT) and Debts (`/loans/settings`: installments, fixed rate). Your own are on "Ustawienia aplikacji". Everyone sets their own, also those who only look. A pillar that is off gives no reminders.
 - Payments and statements take only accounts the person sees in full.
@@ -48,7 +49,8 @@ On the screen of a share a person sets a price "at least" or "at most", in the c
 
 - `GET /api/reminders?day=YYYY-MM-DD`: `due` (today's), `own`, `off` (kinds turned off).
 - `POST /api/reminders` (`title`, `day`, optionally `source`, such as `term:2026-12-31`, one per person), `DELETE /api/reminders/:id`.
-- `POST /api/reminders/snooze` (`key`, `day`), `POST /api/reminders/close` (`key`), `PUT /api/reminders/kinds` (`off`).
-- The key of a reminder from data says what it is about: `ike:2026`, `pit:2026`, `bill:3:2026-12-24`, `loan:2:2026-12-25`, `statement:5:2026-10-02`, `price:7`; your own are `own:<id>`. The row of the closest rule of the crest is put off and closed with the same routes under `rule:<rule>`.
+- Each of `due` has `title`, `note`, `date` (the day it is about, or null) and `amount` for its row on the dashboard; `text` is the whole sentence, for the menu.
+- `POST /api/reminders/close` (`key`) ends one, `POST /api/reminders/reopen` (`key`) brings it back, `PUT /api/reminders/kinds` (`off`). An own reminder ended is kept as done and leaves every list.
+- The key of a reminder from data says what it is about: `ike:2026`, `pit:2026`, `bill:3:2026-12-24`, `loan:2:2026-12-25`, `statement:5:2026-10-02`, `price:7`; your own are `own:<id>`. A mark of the closest rule of the crest made before, under `rule:<rule>`, still hides its row.
 
-In the menu a bell with a number stands by the section the reminders belong to. Its hint holds their words; a click leads to the screen of a single reminder or lists several, and the number goes away (`POST /api/reminders/seen`). The dashboard keeps them until they are put off or closed.
+In the menu a bell with a number stands by the section the reminders belong to. Its hint holds their words; a click leads to the screen of a single reminder or lists several, and the number goes away (`POST /api/reminders/seen`). The dashboard keeps them until they end.

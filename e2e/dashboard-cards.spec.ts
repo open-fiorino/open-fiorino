@@ -220,8 +220,9 @@ test('three things to do show and the rest on demand; reminders and steps of sav
   await expect(rows.nth(3)).toContainText('wyzwanie 52 tygodni, tydzień 1');
   await expect(rows.nth(4)).toContainText('bez kategorii');
   await expect(rows.nth(5)).toContainText('Podaj saldo konta');
-  // Only a reminder can wait.
-  await expect(todo.getByRole('button', { name: /^Więcej: / })).toHaveCount(2);
+  // One button in a row, no dots.
+  await expect(todo.getByRole('button', { name: /^Zrobione: / })).toHaveCount(2);
+  for (const row of await rows.all()) await expect(row.locator('a, button')).toHaveCount(1);
   await rows.nth(3).getByRole('button', { name: 'Odłożone' }).click();
   await expect(rows).toHaveCount(5);
   await todo.getByRole('button', { name: 'Pokaż mniej' }).click();
@@ -378,9 +379,7 @@ test('no name in the card of changes is cut inside a word, in Polish and in Engl
   }
 });
 
-test('a tap in the middle of a thing to do does what its button does; the dots keep their menu @phone', async ({
-  page,
-}) => {
+test('a tap in the middle of a thing to do does what its button does @phone', async ({ page }) => {
   await signUp(page);
   await uploadBank(page.request, mbankFile([['2026-12-01', 'Zakupy przykładowe', '', -50]]));
   await page.request.put('/api/savings', {
@@ -406,12 +405,11 @@ test('a tap in the middle of a thing to do does what its button does; the dots k
 
   await page.goto('/dashboard');
   await todo.getByRole('button', { name: /^Jeszcze/ }).click();
-  const payment = row('Czynsz');
-  await payment.getByRole('button', { name: /^Więcej: / }).click();
-  await expect(payment.getByText('Odłóż na jutro')).toBeVisible();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(row('Czynsz')).toHaveCount(1);
   await tap('Czynsz');
-  await expect(page).toHaveURL(/\/bills$/);
+  await expect(row('Czynsz')).toHaveCount(0);
+  await expect(todo.getByRole('button', { name: 'Cofnij: Czynsz' })).toBeFocused();
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto('/dashboard');
   await todo.getByRole('button', { name: /^Jeszcze/ }).click();

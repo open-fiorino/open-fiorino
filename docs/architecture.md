@@ -39,7 +39,7 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 | `layout` | pillars, add-ons and a person's dashboard layout; offers to turn a pillar on when data arrives (`engine.ts`) |
 | `household` | invitations, roles, withdrawn access, the table of visibility, preview and "Whose money" (`engine.ts`) |
 | `chat` | Ask OpenFiorino: conversations, consent, limit, the model behind `ChatModel` |
-| `reminders` | a person's reminders: own and from data; put off, closed, kinds turned off ([reminders.md](reminders.md)) |
+| `reminders` | a person's reminders: own and from data; ended and brought back, kinds turned off ([reminders.md](reminders.md)) |
 | `search` | transactions, shares, envelopes and loans the person sees ([search.md](search.md)) |
 
 The web app is Angular with signals and no zone: `ui` (looks), `core` (API, texts, signing in), `shell` (layout) and `features` (screens). Its texts come through Transloco from `src/i18n/pl.json`, loaded before the rest of the app. Addresses are English; `core/old-address.ts` leads the first, Polish ones to the same screens.

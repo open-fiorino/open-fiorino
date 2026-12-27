@@ -4,7 +4,8 @@ import { joinHousehold, mbankFile, noSidewaysScroll, signUp, upload, uploadBank,
 const local = (d: Date) => d.toLocaleDateString('sv-SE');
 const now = new Date();
 const firstOfMonth = local(new Date(now.getFullYear(), now.getMonth(), 1));
-const longAgo = local(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 90));
+// Old for ten days: an old statement shows for 30 days.
+const longAgo = local(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 40));
 
 async function seed(page: Page) {
   await signUp(page);
@@ -81,7 +82,7 @@ test('every number on the dashboard matches the screen it leads to @phone', asyn
   const debt = await amount('loans');
   const value = (await page.getByTestId('portfolio').getByTestId('value').textContent())!.trim();
   const todo = page.getByTestId('todo');
-  await expect(todo.getByText(/Wyciąg z konta .*0002 kończy się/)).toBeVisible();
+  await expect(todo.getByText(/^Wyciąg: .*0002/)).toBeVisible();
   await expect(todo.getByRole('listitem')).toHaveCount(3);
   await todo.getByRole('button', { name: /^Jeszcze \d/ }).click();
   const { pool } = (await (await page.request.get('/api/dashboard')).json()).budget;

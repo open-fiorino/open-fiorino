@@ -22,7 +22,7 @@ const ikeAccount = (page: Page) =>
     },
   });
 
-test('a reminder shows on its day and can be put off or closed @phone', async ({ page, isMobile }) => {
+test('a reminder shows on its day and "Zrobione" ends it @phone', async ({ page, isMobile }) => {
   await signUp(page);
   await at(page);
   await page.goto('/settings');
@@ -46,25 +46,19 @@ test('a reminder shows on its day and can be put off or closed @phone', async ({
   const count = page.getByTestId(isMobile ? 'bar-reminders' : 'menu-reminders');
   await expect(count).toContainText('2');
 
-  await list.getByRole('button', { name: 'Więcej: Zapłacić za przedszkole' }).click();
-  await list.getByRole('button', { name: 'Odłóż na jutro: Zapłacić za przedszkole' }).click();
+  await list.getByRole('button', { name: 'Zrobione: Zapłacić za przedszkole' }).click();
   await expect(list.getByRole('listitem')).toHaveCount(1);
   // The same from the keyboard.
-  await list.getByRole('button', { name: 'Więcej: Oddać książki do biblioteki' }).focus();
+  await list.getByRole('button', { name: 'Zrobione: Oddać książki do biblioteki' }).focus();
   await page.keyboard.press('Enter');
-  await expect(list.getByRole('button', { name: /^Zamknij: Oddać/ })).toBeVisible();
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await expect(list.getByRole('button', { name: 'Zamknij: Oddać książki do biblioteki' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(list).toBeHidden();
+  await expect(list.getByRole('listitem')).toHaveCount(0);
+  await expect(list).toContainText('Wszystko zrobione');
   await expect(count).toBeHidden();
 
-  // Tomorrow the put off one is back, next to the one for that day; the closed one is gone for good.
-  expect((await due(page, '2026-12-21')).map((r) => r.text)).toEqual([
-    'Kupić choinkę',
-    'Zapłacić za przedszkole',
-  ]);
+  // Ended ones leave the settings too; tomorrow only the one for that day comes.
+  expect((await due(page, '2026-12-21')).map((r) => r.text)).toEqual(['Kupić choinkę']);
+  await page.goto('/settings');
+  await expect(card.getByTestId('own-reminders')).not.toContainText('Zapłacić za przedszkole');
 });
 
 test('reminders made from data come on their days and each kind can be switched off', async ({ page }) => {
@@ -246,7 +240,7 @@ test('a switched off pillar gives no reminders', async ({ page }) => {
   await at(page, '2026-12-21');
   await page.goto('/dashboard');
   const list = page.getByTestId('todo');
-  await expect(list).toContainText('wpłaty na IKE');
+  await expect(list).toContainText('Ostatnie dni na IKE');
   await expect(list).not.toContainText('Prąd');
   await expect(page.getByTestId('menu-reminders').first()).toBeVisible();
 });
@@ -316,7 +310,7 @@ test('reminders are counted at a folded pillar, at the entry once unfolded and o
   await expect(page).toHaveURL(/\/investments\/accounts$/);
   await expect(count).toHaveCount(0);
   await page.goto('/dashboard');
-  await expect(page.getByTestId('todo')).toContainText('wpłaty na IKE');
+  await expect(page.getByTestId('todo')).toContainText('Ostatnie dni na IKE');
   await expect(count).toHaveCount(0);
 });
 

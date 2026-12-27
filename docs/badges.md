@@ -77,7 +77,7 @@ City (saving), orchard (investing) and bridge (loans) stand on the screens they 
 
 - New rules and moments are one row of "Do zrobienia" on the dashboard with their drawing, "Zobacz" and "x"; several at once are one row with their number. It takes the third place of the list, so urgent rows stay above it.
 - "Zobacz" opens "Mój herb" at that rule or moment, opened (`/crest?open=…`); for several, the screen itself. Both "Zobacz" and "x" end the row (`POST /api/badges/seen`).
-- Of the rules never met, the closest (`closest` in `signs`) is a calm row at the end of the list with a link to its screen. It is put off or closed like a reminder, under the key `rule:<rule>` (`rule:spread-risk`); closed, it comes back only when another rule is the closest.
+- Of the rules never met, the closest (`closest` in `signs`) is a calm row at the end of the list with a link to its screen. It has no dots; a row put off or closed before, under the key `rule:<rule>` (`rule:spread-risk`), stays so until another rule is the closest.
 - None of these rows counts in the number of reminders beside the menu.
 
 ## When they are worked out

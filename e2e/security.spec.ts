@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { FakeImap } from '../apps/api/src/testing/imap-server';
 import { writeMail } from '../apps/api/src/testing/mail';
-import { apiToken, joinHousehold, mbankFile, mcp, signUp, upload, uploadBank, xtbFile } from './helpers';
+import { apiToken, joinHousehold, mbankFile, mcp, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
 
 // Login, roles and ids of another household on every route: access-map.spec.ts.
 
@@ -1089,12 +1089,32 @@ test('reminders are personal, also inside one household', async ({ browser }) =>
     const theirs = await (await other.request.get('/api/reminders?day=2026-12-22')).json();
     expect(theirs).toMatchObject({ due: [], own: [], off: [] });
     expect((await other.request.delete(`/api/reminders/${id}`)).status()).toBe(404);
-    const snooze = { key: `own:${id}`, day: '2026-12-22' };
-    expect((await other.request.post('/api/reminders/snooze', { data: snooze })).status()).toBe(404);
     expect((await other.request.post('/api/reminders/close', { data: { key: `own:${id}` } })).status()).toBe(
       404,
     );
   }
+  // Ended, it can be brought back only by its own person; another one, at home or not, gets nothing.
+  expect((await a.request.post('/api/reminders/close', { data: { key: `own:${id}` } })).status()).toBe(204);
+  expect((await a.request.post('/api/reminders/close', { data: { key: 'ike:2026' } })).status()).toBe(204);
+  for (const other of [b, c]) {
+    expect((await other.request.post('/api/reminders/reopen', { data: { key: `own:${id}` } })).status()).toBe(
+      404,
+    );
+    expect((await other.request.post('/api/reminders/reopen', { data: { key: 'ike:2026' } })).status()).toBe(
+      204,
+    );
+  }
+  const ended = await sql<{ done: boolean }>('SELECT done FROM reminders WHERE id = $1', [id]);
+  expect(ended).toEqual([{ done: true }]);
+  const marks = await sql<{ closed: boolean }>(
+    `SELECT closed FROM reminder_marks WHERE key = 'ike:2026' AND user_id = $1`,
+    [(await (await a.request.get('/api/auth/me')).json()).id],
+  );
+  expect(marks).toEqual([{ closed: true }]);
+  expect((await a.request.post('/api/reminders/reopen', { data: { key: `own:${id}` } })).status()).toBe(204);
+  // Putting off is gone.
+  const snooze = { key: `own:${id}`, day: '2026-12-22' };
+  expect((await a.request.post('/api/reminders/snooze', { data: snooze })).status()).toBe(404);
   // A viewer may not change the household, but keeps reminders of their own.
   expect(
     (await b.request.post('/api/reminders', { data: { title: 'Moje', day: '2026-12-22' } })).status(),

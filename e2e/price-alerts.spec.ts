@@ -77,20 +77,26 @@ test('an alert is added on the share, becomes a reminder with the close and lead
   await made(a!.id, addDays(today, -2));
   await close(id, today, 512.5);
   await page.goto('/dashboard');
-  const text = page.getByText(/ALA.*kurs 512,50 zł .*czekasz na co najmniej 500,00 zł/).first();
-  await expect(text).toBeVisible();
-  await page
-    .getByRole('link', { name: 'Zobacz' })
-    .and(page.locator(`[href*="/investments/assets/${id}"]`))
-    .first()
-    .click();
+  const row = page.getByTestId('todo').getByRole('listitem').filter({ hasText: /^ALA/ });
+  await expect(row).toContainText(/Kurs 512,50\szł, czekasz na co najmniej 500,00\szł/);
+  // "Więcej" opens the share and ends the reminder, which has no end of its own.
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/reminders/close')),
+    row.getByRole('link', { name: /^Więcej: ALA/ }).click(),
+  ]);
+  await expect(page).toHaveURL(new RegExp(`/investments/assets/${id}$`));
   await expect(card.getByRole('listitem')).toContainText(/zadziałał .* przy kursie 512,50/);
+  expect(await due(page.request)).toEqual([]);
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('todo')).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await page.goto(`/investments/assets/${id}`);
   await card.getByRole('button', { name: /^Usuń alert: Co najmniej/ }).click();
   await expect(card.getByRole('listitem')).toHaveCount(0);
   expect(await due(page.request)).toEqual([]);
 });
 
-test('an alert fires once: put off, closed and crossed again it does not come back', async ({ page }) => {
+test('an alert fires once: closed and crossed again it does not come back', async ({ page }) => {
   await signUp(page);
   const r = page.request;
   const id = await share(page, 'ALB');
@@ -110,10 +116,6 @@ test('an alert fires once: put off, closed and crossed again it does not come ba
   await call(r, 'PUT', '/api/reminders/kinds', { off: ['price'] });
   expect(await due(r)).toEqual([]);
   await call(r, 'PUT', '/api/reminders/kinds', { off: [] });
-  await call(r, 'POST', '/api/reminders/snooze', { key: d!.key, day: today });
-  expect(await due(r)).toEqual([]);
-  const later = await call<{ due: Due[] }>(r, 'GET', `/api/reminders?day=${addDays(today, 1)}`);
-  expect(later.due.map((x) => x.key)).toContain(d!.key);
   await call(r, 'POST', '/api/reminders/close', { key: d!.key });
   await close(id, today, 100);
   await close(id, today, 950);

@@ -55,7 +55,11 @@ One list, three shown and the rest behind "More". In this order:
 | A balance to set | no account has one | Accounts |
 | No current prices | a share without quotes or with old ones | Investments |
 
-- A tap anywhere on a row does what its button does; "Put off" and "Close" stay behind the dots of a row, only for reminders.
+- Each row has a drawing, one or two lines (a long name ends with an ellipsis) and one button; a tap anywhere on a row does what its button does. No dots.
+- Drawing: a thing with a day has a leaf of the calendar in the colour of its pillar, and its amount and the days left ("dziś", "jutro", "za 3 dni") beside it. Envelopes over their amount have the tile of the one most over, with a red level, the names of all and "Za dużo o …". Everything else has a square with an icon in the soft colour of its pillar, neutral outside them.
+- Buttons: "Zapłacone" for payments and installments, "Zrobione" for own reminders, "Odłożone" for steps of saving, "Wgraj" for a statement, "Więcej" for envelopes, IKE and IKZE, PIT, the end of a fixed rate and price alerts, which leads to the screen of the thing; the rest keep theirs.
+- "Zapłacone", "Zrobione" and "Odłożone" draw a tick in place of the drawing, fold the row and put "Cofnij" under the list until the next action or leaving the screen. The focus goes to "Cofnij", after undoing to the row; a screen reader hears both. With less motion nothing moves.
+- With nothing to do: the drawing "goalReached", drawn line by line once, "Wszystko zrobione" and the next payment ahead whose reminder is still to come, with the day it comes; without one only the drawing and the words.
 - Transfers between own accounts are not expenses. The items from "Money to distribute" down show only to those who may change the data, and count only accounts they see in full.
 
 ## Ahead (`ahead-card.ts`)
@@ -76,4 +80,4 @@ The next three confirmed payments and installments of the coming 30 days, and wh
 Rows of "Do zrobienia", never a card of their own and never counted beside the menu ([badges.md](badges.md#in-things-to-do)):
 
 - News of the crest: one row with a drawing, "Zobacz" and "x", until closed or "Mój herb" is opened. It takes the third place, so two urgent rows stay above it; with nothing else to do the card shows for it alone.
-- The closest rule never met: a calm row at the end, put off or closed behind the dots.
+- The closest rule never met: a calm row at the end with a link to its screen.

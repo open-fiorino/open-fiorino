@@ -102,6 +102,61 @@ test('the app-wide search holds with long names and has no accessibility violati
   expect(found.join('\n')).toBe('');
 });
 
+test('things to do hold with long names, every drawing and the state with nothing left', async ({ page }) => {
+  await signUp(page);
+  const r = page.request;
+  const day = '2026-12-20';
+  await r.get('/api/badges/news');
+  await r.post('/api/badges/seen');
+  await uploadBank(r, mbankFile([['2026-12-01', LONG, LONG, -900]]));
+  await r.post('/api/envelopes', { data: { month: '2026-12', name: LONG.slice(0, 40), amount: 100 } });
+  await r.post('/api/bills', {
+    data: {
+      name: LONG.slice(0, 60),
+      amount: 123_456.78,
+      cycle: 'monthly',
+      anchor: '2026-12-22',
+      accountId: null,
+    },
+  });
+  await r.post('/api/reminders', { data: { title: LONG.slice(0, 120), day } });
+  await page.clock.setFixedTime(new Date(`${day}T10:00:00`));
+  const found: string[] = [];
+  const check = async (state: string, width: number) => {
+    for (const f of await page.evaluate(flaws)) found.push(`${state} @${width}: ${f}`);
+    const { violations } = await new AxeBuilder({ page })
+      .include('[data-testid=todo]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze();
+    for (const v of violations) found.push(`${state} @${width}: ${v.id} ${v.nodes[0]?.target.join(' ')}`);
+  };
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/dashboard');
+    const todo = page.getByTestId('todo');
+    await expect(todo.getByRole('listitem').first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    // Two lines at most in a row: a long name is cut with an ellipsis.
+    for (const text of await todo.locator('li .text').all())
+      expect((await text.boundingBox())!.height).toBeLessThan(48);
+    await check('list', width);
+  }
+  for (const own of await page
+    .getByTestId('todo')
+    .getByRole('button', { name: /^Zrobione: / })
+    .all())
+    await own.click();
+  await page
+    .getByTestId('todo')
+    .getByRole('button', { name: /^Zapłacone: / })
+    .click();
+  await expect(
+    page.getByTestId('todo').getByTestId('all-done').or(page.getByTestId('todo').locator('li')),
+  ).not.toHaveCount(0);
+  await check('after', 1280);
+  expect(found).toEqual([]);
+});
+
 test('a sheet on a phone is as tall as its content, and removing a jar asks first', async ({ page }) => {
   await signUp(page);
   await page.request.post('/api/savings/jars', {

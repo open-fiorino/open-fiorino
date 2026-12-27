@@ -263,6 +263,6 @@ test('the kind of an account can wait, a statement of a bank dropped among broke
     .locator('app-source-import input[type=file]')
     .last()
     .setInputFiles('integrations/pekao/examples/account.csv');
-  await page.getByRole('button', { name: 'Zapisz 10 nowych' }).click();
-  await expect(page.getByText(/Dodane: 10\soperacji/)).toBeVisible();
+  await page.getByRole('button', { name: 'Zapisz 11 nowych' }).click();
+  await expect(page.getByText(/Dodane: 11\soperacji/)).toBeVisible();
 });

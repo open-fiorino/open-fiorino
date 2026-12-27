@@ -102,8 +102,9 @@ test('each code works once and wrong codes get blocked', async ({ playwright, ba
   };
 
   expect(await login(used)).toMatchObject({ status: 401 });
-  expect(await login(code(secret, 1))).toMatchObject({ status: 200, me: 200 });
-  expect(await login(code(secret, 1))).toMatchObject({ status: 401, me: 401 });
+  const next = code(secret, 1);
+  expect(await login(next)).toMatchObject({ status: 200, me: 200 });
+  expect(await login(next)).toMatchObject({ status: 401, me: 401 });
   expect(await login(recovery[0]!.toUpperCase())).toMatchObject({ status: 200, me: 200 });
   expect(await login(recovery[0]!)).toMatchObject({ status: 401, me: 401 });
 

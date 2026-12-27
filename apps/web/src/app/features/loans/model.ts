@@ -48,6 +48,7 @@ export interface Loan {
   payment: number | null;
   feePercent: number | null;
   feeUntil: string | null;
+  /** Today's value of the homes joined to the loan, from Home and things. */
   homeValue: number | null;
   /** A person of the household, `joint` for everyone together, or not said. */
   payer: number | 'joint' | null;

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Api, errorText } from '../../core/api';
 import { SortHead, Sort, Avatar, Card, Details, MoneyPipe, Notice, Table, UiInput } from '../../ui';
-import { type AccountLevels, KIND_NAMES, LEVEL_NAMES, type Visibility } from './model';
+import { type AccountLevels, type Kind, KIND_NAMES, LEVEL_NAMES, type Visibility } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -55,11 +55,7 @@ import { tr } from '../../core/i18n';
                   </th>
                   <td class="right" [attr.data-label]="'household.balance' | transloco">
                     @if (a.balance === null && a.kind !== 'bank') {
-                      <span class="meta nowrap">{{
-                        a.kind === 'loan'
-                          ? ('household.inLoans' | transloco)
-                          : ('household.inInvestments' | transloco)
-                      }}</span>
+                      <span class="meta nowrap">{{ whereSeen[a.kind] | transloco }}</span>
                     } @else {
                       {{ a.balance | money: '' : a.currency ?? 'PLN' }}
                     }
@@ -141,6 +137,13 @@ export class VisibilityCard {
   readonly data = input.required<Visibility>();
   readonly changed = output();
   protected readonly kinds = KIND_NAMES;
+  /** Where the value of an account without a balance of its own can be seen. */
+  protected readonly whereSeen: Record<Kind, string> = {
+    bank: 'household.inInvestments',
+    broker: 'household.inInvestments',
+    loan: 'household.inLoans',
+    thing: 'household.inThings',
+  };
   protected readonly levels = LEVEL_NAMES;
   protected readonly error = signal<string | null>(null);
   private readonly people = computed(() => new Map(this.data().people.map((p) => [p.id, p])));

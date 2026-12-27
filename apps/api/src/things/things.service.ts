@@ -137,8 +137,16 @@ export class ThingsService {
 
   @Writes()
   async update(m: Member, id: number, b: ThingBody): Promise<void> {
-    (await this.access.scope(m)).need('thing', id, 'write');
-    const owner = await this.check(m, b);
+    const scope = await this.access.scope({ ...m, whose: null });
+    scope.need('thing', id, 'write');
+    const saved = await this.db.one<{ loanId: number | null }>(
+      'SELECT loan_id AS "loanId" FROM things WHERE id = $1',
+      [id],
+    );
+    // The form never shows a loan the person does not see in full, so it cannot have taken it away.
+    const kept = saved?.loanId ?? null;
+    if (b.loanId === null && kept !== null && !scope.allows('loan', kept, 'full')) b = { ...b, loanId: kept };
+    const owner = await this.check(m, { ...b, loanId: b.loanId === kept ? null : b.loanId });
     await this.db.tx(async (q) => {
       await q.query(
         `UPDATE things SET user_id = $2, kind = $3, name = $4, bought_on = $5, price = $6, loan_id = $7, sold_on = $8

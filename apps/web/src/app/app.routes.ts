@@ -155,6 +155,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/loans/loan.page').then((m) => m.LoanPage),
       },
       {
+        path: 'things',
+        title: tr('things.title'),
+        loadComponent: () => import('./features/things/things.page').then((m) => m.ThingsPage),
+      },
+      {
+        path: 'things/new',
+        title: tr('things.add'),
+        loadComponent: () => import('./features/things/thing-form.page').then((m) => m.ThingFormPage),
+      },
+      {
+        path: 'things/:id/edit',
+        title: tr('things.edit'),
+        loadComponent: () => import('./features/things/thing-form.page').then((m) => m.ThingFormPage),
+      },
+      {
         path: 'help',
         title: tr('settings.help'),
         loadComponent: () => import('./features/settings/help.page').then((m) => m.HelpPage),

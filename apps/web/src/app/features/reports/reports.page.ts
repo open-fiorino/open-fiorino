@@ -129,7 +129,7 @@ export class ReportsPage {
   /** Nothing was ever there, so a line at zero would only look like a result. */
   protected readonly noWealth = computed(() => {
     const net = this.r()?.net;
-    return !!net && !net.missing.length && net.points.every((p) => !p.total && !p.investments);
+    return !!net && !net.missing.length && net.points.every((p) => !p.total && !p.investments && !p.things);
   });
   private readonly years = linkedSignal<number[] | undefined, number[]>({
     source: () => this.r()?.years,

@@ -503,15 +503,17 @@ const VIEWS: { value: LoanView; label: string }[] = [
                   }
                 </form>
               }
-              @if (!d.loan.homeValue && d.loan.canChange) {
+              @if (d.loan.homeValue) {
                 <p class="meta">
-                  {{ 'loans.homeValueAdd' | transloco }}
-                  <a [routerLink]="['/loans', d.loan.id, 'edit']">{{ 'loans.loanEditLink' | transloco }}</a>{{
-                    'loans.homeValueNote' | transloco
-                  }}
+                  {{ 'loans.homeCounted' | transloco }}
+                  <a routerLink="/things">{{ 'loans.homeOpen' | transloco }}</a>
                 </p>
-              } @else if (d.loan.homeValue) {
-                <p class="meta">{{ 'loans.homeValueNotCounted' | transloco }}</p>
+              } @else if (d.loan.canChange) {
+                <p class="meta">
+                  <a routerLink="/things/new" [queryParams]="{ loan: d.loan.id }">{{
+                    'loans.homeAdd' | transloco
+                  }}</a>
+                </p>
               }
             </ui-card>
 

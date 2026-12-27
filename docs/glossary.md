@@ -23,6 +23,7 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 | aneks | annex | |
 | dodatek | add-on | extension, plugin |
 | dom, Wasz dom | household | home, family |
+| dom (mieszkanie), dom i rzeczy | home (the place), home and things | house, property, assets |
 | domownik, domownicy | household member, household | resident, family member |
 | dwuetapowe logowanie | two-step sign-in | |
 | dywidenda | dividend | |

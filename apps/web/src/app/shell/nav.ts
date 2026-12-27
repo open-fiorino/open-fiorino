@@ -162,6 +162,7 @@ export const NAV: NavGroup[] = [
         views: LOAN_VIEWS,
         live: true,
       },
+      { path: '/things', label: tr('shell.things'), icon: 'key', feature: 'loans' },
       { path: '/businesses', label: tr('shell.businesses'), icon: 'briefcase', feature: 'business' },
     ],
   },

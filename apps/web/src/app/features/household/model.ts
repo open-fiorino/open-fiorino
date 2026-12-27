@@ -3,7 +3,7 @@ import { plural } from '../../ui';
 import { tr } from '../../core/i18n';
 
 export type Level = 'full' | 'balance' | 'hidden';
-export type Kind = 'bank' | 'broker' | 'loan';
+export type Kind = 'bank' | 'broker' | 'loan' | 'thing';
 
 export interface Person {
   id: number;
@@ -102,6 +102,7 @@ export const KIND_NAMES: Record<Kind, string> = {
   bank: tr('household.bankAccount'),
   broker: tr('household.brokerAccount'),
   loan: tr('common.loan'),
+  thing: tr('household.thing'),
 };
 
 /** One line about what a person sees of the accounts listed: "Wszystko" or the count at each level. */

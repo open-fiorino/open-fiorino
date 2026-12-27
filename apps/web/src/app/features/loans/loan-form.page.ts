@@ -375,17 +375,6 @@ import { Header } from '../../shell/header';
                       <input uiInput type="date" name="feeUntil" [(ngModel)]="feeUntil" />
                     </ui-field>
                   }
-                  <ui-field [label]="'loans.homeValue' | transloco" [suffix]="'common.currency' | transloco">
-                    <input
-                      uiInput
-                      uiNumber
-                      name="homeValue"
-                      min="1"
-                      step="1"
-                      inputmode="decimal"
-                      [(ngModel)]="homeValue"
-                    />
-                  </ui-field>
                 </div>
                 <ui-check [label]="'loans.workingDays' | transloco" [(checked)]="workingDays" />
               </ui-card>
@@ -587,7 +576,6 @@ export class LoanFormPage {
   });
   protected readonly feePercent = signal<number | null>(null);
   protected readonly feeUntil = signal('');
-  protected readonly homeValue = signal<number | null>(null);
   protected readonly payer = signal<number | 'joint' | null>(null);
   protected readonly accountId = signal<number | null>(null);
   protected readonly dueDay = signal<number | null>(null);
@@ -676,7 +664,6 @@ export class LoanFormPage {
     payment: this.kind() === 'equal' ? this.payment() : null,
     feePercent: this.feePercent(),
     feeUntil: this.feePercent() ? this.feeUntil() || null : null,
-    homeValue: this.homeValue(),
   }));
 
   private readonly body = computed(() => ({
@@ -740,12 +727,11 @@ export class LoanFormPage {
       this.grace.set(l.grace);
       this.feePercent.set(l.feePercent);
       this.feeUntil.set(l.feeUntil ?? '');
-      this.homeValue.set(l.homeValue);
       this.payer.set(l.payer);
       this.accountId.set(l.accountId);
       this.dueDay.set(l.dueDay);
       this.more.set(
-        !!(l.signed ?? l.payment ?? l.feePercent ?? l.homeValue ?? l.payer ?? l.accountId ?? l.dueDay) ||
+        !!(l.signed ?? l.payment ?? l.feePercent ?? l.payer ?? l.accountId ?? l.dueDay) ||
           l.workingDays ||
           l.dayCount !== 'months' ||
           l.grace + l.payouts.length + l.costs.length > 0,

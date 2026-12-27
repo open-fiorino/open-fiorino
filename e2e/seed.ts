@@ -26,6 +26,8 @@ export const VIEWS = [
   '/loans',
   '/loans/plan',
   '/loans/new',
+  '/things',
+  '/things/new',
   '/import',
   '/settings',
   '/settings/account',
@@ -60,10 +62,11 @@ const DETAILS = [
   '/investments/operations?operation={typed}',
   '/investments/assets/{asset}',
   '/investments/assets/{asset}?operation={bought}',
+  '/things/{thing}/edit',
 ];
 export const SCREENS = [...VIEWS, ...DETAILS];
 
-export type Ids = Record<'loan' | 'thread' | 'person' | 'typed' | 'asset' | 'bought', number>;
+export type Ids = Record<'loan' | 'thread' | 'person' | 'typed' | 'asset' | 'bought' | 'thing', number>;
 export const viewAt = (view: string, ids: Ids) =>
   view.replace(/\{(\w+)\}/g, (_, name: keyof Ids) => String(ids[name]));
 
@@ -160,7 +163,32 @@ export async function seedIds(page: Page): Promise<Ids> {
       grace: 6,
       feePercent: 1,
       feeUntil: '2027-09-30',
-      homeValue: 1_999_999.99,
+    },
+  });
+  const home = await (
+    await page.request.post('/api/things', {
+      data: {
+        kind: 'home',
+        name: LONG.slice(0, 60),
+        boughtOn: '2022-09-30',
+        price: 1_725_000,
+        owner: 'shared',
+        loanId: (await loan.json()).id,
+        soldOn: null,
+        values: [{ date: '2025-06-30', value: 1_999_999.99 }],
+      },
+    })
+  ).json();
+  await page.request.post('/api/things', {
+    data: {
+      kind: 'car',
+      name: `Samochód ${LONG}`.slice(0, 60),
+      boughtOn: '2023-04-12',
+      price: 123_456.78,
+      owner: me.id,
+      loanId: null,
+      soldOn: null,
+      values: [{ date: '2025-04-12', value: 98_765.43 }],
     },
   });
   const { installment } = await (await page.request.get(`/api/loans/${(await loan.json()).id}`)).json();
@@ -251,5 +279,6 @@ export async function seedIds(page: Page): Promise<Ids> {
     typed: typed.id,
     asset: bought.instrumentId,
     bought: bought.id,
+    thing: home.id,
   };
 }

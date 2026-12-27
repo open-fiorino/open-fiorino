@@ -91,3 +91,43 @@ test('who may not see the home learns nothing about it from sums', async ({ brow
   }
   await client.close();
 });
+
+test('a home joined to a loan lifts net wealth and its chart by the same amount @phone', async ({ page }) => {
+  await signUp(page);
+  const loan = await (await page.request.post('/api/loans', { data: LOAN })).json();
+  const report = `reports/${year}?day=${today}`;
+  const before = (await json(page.request, report)).net.points;
+
+  await page.goto(`/loans/${loan.id}?view=terms`);
+  await page.getByRole('link', { name: 'Dodaj dom kupiony za ten kredyt' }).click();
+  await page.getByLabel('Nazwa').fill('Mieszkanie');
+  await page.getByLabel('Dzień zakupu').fill(`${year - 3}-02-10`);
+  await page.getByLabel('Cena zakupu').fill('450000');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page).toHaveURL(/\/things$/);
+  await expect(page.getByText(/szacunek z indeksu Eurostatu/).first()).toBeVisible();
+
+  const after = (await json(page.request, report)).net;
+  const [home] = (await json(page.request, 'things')).things;
+  expect(after.estimate).toBe(home.estimate);
+  for (const [i, p] of after.points.entries())
+    expect(Math.round((p.net - before[i].net) * 100)).toBe(Math.round(p.things * 100));
+  expect(after.points.at(-1).things).toBe(home.value);
+
+  const said = (x: number) =>
+    new RegExp(
+      x
+        .toLocaleString('pl-PL', { maximumFractionDigits: 0, useGrouping: 'always' })
+        .replace('-', '−')
+        .replace(/\s/g, '\\s'),
+    );
+  await page.goto('/reports');
+  const card = page.getByTestId('net-wealth');
+  await expect(card.locator('.big')).toHaveText(said(after.points.at(-1).net));
+  await expect(card.getByTestId('things-estimate')).toContainText('Eurostatu');
+  const chart = card.getByRole('slider', { name: 'Majątek netto na koniec każdego miesiąca' });
+  await expect(chart).toHaveAttribute('aria-valuetext', said(after.points.at(-1).net));
+  await card.getByText('Wykres bez domu i rzeczy').click();
+  await expect(chart).toHaveAttribute('aria-valuetext', said(before.at(-1).net));
+  await expect(card.locator('.big')).toHaveText(said(after.points.at(-1).net));
+});

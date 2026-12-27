@@ -146,6 +146,7 @@ The chart above comes from `npm run build && npm run shots`, made of invented da
 | [docs/chat.md](docs/chat.md) | Ask OpenFiorino: turning it on, what leaves the server, limits |
 | [docs/mail-import.md](docs/mail-import.md) | statements from a mailbox, password vault |
 | [docs/access-tests.md](docs/access-tests.md) | how access is tested, route by route |
+| [docs/answers.md](docs/answers.md) | how the types of the web app are checked against the answers of the server |
 | [docs/decisions.md](docs/decisions.md) | decisions and what they rest on |
 
 OpenFiorino shows data and advises nothing. It is not connected with any broker, Yahoo, EODHD, GPW or NBP.

@@ -119,6 +119,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | All navigation of a computer is in the left menu, with three states kept in the browser: icons with names, icons only, hidden. Only the pillar of the open screen is unfolded, so it fits a laptop; views of an entry are nested under it, and the person stands at the bottom | `shell/shell.ts`, `shell/side-menu.ts` |
 | A sign hidden with "x" is hidden for one person only and comes back only when its rule stops being met; met again, it shows again with its "x" | `badges/badges.service.ts` (`signs`) |
 | The sign of the account for the future stands in the card of the own IKE, or the IKZE without an IKE, so only with taxes on | `features/tax/relief-section.ts` |
+| The types the web app gives answers are compared with what the server returns by the TypeScript compiler, without a generated client or a library; the server wins unless its type is only too loose, and every read is found by itself, so none can be left out | `scripts/check-answers.mjs`, [answers.md](answers.md) |
 
 ## Languages
 

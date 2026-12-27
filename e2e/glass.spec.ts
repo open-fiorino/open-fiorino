@@ -22,10 +22,10 @@ test('glass bends what is under it, with one map for a size and nothing against 
     page
       .locator('body > svg filter')
       .evaluateAll((all) => all.map((f) => f.id.replace(/-\d+-\d+$/, '')).sort());
-  // The bar, the round button beside it, the strip of views, and one for both round buttons of the header.
-  await expect.poll(maps).toEqual(['glass-dark', 'glass-dark', 'glass-light', 'glass-light']);
+  // The bar and the round button beside it.
+  await expect.poll(maps).toEqual(['glass-light', 'glass-light']);
   await page.setViewportSize({ width: 430, height: 844 });
-  await expect.poll(maps).toEqual(['glass-dark', 'glass-dark', 'glass-light', 'glass-light']);
+  await expect.poll(maps).toEqual(['glass-light', 'glass-light']);
   expect(refused).toEqual([]);
 });
 

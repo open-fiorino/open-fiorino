@@ -8,7 +8,7 @@ const NAME = 'Bartłomiej-Konstanty Wielkopolski';
 const targets = () => {
   const list = [
     ...document.querySelectorAll<HTMLElement>(
-      'app-header header .glass, main :is([uiButton], .small, .v-link, .v-icon, .v-secondary, ui-segmented button, ui-details > details > summary, th .sort, .open)',
+      'app-header :is([appMain], [appMore], .strip a), main :is([uiButton], .small, .v-link, .v-icon, .v-secondary, ui-segmented button, ui-details > details > summary, th .sort, .open)',
     ),
   ].filter((e) => {
     const r = e.getBoundingClientRect();
@@ -262,20 +262,25 @@ onSeeded('cards of the household screen are equally far apart', async ({ page, o
   }
 });
 
-onSeeded('the actions of a loan stand in one row on a phone', async ({ page, open }) => {
+onSeeded('the actions of a loan fill the width of a phone, the main one first', async ({ page, open }) => {
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await open('/loans/{loan}');
-    const tops = await page
-      .locator('app-header header button')
-      .filter({ visible: true })
+    const acts = await page
+      .locator('app-header .acts')
+      .locator('[appMain], [appMore]')
       .evaluateAll((all) =>
-        all
-          .filter((b) => b.closest('.top') && !b.closest('nav'))
-          .map((b) => Math.round(b.getBoundingClientRect().top)),
+        all.map((e) => ({ main: e.hasAttribute('appMain'), r: e.getBoundingClientRect().toJSON() as DOMRect })),
       );
-    expect(tops.length).toBeGreaterThan(1);
-    expect(new Set(tops).size, `@${width}`).toBe(1);
+    expect(acts.length).toBeGreaterThan(1);
+    const first = [...acts].sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)[0]!;
+    expect(first.main, `@${width}`).toBe(true);
+    for (const { r } of acts) {
+      expect(r.left, `@${width}`).toBeGreaterThanOrEqual(16);
+      expect(r.right, `@${width}`).toBeLessThanOrEqual(width - 16);
+    }
+    const rows = Object.values(Object.groupBy(acts, (a) => Math.round(a.r.top)));
+    for (const row of rows) expect(Math.max(...row!.map((a) => a.r.right)), `@${width}`).toBe(width - 16);
   }
 });
 

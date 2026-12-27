@@ -1,9 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
 import { contrasts } from './contrast.helpers';
-import { headerAction, loanView, noSidewaysScroll, signUp, viewLink } from './helpers';
+import { headerAction, loanView, noSidewaysScroll, signUp } from './helpers';
 
 const BAND = 'app-header header';
-const WORDS = 'h1, .path a, .path span, [appMain], [appMore].alone, .round, .strip a';
+const WORDS = 'h1, .path a, .path span';
 const addLoan = async (page: Page, name = 'Mieszkanie') => {
   const r = await page.request.post('/api/loans', {
     data: { name, amount: 420000, firstDue: '2024-03-15', months: 300, rate: 7, kind: 'equal' },
@@ -28,7 +28,7 @@ test('words on the band are readable where they stand', async ({ page, browser }
   expect(found).toEqual([]);
 });
 
-test('the path leads up, a long title takes two lines on a phone and one cut on a computer, and four views scroll @phone', async ({
+test('the path leads up, a long title takes two lines on a phone and one on a computer, and four views scroll @phone', async ({
   page,
 }) => {
   await signUp(page);
@@ -43,7 +43,7 @@ test('the path leads up, a long title takes two lines on a phone and one cut on 
     lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)),
     cut: e.scrollHeight > e.clientHeight + 2,
   }));
-  expect(lines).toEqual({ lines: phone ? 2 : 1, cut: !phone });
+  expect(lines).toEqual({ lines: phone ? 2 : 1, cut: false });
   await noSidewaysScroll(page);
 
   const links = views(page).getByRole('link');
@@ -81,7 +81,7 @@ test('the path leads up, a long title takes two lines on a phone and one cut on 
   await expect(path).toHaveText('Zobowiązania');
 });
 
-test('the views stay at the top while the page scrolls, and nothing in focus hides under them @phone', async ({
+test('the band stays on a computer, the row under it scrolls away, and nothing in focus hides under the band @phone', async ({
   page,
 }) => {
   await signUp(page);
@@ -89,15 +89,11 @@ test('the views stay at the top while the page scrolls, and nothing in focus hid
   await page.goto(`/loans/${id}?view=schedule`);
   await expect(page.getByRole('heading', { name: 'Harmonogram rok po roku' })).toBeVisible();
   await page.evaluate(() => scrollTo(0, 500));
-  // On a phone the title goes; on a computer the whole band stays.
   const phone = page.viewportSize()!.width < 961;
   const title = page.getByRole('heading', { level: 1 });
   if (phone) await expect(title).not.toBeInViewport();
   else await expect(title).toBeInViewport({ ratio: 1 });
-  await expect(viewLink(page, 'Harmonogram')).toBeInViewport({ ratio: 1 });
-  const strip = (await views(page).boundingBox())!;
-  expect(strip.y).toBeGreaterThanOrEqual(0);
-  expect(strip.y).toBeLessThan(phone ? 14 : 120);
+  await expect(views(page)).not.toBeInViewport();
 
   const button = page.locator('main ui-card button').first();
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
@@ -105,31 +101,33 @@ test('the views stay at the top while the page scrolls, and nothing in focus hid
   await button.evaluate((e) => e.scrollIntoView({ block: 'start' }));
   const box = (await button.boundingBox())!;
   const band = (await page.locator('app-header header').boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(band.y + band.height);
+  if (!phone) expect(box.y).toBeGreaterThanOrEqual(band.y + band.height);
+  await page.evaluate(() => scrollTo(0, 0));
   await loanView(page, 'Przegląd');
   await expect(page).toHaveURL(new RegExp(`/loans/${id}$`));
 });
 
-test('other actions of a screen are in one menu, closed by Escape and by a choice @phone', async ({
+test('every action shows its name, the main one last on a computer and first on a phone @phone', async ({
   page,
 }) => {
   await signUp(page);
   const id = await addLoan(page);
   await page.goto(`/loans/${id}`);
-  const main = page.getByRole('button', { name: 'Nadpłata lub zmiana stopy' });
-  await expect(main).toBeVisible();
-  const more = page.getByRole('button', { name: 'Więcej działań' });
-  await expect(more).toHaveAttribute('aria-expanded', 'false');
-  await more.focus();
-  await page.keyboard.press('Enter');
-  await expect(more).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('link', { name: 'Edytuj' })).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('link', { name: 'Edytuj' })).toBeHidden();
-  await expect(more).toBeFocused();
+  const acts = page.locator('app-header .acts').locator('[appMain], [appMore]');
+  await expect(acts).toHaveCount(3);
+  for (const name of ['Edytuj', 'Nadpłata lub zmiana stopy', 'Usuń kredyt'])
+    await expect(acts.filter({ hasText: name }).locator('span')).toBeVisible();
+  await expect(page.locator('app-header header').locator('a, button').filter({ hasText: 'Edytuj' })).toHaveCount(0);
+  const order = await acts.evaluateAll((all) =>
+    all
+      .map((e) => ({ main: e.hasAttribute('appMain'), r: e.getBoundingClientRect() }))
+      .sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)
+      .map((e) => e.main),
+  );
+  const phone = page.viewportSize()!.width < 961;
+  expect(order).toEqual(phone ? [true, false, false] : [false, false, true]);
   await (await headerAction(page, 'Usuń kredyt')).click();
   await expect(page.getByRole('dialog', { name: 'Usunąć Mieszkanie?' })).toBeVisible();
-  await expect(more).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('with less transparency asked for in the system the glass is solid', async ({ page }) => {
@@ -140,7 +138,6 @@ test('with less transparency asked for in the system the glass is solid', async 
   await signUp(page);
   await page.goto('/transactions');
   const look = (e: Element) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).backdropFilter];
-  expect(await views(page).evaluate(look)).toEqual(['rgb(28, 30, 84)', 'none']);
   await page.setViewportSize({ width: 390, height: 800 });
   expect(await page.locator('app-phone-menu .bar').evaluate(look)).toEqual(['rgb(255, 255, 255)', 'none']);
 });

@@ -69,15 +69,10 @@ const downloads = (page: Page) =>
 async function settle(page: Page, url: string) {
   await page.goto(url);
   await page.waitForLoadState('networkidle');
-  await openMore(page);
+  await shown(page);
 }
 
-/** Actions in the menu of the header count too. */
-async function openMore(page: Page) {
-  await expect(page.locator('ui-skeleton')).toHaveCount(0);
-  const more = page.getByRole('button', { name: 'Więcej działań' });
-  if (await more.isVisible()) await more.click();
-}
+const shown = (page: Page) => expect(page.locator('ui-skeleton')).toHaveCount(0);
 
 onSeeded(
   'the administrator has actions that write, so the two lists below have something to miss',
@@ -94,7 +89,7 @@ onSeeded(
     };
     for (const [url, action] of Object.entries(own)) {
       await open(url);
-      await openMore(page);
+      await shown(page);
       expect(await writeActions(page), url).toContainEqual(expect.stringMatching(action));
     }
   },
@@ -109,7 +104,7 @@ for (const view of SCREENS) {
         if (r.method() !== 'GET' && r.url().includes('/api/')) writes.push(`${r.method()} ${r.url()}`);
       });
       await open(view);
-      await openMore(page);
+      await shown(page);
       expect([...(await writeActions(page)), ...(await downloads(page))]).toEqual([]);
       expect(writes).toEqual([]);
     },
@@ -121,7 +116,7 @@ for (const view of SCREENS) {
       if (r.status() === 403) refused.push(`${r.request().method()} ${r.url()}`);
     });
     await open(view);
-    await openMore(page);
+    await shown(page);
     expect((await writeActions(page)).filter((a) => !IMPORTER.test(a))).toEqual([]);
     expect(refused).toEqual([]);
     const files = (await downloads(page)).map((f) => f.replace(/[?].*|\d{4}/g, ''));

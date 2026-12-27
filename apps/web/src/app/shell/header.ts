@@ -69,7 +69,7 @@ export interface View {
             @for (v of shown(); track v.label) {
               <a
                 #link
-                (focus)="reveal(link)"
+                (focus)="link.matches(':focus-visible') && reveal(link)"
                 [routerLink]="v.path"
                 [queryParams]="v.params"
                 [class.on]="v.on"

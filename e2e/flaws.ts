@@ -110,29 +110,39 @@ export function flaws(): string[] {
   return [...new Set(out)];
 }
 
-/** The header every screen shares: one, from edge to edge, low; the views after the title, on a phone under it. */
+/** The header every screen shares: one band from edge to edge, low, with only the levels and the title; the views and
+ * actions stand in the row under it. */
 export function headerFlaws(): string[] {
   const bands = document.querySelectorAll('app-header header');
   const titles = document.querySelectorAll('h1');
   if (bands.length !== 1 || titles.length !== 1) return [`${bands.length} headers, ${titles.length} titles`];
   const out: string[] = [];
   const band = bands[0]!.getBoundingClientRect();
-  const strip = bands[0]!.querySelector('.strip')?.getBoundingClientRect();
   const main = document.querySelector('main')!.getBoundingClientRect();
   if (Math.abs(band.left - main.left) > 1 || Math.abs(band.right - main.right) > 1)
     out.push('the header does not reach the edges');
-  const title = titles[0]!.getBoundingClientRect();
+  if (bands[0]!.querySelector('[appMain], [appMore], .strip')) out.push('views or actions on the band');
   const computer = innerWidth > 960;
-  if (strip && computer && strip.left < title.right) out.push('views over the title');
-  if (strip && !computer && strip.top < title.bottom) out.push('views beside the title');
   if (computer && band.height !== 64) out.push(`the header is ${band.height}px high`);
+  const row = document.querySelector('app-header .under')!;
+  const parts = [...row.querySelectorAll('.strip, [appMain], [appMore]')].filter((e) => e.checkVisibility());
+  for (const e of parts) {
+    const r = e.getBoundingClientRect();
+    if (r.top < band.bottom) out.push(`over the band: ${e.textContent?.trim().slice(0, 30)}`);
+    const word = e.querySelector('span');
+    if (e.matches('[appMain], [appMore]') && !(word && word.getBoundingClientRect().width > 1))
+      out.push(`an action without its name: ${e.getAttribute('aria-label') ?? e.textContent?.trim()}`);
+  }
+  if (row.querySelectorAll('[appMain]').length > 1) out.push('more than one main action');
+  const r = row.getBoundingClientRect();
+  if (!parts.length && !row.querySelector('.pick > *') && r.height > 0) out.push('an empty row under the band');
   return out;
 }
 
 /** Controls that get the focus where nobody sees them: under the bottom menu, under the header or with no size. */
 export function focusFlaws(): string[] {
   const out: string[] = [];
-  const bars = [...document.querySelectorAll('app-phone-menu .bar, app-phone-menu .rest, app-header .views')]
+  const bars = [...document.querySelectorAll('app-phone-menu .bar, app-phone-menu .rest')]
     .filter((b) => b.checkVisibility())
     .filter(() => !document.querySelector('dialog[open]'));
   const root = document.querySelector('dialog[open]') ?? document.querySelector('main') ?? document.body;

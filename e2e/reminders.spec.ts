@@ -157,7 +157,7 @@ test('each screen has its own reminders behind one button, also for a person who
       } else {
         await p.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
-        await expect(p.locator('app-header header :focus')).toHaveCount(1);
+        await expect(p.locator('app-header .acts :focus')).toHaveCount(1);
       }
     }
     expect(seen).toHaveLength(7);

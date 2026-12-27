@@ -72,12 +72,6 @@ h1 {
   align-items: center;
   gap: 12px 20px;
 }
-/* Also when all that is left are the marks of blocks that show nothing. */
-.under:not(:has(*)),
-.pick:not(:has(*)),
-.acts:not(:has(*)) {
-  display: none;
-}
 /* A window opened now would wait unseen with the rest of the screen. */
 :host-context(.waiting) .acts {
   pointer-events: none;
@@ -96,6 +90,12 @@ h1 {
   justify-content: flex-end;
   gap: 10px;
   margin-left: auto;
+}
+/* Also when all that is left are the marks of blocks that show nothing. */
+.under:not(:has(.strip, .pick > *, .acts > *)),
+.pick:not(:has(*)),
+.acts:not(:has(*)) {
+  display: none;
 }
 .strip {
   min-width: 0;

@@ -36,17 +36,6 @@ onSeeded(
         if (!(await page.locator(BAND).count())) continue;
         const at = `${view} @${width}`;
         expect(await box(page, BAND), at).toMatchObject({ top: 0, bottom: HEIGHT, right: width });
-        // The line parts the title from the views, and only where there are views.
-        const line = await page.locator(BAND).evaluate((band) => {
-          const after = getComputedStyle(band.querySelector('.who')!, '::after');
-          const strip = band.querySelector('.strip')?.getBoundingClientRect();
-          if (after.content === 'none' || after.display === 'none') return strip ? 'missing' : 'none';
-          if (!strip) return 'without views';
-          const who = band.querySelector('.who')!.getBoundingClientRect();
-          const x = who.right - parseFloat(after.right);
-          return who.right < x && x < strip.left ? 'between' : `at ${x}`;
-        });
-        expect(line, at).toMatch(/^(between|none)$/);
         const { top } = await box(page, '.side app-whose');
         expect(top, at).toBe((menu ??= top));
         // The colours begin at the left edge of the window, behind the menu.
@@ -144,8 +133,6 @@ test('names of 60 letters, a long title, a long button and four views fit, and e
       const all = {
         path: of('app-header .path'),
         title: of('app-header h1'),
-        strip: of('app-header .strip'),
-        acts: of('app-header .acts'),
         person: of('app-person-menu button'),
         brand: of('.side .brand'),
       };
@@ -173,9 +160,8 @@ test('names of 60 letters, a long title, a long button and four views fit, and e
     );
     const main = page.locator('app-header [appMain]');
     await expect(main).toHaveAccessibleName('Nadpłata lub zmiana stopy');
-    await expect(main).toHaveAttribute('title', 'Nadpłata lub zmiana stopy');
     const word = await main.locator('span').evaluate((e) => e.getBoundingClientRect().width);
-    expect(word > 1, `${width}`).toBe(width > 1240);
+    expect(word, `${width}`).toBeGreaterThan(1);
     await expect(person(page)).toHaveAttribute('title', name);
     await expect(page.locator('.brand small')).toHaveAttribute('title', name);
     const last = page
@@ -187,8 +173,8 @@ test('names of 60 letters, a long title, a long button and four views fit, and e
     const strip = await box(page, 'app-header .strip');
     const view = (await last.boundingBox())!;
     expect(view.x + view.width).toBeLessThanOrEqual(strip.right + 1);
-    // Words on both ends of the band.
-    const words = 'h1, .path a, [appMain], .round, .strip a';
+    // Words on the band.
+    const words = 'h1, .path a';
     expect(await contrasts(browser, page, BAND, words), `${width}`).toEqual([]);
   }
 });
@@ -201,9 +187,9 @@ test('a phone has a lower band, with the title readable in full, and paper has n
   const id = await loan(page, long);
   const short = await loan(page, 'Mieszkanie');
   await page.setViewportSize({ width: 390, height: 844 });
-  // The band before: 135 px with views, 73 px without.
+  // The band before: 135 px with views, 73 px without; the views now stand under it.
   for (const [view, before] of [
-    [`/loans/${short}`, 135],
+    [`/loans/${short}`, 73],
     ['/envelopes', 73],
   ] as const) {
     await page.goto(view);
@@ -239,5 +225,7 @@ test('a phone has a lower band, with the title readable in full, and paper has n
     .locator(BAND)
     .evaluate((e) => [getComputedStyle(e).backgroundImage, getComputedStyle(e, '::before').display]);
   expect(looks).toEqual(['none', 'none']);
+  await expect(page.locator('app-header .acts')).toBeHidden();
+  await expect(page.locator('app-header .strip')).toBeHidden();
   await expect(person(page)).toBeHidden();
 });

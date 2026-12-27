@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import type { Member, Role } from '../common/access.js';
 import { today } from '../common/dates.js';
+import { day } from '../common/zod.js';
 import { Db } from '../db/db.service.js';
 import { LayoutService } from '../layout/layout.service.js';
 import {
@@ -28,6 +29,16 @@ import { closest, investingRules, type RuleNow, safetyCushion } from './rules.js
 
 export const BadgePrefs = z.object({ off: z.boolean() }).partial().strict();
 export type BadgePrefs = z.infer<typeof BadgePrefs>;
+/** Signs on the screens: one for each rule and each streak. */
+const SIGN_IDS = [...RULE_IDS, ...STREAK_IDS] as const;
+export const HideSign = z.object({ sign: z.enum(SIGN_IDS) }).strict();
+export type HideSign = z.infer<typeof HideSign>;
+/** Without a sign: all of them come back. */
+export const ShowSigns = z.object({ sign: z.enum(SIGN_IDS).optional() }).strict();
+export type ShowSigns = z.infer<typeof ShowSigns>;
+export const SignsQuery = z.object({ day: day.optional() }).strict();
+/** The key under which the row of the closest rule is put off or closed, as a reminder is. */
+export const closestKey = (id: RuleId) => `rule:${id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
 
 interface Award {
   badge: string;
@@ -78,6 +89,74 @@ export class BadgesService {
   async screen(m: Member) {
     const prefs = await this.prefs(m);
     if (prefs.off) return { off: true as const };
+    const { awards, on, rules } = await this.standing(m);
+    const moments = awards
+      .filter((a) => isMoment(a.badge) && visible(a.badge, m.role) && on(MOMENTS[a.badge].pillar))
+      .map((a) => {
+        const id = a.badge as MomentId;
+        return { id, level: a.level, on: a.on, home: a.home, private: !!MOMENTS[id].private };
+      })
+      .sort((a, b) => b.on.localeCompare(a.on) || b.level - a.level);
+    // Seeing the screen is hearing the news.
+    await this.seen(m);
+    return {
+      off: false as const,
+      level: rules ? crestLevel(rules.filter((r) => r.met).length) : null,
+      rules,
+      moments,
+    };
+  }
+
+  /**
+   * The signs of rules and streaks on the screens they are about, with those the person hid. A hidden rule that is
+   * no longer met comes back, to say what is missing. `closest`: the rule of the last row of things to do, unless
+   * it was put off or closed.
+   */
+  async signs(m: Member, date = today()) {
+    const prefs = await this.prefs(m);
+    if (prefs.off) return { off: true as const };
+    const [{ rules, streaks }, rows] = await Promise.all([
+      this.standing(m),
+      this.db.query<{ sign: string }>('SELECT sign FROM badge_hidden WHERE user_id = $1', [m.id]),
+    ]);
+    const hidden = new Set(rows.map((r) => r.sign));
+    const back = (rules ?? []).filter((r) => hidden.has(r.id) && r.now.known && !r.now.met).map((r) => r.id);
+    if (back.length) {
+      await this.db.query('DELETE FROM badge_hidden WHERE user_id = $1 AND sign = ANY($2::text[])', [m.id, back]);
+      for (const id of back) hidden.delete(id);
+    }
+    const near = rules?.find((r) => r.closest);
+    const key = near && closestKey(near.id);
+    const putOff =
+      key &&
+      (await this.db.one<{ key: string }>(
+        `SELECT key FROM reminder_marks WHERE user_id = $1 AND key = $2 AND (closed OR snoozed_until > $3::date)`,
+        [m.id, key, date],
+      ));
+    return {
+      off: false as const,
+      rules: rules?.map((r) => ({ id: r.id, met: r.met, now: r.now, hidden: hidden.has(r.id) })) ?? null,
+      streaks: streaks.map((s) => ({ ...s, hidden: hidden.has(s.id) })),
+      closest: near && key && !putOff ? { id: near.id, key } : null,
+    };
+  }
+
+  async hide(m: Member, { sign }: HideSign) {
+    await this.db.query('INSERT INTO badge_hidden (user_id, sign) VALUES ($1, $2) ON CONFLICT DO NOTHING', [
+      m.id,
+      sign,
+    ]);
+  }
+
+  async show(m: Member, { sign }: ShowSigns) {
+    await this.db.query('DELETE FROM badge_hidden WHERE user_id = $1 AND ($2::text IS NULL OR sign = $2)', [
+      m.id,
+      sign ?? null,
+    ]);
+  }
+
+  /** The rules and streaks of the person as they stand; no rules for a child and a home without investing. */
+  private async standing(m: Member) {
     await this.fresh(m.householdId);
     const [awards, layout, months, states] = await Promise.all([
       this.awards(m),
@@ -105,22 +184,7 @@ export class BadgesService {
         }))
       : null;
     const near = rules && closest(rules);
-    const moments = awards
-      .filter((a) => isMoment(a.badge) && visible(a.badge, m.role) && on(MOMENTS[a.badge].pillar))
-      .map((a) => {
-        const id = a.badge as MomentId;
-        return { id, level: a.level, on: a.on, home: a.home, private: !!MOMENTS[id].private };
-      })
-      .sort((a, b) => b.on.localeCompare(a.on) || b.level - a.level);
-    // Seeing the screen is hearing the news.
-    await this.seen(m);
-    return {
-      off: false as const,
-      level: rules ? crestLevel(rules.filter((r) => r.met).length) : null,
-      rules: rules?.map((r) => ({ ...r, closest: r.id === near })) ?? null,
-      moments,
-      streaks,
-    };
+    return { awards, on, rules: rules?.map((r) => ({ ...r, closest: r.id === near })) ?? null, streaks };
   }
 
   /**

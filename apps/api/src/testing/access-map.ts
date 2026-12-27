@@ -405,6 +405,9 @@ export const ROUTES: Record<string, RouteAccess> = {
   // Own badges and those of the home; what others earned for themselves never comes out.
   'GET /api/badges': at('household'),
   'GET /api/badges/news': at('household'),
+  'GET /api/badges/signs': at('household'),
+  'POST /api/badges/hide': personal({ body: { sign: 'patience' } }),
+  'POST /api/badges/show': personal({ body: {} }),
   'GET /api/badges/prefs': at('self'),
   'PATCH /api/badges/prefs': personal(),
   'POST /api/badges/seen': personal(),

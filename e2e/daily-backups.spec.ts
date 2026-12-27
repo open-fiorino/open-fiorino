@@ -64,7 +64,9 @@ const failing = () => {
 
 const files = (dir: string) => readdirSync(dir).sort();
 const daily = (dir: string) =>
-  expect.poll(() => files(dir).filter((f) => f.includes('-daily-')), { timeout: 20_000 });
+  expect.poll(() => files(dir).filter((f) => f.includes('-daily-') && !f.endsWith('.part')), {
+    timeout: 20_000,
+  });
 
 test('a start on an earlier database leaves a copy, and restoring it by name gives the data from before', async () => {
   test.setTimeout(120_000);

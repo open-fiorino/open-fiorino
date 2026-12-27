@@ -65,8 +65,11 @@ export interface TransactionRow {
   source: 'file' | 'manual' | 'personal';
   transfer: boolean;
   transferBy: string | null;
+  transferAccountId: number | null;
+  transferAccount: string | null;
   categoryId: number | null;
   category: string | null;
+  look: CategoryLook | null;
   categoryBy: 'rule' | 'user' | 'learned' | 'company' | 'bank' | null;
   accountId: number;
   account: string;
@@ -74,7 +77,7 @@ export interface TransactionRow {
   pln: number | null;
   note: string;
   tags: string[];
-  splits: { categoryId: number; category: string; amount: number }[];
+  splits: { categoryId: number; category: string; amount: number; look: CategoryLook | null }[];
   duplicate: { id: number; description: string; file: string | null; source: 'file' | 'manual' } | null;
   personal: boolean;
   privacy: { by: string; byId: number; until: string | null; from: { id: number; name: string }[] } | null;

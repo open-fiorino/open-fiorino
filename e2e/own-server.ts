@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 import { expect } from '@playwright/test';
 import pg from 'pg';
 
@@ -6,12 +6,13 @@ let next = 0;
 
 /**
  * The app on its own empty database, for settings the shared server does not have. `prepare` fills the database before
- * the first start. Call `stop` in `finally`.
+ * the first start; with `started` false the app waits for `resume`. Call `stop` in `finally`.
  */
 export async function ownServer(
   label: string,
   env: Record<string, string> = {},
   prepare?: (db: pg.Client) => Promise<void>,
+  started = true,
 ) {
   const base = new URL(
     process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
@@ -57,12 +58,17 @@ export async function ownServer(
   const start = () => {
     const app = spawn('node', ['apps/api/dist/main.js'], {
       env: settings,
-      stdio: ['ignore', 'pipe', 'inherit'],
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
-    app.stdout.on('data', (chunk: Buffer) => lines.push(...chunk.toString().split('\n').filter(Boolean)));
+    const heard = (chunk: Buffer) => lines.push(...chunk.toString().split('\n').filter(Boolean));
+    app.stdout.on('data', heard);
+    app.stderr.on('data', (chunk: Buffer) => {
+      heard(chunk);
+      process.stderr.write(chunk);
+    });
     return app;
   };
-  let app = start();
+  let app: ChildProcess | null = started ? start() : null;
   const baseURL = `http://127.0.0.1:${port}`;
   const ready = () =>
     expect
@@ -75,13 +81,14 @@ export async function ownServer(
         { timeout: 30_000 },
       )
       .toBe(true);
-  await ready();
+  if (app) await ready();
   const halt = async () => {
-    if (app.exitCode !== null || app.signalCode !== null) return;
-    const gone = new Promise((done) => app.once('exit', done));
-    app.kill();
+    if (!app || app.exitCode !== null || app.signalCode !== null) return;
+    const running = app;
+    const gone = new Promise((done) => running.once('exit', done));
+    running.kill();
     // A shutdown held up by open connections on a busy machine must not stall the test.
-    const late = setTimeout(() => app.kill('SIGKILL'), 10_000);
+    const late = setTimeout(() => running.kill('SIGKILL'), 10_000);
     await gone;
     clearTimeout(late);
   };
@@ -134,7 +141,7 @@ export async function ownServer(
           done({ code, said });
         });
       }),
-    /** What the server has written to its log. */
+    /** What the server has written to its log, errors too. */
     lines,
     sql: async <T = Record<string, unknown>>(query: string, params: unknown[] = []): Promise<T[]> => {
       const db = new pg.Client({ connectionString: url });
@@ -146,7 +153,7 @@ export async function ownServer(
       }
     },
     stop: async () => {
-      app.kill();
+      app?.kill();
       await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
     },
   };

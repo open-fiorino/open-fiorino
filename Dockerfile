@@ -25,7 +25,7 @@ RUN apk upgrade --no-cache \
   && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=4400 NODE_OPTIONS=--max-old-space-size=256
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4400 NODE_OPTIONS=--max-old-space-size=256 BACKUP_DIR=/backups
 COPY --from=deps /app/node_modules node_modules
 COPY package.json ./
 COPY --from=build /app/integrations/package.json integrations/
@@ -37,6 +37,8 @@ COPY --from=build /app/apps/web/dist apps/web/dist
 # Administration of the server: `docker compose exec app openfiorino help`.
 RUN printf '#!/bin/sh\nexec node /app/apps/api/dist/cli/main.js "$@"\n' > /usr/local/bin/openfiorino \
   && chmod 755 /usr/local/bin/openfiorino
+# Daily copies of the database; a volume mounted here takes this owner. Without one the app makes none and says so.
+RUN mkdir -m 700 /backups && chown node:node /backups
 # Only `npm run image` knows it; the last thing, as it changes with every commit.
 ARG COMMIT=
 ENV OPENFIORINO_COMMIT=$COMMIT

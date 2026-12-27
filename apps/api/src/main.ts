@@ -30,7 +30,10 @@ async function prepare(): Promise<string[]> {
   const kept = keptOf(process.env['BACKUPS_KEPT']);
   const place = await placeOrNone((line) => Logger.warn(logLine`${line}`, 'Backups'));
   await place?.tidy();
-  const applied = await migrateWithCopy(place, kept, (line) => Logger.log(logLine`${line}`, 'Backups'));
+  const applied = await migrateWithCopy(place, kept, {
+    log: (line) => Logger.log(logLine`${line}`, 'Backups'),
+    error: (line) => Logger.error(logLine`${line}`, 'Backups'),
+  });
   const db = new Db();
   const locked = await lockedOut(db).finally(() => db.onApplicationShutdown());
   if (locked.length)

@@ -30,6 +30,9 @@ services:
       WIBOR_RATES: ${WIBOR_RATES:-off}
       MAIL_ALLOW_INTERNAL: ${MAIL_ALLOW_INTERNAL:-}
       MAIL_CHECK_MINUTES: ${MAIL_CHECK_MINUTES:-30}
+      BACKUPS_KEPT: ${BACKUPS_KEPT:-14}
+    volumes:
+      - backups:/backups
     ports:
       - '${OPENFIORINO_BIND:-127.0.0.1}:${OPENFIORINO_PORT:-4400}:4400'
     read_only: true
@@ -57,3 +60,4 @@ services:
     mem_limit: 256m
 volumes:
   db:
+  backups:

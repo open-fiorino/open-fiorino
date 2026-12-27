@@ -131,7 +131,7 @@ export const migrateCommand: Command = {
     const applied = await migrateWithCopy(
       found instanceof Place ? found : null,
       keptOf(process.env['BACKUPS_KEPT']),
-      io.err,
+      { log: io.err, error: io.err },
     );
     io.out(applied.length ? `Applied: ${applied.join(', ')}` : 'The database was up to date.');
   },

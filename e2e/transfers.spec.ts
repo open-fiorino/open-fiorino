@@ -330,7 +330,7 @@ test('a person who may not change the other account never changes its rows', asy
   const side = async () =>
     (
       await sql(
-        'SELECT transfer, transfer_by, transfer_account_id, transfer_tx_id FROM bank_tx WHERE id = $1',
+        `SELECT transfer, transfer_by, transfer_account_id::int, transfer_tx_id::int FROM bank_tx WHERE id = $1`,
         [back.id],
       )
     )[0];
@@ -356,14 +356,14 @@ test('a person who may not change the other account never changes its rows', asy
   await ola.request.patch(`/api/bank/transactions/${gift.id}`, {
     data: { transfer: { accountId: savings } },
   });
-  expect(await side()).toMatchObject({ transfer: true, transfer_tx_id: String(gift.id) });
+  expect(await side()).toMatchObject({ transfer: true, transfer_tx_id: gift.id });
   const food = await categoryId(jan.request, 'Zakupy');
   await jan.request.patch(`/api/bank/transactions/${gift.id}`, { data: { categoryId: food } });
   expect(await row(jan.request, 'Na prezenty', `&account=${daily}`)).toMatchObject({ transfer: false });
   expect(await side()).toMatchObject({
     transfer: true,
     transfer_by: 'user',
-    transfer_account_id: String(daily),
+    transfer_account_id: daily,
     transfer_tx_id: null,
   });
   await ola.close();

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, output } from '@angular/core';
-import { errorText, get } from '../../core/api';
+import { get } from '../../core/api';
+import { Failure } from '../../core/failure';
 import { Card, Notice, Skeleton } from '../../ui';
 import { MailBox, type MailInfo } from './mail-box';
 import { MailMessages } from './mail-messages';
@@ -9,7 +10,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 /** Statements from the mailbox: the connection, the mails read and the vault of PDF passwords. */
 @Component({
   selector: 'app-mail-import',
-  imports: [TranslocoPipe, Card, MailBox, MailMessages, Notice, PdfVault, Skeleton],
+  imports: [Failure, TranslocoPipe, Card, MailBox, MailMessages, Notice, PdfVault, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { id: 'mailbox', class: 'stack' },
   template: `
@@ -27,9 +28,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
           </ui-notice>
         </ui-card>
       }
-    } @else if (mail.error(); as e) {
+    } @else if (mail.error()) {
       <ui-card [heading]="'import.mailbox' | transloco">
-        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+        <app-failure small [of]="mail" />
       </ui-card>
     } @else {
       <ui-card><ui-skeleton /></ui-card>
@@ -39,7 +40,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
 export class MailImport {
   /** After mails added operations, so the list of uploads can refresh. */
   readonly imported = output<boolean>();
-  protected readonly errorText = errorText;
   protected readonly mail = get<MailInfo>(() => ({ url: 'mail' }));
 
   protected checked(imported: boolean) {

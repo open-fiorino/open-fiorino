@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Failure } from '../../core/failure';
 import { Reminders } from '../../core/reminders';
 import { attempt, type Note, Submit } from '../../core/submit';
 import { Actions, Button, Card, DayPipe, Field, Form, Icon, Notice, UiInput, Empty } from '../../ui';
@@ -13,6 +14,7 @@ import { tr } from '../../core/i18n';
   selector: 'app-reminders-card',
   imports: [
     Empty,
+    Failure,
     CalendarButton,
     TranslocoPipe,
     Actions,
@@ -79,6 +81,8 @@ import { tr } from '../../core/i18n';
             <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>
           }
         </section>
+      } @else if (reminders.error()) {
+        <app-failure small [of]="reminders" />
       }
     </ui-card>
   `,

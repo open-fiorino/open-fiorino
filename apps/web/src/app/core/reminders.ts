@@ -80,6 +80,9 @@ export interface RemindersState {
 export class Reminders {
   private readonly api = inject(Api);
   readonly state = signal<RemindersState | null>(null);
+  /** Why the last reading failed, for `app-failure`. */
+  readonly error = signal<unknown>(undefined);
+  readonly reload = () => this.load(true);
   private loadedAt = 0;
 
   /** Asks again unless it did a moment ago; `force` after a change. */
@@ -88,8 +91,10 @@ export class Reminders {
     this.loadedAt = Date.now();
     try {
       this.state.set(await this.api.get<RemindersState>('reminders', { day: today() }));
-    } catch {
+      this.error.set(undefined);
+    } catch (e) {
       this.loadedAt = 0;
+      this.error.set(e);
     }
   }
 

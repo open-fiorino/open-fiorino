@@ -155,7 +155,7 @@
     }
 
     @if (transactions.error()) {
-      <app-failure [of]="transactions" />
+      <app-failure small [of]="transactions" />
     }
     @if (rows(); as r) {
       @if (r.total) {

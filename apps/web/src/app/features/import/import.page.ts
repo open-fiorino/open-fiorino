@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { Api, errorText, getPage } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { Failure } from '../../core/failure';
 import { SortHead, Sort, Button, Card, DayPipe, Notice, Pagination, Table } from '../../ui';
 import { SourceImport } from './source-import';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -19,7 +20,19 @@ interface Upload {
 
 @Component({
   selector: 'app-import-page',
-  imports: [Header, TranslocoPipe, Button, Card, DayPipe, Notice, Pagination, SortHead, SourceImport, Table],
+  imports: [
+    Failure,
+    Header,
+    TranslocoPipe,
+    Button,
+    Card,
+    DayPipe,
+    Notice,
+    Pagination,
+    SortHead,
+    SourceImport,
+    Table,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
@@ -32,7 +45,9 @@ interface Upload {
         >
       }
 
-      @if (uploads.hasValue() && uploads.value().total && !source()?.done()) {
+      @if (uploads.error() && !source()?.done()) {
+        <app-failure [of]="uploads" />
+      } @else if (uploads.hasValue() && uploads.value().total && !source()?.done()) {
         <ui-card [heading]="'import.uploads' | transloco">
           @if (error()) {
             <ui-notice kind="error">{{ error() }}</ui-notice>

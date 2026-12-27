@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, get } from '../../core/api';
+import { Failure } from '../../core/failure';
 import { Passkeys } from '../../core/passkeys';
 import { Provider } from '../../core/provider';
 import { SignInWays } from '../../core/sign-in-ways';
@@ -28,6 +29,7 @@ interface Account {
 @Component({
   selector: 'app-ways-card',
   imports: [
+    Failure,
     Button,
     DayPipe,
     Field,
@@ -46,7 +48,9 @@ interface Account {
       @if (passkeys.on()) {
         <p class="meta">{{ 'settings.passkeyLead' | transloco }}</p>
       }
-      @if (!mine.hasValue()) {
+      @if (mine.error()) {
+        <app-failure small [of]="mine" />
+      } @else if (!mine.hasValue()) {
         <ui-skeleton />
       } @else {
         <ul class="rows">

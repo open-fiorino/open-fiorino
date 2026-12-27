@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { errorText, get, latest } from '../../core/api';
+import { get, latest } from '../../core/api';
+import { Failure } from '../../core/failure';
 import { urlState } from '../../core/url-state';
 import {
   Sort,
@@ -10,7 +11,6 @@ import {
   longMonth,
   money,
   MoneyPipe,
-  Notice,
   percent,
   ShareButton,
   shortMonths,
@@ -35,6 +35,7 @@ const ROWS = 5;
 @Component({
   selector: 'app-results-page',
   imports: [
+    Failure,
     SortHead,
     TranslocoPipe,
     AssetList,
@@ -42,7 +43,6 @@ const ROWS = 5;
     Card,
     FallsCard,
     MoneyPipe,
-    Notice,
     PeriodsList,
     SalesCard,
     ShareButton,
@@ -56,8 +56,8 @@ const ROWS = 5;
   template: `
     @if (url().view === 'sold') {
       <app-sales-card />
-    } @else if (series.error(); as e) {
-      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+    } @else if (series.error()) {
+      <app-failure [of]="series" />
     } @else if (s(); as s) {
       <ui-card
         class="wide-title"
@@ -192,7 +192,6 @@ export class ResultsPage {
   protected readonly sort = new Sort('-year');
   protected readonly store = inject(InvestmentsStore);
   private readonly router = inject(Router);
-  protected readonly errorText = errorText;
   protected readonly sharing = signal(false);
   protected readonly signed = (x: number) =>
     money(x, { digits: 0, sign: true, currency: this.s()?.currency });

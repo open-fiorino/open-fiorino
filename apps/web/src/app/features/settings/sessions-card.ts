@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Api, get } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { Failure } from '../../core/failure';
 import { Submit } from '../../core/submit';
 import { SortHead, Sort, Actions, Button, Check, Form, moment, Pill, Skeleton, Table } from '../../ui';
 import { agentCount, AgentTokens } from './agent-tokens';
@@ -17,11 +18,13 @@ interface Session {
 /** Signed-in devices; one or all of them can be signed out. */
 @Component({
   selector: 'app-sessions-card',
-  imports: [TranslocoPipe, Actions, Button, Check, Form, Pill, Skeleton, SortHead, Table],
+  imports: [Failure, TranslocoPipe, Actions, Button, Check, Form, Pill, Skeleton, SortHead, Table],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      @if (sessions.isLoading() && !sessions.hasValue()) {
+      @if (sessions.error()) {
+        <app-failure small [of]="sessions" />
+      } @else if (sessions.isLoading() && !sessions.hasValue()) {
         <ui-skeleton />
       } @else {
         <ui-table>

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { errorText, get, latest } from '../../core/api';
+import { get, latest } from '../../core/api';
+import { Failure } from '../../core/failure';
 import { tr } from '../../core/i18n';
 import { urlState } from '../../core/url-state';
 import {
@@ -12,7 +13,6 @@ import {
   longMonth,
   money,
   MoneyPipe,
-  Notice,
   percent,
   PercentPipe,
   shortMonths,
@@ -33,6 +33,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 @Component({
   selector: 'app-costs-page',
   imports: [
+    Failure,
     TranslocoPipe,
     BarChart,
     Card,
@@ -40,7 +41,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Empty,
     Legend,
     MoneyPipe,
-    Notice,
     PercentPipe,
     Skeleton,
     SortHead,
@@ -211,8 +211,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
           />
         </ui-card>
       }
-    } @else if (costs.error(); as e) {
-      <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+    } @else if (costs.error()) {
+      <app-failure [of]="costs" />
     } @else {
       <ui-card><ui-skeleton [block]="260" /></ui-card>
     }
@@ -220,7 +220,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
 })
 export class CostsPage {
   protected readonly store = inject(InvestmentsStore);
-  protected readonly errorText = errorText;
   protected readonly url = urlState({ year: '' });
   protected readonly accountSort = new Sort('-cost');
   protected readonly assetSort = new Sort('-cost');

@@ -147,11 +147,17 @@
         </ul>
       }
     </ui-card>
+  } @else if (overview.error()) {
+    <app-failure [of]="overview" />
   } @else {
     <ui-skeleton [lines]="6" />
   }
 
-  @if (previewId() && owner()) {
+  @if (previewId() && owner() && preview.error()) {
+    @if (!overview.error()) {
+      <app-failure [of]="preview" />
+    }
+  } @else if (previewId() && owner()) {
     <ui-card
       [heading]="'household.seesLike' | transloco: { name: shown()?.person?.name ?? '…' }"
       [lead]="'household.previewNote' | transloco"
@@ -211,7 +217,9 @@
   @if (adult()) {
     @if (visibility.value(); as v) {
       <app-visibility-card [data]="v" (changed)="reloadAll()" />
-    } @else {
+    } @else if (visibility.error() && !overview.error()) {
+      <app-failure [of]="visibility" />
+    } @else if (!overview.error()) {
       <ui-skeleton [lines]="6" />
     }
   }

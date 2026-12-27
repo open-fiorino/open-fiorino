@@ -107,7 +107,10 @@ import { Header } from '../../shell/header';
         </ui-actions>
       </div>
     } @else if (saved.error()) {
-      <app-failure [of]="saved" />
+      <div class="stack">
+        <app-header [heading]="'loans.editLoan' | transloco" />
+        <app-failure [of]="saved" />
+      </div>
     } @else if (id() && !filled()) {
       <ui-card><ui-skeleton [block]="260" /></ui-card>
     } @else {

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { errorText, get, latest } from '../../core/api';
+import { get, latest } from '../../core/api';
+import { Failure } from '../../core/failure';
 import { urlState } from '../../core/url-state';
 import {
   Card,
@@ -8,7 +9,6 @@ import {
   type MapItem,
   money,
   MoneyPipe,
-  Notice,
   Segmented,
   Skeleton,
   Sort,
@@ -35,13 +35,13 @@ const SORT_BY: Record<string, (h: Holding) => string | number | null> = {
 @Component({
   selector: 'app-assets-page',
   imports: [
+    Failure,
     TranslocoPipe,
     Card,
     Empty,
     HoldingsTable,
     MixCards,
     MoneyPipe,
-    Notice,
     Segmented,
     Skeleton,
     Stat,
@@ -52,8 +52,8 @@ const SORT_BY: Record<string, (h: Holding) => string | number | null> = {
   host: { class: 'stack' },
   template: `
     @if (view() === 'mix') {
-      @if (mixes.error(); as e) {
-        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      @if (mixes.error()) {
+        <app-failure [of]="mixes" />
       } @else if (mix(); as m) {
         @if (m.total > 0) {
           <app-mix-cards [mix]="m" (changed)="store.reload()" />
@@ -129,7 +129,6 @@ const SORT_BY: Record<string, (h: Holding) => string | number | null> = {
 })
 export class AssetsPage {
   protected readonly store = inject(InvestmentsStore);
-  protected readonly errorText = errorText;
   protected readonly colors = [
     { value: 'session' as const, label: tr('investments.lastSession') },
     { value: 'result' as const, label: tr('investments.sinceBuy') },

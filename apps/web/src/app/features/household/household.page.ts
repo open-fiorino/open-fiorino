@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { Api, get } from '../../core/api';
 import { Auth, type Role } from '../../core/auth';
 import { Confirm } from '../../core/confirm';
+import { Failure } from '../../core/failure';
 import { attempt, type Note, Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
 import {
@@ -56,6 +57,7 @@ import { HeaderAction } from '../../shell/header-action';
   selector: 'app-household-page',
   imports: [
     Empty,
+    Failure,
     Header,
     HeaderAction,
     TranslocoPipe,

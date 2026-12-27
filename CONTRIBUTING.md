@@ -149,6 +149,7 @@ src/i18n          texts
 - Saving: `if (!(await this.form.run(() => this.api.post(…)))) return;`. No `busy` or `error` signals of your own.
 - Choices of a view (filter, range, tab) live in the address through `urlState` (`core/url-state.ts`). Keys in `push` add a history entry, so "back" returns to the previous view; search text only replaces the current one.
 - The first load shows `ui-skeleton`; no data shows `ui-empty` with what to do next.
+- Failed data shows `app-failure` in place of what it would fill, never a skeleton or a bare line: `@if (x.value(); as v) {…} @else if (x.error()) { <app-failure [of]="x" /> } @else { <ui-skeleton /> }`. Inside a card of its own use `<app-failure small>`. `get` gives no value after an error, so the rest of the screen still draws; data already shown stays when a later read fails (`latest`).
 - On a line chart, trades are bars below the line and a second line (the market) appears on demand.
 - Filters fit one line: a search field and the "Advanced filters" button.
 - No cryptic notes. Details go in full sentences into `ui-details`, closed by default.

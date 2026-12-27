@@ -9,7 +9,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api, errorText, getPage, latest } from '../../core/api';
+import { Api, getPage, latest } from '../../core/api';
+import { Failure } from '../../core/failure';
 import { Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
 import {
@@ -62,6 +63,7 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
 @Component({
   selector: 'app-mail-messages',
   imports: [
+    Failure,
     SortHead,
     TranslocoPipe,
     Actions,
@@ -109,8 +111,8 @@ const STATUSES: Record<Status, { label: string; kind: 'neutral' | 'ok' | 'warn' 
           </ui-field>
         </ui-filter-bar>
       }
-      @if (messages.error(); as e) {
-        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      @if (messages.error()) {
+        <app-failure small [of]="messages" />
       }
       @if (rows(); as r) {
         @if (r.total) {
@@ -179,7 +181,6 @@ export class MailMessages {
   readonly mailbox = input.required<Mailbox>();
   /** After "Check now", also a failed one; true when some mail added operations. */
   readonly checkedNow = output<boolean>();
-  protected readonly errorText = errorText;
   protected readonly statuses = Object.entries(STATUSES);
   protected readonly size = 20;
   protected readonly form = new Submit();

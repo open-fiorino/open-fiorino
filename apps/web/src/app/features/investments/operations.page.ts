@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, sig
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { urlState } from '../../core/url-state';
-import { errorText, getPage, latest } from '../../core/api';
+import { getPage, latest } from '../../core/api';
+import { Failure } from '../../core/failure';
 import { Auth } from '../../core/auth';
-import { Button, Card, Empty, Field, FilterBar, Notice, Pagination, Sort, UiInput } from '../../ui';
+import { Button, Card, Empty, Field, FilterBar, Pagination, Sort, UiInput } from '../../ui';
 import { type Operation, type OperationTotals, OPERATION_NAMES, SOURCE_NAMES } from './model';
 import { OperationsTable } from './operations-table';
 import { InvestmentsStore } from './store';
@@ -17,6 +18,7 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
 @Component({
   selector: 'app-operations-page',
   imports: [
+    Failure,
     TranslocoPipe,
     Button,
     Card,
@@ -24,7 +26,6 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
     Field,
     FilterBar,
     FormsModule,
-    Notice,
     OperationsTable,
     Pagination,
     UiInput,
@@ -66,8 +67,8 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
           /></ui-field>
         </ui-filter-bar>
       }
-      @if (operations.error(); as e) {
-        <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
+      @if (operations.error()) {
+        <app-failure small [of]="operations" />
       }
       @if (rows(); as r) {
         @if (r.total) {
@@ -106,7 +107,6 @@ const EMPTY = { type: '', source: '', from: '', to: '' };
 export class OperationsPage {
   protected readonly store = inject(InvestmentsStore);
   protected readonly canImport = inject(Auth).canImport;
-  protected readonly errorText = errorText;
   protected readonly types = Object.entries(OPERATION_NAMES);
   protected readonly sources = Object.entries(SOURCE_NAMES);
   protected readonly sort = new Sort('-time');

@@ -46,6 +46,8 @@ One screen, `/transactions/rules`, opened by its address. It is not in the menu,
 - One choice by hand is enough for the next transactions of a shop. When choices differ, the last two must agree. Older transactions do not change. Shops are told apart by their telling words, transfers by the account or the exact name of who got the money. Splits and own transfers teach nothing, and neither does a purchase hidden from anybody who sees the account the new one goes to. The rule is in `apps/api/src/bank/habits.ts`.
 - "Always so for similar ones" saves a rule and applies it at once to all transactions. A category chosen by hand without a rule stays.
 - The panel of uncategorized ones proposes a category from similar transactions. Take one, all, or pick another; every choice can be undone.
+- A category wears the colour and icon of its envelope on every list of bank transactions; without an envelope the icon known by its name, in grey.
+- The list names a transaction by the shop or sender, else by its title. The whole description of the bank is in "Dane z banku" of its panel.
 
 ### The list of companies
 
@@ -76,7 +78,7 @@ After an update of the list, transactions without a category get one in the back
 
 ## Bulk actions
 
-Selected transactions get a category, a tag or the mark of an own transfer, or are removed, all at once. The person must be allowed to change all of them; otherwise nothing changes.
+Selected transactions get a category or an account on the other side, or a tag, or are removed, all at once. The person must be allowed to change all of them; otherwise nothing changes.
 
 ## Own transfers
 
@@ -87,7 +89,13 @@ A transfer between own accounts is neither spending nor income. It is recognized
 
 Accounts of the home and of each business are matched apart, so a payout from a business is income of the home ([businesses.md](businesses.md)).
 
-An automatic transfer remembers the account on the other side. Whoever does not see that account sees a plain expense or income, also in sums, the export and MCP; a mark set by hand works for everyone. A choice made by hand is not overwritten later.
+The field "Kategoria lub konto" of a transaction takes a category or an own account ("Konto spoza aplikacji" for one not in the app). An account makes it a transfer; a category ends it.
+
+- Both sides point at each other when both are in the app. A side chosen by hand takes the row of the other account with the opposite amount at most 3 days away, the closest day first; a row that comes later in a statement pairs with it then. Both sides keep the choice, and neither is overwritten later.
+- Undoing a transfer on one side, by picking a category, undoes it on the other.
+- The list of all accounts shows a transfer once, by its outgoing side, without a sign: "Na konto: …". The incoming side shows only when the outgoing one is not listed, e.g. found by a search. A list of one account shows its own side, "Na konto: …" or "Z konta: …". Counts, pages and sums follow the same rows.
+- Whoever does not see the account on the other side sees a plain expense or income, also in sums, the export and MCP, and never its name; they cannot pick it either. A transfer to an account outside the app works for everyone.
+- Transfers marked by hand before the field existed have no account and show as "Konto spoza aplikacji".
 
 ## Accounts in another currency
 

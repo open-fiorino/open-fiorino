@@ -42,6 +42,11 @@ Choices that could have gone another way, and where to change them. Rules descri
 | Ticking an add-on on the settings opens its window first, so its preview and whom it suits are read before it is on; unticking switches it off at once with undo | `features/savings/settings.page.ts` |
 | Categories of 50/30/20 are set as needs or wants only on the settings of Saving; the screen of 50/30/20 shows the choice and links there | `features/savings/category-kinds.ts` |
 | A Pekao card payment has no description, so the shop names it; payments saved before get the same in a migration, which needs the `pgcrypto` extension of Postgres for their fingerprints | `integrations/pekao/account.ts`, migration `pekao_card_shop` |
+| One field "Kategoria lub konto" takes a category or an own account; an account makes the row a transfer, a category ends it on both sides | `bank/transfers.ts` (`chooseTransfer`, `endTransfers`) |
+| Both sides of a transfer point at each other (`transfer_tx_id`); the list of all accounts shows only the outgoing one while that one is listed with the same search and filters, a list of one account shows its own side | `common/list.ts` (`twin`), `bank/bank.service.ts` |
+| A side chosen by hand pairs with the row of the other account with the opposite amount at most 3 days away, the closest day first; one that comes later in a statement takes the same choice | `bank/engine.ts` (`partnerOf`, `pairTransfers`) |
+| Transfers marked by hand before the field existed have no account and show as "Konto spoza aplikacji" | migration `transfer_pairs` |
+| The list names a transaction by the shop or sender, else its title; the whole description of the bank is in "Dane z banku" | `features/transactions/transactions.page.ts` |
 
 ## Loans
 

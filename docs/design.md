@@ -26,7 +26,8 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 - A pillar has its accent, taken from the neon: blue for saving, indigo for investing, fuchsia for debts. `data-pillar` sets `--accent`, `--accent-2` and `--accent-soft`.
 - The tile of an envelope is `ui-envelope`, large on Envelopes and `small` in a card; a month against an even pace is `ui-pace-chart`, a line beside an amount is `ui-spark`.
 - Envelopes have eight colours, `--env-0` to `--env-7`; 0 is payments, `--jar` is for jars. One envelope has one colour everywhere: its tile, the ring of Budget, Reports, the dashboard. Neighbours were checked for people who tell colours apart poorly, so lists and rings keep the order of envelopes, not of amounts. Text on a tile is a mix of its colour with `--text`, never the colour alone.
-- Green and red mean only a gain, a loss or a state. A sign or a word always stands beside them.
+- Green and red mean a gain, a loss or a state, and on lists of bank transactions money coming in and going out. A sign or a word always stands beside them. A transfer between own accounts and a balance stay neutral; in the list of all accounts a transfer has no sign, as it is one row for both sides.
+- A category wears the colour and icon of its envelope (`ui-mark`), on every list of bank transactions; without an envelope the icon known by its name, in grey (`--context`); without a category an empty dashed square. The icon keeps 3:1 against its tile, amounts 4.5:1 (`e2e/transfers.spec.ts`).
 
 ## Neon and gradients
 
@@ -148,6 +149,7 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 | Shares and changes of many positions at once | `ui-treemap` |
 | Where money came from and went | `ui-sankey` |
 | An explanation | `ui-details` at the bottom of a card |
+| A category before its name, in the colour and with the icon of its envelope | `ui-mark` |
 | What a person needs to know once: where to get a file, how to connect a mailbox | `ui-how-to`: a button "Jak to zrobić?" that opens a window with a picture and steps; the screen keeps only what is needed every time |
 | An amount, a percent or a count in a form | `<input uiInput uiNumber>` in `ui-field`: it takes `1 234,50 zł`, `1,234.50` and both decimal signs, and gives the model null until the number is clear; outside a `uiForm` bind `[error]` of the field to `question()` (`#f="uiNumber"`) |
 | A day or a month in a form or a filter | `<input uiInput type="date">` or `"month"` in `ui-field`: it shows the date as the rest of the app and opens our calendar, never the one of the browser |

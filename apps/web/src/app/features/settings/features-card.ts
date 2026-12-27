@@ -43,7 +43,7 @@ const ACCENT: Partial<Record<FeatureId, string>> = {
                   />
                 </div>
                 @if (f.id === 'saving' && l.features[f.id].on) {
-                  <a uiButton="link" [small]="true" routerLink="/savings">{{
+                  <a uiButton="link" [small]="true" class="wraps" routerLink="/savings">{{
                     'savings.settings' | transloco
                   }}</a>
                 }
@@ -106,6 +106,7 @@ const ACCENT: Partial<Record<FeatureId, string>> = {
         flex-basis: 100%;
       }
       .feature > a {
+        max-width: calc(100% - 30px);
         margin-left: 30px;
       }
       .mark {

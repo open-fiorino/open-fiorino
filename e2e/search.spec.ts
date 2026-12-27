@@ -91,7 +91,7 @@ test('screens, instruments, envelopes and loans open on their own screens', asyn
   let box = await openSearch(page);
   await box.fill('oszczedz');
   await expect(page.getByRole('group', { name: 'Ekrany' }).getByRole('option')).toHaveText([
-    'Metody oszczędzania',
+    'Ustawienia oszczędzania',
   ]);
   await box.press('Enter');
   await expect(page).toHaveURL(/\/savings$/);

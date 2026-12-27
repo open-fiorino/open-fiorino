@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, model } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  model,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -125,7 +133,9 @@ export class MethodWindow {
   /** The form of pay yourself first and of the 52 weeks: switches on, or saves when on. */
   protected async save() {
     const id = this.method() as AddOn;
-    const text = this.on() ? tr('savings.settingsSaved') : tr('savings.addonNamedOn', { name: this.info().name });
+    const text = this.on()
+      ? tr('savings.settingsSaved')
+      : tr('savings.addonNamedOn', { name: this.info().name });
     if (await this.store.change(this.addOnBody(id), text, this.form)) this.close();
   }
 

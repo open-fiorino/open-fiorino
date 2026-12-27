@@ -44,7 +44,7 @@ Income of a month is divided among payments, spending and jars. Money stays on t
 - Below stand the words of the home and the shops learned from choices by hand. Both win over a kind. A word used elsewhere moves here, and the app says from where.
 - "Without an envelope" asks about one shop at a time. The choice makes a rule and takes its earlier purchases too.
 - Moving one purchase is an exception: it makes no rule and teaches nothing.
-- Words of categories without an envelope, such as income, are in the settings of the screen.
+- Words of categories without an envelope, such as income, are in the settings of Saving ("Słowa spoza kopert"), with the envelopes, their amounts, rests and shops.
 
 ## The first start
 

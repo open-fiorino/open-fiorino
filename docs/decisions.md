@@ -38,6 +38,9 @@ Choices that could have gone another way, and where to change them. Rules descri
 | A category proposal is the most frequent category of transactions with the same words, then with the same first word | `bank/engine.ts` |
 | "Undo" of moved money: a later change of one of its sides blocks it | `envelopes/envelopes.service.ts`, `undoMove` |
 | An envelope is one category; several shops, not several categories, make it wide | `envelopes/envelopes.service.ts` |
+| The settings of Saving show the amount of an envelope set for the current month; changing it there changes it from this month on, as on Envelopes | `features/envelopes/envelope-settings.ts` |
+| Ticking an add-on on the settings opens its window first, so its preview and whom it suits are read before it is on; unticking switches it off at once with undo | `features/savings/settings.page.ts` |
+| Categories of 50/30/20 are set as needs or wants only on the settings of Saving; the screen of 50/30/20 shows the choice and links there | `features/savings/category-kinds.ts` |
 | A Pekao card payment has no description, so the shop names it; payments saved before get the same in a migration, which needs the `pgcrypto` extension of Postgres for their fingerprints | `integrations/pekao/account.ts`, migration `pekao_card_shop` |
 
 ## Loans

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { mbankFile, noSidewaysScroll, signUp, startEnvelopes, uploadBank } from './helpers';
 
@@ -23,31 +24,48 @@ async function start(page: Page) {
 const envelopes = async (page: Page) => (await page.request.get('/api/envelopes?month=2026-12')).json();
 const dashboard = async (page: Page) => (await page.request.get(`/api/dashboard?day=${DAY}`)).json();
 
-test('switch to 50/30/20 and back, envelopes come back unchanged @phone', async ({ page }) => {
+test('changing the way of the budget swaps the card and the menu entry, and can be undone @phone', async ({
+  page,
+}) => {
   await start(page);
   const before = await envelopes(page);
   expect(before.envelopes.length).toBeGreaterThan(0);
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  const menu = async (shown: string, gone: string) => {
+    // A phone lists them in the sheet of the pillar, checked in phone-menu.spec.ts.
+    if (page.viewportSize()!.width < 960) return;
+    await expect(nav.getByRole('link', { name: shown })).toBeVisible();
+    await expect(nav.getByRole('link', { name: gone })).toHaveCount(0);
+  };
 
-  await page.goto('/savings?method=503020');
-  await expect(page.getByTestId('preview')).toBeVisible();
-  await page.getByTestId('preview').getByRole('button', { name: 'Włącz', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Tak, włącz 50/30/20' }).click();
-  await expect(page.locator('[data-method="503020"]')).toContainText('Włączona');
-  await noSidewaysScroll(page);
+  await page.goto('/savings');
+  await expect(page.getByTestId('envelope-settings')).toBeVisible();
+  await menu('Koperty', '50/30/20');
 
-  await page.goto('/savings/50-30-20?month=2026-12');
-  await expect(page.getByTestId('sum')).toContainText(/wpływy 7\s200,00\szł/);
-  await noSidewaysScroll(page);
+  // A window shows what the method gives and whom it suits; keeping the present one changes nothing.
+  await page.getByRole('radio', { name: /^50\/30\/20/ }).check();
+  const window = page.getByRole('dialog', { name: '50/30/20' });
+  await expect(window.getByText('Gdy wystarczy prosta zasada bez rozpisywania kategorii.')).toBeVisible();
+  await expect(window.getByText(/^Podgląd na Waszym miesiącu/)).toBeVisible();
+  await window.getByRole('button', { name: 'Zostaw obecną' }).click();
+  await expect(page.getByRole('radio', { name: /^Koperty/ })).toBeChecked();
+  expect((await dashboard(page)).methods.budget).toBe('envelopes');
+
+  await page.getByRole('radio', { name: /^50\/30\/20/ }).check();
+  await window.getByRole('button', { name: 'Tak, włącz 50/30/20' }).click();
+  await expect(page.getByTestId('category-kinds')).toBeVisible();
+  await expect(page.getByTestId('envelope-settings')).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: /^50\/30\/20/ })).toBeChecked();
+  await menu('50/30/20', 'Koperty');
   expect((await dashboard(page)).methods.budget).toBe('503020');
+  await noSidewaysScroll(page);
 
-  await page.goto('/savings?method=envelopes');
-  await page.getByTestId('preview').getByRole('button', { name: 'Włącz', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Tak, włącz Koperty' }).click();
-  await expect(page.locator('[data-method=envelopes]')).toContainText('Włączona');
-
+  await page.getByRole('button', { name: 'Cofnij' }).click();
+  await expect(page.getByText('Przywrócono poprzednie ustawienia.')).toBeVisible();
+  await expect(page.getByTestId('envelope-settings')).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^Koperty/ })).toBeChecked();
+  await menu('Koperty', '50/30/20');
   expect(await envelopes(page)).toEqual(before);
-  await page.goto('/envelopes?month=2026-12');
-  await expect(page.getByRole('button', { name: /^Jedzenie/ })).toBeVisible();
 });
 
 test('needs, wants and saved add up to the income', async ({ page }) => {
@@ -161,6 +179,7 @@ const methodsOf = async (page: Page) => (await (await page.request.get('/api/sav
 test('three questions end with a method and its preview', async ({ page }) => {
   await signUp(page);
   await page.goto('/savings');
+  await page.getByRole('button', { name: 'Pomóż mi wybrać' }).click();
   const quiz = page.getByTestId('quiz');
   await quiz.getByRole('button', { name: 'Zostaje mało albo nic' }).click();
   await quiz.getByRole('button', { name: 'Wstecz' }).click();
@@ -169,11 +188,14 @@ test('three questions end with a method and its preview', async ({ page }) => {
   await expect(quiz.getByText('Pytanie 3 z 3')).toBeVisible();
   await quiz.getByRole('button', { name: 'Odłożyć na konkretny cel' }).click();
   await expect(quiz.getByText('Polecamy: Skarbonki celowe')).toBeVisible();
-  await quiz.getByRole('button', { name: 'Pokaż podgląd' }).click();
-  await expect(page.getByTestId('preview').getByRole('heading', { name: 'Skarbonki celowe' })).toBeVisible();
-  expect((await methodsOf(page)).jars).toBe(false);
   await quiz.getByRole('button', { name: 'Od nowa' }).click();
   await expect(quiz.getByText('Pytanie 1 z 3')).toBeVisible();
+  for (const answer of ['Odkładamy regularnie', '5 minut w miesiącu', 'Odłożyć na konkretny cel'])
+    await quiz.getByRole('button', { name: answer }).click();
+  await quiz.getByRole('button', { name: 'Pokaż podgląd' }).click();
+  await expect(page.getByRole('dialog', { name: 'Skarbonki celowe' }).getByTestId('preview')).toBeVisible();
+  await expect(page).toHaveURL(/\/savings\?method=jars$/);
+  expect((await methodsOf(page)).jars).toBe(false);
 });
 
 test('pay yourself first: percent and payday are saved, ticked on the dashboard and switched off @phone', async ({
@@ -182,20 +204,25 @@ test('pay yourself first: percent and payday are saved, ticked on the dashboard 
   await signUp(page);
   const salary = mbankFile([[`${NOW.slice(0, 8)}01`, 'Wynagrodzenie', 'Firma Przykład', 7200]]);
   expect((await uploadBank(page.request, salary)).ok()).toBe(true);
-  await page.goto('/savings?method=payFirst');
-  const preview = page.getByTestId('preview');
+  await page.goto('/savings');
+  await page.getByRole('checkbox', { name: /^Najpierw odłóż/ }).check();
+  const preview = page.getByRole('dialog', { name: 'Najpierw odłóż' });
+  await expect(preview.getByText('Przy stałych wpływach, oszczędzanie „z automatu”.')).toBeVisible();
   await preview.getByRole('button', { name: '15%' }).click();
   await expect(preview.getByText(/^\s*1\s080,00\szł/)).toBeVisible();
   await expect(preview.getByText(/^\s*6\s120,00\szł/)).toBeVisible();
   await preview.getByLabel('Dzień wypłaty').fill('1');
   await preview.getByRole('button', { name: 'Włącz dodatek' }).click();
   await expect(page.getByText('Włączono dodatek „Najpierw odłóż”.')).toBeVisible();
-  await expect(page.locator('[data-method=payFirst]')).toContainText('Włączony');
+  const row = page.locator('[data-method=payFirst]');
+  await expect(row).toContainText('15% wpływów, 1. dnia miesiąca');
   expect(await methodsOf(page)).toMatchObject({ payFirst: true, payFirstPercent: 15, payFirstDay: 1 });
 
+  await row.getByRole('button', { name: 'Zmień: Najpierw odłóż' }).click();
   await preview.getByRole('button', { name: '20%' }).click();
   await preview.getByRole('button', { name: 'Zapisz' }).click();
   await expect(page.getByText('Ustawienia zapisane.')).toBeVisible();
+  await expect(row).toContainText('20% wpływów, 1. dnia miesiąca');
   await noSidewaysScroll(page);
 
   await page.goto('/');
@@ -208,13 +235,14 @@ test('pay yourself first: percent and payday are saved, ticked on the dashboard 
   await expect(reminders).toBeHidden();
   expect((await methodsOf(page)).payFirstDone).toBe(NOW.slice(0, 7));
 
-  await page.goto('/savings?method=payFirst');
-  await preview.getByRole('button', { name: 'Wyłącz dodatek' }).click();
+  await page.goto('/savings');
+  await page.getByRole('checkbox', { name: /^Najpierw odłóż/ }).uncheck();
   await expect(page.getByText('Wyłączono „Najpierw odłóż”.')).toBeVisible();
   expect((await methodsOf(page)).payFirst).toBe(false);
   await page.getByRole('button', { name: 'Cofnij' }).click();
   await expect(page.getByText('Przywrócono poprzednie ustawienia.')).toBeVisible();
   expect(await methodsOf(page)).toMatchObject({ payFirst: true, payFirstPercent: 20, payFirstDay: 1 });
+  await expect(page.getByRole('checkbox', { name: /^Najpierw odłóż/ })).toBeChecked();
 });
 
 test('the 52 weeks start on a chosen day from the highest amount, and a week is ticked @phone', async ({
@@ -223,14 +251,17 @@ test('the 52 weeks start on a chosen day from the highest amount, and a week is 
   await signUp(page);
   const statement = mbankFile([[NOW, 'BIEDRONKA 1234', '', -30]]);
   expect((await uploadBank(page.request, statement)).ok()).toBe(true);
-  await page.goto('/savings?method=week52');
-  const preview = page.getByTestId('preview');
+  await page.goto('/savings');
+  await page.getByRole('checkbox', { name: /^Wyzwanie 52 tygodni/ }).check();
+  const preview = page.getByRole('dialog', { name: 'Wyzwanie 52 tygodni' });
   await expect(preview.getByText(/Tygodnie 1–13: 910\szł/)).toBeVisible();
   await preview.getByLabel('Start wyzwania').fill(NOW);
   await preview.getByRole('button', { name: 'Malejąco' }).click();
   await expect(preview.getByText(/Tygodnie 1–13: 5\s980\szł/)).toBeVisible();
   await preview.getByRole('button', { name: 'Włącz dodatek' }).click();
   await expect(page.getByText('Włączono dodatek „Wyzwanie 52 tygodni”.')).toBeVisible();
+  await expect(page.locator('[data-method=week52]')).toContainText(/^.*od największej kwoty/);
+  await page.getByRole('button', { name: 'Zmień: Wyzwanie 52 tygodni' }).click();
   await expect(preview.getByText(/Teraz tydzień 1: 520\szł; odłożone 0\szł/)).toBeVisible();
   await noSidewaysScroll(page);
 
@@ -297,16 +328,185 @@ test('a piggy bank is added, filled, emptied, changed and removed on its screen 
   expect(await jars()).toEqual([]);
 });
 
-test('50/30/20 has a legend by its bars and marks only what the home chose', async ({ page }) => {
+test('a category moved to wants on the settings counts there on the screen of 50/30/20', async ({ page }) => {
   await start(page);
+  await page.request.put('/api/savings', { data: { budget: '503020' } });
+  const split = async () =>
+    await (await page.request.get(`/api/savings/split?month=2026-12&day=${DAY}`)).json();
+  const before = await split();
+
+  await page.goto('/savings');
+  const transport = page
+    .getByTestId('category-kinds')
+    .getByRole('listitem')
+    .filter({ hasText: /^Transport/ });
+  await expect(transport.getByRole('button', { name: 'Potrzeby' })).toHaveAttribute('aria-pressed', 'true');
+  await transport.getByRole('button', { name: 'Zachcianki' }).click();
+  await expect(page.getByText('Transport: zachcianka.')).toBeVisible();
+  expect((await split()).wants).toBeCloseTo(before.wants + 260, 2);
+
   await page.goto('/savings/50-30-20?month=2026-12');
   await expect(page.locator('ui-legend')).toHaveText('PotrzebyZachciankiOdłożone');
   const row = page.getByRole('row', { name: /^Transport/ });
-  await expect(row.locator('ui-pill')).toHaveCount(0);
-  await row.getByRole('button', { name: 'Zachcianka' }).click();
+  await expect(row).toContainText('Zachcianka');
   await expect(row.locator('ui-pill')).toHaveText('Wasz wybór');
-  await expect(page.locator('app-header').getByRole('link', { name: 'Metody oszczędzania' })).toHaveAttribute(
-    'href',
-    '/savings',
-  );
+  await expect(page.getByRole('row', { name: /^Jedzenie/ }).locator('ui-pill')).toHaveCount(0);
+  await expect(row.getByRole('button')).toHaveCount(0);
+  await expect(page.locator('app-header .acts').locator('[appMain], [appMore]')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Zmień' }).click();
+  await expect(page).toHaveURL(/\/savings$/);
 });
+
+test('each add-on is switched on its settings, the menu follows, and switching off can be undone', async ({
+  page,
+}) => {
+  await signUp(page);
+  const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  await page.goto('/savings');
+  const jars = page.getByRole('checkbox', { name: /^Skarbonki celowe/ });
+  await jars.check();
+  const window = page.getByRole('dialog', { name: 'Skarbonki celowe' });
+  await expect(window.getByText('Wakacje, prezenty, ubezpieczenie auta, poduszka finansowa.')).toBeVisible();
+  await window.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(jars).not.toBeChecked();
+  expect((await methodsOf(page)).jars).toBe(false);
+
+  await jars.check();
+  await window.getByRole('button', { name: 'Włącz dodatek' }).click();
+  await expect(page.getByText('Włączono dodatek „Skarbonki celowe”.')).toBeVisible();
+  await expect(jars).toBeChecked();
+  await expect(nav.getByRole('link', { name: 'Skarbonki' })).toBeVisible();
+
+  await jars.uncheck();
+  await expect(page.getByText('Wyłączono „Skarbonki celowe”.')).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Skarbonki' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cofnij' }).click();
+  await expect(nav.getByRole('link', { name: 'Skarbonki' })).toBeVisible();
+  await expect(jars).toBeChecked();
+  // Settings and "Zmień" show only for an add-on that is on.
+  await expect(page.locator('[data-method=week52]').getByRole('button', { name: /^Zmień/ })).toHaveCount(0);
+  await expect(page.locator('[data-method=week52]')).toContainText('Co tydzień 10 zł więcej');
+  await expect(nav.getByRole('link', { name: 'Ustawienia' })).toHaveAttribute('href', '/savings');
+});
+
+test('an envelope is made and changed, and a word removed, all from the settings @phone', async ({
+  page,
+}) => {
+  await start(page);
+  const salary = (await (await page.request.get('/api/bank/transactions?q=wynagrodzenie')).json()).items[0];
+  await page.request.patch(`/api/bank/transactions/${salary.id}`, {
+    data: { categoryId: salary.categoryId, rule: 'premia' },
+  });
+  await page.goto('/savings');
+  const card = page.getByTestId('envelope-settings');
+  await card.getByRole('button', { name: 'Nowa koperta' }).click();
+  const add = page.getByRole('dialog', { name: 'Nowa koperta' });
+  await add.getByLabel('Nazwa').fill('Hobby');
+  await add.getByLabel('Kwota na miesiąc').fill('150');
+  await add.getByRole('button', { name: 'Dodaj' }).click();
+  await expect(card.getByText('Dodane: Hobby.')).toBeVisible();
+  const hobby = card.getByRole('button', { name: /^Hobby/ });
+  await expect(hobby).toContainText(/150\szł/);
+
+  await hobby.click();
+  const window = page.getByRole('dialog', { name: 'Hobby' });
+  await window.getByRole('button', { name: 'Zostaje tutaj' }).click();
+  await expect(hobby).toContainText('Zostaje w kopercie');
+  // Money is moved on Envelopes, not here.
+  await expect(window.getByRole('button', { name: /^Przenieś|^Dołóż/ })).toHaveCount(0);
+  await window.getByRole('button', { name: 'Zmień' }).click();
+  const edit = page.getByRole('dialog', { name: 'Zmień kopertę' });
+  await edit.getByLabel('Sklep albo słowo z opisu').fill('modelarnia');
+  await edit.getByRole('button', { name: 'Dodaj' }).click();
+  await expect(edit.getByText('modelarnia', { exact: true })).toBeVisible();
+  await edit.getByLabel('Nazwa').fill('Modele');
+  await edit.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(card.getByText('Koperta zapisana.')).toBeVisible();
+  await expect(card.getByRole('button', { name: /^Modele/ })).toContainText(/Zostaje w kopercie\s*1$/);
+  await noSidewaysScroll(page);
+
+  const words = card.getByRole('button', { name: /^Słowa spoza kopert/ });
+  await expect(words).toContainText(/1$/);
+  await words.click();
+  const list = page.getByRole('dialog', { name: 'Słowa spoza kopert' });
+  await list.getByRole('button', { name: 'Usuń regułę premia' }).click();
+  await expect(list.getByText('Nie ma słów spoza kopert.')).toBeVisible();
+  await list.getByRole('button', { name: 'Zamknij' }).click();
+  await expect(words).toContainText(/0$/);
+  const after = (await envelopes(page)).envelopes.find((e: { name: string }) => e.name === 'Modele');
+  expect(after).toMatchObject({ base: 150, keep: true });
+});
+
+test('the old addresses of saving methods lead to the settings, also with a chosen method', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.goto('/settings/savings');
+  await expect(page).toHaveURL(/\/savings$/);
+  await expect(page.getByRole('heading', { name: 'Ustawienia', level: 1 })).toBeVisible();
+  for (const [old, name] of [
+    ['/savings?method=jars', 'Skarbonki celowe'],
+    ['/savings?method=payFirst', 'Najpierw odłóż'],
+    ['/settings/savings?method=503020', '50/30/20'],
+  ]) {
+    await page.goto(old!);
+    await expect(page.getByRole('dialog', { name })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ustawienia', level: 1 })).toBeAttached();
+  }
+  await page.getByRole('dialog').getByRole('button', { name: 'Zamknij' }).click();
+  await expect(page).toHaveURL(/\/savings$/);
+  // A method the home uses already offers nothing to switch on.
+  await page.goto('/savings?method=envelopes');
+  await expect(page.getByRole('dialog', { name: 'Koperty' })).toContainText('Włączona');
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Tak, włącz/ })).toHaveCount(0);
+});
+
+for (const role of ['viewer', 'child'] as const)
+  test(`a ${role} sees the settings of Saving without controls, and switches own reminders @phone`, async ({
+    browser,
+    page,
+  }) => {
+    await start(page);
+    await page.request.put('/api/savings', { data: { jars: true } });
+    const invite = await (
+      await page.request.post('/api/household/invites', {
+        data: { email: `${randomUUID()}@example.com`, role },
+      })
+    ).json();
+    const guest = await browser.newPage({ viewport: page.viewportSize() });
+    const joined = await guest.request.post('/api/auth/join', {
+      data: { token: invite.token, name: 'Kuba', password: 'correct-horse' },
+    });
+    expect(joined.status()).toBe(201);
+    const writes: string[] = [];
+    guest.on('request', (r) => {
+      if (r.method() !== 'GET' && r.url().includes('/api/') && !r.url().includes('/api/reminders/kinds'))
+        writes.push(`${r.method()} ${r.url()}`);
+    });
+
+    await guest.goto('/savings');
+    await expect(guest.getByTestId('budget-way')).toContainText(/Koperty.*Włączona/);
+    await expect(guest.getByTestId('add-ons')).toContainText(/Skarbonki celowe.*Włączony/);
+    await expect(guest.getByRole('radio')).toHaveCount(0);
+    await expect(guest.getByTestId('add-ons').getByRole('checkbox')).toHaveCount(0);
+    await expect(guest.getByRole('button', { name: /^Nowa koperta|^Pomóż mi wybrać|^Zmień/ })).toHaveCount(0);
+
+    const reminder = guest.getByTestId('saving-reminders').getByLabel(/wyciąg z konta jest stary/);
+    await reminder.uncheck();
+    await expect(guest.getByText('Nie przypomnimy, gdy wyciąg z konta jest stary.')).toBeVisible();
+    expect((await (await guest.request.get(`/api/reminders?day=${DAY}`)).json()).off).toEqual(['statement']);
+    expect((await (await page.request.get(`/api/reminders?day=${DAY}`)).json()).off).toEqual([]);
+
+    if (role === 'viewer') {
+      await guest.getByRole('button', { name: /^Jedzenie/ }).click();
+      const window = guest.getByRole('dialog', { name: 'Jedzenie' });
+      await expect(window.getByRole('button', { name: 'Co tu trafia samo' })).toBeVisible();
+      await expect(window.getByRole('textbox')).toHaveCount(0);
+    } else {
+      // A child sees only envelopes made for them.
+      await expect(guest.getByTestId('envelope-settings').getByRole('listitem')).toHaveCount(0);
+    }
+    expect(writes).toEqual([]);
+    await noSidewaysScroll(guest);
+    await guest.close();
+  });

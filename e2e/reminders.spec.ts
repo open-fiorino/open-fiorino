@@ -96,30 +96,38 @@ test('reminders made from data come on their days and each kind can be switched 
   expect((await due(page, '2027-04-20')).map((r) => r.kind)).toEqual(['pit']);
 });
 
-/** Screens with a settings button, the reminders behind it and the larger settings it leads to. */
-const SCREENS: { path: string; kinds: Record<string, RegExp>; link?: [string, RegExp] }[] = [
-  {
-    path: '/envelopes',
-    kinds: { envelope: /w kopercie wydane za dużo/ },
-    link: ['Metody oszczędzania', /\/savings$/],
-  },
-  {
-    path: '/transactions',
-    kinds: { statement: /wyciąg z konta jest stary/ },
-    link: ['Koperty i ich sklepy', /\/envelopes$/],
-  },
-  { path: '/bills', kinds: { payment: /zbliża się stała płatność/ } },
+/** Screens with a settings button and the reminders behind it. */
+const SCREENS: { path: string; kinds: Record<string, RegExp> }[] = [
   { path: '/loans', kinds: { loan: /zbliża się rata kredytu/, rate: /kończy się okres stałego/ } },
   { path: '/investments/accounts', kinds: { ike: /kończy się czas na wpłaty/ } },
   { path: '/tax', kinds: { pit: /zeznania rocznego/ } },
 ];
+/** Saving has them on its own settings screen. */
+const SAVING: Record<string, RegExp> = {
+  envelope: /w kopercie wydane za dużo/,
+  payment: /zbliża się stała płatność/,
+  statement: /wyciąg z konta jest stary/,
+};
+const SAVING_SCREENS = [
+  '/budget',
+  '/budget/spending',
+  '/envelopes',
+  '/transactions',
+  '/transactions/accounts',
+  '/bills',
+  '/bills/regular',
+  '/savings/jars',
+  '/savings/50-30-20',
+  '/savings',
+];
 
-test('each screen has its own reminders behind one button, also for a person who only looks @phone', async ({
+test('each screen has its own reminders behind one button, Saving on its settings, also for a person who only looks @phone', async ({
   page,
   browser,
 }) => {
   await signUp(page);
   await page.request.patch('/api/layout/features', { data: { tax: true } });
+  await page.request.put('/api/savings', { data: { jars: true } });
   const invite = await (
     await page.request.post('/api/household/invites', {
       data: { email: `${randomUUID()}@example.com`, role: 'viewer' },
@@ -136,7 +144,8 @@ test('each screen has its own reminders behind one button, also for a person who
     const seen: string[] = [];
     const off = async () =>
       (await (await p.request.get(`/api/reminders?day=${DAY}`)).json()).off.sort() as string[];
-    for (const { path, kinds, link } of SCREENS) {
+    for (const { path, kinds } of SCREENS) {
+      await p.goto(path);
       await p.goto(path);
       const button = await headerAction(p, 'Ustawienia');
       await button.focus();
@@ -151,21 +160,34 @@ test('each screen has its own reminders behind one button, also for a person who
         expect(await off()).toEqual([...seen].sort());
       }
       await expect(dialog.getByRole('textbox')).toHaveCount(0);
-      if (link) {
-        await dialog.getByRole('link', { name: link[0] }).click();
-        await expect(p).toHaveURL(link[1]);
-      } else {
-        await p.keyboard.press('Escape');
-        await expect(dialog).toBeHidden();
-        await expect(p.locator('app-header .acts :focus')).toHaveCount(1);
-      }
+      await p.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(p.locator('app-header .acts :focus')).toHaveCount(1);
+    }
+
+    for (const path of SAVING_SCREENS) {
+      await p.goto(path);
+      await p.waitForLoadState('networkidle');
+      const gear = p
+        .locator('app-header .acts')
+        .locator('[appMain], [appMore]')
+        .filter({ hasText: 'Ustawienia' });
+      await expect(gear, path).toHaveCount(0);
+    }
+    const card = p.getByTestId('saving-reminders');
+    await expect(card.getByRole('checkbox')).toHaveCount(3);
+    for (const [kind, label] of Object.entries(SAVING)) {
+      await card.getByLabel(label).click();
+      await expect(card.locator('ui-notice').getByText(/^Nie przypomnimy, gdy /)).toContainText(label);
+      seen.push(kind);
+      expect(await off()).toEqual([...seen].sort());
     }
     expect(seen).toHaveLength(7);
     // The choice stays after a reload.
-    await p.goto('/loans');
-    await (await headerAction(p, 'Ustawienia')).click();
-    await expect(p.getByRole('dialog').getByRole('checkbox')).toHaveCount(2);
-    await expect(p.getByRole('dialog').locator('input:checked')).toHaveCount(0);
+    await p.reload();
+    await expect(card.locator('input:checked')).toHaveCount(0);
+    await card.getByLabel(SAVING.payment!).click();
+    await expect(card.locator('input:checked')).toHaveCount(1);
   }
   await viewer.close();
 });

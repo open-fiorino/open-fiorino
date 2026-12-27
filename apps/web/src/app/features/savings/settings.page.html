@@ -27,24 +27,30 @@
         }
         @if (canWrite()) {
           <div class="list" role="radiogroup" [attr.aria-label]="'savings.budgetWay' | transloco">
-            @for (b of budgets; track b.id + epoch()) {
-              <label class="opt">
-                <input
-                  type="radio"
-                  name="budget"
-                  [value]="b.id"
-                  [checked]="m.budget === b.id"
-                  (change)="pickBudget(b.id, m)"
-                />
-                <span class="n">{{ b.name }}<small>{{ b.short }}</small></span>
-              </label>
+            @for (round of [epoch()]; track round) {
+              @for (b of budgets; track b.id) {
+                <label class="opt">
+                  <input
+                    type="radio"
+                    name="budget"
+                    [value]="b.id"
+                    [checked]="m.budget === b.id"
+                    (change)="pickBudget(b.id, m)"
+                  />
+                  <span class="n"
+                    >{{ b.name }}<small>{{ b.short }}</small></span
+                  >
+                </label>
+              }
             }
           </div>
         } @else {
           <ul class="list">
             @for (b of budgets; track b.id) {
               <li class="opt">
-                <span class="n">{{ b.name }}<small>{{ b.short }}</small></span>
+                <span class="n"
+                  >{{ b.name }}<small>{{ b.short }}</small></span
+                >
                 @if (m.budget === b.id) {
                   <ui-pill kind="ok">{{ 'savings.onFeminine' | transloco }}</ui-pill>
                 }
@@ -56,35 +62,39 @@
 
       <ui-card [heading]="'savings.addons' | transloco" data-testid="add-ons">
         <ul class="list">
-          @for (a of addOns; track a.id + epoch()) {
-            @let id = a.id;
-            <li class="opt" [attr.data-method]="a.id">
-              @if (canWrite()) {
-                <ui-check
-                  class="n"
-                  [label]="a.name"
-                  [hint]="hint(id, m)"
-                  [checked]="m[id]"
-                  (checkedChange)="turn(id, $event)"
-                />
-                @if (m[id] && id !== 'jars') {
-                  <button
-                    uiButton="link"
-                    [small]="true"
-                    type="button"
-                    [attr.aria-label]="'savings.changeNamed' | transloco: { name: a.name }"
-                    (click)="show(id)"
+          @for (round of [epoch()]; track round) {
+            @for (a of addOns; track a.id) {
+              @let id = a.id;
+              <li class="opt" [attr.data-method]="a.id">
+                @if (canWrite()) {
+                  <ui-check
+                    class="n"
+                    [label]="a.name"
+                    [hint]="hint(id, m)"
+                    [checked]="m[id]"
+                    (checkedChange)="turn(id, $event)"
+                  />
+                  @if (m[id] && id !== 'jars') {
+                    <button
+                      uiButton="link"
+                      [small]="true"
+                      type="button"
+                      [attr.aria-label]="'savings.changeNamed' | transloco: { name: a.name }"
+                      (click)="show(id)"
+                    >
+                      {{ 'common.change' | transloco }}
+                    </button>
+                  }
+                } @else {
+                  <span class="n"
+                    >{{ a.name }}<small>{{ hint(id, m) }}</small></span
                   >
-                    {{ 'common.change' | transloco }}
-                  </button>
+                  @if (m[id]) {
+                    <ui-pill kind="ok">{{ 'savings.onMasculine' | transloco }}</ui-pill>
+                  }
                 }
-              } @else {
-                <span class="n">{{ a.name }}<small>{{ hint(id, m) }}</small></span>
-                @if (m[id]) {
-                  <ui-pill kind="ok">{{ 'savings.onMasculine' | transloco }}</ui-pill>
-                }
-              }
-            </li>
+              </li>
+            }
           }
         </ul>
       </ui-card>

@@ -51,7 +51,7 @@ export class SavingSettingsPage {
     return IDS.includes(m) ? (m as MethodId) : null;
   });
   protected readonly quiz = signal(false);
-  /** Bumped when a window closes, so radios and boxes show the stored state again. */
+  /** Bumped when a window closes or a switch fails, so radios and boxes show the stored state again. */
   protected readonly epoch = signal(0);
 
   constructor() {

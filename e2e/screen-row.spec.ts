@@ -112,15 +112,7 @@ onSeeded('every view of a loan can be opened on a phone', async ({ page, open })
   await noSidewaysScroll(page);
 });
 
-for (const view of [
-  '/envelopes',
-  '/transactions',
-  '/transactions/accounts',
-  '/bills',
-  '/loans',
-  '/tax',
-  '/badges',
-])
+for (const view of ['/loans', '/tax', '/badges'])
   onSeeded(`the settings of ${view} open from the row`, async ({ page, open }) => {
     await open(view);
     await page

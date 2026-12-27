@@ -1,6 +1,20 @@
 # Saving methods
 
-The screen `/savings`, outside the menu: it opens from the settings of Envelopes and 50/30/20, from Jars and from the main Settings. The menu shows the method in use, and Jars when they are on; the others open by their address and offer to switch on. A home has one budget method and any add-ons.
+The settings of Saving, `/savings`, are the last entry of the pillar in the menu ("Ustawienia"). The menu shows the method in use, and Jars when they are on; the others open by their address and offer to switch on. A home has one budget method and any add-ons.
+
+## The settings screen
+
+Everything Saving lets set is on this one screen; its other screens have no settings button. A row shows what is set and opens a window to change it.
+
+- "Sposób budżetu": envelopes or 50/30/20. Picking the other one opens its window: what it gives, whom it suits, a preview on this month and the confirmation. "Pomóż mi wybrać" asks the three questions and opens the window of the answer.
+- "Dodatki": a box for each add-on. Ticking one opens its window first; it is on only after "Włącz dodatek". Unticking switches it off at once. Pay yourself first and the 52 weeks show their settings and "Zmień" while on.
+- The last change of a method can be undone from the message at the top.
+- With envelopes, "Koperty i sklepy": the amount set for this month, what happens to the rest, and how many shops go there by themselves (own words and shops learned from choices by hand). A row opens the window of the envelope without moving money; "Nowa koperta" and "Słowa spoza kopert" open here too.
+- With 50/30/20, "Kategorie": each one counts as needs or wants. The screen of 50/30/20 shows the choice and links here.
+- "Przypominaj, gdy": an envelope overspent, a payment coming, an old statement. Each person sets their own.
+- A person who may not change the household's data sees the values without controls and still sets own reminders.
+- `?method=jars` opens the window of a method, so the addresses from before (`/settings/savings`, `/savings?method=…`) still lead here.
+- `GET /api/envelopes/shops`: how many shops go to each envelope the person sees, `{ "<id>": 3 }`.
 
 ## Budget method and add-ons
 

@@ -184,9 +184,9 @@ test('old settings of the pillars lead to the screens that hold them now, and th
     )
     .toEqual([]);
   await page.goto('/settings');
-  await page.getByRole('main').getByRole('link', { name: 'Metody oszczędzania' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Ustawienia oszczędzania' }).click();
   await expect(page).toHaveURL(/\/savings$/);
-  await expect(page.getByRole('heading', { name: 'Metody oszczędzania', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ustawienia', level: 1 })).toBeVisible();
 });
 
 test('the menu shows the saving method in use, at once after a change', async ({ page }) => {
@@ -195,7 +195,6 @@ test('the menu shows the saving method in use, at once after a change', async ({
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
   await expect(nav.getByRole('link', { name: 'Koperty' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Skarbonki' })).toHaveCount(0);
-  await page.getByTestId('preview').getByRole('button', { name: 'Włącz', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Tak, włącz 50/30/20' }).click();
   await expect(nav.getByRole('link', { name: '50/30/20' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Koperty' })).toHaveCount(0);

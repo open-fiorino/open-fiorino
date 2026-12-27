@@ -566,6 +566,7 @@ test('one user cannot see or change the envelopes of another', async ({ browser 
     data: { month: '2026-12', from: { envelope: mine.id }, to: { jar: jar.id }, amount: 5 },
   });
   const move = await moved.json();
+  await a.request.post(`/api/envelopes/${mine.id}/shops`, { data: { word: 'piekarnia' } });
   const before = await month(a);
 
   const seen = await month(b);
@@ -578,6 +579,8 @@ test('one user cannot see or change the envelopes of another', async ({ browser 
   await missing(r.patch(`/api/envelopes/${mine.id}`, { data: { name: 'x' } }), 'change');
   await missing(r.delete(`/api/envelopes/${mine.id}`), 'remove');
   await missing(r.get(`/api/envelopes/${mine.id}/shops`), 'shops');
+  expect(await (await a.request.get('/api/envelopes/shops')).json()).toMatchObject({ [mine.id]: 1 });
+  expect(Object.keys(await (await r.get('/api/envelopes/shops')).json())).toEqual([String(theirs.id)]);
   await missing(r.post(`/api/envelopes/${mine.id}/shops`, { data: { word: 'sklep' } }), 'add a shop');
   await missing(r.patch(`/api/envelopes/categories/${food.id}`, { data: { name: 'x' } }), 'rename');
   await missing(r.delete(`/api/envelopes/moves/${move.id}`), 'undo');

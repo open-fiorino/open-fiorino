@@ -6,7 +6,7 @@ import { test } from './seeded';
 
 /** An action of the header; anything else is a button of the screen, the first of that name. */
 const header = (name: string) => ({ header: name });
-type Opener = string | RegExp | { header: string };
+type Opener = string | RegExp | { header: string } | { radio: string };
 
 /** Dialogs of the seeded screens, with what opens each. */
 const DIALOGS: [view: string, opener: Opener][] = [
@@ -14,13 +14,17 @@ const DIALOGS: [view: string, opener: Opener][] = [
   ['/dashboard', 'Pulpit'],
   ['/transactions', header('Dodaj transakcję')],
   ['/transactions', /^Szczegóły: BIEDRONKA/],
-  ['/transactions', header('Ustawienia')],
+  ['/loans', header('Ustawienia')],
   ['/transactions/accounts', /^Przed/],
   ['/envelopes', header('Nowa koperta')],
   ['/envelopes', /^Przedsiębiorstwo/],
   ['/bills/regular', header('Dodaj stałą płatność')],
   ['/bills/regular', /^Przedsiębiorstwo/],
-  ['/savings?method=503020', /^Włącz$/],
+  ['/savings', { radio: '50/30/20' }],
+  ['/savings', 'Pomóż mi wybrać'],
+  ['/savings', /^Przedsiębiorstwo/],
+  ['/savings', 'Zmień: Wyzwanie 52 tygodni'],
+  ['/savings', /^Słowa spoza kopert/],
   ['/savings/50-30-20', /^Włącz$/],
   ['/savings/jars', header('Nowa skarbonka')],
   ['/savings/jars', 'Odłóż albo wyjmij'],
@@ -59,13 +63,20 @@ const DIALOGS: [view: string, opener: Opener][] = [
 async function openDialog(page: Page, opener: Opener) {
   if (typeof opener === 'object' && 'header' in opener)
     return (await headerAction(page, opener.header)).click();
+  if (typeof opener === 'object' && 'radio' in opener)
+    return page.getByRole('radio', { name: opener.radio }).check();
   if (opener === 'Pulpit') return page.getByRole('link', { name: opener }).first().click();
   const button = page.getByRole('button', { name: opener, exact: typeof opener === 'string' });
   await button.filter({ visible: true }).first().click();
 }
 
 for (const [view, opener] of DIALOGS) {
-  const by = typeof opener === 'object' && 'header' in opener ? opener.header : String(opener);
+  const by =
+    typeof opener === 'object' && 'header' in opener
+      ? opener.header
+      : typeof opener === 'object' && 'radio' in opener
+        ? opener.radio
+        : String(opener);
   test(`the dialog of ${by} on ${view} is whole on a phone, without accessibility violations`, async ({
     page,
     open,

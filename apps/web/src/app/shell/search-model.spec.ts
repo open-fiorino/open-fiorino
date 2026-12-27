@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { plain } from '../ui';
 import { type Found, groups, screens } from './search-model';
-import type { NavItem } from './nav';
+import { NAV, type NavItem } from './nav';
 
 const ITEMS: NavItem[] = [
   { path: '/dashboard', label: 'Pulpit', icon: 'dashboard' },
@@ -89,5 +89,18 @@ describe('groups', () => {
   it('shows only screens below two characters', () => {
     expect(groups('k', ITEMS, FOUND, ALL).map((x) => x.id)).toEqual(['screens']);
     expect(groups('', ITEMS, FOUND, ALL).map((x) => x.id)).toEqual(['screens']);
+  });
+});
+
+describe('the settings of Saving in the search', () => {
+  const items = NAV.flatMap((g) => g.items);
+
+  it.each(['metody', 'koperty', 'kategorie', 'ustawienia oszczędzania'])('are found under "%s"', (q) => {
+    expect(screens(q, items).map((i) => i.path)).toContain('/savings');
+  });
+
+  it('are named with their pillar, not as the settings of the app', () => {
+    const hit = groups('kategorie', items, undefined, ALL)[0].hits.find((h) => h.path === '/savings');
+    expect(hit?.label).toBe('Ustawienia oszczędzania');
   });
 });

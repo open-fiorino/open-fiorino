@@ -26,11 +26,17 @@
           @case ('envelopes') {
             @if (d.envelopes.count) {
               <ui-stats>
-                <ui-stat [label]="'savings.envelopePlan' | transloco">{{ d.envelopes.amount | money }}</ui-stat>
-                <ui-stat [label]="'common.spentInEnvelopes' | transloco">{{ d.envelopes.spent | money }}</ui-stat>
-                <ui-stat [label]="'savings.toSpend' | transloco" [tone]="d.envelopes.left < 0 ? 'down' : 'none'">{{
-                  d.envelopes.left | money
+                <ui-stat [label]="'savings.envelopePlan' | transloco">{{
+                  d.envelopes.amount | money
                 }}</ui-stat>
+                <ui-stat [label]="'common.spentInEnvelopes' | transloco">{{
+                  d.envelopes.spent | money
+                }}</ui-stat>
+                <ui-stat
+                  [label]="'savings.toSpend' | transloco"
+                  [tone]="d.envelopes.left < 0 ? 'down' : 'none'"
+                  >{{ d.envelopes.left | money }}</ui-stat
+                >
               </ui-stats>
               <p class="meta">
                 {{ 'savings.withoutEnvelope' | transloco: { unassigned: (d.envelopes.unassigned | money) } }}
@@ -60,7 +66,8 @@
             </dl>
             <p class="meta">
               {{
-                'savings.splitFromIncome' | transloco: { methods: ratioName(d.methods), income: (s.income | money) }
+                'savings.splitFromIncome'
+                  | transloco: { methods: ratioName(d.methods), income: (s.income | money) }
               }}
             </p>
             <a uiButton="secondary" class="wraps" routerLink="/savings/50-30-20"
@@ -74,7 +81,10 @@
                 <span class="num nowrap">{{ d.jars.target | money }}</span>
               </p>
               <p class="meta">
-                {{ 'savings.jarsSummary' | transloco: { count: d.jars.count, monthly: (d.jars.monthly | money) } }}
+                {{
+                  'savings.jarsSummary'
+                    | transloco: { count: d.jars.count, monthly: (d.jars.monthly | money) }
+                }}
                 @if (d.jars.late) {
                   {{ 'savings.behindCount' | transloco: { late: d.jars.late } }}
                 }
@@ -91,7 +101,11 @@
           @case ('payFirst') {
             <form [uiForm]="form" (submitted)="save()" class="stack tight">
               @if (canWrite()) {
-                <ui-segmented [label]="'savings.howMuchToSave' | transloco" [options]="percents" [(value)]="percent" />
+                <ui-segmented
+                  [label]="'savings.howMuchToSave' | transloco"
+                  [options]="percents"
+                  [(value)]="percent"
+                />
                 <ui-field [label]="'savings.payday' | transloco">
                   <input
                     uiInput

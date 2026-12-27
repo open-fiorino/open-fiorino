@@ -22,7 +22,9 @@
             {{ 'savings.envelopesLeadNow' | transloco }}</span
           >
           <span class="row">
-            <a uiButton="secondary" [small]="true" routerLink="/savings">{{ 'savings.settings' | transloco }}</a>
+            <a uiButton="secondary" [small]="true" routerLink="/savings">{{
+              'savings.settings' | transloco
+            }}</a>
             @if (canWrite()) {
               <button uiButton [small]="true" type="button" (click)="confirming.set(true)">
                 {{ 'savings.turnOn' | transloco }}
@@ -174,7 +176,11 @@
     </div>
 
     <ui-card [heading]="'savings.whichIsWhat' | transloco">
-      <a uiButton="link" [small]="true" routerLink="/savings" uiCardActions>{{ 'common.change' | transloco }}</a>
+      @if (canWrite()) {
+        <a uiButton="link" [small]="true" routerLink="/savings" uiCardActions>{{
+          'common.change' | transloco
+        }}</a>
+      }
       <ui-table>
         <table>
           <caption class="visually-hidden">

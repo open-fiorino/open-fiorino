@@ -152,8 +152,9 @@ test('a person who only looks sees the shops of an envelope and words outside th
     await expect(dialog.getByRole('button', { name: 'Usuń: modele' })).toHaveCount(changes);
     await expect(dialog.getByLabel('Sklep albo słowo z opisu')).toHaveCount(changes);
 
-    await settle(p, '/envelopes?month=2026-12');
-    await p.getByRole('button', { name: 'Ustawienia' }).last().click();
+    await settle(p, '/savings');
+    await expect(p.getByRole('button', { name: /^Hobby/ })).toContainText(/Wraca do puli\s*1$/);
+    await p.getByRole('button', { name: /^Słowa spoza kopert/ }).click();
     const word = p.getByRole('dialog').locator('app-rules-list').getByRole('listitem');
     await expect(word).toContainText('„premia” → Wynagrodzenie');
     await expect(word.getByRole('button')).toHaveCount(changes);

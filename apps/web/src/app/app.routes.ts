@@ -179,8 +179,7 @@ export const routes: Routes = [
         path: 'savings',
         pathMatch: 'full',
         title: tr('savings.settings'),
-        loadComponent: () =>
-          import('./features/savings/settings.page').then((m) => m.SavingSettingsPage),
+        loadComponent: () => import('./features/savings/settings.page').then((m) => m.SavingSettingsPage),
       },
       {
         path: 'savings/50-30-20',

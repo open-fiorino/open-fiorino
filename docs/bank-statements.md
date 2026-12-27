@@ -38,7 +38,7 @@ Until decided it enters no sum of income and spending: Transactions, Envelopes, 
 
 ## Categories and rules
 
-One screen, `/transactions/rules`, opened from the settings of Transactions. It is not in the menu, as it is set rarely; people who only look see it without adding and removing.
+One screen, `/transactions/rules`, opened by its address. It is not in the menu, as it is set rarely; people who only look see it without adding and removing.
 
 - Every home gets a few categories once, at the start. Each keeps a key of its own, so it may be renamed.
 - The order: a choice by hand, a rule of the home, the last choice by hand for the same shop, the list of companies, the category written by the bank. The transaction says which of them it was.

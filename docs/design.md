@@ -60,7 +60,7 @@ Views, pickers and actions stand in one row on the page background, under the ba
 - On a phone: the views take a row, the pickers the next, then the actions share a row with the main one first.
 - `[views]` are two to four pictures of the same thing, each with an address of its own. On a computer the views of an entry of the menu are entries nested under it there, and the row has no switch; the views of one thing, such as a loan, stay a switch in the row. On a phone the switch is always in the row: the open view is white on `--sunk`, and when they do not fit they scroll sideways. A screen that needs a fifth is two screens.
 - Pickers of a month, year, account or currency go inside `<app-header>`.
-- Every action has its icon and name at every width. `appMain` is the one main action, dark; every other is `appMore`, with a border. Settings of a screen are an `appMore` too.
+- Every action has its icon and name at every width. `appMain` is the one main action, dark; every other is `appMore`, with a border. Settings of a screen are an `appMore` too, except in Saving, which has a settings screen of its own.
 - Paper shows neither the views nor the actions.
 
 ## Glass
@@ -152,7 +152,8 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 | An amount, a percent or a count in a form | `<input uiInput uiNumber>` in `ui-field`: it takes `1 234,50 zł`, `1,234.50` and both decimal signs, and gives the model null until the number is clear; outside a `uiForm` bind `[error]` of the field to `question()` (`#f="uiNumber"`) |
 | A day or a month in a form or a filter | `<input uiInput type="date">` or `"month"` in `ui-field`: it shows the date as the rest of the app and opens our calendar, never the one of the browser |
 | The month a screen shows | `ui-month-picker` |
-| Something set once in a while | `app-screen-settings`, opened by an `appMore` action: reminders and links to larger settings, never a form |
+| Something set once in a while | `app-screen-settings`, opened by an `appMore` action: reminders, never a form |
+| Everything a pillar lets set | a settings screen, the last entry of the pillar ("Ustawienia"): cards of rows, each shows its present value and opens a window to change it; a switch is a box, one of a few a radio. Saving has one (`features/savings/settings.page.ts`) |
 | A picture of a card for social media | `ui-share-button` in `uiCardActions` opens `ui-share-dialog`; the card is drawn by `drawCard` (`ui/share-card.ts`) with one frame for every card: title and lead in one line, a big number, a note, the chart in a panel, two facts, and the logo with the name of the app at the bottom right. `SITE_ADDRESS` there is empty until the site has an address; then it stands in place of the name. A line chart inside the panel is `drawLines` (`ui/share-line.ts`), the months of a year `drawBars` (`ui/share-bars.ts`, with levels at the right when given an `axis`), the way to a goal `drawGoal` (`ui/share-goal.ts`); a card with amounts offers them with `offerAmounts`; content of the window (e.g. a field for the picture only) stands above the options |
 
 ## Tables and marks of trades

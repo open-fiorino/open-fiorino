@@ -134,6 +134,12 @@ export class MovingService {
       [from, bank],
     );
     await q.query(
+      `UPDATE bank_tx t SET transfer_tx_id = NULL FROM bank_tx o
+       WHERE o.id = t.transfer_tx_id AND t.account_id IN (SELECT id FROM bank_accounts WHERE household_id = $1)
+         AND (t.account_id = ANY($2::bigint[])) <> (o.account_id = ANY($2::bigint[]))`,
+      [from, bank],
+    );
+    await q.query(
       `UPDATE loan_payments p SET tx_id = NULL FROM bank_tx t, loans l
        WHERE t.id = p.tx_id AND l.id = p.loan_id AND l.household_id = $1
          AND (l.id = ANY($3::bigint[])) <> (t.account_id = ANY($2::bigint[]))`,

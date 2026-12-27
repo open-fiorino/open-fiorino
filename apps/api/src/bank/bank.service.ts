@@ -42,7 +42,7 @@ import { type ColumnMapping, sameAccount, type Statement } from './parsers/index
 import { adoptAccounts } from '../loans/adopt.js';
 import { CategoriesService } from './categories.service.js';
 import { PrivacyService } from './privacy.service.js';
-import { detectTransfers } from './transfers.js';
+import { chooseTransfer, detectTransfers, endTransfers } from './transfers.js';
 import { readSent } from '../reading/reader.js';
 import { problem, tr } from '../i18n/texts.js';
 
@@ -81,14 +81,24 @@ export interface TransactionRow {
 }
 
 const KIND = `CASE WHEN t.transfer THEN 'transfer' WHEN t.amount < 0 THEN 'expense' ELSE 'income' END`;
+/** The colour (a place on the list of eight) and the icon of the envelope a category is in. */
+export interface CategoryLook {
+  color: number;
+  icon: string;
+}
+/** The envelope of a category gives it its colour and icon. */
+const LOOK = (category: string) =>
+  `(SELECT json_build_object('color', e.color, 'icon', e.icon) FROM envelope_categories ec
+    JOIN envelopes e ON e.id = ec.envelope_id WHERE ec.category_id = ${category})`;
 
 export const TRANSACTIONS: ListSpec = {
   select: `t.id, t.date, t.amount, t.description, t.counterparty, t.source, t.transfer,
-           t.transfer_by AS "transferBy", t.category_id AS "categoryId", c.name AS category,
+           t.transfer_by AS "transferBy", t.transfer_account_id AS "transferAccountId", ta.name AS "transferAccount",
+           t.category_id AS "categoryId", c.name AS category, ${LOOK('t.category_id')} AS look,
            t.category_by AS "categoryBy", t.account_id AS "accountId", a.name AS account, a.currency,
            pln(t) AS pln, t.note, t.tags,
            (SELECT coalesce(json_agg(json_build_object('categoryId', s.category_id, 'category', sc.name,
-                   'amount', s.amount) ORDER BY s.id), '[]')
+                   'amount', s.amount, 'look', ${LOOK('s.category_id')}) ORDER BY s.id), '[]')
             FROM bank_tx_splits s JOIN categories sc ON sc.id = s.category_id WHERE s.tx_id = t.id) AS splits,
            CASE WHEN NOT t.not_duplicate THEN
              (SELECT json_build_object('id', d.id, 'description', ${withoutNumbers('d.description', 'viewer.id')}, 'file', i.filename,
@@ -101,19 +111,23 @@ export const TRANSACTIONS: ListSpec = {
            ${personalRow('t')} AS personal, ${PRIVACY} AS privacy`,
   from: (s) =>
     `${s.bankTx()} t CROSS JOIN (SELECT ${s.viewer()} AS id) viewer
-     JOIN bank_accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id`,
+     JOIN bank_accounts a ON a.id = t.account_id LEFT JOIN categories c ON c.id = t.category_id
+     LEFT JOIN bank_accounts ta ON ta.id = t.transfer_account_id`,
   scope: (s) => s.accounts('bank', 't.account_id'),
   key: 't.id',
   sort: {
     date: 't.date',
     amount: 'coalesce(pln(t), t.amount)',
     pln: 'pln(t)',
-    name: "lower(coalesce(nullif(t.description, ''), t.counterparty))",
+    name: "lower(coalesce(nullif(t.counterparty, ''), t.description))",
     account: 'lower(a.name)',
-    category: 'lower(c.name)',
+    // Transfers after categories, by the account on the other side; one to an account outside the app first.
+    category: "CASE WHEN t.transfer THEN '~' || lower(coalesce(ta.name, '')) ELSE lower(c.name) END",
   },
   defaultSort: '-date',
-  search: ['t.description', 't.counterparty', 'c.name', 't.note', "array_to_string(t.tags, ' ')"],
+  search: ['t.description', 't.counterparty', 'c.name', 't.note', "array_to_string(t.tags, ' ')", 'ta.name'],
+  // One transfer between two listed accounts is one row, the outgoing one; a list of one account shows its side.
+  twin: { of: 'CASE WHEN t.transfer AND t.amount > 0 THEN t.transfer_tx_id END', unless: 'account' },
   filters: {
     account: filter.id('t.account_id'),
     category: {
@@ -147,14 +161,18 @@ const TOTALS = `coalesce(sum(-${PLN}) FILTER (WHERE ${COUNTED} AND t.amount < 0)
 const PREVIEW_ROWS = 100;
 const PROPOSALS = 20;
 
+/** An own account on the other side of a transfer, or null for an account outside the app. */
+export interface TransferTo {
+  accountId: number | null;
+}
 export type BulkAction =
-  { categoryId: number | null } | { tag: string } | { transfer: boolean } | { remove: true };
+  { categoryId: number | null } | { tag: string } | { transfer: TransferTo } | { remove: true };
 export interface TransactionPatch {
   categoryId?: number | null;
   rule?: string;
   /** Only this one: the choice teaches nothing about the next purchases. */
   once?: boolean;
-  transfer?: boolean;
+  transfer?: TransferTo;
   note?: string;
   tags?: string[];
   split?: SplitPart[] | null;
@@ -360,8 +378,9 @@ export class BankService {
 
   async categories(m: Member) {
     await this.db.tx((q) => this.categorizing.setup(q, m.householdId));
-    return this.db.query<{ id: number; name: string }>(
-      `SELECT id, name FROM categories WHERE household_id = $1 AND ${seesCategory('id', '$2')} ORDER BY name`,
+    return this.db.query<{ id: number; name: string; look: CategoryLook | null }>(
+      `SELECT c.id, c.name, ${LOOK('c.id')} AS look FROM categories c
+       WHERE c.household_id = $1 AND ${seesCategory('c.id', '$2')} ORDER BY c.name`,
       [m.householdId, m.id],
     );
   }
@@ -442,22 +461,26 @@ export class BankService {
       memberId: m.id,
       rows,
     });
-    const names = new Map(
+    const categories = new Map(
       (
-        await this.db.query<{ id: number; name: string }>(
-          'SELECT id, name FROM categories WHERE household_id = $1',
+        await this.db.query<{ id: number; name: string; look: CategoryLook | null }>(
+          `SELECT c.id, c.name, ${LOOK('c.id')} AS look FROM categories c WHERE c.household_id = $1`,
           [m.householdId],
         )
-      ).map((c) => [c.id, c.name]),
+      ).map((c) => [c.id, c]),
     );
-    const marked = rows.map((r) => ({
-      date: r.date,
-      amount: r.amount,
-      description: r.description,
-      counterparty: r.counterparty,
-      duplicate: isKnown(r),
-      category: names.get(choose({ ...r, bank: statement.bankName })?.categoryId ?? 0) ?? null,
-    }));
+    const marked = rows.map((r) => {
+      const c = categories.get(choose({ ...r, bank: statement.bankName })?.categoryId ?? 0);
+      return {
+        date: r.date,
+        amount: r.amount,
+        description: r.description,
+        counterparty: r.counterparty,
+        duplicate: isKnown(r),
+        category: c?.name ?? null,
+        look: c?.look ?? null,
+      };
+    });
     const duplicates = marked.filter((r) => r.duplicate).length;
     return {
       needsMapping: false as const,
@@ -633,6 +656,7 @@ export class BankService {
     return this.db.tx(async (q) => {
       await this.writable(q, scope, ids, m.id);
       if ('categoryId' in action) {
+        await endTransfers(q, ids);
         const changed = await this.setCategories(
           q,
           m,
@@ -650,12 +674,8 @@ export class BankService {
         return { changed: rows.length };
       }
       if ('transfer' in action) {
-        const rows = await q.query(
-          `UPDATE bank_tx SET transfer = $2, transfer_by = 'user', transfer_account_id = NULL
-           WHERE id = ANY($1::bigint[]) RETURNING id`,
-          [ids, action.transfer],
-        );
-        return { changed: rows.length };
+        await this.transferTo(q, scope, ids, action.transfer.accountId, m.id);
+        return { changed: ids.length };
       }
       await q.query(
         `INSERT INTO bank_tx_removed (account_id, fingerprint, occurrence)
@@ -771,12 +791,9 @@ export class BankService {
         [id, m.id],
       );
       scope.needRow('bank', tx?.accountId, 'write', 'bank.noTransaction');
-      if (patch.transfer !== undefined) {
-        await q.query(
-          `UPDATE bank_tx SET transfer = $2, transfer_by = 'user', transfer_account_id = NULL WHERE id = $1`,
-          [id, patch.transfer],
-        );
-      }
+      if (patch.transfer) await this.transferTo(q, scope, [id], patch.transfer.accountId, m.id);
+      // A category in place of the account ends the transfer, on both sides.
+      else if (patch.categoryId !== undefined || patch.split !== undefined) await endTransfers(q, [id]);
       await q.query(
         `UPDATE bank_tx SET note = coalesce($2, note), tags = coalesce($3, tags),
            not_duplicate = coalesce($4, not_duplicate) WHERE id = $1`,
@@ -846,6 +863,19 @@ export class BankService {
       `UPDATE bank_tx SET category_id = NULL, category_by = 'user', chosen_at = NULL WHERE id = $1`,
       [id],
     );
+  }
+
+  /** Rows `ids` go to or come from own account `to`, which the member must see, or an account outside the app. */
+  private async transferTo(q: Queryable, scope: Scope, ids: number[], to: number | null, viewer: number) {
+    if (to !== null) {
+      if (scope.level('bank', to) === 'hidden') throw new NotFoundException(problem('common.noAccount'));
+      const [same] = await q.query('SELECT 1 FROM bank_tx WHERE id = ANY($1::bigint[]) AND account_id = $2', [
+        ids,
+        to,
+      ]);
+      if (same) throw new BadRequestException(problem('bank.transferToItself'));
+    }
+    await chooseTransfer(q, ids, to, viewer);
   }
 
   private async writable(q: Queryable, scope: Scope, ids: number[], viewer: number) {

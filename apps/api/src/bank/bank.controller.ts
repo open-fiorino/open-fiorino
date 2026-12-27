@@ -64,11 +64,13 @@ const tag = z
   .min(1, says('bank.giveTag'))
   .max(TAG_LENGTH, says('bank.tagTooLong', { max: TAG_LENGTH }));
 const ids = z.array(id).min(1, says('bank.pickTransactions')).max(500);
+/** An own account on the other side, or null for an account outside the app. */
+const transfer = z.object({ accountId: z.number().int().positive().nullable() });
 const TransactionPatch = z.object({
   categoryId: categoryId.nullable().optional(),
   rule: z.string().trim().max(60).optional(),
   once: z.boolean().optional(),
-  transfer: z.boolean().optional(),
+  transfer: transfer.optional(),
   note: z.string().trim().max(500, says('bank.noteTooLong')).optional(),
   tags: z.array(tag).max(10, says('bank.tooManyTags')).optional(),
   split: z
@@ -86,7 +88,7 @@ const TransactionPatch = z.object({
 const Bulk = z.union([
   z.object({ ids, categoryId: categoryId.nullable() }),
   z.object({ ids, tag }),
-  z.object({ ids, transfer: z.boolean() }),
+  z.object({ ids, transfer }),
   z.object({ ids, remove: z.literal(true) }),
 ]);
 const Assign = z.object({

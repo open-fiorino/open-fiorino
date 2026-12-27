@@ -121,6 +121,7 @@
   "bank.splitTooSmall": "Części są mniejsze od kwoty transakcji o {{left}} zł.",
   "bank.splitTwoParts": "Podział ma co najmniej dwie części.",
   "bank.tagTooLong": "Tag ma najwyżej {{max}} znaków",
+  "bank.transferToItself": "Wybierz inne konto niż to, na którym jest transakcja.",
   "bank.tooManyTags": "Najwyżej 10 tagów",
   "bank.unknownWorkbook": "Nie znamy układu tego pliku Excel. Zapisz go jako CSV i wgraj jeszcze raz.",
   "bank.unreadable": "Nie mogę odczytać tego pliku. Wgraj wyciąg CSV albo MT940.",

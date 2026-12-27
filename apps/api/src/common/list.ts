@@ -55,6 +55,11 @@ export interface ListSpec {
   /** Columns searched by `q`. */
   search?: string[];
   filters?: Record<string, Filter>;
+  /**
+   * A row that stands for the same thing as another row: `of` gives the key of that one, and the row is left out
+   * while that one is listed with the same filters. The filter named in `unless` lists both.
+   */
+  twin?: { of: string; unless: string };
 }
 
 export interface ListQuery {
@@ -181,6 +186,14 @@ export class Lists {
         where.push(`(${spec.search.map((c) => `${c} ILIKE ${p}`).join(' OR ')})`);
       }
     }
-    return { params, bind, from, condition: where.join(' AND ') };
+    const condition = where.join(' AND ');
+    if (!spec.twin || spec.twin.unless in query.filters) return { params, bind, from, condition };
+    const listed = `SELECT ${spec.key} FROM ${from} WHERE ${condition}`;
+    return {
+      params,
+      bind,
+      from,
+      condition: `${condition} AND (${spec.twin.of} IS NULL OR ${spec.twin.of} NOT IN (${listed}))`,
+    };
   }
 }

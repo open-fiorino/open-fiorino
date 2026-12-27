@@ -118,6 +118,7 @@
   "bank.splitTooSmall": "The parts are smaller than the transaction amount by {{left}} zł.",
   "bank.splitTwoParts": "A split has at least two parts.",
   "bank.tagTooLong": "A tag has at most {{max}} characters",
+  "bank.transferToItself": "Pick an account other than the one the transaction is on.",
   "bank.tooManyTags": "At most 10 tags",
   "bank.unknownWorkbook": "We don't know the layout of this Excel file. Save it as CSV and upload it again.",
   "bank.unreadable": "I can't read this file. Upload a CSV or MT940 statement.",

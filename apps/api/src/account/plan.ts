@@ -122,7 +122,7 @@ export function bindParams(sql: string, values: Record<Param, unknown>): { sql: 
 export function asSeen(row: Record<string, unknown>, seen: Set<number>) {
   const other = row.transfer_account_id;
   if (other === null || other === undefined || seen.has(Number(other))) return row;
-  return { ...row, transfer: false, transfer_by: null, transfer_account_id: null };
+  return { ...row, transfer: false, transfer_by: null, transfer_account_id: null, transfer_tx_id: null };
 }
 
 /** A single-column foreign key to an account or a loan: `table.column` holds its id. */

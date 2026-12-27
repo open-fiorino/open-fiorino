@@ -158,38 +158,64 @@ export interface TransferCandidate {
   date: string;
   amount: number;
   counterAccount: string;
+  /** Already a transfer to this account, waiting for its other side to come. */
+  waitsFor?: number;
 }
 
 const DAY = 86_400_000;
 const days = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / DAY;
+const opposite = (a: number, b: number) => Math.abs(a + b) <= 0.001;
 
 export interface OwnAccount {
   id: number;
   number: string;
   owner: number | null;
+  /** The home and each business keep separate books; only a choice by hand pairs across them. */
+  book?: string;
+}
+
+/** The account on the other side of a transfer, and the row there when it is in the app. */
+export interface TransferSide {
+  account: number;
+  partner: number | null;
 }
 
 /**
  * Money moved between one's own accounts: a row whose other side is an own account number, or an
- * outflow and an inflow of the same amount in two own accounts at most 3 days apart.
+ * outflow and an inflow of the same amount in two own accounts of one book at most 3 days apart.
  * Several people may keep accounts with one number; the other side is then the account of the same owner,
- * else the oldest one. Returns transaction id -> the account on the other side.
+ * else the oldest one. A row that `waitsFor` an account takes only an equal row of that account.
+ * Returns transaction id -> its other side; a waiting row is in it only when it found its pair.
  */
-export function findTransfers(rows: TransferCandidate[], accounts: OwnAccount[]): Map<number, number> {
-  const out = new Map<number, number>();
+export function pairTransfers(rows: TransferCandidate[], accounts: OwnAccount[]): Map<number, TransferSide> {
+  const out = new Map<number, TransferSide>();
   const owner = new Map(accounts.map((a) => [a.id, a.owner]));
+  const book = new Map(accounts.map((a) => [a.id, a.book ?? '']));
   const rank = (from: number, to: number) => (owner.get(from) === owner.get(to) ? 0 : 1);
   const better = (from: number, a: number, b: number) => rank(from, a) - rank(from, b) || a - b;
+  const target = new Map<number, number>();
   for (const r of rows) {
+    if (r.waitsFor !== undefined) {
+      target.set(r.id, r.waitsFor);
+      continue;
+    }
     if (!r.counterAccount) continue;
     let other: number | undefined;
     for (const a of accounts) {
-      if (a.number !== r.counterAccount || a.id === r.accountId) continue;
+      if (a.number !== r.counterAccount || a.id === r.accountId || book.get(a.id) !== book.get(r.accountId))
+        continue;
       if (other === undefined || better(r.accountId, a.id, other) < 0) other = a.id;
     }
     if (other !== undefined && !accounts.some((a) => a.id === r.accountId && a.number === r.counterAccount))
-      out.set(r.id, other);
+      target.set(r.id, other);
   }
+  const fits = (o: TransferCandidate, i: TransferCandidate) =>
+    i.accountId !== o.accountId &&
+    opposite(i.amount, o.amount) &&
+    days(i.date, o.date) <= 3 &&
+    (target.get(o.id) ?? i.accountId) === i.accountId &&
+    (target.get(i.id) ?? o.accountId) === o.accountId &&
+    (o.waitsFor !== undefined || i.waitsFor !== undefined || book.get(o.accountId) === book.get(i.accountId));
   const inflows = rows.filter((r) => r.amount > 0);
   const outflows = rows
     .filter((r) => r.amount < 0)
@@ -198,19 +224,45 @@ export function findTransfers(rows: TransferCandidate[], accounts: OwnAccount[])
   for (const o of outflows) {
     let match: TransferCandidate | undefined;
     for (const i of inflows) {
-      if (used.has(i.id) || i.accountId === o.accountId || Math.abs(i.amount + o.amount) > 0.001) continue;
-      const gap = days(i.date, o.date);
-      if (gap > 3) continue;
-      const diff = match ? gap - days(match.date, o.date) : -1;
+      if (used.has(i.id) || !fits(o, i)) continue;
+      const diff = match ? days(i.date, o.date) - days(match.date, o.date) : -1;
       if (!match || diff < 0 || (diff === 0 && better(o.accountId, i.accountId, match.accountId) < 0))
         match = i;
     }
     if (match) {
       used.add(match.id);
-      out.set(o.id, match.accountId).set(match.id, o.accountId);
+      out.set(o.id, { account: match.accountId, partner: match.id });
+      out.set(match.id, { account: o.accountId, partner: o.id });
     }
   }
+  for (const r of rows) {
+    const to = target.get(r.id);
+    if (to !== undefined && r.waitsFor === undefined && !out.has(r.id)) out.set(r.id, { account: to, partner: null });
+  }
   return out;
+}
+
+/** `pairTransfers` with only the account on the other side of each row. */
+export function findTransfers(rows: TransferCandidate[], accounts: OwnAccount[]): Map<number, number> {
+  return new Map([...pairTransfers(rows, accounts)].map(([id, side]) => [id, side.account]));
+}
+
+/**
+ * The row of account `to` that is the other side of `tx`, sent or received by hand: the opposite amount at most
+ * 3 days away, the closest day first, then the older row. `rows` are those still free to pair.
+ */
+export function partnerOf(
+  tx: { date: string; amount: number },
+  to: number,
+  rows: { id: number; accountId: number; date: string; amount: number }[],
+): number | null {
+  let best: (typeof rows)[number] | undefined;
+  for (const r of rows) {
+    if (r.accountId !== to || !opposite(r.amount, tx.amount) || days(r.date, tx.date) > 3) continue;
+    const diff = best ? days(r.date, tx.date) - days(best.date, tx.date) : -1;
+    if (!best || diff < 0 || (diff === 0 && r.id < best.id)) best = r;
+  }
+  return best?.id ?? null;
 }
 
 export interface SplitPart {

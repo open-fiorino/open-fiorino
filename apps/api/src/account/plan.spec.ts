@@ -80,7 +80,7 @@ describe('exportPlan for a child', () => {
 });
 
 describe('asSeen', () => {
-  const tx = { id: 1, transfer: true, transfer_by: 'auto', transfer_account_id: 7 };
+  const tx = { id: 1, transfer: true, transfer_by: 'auto', transfer_account_id: 7, transfer_tx_id: 5 };
 
   it('keeps an own transfer whose other side the person sees', () => {
     expect(asSeen(tx, new Set([7]))).toBe(tx);
@@ -96,6 +96,7 @@ describe('asSeen', () => {
       transfer: false,
       transfer_by: null,
       transfer_account_id: null,
+      transfer_tx_id: null,
     });
   });
 });

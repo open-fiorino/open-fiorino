@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   cleanTags,
   findTransfers,
+  pairTransfers,
+  partnerOf,
   normalizeText,
   categoryProposer,
   splitError,
@@ -224,6 +226,101 @@ describe('findTransfers', () => {
         [2, 1],
       ]);
     });
+  });
+});
+
+describe('pairTransfers', () => {
+  const tx = (
+    id: number,
+    accountId: number,
+    date: string,
+    amount: number,
+    more: { counterAccount?: string; waitsFor?: number } = {},
+  ) => ({ id, accountId, date, amount, counterAccount: '', ...more });
+  const own = [
+    { id: 1, number: '11111111111111111111111111', owner: 7, book: 'home' },
+    { id: 2, number: '22222222222222222222222222', owner: 7, book: 'home' },
+    { id: 3, number: '33333333333333333333333333', owner: 7, book: 'business' },
+  ];
+  const sorted = (m: Map<number, unknown>) => [...m].sort((a, b) => a[0] - b[0]);
+
+  it('names the row on each side', () => {
+    expect(sorted(pairTransfers([tx(1, 1, '2026-12-01', -500), tx(2, 2, '2026-12-02', 500)], own))).toEqual([
+      [1, { account: 2, partner: 2 }],
+      [2, { account: 1, partner: 1 }],
+    ]);
+  });
+
+  it('pairs amounts that repeat on one day one to one', () => {
+    const rows = [
+      tx(1, 1, '2026-12-01', -100),
+      tx(2, 1, '2026-12-01', -100),
+      tx(3, 2, '2026-12-01', 100),
+      tx(4, 2, '2026-12-01', 100),
+    ];
+    expect(sorted(pairTransfers(rows, own))).toEqual([
+      [1, { account: 2, partner: 3 }],
+      [2, { account: 2, partner: 4 }],
+      [3, { account: 1, partner: 1 }],
+      [4, { account: 1, partner: 2 }],
+    ]);
+  });
+
+  it('keeps an own account number without a row on the other side', () => {
+    const row = tx(1, 1, '2026-12-01', -300, { counterAccount: own[1]!.number });
+    expect(sorted(pairTransfers([row], own))).toEqual([[1, { account: 2, partner: null }]]);
+  });
+
+  it('pairs a number only with a row of that account', () => {
+    const rows = [
+      tx(1, 1, '2026-12-01', -300, { counterAccount: own[1]!.number }),
+      tx(2, 3, '2026-12-01', 300),
+    ];
+    expect(sorted(pairTransfers(rows, own))).toEqual([[1, { account: 2, partner: null }]]);
+  });
+
+  it('does not pair the books of the home and a business by amounts', () => {
+    expect(pairTransfers([tx(1, 1, '2026-12-01', -300), tx(2, 3, '2026-12-01', 300)], own).size).toBe(0);
+  });
+
+  it('pairs a row waiting for an account with a new row there, also across books', () => {
+    const rows = [
+      tx(1, 1, '2026-12-01', -300, { waitsFor: 3 }),
+      tx(2, 2, '2026-12-01', 300),
+      tx(3, 3, '2026-12-03', 300),
+    ];
+    expect(sorted(pairTransfers(rows, own))).toEqual([
+      [1, { account: 3, partner: 3 }],
+      [3, { account: 1, partner: 1 }],
+    ]);
+  });
+
+  it('leaves out a waiting row that found nothing', () => {
+    expect(pairTransfers([tx(1, 1, '2026-12-01', -300, { waitsFor: 2 })], own).size).toBe(0);
+  });
+});
+
+describe('partnerOf', () => {
+  const row = (id: number, accountId: number, date: string, amount: number) => ({ id, accountId, date, amount });
+
+  it('takes the opposite amount in the chosen account, the closest day first', () => {
+    const rows = [
+      row(1, 2, '2026-12-04', 100),
+      row(2, 2, '2026-12-02', 100),
+      row(3, 3, '2026-12-01', 100),
+      row(4, 2, '2026-12-01', -100),
+    ];
+    expect(partnerOf({ date: '2026-12-01', amount: -100 }, 2, rows)).toBe(2);
+  });
+
+  it('takes the older of two equal rows of one day', () => {
+    const rows = [row(8, 2, '2026-12-01', 100), row(5, 2, '2026-12-01', 100)];
+    expect(partnerOf({ date: '2026-12-01', amount: -100 }, 2, rows)).toBe(5);
+  });
+
+  it('finds nothing more than 3 days away or in another amount', () => {
+    const rows = [row(1, 2, '2026-12-05', 100), row(2, 2, '2026-12-01', 99.99)];
+    expect(partnerOf({ date: '2026-12-01', amount: -100 }, 2, rows)).toBeNull();
   });
 });
 

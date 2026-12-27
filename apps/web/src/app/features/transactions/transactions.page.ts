@@ -117,6 +117,12 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
       text-decoration: underline;
       text-underline-offset: 3px;
     }
+    /* The name of an account takes one line where a computer has room for it. */
+    @container (min-width: 1000px) {
+      td.account {
+        white-space: nowrap;
+      }
+    }
     .dest .row {
       flex-wrap: nowrap;
     }

@@ -93,7 +93,7 @@ test('days head the list in the order of days only, also on the next page', asyn
   expect(await left(rows.first().getByRole('button', { name: /^Szczegóły/ }))).toBe(
     await left(page.getByRole('columnheader', { name: 'Transakcja' }).getByRole('button')),
   );
-  await expect(page.getByRole('columnheader', { name: 'Konto' })).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'Konto', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Następna strona' }).click();
   await expect(written).toHaveText([/4\slis/]);
   await page.getByRole('button', { name: 'Kwota', exact: true }).click();

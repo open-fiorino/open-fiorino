@@ -84,7 +84,7 @@ test('a loan with an account and a day recognises the installment and shows its 
   await noSidewaysScroll(page);
 
   await page.goto('/transactions');
-  await page.getByRole('button', { name: 'Szczegóły: SPLATA RATY KREDYTU HIPOT.' }).click();
+  await page.getByRole('button', { name: 'Szczegóły: Bank Przykładowy' }).click();
   const dialog = page.getByRole('dialog', { name: 'Transakcja' });
   await expect(dialog.getByRole('heading', { name: 'Rata kredytu' })).toBeVisible();
   await expect(dialog.getByText('Kapitał', { exact: true })).toBeVisible();

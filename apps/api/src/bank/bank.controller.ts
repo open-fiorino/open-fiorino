@@ -85,11 +85,12 @@ const TransactionPatch = z.object({
     .optional(),
   notDuplicate: z.literal(true).optional(),
 });
+/** Exactly one action: a body with two is refused, not cut to the first. */
 const Bulk = z.union([
-  z.object({ ids, categoryId: categoryId.nullable() }),
-  z.object({ ids, tag }),
-  z.object({ ids, transfer }),
-  z.object({ ids, remove: z.literal(true) }),
+  z.strictObject({ ids, categoryId: categoryId.nullable() }),
+  z.strictObject({ ids, tag }),
+  z.strictObject({ ids, transfer }),
+  z.strictObject({ ids, remove: z.literal(true) }),
 ]);
 const Assign = z.object({
   items: z

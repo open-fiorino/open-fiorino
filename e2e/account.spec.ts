@@ -84,8 +84,11 @@ test('a new envelope is at once a category of the transactions; the old address 
     .getByRole('navigation', { name: 'Główna nawigacja' })
     .getByRole('link', { name: 'Transakcje' })
     .click();
-  await page.getByRole('button', { name: /^Szczegóły: Karma/ }).click();
-  await page.getByRole('dialog').getByLabel('Kategoria', { exact: true }).selectOption('Zwierzęta');
+  await page.getByRole('button', { name: 'Szczegóły: Sklep' }).click();
+  await page
+    .getByRole('dialog')
+    .getByLabel('Kategoria lub konto docelowe')
+    .selectOption({ label: 'Zwierzęta' });
 });
 
 test('changing the password ends the other sessions', async ({ page, browser }) => {

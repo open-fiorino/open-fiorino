@@ -51,6 +51,9 @@ Choices that could have gone another way, and where to change them. Rules descri
 | An overpayment is recorded after it is paid; the calculator counts a future one | `loans.service.ts` |
 | A variable loan without recorded changes counts past installments at the assumed index too | `loans.service.ts` |
 | A loan seen as "balance only" shows the balance and the nearest installment, without terms, schedule, changes and calculators; the payoff plan leaves it out and says so | `loans.service.ts` |
+| A home follows the Eurostat index of prices of existing dwellings, a flat line was rejected; other things move in a straight line between values; typed values are the truth | `things/engine.ts` |
+| A home, a car and other things count in net wealth only, never in savings, FIRE, the cushion or "to spend" | `reports/engine.ts` (`netWorth`) |
+| The value of a home typed on a loan became a home joined to it, valued the same on the day of the migration; the loan has no such field any more | `migrations/202612272100_things.sql` |
 
 ## Taxes and businesses
 

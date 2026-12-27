@@ -26,7 +26,7 @@ interface Invite {
   role: Role;
 }
 
-const TABLES = ['bank_accounts', 'broker_accounts', 'loans'] as const;
+const TABLES = ['bank_accounts', 'broker_accounts', 'loans', 'things'] as const;
 
 /** Moves a person who already has an account to the home that invited them, with what is theirs. */
 @Injectable()
@@ -105,7 +105,7 @@ export class MovingService {
     return row;
   }
 
-  /** Accounts, loans, businesses and their history go to home `to`; what is only of home `from` does not. */
+  /** Accounts, loans, things, businesses and their history go to home `to`; what is only of home `from` does not. */
   private async move(q: Queryable, me: number, from: number, to: number, alone: boolean, role: Role) {
     const taken: Record<string, number[]> = {};
     for (const table of TABLES) {
@@ -115,7 +115,7 @@ export class MovingService {
       );
       taken[table] = rows.map((r) => r.id);
     }
-    const { bank_accounts: bank, broker_accounts: broker, loans } = taken as Record<string, number[]>;
+    const { bank_accounts: bank, broker_accounts: broker, loans, things } = taken as Record<string, number[]>;
     const [twice] = await q.query(
       `SELECT 1 FROM bank_accounts WHERE id = ANY($1::bigint[]) AND number <> '' GROUP BY number HAVING count(*) > 1
        UNION ALL
@@ -144,6 +144,11 @@ export class MovingService {
          payer_joint = payer_joint AND NOT id = ANY($3::bigint[])
        WHERE household_id = $1`,
       [from, bank, loans, me],
+    );
+    await q.query(
+      `UPDATE things SET loan_id = NULL
+       WHERE household_id = $1 AND loan_id IS NOT NULL AND (id = ANY($2::bigint[])) <> (loan_id = ANY($3::bigint[]))`,
+      [from, things, loans],
     );
     await q.query(
       `UPDATE businesses SET account_id = NULL

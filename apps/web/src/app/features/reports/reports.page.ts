@@ -34,6 +34,7 @@ import {
   Stats,
   Field,
   UiInput,
+  Check,
 } from '../../ui';
 import { today } from '../../core/today';
 import {
@@ -43,6 +44,7 @@ import {
   growthBars,
   loanBars,
   monthRange,
+  type NetPoint,
   type Report,
   shareBars,
   skippedText,
@@ -92,6 +94,7 @@ const ROLLING = 0;
     Stat,
     Table,
     TimeChart,
+    Check,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reports.page.html',
@@ -107,7 +110,7 @@ export class ReportsPage {
   protected readonly canImport = inject(Auth).canImport;
   protected readonly sharing = signal(false);
   private readonly today = today();
-  private readonly view = urlState({ year: '', view: 'wealth', range: '' });
+  private readonly view = urlState({ year: '', view: 'wealth', range: '', things: '' });
   protected readonly tabs = TABS;
   protected readonly year = computed(() => {
     const asked = Number(this.view().year);
@@ -207,23 +210,39 @@ export class ReportsPage {
     const points = (this.r()?.net.points ?? []).filter((p) => p.total !== null);
     return { dates: points.map((p) => p.date), values: points.map((p) => p.total!) };
   });
-  /** Only with loans: without them net wealth is the total above. */
+  /** A home, a car or another thing counts in net wealth somewhere in the year. */
+  protected readonly hasThings = computed(() => (this.r()?.net.points ?? []).some((p) => p.things > 0));
+  /** The chart of net wealth without things, as it was counted before they were. */
+  protected readonly withoutThings = computed(() => this.hasThings() && this.view().things === 'out');
+  /** Only with loans or things: without them net wealth is the total above. */
   protected readonly netLine = computed(() => {
     const r = this.r();
     const points = (r?.net.points ?? []).filter((p) => p.net !== null);
-    if (!r?.loans.loans.length || !points.length) return null;
+    if ((!r?.loans.loans.length && !this.hasThings()) || !points.length) return null;
+    const out = this.withoutThings();
+    const things = this.hasThings() && !out;
+    const shown = (p: NetPoint) => (out ? Math.round((p.net! - p.things) * 100) / 100 : p.net!);
     return {
       dates: points.map((p) => p.date),
-      values: points.map((p) => p.net!),
+      values: points.map(shown),
       last: points.at(-1)!.net!,
       first: points[0]!,
       change: Math.round((points.at(-1)!.net! - points[0]!.net!) * 100) / 100,
       parts: (i: number) => [
         { label: tr('reports.savingsAndInvestments'), value: this.zl(points[i]!.total!) },
+        ...(things ? [{ label: tr('reports.things'), value: this.zl(points[i]!.things) }] : []),
         { label: tr('common.loans'), value: this.zl(-points[i]!.debt) },
       ],
     };
   });
+  /** Where today's value of a home comes from, when it is an estimate. */
+  protected readonly estimate = computed(() => {
+    const q = this.r()?.net.estimate;
+    return q ? tr('reports.thingsEstimate', { quarter: q.slice(6), year: q.slice(0, 4) }) : null;
+  });
+  protected leaveOutThings(out: boolean) {
+    this.view.update((v) => ({ ...v, things: out ? 'out' : '' }));
+  }
   protected readonly growth = computed(() => (this.r() ? growthBars(this.r()!.net, this.r()!.end) : []));
   /** Income minus spending over the same days as the growth, when both start with the year. */
   protected readonly flowGap = computed(() => {

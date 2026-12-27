@@ -401,6 +401,38 @@ test('one user cannot see or change the loans of another', async ({ browser }) =
   await b.close();
 });
 
+test('one user cannot see or change the home of another, nor tie own things to their loan', async ({
+  browser,
+}) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const loan = await (
+    await a.request.post('/api/loans', {
+      data: { name: 'Dom', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' },
+    })
+  ).json();
+  const owner = await (await a.request.get('/api/auth/me')).json();
+  const home = { kind: 'home', name: 'Mieszkanie', boughtOn: '2024-01-01', price: 500_000, owner: owner.id };
+  const thing = await (await a.request.post('/api/things', { data: { ...home, loanId: loan.id } })).json();
+  expect((await (await b.request.get('/api/things')).json()).things).toEqual([]);
+  expect((await b.request.get(`/api/things/${thing.id}`)).status()).toBe(404);
+  expect(
+    (await b.request.put(`/api/things/${thing.id}`, { data: { ...home, owner: 'shared' } })).status(),
+  ).toBe(404);
+  expect((await b.request.delete(`/api/things/${thing.id}`)).status()).toBe(404);
+  const mine = { ...home, owner: 'shared' };
+  expect((await b.request.post('/api/things', { data: { ...mine, loanId: loan.id } })).status()).toBe(404);
+  expect((await b.request.post('/api/things', { data: { ...mine, owner: owner.id } })).status()).toBe(400);
+  const year = new Date().getFullYear();
+  const report = await (await b.request.get(`/api/reports/${year}`)).json();
+  expect(report.net.points.every((p: { things: number }) => p.things === 0)).toBe(true);
+  const kept = await (await a.request.get(`/api/things/${thing.id}`)).json();
+  expect(kept).toMatchObject({ name: 'Mieszkanie', full: { loanId: loan.id, price: 500_000 } });
+  await a.close();
+  await b.close();
+});
+
 test('one user cannot see or change bank data of another', async ({ browser }) => {
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await signUp(a);

@@ -86,7 +86,6 @@ test('a loan shared as its balance shows the balance and the next installment, n
     ola,
     'loans',
     loan({
-      homeValue: 654_321,
       feePercent: 2.75,
       feeUntil: '2027-05-17',
       costs: [{ kind: 'other', amount: 987.65, way: 'monthly', date: '2024-02-01', until: null }],
@@ -94,6 +93,15 @@ test('a loan shared as its balance shows the balance and the next installment, n
     }),
   );
   const open = await post(ola, 'loans', loan({ name: 'Auto', amount: 9000, months: 60, rate: 5 }));
+  const owner = await (await ola.get('/api/auth/me')).json();
+  await post(ola, 'things', {
+    kind: 'home',
+    name: 'Mieszkanie',
+    boughtOn: new Date().toLocaleDateString('sv-SE'),
+    price: 654_321,
+    owner: owner.id,
+    loanId: secret.id,
+  });
   for (const p of [importer, child]) await setLevel(p.id, 'loan', secret.id, 'balance');
 
   const mine = (await json(ola, 'loans')).find((l: { id: number }) => l.id === secret.id);

@@ -35,6 +35,7 @@ Reading (every token):
 | `sum_by_month` | bank spending or income by month of a year, beside the year before |
 | `get_envelopes` | a month of envelopes, payments and jars: amounts, colours, spent, left, and the money to distribute |
 | `list_loans` | loans: balance, next installment, who repays and the account |
+| `list_things` | a home, a car and other things: today's value, whether it is an estimate, the purchase and the loan |
 | `get_yearly_report` | the yearly report |
 | `list_categories` | categories of bank transactions |
 | `get_loan` | one loan: contract, this month's installment, recorded changes, state, sums and the whole schedule |

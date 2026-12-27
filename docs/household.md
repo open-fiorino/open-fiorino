@@ -15,7 +15,7 @@ The `/household` screen. The rule of access to accounts is in [architecture.md](
 
 The page behind the link says what goes with the person and what does not, and asks to confirm that it is them. They may refuse. Nothing changes before that (`household/moving.service.ts`).
 
-- Their bank and brokerage accounts, loans and businesses go with them, with the whole history, uploads, payments made from those accounts, tax settings and own badges. Someone who lives alone takes the shared accounts too.
+- Their bank and brokerage accounts, loans, homes and other things, and businesses go with them, with the whole history, uploads, payments made from those accounts, tax settings and own badges. Someone who lives alone takes the shared accounts too.
 - All of it is hidden from everyone in the new home until the person shows it. "New accounts by default" becomes hidden as well, which also covers people who come later and a business without an account.
 - A category that only the person used comes along but stays unknown to the others until they see a transaction with it (`categories.user_id`, SQL `category_seen`). Somebody who adds a category of the same name makes it common and learns nothing.
 - Envelopes, jars, payments without an account, category rules, the portfolio plan and goal, and badges of the home belong to the old home. They stay with its people, or go away with it when nobody else lives there; the page counts the first four and offers a copy of the data.

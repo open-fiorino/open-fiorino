@@ -247,11 +247,10 @@ test('editing a loan keeps its changes and the form preview matches the saved lo
   await page.getByLabel('Wartość wskaźnika w prognozie').fill('3.97');
   await page.getByLabel('Marża banku').fill('2.1');
   await page.getByRole('button', { name: 'Więcej szczegółów' }).click();
-  await page.getByLabel('Wartość mieszkania').fill('650000');
   const preview = page.locator('.preview');
   const expected = await (
     await page.request.get(`/api/loans/${id}/preview`, {
-      params: { ...PERIODIC, homeValue: 650000 } as Record<string, string | number>,
+      params: PERIODIC as Record<string, string | number>,
     })
   ).json();
   await expect(preview.getByText(money(expected.payment)).first()).toBeVisible();
@@ -266,7 +265,6 @@ test('editing a loan keeps its changes and the form preview matches the saved lo
   const [saved] = await (await page.request.get('/api/loans')).json();
   for (const k of ['payment', 'balance', 'end', 'leftCount', 'totalInterest', 'firstPayment'])
     expect(saved[k], k).toEqual(expected[k]);
-  expect(saved.homeValue).toBe(650000);
   await noSidewaysScroll(page);
 });
 

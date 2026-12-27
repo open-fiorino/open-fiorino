@@ -273,7 +273,7 @@ test('net wealth: the chart, the table, the file and the loans agree @phone', as
   expect(now.debt).toBe(loan.status.balance);
   for (const p of r.net.points) expect(cents(p.net)).toBe(cents(p.total) - cents(p.debt));
   expect(now.net).toBeLessThan(0);
-  expect(r.net.home).toBeNull();
+  expect(r.net.estimate).toBeNull();
 
   await page.goto('/reports');
   const card = page.getByTestId('net-wealth');
@@ -293,31 +293,11 @@ test('net wealth: the chart, the table, the file and the loans agree @phone', as
   await noSidewaysScroll(page);
   const file = await (await page.request.get(`/api/reports/${thisYear}/csv?tab=wealth&day=${today}`)).text();
   for (const p of r.net.points) {
-    const row = file.split('\n').find((l) => l.startsWith(p.date) && l.split(';').length === 6)!;
+    const row = file.split('\n').find((l) => l.startsWith(p.date) && l.split(';').length === 7)!;
     expect(row.trim().split(';').slice(-2)).toEqual(
       [p.debt, p.net].map((x: number) => x.toFixed(2).replace('.', ',')),
     );
   }
-
-  // The value of a home moves its own line alone.
-  await page.request.put(`/api/loans/${loanId}`, {
-    data: {
-      name: 'Hipoteka',
-      bank: 'Bank Przykład',
-      amount: 300000,
-      firstDue: `${last - 2}-03-10`,
-      months: 360,
-      rate: 7,
-      kind: 'equal',
-      homeValue: 600000,
-    },
-  });
-  const after = await report(page, thisYear);
-  expect(after.net.points).toEqual(r.net.points);
-  expect(after.net.home).toEqual({ value: 600000, net: Math.round((now.net + 600000) * 100) / 100 });
-  expect((await report(page, last)).net.home).toBeNull();
-  await page.reload();
-  await expect(card).toContainText('Razem z wartością domu');
 });
 
 test('without a loan there is no net wealth, and one seen as a balance gives nothing away', async ({

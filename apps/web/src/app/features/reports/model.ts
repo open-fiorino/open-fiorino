@@ -28,7 +28,9 @@ export interface NetPoint {
   bank: number | null;
   investments: number;
   total: number | null;
-  /** Left of the loans, and the total without it. */
+  /** What homes, cars and other things are worth. */
+  things: number;
+  /** Left of the loans, and the total with things without it. */
   debt: number;
   net: number | null;
 }
@@ -112,8 +114,8 @@ export interface Report {
     saved: number | null;
     gains: number | null;
     quarters: GrowthRow[];
-    /** Today's net wealth with the home values typed on loans; null in earlier years or without any. */
-    home: { value: number; net: number } | null;
+    /** The newest quarter of the index a home was carried with at the end, as `2026-Q2`; null without an estimate. */
+    estimate: string | null;
     /** Whether the net wealth card has something to show. */
     shareable: boolean;
   };

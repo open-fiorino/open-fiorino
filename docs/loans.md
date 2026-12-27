@@ -121,7 +121,7 @@ The second view of `/loans`, with two or more loans left to pay; with one the ad
 
 ## Value of the home
 
-Optional. Shown beside the loan with the value after the debt. It is outside savings and the wealth in reports.
+Today's value of the homes joined to the loan on the Home and things screen, shown beside the loan with the value after the debt. It counts in net wealth in Reports, not in savings. See [things.md](things.md).
 
 ## What is not counted
 

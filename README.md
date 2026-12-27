@@ -134,6 +134,7 @@ The chart above comes from `npm run build && npm run shots`, made of invented da
 | [docs/envelopes.md](docs/envelopes.md) | amounts, money to distribute, moving money, shops, the first start |
 | [docs/saving-methods.md](docs/saving-methods.md) | 50/30/20, jars, pay yourself first, 52 weeks |
 | [docs/reports.md](docs/reports.md) | yearly reports |
+| [docs/things.md](docs/things.md) | a home, a car and other things in net wealth |
 | [docs/bills.md](docs/bills.md) | regular payments: finding, calendar, matching |
 | [docs/businesses.md](docs/businesses.md) | sole traders: safe payout, reserve, leases |
 | [docs/retirement-accounts.md](docs/retirement-accounts.md) | IKE, IKZE, PPK and OKI |

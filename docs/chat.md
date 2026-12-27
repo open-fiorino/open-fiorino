@@ -24,7 +24,7 @@ Without a key the screen suggests connecting your own agent over MCP ([mcp.md](m
 
 ## Tools
 
-The same as the reading tools of MCP: `list_accounts`, `get_portfolio`, `list_transactions`, `list_bank_accounts`, `search_bank_transactions`, `sum_by_month`, `get_envelopes`, `list_loans`, `get_loan`, `simulate_overpayment`, `check_annex`, `get_yearly_report`. The chat has no writing tool, no `list_categories` (needed only for writing) and no `find_instrument` (a question to Yahoo). A name outside the list is answered with "there is no such tool", so an instruction hidden in a transaction changes nothing.
+The same as the reading tools of MCP: `list_accounts`, `get_portfolio`, `list_transactions`, `list_bank_accounts`, `search_bank_transactions`, `sum_by_month`, `get_envelopes`, `list_loans`, `get_loan`, `list_things`, `simulate_overpayment`, `check_annex`, `get_yearly_report`. The chat has no writing tool, no `list_categories` (needed only for writing) and no `find_instrument` (a question to Yahoo). A name outside the list is answered with "there is no such tool", so an instruction hidden in a transaction changes nothing.
 
 ## Who sees what
 

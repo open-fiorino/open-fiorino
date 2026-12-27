@@ -77,7 +77,16 @@ test('a fixed rate, or one fixed until later, shows no reference rate as moved',
 
 test('a home loan stands beside the average of new ones; another loan does not', async ({ page }) => {
   await signUp(page);
-  const home = await add(page, { homeValue: 500_000 });
+  const home = await add(page, {});
+  const me = await call<{ id: number }>(page.request, 'GET', '/api/auth/me');
+  await call(page.request, 'POST', '/api/things', {
+    kind: 'home',
+    name: 'Mieszkanie',
+    boughtOn: '2024-01-10',
+    price: 500_000,
+    owner: me.id,
+    loanId: home,
+  });
   const car = await add(page, { name: 'Auto' });
   await page.goto(`/loans/${home}?view=calculators&tool=average`);
   const card = page.getByTestId('average-rate');

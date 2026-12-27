@@ -137,10 +137,17 @@
                   }}</span>
                 }
               </div>
-              @if (r.net.home; as h) {
-                <p>
-                  {{ 'reports.netWithHome' | transloco: { net: (h.net | money), value: (h.value | money) } }}
-                </p>
+              @if (estimate(); as e) {
+                <p class="meta" data-testid="things-estimate">{{ e }}</p>
+              }
+              @if (hasThings()) {
+                <ui-check
+                  class="no-print"
+                  [label]="'reports.withoutThings' | transloco"
+                  [hint]="'reports.withoutThingsHint' | transloco"
+                  [checked]="withoutThings()"
+                  (checkedChange)="leaveOutThings($event)"
+                />
               }
               @if (n.dates.length > 1) {
                 <ui-time-chart
@@ -169,6 +176,11 @@
                         <th scope="col" class="right" [uiSort]="netSort" key="total">
                           {{ 'reports.savingsAndInvestments' | transloco }}
                         </th>
+                        @if (hasThings()) {
+                          <th scope="col" class="right" [uiSort]="netSort" key="things">
+                            {{ 'reports.things' | transloco }}
+                          </th>
+                        }
                         <th scope="col" class="right" [uiSort]="netSort" key="debt">
                           {{ 'common.loans' | transloco }}
                         </th>
@@ -186,6 +198,11 @@
                               <span class="sub phone-only">{{
                                 'reports.netTotal' | transloco: { total: (p.total | money) }
                               }}</span>
+                              @if (hasThings()) {
+                                <span class="sub phone-only">{{
+                                  'reports.netThings' | transloco: { things: (p.things | money) }
+                                }}</span>
+                              }
                               <span class="sub phone-only">{{
                                 'reports.netDebt' | transloco: { debt: (p.debt | money) }
                               }}</span>
@@ -197,6 +214,11 @@
                           >
                             {{ p.total === null ? ('reports.noData' | transloco) : (p.total | money) }}
                           </td>
+                          @if (hasThings()) {
+                            <td class="right num nowrap" [attr.data-label]="'reports.things' | transloco">
+                              {{ p.things | money }}
+                            </td>
+                          }
                           <td class="right num nowrap" [attr.data-label]="'common.loans' | transloco">
                             {{ p.debt | money }}
                           </td>

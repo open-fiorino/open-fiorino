@@ -137,7 +137,7 @@ describe('a sale', () => {
   it('marks the sum with the newest quarter', () => {
     const late = home({ boughtOn: '2025-01-02' });
     const early = home({ boughtOn: '2025-01-01' });
-    expect(worthOfAll([late, early], [...INDEX.slice(0, 1)], '2025-05-01').estimate).toBe('2025-Q1');
+    expect(worthOfAll([late, early], INDEX.slice(0, 1), '2025-05-01').estimate).toBe('2025-Q1');
     expect(worthOfAll([early, late], INDEX, '2025-05-01').estimate).toBe('2025-Q2');
     expect(worthOfAll([], INDEX, '2025-05-01')).toEqual({ value: 0, estimate: null });
   });

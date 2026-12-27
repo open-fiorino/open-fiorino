@@ -7,7 +7,7 @@ mailbox ◄── IMAP, read-only ───────────────�
                                            ▼
                                   NestJS ── Postgres
                                      │
-        Yahoo Finance or EODHD, when on, and GPW (prices), NBP (rates), Eurostat (inflation), ECB and the Ministry of Finance (saving rates; bond tables, when on), Claude (chat, when on)
+        Yahoo Finance or EODHD, when on, and GPW (prices), NBP (rates), Eurostat (inflation, dwelling prices), ECB and the Ministry of Finance (saving rates; bond tables, when on), Claude (chat, when on)
 ```
 
 One Node process serves the API, the MCP server and the files of the app. Migrations run at start. Files from outside are read in short-lived child processes (`reading/`), so a bad one cannot stop the server.
@@ -33,6 +33,7 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 | `dashboard` | one request gathers numbers from envelopes, investments, loans and the bank (`engine.ts`) |
 | `tax` | PIT-38: FIFO at NBP rates, losses, dividends, form fields (`engine.ts`, `rules.ts`); retirement accounts (`relief.ts`, `relief-rules.ts`) |
 | `reports` | yearly reports: wealth, income and spending, categories, loans (`engine.ts`) |
+| `things` | a home, a car and other things: their value on a day, a home by the Eurostat index of dwelling prices (`engine.ts`) |
 | `mcp` | tools for an agent, on the same services as the app; reading tools shared with the chat (`read-tools.ts`) |
 | `mail` | the IMAP mailbox, read-only, the password vault for PDF files, the guard of internal addresses |
 | `layout` | pillars, add-ons and a person's dashboard layout; offers to turn a pillar on when data arrives (`engine.ts`) |

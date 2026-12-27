@@ -122,7 +122,8 @@ test('a new screen takes the focus to its title; a choice on the same screen lea
   await expect(viewLink(page, 'Harmonogram')).toBeFocused();
 
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  await nav.getByRole('link', { name: 'Budżet' }).click();
+  // A folded pillar opens its first screen.
+  await nav.locator('.head').filter({ hasText: 'Oszczędzanie' }).click();
   await expect(title('Budżet')).toBeFocused();
   const earlier = page.getByRole('button', { name: 'Poprzedni miesiąc' });
   await earlier.focus();
@@ -208,17 +209,17 @@ onSeeded('the cash flow is two lists with names and amounts for a screen reader'
 test('the open view is outlined for the keyboard only @phone', async ({ page }) => {
   await signUp(page);
   await page.goto('/transactions');
-  const on = page.locator('app-header [aria-current=page]');
+  // In the menu on a computer, on the screen on a phone.
+  const on = page.locator(':is(app-header .strip, #menu .tree) [aria-current=page]:visible');
   const outline = () => on.evaluate((e) => getComputedStyle(e).outlineStyle);
   await expect(on).toBeVisible();
   await page.waitForTimeout(200);
   expect(await outline()).toBe('none');
-  const views = page.locator('app-header .strip');
-  await views.getByRole('link', { name: 'Konta' }).click();
+  await viewLink(page, 'Konta').click();
   await expect(on).toHaveText('Konta');
   await page.waitForTimeout(200);
   expect(await outline()).toBe('none');
-  await views.getByRole('link', { name: 'Lista' }).focus();
+  await viewLink(page, 'Lista').focus();
   await page.keyboard.press('Enter');
   await expect(on).toHaveText('Lista');
   await expect(on).toBeFocused();

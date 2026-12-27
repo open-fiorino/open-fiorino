@@ -210,9 +210,11 @@ export async function apiToken(request: APIRequestContext, scope: 'read' | 'writ
 export const loanView = (page: Page, name: 'Przegląd' | 'Harmonogram' | 'Kalkulatory' | 'Umowa i zmiany') =>
   viewLink(page, name).click();
 
-/** One of the views in the header of a screen. */
+/** One of the views of a screen: nested under its entry in the menu of a computer, else in its header. */
 export const viewLink = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: /^Widoki: / }).getByRole('link', { name, exact: true });
+  page
+    .locator('nav[aria-label^="Widoki: "]:visible, ul[aria-label^="Widoki: "]:visible')
+    .getByRole('link', { name, exact: true });
 
 /** An action from the row under the band of a screen. */
 export async function headerAction(page: Page, name: string) {

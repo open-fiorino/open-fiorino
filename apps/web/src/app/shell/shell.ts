@@ -78,7 +78,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     <a class="skip" href="#content" (click)="$event.preventDefault(); main.focus()">{{
       'shell.skipToContent' | transloco
     }}</a>
-    <div class="corner">
+    <header class="corner">
       <button
         type="button"
         class="size"
@@ -95,7 +95,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
           }}<small [title]="user()?.household ?? ''">{{ user()?.household }}</small></span
         ></a
       >
-    </div>
+    </header>
     <nav
       id="menu"
       class="side"
@@ -323,6 +323,8 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       min-width: 0;
       height: 100%;
       padding: 0 12px 0 8px;
+      overflow: hidden;
+      white-space: nowrap;
       color: var(--on-neon);
       font-size: var(--type-xl);
       font-weight: 500;
@@ -332,7 +334,9 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       display: flex;
       flex-direction: column;
       min-width: 0;
+      overflow: hidden;
       line-height: 1.15;
+      text-overflow: ellipsis;
     }
     .brand small {
       overflow: hidden;
@@ -424,7 +428,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .head {
+    .side .head {
       min-height: 38px;
       color: var(--text);
       font-size: var(--type-m);
@@ -696,7 +700,8 @@ export class Shell {
   protected readonly unfolded = computed(() => {
     const on = this.nav().filter((g) => g.pillar);
     const last = this.phone.pillar();
-    return this.pillar() ?? on.find((g) => g.pillar === last)?.pillar ?? on[0]?.pillar ?? null;
+    const here = this.pillar();
+    return (on.find((g) => g.pillar === here) ?? on.find((g) => g.pillar === last) ?? on[0])?.pillar ?? null;
   });
   private readonly live = inject(ScreenViews).views;
   /** Views of the open screen under its entry: as its header gives them, or as the menu knows them until then. */

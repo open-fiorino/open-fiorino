@@ -64,14 +64,27 @@ test('every screen of the computer menu is at most two taps away from any other'
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/dashboard');
   const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  await expect(side.getByRole('link', { name: 'Firmy' })).toBeVisible();
   const hrefs = (links: string[]) => [...new Set(links.map((l) => l.split('?')[0]!))].sort();
   const paths = (scope: ReturnType<typeof sheet>) =>
     scope.getByRole('link').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
-  // The account and the crest are behind the name of the person there.
-  const wanted = [...hrefs(await paths(side)), '/settings/account', '/crest']
-    .filter((p) => p !== '/' && p !== '/dashboard')
-    .sort();
+  // Every pillar unfolded in turn, and what is behind the name of the person.
+  const seen: string[] = [];
+  for (const pillar of ['Oszczędzanie', 'Inwestowanie', 'Zobowiązania']) {
+    await side.locator('.head').filter({ hasText: pillar }).click();
+    await expect(side.locator('section.open .head')).toHaveText(pillar);
+    seen.push(
+      ...(await side
+        .locator('.groups a:not(.head)')
+        .evaluateAll((all) => all.map((a) => a.getAttribute('href')!))),
+    );
+  }
+  await expect(side.getByRole('link', { name: 'Firmy' })).toBeVisible();
+  seen.push(
+    ...(await page
+      .locator('app-person-menu [popover] a')
+      .evaluateAll((all) => all.map((a) => a.getAttribute('href')!))),
+  );
+  const wanted = hrefs(seen).filter((p) => p !== '/' && p !== '/dashboard');
 
   await page.setViewportSize({ width: 390, height: 844 });
   for (const from of ['/dashboard', '/transactions', '/loans']) {
@@ -86,7 +99,11 @@ test('every screen of the computer menu is at most two taps away from any other'
       found.push(...(await paths(sheet(page))));
       await page.keyboard.press('Escape');
     }
-    expect(hrefs(found)).toEqual(wanted);
+    // A phone lists the views of a screen too.
+    expect(
+      wanted.filter((p) => !hrefs(found).includes(p)),
+      from,
+    ).toEqual([]);
   }
 });
 

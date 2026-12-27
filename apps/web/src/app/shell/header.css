@@ -226,6 +226,11 @@ h1 {
     font-size: var(--type-xl);
     -webkit-line-clamp: 1;
   }
+  /* The title starts after the logo, so the dark part of the band ends sooner for it. */
+  .path,
+  h1 {
+    max-width: calc(70vw - var(--corner) - 36px);
+  }
 }
 @media print {
   header {

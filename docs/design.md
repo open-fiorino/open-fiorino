@@ -33,7 +33,7 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 Only in these places:
 
 - `--neon`: the side of the sign-in screen on a computer, with the drawing alone; a phone shows no side. `--neon-band` is the version for low, wide places such as the header.
-- `app-header`, the band at the top of every screen (`--neon-header`). White words stay on its left, dark part (`--neon-text`); no buttons or views stand on it.
+- `app-header`, the band at the top of every screen (`--neon-header`). White words stay on its left, dark part (`--neon-text`); no buttons or views stand on it, only the icon of the menu's state and the logo.
 - `ui-avatar`: the person's colour with a neon corner.
 - The fill under the line of `ui-time-chart` and `ui-pace-chart`.
 
@@ -43,11 +43,11 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 
 Every signed-in screen starts with one `app-header` (`shell/header.ts`), and nothing else has the title.
 
-- The band holds only the logo, the levels above the screen with the title under them, and the person. No amounts there: they belong to the first card, with their label.
-- On a computer the band is 64 px on every screen (`--band`). One gradient runs over the whole window, also over the left menu, with the logo and the name of the home. It stays while the page scrolls, and so does the menu under it, which starts at the same place everywhere. What sticks or gets the focus stops below the band.
+- The band holds only the icon of the menu's state, the logo with the name of the home, and the title with the levels above it. No amounts there: they belong to the first card, with their label.
+- On a computer the band is 64 px on every screen (`--band`). One gradient runs over the whole window. It stays while the page scrolls, and so does the menu under it. What sticks or gets the focus stops below the band.
+- On a computer the title starts at one place in every state of the menu, after the logo (`--corner`). The pillar is not named above it, the menu shows it; a screen deeper than an entry, such as a loan, has the entry above. The open view of an entry with views is named after a slash: "Budżet / Wydatki".
 - A long title is cut with an ellipsis and shows in full on pointing.
-- The person stands on glass at the end of the band (`shell/person-menu.ts`): the e-mail, the account and signing out are behind the name. Its width (`--me`) is kept free for it.
-- On a phone the levels and the title share one line. Under two levels only the nearer one shows; a title that does not fit beside it goes below over the whole width, up to two lines. There is no person on the band, and the band scrolls away with the page.
+- On a phone the levels and the title share one line. Under two levels only the nearer one shows; a title that does not fit beside it goes below over the whole width, up to two lines. The band scrolls away with the page.
 - What the shell says about a screen, such as an add-on that is off, stands right under the row, so the row never moves when it comes.
 - The levels come from the menu by themselves (`shell/path.ts`). The title is not repeated in them.
 - A title takes one line on a computer and at most two on a phone.
@@ -56,27 +56,41 @@ Every signed-in screen starts with one `app-header` (`shell/header.ts`), and not
 
 Views, pickers and actions stand in one row on the page background, under the band. It scrolls away with the page; only the band stays. It stands from the start with the band, so nothing moves when the data come, and a screen with nothing for it has no row.
 
-- On a computer: the views first, then the pickers, and the actions at the right with the main one last. When they do not fit, the actions go to the next row, still at the right.
+- On a computer: the views of one thing (a loan) first, then the pickers, and the actions at the right with the main one last. When they do not fit, the actions go to the next row, still at the right.
 - On a phone: the views take a row, the pickers the next, then the actions share a row with the main one first.
-- `[views]` are two to four pictures of the same thing, each with an address of its own; the open one is white on `--sunk`. When they do not fit they scroll sideways. Views never unfold in the menu. A screen that needs a fifth is two screens.
+- `[views]` are two to four pictures of the same thing, each with an address of its own. On a computer the views of an entry of the menu are entries nested under it there, and the row has no switch; the views of one thing, such as a loan, stay a switch in the row. On a phone the switch is always in the row: the open view is white on `--sunk`, and when they do not fit they scroll sideways. A screen that needs a fifth is two screens.
 - Pickers of a month, year, account or currency go inside `<app-header>`.
 - Every action has its icon and name at every width. `appMain` is the one main action, dark; every other is `appMore`, with a border. Settings of a screen are an `appMore` too.
 - Paper shows neither the views nor the actions.
 
 ## Glass
 
-Only controls over something else are glass: the bottom menu of a phone, and the person on the band. Never cards or tables, and never glass on glass, so the open place and the open view have a flat fill.
+Only controls over something else are glass: the bottom menu of a phone. Never cards or tables, and never glass on glass, so the open place and the open view have a flat fill.
 
 - `uiGlass="light"` over the content, `uiGlass="dark"` on the neon (`ui/glass.ts`, `.glass` in `styles.css`).
 - Chromium bends what is under the edges with an SVG displacement map, made once for a size. Other browsers accept the value and draw nothing (WebKit bug 245510), so they get blur, stronger colours and a lit edge.
 - The tint keeps names at 4.5:1 also without the blur: dark on the pink end, light over the darkest chart (`e2e/glass.spec.ts`).
 - With less transparency set in the system, or without support for blur, it is solid.
 
+## The menu of a computer
+
+All navigation is on the left, under the band (`shell/shell.ts`): the dashboard, reports and the chat, the three pillars, then Import; the person at the bottom.
+
+- Three states, switched by the icon at the left of the logo, which never moves and draws the present state: icons with names (248 px), icons only (70 px), hidden. The state is kept in this browser (`shell/side-menu.ts`) and set on the page before the first paint, so nothing jumps.
+- Every icon keeps its place in every state. With icons only, the names stay for a screen reader and show in a tip on pointing and on focus; counts stand on the icon.
+- The menu is `--menu`, a little darker than the page. A pillar is not indented and has a thin frame (`--menu-edge`); the open one takes its accent. Its icon is none of its entries'.
+- Only the pillar of the open screen is unfolded; outside the pillars the last open one, on the first visit the first one that is on. A folded pillar is one line: a click opens the screen left in it during this visit, at first its first screen.
+- The views of the open screen hang under its entry on a tree, without icons (`--tree`); with icons only the tree keeps its lines and has a dot for each view. They show only while their screen is open, and take along what is kept between views: a month, accounts, a year. Loans has them only while it has the payoff plan.
+- Exactly one entry is marked as open: the view on a tree, else the entry.
+- A folded pillar shows how many reminders wait in it; unfolded, the count stands at its entry. Opening the entry from the menu reads them.
+- The person (`shell/person-menu.ts`) opens upwards: the account, Domownicy, Odznaki, the settings of the app and signing out. "Co pokazuje zaproszenie" opens from Domownicy, for adults.
+- Only the entries scroll. At 1280 x 800 with a mouse Saving and Debts fit; the open entry of Investing is always brought into sight.
+
 ## The menu of a phone
 
 At the bottom stand the dashboard, every pillar that is on, and a round button with the rest (`shell/phone-menu.ts`).
 
-- A pillar opens the screen left in it during this visit. Tapped again, or by its name above the title, it lists its screens; the other pillars follow below, so any screen is two taps away.
+- A pillar opens the screen left in it during this visit. Tapped again, or by its name above the title, it lists its screens, each followed by its other views a little in; the other pillars follow below, so any screen is two taps away.
 - Every place has its name under the icon. When a name would be cut, only the open place keeps it.
 - The count of reminders stands by the pillar they are about.
 

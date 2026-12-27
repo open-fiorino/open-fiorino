@@ -114,6 +114,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | Badges became a crest of five rules and moments; the level is the number of rules ever met plus one, and a rule met once counts for good. Awards of badges that went stay in the table | `badges/catalogue.ts`, `badges/rules.ts` |
 | A child and a home without investing see moments only, without the crest and streaks | `badges/badges.service.ts` (`rulesShown`) |
 | Views and actions of a screen stand in a row under the band, every action with its name; on a phone the band scrolls away with the page, as nothing on it needs to stay | `shell/header.ts` |
+| All navigation of a computer is in the left menu, with three states kept in the browser: icons with names, icons only, hidden. Only the pillar of the open screen is unfolded, so it fits a laptop; views of an entry are nested under it, and the person stands at the bottom | `shell/shell.ts`, `shell/side-menu.ts` |
 
 ## Languages
 

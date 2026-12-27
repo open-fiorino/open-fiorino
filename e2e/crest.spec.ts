@@ -113,7 +113,7 @@ test('the screen opens from the menu of the person, by search and from the old a
   await signUp(page);
   await page.goto('/dashboard');
   await expect(page.locator('app-shell nav a[href="/badges"]')).toHaveCount(0);
-  await (await personMenu(page)).getByRole('link', { name: 'Mój herb' }).click();
+  await (await personMenu(page)).getByRole('link', { name: /^(Mój herb|Odznaki)$/ }).click();
   await expect(page).toHaveURL(/\/crest$/);
   await expect(page.getByRole('heading', { name: 'Mój herb', level: 1 })).toBeVisible();
 
@@ -148,7 +148,7 @@ test('hidden as a whole, it leaves the menu of the person and comes back', async
   await expect(page.getByRole('heading', { name: 'Herb jest ukryty' })).toBeVisible();
   await page.goto('/dashboard');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect((await personMenu(page)).getByRole('link', { name: 'Mój herb' })).toHaveCount(0);
+  await expect((await personMenu(page)).getByRole('link', { name: /^(Mój herb|Odznaki)$/ })).toHaveCount(0);
   await page.goto('/crest');
   await page.getByRole('button', { name: 'Pokaż herb' }).click();
   await expect(page.getByTestId('moments')).toBeVisible();

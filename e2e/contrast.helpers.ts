@@ -24,7 +24,8 @@ export async function contrasts(
           const rects = lines.map((r) => ({
             x: Math.max(r.x, inside ? inside.x + 6 : 0),
             y: r.y,
-            right: Math.min(r.right, inside ? inside.right - 6 : innerWidth),
+            // Words cut with an ellipsis are not drawn past their box.
+            right: Math.min(r.right, inside ? inside.right - 6 : innerWidth, own.right),
             bottom: Math.min(r.bottom, own.bottom),
           }));
           const color = getComputedStyle(e)

@@ -6,7 +6,7 @@ import { test as onSeeded } from './seeded';
 
 const BAND = 'app-header header';
 const HEIGHT = 64;
-const person = (page: Page) => page.getByRole('button', { name: /konto i wylogowanie$/ });
+const person = (page: Page) => page.getByRole('button', { name: /konto i ustawienia$/ });
 const box = async (page: Page, selector: string) =>
   page
     .locator(selector)
@@ -36,7 +36,7 @@ onSeeded(
         if (!(await page.locator(BAND).count())) continue;
         const at = `${view} @${width}`;
         expect(await box(page, BAND), at).toMatchObject({ top: 0, bottom: HEIGHT, right: width });
-        const { top } = await box(page, '.side app-whose');
+        const { top } = await box(page, '.side');
         expect(top, at).toBe((menu ??= top));
         // The colours begin at the left edge of the window, behind the menu.
         expect(
@@ -93,7 +93,6 @@ test('the menu of the person opens by mouse and keyboard, leads to the account a
   await person(page).click();
   const account = page.getByRole('link', { name: 'Twoje konto' });
   await expect(account).toBeFocused();
-  await expect(page.locator('app-person-menu').getByText('@example.com')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(account).toBeHidden();
   await expect(person(page)).toBeFocused();
@@ -115,7 +114,7 @@ test('names of 60 letters, a long title, a long button and four views fit, and e
   for (const width of [1000, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/dashboard');
-    expect(await contrasts(browser, page, '.side .brand', 'span, small'), `${width}`).toEqual([]);
+    expect(await contrasts(browser, page, '.corner .brand', 'span, small'), `${width}`).toEqual([]);
     expect(await contrasts(browser, page, 'app-person-menu', 'button'), `${width}`).toEqual([]);
   }
   const long = 'Kredyt hipoteczny na mieszkanie w Krakowie i garaż podziemny';
@@ -133,8 +132,7 @@ test('names of 60 letters, a long title, a long button and four views fit, and e
       const all = {
         path: of('app-header .path'),
         title: of('app-header h1'),
-        person: of('app-person-menu button'),
-        brand: of('.side .brand'),
+        brand: of('.corner .brand'),
       };
       const names = Object.keys(all) as (keyof typeof all)[];
       const hit = names.flatMap((a, i) =>

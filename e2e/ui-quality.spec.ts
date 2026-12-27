@@ -174,10 +174,9 @@ test('the profile and the logo stay in view on a low screen, a dialog keeps its 
   await signUp(page);
   await page.setViewportSize({ width: 1200, height: 480 });
   await page.goto('/envelopes');
-  const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
   for (const part of [
-    side.getByRole('link', { name: /^OpenFiorino/ }),
-    page.getByRole('button', { name: /konto i wylogowanie$/ }),
+    page.locator('.corner .brand'),
+    page.getByRole('button', { name: /konto i ustawienia$/ }),
   ])
     await expect(part).toBeInViewport({ ratio: 1 });
 

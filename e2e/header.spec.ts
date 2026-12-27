@@ -74,11 +74,13 @@ test('the path leads up, a long title takes two lines on a phone and one on a co
   await page.goBack();
   await expect(links.first()).toHaveAttribute('aria-current', 'page');
 
+  // A computer has the pillar unfolded in the menu, so only the entry stands above.
   const path = page.getByRole('navigation', { name: 'Gdzie jesteś' });
-  await expect(path).toHaveText(/Zobowiązania\s*\/\s*Kredyty/);
+  await expect(path).toHaveText(phone ? /Zobowiązania\s*\/\s*Kredyty/ : 'Kredyty');
   await path.getByRole('link', { name: 'Kredyty' }).click();
   await expect(page).toHaveURL(/\/loans$/);
-  await expect(path).toHaveText('Zobowiązania');
+  if (phone) await expect(path).toHaveText('Zobowiązania');
+  else await expect(path).toHaveCount(0);
 });
 
 test('the band stays on a computer, the row under it scrolls away, and nothing in focus hides under the band @phone', async ({
@@ -144,11 +146,12 @@ test('with less transparency asked for in the system the glass is solid', async 
   expect(await page.locator('app-phone-menu .bar').evaluate(look)).toEqual(['rgb(255, 255, 255)', 'none']);
 });
 
-test('the path has room above the title or stands beside it, and the invitation settings are an entry of the menu @phone', async ({
+test('the path has room above the title or stands beside it, and the invitation opens from the household @phone', async ({
   page,
 }) => {
   await signUp(page);
-  await page.goto('/transactions');
+  const id = await addLoan(page);
+  await page.goto(page.viewportSize()!.width < 500 ? '/transactions' : `/loans/${id}`);
   const path = page.locator('app-header .path > :first-child');
   const gap = async () =>
     (await page.locator('app-header h1').boundingBox())!.y -
@@ -163,8 +166,8 @@ test('the path has room above the title or stands beside it, and the invitation 
   else expect(await gap()).toBeGreaterThanOrEqual(2);
   await page.goto('/crest');
   await expect(page.locator('app-header .strip')).toHaveCount(0);
-  await page.goto('/badges/invitation');
-  const entry = page.locator('a[href="/badges/invitation"][aria-current=page]');
-  await expect(entry).toHaveCount(1);
+  await page.goto('/household');
+  await page.locator('app-header').getByRole('link', { name: 'Co pokazuje zaproszenie' }).click();
+  await expect(page).toHaveURL(/\/badges\/invitation$/);
   await expect(page.locator('a[href="/crest"][aria-current=page]')).toHaveCount(0);
 });

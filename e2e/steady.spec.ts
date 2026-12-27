@@ -92,7 +92,7 @@ test('the menu is whole at once after a refresh, and nobody sees the one of some
   expect(await entries()).toEqual(before);
 
   await page.unroute('**/api/layout');
-  await page.getByRole('button', { name: /konto i wylogowanie$/ }).click();
+  await page.getByRole('button', { name: /konto i ustawienia$/ }).click();
   await page.getByRole('button', { name: 'Wyloguj się' }).click();
   await expect(page).toHaveURL(/sign-in/);
   expect(await page.evaluate(() => localStorage.getItem('openfiorino.menu'))).toBeNull();
@@ -107,6 +107,6 @@ test('the menu is whole at once after a refresh, and nobody sees the one of some
   await signUp(page);
   await page.route('**/api/layout', () => undefined);
   await page.goto('/settings');
-  await expect(page.getByRole('button', { name: /konto i wylogowanie$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /konto i ustawienia$/ })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Raporty' })).toHaveCount(0);
 });

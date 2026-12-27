@@ -2,11 +2,16 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
 
-/** Names in the main menu without the gears: the side menu on a computer, the bar and "More" on a phone. */
+/** Names in the main menu: the open pillar and the person on a computer, the bar and "More" on a phone. */
 async function menu(page: Page): Promise<string[]> {
   const side = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  if (await side.isVisible())
-    return (await side.locator('.group').getByRole('link').allInnerTexts()).filter(Boolean);
+  if (await side.isVisible()) {
+    const names = await side.locator('.groups a:not(.head)').allInnerTexts();
+    await page.getByRole('button', { name: /konto i ustawienia$/ }).click();
+    names.push(...(await page.locator('app-person-menu [popover] a').allInnerTexts()));
+    await page.keyboard.press('Escape');
+    return names.map((t) => t.trim()).filter((t) => t && t !== 'Twoje konto');
+  }
   const bar = page.getByRole('navigation', { name: 'Nawigacja' });
   const links = page.getByRole('dialog').locator('a:not([href="/settings/account"])');
   const names = ['Pulpit'];
@@ -44,11 +49,10 @@ test('a new person who picks only investing sees just its screens @phone', async
   expect((await menu(page)).sort()).toEqual(
     [
       'Domownicy',
-      ...(phone ? ['Mój herb'] : []),
-      'Co pokazuje zaproszenie',
+      phone ? 'Mój herb' : 'Odznaki',
       'Import',
       'Pulpit',
-      'Ustawienia',
+      'Ustawienia aplikacji',
       'Przegląd',
       'Aktywa',
       'Operacje',
@@ -130,11 +134,10 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
   expect(names.sort()).toEqual(
     [
       'Domownicy',
-      ...(phone ? ['Mój herb'] : []),
-      'Co pokazuje zaproszenie',
+      phone ? 'Mój herb' : 'Odznaki',
       'Import',
       'Pulpit',
-      'Ustawienia',
+      'Ustawienia aplikacji',
       // The bar of a phone names the section; a computer has its first screen under the pillar.
       phone ? 'Inwestycje' : 'Przegląd',
       'Aktywa',
@@ -180,7 +183,7 @@ test('old settings of the pillars lead to the screens that hold them now, and th
     .poll(async () =>
       [...new Set(await settings.evaluateAll((all) => all.map((a) => a.getAttribute('href'))))].sort(),
     )
-    .toEqual(phone ? [] : ['/settings']);
+    .toEqual([]);
   await page.goto('/settings');
   await page.getByRole('main').getByRole('link', { name: 'Metody oszczędzania' }).click();
   await expect(page).toHaveURL(/\/savings$/);
@@ -230,7 +233,7 @@ test('payments work with debts off, without installments, and offer saving when 
   expect(await kinds()).toEqual(['payment']);
   await page.goto('/bills');
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  await expect(nav.locator('[aria-current=page]')).toHaveText('Płatności');
+  await expect(nav.locator('[aria-current=page]')).toHaveText('Najbliższe 30 dni');
   await expect(page.locator('app-event-list').first()).toContainText('Prąd');
   await expect(page.getByTestId('feature-off')).toHaveCount(0);
   await page.goto('/budget');
@@ -246,7 +249,7 @@ test('payments work with debts off, without installments, and offer saving when 
 test('a switched off pillar takes its screens and add-ons out of the menu', async ({ page }) => {
   await signUp(page);
   await page.request.patch('/api/layout/features', { data: { business: true } });
-  await page.goto('/dashboard');
+  await page.goto('/loans');
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
   await expect(nav.getByRole('link', { name: 'Firmy' })).toBeVisible();
   await page.request.patch('/api/layout/features', { data: { loans: false } });
@@ -316,9 +319,7 @@ test('cards move from the keyboard and each move is read out', async ({ page }) 
   await expect.poll(() => order(page)).toEqual(['todo', 'budget']);
 });
 
-test('the menu has the same entries on every screen, and views are switched on the screen', async ({
-  page,
-}) => {
+test('the menu marks the open entry or view on every screen, and picks go along', async ({ page }) => {
   await signUp(page);
   await upload(
     page.request,
@@ -327,20 +328,18 @@ test('the menu has the same entries on every screen, and views are switched on t
   await page.goto('/dashboard');
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
   // The pillars come with the first answer about what the person uses.
-  await expect(nav.getByRole('link', { name: 'Kredyty' })).toBeVisible();
-  const entries = () => nav.locator('.group').getByRole('link').allInnerTexts();
-  const all = await entries();
-  for (const [url, open] of [
-    ['/budget', 'Budżet'],
-    ['/budget/spending', 'Budżet'],
-    ['/transactions/accounts', 'Transakcje'],
-    ['/bills/regular', 'Płatności'],
-    ['/loans/new', 'Kredyty'],
-    ['/investments/costs', 'Koszty'],
+  await expect(nav.locator('.head').filter({ hasText: 'Zobowiązania' })).toBeVisible();
+  for (const [url, open, pillar] of [
+    ['/budget', 'Miesiąc', 'Oszczędzanie'],
+    ['/budget/spending', 'Wydatki', 'Oszczędzanie'],
+    ['/transactions/accounts', 'Konta', 'Oszczędzanie'],
+    ['/bills/regular', 'Stałe płatności', 'Oszczędzanie'],
+    ['/loans/new', 'Kredyty', 'Zobowiązania'],
+    ['/investments/costs', 'Koszty', 'Inwestowanie'],
   ]) {
     await page.goto(url!);
     await expect(nav.locator('[aria-current=page]')).toHaveText(open!);
-    expect(await entries(), url).toEqual(all);
+    await expect(nav.locator('section.open .head')).toHaveText(pillar!);
   }
 
   // The picked kind of account goes along to the next screen of Investments.
@@ -348,7 +347,6 @@ test('the menu has the same entries on every screen, and views are switched on t
   await expect(page.getByRole('heading', { name: 'Aktywa', level: 1 })).toBeVisible();
   await nav.getByRole('link', { name: 'Wyniki' }).click();
   await expect(page).toHaveURL(/\/investments\/results\?wrapper=regular$/);
-  await expect(nav.getByRole('link', { name: 'Budżet' })).toHaveAttribute('href', '/budget');
 });
 
 test('every view has an address, the picked month goes along and Back returns to the one before', async ({
@@ -357,7 +355,7 @@ test('every view has an address, the picked month goes along and Back returns to
   await signUp(page);
   await uploadBank(page.request, mbankFile([['2026-11-01', 'BIEDRONKA', '', -50]]));
   await page.goto('/budget?month=2026-11');
-  const views = page.getByRole('navigation', { name: 'Widoki: Budżet' });
+  const views = page.locator('[aria-label="Widoki: Budżet"]:visible');
   await views.getByRole('link', { name: 'Miesiąc' }).focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');

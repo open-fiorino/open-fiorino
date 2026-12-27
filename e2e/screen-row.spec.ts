@@ -73,15 +73,17 @@ onSeeded(
       return {
         row: box(under),
         pick: box(under.querySelector('.pick')!),
-        views: box(under.querySelector('.strip')!),
+
         acts: [...under.querySelectorAll('[appMain], [appMore]')].map(box),
         pickers: [...under.querySelectorAll('.pick > *')].map(box),
       };
     });
-    const bottom = Math.max(parts.views.bottom, parts.pick.bottom);
+    // Its views are in the menu on a computer.
+    expect(await page.locator('app-header .strip').count()).toBe(0);
+    const bottom = parts.pick.bottom;
     for (const a of parts.acts) expect(a.top).toBeGreaterThanOrEqual(bottom);
     expect(Math.max(...parts.acts.map((a) => a.right))).toBeCloseTo(parts.row.right, 0);
-    const all = [parts.views, ...parts.pickers, ...parts.acts];
+    const all = [...parts.pickers, ...parts.acts];
     all.forEach((p, i) =>
       all.slice(i + 1).forEach((q) => {
         const hit =

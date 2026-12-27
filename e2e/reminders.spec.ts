@@ -172,10 +172,17 @@ test('each screen has its own reminders behind one button, also for a person who
 
 test('add-ons of the pillars are switched in the main settings', async ({ page }) => {
   await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { investing: true, loans: true } });
+  // Outside the pillars the menu keeps the last one open.
+  await page.goto('/investments');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.goto('/settings');
   const menu = page.getByRole('navigation', { name: 'Główna nawigacja' });
   await page.getByTestId('feature-tax').getByRole('checkbox').check();
   await expect(menu.getByRole('link', { name: 'Podatki' })).toBeVisible();
+  await page.goto('/loans');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.goto('/settings');
   await page.getByTestId('feature-business').getByRole('checkbox').check();
   await expect(menu.getByRole('link', { name: 'Firmy' })).toBeVisible();
   await page.getByTestId('feature-loans').getByRole('checkbox').uncheck();
@@ -240,33 +247,46 @@ test('the help finds questions without Polish letters and says when nothing matc
   await expect(help.getByRole('status')).toContainText('Brak wyników dla „kryptowaluty”');
 });
 
-test('the bell in the menu says what waits, leads to it and is read after that', async ({ page }) => {
+test('reminders are counted at a folded pillar, at the entry once unfolded and on the icon, and read once opened', async ({
+  page,
+}) => {
   await signUp(page);
   await at(page, '2026-12-21');
   await ikeAccount(page);
   await page.request.patch('/api/layout/features', { data: { tax: true } });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/envelopes');
-  const bell = page.getByTestId('menu-reminders').first();
-  await expect(bell).toHaveText('1');
-  await expect(bell).toHaveAttribute('title', /wpłaty na IKE/);
-  // It stands on the entry it is about, not on the heading of the pillar.
-  const entry = page.getByRole('navigation').getByRole('link', { name: 'Konta i limity' });
-  const [at1, at2] = [(await bell.boundingBox())!, (await entry.boundingBox())!];
-  expect(at1.y).toBeGreaterThanOrEqual(at2.y);
-  expect(at1.y + at1.height).toBeLessThanOrEqual(at2.y + at2.height);
+  const menu = page.getByRole('navigation', { name: 'Główna nawigacja' });
+  const count = page.getByTestId('menu-reminders');
+  const pillar = menu.locator('.head').filter({ hasText: 'Inwestowanie' });
+  await expect(count).toHaveCount(1);
+  await expect(pillar.getByTestId('menu-reminders')).toContainText('1 przypomnienie');
+  await pillar.click();
+  await expect(page).toHaveURL(/\/investments$/);
+  const entry = menu.getByRole('link', { name: /^Konta i limity/ });
+  await expect(entry.getByTestId('menu-reminders')).toContainText('1');
+  await expect(pillar.getByTestId('menu-reminders')).toHaveCount(0);
+  // With icons only it stands on the icon.
+  await page.locator('app-shell .size').click();
+  const [badge, icon] = [
+    (await entry.getByTestId('menu-reminders').boundingBox())!,
+    (await entry.locator('ui-icon').boundingBox())!,
+  ];
+  expect(badge.x).toBeLessThan(icon.x + icon.width + 4);
+  expect(badge.y).toBeLessThan(icon.y + icon.height / 2);
   // The reload below would cut off the note that it was read.
-  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/reminders/seen')), bell.click()]);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/reminders/seen')), entry.click()]);
   await expect(page).toHaveURL(/\/investments\/accounts$/);
-  await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
+  await expect(count).toHaveCount(0);
   await page.goto('/dashboard');
   await expect(page.getByTestId('todo')).toContainText('wpłaty na IKE');
-  await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
+  await expect(count).toHaveCount(0);
 });
 
 test('the name in the corner opens the settings of the account', async ({ page }) => {
   await signUp(page);
   await page.goto('/dashboard');
-  await page.getByRole('button', { name: /konto i wylogowanie$/ }).click();
+  await page.getByRole('button', { name: /konto i ustawienia$/ }).click();
   await page.getByRole('link', { name: 'Twoje konto' }).click();
   await expect(page).toHaveURL(/\/settings\/account$/);
   await expect(page.getByRole('heading', { name: 'Twoje konto', level: 1 })).toBeVisible();

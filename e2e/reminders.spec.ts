@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { headerAction, signUp } from './helpers';
+import { signUp } from './helpers';
 
 const DAY = '2026-12-20';
 const at = (page: Page, day = DAY) => page.clock.setFixedTime(new Date(`${day}T10:00:00`));
@@ -96,19 +96,30 @@ test('reminders made from data come on their days and each kind can be switched 
   expect((await due(page, '2027-04-20')).map((r) => r.kind)).toEqual(['pit']);
 });
 
-/** Screens with a settings button and the reminders behind it. */
-const SCREENS: { path: string; kinds: Record<string, RegExp> }[] = [
-  { path: '/loans', kinds: { loan: /zbliża się rata kredytu/, rate: /kończy się okres stałego/ } },
-  { path: '/investments/accounts', kinds: { ike: /kończy się czas na wpłaty/ } },
-  { path: '/tax', kinds: { pit: /zeznania rocznego/ } },
+/** Each pillar has its reminders on its own settings screen, in a card "Przypominaj, gdy". */
+const PILLARS: { path: string; card: string; kinds: Record<string, RegExp> }[] = [
+  {
+    path: '/investments/settings',
+    card: 'investing-reminders',
+    kinds: { ike: /kończy się czas na wpłaty/, pit: /zeznania rocznego/, price: /kurs spółki lub funduszu/ },
+  },
+  {
+    path: '/loans/settings',
+    card: 'debt-reminders',
+    kinds: { loan: /zbliża się rata kredytu/, rate: /kończy się okres stałego/ },
+  },
+  {
+    path: '/savings',
+    card: 'saving-reminders',
+    kinds: {
+      envelope: /w kopercie wydane za dużo/,
+      payment: /zbliża się stała płatność/,
+      statement: /wyciąg z konta jest stary/,
+    },
+  },
 ];
-/** Saving has them on its own settings screen. */
-const SAVING: Record<string, RegExp> = {
-  envelope: /w kopercie wydane za dużo/,
-  payment: /zbliża się stała płatność/,
-  statement: /wyciąg z konta jest stary/,
-};
-const SAVING_SCREENS = [
+/** Screens that had a settings button in their heading before. */
+const NO_GEAR = [
   '/budget',
   '/budget/spending',
   '/envelopes',
@@ -118,10 +129,13 @@ const SAVING_SCREENS = [
   '/bills/regular',
   '/savings/jars',
   '/savings/50-30-20',
-  '/savings',
+  '/investments',
+  '/investments/accounts',
+  '/tax',
+  '/loans',
 ];
 
-test('each screen has its own reminders behind one button, Saving on its settings, also for a person who only looks @phone', async ({
+test('reminders are switched on the settings of their pillar, also by a person who only looks @phone', async ({
   page,
   browser,
 }) => {
@@ -146,28 +160,26 @@ test('each screen has its own reminders behind one button, Saving on its setting
     const seen: string[] = [];
     const off = async () =>
       (await (await p.request.get(`/api/reminders?day=${DAY}`)).json()).off.sort() as string[];
-    for (const { path, kinds } of SCREENS) {
+    for (const { path, card: id, kinds } of PILLARS) {
       await p.goto(path);
-      await p.goto(path);
-      const button = await headerAction(p, 'Ustawienia');
-      await button.focus();
-      await p.keyboard.press('Enter');
-      const dialog = p.getByRole('dialog', { name: /^Ustawienia: / });
-      await expect(dialog.getByRole('checkbox')).toHaveCount(Object.keys(kinds).length);
+      const card = p.getByTestId(id);
+      await expect(card.getByRole('checkbox')).toHaveCount(Object.keys(kinds).length);
       for (const [kind, label] of Object.entries(kinds)) {
-        await dialog.getByLabel(label).focus();
-        await p.keyboard.press('Space');
-        await expect(dialog.locator('ui-notice').getByText(/^Nie przypomnimy, gdy /)).toContainText(label);
+        await card.getByLabel(label).click();
+        await expect(card.locator('ui-notice').getByText(/^Nie przypomnimy, gdy /)).toContainText(label);
         seen.push(kind);
         expect(await off()).toEqual([...seen].sort());
       }
-      await expect(dialog.getByRole('textbox')).toHaveCount(0);
-      await p.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
-      await expect(p.locator('app-header .acts :focus')).toHaveCount(1);
     }
+    expect(seen).toHaveLength(8);
+    // The choice stays after a reload.
+    await p.reload();
+    const card = p.getByTestId('saving-reminders');
+    await expect(card.locator('input:checked')).toHaveCount(0);
+    await card.getByLabel(/zbliża się stała płatność/).click();
+    await expect(card.locator('input:checked')).toHaveCount(1);
 
-    for (const path of SAVING_SCREENS) {
+    for (const path of NO_GEAR) {
       await p.goto(path);
       await p.waitForLoadState('networkidle');
       const gear = p
@@ -176,41 +188,42 @@ test('each screen has its own reminders behind one button, Saving on its setting
         .filter({ hasText: 'Ustawienia' });
       await expect(gear, path).toHaveCount(0);
     }
-    const card = p.getByTestId('saving-reminders');
-    await expect(card.getByRole('checkbox')).toHaveCount(3);
-    for (const [kind, label] of Object.entries(SAVING)) {
-      await card.getByLabel(label).click();
-      await expect(card.locator('ui-notice').getByText(/^Nie przypomnimy, gdy /)).toContainText(label);
-      seen.push(kind);
-      expect(await off()).toEqual([...seen].sort());
-    }
-    expect(seen).toHaveLength(7);
-    // The choice stays after a reload.
-    await p.reload();
-    await expect(card.locator('input:checked')).toHaveCount(0);
-    await card.getByLabel(SAVING.payment!).click();
-    await expect(card.locator('input:checked')).toHaveCount(1);
   }
   await viewer.close();
 });
 
-test('add-ons of the pillars are switched in the main settings', async ({ page }) => {
+test('add-ons of a pillar are switched on its settings, the main settings have none of them', async ({
+  page,
+}) => {
   await signUp(page);
   await page.request.patch('/api/layout/features', { data: { investing: true, loans: true } });
-  // Outside the pillars the menu keeps the last one open.
-  await page.goto('/investments');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.goto('/settings');
   const menu = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  await page.getByTestId('feature-tax').getByRole('checkbox').check();
+  await page.goto('/investments/settings');
+  const taxes = page.getByTestId('tax-settings');
+  await expect(taxes.getByRole('button', { name: /^Podatek i firma/ })).toHaveCount(0);
+  await taxes.getByRole('checkbox', { name: /^Pokazuj podatki/ }).check();
   await expect(menu.getByRole('link', { name: 'Podatki' })).toBeVisible();
-  await page.goto('/loans');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.goto('/settings');
-  await page.getByTestId('feature-business').getByRole('checkbox').check();
+  await expect(taxes.getByRole('button', { name: /^Podatek i firma/ })).toBeVisible();
+
+  await page.goto('/loans/settings');
+  await page
+    .getByTestId('debt-addons')
+    .getByRole('checkbox', { name: /^Firmy/ })
+    .check();
   await expect(menu.getByRole('link', { name: 'Firmy' })).toBeVisible();
-  await page.getByTestId('feature-loans').getByRole('checkbox').uncheck();
+
+  await page.goto('/settings');
+  await expect(page.getByTestId('feature-reports')).toBeVisible();
+  await expect(page.getByTestId('feature-tax')).toHaveCount(0);
   await expect(page.getByTestId('feature-business')).toHaveCount(0);
+
+  await page.goto('/loans/settings');
+  await page
+    .getByTestId('debt-addons')
+    .getByRole('checkbox', { name: /^Firmy/ })
+    .uncheck();
+  await expect(page.getByTestId('debt-addons')).toContainText('Firmy: wyłączone.');
+  await expect(menu.getByRole('link', { name: 'Firmy' })).toHaveCount(0);
 });
 
 test('a switched off pillar gives no reminders', async ({ page }) => {

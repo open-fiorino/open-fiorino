@@ -1058,6 +1058,17 @@ test('IKE deposits and limit settings of one household stay out of another', asy
   ).toBe(404);
   const mine = await (await a.request.get('/api/tax/relief/2026')).json();
   expect(mine.people[0].ike.accounts[0].stated).toBeNull();
+
+  // Nor do they show on the settings of Investing of the other household.
+  await a.request.put('/api/investments/goal', {
+    data: { amount: 50000, month: '2030-06', monthly: 500, yearly: 0 },
+  });
+  await b.request.patch('/api/layout/features', { data: { investing: true, tax: true } });
+  await b.clock.setFixedTime(new Date('2026-12-20T10:00:00'));
+  await b.goto('/investments/settings');
+  await expect(b.getByRole('button', { name: /^Podatek i firma/ })).toContainText('Nie ustawiono');
+  await expect(b.getByRole('button', { name: /^Cel inwestycyjny/ })).toContainText('Nie ustawiono');
+  await expect(b.getByTestId('account-settings')).not.toContainText('IKE Oli');
   await a.close();
   await b.close();
 });

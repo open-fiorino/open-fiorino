@@ -43,6 +43,8 @@ export const VIEWS = [
   '/savings?method=503020',
   '/savings/50-30-20',
   '/savings/jars',
+  '/investments/settings',
+  '/loans/settings',
   '/businesses',
   '/dashboard?customize=1',
   '/household',

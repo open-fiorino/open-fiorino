@@ -54,6 +54,7 @@ test('a new person who picks only investing sees just its screens @phone', async
       'Pulpit',
       'Ustawienia aplikacji',
       'Przegląd',
+      'Ustawienia',
       'Aktywa',
       'Operacje',
       'Wyniki',
@@ -146,6 +147,7 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
       'Dochód pasywny',
       'Koszty',
       'Konta i limity',
+      'Ustawienia',
     ].sort(),
   );
 });
@@ -171,8 +173,10 @@ test('old settings of the pillars lead to the screens that hold them now, and th
   await signUp(page);
   for (const [old, now] of [
     ['/settings/savings?method=503020', '/savings?method=503020'],
-    ['/settings/investing', '/investments/accounts'],
-    ['/settings/debts', '/loans'],
+    ['/settings/investing', '/investments/settings'],
+    ['/settings/debts', '/loans/settings'],
+    ['/ustawienia/inwestowanie', '/investments/settings'],
+    ['/ustawienia/zobowiazania', '/loans/settings'],
   ]) {
     await page.goto(old!);
     await expect(page).toHaveURL((u) => u.pathname + u.search === now);
@@ -184,9 +188,8 @@ test('old settings of the pillars lead to the screens that hold them now, and th
     )
     .toEqual([]);
   await page.goto('/settings');
-  await page.getByRole('main').getByRole('link', { name: 'Ustawienia oszczędzania' }).click();
-  await expect(page).toHaveURL(/\/savings$/);
-  await expect(page.getByRole('heading', { name: 'Ustawienia', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ustawienia aplikacji', level: 1 })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: /^Ustawienia/ })).toHaveCount(0);
 });
 
 test('the menu shows the saving method in use, at once after a change', async ({ page }) => {

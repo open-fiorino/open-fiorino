@@ -28,10 +28,12 @@ test('IKE and IKZE limits with a planned deposit and the dates of the year @phon
   const ikze = page.locator('app-limit-card[kind="ikze"]');
   await expect(ikze).toContainText(/obniży podatek o 240,00\s*zł/);
   await expect(ikze).toContainText(/pełna wpłata o 1\s356,48\s*zł/);
-  await ikze.getByText('Podatek i firma').click();
-  await ikze.getByLabel('Stawka podatku').selectOption({ label: '32% (drugi próg)' });
-  await ikze.getByRole('checkbox').check();
-  await ikze.getByRole('button', { name: 'Zapisz' }).click();
+  await ikze.getByRole('button', { name: 'Podatek i firma' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Podatek i firma' });
+  await dialog.getByLabel('Stawka podatku').selectOption({ label: '32% (drugi próg)' });
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog).toBeHidden();
   await expect(ikze).toContainText(/wpłacone z 16\s956,00\s*zł/);
   await expect(ikze).toContainText(/obniży podatek o 640,00\s*zł/);
   await noSidewaysScroll(page);
@@ -63,20 +65,22 @@ test('the relief follows the form of taxation, a tax card has none @phone', asyn
   await reliefAccount(page.request, 'ikze', [{ type: 'deposit', date: '2026-03-02', amount: 2_000 }]);
   await page.goto('/limits');
   const ikze = page.locator('app-limit-card[kind="ikze"]');
-  await ikze.getByText('Podatek i firma').click();
-  const form = ikze.getByLabel('Forma opodatkowania');
+  const dialog = page.getByRole('dialog', { name: 'Podatek i firma' });
+  await ikze.getByRole('button', { name: 'Podatek i firma' }).click();
+  const form = dialog.getByLabel('Forma opodatkowania');
   await form.selectOption({ label: 'Ryczałt od przychodów' });
-  await ikze.getByLabel('Stawka podatku').selectOption({ label: '8,5% (usługi, najem)' });
-  await ikze.getByRole('checkbox').check();
-  await ikze.getByRole('button', { name: 'Zapisz' }).click();
+  await dialog.getByLabel('Stawka podatku').selectOption({ label: '8,5% (usługi, najem)' });
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
   await expect(ikze).toContainText(/obniży podatek o 170,00\s*zł/);
   await expect(ikze).toContainText(/wpłacone z 16\s956,00\s*zł/);
   await expect(ikze).toContainText('8,5%');
   await noSidewaysScroll(page);
 
+  await ikze.getByRole('button', { name: 'Podatek i firma' }).click();
   await form.selectOption({ label: 'Karta podatkowa' });
-  await expect(ikze.getByLabel('Stawka podatku')).toHaveCount(0);
-  await ikze.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog.getByLabel('Stawka podatku')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
   await expect(ikze.getByText('Karta podatkowa nie daje ulgi na IKZE').first()).toBeVisible();
   await expect(ikze).not.toContainText('obniży podatek');
 

@@ -18,6 +18,12 @@ const withTaxes = (r: APIRequestContext) => r.patch('/api/layout/features', { da
 const ike = (r: APIRequestContext, date = addDays(today, -10)) =>
   reliefAccount(r, 'ike', [{ type: 'deposit', date, amount: 2000 }], 'IKE Ola');
 const sign = (page: Page, id: string) => page.getByTestId(`sign-${id}`);
+/** Clicks and waits until the server has stored the change, so a reload or another browser sees it. */
+const stored = async (page: Page, target: { click: () => Promise<void> }) => {
+  const done = page.waitForResponse((r) => r.url().includes('/api/') && r.request().method() !== 'GET');
+  await target.click();
+  expect((await done).ok()).toBe(true);
+};
 const me = async (page: Page) =>
   (await (await page.request.get('/api/auth/me')).json()) as { id: number; householdId: number };
 /** The news so far are heard, so the next ones come one by one. */
@@ -43,7 +49,7 @@ test('a payment to an IKE shows its sign in the card of the IKE; "x" hides it fo
   await noSidewaysScroll(page);
   const x = future.getByRole('button', { name: 'Ukryj: Konto na przyszłość' });
   await expect(x).toHaveCSS('width', '44px');
-  await x.click();
+  await stored(page, x);
   await expect(card).toContainText('Ukryte. Zostaje w „Mój herb”.');
   await expect(card.getByRole('button', { name: 'Cofnij ukrycie: Konto na przyszłość' })).toBeFocused();
 
@@ -69,12 +75,12 @@ test('"Cofnij" and the settings of the crest bring the sign back', async ({ page
   const future = sign(page, 'futureAccount');
   await future.getByRole('button', { name: 'Ukryj: Konto na przyszłość' }).focus();
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Cofnij ukrycie: Konto na przyszłość' }).click();
+  await stored(page, page.getByRole('button', { name: 'Cofnij ukrycie: Konto na przyszłość' }));
   await expect(future.getByRole('button', { name: 'Ukryj: Konto na przyszłość' })).toBeFocused();
   await page.reload();
   await expect(future).toContainText('Dobra zasada');
 
-  await future.getByRole('button', { name: 'Ukryj: Konto na przyszłość' }).click();
+  await stored(page, future.getByRole('button', { name: 'Ukryj: Konto na przyszłość' }));
   await page.goto('/crest');
   await (await headerAction(page, 'Ustawienia herbu')).click();
   const settings = page.getByRole('dialog', { name: 'Ustawienia herbu' });
@@ -89,7 +95,7 @@ test('a hidden rule that stops being met comes back and says what is missing', a
   await withTaxes(page.request);
   const id = await ike(page.request);
   await page.goto('/investments/accounts');
-  await sign(page, 'futureAccount').getByRole('button', { name: 'Ukryj: Konto na przyszłość' }).click();
+  await stored(page, sign(page, 'futureAccount').getByRole('button', { name: 'Ukryj: Konto na przyszłość' }));
   await expect(page.getByText('Ukryte. Zostaje w „Mój herb”.')).toBeVisible();
 
   // The payment was in fact more than a year ago.
@@ -124,7 +130,7 @@ test('another person of the home still sees their sign after one hid theirs', as
     'IKE Jan',
   );
   await ola.goto('/investments/accounts');
-  await sign(ola, 'futureAccount').getByRole('button', { name: 'Ukryj: Konto na przyszłość' }).click();
+  await stored(ola, sign(ola, 'futureAccount').getByRole('button', { name: 'Ukryj: Konto na przyszłość' }));
   await expect(ola.getByText('Ukryte. Zostaje w „Mój herb”.')).toBeVisible();
 
   await jan.goto('/investments/accounts');
@@ -179,7 +185,7 @@ test('each place shows its sign or streak, and a rule not met has no "x"', async
 
   await page.goto('/loans');
   await expect(sign(page, 'bridge')).toContainText('Most');
-  await sign(page, 'bridge').getByRole('button', { name: 'Ukryj: Most' }).click();
+  await stored(page, sign(page, 'bridge').getByRole('button', { name: 'Ukryj: Most' }));
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Dom' })).toBeVisible();
   await page.waitForLoadState('networkidle');
@@ -216,7 +222,7 @@ test('things to do show a row for a new rule, for a new moment and one for sever
   );
   await page.reload();
   await expect(news).toContainText('Ważna chwila: Pierwsze 10 tysięcy');
-  await news.getByRole('button', { name: /^Zamknij: Ważna chwila/ }).click();
+  await stored(page, news.getByRole('button', { name: /^Zamknij: Ważna chwila/ }));
   await expect(news).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId('todo')).toBeVisible();
@@ -278,7 +284,7 @@ test('the closest rule stands last, is put off and closed, and adds nothing to t
   await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
 
   await closest.getByRole('button', { name: /^Więcej: Najbliższa zasada/ }).click();
-  await closest.getByRole('button', { name: /^Odłóż na jutro/ }).click();
+  await stored(page, closest.getByRole('button', { name: /^Odłóż na jutro/ }));
   await expect(closest).toHaveCount(0);
   await page.reload();
   await expect(todo).toBeVisible();
@@ -289,7 +295,7 @@ test('the closest rule stands last, is put off and closed, and adds nothing to t
   await sql(`DELETE FROM reminder_marks WHERE key = 'rule:spread-risk'`);
   await page.reload();
   await closest.getByRole('button', { name: /^Więcej: Najbliższa zasada/ }).click();
-  await closest.getByRole('button', { name: /^Zamknij/ }).click();
+  await stored(page, closest.getByRole('button', { name: /^Zamknij/ }));
   await expect(closest).toHaveCount(0);
   const closed = await sql(`SELECT closed FROM reminder_marks WHERE key = 'rule:spread-risk'`);
   expect(closed).toEqual([{ closed: true }]);

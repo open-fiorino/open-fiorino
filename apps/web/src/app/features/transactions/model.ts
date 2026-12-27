@@ -1,4 +1,5 @@
 import { tr } from '../../core/i18n';
+import type { CategoryLook } from './look';
 
 export interface BankAccount {
   id: number;
@@ -21,6 +22,8 @@ export interface BankAccount {
 export interface Category {
   id: number;
   name: string;
+  /** The envelope it is in gives it its colour and icon; null when it is in none. */
+  look: CategoryLook | null;
 }
 
 export interface Rule {
@@ -38,8 +41,12 @@ export interface Transaction {
   counterparty: string;
   source: 'file' | 'manual' | 'personal';
   transfer: boolean;
+  /** The own account on the other side of a transfer; null for one outside the app or one hidden from the person. */
+  transferAccountId: number | null;
+  transferAccount: string | null;
   categoryId: number | null;
   category: string | null;
+  look: CategoryLook | null;
   /** Where the category comes from: a hand, a rule of the home, an earlier choice for the shop, the list of companies or the bank. */
   categoryBy: 'rule' | 'user' | 'learned' | 'company' | 'bank' | null;
   accountId: number;
@@ -52,7 +59,7 @@ export interface Transaction {
   note: string;
   tags: string[];
   /** Parts in their own categories; empty when the transaction is whole. */
-  splits: { categoryId: number; category: string; amount: number }[];
+  splits: { categoryId: number; category: string; amount: number; look: CategoryLook | null }[];
   /** An earlier one of the same day and amount from another statement, until someone decides. */
   duplicate: { id: number; description: string; file: string | null; source: 'file' | 'manual' } | null;
   /** The month's sum of purchases another person hid from you, dated the 1st; it cannot be changed. */

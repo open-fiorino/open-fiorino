@@ -45,9 +45,10 @@ import {
   type Transaction,
 } from './model';
 import { TransactionDialog } from './transaction-dialog';
+import { Destination, destinationText } from './destination';
+import { tone } from './look';
 import { debounce } from '../../core/debounce';
 import { urlState } from '../../core/url-state';
-import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
@@ -73,6 +74,7 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
     Button,
     Card,
     DayPipe,
+    Destination,
     Details,
     Empty,
     Field,
@@ -97,12 +99,30 @@ const FILTER_KEYS = Object.keys(EMPTY) as FilterKey[];
       margin-block: -8px;
     }
     .cat {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
       max-width: 100%;
+      min-height: 32px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      font-weight: 500;
       text-align: left;
+      cursor: pointer;
     }
-    td .row {
+    .cat:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .dest .row {
       flex-wrap: nowrap;
-      justify-content: flex-end;
+    }
+    .to {
+      margin-block: 4px 2px;
+      color: var(--text);
     }
     /* Long names of the people it is hidden from break into lines instead of widening the table. */
     ui-pill.names {
@@ -247,6 +267,12 @@ export class TransactionsPage {
   protected readonly columns = computed(
     () => 4 + (this.choosing() ? 1 : 0) + (this.severalAccounts() ? 1 : 0) + (this.foreign() ? 1 : 0),
   );
+  /** The shop or the sender, else the title; the whole description of the bank is in the panel. */
+  protected nameOf = (t: Transaction) => t.counterparty || t.description;
+  /** In the list of all accounts a transfer is one row, so its amount has no direction. */
+  protected unsigned = (t: Transaction) => t.transfer && !this.filters().account;
+  protected toneOf = (t: Transaction) => tone(t.amount, t.transfer);
+  protected abs = Math.abs;
   /** `piątek, 25 grudnia`, with the year when it is another one. */
   protected dayOf = (d: string) =>
     d.slice(0, 4) === today().slice(0, 4) ? weekday(d) : `${weekday(d)} ${d.slice(0, 4)}`;
@@ -255,7 +281,6 @@ export class TransactionsPage {
     return [
       this.byDay() ? '' : t.personal ? longMonth(t.date) : day(t.date),
       this.severalAccounts() ? t.account : '',
-      t.personal ? '' : this.categoryText(t),
     ]
       .filter(Boolean)
       .join(' · ');
@@ -282,11 +307,7 @@ export class TransactionsPage {
     this.checked.set(on ? this.changeable().map((t) => t.id) : []);
   }
 
-  protected categoryText(t: Transaction) {
-    if (t.splits.length)
-      return tr('transactions.splitInto', { splits: t.splits.map((s) => s.category).join(', ') });
-    return t.category ?? tr('transactions.withoutCategory');
-  }
+  protected categoryText = destinationText;
 
   protected afterBulk(message: string) {
     this.checked.set([]);

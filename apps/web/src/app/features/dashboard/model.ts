@@ -12,6 +12,7 @@ import {
 } from '../../ui';
 import { type NewsRow, RULE_PLACES, RULES, type RuleState, stateText } from '../badges/model';
 import type { Budget, JarTotals, PayFirst, SplitTotals, Week52 } from '../savings/model';
+import type { CategoryLook } from '../transactions/look';
 import { tr } from '../../core/i18n';
 
 /** The change of this month (null when it is not known) and amounts at the ends of twelve months. */
@@ -87,10 +88,13 @@ export interface Dashboard {
     description: string;
     counterparty: string;
     category: string | null;
+    look: CategoryLook | null;
+    splits: { category: string }[];
     account: string;
     currency: string;
     pln: number | null;
     transfer: boolean;
+    transferAccount: string | null;
   }[];
   todo: {
     uncategorized: number;

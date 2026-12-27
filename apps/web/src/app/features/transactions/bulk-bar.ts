@@ -3,13 +3,13 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Button, Field, Form, Icon, plural, UiInput } from '../../ui';
-import type { Category } from './model';
+import type { BankAccount, Category } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
 const many = (n: number) => plural(n, 'transactions.transactionCountAccusative');
 
-/** One change for every selected transaction: category, tag, own transfer or removal. */
+/** One change for every selected transaction: category or the account on the other side, tag, or removal. */
 @Component({
   selector: 'app-bulk-bar',
   imports: [TranslocoPipe, Button, Field, Form, FormsModule, Icon, UiInput],
@@ -24,13 +24,21 @@ const many = (n: number) => plural(n, 'transactions.transactionCountAccusative')
           {{ 'transactions.clearSelection' | transloco }}
         </button>
       </div>
-      <form class="inline" [uiForm]="form" (submitted)="send({ categoryId: categoryId() })">
-        <ui-field [label]="'common.category' | transloco">
-          <select uiInput name="categoryId" [(ngModel)]="categoryId">
-            <option [ngValue]="null">{{ 'transactions.withoutCategory' | transloco }}</option>
-            @for (c of categories(); track c.id) {
-              <option [ngValue]="c.id">{{ c.name }}</option>
-            }
+      <form class="inline" [uiForm]="form" (submitted)="send(destination())">
+        <ui-field [label]="'transactions.categoryOrAccount' | transloco">
+          <select uiInput name="categoryId" [(ngModel)]="where">
+            <option value="">{{ 'transactions.withoutCategory' | transloco }}</option>
+            <optgroup [label]="'transactions.categories' | transloco">
+              @for (c of categories(); track c.id) {
+                <option [value]="'c:' + c.id">{{ c.name }}</option>
+              }
+            </optgroup>
+            <optgroup [label]="'transactions.myAccounts' | transloco">
+              @for (a of accounts(); track a.id) {
+                <option [value]="'a:' + a.id">{{ a.name }}</option>
+              }
+              <option value="a:out">{{ 'transactions.outsideAccountOption' | transloco }}</option>
+            </optgroup>
           </select>
         </ui-field>
         <button uiButton="secondary" [busy]="form.busy()">
@@ -57,9 +65,6 @@ const many = (n: number) => plural(n, 'transactions.transactionCountAccusative')
         <button uiButton="secondary" [busy]="tagForm.busy()">{{ 'transactions.addTag' | transloco }}</button>
       </form>
       <div class="row">
-        <button uiButton="secondary" type="button" (click)="send({ transfer: true })">
-          {{ 'transactions.isOwnTransfer' | transloco }}
-        </button>
         @if (confirming()) {
           <button uiButton="danger" type="button" (click)="send({ remove: true })">
             <ui-icon name="trash" />{{ 'transactions.confirmRemoveCount' | transloco: { count: count() } }}
@@ -93,14 +98,22 @@ export class BulkBar {
   protected readonly tagForm = new Submit();
   readonly ids = input.required<number[]>();
   readonly categories = input<Category[]>([]);
+  readonly accounts = input<BankAccount[]>([]);
   readonly tags = input<string[]>([]);
   readonly done = output<string>();
   readonly cleared = output<void>();
-  protected readonly categoryId = signal<number | null>(null);
+  /** `c:<id>` a category, `a:<id>` an own account, `a:out` one outside the app, empty for no category. */
+  protected readonly where = signal('');
   protected readonly tag = signal('');
   protected readonly confirming = signal(false);
 
   protected count = () => many(this.ids().length);
+
+  protected destination(): Record<string, unknown> {
+    const w = this.where();
+    if (w.startsWith('a:')) return { transfer: { accountId: w === 'a:out' ? null : Number(w.slice(2)) } };
+    return { categoryId: w ? Number(w.slice(2)) : null };
+  }
 
   protected async addTag() {
     if (await this.send({ tag: this.tag() }, this.tagForm)) this.tag.set('');

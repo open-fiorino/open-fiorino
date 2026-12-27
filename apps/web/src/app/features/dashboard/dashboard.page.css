@@ -37,6 +37,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.grow .to {
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: var(--type-s);
+}
 .first {
   display: flex;
   flex-direction: column;

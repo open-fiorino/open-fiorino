@@ -82,15 +82,20 @@
                         <a
                           class="open"
                           routerLink="/transactions"
-                          [queryParams]="{ q: t.description || t.counterparty, from: t.date, to: t.date }"
-                          ><strong>{{ t.description || t.counterparty }}</strong></a
+                          [queryParams]="{ q: t.counterparty || t.description, from: t.date, to: t.date }"
+                          ><strong>{{ t.counterparty || t.description }}</strong></a
                         >
-                        <span class="meta"
-                          >{{ t.date | day }} · {{ t.account
-                          }}{{ t.category ? ' · ' + t.category : '' }}</span
-                        >
+                        <span class="meta">{{ t.date | day }} · {{ t.account }}</span>
+                        <app-destination class="to" [tx]="t" [small]="true" />
                       </span>
-                      <ui-amount [amount]="t.amount" [currency]="t.currency" [pln]="t.pln" />
+                      <ui-amount
+                        [class.up]="!t.transfer && t.amount > 0"
+                        [class.down]="!t.transfer && t.amount < 0"
+                        [amount]="t.transfer ? abs(t.amount) : t.amount"
+                        [sign]="!t.transfer"
+                        [currency]="t.currency"
+                        [pln]="t.pln"
+                      />
                     </li>
                   }
                 </ul>

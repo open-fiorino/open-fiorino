@@ -15,6 +15,8 @@ import {
   UiInput,
 } from '../../ui';
 import type { BankAccount } from '../transactions/model';
+import { Destination } from '../transactions/destination';
+import type { CategoryLook } from '../transactions/look';
 import { type ColumnField, ColumnMap } from './column-map';
 import type { History } from '../loans/read-history';
 import type { FileOutcome } from './import-done';
@@ -39,6 +41,7 @@ interface PreviewRow {
   counterparty: string;
   duplicate: boolean;
   category: string | null;
+  look: CategoryLook | null;
 }
 type Preview =
   | { needsMapping: true; grid: string[][] }
@@ -74,6 +77,7 @@ const SHOWN = 8;
 @Component({
   selector: 'app-bank-import',
   imports: [
+    Destination,
     TranslocoPipe,
     Button,
     Card,
@@ -94,6 +98,10 @@ const SHOWN = 8;
   styles: `
     .narrow {
       max-width: 380px;
+    }
+    .to {
+      margin-top: 4px;
+      color: var(--text);
     }
   `,
 })

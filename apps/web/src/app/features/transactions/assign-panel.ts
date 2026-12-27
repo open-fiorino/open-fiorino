@@ -10,7 +10,8 @@ import {
   untracked,
 } from '@angular/core';
 import { Api, errorText, get } from '../../core/api';
-import { Amount, Button, Card, DayPipe, MoneyPipe, Notice, plural } from '../../ui';
+import { Amount, Button, Card, DayPipe, Mark, MoneyPipe, Notice, plural } from '../../ui';
+import { lookOf } from './look';
 import type { Category, Proposal, Proposals } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -27,7 +28,7 @@ const many = (n: number) => plural(n, 'common.transactionCount');
  */
 @Component({
   selector: 'app-assign-panel',
-  imports: [TranslocoPipe, Amount, Button, Card, DayPipe, MoneyPipe, Notice],
+  imports: [TranslocoPipe, Amount, Button, Card, DayPipe, Mark, MoneyPipe, Notice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown(); as p) {
@@ -78,13 +79,26 @@ const many = (n: number) => plural(n, 'common.transactionCount');
             @for (t of whole() ? p.items : p.items.slice(0, 5); track t.id) {
               <li>
                 <div class="what">
-                  <strong>{{ t.description || t.counterparty }}</strong>
+                  <strong>{{ t.counterparty || t.description }}</strong>
                   <span class="meta">{{ t.date | day }} · {{ t.account }}</span>
                 </div>
-                <ui-amount class="num" [amount]="t.amount" [currency]="t.currency" [pln]="t.pln" />
+                <ui-amount
+                  class="num"
+                  [class.up]="t.amount > 0"
+                  [class.down]="t.amount < 0"
+                  [amount]="t.amount"
+                  [currency]="t.currency"
+                  [pln]="t.pln"
+                />
                 <div class="pick">
                   @if (done()[t.id]; as d) {
-                    <span>{{ d.category }}</span>
+                    <span class="chosen"
+                      ><ui-mark
+                        [icon]="look(d.categoryId).icon"
+                        [color]="look(d.categoryId).color"
+                        [small]="true"
+                      />{{ d.category }}</span
+                    >
                     <button
                       uiButton="link"
                       [small]="true"
@@ -110,7 +124,11 @@ const many = (n: number) => plural(n, 'common.transactionCount');
                         "
                         (click)="accept(t, t.categoryId, t.category)"
                       >
-                        {{ t.category }}
+                        <ui-mark
+                          [icon]="look(t.categoryId).icon"
+                          [color]="look(t.categoryId).color"
+                          [small]="true"
+                        />{{ t.category }}
                       </button>
                     }
                     <select
@@ -152,6 +170,11 @@ const many = (n: number) => plural(n, 'common.transactionCount');
   styles: `
     .rest {
       align-self: flex-start;
+    }
+    .chosen {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
     h2 {
       font-size: var(--type-l);
@@ -211,6 +234,10 @@ export class AssignPanel {
   protected readonly done = signal<Record<number, Done>>({});
   protected readonly bulk = signal<number[] | null>(null);
   protected readonly error = signal('');
+  protected look(categoryId: number) {
+    const c = this.categories().find((x) => x.id === categoryId);
+    return lookOf(c?.name, c?.look);
+  }
   protected readonly assigned = (n: number) => plural(n, 'transactions.transactionCountAccusative');
 
   protected readonly shown = computed(() => {

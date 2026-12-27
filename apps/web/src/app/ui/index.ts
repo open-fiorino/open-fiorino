@@ -71,3 +71,4 @@ export {
 export { type CardChart, type CardLine, drawLines, valueAt } from './share-line';
 export { type CardBars, drawBars } from './share-bars';
 export { type CardGoal, drawGoal } from './share-goal';
+export { Mark } from './mark';

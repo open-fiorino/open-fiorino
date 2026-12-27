@@ -23,6 +23,7 @@ import {
   Field,
   Form,
   Icon,
+  Mark,
   money,
   MoneyPipe,
   Notice,
@@ -33,7 +34,9 @@ import {
 } from '../../ui';
 import { today } from '../../core/today';
 import { TxInstallment } from '../loans/tx-installment';
-import type { Category, Personal, Transaction } from './model';
+import type { BankAccount, Category, Personal, Transaction } from './model';
+import { destinationText } from './destination';
+import { lookOf, tone } from './look';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -50,6 +53,8 @@ const ORIGINS = {
   bank: 'transactions.byBank',
 } as const;
 const cents = (x: number | null) => Math.round((x ?? 0) * 100);
+const whereOf = (t: Transaction) =>
+  t.transfer ? `a:${t.transferAccountId ?? 'out'}` : t.categoryId ? `c:${t.categoryId}` : '';
 
 /**
  * Everything about one transaction in a side panel (a sheet from the bottom on phones): category or a split
@@ -70,6 +75,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
     Form,
     FormsModule,
     Icon,
+    Mark,
     MoneyPipe,
     Notice,
     TxInstallment,
@@ -89,7 +95,9 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
                 {{ t.account }}</span
               >
             </div>
-            <strong class="num nowrap">{{ t.amount | money: 'sign' : t.currency }}</strong>
+            <strong class="num nowrap" [class.up]="toneOf(t) === 'up'" [class.down]="toneOf(t) === 'down'">{{
+              t.amount | money: 'sign' : t.currency
+            }}</strong>
           </div>
 
           @if (t.duplicate; as d) {
@@ -121,7 +129,7 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
 
           @if (!canChange()) {
             <dl uiFacts>
-              <dt>{{ 'common.category' | transloco }}</dt>
+              <dt>{{ 'transactions.categoryOrAccount' | transloco }}</dt>
               <dd>
                 @for (s of t.splits; track $index) {
                   <span class="part-text"
@@ -129,16 +137,12 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
                     {{ (s.amount < 0 ? -s.amount : s.amount) | money: '' : t.currency }}</span
                   >
                 } @empty {
-                  {{ t.category ?? ('transactions.withoutCategory' | transloco) }}
-                  @if (origin(); as text) {
+                  {{ destination(t) }}
+                  @if (!t.transfer && origin(); as text) {
                     <span class="sub">{{ text }}</span>
                   }
                 }
               </dd>
-              @if (t.transfer) {
-                <dt>{{ 'common.kind' | transloco }}</dt>
-                <dd>{{ 'transactions.ownTransfer' | transloco }}</dd>
-              }
               @if (t.note) {
                 <dt>{{ 'transactions.note' | transloco }}</dt>
                 <dd>{{ t.note }}</dd>
@@ -207,38 +211,53 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
             </fieldset>
           } @else {
             <div class="category">
+              @if (account() === undefined) {
+                <ui-mark [icon]="look().icon" [color]="look().color" />
+              } @else {
+                <ui-mark icon="swap" />
+              }
               <ui-field
-                [label]="'common.category' | transloco"
-                [hint]="categoryId() === t.categoryId ? origin() : ''"
+                [label]="
+                  (t.amount < 0 ? 'transactions.categoryOrTarget' : 'transactions.categoryOrSource')
+                    | transloco
+                "
+                [hint]="hint(t)"
               >
-                <select uiInput name="categoryId" [(ngModel)]="categoryId">
-                  <option [ngValue]="null">{{ 'transactions.withoutCategory' | transloco }}</option>
-                  @for (c of categories(); track c.id) {
-                    <option [ngValue]="c.id">{{ c.name }}</option>
-                  }
+                <select uiInput name="categoryId" [(ngModel)]="where">
+                  <option value="">{{ 'transactions.withoutCategory' | transloco }}</option>
+                  <optgroup [label]="'transactions.categories' | transloco">
+                    @for (c of categories(); track c.id) {
+                      <option [value]="'c:' + c.id">{{ c.name }}</option>
+                    }
+                  </optgroup>
+                  <optgroup [label]="'transactions.myAccounts' | transloco">
+                    @for (a of otherAccounts(); track a.id) {
+                      <option [value]="'a:' + a.id">{{ a.name }}</option>
+                    }
+                    <option value="a:out">{{ 'transactions.outsideAccountOption' | transloco }}</option>
+                  </optgroup>
                 </select>
               </ui-field>
-              <button uiButton="secondary" type="button" (click)="split(t)">
-                {{ 'transactions.split' | transloco }}
-              </button>
+              @if (account() === undefined) {
+                <button uiButton="secondary" type="button" (click)="split(t)">
+                  {{ 'transactions.split' | transloco }}
+                </button>
+              }
             </div>
-            <ui-check
-              [label]="'transactions.alwaysSo' | transloco"
-              [hint]="'transactions.alwaysSoHint' | transloco"
-              [(checked)]="always"
-            />
-            @if (always()) {
-              <ui-field [label]="'transactions.pattern' | transloco">
-                <input uiInput name="rule" required [(ngModel)]="rule" />
-              </ui-field>
+            @if (account() === undefined) {
+              <ui-check
+                [label]="'transactions.alwaysSo' | transloco"
+                [hint]="'transactions.alwaysSoHint' | transloco"
+                [(checked)]="always"
+              />
+              @if (always()) {
+                <ui-field [label]="'transactions.pattern' | transloco">
+                  <input uiInput name="rule" required [(ngModel)]="rule" />
+                </ui-field>
+              }
             }
           }
           @if (canChange()) {
-            <ui-check
-              [label]="'transactions.myTransfer' | transloco"
-              [hint]="'transactions.myTransferHint' | transloco"
-              [(checked)]="transfer"
-            />
             <ui-field [label]="'transactions.note' | transloco">
               <textarea uiInput name="note" rows="2" maxlength="500" [(ngModel)]="note"></textarea>
             </ui-field>
@@ -352,6 +371,9 @@ const cents = (x: number | null) => Math.round((x ?? 0) * 100);
       flex: 1;
       min-width: 0;
     }
+    .category ui-mark {
+      margin-top: 10px;
+    }
     .split {
       display: flex;
       flex-direction: column;
@@ -405,14 +427,16 @@ export class TransactionDialog {
   readonly open = model(false);
   readonly tx = input<Transaction | null>(null);
   readonly categories = input<Category[]>([]);
+  /** Own accounts the person sees, to pick the other side of a transfer. */
+  readonly accounts = input<BankAccount[]>([]);
   /** The other people of the household, from "Wydatki osobiste". */
   readonly people = input<Personal['people']>([]);
   readonly saved = output<string>();
 
-  protected readonly categoryId = signal<number | null>(null);
+  /** `c:<id>` a category, `a:<id>` an own account, `a:out` an account outside the app, empty for nothing. */
+  protected readonly where = signal('');
   protected readonly always = signal(false);
   protected readonly rule = signal('');
-  protected readonly transfer = signal(false);
   protected readonly note = signal('');
   protected readonly tags = signal('');
   protected readonly parts = signal<Part[] | null>(null);
@@ -427,6 +451,24 @@ export class TransactionDialog {
     return by ? tr(ORIGINS[by]) : '';
   });
   protected readonly canHide = computed(() => !!this.tx()?.canHide);
+  protected readonly categoryId = computed(() =>
+    this.where().startsWith('c:') ? Number(this.where().slice(2)) : null,
+  );
+  /** The account chosen for a transfer, null outside the app; undefined when it is no transfer. */
+  protected readonly account = computed(() => {
+    const w = this.where();
+    if (!w.startsWith('a:')) return undefined;
+    return w === 'a:out' ? null : Number(w.slice(2));
+  });
+  protected readonly otherAccounts = computed(() =>
+    this.accounts().filter((a) => a.id !== this.tx()?.accountId),
+  );
+  protected readonly look = computed(() => {
+    const c = this.categories().find((x) => x.id === this.categoryId());
+    return lookOf(c?.name, c?.look);
+  });
+  protected readonly destination = destinationText;
+  protected toneOf = (t: Transaction) => tone(t.amount, t.transfer);
   protected readonly me = computed(() => this.auth.user()?.id);
   protected readonly myName = computed(() => this.auth.user()?.name ?? '');
   protected readonly tomorrow = today(1);
@@ -443,10 +485,9 @@ export class TransactionDialog {
     effect(() => {
       const t = this.tx();
       if (!this.open() || !t) return;
-      this.categoryId.set(t.categoryId);
+      this.where.set(whereOf(t));
       this.always.set(false);
       this.rule.set(t.pattern);
-      this.transfer.set(t.transfer);
       this.note.set(t.note);
       this.tags.set(t.tags.join(', '));
       this.parts.set(
@@ -459,6 +500,11 @@ export class TransactionDialog {
       this.hiddenFrom.set(t.privacy?.from.map((f) => f.id) ?? []);
       this.until.set(t.privacy?.until ?? '');
     });
+  }
+
+  protected hint(t: Transaction): string {
+    if (this.account() !== undefined) return tr('transactions.transferHint');
+    return this.where() === whereOf(t) && !t.transfer ? this.origin() : '';
   }
 
   protected unit = (t: Transaction) => (t.currency === 'PLN' ? tr('common.currency') : t.currency);
@@ -536,12 +582,13 @@ export class TransactionDialog {
       body['split'] = parts.map((p) => ({ categoryId: p.categoryId, amount: sign * (p.amount ?? 0) }));
     } else if (t.splits.length && this.categoryId() === null) {
       body['split'] = null;
+    } else if (this.account() !== undefined) {
+      if (this.where() !== whereOf(t)) body['transfer'] = { accountId: this.account() };
     } else {
-      if (this.categoryId() !== t.categoryId || this.always() || t.splits.length)
+      if (this.categoryId() !== t.categoryId || this.always() || t.splits.length || t.transfer)
         body['categoryId'] = this.categoryId();
       if (this.always()) body['rule'] = this.rule();
     }
-    if (this.transfer() !== t.transfer) body['transfer'] = this.transfer();
     if (this.note().trim() !== t.note) body['note'] = this.note();
     const tags = this.tags()
       .split(',')

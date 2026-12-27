@@ -29,6 +29,7 @@ import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
+import { Destination } from '../transactions/destination';
 
 const STARTS: {
   icon: IconName;
@@ -81,6 +82,7 @@ const STARTS: {
     DashboardArrange,
     Card,
     DayPipe,
+    Destination,
     Empty,
     Icon,
     Packed,
@@ -96,6 +98,7 @@ export class DashboardPage {
   protected readonly canImport = this.auth.canImport;
   protected readonly features = inject(Features);
   private readonly day = today();
+  protected readonly abs = Math.abs;
   protected readonly data = get<Dashboard>(() => ({ url: 'dashboard', query: { day: this.day } }));
   /** Waits for the layout too, so cards of switched off pillars never flash. */
   protected readonly d = computed(() =>

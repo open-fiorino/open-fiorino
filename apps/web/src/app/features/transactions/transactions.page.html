@@ -28,8 +28,12 @@
     @if (!blank()) {
       <ui-card [tint]="true">
         <ui-stats>
-          <ui-stat [label]="'transactions.expenses' | transloco">{{ -s.expenses | money: 'sign' }}</ui-stat>
-          <ui-stat [label]="'common.income' | transloco">{{ s.income | money: 'sign' }}</ui-stat>
+          <ui-stat [label]="'transactions.expenses' | transloco" [class.down]="s.expenses > 0">{{
+            -s.expenses | money: 'sign'
+          }}</ui-stat>
+          <ui-stat [label]="'common.income' | transloco" [class.up]="s.income > 0">{{
+            s.income | money: 'sign'
+          }}</ui-stat>
           <ui-stat [label]="'transactions.heading' | transloco">{{ s.count }}</ui-stat>
         </ui-stats>
         @if (s.transfers) {
@@ -160,6 +164,7 @@
           <app-bulk-bar
             [ids]="checked()"
             [categories]="categories.value() ?? []"
+            [accounts]="accounts.value() ?? []"
             [tags]="tags.value() ?? []"
             (done)="afterBulk($event)"
             (cleared)="checked.set([])"
@@ -184,6 +189,9 @@
                 }
                 <th scope="col" [uiSort]="sort" key="date" down>{{ 'common.date' | transloco }}</th>
                 <th scope="col" [uiSort]="sort" key="name">{{ 'transactions.transaction' | transloco }}</th>
+                <th scope="col" [uiSort]="sort" key="category">
+                  {{ 'transactions.categoryOrAccount' | transloco }}
+                </th>
                 @if (severalAccounts()) {
                   <th scope="col" class="extra narrow" [uiSort]="sort" key="account">
                     {{ 'common.account' | transloco }}
@@ -197,9 +205,6 @@
                     {{ 'transactions.inZloty' | transloco }}
                   </th>
                 }
-                <th scope="col" class="right" [uiSort]="sort" key="category">
-                  {{ 'common.category' | transloco }}
-                </th>
               </tr>
             </thead>
             <tbody>
@@ -240,18 +245,17 @@
                       <button
                         class="open"
                         type="button"
-                        [attr.aria-label]="
-                          'transactions.detailsOf'
-                            | transloco: { description: t.description || t.counterparty }
-                        "
+                        [attr.aria-label]="'transactions.detailsOf' | transloco: { description: nameOf(t) }"
                         (click)="open(t)"
                       >
-                        {{ t.description || t.counterparty }}
+                        {{ nameOf(t) }}
                       </button>
                     }
-                    <span class="sub hide-phone">{{ t.description ? t.counterparty : '' }}</span>
                     @if (severalAccounts()) {
                       <span class="sub narrow-only">{{ t.account }}</span>
+                    }
+                    @if (!t.personal) {
+                      <span class="sub phone-only to"><app-destination [tx]="t" [small]="true" /></span>
                     }
                     <span class="sub phone-only">{{ under(t) }}</span>
                     @if (t.duplicate || t.tags.length || t.note) {
@@ -270,45 +274,58 @@
                       </span>
                     }
                   </th>
-                  @if (severalAccounts()) {
-                    <td class="extra narrow">{{ t.account }}</td>
-                  }
-                  <td class="right key nowrap">
-                    <ui-amount [amount]="t.amount" [currency]="t.currency" [pln]="t.pln" />
-                  </td>
-                  @if (foreign()) {
-                    <td class="right nowrap extra">{{ t.pln | money: 'sign' }}</td>
-                  }
-                  <td class="actions">
+                  <td class="dest">
                     <span class="row">
-                      @if (t.transfer) {
-                        <ui-pill>{{ 'transactions.ownTransferInline' | transloco }}</ui-pill>
-                      }
-                      @if (t.privacy) {
-                        <ui-pill class="names">{{ hiddenLabel(t.privacy) }}</ui-pill>
-                      }
                       @if (t.personal) {
                         <ui-pill>{{ 'transactions.monthTotalInline' | transloco }}</ui-pill>
                       } @else {
                         <button
-                          class="cat hide-phone"
-                          uiButton="link"
-                          [small]="true"
+                          class="cat"
                           type="button"
                           [attr.aria-label]="
                             categoryText(t) +
                             (t.canChange
                               ? ('transactions.changeCategoryInline' | transloco)
                               : ('transactions.detailsInline' | transloco)) +
-                            (t.description || t.counterparty)
+                            nameOf(t)
                           "
                           (click)="open(t)"
                         >
-                          {{ categoryText(t) }}
+                          <app-destination [tx]="t" />
                         </button>
+                      }
+                      @if (t.privacy) {
+                        <ui-pill class="names">{{ hiddenLabel(t.privacy) }}</ui-pill>
                       }
                     </span>
                   </td>
+                  @if (severalAccounts()) {
+                    <td class="extra narrow nowrap">{{ t.account }}</td>
+                  }
+                  <td
+                    class="right key nowrap"
+                    [class.up]="toneOf(t) === 'up'"
+                    [class.down]="toneOf(t) === 'down'"
+                  >
+                    <ui-amount
+                      [amount]="unsigned(t) ? abs(t.amount) : t.amount"
+                      [sign]="!unsigned(t)"
+                      [currency]="t.currency"
+                      [pln]="t.pln"
+                    />
+                  </td>
+                  @if (foreign()) {
+                    <td
+                      class="right nowrap extra"
+                      [class.up]="toneOf(t) === 'up'"
+                      [class.down]="toneOf(t) === 'down'"
+                    >
+                      {{
+                        (unsigned(t) && t.pln !== null ? abs(t.pln) : t.pln)
+                          | money: (unsigned(t) ? '' : 'sign')
+                      }}
+                    </td>
+                  }
                 </tr>
               }
             </tbody>
@@ -318,7 +335,7 @@
                   @if (choosing()) {
                     <td class="select"></td>
                   }
-                  <th scope="row" class="lead" colspan="2">
+                  <th scope="row" class="lead" colspan="3">
                     {{ 'transactions.totalWithoutTransfers' | transloco }}
                   </th>
                   @if (severalAccounts()) {
@@ -328,7 +345,6 @@
                   @if (foreign()) {
                     <td class="extra"></td>
                   }
-                  <td></td>
                 </tr>
               </tfoot>
             }
@@ -396,6 +412,7 @@
   [(open)]="editing"
   [tx]="selected()"
   [categories]="categories.value() ?? []"
+  [accounts]="accounts.value() ?? []"
   [people]="personal.value()?.people ?? []"
   (saved)="refresh($event)"
 />

@@ -91,15 +91,22 @@
                   @if (r.duplicate) {
                     <ui-pill>{{ 'import.exists' | transloco }}</ui-pill>
                   }
-                  <span class="sub phone-only"
-                    >{{ r.date | day }}{{ r.category ? ' · ' + r.category : '' }}</span
-                  >
+                  <span class="sub phone-only">{{ r.date | day }}</span>
+                  <span class="sub phone-only to"
+                    ><app-destination
+                      [tx]="{ amount: r.amount, transfer: false, category: r.category, look: r.look }"
+                      [small]="true"
+                  /></span>
                 </th>
                 <td [attr.data-label]="'common.date' | transloco" class="nowrap">{{ r.date | day }}</td>
                 <td [attr.data-label]="'common.category' | transloco">
-                  {{ r.category ?? ('import.noCategory' | transloco) }}
+                  <app-destination
+                    [tx]="{ amount: r.amount, transfer: false, category: r.category, look: r.look }"
+                  />
                 </td>
-                <td class="right key nowrap">{{ r.amount | money: 'sign' : p.currency }}</td>
+                <td class="right key nowrap" [class.up]="r.amount > 0" [class.down]="r.amount < 0">
+                  {{ r.amount | money: 'sign' : p.currency }}
+                </td>
               </tr>
             }
           </tbody>

@@ -15,7 +15,7 @@
     "local": "npm run db && npm run build && npm start",
     "dev": "npm run db && npm run build:integrations && concurrently -k -n api,web \"npm:dev -w api\" \"npm:start -w web\"",
     "test": "npm run test -w @openfiorino/integrations && npm run build:integrations && npm run test -w api && npm run test -w web",
-    "lint": "npm run build:integrations && npm run lint -w api && oxlint --deny-warnings apps/web/src e2e integrations && node scripts/check-rules.mjs && node scripts/check-texts.mjs && node scripts/check-name.mjs && prettier --check .",
+    "lint": "npm run build:integrations && npm run lint -w api && oxlint --deny-warnings apps/web/src e2e integrations && node scripts/check-rules.mjs && node scripts/check-answers.mjs && node scripts/check-texts.mjs && node scripts/check-name.mjs && prettier --check .",
     "format": "prettier --write .",
     "e2e": "playwright test",
     "shots": "playwright test --config playwright.shots.config.ts",

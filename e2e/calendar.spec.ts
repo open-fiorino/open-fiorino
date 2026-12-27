@@ -8,6 +8,11 @@ const opener = (page: Page, field: string) =>
 
 test('a filter by days: pick, walk by keyboard, clear @phone', async ({ page }) => {
   await signUp(page);
+  // One row keeps the filters on screen once the last filter is cleared.
+  const cash = await page.request.post('/api/bank/transactions', {
+    data: { date: '2026-11-02', amount: -20, description: 'Kawa' },
+  });
+  expect(cash.ok()).toBe(true);
   await page.goto('/transactions?from=2026-12-05');
   await expect(page.locator('.page.waiting')).toHaveCount(0);
   const filters = page.getByRole('button', { name: /^Filtry/ });

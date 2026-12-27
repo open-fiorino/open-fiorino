@@ -561,7 +561,7 @@ export const SENT_IDS: Record<string, SentIds> = {
   'GET /api/bank/transactions': { fields: { account: 'bank_accounts', category: 'categories' } },
   'GET /api/bank/transactions/totals': { fields: { account: 'bank_accounts', category: 'categories' } },
   'POST /api/bank/transactions/bulk': {
-    fields: { 'ids[]': 'bank_tx', categoryId: 'categories' },
+    fields: { 'ids[]': 'bank_tx', categoryId: 'categories', 'transfer.accountId': 'bank_accounts' },
     body: (own) => ({ ids: [own('bank_tx')], categoryId: own('categories') }),
   },
   'POST /api/bank/transactions/assign': {
@@ -579,7 +579,11 @@ export const SENT_IDS: Record<string, SentIds> = {
     }),
   },
   'PATCH /api/bank/transactions/:id': {
-    fields: { categoryId: 'categories', 'split[].categoryId': 'categories' },
+    fields: {
+      categoryId: 'categories',
+      'split[].categoryId': 'categories',
+      'transfer.accountId': 'bank_accounts',
+    },
     body: (own) => ({ categoryId: own('categories') }),
   },
   'POST /api/bank/preview': {

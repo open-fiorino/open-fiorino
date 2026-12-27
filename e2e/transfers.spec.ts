@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
+import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import { contrasts } from './contrast.helpers';
 import { apiToken, joinHousehold, mbankFile, mcp, setLevel, signUp, sql, uploadBank } from './helpers';
 

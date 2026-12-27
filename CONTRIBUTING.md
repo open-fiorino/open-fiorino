@@ -126,6 +126,7 @@ and gives `GET /api/investments/operations?type=buy,sell&from=2024-01-01&q=cdr&s
 - `npm run check:fast` runs the unit tests with coverage: engines, parsers and view models need at least 95% of branches (the list is in `scripts/coverage.mjs`). `npm run coverage` is that step alone.
 - `npm run coverage:all` adds the browser tests, with every window they open and every server they start. It prints the lines of each file that ran in any test and the ten files with most lines that did not, and fails below a floor for each app (`scripts/coverage-all.mjs`). It takes a few minutes, so it is not a part of `npm run check`. `-- --report` counts again without running.
 - `npm run mutate -- apps/api/src/tax/engine.ts` breaks an engine piece by piece and lists the changes no test notices. Each gets a test, unless it does not affect the result.
+- A browser check waits up to 15 s (`expect` in `playwright.config.ts`), so a busy machine does not fail it. A test sets more only for slow work it names; less never. Failed tests are not retried: a retry hides real faults.
 - `e2e/upgrade.spec.ts` checks that a database of every earlier version, and an empty one, goes through all migrations.
 - Household data (envelopes, categories, rules) is limited by `household_id`. Account data takes its ids from `Access`. Never write an ownership condition of your own. A new route gets a test in `e2e/security.spec.ts` and `e2e/household.spec.ts`.
 - An error for a person is a Nest exception with a sentence that says what to do.

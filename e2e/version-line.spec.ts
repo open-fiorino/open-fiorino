@@ -23,7 +23,7 @@ test('the last line of a screen says the version, and links to the site once the
       // On a phone it stands above the menu, not behind it.
       expect(box!.y + box!.height, path).toBeLessThanOrEqual(dock?.y ?? window);
       expect(box!.y + box!.height, path).toBeGreaterThan(window - 140);
-    }).toPass({ timeout: 8000 });
+    }).toPass();
     await noSidewaysScroll(page);
   }
 

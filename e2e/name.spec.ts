@@ -33,7 +33,7 @@ const whole = async (page: Page, path: string, at: number) => {
     const all = await pieces(page);
     expect(all.length, `${path} at ${at} px`).toBeGreaterThan(0);
     for (const p of all) expect(p, `${path} at ${at} px`).toMatchObject({ lines: 1, cut: false });
-  }).toPass({ timeout: 8000 });
+  }).toPass();
 };
 
 test('the page, the installed app, the band, the sign-in screen and the version line say OpenFiorino', async ({

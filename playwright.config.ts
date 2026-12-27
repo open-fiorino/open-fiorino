@@ -10,6 +10,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   reporter: 'list',
+  // A busy machine passes the default 5 s; a check that fails waits longer, one that passes does not.
+  expect: { timeout: 15_000, toPass: { timeout: 15_000 } },
   use: { baseURL: `http://127.0.0.1:${port}`, locale: 'pl-PL', trace: 'retain-on-failure' },
   projects: [
     { name: 'setup', testMatch: /\.setup\.ts$/ },

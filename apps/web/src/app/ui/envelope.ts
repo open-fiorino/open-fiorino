@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Icon, type IconName } from './icon';
 
 /** The colour of an envelope by its place on the list of eight; grey for spending in none. */
@@ -7,7 +7,8 @@ export const envelopeColor = (n: number | null | undefined) =>
 
 /**
  * An envelope as a tile: a flap, its icon on the seal, its name and what is left, with a level at the bottom. Goes
- * inside a button or a link. A state is told in words (`note`), the colour only repeats it.
+ * inside a button or a link. A state is told in words (`note`), the colour only repeats it; `tiny` leaves the words to
+ * the row it stands in.
  */
 @Component({
   selector: 'ui-envelope',
@@ -18,12 +19,15 @@ export const envelopeColor = (n: number | null | undefined) =>
     '[class.over]': 'over()',
     '[class.loose]': 'loose()',
     '[class.small]': 'small()',
+    '[class.tiny]': 'tiny()',
   },
   template: `
-    <span class="seal"><ui-icon [name]="icon()" [size]="small() ? 18 : 22" /></span>
-    <span class="name">{{ name() }}</span>
-    <strong class="num">{{ value() }}</strong>
-    <span class="note num">{{ note() }}</span>
+    <span class="seal"><ui-icon [name]="icon()" [size]="small() || tiny() ? 18 : 22" /></span>
+    @if (!tiny()) {
+      <span class="name">{{ name() }}</span>
+      <strong class="num">{{ value() }}</strong>
+      <span class="note num">{{ note() }}</span>
+    }
     @if (level() !== null) {
       <span class="level" aria-hidden="true"><i [style.width.%]="share()"></i></span>
     }
@@ -160,6 +164,25 @@ export const envelopeColor = (n: number | null | undefined) =>
     :host(.small) .level {
       height: 5px;
     }
+    /* A mark beside a row of a list, without words: they stand in the row. */
+    :host(.tiny) {
+      justify-content: center;
+      width: 48px;
+      height: 52px;
+      padding: 0 0 4px;
+      border-radius: var(--radius-s);
+      background-size:
+        50% 22px,
+        50% 22px,
+        auto;
+    }
+    :host(.tiny) .seal {
+      width: 28px;
+      height: 28px;
+    }
+    :host(.tiny) .level {
+      height: 5px;
+    }
     @media (min-width: 961px) {
       :host(.small) {
         padding: 14px 6px 18px;
@@ -199,6 +222,8 @@ export class Envelope {
   readonly over = input(false);
   /** One of many in a card. */
   readonly small = input(false);
+  /** Only the seal and the level, beside a row that says the rest. */
+  readonly tiny = input(false, { transform: booleanAttribute });
   /** Not an envelope: spending in none. */
   readonly loose = input(false);
   protected readonly tone = computed(() => envelopeColor(this.color()));

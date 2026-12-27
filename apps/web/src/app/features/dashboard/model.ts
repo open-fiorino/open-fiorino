@@ -1,6 +1,7 @@
 import type { DashboardLayout, FeatureId } from '../../core/features';
 import type { DueReminder } from '../../core/reminders';
 import {
+  capital,
   day,
   dayOfMonth,
   type IconName,
@@ -16,6 +17,7 @@ import { type NewsRow, RULE_PLACES, RULES, type RuleState, stateText } from '../
 import type { Budget, JarTotals, PayFirst, SplitTotals, Week52 } from '../savings/model';
 import type { CategoryLook } from '../transactions/look';
 import { tr } from '../../core/i18n';
+import type { Pillar } from '../../shell/nav';
 
 /** The change of this month (null when it is not known) and amounts at the ends of twelve months. */
 interface Trend {
@@ -200,26 +202,100 @@ export function dayText(d: Dashboard, i: number): string {
       });
 }
 
-/** One row of things to do. */
+/** One row of things to do: a drawing, one or two lines and one button. */
 export interface Todo {
   key: string;
   text: string;
   note?: string;
+  /** The second line says something is wrong. */
+  bad?: boolean;
+  /** A leaf of the calendar with this day. */
+  leaf?: string;
+  /** The tile of an envelope. */
+  tile?: Tile;
+  /** A square with an icon. */
+  icon?: IconName;
+  /** A drawing of the crest beside the text. */
+  picture?: PictureOf;
+  /** The colour of the drawing, when the link does not give it; null is neutral. */
+  pillar?: Pillar | null;
   action?: string;
   link?: string;
   query?: Record<string, string>;
-  /** Marked as done here instead of on another screen. */
-  done?: 'payFirst' | 'week52';
-  /** Reminders behind the row, which can be put off or closed. */
+  /** Ended here with a tick and undone with "Cofnij": a reminder, or a step of "Pay yourself first" or of the 52 weeks. */
+  done?: 'reminder' | 'payFirst' | 'week52';
+  /** Reminders behind the row. */
   reminders?: string[];
-  /** A drawing of the crest or of a moment beside the text. */
-  picture?: PictureOf;
-  /** News of the crest, which an "x" closes; the closest rule, which is put off or closed as a reminder is. */
+  /** Opening the link ends the reminders: they have no end of their own. */
+  ends?: boolean;
+  /** What a screen reader hears once it is ended. */
+  said?: string;
+  /** News of the crest, which an "x" closes; the closest rule. */
   badge?: 'news' | 'closest';
 }
 
 /** As many rows show before "Jeszcze n". */
 export const SHOWN = 3;
+
+const DAY = 86_400_000;
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
+
+/** `dziś`, `jutro`, `za 3 dni`: how long until `date`; null once it is past. */
+export function daysLeft(date: string, today: string): string | null {
+  const n = daysBetween(today, date);
+  if (n < 0) return null;
+  if (n === 0) return tr('dashboard.today');
+  if (n === 1) return tr('dashboard.tomorrow');
+  return tr('dashboard.inDays', { days: plural(n, 'common.dayCount') });
+}
+
+/** The second line of a reminder: its amount, the days left and its own words. */
+const lineOf = (r: DueReminder, today: string) => {
+  const parts = [
+    r.amount === null ? null : money(r.amount),
+    r.date === null ? null : daysLeft(r.date, today),
+    r.note,
+  ].filter((p) => p !== null);
+  return parts.length ? capital(parts.join(', ')) : undefined;
+};
+
+const PILLARS: Record<DueReminder['kind'], Pillar | null> = {
+  own: null,
+  ike: 'investing',
+  pit: 'investing',
+  price: 'investing',
+  payment: 'saving',
+  statement: 'saving',
+  envelope: 'saving',
+  loan: 'debts',
+  rate: 'debts',
+};
+const ICONS: Partial<Record<DueReminder['kind'], IconName>> = { statement: 'file', price: 'shares' };
+
+/** A reminder as a row: ended here when it is paid or done, else it leads to its screen. */
+function reminderRow(r: DueReminder, today: string): Todo {
+  const row: Todo = {
+    key: r.key,
+    text: r.title,
+    note: lineOf(r, today),
+    leaf: r.date ?? undefined,
+    icon: r.date ? undefined : (ICONS[r.kind] ?? 'bell'),
+    pillar: PILLARS[r.kind],
+    reminders: [r.key],
+  };
+  if (r.kind === 'payment' || r.kind === 'loan' || r.kind === 'own') {
+    const paid = r.kind !== 'own';
+    return {
+      ...row,
+      done: 'reminder',
+      action: tr(paid ? 'dashboard.paid' : 'dashboard.done'),
+      said: tr(paid ? 'dashboard.paidSaid' : 'dashboard.doneSaid', { text: r.title }),
+    };
+  }
+  if (r.kind === 'statement') return { ...row, action: tr('dashboard.upload'), link: r.link ?? undefined };
+  return { ...row, action: tr('dashboard.moreAction'), link: r.link ?? undefined, ends: r.kind === 'price' };
+}
 
 /**
  * Adds what the crest brings: the news take the last of the rows shown first, so urgent ones stay above them; the
@@ -248,10 +324,10 @@ export function withBadges(
       key: closest.key,
       text: tr('badges.closestRow', { name: RULES[id].name }),
       note: stateText(closest.rule),
+      icon: 'target',
       action: place.action,
       link: place.link,
       query: place.query,
-      reminders: [closest.key],
       badge: 'closest',
     });
   }
@@ -271,6 +347,7 @@ export function todos(d: Dashboard, due: DueReminder[], canWrite: boolean): Todo
       key: 'start',
       text: tr('dashboard.setAmounts'),
       note: tr('dashboard.setAmountsText'),
+      icon: 'envelope',
       action: tr('common.envelopes'),
       link: '/envelopes',
     });
@@ -278,47 +355,46 @@ export function todos(d: Dashboard, due: DueReminder[], canWrite: boolean): Todo
   const over = due.filter((r) => r.kind === 'envelope');
   const tiles = b.envelopes.filter((e) => e.over).sort((x, y) => x.left - y.left);
   if (over.length && tiles.length) {
-    const amount = missing(tiles.reduce((s, e) => s + e.left, 0));
     const [one] = tiles;
     list.push({
       key: 'over',
-      text:
-        tiles.length === 1
-          ? tr('dashboard.tooMuchIn', { name: one!.name, amount })
-          : tr('dashboard.tooMuchInMany', { count: plural(tiles.length, 'dashboard.inEnvelopes'), amount }),
-      note: tiles.length === 1 ? undefined : tiles.map((e) => e.name).join(', '),
-      action: canWrite ? tr('dashboard.topUp') : tr('dashboard.see'),
+      text: tiles.map((e) => e.name).join(', '),
+      note: tr('dashboard.tooMuchBy', { amount: missing(tiles.reduce((s, e) => s + e.left, 0)) }),
+      bad: true,
+      tile: one,
+      action: tr('dashboard.moreAction'),
       link: '/envelopes',
       query: tiles.length === 1 ? { envelope: String(one!.id) } : undefined,
       reminders: over.map((r) => r.key),
     });
   }
   for (const r of due.filter((x) => x.kind !== 'envelope').sort((x, y) => x.day.localeCompare(y.day)))
-    list.push({
-      key: r.key,
-      text: r.text,
-      action: r.action ?? undefined,
-      link: r.link ?? undefined,
-      reminders: [r.key],
-    });
+    list.push(reminderRow(r, d.day));
 
-  if (d.methods.payFirst)
+  const step = (key: 'payFirst' | 'week52', amount: number, note: string) => {
+    const text = tr('dashboard.setAside', { amount: whole(amount) });
     list.push({
-      key: 'payFirst',
-      text: tr('dashboard.setAside', { amount: whole(d.methods.payFirst.amount) }),
-      note: tr('dashboard.payFirstShare', {
+      key,
+      text,
+      note,
+      icon: 'safe',
+      pillar: 'saving',
+      done: key,
+      action: tr('common.saved'),
+      said: tr('dashboard.savedSaid', { text }),
+    });
+  };
+  if (d.methods.payFirst)
+    step(
+      'payFirst',
+      d.methods.payFirst.amount,
+      tr('dashboard.payFirstShare', {
         percent: d.methods.payFirst.percent,
         month: longMonth(d.methods.payFirst.month),
       }),
-      done: 'payFirst',
-    });
+    );
   if (d.methods.week52)
-    list.push({
-      key: 'week52',
-      text: tr('dashboard.setAside', { amount: whole(d.methods.week52.amount ?? 0) }),
-      note: tr('dashboard.week52', { week: d.methods.week52.week! }),
-      done: 'week52',
-    });
+    step('week52', d.methods.week52.amount ?? 0, tr('dashboard.week52', { week: d.methods.week52.week! }));
   if (!canWrite) return list;
 
   if (envelopes && b.pool !== null && Math.abs(b.pool) >= 1)
@@ -327,6 +403,7 @@ export function todos(d: Dashboard, due: DueReminder[], canWrite: boolean): Todo
       text: tr(b.pool > 0 ? 'dashboard.toDistribute' : 'dashboard.givenTooMuch', {
         amount: b.pool > 0 ? wholeLeft(b.pool) : missing(b.pool),
       }),
+      icon: 'split',
       action: tr(b.pool > 0 ? 'dashboard.distribute' : 'dashboard.fix'),
       link: '/envelopes',
       query: { set: '1' },
@@ -337,6 +414,7 @@ export function todos(d: Dashboard, due: DueReminder[], canWrite: boolean): Todo
     list.push({
       key: 'uncategorized',
       text: tr('dashboard.uncategorized', { uncategorized: expenses(t.uncategorized) }),
+      icon: 'receipt',
       action: tr('dashboard.assign'),
       link: '/transactions',
       query: { category: 'none', kind: 'expense' },
@@ -345,6 +423,7 @@ export function todos(d: Dashboard, due: DueReminder[], canWrite: boolean): Todo
     list.push({
       key: 'noEnvelope',
       text: tr('dashboard.outsideEnvelopes', { noEnvelope: expenses(t.noEnvelope) }),
+      icon: 'shopping',
       action: tr('dashboard.assign'),
       link: '/envelopes',
       query: { loose: '1' },
@@ -354,6 +433,7 @@ export function todos(d: Dashboard, due: DueReminder[], canWrite: boolean): Todo
       key: 'balance',
       text: tr('dashboard.setBalance'),
       note: tr('dashboard.setBalanceText'),
+      icon: 'bank',
       action: tr('common.accounts'),
       link: '/transactions/accounts',
     });
@@ -361,10 +441,27 @@ export function todos(d: Dashboard, due: DueReminder[], canWrite: boolean): Todo
     list.push({
       key: 'noPrices',
       text: tr('dashboard.noPrices', { noPrices: t.noPrices.join(', ') }),
+      icon: 'shares',
       action: tr('dashboard.fix'),
       link: '/investments',
     });
   return list;
+}
+
+/** Payments and installments come as reminders this many days ahead, as on the server. */
+const PAYMENT_LEAD = 3;
+
+/**
+ * With nothing to do: the next confirmed payment whose reminder is still to come, and the day it comes; `off` are
+ * the kinds of reminders switched off.
+ */
+export function nextPayment(d: Dashboard, off: readonly string[]) {
+  const next = d.ahead.next.find(
+    (p) => daysBetween(d.day, p.date) > PAYMENT_LEAD && !off.includes(p.loanId === null ? 'payment' : 'loan'),
+  );
+  if (!next) return null;
+  const at = new Date(Date.parse(`${next.date}T00:00:00Z`) - PAYMENT_LEAD * DAY).toISOString().slice(0, 10);
+  return { ...next, remindOn: at, loan: next.loanId !== null };
 }
 
 export interface Change {

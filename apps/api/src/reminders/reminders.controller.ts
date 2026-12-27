@@ -5,14 +5,7 @@ import type { User } from '../auth/auth.service.js';
 import { EVERYONE, Roles } from '../common/access.js';
 import { Once } from '../common/once.js';
 import { ValidBody, ValidQuery } from '../common/zod.js';
-import {
-  Close,
-  Kinds,
-  NewReminder,
-  RemindersQuery,
-  RemindersService,
-  Seen,
-} from './reminders.service.js';
+import { Close, Kinds, NewReminder, RemindersQuery, RemindersService, Seen } from './reminders.service.js';
 
 /** Personal: every role keeps its own reminders. */
 @Controller('reminders')

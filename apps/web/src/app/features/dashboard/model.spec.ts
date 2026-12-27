@@ -12,6 +12,7 @@ import {
   dayText,
   headline,
   move,
+  nextPayment,
   SHOWN,
   type Tile,
   tilesOf,
@@ -60,6 +61,10 @@ const due = (key: string, kind: DueReminder['kind'], day: string): DueReminder =
   kind,
   day,
   text: `Przypomnienie ${key}`,
+  title: `Przypomnienie ${key}`,
+  note: null,
+  date: null,
+  amount: null,
   link: '/bills',
   action: 'Zobacz',
   seen: false,
@@ -163,7 +168,7 @@ describe('todos', () => {
       due('envelope:3', 'envelope', '2026-12-25'),
     ];
     expect(texts(x, reminders)).toEqual([
-      'W 2 kopertach za dużo: 109 zł',
+      'Koperta 3, Koperta 1',
       'Przypomnienie early',
       'Przypomnienie late',
       'Odłóż 1 880 zł',
@@ -173,21 +178,68 @@ describe('todos', () => {
       'Bez aktualnych cen: AAA, BBB',
     ]);
     const [over] = todos(base(x), reminders, true);
+    // The tile of the one most over, the names of all.
     expect(over).toMatchObject({
-      note: 'Koperta 3, Koperta 1',
-      action: 'Dołóż',
+      note: 'Za dużo o 109\u00a0zł',
+      bad: true,
+      tile: { id: 3 },
+      action: 'Więcej',
       reminders: ['envelope:1', 'envelope:3'],
     });
-    // Who only looks is not asked to change anything.
+    expect(over!.query).toBeUndefined();
+    // Who only looks is not asked to change anything, and steps of saving are not theirs to tick.
     expect(texts(x, reminders, false)).toEqual(texts(x, reminders).slice(0, 5));
-    expect(todos(base(x), reminders, false)[0]!.action).toBe('Zobacz');
+    expect(todos(base(x), reminders, false)[0]!.action).toBe('Więcej');
   });
 
-  it('opens the one envelope over its amount; put off, it is gone', () => {
+  it('opens the one envelope over its amount; without its reminder it is gone', () => {
     const x = { budget: { envelopes: [tile(7, -66.1)] } };
     const [row] = todos(base(x), [due('envelope:7', 'envelope', '2026-12-25')], true);
-    expect(row).toMatchObject({ text: 'Koperta 7: za dużo o 67\u00a0zł', query: { envelope: '7' } });
+    expect(row).toMatchObject({ text: 'Koperta 7', note: 'Za dużo o 67\u00a0zł', query: { envelope: '7' } });
     expect(texts(x)).toEqual([]);
+  });
+
+  it('gives each reminder its drawing, its second line and one button', () => {
+    const r = (kind: DueReminder['kind'], x: Partial<DueReminder> = {}) => ({
+      ...due(`${kind}:1`, kind, '2026-12-24'),
+      ...x,
+    });
+    const rows = todos(
+      base(),
+      [
+        r('payment', { title: 'Prąd', date: '2026-12-28', amount: 186.4 }),
+        r('loan', { title: 'Rata: Dom', date: '2026-12-26', amount: 2345, link: '/loans' }),
+        r('own', { title: 'Oddać książki', date: '2026-12-24', link: null }),
+        r('ike', { title: 'Ostatnie dni na IKE', date: '2026-12-31', link: '/investments/accounts' }),
+        r('statement', { title: 'Wyciąg: Wspólne', note: 'Ostatni z 2 listopada', link: '/import' }),
+        r('price', { title: 'Spółka', note: 'Kurs 101 zł', link: '/investments/assets/3' }),
+      ],
+      true,
+    );
+    const look = rows.map((t) => [t.text, t.note?.replace(/\s/g, ' '), t.leaf ?? t.icon, t.action, t.pillar]);
+    expect(look).toEqual([
+      ['Prąd', '186,40 zł, za 3 dni', '2026-12-28', 'Zapłacone', 'saving'],
+      ['Rata: Dom', '2 345,00 zł, jutro', '2026-12-26', 'Zapłacone', 'debts'],
+      ['Oddać książki', undefined, '2026-12-24', 'Zrobione', null],
+      ['Ostatnie dni na IKE', 'Za 6 dni', '2026-12-31', 'Więcej', 'investing'],
+      ['Wyciąg: Wspólne', 'Ostatni z 2 listopada', 'file', 'Wgraj', 'saving'],
+      ['Spółka', 'Kurs 101 zł', 'shares', 'Więcej', 'investing'],
+    ]);
+    expect(rows.map((t) => t.done ?? null)).toEqual(['reminder', 'reminder', 'reminder', null, null, null]);
+    expect(rows[0]!.said).toBe('Zapłacone: Prąd');
+    expect(rows[0]!.link).toBeUndefined();
+    expect(rows[2]!.said).toBe('Zrobione: Oddać książki');
+    expect(rows.map((t) => !!t.ends)).toEqual([false, false, false, false, false, true]);
+  });
+
+  it('ticks steps of saving here', () => {
+    const x: Parts = { methods: { week52: { amount: 40, week: 4 } } as Partial<Dashboard['methods']> };
+    expect(todos(base(x), [], true)[0]).toMatchObject({
+      done: 'week52',
+      action: 'Odłożone',
+      said: 'Odłożone: Odłóż 40\u00a0zł',
+      icon: 'safe',
+    });
   });
 
   it('without envelopes asks for them and for categories of purchases', () => {
@@ -205,11 +257,9 @@ describe('todos', () => {
     expect(texts({ budget: { pool: null } })).toEqual([]);
   });
 
-  it('keeps a reminder without a link as it is', () => {
-    const own = { ...due('own:1', 'own', '2026-12-25'), link: null, action: null };
-    expect(todos(base(), [own], true)).toEqual([
-      { key: 'own:1', text: 'Przypomnienie own:1', reminders: ['own:1'] },
-    ]);
+  it('gives a thing without a day a square with an icon', () => {
+    const [row] = todos(base(), [{ ...due('x:1', 'pit', '2026-12-25'), link: null }], true);
+    expect(row).toMatchObject({ icon: 'bell', pillar: 'investing', action: 'Więcej', link: undefined });
   });
 });
 
@@ -418,7 +468,7 @@ describe('what the crest adds to things to do', () => {
     });
   });
 
-  it('ends the list with the closest rule, leading to its screen and put off as a reminder is', () => {
+  it('ends the list with the closest rule, leading to its screen without dots', () => {
     const list = withBadges([row('a')], null, { rule, key: 'rule:spread-risk' });
     expect(list.map((t) => t.key)).toEqual(['a', 'rule:spread-risk']);
     expect(list[1]).toMatchObject({
@@ -426,9 +476,30 @@ describe('what the crest adds to things to do', () => {
       link: '/investments/assets',
       query: { view: 'mix' },
       action: 'Skład',
-      reminders: ['rule:spread-risk'],
+      icon: 'target',
       badge: 'closest',
     });
+    expect(list[1]!.reminders).toBeUndefined();
     expect(list[1]!.note!.replace(/\s/g, ' ')).toBe('Największa spółka to 14% portfela, zasada mówi o 10%');
+  });
+});
+
+describe('nextPayment', () => {
+  const next = (date: string, loanId: number | null = null) => ({
+    name: 'Czynsz',
+    date,
+    amount: 890,
+    estimated: false,
+    billId: loanId === null ? 1 : null,
+    loanId,
+  });
+  it('is the first payment whose reminder is still to come, with the day it comes', () => {
+    const d = {
+      ...base(),
+      ahead: { next: [next('2026-12-27'), next('2027-01-02', 4)], income: null, amount: 0 },
+    };
+    expect(nextPayment(d, [])).toMatchObject({ date: '2027-01-02', remindOn: '2026-12-30', loan: true });
+    expect(nextPayment(d, ['loan'])).toBeNull();
+    expect(nextPayment({ ...d, ahead: { ...d.ahead, next: [] } }, [])).toBeNull();
   });
 });

@@ -53,6 +53,12 @@ export interface DueReminder {
   key: string;
   kind: ReminderKind;
   text: string;
+  /** The short name of its row on the dashboard and the words of its second line. */
+  title: string;
+  note: string | null;
+  /** The day it is about. */
+  date: string | null;
+  amount: number | null;
   /** The day it showed first. */
   day: string;
   link: string | null;
@@ -98,13 +104,15 @@ export class Reminders {
     }
   }
 
-  async snooze(key: string): Promise<void> {
-    await this.api.post('reminders/snooze', { key, day: today() });
-    await this.load(true);
+  /** Ends a reminder; `reload` false leaves the list as it is until the caller loads it. */
+  async close(key: string, reload = true): Promise<void> {
+    await this.api.post('reminders/close', { key });
+    if (reload) await this.load(true);
   }
 
-  async close(key: string): Promise<void> {
-    await this.api.post('reminders/close', { key });
+  /** Brings back a reminder ended a moment ago. */
+  async reopen(key: string): Promise<void> {
+    await this.api.post('reminders/reopen', { key });
     await this.load(true);
   }
 

@@ -188,19 +188,19 @@ export function statementReminders(
   return accounts.map((a) => {
     const from = addDays(a.lastDate, maxDays + 1);
     return {
-    key: `statement:${a.id}:${a.lastDate}`,
-    kind: 'statement' as const,
-    text: tr('reminders.statement', { name: a.name, lastDate: dayText(a.lastDate, day) }),
-    title: tr('reminders.statementTitle', { name: a.name }),
-    note: tr('reminders.statementNote', { lastDate: dayText(a.lastDate, day) }),
-    date: null,
-    amount: null,
-    from,
-    until: addDays(from, STATEMENT_SHOWS - 1),
-    feature: 'saving' as const,
-    link: '/import',
-    action: tr('reminders.uploadNew'),
-  };
+      key: `statement:${a.id}:${a.lastDate}`,
+      kind: 'statement' as const,
+      text: tr('reminders.statement', { name: a.name, lastDate: dayText(a.lastDate, day) }),
+      title: tr('reminders.statementTitle', { name: a.name }),
+      note: tr('reminders.statementNote', { lastDate: dayText(a.lastDate, day) }),
+      date: null,
+      amount: null,
+      from,
+      until: addDays(from, STATEMENT_SHOWS - 1),
+      feature: 'saving' as const,
+      link: '/import',
+      action: tr('reminders.uploadNew'),
+    };
   });
 }
 

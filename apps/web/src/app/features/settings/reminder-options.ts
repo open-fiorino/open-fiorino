@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Failure } from '../../core/failure';
 import { tr } from '../../core/i18n';
 import { REMINDER_KINDS, type ReminderKind, Reminders } from '../../core/reminders';
 import { attempt, type Note } from '../../core/submit';
@@ -8,7 +9,7 @@ import { Check, Notice } from '../../ui';
 /** Reminders made from data, switched as they change: "Przypominaj, gdy…". Each person has their own. */
 @Component({
   selector: 'app-reminder-options',
-  imports: [TranslocoPipe, Check, Notice],
+  imports: [TranslocoPipe, Check, Failure, Notice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (reminders.state(); as s) {
@@ -25,6 +26,8 @@ import { Check, Notice } from '../../ui';
           />
         }
       </div>
+    } @else if (reminders.error()) {
+      <app-failure small [of]="reminders" />
     }
     @if (message(); as m) {
       <ui-notice [kind]="m.kind">{{ m.text }}</ui-notice>

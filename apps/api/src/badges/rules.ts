@@ -188,11 +188,14 @@ export const investingRules = (f: InvestingFacts) => ({
   patience: patience(f),
 });
 
-/** Of the rules never met, the one closest to being met, by what is known now; null when none is known. */
+/**
+ * Of the rules never met, the one closest to being met, by what is known now; null when none is known or none is
+ * on its way yet.
+ */
 export function closest(rules: { id: RuleId; met: string | null; now: RuleNow }[]): RuleId | null {
   let best: { id: RuleId; share: number } | null = null;
   for (const r of rules)
-    if (!r.met && r.now.known && !r.now.met && (!best || r.now.share > best.share))
+    if (!r.met && r.now.known && !r.now.met && r.now.share > 0 && (!best || r.now.share > best.share))
       best = { id: r.id, share: r.now.share };
   return best?.id ?? null;
 }

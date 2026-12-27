@@ -26,7 +26,7 @@ Rewards for habits, not for wealth. One small screen, "Mój herb" (`/crest`), op
 
 - The level of the crest is the number of rules ever met, plus one (1 to 6). Names: 0 rules "Na starcie", 1–2 "Początkujący inwestor", 3–4 "Rozważny inwestor", 5 "Dobry inwestor".
 - A rule met once counts for good (`badge_awards`). How it stands now is worked out with the rest and kept in `badge_rules`; a rule met before but not now says so beside its check mark.
-- An unmet rule says what is missing, from the person's own data. Of the rules never met, the one furthest on its way (`closest` in `rules.ts`) is marked "Najbliżej".
+- An unmet rule says what is missing, from the person's own data. Of the rules never met, the one furthest on its way (`closest` in `rules.ts`) is marked "Najbliżej"; a rule with nothing done yet is never the closest.
 - Profit and the size of the portfolio never raise the level. Rules are no advice on what to buy.
 - The deduction of IKZE payments from income: [podatki.gov.pl](https://podatki.gov.pl/ulgi-i-odliczenia/ulga-na-ikze-pit).
 

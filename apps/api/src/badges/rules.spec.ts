@@ -229,5 +229,11 @@ describe('the rule closest to being met', () => {
     ).toBe('patience');
     expect(closest([{ id: 'patience', met: null, now: UNKNOWN }])).toBeNull();
     expect(closest([{ id: 'patience', met: '2026-01-01', now: now(1, true) }])).toBeNull();
+    expect(
+      closest([
+        { id: 'regularity', met: null, now: now(0) },
+        { id: 'futureAccount', met: null, now: now(0) },
+      ]),
+    ).toBeNull();
   });
 });

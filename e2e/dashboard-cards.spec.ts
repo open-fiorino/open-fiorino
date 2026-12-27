@@ -294,6 +294,9 @@ test('who only looks sees no action that changes data', async ({ page, browser }
   const viewer = await browser.newPage();
   await signUp(viewer);
   await joinHousehold(viewer, householdId, 'viewer');
+  // What the crest of the home brings is no action on data; heard, it leaves the list.
+  await viewer.request.get('/api/badges/news');
+  await viewer.request.post('/api/badges/seen');
   await viewer.clock.setFixedTime(`${DAY}T12:00:00Z`);
   await viewer.goto('/dashboard');
   await expect(viewer.getByTestId('budget')).toBeVisible();

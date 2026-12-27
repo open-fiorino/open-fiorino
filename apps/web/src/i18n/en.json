@@ -3434,6 +3434,7 @@
   "ui.shareOwn": "Only mine",
   "ui.sharePercent": "Percent",
   "ui.sharePicture": "Image",
+  "ui.sharePictureFailed": "We could not make the image. Change the look or open the window again.",
   "ui.sharePost": "Post",
   "ui.shareSelectAndCopy": "The clipboard is blocked. The text is selected, copy it:",
   "ui.shareShape": "Shape",

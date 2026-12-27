@@ -386,11 +386,13 @@ export class ShareDialog {
             : await cardFile(card.file, draw, shape);
           if (stop.signal.aborted) return;
           this.making.set(false);
-          this.file.set(file);
+          if (file) this.file.set(file);
+          else this.tell(tr('ui.sharePictureFailed'));
         } catch {
           if (stop.signal.aborted) return;
           this.making.set(false);
-          this.blocker.set('failed');
+          if (film) this.blocker.set('failed');
+          else this.tell(tr('ui.sharePictureFailed'));
         }
       });
     });

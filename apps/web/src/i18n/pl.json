@@ -3477,6 +3477,7 @@
   "ui.shareOwn": "Tylko moje",
   "ui.sharePercent": "Procenty",
   "ui.sharePicture": "Obraz",
+  "ui.sharePictureFailed": "Nie udało się przygotować obrazu. Zmień wygląd albo otwórz okno jeszcze raz.",
   "ui.sharePost": "Post",
   "ui.shareSelectAndCopy": "Schowek jest zablokowany. Tekst jest zaznaczony, skopiuj go:",
   "ui.shareShape": "Kształt",

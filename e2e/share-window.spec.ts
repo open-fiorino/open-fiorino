@@ -193,3 +193,15 @@ test('three currencies fit on the mix card as two and the rest, in both language
   );
   expect(width).toBeLessThanOrEqual(440);
 });
+
+test('a picture the browser cannot encode says so instead of leaving the button off', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.toBlob = function (done: BlobCallback) {
+      done(null);
+    };
+  });
+  await page.goto('/investments/assets?view=mix');
+  const dialog = await openCard(page, 'Udostępnij skład portfela', 'Udostępnij: skład portfela');
+  await expect(dialog.getByText('Nie udało się przygotować obrazu.', { exact: false })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Udostępnij', exact: true })).toBeDisabled();
+});

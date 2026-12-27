@@ -94,6 +94,7 @@ const OP_TYPES = [
   'other',
   'value',
 ] as const;
+export type OpType = (typeof OP_TYPES)[number];
 
 /** A listed bond paid back: a sale in the books, but nobody sold it. Needs `broker_ops o` and `instruments i`. */
 export const REDEMPTION = `(o.type = 'sell' AND coalesce(i.kind = 'bond', false) AND coalesce(o.raw_type, '') ILIKE 'wykup%')`;
@@ -343,15 +344,17 @@ export class InvestmentsService {
           total: round(profit + h.realized + h.income),
           /** The numbers of one row in one currency, the way the reader picked. */
           shown: shownOf(own?.h ?? h, near, own?.currency ?? data.currency),
-          quote: currency && {
-            currency,
-            avgCost: q.quantity ? round(q.cost / q.quantity, 4) : null,
-            price: round(q.price, 4),
-            value: round(q.value),
-            profit: round(q.value - q.cost),
-            fromPrice: split && round(split.price),
-            fromFx: split && round(profit - round(split.price)),
-          },
+          quote: currency
+            ? {
+                currency,
+                avgCost: q.quantity ? round(q.cost / q.quantity, 4) : null,
+                price: round(q.price, 4),
+                value: round(q.value),
+                profit: round(q.value - q.cost),
+                fromPrice: split && round(split.price),
+                fromFx: split && round(profit - round(split.price)),
+              }
+            : null,
         };
       })
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pl'));
@@ -654,7 +657,16 @@ export class InvestmentsService {
     const page = await this.lists.page<{
       id: number;
       time: string;
-      type: string;
+      type: OpType;
+      rawType: string;
+      source: 'file' | 'manual' | 'mcp' | 'mail';
+      adapter: string | null;
+      quantity: number | null;
+      comment: string;
+      account: string;
+      symbol: string | null;
+      name: string | null;
+      redemption: boolean;
       price: number | null;
       amount: number;
       currency: string;

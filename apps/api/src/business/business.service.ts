@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { findTransfers, normalizeText } from '../bank/engine.js';
 import { BankService } from '../bank/bank.service.js';
 import { detectTransfers } from '../bank/transfers.js';
-import { Access, type Level, mayWrite, type Member, type Scope, seenTx, Writes } from '../common/access.js';
+import { Access, mayWrite, type Member, type Scope, seenTx, Writes } from '../common/access.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import {
   coverage,
@@ -140,7 +140,7 @@ export class BusinessService {
       ),
     ]);
     return {
-      businesses: rows.map((b) => this.view(scope, b)),
+      businesses: rows.map((b) => ({ ...this.view(scope, b), account: b.account })),
       accounts,
       lumpRates: LUMP_RATES,
       canAdd: mayWrite(m),
@@ -299,15 +299,14 @@ export class BusinessService {
     if (!gone.length) throw new NotFoundException(problem('business.noLease'));
   }
 
-  private view(scope: Scope, b: BusinessRow & { account?: string | null }) {
-    const level = scope.level('business', b.id) as Level;
+  private view(scope: Scope, b: BusinessRow) {
+    const level = scope.seen('business', b.id);
     return {
       id: b.id,
       name: b.name,
       ownerId: b.ownerId,
       owner: b.owner,
       accountId: b.accountId,
-      account: b.account,
       tax: b.tax,
       lumpRate: b.lumpRate,
       zus: b.zus,

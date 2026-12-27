@@ -118,7 +118,11 @@ export class ChatService {
   }
 
   threads(user: User, query: ListQuery) {
-    return this.lists.page(THREADS, user, query);
+    return this.lists.page<{ id: number; title: string; updatedAt: Date; questions: number }>(
+      THREADS,
+      user,
+      query,
+    );
   }
 
   async thread(user: User, id: number) {

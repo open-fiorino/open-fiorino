@@ -98,7 +98,7 @@ export class HouseholdService {
     ]);
     const invites =
       user.role === 'owner'
-        ? await this.db.query(
+        ? await this.db.query<{ id: number; email: string; role: Role; expiresAt: Date }>(
             `SELECT id, email, role, expires_at AS "expiresAt" FROM invites
              WHERE household_id = $1 AND used_at IS NULL AND revoked_at IS NULL AND expires_at > now()
              ORDER BY id`,

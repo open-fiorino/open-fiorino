@@ -28,7 +28,7 @@ import { type JarMoney, JarsService } from '../savings/jars.service.js';
 import { amountAt, chain, firstAmount, incomeOf, mean, type MonthInput, type MonthState } from './engine.js';
 import { JoiningService } from './joining.service.js';
 import { forPerson, planFrom, setAmount } from './plans.js';
-import { COLORS, FIXED_COLOR, freeColor, ICONS, STARTING_ENVELOPES } from './starting.js';
+import { COLORS, type EnvelopeIcon, FIXED_COLOR, freeColor, ICONS, STARTING_ENVELOPES } from './starting.js';
 
 const id = z.number().int().positive();
 const name = z
@@ -113,7 +113,7 @@ interface Row {
   id: number;
   name: string;
   color: number;
-  icon: string;
+  icon: EnvelopeIcon;
   keep: boolean;
   userId: number | null;
   person: string | null;
@@ -664,7 +664,7 @@ export class EnvelopesService {
     q: Queryable,
     householdId: number,
     categoryId: number,
-    e: { color: number; icon: string; userId: number | null },
+    e: { color: number; icon: EnvelopeIcon; userId: number | null },
   ) {
     const [row] = await this.unique(() =>
       q.query<{ id: number }>(

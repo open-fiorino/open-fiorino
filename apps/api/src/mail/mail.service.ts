@@ -151,7 +151,16 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
   }
 
   async status(m: Member) {
-    const [box] = await this.db.query<Record<string, unknown>>(
+    const [box] = await this.db.query<{
+      host: string;
+      port: number;
+      tls: boolean;
+      username: string;
+      folder: string;
+      senders: string[];
+      checkedAt: Date | null;
+      lastError: string | null;
+    }>(
       `SELECT host, port, tls, username, folder, senders, checked_at AS "checkedAt", last_error AS "lastError"
        FROM mailboxes WHERE ${personal('user_id', '$1')}`,
       [m.id],
@@ -212,7 +221,16 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
   }
 
   messages(m: Member, query: ListQuery) {
-    return this.lists.page(MESSAGES, m, query);
+    return this.lists.page<{
+      id: number;
+      sender: string;
+      subject: string;
+      sentAt: Date | null;
+      status: MessageStatus;
+      reason: string;
+      attachments: { name: string; kind: FileKind; status: string }[];
+      createdAt: Date;
+    }>(MESSAGES, m, query);
   }
 
   /** Checks the person's mailbox now; a check already running is awaited instead. */
@@ -234,7 +252,7 @@ export class MailService implements OnApplicationBootstrap, OnApplicationShutdow
   }
 
   async passwords(m: Member) {
-    return this.db.query(
+    return this.db.query<{ id: number; name: string; sender: string; updatedAt: Date }>(
       `SELECT id, name, sender, updated_at AS "updatedAt" FROM pdf_passwords
        WHERE ${personal('user_id', '$1')} ORDER BY name`,
       [m.id],

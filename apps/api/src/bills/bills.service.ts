@@ -463,9 +463,9 @@ export class BillsService {
       proposals,
       events,
       warnings: {
-        prices: payments
-          .filter((b) => b.previous !== null)
-          .map((b) => ({ billId: b.id, name: b.name, previous: b.previous, amount: b.amount, next: b.next })),
+        prices: payments.flatMap(({ id, name, previous, amount, next }) =>
+          previous === null ? [] : [{ billId: id, name, previous, amount, next }],
+        ),
       },
       totals: {
         payments: payments.length,

@@ -203,6 +203,8 @@ describe('Scope with businesses', () => {
     expect(s.level('business', 12)).toBe('hidden');
     expect(s.level('business', 13)).toBe('full');
     expect(() => s.need('business', 12, 'balance')).toThrow(NotFoundException);
+    expect(s.seen('business', 11)).toBe('balance');
+    expect(() => s.seen('business', 12)).toThrow(NotFoundException);
   });
 
   it('lets the administrator change a business seen in full', () => {

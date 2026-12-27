@@ -16,6 +16,7 @@ import {
   OPERATION_COLUMNS,
   type Made,
   OPERATION_TABLES,
+  type OpType,
 } from './investments.service.js';
 import { payouts } from './payouts.js';
 import { problem } from '../i18n/texts.js';
@@ -24,7 +25,7 @@ interface OperationRow {
   id: number;
   time: string;
   date: string;
-  type: string;
+  type: OpType;
   rawType: string;
   source: 'file' | 'manual' | 'mcp' | 'mail';
   adapter: string | null;
@@ -41,6 +42,7 @@ interface OperationRow {
   priceCurrency: string | null;
   fxRate: number | null;
   fxSource: 'entered' | 'account' | 'nbp';
+  redemption: boolean;
 }
 
 /** What the numbers of an operation in a list are made of. */
@@ -267,7 +269,9 @@ export class PositionsService {
   ) {
     const scope = await this.access.scope(m);
     const { op, result, currency, prices, trade } = await this.opened(scope, id, money);
-    if (trade?.type !== 'buy') throw new NotFoundException(problem('investments.noOperation'));
+    // A purchase is always of a share; the symbol is only checked so the card has a name.
+    if (trade?.type !== 'buy' || op.symbol === null)
+      throw new NotFoundException(problem('investments.noOperation'));
     const bought = this.purchase(result, trade);
     const sales = result.trades.filter((t) => t.sold?.lots.some((l) => l.id === trade.id));
     const last = sales.at(-1);

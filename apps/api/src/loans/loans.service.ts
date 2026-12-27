@@ -1151,7 +1151,7 @@ export class LoansService {
       interest: p.row.interest,
       state: stateOf(p, day),
       pinned: p.pinned,
-      tx,
+      tx: tx ?? null,
     };
   }
 

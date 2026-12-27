@@ -11,7 +11,7 @@ export const FIXED_COLOR = 0;
 export interface Starting {
   key: CategoryKey;
   color: number;
-  icon: string;
+  icon: EnvelopeIcon;
 }
 
 /** The envelopes a home may start with. Fixed payments are not here: their amount counts itself. */
@@ -46,6 +46,9 @@ export const ICONS = [
   'insurance',
   'other',
 ] as const;
+
+/** What an envelope may show: an icon to choose, or the one of fixed payments. */
+export type EnvelopeIcon = (typeof ICONS)[number] | 'payments';
 
 /** The colour for a new envelope: a free one, else the one used least, the first of equals. */
 export function freeColor(used: number[]): number {

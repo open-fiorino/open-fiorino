@@ -96,7 +96,7 @@ export class MixService {
   private async count(scope: Scope, accounts: AccountView[], ids: number[], money?: Money) {
     const [data, notes, plan, fund] = await Promise.all([
       this.investments.load(ids, { money }),
-      this.db.query<{ id: number; assetClass: AssetClass | null; region: Region | null }>(
+      this.db.query<{ id: number; assetClass: Exclude<AssetClass, 'cash'> | null; region: Region | null }>(
         `SELECT instrument_id AS id, asset_class AS "assetClass", region FROM instrument_notes
          WHERE household_id = $1`,
         [scope.householdId],
@@ -161,7 +161,9 @@ export class MixService {
         ...items.map((it) => ({ key: it.currency ?? 'PLN', value: it.value })),
         ...known.map((c) => ({ key: c.currency, value: c.value! })),
       ]).map((r) => ({ ...r, value: round(r.value) })),
-      regions: breakdown(items.map((it) => ({ key: it.region ?? 'unknown', value: it.value }))).map((r) => ({
+      regions: breakdown<Region | 'unknown'>(
+        items.map((it) => ({ key: it.region ?? 'unknown', value: it.value })),
+      ).map((r) => ({
         ...r,
         value: round(r.value),
       })),
@@ -169,7 +171,7 @@ export class MixService {
       instruments: items
         .sort((a, b) => b.value - a.value)
         .map((it) => ({ ...it, currency: it.currency ?? 'PLN' })),
-      benchmark: fund && { symbol: fund.shown, name: fund.name, picked: fund.picked },
+      benchmark: fund ? { symbol: fund.shown, name: fund.name, picked: fund.picked } : null,
     };
     return {
       mix,

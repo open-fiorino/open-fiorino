@@ -7,7 +7,7 @@ import type { Member } from '../common/access.js';
 import { Db } from '../db/db.service.js';
 import { plural, problem, tr } from '../i18n/texts.js';
 import { BadgesService } from './badges.service.js';
-import { MOMENT_IDS } from './catalogue.js';
+import { MOMENT_IDS, type MomentId } from './catalogue.js';
 import { type Choice, firstTop, MAX_TOP, type PublicProfile, publicProfile } from './public.js';
 
 /** Invitation pages opened from one address in an hour. */
@@ -63,7 +63,7 @@ export class ProfileService {
     const [row, all, name] = await Promise.all([this.row(m.id), this.badges.shareable(m), this.name(m.id)]);
     return {
       ...row,
-      top: row.top.filter((id) => (MOMENT_IDS as string[]).includes(id)),
+      top: row.top.filter((id): id is MomentId => MOMENT_IDS.some((m) => m === id)),
       nickname: row.nickname ?? '',
       off: !all,
       has: all?.badges ?? [],

@@ -23,7 +23,7 @@ import { matchStep, newSecret, normalizeCode, otpauthUri, recoveryCodes } from '
 import type { Door, Entrance, FirstWay } from './doors.js';
 import { passkeysOf } from './passkey-list.js';
 import { sha } from './tokens.js';
-import { Ways } from './ways.js';
+import { Ways, type WayName } from './ways.js';
 import { type Language, type LanguageChoice, plural, problem, tr } from '../i18n/texts.js';
 
 export const SESSION_DAYS = 30;
@@ -406,7 +406,7 @@ export class AuthService {
   }
 
   /** Ways this person can prove that it is them, and whether this session just did. */
-  async confirmation(userId: number, token: string): Promise<{ fresh: boolean; methods: string[] }> {
+  async confirmation(userId: number, token: string): Promise<{ fresh: boolean; methods: WayName[] }> {
     const [fresh, methods] = await Promise.all([this.isFresh(token), this.ways.of(userId)]);
     return { fresh, methods };
   }
@@ -747,7 +747,13 @@ export class AuthService {
   }
 
   listTokens(userId: number) {
-    return this.db.query(
+    return this.db.query<{
+      id: number;
+      name: string;
+      scope: TokenScope;
+      createdAt: Date;
+      lastUsedAt: Date | null;
+    }>(
       `SELECT id, name, scope, created_at AS "createdAt", last_used_at AS "lastUsedAt"
        FROM api_tokens WHERE user_id = $1 ORDER BY id`,
       [userId],

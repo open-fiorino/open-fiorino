@@ -81,7 +81,16 @@ export class PrivacyService {
 
   /** Purchases the member hid that are still hidden, newest first. */
   mine(m: Member) {
-    return this.db.query(
+    return this.db.query<{
+      id: number;
+      date: string;
+      amount: number;
+      description: string;
+      account: string;
+      currency: string;
+      until: string | null;
+      from: { id: number; name: string }[];
+    }>(
       `SELECT t.id, t.date, t.amount, ${withoutNumbers('t.description', '$1')} AS description, a.name AS account,
               a.currency, min(h.until) AS until,
               json_agg(json_build_object('id', u.id, 'name', u.name) ORDER BY u.name) AS "from"

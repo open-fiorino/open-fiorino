@@ -236,6 +236,13 @@ export class Scope {
     return this.levels.get(`${kind}:${id}`)?.level ?? 'hidden';
   }
 
+  /** The level of an account the member sees at least as a balance; a hidden one answers like a missing one. */
+  seen(kind: Kind, id: number): Exclude<Level, 'hidden'> {
+    const level = this.level(kind, id);
+    if (level === 'hidden') throw new NotFoundException(problem(MISSING[kind]));
+    return level;
+  }
+
   allows(kind: Kind, id: number, need: Need): boolean {
     const a = this.levels.get(`${kind}:${id}`);
     if (!a) return false;

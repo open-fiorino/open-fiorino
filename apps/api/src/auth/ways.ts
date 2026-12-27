@@ -24,6 +24,8 @@ export interface Way {
 }
 
 export type WayName = 'password' | 'passkey' | 'oidc';
+const WAY_NAMES: readonly WayName[] = ['password', 'passkey', 'oidc'];
+const isWayName = (name: string): name is WayName => WAY_NAMES.some((n) => n === name);
 
 const WAYS: readonly Way[] = [
   { name: 'password', has: () => 'u.password_hash IS NOT NULL' },
@@ -117,11 +119,11 @@ export class Ways {
   }
 
   /** What the person can sign in with now. */
-  async of(userId: number, q: Queryable = this.db): Promise<string[]> {
+  async of(userId: number, q: Queryable = this.db): Promise<WayName[]> {
     const [row] = await q.query<{ has: string[] }>(`SELECT ${waysOf()} AS has FROM users u WHERE u.id = $1`, [
       userId,
     ]);
-    return (row?.has ?? []).filter((w) => this.on(w));
+    return (row?.has ?? []).filter((w): w is WayName => isWayName(w) && this.on(w));
   }
 
   /**

@@ -305,7 +305,20 @@ export class ImportsService {
 
   async list(m: Member, query: ListQuery) {
     const scope = await this.access.scope(m);
-    const page = await this.lists.page<Upload>(IMPORTS, scope, query);
+    const page = await this.lists.page<
+      Upload & {
+        id: number;
+        kind: string;
+        adapter: string | null;
+        filename: string;
+        rowsNew: number;
+        rowsDup: number;
+        dateFrom: string | null;
+        dateTo: string | null;
+        warnings: string[];
+        createdAt: Date;
+      }
+    >(IMPORTS, scope, query);
     return {
       ...page,
       items: page.items.map(({ bank, broker, userId, ...u }) => ({

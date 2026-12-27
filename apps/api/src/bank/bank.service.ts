@@ -55,6 +55,31 @@ const PRIVACY = `(SELECT json_build_object('by', min(b.name), 'byId', min(h.hidd
   FROM tx_hidden h JOIN users u ON u.id = h.user_id JOIN users b ON b.id = h.hidden_by
   WHERE h.tx_id = t.id AND (h.until IS NULL OR h.until > current_date) HAVING count(*) > 0)`;
 
+/** A row of `TRANSACTIONS`, as the database gives it. */
+export interface TransactionRow {
+  id: number;
+  date: string;
+  amount: number;
+  description: string;
+  counterparty: string;
+  source: 'file' | 'manual' | 'personal';
+  transfer: boolean;
+  transferBy: string | null;
+  categoryId: number | null;
+  category: string | null;
+  categoryBy: 'rule' | 'user' | 'learned' | 'company' | 'bank' | null;
+  accountId: number;
+  account: string;
+  currency: string;
+  pln: number | null;
+  note: string;
+  tags: string[];
+  splits: { categoryId: number; category: string; amount: number }[];
+  duplicate: { id: number; description: string; file: string | null; source: 'file' | 'manual' } | null;
+  personal: boolean;
+  privacy: { by: string; byId: number; until: string | null; from: { id: number; name: string }[] } | null;
+}
+
 const KIND = `CASE WHEN t.transfer THEN 'transfer' WHEN t.amount < 0 THEN 'expense' ELSE 'income' END`;
 
 export const TRANSACTIONS: ListSpec = {
@@ -210,13 +235,7 @@ export class BankService {
 
   async transactions(m: Member | Scope, query: ListQuery) {
     const scope = await this.scopeOf(m);
-    const page = await this.lists.page<{
-      description: string;
-      counterparty: string;
-      accountId: number;
-      amount: number;
-      personal: boolean;
-    }>(TRANSACTIONS, scope, query);
+    const page = await this.lists.page<TransactionRow>(TRANSACTIONS, scope, query);
     return {
       ...page,
       items: page.items.map((t) => ({
@@ -341,7 +360,7 @@ export class BankService {
 
   async categories(m: Member) {
     await this.db.tx((q) => this.categorizing.setup(q, m.householdId));
-    return this.db.query(
+    return this.db.query<{ id: number; name: string }>(
       `SELECT id, name FROM categories WHERE household_id = $1 AND ${seesCategory('id', '$2')} ORDER BY name`,
       [m.householdId, m.id],
     );
@@ -362,7 +381,7 @@ export class BankService {
   }
 
   rules(m: Member) {
-    return this.db.query(
+    return this.db.query<{ id: number; pattern: string; categoryId: number; category: string }>(
       `SELECT r.id, r.pattern, r.category_id AS "categoryId", c.name AS category FROM category_rules r
        JOIN categories c ON c.id = r.category_id WHERE r.household_id = $1 AND NOT ${ruleHidden('r', '$2')} ORDER BY r.pattern`,
       [m.householdId, m.id],

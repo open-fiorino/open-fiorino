@@ -318,6 +318,16 @@ export const ICONS = {
   right: () => [line('76,46 130,100 76,154')],
   sort: () => [...arrow(66, 34, 66, 166, 30), ...arrow(134, 166, 134, 34, 30)],
   menu: () => [line('28,56 172,56'), line('28,100 172,100'), line('28,144 172,144')],
+  /** The left menu as it is now: with names, icons only, or hidden. */
+  menuFull: () => [
+    box(26, 38, 148, 124),
+    line('92,38 92,162'),
+    line('48,76 70,76'),
+    line('48,100 70,100'),
+    line('48,124 70,124'),
+  ],
+  menuIcons: () => [box(26, 38, 148, 124), line('66,38 66,162')],
+  menuHidden: () => [box(26, 38, 148, 124)],
   more: () => [dot(46, 100), dot(100, 100), dot(154, 100)],
   refresh: () => [
     curve('40,92 52,56 90,34 134,42 160,72'),

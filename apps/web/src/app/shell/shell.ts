@@ -10,6 +10,7 @@ import {
   type TemplateRef,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, type Params, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map, tap } from 'rxjs';
@@ -20,8 +21,23 @@ import { feature, Features, type FeatureId } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Settled } from '../core/settled';
 import { Announcer, Button, Dialog, Icon, Notice, plural, Logo, Skeleton } from '../ui';
-import { ACCOUNT, ASIDE, CREST, currentOf, featuresOf, NAV, type NavItem, pillarOf } from './nav';
-import { keptFrom, screenOf } from './path';
+import {
+  ACCOUNT,
+  APP_SETTINGS,
+  ASIDE,
+  CREST,
+  currentOf,
+  featuresOf,
+  HOUSEHOLD,
+  NAV,
+  type NavGroup,
+  type NavItem,
+  PERSON,
+  pillarOf,
+} from './nav';
+import { keptFrom, screenOf, shownViews } from './path';
+import { ScreenViews } from './screen-views';
+import { MENU_STATES, SideMenu } from './side-menu';
 import { Phone } from './phone';
 import { ShellNotices } from './notices';
 import { PersonMenu } from './person-menu';
@@ -37,6 +53,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
   selector: 'app-shell',
   imports: [
     Logo,
+    NgTemplateOutlet,
     TranslocoPipe,
     RouterOutlet,
     RouterLink,
@@ -51,63 +68,127 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     Skeleton,
     VersionLine,
   ],
-  host: { '(document:keydown)': 'shortcut($event)', '[attr.data-pillar]': 'pillar()' },
+  host: {
+    '(document:keydown)': 'shortcut($event)',
+    '[attr.data-pillar]': 'pillar()',
+    '[attr.data-menu]': 'side.state()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="skip" href="#content" (click)="$event.preventDefault(); main.focus()">{{
       'shell.skipToContent' | transloco
     }}</a>
-    <nav class="side" [attr.aria-label]="'shell.mainNavigation' | transloco">
+    <div class="corner">
+      <button
+        type="button"
+        class="size"
+        aria-controls="menu"
+        [attr.aria-label]="look().next | transloco"
+        [title]="look().next | transloco"
+        (click)="side.next()"
+      >
+        <ui-icon [name]="look().icon" [size]="22" />
+      </button>
       <a class="brand" routerLink="/"
         ><ui-logo /><span
           >{{ 'common.brand' | transloco
           }}<small [title]="user()?.household ?? ''">{{ user()?.household }}</small></span
         ></a
       >
-      <app-whose />
+    </div>
+    <nav
+      id="menu"
+      class="side"
+      [attr.aria-label]="'shell.mainNavigation' | transloco"
+      (pointerover)="point($event)"
+      (focusin)="point($event)"
+      (pointerleave)="tip.set(null)"
+      (focusout)="tip.set(null)"
+    >
+      <app-whose [narrow]="side.state() === 'icons'" />
       <div class="groups">
         @for (g of nav(); track g.items[0].path) {
-          <div class="group" [class.pillar]="g.pillar" [attr.data-pillar]="g.pillar">
-            @if (g.heading) {
-              <span class="heading">
-                @if (g.icon) {
-                  <ui-icon [name]="g.icon" />
-                }
-                <strong>{{ g.heading }}</strong>
-              </span>
-            }
-            @for (i of g.items; track i.path) {
+          @if (g.pillar) {
+            @let open = g.pillar === unfolded();
+            <section class="pillar" [class.open]="open" [attr.data-pillar]="g.pillar">
               <a
-                [routerLink]="i.path"
-                [queryParams]="picksFor(i)"
-                [class.on]="i.path === current()"
-                [class.rung]="dueIn().has(i.path)"
-                [attr.aria-current]="i.path === current() ? 'page' : null"
+                class="head"
+                [attr.href]="phone.open(g)"
+                [attr.aria-expanded]="open"
+                (click)="goTo(g, $event)"
               >
-                @if (!g.pillar) {
-                  <ui-icon [name]="i.icon" />
+                <ui-icon [name]="g.icon!" /><span>{{ g.heading }}</span>
+                @if (!open) {
+                  @if (dueOf(g); as n) {
+                    <em data-testid="menu-reminders"
+                      ><span aria-hidden="true">{{ n }}</span
+                      ><span class="visually-hidden">{{ remindersText(n) }}</span></em
+                    >
+                  }
+                  <ui-icon class="fold" name="chevron" [size]="15" />
                 }
-                {{ i.label }}
               </a>
-              @if (dueIn().get(i.path); as due) {
-                <button
-                  type="button"
-                  class="bell beside"
-                  data-testid="menu-reminders"
-                  [title]="textsOf(due)"
-                  [attr.aria-label]="remindersText(due.length) + ': ' + textsOf(due)"
-                  (click)="openDue(due)"
-                >
-                  <ui-icon name="bell" [size]="16" />{{ due.length }}
-                </button>
+              @if (open) {
+                @for (i of g.items; track i.path) {
+                  <ng-container *ngTemplateOutlet="entry; context: { $implicit: i }" />
+                }
               }
-            }
-          </div>
+            </section>
+          } @else {
+            <div class="plain">
+              @for (i of g.items; track i.path) {
+                <ng-container *ngTemplateOutlet="entry; context: { $implicit: i }" />
+              }
+            </div>
+          }
         }
       </div>
+      <app-person-menu
+        class="foot"
+        [class.narrow]="side.state() === 'icons'"
+        [tone]="tone()"
+        [current]="current()"
+      />
     </nav>
-    <main #main id="content" tabindex="-1" [attr.data-pillar]="pillar()" [style.--me.px]="person()?.width()">
-      <app-person-menu class="person" [tone]="tone()" />
+    <ng-template #entry let-i>
+      @let tree = trees().get(i.path);
+      @let due = dueIn().get(i.path)?.length ?? 0;
+      <a
+        [routerLink]="i.path"
+        [queryParams]="picksFor(i)"
+        [class.on]="i.path === current() && !tree?.on"
+        [class.up]="!!tree?.on"
+        [attr.aria-current]="i.path === current() && !tree?.on ? 'page' : null"
+        (click)="see(i)"
+      >
+        <ui-icon [name]="i.icon" /><span>{{ i.label }}</span>
+        @if (due) {
+          <em data-testid="menu-reminders"
+            ><span aria-hidden="true">{{ due }}</span
+            ><span class="visually-hidden">{{ remindersText(due) }}</span></em
+          >
+        }
+      </a>
+      @if (tree) {
+        <ul class="tree" [attr.aria-label]="'shell.viewsOf' | transloco: { screen: i.label }">
+          @for (v of tree.views; track v.label) {
+            <li>
+              <a
+                [routerLink]="v.path"
+                [queryParams]="v.params"
+                [class.on]="v.on"
+                [attr.aria-current]="v.on ? 'page' : null"
+                ><b></b><u></u><span>{{ v.label }}</span></a
+              >
+            </li>
+          }
+        </ul>
+      }
+    </ng-template>
+    @if (tip(); as t) {
+      <span class="tip" aria-hidden="true" [style.top.px]="t.top" [style.left.px]="t.left">{{ t.text }}</span>
+    }
+    <main #main id="content" tabindex="-1" [attr.data-pillar]="pillar()">
       <div class="page" [class.waiting]="!settled.ready()">
         @if (!settled.ready()) {
           <ui-skeleton class="wait" [lines]="4" [block]="220" />
@@ -204,28 +285,48 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       padding: 8px 12px;
       background: var(--card);
     }
-    .side {
+    /* The icon of the state over the icons of the menu, then the logo: on the band, at one place in every state. */
+    .corner {
       position: fixed;
+      z-index: 6;
       top: 0;
       left: 0;
-      width: var(--side);
       display: flex;
-      flex-direction: column;
-      gap: 14px;
-      z-index: 4;
-      height: 100dvh;
+      align-items: center;
+      width: var(--corner);
+      height: var(--band);
     }
-    /* The line beside the menu starts under the band. */
-    .side::after {
-      content: '';
-      position: absolute;
-      inset: var(--band) 0 0 auto;
-      width: 1px;
-      background: var(--line);
+    .size {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      margin-left: 15px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-s);
+      background: none;
+      color: var(--on-neon);
     }
-    .side > .brand,
-    .side > app-whose {
-      margin: 0 16px;
+    .size:hover {
+      background: rgb(255 255 255 / 0.16);
+    }
+    .corner :is(a, button):focus-visible {
+      outline-color: #fff;
+    }
+    .brand {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      height: 100%;
+      padding: 0 12px 0 8px;
+      color: var(--on-neon);
+      font-size: var(--type-xl);
+      font-weight: 500;
+      text-decoration: none;
     }
     .brand > span {
       display: flex;
@@ -242,129 +343,216 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    /* The logo above stays; only the menu scrolls. */
+    /* Under the band, a little darker than the page. */
+    .side {
+      position: fixed;
+      top: var(--band);
+      left: 0;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      width: var(--side);
+      height: calc(100dvh - var(--band));
+      border-right: 1px solid var(--line);
+      background: var(--menu);
+    }
+    .side > app-whose:has(details) {
+      margin: 12px 12px 0;
+    }
+    /* Only the entries scroll; the person stays at the bottom. */
     .groups {
-      position: relative;
       display: flex;
       flex: 1;
       flex-direction: column;
-      gap: inherit;
+      gap: 6px;
       min-height: 0;
-      padding: 2px 16px 12px;
+      padding: 12px;
       overflow-y: auto;
       overscroll-behavior: contain;
       scrollbar-width: thin;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex: none;
-      height: var(--band);
-      padding: 0 10px;
-      color: var(--on-neon);
-      font-size: var(--type-xl);
-      font-weight: 500;
-      text-decoration: none;
-    }
-    .group {
+    .plain {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
+      padding: 0 4px;
     }
-    /* A pillar has its icon and name on top and its screens hang on a line; other entries are plain. */
-    .heading {
+    /* A pillar in a thin frame; the one of the open screen unfolded, the others one line. */
+    .pillar {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 3px;
+      border: 1px solid var(--menu-edge);
+      border-radius: var(--radius);
+      background: rgb(255 255 255 / 0.5);
+    }
+    .pillar.open {
+      border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+    }
+    .side a {
       display: flex;
       align-items: center;
       gap: 10px;
-      min-height: 36px;
-      padding-left: 10px;
-    }
-    .heading > ui-icon {
-      color: var(--accent);
-    }
-    .heading strong {
-      font-size: var(--type-m);
-    }
-    .group a {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-height: 44px;
+      min-height: 34px;
       padding: 0 10px;
-      border: 0;
       border-radius: var(--radius-s);
-      background: none;
       color: var(--text-2);
       text-decoration: none;
+      scroll-margin: 12px;
     }
-    .side .group a {
-      scroll-margin: 16px;
-      min-height: 40px;
-    }
-    @media (max-height: 960px) and (pointer: fine) {
-      .side {
-        gap: 10px;
-      }
-      .side .group a {
-        min-height: 34px;
-      }
-    }
-    /* Room for the bell, so a long name goes to a second line instead of under it. */
-    .group a.rung {
-      padding-right: 56px;
-    }
-    .group a:hover {
-      background: var(--sunk);
+    .side a:hover {
+      background: var(--menu-hover);
       color: var(--text);
     }
-    .pillar > a {
-      position: relative;
-      margin-left: 18px;
-      padding-left: 20px;
-      border-radius: 0 var(--radius-s) var(--radius-s) 0;
+    .side a:focus-visible {
+      outline-offset: -2px;
     }
-    .pillar > a::before {
-      content: '';
-      position: absolute;
-      inset: -1px auto -1px 0;
-      width: 1px;
-      background: var(--line);
-    }
-    .pillar > a.on::before {
-      width: 2px;
-      background: var(--accent);
-    }
-    .group a.on {
-      background: color-mix(in srgb, var(--text) 6%, transparent);
+    .side a.on {
+      background: color-mix(in srgb, var(--accent) 15%, #fff);
       color: var(--text);
       font-weight: 500;
     }
-    .bell {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      min-height: 28px;
+    .side a.up {
+      color: var(--text);
+      font-weight: 500;
+    }
+    .side a > span {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .head {
+      min-height: 38px;
+      color: var(--text);
+      font-size: var(--type-m);
+      font-weight: 500;
+    }
+    .head > ui-icon:first-child {
+      color: var(--accent);
+    }
+    .head > .fold {
+      color: var(--text-2);
+    }
+    em {
+      flex: none;
       padding: 0 8px;
-      border: 0;
       border-radius: var(--round);
       background: var(--warn-soft);
       color: var(--warn);
       font-size: var(--type-s);
+      font-style: normal;
       font-weight: 500;
-      font-variant-numeric: tabular-nums;
+      line-height: 20px;
     }
-    .bell:hover {
-      background: color-mix(in srgb, var(--caution) 40%, #fff);
+    /* Views of a screen hang on a tree under its icon, without icons of their own. */
+    .tree {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
-    .group {
+    .side .tree a {
+      position: relative;
+      min-height: 30px;
+      padding-left: 38px;
+      font-size: var(--type-m);
+    }
+    .tree a::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 18px;
+      width: 13px;
+      height: calc(50% + 1px);
+      border: solid var(--tree);
+      border-width: 0 0 1px 1px;
+      border-bottom-left-radius: var(--radius-xs);
+    }
+    .tree li:not(:last-child) a::before {
+      border-left: 0;
+      border-radius: 0;
+    }
+    .tree b {
+      position: absolute;
+      inset: -1px auto 0 18px;
+      width: 1px;
+      background: var(--tree);
+    }
+    .tree li:last-child b,
+    .tree u {
+      display: none;
+    }
+    /* Icons only: every icon where it was, the names for a screen reader and in a tip on pointing and on focus. */
+    :host([data-menu='icons']) .side a > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    :host([data-menu='icons']) .groups {
+      overflow-x: hidden;
+      scrollbar-width: none;
+    }
+    :host([data-menu='icons']) .side a {
       position: relative;
     }
-    /* A plain entry is a link, so its bell stands over its right end. */
-    .bell.beside {
-      align-self: flex-end;
-      margin: -34px 8px 6px 0;
-      z-index: 1;
+    :host([data-menu='icons']) .fold {
+      display: none;
+    }
+    :host([data-menu='icons']) .side em {
+      position: absolute;
+      top: 1px;
+      right: 0;
+      padding: 0 5px;
+      font-size: var(--type-xs);
+      line-height: 16px;
+    }
+    :host([data-menu='icons']) .side .tree a {
+      padding-left: 0;
+    }
+    :host([data-menu='icons']) .tree a::before {
+      width: 10px;
+    }
+    :host([data-menu='icons']) .tree u {
+      display: block;
+      position: absolute;
+      top: 50%;
+      left: 28px;
+      width: 6px;
+      height: 6px;
+      margin-top: -3.5px;
+      border-radius: var(--round);
+      background: var(--tree-dot);
+    }
+    :host([data-menu='icons']) .tree .on u {
+      background: var(--accent);
+      box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--accent) 25%, #fff);
+    }
+    :host([data-menu='hidden']) .side {
+      display: none;
+    }
+    .tip {
+      position: fixed;
+      z-index: 7;
+      padding: 4px 8px;
+      border-radius: var(--radius-s);
+      background: var(--text);
+      color: #fff;
+      font-size: var(--type-s);
+      white-space: nowrap;
+      pointer-events: none;
+      transform: translateY(-50%);
+    }
+    .foot {
+      flex: none;
+      padding: 8px 12px;
+      border-top: 1px solid var(--menu-edge);
     }
     .due {
       display: flex;
@@ -390,26 +578,13 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       min-width: 0;
       outline: 0;
     }
-    .page,
-    .person {
-      --edge: max(36px, (100cqi - 1208px) / 2);
-    }
     .page {
+      --edge: max(36px, (100cqi - 1208px) / 2);
+      position: relative;
       display: flex;
       flex: 1;
       flex-direction: column;
       padding: 0 var(--edge) 20px;
-    }
-    /* At the end of the band of the screen, after its buttons, and there while the page scrolls. */
-    .person {
-      position: sticky;
-      z-index: 5;
-      top: calc((var(--band) - 38px) / 2);
-      display: flex;
-      justify-content: flex-end;
-      height: 0;
-      padding: 0 var(--edge);
-      pointer-events: none;
     }
     /* The band before the first screen brings its own. */
     :host::before {
@@ -422,9 +597,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     }
     .waiting {
       visibility: hidden;
-    }
-    .page {
-      position: relative;
     }
     /* A quick answer shows no placeholder at all. */
     .wait {
@@ -444,12 +616,18 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     .switch p {
       margin: 0 0 8px;
     }
+    @media (pointer: coarse) {
+      .side a {
+        min-height: 44px;
+      }
+    }
     @media (max-width: 960px) {
       :host {
         display: block;
       }
+      .corner,
       .side,
-      .person,
+      .tip,
       :host::before {
         display: none;
       }
@@ -461,22 +639,18 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
         top: 140px;
       }
     }
-    @media (pointer: coarse) {
-      .person {
-        top: calc((var(--band) - 44px) / 2);
-      }
-    }
   `,
 })
 export class Shell {
   protected readonly auth = inject(Auth);
   protected readonly user = this.auth.user;
   private readonly whoseMenu = viewChild(WhoseMenu);
-  protected readonly person = viewChild(PersonMenu);
   protected readonly tone = computed(() => this.whoseMenu()?.myTone() ?? 0);
   protected readonly features = inject(Features);
   protected readonly searching = signal(false);
-  private readonly phone = inject(Phone);
+  protected readonly phone = inject(Phone);
+  protected readonly side = inject(SideMenu);
+  protected readonly look = computed(() => MENU_STATES[this.side.state()]);
   private readonly router = inject(Router);
   /** The screen shows at once, when it has its first data; only its header stands from the start. */
   protected readonly settled = inject(Settled);
@@ -512,10 +686,54 @@ export class Shell {
   protected readonly all = computed(() => this.nav().flatMap((g) => g.items));
   protected readonly screens = computed(() => [
     ...this.all(),
-    ...ASIDE.filter((i) => this.features.on(i.feature)),
+    ...ASIDE.filter((i) => this.features.on(i.feature) && (!i.adults || this.auth.adult())),
     ...(this.features.uses(CREST.method) ? [CREST] : []),
     ACCOUNT,
+    HOUSEHOLD,
+    APP_SETTINGS,
   ]);
+  /** The pillar of the open screen; outside them the last one open, at first the first one that is on. */
+  protected readonly unfolded = computed(() => {
+    const on = this.nav().filter((g) => g.pillar);
+    const last = this.phone.pillar();
+    return this.pillar() ?? on.find((g) => g.pillar === last)?.pillar ?? on[0]?.pillar ?? null;
+  });
+  private readonly live = inject(ScreenViews).views;
+  /** Views of the open screen under its entry: as its header gives them, or as the menu knows them until then. */
+  protected readonly trees = computed(() => {
+    const trees = new Map<string, { views: ReturnType<typeof shownViews>; on: boolean }>();
+    const entry = this.all().find((i) => i.path === this.current());
+    const live = this.live();
+    const views = live?.[0]?.path === entry?.path ? live : entry?.live ? null : entry?.views;
+    if (entry && views && views.length > 1) {
+      const shown = shownViews(views, this.url(), this.router.parseUrl(this.url()).queryParams);
+      trees.set(entry.path, { views: shown, on: shown.some((v) => v.on) });
+    }
+    return trees;
+  });
+  protected dueOf(g: NavGroup) {
+    return g.items.reduce((n, i) => n + (this.dueIn().get(i.path)?.length ?? 0), 0);
+  }
+  /** A folded pillar opens the screen left in it. */
+  protected goTo(g: NavGroup, e: MouseEvent) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    void this.router.navigateByUrl(this.phone.open(g));
+  }
+  /** Reminders of an entry are seen once it is opened from the menu. */
+  protected see(i: NavItem) {
+    const due = this.dueIn().get(i.path);
+    if (due) void this.reminders.see(due.map((r) => r.key));
+  }
+  /** The name of an icon, while names are hidden. */
+  protected readonly tip = signal<{ text: string; top: number; left: number } | null>(null);
+  protected point(e: Event) {
+    const on = (e.target as Element).closest('a, button');
+    const text = on?.querySelector(':scope > span')?.firstChild?.textContent?.trim();
+    if (this.side.state() !== 'icons' || !on || !text) return this.tip.set(null);
+    const r = on.getBoundingClientRect();
+    this.tip.set({ text, top: r.top + r.height / 2, left: r.right + 10 });
+  }
   protected readonly reminders = inject(Reminders);
   private readonly unseen = computed(() => (this.reminders.state()?.due ?? []).filter((r) => !r.seen));
   /** Reminders not opened yet by the menu entry they are about; those without one in the menu, by the dashboard. */
@@ -558,7 +776,7 @@ export class Shell {
     this.features.proposals().filter((f) => f.id !== this.offHere()?.id),
   );
   protected readonly switchError = signal('');
-  protected readonly current = computed(() => currentOf(this.url(), [...this.all(), ACCOUNT]));
+  protected readonly current = computed(() => currentOf(this.url(), [...this.all(), ...PERSON]));
   /** Picks of the open screen, for the entries that show the same accounts. */
   protected picksFor(i: NavItem): Params | null {
     const here = this.all().find((x) => x.path === this.current());
@@ -594,7 +812,10 @@ export class Shell {
     effect(() => shown.template.set(this.notices()));
     // The menu scrolls on a low screen; the open entry stays in sight.
     afterRenderEffect(() => {
-      if (this.current()) host.querySelector('.groups a.on')?.scrollIntoView({ block: 'nearest' });
+      this.side.state();
+      this.trees();
+      if (this.current())
+        host.querySelector('.groups [aria-current=page]')?.scrollIntoView({ block: 'nearest' });
     });
   }
 

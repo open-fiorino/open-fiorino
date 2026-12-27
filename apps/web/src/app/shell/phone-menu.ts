@@ -18,8 +18,10 @@ import { Auth } from '../core/auth';
 import { Features } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Dialog, Glass, Icon, type IconName, plural } from '../ui';
-import { CREST, currentOf, featuresOf, type NavGroup, type NavItem, type Pillar } from './nav';
+import { APP_SETTINGS, CREST, currentOf, HOUSEHOLD, type NavGroup, type NavItem, type Pillar } from './nav';
+import { shownViews } from './path';
 import { Phone } from './phone';
+import { ScreenViews } from './screen-views';
 import { WhoseMenu } from './whose';
 
 const DASHBOARD = '/dashboard';
@@ -132,6 +134,16 @@ interface Place {
                     </button>
                   }
                 </span>
+                @for (v of !first || phone.sheet() === 'pillars' ? [] : nested(i); track v.label) {
+                  <a
+                    class="sub"
+                    [routerLink]="v.path"
+                    [queryParams]="v.params"
+                    [attr.aria-current]="v.on ? 'page' : null"
+                    (click)="close()"
+                    >{{ v.label }}</a
+                  >
+                }
               }
             </div>
           </section>
@@ -163,13 +175,26 @@ export class PhoneMenu {
     this.place(null, this.groups()[0]!.items[0]!),
     ...this.pillars().map((g) => this.place(g.pillar!, { label: g.heading!, icon: g.icon! }, g.items)),
   ]);
-  /** Everything of no pillar but the dashboard, which is in the bar. */
-  protected readonly rest = computed(() =>
-    this.groups()
+  /** Everything of no pillar but the dashboard, which is in the bar, and what a computer has behind the person. */
+  protected readonly rest = computed(() => [
+    ...this.groups()
       .filter((g) => !g.pillar)
       .flatMap((g) => g.items)
       .filter((i) => i.path !== DASHBOARD),
-  );
+    HOUSEHOLD,
+    APP_SETTINGS,
+  ]);
+  private readonly live = inject(ScreenViews).views;
+  /** Views of a screen under its entry, but the first, which is the entry itself. */
+  protected nested(i: NavItem) {
+    const live = this.live();
+    const views = live?.[0]?.path === i.path ? live : i.live ? null : i.views;
+    if (!views || views.length < 2) return [];
+    const url = this.url();
+    return shownViews(views, url, this.router.parseUrl(url).queryParams)
+      .slice(1)
+      .map((v) => ({ ...v, on: v.on && i.path === this.current() }));
+  }
   /** The pillar asked for, then the others: any screen is two taps away from any other. */
   protected readonly lists = computed(() => {
     const asked = this.phone.sheet();
@@ -232,9 +257,8 @@ export class PhoneMenu {
     if (p.on) return this.phone.sheet.set(p.pillar ?? 'pillars');
     // The dashboard lists every reminder in full.
     if (!p.pillar) void this.reminders.see([...this.due().values()].flat().map((r) => r.key));
-    const last = p.pillar && this.phone.last(p.pillar);
-    const open = last && featuresOf(last).every((f) => this.features.on(f)) ? last : this.first(p);
-    void this.router.navigateByUrl(open);
+    const group = this.pillars().find((g) => g.pillar === p.pillar);
+    void this.router.navigateByUrl(group ? this.phone.open(group) : DASHBOARD);
   }
 
   protected close() {

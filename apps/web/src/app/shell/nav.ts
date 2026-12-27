@@ -14,8 +14,10 @@ export interface NavItem {
   method?: Method;
   /** Not for a child. */
   adults?: boolean;
-  /** Views of the screen, switched in its header; the menu says nothing about them. */
-  views?: { path: string; label: string }[];
+  /** Views of the screen: entries nested under it in the menu of a computer, a switch in its header on a phone. */
+  views?: { path: string; label: string; query?: Record<string, string | null> }[];
+  /** Its views show only while the screen offers them, such as the payoff plan with more loans. */
+  live?: boolean;
   /** Query parameters kept while moving between its views, and between entries with the same list. */
   keep?: string[];
 }
@@ -37,13 +39,26 @@ export const BILL_VIEWS = [
   { path: '/bills', label: tr('bills.next30Days') },
   { path: '/bills/regular', label: tr('common.regularPayments') },
 ];
+export const ASSET_VIEWS = [
+  { path: '/investments/assets', label: tr('common.list'), query: { view: null } },
+  { path: '/investments/assets', label: tr('investments.map'), query: { view: 'map' } },
+  { path: '/investments/assets', label: tr('investments.mix'), query: { view: 'mix' } },
+];
+export const RESULT_VIEWS = [
+  { path: '/investments/results', label: tr('investments.gainAndLoss'), query: { view: null } },
+  { path: '/investments/results', label: tr('investments.sold'), query: { view: 'sold' } },
+];
+export const ASK_VIEWS = [
+  { path: '/ask', label: tr('chat.chatTab'), query: { view: null } },
+  { path: '/ask', label: tr('chat.connectAgent'), query: { view: 'mcp' } },
+];
 /** Accounts picked in Investments show on every screen of theirs. */
 const PICKS = ['account', 'wrapper'];
-export const INVESTMENTS: Pick<NavItem, 'path' | 'label' | 'icon'>[] = [
+export const INVESTMENTS: Pick<NavItem, 'path' | 'label' | 'icon' | 'views'>[] = [
   { path: '/investments', label: tr('shell.overview'), icon: 'overview' },
-  { path: '/investments/assets', label: tr('shell.assets'), icon: 'assets' },
+  { path: '/investments/assets', label: tr('shell.assets'), icon: 'assets', views: ASSET_VIEWS },
   { path: '/investments/operations', label: tr('shell.operations'), icon: 'operations' },
-  { path: '/investments/results', label: tr('shell.results'), icon: 'results' },
+  { path: '/investments/results', label: tr('shell.results'), icon: 'chart', views: RESULT_VIEWS },
   { path: '/investments/income', label: tr('investments.income'), icon: 'income' },
   { path: '/investments/costs', label: tr('investments.costsWord'), icon: 'costs' },
   { path: '/investments/accounts', label: tr('shell.accountsAndLimits'), icon: 'limits' },
@@ -54,7 +69,7 @@ export type Pillar = 'saving' | 'investing' | 'debts';
 
 export interface NavGroup {
   items: NavItem[];
-  /** One of the three pillars: its accent and the feature that switches the whole group. */
+  /** One of the three pillars: its accent and the feature that switches the whole group. Its icon is none of its entries'. */
   heading?: string;
   icon?: IconName;
   pillar?: Pillar;
@@ -69,12 +84,12 @@ export const NAV: NavGroup[] = [
     items: [
       { path: '/dashboard', label: tr('shell.dashboard'), icon: 'dashboard' },
       { path: '/reports', label: tr('shell.reports'), icon: 'reports', feature: 'reports', keep: ['year'] },
-      { path: '/ask', label: tr('shell.ask'), icon: 'chat', feature: 'chat' },
+      { path: '/ask', label: tr('shell.ask'), icon: 'chat', feature: 'chat', views: ASK_VIEWS },
     ],
   },
   {
     heading: tr('shell.saving'),
-    icon: 'envelope',
+    icon: 'safe',
     pillar: 'saving',
     feature: 'saving',
     also: '/savings',
@@ -132,28 +147,28 @@ export const NAV: NavGroup[] = [
     pillar: 'debts',
     feature: 'loans',
     items: [
-      { path: '/loans', label: tr('common.loans'), icon: 'loans', feature: 'loans', views: LOAN_VIEWS },
+      {
+        path: '/loans',
+        label: tr('common.loans'),
+        icon: 'home',
+        feature: 'loans',
+        views: LOAN_VIEWS,
+        live: true,
+      },
       { path: '/businesses', label: tr('shell.businesses'), icon: 'briefcase', feature: 'business' },
     ],
   },
-  {
-    items: [
-      { path: '/import', label: tr('shell.import'), icon: 'import' },
-      { path: '/household', label: tr('shell.household'), icon: 'users' },
-      { path: '/badges/invitation', label: tr('badges.inInvitations'), icon: 'share', adults: true },
-      { path: '/settings', label: tr('common.settings'), icon: 'gear' },
-    ],
-  },
+  { items: [{ path: '/import', label: tr('shell.import'), icon: 'import' }] },
 ];
 
-/** The person's own account; its entry is the name at the bottom of the menu. */
+/** The person's own account; its entry is the first in the menu of the person. */
 export const ACCOUNT: NavItem = {
   path: '/settings/account',
   label: tr('settings.yourAccount'),
   icon: 'person',
 };
 
-/** The crest of the person; its entry is in the menu of the person, the search knows its name from before. */
+/** The crest of the person; the search knows it also by the name of the entry, "Badges". */
 export const CREST: NavItem = {
   path: '/crest',
   label: tr('badges.myCrest'),
@@ -162,10 +177,17 @@ export const CREST: NavItem = {
   method: 'badges',
 };
 
-/** Screens set up rarely: outside the menu, opened from the settings of a screen, and found by the search. */
+export const HOUSEHOLD: NavItem = { path: '/household', label: tr('shell.household'), icon: 'users' };
+export const APP_SETTINGS: NavItem = { path: '/settings', label: tr('shell.appSettings'), icon: 'gear' };
+
+/** Behind the person at the bottom of the menu: the account, the household, the crest and the settings of the app. */
+export const PERSON: NavItem[] = [ACCOUNT, HOUSEHOLD, { ...CREST, label: tr('badges.title') }, APP_SETTINGS];
+
+/** Screens set up rarely: outside the menu, opened from another screen, and found by the search. */
 export const ASIDE: NavItem[] = [
   { path: '/savings', label: tr('savings.methods'), icon: 'split', feature: 'saving' },
   { path: '/help', label: tr('settings.help'), icon: 'help' },
+  { path: '/badges/invitation', label: tr('badges.inInvitations'), icon: 'share', adults: true },
 ];
 
 export const at = (url: string, path: string) => {

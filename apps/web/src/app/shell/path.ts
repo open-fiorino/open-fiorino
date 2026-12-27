@@ -42,3 +42,27 @@ export function keptFrom(url: string, query: Params): Params {
   const keep = entryOf(url)?.keep ?? [];
   return Object.fromEntries(keep.filter((k) => query[k]).map((k) => [k, query[k]]));
 }
+
+/** One view of a screen: an address of its own, or the same one with `query`. */
+export interface View {
+  path: string;
+  label: string;
+  query?: Params;
+}
+
+export interface ShownView extends View {
+  /** What the link carries: the picks kept in the section and the query of the view. */
+  params: Params;
+  on: boolean;
+}
+
+/** The views as links from the screen at `url`: the open one marked, the picks of the section kept. */
+export function shownViews(views: View[], url: string, query: Params): ShownView[] {
+  const keys = [...new Set(views.flatMap((v) => Object.keys(v.query ?? {})))];
+  const kept = keptFrom(url, query);
+  return views.map((v) => ({
+    ...v,
+    params: { ...kept, ...v.query },
+    on: v.path === here(url) && keys.every((k) => (query[k] ?? '') === (v.query?.[k] ?? '')),
+  }));
+}

@@ -49,13 +49,10 @@ import {
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
+import { ASK_VIEWS } from '../../shell/nav';
 import { HeaderAction } from '../../shell/header-action';
 
 type View = 'chat' | 'mcp';
-const VIEWS = [
-  { path: '/ask', label: tr('chat.chatTab') },
-  { path: '/ask', label: tr('chat.connectAgent'), query: { view: 'mcp' } },
-];
 
 /** The last message right above the question field; of a long one, its beginning. */
 const reveal = () => document.querySelector('.messages > :last-child')?.scrollIntoView({ block: 'nearest' });
@@ -98,7 +95,7 @@ export class ChatPage {
   private readonly here = inject(ActivatedRoute);
   /** `?question=…` from the app-wide search: asked at once when the chat is ready, otherwise only filled in. */
   readonly asked = input<string>(undefined, { alias: 'question' });
-  protected readonly views = VIEWS;
+  protected readonly views = ASK_VIEWS;
   protected readonly prompts = PROMPTS;
   protected readonly paragraphs = paragraphs;
   protected readonly sourceText = sourceText;

@@ -5,31 +5,33 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, type Params, Router, RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
 import { Icon } from '../ui';
 import { ShellNotices } from './notices';
 import { Phone } from './phone';
-import { keptFrom, levelsAbove } from './path';
+import { currentOf, NAV } from './nav';
+import { keptFrom, levelsAbove, shownViews, type View } from './path';
+import { ScreenViews } from './screen-views';
 
-/** One view of a screen: an address of its own, or the same one with `query`. */
-export interface View {
-  path: string;
-  label: string;
-  query?: Params;
-}
+export type { View } from './path';
+
+const ENTRIES = NAV.flatMap((g) => g.items);
 
 /**
  * The header of every screen: a neon band with the levels above and the title, and under it one row on the page with
- * the views, the pickers (a month, a year, an account, a currency) and the actions (`appMain`, `appMore`).
+ * the views, the pickers (a month, a year, an account, a currency) and the actions (`appMain`, `appMore`). On a
+ * computer the views of a screen of the menu are entries nested under it there, and the title names the open one.
  */
 @Component({
   selector: 'app-header',
@@ -58,11 +60,17 @@ export interface View {
         } @else if (over()) {
           <span class="path">{{ over() }}</span>
         }
-        <h1 [title]="heading()">{{ heading() }}</h1>
+        @if (nested(); as view) {
+          <h1 [title]="heading() + ' / ' + view">
+            <span class="over">{{ heading() }} / </span>{{ view }}
+          </h1>
+        } @else {
+          <h1 [title]="heading()">{{ heading() }}</h1>
+        }
       </div>
     </header>
     <div class="under">
-      @if (shown().length) {
+      @if (shown().length && (phone.on() || !inMenu())) {
         <nav class="strip" [attr.aria-label]="'shell.viewsOf' | transloco: { screen: heading() }">
           <div #list (scroll)="fade()">
             @for (v of shown(); track v.label) {
@@ -114,24 +122,33 @@ export class Header {
     { initialValue: this.router.url },
   );
   private readonly query = computed(() => this.router.parseUrl(this.url()).queryParams);
-  protected readonly levels = computed(() => levelsAbove(this.url()));
+  /** The pillar stands unfolded in the menu of a computer, so only a phone names it here. */
+  protected readonly levels = computed(() =>
+    levelsAbove(this.url()).filter((l) => this.phone.on() || !l.pillar),
+  );
   protected readonly kept = computed(() => keptFrom(this.url(), this.query()));
-  protected readonly shown = computed(() => {
-    const views = this.views();
-    if (views.length < 2) return [];
-    const here = this.url().split(/[?#]/)[0];
-    const keys = [...new Set(views.flatMap((v) => Object.keys(v.query ?? {})))];
-    return views.map((v) => ({
-      ...v,
-      params: { ...this.kept(), ...v.query },
-      on: v.path === here && keys.every((k) => (this.query()[k] ?? '') === (v.query?.[k] ?? '')),
-    }));
-  });
+  protected readonly shown = computed(() =>
+    this.views().length < 2 ? [] : shownViews(this.views(), this.url(), this.query()),
+  );
+  /** Views of a screen that is an entry of the menu, not of one thing such as a loan. */
+  protected readonly inMenu = computed(
+    () => !!this.shown().length && currentOf(this.url(), ENTRIES) === this.views()[0]!.path,
+  );
+  /** The open view, named in the title while the menu holds the views. */
+  protected readonly nested = computed(() =>
+    this.inMenu() && !this.phone.on() ? (this.shown().find((v) => v.on)?.label ?? null) : null,
+  );
 
   private readonly band = viewChild.required<ElementRef<HTMLElement>>('band');
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
 
   constructor() {
+    const views = inject(ScreenViews);
+    effect(() => {
+      const mine = this.inMenu() ? this.views() : null;
+      untracked(() => views.set(this, mine));
+    });
+    inject(DestroyRef).onDestroy(() => views.set(this, null));
     const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.measure());
     inject(DestroyRef).onDestroy(() => size?.disconnect());
     afterNextRender(() => size?.observe(this.band().nativeElement));

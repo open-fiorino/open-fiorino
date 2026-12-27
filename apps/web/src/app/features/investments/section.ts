@@ -7,7 +7,7 @@ import { Auth } from '../../core/auth';
 import { Features } from '../../core/features';
 import type { ReminderKind } from '../../core/reminders';
 import { ScreenSettings } from '../settings/screen-settings';
-import { INVESTMENTS } from '../../shell/nav';
+import { ASSET_VIEWS, INVESTMENTS, RESULT_VIEWS } from '../../shell/nav';
 import { Button, Card, day, Empty, Notice, Segmented, Skeleton } from '../../ui';
 import { AccountSelect } from './account-select';
 import { AddTradeDialog } from './add-trade-dialog';
@@ -191,16 +191,9 @@ export class InvestmentsSection {
     const path = this.url().split(/[?#]/)[0]!;
     const { kind = null, year = null } = this.router.parseUrl(this.url()).queryParams;
     if (path === '/investments/assets')
-      return [
-        { path, label: tr('common.list'), query: { view: null, kind } },
-        { path, label: tr('investments.map'), query: { view: 'map', kind } },
-        { path, label: tr('investments.mix'), query: { view: 'mix', kind } },
-      ];
+      return ASSET_VIEWS.map((v) => ({ ...v, query: { ...v.query, kind } }));
     if (path === '/investments/results')
-      return [
-        { path, label: tr('investments.gainAndLoss'), query: { view: null, year } },
-        { path, label: tr('investments.sold'), query: { view: 'sold', year } },
-      ];
+      return RESULT_VIEWS.map((v) => ({ ...v, query: { ...v.query, year } }));
     return [];
   });
   private readonly features = inject(Features);

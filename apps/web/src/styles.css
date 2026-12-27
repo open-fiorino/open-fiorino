@@ -133,6 +133,12 @@
   --glass-edge: rgb(255 255 255 / 0.34);
   --on-neon: #fff;
   --on-neon-2: #e6def5;
+  /* The left menu of a computer: a little darker than the page, pillars in thin frames, views on a tree. */
+  --menu: #e9eef8;
+  --menu-edge: #d3ddeb;
+  --menu-hover: rgb(255 255 255 / 0.75);
+  --tree: #a9b9d0;
+  --tree-dot: #8294b0;
 }
 
 /*
@@ -175,10 +181,17 @@ html {
 }
 @media (min-width: 961px) {
   :root:has(app-shell) {
-    /* The band over a screen, and the menu beside it. */
+    /* The band over a screen, the menu beside it in its state (`shell/side-menu.ts`), and the logo on the band. */
     --band: 64px;
     --side: 248px;
+    --corner: 248px;
     scroll-padding-top: calc(var(--band) + 16px);
+  }
+  :root[data-menu='icons']:has(app-shell) {
+    --side: 70px;
+  }
+  :root[data-menu='hidden']:has(app-shell) {
+    --side: 0px;
   }
 }
 body {

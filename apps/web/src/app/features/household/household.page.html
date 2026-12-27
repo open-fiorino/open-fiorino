@@ -1,5 +1,13 @@
 <div class="stack">
   <app-header [heading]="'household.heading' | transloco">
+    @if (adult()) {
+      <a
+        appMore
+        icon="share"
+        [label]="'badges.inInvitations' | transloco"
+        routerLink="/badges/invitation"
+      ></a>
+    }
     @if (owner()) {
       <button
         appMain

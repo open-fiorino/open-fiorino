@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Api, get } from '../../core/api';
 import { Auth, type Role } from '../../core/auth';
 import { Confirm } from '../../core/confirm';
@@ -75,6 +76,7 @@ import { HeaderAction } from '../../shell/header-action';
     MoneyPipe,
     Notice,
     Pill,
+    RouterLink,
     Skeleton,
     UiInput,
     VisibilityCard,

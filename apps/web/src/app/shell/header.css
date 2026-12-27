@@ -52,6 +52,10 @@ h1 {
 .path i {
   font-style: normal;
 }
+.over {
+  color: var(--on-neon-2);
+  font-weight: 400;
+}
 h1 {
   display: -webkit-box;
   overflow: hidden;
@@ -198,8 +202,8 @@ h1 {
     padding: 0 12px;
   }
 }
-/* One row of one height on every screen of a computer, also over the menu, whose width it reaches back by: the
-   levels over the title; the person (`person-menu.ts`) keeps the end, `--me` wide. */
+/* One row of one height on every screen of a computer, also over the menu, whose width it reaches back by. The title
+   starts at one place in every state of the menu, after the logo (`--corner`, set by `shell.ts`). */
 @media (min-width: 961px) {
   header {
     position: sticky;
@@ -207,7 +211,8 @@ h1 {
     height: var(--band);
     min-height: 0;
     padding-block: 0;
-    padding-right: calc(var(--edge) + var(--me, 0px) + 12px);
+    padding-left: calc(var(--corner) + 36px - var(--side));
+    padding-right: var(--edge);
     background: none;
   }
   header::before {

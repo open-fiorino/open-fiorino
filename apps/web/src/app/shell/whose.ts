@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { Api, get } from '../core/api';
 import { Auth } from '../core/auth';
 import { remembered } from '../core/remembered';
@@ -32,6 +32,7 @@ interface Choice {
   selector: 'app-whose',
   imports: [TranslocoPipe, Avatar, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.narrow]': 'narrow()' },
   template: `
     @if (choices().length > 3) {
       <details #d>
@@ -95,6 +96,32 @@ interface Choice {
     details[open] summary ui-icon {
       transform: rotate(180deg);
     }
+    /* In a menu of icons only the face shows; the list opens beside it. */
+    :host(.narrow) details {
+      position: relative;
+    }
+    :host(.narrow) summary {
+      padding: 6px 9px;
+    }
+    :host(.narrow) summary > :not(ui-avatar) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    :host(.narrow) .list {
+      position: absolute;
+      z-index: 1;
+      top: 0;
+      left: calc(100% + 8px);
+      width: 240px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: 0 8px 24px rgb(6 27 49 / 0.14);
+    }
     .text {
       display: flex;
       flex-direction: column;
@@ -127,6 +154,7 @@ interface Choice {
   `,
 })
 export class WhoseMenu {
+  readonly narrow = input(false);
   private readonly api = inject(Api);
   private readonly auth = inject(Auth);
   private readonly household = get<{ household: string; people: Person[] }>(() => ({ url: 'household' }));

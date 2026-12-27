@@ -1,8 +1,7 @@
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
+  computed,
   ElementRef,
   inject,
   input,
@@ -13,34 +12,36 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Auth } from '../core/auth';
 import { Features } from '../core/features';
-import { Avatar, Glass, Icon } from '../ui';
-import { CREST } from './nav';
+import { Avatar, Icon } from '../ui';
+import { PERSON } from './nav';
 
-/** The signed-in person in the upper right corner of the band: the name, and behind it the account, the crest and signing out. */
+/** The signed-in person at the bottom of the left menu: behind the name the account, the household, the badges, the settings and signing out. */
 @Component({
   selector: 'app-person-menu',
-  imports: [Avatar, Glass, Icon, RouterLink, TranslocoPipe],
+  imports: [Avatar, Icon, RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
       #opener
       type="button"
-      uiGlass="dark"
+      class="me"
       aria-haspopup="true"
+      [class.on]="mine()"
       [attr.aria-expanded]="open()"
       [title]="auth.user()?.name ?? ''"
       (click)="toggle()"
     >
       <ui-avatar [name]="auth.user()?.name ?? ''" [tone]="tone()" [size]="32" />
-      <span>{{ auth.user()?.name }}</span>
-      <span class="visually-hidden">{{ 'shell.personMenu' | transloco }}</span>
-      <ui-icon name="chevron" [size]="16" />
+      <span
+        >{{ auth.user()?.name }}<small>{{ 'shell.personMenu' | transloco }}</small></span
+      >
+      <ui-icon name="chevron" [size]="15" />
     </button>
     <div #menu popover="auto" (toggle)="open.set(menu.matches(':popover-open'))" (click)="close()">
-      <p class="meta">{{ auth.user()?.email }}</p>
-      <a routerLink="/settings/account"><ui-icon name="person" />{{ 'settings.yourAccount' | transloco }}</a>
-      @if (features.uses(crest.method)) {
-        <a [routerLink]="crest.path"><ui-icon [name]="crest.icon" />{{ crest.label }}</a>
+      @for (i of entries(); track i.path) {
+        <a [routerLink]="i.path" [attr.aria-current]="i.path === current() ? 'page' : null"
+          ><ui-icon [name]="i.icon" />{{ i.label }}</a
+        >
       }
       <button type="button" (click)="auth.logout()">
         <ui-icon name="logout" />{{ 'shell.signOut' | transloco }}
@@ -48,38 +49,62 @@ import { CREST } from './nav';
     </div>
   `,
   styles: `
-    /* The line it stands in lets clicks through, itself it takes them. */
-    button[uiGlass] {
-      pointer-events: auto;
+    :host {
+      display: block;
+    }
+    .me {
       display: flex;
       align-items: center;
-      gap: 8px;
-      max-width: 210px;
-      height: 38px;
-      padding: 0 12px 0 3px;
-      font-size: var(--type-m);
+      gap: 10px;
+      width: 100%;
+      min-height: 46px;
+      padding: 4px 7px;
+      border: 0;
+      border-radius: var(--radius-s);
+      background: none;
+      color: var(--text);
       font-weight: 500;
+      line-height: 1.2;
+      text-align: left;
     }
-    button[uiGlass]:hover {
-      background: var(--glass-hover);
+    .me:hover,
+    .me.on {
+      background: var(--menu-hover);
     }
-    button[uiGlass]:focus-visible {
-      outline-color: #fff;
-    }
-    button[uiGlass] > :not(span) {
-      flex: none;
-    }
-    span {
+    .me > span {
+      flex: 1;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    small {
+      display: block;
+      overflow: hidden;
+      color: var(--text-2);
+      font-size: var(--type-xs);
+      font-weight: 400;
+      text-overflow: ellipsis;
+    }
+    .me > ui-icon {
+      color: var(--text-2);
+      transform: rotate(180deg);
+    }
+    .me:focus-visible {
+      outline-offset: -2px;
+    }
+    /* Icons only: the face alone, its words still there for a screen reader. */
+    :host(.narrow) .me > :is(span, ui-icon) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
     [popover] {
-      pointer-events: auto;
       position: fixed;
       inset: auto;
-      min-width: 230px;
-      max-width: 340px;
+      width: 224px;
       margin: 0;
       padding: 6px;
       border: 1px solid var(--line);
@@ -88,18 +113,13 @@ import { CREST } from './nav';
       box-shadow: 0 8px 24px rgb(6 27 49 / 0.14);
       color: var(--text);
     }
-    p {
-      margin: 0;
-      padding: 8px 12px;
-      overflow-wrap: anywhere;
-    }
     [popover] :is(a, button) {
       display: flex;
       align-items: center;
       gap: 10px;
       width: 100%;
-      min-height: 44px;
-      padding: 0 12px;
+      min-height: 36px;
+      padding: 0 10px;
       border: 0;
       border-radius: var(--radius-s);
       background: none;
@@ -108,46 +128,43 @@ import { CREST } from './nav';
       text-align: left;
       text-decoration: none;
     }
-    [popover] :is(a, button):hover {
+    [popover] :is(a, button):hover,
+    [popover] [aria-current='page'] {
       background: var(--sunk);
     }
     [popover] ui-icon {
       color: var(--text-2);
     }
     @media (pointer: coarse) {
-      button[uiGlass] {
-        height: 44px;
+      [popover] :is(a, button) {
+        min-height: 44px;
       }
     }
   `,
 })
 export class PersonMenu {
   protected readonly auth = inject(Auth);
-  protected readonly features = inject(Features);
-  protected readonly crest = CREST;
+  private readonly features = inject(Features);
   readonly tone = input(0);
+  /** The address of the open screen when it is one of these entries. */
+  readonly current = input<string | null>(null);
   protected readonly open = signal(false);
+  /** Every entry this person may open: the badges only with them on. */
+  protected readonly entries = computed(() =>
+    PERSON.filter((i) => this.features.uses(i.method) && (!i.adults || this.auth.adult())),
+  );
+  /** One of its screens is open. */
+  protected readonly mine = computed(() => this.entries().some((i) => i.path === this.current()));
   private readonly opener = viewChild.required<ElementRef<HTMLElement>>('opener');
   private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
-  /** How much of the end of the band it takes, so the buttons of the screen stop before it. */
-  readonly width = signal(0);
-
-  constructor() {
-    const size =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(() => this.width.set(this.opener().nativeElement.offsetWidth));
-    inject(DestroyRef).onDestroy(() => size?.disconnect());
-    afterNextRender(() => size?.observe(this.opener().nativeElement));
-  }
 
   protected toggle() {
     const menu = this.menu().nativeElement;
     menu.togglePopover();
     if (!menu.matches(':popover-open')) return;
     const at = this.opener().nativeElement.getBoundingClientRect();
-    menu.style.top = `${at.bottom + 6}px`;
-    menu.style.right = `${document.documentElement.clientWidth - at.right}px`;
+    menu.style.bottom = `${document.documentElement.clientHeight - at.top + 6}px`;
+    menu.style.left = `${at.left}px`;
     menu.querySelector('a')?.focus();
   }
 

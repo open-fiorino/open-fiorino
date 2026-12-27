@@ -2244,6 +2244,7 @@
   "loans.overpaymentsTotal": "Nadpłaty razem",
   "loans.overview": "Przegląd",
   "loans.paidDetail": "{{head}}, pobrana {{date}}",
+  "loans.paidUnseen": "{{head}}, pobrana",
   "loans.paidOf": "{{paidCount}} z {{length}}",
   "loans.paidOffOn": "spłacony {{end}}",
   "loans.paidOffTitle": "Kredyt spłacony",

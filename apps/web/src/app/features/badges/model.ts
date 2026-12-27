@@ -53,7 +53,6 @@ export interface CrestOn {
   rules: Rule[] | null;
   /** Newest first. */
   moments: Moment[];
-  streaks: Streak[];
 }
 export type CrestView = CrestOn | { off: true };
 

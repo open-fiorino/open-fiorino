@@ -10,7 +10,7 @@ export interface BankAccount {
   balance: number | null;
   balanceDate: string | null;
   balanceSource: 'file' | 'manual' | null;
-  count: number;
+  count: number | null;
   business: boolean;
   /** An administrator changes accounts they see in full. */
   canChange: boolean;
@@ -36,7 +36,7 @@ export interface Transaction {
   amount: number;
   description: string;
   counterparty: string;
-  source: 'file' | 'manual';
+  source: 'file' | 'manual' | 'personal';
   transfer: boolean;
   categoryId: number | null;
   category: string | null;

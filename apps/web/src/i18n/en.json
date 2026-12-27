@@ -2214,6 +2214,7 @@
   "loans.overpaymentsTotal": "Total overpayments",
   "loans.overview": "Overview",
   "loans.paidDetail": "{{head}}, taken {{date}}",
+  "loans.paidUnseen": "{{head}}, taken",
   "loans.paidOf": "{{paidCount}} of {{length}}",
   "loans.paidOffOn": "paid off {{end}}",
   "loans.paidOffTitle": "Loan paid off",

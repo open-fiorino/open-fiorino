@@ -481,17 +481,20 @@ export class OverpaymentCalculator {
       stop(() => clearTimeout(timer));
     });
   }
-  protected readonly result = get<Simulation & { lines: Lines }>(() => {
+  /** The lines come whenever `saving` is asked, which this screen always does. */
+  protected readonly result = get<Simulation & { lines?: Lines }>(() => {
     const a = this.ask();
     return a ? { url: `loans/${this.loanId()}/simulate`, query: { ...a } } : undefined;
   });
   private readonly fresh = computed(() => {
     const a = this.ask();
-    if (!a || !this.result.hasValue()) return null;
-    const r = this.result.value();
+    const r = this.result.hasValue() ? this.result.value() : undefined;
+    if (!a || !r?.lines) return null;
+    const lines = r.lines;
     return {
       ...r,
       ...a,
+      lines,
       end: r.after.end ? month(r.after.end) : '–',
       fewer:
         r.fewerMonths > 0
@@ -502,7 +505,7 @@ export class OverpaymentCalculator {
         { kind: 'line', label: tr('loans.withOverpaymentsEnd', { end: endOf(r.after.end) }) },
         { kind: 'dash', label: tr('loans.withoutOverpaymentsEnd', { end: endOf(r.before.end) }) },
       ] satisfies LegendItem[],
-      after10: this.sameMoneyText(r.lines),
+      after10: this.sameMoneyText(lines),
     };
   });
   /** The last result stays while the next one is counted, so nothing below it jumps. */

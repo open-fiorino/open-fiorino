@@ -127,7 +127,7 @@ export interface Report {
     earlier: string[];
     current: string | null;
     rows: CategoryRow[];
-    total: CategoryRow;
+    total: Omit<CategoryRow, 'color'>;
   };
   loans: {
     years: LoanYear[];

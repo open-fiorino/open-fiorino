@@ -59,9 +59,9 @@ export function latest<T>(r: HttpResourceRef<T | undefined>) {
   });
 }
 
-/** Lists share one shape on the server: page, pageSize, sort, q and named filters. `S`: sums of the whole list. */
+/** Lists share one shape on the server: page, pageSize, sort, q and named filters. `S`: sums of the whole list, when it has them. */
 export const getPage = <T, S = undefined>(request: () => { url: string; query?: Query } | undefined) =>
-  get<Page<T> & { totals: S }>(request);
+  get<Page<T> & ([S] extends [undefined] ? unknown : { totals: S })>(request);
 
 /** An error whose message is a sentence for the person. */
 export class Told extends Error {}

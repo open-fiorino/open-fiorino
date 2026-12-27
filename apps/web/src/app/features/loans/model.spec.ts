@@ -213,6 +213,7 @@ describe('payment', () => {
         tx: { id: 1, date: '2026-12-14', amount: -2650, account: 'Konto' },
       }),
     ).toBe('Rata za grudzień, pobrana 14\u00a0gru\u00a02026');
+    expect(paymentText({ ...p, state: 'paid' })).toBe('Rata za grudzień, pobrana');
   });
   it('names who repays', () => {
     expect(payerText({ payer: 'joint', payerName: null })).toBe('Wspólnie');

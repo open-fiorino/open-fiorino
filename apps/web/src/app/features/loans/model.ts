@@ -391,7 +391,8 @@ export const PAYMENT_STATES: Record<PaymentState, { label: string; kind: 'ok' | 
 /** `Rata za grudzień, pobrana 14 grudnia 2026` style detail beside the state. */
 export function paymentText(p: Payment): string {
   const head = tr('loans.installmentFor', { due: monthName(p.due) });
-  if (p.state === 'paid') return tr('loans.paidDetail', { head, date: day(p.tx!.date) });
+  if (p.state === 'paid')
+    return p.tx ? tr('loans.paidDetail', { head, date: day(p.tx.date) }) : tr('loans.paidUnseen', { head });
   if (p.state === 'late')
     return tr('loans.lateDetail', { head, due: day(p.due), until: day(addDays(p.due, 5)) });
   return tr('loans.dueDetail', { head, due: day(p.due) });

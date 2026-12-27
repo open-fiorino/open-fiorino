@@ -98,7 +98,8 @@ export interface FullView {
 }
 
 export interface BusinessDetails {
-  business: Business;
+  /** The name of its account comes only with the list. */
+  business: Omit<Business, 'account'>;
   day: string;
   month: string;
   balance: number | null;

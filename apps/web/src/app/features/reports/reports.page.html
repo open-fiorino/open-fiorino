@@ -681,7 +681,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (x of categorySort.rows(c.rows).concat([c.total]); track x.name) {
+                  @for (x of [...categorySort.rows(c.rows), c.total]; track x.name) {
                     <tr [class.total]="$last">
                       <th scope="row" class="lead">
                         {{ x.name }}

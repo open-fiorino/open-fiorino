@@ -12,7 +12,6 @@ import {
   RemindersQuery,
   RemindersService,
   Seen,
-  Snooze,
 } from './reminders.service.js';
 
 /** Personal: every role keeps its own reminders. */
@@ -39,11 +38,11 @@ export class RemindersController {
     return this.reminders.remove(user, id);
   }
 
-  @Post('snooze')
+  @Post('reopen')
   @Roles(...EVERYONE)
-  @HttpCode(200)
-  snooze(@CurrentUser() user: User, @ValidBody(Snooze) b: z.infer<typeof Snooze>) {
-    return this.reminders.snooze(user, b.key, b.day);
+  @HttpCode(204)
+  reopen(@CurrentUser() user: User, @ValidBody(Close) b: z.infer<typeof Close>) {
+    return this.reminders.reopen(user, b.key);
   }
 
   @Post('close')

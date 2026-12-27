@@ -25,11 +25,20 @@ export const PAYMENT_LEAD = 3;
 /** Days before the end of a fixed interest period when its reminder shows. */
 const RATE_LEAD = 60;
 
+/** Days an old statement keeps showing; it has no end of its own. */
+export const STATEMENT_SHOWS = 30;
+
 /** One reminder as it may show: from its first day until its last one (null: until closed). */
 export interface Reminder {
   key: string;
   kind: ReminderKind;
   text: string;
+  /** The short name of the row on the dashboard, and the second line beside the days left. */
+  title: string;
+  note: string | null;
+  /** The day it is about, for a leaf of the calendar; null for a thing without one. */
+  date: string | null;
+  amount: number | null;
   from: string;
   until: string | null;
   /** The pillar it belongs to; null shows it whatever is on. */
@@ -103,6 +112,10 @@ export function ikeReminder(day: string, kinds: ('ike' | 'ikze')[]): Reminder | 
     key: `ike:${year}`,
     kind: 'ike',
     text: tr('reminders.relief', { end: dayText(end, day), year, names }),
+    title: tr('reminders.reliefTitle', { names }),
+    note: null,
+    date: end,
+    amount: null,
     from: addDays(end, -IKE_LEAD),
     until: end,
     feature: 'investing',
@@ -119,6 +132,10 @@ export function pitReminder(day: string, deadline: (taxYear: number) => string):
     key: `pit:${taxYear}`,
     kind: 'pit',
     text: tr('reminders.taxReturn', { taxYear, end: dayText(end, day) }),
+    title: tr('reminders.taxReturnTitle', { taxYear }),
+    note: null,
+    date: end,
+    amount: null,
     from: addDays(end, -PIT_LEAD),
     until: end,
     feature: 'investing',
@@ -146,6 +163,10 @@ export function paymentReminders(events: Payment[], day: string): Reminder[] {
         key: loan ? `loan:${e.loanId}:${e.date}` : `bill:${e.billId}:${e.date}`,
         kind: loan ? ('loan' as const) : ('payment' as const),
         text: `${loan ? tr('reminders.loanInstallment') : tr('reminders.payment')} ${e.name}: ${zl(e.amount)}, ${dayText(e.date, day)}`,
+        title: loan ? tr('reminders.installmentTitle', { name: e.name }) : e.name,
+        note: null,
+        date: e.date,
+        amount: Math.abs(e.amount),
         from: addDays(e.date, -PAYMENT_LEAD),
         until: e.date,
         feature: loan ? ('loans' as const) : ('saving' as const),
@@ -155,22 +176,32 @@ export function paymentReminders(events: Payment[], day: string): Reminder[] {
     });
 }
 
-/** A bank account whose newest statement row is older than `maxDays`, until a newer statement comes. */
+/**
+ * A bank account whose newest statement row is older than `maxDays`, for `STATEMENT_SHOWS` days or until a newer
+ * statement comes; that one, once old, shows again.
+ */
 export function statementReminders(
   accounts: { id: number; name: string; lastDate: string }[],
   day: string,
   maxDays: number,
 ): Reminder[] {
-  return accounts.map((a) => ({
+  return accounts.map((a) => {
+    const from = addDays(a.lastDate, maxDays + 1);
+    return {
     key: `statement:${a.id}:${a.lastDate}`,
     kind: 'statement' as const,
     text: tr('reminders.statement', { name: a.name, lastDate: dayText(a.lastDate, day) }),
-    from: addDays(a.lastDate, maxDays + 1),
-    until: null,
+    title: tr('reminders.statementTitle', { name: a.name }),
+    note: tr('reminders.statementNote', { lastDate: dayText(a.lastDate, day) }),
+    date: null,
+    amount: null,
+    from,
+    until: addDays(from, STATEMENT_SHOWS - 1),
     feature: 'saving' as const,
     link: '/import',
     action: tr('reminders.uploadNew'),
-  }));
+  };
+  });
 }
 
 /** Envelopes spent above their plan in `day`'s month, until the month ends. */
@@ -186,6 +217,10 @@ export function envelopeReminders(
       key: `envelope:${e.id}:${month}`,
       kind: 'envelope' as const,
       text: tr('reminders.envelopeOver', { name: e.name, left: zl(e.left) }),
+      title: e.name,
+      note: tr('reminders.tooMuchBy', { left: zl(e.left) }),
+      date: null,
+      amount: null,
       from: `${month}-01`,
       until: monthEnd(y!, m!),
       feature: 'saving' as const,
@@ -203,6 +238,10 @@ export function rateReminders(
     key: `rate:${l.id}:${l.fixedUntil}`,
     kind: 'rate' as const,
     text: tr('reminders.fixedRateEnds', { name: l.name, fixedUntil: dayText(l.fixedUntil, day) }),
+    title: tr('reminders.fixedRateTitle', { name: l.name }),
+    note: null,
+    date: l.fixedUntil,
+    amount: null,
     from: addDays(l.fixedUntil, -RATE_LEAD),
     until: l.fixedUntil,
     feature: 'loans' as const,
@@ -236,6 +275,13 @@ export function priceReminders(
       price: text(a.price, a.currency),
       on: dayText(a.firedOn, day),
     }),
+    title: a.name,
+    note: tr(a.direction === 'above' ? 'reminders.priceAboveNote' : 'reminders.priceBelowNote', {
+      close: text(a.firedClose, a.currency),
+      price: text(a.price, a.currency),
+    }),
+    date: null,
+    amount: null,
     from: a.firedOn,
     until: null,
     feature: 'investing' as const,
@@ -250,6 +296,10 @@ export function ownReminder(r: { id: number; title: string; day: string }): Remi
     key: `own:${r.id}`,
     kind: 'own',
     text: r.title,
+    title: r.title,
+    note: null,
+    date: r.day,
+    amount: null,
     from: r.day,
     until: null,
     feature: null,

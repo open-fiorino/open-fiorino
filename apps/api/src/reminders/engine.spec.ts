@@ -44,11 +44,11 @@ describe('due', () => {
     const list: Reminder[] = [
       own(1, '2026-12-01'),
       ikeReminder('2026-12-22', ['ikze', 'ike'])!,
-      ...statementReminders([{ id: 4, name: 'Konto', lastDate: '2026-10-01' }], '2026-12-22', 30),
+      ...statementReminders([{ id: 4, name: 'Konto', lastDate: '2026-11-01' }], '2026-12-22', 30),
     ];
     expect(due(list, [], '2026-12-22', ['own'], all).map((r) => r.kind)).toEqual(['statement', 'ike']);
     const noInvesting = due(list, [], '2026-12-22', [], (f) => f !== 'investing');
-    expect(noInvesting.map((r) => r.kind)).toEqual(['statement', 'own']);
+    expect(noInvesting.map((r) => r.kind)).toEqual(['own', 'statement']);
   });
 });
 
@@ -92,6 +92,9 @@ describe('paymentReminders', () => {
         key: 'bill:3:2026-12-24',
         kind: 'payment',
         text: 'Płatność Prąd: 120,50 zł, 24 grudnia',
+        title: 'Prąd',
+        date: '2026-12-24',
+        amount: 120.5,
         from: '2026-12-21',
         until: '2026-12-24',
         feature: 'saving',
@@ -101,6 +104,8 @@ describe('paymentReminders', () => {
         key: 'loan:7:2026-12-25',
         kind: 'loan',
         text: 'Rata kredytu Dom: 2345,67 zł, 25 grudnia',
+        title: 'Rata: Dom',
+        date: '2026-12-25',
         feature: 'loans',
         link: '/loans',
       }),
@@ -114,9 +119,22 @@ describe('statementReminders', () => {
     expect(r).toMatchObject({
       key: 'statement:4:2026-10-02',
       from: '2026-11-02',
-      until: null,
+      until: '2026-12-01',
       text: 'Wyciąg z konta Konto Ola kończy się 2 października',
+      title: 'Wyciąg: Konto Ola',
+      note: 'Ostatni z 2 października',
+      date: null,
     });
+  });
+
+  it('stops 30 days after it first showed; a newer statement that got old shows again', () => {
+    const old = statementReminders([{ id: 4, name: 'Konto', lastDate: '2026-10-02' }], '2026-12-22', 30);
+    expect(due(old, [], '2026-11-02', [], all)).toHaveLength(1);
+    expect(due(old, [], '2026-12-01', [], all)).toHaveLength(1);
+    expect(due(old, [], '2026-12-02', [], all)).toEqual([]);
+    const newer = statementReminders([{ id: 4, name: 'Konto', lastDate: '2026-11-20' }], '2026-12-22', 30);
+    expect(due(newer, [], '2026-12-20', [], all)).toEqual([]);
+    expect(due(newer, [], '2026-12-21', [], all).map((r) => r.key)).toEqual(['statement:4:2026-11-20']);
   });
 });
 

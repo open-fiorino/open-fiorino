@@ -39,7 +39,6 @@ export const NewReminder = z.object({
 });
 export type NewReminder = z.infer<typeof NewReminder>;
 const Key = z.string().regex(/^[a-z]+(:[0-9a-z-]+){1,2}$/, says('reminders.noReminder'));
-export const Snooze = z.object({ key: Key, day: day });
 export const Close = z.object({ key: Key });
 export const Seen = z.object({ keys: z.array(Key).min(1).max(100) });
 export const Kinds = z.object({ off: z.array(z.enum(KINDS)).max(KINDS.length) });
@@ -85,6 +84,10 @@ export class RemindersService {
         key: r.key,
         kind: r.kind,
         text: r.text,
+        title: r.title,
+        note: r.note,
+        date: r.date,
+        amount: r.amount,
         day: r.from,
         link: r.link,
         action: r.action,
@@ -98,7 +101,7 @@ export class RemindersService {
   async create(m: Member, r: NewReminder) {
     return this.db.first<OwnRow>(
       `INSERT INTO reminders (user_id, title, day, source) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (user_id, source) DO UPDATE SET title = EXCLUDED.title, day = EXCLUDED.day
+       ON CONFLICT (user_id, source) DO UPDATE SET title = EXCLUDED.title, day = EXCLUDED.day, done = false
        RETURNING id, title, day, source`,
       [m.id, r.title, r.day, r.source ?? null],
     );
@@ -112,26 +115,6 @@ export class RemindersService {
     if (!gone.length) throw new NotFoundException(problem('reminders.noReminder'));
   }
 
-  /** Puts a reminder off until the day after `day`. */
-  async snooze(m: Member, key: string, day: string) {
-    const next = addDays(day, 1);
-    const id = ownId(key);
-    if (id !== null) {
-      const moved = await this.db.query(
-        `UPDATE reminders SET day = $3 WHERE id = $2 AND ${personal('user_id', '$1')} RETURNING id`,
-        [m.id, id, next],
-      );
-      if (!moved.length) throw new NotFoundException(problem('reminders.noReminder'));
-      return { until: next };
-    }
-    await this.db.query(
-      `INSERT INTO reminder_marks (user_id, key, snoozed_until) VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, key) DO UPDATE SET snoozed_until = EXCLUDED.snoozed_until, seen = false`,
-      [m.id, key, next],
-    );
-    return { until: next };
-  }
-
   /** Opened from the menu: still due, but no longer counted there. */
   async seen(m: Member, keys: string[]) {
     await this.db.query(
@@ -141,15 +124,33 @@ export class RemindersService {
     );
   }
 
-  /** Closes a reminder for good; a written one is deleted. */
+  /** Ends a reminder: paid, done or handled. A written one is kept as done, so `reopen` can bring it back. */
   async close(m: Member, key: string) {
     const id = ownId(key);
-    if (id !== null) return this.remove(m, id);
+    if (id !== null) return this.markOwn(m, id, true);
     await this.db.query(
       `INSERT INTO reminder_marks (user_id, key, closed) VALUES ($1, $2, true)
        ON CONFLICT (user_id, key) DO UPDATE SET closed = true`,
       [m.id, key],
     );
+  }
+
+  /** Undoes `close`. */
+  async reopen(m: Member, key: string) {
+    const id = ownId(key);
+    if (id !== null) return this.markOwn(m, id, false);
+    await this.db.query(
+      `UPDATE reminder_marks SET closed = false WHERE ${personal('user_id', '$1')} AND key = $2`,
+      [m.id, key],
+    );
+  }
+
+  private async markOwn(m: Member, id: number, done: boolean) {
+    const changed = await this.db.query(
+      `UPDATE reminders SET done = $3 WHERE id = $2 AND ${personal('user_id', '$1')} RETURNING id`,
+      [m.id, id, done],
+    );
+    if (!changed.length) throw new NotFoundException(problem('reminders.noReminder'));
   }
 
   async setOff(m: Member, off: ReminderKind[]) {
@@ -163,7 +164,7 @@ export class RemindersService {
 
   private own(m: Member) {
     return this.db.query<OwnRow>(
-      `SELECT id, title, day, source FROM reminders WHERE ${personal('user_id', '$1')} ORDER BY day, id`,
+      `SELECT id, title, day, source FROM reminders WHERE ${personal('user_id', '$1')} AND NOT done ORDER BY day, id`,
       [m.id],
     );
   }

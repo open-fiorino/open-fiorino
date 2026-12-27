@@ -408,7 +408,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'GET /api/reminders': at('self'),
   'POST /api/reminders': personal(),
   'DELETE /api/reminders/:id': personal({ ids: { id: 'reminders' } }),
-  'POST /api/reminders/snooze': personal(),
+  'POST /api/reminders/reopen': personal(),
   'POST /api/reminders/close': personal(),
   'POST /api/reminders/seen': personal(),
   'PUT /api/reminders/kinds': personal(),

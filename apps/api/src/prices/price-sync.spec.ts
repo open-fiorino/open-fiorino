@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../db/db.service.js';
-import { FakeFx, FakeInflation, FakePrices, FakeSharedRates } from './fake-sources.js';
+import { FakeFx, FakeHousePrices, FakeInflation, FakePrices, FakeSharedRates } from './fake-sources.js';
 import { PriceSync } from './price-sync.service.js';
 import type { RateSource } from './shared-rates.js';
 
@@ -30,7 +30,14 @@ describe('the public rates of the server', () => {
         return rates.read(s);
       },
     };
-    sync = new PriceSync(db, new FakePrices(), new FakeFx(), new FakeInflation(), source);
+    sync = new PriceSync(
+      db,
+      new FakePrices(),
+      new FakeFx(),
+      new FakeInflation(),
+      source,
+      new FakeHousePrices(),
+    );
   });
   afterEach(() => {
     sync.onApplicationShutdown();
@@ -73,6 +80,7 @@ describe('the public rates of the server', () => {
       new FakeFx(),
       new FakeInflation(),
       never,
+      new FakeHousePrices(),
     );
     slow.onApplicationBootstrap();
     await vi.advanceTimersByTimeAsync(0);

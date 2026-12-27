@@ -44,6 +44,7 @@ const OWN: Record<Table, string> = {
   price_alerts: 'user_id = $1',
   reminders: 'user_id = $1',
   sessions: 'user_id = $1',
+  things: 'household_id = $2',
   users: 'id = $1',
 };
 
@@ -134,6 +135,15 @@ export async function fillHome(page: Page, mark = 'Przykład', amount = 1000) {
     kind: 'equal',
   });
   await call(r, 'POST', `/api/loans/${loan.id}/events`, { type: 'rate', date: '2024-06-01', rate: 6 });
+  await call(r, 'POST', '/api/things', {
+    kind: 'home',
+    name: `${mark} mieszkanie`,
+    boughtOn: '2023-12-15',
+    price: amount,
+    owner: me.id,
+    loanId: loan.id,
+    values: [{ date: '2024-06-01', value: amount }],
+  });
   // The category of that name becomes the envelope.
   const envelope = await call<{ id: number }>(r, 'POST', '/api/envelopes', {
     month: '2026-12',

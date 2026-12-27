@@ -23,7 +23,7 @@ import { inviteExpiry, keepsOwner, levelChoices, type MemberRow } from './engine
 import { problem, says } from '../i18n/texts.js';
 
 const LEVELS = ['full', 'balance', 'hidden'] as const;
-const KINDS = ['bank', 'broker', 'loan'] as const;
+const KINDS = ['bank', 'broker', 'loan', 'thing'] as const;
 
 export const NewInvite = z.object({
   email: z.email(says('household.validEmail')).max(200),
@@ -72,11 +72,19 @@ const NAMES: Record<Account, string> = {
          FROM bank_accounts a WHERE a.household_id = $1`,
   broker: `SELECT 'broker', a.id, a.name, a.user_id, NULL, a.currency FROM broker_accounts a WHERE a.household_id = $1`,
   loan: `SELECT 'loan', a.id, a.name, a.user_id, NULL, NULL FROM loans a WHERE a.household_id = $1`,
+  thing: `SELECT 'thing', a.id, a.name, a.user_id, NULL, NULL FROM things a WHERE a.household_id = $1`,
 };
 const COLUMN: Record<Account, string> = {
   bank: 'bank_account_id',
   broker: 'broker_account_id',
   loan: 'loan_id',
+  thing: 'thing_id',
+};
+const TABLE: Record<Account, string> = {
+  bank: 'bank_accounts',
+  broker: 'broker_accounts',
+  loan: 'loans',
+  thing: 'things',
 };
 
 @Injectable()
@@ -244,11 +252,9 @@ export class HouseholdService {
     const scope = await this.access.scope({ ...user, whose: null });
     scope.need(b.kind, b.id, 'share');
     const [account, person] = await Promise.all([
-      this.db.first<{ owner: number | null }>(
-        `SELECT user_id AS owner FROM ${{ bank: 'bank_accounts', broker: 'broker_accounts', loan: 'loans' }[b.kind]}
-         WHERE id = $1`,
-        [b.id],
-      ),
+      this.db.first<{ owner: number | null }>(`SELECT user_id AS owner FROM ${TABLE[b.kind]} WHERE id = $1`, [
+        b.id,
+      ]),
       this.db.one<{ id: number; role: Role }>(
         'SELECT id, role FROM users WHERE id = $1 AND household_id = $2',
         [b.userId, user.householdId],
@@ -353,8 +359,8 @@ export class HouseholdService {
   private async chosen(householdId: number): Promise<Map<string, Level>> {
     const rows = await this.db.query<{ kind: Account; id: number; userId: number; level: Level }>(
       `SELECT CASE WHEN l.bank_account_id IS NOT NULL THEN 'bank' WHEN l.broker_account_id IS NOT NULL
-                   THEN 'broker' ELSE 'loan' END AS kind,
-              coalesce(l.bank_account_id, l.broker_account_id, l.loan_id) AS id, l.user_id AS "userId", l.level
+                   THEN 'broker' WHEN l.loan_id IS NOT NULL THEN 'loan' ELSE 'thing' END AS kind,
+              coalesce(l.bank_account_id, l.broker_account_id, l.loan_id, l.thing_id) AS id, l.user_id AS "userId", l.level
        FROM account_access l JOIN users u ON u.id = l.user_id WHERE u.household_id = $1`,
       [householdId],
     );

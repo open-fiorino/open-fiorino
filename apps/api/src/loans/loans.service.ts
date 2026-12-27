@@ -43,6 +43,7 @@ import type { BankInstallment, LoanHistory } from './history.js';
 import { type Reference, startOf, unrecorded } from './reference.js';
 import { type RateKind, wiborOn } from '../prices/shared-rates.js';
 import { readSent } from '../reading/reader.js';
+import { ThingsService } from '../things/things.service.js';
 import { problem, tr, says } from '../i18n/texts.js';
 
 const SPENDING = 'NOT t.transfer AND t.amount < 0 AND t.date BETWEEN $2::date AND $3::date';
@@ -132,7 +133,6 @@ const LoanFields = z.object({
     z.number(says('loans.giveFee')).min(0, says('loans.feeNegative')).max(10, says('loans.max10Percent')),
   ),
   feeUntil: optional(isoDay),
-  homeValue: optional(money),
   payer: z
     .union([z.number().int().positive(), z.literal('joint')], says('loans.pickPayer'))
     .nullish()
@@ -204,7 +204,6 @@ const NUMBERS = [
   'grace',
   'payment',
   'feePercent',
-  'homeValue',
   'accountId',
   'dueDay',
 ];
@@ -298,7 +297,6 @@ export interface LoanRow {
   payment: number | null;
   feePercent: number | null;
   feeUntil: string | null;
-  homeValue: number | null;
   /** A person of the household, `joint` for everyone together, or not said. */
   payer: number | 'joint' | null;
   accountId: number | null;
@@ -316,7 +314,7 @@ export interface EventRow {
 const LOAN = `id, name, bank, amount, first_due AS "firstDue", months, rate, kind, rate_type AS "rateType",
   fixed_until AS "fixedUntil", index_name AS "indexName", index_rate AS "indexRate", margin, grace,
   signed, payouts, costs, day_count AS "dayCount", working_days AS "workingDays", payment,
-  fee_percent AS "feePercent", fee_until AS "feeUntil", home_value AS "homeValue",
+  fee_percent AS "feePercent", fee_until AS "feeUntil",
   CASE WHEN payer_joint THEN to_jsonb('joint'::text) ELSE to_jsonb(payer_id) END AS payer,
   account_id AS "accountId", due_day AS "dueDay"`;
 const COLUMNS = [
@@ -335,7 +333,6 @@ const COLUMNS = [
   'grace',
   'fee_percent',
   'fee_until',
-  'home_value',
   'payer_id',
   'payer_joint',
   'account_id',
@@ -363,7 +360,6 @@ const values = (b: NewLoan) => [
   b.grace,
   b.feePercent,
   b.feeUntil,
-  b.homeValue,
   typeof b.payer === 'number' ? b.payer : null,
   b.payer === 'joint',
   b.accountId,
@@ -390,7 +386,7 @@ const termsOf = <T extends LoanTerms & { payouts: { date: string; amount: number
   payouts: payoutsOf(l),
 });
 
-type Terms = Omit<NewLoan, 'name' | 'bank' | 'homeValue' | 'payer' | 'accountId' | 'dueDay'>;
+type Terms = Omit<NewLoan, 'name' | 'bank' | 'payer' | 'accountId' | 'dueDay'>;
 
 /** Index plus margin after the fixed period, or none for a fixed rate. */
 const ratePlan = (l: Terms): RatePlan | null =>
@@ -433,6 +429,7 @@ export class LoansService {
   constructor(
     private readonly db: Db,
     private readonly access: Access,
+    private readonly things: ThingsService,
   ) {}
 
   /**
@@ -1008,11 +1005,14 @@ export class LoansService {
     return b;
   }
 
-  /** Names of the person and the account as the member sees them; an account hidden from them stays out. */
+  /**
+   * Names of the person and the account as the member sees them, and the value of the homes joined to it; an account
+   * hidden from them stays out.
+   */
   private async present<T extends LoanRow>(scope: Scope, loans: T[]) {
     const seen = (id: number | null) => id !== null && scope.level('bank', id) !== 'hidden';
     const accountIds = loans.flatMap((l) => (seen(l.accountId) ? [l.accountId!] : []));
-    const [people, accounts] = await Promise.all([
+    const [people, accounts, homes] = await Promise.all([
       this.db.query<{ id: number; name: string }>('SELECT id, name FROM users WHERE household_id = $1', [
         scope.householdId,
       ]),
@@ -1020,6 +1020,7 @@ export class LoansService {
         'SELECT id, name FROM bank_accounts WHERE id = ANY($1::bigint[])',
         [accountIds],
       ),
+      this.things.homesOf(scope),
     ]);
     const name = (list: { id: number; name: string }[], id: number | null) =>
       list.find((x) => x.id === id)?.name ?? null;
@@ -1031,6 +1032,8 @@ export class LoansService {
         accountName: seen(l.accountId) ? name(accounts, l.accountId) : null,
         canChange: scope.allows('loan', l.id, 'write'),
         canUpload: scope.allows('loan', l.id, 'upload'),
+        /** Today's value of the homes joined to the loan that the member sees. */
+        homeValue: homes.get(l.id) ?? null,
       };
     });
   }

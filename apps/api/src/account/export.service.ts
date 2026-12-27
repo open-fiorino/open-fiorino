@@ -28,7 +28,7 @@ export class ExportService {
        FROM pg_constraint c
        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
        WHERE c.contype = 'f' AND cardinality(c.conkey) = 1
-         AND c.confrelid::regclass::text IN ('bank_accounts', 'broker_accounts', 'loans')`,
+         AND c.confrelid::regclass::text IN ('bank_accounts', 'broker_accounts', 'loans', 'things')`,
     );
     const user = await this.db.one(
       `SELECT u.email, u.name, h.name AS household, u.role, u.created_at AS "createdAt"
@@ -42,12 +42,14 @@ export class ExportService {
       bank: scope.ids('bank'),
       broker: scope.ids('broker'),
       loan: scope.ids('loan'),
+      thing: scope.ids('thing'),
     };
     const seen = new Set(scope.ids('bank', 'balance'));
     const visible = {
       bank: seen,
       broker: new Set(scope.ids('broker', 'balance')),
       loan: new Set(scope.ids('loan', 'balance')),
+      thing: new Set(scope.ids('thing', 'balance')),
     };
     const tables: Record<string, unknown[]> = {};
     for (const { table, where } of exportPlan(links, m)) {

@@ -2,12 +2,18 @@ import { catalystName } from './catalyst.js';
 import { cleanIsin } from './isin.js';
 import { type Found, type History, type Known, PriceSource } from './source.js';
 import { fromSource } from './symbols.js';
+import { houseIndexIn, type IndexQuarter } from '../things/engine.js';
 
 export { type Found, type History, PriceSource } from './source.js';
 
 export abstract class FxSource {
   /** Average rates in PLN for one unit of the currency. */
   abstract rates(currency: string, from: string, to: string): Promise<{ date: string; rate: number }[]>;
+}
+
+/** Quarterly index of prices of existing dwellings in Poland: `YYYY-Qn` and the index, oldest first. */
+export abstract class HousePriceSource {
+  abstract quarters(): Promise<IndexQuarter[]>;
 }
 
 /** Monthly consumer price index for Poland: `YYYY-MM` and the index; any base year. */
@@ -321,5 +327,16 @@ export class EurostatHicp extends InflationSource {
       .map(([month, i]) => ({ month, value: values[String(i)] }))
       .filter((m) => /^\d{4}-\d{2}$/.test(m.month) && typeof m.value === 'number' && m.value > 0)
       .sort((a, b) => a.month.localeCompare(b.month));
+  }
+}
+
+/** Eurostat's house price index for Poland, purchases of existing dwellings, 2015=100. Free, no key. */
+export class EurostatHousePrices extends HousePriceSource {
+  async quarters() {
+    const { status, body } = await getJson<Parameters<typeof houseIndexIn>[0]>(
+      'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hpi_q?geo=PL&purchase=DW_EXST&unit=I15_Q&format=JSON',
+    );
+    if (!body) throw new Error(`Eurostat: HTTP ${status}`);
+    return houseIndexIn(body);
   }
 }

@@ -9,6 +9,7 @@ import { ACCOUNT_TYPES } from '../investments/brokers.js';
 import { InvestmentsService, OPERATIONS } from '../investments/investments.service.js';
 import { AnnexQuery, LoansService, SimulationQuery } from '../loans/loans.service.js';
 import { ReportsService } from '../reports/reports.service.js';
+import { ThingsService } from '../things/things.service.js';
 import { type Chart, monthChart, monthSums } from './months.js';
 import { tr } from '../i18n/texts.js';
 
@@ -62,6 +63,7 @@ export class ReadTools {
     envelopes: EnvelopesService,
     loans: LoansService,
     reports: ReportsService,
+    things: ThingsService,
   ) {
     const operations = listSchema(OPERATIONS);
     const transactions = listSchema(TRANSACTIONS);
@@ -242,6 +244,15 @@ export class ReadTools {
         async (user, { loanId: id, ...a }) => ({
           data: await loans.annex(user, id, AnnexQuery.parse(a)),
           source: loanSource(id),
+        }),
+      ),
+      tool(
+        'list_things',
+        'Homes, cars and other things of value the user sees, counted in net worth: kind, name, value today in PLN and `estimate`, the quarter of the Eurostat index of prices of existing dwellings a home was carried with since its last typed value. In full also the owner, the purchase, the joined loan and the typed values; of a thing shared by its value only (level "balance") nothing more. Sold ones have `soldOn` and no value.',
+        z.object({}),
+        async (user) => ({
+          data: await things.list(user),
+          source: { label: tr('mcp.sourceThings'), link: '/things' },
         }),
       ),
       tool(

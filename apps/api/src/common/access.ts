@@ -6,7 +6,8 @@ import { problem, type TextKey } from '../i18n/texts.js';
 export const ROLES = ['owner', 'importer', 'viewer', 'child'] as const;
 export type Role = (typeof ROLES)[number];
 export type Level = 'full' | 'balance' | 'hidden';
-export type Account = 'bank' | 'broker' | 'loan';
+/** A thing is a home, a car or another possession, seen like an account. */
+export type Account = 'bank' | 'broker' | 'loan' | 'thing';
 /** A business is seen through its bank account; without one, like an account of its owner. */
 export type Kind = Account | 'business';
 /**
@@ -116,16 +117,23 @@ export function canShare(m: Member, owner: number | null): boolean {
   return owner === null ? mayWrite(m) : owner === m.id && mayImport(m);
 }
 
-const TABLE: Record<Account, string> = { bank: 'bank_accounts', broker: 'broker_accounts', loan: 'loans' };
+const TABLE: Record<Account, string> = {
+  bank: 'bank_accounts',
+  broker: 'broker_accounts',
+  loan: 'loans',
+  thing: 'things',
+};
 const COLUMN: Record<Account, string> = {
   bank: 'bank_account_id',
   broker: 'broker_account_id',
   loan: 'loan_id',
+  thing: 'thing_id',
 };
 const MISSING: Record<Kind, TextKey> = {
   bank: 'common.noAccount',
   broker: 'common.noBrokerAccount',
   loan: 'common.noLoan',
+  thing: 'common.noThing',
   business: 'common.noBusiness',
 };
 
@@ -336,7 +344,7 @@ export class Access {
        LEFT JOIN account_access l ON l.${COLUMN[kind]} = a.id AND l.user_id = $2
        WHERE a.household_id = $1`;
     const [rows, businesses] = await Promise.all([
-      this.db.query<Row>((['bank', 'broker', 'loan'] as const).map(part).join(' UNION ALL '), [
+      this.db.query<Row>((['bank', 'broker', 'loan', 'thing'] as const).map(part).join(' UNION ALL '), [
         m.householdId,
         m.id,
       ]),

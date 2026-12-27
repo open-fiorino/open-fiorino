@@ -4,7 +4,7 @@ import { catalystName } from './catalyst.js';
 import { chosenSource } from './choice.js';
 import { type Close, type Dividend, merge, type Split } from './merge.js';
 import { type History, type Known, NotInPlan, PriceSource, Rest } from './source.js';
-import { FxSource, InflationSource } from './sources.js';
+import { FxSource, HousePriceSource, InflationSource } from './sources.js';
 import { RATE_SOURCES, type RateSource, SharedRates, wiborOn } from './shared-rates.js';
 import { fromSource, type SourceId } from './symbols.js';
 import { sha } from '../auth/tokens.js';
@@ -78,6 +78,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
   /** No question about a share before this time: the limit of the source is used up. */
   private restUntil = 0;
   private inflationAt = 0;
+  private housesAt = 0;
   private readonly ratesAt = new Map<RateSource, number>();
   private ratesRunning = false;
 
@@ -87,6 +88,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
     private readonly fx: FxSource,
     private readonly inflation: InflationSource,
     private readonly shared: SharedRates,
+    private readonly houses: HousePriceSource,
   ) {}
 
   onApplicationBootstrap() {
@@ -162,6 +164,7 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
     await this.syncAll(due);
     await this.syncFx();
     await this.syncInflation();
+    await this.syncHousePrices();
   }
 
   /**
@@ -206,6 +209,25 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
       this.log.log(logLine`inflation: ${months.length} months up to ${months.at(-1)!.month}`);
     } catch (e) {
       this.log.warn(logLine`inflation: ${e}`);
+    }
+  }
+
+  /** Once a day, like inflation; a failed attempt keeps what is stored, so homes keep their last estimate. */
+  private async syncHousePrices() {
+    if (Date.now() - this.housesAt < 24 * HOURS) return;
+    try {
+      const quarters = await this.houses.quarters();
+      await this.db.tx(async (q) => {
+        await q.query('DELETE FROM house_prices');
+        await q.query('INSERT INTO house_prices SELECT * FROM unnest($1::text[], $2::float8[])', [
+          quarters.map((x) => x.quarter),
+          quarters.map((x) => x.value),
+        ]);
+      });
+      this.housesAt = Date.now();
+      this.log.log(logLine`house prices: ${quarters.length} quarters up to ${quarters.at(-1)!.quarter}`);
+    } catch (e) {
+      this.log.warn(logLine`house prices: ${e}`);
     }
   }
 

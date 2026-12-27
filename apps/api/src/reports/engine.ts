@@ -105,9 +105,11 @@ export interface NetPoint {
   bank: number | null;
   investments: number;
   total: number | null;
+  /** What homes, cars and other things are worth. */
+  things: number;
   /** Left of the loans. */
   debt: number;
-  /** Total less the debt. */
+  /** Total and things less the debt. */
   net: number | null;
 }
 
@@ -148,6 +150,7 @@ export function netWorth(
   accounts: BankHistory[],
   invest: InvestPoint[],
   loans: { owed: (day: string) => number }[] = [],
+  things: (day: string) => number = () => 0,
 ): NetWorth {
   const dates = checkpoints(year, end);
   const since = accounts.map((a) => ({ name: a.name, since: sinceOf(a, dates) }));
@@ -160,13 +163,15 @@ export function netWorth(
     const i = investAt(invest, date);
     const bank = known ? accounts.reduce((s, a) => s + (plnAt(a, date) ?? 0), 0) : null;
     const debt = loans.reduce((s, l) => s + grosze(l.owed(date)), 0);
+    const held = grosze(things(date));
     return {
       date,
       bank: bank === null ? null : fromGrosze(bank),
       investments: fromGrosze(grosze(i.value)),
       total: bank === null ? null : fromGrosze(bank + grosze(i.value)),
+      things: fromGrosze(held),
       debt: fromGrosze(debt),
-      net: bank === null ? null : fromGrosze(bank + grosze(i.value) - debt),
+      net: bank === null ? null : fromGrosze(bank + grosze(i.value) + held - debt),
       pnl: grosze(i.pnl),
     };
   });
@@ -175,6 +180,7 @@ export function netWorth(
     bank: r.bank,
     investments: r.investments,
     total: r.total,
+    things: r.things,
     debt: r.debt,
     net: r.net,
   }));
@@ -195,6 +201,7 @@ export function netWorth(
       bank: r.bank!,
       investments: r.investments,
       total: r.total!,
+      things: r.things,
       debt: r.debt,
       net: r.net!,
     };

@@ -31,6 +31,8 @@ import {
   netWorth,
 } from './engine.js';
 import { wealthCard, wealthKind } from './share.js';
+import { worthOfAll } from '../things/engine.js';
+import { ThingsService } from '../things/things.service.js';
 import { locale, problem, says, tr } from '../i18n/texts.js';
 
 const COUNTED = `NOT t.transfer AND NOT ${maybeDuplicate('t.id', '$4')}`;
@@ -68,6 +70,7 @@ interface Cover {
   bank: number[];
   broker: number[];
   loan: number[];
+  thing: number[];
 }
 
 /** The last day of `year` that is counted: its end, or the asked day in the year that is going on. */
@@ -87,6 +90,7 @@ export class ReportsService {
     private readonly investments: InvestmentsService,
     private readonly loans: LoansService,
     private readonly savings: SavingsService,
+    private readonly things: ThingsService,
   ) {}
 
   async report(m: Member, year: number, asked = today()) {
@@ -100,10 +104,17 @@ export class ReportsService {
       scope.ids('broker', 'balance').length -
       scope.ids('broker').length +
       scope.ids('loan', 'balance').length -
-      scope.ids('loan').length;
+      scope.ids('loan').length +
+      scope.ids('thing', 'balance').length -
+      scope.ids('thing').length;
 
     const [wealth, first, months, cats, years] = await Promise.all([
-      this.wealth(m, scope, year, end, { bank: full, broker: scope.ids('broker'), loan: scope.ids('loan') }),
+      this.wealth(m, scope, year, end, {
+        bank: full,
+        broker: scope.ids('broker'),
+        loan: scope.ids('loan'),
+        thing: scope.ids('thing'),
+      }),
       this.db.one<{ date: string | null }>(
         `SELECT min(date) AS date FROM ${seenTx('$2')} WHERE account_id = ANY($1::bigint[])`,
         [full, m.id],
@@ -128,7 +139,7 @@ export class ReportsService {
       ),
       this.years(full, scope.ids('broker'), scope.ids('loan'), asked),
     ]);
-    const { accounts, unrated, loans, net } = wealth;
+    const { accounts, unrated, loans, net, estimate } = wealth;
 
     const methods = await this.savings.methods(scope.householdId);
     const method = {
@@ -140,11 +151,6 @@ export class ReportsService {
     };
     const dataStart = first?.date ?? null;
     const present = year === Number(asked.slice(0, 4));
-    // Only today's value of a home is known, so it never goes back in time.
-    const homes = present
-      ? loans.reduce((s, l) => s + (l.owed(end) || l.rows[0]!.date <= end ? (l.homeValue ?? 0) : 0), 0)
-      : 0;
-    const wealthNow = net.points.at(-1)!.net;
     const rolling = present ? flowOver(lastYear(end), end, dataStart, months) : null;
     const total = net.points.at(-1)!.total;
     const cash = flow(year, end, dataStart, months);
@@ -172,7 +178,8 @@ export class ReportsService {
       },
       net: {
         ...net,
-        home: homes && wealthNow !== null ? { value: homes, net: round(wealthNow + homes) } : null,
+        /** The newest quarter of the index a home was carried with at the end; null when no value is an estimate. */
+        estimate,
         /** Whether the net wealth card has something to say about these accounts. */
         shareable: wealthKind(net.points) !== null,
       },
@@ -222,14 +229,21 @@ export class ReportsService {
   ) {
     const end = endOf(year, asked);
     const scope = await this.access.scope(m);
-    const full: Cover = { bank: scope.home(), broker: scope.ids('broker'), loan: scope.ids('loan') };
+    const full: Cover = {
+      bank: scope.home(),
+      broker: scope.ids('broker'),
+      loan: scope.ids('loan'),
+      thing: scope.ids('thing'),
+    };
     const pick = (of: (kind: Account) => number[]): Cover => ({
       bank: full.bank.filter((id) => of('bank').includes(id)),
       broker: full.broker.filter((id) => of('broker').includes(id)),
       loan: full.loan.filter((id) => of('loan').includes(id)),
+      thing: full.thing.filter((id) => of('thing').includes(id)),
     });
     const count = async (ids: Cover) => (await this.wealth(m, scope, year, end, ids)).net.points;
-    const nothing = (points: NetPoint[]) => !points.some((p) => p.total || p.investments || p.debt);
+    const nothing = (points: NetPoint[]) =>
+      !points.some((p) => p.total || p.investments || p.debt || p.things);
     let covers: 'all' | 'own' | 'shared' = all ? 'all' : 'own';
     let ids = all ? full : pick((k) => scope.own(k));
     let points = await count(ids);
@@ -238,7 +252,7 @@ export class ReportsService {
       ids = pick((k) => scope.shared(k));
       points = await count(ids);
     }
-    const size = (c: Cover) => c.bank.length + c.broker.length + c.loan.length;
+    const size = (c: Cover) => c.bank.length + c.broker.length + c.loan.length + c.thing.length;
     const card = wealthCard(points);
     return {
       covers,
@@ -256,9 +270,9 @@ export class ReportsService {
     };
   }
 
-  /** Savings, investments and loans of the given accounts seen in full, at the end of each month of the year. */
+  /** Savings, investments, things and loans of the given ones seen in full, at the end of each month of the year. */
   private async wealth(m: Member, scope: Scope, year: number, end: string, ids: Cover) {
-    const [accounts, days, series, schedules] = await Promise.all([
+    const [accounts, days, series, schedules, things, index] = await Promise.all([
       this.db.query<{
         id: number;
         name: string;
@@ -277,6 +291,8 @@ export class ReportsService {
       ),
       this.investments.seriesOf(scope, ids.broker, {}),
       this.loans.schedules(scope),
+      this.things.counted(ids.thing),
+      this.things.index(),
     ]);
     const loans = schedules.filter((l) => ids.loan.includes(l.id));
     const rates = await this.monthEndRates(
@@ -311,7 +327,14 @@ export class ReportsService {
         'total',
       ),
     }));
-    return { accounts, unrated, loans, net: netWorth(year, end, history, points, loans) };
+    const held = (day: string) => worthOfAll(things, index, day).value;
+    return {
+      accounts,
+      unrated,
+      loans,
+      net: netWorth(year, end, history, points, loans, held),
+      estimate: worthOfAll(things, index, end).estimate,
+    };
   }
 
   /** The colour of the envelope of every category that has one. */
@@ -410,6 +433,7 @@ export class ReportsService {
           tr('reports.cash'),
           tr('reports.investments'),
           tr('reports.total'),
+          tr('reports.things'),
           tr('reports.debts'),
           tr('reports.netWealth'),
         ],
@@ -420,10 +444,20 @@ export class ReportsService {
           money(p.bank),
           plMoney(p.investments),
           money(p.total),
+          plMoney(p.things),
           plMoney(p.debt),
           money(p.net),
         ]);
-      if (r.net.home) lines.push([], [tr('reports.netWithHome'), plMoney(r.net.home.net)]);
+      if (r.net.estimate)
+        lines.push(
+          [],
+          [
+            tr('reports.thingsEstimate', {
+              year: r.net.estimate.slice(0, 4),
+              quarter: r.net.estimate.slice(6),
+            }),
+          ],
+        );
     } else if (tab === 'flow') {
       lines.push([
         tr('reports.month'),

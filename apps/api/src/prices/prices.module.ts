@@ -8,7 +8,9 @@ import { PriceSync } from './price-sync.service.js';
 import { PriceSource } from './source.js';
 import {
   EurostatHicp,
+  EurostatHousePrices,
   FxSource,
+  HousePriceSource,
   InflationSource,
   MarketPrices,
   NbpRates,
@@ -16,7 +18,7 @@ import {
   YahooPrices,
 } from './sources.js';
 import { PublicSharedRates, SharedRates } from './shared-rates.js';
-import { FakeFx, FakeInflation, FakePrices, FakeSharedRates } from './fake-sources.js';
+import { FakeFx, FakeHousePrices, FakeInflation, FakePrices, FakeSharedRates } from './fake-sources.js';
 
 /** For tests: `1` for invented sources, or the address of a pretended EODHD beside them. */
 const pretended = process.env['FAKE_PRICES'];
@@ -38,6 +40,7 @@ async function priceSource(db: Db): Promise<PriceSource> {
     { provide: PriceSource, inject: [Db], useFactory: priceSource },
     { provide: FxSource, useClass: fake ? FakeFx : NbpRates },
     { provide: InflationSource, useClass: fake ? FakeInflation : EurostatHicp },
+    { provide: HousePriceSource, useClass: fake ? FakeHousePrices : EurostatHousePrices },
     { provide: SharedRates, useClass: fake ? FakeSharedRates : PublicSharedRates },
   ],
   exports: [PriceSync, PriceSource, InflationSource, FxRates, IsinSymbols],

@@ -48,6 +48,7 @@ export type Table =
   | 'provider_accounts'
   | 'reminders'
   | 'sessions'
+  | 'things'
   | 'users';
 
 export interface RouteAccess {
@@ -81,6 +82,7 @@ const YEAR = { year: '2026' };
 const MONTH = 'month=2026-12';
 const LOAN = { name: 'Dom', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' };
 const FIRM = { name: 'JDG', accountId: null, tax: 'linear', zus: 'full', vat: 'monthly' };
+const THING = { kind: 'car', name: 'Auto', boughtOn: '2024-01-15', price: 1000, owner: 'shared' };
 const LEASE = { name: 'Auto', lessor: 'Leasing', firstDue: '2025-06-15', months: 36, installment: 1000 };
 
 export const ROUTES: Record<string, RouteAccess> = {
@@ -287,6 +289,12 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/loans/:id/payments': at('accounts', { ids: { id: 'loans' }, body: { txId: 1 } }),
   'DELETE /api/loans/:id/payments/:txId': at('accounts', { ids: { id: 'loans', txId: 'bank_tx' } }),
 
+  'GET /api/things': at('accounts'),
+  'POST /api/things': at('accounts'),
+  'GET /api/things/:id': at('accounts', { ids: { id: 'things' } }),
+  'PUT /api/things/:id': at('accounts', { ids: { id: 'things' }, body: THING }),
+  'DELETE /api/things/:id': at('accounts', { ids: { id: 'things' } }),
+
   'GET /api/reports/:year': at('accounts', { values: YEAR }),
   'GET /api/reports/:year/wealth-card': at('accounts', { values: YEAR }),
   'GET /api/reports/:year/csv': imports('accounts', { values: YEAR, query: 'tab=rok' }),
@@ -440,6 +448,7 @@ export const TOOLS: Record<string, ToolAccess> = {
   sum_by_month: reads('accounts'),
   get_envelopes: reads('household'),
   list_loans: reads('accounts'),
+  list_things: reads('accounts'),
   get_loan: reads('accounts', { ids: { loanId: 'loans' } }),
   simulate_overpayment: reads('accounts', { ids: { loanId: 'loans' }, args: { amount: 100 } }),
   check_annex: reads('accounts', { ids: { loanId: 'loans' }, args: { cost: 100, rate: 5, months: 60 } }),
@@ -670,6 +679,14 @@ export const SENT_IDS: Record<string, SentIds> = {
       txIds: [own('bank_tx')],
     }),
   },
+  'POST /api/things': {
+    fields: { owner: 'users', loanId: 'loans' },
+    body: (own) => ({ ...THING, owner: own('users'), loanId: own('loans') }),
+  },
+  'PUT /api/things/:id': {
+    fields: { owner: 'users', loanId: 'loans' },
+    body: (own) => ({ ...THING, owner: own('users'), loanId: own('loans') }),
+  },
   'POST /api/businesses': {
     fields: { accountId: 'bank_accounts' },
     body: (own) => ({ ...FIRM, accountId: own('bank_accounts') }),
@@ -713,6 +730,7 @@ export const SHARED: Record<string, string[]> = {
   shared_rates: ['kind', 'since', 'rate'],
   migrations: ['name', 'applied_at'],
   price_index: ['month', 'value'],
+  house_prices: ['quarter', 'value'],
   prices: ['instrument_id', 'date', 'close'],
   splits: ['instrument_id', 'date', 'ratio'],
   dividends: ['instrument_id', 'date', 'amount'],

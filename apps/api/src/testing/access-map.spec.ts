@@ -209,7 +209,7 @@ const member = (role: Role, tokenScope: 'read' | 'write'): User =>
 
 async function listFor(user: User) {
   const none = {} as never;
-  const mcp = new McpTools(new ReadTools(none, none, none, none, none), none, none, none, none);
+  const mcp = new McpTools(new ReadTools(none, none, none, none, none, none), none, none, none, none);
   const server = mcp.serverFor(user);
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test', version: '1' });

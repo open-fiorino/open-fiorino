@@ -3,7 +3,8 @@ import { catalystName } from './catalyst.js';
 import { cleanIsin } from './isin.js';
 import { type RateSource, type SharedRate, SharedRates } from './shared-rates.js';
 import { type Found, type History, PriceSource } from './source.js';
-import { FxSource, InflationSource } from './sources.js';
+import { FxSource, HousePriceSource, InflationSource } from './sources.js';
+import { quarterOf } from '../things/engine.js';
 
 /** Offline, repeatable sources for end-to-end tests: FAKE_PRICES=1. */
 const days = (from: string, to: string) => {
@@ -108,6 +109,22 @@ export class FakeInflation extends InflationSource {
       const month = d.toISOString().slice(0, 7);
       if (month >= end) return out;
       out.push({ month, value: 100 * 1.005 ** out.length });
+    }
+  }
+}
+
+/** Home prices up 2% a quarter from 2015, published up to two quarters before this one. */
+export class FakeHousePrices extends HousePriceSource {
+  async quarters() {
+    const out: { quarter: string; value: number }[] = [];
+    const now = quarterOf(today());
+    const last = `${Number(now.slice(0, 4)) - (now.endsWith('Q1') || now.endsWith('Q2') ? 1 : 0)}-Q${((Number(now.slice(6)) + 1) % 4) + 1}`;
+    for (let y = 2015; ; y++) {
+      for (let q = 1; q <= 4; q++) {
+        const quarter = `${y}-Q${q}`;
+        if (quarter > last) return out;
+        out.push({ quarter, value: Math.round(100 * 1.02 ** out.length * 100) / 100 });
+      }
     }
   }
 }

@@ -96,6 +96,7 @@ describe('netWorth', () => {
       bank: 2500,
       investments: 0,
       total: 2500,
+      things: 0,
       debt: 0,
       net: 2500,
     });
@@ -468,6 +469,19 @@ describe('net wealth', () => {
     // The overpayment of 5 August belongs to the installment of 10 July, but was not paid yet at the end of July.
     expect(g(at('2026-08-04', overpaid)) - g(at('2026-08-05', overpaid))).toBe(200_000);
     expect(at('2026-07-31', overpaid)).toBe(at('2026-08-04', overpaid));
+  });
+
+  it('adds what things are worth to net wealth, but not to the total or its growth', () => {
+    const home = (day: string) => (day >= '2026-03-15' ? 400_000.01 : 0);
+    const plain = netWorth(2026, end, [rich], [], [loanOf(terms)]);
+    const { points, quarters, change } = netWorth(2026, end, [rich], [], [loanOf(terms)], home);
+    expect(change).toBe(plain.change);
+    expect(points[2]).toMatchObject({ date: '2026-02-28', things: 0, net: plain.points[2]!.net });
+    for (const [i, p] of points.entries()) {
+      expect(p.total).toBe(plain.points[i]!.total);
+      expect(g(p.net!)).toBe(g(plain.points[i]!.net!) + g(home(p.date)));
+    }
+    expect(quarters.at(-1)!.things).toBe(400_000.01);
   });
 
   it('may be below zero, and is not known where the total is not', () => {

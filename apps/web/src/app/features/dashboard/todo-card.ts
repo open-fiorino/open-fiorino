@@ -153,7 +153,7 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
           </button>
         }
       } @else {
-        <div class="end" data-testid="all-done">
+        <div class="end" data-testid="all-done" data-pillar="saving">
           <ui-scene name="goalReached" [size]="140" drawn />
           <strong>{{ 'dashboard.allDone' | transloco }}</strong>
         </div>

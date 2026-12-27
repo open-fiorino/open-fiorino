@@ -32,6 +32,8 @@ export interface Command {
   summary: string;
   /** Names of required values, in their order. */
   takes?: string[];
+  /** Names of values that may follow them. */
+  mayTake?: string[];
   options?: NonNullable<ParseArgsConfig['options']>;
   /** Lines of `--help` under the usage. */
   help: string[];

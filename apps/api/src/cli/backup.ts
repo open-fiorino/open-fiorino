@@ -2,23 +2,14 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { pipeline } from 'node:stream/promises';
 import pg from 'pg';
+import { connection } from '../db/connection.js';
 import { databaseUrl } from '../db/db.service.js';
+import { keptOf } from '../backups/copies.js';
+import { Place } from '../backups/place.js';
+import { migrateWithCopy } from '../backups/update.js';
 import { known } from '../db/migrate.js';
 import { CliError, type Command, YES } from './command.js';
-
-/** How the programs of PostgreSQL find the database: in their environment, as arguments are open to every process. */
-export function connection(url = databaseUrl()): Record<string, string> {
-  const u = new URL(url);
-  const env = {
-    PGHOST: decodeURIComponent(u.hostname),
-    PGPORT: u.port,
-    PGUSER: decodeURIComponent(u.username),
-    PGPASSWORD: decodeURIComponent(u.password),
-    PGDATABASE: decodeURIComponent(u.pathname.slice(1)),
-    PGSSLMODE: u.searchParams.get('sslmode') ?? '',
-  };
-  return Object.fromEntries(Object.entries(env).filter(([, v]) => v));
-}
+import { table } from './table.js';
 
 type Stdio = 'ignore' | 'inherit' | 'pipe';
 function start(program: string, args: string[], stdio: [Stdio, Stdio]): ChildProcess {
@@ -81,18 +72,86 @@ async function state(): Promise<{ accounts: number; homes: number; busy: boolean
 const told = (s: { accounts: number; homes: number }) => `accounts: ${s.accounts}, homes: ${s.homes}`;
 const quoted = (names: string[]) => names.map((n) => `'${n.replaceAll("'", "''")}'`).join(', ');
 
+/** The place of the copies the app makes, or a sentence on why there is none. */
+async function place(): Promise<Place> {
+  const found = await Place.open();
+  if (found instanceof Place) return found;
+  throw new CliError(`There are no copies made by the app: ${found.none}.`);
+}
+
+/** A file in the place of copies, by its name alone. */
+async function copyNamed(name: string): Promise<string> {
+  const p = await place();
+  if (!(await p.list()).some((c) => c.name === name))
+    throw new CliError(`There is no copy named ${name}. They are listed by: openfiorino backups`, 2);
+  return p.path(name);
+}
+
+const size = (bytes: number) =>
+  bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} kB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+export const backups: Command = {
+  name: 'backups',
+  summary: 'Lists the copies the app makes every day and before an update.',
+  options: { json: { type: 'boolean' } },
+  help: [
+    'They are in BACKUP_DIR, in the image the volume "backups". Restore one by its name:',
+    'docker compose run --rm app openfiorino restore <name> --yes',
+  ],
+  alone: async ({ options }, io) => {
+    const copies = await (await place()).list();
+    const rows = copies.map((c) => ({
+      name: c.name,
+      made: c.at.toISOString(),
+      size: c.size,
+      version: c.version,
+      reason: c.reason === 'daily' ? 'daily' : 'before update',
+    }));
+    if (options['json']) return io.out(JSON.stringify(rows));
+    if (!rows.length) return io.out('No copies yet.');
+    io.out(
+      table(
+        ['MADE', 'SIZE', 'VERSION', 'REASON', 'NAME'],
+        rows.map((r) => [r.made.slice(0, 16).replace('T', ' '), size(r.size), r.version, r.reason, r.name]),
+      ),
+    );
+  },
+};
+
+export const migrateCommand: Command = {
+  name: 'migrate',
+  summary: 'Brings the database up to date, as the start of the app does.',
+  options: { 'without-copy': { type: 'boolean' } },
+  help: [
+    'The start makes a copy first; when that copy fails it changes nothing and does not start.',
+    'To update once without the copy: docker compose run --rm app openfiorino migrate --without-copy',
+  ],
+  alone: async ({ options }, io) => {
+    const found = options['without-copy'] === true ? null : await Place.open();
+    const applied = await migrateWithCopy(
+      found instanceof Place ? found : null,
+      keptOf(process.env['BACKUPS_KEPT']),
+      io.err,
+    );
+    io.out(applied.length ? `Applied: ${applied.join(', ')}` : 'The database was up to date.');
+  },
+};
+
 export const restore: Command = {
   name: 'restore',
-  summary: 'Replaces everything in the database with a copy from standard input.',
+  summary: 'Replaces everything in the database with a copy from standard input, or one the app made.',
+  mayTake: ['copy'],
   options: YES,
   help: [
     'Stop the app first: docker compose stop app',
     'Then: docker compose run --rm -T app openfiorino restore --yes < openfiorino.dump',
+    'or, with a name from openfiorino backups: docker compose run --rm app openfiorino restore <name> --yes',
     'All or nothing: a wrong or cut file changes nothing. Everyone has to sign in again afterwards, and one-time links',
     'end; MCP tokens of the copy work again. Without --yes it only says what would be lost.',
   ],
-  alone: async ({ options }, io) => {
-    if (process.stdin.isTTY)
+  alone: async ({ values, options }, io) => {
+    const named = values['copy'] ? await copyNamed(values['copy']) : null;
+    if (!named && process.stdin.isTTY)
       throw new CliError('Give the copy: openfiorino restore --yes < openfiorino.dump', 2);
     const now = await state();
     const lost = told(now);
@@ -107,7 +166,11 @@ export const restore: Command = {
       );
 
     // One transaction from the old data to the new. Without the last line everything stays as it was.
-    const read = start('pg_restore', ['--file=-', '--no-owner', '--no-acl'], ['inherit', 'pipe']);
+    const read = start(
+      'pg_restore',
+      ['--file=-', '--no-owner', '--no-acl', ...(named ? [named] : [])],
+      [named ? 'ignore' : 'inherit', 'pipe'],
+    );
     const write = start(
       'psql',
       ['--no-psqlrc', '--quiet', '--set=ON_ERROR_STOP=1', '--output=/dev/null'],

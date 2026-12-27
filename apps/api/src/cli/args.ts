@@ -2,7 +2,13 @@ import { parseArgs } from 'node:util';
 import { CliError, type Command, type Input } from './command.js';
 
 const usage = (c: Command) =>
-  ['openfiorino', c.name, ...(c.takes ?? []).map((t) => `<${t}>`), ...options(c)].join(' ');
+  [
+    'openfiorino',
+    c.name,
+    ...(c.takes ?? []).map((t) => `<${t}>`),
+    ...(c.mayTake ?? []).map((t) => `[<${t}>]`),
+    ...options(c),
+  ].join(' ');
 const options = (c: Command) =>
   Object.entries(c.options ?? {}).map(([name, o]) => `[--${name}${o.type === 'string' ? ` <${name}>` : ''}]`);
 
@@ -51,12 +57,13 @@ export function read(
   const takes = command.takes ?? [];
   const missing = takes[parsed.positionals.length];
   if (missing) throw wrong(`Give the ${missing}.`);
-  if (parsed.positionals.length > takes.length)
-    throw wrong(`Too much was given: ${parsed.positionals.slice(takes.length).join(' ')}`);
+  const all = [...takes, ...(command.mayTake ?? [])];
+  if (parsed.positionals.length > all.length)
+    throw wrong(`Too much was given: ${parsed.positionals.slice(all.length).join(' ')}`);
   return {
     command,
     input: {
-      values: Object.fromEntries(takes.map((t, i) => [t, parsed.positionals[i]!])),
+      values: Object.fromEntries(parsed.positionals.map((p, i) => [all[i]!, p])),
       options: parsed.values as Input['options'],
     },
   };

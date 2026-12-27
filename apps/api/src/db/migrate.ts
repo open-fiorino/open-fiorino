@@ -24,8 +24,11 @@ export async function difference(): Promise<{ missing: string[]; unknown: string
   }
 }
 
-/** Applies every migrations/*.sql not applied yet, by file name, each in its own transaction. Leaves a database from a newer app alone. */
-export async function migrate(): Promise<string[]> {
+/**
+ * Applies every migrations/*.sql not applied yet, by file name, each in its own transaction. Leaves a database from a
+ * newer app alone. `before` runs first when a database with data is about to change; when it throws, nothing changes.
+ */
+export async function migrate(before?: (() => Promise<void>) | null): Promise<string[]> {
   const client = new pg.Client({ connectionString: databaseUrl() });
   await client.connect();
   try {
@@ -41,6 +44,7 @@ export async function migrate(): Promise<string[]> {
         `The database is from a newer version of the app (it has ${newer.join(', ')}). Nothing was changed. Update the app, or restore a copy made before the update.`,
       );
     const todo = own.filter((f) => !done.has(f));
+    if (todo.length && done.size && before) await before();
     for (const name of todo) {
       const sql = await readFile(new URL(name, DIR), 'utf8');
       await client.query('BEGIN');

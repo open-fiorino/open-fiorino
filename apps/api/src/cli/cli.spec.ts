@@ -1,7 +1,7 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { read } from './args.js';
-import { connection } from './backup.js';
+import { connection } from '../db/connection.js';
 import { type Command, CliError, confirm, type Io, YES } from './command.js';
 import { run } from './run.js';
 import { table } from './table.js';
@@ -40,7 +40,14 @@ const alone: Command = {
   help: [],
   alone: async (_, io) => io.out('ok'),
 };
-const ALL = [list, off, broken, alone];
+const restore: Command = {
+  name: 'restore',
+  summary: 'Puts one back.',
+  mayTake: ['copy'],
+  help: [],
+  alone: async ({ values }, io) => io.out(values['copy'] ?? 'input'),
+};
+const ALL = [list, off, broken, alone, restore];
 
 let [opened, closed] = [0, 0];
 const start = async (argv: string[], ask: Io['ask'] = null) => {
@@ -61,6 +68,13 @@ describe('what was typed', () => {
       command: { name: 'two-factor off' },
       input: { values: { 'e-mail': 'ola@example.com' }, options: { yes: true } },
     });
+  });
+  it('may take a value it does not need', async () => {
+    expect(await start(['restore'])).toMatchObject({ code: 0, out: 'input' });
+    expect(await start(['restore', 'a.dump'])).toMatchObject({ code: 0, out: 'a.dump' });
+    const more = await start(['restore', 'a.dump', 'b.dump']);
+    expect(more.code).toBe(2);
+    expect(more.err).toMatch(/Too much was given: b\.dump[\s\S]*Usage: openfiorino restore \[<copy>\]/);
   });
   it.each([
     [['nope'], /no such command: nope[\s\S]*accounts {8}Lists them/],

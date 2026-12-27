@@ -10,8 +10,9 @@ import { chosenWays, lockedOut } from './auth/ways.js';
 import { clientOf, trustedProxies } from './auth/client.js';
 import { ProfileService } from './badges/profile.service.js';
 import { Db } from './db/db.service.js';
-import { migrate } from './db/migrate.js';
 import { CannotStart } from './common/cannot-start.js';
+import { keptOf } from './backups/copies.js';
+import { migrateWithCopy, placeOrNone } from './backups/update.js';
 import { logLine } from './common/log.js';
 import { chosenSource } from './prices/choice.js';
 import { publicUrl } from './common/public-url.js';
@@ -26,7 +27,10 @@ async function prepare(): Promise<string[]> {
   publicUrl();
   chosenWays();
   chosenSource();
-  const applied = await migrate();
+  const kept = keptOf(process.env['BACKUPS_KEPT']);
+  const place = await placeOrNone((line) => Logger.warn(logLine`${line}`, 'Backups'));
+  await place?.tidy();
+  const applied = await migrateWithCopy(place, kept, (line) => Logger.log(logLine`${line}`, 'Backups'));
   const db = new Db();
   const locked = await lockedOut(db).finally(() => db.onApplicationShutdown());
   if (locked.length)

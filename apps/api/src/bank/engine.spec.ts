@@ -301,7 +301,12 @@ describe('pairTransfers', () => {
 });
 
 describe('partnerOf', () => {
-  const row = (id: number, accountId: number, date: string, amount: number) => ({ id, accountId, date, amount });
+  const row = (id: number, accountId: number, date: string, amount: number) => ({
+    id,
+    accountId,
+    date,
+    amount,
+  });
 
   it('takes the opposite amount in the chosen account, the closest day first', () => {
     const rows = [

@@ -237,7 +237,8 @@ export function pairTransfers(rows: TransferCandidate[], accounts: OwnAccount[])
   }
   for (const r of rows) {
     const to = target.get(r.id);
-    if (to !== undefined && r.waitsFor === undefined && !out.has(r.id)) out.set(r.id, { account: to, partner: null });
+    if (to !== undefined && r.waitsFor === undefined && !out.has(r.id))
+      out.set(r.id, { account: to, partner: null });
   }
   return out;
 }

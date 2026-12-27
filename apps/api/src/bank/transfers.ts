@@ -130,7 +130,13 @@ export async function chooseTransfer(
     [changed.map((r) => r.id), to],
   );
   if (to === null || !changed.length) return;
-  const free = await q.query<{ id: number; accountId: number; date: string; amount: number; from: number | null }>(
+  const free = await q.query<{
+    id: number;
+    accountId: number;
+    date: string;
+    amount: number;
+    from: number | null;
+  }>(
     `SELECT id, account_id AS "accountId", date, amount, transfer_account_id AS "from" FROM bank_tx
      WHERE account_id = $1 AND transfer_tx_id IS NULL AND id <> ALL($2::bigint[])
        AND (NOT transfer OR transfer_account_id = ANY($3::bigint[])) AND NOT ${hiddenFrom('id', '$4')}`,

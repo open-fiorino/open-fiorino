@@ -1,8 +1,6 @@
-import { type ChildProcess, spawn } from 'node:child_process';
-import { expect } from '@playwright/test';
+import { spawn } from 'node:child_process';
 import pg from 'pg';
-
-let next = 0;
+import { freePort, launch, ready } from './app-process';
 
 /**
  * The app on its own empty database, for settings the shared server does not have. `prepare` fills the database before
@@ -33,12 +31,7 @@ export async function ownServer(
     await prepare(db);
     await db.end();
   }
-  // Apart from the other workers of the run, each of which may start servers too.
-  const port =
-    Number(process.env['E2E_PORT'] ?? 4410) +
-    200 +
-    20 * Number(process.env['TEST_PARALLEL_INDEX'] ?? 0) +
-    next++;
+  const port = await freePort();
   const lines: string[] = [];
   // The runner forces colours, and Node warns about a colour both forced and forbidden.
   const { FORCE_COLOR: _, ...inherited } = process.env;
@@ -55,40 +48,26 @@ export async function ownServer(
     NO_COLOR: '1',
     ...env,
   };
-  const start = () => {
-    const app = spawn('node', ['apps/api/dist/main.js'], {
-      env: settings,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    const heard = (chunk: Buffer) => lines.push(...chunk.toString().split('\n').filter(Boolean));
-    app.stdout.on('data', heard);
-    app.stderr.on('data', (chunk: Buffer) => {
-      heard(chunk);
-      process.stderr.write(chunk);
-    });
-    return app;
-  };
-  let app: ChildProcess | null = started ? start() : null;
+  const start = () => launch(settings, (line) => lines.push(line));
+  let run = started ? start() : null;
   const baseURL = `http://127.0.0.1:${port}`;
-  const ready = () =>
-    expect
-      .poll(
-        () =>
-          fetch(`${baseURL}/api/health`).then(
-            (r) => r.ok,
-            () => false,
-          ),
-        { timeout: 30_000 },
-      )
-      .toBe(true);
-  if (app) await ready();
+  if (run) {
+    try {
+      await ready(run, port);
+    } catch (e) {
+      run.app.kill();
+      await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+      throw e;
+    }
+  }
   const halt = async () => {
-    if (!app || app.exitCode !== null || app.signalCode !== null) return;
-    const running = app;
-    const gone = new Promise((done) => running.once('exit', done));
-    running.kill();
+    if (!run) return;
+    const { app } = run;
+    if (app.exitCode !== null || app.signalCode !== null) return;
+    const gone = new Promise((done) => app.once('exit', done));
+    app.kill();
     // A shutdown held up by open connections on a busy machine must not stall the test.
-    const late = setTimeout(() => running.kill('SIGKILL'), 10_000);
+    const late = setTimeout(() => app.kill('SIGKILL'), 10_000);
     await gone;
     clearTimeout(late);
   };
@@ -109,8 +88,8 @@ export async function ownServer(
     /** Starts the app again on the same data, as an update does. */
     restart: async () => {
       await halt();
-      app = start();
-      await ready();
+      run = start();
+      await ready(run, port);
     },
     /** The command of the administrator on the same data. */
     openfiorino: async (...args: string[]) => {
@@ -124,8 +103,8 @@ export async function ownServer(
     /** Starts it again, also with some settings changed. */
     resume: async (changed: Record<string, string> = {}) => {
       settings = { ...settings, ...changed };
-      app = start();
-      await ready();
+      run = start();
+      await ready(run, port);
     },
     /** Tries to start the app with some settings changed, and says how it ended and what it wrote. */
     refused: (changed: Record<string, string> = {}) =>
@@ -153,7 +132,7 @@ export async function ownServer(
       }
     },
     stop: async () => {
-      app?.kill();
+      run?.app.kill();
       await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
     },
   };

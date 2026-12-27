@@ -1,8 +1,9 @@
-import { type ChildProcess, spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, request, test } from '@playwright/test';
 import pg from 'pg';
+import { freePort, launch, ready } from './app-process';
 
 /**
  * A database from before households, upgraded by the app on start, gives the same sums as before.
@@ -16,7 +17,6 @@ const base = new URL(
   process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
 );
 const name = `${base.pathname.slice(1).replace(/_e2e$/, '')}_mig_e2e`;
-const port = Number(process.env['E2E_PORT'] ?? 4410) + 100;
 
 async function admin(sql: string) {
   const db = new pg.Client({ connectionString: new URL('/postgres', base).href });
@@ -56,21 +56,19 @@ test('an old database keeps every sum after moving to households', async () => {
   ]);
   await db.end();
 
-  app = spawn('node', ['apps/api/dist/main.js'], {
-    env: { ...process.env, PORT: String(port), DATABASE_URL: url, FAKE_PRICES: '1', SIGNUP: 'open' },
-    stdio: ['ignore', 'ignore', 'inherit'],
+  const port = await freePort();
+  const { FORCE_COLOR: _, ...inherited } = process.env;
+  const run = launch({
+    ...inherited,
+    PORT: String(port),
+    DATABASE_URL: url,
+    FAKE_PRICES: '1',
+    SIGNUP: 'open',
+    NO_COLOR: '1',
   });
+  app = run.app;
+  await ready(run, port);
   const baseURL = `http://127.0.0.1:${port}`;
-  await expect
-    .poll(
-      () =>
-        fetch(`${baseURL}/api/health`).then(
-          (r) => r.ok,
-          () => false,
-        ),
-      { timeout: 30_000 },
-    )
-    .toBe(true);
 
   const as = async (email: string) => {
     const api = await request.newContext({ baseURL });

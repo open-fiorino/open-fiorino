@@ -167,14 +167,10 @@
 html {
   -webkit-text-size-adjust: 100%;
 }
-/* The views of a screen stay at the top; what gets the focus stops below them. */
 /* The last of a list and what gets the focus clear the bottom menu of a phone. */
 @media (max-width: 960px) {
   html:has(app-phone-menu) {
     scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom));
-  }
-  html:has(header.views) {
-    scroll-padding-top: 76px;
   }
 }
 @media (min-width: 961px) {

@@ -1,4 +1,4 @@
-import { afterNextRender, afterRenderEffect, DestroyRef, Directive, ElementRef, inject } from '@angular/core';
+import { afterNextRender, DestroyRef, Directive, ElementRef, inject } from '@angular/core';
 
 /** How deep from the rim the light bends, how far it pulls the picture, and how much it blurs, in pixels. */
 const KINDS = {
@@ -95,14 +95,13 @@ function release(id: string) {
 
 /**
  * Glass for a control: `styles.css` gives it the blur, tint and lit edge everywhere, and where the browser can, its
- * edges bend what is under them. The map is made once for a size. Call it while the component is created; `active`
- * for a control that is glass only at times.
+ * edges bend what is under them. The map is made once for a size.
  */
-export function glass(e: HTMLElement, kind: Kind, active: () => boolean = () => true) {
+function glass(e: HTMLElement, kind: Kind) {
   const lens = typeof ResizeObserver !== 'undefined' && typeof matchMedia !== 'undefined' && bends();
   let id = '';
-  const fit = (on: boolean) => {
-    const [w, h] = on ? [Math.round(e.offsetWidth), Math.round(e.offsetHeight)] : [0, 0];
+  const fit = () => {
+    const [w, h] = [Math.round(e.offsetWidth), Math.round(e.offsetHeight)];
     const wanted = w && h ? `glass-${kind}-${w}-${h}` : '';
     if (wanted === id) return;
     const old = id;
@@ -110,13 +109,12 @@ export function glass(e: HTMLElement, kind: Kind, active: () => boolean = () => 
     e.style.backdropFilter = id ? `blur(${KINDS[kind].blur}px) url(#${id}) saturate(1.8)` : '';
     if (old) release(old);
   };
-  const size = lens ? new ResizeObserver(() => fit(active())) : null;
-  afterRenderEffect(() => {
-    e.classList.toggle('glass', active());
-    e.classList.toggle(kind, active());
-    if (lens) fit(active());
+  const size = lens ? new ResizeObserver(fit) : null;
+  e.classList.add('glass', kind);
+  afterNextRender(() => {
+    if (lens) fit();
+    size?.observe(e);
   });
-  afterNextRender(() => size?.observe(e));
   inject(DestroyRef).onDestroy(() => {
     size?.disconnect();
     if (id) release(id);

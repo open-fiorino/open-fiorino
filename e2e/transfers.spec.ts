@@ -316,6 +316,60 @@ test('bulk marking with an account works and changes nothing when one row may no
   await jan.close();
 });
 
+test('a person who may not change the other account never changes its rows', async ({ browser }) => {
+  const ola = await browser.newPage();
+  const jan = await browser.newPage();
+  await signUp(ola);
+  await signUp(jan);
+  const me = await json(ola.request, '/api/auth/me');
+  const janId = await joinHousehold(jan, me.householdId, 'owner');
+  const { daily, savings } = await twoAccounts(ola.request);
+  await setLevel(janId, 'bank', savings, 'balance');
+  const gift = await row(ola.request, 'Na prezenty', `&account=${daily}`);
+  const back = await row(ola.request, 'Od siebie', `&account=${savings}`);
+  const side = async () =>
+    (
+      await sql(
+        'SELECT transfer, transfer_by, transfer_account_id, transfer_tx_id FROM bank_tx WHERE id = $1',
+        [back.id],
+      )
+    )[0];
+
+  // Jan names the savings account, but its row stays as it was, also after the next statement.
+  const untouched = await side();
+  const chosen = await jan.request.patch(`/api/bank/transactions/${gift.id}`, {
+    data: { transfer: { accountId: savings } },
+  });
+  expect(chosen.status()).toBe(200);
+  expect(await row(jan.request, 'Na prezenty', `&account=${daily}`)).toMatchObject({
+    transfer: true,
+    transferAccountId: savings,
+  });
+  expect(await side()).toEqual(untouched);
+  await uploadBank(
+    ola.request,
+    mbankFile([['2026-12-12', 'Kawa', 'Kawiarnia Przykład', -12]], SAVINGS, 'oszczednosci-2.csv'),
+  );
+  expect(await side()).toEqual(untouched);
+
+  // Ola pairs both sides; a category from Jan ends only his side.
+  await ola.request.patch(`/api/bank/transactions/${gift.id}`, {
+    data: { transfer: { accountId: savings } },
+  });
+  expect(await side()).toMatchObject({ transfer: true, transfer_tx_id: String(gift.id) });
+  const food = await categoryId(jan.request, 'Zakupy');
+  await jan.request.patch(`/api/bank/transactions/${gift.id}`, { data: { categoryId: food } });
+  expect(await row(jan.request, 'Na prezenty', `&account=${daily}`)).toMatchObject({ transfer: false });
+  expect(await side()).toMatchObject({
+    transfer: true,
+    transfer_by: 'user',
+    transfer_account_id: String(daily),
+    transfer_tx_id: null,
+  });
+  await ola.close();
+  await jan.close();
+});
+
 /** Three categories: one in an envelope, one known by its name without one, and none. */
 async function looks(page: Page) {
   await signUp(page);

@@ -656,7 +656,7 @@ export class BankService {
     return this.db.tx(async (q) => {
       await this.writable(q, scope, ids, m.id);
       if ('categoryId' in action) {
-        await endTransfers(q, ids);
+        await endTransfers(q, ids, scope.ids('bank', 'write'));
         const changed = await this.setCategories(
           q,
           m,
@@ -793,7 +793,8 @@ export class BankService {
       scope.needRow('bank', tx?.accountId, 'write', 'bank.noTransaction');
       if (patch.transfer) await this.transferTo(q, scope, [id], patch.transfer.accountId, m.id);
       // A category in place of the account ends the transfer, on both sides.
-      else if (patch.categoryId !== undefined || patch.split !== undefined) await endTransfers(q, [id]);
+      else if (patch.categoryId !== undefined || patch.split !== undefined)
+        await endTransfers(q, [id], scope.ids('bank', 'write'));
       await q.query(
         `UPDATE bank_tx SET note = coalesce($2, note), tags = coalesce($3, tags),
            not_duplicate = coalesce($4, not_duplicate) WHERE id = $1`,
@@ -865,7 +866,10 @@ export class BankService {
     );
   }
 
-  /** Rows `ids` go to or come from own account `to`, which the member must see, or an account outside the app. */
+  /**
+   * Rows `ids` go to or come from own account `to`, which the member must see, or an account outside the app.
+   * Rows of `to` are paired only when the member may change that account.
+   */
   private async transferTo(q: Queryable, scope: Scope, ids: number[], to: number | null, viewer: number) {
     if (to !== null) {
       if (scope.level('bank', to) === 'hidden') throw new NotFoundException(problem('common.noAccount'));
@@ -875,7 +879,7 @@ export class BankService {
       ]);
       if (same) throw new BadRequestException(problem('bank.transferToItself'));
     }
-    await chooseTransfer(q, ids, to, viewer);
+    await chooseTransfer(q, ids, to, viewer, scope.ids('bank', 'write'));
   }
 
   private async writable(q: Queryable, scope: Scope, ids: number[], viewer: number) {

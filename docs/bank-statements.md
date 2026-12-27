@@ -91,7 +91,8 @@ Accounts of the home and of each business are matched apart, so a payout from a 
 
 The field "Kategoria lub konto" of a transaction takes a category or an own account ("Konto spoza aplikacji" for one not in the app). An account makes it a transfer; a category ends it.
 
-- Both sides point at each other when both are in the app. A side chosen by hand takes the row of the other account with the opposite amount at most 3 days away, the closest day first; a row that comes later in a statement pairs with it then. Both sides keep the choice, and neither is overwritten later.
+- Both sides point at each other when both are in the app. A side chosen by hand takes the row of the other account with the opposite amount at most 3 days away, the closest day first; a row that comes later in a statement pairs with it then. Both sides keep the choice, and neither is overwritten later. That row may have a category chosen by hand; the transfer takes its place.
+- Only someone who may change the other account changes its rows. Anyone else's choice names the account on their own side only and never pairs, now or later; their category ends their side and leaves the other side a transfer without a pair.
 - Undoing a transfer on one side, by picking a category, undoes it on the other.
 - The list of all accounts shows a transfer once, by its outgoing side, without a sign: "Na konto: …". The incoming side shows only when the outgoing one is not listed, e.g. found by a search. A list of one account shows its own side, "Na konto: …" or "Z konta: …". Counts, pages and sums follow the same rows.
 - Whoever does not see the account on the other side sees a plain expense or income, also in sums, the export and MCP, and never its name; they cannot pick it either. A transfer to an account outside the app works for everyone.

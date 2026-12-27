@@ -2,7 +2,8 @@ import type { Queryable } from '../db/db.service.js';
 import { hiddenFrom } from '../common/access.js';
 import { pairTransfers, partnerOf } from './engine.js';
 
-const NOT_TRANSFER = 'transfer = false, transfer_account_id = NULL, transfer_tx_id = NULL';
+const NOT_TRANSFER =
+  'transfer = false, transfer_account_id = NULL, transfer_tx_id = NULL, transfer_alone = false';
 
 /**
  * Marks own transfers of the household among rows nobody decided about yet, each with the account on the
@@ -41,7 +42,7 @@ export async function detectTransfers(q: Queryable, householdId: number, recheck
      FROM bank_tx
      WHERE account_id = ANY($1::bigint[])
        AND ((NOT transfer AND transfer_by IS NULL)
-            OR (transfer AND transfer_account_id IS NOT NULL AND transfer_tx_id IS NULL))`,
+            OR (transfer AND transfer_account_id IS NOT NULL AND transfer_tx_id IS NULL AND NOT transfer_alone))`,
     [ids],
   );
   const found = pairTransfers(
@@ -74,12 +75,30 @@ export async function detectTransfers(q: Queryable, householdId: number, recheck
   return marked.map(([id]) => id);
 }
 
-/** Rows `ids` and the other side of each are no longer transfers, as decided by hand. */
-export async function endTransfers(q: Queryable, ids: number[]): Promise<void> {
+/**
+ * The other sides of rows `ids` that are not among them stop being paired with them: in accounts in `writable` they are
+ * no longer transfers, as decided by hand; elsewhere they only lose the row they pointed at and keep their own mark.
+ */
+async function release(q: Queryable, ids: number[], writable: number[]): Promise<void> {
+  await q.query(
+    `UPDATE bank_tx SET transfer_tx_id = NULL
+     WHERE account_id <> ALL($2::bigint[]) AND id <> ALL($1::bigint[])
+       AND id IN (SELECT transfer_tx_id FROM bank_tx WHERE id = ANY($1::bigint[]))`,
+    [ids, writable],
+  );
   await q.query(
     `UPDATE bank_tx SET ${NOT_TRANSFER}, transfer_by = 'user'
-     WHERE transfer AND (id = ANY($1::bigint[])
-       OR id IN (SELECT transfer_tx_id FROM bank_tx WHERE id = ANY($1::bigint[]) AND transfer_tx_id IS NOT NULL))`,
+     WHERE transfer AND account_id = ANY($2::bigint[]) AND id <> ALL($1::bigint[])
+       AND id IN (SELECT transfer_tx_id FROM bank_tx WHERE id = ANY($1::bigint[]))`,
+    [ids, writable],
+  );
+}
+
+/** Rows `ids` are no longer transfers, as decided by hand, and neither is the other side of each in `writable`. */
+export async function endTransfers(q: Queryable, ids: number[], writable: number[]): Promise<void> {
+  await release(q, ids, writable);
+  await q.query(
+    `UPDATE bank_tx SET ${NOT_TRANSFER}, transfer_by = 'user' WHERE transfer AND id = ANY($1::bigint[])`,
     [ids],
   );
 }
@@ -87,13 +106,14 @@ export async function endTransfers(q: Queryable, ids: number[]): Promise<void> {
 /**
  * Rows `ids` were sent to or came from account `to` (null: an account outside the app), as chosen by hand. Each takes
  * the matching row of that account as its other side when there is one, and that row the same choice.
- * Rows hidden from `viewer` are never taken.
+ * Rows hidden from `viewer` and accounts outside `writable` are never changed: a choice for such an account stays alone.
  */
 export async function chooseTransfer(
   q: Queryable,
   ids: number[],
   to: number | null,
   viewer: number,
+  writable: number[],
 ): Promise<void> {
   const rows = await q.query<{
     id: number;
@@ -111,25 +131,23 @@ export async function chooseTransfer(
   const changed = rows.filter((r) => !r.keep);
   await q.query(
     `UPDATE bank_tx SET transfer_by = 'user'
-     WHERE id = ANY($1::bigint[]) OR id IN (SELECT transfer_tx_id FROM bank_tx WHERE id = ANY($1::bigint[]))`,
-    [kept],
+     WHERE id = ANY($1::bigint[])
+       OR (account_id = ANY($2::bigint[]) AND id IN (SELECT transfer_tx_id FROM bank_tx WHERE id = ANY($1::bigint[])))`,
+    [kept, writable],
   );
-  await endTransfers(
+  await release(
     q,
-    (
-      await q.query<{ id: number }>(
-        `SELECT transfer_tx_id AS id FROM bank_tx
-         WHERE id = ANY($1::bigint[]) AND transfer_tx_id IS NOT NULL AND transfer_tx_id <> ALL($2::bigint[])`,
-        [changed.map((r) => r.id), ids],
-      )
-    ).map((r) => r.id),
+    changed.map((r) => r.id),
+    writable,
   );
+  const alone = to !== null && !writable.includes(to);
   await q.query(
-    `UPDATE bank_tx SET transfer = true, transfer_by = 'user', transfer_account_id = $2, transfer_tx_id = NULL
+    `UPDATE bank_tx SET transfer = true, transfer_by = 'user', transfer_account_id = $2, transfer_tx_id = NULL,
+       transfer_alone = $3
      WHERE id = ANY($1::bigint[])`,
-    [changed.map((r) => r.id), to],
+    [changed.map((r) => r.id), to, alone],
   );
-  if (to === null || !changed.length) return;
+  if (to === null || alone || !changed.length) return;
   const free = await q.query<{
     id: number;
     accountId: number;
@@ -152,7 +170,8 @@ export async function chooseTransfer(
   }
   if (!pairs.length) return;
   await q.query(
-    `UPDATE bank_tx t SET transfer = true, transfer_by = 'user', transfer_account_id = x.account, transfer_tx_id = x.other
+    `UPDATE bank_tx t SET transfer = true, transfer_by = 'user', transfer_account_id = x.account, transfer_tx_id = x.other,
+       transfer_alone = false
      FROM unnest($1::bigint[], $2::bigint[], $3::bigint[]) AS x(id, other, account) WHERE t.id = x.id`,
     [
       [...pairs.map((p) => p[0]), ...pairs.map((p) => p[1])],

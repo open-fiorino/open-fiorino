@@ -128,7 +128,7 @@ export class MovingService {
     await this.categories(q, me, from, to, bank!);
     // Links between what goes and what stays.
     await q.query(
-      `UPDATE bank_tx SET transfer_account_id = NULL WHERE transfer_account_id IS NOT NULL
+      `UPDATE bank_tx SET transfer_account_id = NULL, transfer_alone = false WHERE transfer_account_id IS NOT NULL
          AND account_id IN (SELECT id FROM bank_accounts WHERE household_id = $1)
          AND (account_id = ANY($2::bigint[])) <> (transfer_account_id = ANY($2::bigint[]))`,
       [from, bank],

@@ -327,16 +327,19 @@ test('a person who may not change the other account never changes its rows', asy
   await setLevel(janId, 'bank', savings, 'balance');
   const gift = await row(ola.request, 'Na prezenty', `&account=${daily}`);
   const back = await row(ola.request, 'Od siebie', `&account=${savings}`);
-  const side = async () =>
+  const side = async (id = back.id) =>
     (
       await sql(
         `SELECT transfer, transfer_by, transfer_account_id::int, transfer_tx_id::int FROM bank_tx WHERE id = $1`,
-        [back.id],
+        [id],
       )
     )[0];
+  const shopping = await categoryId(ola.request, 'Zakupy');
+  await ola.request.patch(`/api/bank/transactions/${gift.id}`, { data: { categoryId: shopping } });
 
-  // Jan names the savings account, but its row stays as it was, also after the next statement.
+  // Jan names the savings account, but its rows stay as they were, also after the next statement.
   const untouched = await side();
+  expect(untouched).toMatchObject({ transfer: false });
   const chosen = await jan.request.patch(`/api/bank/transactions/${gift.id}`, {
     data: { transfer: { accountId: savings } },
   });
@@ -348,8 +351,11 @@ test('a person who may not change the other account never changes its rows', asy
   expect(await side()).toEqual(untouched);
   await uploadBank(
     ola.request,
-    mbankFile([['2026-12-12', 'Kawa', 'Kawiarnia Przykład', -12]], SAVINGS, 'oszczednosci-2.csv'),
+    mbankFile([['2026-12-12', 'Wpłata', '', 400]], SAVINGS, 'oszczednosci-2.csv'),
   );
+  const later = await row(ola.request, 'Wpłata', `&account=${savings}`);
+  expect(await side(later.id)).toMatchObject({ transfer: false, transfer_tx_id: null });
+  expect(await side(gift.id)).toMatchObject({ transfer: true, transfer_tx_id: null });
   expect(await side()).toEqual(untouched);
 
   // Ola pairs both sides; a category from Jan ends only his side.

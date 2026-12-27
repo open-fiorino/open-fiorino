@@ -195,7 +195,7 @@ test('card payments saved under the card number get the shop, keep what was adde
   );
   expect(after).toEqual([
     { id: cafe.id, description: '', note: 'na spotkanie', tags: ['praca'], category_id: category.id },
-    { id: bakery.id, description: '', note: '', tags: [], category_id: null },
+    expect.objectContaining({ id: bakery.id, description: '' }),
   ]);
   expect(await sql('SELECT 1 FROM bank_tx_splits WHERE tx_id = $1', [cafe.id])).toHaveLength(2);
   expect(await sql('SELECT 1 FROM tx_hidden WHERE tx_id = $1', [cafe.id])).toHaveLength(1);

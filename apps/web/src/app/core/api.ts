@@ -5,7 +5,7 @@ import {
   httpResource,
   type HttpResourceRef,
 } from '@angular/common/http';
-import { inject, Injectable, linkedSignal, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { tr } from './i18n';
 import { requestKeys } from './request-keys';
@@ -40,6 +40,14 @@ export function get<T>(
     if (!reload()) again.update((n) => n + 1);
     return true;
   };
+  // Angular throws when the value of a failed read is asked for, and the whole screen stops drawing.
+  const value = resource.value;
+  const safe = computed(() => (resource.status() === 'error' ? undefined : value()));
+  (resource as { value: unknown }).value = Object.assign(safe, {
+    set: value.set,
+    update: value.update,
+    asReadonly: () => safe,
+  });
   return resource;
 }
 

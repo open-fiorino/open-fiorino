@@ -7,8 +7,10 @@ export interface Entry {
   date: string | number;
   amount: number;
   currency: string | null;
-  /** What it was for; the kind of the operation when the file has no title. */
-  description: string;
+  /** What it was for; the kind of the operation when the file has no title; null when the party alone names it. */
+  description: string | null;
+  /** The description earlier versions of the reader gave the row, when it differs. */
+  formerly?: string;
   /** Kind of the operation in the words of the file. */
   label: string;
   party?: string;
@@ -40,12 +42,13 @@ export function statement() {
         date,
         changes: [{ currency: e.currency ?? 'PLN', amount: e.amount }],
         party: { name: e.party ?? '', account: e.other || null },
-        ref: ref(e.number || null, e.on ?? null, date, e.amount, e.party ?? '', e.description),
+        ref: ref(e.number || null, e.on ?? null, date, e.amount, e.party ?? '', e.description ?? ''),
         source: row.source,
         label: e.label,
-        description: e.description || e.label,
+        description: e.description === null ? '' : e.description || e.label,
         ...(e.balance !== undefined && Number.isFinite(e.balance) ? { balance: e.balance } : {}),
         ...(e.category ? { category: e.category } : {}),
+        ...(e.formerly === undefined ? {} : { formerly: e.formerly }),
         ...(e.on === undefined ? {} : { on: e.on }),
       });
     },

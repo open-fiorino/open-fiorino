@@ -13,7 +13,7 @@ The bank's guide to Pekao24 says the history of accounts and loans can be saved 
 - Layout: `Data księgowania;Data waluty;Nadawca / Odbiorca;Adres nadawcy / odbiorcy;Rachunek źródłowy;Rachunek docelowy;Tytułem;Kwota operacji;Waluta;Numer referencyjny;Typ operacji`.
 - Numbers of accounts and references start with an apostrophe.
 - The own account is the source of money going out and the target of money coming in.
-- The title of a card payment is only the masked number of the card, so the kind of the operation describes it.
+- The title of a card payment is only the masked number of the card (`516931******1234` or `*********1234`), so it is left out and the shop in `Nadawca / Odbiorca` names the payment. Earlier versions saved such a payment under its kind or the number; `formerly` keeps that, so a file uploaded again still finds them.
 - `SPŁATA KREDYTU` has the day and the amount of an installment in the history of the loan. The app links the two.
 - A `Kategoria` column, when a file has one, is a hint for transactions the app does not know itself (`categories.ts`). The files checked had none, so its layout is not confirmed.
 - Not used: the address and the value date. The file has no balance.

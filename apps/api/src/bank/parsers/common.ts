@@ -13,6 +13,8 @@ export interface StatementRow {
   balance: number | null;
   /** The category the bank gave it, in its own words. */
   bankCategory?: string;
+  /** The description earlier versions of the app saved for this row, when it differs. */
+  formerly?: string;
 }
 
 export interface Statement {

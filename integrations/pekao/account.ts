@@ -9,8 +9,10 @@ import {
   statement,
 } from '../kit/index.js';
 
-/** `516931******1234`: the bank's cover over a card number, the whole title of a card payment. */
-const MASKED_CARD = /^\d{4,8}[*xX.]{3,}\d{2,4}$/;
+/** `516931******1234` or `*********1234`: the bank's cover over a card number, the whole title of a card payment. */
+const MASKED_CARD = /^\d*[*xX.]{3,}\d{2,8}$/;
+/** The cover earlier versions knew; they named such a payment by its kind and kept any other cover as its title. */
+const EARLIER_CARD = /^\d{4,8}[*xX.]{3,}\d{2,4}$/;
 
 const NEEDED = [
   'data ksiegowania',
@@ -36,6 +38,8 @@ function parse(file: ReadFile): Parsed {
     const [mine, other] = amount < 0 ? ['zrodlowy', 'docelowy'] : ['docelowy', 'zrodlowy'];
     const [title, label] = [get('tytulem'), get('typ operacji')];
     const of = currencyOf(get('waluta'));
+    const party = get('nadawca/odbiorca');
+    const masked = MASKED_CARD.test(title);
     if (Number.isFinite(amount)) {
       own ??= get(`rachunek ${mine}`) || null;
       currency ??= of;
@@ -44,9 +48,10 @@ function parse(file: ReadFile): Parsed {
       date: get('data ksiegowania'),
       amount,
       currency: of,
-      description: MASKED_CARD.test(title) ? '' : title,
+      description: masked ? (party ? null : '') : title,
+      ...(masked && party ? { formerly: EARLIER_CARD.test(title) ? label : title } : {}),
       label,
-      party: get('nadawca/odbiorca'),
+      party,
       other: get(`rachunek ${other}`),
       number: get('numer referencyjny'),
       category: get('kategoria'),

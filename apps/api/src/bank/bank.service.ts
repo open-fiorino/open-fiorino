@@ -408,10 +408,16 @@ export class BankService {
           `SELECT fingerprint, occurrence FROM bank_tx WHERE account_id = $1 AND fingerprint = ANY($2::text[])
            UNION ALL
            SELECT fingerprint, occurrence FROM bank_tx_removed WHERE account_id = $1 AND fingerprint = ANY($2::text[])`,
-          [account.id, rows.map((r) => r.fingerprint)],
+          [
+            account.id,
+            rows.flatMap((r) => [r.fingerprint, ...(r.formerFingerprint ? [r.formerFingerprint] : [])]),
+          ],
         )
       : [];
     const known = new Set(existing.map((e) => `${e.fingerprint}:${e.occurrence}`));
+    const isKnown = (r: (typeof rows)[number]) =>
+      known.has(`${r.fingerprint}:${r.occurrence}`) ||
+      known.has(`${r.formerFingerprint}:${r.formerOccurrence}`);
     const choose = await this.categorizing.chooser(this.db, m.householdId, {
       accountId: account?.id ?? null,
       memberId: m.id,
@@ -430,7 +436,7 @@ export class BankService {
       amount: r.amount,
       description: r.description,
       counterparty: r.counterparty,
-      duplicate: known.has(`${r.fingerprint}:${r.occurrence}`),
+      duplicate: isKnown(r),
       category: names.get(choose({ ...r, bank: statement.bankName })?.categoryId ?? 0) ?? null,
     }));
     const duplicates = marked.filter((r) => r.duplicate).length;
@@ -488,9 +494,12 @@ export class BankService {
                 x.description, x.counterparty, x."counterAccount", coalesce(x."bankCategory", '')
          FROM jsonb_to_recordset($3::jsonb) AS x(fingerprint text, occurrence int, date date, amount numeric,
                 description text, counterparty text, "counterAccount" text,
-                "bankCategory" text)
+                "bankCategory" text, "formerFingerprint" text, "formerOccurrence" int)
          WHERE NOT EXISTS (SELECT 1 FROM bank_tx_removed r WHERE r.account_id = $1
-                             AND r.fingerprint = x.fingerprint AND r.occurrence = x.occurrence)
+                             AND (r.fingerprint, r.occurrence) IN ((x.fingerprint, x.occurrence),
+                                                                   (x."formerFingerprint", x."formerOccurrence")))
+           AND NOT EXISTS (SELECT 1 FROM bank_tx t WHERE t.account_id = $1
+                             AND t.fingerprint = x."formerFingerprint" AND t.occurrence = x."formerOccurrence")
          ON CONFLICT DO NOTHING RETURNING id`,
         [account.id, imp.id, JSON.stringify(rows)],
       );

@@ -28,6 +28,8 @@ Every operation gets a fingerprint of date, amount, description and sender, and 
 
 A removed operation is remembered, so uploading the file again does not bring it back.
 
+When a reader starts describing an operation differently, it tells the description earlier versions saved (`formerly`). An upload then also looks for the fingerprint made from that, among saved and removed operations, so nothing comes back twice. A migration rewrites the saved ones; removed ones keep only their fingerprint, so this lookup stays.
+
 ## Possible duplicates
 
 The same purchase may be in two statements with different descriptions. A transaction with the account, day and amount of an earlier one from another statement, or typed by hand, is marked as a possible duplicate, to be removed or kept as separate. Two identical operations of one file are not duplicates.

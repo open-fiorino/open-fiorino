@@ -46,6 +46,7 @@ const draftOf = (o: Operation): Draft => ({
   counterAccount: normalizeAccount(o.party?.account ?? ''),
   balance: o.balance ?? null,
   ...(o.category ? { bankCategory: o.category.slice(0, 100) } : {}),
+  ...(o.formerly === undefined ? {} : { formerly: o.formerly }),
 });
 const UNREAD: Draft = {
   date: null,

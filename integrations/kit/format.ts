@@ -62,6 +62,8 @@ export interface Operation {
   /** Kind of the operation in the words of the file. */
   label: string;
   description?: string;
+  /** The description earlier versions gave this row, so a bank account still finds the row saved then. */
+  formerly?: string;
   /** What is left on the account after it, when the file says. */
   balance?: number;
   /** Key of `accounts` when the file holds several. */

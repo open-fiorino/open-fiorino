@@ -40,6 +40,20 @@ describe('withOccurrence', () => {
     expect(keys(file)).toEqual(keys([...file]));
     expect(new Set(keys(file)).size).toBe(3);
   });
+
+  it('also gives a row the key it had under the description an earlier version saved', () => {
+    const earlier = withOccurrence([row('*1111'), row('Kawa'), row('*2222'), row('*1111')]);
+    const now = withOccurrence([
+      { ...row(''), formerly: '*1111' },
+      row('Kawa'),
+      { ...row(''), formerly: '*2222' },
+      { ...row(''), formerly: '*1111' },
+    ]);
+    expect(now.map((r) => r.occurrence)).toEqual([1, 1, 2, 3]);
+    expect(now.map((r) => [r.formerFingerprint, r.formerOccurrence])).toEqual(
+      earlier.map((r, i) => (i === 1 ? [undefined, undefined] : [r.fingerprint, r.occurrence])),
+    );
+  });
 });
 
 describe('suggestPattern', () => {

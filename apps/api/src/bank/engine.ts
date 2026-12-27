@@ -63,17 +63,36 @@ export const fingerprint = (r: RowLike): string =>
 
 /**
  * Numbers identical rows within one file 1, 2, 3…, so a second upload of the same file finds every
- * row again, while two real identical payments on one day stay two rows.
+ * row again, while two real identical payments on one day stay two rows. A row an earlier version described
+ * otherwise (`formerly`) also gets the key it was saved or removed under then.
  */
-export function withOccurrence<T extends RowLike>(
+export function withOccurrence<T extends RowLike & { formerly?: string }>(
   rows: T[],
-): (T & { fingerprint: string; occurrence: number })[] {
-  const seen = new Map<string, number>();
+): (T & {
+  fingerprint: string;
+  occurrence: number;
+  formerFingerprint?: string;
+  formerOccurrence?: number;
+})[] {
+  const count = () => {
+    const seen = new Map<string, number>();
+    return (fp: string) => {
+      const n = (seen.get(fp) ?? 0) + 1;
+      seen.set(fp, n);
+      return n;
+    };
+  };
+  const [now, then] = [count(), count()];
   return rows.map((r) => {
     const fp = fingerprint(r);
-    const n = (seen.get(fp) ?? 0) + 1;
-    seen.set(fp, n);
-    return { ...r, fingerprint: fp, occurrence: n };
+    const was = fingerprint({ ...r, description: r.formerly ?? r.description });
+    const [occurrence, before] = [now(fp), then(was)];
+    return {
+      ...r,
+      fingerprint: fp,
+      occurrence,
+      ...(r.formerly === undefined ? {} : { formerFingerprint: was, formerOccurrence: before }),
+    };
   });
 }
 

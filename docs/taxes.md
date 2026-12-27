@@ -4,6 +4,8 @@ The `/tax` screen counts PIT-38 (the Polish return on capital gains) for a chose
 
 The dates of PIT-8C and of the yearly return stand on top. Limits of retirement accounts are with the accounts: [retirement-accounts.md](retirement-accounts.md).
 
+Taxes are an add-on of Investing, switched by each person on the settings of Investing (`/investments/settings`, "Pokazuj podatki"). Switched off, the screen and the row "Podatek i firma" hide, and the values stay. The reminder of the yearly return is switched there too.
+
 It is a helping calculation, not tax advice. Everyone in the home has their own PIT-38: only their own accounts count, without shared ones.
 
 ## What goes in

@@ -23,7 +23,7 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 | Price alert | the day of the first daily close at or past the price | closing | investing |
 | Old statements | the day the newest statement is over 30 days old | closing or a new statement | saving |
 
-- Each kind is turned off on the screen it is about, behind the "Ustawienia" button in its heading; those of Saving on its settings screen. Everyone sets their own, also those who only look. A pillar that is off gives no reminders.
+- Each kind is turned off on the settings screen of its pillar, card "Przypominaj, gdy": Saving (`/savings`), Investing (`/investments/settings`: IKE and IKZE, PIT, price alerts) and Debts (`/loans/settings`: installments, fixed rate). Your own are on "Ustawienia aplikacji". Everyone sets their own, also those who only look. A pillar that is off gives no reminders.
 - Payments and statements take only accounts the person sees in full.
 - On Taxes, "Remind me" saves your own reminder 3 days before a date (today at the earliest); "Undo" removes it.
 
@@ -40,7 +40,7 @@ On the screen of a share a person sets a price "at least" or "at most", in the c
 
 ## Help
 
-- In Settings: questions and answers with a search that also works without Polish letters. The searched word is in the address (`?question=`).
+- In help (`/help`, linked from "Ustawienia aplikacji"): questions and answers with a search that also works without Polish letters. The searched word is in the address (`?question=`).
 - Questions are listed in `apps/web/src/app/features/settings/help.ts` and their texts are in `pl.json`; a change in how the app works changes them too.
 - Without an answer it leads to Ask OpenFiorino, when it is on.
 

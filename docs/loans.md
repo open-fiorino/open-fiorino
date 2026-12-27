@@ -2,6 +2,8 @@
 
 Code: `apps/api/src/loans/engine.ts`. Inside, amounts are in whole grosze.
 
+The settings of Debts (`/loans/settings`, the last entry of the pillar) switch the add-on for businesses and the reminders of an installment and of the end of a fixed rate.
+
 ## Schedule
 
 - Installments every month on the day of the first one; for the 31st in a shorter month, the last day.

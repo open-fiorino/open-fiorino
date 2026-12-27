@@ -2,6 +2,8 @@
 
 The `/businesses` screen: how much can safely be paid out, what is due and how much of a lease is left. Code: `apps/api/src/business/engine.ts`, rates: `apps/api/src/business/rules.ts`.
 
+Businesses are an add-on of Debts, switched by each person on the settings of Debts (`/loans/settings`, card "Dodatki").
+
 It is an estimate for putting money aside, not a tax return or bookkeeping.
 
 ## The business and its account

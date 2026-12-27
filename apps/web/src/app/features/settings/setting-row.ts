@@ -26,7 +26,7 @@ import { Icon } from '../../ui';
           <small>{{ hint() }}</small>
         }
       </span>
-      <span class="v" [class.unset]="!value()">{{ value() || ('settings.notSet' | transloco) }}</span>
+      <span class="v">{{ value() || ('settings.notSet' | transloco) }}</span>
     </ng-template>
   `,
   styles: `
@@ -76,29 +76,15 @@ import { Icon } from '../../ui';
     }
     .v {
       flex: 0 1 auto;
-      max-width: 55%;
+      max-width: 50%;
       color: var(--text-2);
+      font-size: var(--type-m);
       text-align: right;
       overflow-wrap: anywhere;
-    }
-    .unset {
-      font-style: italic;
     }
     ui-icon {
       flex: none;
       color: var(--text-2);
-    }
-    @media (max-width: 760px) {
-      .row {
-        flex-wrap: wrap;
-        gap: 2px 14px;
-      }
-      .v {
-        order: 3;
-        flex-basis: calc(100% - 32px);
-        max-width: none;
-        text-align: left;
-      }
     }
   `,
 })

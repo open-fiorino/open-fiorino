@@ -10,6 +10,12 @@ const oldShareAddress: CanActivateFn = (route) => {
 
 export const routes: Routes = [
   {
+    path: 'settings',
+    pathMatch: 'full',
+    title: tr('investments.settings'),
+    loadComponent: () => import('./settings.page').then((m) => m.InvestingSettingsPage),
+  },
+  {
     path: '',
     loadComponent: () => import('./section').then((m) => m.InvestmentsSection),
     children: [

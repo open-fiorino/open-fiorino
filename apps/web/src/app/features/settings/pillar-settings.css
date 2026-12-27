@@ -54,3 +54,7 @@ label.opt {
 .opt:has(ui-check) {
   padding-block: 0;
 }
+.stack > ui-card,
+.two > ui-card {
+  min-width: 0;
+}

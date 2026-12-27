@@ -1,0 +1,156 @@
+<div class="stack">
+  <app-header [heading]="'common.settings' | transloco" />
+
+  <app-removed-notice kind="broker" (restored)="changed()" />
+  @if (message()) {
+    <ui-notice kind="success">{{ message() }}</ui-notice>
+  }
+
+  <div class="two">
+    <ui-card [heading]="'investments.portfolio' | transloco" data-testid="portfolio-settings">
+      @if (goalView.error() || mixView.error()) {
+        <app-failure [of]="goalView.error() ? goalView : mixView" />
+      } @else if (goal() && mix()) {
+        <div class="list">
+          <app-setting-row
+            [label]="'investments.goal' | transloco"
+            [value]="goalText()"
+            [editable]="canWrite()"
+            (opened)="show('goal')"
+          />
+          <app-setting-row
+            [label]="'investments.portfolioPlan' | transloco"
+            [value]="planText()"
+            [editable]="canWrite()"
+            (opened)="show('plan')"
+          />
+          <app-setting-row
+            [label]="'investments.marketFund' | transloco"
+            [value]="fundText()"
+            [editable]="canWrite()"
+            (opened)="show('fund')"
+          />
+          <app-setting-row
+            [label]="'investments.classAndRegion' | transloco"
+            [hint]="mix()!.instruments.length ? '' : ('investments.noNotes' | transloco)"
+            [value]="notedText()"
+            [editable]="canNote()"
+            (opened)="show('note')"
+          />
+        </div>
+      } @else {
+        <ui-skeleton [lines]="4" />
+      }
+    </ui-card>
+
+    <ui-card [heading]="'investments.accounts' | transloco" data-testid="account-settings">
+      @if (canWrite()) {
+        <button uiButton="secondary" [small]="true" type="button" uiCardActions (click)="editAccount(null)">
+          <ui-icon name="plus" [size]="18" />{{ 'investments.addAccount' | transloco }}
+        </button>
+      }
+      @if (store.portfolio.error()) {
+        <app-failure [of]="store.portfolio" />
+      } @else if (store.p()) {
+        <div class="list">
+          @for (a of store.accounts(); track a.id) {
+            <app-setting-row
+              [label]="a.name"
+              [hint]="a.brokerLabel !== a.name ? a.brokerLabel : ''"
+              [value]="kindOf(a)"
+              [editable]="canWrite() && a.canChange"
+              (opened)="editAccount(a)"
+            />
+          } @empty {
+            <app-setting-row
+              [label]="'investments.noAccounts' | transloco"
+              [editable]="canWrite()"
+              (opened)="editAccount(null)"
+            />
+          }
+        </div>
+      } @else {
+        <ui-skeleton [lines]="2" />
+      }
+    </ui-card>
+  </div>
+
+  <ui-card [heading]="'shell.taxes' | transloco" data-testid="tax-settings">
+    <div class="list">
+      <app-addon-check of="tax" [label]="'investments.showTaxes' | transloco" />
+      @if (features.on('tax')) {
+        @if (reliefView.error()) {
+          <app-failure [of]="reliefView" />
+        } @else if (relief()) {
+          @if (me()) {
+            <app-setting-row
+              [label]="'tax.rateAndBusiness' | transloco"
+              [hint]="'investments.rateHint' | transloco"
+              [value]="taxText()"
+              [editable]="canImport()"
+              (opened)="show('tax')"
+            />
+          }
+        } @else {
+          <ui-skeleton [lines]="1" />
+        }
+      }
+    </div>
+  </ui-card>
+
+  <ui-card [heading]="'settings.remindWhen' | transloco" data-testid="investing-reminders">
+    <app-reminder-options [kinds]="['ike', 'pit', 'price']" [titled]="false" />
+  </ui-card>
+</div>
+
+@if (canWrite()) {
+  @if (goal(); as v) {
+    <app-goal-dialog
+      [goal]="v.goal"
+      [pace]="v.pace"
+      [silent]="v.silent"
+      [open]="isOpen('goal')"
+      (openChange)="setOpen('goal', $event)"
+      (saved)="changed()"
+    />
+  }
+  <app-plan-dialog
+    [current]="mix()?.plan ?? null"
+    [open]="isOpen('plan')"
+    (openChange)="setOpen('plan', $event)"
+    (saved)="changed()"
+  />
+  <app-benchmark-dialog
+    [current]="mix()?.benchmark?.symbol ?? ''"
+    [open]="isOpen('fund')"
+    (openChange)="setOpen('fund', $event)"
+    (saved)="changed()"
+  />
+  <app-note-dialog
+    [mix]="mix() ?? null"
+    [open]="isOpen('note')"
+    (openChange)="setOpen('note', $event)"
+    (saved)="changed()"
+  />
+  <app-account-dialog
+    [account]="account()"
+    [open]="isOpen('account')"
+    (openChange)="setOpen('account', $event)"
+    (saved)="accountSaved($event)"
+    (remove)="removeAccount($event)"
+  />
+  @if (picked(); as t) {
+    <app-remove-dialog [thing]="t" [(open)]="removing" (removed)="message.set(''); changed()" />
+  }
+}
+@if (canImport() && me(); as p) {
+  <app-tax-rate-dialog
+    [year]="year"
+    [person]="p"
+    [business]="relief()!.limits.ikzeBusiness"
+    [rates]="relief()!.limits.rates"
+    [open]="isOpen('tax')"
+    (openChange)="setOpen('tax', $event)"
+    (saved)="changed()"
+  />
+}

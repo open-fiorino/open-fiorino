@@ -24,7 +24,6 @@ import { activeLoans, type LoanSummary } from './model';
 import { RemovedNotice } from '../removal/removal';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
-import { ScreenSettings } from '../settings/screen-settings';
 import { SignsCard } from '../badges/sign';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
@@ -43,7 +42,6 @@ interface BusinessLease extends Lease {
     Failure,
     Header,
     HeaderAction,
-    ScreenSettings,
     TranslocoPipe,
     Stats,
     Button,
@@ -65,16 +63,7 @@ interface BusinessLease extends Lease {
         @if (canWrite()) {
           <a appMain icon="plus" [label]="'common.addLoan' | transloco" routerLink="/loans/new"></a>
         }
-        <button
-          appMore
-          icon="gear"
-          [label]="'common.settings' | transloco"
-          type="button"
-          aria-haspopup="dialog"
-          (click)="settings.open.set(true)"
-        ></button>
       </app-header>
-      <app-screen-settings #settings [screen]="'loans.heading' | transloco" [reminders]="['loan', 'rate']" />
 
       <app-removed-notice kind="loan" (restored)="loans.reload()" />
       @if (loans.error()) {

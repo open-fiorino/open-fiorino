@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { attempt, type Note } from '../../core/submit';
 import { ADDONS, type Feature, type FeatureId, Features, PILLARS } from '../../core/features';
-import { Button, Card, Check, Icon, Notice } from '../../ui';
+import { Card, Check, Icon, Notice } from '../../ui';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -13,10 +12,10 @@ const ACCENT: Partial<Record<FeatureId, string>> = {
   loans: 'debts',
 };
 
-/** Switches the pillars and all add-ons; an add-on of one pillar shows while the pillar is on. */
+/** Switches the pillars and the add-ons of no pillar; those of one pillar are on its own settings. */
 @Component({
   selector: 'app-features-card',
-  imports: [TranslocoPipe, Button, Card, Check, Icon, Notice, RouterLink],
+  imports: [TranslocoPipe, Card, Check, Icon, Notice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-card
@@ -42,11 +41,6 @@ const ACCENT: Partial<Record<FeatureId, string>> = {
                     (checkedChange)="toggle(f, $event)"
                   />
                 </div>
-                @if (f.id === 'saving' && l.features[f.id].on) {
-                  <a uiButton="link" [small]="true" class="wraps" routerLink="/savings">{{
-                    'savings.settings' | transloco
-                  }}</a>
-                }
               </div>
             }
           </section>
@@ -105,10 +99,6 @@ const ACCENT: Partial<Record<FeatureId, string>> = {
       .body {
         flex-basis: 100%;
       }
-      .feature > a {
-        max-width: calc(100% - 30px);
-        margin-left: 30px;
-      }
       .mark {
         display: none;
       }
@@ -122,7 +112,7 @@ export class FeaturesCard {
     { heading: tr('settings.pillars'), items: PILLARS },
     {
       heading: tr('settings.addons'),
-      items: ADDONS.filter((a) => !a.pillar || this.features.on(a.pillar)),
+      items: ADDONS.filter((a) => !a.pillar),
     },
   ]);
   protected readonly message = signal<Note | null>(null);

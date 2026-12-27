@@ -12,14 +12,6 @@
     @if (d()?.complete) {
       <button appMore icon="file" [label]="'tax.print' | transloco" type="button" (click)="print()"></button>
     }
-    <button
-      appMore
-      icon="gear"
-      [label]="'common.settings' | transloco"
-      type="button"
-      aria-haspopup="dialog"
-      (click)="settings.open.set(true)"
-    ></button>
     @if (options().length > 1) {
       <ui-segmented
         class="no-print"
@@ -30,7 +22,6 @@
       />
     }
   </app-header>
-  <app-screen-settings #settings [screen]="'shell.taxes' | transloco" [reminders]="['pit']" />
 
   @if (years.error() || data.error()) {
     <app-failure [of]="years.error() ? years : data" />

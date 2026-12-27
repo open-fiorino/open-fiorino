@@ -31,7 +31,6 @@ import { SalesTable } from './sales-table';
 import { TermsList } from './terms-list';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ScreenSettings } from '../settings/screen-settings';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 
@@ -42,7 +41,6 @@ import { HeaderAction } from '../../shell/header-action';
     Failure,
     Header,
     HeaderAction,
-    ScreenSettings,
     SortHead,
     TranslocoPipe,
     Stats,

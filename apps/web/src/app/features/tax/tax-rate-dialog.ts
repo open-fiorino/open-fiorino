@@ -5,22 +5,24 @@ import {
   effect,
   inject,
   input,
+  model,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Api } from '../../core/api';
-import { Submit } from '../../core/submit';
-import { Actions, Button, Check, Details, Field, Form, money, quantity, UiInput } from '../../ui';
-import type { ReliefPerson, TaxForm } from './relief-model';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Api } from '../../core/api';
 import { tr } from '../../core/i18n';
+import { Submit } from '../../core/submit';
+import { Actions, Button, Check, Dialog, Field, Form, money, quantity, UiInput } from '../../ui';
+import type { ReliefPerson, TaxForm } from './relief-model';
 
-const FORMS: { value: TaxForm; label: string }[] = [
-  { value: 'scale', label: tr('tax.formScale') },
-  { value: 'linear', label: tr('tax.formLinear') },
-  { value: 'lump', label: tr('tax.formLump') },
-  { value: 'card', label: tr('tax.formCard') },
+export const TAX_FORMS: { value: TaxForm; label: string; short: string }[] = [
+  { value: 'scale', label: tr('tax.formScale'), short: tr('tax.formScaleShort') },
+  { value: 'linear', label: tr('tax.formLinear'), short: tr('tax.formLinearShort') },
+  { value: 'lump', label: tr('tax.formLump'), short: tr('tax.formLumpShort') },
+  { value: 'card', label: tr('tax.formCard'), short: tr('tax.formCardShort') },
 ];
 const RATE_NAMES: Record<string, string> = {
   'scale-12': tr('tax.rate12'),
@@ -29,13 +31,19 @@ const RATE_NAMES: Record<string, string> = {
   'lump-8.5': tr('tax.lumpRate85'),
 };
 
-/** The person's own tax rate and business: they set the IKZE deduction and the higher limit. */
+/** The form and rate in a few words: "skala, 12%". */
+export function taxRateText(s: ReliefPerson['settings']): string {
+  const form = TAX_FORMS.find((f) => f.value === s.form)!.short;
+  return s.form === 'card' ? form : `${form}, ${quantity(s.rate)}%`;
+}
+
+/** The person's own tax form, rate and business: they set the IKZE deduction and the higher limit. */
 @Component({
-  selector: 'app-ikze-settings',
-  imports: [TranslocoPipe, Actions, Button, Check, Details, Field, Form, FormsModule, UiInput],
+  selector: 'app-tax-rate-dialog',
+  imports: [TranslocoPipe, Actions, Button, Check, Dialog, Field, Form, FormsModule, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-details [label]="'tax.rateAndBusiness' | transloco">
+    <ui-dialog [heading]="'tax.rateAndBusiness' | transloco" [(open)]="open">
       <form [uiForm]="submit" (submitted)="save()">
         <ui-field [label]="'tax.taxForm' | transloco" [hint]="'tax.taxFormHint' | transloco">
           <select uiInput name="form" [ngModel]="form()" (ngModelChange)="pick($event)">
@@ -63,24 +71,24 @@ const RATE_NAMES: Record<string, string> = {
           />
         }
         <ui-actions
-          ><button uiButton="secondary" [busy]="submit.busy()">
-            {{ 'common.save' | transloco }}
-          </button></ui-actions
+          ><button uiButton [busy]="submit.busy()">{{ 'common.save' | transloco }}</button></ui-actions
         >
       </form>
-    </ui-details>
+    </ui-dialog>
   `,
 })
-export class IkzeSettings {
+export class TaxRateDialog {
   private readonly api = inject(Api);
   protected readonly submit = new Submit();
   readonly year = input.required<number>();
   readonly person = input.required<ReliefPerson>();
+  /** The IKZE limit of someone running a business; null in years without it. */
   readonly business = input<number | null>(null);
-  readonly saved = output();
   /** Rates of each form, from the server. */
   readonly rates = input.required<Record<TaxForm, number[]>>();
-  protected readonly forms = FORMS;
+  readonly open = model(false);
+  readonly saved = output();
+  protected readonly forms = TAX_FORMS;
   protected readonly form = signal<TaxForm>('scale');
   protected readonly options = computed(() =>
     this.rates()[this.form()].map((r) => ({
@@ -93,16 +101,20 @@ export class IkzeSettings {
 
   constructor() {
     effect(() => {
-      const s = this.person().settings;
-      this.form.set(s.form);
-      this.rate.set(s.rate);
-      this.firm.set(s.business);
+      if (!this.open()) return;
+      untracked(() => {
+        const s = this.person().settings;
+        this.form.set(s.form);
+        this.rate.set(s.rate);
+        this.firm.set(s.business);
+        this.submit.reset();
+      });
     });
   }
 
   protected pick(form: TaxForm) {
     this.form.set(form);
-    this.rate.set(this.rates()[form][0]);
+    this.rate.set(this.rates()[form][0]!);
   }
 
   protected businessLimit() {
@@ -111,7 +123,8 @@ export class IkzeSettings {
 
   protected async save() {
     const body = { form: this.form(), rate: this.rate(), business: this.firm() };
-    if (await this.submit.run(() => this.api.put(`tax/relief/${this.year()}/settings`, body)))
-      this.saved.emit();
+    if (!(await this.submit.run(() => this.api.put(`tax/relief/${this.year()}/settings`, body)))) return;
+    this.open.set(false);
+    this.saved.emit();
   }
 }

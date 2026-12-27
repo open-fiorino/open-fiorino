@@ -37,7 +37,7 @@ const IDS = METHODS.map((m) => m.id) as string[];
   providers: [SavingSettingsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
-  styleUrl: './settings.page.css',
+  styleUrl: '../settings/pillar-settings.css',
 })
 export class SavingSettingsPage {
   protected readonly store = inject(SavingSettingsStore);

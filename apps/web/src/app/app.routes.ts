@@ -135,6 +135,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/loans/loans.page').then((m) => m.LoansPage),
       },
       {
+        path: 'loans/settings',
+        title: tr('loans.settings'),
+        loadComponent: () => import('./features/loans/settings.page').then((m) => m.DebtSettingsPage),
+      },
+      {
         path: 'loans/plan',
         title: tr('app.payoffPlan'),
         loadComponent: () => import('./features/loans/payoff.page').then((m) => m.PayoffPage),
@@ -177,7 +182,7 @@ export const routes: Routes = [
       {
         path: 'settings',
         pathMatch: 'full',
-        title: tr('common.settings'),
+        title: tr('shell.appSettings'),
         canActivate: [oldSettingsAddress],
         loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
       },
@@ -188,8 +193,8 @@ export const routes: Routes = [
       },
       // The settings of the pillars stood here before they moved to the screens they are about.
       { path: 'settings/savings', pathMatch: 'full', redirectTo: 'savings' },
-      { path: 'settings/investing', pathMatch: 'full', redirectTo: 'investments/accounts' },
-      { path: 'settings/debts', pathMatch: 'full', redirectTo: 'loans' },
+      { path: 'settings/investing', pathMatch: 'full', redirectTo: 'investments/settings' },
+      { path: 'settings/debts', pathMatch: 'full', redirectTo: 'loans/settings' },
       {
         path: 'savings',
         pathMatch: 'full',

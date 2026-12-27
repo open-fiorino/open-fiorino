@@ -12,7 +12,7 @@ import {
   status,
   type TaxForm,
 } from './relief-model';
-import { IkzeSettings } from './ikze-settings';
+import { TaxRateDialog } from './tax-rate-dialog';
 import { Sign } from '../badges/sign';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
@@ -27,13 +27,13 @@ const NAMES = { ike: 'IKE', ikze: 'IKZE' } as const;
     Button,
     Card,
     Details,
-    IkzeSettings,
     Meter,
     MoneyPipe,
     PaidDialog,
     Pill,
     QuantityPipe,
     Sign,
+    TaxRateDialog,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -82,11 +82,17 @@ const NAMES = { ike: 'IKE', ikze: 'IKZE' } as const;
           }
         </ul>
         @if (kind() === 'ikze' && person().me && canImport()) {
-          <app-ikze-settings
+          <p>
+            <button uiButton="link" type="button" aria-haspopup="dialog" (click)="rating.set(true)">
+              {{ 'tax.rateAndBusiness' | transloco }}
+            </button>
+          </p>
+          <app-tax-rate-dialog
             [year]="year()"
             [person]="person()"
             [business]="business()"
             [rates]="rates()!"
+            [(open)]="rating"
             (saved)="changed.emit()"
           />
         }
@@ -166,6 +172,7 @@ export class LimitCard {
   protected readonly canImport = inject(Auth).canImport;
   protected readonly editing = signal<ReliefAccount | null>(null);
   protected readonly editOpen = signal(false);
+  protected readonly rating = signal(false);
 
   protected readonly name = computed(() => NAMES[this.kind()]);
   protected readonly long = computed(() => ABOUT[this.kind()]);

@@ -13,7 +13,7 @@ import { RemindersCard } from './reminders-card';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack">
-      <app-header [heading]="'common.settings' | transloco" />
+      <app-header [heading]="'shell.appSettings' | transloco" />
       <app-features-card />
       <app-reminders-card />
       <ui-card>

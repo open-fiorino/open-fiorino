@@ -85,8 +85,8 @@ const GONE: Record<string, string> = {
   '/welcome': '/',
   '/bills/balance': '/bills',
   '/settings/savings': '/savings',
-  '/settings/investing': '/investments/accounts',
-  '/settings/debts': '/loans',
+  '/settings/investing': '/investments/settings',
+  '/settings/debts': '/loans/settings',
   '/budget/flow': '/budget',
   '/investments/mix': '/investments/assets?view=mix',
 };

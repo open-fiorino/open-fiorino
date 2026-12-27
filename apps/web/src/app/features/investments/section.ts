@@ -4,9 +4,6 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter, map } from 'rxjs';
 import { Failure } from '../../core/failure';
 import { Auth } from '../../core/auth';
-import { Features } from '../../core/features';
-import type { ReminderKind } from '../../core/reminders';
-import { ScreenSettings } from '../settings/screen-settings';
 import { ASSET_VIEWS, INVESTMENTS, RESULT_VIEWS } from '../../shell/nav';
 import { Button, Card, day, Empty, Notice, Segmented, Skeleton } from '../../ui';
 import { AccountSelect } from './account-select';
@@ -38,7 +35,6 @@ import { HeaderAction } from '../../shell/header-action';
     OperationPanel,
     PriceSourceDialog,
     RouterLink,
-    ScreenSettings,
     RouterOutlet,
     Segmented,
     Skeleton,
@@ -60,16 +56,6 @@ import { HeaderAction } from '../../shell/header-action';
         @if (canImport()) {
           <a appMain icon="import" [label]="'investments.uploadFile' | transloco" routerLink="/import"></a>
         }
-        @if (remindersHere().length) {
-          <button
-            appMore
-            icon="gear"
-            [label]="'common.settings' | transloco"
-            type="button"
-            aria-haspopup="dialog"
-            (click)="settings.open.set(true)"
-          ></button>
-        }
         @if (store.p()?.totals) {
           <div class="bar">
             @if (store.accounts().length > 1) {
@@ -84,7 +70,6 @@ import { HeaderAction } from '../../shell/header-action';
           </div>
         }
       </app-header>
-      <app-screen-settings #settings [screen]="title()" [reminders]="remindersHere()" />
 
       @if (unsure()) {
         <ui-notice>
@@ -195,12 +180,6 @@ export class InvestmentsSection {
     if (path === '/investments/results')
       return RESULT_VIEWS.map((v) => ({ ...v, query: { ...v.query, year } }));
     return [];
-  });
-  private readonly features = inject(Features);
-  /** Kinds of reminders the open screen is about: the limits, and the alerts of one share. */
-  protected readonly remindersHere = computed<ReminderKind[]>(() => {
-    if (this.features.on('tax') && this.url().startsWith('/investments/accounts')) return ['ike'];
-    return /^\/investments\/assets\/\d/.test(this.url()) ? ['price'] : [];
   });
   protected readonly currencies = MONEY;
   /** Names of accounts whose kind nobody set yet; they count as regular ones. */

@@ -39,18 +39,18 @@ import {
 } from '../../ui';
 import { InvestmentsStore } from './store';
 
-interface Goal {
+export interface Goal {
   amount: number;
   month: string;
   /** Typed; null: the average of past payments. */
   monthly: number | null;
   yearly: number;
 }
-interface Pace {
+export interface Pace {
   monthly: number;
   months: number;
 }
-interface GoalView {
+export interface GoalView {
   goal: Goal | null;
   value: number;
   pace: Pace | null;

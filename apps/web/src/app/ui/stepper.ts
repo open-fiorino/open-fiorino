@@ -49,6 +49,7 @@ let count = 0;
     }
     .box {
       display: flex;
+      justify-self: start;
       align-items: center;
       border: 1px solid var(--field);
       border-radius: var(--radius-s);
@@ -62,8 +63,7 @@ let count = 0;
       border-color: var(--err);
     }
     .error {
-      width: 0;
-      min-width: 100%;
+      max-width: 240px;
       margin: 4px 0 0;
       color: var(--err);
       font-size: var(--type-s);

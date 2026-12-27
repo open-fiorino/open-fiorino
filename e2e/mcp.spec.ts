@@ -14,6 +14,7 @@ const READS = [
   'get_loan',
   'simulate_overpayment',
   'check_annex',
+  'list_things',
   'get_yearly_report',
   'list_categories',
   'find_instrument',

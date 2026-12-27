@@ -2448,7 +2448,7 @@
   "reports.netHomeExplained": "We count the home, the car and other things from the Home and things screen from the day of purchase to the day of sale. A home bought before the start of the chart is on it from the first month. Typed values are certain. After the last of them a home follows Eurostat's quarterly index of prices of existing dwellings in Poland, and between two values the index is bent to meet the next one. Other things move in a straight line between values and stay flat after the last. How long the money lasts (FIRE), the cushion and \"to spend\" leave them out.",
   "reports.netLoanExplained": "A new loan lowers net wealth if what it bought, such as a home or a car, is not on the Home and things screen.",
   "reports.netSpan": "{{change}} since {{start}}",
-  "reports.netThings": "home and things {{things}}",
+  "reports.netThings": "things {{things}}",
   "reports.netTotal": "total {{total}}",
   "reports.netWealth": "Net wealth",
   "reports.netWealthChart": "Net wealth at the end of each month",

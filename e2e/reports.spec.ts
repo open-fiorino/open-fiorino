@@ -293,7 +293,7 @@ test('net wealth: the chart, the table, the file and the loans agree @phone', as
   await noSidewaysScroll(page);
   const file = await (await page.request.get(`/api/reports/${thisYear}/csv?tab=wealth&day=${today}`)).text();
   for (const p of r.net.points) {
-    const row = file.split('\n').find((l) => l.startsWith(p.date) && l.split(';').length === 7)!;
+    const row = file.split('\n').findLast((l) => l.startsWith(p.date) && l.split(';').length === 7)!;
     expect(row.trim().split(';').slice(-2)).toEqual(
       [p.debt, p.net].map((x: number) => x.toFixed(2).replace('.', ',')),
     );

@@ -2483,7 +2483,7 @@
   "reports.netHomeExplained": "Dom, auto i inne rzeczy z ekranu Dom i rzeczy liczymy od dnia zakupu do dnia sprzedaży. Dom kupiony przed początkiem wykresu jest na nim od pierwszego miesiąca. Wpisane wartości są pewne. Dom po ostatniej z nich idzie za kwartalnym indeksem cen mieszkań z rynku wtórnego w Polsce z Eurostatu, a między dwiema wartościami indeks jest wygięty tak, żeby trafić w następną. Inne rzeczy zmieniają się po prostej między wartościami i stoją po ostatniej. Ile starczy pieniędzy (FIRE), poduszka i „do wydania” ich nie liczą.",
   "reports.netLoanExplained": "Nowy kredyt obniża majątek netto, jeśli na ekranie Dom i rzeczy nie ma tego, co za niego kupiono, na przykład domu albo auta.",
   "reports.netSpan": "{{change}} od {{start}}",
-  "reports.netThings": "dom i rzeczy {{things}}",
+  "reports.netThings": "rzeczy {{things}}",
   "reports.netTotal": "razem {{total}}",
   "reports.netWealth": "Majątek netto",
   "reports.netWealthChart": "Majątek netto na koniec każdego miesiąca",

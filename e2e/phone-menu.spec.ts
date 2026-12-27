@@ -74,7 +74,7 @@ test('every screen of the computer menu is at most two taps away from any other'
     await expect(side.locator('section.open .head')).toHaveText(pillar);
     seen.push(
       ...(await side
-        .locator('.groups a:not(.head)')
+        .locator('.groups a:not(.head, .tree a)')
         .evaluateAll((all) => all.map((a) => a.getAttribute('href')!))),
     );
   }

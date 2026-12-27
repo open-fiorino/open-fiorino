@@ -16,6 +16,9 @@ From the code: `npm run -s openfiorino -- accounts`, after `npm run build`.
 | `openfiorino add-account <e-mail> --name <name>` | makes an account with a home of its own, whatever `SIGNUP` says, and prints its first link |
 | `openfiorino backup` | writes a copy of the whole database to standard output |
 | `openfiorino restore --yes` | replaces everything in the database with a copy from standard input |
+| `openfiorino backups` | lists the copies the app made: when, size, version and reason; `--json` for scripts |
+| `openfiorino restore <name> --yes` | the same with one of those copies |
+| `openfiorino migrate [--without-copy]` | brings the database up to date as the start does; with the option once without the copy before it |
 | `openfiorino two-factor off <e-mail>` | turns off two-step sign-in and deletes the backup codes; the password and sessions stay |
 | `openfiorino version` | prints the version and the commit the image was made from |
 | `openfiorino <command> --help` | says more about one of them |
@@ -37,6 +40,32 @@ From the code: `npm run -s openfiorino -- accounts`, after `npm run build`.
 - Passkeys belong to the host in `PUBLIC_URL` too; before changing it read [sign-in.md](sign-in.md#passkeys).
 - Links begin with `PUBLIC_URL`, the address people open the app at, such as `https://openfiorino.example.com`. Without it they lead to `http://localhost`, which works only on the server itself. Invitations take the address from the browser and do not need it.
 
+## Copies made by the app
+
+The app copies its database by itself, into the volume `backups` (`/backups` in the container):
+
+- Every day: when the newest daily copy is a day old, also right after a start, so a server switched off at night makes it in the morning. The last 14 stay; `BACKUPS_KEPT` in `.env` changes the number, and 0 makes none.
+- Before an update: when migrations are about to change a database with data. The last 3 of these stay, apart from the daily ones. A new, empty database gets none.
+- A copy gets its name only when complete, and old ones go only after that. A cut one is removed at the next start.
+- A daily copy that fails is in the log, and tried again an hour later; the app keeps working.
+- A copy before an update that fails stops the start, and the database stays as it was. The log says why. Make room on the disk, or update once without the copy: `docker compose run --rm app openfiorino migrate --without-copy`, then `docker compose up -d`.
+- Without a place it can write to, as in a `compose.yml` without the volume, the app makes no copies and says so once in the log.
+
+```bash
+docker compose exec app openfiorino backups                       # what there is
+docker compose stop app
+docker compose run --rm app openfiorino restore <name> --yes      # one of them back, all or nothing
+docker compose start app
+```
+
+The copies lie on the same disk as the database, so they do not help when that disk dies. Copy them elsewhere now and then, for example:
+
+```bash
+docker compose cp app:/backups ./copies     # every copy into the folder copies
+```
+
+The files are readable only by the user of the app in the container. They hold the same as `openfiorino backup` below and are not encrypted. A copy before an update holds the data as the earlier version left it; its version is that of the app which made it.
+
 ## Backup and restore
 
 ```bash
@@ -46,7 +75,7 @@ docker compose run --rm -T app openfiorino restore --yes < openfiorino.dump
 docker compose start app
 ```
 
-Keep `-T`: an older Docker may otherwise make a terminal and spoil the file. A copy every night, kept for 30 days, in cron:
+Keep `-T`: an older Docker may otherwise make a terminal and spoil the file. The app already makes a copy every day ([above](#copies-made-by-the-app)); one on another disk every night, kept for 30 days, in cron:
 
 ```cron
 0 3 * * * cd /srv/openfiorino/copies && docker compose exec -T app openfiorino backup > new.part && mv new.part $(date +\%F).dump && find . -name '*.dump' -mtime +30 -delete

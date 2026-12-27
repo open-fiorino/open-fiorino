@@ -89,13 +89,15 @@ To remove the app: `docker compose down`. With `-v` it also deletes all your dat
 ### Update and backup
 
 ```bash
-docker compose exec -T app openfiorino backup > openfiorino.dump   # a copy of everything, while the app runs
-git pull && docker compose up -d --build                           # update
+git pull && docker compose up -d --build                           # update; the app copies the database first
+docker compose exec -T app openfiorino backup > openfiorino.dump   # a copy of everything to keep elsewhere
 ```
+
+The app copies its database every day and before an update, into the volume `backups`, and keeps the last 14 daily copies (`BACKUPS_KEPT`). They lie on the same disk, so they do not help when it dies: copy them elsewhere too ([docs/administration.md](docs/administration.md#copies-made-by-the-app)).
 
 An installation from before the name OpenFiorino moves by a copy and a restore: [docs/administration.md](docs/administration.md#moving-from-bilans).
 
-To restore a copy: `docker compose stop app`, then `docker compose run --rm -T app openfiorino restore --yes < openfiorino.dump` and `docker compose start app`. How to make copies every night and what is not in them: [docs/administration.md](docs/administration.md#backup-and-restore).
+To restore a copy: `docker compose stop app`, then `docker compose run --rm -T app openfiorino restore --yes < openfiorino.dump` (or `restore <name> --yes` with a name from `openfiorino backups`) and `docker compose start app`. How to make copies every night and what is not in them: [docs/administration.md](docs/administration.md#backup-and-restore).
 
 The `openfiorino` command lists accounts and helps people who cannot sign in, for example without the phone and the backup codes: [docs/administration.md](docs/administration.md).
 

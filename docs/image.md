@@ -38,6 +38,7 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     mem_limit: 800m
+    volumes: ['backups:/backups']
   db:
     image: postgres:18-alpine
     restart: unless-stopped
@@ -52,6 +53,7 @@ services:
       retries: 30
 volumes:
   db:
+  backups:
 ```
 
 and `.env` beside it:
@@ -74,6 +76,7 @@ All of them are variables of the environment. [.env.example](../.env.example) de
 | `OPENFIORINO_SECRET_KEY_FILE` | a file with the key instead of `OPENFIORINO_SECRET_KEY`, for Docker secrets |
 | `PRICE_API_KEY_FILE` | the same for `PRICE_API_KEY` |
 | `NODE_OPTIONS` | memory of Node; the image gives it 256 MB |
+| `BACKUP_DIR` | the folder of the daily copies: `/backups` in the image, for a volume; empty or not writable means no copies |
 | `NODE_EXTRA_CA_CERTS` | certificates of an authority at home, for a provider of sign-in |
 | `OPENFIORINO_COMMIT` | set in the image for `openfiorino version`; leave it |
 
@@ -83,22 +86,24 @@ A setting that cannot work stops the start with one sentence in `docker compose 
 
 - The container listens on 4400 with plain HTTP. HTTPS belongs to a proxy in front of it; then set `TRUST_PROXY` ([SECURITY.md](../SECURITY.md)).
 - `GET /api/health` answers `{"ok":true}` when the app and the database work, and says nothing about the version. The image checks it by itself every 30 seconds.
-- Nothing is written in the container, so its file system may be read-only and it needs no volume. All data is in the database.
+- Nothing is written in the container but the copies of the database in `/backups`, so its file system may be read-only. Give `/backups` a volume of its own; without it the app makes no copies and says so once ([administration.md](administration.md#copies-made-by-the-app)).
 - The commands of the administrator run beside the app: `docker compose exec app openfiorino help` ([administration.md](administration.md)).
 
 ## Updating
 
-1. Make a copy: `docker compose exec -T app openfiorino backup > before.dump`. Check that it ended well.
-2. Put the new version in `compose.yml` and run `docker compose up -d`.
-3. The app brings the database up to date before it starts to listen. `docker compose logs app` names the migrations.
+1. Put the new version in `compose.yml` and run `docker compose up -d`.
+2. Before migrations change the database the app copies it into `/backups`; when that copy fails it does not start and changes nothing. `docker compose logs app` names the copy and the migrations.
+3. The app brings the database up to date before it starts to listen.
+
+A `compose.yml` without the volume `backups` gets no copy: make one by hand first, `docker compose exec -T app openfiorino backup > before.dump`.
 
 An installation from before the name OpenFiorino moves differently: [administration.md](administration.md#moving-from-bilans).
 
-Migrations go only forward. An older app refuses a newer database and changes nothing in it. To go back, put the earlier version in `compose.yml` and restore the copy made before the update:
+Migrations go only forward. An older app refuses a newer database and changes nothing in it. To go back, put the earlier version in `compose.yml` and restore the copy made before the update (`openfiorino backups` names it):
 
 ```bash
 docker compose stop app
-docker compose run --rm -T app openfiorino restore --yes < before.dump
+docker compose run --rm app openfiorino restore <name> --yes    # or: run --rm -T app openfiorino restore --yes < before.dump
 docker compose up -d
 ```
 

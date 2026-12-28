@@ -177,7 +177,7 @@
                           {{ 'reports.savingsAndInvestments' | transloco }}
                         </th>
                         @if (hasDeposits()) {
-                          <th scope="col" class="right" [uiSort]="netSort" key="deposits">
+                          <th scope="col" class="right extra wide" [uiSort]="netSort" key="deposits">
                             {{ 'reports.depositsColumn' | transloco }}
                           </th>
                         }
@@ -203,11 +203,6 @@
                               <span class="sub phone-only">{{
                                 'reports.netTotal' | transloco: { total: (p.total | money) }
                               }}</span>
-                              @if (hasDeposits()) {
-                                <span class="sub phone-only">{{
-                                  'reports.ofWhichDeposits' | transloco: { amount: (p.deposits | money) }
-                                }}</span>
-                              }
                               @if (hasThings()) {
                                 <span class="sub phone-only">{{
                                   'reports.netThings' | transloco: { things: (p.things | money) }
@@ -226,7 +221,7 @@
                           </td>
                           @if (hasDeposits()) {
                             <td
-                              class="right num nowrap"
+                              class="right num nowrap extra wide"
                               [attr.data-label]="'reports.depositsColumn' | transloco"
                             >
                               {{ p.deposits | money }}

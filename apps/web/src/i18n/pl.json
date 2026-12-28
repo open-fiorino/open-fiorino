@@ -3678,7 +3678,6 @@
   "core.remindDepositText": "7 dni przed ostatnim dniem lokaty.",
   "dashboard.onDeposits": "Na lokatach",
   "dashboard.depositsToday": "wartość dziś z odsetkami",
-  "reports.ofWhichDeposits": "w tym lokaty: {{amount}}",
   "reports.depositsColumn": "W tym lokaty",
   "reports.netDepositsExplained": "Lokaty liczą się do oszczędności od pierwszego do ostatniego dnia, z odsetkami po podatku narosłymi do końca miesiąca.",
   "household.deposit": "Lokata",

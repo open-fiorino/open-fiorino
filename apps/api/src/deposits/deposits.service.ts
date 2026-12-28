@@ -285,6 +285,7 @@ export class DepositsService {
     (await this.access.scope({ ...m, whose: null })).need('deposit', depositId, 'write');
     const [row] = await this.rows([depositId]);
     if (!row) throw new NotFoundException(problem('common.noDeposit'));
+    if (b.endTxId !== null) await this.checkTx(m, b.endTxId);
     if (row.outcome !== null) throw new ConflictException(problem('deposits.alreadyEnded'));
     if (b.closedOn <= row.startOn) throw new BadRequestException(problem('deposits.closedAfterStart'));
     if (b.outcome === 'broken' && b.closedOn > row.endOn)
@@ -417,6 +418,16 @@ export class DepositsService {
     if (taken) throw new ConflictException(problem('deposits.transferTaken'));
     await chooseTransfer(q, [txId], null, m.id, writable);
     await q.query(`UPDATE deposits SET ${column} = $2 WHERE id = $1`, [depositId, txId]);
+  }
+
+  /** A transfer the member may point at: on an account they may change, and not hidden from them. */
+  private async checkTx(m: Member, txId: number) {
+    const scope = await this.access.scope({ ...m, whose: null });
+    const [tx] = await this.db.query<{ accountId: number }>(
+      `SELECT t.account_id AS "accountId" FROM ${seenTx('$2')} t WHERE t.id = $1 AND t.source <> 'personal'`,
+      [txId, m.id],
+    );
+    scope.needRow('bank', tx?.accountId, 'write', 'bank.noTransaction');
   }
 
   /** The owner to save; a person must live in the household. */

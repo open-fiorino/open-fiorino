@@ -204,7 +204,7 @@ export async function seedIds(page: Page): Promise<Ids> {
       data: {
         bank: LONG.slice(0, 60),
         owner: me.id,
-        amount: 1_234_567.89,
+        amount: 23_456.78,
         rate: 5.35,
         startOn: `${Number(month.slice(0, 4)) - 1}${month.slice(4)}-15`,
         months: 24,

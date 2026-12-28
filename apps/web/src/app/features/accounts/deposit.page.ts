@@ -79,7 +79,14 @@ import {
   template: `
     <app-header [heading]="d()?.bank ?? ('deposits.one' | transloco)">
       @if (d()?.canChange) {
-        <a appMore icon="edit" [label]="'deposits.edit' | transloco" [routerLink]="['edit']"></a>
+        <a
+          appMore
+          icon="edit"
+          [label]="'deposits.edit' | transloco"
+          [routerLink]="['/accounts/deposits', id(), 'edit']"
+        ></a>
+      }
+      @if (d()?.canChange) {
         <button
           appMore
           icon="trash"

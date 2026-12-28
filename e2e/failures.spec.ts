@@ -3,7 +3,14 @@ import { SCREENS, viewAt } from './seed';
 import { test } from './seeded';
 
 /** Screens that show what they are about without asking the server. */
-const NO_DATA = new Set(['/loans/new', '/things/new', '/help', '/start', '/settings/account']);
+const NO_DATA = new Set([
+  '/loans/new',
+  '/things/new',
+  '/accounts/deposits/new',
+  '/help',
+  '/start',
+  '/settings/account',
+]);
 /** What every screen needs to be drawn at all: who is signed in and which parts are on. */
 const SHELL = /\/api\/(auth\/me|layout)$/;
 

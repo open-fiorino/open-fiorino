@@ -109,6 +109,7 @@ const PILLARS: { path: string; card: string; kinds: Record<string, RegExp> }[] =
       envelope: /w kopercie wydane za dużo/,
       payment: /zbliża się stała płatność/,
       statement: /wyciąg z konta jest stary/,
+      deposit: /kończy się lokata/,
     },
   },
 ];
@@ -165,7 +166,7 @@ test('reminders are switched on the settings of their pillar, also by a person w
         expect(await off()).toEqual([...seen].sort());
       }
     }
-    expect(seen).toHaveLength(8);
+    expect(seen).toHaveLength(9);
     // The choice stays after a reload.
     await p.reload();
     const card = p.getByTestId('saving-reminders');

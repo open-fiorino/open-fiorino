@@ -730,11 +730,11 @@ export const SENT_IDS: Record<string, SentIds> = {
   },
   'PUT /api/deposits/:id': {
     fields: { owner: 'users', startTxId: 'bank_tx' },
-    body: (own) => ({ ...DEPOSIT, owner: own('users'), startTxId: own('bank_tx') }),
+    body: (own) => ({ ...DEPOSIT, owner: own('users'), startTxId: null }),
   },
   'POST /api/deposits/:id/end': {
     fields: { endTxId: 'bank_tx' },
-    body: (own) => ({ ...DEPOSIT_END, endTxId: own('bank_tx') }),
+    body: () => ({ ...DEPOSIT_END, endTxId: null }),
   },
   'POST /api/businesses': {
     fields: { accountId: 'bank_accounts' },

@@ -3635,7 +3635,6 @@
   "core.remindDepositText": "7 days before the last day of a deposit.",
   "dashboard.onDeposits": "On deposits",
   "dashboard.depositsToday": "value today with interest",
-  "reports.ofWhichDeposits": "of which deposits: {{amount}}",
   "reports.depositsColumn": "Of which deposits",
   "reports.netDepositsExplained": "Deposits count in savings from their first to their last day, with the interest after tax grown by the end of the month.",
   "household.deposit": "Deposit",

@@ -15,7 +15,9 @@ export async function ownServer(
   const base = new URL(
     process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
   );
-  const name = `${base.pathname.slice(1).replace(/_e2e$/, '')}_${label}_e2e`;
+  // One per worker: a test repeated in two workers at once must not drop the database of the other.
+  const worker = process.env['TEST_WORKER_INDEX'] ?? '0';
+  const name = `${base.pathname.slice(1).replace(/_e2e$/, '')}_${label}_w${worker}_e2e`;
   const admin = async (query: string) => {
     const db = new pg.Client({ connectionString: new URL('/postgres', base).href });
     await db.connect();

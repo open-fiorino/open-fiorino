@@ -53,6 +53,12 @@ describe('matchStep', () => {
     expect(matchStep(RFC_KEY, codeAt(RFC_KEY, step), now, step - 1)).toBe(step);
   });
 
+  it('refuses a used code also after the window moved on', () => {
+    for (const used of [step - 1, step, step + 1])
+      for (const later of [30_000, 60_000])
+        expect(matchStep(RFC_KEY, codeAt(RFC_KEY, used), now + later, used)).toBeNull();
+  });
+
   it('refuses anything that is not six digits', () => {
     expect(matchStep(RFC_KEY, '', now, null)).toBeNull();
     expect(matchStep(RFC_KEY, `${codeAt(RFC_KEY, step)}0`, now, null)).toBeNull();

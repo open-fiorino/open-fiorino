@@ -64,8 +64,9 @@ test('the logo writes itself once after the page loads in about 2.4 s, and holds
   await expect(page).toHaveURL(/start/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('ui-logo')).toHaveCount(1);
+  // The screen may stay hidden until its data comes; then the logo is there finished, without drawing.
+  await expect.poll(async () => (await pieces(page)).seen).toBe(done.all);
   expect(await running(page)).toBe(0);
-  expect((await pieces(page)).seen).toBe(done.all);
   await page.goto('/sign-in');
   await expect.poll(() => running(page)).toBeGreaterThan(0);
   expect(errors).toEqual([]);

@@ -117,6 +117,7 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 - Corners: `--radius-xs` for pills and bars, `--radius-s` for buttons and fields, `--radius` for cards and dialogs, `--radius-l` for large panels, `--round` for dots and tracks.
 - A thin border instead of a shadow. Only dialogs, the bottom menu on a phone and the chart readout have a shadow.
 - The space between cards is `--gap`.
+- With a finger (`pointer: coarse`) buttons, switches and headings to sort by are 44 px high; with a mouse they stay dense.
 
 ### The lines of a card
 
@@ -127,7 +128,6 @@ Everything in a card starts at one line at the left and ends at one line at the 
 - The last thing shown ends at the padding: text, a list, a button or a closed "Jak liczymy". A target keeps its height (44 px with a finger) and lays the room around its words over the padding: `ui-details`, `.open` and small buttons in a table always, other targets only as the last thing of a card (`--at-end`, set by `styles.css` on the last element at every depth).
 - A list with lines gets `class="rows"`: lines only between rows, none above the first or below the last; `--row-out` says how much room its targets leave around the words.
 - A card stretched to the height of its neighbour, a band at its foot and an empty place are the exceptions.
-- With a finger (`pointer: coarse`) buttons, switches and headings to sort by are 44 px high; with a mouse they stay dense.
 
 ## Focus and messages
 

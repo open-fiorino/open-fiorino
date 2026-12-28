@@ -247,7 +247,7 @@ test('payments ahead are absent without payments, and a row opens Payments @phon
   await expect(page).toHaveURL(/\/bills$/);
 });
 
-test('what changed: each amount once, no row of a pillar that is off, and a child sees no accounts of others', async ({
+test('what changed: accounts and loans once each, investments in a card of their own, and a child sees no accounts of others', async ({
   page,
   browser,
 }) => {
@@ -264,16 +264,21 @@ test('what changed: each amount once, no row of a pillar that is off, and a chil
     .toBe(false);
   await page.goto('/dashboard');
   const changes = page.getByTestId('changes');
-  await expect(changes.getByRole('listitem')).toHaveCount(3);
+  await expect(changes.getByRole('listitem')).toHaveCount(2);
   await expect(changes.getByTestId('accounts')).toContainText(/900\szł/);
-  const amounts = await changes.locator('.sum strong').allTextContents();
+  await expect(changes.getByTestId('loans')).toBeVisible();
+  await expect(page.getByTestId('portfolio')).toBeVisible();
+  const amounts = [
+    ...(await changes.locator('.sum strong').allTextContents()),
+    await page.getByTestId('portfolio').getByTestId('value').innerText(),
+  ];
   const all = (await page.locator('main').innerText()).replace(/\s/g, ' ');
   for (const a of amounts) expect(all.split(a.trim().replace(/\s/g, ' ')), a).toHaveLength(2);
 
   await page.request.patch('/api/layout/features', { data: { investing: false } });
   await page.reload();
   await expect(changes.getByRole('listitem')).toHaveCount(2);
-  await expect(page.getByTestId('investments')).toHaveCount(0);
+  await expect(page.getByTestId('portfolio')).toHaveCount(0);
 
   const { householdId } = await (await page.request.get('/api/auth/me')).json();
   const kid = await browser.newPage();
@@ -355,20 +360,19 @@ test('no name in the card of changes is cut inside a word, in Polish and in Engl
     .toBe(false);
   const english = {
     accounts: [EN['dashboard.onAccounts'], EN['dashboard.balanceToday']],
-    investments: [EN['common.investments'], EN['dashboard.valueToday']],
     loans: [EN['common.loans'], EN['dashboard.leftToPay']],
   };
   for (const width of [1280, 1000, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/dashboard');
     const changes = page.getByTestId('changes');
-    await expect(changes.getByRole('listitem')).toHaveCount(3);
+    await expect(changes.getByRole('listitem')).toHaveCount(2);
     expect(await cutWords(page), `pl @${width}`).toEqual([]);
     await changes.evaluate((card, english) => {
       for (const [id, texts] of Object.entries(english))
         card.querySelectorAll(`[data-testid=${id}] .name > *`).forEach((e, i) => (e.textContent = texts[i]!));
     }, english);
-    await expect(changes.getByTestId('investments')).toContainText('Investments');
+    await expect(changes.getByTestId('loans')).toContainText('Loans');
     expect(await cutWords(page), `en @${width}`).toEqual([]);
     await noSidewaysScroll(page);
   }

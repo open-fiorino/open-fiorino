@@ -1,6 +1,7 @@
 import type { DashboardLayout, FeatureId } from '../../core/features';
 import type { DueReminder } from '../../core/reminders';
 import {
+  day,
   dayOfMonth,
   type IconName,
   inMonthNamed,
@@ -8,6 +9,7 @@ import {
   money,
   monthsOf,
   type PictureOf,
+  percent,
   plural,
 } from '../../ui';
 import { type NewsRow, RULE_PLACES, RULES, type RuleState, stateText } from '../badges/model';
@@ -79,7 +81,16 @@ export interface Dashboard {
     amount: number;
   };
   accounts: Trend & { count: number; known: number; balance: number; skipped: number };
-  investments: (Trend & { value: number; syncing: boolean }) | null;
+  investments:
+    | (Trend & {
+        value: number;
+        syncing: boolean;
+        /** The last session of all shares; null when it is not known. */
+        session: { date: string; change: number; pct: number | null } | null;
+        /** The whole result and its share of own money; null when it is not known. */
+        result: { amount: number; share: number | null } | null;
+      })
+    | null;
   loans: (Trend & { count: number; balance: number }) | null;
   recent: {
     id: number;
@@ -357,7 +368,7 @@ export function todos(d: Dashboard, due: DueReminder[], canWrite: boolean): Todo
 }
 
 export interface Change {
-  id: 'accounts' | 'investments' | 'loans';
+  id: 'accounts' | 'loans';
   name: string;
   note: string;
   amount: number;
@@ -368,7 +379,7 @@ export interface Change {
   link: string;
 }
 
-/** What the home has and owes, each once, with the change of the month. */
+/** What the home has on accounts and owes, each once, with the change of the month. */
 export function changes(d: Dashboard, on: (f: FeatureId) => boolean): Change[] {
   const row = (x: Omit<Change, 'good' | 'change' | 'line'>, t: Trend, less = false): Change => ({
     ...x,
@@ -376,7 +387,7 @@ export function changes(d: Dashboard, on: (f: FeatureId) => boolean): Change[] {
     good: less ? (t.change ?? 0) <= 0 : (t.change ?? 0) >= 0,
     line: t.line,
   });
-  const { accounts: a, investments: i, loans: l } = d;
+  const { accounts: a, loans: l } = d;
   const jars = d.methods.jars?.saved ?? 0;
   const out: Change[] = [];
   if (a.known)
@@ -396,19 +407,6 @@ export function changes(d: Dashboard, on: (f: FeatureId) => boolean): Change[] {
         a,
       ),
     );
-  if (i && on('investing'))
-    out.push(
-      row(
-        {
-          id: 'investments',
-          name: tr('common.investments'),
-          note: i.syncing ? tr('dashboard.loadingPrices') : tr('dashboard.valueToday'),
-          amount: i.value,
-          link: '/investments',
-        },
-        i,
-      ),
-    );
   if (l && on('loans'))
     out.push(
       row(
@@ -426,20 +424,82 @@ export function changes(d: Dashboard, on: (f: FeatureId) => boolean): Change[] {
   return out;
 }
 
+/** One named and signed change of the card of investments. */
+export interface Fact {
+  id: 'session' | 'month' | 'result';
+  label: string;
+  amount: string;
+  note: string;
+  tone: 'up' | 'down' | 'none';
+}
+
+const signedWhole = (x: number) => money(Math.round(x), { digits: 0, sign: true });
+const toneOf = (x: number) => (Math.round(x) > 0 ? 'up' : Math.round(x) < 0 ? 'down' : 'none');
+
+/** The changes of the investments that are known: the last session, this month and the whole result. */
+export function portfolioFacts(i: NonNullable<Dashboard['investments']>): Fact[] {
+  const out: Fact[] = [];
+  if (i.session) {
+    const { change, pct, date } = i.session;
+    out.push({
+      id: 'session',
+      label: tr('investments.lastSession'),
+      amount: signedWhole(change),
+      note: pct === null ? day(date) : `${percent(pct, { sign: true })}, ${day(date)}`,
+      tone: toneOf(change),
+    });
+  }
+  if (i.change !== null)
+    out.push({
+      id: 'month',
+      label: tr('dashboard.monthResult'),
+      amount: signedWhole(i.change),
+      note: '',
+      tone: toneOf(i.change),
+    });
+  if (i.result)
+    out.push({
+      id: 'result',
+      label: tr('investments.resultSinceStart'),
+      amount: signedWhole(i.result.amount),
+      note: i.result.share === null ? '' : percent(i.result.share, { sign: true }),
+      tone: toneOf(i.result.amount),
+    });
+  return out;
+}
+
 /** A card of the dashboard: the pillar it belongs to and whether it shows before anyone arranges them. */
 export interface CardDef {
   id: string;
   label: string;
   feature?: FeatureId;
   visible: boolean;
+  /** Where a layout saved before the card existed gets it: right after this card. */
+  after?: string;
+  /** Its place on a computer: the main column, the column beside it, or across both. */
+  place: 'main' | 'side' | 'across';
 }
 
 export const CARDS: CardDef[] = [
-  { id: 'budget', label: tr('dashboard.toSpend'), feature: 'saving', visible: true },
-  { id: 'todo', label: tr('dashboard.toDo'), visible: true },
-  { id: 'ahead', label: tr('dashboard.ahead'), feature: 'saving', visible: true },
-  { id: 'changes', label: tr('dashboard.changes'), visible: true },
-  { id: 'recent', label: tr('dashboard.latestTransactions'), feature: 'saving', visible: false },
+  { id: 'budget', label: tr('dashboard.toSpend'), feature: 'saving', visible: true, place: 'main' },
+  {
+    id: 'portfolio',
+    label: tr('common.investments'),
+    feature: 'investing',
+    visible: true,
+    after: 'budget',
+    place: 'across',
+  },
+  { id: 'todo', label: tr('dashboard.toDo'), visible: true, place: 'side' },
+  { id: 'ahead', label: tr('dashboard.ahead'), feature: 'saving', visible: true, place: 'side' },
+  { id: 'changes', label: tr('dashboard.changes'), visible: true, place: 'across' },
+  {
+    id: 'recent',
+    label: tr('dashboard.latestTransactions'),
+    feature: 'saving',
+    visible: false,
+    place: 'across',
+  },
 ];
 /** Cards that became one, "What has changed". */
 const JOINED = ['investments', 'loans', 'savings', 'accounts'];
@@ -461,15 +521,21 @@ export interface Placed {
   shown: boolean;
 }
 
-/** Cards in the saved order; a card the saved layout does not know yet goes last, as visible as by default. */
+/**
+ * Cards in the saved order; a card the saved layout does not know yet goes right after its `after` card, else
+ * last, as visible as by default.
+ */
 export function arrange(cards: CardDef[], layout: DashboardLayout | null): Placed[] {
   const saved = upgraded(layout);
   const order = saved?.order ?? [];
-  const known = cards
+  const all = cards
     .filter((c) => order.includes(c.id))
     .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-  const fresh = cards.filter((c) => !order.includes(c.id));
-  return [...known, ...fresh].map((card) => ({
+  for (const card of cards.filter((c) => !order.includes(c.id))) {
+    const at = all.findIndex((c) => c.id === card.after);
+    all.splice(at < 0 ? all.length : at + 1, 0, card);
+  }
+  return all.map((card) => ({
     card,
     shown: order.includes(card.id) ? !saved!.hidden.includes(card.id) : card.visible,
   }));
@@ -487,6 +553,19 @@ export function move(placed: Placed[], id: string, by: -1 | 1, available: (c: Ca
   const next = [...placed];
   [next[at], next[to]] = [next[to]!, next[at]!];
   return next;
+}
+
+/**
+ * The order on a computer: the cards of the side column after the main card move up right behind it, so they stay
+ * beside it and the cards across both columns come below them.
+ */
+export function wide(ids: string[]): string[] {
+  const place = (id: string) => CARDS.find((c) => c.id === id)?.place;
+  const main = ids.findIndex((id) => place(id) === 'main');
+  if (main < 0) return ids;
+  const after = ids.slice(main + 1);
+  const sides = after.filter((id) => place(id) === 'side');
+  return [...ids.slice(0, main + 1), ...sides, ...after.filter((id) => place(id) !== 'side')];
 }
 
 export const toLayout = (placed: Placed[]): DashboardLayout => ({

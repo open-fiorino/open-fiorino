@@ -78,7 +78,8 @@ test('every number on the dashboard matches the screen it leads to @phone', asyn
 
   const amount = async (row: string) =>
     (await page.getByTestId(row).locator('.sum strong').textContent())!.trim();
-  const [debt, value] = [await amount('loans'), await amount('investments')];
+  const debt = await amount('loans');
+  const value = (await page.getByTestId('portfolio').getByTestId('value').textContent())!.trim();
   const todo = page.getByTestId('todo');
   await expect(todo.getByText(/Wyciąg z konta .*0002 kończy się/)).toBeVisible();
   await expect(todo.getByRole('listitem')).toHaveCount(3);
@@ -110,7 +111,7 @@ test('every number on the dashboard matches the screen it leads to @phone', asyn
   expect(Number(debt.replace(/[^\d]/g, ''))).toBe(Math.round(balance));
 
   await page.goto('/dashboard');
-  await page.getByTestId('investments').getByRole('link', { name: 'Inwestycje' }).click();
+  await page.getByTestId('portfolio').getByRole('link', { name: 'Inwestycje' }).click();
   // The dashboard rounds; the screen of investments has grosze.
   const { value: exact } = (await (await page.request.get('/api/dashboard')).json()).investments;
   expect(Number(value.replace(/[^\d]/g, ''))).toBe(Math.round(exact));

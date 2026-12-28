@@ -5,9 +5,9 @@ import { tr } from '../../core/i18n';
 import { Card, inMonthNamed, money, Spark } from '../../ui';
 import { type Change, whole } from './model';
 
-const PILLARS = { accounts: 'saving', investments: 'investing', loans: 'debts' } as const;
+const PILLARS = { accounts: 'saving', loans: 'debts' } as const;
 
-/** What the home has and owes: the amount of today, how the year went and what this month changed. */
+/** What the home has on accounts and owes: the amount of today, how the year went and what this month changed. */
 @Component({
   selector: 'app-changes-card',
   imports: [Card, RouterLink, Spark, TranslocoPipe],

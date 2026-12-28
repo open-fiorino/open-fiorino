@@ -4,6 +4,8 @@ import type { DueReminder } from '../../core/reminders';
 import {
   arrange,
   CARDS,
+  portfolioFacts,
+  wide,
   type CardDef,
   changes,
   type Dashboard,
@@ -213,15 +215,14 @@ describe('todos', () => {
 
 describe('changes', () => {
   const all = {
-    investments: { value: 100, syncing: false, change: -5, line: [] },
+    investments: { value: 100, syncing: false, change: -5, line: [], session: null, result: null },
     loans: { count: 1, balance: 900, change: -50, line: [] },
   };
   const rows = (x: Parts, on = () => true) =>
     changes(base(x), on).map((c) => [c.id, c.note.replace(/\s/g, ' '), c.good]);
-  it('has a row for each, and less debt is good news', () => {
+  it('has a row for accounts and loans, none for investments, and less debt is good news', () => {
     expect(rows(all)).toEqual([
       ['accounts', 'saldo dziś', true],
-      ['investments', 'wartość dziś', false],
       ['loans', 'zostało do spłaty', true],
     ]);
   });
@@ -232,14 +233,8 @@ describe('changes', () => {
     const jars = { saved: 5100, target: 9000 } as Dashboard['methods']['jars'];
     expect(rows({ methods: { jars } })[0]![1]).toBe('w tym 5 100 zł w skarbonkach');
     expect(rows({ accounts: { skipped: 2 } })[0]![1]).toBe('bez kont, których saldo nie jest znane: 2');
-    const x = {
-      investments: { value: 1, syncing: true, change: null, line: [] },
-      loans: { count: 1, balance: 0, change: null, line: [] },
-    };
-    expect(rows(x).slice(1)).toEqual([
-      ['investments', 'Pobieram ceny. Liczby uzupełnią się za chwilę.', true],
-      ['loans', 'spłacone', true],
-    ]);
+    const x = { loans: { count: 1, balance: 0, change: null, line: [] } };
+    expect(rows(x).slice(1)).toEqual([['loans', 'spłacone', true]]);
   });
 });
 
@@ -251,9 +246,9 @@ describe('weekday', () => {
 
 describe('arrange', () => {
   const cards: CardDef[] = [
-    { id: 'a', label: 'A', visible: true },
-    { id: 'b', label: 'B', feature: 'loans', visible: true },
-    { id: 'c', label: 'C', visible: false },
+    { id: 'a', label: 'A', visible: true, place: 'main' },
+    { id: 'b', label: 'B', feature: 'loans', visible: true, place: 'side' },
+    { id: 'c', label: 'C', visible: false, place: 'across' },
   ];
   const ids = (p: ReturnType<typeof arrange>) => p.map((x) => `${x.card.id}${x.shown ? '' : '-'}`);
 
@@ -286,26 +281,106 @@ describe('arrange', () => {
           hidden,
         }),
       );
-    expect(saved([])).toEqual(['todo', 'changes', 'budget', 'recent', 'ahead']);
-    expect(saved(['loans', 'savings', 'recent'])).toEqual(['todo', 'changes', 'budget', 'recent-', 'ahead']);
+    expect(saved([])).toEqual(['todo', 'changes', 'budget', 'portfolio', 'recent', 'ahead']);
+    expect(saved(['loans', 'savings', 'recent'])).toEqual([
+      'todo',
+      'changes',
+      'budget',
+      'portfolio',
+      'recent-',
+      'ahead',
+    ]);
     expect(saved(['loans', 'savings', 'accounts', 'investments', 'todo', 'budget', 'recent'])).toEqual([
       'todo-',
       'changes-',
       'budget-',
+      'portfolio',
       'recent-',
       'ahead',
     ]);
   });
-  it('leaves a layout saved with the joined card alone', () => {
+  it('gives a layout saved before the card of investments that card right after the first one', () => {
     const now = { order: ['changes', 'budget', 'todo', 'ahead', 'recent'], hidden: ['changes'] };
-    expect(toLayout(arrange(CARDS, now))).toEqual(now);
-    expect(ids(arrange(CARDS, { order: ['budget'], hidden: [] }))).toEqual([
+    expect(toLayout(arrange(CARDS, now))).toEqual({
+      order: ['changes', 'budget', 'portfolio', 'todo', 'ahead', 'recent'],
+      hidden: ['changes'],
+    });
+    const moved = { order: ['todo', 'ahead', 'changes', 'budget', 'recent'], hidden: ['recent'] };
+    expect(ids(arrange(CARDS, moved))).toEqual([
+      'todo',
+      'ahead',
+      'changes',
       'budget',
+      'portfolio',
+      'recent-',
+    ]);
+    const hidden = { order: ['budget', 'todo', 'ahead', 'changes', 'recent'], hidden: ['budget', 'recent'] };
+    expect(ids(arrange(CARDS, hidden))).toEqual([
+      'budget-',
+      'portfolio',
       'todo',
       'ahead',
       'changes',
       'recent-',
     ]);
+    const saved = {
+      order: ['todo', 'portfolio', 'budget', 'ahead', 'changes', 'recent'],
+      hidden: ['portfolio'],
+    };
+    expect(toLayout(arrange(CARDS, saved))).toEqual(saved);
+    expect(ids(arrange(CARDS, { order: ['budget'], hidden: [] }))).toEqual([
+      'budget',
+      'portfolio',
+      'todo',
+      'ahead',
+      'changes',
+      'recent-',
+    ]);
+  });
+});
+
+describe('wide', () => {
+  it('puts the side column right after the main card and the rest below', () => {
+    expect(wide(['budget', 'portfolio', 'todo', 'ahead', 'changes'])).toEqual([
+      'budget',
+      'todo',
+      'ahead',
+      'portfolio',
+      'changes',
+    ]);
+    expect(wide(['portfolio', 'todo', 'changes', 'budget', 'ahead'])).toEqual([
+      'portfolio',
+      'todo',
+      'changes',
+      'budget',
+      'ahead',
+    ]);
+    expect(wide(['portfolio', 'todo', 'changes'])).toEqual(['portfolio', 'todo', 'changes']);
+  });
+});
+
+describe('portfolioFacts', () => {
+  type Investments = NonNullable<Dashboard['investments']>;
+  const i: Investments = {
+    value: 1_234_567.4,
+    syncing: false,
+    line: [1, 2],
+    change: -1520.6,
+    session: { date: '2026-12-23', change: 210.5, pct: 0.0123 },
+    result: { amount: 45_000.2, share: 0.0412 },
+  };
+  const facts = (x: Partial<Investments>) =>
+    portfolioFacts({ ...i, ...x }).map((f) => [f.id, f.amount, f.note, f.tone]);
+  it('names and signs each change, in zloty and percent', () => {
+    expect(facts({}).map((f) => f.map((x) => String(x).replace(/\s/g, ' ')))).toEqual([
+      ['session', '+211 zł', '+1,2%, 23 gru 2026', 'up'],
+      ['month', '−1 521 zł', '', 'down'],
+      ['result', '+45 000 zł', '+4,1%', 'up'],
+    ]);
+  });
+  it('leaves out what is not known instead of a zero', () => {
+    expect(facts({ session: null, change: null, result: null })).toEqual([]);
+    expect(facts({ session: { date: '2026-12-23', change: 0, pct: null }, change: 0.2 })[0]![3]).toBe('none');
   });
 });
 

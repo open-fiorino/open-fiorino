@@ -129,7 +129,7 @@ test('an account from before pillars keeps on what it has data for', async ({ pa
     xtbFile([['Stock purchase', 'AAA.PL', '2024-01-02T10:00:00', -100, 'OPEN BUY 1 @ 100']]),
   );
   await page.goto('/dashboard');
-  await expect(page.getByTestId('investments')).toBeVisible();
+  await expect(page.getByTestId('portfolio')).toBeVisible();
   const names = await menu(page);
   const phone = names.includes('Inwestycje');
   expect(names.sort()).toEqual(
@@ -303,9 +303,9 @@ test('cards move from the keyboard and each move is read out', async ({ page }) 
   await down.focus();
   await page.keyboard.press('Enter');
   await expect(down).toBeFocused();
-  await expect(arrange.locator('[aria-live]')).toHaveText('Do wydania: miejsce 2 z 5.');
+  await expect(arrange.locator('[aria-live]')).toHaveText('Do wydania: miejsce 2 z 6.');
   await page.keyboard.press('Space');
-  await expect(arrange.locator('[aria-live]')).toHaveText('Do wydania: miejsce 3 z 5.');
+  await expect(arrange.locator('[aria-live]')).toHaveText('Do wydania: miejsce 3 z 6.');
   await expect(down).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(arrange.getByRole('button', { name: 'Przesuń wyżej: Do wydania' })).toBeFocused();

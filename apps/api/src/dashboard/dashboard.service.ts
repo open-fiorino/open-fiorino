@@ -82,6 +82,10 @@ export class DashboardService {
     );
 
     // Accounts seen only by their value count when there is no other, as Investments then shows them.
+    const held = portfolio.holdings.filter((h) => h.quantity > 0);
+    // Shares priced only by their purchase would show a result of zero that nobody earned.
+    const priced = !held.length || held.some((h) => h.priceSource !== 'traded');
+    const trend = investmentsTrend(history.dates, history.value, history.result, day);
     const valued =
       portfolio.totals?.value ??
       (portfolio.accounts.length ? sumMoney(portfolio.accounts.map((a) => a.value)) : null);
@@ -133,7 +137,15 @@ export class DashboardService {
           : {
               value: valued,
               syncing: portfolio.syncing,
-              ...investmentsTrend(history.dates, history.value, history.result, day),
+              line: trend.line,
+              change: priced ? trend.change : null,
+              /** The last session of all shares, as on Investments; null for those who see only the value. */
+              session: portfolio.totals?.day ?? null,
+              /** The whole result and its share of own money, as on Investments. */
+              result:
+                priced && portfolio.totals
+                  ? { amount: portfolio.totals.total, share: portfolio.totals.share }
+                  : null,
             },
       loans: loans.length
         ? {

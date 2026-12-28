@@ -60,6 +60,9 @@
               <app-spend-card class="main" [data]="d" />
             }
           }
+          @case ('portfolio') {
+            <app-portfolio-card class="across" [investments]="d.investments!" />
+          }
           @case ('todo') {
             <app-todo-card class="side" [data]="d" (changed)="data.reload()" />
           }

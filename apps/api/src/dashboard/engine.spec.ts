@@ -181,6 +181,14 @@ describe('investmentsTrend', () => {
       line: [1010, 5990],
     });
   });
+  it('leaves a deposit and a withdrawal of the month out of its change', () => {
+    const dates = ['2026-11-30', '2026-12-05', '2026-12-15', '2026-12-25'];
+    // 2,000 paid in on the 5th, 500 taken out on the 15th.
+    expect(investmentsTrend(dates, [1000, 3010, 2520, 2550], [0, 10, 20, 50], '2026-12-25')).toEqual({
+      change: 50,
+      line: [1000, 2550],
+    });
+  });
   it('counts from nothing in the first month, and knows nothing before it', () => {
     expect(investmentsTrend(['2026-12-10', '2026-12-25'], [100, 103], [0, 3], '2026-12-25')).toEqual({
       change: 3,

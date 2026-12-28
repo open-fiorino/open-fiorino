@@ -21,15 +21,17 @@ import { today } from '../../core/today';
 import { DashboardArrange } from './arrange';
 import { AheadCard } from './ahead-card';
 import { ChangesCard } from './changes-card';
+import { PortfolioCard } from './portfolio-card';
 import { SpendCard } from './spend-card';
 import { SplitCard } from './split-card';
 import { TodoCard } from './todo-card';
-import { arrange, CARDS, changes, type Dashboard } from './model';
+import { arrange, CARDS, changes, type Dashboard, wide } from './model';
 import { tr } from '../../core/i18n';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
 import { Destination } from '../transactions/destination';
+import { Phone } from '../../shell/phone';
 
 const STARTS: {
   icon: IconName;
@@ -70,6 +72,7 @@ const STARTS: {
   imports: [
     AheadCard,
     ChangesCard,
+    PortfolioCard,
     SpendCard,
     SplitCard,
     TodoCard,
@@ -123,15 +126,26 @@ export class DashboardPage {
     const d = this.d();
     return d ? changes(d, (f) => this.features.on(f)) : [];
   });
-  /** The cards to show, in the person's order, without those of switched off pillars and those with nothing to say. */
-  protected readonly shownCards = computed(() =>
-    arrange(CARDS, this.features.layout()?.dashboard ?? null)
+  private readonly phone = inject(Phone);
+  /**
+   * The cards to show, in the person's order, without those of switched off pillars and those with nothing to say;
+   * on a computer the side column follows the main card.
+   */
+  protected readonly shownCards = computed(() => {
+    const ids = arrange(CARDS, this.features.layout()?.dashboard ?? null)
       .filter((p) => p.shown && this.features.on(p.card.feature))
       .map((p) => p.card.id)
       .filter((id) =>
-        id === 'ahead' ? this.d()?.ahead.next.length : id === 'changes' ? this.changes().length : true,
-      ),
-  );
+        id === 'ahead'
+          ? this.d()?.ahead.next.length
+          : id === 'changes'
+            ? this.changes().length
+            : id === 'portfolio'
+              ? this.d()?.investments
+              : true,
+      );
+    return this.phone.on() ? ids : wide(ids);
+  });
 
   /** Nothing brought in yet: one card says where to start instead of empty ones. */
   protected readonly fresh = computed(() => {

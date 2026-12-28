@@ -645,5 +645,12 @@
   "things.pickOwner": "Wybierz osobę z domu albo „Wspólne”.",
   "things.soldAfterPurchase": "Dzień sprzedaży musi być po dniu zakupu.",
   "things.valueNegative": "Wartość nie może być ujemna.",
-  "things.valueWhileHeld": "Wartości wpisz od dnia zakupu do dnia przed sprzedażą."
+  "things.valueWhileHeld": "Wartości wpisz od dnia zakupu do dnia przed sprzedażą.",
+  "things.areaRange": "Wpisz powierzchnię od 10 do 500 m².",
+  "things.consentFirst": "Zaznacz zgodę na wysłanie przybliżonego miejsca do rejestru cen.",
+  "things.giveArea": "Wpisz powierzchnię mieszkania w m².",
+  "things.markPlace": "Wskaż miejsce mieszkania.",
+  "things.placeInPoland": "Rejestr cen obejmuje tylko Polskę. Sprawdź współrzędne.",
+  "things.salesDown": "Rejestr cen nie odpowiada. Spróbuj później.",
+  "things.salesOff": "Ceny z rejestru są wyłączone na tym serwerze."
 }

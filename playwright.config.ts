@@ -40,6 +40,7 @@ export default defineConfig({
       OPENFIORINO_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
       MAIL_ALLOW_INTERNAL: '127.0.0.1',
       MAIL_CHECK_MINUTES: '0',
+      SALES_REGISTER: 'on',
     },
   },
 });

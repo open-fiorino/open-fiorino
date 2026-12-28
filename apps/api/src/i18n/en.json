@@ -641,5 +641,12 @@
   "things.pickOwner": "Pick a person of the household or \"Shared\".",
   "things.soldAfterPurchase": "The day of the sale must come after the day of the purchase.",
   "things.valueNegative": "A value cannot be below zero.",
-  "things.valueWhileHeld": "Type values from the day of the purchase to the day before the sale."
+  "things.valueWhileHeld": "Type values from the day of the purchase to the day before the sale.",
+  "things.areaRange": "Type an area from 10 to 500 m².",
+  "things.consentFirst": "Tick the consent to send the rough place to the register of prices.",
+  "things.giveArea": "Type the area of the flat in m².",
+  "things.markPlace": "Mark the place of the flat.",
+  "things.placeInPoland": "The register of prices covers only Poland. Check the coordinates.",
+  "things.salesDown": "The register of prices does not answer. Try again later.",
+  "things.salesOff": "Prices from the register are switched off on this server."
 }

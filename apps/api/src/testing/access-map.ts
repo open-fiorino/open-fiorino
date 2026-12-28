@@ -291,6 +291,8 @@ export const ROUTES: Record<string, RouteAccess> = {
 
   'GET /api/things': at('accounts'),
   'POST /api/things': at('accounts'),
+  'GET /api/things/nearby-sales': at('none'),
+  'POST /api/things/nearby-sales': at('none', { body: { lat: 52.23, lon: 21.01, area: 50, consent: true } }),
   'GET /api/things/:id': at('accounts', { ids: { id: 'things' } }),
   'PUT /api/things/:id': at('accounts', { ids: { id: 'things' }, body: THING }),
   'DELETE /api/things/:id': at('accounts', { ids: { id: 'things' } }),

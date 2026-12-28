@@ -93,6 +93,7 @@ test('an old database keeps every sum after moving to households', async () => {
     foreign: 1,
     noRate: 0,
     duplicates: 0,
+    net: 3250,
   });
   expect((await ola('bank/accounts')).map((a: { balance: number | null }) => a.balance)).toEqual([
     280,

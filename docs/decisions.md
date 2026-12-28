@@ -135,6 +135,9 @@ Choices that could have gone another way, and where to change them. Rules descri
 | A sign hidden with "x" is hidden for one person only and comes back only when its rule stops being met; met again, it shows again with its "x" | `badges/badges.service.ts` (`signs`) |
 | The sign of the account for the future stands in the card of the own IKE, or the IKZE without an IKE, so only with taxes on | `features/tax/relief-section.ts` |
 | The types the web app gives answers are compared with what the server returns by the TypeScript compiler, without a generated client or a library; the server wins unless its type is only too loose, and every read is found by itself, so none can be left out | `scripts/check-answers.mjs`, [answers.md](answers.md) |
+| Saving opens with "Konta"; an account is a screen of its own, and its transactions reuse the list of Transactions (`TransactionList`) with the account fixed | `features/accounts`, `features/transactions/transaction-list.ts` |
+| The balance of a day and "Saldo po" start from today's balance and go back over the rows the person sees, so a purchase hidden from them moves to the first day of its month with the rest of them and no step of the chart gives it away | `bank/balance.ts`, `bank/bank.service.ts` (`account`, `balancesAfter`) |
+| Income and spending of an account are in zloty, as in Transactions, also on the screen of an account in another currency; own transfers stay in its currency | `bank/bank.service.ts` (`accounts`) |
 
 ## Languages
 

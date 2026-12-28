@@ -11,6 +11,7 @@ One field on every screen. It opens with **Ctrl+K** (**⌘K** on a Mac), and on 
 | Shares | symbol and name of shares with operations | the share |
 | Envelopes | name | Envelopes with this one open |
 | Loans | name and bank | the loan |
+| Accounts | name and bank | the account |
 
 - Every word must be found; case does not matter.
 - Data is searched from 2 characters, 5 results in a group. The screen a result leads to shows the rest.
@@ -18,7 +19,7 @@ One field on every screen. It opens with **Ctrl+K** (**⌘K** on a Mac), and on 
 
 ## Who sees what
 
-`GET /api/search?q=…` follows the same access rule as the screens ([architecture.md](architecture.md)): transactions and shares only from accounts seen in full, loans also with the balance only, envelopes of the home (a child only their own). "Whose money" narrows results like lists.
+`GET /api/search?q=…` follows the same access rule as the screens ([architecture.md](architecture.md)): transactions and shares only from accounts seen in full, loans and bank accounts also with the balance only, envelopes of the home (a child only their own). "Whose money" narrows results like lists.
 
 ## Keyboard and screen reader
 

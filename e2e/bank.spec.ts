@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { headerAction, mbankFile, noSidewaysScroll, signUp, uploadBank, viewLink } from './helpers';
+import { headerAction, mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
 
 const OTHER_ACCOUNT = '22 1140 2004 0000 3002 0000 0002';
 
@@ -23,7 +23,7 @@ test('upload a statement, set a category for similar ones, all by keyboard @phon
   await expect(page.getByText(/Dodane: 6\soperacji\./)).toBeVisible();
   await page.getByRole('link', { name: 'Przejdź do rachunku' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Transakcje', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'mBank …0001', level: 1 })).toBeVisible();
   await expect(page.getByRole('row', { name: /ZABKA/ }).first()).toContainText('Jedzenie');
   await noSidewaysScroll(page);
 

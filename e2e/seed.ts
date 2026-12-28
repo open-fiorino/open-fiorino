@@ -52,7 +52,6 @@ export const VIEWS = [
 
 /** Views of one thing; `{loan}` is its id in the seeded household. */
 const DETAILS = [
-  '/accounts/{account}',
   '/loans/{loan}',
   '/loans/{loan}?view=schedule',
   '/loans/{loan}?view=calculators',
@@ -64,6 +63,7 @@ const DETAILS = [
   '/investments/assets/{asset}',
   '/investments/assets/{asset}?operation={bought}',
   '/things/{thing}/edit',
+  '/accounts/{account}',
 ];
 export const SCREENS = [...VIEWS, ...DETAILS];
 

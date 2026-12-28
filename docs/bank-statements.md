@@ -22,6 +22,34 @@ A file may hold several accounts (mBank's list, ING, Millennium, Alior, BNP Pari
 4. A balance from a file replaces the present one unless it is older; a typed one always does.
 5. Undoing a statement that set the balance brings back the one there would be without the file.
 
+## Accounts
+
+Saving opens with "Konta" (`/accounts`), the first entry of the pillar.
+
+- A summary: the total of balances in zloty, income and spending of this month, and the accounts left out of the total.
+- The list: account, income and spending of the month in zloty, balance, and a column in zloty when some account is in another currency. It sorts by each column and ends with "Razem", the same numbers as the summary.
+- An account without a balance shows "Podaj saldo" and the summary names it. An account in another currency shows its own balance and the one in zloty at today's NBP rate. Accounts of a business carry their mark and stay out of the total, income and spending of the home.
+- Who sees only the balance of an account sees no income or spending of it.
+
+An account (`/accounts/:id`) has its own screen:
+
+- The balance today, income and spending of the month, own transfers of the month, and where the known balance came from.
+- The chart of the balance at the end of every day since its first transaction.
+- Its transactions, with the search, filters and "Wybierz" of Transactions. In the order of days the list has "Saldo po", the balance right after each transaction; filtered or on a later page it stays the same.
+- "Zmień nazwę", "Zmień saldo" and "Usuń konto" (with undo) in its header, for those who may change it.
+- Who sees only the balance sees the balance alone: no chart, sums or transactions.
+
+The old address `/transactions/accounts` leads to `/accounts`, and the search finds accounts by name and bank.
+
+### The balance of a day
+
+One known balance is enough for the whole history (`apps/api/src/bank/balance.ts`):
+
+- The balance at the end of a day is the known balance with the transactions after it up to that day added, or with the transactions after that day up to the known one taken away.
+- Transactions of one day follow their order in the list (by id), so "Saldo po" of the last one is the balance of the day.
+- Without a known balance there is no balance of any day: no chart and no "Saldo po".
+- Today's balance is the known one plus all later transactions. The chart and "Saldo po" start from it and go back over the rows the person sees. Purchases hidden from the person stand there as the one sum of their month on its first day, as in the list, so no day gives one of them away; today's balance is the same for everyone.
+
 ## Duplicates
 
 Every operation gets a fingerprint of date, amount, description and sender, and a running number among identical ones in the file. The pair is unique on an account. A second upload adds nothing, and two real identical payments of one day both stay.

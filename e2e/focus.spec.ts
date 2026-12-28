@@ -124,6 +124,8 @@ test('a new screen takes the focus to its title; a choice on the same screen lea
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
   // A folded pillar opens its first screen.
   await nav.locator('.head').filter({ hasText: 'Oszczędzanie' }).click();
+  await expect(title('Konta')).toBeFocused();
+  await nav.getByRole('link', { name: 'Budżet' }).click();
   await expect(title('Budżet')).toBeFocused();
   const earlier = page.getByRole('button', { name: 'Poprzedni miesiąc' });
   await earlier.focus();

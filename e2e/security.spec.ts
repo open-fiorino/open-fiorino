@@ -922,6 +922,8 @@ test('the dashboard of one user shows nothing of another', async ({ browser }) =
     todo: { uncategorized: 0, noEnvelope: 0, noPrices: [] },
   });
   expect((await b.request.get('/api/dashboard?day=jutro')).status()).toBe(400);
+  expect(await (await b.request.get('/api/dashboard/lower?day=2027-01-10')).json()).toEqual({ lower: null });
+  expect((await b.request.get('/api/dashboard/lower?day=jutro')).status()).toBe(400);
   await a.close();
   await b.close();
 });

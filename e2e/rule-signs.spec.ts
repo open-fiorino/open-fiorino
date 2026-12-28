@@ -237,7 +237,7 @@ test('each place shows its sign or streak, and a rule not met has no "x"', async
   await expect(sign(page, 'bridge')).toBeHidden();
 });
 
-test('things to do show a row for a new rule, for a new moment and one for several; "x" and "Zobacz" end it @phone', async ({
+test('the strip of things to do shows a new rule, a new moment and one for several; "x" and a tap end it @phone', async ({
   page,
 }) => {
   await signUp(page);
@@ -245,11 +245,12 @@ test('things to do show a row for a new rule, for a new moment and one for sever
   await heard(r);
   await ike(r);
   await page.goto('/dashboard');
-  const news = page.getByTestId('todo-news');
-  await expect(news).toContainText('Spełniona zasada: Konto na przyszłość');
+  const news = page.locator('[data-testid="good"][data-kind="news"]');
+  await expect(news).toContainText('Konto na przyszłość');
+  await expect(news).toContainText('Spełniona zasada');
   await noSidewaysScroll(page);
-  await news.getByRole('link', { name: 'Zobacz' }).click();
-  await expect(page).toHaveURL(/\/crest$/);
+  await news.getByRole('link').click();
+  await expect(page).toHaveURL(/\/crest/);
   await expect(page.getByRole('button', { name: /^Spełniona Konto na przyszłość/ })).toHaveAttribute(
     'aria-expanded',
     'true',
@@ -266,8 +267,8 @@ test('things to do show a row for a new rule, for a new moment and one for sever
     [(await me(page)).id],
   );
   await page.reload();
-  await expect(news).toContainText('Ważna chwila: Pierwsze 10 tysięcy');
-  await stored(page, news.getByRole('button', { name: /^Zamknij: Ważna chwila/ }));
+  await expect(news).toContainText('Pierwsze 10 tysięcy');
+  await stored(page, news.getByRole('button', { name: /^Zamknij: Pierwsze 10 tysięcy/ }));
   await expect(news).toHaveCount(0);
   await page.reload();
   await expect(page.getByTestId('todo')).toBeVisible();
@@ -282,10 +283,10 @@ test('things to do show a row for a new rule, for a new moment and one for sever
     );
   await page.reload();
   await expect(news).toContainText('Nowe w herbie: 2');
-  await expect(page.getByTestId('todo-news')).toHaveCount(1);
+  await expect(page.getByTestId('good')).toHaveCount(1);
 });
 
-test('with three urgent things two stay above the new achievement, the rest under "Jeszcze n"', async ({
+test('with three urgent things the new achievement stands under the list and "Jeszcze n", not in it', async ({
   page,
 }) => {
   await signUp(page);
@@ -297,16 +298,17 @@ test('with three urgent things two stay above the new achievement, the rest unde
   await page.goto('/dashboard');
   const todo = page.getByTestId('todo');
   const rows = todo.locator('li');
-  await expect(rows.nth(2)).toContainText('Spełniona zasada: Konto na przyszłość');
+  await expect(page.getByTestId('good')).toContainText('Konto na przyszłość');
   await expect(rows).toHaveCount(3);
-  for (const i of [0, 1]) await expect(rows.nth(i)).not.toHaveAttribute('data-testid', /todo-/);
-  // Sorted by their day and words, the last reminder waits under "Jeszcze n".
-  await expect(todo.getByText('Zapłać czynsz')).toHaveCount(0);
-  await todo.getByRole('button', { name: /^Jeszcze \d/ }).click();
+  await expect(todo.locator('li', { hasText: 'Konto na przyszłość' })).toHaveCount(0);
+  const more = todo.getByRole('button', { name: /^Jeszcze \d/ });
+  const under = async (a: { boundingBox: () => Promise<{ y: number } | null> }) => (await a.boundingBox())!.y;
+  expect(await under(page.getByTestId('good'))).toBeGreaterThan(await under(more));
+  await more.click();
   await expect(todo.getByText('Zapłać czynsz')).toBeVisible();
 });
 
-test('the closest rule stands last with its link and no dots, and adds nothing to the number of the menu', async ({
+test('the closest rule stands in the strip with its link and "x", and adds nothing to the number of the menu', async ({
   page,
 }) => {
   await signUp(page);
@@ -316,15 +318,12 @@ test('the closest rule stands last with its link and no dots, and adds nothing t
   await heard(r);
   await page.goto('/dashboard');
   const todo = page.getByTestId('todo');
-  const closest = page.getByTestId('todo-closest');
-  await expect(closest).toContainText('Najbliższa zasada: Rozłożone ryzyko');
+  const closest = page.locator('[data-testid="good"][data-kind="rule"]');
+  await expect(closest).toContainText('Blisko zasady: Rozłożone ryzyko');
   await expect(closest).toContainText('Na razie 1 rodzaj aktywów');
-  await expect(todo.locator('li').last()).toHaveAttribute('data-testid', 'todo-closest');
-  await expect(closest.getByRole('link', { name: /^Skład/ })).toHaveAttribute(
-    'href',
-    /\/investments\/assets\?view=mix/,
-  );
-  await expect(closest.locator('a, button')).toHaveCount(1);
+  await expect(todo.locator('li', { hasText: 'Rozłożone ryzyko' })).toHaveCount(0);
+  await expect(closest.getByRole('link')).toHaveAttribute('href', /\/investments\/assets\?view=mix/);
+  await expect(closest.locator('a, button')).toHaveCount(2);
   const due = (await (await r.get(`/api/reminders?day=${today}`)).json()).due;
   expect(due.map((d: { key: string }) => d.key).filter((k: string) => k.startsWith('rule:'))).toEqual([]);
   await expect(page.getByTestId('menu-reminders')).toHaveCount(0);
@@ -361,6 +360,6 @@ test('with the crest hidden no sign, streak or row of it stands on any screen', 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForLoadState('networkidle');
     await expect(page.locator('app-sign:not([hidden])'), path).toHaveCount(0);
-    await expect(page.locator('[data-testid^="todo-"]'), path).toHaveCount(0);
+    await expect(page.getByTestId('good'), path).toHaveCount(0);
   }
 });

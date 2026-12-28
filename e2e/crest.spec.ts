@@ -48,10 +48,10 @@ test('a file brings the crest: the level, the sentence, five rules and moments t
 }) => {
   await withFile(page);
   await page.goto('/dashboard');
-  const news = page.getByTestId('todo-news');
-  await expect(news).toContainText('Herb i ważne chwile z Twoich danych są gotowe');
+  const news = page.locator('[data-testid="good"][data-kind="news"]');
+  await expect(news).toContainText('Twój herb jest gotowy');
   await noSidewaysScroll(page);
-  await news.getByRole('link', { name: 'Zobacz' }).click();
+  await news.getByRole('link').click();
 
   await expect(page).toHaveURL(/\/crest$/);
   await expect(page.getByRole('heading', { name: 'Mój herb', level: 1 })).toBeVisible();

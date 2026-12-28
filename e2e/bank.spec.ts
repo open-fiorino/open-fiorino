@@ -20,6 +20,7 @@ test('upload a statement, set a category for similar ones, all by keyboard @phon
   await expect(page.getByText(/mBank …0001.*6\soperacji, nowych 6/)).toBeVisible();
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Zapisz 6 nowych' }).click();
+  await page.getByRole('button', { name: 'Zrobię to później' }).click();
   await expect(page.getByText(/Dodane: 6\soperacji\./)).toBeVisible();
   await page.getByRole('link', { name: 'Przejdź do rachunku' }).click();
 
@@ -134,6 +135,7 @@ test('an unknown CSV is read after pointing at its columns', async ({ page }) =>
   await expect(page.getByText(/Inny bank.*2\soperacje/)).toBeVisible();
   await page.getByLabel('Nazwa nowego konta').fill('Konto w innym banku');
   await page.getByRole('button', { name: 'Zapisz 2 nowych' }).click();
+  await page.getByRole('button', { name: 'Zrobię to później' }).click();
   await expect(page.getByText(/Dodane: 2\soperacje\./)).toBeVisible();
   await expect(page.getByText('Konto: Konto w innym banku.')).toBeVisible();
 });
@@ -154,8 +156,8 @@ test('cash spending by hand and a balance typed in for a day', async ({ page }) 
   await page.goto('/accounts');
   await page.getByRole('link', { name: 'mBank …0001' }).click();
   await (await headerAction(page, 'Zmień saldo')).click();
-  await page.getByRole('dialog').getByLabel('Saldo', { exact: true }).fill('1000');
-  await page.getByRole('dialog').getByLabel('Na dzień').fill('2026-11-30');
+  await page.getByRole('dialog').getByLabel('Saldo w złotych').fill('1000');
+  await page.getByRole('dialog').getByLabel('Na koniec dnia').fill('2026-11-30');
   await page.getByRole('button', { name: 'Zapisz saldo' }).click();
   await expect(page.getByTestId('balance')).toContainText('900,00');
 });
@@ -337,8 +339,10 @@ test('a file with several accounts saves each on its own, and their transfer cou
   await expect(page.getByText(/mBank …0001/).first()).toBeVisible();
   await noSidewaysScroll(page);
   await page.getByRole('button', { name: 'Zapisz 2 nowych' }).click();
+  await page.getByRole('button', { name: 'Zrobię to później' }).click();
   await expect(page.getByText('Konto 2 z 2 w tym pliku')).toBeVisible();
   await page.getByRole('button', { name: 'Zapisz 1 nowych' }).click();
+  await page.getByRole('button', { name: 'Zrobię to później' }).click();
   await expect(page.getByTestId('import-done').getByRole('link', { name: 'mBank …0002' })).toBeVisible();
 
   const accounts = await (await page.request.get('/api/bank/accounts')).json();

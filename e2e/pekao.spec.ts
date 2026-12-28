@@ -28,6 +28,7 @@ async function dropAccount(page: Page) {
     .locator('input[type=file]')
     .setInputFiles(FILE('account'));
   await page.getByRole('button', { name: 'Zapisz 11 nowych' }).click();
+  await page.getByRole('button', { name: 'Zrobię to później' }).click();
   await expect(page.locator('main').getByText(/Dodane: 11\soperacji/)).toBeVisible();
 }
 async function dropLoan(page: Page) {

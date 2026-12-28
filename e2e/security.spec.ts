@@ -510,6 +510,11 @@ test('one user cannot see or change bank data of another', async ({ browser }) =
   );
   expect((await (await b.request.get('/api/bank/accounts')).json()).length).toBe(0);
   expect((await b.request.get(`/api/bank/accounts/${mine.accountId}`)).status()).toBe(404);
+  expect(mine.needsBalance).toBe(true);
+  const balance = { balance: 100, balanceDate: '2026-12-01' };
+  expect((await b.request.patch(`/api/bank/accounts/${mine.accountId}`, { data: balance })).status()).toBe(
+    404,
+  );
   expect((await (await b.request.get('/api/bank/transactions/totals')).json()).count).toBe(0);
   expect(
     (

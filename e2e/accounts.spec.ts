@@ -179,7 +179,7 @@ test('an account without a balance, in euro, cash and of a business show as they
 
   await row('Rachunki').getByRole('button', { name: 'Podaj saldo' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Saldo', { exact: true }).fill('300');
+  await dialog.getByLabel('Saldo w złotych').fill('300');
   await dialog.getByRole('button', { name: 'Zapisz saldo' }).click();
   await expect(page.getByText('Saldo zapisane.')).toBeVisible();
   await expect(page.getByTestId('total')).toContainText(z('750,00 zł'));
@@ -281,6 +281,7 @@ test('only the balance, a child and a hidden purchase give away no transaction, 
       level: 'balance',
       balance: 4000,
       chart: null,
+      days: null,
       income: null,
       expenses: null,
       count: null,
@@ -315,6 +316,10 @@ test('only the balance, a child and a hidden purchase give away no transaction, 
   expect(step(his, before(17))).toBe(-389.37);
   expect(step(hers, before(17))).toBe(0);
   expect(hers.values.at(-1)).toBe(his.values.at(-1));
+  type Day = { date: string; amount: number };
+  const hersDays: Day[] = (await (await ela.page.request.get(`/api/bank/accounts/${account}`)).json()).days;
+  expect(hersDays.find((d) => d.date === before(17))).toBeUndefined();
+  expect(hersDays.find((d) => d.date === before(1))?.amount).toBe(-389.37);
   const list = await (await ela.page.request.get(`/api/bank/transactions?account=${account}`)).json();
   expect(list.items.map((t: { id: number }) => t.id)).not.toContain(watch);
   const personal = list.items.find((t: { personal: boolean }) => t.personal);
@@ -335,7 +340,7 @@ test('name, balance and removal with undo from the screen of an account', async 
   await expect(page.getByRole('heading', { name: 'Konto domowe', level: 1 })).toBeVisible();
 
   await (await headerAction(page, 'Zmień saldo')).click();
-  await page.getByRole('dialog').getByLabel('Saldo', { exact: true }).fill('2500');
+  await page.getByRole('dialog').getByLabel('Saldo w złotych').fill('2500');
   await page.getByRole('dialog').getByRole('button', { name: 'Zapisz saldo' }).click();
   await expect(page.getByText('Saldo zapisane.')).toBeVisible();
   await expect(page.getByTestId('balance')).toContainText(z('2 500,00 zł'));

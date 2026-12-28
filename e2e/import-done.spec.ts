@@ -13,6 +13,7 @@ test('a bank file ends with one screen: another file, or its account @phone', as
   ]);
   await drop(page).setInputFiles(file);
   await page.getByRole('button', { name: /^Zapisz 2/ }).click();
+  await page.getByRole('button', { name: 'Zrobię to później' }).click();
   await expect(done(page).getByRole('heading', { name: 'Gotowe' })).toBeVisible();
   await expect(done(page)).toContainText('Dodane: 2 operacje. Konto: mBank …0001.');
   // Nothing of the steps and the list of files is left around it.
@@ -26,6 +27,7 @@ test('a bank file ends with one screen: another file, or its account @phone', as
 
   await drop(page).setInputFiles(mbankFile([['2026-12-06', 'Zakupy', 'Sklep', -14]], undefined, 'nowy.csv'));
   await page.getByRole('button', { name: /^Zapisz 1/ }).click();
+  await page.getByRole('button', { name: 'Zrobię to później' }).click();
   await done(page).getByRole('link', { name: 'Przejdź do rachunku' }).click();
   await expect(page).toHaveURL(/\/accounts\/\d+$/);
 });

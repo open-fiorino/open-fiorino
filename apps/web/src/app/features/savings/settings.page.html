@@ -113,7 +113,10 @@
   }
 
   <ui-card [heading]="'settings.remindWhen' | transloco" data-testid="saving-reminders">
-    <app-reminder-options [kinds]="['envelope', 'payment', 'statement', 'deposit', 'bank']" [titled]="false" />
+    <app-reminder-options
+      [kinds]="['envelope', 'payment', 'statement', 'deposit', 'bank']"
+      [titled]="false"
+    />
   </ui-card>
 </div>
 

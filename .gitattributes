@@ -1,0 +1,2 @@
+# Lines added by two changes at once are both kept.
+CHANGELOG.md merge=union

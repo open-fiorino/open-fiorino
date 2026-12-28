@@ -1,4 +1,5 @@
-# A tag such as v0.2.0 publishes the image openfiorino:0.2.0 for ordinary computers and for ARM, and moves `latest`.
+# A tag such as v0.2.0 publishes the image openfiorino:0.2.0 for ordinary computers and for ARM, moves `latest` and
+# makes a release with the part of CHANGELOG.md about that version.
 name: release
 on:
   push:
@@ -25,6 +26,7 @@ jobs:
         with:
           node-version: 26
       - run: node scripts/check-tag.mjs "$GITHUB_REF_NAME"
+      - run: node scripts/changelog.mjs "${GITHUB_REF_NAME#v}"
       - run: npm run image
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -55,3 +57,24 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           docker buildx imagetools create -t "$image:$version" -t "$image:latest" \
             "$image:$version-amd64" "$image:$version-arm64"
+
+  notes:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/changelog.mjs "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "OpenFiorino ${GITHUB_REF_NAME#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md"

@@ -21,7 +21,7 @@ Ideas, bug reports and changes are welcome, in English or Polish.
    npm run dev     # the app with reload: http://localhost:4401
    ```
 
-3. Make one change at a time, with tests and with the documents it affects.
+3. Make one change at a time, with tests, the documents it affects and a line in [the changelog](#the-changelog).
 4. `npm run check` must pass. It takes a few minutes; `npm run check:fast` leaves out the browser tests.
 5. Open a pull request: what changes for a person, why, and pictures of changed screens with invented data.
 
@@ -38,12 +38,22 @@ An AI agent may write the code; you answer for it, so read it before you send it
 
 The rest of this document is the rules of the code.
 
+## The changelog
+
+[CHANGELOG.md](CHANGELOG.md) is for people who use the app, not for programmers.
+
+- A change they will notice gets its line under `## Unreleased`, in the same pull request: a new thing, something that works or looks another way, a fix of something that annoyed. Tests, tidying and libraries get none.
+- Start with what a person can do now, in bold, in one or two sentences. No names of files or classes. A step to do by hand after an update begins with **To do:**.
+- A larger change, such as a new screen or a new way of doing something, gets a recording: a silent WebP loop of 8 to 15 seconds in `docs/changes`, 960 px wide, up to 1.5 MB, of the app in English with invented data. Under the line: `![What is seen](docs/changes/name.webp)`, with a description for those who cannot see it. If you cannot make one, say so in the pull request; it is added before the release.
+- `.gitattributes` keeps both lines when two changes add one at the same time.
+
 ## Raising the version
 
 1. Choose the number by [docs/image.md](docs/image.md#what-may-change-between-versions), put it in the root `package.json` and run `npm install --package-lock-only`.
-2. Commit both files alone: `chore: version 0.2.0`.
-3. `npm run image` builds `openfiorino:0.2.0` from that commit. It refuses a version already made from another one.
-4. To publish it, the maintainer sends a tag with the same number: `git tag v0.2.0 && git push origin v0.2.0`. GitHub builds the image for amd64 and arm64, puts it in the registry of the repository as `openfiorino:0.2.0` and moves `latest` (`.github/workflows/release.yml`). A tag other than the version is refused.
+2. In `CHANGELOG.md` put `## 0.2.0 (2027-01-31)` under `## Unreleased`, above what was there.
+3. Commit these files alone: `chore: version 0.2.0`.
+4. `npm run image` builds `openfiorino:0.2.0` from that commit. It refuses a version already made from another one.
+5. To publish it, the maintainer sends a tag with the same number: `git tag v0.2.0 && git push origin v0.2.0`. GitHub builds the image for amd64 and arm64, puts it in the registry of the repository as `openfiorino:0.2.0` and moves `latest` (`.github/workflows/release.yml`). It also makes a release with the part of the changelog about that version. A tag other than the version, or a version missing from the changelog, is refused.
 
 Actions in the workflows are pinned to a commit, with the version beside it; Dependabot proposes newer ones.
 

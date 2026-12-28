@@ -64,6 +64,7 @@ Mistakes agents make here most often:
 - A check turned off (`oxlint-disable`, `@ts-ignore`, `.only`). Fix the cause.
 - A new library without need. The app must stay light enough for a NAS.
 - Real names, statements, account numbers or paths from your computer in code, tests, pictures or commits. Invent them: `ola@example.com`.
+- A change people notice without a line in [CHANGELOG.md](CHANGELOG.md), or a line about code instead of what they can do now ([CONTRIBUTING.md](CONTRIBUTING.md#the-changelog)).
 - A new outside service that is on by default, or missing from [SECURITY.md](SECURITY.md#what-leaves-the-server).
 
 Commits: conventional, one short line in English, no body and no trailers.

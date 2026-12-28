@@ -99,3 +99,43 @@ test('only a tag equal to the version publishes an image', () => {
   expect(check(`v${version}`)).toBe(0);
   for (const tag of [version, `v${version}1`, 'v99.0.0', '']) expect(check(tag), tag).toBe(1);
 });
+
+/** `scripts/changelog.mjs`: the notes of a release, and a tag without them is refused. */
+test('a release has the part of the changelog about its version, with full addresses', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'openfiorino-changelog-'));
+  try {
+    writeFileSync(
+      join(dir, 'CHANGELOG.md'),
+      `# Changelog
+
+## Unreleased
+
+- Later
+
+## 0.2.0 (2027-01-31)
+
+- **Jars** ([more](docs/jars.md), [site](https://example.com))
+
+  ![A jar](docs/changes/jar.webp)
+
+## 0.1.0 (2026-12-31)
+
+`,
+    );
+    const script = join(process.cwd(), 'scripts/changelog.mjs');
+    const notes = (version: string) =>
+      spawnSync(process.execPath, [script, version], { cwd: dir, encoding: 'utf8' });
+    const home = 'open-fiorino/open-fiorino';
+    expect(notes('0.2.0')).toMatchObject({
+      status: 0,
+      stdout: `- **Jars** ([more](https://github.com/${home}/blob/v0.2.0/docs/jars.md), [site](https://example.com))
+
+  ![A jar](https://raw.githubusercontent.com/${home}/v0.2.0/docs/changes/jar.webp)
+`,
+    });
+    // An empty part, a missing one and a beginning of another number.
+    for (const version of ['0.1.0', '0.3.0', '0.2', '']) expect(notes(version).status, version).toBe(1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

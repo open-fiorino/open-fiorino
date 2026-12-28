@@ -118,6 +118,7 @@ The chart above comes from `npm run build && npm run shots`, made of invented da
 
 | Document | About |
 |---|---|
+| [CHANGELOG.md](CHANGELOG.md) | what is new, with recordings |
 | [AGENTS.md](AGENTS.md) | instructions for AI agents: installing the app and working on the code |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | how to report and send a change, code rules, shared pieces, how to add a screen, a list or a language |
 | [docs/architecture.md](docs/architecture.md) | what the app is made of |

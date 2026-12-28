@@ -1,0 +1,43 @@
+# Changelog
+
+What changes for people who use OpenFiorino, the newest first. Versions follow [major.minor.patch](docs/image.md#what-may-change-between-versions).
+
+## Unreleased
+
+The first version. It speaks Polish and English and knows Polish banks, brokers and taxes.
+
+### Saving
+
+- **Envelopes** ready from your own spending: upload a statement, accept the amounts and see what is left in each. Money moves between them by dragging, and shops go to their envelope by themselves. Beside them jars for goals, 50/30/20, "pay yourself first" and the 52-week challenge.
+
+  ![A statement becomes envelopes, and one of them opens to show its purchases](docs/changes/envelopes.webp)
+
+- **Accounts and transactions:** all accounts on one screen, statements of nine banks, MT940 or any CSV, categories with "always so" rules, transfers between your own accounts told apart from spending.
+- **Transactions straight from a bank** with your own Enable Banking key, with a click or once a day. Nothing is asked before you add the key and agree at the bank. Not tried with a real bank yet.
+- **Term deposits** with interest, tax and a reminder of the end.
+- **Payments:** regular ones found in statements, a calendar of 30 days, a forecast of the balance and a warning when a price goes up.
+
+### Investing
+
+- **Profit and loss day by day,** with every purchase and sale on the chart, in percent and money, also after inflation and beside the market.
+- **Files of XTB, Bossa and Interactive Brokers,** or any CSV. IKE, IKZE, OKI and PPK accounts, and Polish treasury bonds valued from the public tables.
+- **Dividends, the mix against your own plan, goals and price alerts.**
+- **PIT-38** with purchases by FIFO, NBP rates and losses of past years, and the limits of IKE and IKZE.
+
+### Debts and net wealth
+
+- **Loans:** schedule, overpayments, changing rates, an annex, a payoff plan for all of them, and whether to overpay or save.
+- **Homes, cars and other things** count in net wealth, with prices of flats sold nearby from the public register when that is switched on.
+
+### Home and safety
+
+- **A household** with roles, invitations by a link, hidden accounts and purchases.
+- **Signing in** with a password, a passkey or your own OpenID Connect provider, with two-step sign-in and a list of devices.
+- **Copies of the database** every day and before each update, brought back with one command.
+- **An AI agent of your own** through MCP, with a token that only reads or also writes.
+- **Reports** of the year, a dashboard with things to do, a crest for good habits, and pictures or short films to share, in percentages unless you switch amounts on.
+
+### For whoever runs it
+
+- One container and PostgreSQL 18, about 100 MB of memory together, on a computer or a NAS.
+- Amounts and transactions stay on your server unless you turn on a feature that passes them on: [what leaves the server](SECURITY.md#what-leaves-the-server).

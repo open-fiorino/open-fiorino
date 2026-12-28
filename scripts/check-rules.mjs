@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const RULES = [
@@ -80,6 +80,13 @@ const found = files.flatMap((file) => {
     ),
   );
 });
+
+// Recordings of the changelog stay in the history of the repository for ever, so they are small.
+for (const name of readdirSync('docs/changes')) {
+  const file = join('docs/changes', name);
+  if (statSync(file).size > 1_500_000 || !name.endsWith('.webp'))
+    found.push(`${file}: a recording is a WebP of up to 1.5 MB (CONTRIBUTING.md, "The changelog")`);
+}
 
 if (found.length) {
   console.error(found.join('\n'));

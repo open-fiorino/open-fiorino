@@ -17,7 +17,7 @@ import { type NewsRow, RULE_PLACES, RULES, type RuleState, stateText } from '../
 import type { Budget, JarTotals, PayFirst, SplitTotals, Week52 } from '../savings/model';
 import type { CategoryLook } from '../transactions/look';
 import { tr } from '../../core/i18n';
-import type { Pillar } from '../../shell/nav';
+import { type Pillar, pillarOf } from '../../shell/nav';
 
 /** The change of this month (null when it is not known) and amounts at the ends of twelve months. */
 interface Trend {
@@ -234,6 +234,10 @@ export interface Todo {
   badge?: 'news' | 'closest';
 }
 
+/** The pillar whose colour the drawing of a row takes; empty for none. */
+export const pillarOfTodo = (t: Todo): string =>
+  (t.pillar !== undefined ? t.pillar : t.link ? pillarOf(t.link) : null) ?? '';
+
 /** As many rows show before "Jeszcze n". */
 export const SHOWN = 3;
 
@@ -271,10 +275,14 @@ const PILLARS: Record<DueReminder['kind'], Pillar | null> = {
   loan: 'debts',
   rate: 'debts',
 };
-const ICONS: Partial<Record<DueReminder['kind'], IconName>> = { statement: 'file', price: 'shares' };
+const ICONS: Partial<Record<DueReminder['kind'], IconName>> = {
+  statement: 'file',
+  price: 'shares',
+  envelope: 'envelope',
+};
 
 /** A reminder as a row: ended here when it is paid or done, else it leads to its screen. */
-function reminderRow(r: DueReminder, today: string): Todo {
+export function reminderRow(r: DueReminder, today: string): Todo {
   const row: Todo = {
     key: r.key,
     text: r.title,

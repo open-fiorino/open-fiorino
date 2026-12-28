@@ -16,7 +16,8 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Auth } from '../core/auth';
 import { Features } from '../core/features';
-import { type DueReminder, Reminders } from '../core/reminders';
+import { tr } from '../core/i18n';
+import { type DueReminder } from '../core/reminders';
 import { Dialog, Glass, Icon, type IconName, plural } from '../ui';
 import { APP_SETTINGS, CREST, currentOf, HOUSEHOLD, type NavGroup, type NavItem, type Pillar } from './nav';
 import { shownViews } from './path';
@@ -126,11 +127,12 @@ interface Place {
                     <button
                       type="button"
                       class="bell"
-                      [title]="textsOf(d)"
-                      [attr.aria-label]="remindersText(d.length) + ': ' + textsOf(d)"
-                      (click)="close(); openDue.emit(d)"
+                      data-testid="sheet-reminders"
+                      aria-haspopup="dialog"
+                      [attr.aria-label]="showText(d.length)"
+                      (click)="openFrom(d)"
                     >
-                      <ui-icon name="bell" [size]="16" />{{ d.length }}
+                      <ui-icon name="bell" [size]="16" /><span aria-hidden="true">{{ d.length }}</span>
                     </button>
                   }
                 </span>
@@ -158,16 +160,16 @@ export class PhoneMenu {
   readonly groups = input.required<NavGroup[]>();
   readonly url = input.required<string>();
   readonly pillar = input.required<Pillar | null>();
-  /** Reminders not opened yet by the address of their menu entry. */
+  /** Reminders not done yet by the address of their menu entry. */
   readonly due = input.required<Map<string, DueReminder[]>>();
   readonly search = output<void>();
-  readonly openDue = output<DueReminder[]>();
+  /** The reminders to show, and what gets the focus once their window closes. */
+  readonly openDue = output<{ due: DueReminder[]; back: HTMLElement }>();
 
   protected readonly auth = inject(Auth);
   protected readonly phone = inject(Phone);
   protected readonly features = inject(Features);
   protected readonly crest = CREST;
-  private readonly reminders = inject(Reminders);
   private readonly router = inject(Router);
 
   private readonly pillars = computed(() => this.groups().filter((g) => g.pillar));
@@ -255,8 +257,6 @@ export class PhoneMenu {
 
   protected go(p: Place) {
     if (p.on) return this.phone.sheet.set(p.pillar ?? 'pillars');
-    // The dashboard lists every reminder in full.
-    if (!p.pillar) void this.reminders.see([...this.due().values()].flat().map((r) => r.key));
     const group = this.pillars().find((g) => g.pillar === p.pillar);
     void this.router.navigateByUrl(group ? this.phone.open(group) : DASHBOARD);
   }
@@ -265,8 +265,16 @@ export class PhoneMenu {
     this.phone.sheet.set(null);
   }
 
-  protected textsOf(due: DueReminder[]) {
-    return due.map((r) => r.text).join('\n');
+  /** The sheet closes, so the focus comes back to the place in the bar. */
+  protected openFrom(due: DueReminder[]) {
+    const bar = this.bar().nativeElement;
+    const back = bar.querySelector<HTMLElement>('a.on') ?? bar.querySelector<HTMLElement>('a')!;
+    this.close();
+    this.openDue.emit({ due, back });
+  }
+
+  protected showText(n: number) {
+    return tr('shell.showReminders', { count: this.remindersText(n) });
   }
 
   protected remindersText(n: number) {

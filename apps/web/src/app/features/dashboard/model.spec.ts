@@ -67,7 +67,6 @@ const due = (key: string, kind: DueReminder['kind'], day: string): DueReminder =
   amount: null,
   link: '/bills',
   action: 'Zobacz',
-  seen: false,
 });
 const NONE = { envelopes: [], amount: 0, left: 0 };
 

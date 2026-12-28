@@ -9,38 +9,21 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, errorText, get } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Features } from '../../core/features';
 import { tr } from '../../core/i18n';
 import { Reminders } from '../../core/reminders';
-import { featuresOf, pillarOf } from '../../shell/nav';
-import {
-  Announcer,
-  Button,
-  Card,
-  DayLeaf,
-  dayOfMonth,
-  Envelope,
-  Icon,
-  money,
-  Notice,
-  Picture,
-  Scene,
-  Tick,
-} from '../../ui';
+import { featuresOf } from '../../shell/nav';
+import { Announcer, Button, Card, DayLeaf, dayOfMonth, money, Notice, Scene } from '../../ui';
 import { type News, newsRow } from '../badges/model';
 import { BadgeSigns } from '../badges/signs';
-import { type Dashboard, nextPayment, SHOWN, type Todo, todos, withBadges } from './model';
+import { type Dashboard, nextPayment, pillarOfTodo, SHOWN, type Todo, todos, withBadges } from './model';
+import { tickAndFold, TodoRow } from './todo-row';
 
-/** How long the tick shows before the row folds, and how long it folds, in milliseconds. */
-const TICKED = 750;
-const FOLDS = 300;
 /** The month of "Pay yourself first" or the week of the 52 weeks a step was ticked for. */
 type Step = { month?: string; week?: number };
-const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /**
  * Things to do in one list: three of them, the rest on demand. Each row has a drawing and one button; what is paid
@@ -48,7 +31,7 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
  */
 @Component({
   selector: 'app-todo-card',
-  imports: [Button, Card, DayLeaf, Envelope, Icon, Notice, Picture, RouterLink, Scene, Tick, TranslocoPipe],
+  imports: [Button, Card, DayLeaf, Notice, Scene, TodoRow, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[hidden]': 'quiet() && !list().length && !undo()' },
   template: `
@@ -62,77 +45,20 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
             <li
               tabindex="-1"
               [attr.data-key]="t.key"
-              [attr.data-pillar]="pillar(t)"
+              [attr.data-pillar]="pillarOfTodo(t)"
               [class.whole]="opens(t)"
-              [class.ticked]="ticked() === t.key"
-              [class.gone]="folding() === t.key"
               [attr.data-testid]="t.badge ? 'todo-' + t.badge : null"
             >
-              <div class="fold">
-                <div class="row">
-                  <span class="mark" aria-hidden="true">
-                    @if (t.picture) {
-                      <ui-picture [of]="t.picture" drawn />
-                    } @else if (t.tile) {
-                      <ui-envelope
-                        tiny
-                        [name]="t.tile.name"
-                        [value]="''"
-                        [note]="''"
-                        [icon]="t.tile.icon"
-                        [color]="t.tile.color"
-                        [over]="t.tile.over"
-                        [level]="1"
-                      />
-                    } @else if (t.leaf) {
-                      <ui-day-leaf [date]="t.leaf" />
-                    } @else {
-                      <span class="square"><ui-icon [name]="t.icon ?? 'bell'" [size]="24" /></span>
-                    }
-                    @if (ticked() === t.key) {
-                      <ui-tick data-testid="tick" />
-                    }
-                  </span>
-                  <span class="text">
-                    <strong [title]="t.text">{{ t.text }}</strong>
-                    @if (t.note) {
-                      <span class="meta num" [class.bad]="t.bad" [title]="t.note">{{ t.note }}</span>
-                    }
-                  </span>
-                  @if (ends(t)) {
-                    <button
-                      class="open"
-                      uiButton="secondary"
-                      type="button"
-                      [busy]="busy() === t.key"
-                      [attr.aria-label]="'dashboard.actionOf' | transloco: { action: t.action, text: t.text }"
-                      (click)="end(t)"
-                    >
-                      {{ t.action }}
-                    </button>
-                  } @else if (t.link) {
-                    <a
-                      class="open"
-                      uiButton="secondary"
-                      [routerLink]="t.link"
-                      [queryParams]="t.query"
-                      [attr.aria-label]="'dashboard.actionOf' | transloco: { action: t.action, text: t.text }"
-                      (click)="opened(t)"
-                      >{{ t.action }}</a
-                    >
-                  }
-                  @if (t.badge === 'news') {
-                    <button
-                      class="x"
-                      type="button"
-                      [attr.aria-label]="'dashboard.closeItem' | transloco: { text: t.text }"
-                      (click)="closeNews()"
-                    >
-                      <ui-icon name="close" [size]="16" />
-                    </button>
-                  }
-                </div>
-              </div>
+              <app-todo-row
+                [todo]="t"
+                [ends]="ends(t)"
+                [busy]="busy() === t.key"
+                [ticked]="ticked() === t.key"
+                [gone]="folding() === t.key"
+                (end)="end(t)"
+                (opened)="opened(t)"
+                (closed)="closeNews()"
+              />
             </li>
           }
         </ul>
@@ -198,82 +124,11 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
       list-style: none;
     }
     li {
-      display: grid;
-      grid-template-rows: 1fr;
       border-top: 1px solid var(--line);
       outline-offset: -2px;
     }
     li:first-child {
       border-top: 0;
-    }
-    .fold {
-      min-height: 0;
-      margin-right: -12px;
-      padding-right: 12px;
-      overflow: hidden;
-    }
-    .row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-height: 44px;
-      padding: 10px 0;
-    }
-    .mark {
-      position: relative;
-      flex: none;
-      width: 48px;
-    }
-    .square {
-      display: grid;
-      place-items: center;
-      width: 48px;
-      height: 52px;
-      border-radius: var(--radius-s);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-    ui-tick {
-      position: absolute;
-      inset: 0;
-      background: var(--card);
-    }
-    .text {
-      display: flex;
-      flex: 1 1 0;
-      flex-direction: column;
-      min-width: 0;
-      line-height: 1.35;
-    }
-    .text > * {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .text strong {
-      font-weight: 500;
-    }
-    .meta {
-      color: var(--text-2);
-      font-size: var(--type-s);
-    }
-    .bad {
-      color: var(--err);
-    }
-    .x {
-      display: grid;
-      flex: none;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      margin: 0 -12px 0 -8px;
-      border: 0;
-      border-radius: var(--radius-s);
-      background: none;
-      color: var(--text-2);
-    }
-    .x:hover {
-      background: var(--sunk);
     }
     .all {
       align-self: flex-start;
@@ -297,6 +152,25 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
       padding-top: 12px;
       border-top: 1px solid var(--line);
     }
+    .text {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.35;
+    }
+    .text > * {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .text strong {
+      font-weight: 500;
+    }
+    .meta {
+      color: var(--text-2);
+      font-size: var(--type-s);
+    }
     .undo {
       display: flex;
       align-items: center;
@@ -305,15 +179,6 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
       min-height: 48px;
       border-top: 1px solid var(--line);
       color: var(--text-2);
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      li.gone {
-        grid-template-rows: 0fr;
-        opacity: 0;
-        transition:
-          grid-template-rows 0.3s ease,
-          opacity 0.25s;
-      }
     }
   `,
 })
@@ -365,6 +230,7 @@ export class TodoCard {
   private readonly focus = signal<string | null>(null);
   protected readonly amount = (x: number) => money(x);
   protected readonly dayOf = dayOfMonth;
+  protected readonly pillarOfTodo = pillarOfTodo;
 
   constructor() {
     void this.signs.load(true);
@@ -380,10 +246,6 @@ export class TodoCard {
       target.focus();
       this.focus.set(null);
     });
-  }
-
-  protected pillar(t: Todo): string {
-    return (t.pillar !== undefined ? t.pillar : t.link ? pillarOf(t.link) : null) ?? '';
   }
 
   /** Ended here: a reminder by anyone, a step of saving only by those who may change the data. */
@@ -421,15 +283,8 @@ export class TodoCard {
             ? { week: m.week52!.week! }
             : {};
       await this.mark(t, step, true);
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        this.ticked.set(t.key);
-        await wait(TICKED);
-        this.folding.set(t.key);
-        await wait(FOLDS);
-      }
+      await tickAndFold(t.key, this.ticked, this.folding);
       this.ended.update((s) => new Set([...s, t.key]));
-      this.ticked.set('');
-      this.folding.set('');
       const said = t.said ?? t.text;
       this.undo.set({ todo: t, said, step });
       this.announcer.say(said);

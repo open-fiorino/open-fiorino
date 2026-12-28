@@ -20,7 +20,8 @@ import { focusOn } from '../core/focus';
 import { feature, Features, type FeatureId } from '../core/features';
 import { type DueReminder, Reminders } from '../core/reminders';
 import { Settled } from '../core/settled';
-import { Announcer, Button, Dialog, Icon, Notice, plural, Logo, Skeleton } from '../ui';
+import { tr } from '../core/i18n';
+import { Announcer, Button, Icon, Notice, plural, Logo, Skeleton } from '../ui';
 import {
   ACCOUNT,
   APP_SETTINGS,
@@ -42,6 +43,7 @@ import { Phone } from './phone';
 import { ShellNotices } from './notices';
 import { PersonMenu } from './person-menu';
 import { PhoneMenu } from './phone-menu';
+import { RemindersWindow } from '../features/dashboard/reminders-window';
 import { VersionLine } from './version-line';
 import { WhoseMenu } from './whose';
 import { Search } from './search';
@@ -59,10 +61,10 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     RouterLink,
     Icon,
     Button,
-    Dialog,
     Notice,
     PersonMenu,
     PhoneMenu,
+    RemindersWindow,
     WhoseMenu,
     Search,
     Skeleton,
@@ -108,23 +110,24 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
           @if (g.pillar) {
             @let open = g.pillar === unfolded();
             <section class="pillar" [class.open]="open" [attr.data-pillar]="g.pillar">
-              <a
-                class="head"
-                [attr.href]="phone.open(g)"
-                [attr.aria-expanded]="open"
-                (click)="goTo(g, $event)"
-              >
-                <ui-icon [name]="g.icon!" /><span>{{ g.heading }}</span>
-                @if (!open) {
-                  @if (dueOf(g); as n) {
-                    <em data-testid="menu-reminders"
-                      ><span aria-hidden="true">{{ n }}</span
-                      ><span class="visually-hidden">{{ remindersText(n) }}</span></em
-                    >
+              @let due = open ? [] : dueOf(g);
+              <div class="line">
+                <a
+                  class="head"
+                  [class.counted]="due.length"
+                  [attr.href]="phone.open(g)"
+                  [attr.aria-expanded]="open"
+                  (click)="goTo(g, $event)"
+                >
+                  <ui-icon [name]="g.icon!" /><span>{{ g.heading }}</span>
+                  @if (!open) {
+                    <ui-icon class="fold" name="chevron" [size]="15" />
                   }
-                  <ui-icon class="fold" name="chevron" [size]="15" />
+                </a>
+                @if (due.length) {
+                  <ng-container *ngTemplateOutlet="count; context: { $implicit: due }" />
                 }
-              </a>
+              </div>
               @if (open) {
                 @for (i of g.items; track i.path) {
                   <ng-container *ngTemplateOutlet="entry; context: { $implicit: i }" />
@@ -149,23 +152,22 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     </nav>
     <ng-template #entry let-i>
       @let tree = trees().get(i.path);
-      @let due = dueIn().get(i.path)?.length ?? 0;
-      <a
-        [routerLink]="i.path"
-        [queryParams]="picksFor(i)"
-        [class.on]="i.path === current() && !tree?.on"
-        [class.up]="!!tree?.on"
-        [attr.aria-current]="i.path === current() && !tree?.on ? 'page' : null"
-        (click)="see(i)"
-      >
-        <ui-icon [name]="i.icon" /><span>{{ i.label }}</span>
-        @if (due) {
-          <em data-testid="menu-reminders"
-            ><span aria-hidden="true">{{ due }}</span
-            ><span class="visually-hidden">{{ remindersText(due) }}</span></em
-          >
+      @let due = dueIn().get(i.path) ?? [];
+      <div class="line">
+        <a
+          [routerLink]="i.path"
+          [queryParams]="picksFor(i)"
+          [class.on]="i.path === current() && !tree?.on"
+          [class.up]="!!tree?.on"
+          [class.counted]="due.length"
+          [attr.aria-current]="i.path === current() && !tree?.on ? 'page' : null"
+        >
+          <ui-icon [name]="i.icon" /><span>{{ i.label }}</span>
+        </a>
+        @if (due.length) {
+          <ng-container *ngTemplateOutlet="count; context: { $implicit: due }" />
         }
-      </a>
+      </div>
       @if (tree) {
         <ul class="tree" [attr.aria-label]="'shell.viewsOf' | transloco: { screen: i.label }">
           @for (v of tree.views; track v.label) {
@@ -181,6 +183,18 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
           }
         </ul>
       }
+    </ng-template>
+    <ng-template #count let-due>
+      <button
+        type="button"
+        class="count"
+        data-testid="menu-reminders"
+        aria-haspopup="dialog"
+        [attr.aria-label]="showText(due.length)"
+        (click)="openDue(due, $event)"
+      >
+        <em aria-hidden="true">{{ due.length }}</em>
+      </button>
     </ng-template>
     @if (tip(); as t) {
       <span class="tip" aria-hidden="true" [style.top.px]="t.top" [style.left.px]="t.left">{{ t.text }}</span>
@@ -247,22 +261,9 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       [pillar]="pillar()"
       [due]="dueIn()"
       (search)="searching.set(true)"
-      (openDue)="openDue($event)"
+      (openDue)="openDue($event.due, $event.back)"
     />
-    <ui-dialog [heading]="'dashboard.reminders' | transloco" [(open)]="pickingOpen">
-      <ul class="due">
-        @for (r of picking(); track r.key) {
-          <li>
-            <span>{{ r.text }}</span>
-            @if (r.link) {
-              <a uiButton="secondary" [small]="true" [routerLink]="r.link" (click)="pickingOpen.set(false)">{{
-                r.action
-              }}</a>
-            }
-          </li>
-        }
-      </ul>
-    </ui-dialog>
+    <app-reminders-window [due]="windowDue()" [open]="windowOpen()" (openChange)="$event || closeDue()" />
     <app-search [(open)]="searching" [screens]="screens()" />
   `,
   styles: `
@@ -426,16 +427,51 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     .head > .fold {
       color: var(--text-2);
     }
+    /* The number of reminders is a button of its own over the end of its entry, as high as the entry. */
+    .line {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .side a.counted > span {
+      margin-right: 30px;
+    }
+    .side .head.counted > span {
+      margin-right: 36px;
+    }
+    .count {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      bottom: 0;
+      display: grid;
+      place-items: center;
+      min-width: 36px;
+      padding: 0 6px;
+      border: 0;
+      border-radius: var(--radius-s);
+      background: none;
+    }
+    .head + .count {
+      right: 26px;
+    }
+    .count:hover {
+      background: var(--menu-hover);
+    }
+    .count:focus-visible {
+      outline-offset: -2px;
+    }
     em {
-      flex: none;
-      padding: 0 8px;
+      min-width: 22px;
+      padding: 0 6px;
       border-radius: var(--round);
-      background: var(--warn-soft);
-      color: var(--warn);
+      background: var(--accent);
+      color: #fff;
       font-size: var(--type-s);
       font-style: normal;
       font-weight: 500;
       line-height: 20px;
+      text-align: center;
     }
     /* Views of a screen hang on a tree under its icon, without icons of their own. */
     .tree {
@@ -495,11 +531,16 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     :host([data-menu='icons']) .fold {
       display: none;
     }
-    :host([data-menu='icons']) .side em {
-      position: absolute;
-      top: 1px;
-      right: 0;
-      padding: 0 5px;
+    :host([data-menu='icons']) .count,
+    :host([data-menu='icons']) .head + .count {
+      right: -2px;
+      place-items: start end;
+      min-width: 0;
+      padding: 1px 0 0;
+    }
+    :host([data-menu='icons']) em {
+      min-width: 16px;
+      padding: 0 4px;
       font-size: var(--type-xs);
       line-height: 16px;
     }
@@ -543,20 +584,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       flex: none;
       padding: 8px 12px;
       border-top: 1px solid var(--menu-edge);
-    }
-    .due {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    .due li {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
     }
     /* The header of a screen reaches the edges, so the space beside the content is inside. */
     main {
@@ -607,7 +634,8 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       margin: 0 0 8px;
     }
     @media (pointer: coarse) {
-      .side a {
+      .side a,
+      .count {
         min-height: 44px;
       }
     }
@@ -703,18 +731,13 @@ export class Shell {
     return trees;
   });
   protected dueOf(g: NavGroup) {
-    return g.items.reduce((n, i) => n + (this.dueIn().get(i.path)?.length ?? 0), 0);
+    return g.items.flatMap((i) => this.dueIn().get(i.path) ?? []);
   }
   /** A folded pillar opens the screen left in it. */
   protected goTo(g: NavGroup, e: MouseEvent) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
     e.preventDefault();
     void this.router.navigateByUrl(this.phone.open(g));
-  }
-  /** Reminders of an entry are seen once it is opened from the menu. */
-  protected see(i: NavItem) {
-    const due = this.dueIn().get(i.path);
-    if (due) void this.reminders.see(due.map((r) => r.key));
   }
   /** The name of an icon, while names are hidden. */
   protected readonly tip = signal<{ text: string; top: number; left: number } | null>(null);
@@ -726,35 +749,45 @@ export class Shell {
     this.tip.set({ text, top: r.top + r.height / 2, left: r.right + 10 });
   }
   protected readonly reminders = inject(Reminders);
-  private readonly unseen = computed(() => (this.reminders.state()?.due ?? []).filter((r) => !r.seen));
-  /** Reminders not opened yet by the menu entry they are about; those without one in the menu, by the dashboard. */
+  /** Where a reminder is counted: by the menu entry it is about; without one, by the dashboard. */
+  private placeOf(r: DueReminder) {
+    return (r.link && currentOf(r.link, this.all())) || '/dashboard';
+  }
+  /** Reminders not done yet, by the place they are counted at. */
   protected readonly dueIn = computed(() => {
     const lists = new Map<string, DueReminder[]>();
-    const entries = this.nav().flatMap((g) => g.items);
-    for (const r of this.unseen()) {
-      const key = (r.link && currentOf(r.link, entries)) || '/dashboard';
+    for (const r of this.reminders.state()?.due ?? []) {
+      const key = this.placeOf(r);
       lists.set(key, [...(lists.get(key) ?? []), r]);
     }
     return lists;
   });
-  /** Several reminders of one place, to pick from. */
-  protected readonly picking = signal<DueReminder[]>([]);
-  protected readonly pickingOpen = signal(false);
-  protected textsOf(due: DueReminder[]) {
-    return due.map((r) => r.text).join('\n');
+  /** The places whose reminders the window shows, while it is open. */
+  private readonly windowPlaces = signal<string[]>([]);
+  protected readonly windowOpen = signal(false);
+  protected readonly windowDue = computed(() =>
+    this.windowPlaces().flatMap((p) => this.dueIn().get(p) ?? []),
+  );
+  /** Gets the focus back once the window closes; the other when the number is gone by then. */
+  private opener: { button: HTMLElement | null; back: HTMLElement | null } = { button: null, back: null };
+  protected openDue(due: DueReminder[], from: Event | HTMLElement) {
+    const button = from instanceof Event ? (from.currentTarget as HTMLElement) : null;
+    const back = from instanceof Event ? (button?.previousElementSibling as HTMLElement | null) : from;
+    this.opener = { button, back };
+    this.windowPlaces.set([...new Set(due.map((r) => this.placeOf(r)))]);
+    this.windowOpen.set(true);
+    void this.reminders.load();
   }
-  /** One reminder leads straight to its screen; more of them, or one without a screen, show their words. */
-  protected openDue(due: DueReminder[]) {
-    void this.reminders.see(due.map((r) => r.key));
-    const [only] = due;
-    if (due.length === 1 && only!.link) void this.router.navigateByUrl(only!.link);
-    else {
-      this.picking.set(due);
-      this.pickingOpen.set(true);
-    }
+  protected closeDue() {
+    this.windowOpen.set(false);
+    const { button, back } = this.opener;
+    setTimeout(() => {
+      const to = button?.isConnected ? button : back?.isConnected ? back : null;
+      if (to && document.activeElement !== to) focusOn(to);
+    });
   }
-  protected remindersText(n: number) {
-    return plural(n, 'shell.reminderCount');
+  protected showText(n: number) {
+    return tr('shell.showReminders', { count: plural(n, 'shell.reminderCount') });
   }
   /** A screen opened by its address while its pillar or add-on is off: it still works and offers to switch on. */
   protected readonly offHere = computed(() => {

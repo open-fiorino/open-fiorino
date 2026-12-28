@@ -3005,6 +3005,7 @@
   "shell.searching": "Szukam…",
   "shell.shared": "Wspólne",
   "shell.sharedAccounts": "konta wspólne",
+  "shell.showReminders": "Pokaż {{count}}",
   "shell.signOut": "Wyloguj się",
   "shell.skipToContent": "Przejdź do treści",
   "shell.taxes": "Podatki",
